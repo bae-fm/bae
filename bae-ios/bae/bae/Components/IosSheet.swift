@@ -35,10 +35,12 @@ struct IosSheet<Content: View>: View {
     @Environment(\.dismiss)
     private var dismiss
 
-    /// The sheet's height with the home indicator's area under its content,
-    /// and without the keyboard's.
+    /// The bottom safe area under the content, which is the keyboard's while
+    /// one is up, and the home indicator's own height.
     @State
-    private var heightToFoot: CGFloat = 0
+    private var bottomInset: CGFloat = 0
+    @State
+    private var indicatorInset: CGFloat = 0
 
     /// The grabber's size, as UIKit's sheet draws it.
     private static var grabberWidth: CGFloat { 36 }
@@ -68,20 +70,26 @@ struct IosSheet<Content: View>: View {
                 .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .top)
         }
         .foregroundStyle(Theme.textPrimary)
+        .onGeometryChange(for: CGFloat.self) { proxy in
+            proxy.safeAreaInsets.bottom
+        } action: { inset in
+            bottomInset = inset
+        }
         .background {
-            // Reaches into the home indicator's area and stops at the
-            // keyboard.
             Color.clear
-                .ignoresSafeArea(.container, edges: .bottom)
+                .ignoresSafeArea(.keyboard)
                 .onGeometryChange(for: CGFloat.self) { proxy in
-                    proxy.size.height
-                } action: { height in
-                    heightToFoot = height
+                    proxy.safeAreaInsets.bottom
+                } action: { inset in
+                    indicatorInset = inset
                 }
         }
         // VoiceOver frames the sheet by its whole box, the home indicator's
-        // area included, as the board does.
-        .contentShape(.accessibility, IosSheetBox(heightToFoot: heightToFoot))
+        // area included, as the board does; a keyboard ends the box.
+        .contentShape(
+            .accessibility,
+            IosSheetBox(below: bottomInset > indicatorInset ? 0 : bottomInset)
+        )
         .accessibilityElement(children: .contain)
         .accessibilityLabel(title)
         .presentationDragIndicator(.hidden)
@@ -217,14 +225,13 @@ extension IosSheetEnd {
     }
 }
 
-/// The sheet's box: its content's, reaching down to `heightToFoot` where that
-/// is taller.
+/// The sheet's box: its content's, and the area `below` it.
 private struct IosSheetBox: Shape {
-    let heightToFoot: CGFloat
+    let below: CGFloat
 
     func path(in rect: CGRect) -> Path {
         var box = rect
-        box.size.height = max(rect.height, heightToFoot)
+        box.size.height += below
         return Path(box)
     }
 }
