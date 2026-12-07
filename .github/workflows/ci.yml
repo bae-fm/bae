@@ -126,6 +126,12 @@ jobs:
         cd bae-macos/bae
         periphery scan --strict --skip-build \
           --index-store-path "$XCODE_MACOS_UNSIGNED_INDEX"
+
+    - name: Unread wrapper properties check (periphery)
+      if: ${{ !cancelled() && steps.build_macos.conclusion == 'success' }}
+      run: |
+        source "$GITHUB_WORKSPACE/scripts/xcode-trees.sh"
+        cd bae-macos/bae
         periphery scan --strict --skip-build --config .periphery-wrappers.yml \
           --index-store-path "$XCODE_MACOS_UNSIGNED_INDEX"
 
