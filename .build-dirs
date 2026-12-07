@@ -43,6 +43,7 @@ target-ra                             10G
 target-macos                          15G  app 10G  lane mac
 target-ios                            24G  lane ios
 target-android                        13G  app 10G  lane android
+target-android-host                   13G  app 10G  lane android
 shots                                 1G
 bae-macos/bae/.build                  20G  app 19G  lane mac
 # The app the person launches (main) and tests (the mac lane's app checkout) is

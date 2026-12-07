@@ -14,6 +14,7 @@
 target-macos
 target-ios
 target-android
+target-android-host
 target-windows/
 target-iso/
 **/*.rs.bk

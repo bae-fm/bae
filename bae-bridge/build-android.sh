@@ -56,15 +56,8 @@ for ABI in "${ABIS[@]}"; do
     rustup target add "$(android_rust_target "$ABI")"
 done
 
-# The bridge's cargo features, which pick the Gradle edition: oauth-providers
-# is 'full', without it 'baeium'. `cast` ships in every edition.
-BAE_BRIDGE_FEATURES="${BAE_BRIDGE_FEATURES-oauth-providers,cast}"
-
-# The edition's bindings dir, which its flavor's sourceSet reads.
-case ",$BAE_BRIDGE_FEATURES," in
-    *,oauth-providers,*) BINDINGS_DIR="bae-bridge/kotlin-bindings-full" ;;
-    *) BINDINGS_DIR="bae-bridge/kotlin-bindings-baeium" ;;
-esac
+BAE_BRIDGE_FEATURES=$(android_bridge_features)
+BINDINGS_DIR=$(android_bindings_dir "$BAE_BRIDGE_FEATURES")
 
 # The pinned release's FFmpeg and libvips for each arch, installed when
 # missing.

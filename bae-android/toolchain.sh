@@ -109,3 +109,23 @@ android_rust_env() {
         export "BINDGEN_EXTRA_CLANG_ARGS_$var=--target=$triple$ANDROID_MIN_SDK --sysroot=$ANDROID_NDK_TOOLCHAIN/sysroot -I$ANDROID_FFMPEG_DIR/${triple%%-*}/include"
     done
 }
+
+# The host tests' bridge folder (gradle.properties), relative to the checkout.
+ANDROID_HOST_BRIDGE_TARGET_DIR=$(android_property hostBridgeTargetDir)
+
+# android_bridge_features: the bridge's cargo features, BAE_BRIDGE_FEATURES or
+# the full edition's set. The set picks the Gradle edition: one containing
+# oauth-providers is 'full', any other 'baeium'. `cast` ships in every
+# edition.
+android_bridge_features() {
+    printf '%s\n' "${BAE_BRIDGE_FEATURES-oauth-providers,cast}"
+}
+
+# android_bindings_dir <features>: the folder of the edition's Kotlin bindings,
+# which its flavor's sourceSet reads, relative to the checkout.
+android_bindings_dir() {
+    case ",$1," in
+        *,oauth-providers,*) echo bae-bridge/kotlin-bindings-full ;;
+        *) echo bae-bridge/kotlin-bindings-baeium ;;
+    esac
+}

@@ -181,13 +181,33 @@ jobs:
       # bindings, and stages the .so files into the app's jniLibs.
       run: ./bae-bridge/build-android.sh ${{ inputs.profile == 'release' && '--release' || '' }}
 
+    # The unit tests that drive the app over the real core load bae-bridge
+    # built for this runner as the phones' build, which links the host's FFmpeg
+    # and libvips. The Linux setup installs them and points the environment at
+    # them, so it runs after the cross-compile, whose bindgen reads the Android
+    # FFmpeg's headers.
+    - name: Setup Linux build environment
+      if: inputs.profile != 'release'
+      uses: ./.github/actions/setup-linux
+
+    - name: Build bae-bridge for the unit tests
+      # Fails when the host library's exports differ from the Android
+      # library's bindings, which the app compiles against.
+      if: inputs.profile != 'release'
+      run: ./bae-bridge/build-android-host.sh
+
     # The unit tests compile builds' shots harness, which Gradle has builds write.
     - uses: ./.github/actions/install-builds
 
     - name: Run app unit tests
       # Robolectric/JVM tests (no device) over the app's playback and reducer
-      # logic — including the audio-focus resume policy. Needs the generated
-      # bindings from the cross-compile step above to compile the test sources.
+      # logic — including the audio-focus resume policy — and over the real
+      # core. Needs the generated bindings from the cross-compile step above to
+      # compile the test sources. A release build runs none: the tests over the
+      # real core open their library through a debug build's export
+      # (init_app_on_fixture), which the release bindings lack, and the debug
+      # build of every commit runs them.
+      if: inputs.profile != 'release'
       run: cd bae-android && ./gradlew "test${GRADLE_FLAVOR}DebugUnitTest" --no-daemon
 
     # Only the full edition's bridge answers every field screen-fields.toml

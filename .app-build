@@ -79,6 +79,10 @@ needs ios ios-tests
 needs ios:kit ios-tests
 needs ios:shots ios-shots-tests
 needs android android-bridge android
+# The tests that drive the app over the real core load the bridge built for
+# this machine as the phones' build, which the android-host-bridge step builds
+# and checks against the Android build's bindings.
+needs android:core android-bridge android-host-bridge android
 # The folders where builds looks for a test class to find its lane.
 sources mac bae-macos BaeKit
 # The shot scenes are in their own test bundle, baeShots, which the `test mac`
@@ -104,6 +108,9 @@ sources ios:kit bae-ios/bae/baeKitTests
 # The shots' UI test is in its own scheme, baeShots, which the `test ios`
 # line does not run.
 sources ios:shots bae-ios/bae/baeShots
+# The tests over the real core are in their own folder, which comes before
+# the app's.
+sources android:core bae-android/app/src/test/java/fm/bae/app/core
 sources android bae-android
 
 step mac macos ./bae-macos/run.sh --no-open
@@ -119,6 +126,7 @@ step ios ios-tests-all ./bae-ios/test.sh
 step ios ios-screen-fields ./scripts/check-screen-fields.sh ios
 step android android-bridge ./bae-bridge/build-android.sh --abi arm64-v8a
 step android android ./bae-android/compile-all.sh
+step android android-host-bridge ./bae-bridge/build-android-host.sh
 step android android-tests ./bae-android/test-unit.sh
 step android android-screen-fields ./scripts/check-screen-fields.sh android
 # The dashboard's Build of the Android app (`builds build-app`) runs as this
@@ -213,6 +221,7 @@ test ios ./bae-ios/test.sh --run-only {class}
 test ios:kit ./bae-ios/test.sh --run-only --bundle baeKitTests {class}
 test ios:shots ./bae-ios/test.sh --run-only --bundle baeShots {class}
 test android ./bae-android/test-class.sh {class}
+test android:core ./bae-android/test-class.sh {class}
 # An iPhone UI test launches the app (3 to 13 s, which includes the idle wait
 # after XCTest's automation session sets up) and then taps through its screens:
 # the 32 tests ran 7.6 to 36 s in app builds once they checked that an
@@ -240,6 +249,7 @@ cores step ios-screen-fields 1
 cores step ios-shots-tests 4
 cores step ios-tests-all 4
 cores step android-bridge 4
+cores step android-host-bridge 4
 cores step android 4
 cores step android-screen-fields 1
 cores step android-tests 4
@@ -259,6 +269,7 @@ cores test ios 2
 cores test ios:kit 2
 cores test ios:shots 2
 cores test android 2
+cores test android:core 2
 cores shots mac 1
 cores shots android 1
 cores shots ios 2
