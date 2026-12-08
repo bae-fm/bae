@@ -54,6 +54,11 @@
 # the next build reuses before every build, and every Android bridge build
 # recompiled all 454 crates (135-263 s, 400-540 s of CPU).
 #
+# bae-ios/bae/.build's app cap follows the same rule. Measured in builds-ios-1
+# on 2026-12-08: the iOS Xcode tree (derivedData) reached 6.3G and one build
+# grew it by 5.8G. That is 12.1G, so the app cap is 13G. At 10G builds emptied
+# the tree before the next build, and the refill took 110 s against 28 s warm.
+#
 # path                                cap  [app cap]  [lane]
 target                                30G  app 15G
 target-ra                             10G
@@ -66,7 +71,7 @@ bae-macos/bae/.build                  20G  app 19G  lane mac
 # The app the person launches (main) and tests (the mac lane's app checkout) is
 # built here; builds never ages it out in those two checkouts.
 keep bae-macos/bae/.build/runApp
-bae-ios/bae/.build                    10G  lane ios
+bae-ios/bae/.build                    10G  app 13G  lane ios
 BaeKit/.build                         9G   lane mac
 BaeKit/Frameworks                     7G   lane mac,ios
 bae-android/.gradle                   1G   lane android
