@@ -139,12 +139,12 @@ struct MacPictureGallery: View {
             PictureTile(
                 image: picture.image,
                 isMain: picture.isMain,
-                selected: pick == Pick.kept(pictureId: picture.pictureId),
                 size: 112,
                 chip: keptChip(picture)
             )
         }
         .buttonStyle(.plain)
+        .pictureTileRing(pick == Pick.kept(pictureId: picture.pictureId))
         // The sheet names a kept picture by where it is kept, and its chip
         // is the value VoiceOver reads after it.
         .accessibilityLabel(Text("Kept in your library"))

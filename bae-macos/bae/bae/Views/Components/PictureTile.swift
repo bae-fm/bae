@@ -4,7 +4,9 @@ import SwiftUI
 /// One picture of a person: a round tile of the picture, 72 points across
 /// unless `size` says another. `isMain` puts the Main chip on the picture the
 /// person's page shows; another `chip` says where the picture came from.
-/// `selected` rings the tile in the accent.
+/// `selected` rings the tile in the accent; a tile inside a button leaves it
+/// off and the button takes `pictureTileRing`, so the button's box stays the
+/// tile's.
 struct PictureTile: View {
     let image: BridgeImageRef?
     var isMain = false
@@ -35,14 +37,7 @@ struct PictureTile: View {
         Artwork(imageRef: image, pointSize: size, cornerRadius: nil)
             .frame(width: size, height: size)
             .clipShape(Circle())
-            // The board's ring lies outside the picture, under the chip.
-            .overlay {
-                Circle()
-                    .inset(by: -Self.ring / 2)
-                    .stroke(Theme.accent, lineWidth: Self.ring)
-                    .opacity(selected ? 1 : 0)
-                    .accessibilityHidden(true)
-            }
+            .pictureTileRing(selected)
             .overlay(alignment: .bottomLeading) {
                 if let label {
                     Text(label)
@@ -61,5 +56,20 @@ struct PictureTile: View {
                         .padding([.leading, .bottom], ThemeSpace.compact)
                 }
             }
+    }
+}
+
+extension View {
+    /// The selection ring of a round picture tile: the accent, `PictureTile.ring`
+    /// wide, just outside the tile and under what the tile draws, hidden
+    /// while the tile is not `selected`.
+    func pictureTileRing(_ selected: Bool) -> some View {
+        background {
+            Circle()
+                .inset(by: -PictureTile.ring / 2)
+                .stroke(Theme.accent, lineWidth: PictureTile.ring)
+                .opacity(selected ? 1 : 0)
+                .accessibilityHidden(true)
+        }
     }
 }
