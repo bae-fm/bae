@@ -74,8 +74,9 @@ struct LibrarySidePaneSpringTests {
     }
 
     /// The cards that moved faster between two samples than the springs
-    /// move them: the longest spring reaches about 2,500 points a second, and
-    /// a jump to a final place is a few hundred points in one frame.
+    /// move them: a card that changes rows crosses up to the window's width in the
+    /// spring's 240 ms, 9,000 points a second at most as the samples show,
+    /// and a jump to a final place is a few hundred points in one frame.
     private static func jumps(_ samples: [MotionRecording.Sample]) -> [String] {
         zip(samples, samples.dropFirst())
             .flatMap { before, after in
@@ -86,7 +87,7 @@ struct LibrarySidePaneSpringTests {
                             before.visible.intersects(was)
                         else { return nil }
                         let moved = GridMotionChecks.distance(was, frame)
-                        return moved / seconds > 6_000 && moved > 8
+                        return moved / seconds > 15_000 && moved > 8
                             ? "\(key) moved \(Int(moved)) points in \(Int(seconds * 1000)) ms"
                             : nil
                     }
