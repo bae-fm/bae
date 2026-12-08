@@ -13,6 +13,8 @@ name = "theme-gen"
 path = "src/bin/theme-gen.rs"
 
 [dependencies]
+# The write that leaves an unchanged generated file alone (bae_util::fs).
+bae-util = { workspace = true }
 serde_json = { workspace = true }
 serde = { workspace = true, features = ["derive"] }
 toml = { workspace = true }

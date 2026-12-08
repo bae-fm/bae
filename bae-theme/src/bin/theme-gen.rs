@@ -7,7 +7,7 @@
 //! relative to the repo root the build scripts run from.
 
 use std::fs;
-use std::path::{Path, PathBuf};
+use std::path::PathBuf;
 use std::process::ExitCode;
 
 use bae_theme::{android, apple, web, Theme};
@@ -81,24 +81,8 @@ fn emit(theme: &Theme, target: Option<String>, out_dir: Option<PathBuf>) -> Resu
         other => return Err(format!("unknown --target `{other}` (apple|android|web)")),
     };
     for (relative, contents) in files {
-        write_if_changed(&out_dir.join(relative), &contents)?;
+        bae_util::fs::write_if_changed(&out_dir.join(relative), &contents)
+            .map_err(|error| error.to_string())?;
     }
     Ok(())
-}
-
-/// Leaves an unchanged file's timestamp alone, so the platform build does not
-/// recompile what did not change.
-#[expect(
-    clippy::disallowed_methods,
-    reason = "file system: a dev tool that reads and writes the repo's files, never a library's"
-)]
-fn write_if_changed(path: &Path, contents: &str) -> Result<(), String> {
-    if fs::read_to_string(path).is_ok_and(|existing| existing == contents) {
-        return Ok(());
-    }
-    if let Some(parent) = path.parent() {
-        fs::create_dir_all(parent)
-            .map_err(|error| format!("creating {}: {error}", parent.display()))?;
-    }
-    fs::write(path, contents).map_err(|error| format!("writing {}: {error}", path.display()))
 }

@@ -14,7 +14,7 @@
 //! working directory, i.e. the repo root the build scripts run from).
 
 use std::fs;
-use std::path::{Path, PathBuf};
+use std::path::PathBuf;
 use std::process::ExitCode;
 
 use bae_loc::{check, emit, Catalog, TARGET_LOCALES};
@@ -137,24 +137,8 @@ fn emit_target(args: &Args, catalog: &Catalog) -> Result<(), String> {
 
     for (relative, contents) in &files {
         let path = out_dir.join(relative);
-        write_file(&path, contents)?;
+        bae_util::fs::write_if_changed(&path, contents).map_err(|error| error.to_string())?;
         println!("loc-gen: wrote {}", path.display());
     }
     Ok(())
-}
-
-#[expect(
-    clippy::disallowed_methods,
-    reason = "file system: a dev tool that reads and writes the repo's files, never a library's"
-)]
-fn write_file(path: &Path, contents: &str) -> Result<(), String> {
-    // An unchanged file keeps its modification time, so the app build does not
-    // compile what did not change.
-    if fs::read_to_string(path).is_ok_and(|existing| existing == contents) {
-        return Ok(());
-    }
-    if let Some(parent) = path.parent() {
-        fs::create_dir_all(parent).map_err(|e| format!("creating {}: {e}", parent.display()))?;
-    }
-    fs::write(path, contents).map_err(|e| format!("writing {}: {e}", path.display()))
 }

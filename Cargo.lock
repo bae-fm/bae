@@ -1161,6 +1161,7 @@ dependencies = [
 name = "bae-loc"
 version = "0.1.0"
 dependencies = [
+ "bae-util",
  "serde",
  "serde_json",
  "toml",
@@ -1416,6 +1417,7 @@ dependencies = [
 name = "bae-theme"
 version = "0.1.0"
 dependencies = [
+ "bae-util",
  "serde",
  "serde_json",
  "toml",
