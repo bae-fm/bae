@@ -166,12 +166,16 @@ final class HostedScreen {
         try await wait(for: "the screen's transitions to end", file: file, line: line) {
             !isTransitioning
         }
-        try await Wait.untilSteady(file: file, line: line) { self.bodies(of: view) }
-        return bodies(of: view)
-    }
-
-    private func bodies(of view: String) -> Int {
-        work.work(of: view)?.bodies ?? 0
+        try await Wait.untilSteady(file: file, line: line) {
+            self.work.work(of: view)?.bodies
+        }
+        return try XCTUnwrap(
+            work.work(of: view),
+            "no view named \(view) ran its body in the window",
+            file: file,
+            line: line
+        )
+        .bodies
     }
 
     /// Whether a view controller of the window runs a push, a pop or a

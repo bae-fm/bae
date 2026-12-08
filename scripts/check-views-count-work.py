@@ -36,6 +36,7 @@ SOURCES = (APP, IOS, BAEKIT)
 SECTION = "its body is a section, whose header the form or list draws"
 GRID_ROW = "its body is a grid row, which its grid places"
 OWN_ROW = "its body is a row that places itself in the settings box"
+MENU_ITEMS = "its body is the items of a menu, which UIKit builds and SwiftUI never lays out"
 HOSTED_ROOT = (
     "its body is the root of a hosting view, and the counting layout there "
     "could change what the window builds"
@@ -73,10 +74,8 @@ BODY_ONLY = {
     ),
     f"{IOS}Components/IosFullPlayer.swift:IosFullPlayer": HOSTED_ROOT,
     f"{IOS}Components/IosNavBar.swift:IosBarPersonTitleContent": HOSTED_ROOT,
-    f"{IOS}Components/IosTrackMore.swift:IosTrackMenuItems": (
-        "its body is the items of a menu, which UIKit builds and SwiftUI "
-        "never lays out"
-    ),
+    f"{IOS}Components/IosTrackMore.swift:IosTrackMenuItems": MENU_ITEMS,
+    f"{IOS}Library/IosLibraryScreenContainer.swift:LibraryMoreMenu": MENU_ITEMS,
     f"{IOS}Library/AlbumGridContainer.swift:GroupedSection": (
         "its body is a section whose heading the scroll view pins"
     ),

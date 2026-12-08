@@ -71,31 +71,30 @@ private struct LibraryMoreMenu: View {
     private var open
 
     var body: some View {
-        Group {
-            sortFields
-            switch browse.view {
-            case .albums:
-                Toggle("Descending", isOn: $browse.albumSort.direction.isDescending)
-                Toggle("Group by artist", isOn: $browse.groupByArtist)
-            case .artists:
-                Toggle("Descending", isOn: $browse.artistSort.direction.isDescending)
-            case .composers:
-                Toggle("Descending", isOn: $browse.composerSort.direction.isDescending)
-            }
-            Divider()
-            Button {
-                playback.playLibraryShuffled()
-            } label: {
-                Label("Shuffle library", systemImage: "shuffle")
-            }
-            Button("Libraries") {
-                open(.libraries)
-            }
-            Button("Settings") {
-                open(.settings)
-            }
+        // swiftlint:disable:next redundant_discardable_let
+        let _ = countsBody
+        sortFields
+        switch browse.view {
+        case .albums:
+            Toggle("Descending", isOn: $browse.albumSort.direction.isDescending)
+            Toggle("Group by artist", isOn: $browse.groupByArtist)
+        case .artists:
+            Toggle("Descending", isOn: $browse.artistSort.direction.isDescending)
+        case .composers:
+            Toggle("Descending", isOn: $browse.composerSort.direction.isDescending)
         }
-        .countsLayout(countsBody)
+        Divider()
+        Button {
+            playback.playLibraryShuffled()
+        } label: {
+            Label("Shuffle library", systemImage: "shuffle")
+        }
+        Button("Libraries") {
+            open(.libraries)
+        }
+        Button("Settings") {
+            open(.settings)
+        }
     }
 
     /// A toggle for each field rather than an inline picker, which the menu
