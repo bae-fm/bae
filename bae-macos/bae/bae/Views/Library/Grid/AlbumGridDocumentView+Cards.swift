@@ -16,8 +16,7 @@ extension AlbumGridDocumentView {
         redraw: Bool
     ) -> MacAlbumTile? {
         guard let given = input.card(cell) else { return nil }
-        var props = given.props
-        props.hover = moreMenu.card == cell.id
+        let props = given.props
         guard let tile = slots[cell.id]?.card else {
             let tile = MacAlbumTile(
                 props,
@@ -131,7 +130,8 @@ extension AlbumGridDocumentView {
         let id = point.flatMap { point in
             cards.first { $0.value.modelFrame.contains(point) }?.key
         }
-        if id != moreMenu.card {
+        // A tile built again for the same album takes the button too.
+        if id != moreMenu.card || id.flatMap({ cards[$0] }) !== moreMenu.tile {
             showMoreMenu(over: id)
         }
     }

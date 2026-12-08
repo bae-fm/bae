@@ -9,7 +9,7 @@ import SwiftUI
 final class AlbumGridMoreMenu {
     let button = NSHostingView(rootView: AnyView(EmptyView()))
     /// The tile that shows the button, and its slot, while it shows.
-    private weak var tile: MacAlbumTile?
+    private(set) weak var tile: MacAlbumTile?
     private(set) var card: AlbumGridCell.Identity?
     /// Whether the button's menu is open.
     private(set) var isOpen = false
