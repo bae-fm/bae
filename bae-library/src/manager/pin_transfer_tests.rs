@@ -3,7 +3,7 @@ use bae_diagnostics::{
     AppDiagnosticMetadata, DatadogDiagnosticsConfig, DiagnosticEvent, Diagnostics,
     RecordingTransport,
 };
-use bae_transfers::pin_transfer::TransferProgressFeed;
+use bae_transfers::TransferProgressFeed;
 use bae_util::test_files::TestFolder;
 use coven::Storage;
 use std::sync::Arc;

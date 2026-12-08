@@ -18,9 +18,9 @@ use thiserror::Error;
 use crate::sync::S3ConfigData;
 use bae_diagnostics::{Diagnostics, SyncOperation, TelemetryEvent};
 use bae_records::GallerySource;
-use bae_records::{CoverCopy, DbFile, DbRelease, NewEmbeddedPreview, NewReleasePreview};
+use bae_records::{CoverCopy, DbFile, NewEmbeddedPreview, NewReleasePreview};
 #[cfg(any(test, feature = "test-utils"))]
-use bae_records::{DbAlbum, DbPerson, DbTrack};
+use bae_records::{DbAlbum, DbPerson, DbRelease, DbTrack};
 #[cfg(desktop)]
 use bae_records::{NewCover, NewCoverPicture};
 use bae_store::Store;

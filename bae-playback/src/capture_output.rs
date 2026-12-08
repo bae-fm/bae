@@ -26,13 +26,13 @@ use std::sync::{Arc, Condvar, Mutex, PoisonError};
 /// `on_source_replaced` (same-format swap) — starts a new [`CapturedStream`],
 /// sent, one per transition in order, to where `new()` was told. Volume is
 /// NOT applied: samples land exactly as the decoder produced them.
-pub struct CaptureAudioOutput {
+pub(crate) struct CaptureAudioOutput {
     core: CaptureOutputCore,
 }
 
 /// A capture output that plays only as far as its [`AudioClock`] lets it.
 /// Its streams are captured as [`CaptureAudioOutput`]'s are.
-pub struct ManualCaptureAudioOutput {
+pub(crate) struct ManualCaptureAudioOutput {
     core: CaptureOutputCore,
     clock: AudioClock,
 }
@@ -46,7 +46,7 @@ type CaptureSender = tokio::sync::mpsc::UnboundedSender<Vec<f32>>;
 pub type CapturedStreams = tokio::sync::mpsc::UnboundedReceiver<CapturedStream>;
 
 /// Where a capture output sends the stream of each transition it starts.
-pub type CapturedStreamSender = tokio::sync::mpsc::UnboundedSender<CapturedStream>;
+pub(crate) type CapturedStreamSender = tokio::sync::mpsc::UnboundedSender<CapturedStream>;
 
 /// One non-gapless transition's samples, as a test receives them: the capture
 /// thread sends each run it pulls, and the test keeps its own copy, so nothing
@@ -156,7 +156,7 @@ impl CaptureOutputCore {
 impl CaptureAudioOutput {
     /// An output sending `captured` one stream per non-gapless transition (a
     /// `create_stream` rebuild or an `on_source_replaced` swap), in order.
-    pub fn new(captured: CapturedStreamSender) -> Self {
+    pub(crate) fn new(captured: CapturedStreamSender) -> Self {
         Self { core: CaptureOutputCore::publishing_to(captured, None) }
     }
 }
@@ -164,7 +164,7 @@ impl CaptureAudioOutput {
 impl ManualCaptureAudioOutput {
     /// An output playing as far as `clock` lets it, sending `captured` one
     /// stream per non-gapless transition, in order.
-    pub fn new(captured: CapturedStreamSender, clock: AudioClock) -> Self {
+    pub(crate) fn new(captured: CapturedStreamSender, clock: AudioClock) -> Self {
         Self { core: CaptureOutputCore::publishing_to(captured, Some(clock.clone())), clock }
     }
 }
@@ -560,7 +560,7 @@ impl Drop for CaptureStream {
 /// gain, ~20 Hz tick fan-out, decoder wakeups) rather than a full-speed decode,
 /// which is an order of magnitude cheaper. Needs no audio device, so the
 /// measurement runs headless on any platform.
-pub struct RealtimeProbeOutput;
+pub(crate) struct RealtimeProbeOutput;
 
 /// The device the CPU probe measures through: every output it opens paces to
 /// real time and discards its samples.

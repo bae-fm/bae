@@ -29,7 +29,7 @@ pub mod entry;
 mod facts;
 pub(super) mod folder_readings;
 pub mod fragments;
-pub mod row_fragments;
+pub(crate) mod row_fragments;
 pub(crate) use entry::{
     listed_entry_of, load_candidate_entry_on, require_editable_files_on, require_workable_on,
     CandidateEntry, ScannedEntry,

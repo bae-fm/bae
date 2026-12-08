@@ -27,6 +27,7 @@ impl ImportDestination {
     }
 
     /// Whether the files are uploaded.
+    #[cfg(any(test, feature = "test-utils"))]
     pub fn goes_to_cloud(self) -> bool {
         match self {
             Self::ThisDevice => false,

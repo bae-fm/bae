@@ -78,6 +78,7 @@ impl Records {
         self.store.call_sql(move |sql| insert_album_row(&sql, &album)).await
     }
     /// Find album by ID. Caller-provided ID — may not exist.
+    #[cfg(any(test, feature = "test-utils"))]
     pub async fn find_album_by_id(&self, album_id: &str) -> Result<Option<DbAlbum>, DbError> {
         let album_id = album_id.to_string();
         self.store.read(move |sql| find_album_by_id_on(&sql, &album_id)).await

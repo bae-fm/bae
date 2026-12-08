@@ -288,6 +288,7 @@ impl Records {
         Ok(())
     }
 
+    #[cfg(any(test, feature = "test-utils"))]
     pub async fn insert_release_with_tracks(
         &self,
         release: &DbRelease,

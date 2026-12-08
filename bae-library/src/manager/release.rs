@@ -45,6 +45,7 @@ impl LibraryManager {
         Ok(self.records.insert_file_for_test(file, path).await?)
     }
 
+    #[cfg(any(test, feature = "test-utils"))]
     pub async fn get_release_by_id(
         &self,
         release_id: &str,

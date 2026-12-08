@@ -10,6 +10,7 @@ coven::read!(
 "#
 );
 
+#[cfg(any(test, feature = "test-utils"))]
 pub fn find_album_by_id_on(
     sql: &impl bae_store::ReadStatements,
     album_id: &str,

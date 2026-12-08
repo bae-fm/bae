@@ -78,8 +78,7 @@ async fn queue_pins(manager: &LibraryManager, releases: &[String]) {
 /// the test found it.
 async fn pin(manager: &LibraryManager, release: &str) {
     let entry = manager.transfers.started_pin_entry_for_test(release).await;
-    let plan = pin_plan(manager, release).await;
-    manager.transfers.pin_release_files_for_test(release, &plan, entry, |_| {}).await.unwrap();
+    manager.transfers.pin_release_files_for_test(release, entry, |_| {}).await.unwrap();
     manager.transfers.set_downloads_paused(true).await.unwrap();
 }
 

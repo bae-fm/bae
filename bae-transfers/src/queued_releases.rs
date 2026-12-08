@@ -20,7 +20,7 @@ use rows::NextUp;
 use std::future::Future;
 use std::marker::PhantomData;
 use std::sync::{Arc, Mutex};
-pub use tables::QueuedPayload;
+use tables::QueuedPayload;
 use tokio::sync::Notify;
 use tracing::{debug, error};
 
@@ -51,6 +51,7 @@ impl<Fut> RunningOp<Fut> {
         RunningOp { abort: self.abort, outcome: then(self.outcome) }
     }
 
+    #[cfg(any(test, feature = "test-utils"))]
     pub async fn finish(self) -> Fut::Output
     where
         Fut: Future,

@@ -36,6 +36,7 @@
 use bae_catalogs::InternalFailure;
 
 /// One state a Found row is in.
+#[cfg(any(test, feature = "test-utils"))]
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
 pub enum PendingState {
     NotLookedUp,
@@ -80,6 +81,7 @@ pub enum NeedsYouReason {
 }
 
 impl PendingStanding {
+    #[cfg(any(test, feature = "test-utils"))]
     pub fn state(&self) -> PendingState {
         match self {
             Self::NotLookedUp => PendingState::NotLookedUp,

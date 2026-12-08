@@ -240,9 +240,10 @@ pub use list::{
     ImportListView, ImportListViewChange, ImportQueueSummary, ImportWindow, NarrowedCount,
     PendingFilter, PendingFilterEntry, SearchText,
 };
+#[cfg(any(test, feature = "test-utils"))]
+pub use mapping::mapping_tracks;
 pub use mapping::{
-    mapping_tracks, FileAudition, MappingFile, MappingFileRow, MappingImage, MappingRole,
-    MappingTable,
+    FileAudition, MappingFile, MappingFileRow, MappingImage, MappingRole, MappingTable,
 };
 pub use preparations::{
     CandidateAsRead, CandidatePreparation, MetadataAuthor, ProvenanceContradiction,
@@ -278,11 +279,12 @@ pub const TEST_SCHEMA: bae_store::Schema = bae_store::Schema::new(&[
     SCHEMA_PARTS,
 ]);
 
+#[cfg(any(test, feature = "test-utils"))]
+pub use triage::PendingState;
 pub use triage::{
     BadgeTone, CandidateAction, CandidateActionBasis, CandidateLiveState, IdentificationStatus,
-    IdentifyingStep, ImportedRelease, NeedsYouReason, PendingBadge, PendingStanding, PendingState,
-    TriageGroup, TriageImportStatus, TriagePlacement, TriageRow, TriageRuntimeFacts, TriageTab,
-    TriageTabCounts,
+    IdentifyingStep, ImportedRelease, NeedsYouReason, PendingBadge, PendingStanding, TriageGroup,
+    TriageImportStatus, TriagePlacement, TriageRow, TriageRuntimeFacts, TriageTab, TriageTabCounts,
 };
 pub use types::ImportCommand;
 pub use types::ReleaseLink;

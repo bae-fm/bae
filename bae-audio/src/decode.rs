@@ -10,7 +10,9 @@ use super::avio::{
     close_input_and_free_custom_avio, free_custom_avio_context, free_format_and_custom_avio,
     streaming_avio_read_callback, streaming_avio_seek_callback, ReadFailure, StreamingAvioContext,
 };
-use super::{av_err_str, DecodeError, DecodedAudio, DecodedSink, AVIO_BUFFER_SIZE};
+#[cfg(any(test, feature = "test-utils"))]
+use super::DecodedAudio;
+use super::{av_err_str, DecodeError, DecodedSink, AVIO_BUFFER_SIZE};
 use crate::sparse_buffer::SharedSparseBuffer;
 use crate::track_stream::TrackSink;
 use std::cell::Cell;
@@ -476,6 +478,7 @@ unsafe fn open_buffer_input(
 /// i32 PCM, collected whole. `None`/`None` decodes the whole stream. Blocking —
 /// run it off the async runtime; reads block until the buffer's fill delivers
 /// each window.
+#[cfg(any(test, feature = "test-utils"))]
 pub fn decode_audio(
     buffer: SharedSparseBuffer,
     start_sample: Option<u64>,
@@ -492,11 +495,13 @@ pub fn decode_audio(
 
 /// The sink behind `decode_audio`: collects the whole decode into a `Vec` and
 /// records the probed format.
+#[cfg(any(test, feature = "test-utils"))]
 struct CollectingSink {
     samples: Vec<i32>,
     format: Option<(u32, u32)>,
 }
 
+#[cfg(any(test, feature = "test-utils"))]
 impl DecodedSink for CollectingSink {
     fn on_format(&mut self, sample_rate: u32, channels: u32) {
         self.format = Some((sample_rate, channels));
@@ -516,6 +521,7 @@ impl DecodedSink for CollectingSink {
 /// decode plus the file's first window.
 /// (Playback's ceiling exists to buffer the rest of a track against network
 /// stalls; a decode that consumes as fast as it reads needs only the cushion.)
+#[cfg(any(test, feature = "test-utils"))]
 pub fn decode_audio_to_sink(
     buffer: SharedSparseBuffer,
     start_sample: Option<u64>,

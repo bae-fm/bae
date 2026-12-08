@@ -8,7 +8,6 @@ use crate::LibraryManager;
 use bae_app_dir::AppDir;
 use bae_store::test_devices::{self as stores, SyncCycles};
 use bae_store::Store;
-use bae_sync_status::SyncStatus;
 
 pub struct TestDevice {
     library: RunningLibrary,
@@ -28,9 +27,7 @@ struct RunningLibrary {
     transfers: bae_transfers::Transfers,
     store: Store,
     records: bae_records::Records,
-    profiles: bae_members::Profiles,
     membership: bae_members::Membership,
-    sync_status: SyncStatus,
     cycles: SyncCycles,
 }
 
@@ -52,18 +49,8 @@ impl TestDevice {
         &self.library.records
     }
 
-    /// The device's people.
-    pub fn profiles(&self) -> &bae_members::Profiles {
-        &self.library.profiles
-    }
-
     pub fn membership(&self) -> &bae_members::Membership {
         &self.library.membership
-    }
-
-    /// The device's sync status.
-    pub fn sync_status(&self) -> &SyncStatus {
-        &self.library.sync_status
     }
 
     /// Idle sync passes of this device at most [`stores::SYNC_OFTEN`] apart
@@ -99,7 +86,7 @@ impl TestDevice {
 
 /// A library on S3 memory storage, created and connected by its first device,
 /// which has synced. More of the person's devices restore from its code.
-pub struct DeviceLibrary {
+pub(crate) struct DeviceLibrary {
     first: TestDevice,
     storage: Arc<coven::MemoryStorage>,
     sources: super::TestSources,
@@ -116,7 +103,8 @@ pub struct TwoDevices {
 /// closing a library in the bridge does: a device still syncing as its runtime
 /// shuts down has its next database call cancelled, which coven reports as a
 /// panic. The test closes each device it restores the same way.
-pub fn run_library_test<F>(test: F)
+#[cfg(test)]
+pub(crate) fn run_library_test<F>(test: F)
 where
     F: AsyncFnOnce(&DeviceLibrary) + Send + 'static,
 {
@@ -129,7 +117,8 @@ where
 
 /// [`run_library_test`] giving the test the library's first device to change,
 /// as a test of one device that reopens its own store needs.
-pub fn run_first_device_test<F>(test: F)
+#[cfg(test)]
+pub(crate) fn run_first_device_test<F>(test: F)
 where
     F: AsyncFnOnce(&mut TestDevice) + Send + 'static,
 {
@@ -163,7 +152,8 @@ impl DeviceLibrary {
     /// the first device showed, as the app pairs one, and syncing. It
     /// returns once the first device approved the request; `None` when the
     /// pairing ended first.
-    pub async fn pair(
+    #[cfg(test)]
+    pub(crate) async fn pair(
         &self,
         code: &str,
         credentials: Option<coven::S3Credentials>,
@@ -226,14 +216,15 @@ impl DeviceLibrary {
     }
 
     /// The device that created the library.
-    pub fn first(&self) -> &TestDevice {
+    #[cfg(test)]
+    pub(crate) fn first(&self) -> &TestDevice {
         &self.first
     }
 
     /// Another of the person's devices, restored from `code`, a restore code
     /// the first device showed, as the app restores one: read back as a
     /// person enters it, in its groups or not, and syncing.
-    pub async fn restore(&self, code: &str, name: &str) -> TestDevice {
+    pub(crate) async fn restore(&self, code: &str, name: &str) -> TestDevice {
         let app = AppDir::temporary().unwrap();
         let installation = self.sources.installation(app.coven_app_dir());
         let storage = Arc::new(self.storage.for_device());
@@ -400,9 +391,7 @@ impl RunningLibrary {
             transfers: library.transfers().clone(),
             store,
             records: library.records().clone(),
-            profiles: library.profiles().clone(),
             membership: library.membership().clone(),
-            sync_status: library.sync_status().clone(),
             cycles,
         }
     }

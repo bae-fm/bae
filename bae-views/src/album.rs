@@ -24,7 +24,7 @@ mod key_reads;
 mod listing;
 mod numbered_reads;
 mod order;
-pub mod order_fragments;
+pub(crate) mod order_fragments;
 mod page_reads;
 mod place;
 mod position_reads;
@@ -32,7 +32,7 @@ mod top_reads;
 mod window_reads;
 pub use detail::{resolve_album_track_list, AlbumTrackListRows};
 pub use place::{AlbumCard, AlbumPlace};
-pub mod search_albums;
+pub(crate) mod search_albums;
 
 impl LibraryViews {
     /// Follow one page of the album `album_id`'s tracks: the tracks at the

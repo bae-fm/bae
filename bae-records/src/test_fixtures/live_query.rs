@@ -9,7 +9,6 @@ pub const PERSON_ID: &str = "96f0ef68-c284-4f74-b3f6-d9a4b48ee6d1";
 pub const ALBUM_ID: &str = "975b724f-fce7-4fdb-85be-9f57fd9ba496";
 pub const RELEASE_ID: &str = "44751464-1552-44be-8c5a-955cc5b61d12";
 pub const OTHER_ALBUM_ID: &str = "5cf43aa4-8374-4ec4-bf08-239685a62f37";
-pub const IDENTITY_ID: &str = "d9af7374-f7de-4d5b-8f9e-19b250ca2693";
 pub const OTHER_RELEASE_ID: &str = "79764470-a937-42fd-bbd4-fce67651c72e";
 pub const COMPOSER_ID: &str = "735c571d-5dcf-4a52-af70-f080f6a82a2d";
 pub const OTHER_COMPOSER_ID: &str = "041df287-6a78-4db4-981d-70eb24bad7ec";

@@ -32,6 +32,7 @@ fn by_name(list: &'static [(&'static str, &'static str)], name: &str) -> Option<
     list.iter().find(|(_, listed)| *listed == name).map(|(id, _)| *id)
 }
 
+#[cfg(any(test, feature = "test-utils"))]
 fn name_of(list: &'static [(&'static str, &'static str)], id: &str) -> &'static str {
     list.iter()
         .find(|(listed, _)| *listed == id)
@@ -59,6 +60,7 @@ impl Instrument {
     }
 
     /// Every instrument, in the list's order.
+    #[cfg(any(test, feature = "test-utils"))]
     pub fn all() -> impl Iterator<Item = Self> {
         INSTRUMENTS.iter().map(|(id, _)| Self { id })
     }
@@ -69,6 +71,7 @@ impl Instrument {
     }
 
     /// The name MusicBrainz lists the instrument under.
+    #[cfg(any(test, feature = "test-utils"))]
     pub fn name(self) -> &'static str {
         name_of(&INSTRUMENTS, self.id)
     }
@@ -99,6 +102,7 @@ impl Voice {
     }
 
     /// Every voice, in the list's order.
+    #[cfg(any(test, feature = "test-utils"))]
     pub fn all() -> impl Iterator<Item = Self> {
         VOICES.iter().map(|(id, _)| Self { id })
     }
@@ -109,6 +113,7 @@ impl Voice {
     }
 
     /// The name MusicBrainz lists the voice under.
+    #[cfg(any(test, feature = "test-utils"))]
     pub fn name(self) -> &'static str {
         name_of(&VOICES, self.id)
     }

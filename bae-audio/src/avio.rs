@@ -342,7 +342,7 @@ pub(super) unsafe extern "C" fn file_avio_seek_callback(
 /// no seek callback is installed over it, so FFmpeg takes the muxer's
 /// streaming path.
 pub(super) enum WriteAvioContext {
-    Seekable(Box<dyn super::WriteSeek>),
+    Seekable(Box<dyn crate::encode::WriteSeek>),
     Streaming(Box<dyn Write + Send>),
 }
 

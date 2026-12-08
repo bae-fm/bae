@@ -4,10 +4,6 @@
 //! rows, the columns that reference coven's files and its kinds of file are
 //! declared with the schema, in `bae_records::synced`.
 
-// The sync substrate lives in coven; these resolve `crate::sync::<item>`
-// unchanged. Cloud file operations use the exact stored file reference.
-pub use coven::restore_from_code;
-
 /// What a code a person entered holds: typed in the groups it shows in or
 /// pasted, as [`restore_code::entered`] reads it.
 pub fn decode_code_info(text: &str) -> Result<coven::CodeInfo, coven::CodeError> {

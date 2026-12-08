@@ -133,7 +133,7 @@ impl StreamDecodeParams {
             .and_then(SegmentDecodeParams::first_read_byte)
     }
 
-    #[cfg(desktop)]
+    #[cfg(all(desktop, any(test, feature = "test-utils")))]
     pub fn leading_silence_frames(&self) -> u64 {
         self.leading_silence_frames
     }

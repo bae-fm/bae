@@ -41,7 +41,7 @@ mod output;
 #[cfg(desktop)]
 mod output_file;
 mod pin;
-pub mod pin_transfer;
+pub(crate) mod pin_transfer;
 #[cfg(desktop)]
 mod save;
 #[cfg(desktop)]
@@ -49,10 +49,8 @@ mod save_encoder;
 mod uploads;
 
 pub use error::{TransferError, TransferWork};
-#[cfg(any(test, feature = "test-utils"))]
-pub use pin::Held;
-#[cfg(desktop)]
-pub use save::{ResolvedSaveTags, SaveTags};
+#[cfg(all(desktop, any(test, feature = "test-utils")))]
+pub use save::saved_credits;
 pub use uploads::{UploadBatchFailure, UploadReceipt, UploadReleasesOutcome};
 
 /// The library's transfers over its store. Clones share the queues and the
@@ -303,7 +301,7 @@ impl Transfers {
     /// kept until the returned guard drops, for a test that needs the
     /// query's timing.
     #[cfg(any(test, feature = "test-utils"))]
-    pub fn hold_pin_reads_for_test(&self) -> Held {
+    pub fn hold_pin_reads_for_test(&self) -> pin::Held {
         self.pin_reads_hold.hold()
     }
 
@@ -320,27 +318,21 @@ impl Transfers {
         &self.outputs
     }
 
-    /// The plan of a pin of the release, as the download worker reads it.
-    #[cfg(any(test, feature = "test-utils"))]
-    pub async fn pin_plan_for_test(&self, release_id: &str) -> pin_transfer::PinPlan {
-        let files = self.find_files_to_pin(release_id).await.unwrap();
-        pin_transfer::ReleaseTransfer::new(self.clone(), release_id.to_string())
-            .start(files)
-            .unwrap()
-    }
-
-    /// Run the pin of `plan` as the download worker does, ending `entry` in
-    /// the write that pins the release's files, for a test that drives a
-    /// pin without the worker.
+    /// Plan and run the pin of `release` as the download worker does, ending
+    /// `entry` in the write that pins the release's files, for a test that
+    /// drives a pin without the worker.
     #[cfg(any(test, feature = "test-utils"))]
     pub async fn pin_release_files_for_test(
         &self,
         release: &str,
-        plan: &pin_transfer::PinPlan,
         entry: crate::ActiveEntry<crate::DownloadRequest>,
         on_progress: impl FnMut(crate::DownloadTransferProgress) + Send,
     ) -> Result<crate::Finished, TransferError> {
-        self.pin_release_files_with_progress(release, plan, entry, on_progress).await
+        let files = self.find_files_to_pin(release).await.unwrap();
+        let plan = pin_transfer::ReleaseTransfer::new(self.clone(), release.to_string())
+            .start(files)
+            .unwrap();
+        self.pin_release_files_with_progress(release, &plan, entry, on_progress).await
     }
 
     /// Drain a pin's progress `feed` as the download worker does, for a

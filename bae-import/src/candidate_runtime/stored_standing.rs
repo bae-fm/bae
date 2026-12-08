@@ -307,6 +307,7 @@ impl SaveFailure {
 
     /// Whether identifying the candidate again can land what this run could
     /// not.
+    #[cfg(any(test, feature = "test-utils"))]
     pub fn retryable(&self) -> bool {
         match self {
             Self::NotWritten { .. } => true,

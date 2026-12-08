@@ -667,18 +667,23 @@ mod progress;
 mod rounds;
 mod search;
 
-pub use context::{
-    BarcodeEvidence, CatalogEvidence, DiscIdEvidence, IsrcEvidence, SearchEvidence,
-    SearchedCatalog, SignalsContext,
-};
+#[cfg(test)]
+pub(crate) use context::SearchedCatalog;
+pub use context::SignalsContext;
+#[cfg(any(test, feature = "test-utils"))]
+pub use context::{BarcodeEvidence, DiscIdEvidence};
 use numbers::start_catalog_progress;
-pub use numbers::{CatalogLookup, CatalogProgress, CatalogSearch};
+#[cfg(test)]
+pub(crate) use numbers::CatalogSearch;
+pub use numbers::{CatalogLookup, CatalogProgress};
 pub use pressings::{PressingKey, PressingLookup};
 use progress::{start_barcode_progress, start_discid_progress, start_isrc_progress};
 pub use progress::{
-    BarcodeProgress, DiscIdAnswer, DiscLookup, DiscidProgress, IsrcProgress, LookupResults,
-    LookupState, ProviderLookup, ValueLookup,
+    BarcodeProgress, DiscIdAnswer, DiscidProgress, IsrcProgress, LookupResults, LookupState,
+    ValueLookup,
 };
+#[cfg(any(test, feature = "test-utils"))]
+pub use progress::{DiscLookup, ProviderLookup};
 use search::start_search_progress;
 pub use search::{SearchProgress, TitleSearch};
 

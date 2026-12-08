@@ -99,6 +99,7 @@ impl LibraryManager {
     }
 
     /// Stop the sync loop: returns once no pass runs.
+    #[cfg(any(test, feature = "test-utils"))]
     pub async fn stop_sync(&self) -> Result<(), LibraryError> {
         Ok(self.store.stop_sync().await?)
     }

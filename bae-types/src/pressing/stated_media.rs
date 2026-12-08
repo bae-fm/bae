@@ -57,15 +57,6 @@ impl StatedMedia {
             Self::Formats(formats) => formats.iter().map(|format| format.medium).collect(),
         }
     }
-
-    /// Whether any stated carrier is one `is` picks out.
-    pub fn any(&self, is: impl Fn(Medium) -> bool) -> bool {
-        match self {
-            Self::Undescribed => false,
-            Self::PerMedium(media) => media.iter().flatten().any(|medium| is(*medium)),
-            Self::Formats(formats) => formats.iter().filter_map(|format| format.medium).any(is),
-        }
-    }
 }
 
 #[cfg(test)]

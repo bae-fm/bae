@@ -26,6 +26,7 @@ pub struct RelativeFolder(Vec<u8>);
 
 impl RelativeFolder {
     /// The watched folder itself.
+    #[cfg(any(test, feature = "test-utils"))]
     pub fn root() -> Self {
         Self(Vec::new())
     }

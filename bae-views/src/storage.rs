@@ -17,7 +17,7 @@ mod kept_window_reads;
 mod key_reads;
 mod lists;
 mod order;
-pub mod order_fragments;
+pub(crate) mod order_fragments;
 mod position_reads;
 mod reads;
 mod row;

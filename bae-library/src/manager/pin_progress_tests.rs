@@ -40,14 +40,12 @@ async fn a_pins_bytes_never_fall_back_as_a_file_lands() {
     .await;
     let (bytes_tx, mut bytes) = tokio::sync::mpsc::unbounded_channel();
     let pin = bae_util::test_spawn::task({
-        let manager = test.library.manager().clone();
         let transfers = transfers.clone();
         let release_id = release_id.clone();
         async move {
             let entry = transfers.started_pin_entry_for_test(&release_id).await;
-            let plan = pin_plan(&manager, &release_id).await;
             transfers
-                .pin_release_files_for_test(&release_id, &plan, entry, move |progress| {
+                .pin_release_files_for_test(&release_id, entry, move |progress| {
                     bytes_tx.send(progress.bytes_done).unwrap();
                 })
                 .await
@@ -161,14 +159,12 @@ async fn a_failed_files_bytes_never_count() {
     let mut downloads = manager.store.subscribe_download_file_transfers();
     let (bytes_tx, mut bytes) = tokio::sync::mpsc::unbounded_channel();
     let pin = bae_util::test_spawn::task({
-        let manager = test.library.manager().clone();
         let transfers = transfers.clone();
         let release_id = release.id.clone();
         async move {
             let entry = transfers.started_pin_entry_for_test(&release_id).await;
-            let plan = pin_plan(&manager, &release_id).await;
             transfers
-                .pin_release_files_for_test(&release_id, &plan, entry, move |progress| {
+                .pin_release_files_for_test(&release_id, entry, move |progress| {
                     bytes_tx.send(progress.bytes_done).unwrap();
                 })
                 .await
@@ -286,7 +282,6 @@ async fn pin_release_counts_audio_and_keeps_cover_evictable() {
     transfers
         .pin_release_files_for_test(
             &release.id,
-            &pin_plan(manager, &release.id).await,
             transfers.started_pin_entry_for_test(&release.id).await,
             |update| progress.push(update),
         )

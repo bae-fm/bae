@@ -164,15 +164,6 @@ impl LibraryManager {
         self.diagnostics.report_bug(operation, error);
     }
 
-    /// Report work that panicked apart from its caller as a bug, and hand the
-    /// failure back for the caller's own error.
-    pub fn bug(
-        &self,
-        failed: bae_util::task_failure::TaskFailed,
-    ) -> bae_util::task_failure::TaskFailed {
-        self.diagnostics.bug(failed)
-    }
-
     /// Run `work`, named `operation`, on the blocking pool, its panic
     /// reported as a bug whether or not its caller still waits
     /// ([`Diagnostics::blocking`]).
@@ -182,12 +173,6 @@ impl LibraryManager {
         work: impl FnOnce() -> T + Send + 'static,
     ) -> Result<T, bae_util::task_failure::TaskFailed> {
         self.diagnostics.blocking(operation, work).await
-    }
-
-    /// Report `bug`, work that panicked, and hand it back for the caller's
-    /// own error, as [`Self::bug`] does for a join.
-    pub fn panicked(&self, bug: Bug) -> Bug {
-        self.diagnostics.panicked(bug)
     }
 
     /// Follow the sync status to log its failure and report a failed pass,

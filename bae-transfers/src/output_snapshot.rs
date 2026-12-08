@@ -4,17 +4,13 @@
 //! percent the active one has reached travels apart, keyed by release.
 
 use crate::release_queue::{
-    ReleaseQueueEntry, ReleaseQueueOp, ReleaseQueueProgress, ReleaseQueueRow, ReleaseQueueSnapshot,
-    ReleaseQueueState,
+    ReleaseQueueEntry, ReleaseQueueRow, ReleaseQueueSnapshot, ReleaseQueueState,
 };
 use std::path::PathBuf;
 
 pub type OutputState = ReleaseQueueState<u8>;
-pub type OutputOp = ReleaseQueueOp<OutputRequest, u8>;
 /// A release to queue for export or save.
 pub type OutputEntry = ReleaseQueueEntry<OutputRequest>;
-pub type OutputProgress = ReleaseQueueProgress;
-pub type OutputRow = ReleaseQueueRow<OutputRequest, u8>;
 pub type OutputSnapshot = ReleaseQueueSnapshot<OutputRequest, u8>;
 /// An export's phase without its percent, which travels as its transfer.
 pub type OutputPhase = ReleaseQueueState<()>;
@@ -22,6 +18,7 @@ pub type OutputPhaseRow = ReleaseQueueRow<OutputRequest, ()>;
 /// The export queue as a reader that takes each export's percent apart sees
 /// it: it changes only as entries come, go, start or fail, the queue pauses,
 /// or a release it names changes.
+#[cfg(any(test, feature = "test-utils"))]
 pub type OutputPhaseSnapshot = ReleaseQueueSnapshot<OutputRequest, ()>;
 
 #[derive(Debug, Clone, PartialEq)]

@@ -21,33 +21,40 @@ mod transfers;
 pub use download_entry::{DownloadEntry, DownloadKind, DownloadStep};
 pub use download_snapshot::{
     DownloadPhase, DownloadProgress, DownloadProgressError, DownloadRate, DownloadRequest,
-    DownloadRow, DownloadSnapshot, DownloadTransfer, DownloadTransferProgress,
-    MoveToThisDeviceTransferProgress, MoveToThisDeviceTransfers, QueuedDownload, QueuedPin,
+    DownloadRow, DownloadTransfer, DownloadTransferProgress, MoveToThisDeviceTransferProgress,
+    MoveToThisDeviceTransfers,
 };
+#[cfg(any(test, feature = "test-utils"))]
+pub use download_snapshot::{DownloadSnapshot, QueuedPin};
+#[cfg(any(test, feature = "test-utils"))]
+pub use output_snapshot::OutputPhaseSnapshot;
 pub use output_snapshot::{
-    OutputEntry, OutputKind, OutputOp, OutputPhase, OutputPhaseRow, OutputPhaseSnapshot,
-    OutputProgress, OutputRequest, OutputRow, OutputSnapshot, OutputState,
+    OutputEntry, OutputKind, OutputPhase, OutputPhaseRow, OutputRequest, OutputSnapshot,
+    OutputState,
 };
-pub use queued_releases::{download_list, tables};
-pub use queued_releases::{ActiveEntry, Finished, QueuedPayload, QueuedReleases, RunningOp};
+#[cfg(any(test, feature = "test-utils"))]
+pub use queued_releases::download_list;
+pub use queued_releases::tables;
+use queued_releases::QueuedReleases;
+pub use queued_releases::{ActiveEntry, Finished, RunningOp};
 #[cfg(desktop)]
 pub use release_queue::ReleaseQueueEntries;
 pub use release_queue::{
-    transfer_summary, QueueWait, QueuedRelease, ReleaseQueueCounts, ReleaseQueueEntry,
-    ReleaseQueueOp, ReleaseQueueProgress, ReleaseQueueRow, ReleaseQueueSnapshot, ReleaseQueueState,
-    TransferCount, TransferStage,
+    transfer_summary, QueueWait, QueuedRelease, ReleaseQueueCounts, ReleaseQueueOp,
+    ReleaseQueueProgress, ReleaseQueueRow, TransferCount, TransferStage,
 };
-pub use release_transfers::{ReleaseTransferReport, ReleaseTransfers, ReleaseTransfersWatch};
-pub use storage_actions::{DbStorageActionFlags, DbStorageActions};
-pub use storage_moves::{StorageMoveError, StorageMoveRefusal};
 #[cfg(any(test, feature = "test-utils"))]
-pub use transfers::Held;
+pub use release_queue::{ReleaseQueueEntry, ReleaseQueueState};
+pub use release_transfers::{ReleaseTransfers, ReleaseTransfersWatch};
+pub use storage_actions::{DbStorageActionFlags, DbStorageActions};
+pub use storage_moves::StorageMoveError;
+#[cfg(any(test, feature = "test-utils"))]
+pub use transfers::pin_transfer::{TransferProgress, TransferProgressFeed};
+#[cfg(all(desktop, any(test, feature = "test-utils")))]
+pub use transfers::saved_credits;
 pub use transfers::{
-    pin_transfer, TransferError, TransferWork, Transfers, UploadBatchFailure, UploadReceipt,
-    UploadReleasesOutcome,
+    TransferError, Transfers, UploadBatchFailure, UploadReceipt, UploadReleasesOutcome,
 };
-#[cfg(desktop)]
-pub use transfers::{ResolvedSaveTags, SaveTags};
 
 include!(concat!(env!("OUT_DIR"), "/schema.rs"));
 

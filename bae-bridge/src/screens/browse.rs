@@ -2,12 +2,6 @@
 
 use crate::types::BridgeError;
 
-mirror_enum! {
-    crate::types::BridgeLiveQueryCause = coven::LiveQueryCause,
-    from_core: pub(crate) fn,
-    variants: { Request, Write, RequestAndWrite },
-}
-
 /// One value an album selection delivered: the ids it read, and those of them
 /// the library no longer shows, by id.
 #[derive(Debug, Clone, uniffi::Record)]

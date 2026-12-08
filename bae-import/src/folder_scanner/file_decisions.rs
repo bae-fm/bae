@@ -205,6 +205,7 @@ impl StoredCandidateEdits {
     }
 
     /// Nothing stored: every file and every sheet keeps the scan's proposal.
+    #[cfg(any(test, feature = "test-utils"))]
     pub fn none() -> Self {
         Self::default()
     }
@@ -215,11 +216,5 @@ impl StoredCandidateEdits {
 
     pub(crate) fn revision_for_hash(&self, content_hash: &str) -> u64 {
         self.for_hash(content_hash).map_or(0, |edits| edits.revision)
-    }
-
-    /// One candidate's decisions, to be added to and written back. Empty when
-    /// it has none yet.
-    pub fn take(mut self, content_hash: &str) -> CandidateFileEdits {
-        self.0.remove(content_hash).unwrap_or_default()
     }
 }

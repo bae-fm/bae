@@ -79,6 +79,7 @@ fn release_run(stored: &StoredRuntime) -> Option<IdentificationRuntime> {
 impl CandidateRuntime {
     /// What is in flight for `key` right now, read from the tables; `None`
     /// when nothing is.
+    #[cfg(any(test, feature = "test-utils"))]
     pub(crate) async fn snapshot(
         &self,
         key: &CandidateKey,

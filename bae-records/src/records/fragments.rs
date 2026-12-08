@@ -102,25 +102,17 @@ impl MediaOfRelease {
 }
 
 // What an album's page says above its releases of the records that hold them,
-// by the album: its credits ([`AlbumCredits`]), and whether it has more than
-// one release to choose among.
+// by the album: its credits ([`AlbumCredits`]).
 coven::fragment!(
-    DetailedAlbum complete { has_release_choices: bool },
+    DetailedAlbum,
     r#"
     SELECT album.id AS detailed_album_id,
-           @crate::records::fragments::AlbumCredits(parent: album) AS album_credits,
-           (SELECT COUNT(*) > 1 FROM releases AS held WHERE held.album_id = album.id)
-               AS has_release_choices
+           @crate::records::fragments::AlbumCredits(parent: album) AS album_credits
     FROM albums AS album
 "#
 );
 
 impl DetailedAlbum {
-    /// Whether the album has more than one release.
-    pub fn has_release_choices(&self) -> bool {
-        self.has_release_choices
-    }
-
     /// The album's credits, in list order.
     pub fn into_credits(self) -> Result<Vec<crate::credits::LibraryCredit>, DbError> {
         let credits = self.album_credits.ok_or_else(|| {
@@ -501,29 +493,5 @@ impl LibraryAlbum {
             )
         })?;
         Ok((self.album_id, self.title, credits.credits))
-    }
-}
-
-// Each track's release and title, and the credits it shows (its own, else its
-// album's), as the JSON array [`super::read::credit_line_of_json`] reads.
-coven::fragment!(
-    ShownTrack,
-    r#"
-    SELECT track.id AS track_id, track.release_id, track.title,
-           @crate::records::credit_fragments::TrackCredits(parent: track) AS credits
-    FROM tracks AS track
-"#
-);
-
-impl ShownTrack {
-    /// The track's release, title and shown credits as the JSON array that
-    /// [`super::read::credit_line_of_json`] reads. Every track's release has
-    /// an album, so the credits' own SQL yields a value for every track: a
-    /// missing one is a broken composition.
-    pub fn into_parts(self) -> Result<(String, String, String), DbError> {
-        let shown = self.credits.ok_or_else(|| {
-            DbError::unreadable(format!("the credits of track {}", self.track_id), None::<String>)
-        })?;
-        Ok((self.release_id, self.title, shown.credits))
     }
 }

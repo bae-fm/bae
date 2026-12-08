@@ -55,12 +55,14 @@ impl CreditRoleKind {
     }
 
     /// Every writing role, in declaration order.
+    #[cfg(any(test, feature = "test-utils"))]
     pub fn writing() -> impl Iterator<Item = Self> {
         Self::ALL.iter().copied().filter(|kind| kind.is_writing())
     }
 
     /// The writing roles' keys as a SQL list, `'writer', 'composer', …`, to
     /// stand between the parentheses of an `IN`.
+    #[cfg(test)]
     pub fn writing_keys_sql() -> String {
         Self::writing().map(|kind| format!("'{}'", kind.key())).collect::<Vec<_>>().join(", ")
     }
@@ -79,6 +81,7 @@ vocabulary! {
         Pre => "pre",
         Re => "re",
     }
+    ALL: #[cfg(any(test, feature = "test-utils"))]
 }
 
 /// What an artist did on a work, release or track: a role bae names, or the
@@ -188,6 +191,7 @@ impl CreditSection {
 }
 
 impl CreditedAs {
+    #[cfg(any(test, feature = "test-utils"))]
     /// A credit in role `kind` with no qualifiers.
     pub fn of(kind: CreditRoleKind) -> Self {
         Self { role: CreditRole::Kind(kind), qualifiers: Vec::new() }

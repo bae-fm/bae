@@ -35,10 +35,6 @@ pub struct SourceDurations {
 }
 
 impl SourceDurations {
-    pub fn new(units: Vec<SourceDuration>) -> Self {
-        Self { units }
-    }
-
     /// What this unit plays for; no row when it is not part of this duration
     /// set's effective layout.
     pub fn duration_of(&self, audio: &AudioFile) -> Option<u64> {

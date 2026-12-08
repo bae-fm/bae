@@ -5,7 +5,6 @@ mod markup;
 pub mod models;
 use crate::catalog::Catalog;
 use crate::remote_image::{CoverLabel, CoverStanding, DownscaledCopy, RemoteCover, RemoteImageSet};
-pub use client::DiscogsClient;
 pub use models::*;
 use std::fmt::Display;
 use tracing::debug;

@@ -16,7 +16,7 @@ pub fn loudness_gain_db(loudness_lufs: f64) -> f64 {
 
 /// The linear gain that brings audio measured at `loudness_lufs` to the
 /// target loudness, before the peak cap. `1.0` = no change.
-pub fn loudness_gain_linear(loudness_lufs: f64) -> f64 {
+pub(crate) fn loudness_gain_linear(loudness_lufs: f64) -> f64 {
     10f64.powf(loudness_gain_db(loudness_lufs) / 20.0)
 }
 

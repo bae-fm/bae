@@ -65,6 +65,7 @@ impl Credited {
     }
 
     /// `artist`, followed by the default separator.
+    #[cfg(any(test, feature = "test-utils"))]
     pub fn plain(artist: PersonAssignment) -> Self {
         Self { artist, join: None }
     }
@@ -155,11 +156,13 @@ pub enum PeopleStanding {
 
 impl PersonAssignment {
     /// A credit known only by name: what a person types.
+    #[cfg(any(test, feature = "test-utils"))]
     pub fn named(name: impl Into<String>) -> Self {
         Self::Credit { credit: ArtistCredit::named(name) }
     }
 
     /// A library artist, printed by its own name.
+    #[cfg(any(test, feature = "test-utils"))]
     pub fn picked(artist: ExistingPerson) -> Self {
         Self::Picked { artist, credit_name: None }
     }

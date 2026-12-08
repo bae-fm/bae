@@ -16,7 +16,7 @@
 
 use bae_store::{statement_rows, WriteStatements};
 
-pub mod row_fragments;
+pub(crate) mod row_fragments;
 
 coven::read!(
     DueCredit { held: bool },

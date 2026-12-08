@@ -116,7 +116,7 @@ pub(super) fn offered_rows(context: &SignalsContext) -> Vec<Vec<MetadataResult>>
     rows.into_iter().map(|(_, records)| records).collect()
 }
 
-fn asked_of(providers: &[super::ProviderLookup], source: LookupCatalog) -> bool {
+fn asked_of(providers: &[super::progress::ProviderLookup], source: LookupCatalog) -> bool {
     providers.iter().any(|provider| provider.source == source)
 }
 

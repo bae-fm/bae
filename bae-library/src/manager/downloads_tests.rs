@@ -330,7 +330,7 @@ async fn queue_pin(manager: &LibraryManager, release_id: &str) {
 /// read apart from the queue's table.
 #[tokio::test]
 async fn download_transfers_report_each_driven_file_progress() {
-    use bae_transfers::pin_transfer::TransferProgress;
+    use bae_transfers::TransferProgress;
 
     let (test, _temp_dir) = setup_test_manager().await;
 
@@ -373,7 +373,7 @@ async fn download_transfers_report_each_driven_file_progress() {
             transfers
                 .drive_pin_for_test(
                     &release_id,
-                    bae_transfers::pin_transfer::TransferProgressFeed::of_test_channel(progress_rx),
+                    bae_transfers::TransferProgressFeed::of_test_channel(progress_rx),
                 )
                 .await
         })

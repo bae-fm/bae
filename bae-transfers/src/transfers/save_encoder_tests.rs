@@ -1,5 +1,5 @@
 use super::*;
-use crate::{ResolvedSaveTags, SaveTags};
+use crate::transfers::save::{ResolvedSaveTags, SaveTags};
 use bae_types::credits::CreditLine;
 
 fn resolved(

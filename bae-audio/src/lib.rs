@@ -44,18 +44,18 @@ pub use decode::byte_jump_keeps_place;
 #[cfg(desktop)]
 pub use decode::verification::decode_audio_to_verifying_sink;
 pub use decode::DecodeStart;
-pub use decode::{
-    decode_audio, decode_audio_streaming, decode_audio_to_sink, decode_audio_to_sink_with_seek,
-};
+#[cfg(any(test, feature = "test-utils"))]
+pub use decode::{decode_audio, decode_audio_to_sink};
+pub use decode::{decode_audio_streaming, decode_audio_to_sink_with_seek};
 #[cfg(any(test, feature = "test-utils"))]
 pub use encode::encode_i32;
-pub use encode::{EncodeFormat, StreamEncodeFormat, StreamingEncoder, WriteSeek};
+pub use encode::{EncodeFormat, StreamEncodeFormat, StreamingEncoder};
 #[cfg(desktop)]
 pub use probe::seek_landing::{seek_landing_bytes, SEEK_LANDING_PLACES};
 pub use probe::{probe_audio, ProbeError, ProbeResult};
 pub use resample::Resampler;
 #[cfg(any(test, feature = "test-utils"))]
-pub use wav_read::{parse_streamed_wav, StreamedWav};
+pub use wav_read::parse_streamed_wav;
 
 /// Why a decode stopped short of its window.
 #[derive(Debug, Clone, thiserror::Error)]
@@ -95,6 +95,7 @@ impl DecodeError {
 }
 
 /// A whole decode: interleaved i32 samples plus the format they're in.
+#[cfg(any(test, feature = "test-utils"))]
 #[derive(Debug, Clone)]
 pub struct DecodedAudio {
     pub samples: Vec<i32>,

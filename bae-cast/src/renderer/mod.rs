@@ -16,5 +16,5 @@ pub(crate) mod published_devices;
 pub(crate) mod service_browser;
 
 pub use device::{RendererConnection, RendererDevice};
-pub use discovery::{RendererDiscovery, RendererServiceType};
+pub use discovery::RendererDiscovery;
 pub use published_devices::DeviceListWatch;

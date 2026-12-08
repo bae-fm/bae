@@ -6,6 +6,7 @@
 //! without joining separate lists.
 
 use crate::folder_scanner::AudioDamage;
+#[cfg(any(test, feature = "test-utils"))]
 use crate::types::RawTrackEdit;
 use crate::{SheetGroup, TrackTableSide};
 
@@ -167,6 +168,7 @@ mod stored_preview_target {
 
 /// The table's track rows in commit order — what the editor shapes into the
 /// release it writes.
+#[cfg(any(test, feature = "test-utils"))]
 pub fn mapping_tracks(table: &MappingTable) -> Vec<RawTrackEdit> {
     table
         .track_sides

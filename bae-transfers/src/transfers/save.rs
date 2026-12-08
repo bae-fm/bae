@@ -13,7 +13,7 @@ use std::num::NonZeroUsize;
 use std::sync::Arc;
 
 /// Tag fields to embed on an exported track file.
-pub struct SaveTags {
+pub(crate) struct SaveTags {
     pub title: String,
     /// The track's credits: its own, else the album's. Each is its own
     /// ARTIST value in the file, joined by nothing.
@@ -34,7 +34,7 @@ pub struct SaveTags {
 /// tag writer needs, before applying the user's metadata selection. Resolved
 /// from the database alone: no audio or cover read, so the filename-suggestion
 /// path can build it without touching a whole file or the cloud.
-pub struct ResolvedSaveTags {
+pub(crate) struct ResolvedSaveTags {
     pub tags: SaveTags,
     /// The track's number on its side.
     pub track_number: u32,
@@ -44,7 +44,7 @@ pub struct ResolvedSaveTags {
 impl ResolvedSaveTags {
     /// The tags a saved copy of a track carries, from what the library
     /// stores of it.
-    pub fn of(tags: bae_records::DbTrackTags) -> Self {
+    pub(crate) fn of(tags: bae_records::DbTrackTags) -> Self {
         Self {
             tags: SaveTags {
                 title: tags.title,
@@ -59,6 +59,16 @@ impl ResolvedSaveTags {
             total_tracks: tags.total_tracks,
         }
     }
+}
+
+/// The credits a saved copy of a track writes: its ARTIST values, then its
+/// ALBUMARTIST values.
+#[cfg(any(test, feature = "test-utils"))]
+pub fn saved_credits(
+    tags: bae_records::DbTrackTags,
+) -> (bae_types::credits::CreditLine, bae_types::credits::CreditLine) {
+    let tags = ResolvedSaveTags::of(tags).tags;
+    (tags.artists, tags.album_artists)
 }
 
 /// One track of a save: its tags, its stored audio, and which of its audio

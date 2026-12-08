@@ -64,7 +64,7 @@ pub mod wikidata;
 pub use error::CatalogError;
 pub use failure::{Failure, InternalFailure, LookupFailure};
 pub use rip::{AudioOrigin, AudioSource, CdProof, DownloadProof, StoreMarker};
-pub use search::{SearchQuery, SourceFailure, SourceLookup};
+pub use search::SearchQuery;
 
 /// The four-digit year at the head of a metadata date string (`"1998"`,
 /// `"1998-05-01"`), or `None` when the value is absent or has no leading year.

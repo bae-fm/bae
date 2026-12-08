@@ -311,10 +311,6 @@ impl CandidateText {
     pub fn is_struck_out(&self, value: &str) -> bool {
         self.struck_out.contains(&squash(value))
     }
-
-    pub fn is_empty(&self) -> bool {
-        self.lines.is_empty()
-    }
 }
 
 /// How far a line of the folder's text speaks for this copy, least first.

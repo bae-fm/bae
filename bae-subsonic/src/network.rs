@@ -16,7 +16,7 @@ pub struct NetworkAddress {
 
 /// Reads the machine's addresses now. A failure to read them is the system's
 /// word, as text.
-pub type NetworkLister = dyn Fn() -> Result<Vec<NetworkAddress>, String> + Send + Sync;
+pub(crate) type NetworkLister = dyn Fn() -> Result<Vec<NetworkAddress>, String> + Send + Sync;
 
 /// The addresses a Subsonic app on another device could reach this machine
 /// at, by interface name and address: every IPv4 address except the loopback

@@ -18,8 +18,9 @@ rules = ["capability-boundaries", "capability-construction", "component-bundles"
 tools = ["bae-uniffi-bindgen"]
 
 # Items gated on test support take a raw connection: `Schema::open_bare_library`
-# applies a bare library's schema for every crate's tests.
-test_support_features = ["test-utils"]
+# applies a bare library's schema for every crate's tests. Test-instrumentation
+# is test support that records as it runs, which debug apps never turn on.
+test_support_features = ["test-utils", "test-instrumentation"]
 
 # The crates in dependency order: each depends, dev-dependencies included,
 # only on crates before it. bae-views sits below bae-library because the
@@ -594,10 +595,7 @@ task_types = [
 # Where one call writes how far it has got: the send end of the progress
 # stream the app last took.
 "bae_bridge::fast_value_stream::ProgressWriter" = "bae_bridge::fast_value_stream::ProgressStream"
-# One release's progress, listed among every release's transfer of its kind
-# while that transfer runs; dropping it removes the release. And a watch on
-# every release's progress.
-"bae_transfers::release_transfers::ReleaseTransferReport" = "bae_transfers::release_transfers::ReleaseTransfers"
+# A watch on every release's progress.
 "bae_transfers::release_transfers::ReleaseTransfersWatch" = "bae_transfers::release_transfers::ReleaseTransfers"
 # One read's fetch from storage, counted in the storage fetches while it
 # runs, and a watch on the playing track while one of its reads fetches.
@@ -897,7 +895,6 @@ task_types = [
 ]
 "bae-audio/src/sparse_buffer.rs" = ["NEXT_BUFFER_ID"]
 "bae-audio/src/stream_wake.rs" = ["StreamWake::new"]
-"bae-audio/src/test_reads.rs" = ["COUNTS"]
 "bae-audio/src/track_stream.rs" = ["StreamingState::new"]
 "bae-bridge/src/airplay_prompt.rs" = ["NativeCodePrompt::new"]
 "bae-bridge/src/audio_focus.rs" = ["PlatformAudioFocus::new"]
@@ -1114,7 +1111,6 @@ task_types = [
 "bae-transfers/src/release_transfers.rs" = [
     "ReleaseTransfers::clone",
     "ReleaseTransfers::new",
-    "ReleaseTransfers::report",
 ]
 "bae-util/src/server.rs" = [
     "ServerController::new",

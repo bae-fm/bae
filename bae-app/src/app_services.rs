@@ -223,11 +223,6 @@ impl AppServices {
     delegate_sync!(store, store_id => store_id() -> coven::StoreId);
     delegate_async!(secrets, ensure_mcp_token => ensure_mcp_token() -> Result<String, bae_preferences::SecretError>);
     delegate_async!(secrets, set_mcp_token => set_mcp_token(token: String) -> Result<(), bae_preferences::SecretError>);
-    delegate_async!(manager, set_mcp_config => set_mcp_config(config: bae_preferences::McpConfig) -> Result<(), bae_preferences::PreferencesError>);
-    delegate_async!(manager, set_subsonic_enabled => set_subsonic_enabled(enabled: bool) -> Result<(), bae_preferences::PreferencesError>);
-    delegate_async!(manager, set_subsonic_port => set_subsonic_port(port: u32) -> Result<(), bae_preferences::PreferencesError>);
-    delegate_async!(manager, set_subsonic_username => set_subsonic_username(username: String) -> Result<(), bae_preferences::PreferencesError>);
-    delegate_async!(manager, set_subsonic_network => set_subsonic_network(network: bae_preferences::SubsonicNetwork) -> Result<(), bae_preferences::PreferencesError>);
     delegate_async!(manager, set_cast_enabled => set_cast_enabled(enabled: bool) -> Result<(), bae_preferences::PreferencesError>);
     delegate_async!(manager, set_cast_transcode_format => set_cast_transcode_format(format: bae_preferences::CastTranscodeFormat) -> Result<(), bae_preferences::PreferencesError>);
     pub fn store_key_state(&self) -> Result<coven::StoreKeyState, bae_library::LibraryError> {
@@ -365,7 +360,6 @@ impl AppServices {
     delegate_view!(find_composer_item => find_composer_item(person_id: &str) -> Option<bae_views::DbComposerSummary>);
     delegate_view!(find_work_item => find_work_item(work_id: &str) -> Option<bae_views::DbWorkSummary>);
     delegate_view!(find_release_detail => find_release_detail(release_id: &str) -> Option<bae_views::album_detail::ReleaseDetail>);
-    delegate_view!(#[cfg(any(test, feature = "test-utils"))] get_albums => get_albums(sort: &[bae_views::AlbumSortCriterion]) -> Vec<bae_records::DbAlbum>);
 
     /// A library image's bytes, a cover's copy picked by `pixels`, the
     /// longer edge of the slot that draws it.
@@ -484,8 +478,6 @@ impl AppServices {
     delegate_view!(search_top_playable => search_top_playable(query: &bae_views::LibrarySearchQuery) -> Option<bae_views::DbTopPlayable>);
     delegate_async!(#[cfg(desktop)] transfers, set_outputs_paused => set_outputs_paused(paused: bool) -> Result<(), bae_transfers::TransferError>);
     delegate_async!(#[cfg(desktop)] transfers, cancel_output => cancel_output(release_id: &str) -> Result<(), bae_transfers::TransferError>);
-
-    delegate_async!(#[cfg(any(test, feature = "test-utils"))] manager, is_sync_configured => is_sync_configured() -> Result<bool, bae_library::LibraryError>);
 
     delegate_async!(playback, playback_play_release => play_release(release_id: String, start_track_id: Option<String>, shuffle: bool) -> Result<bae_playback::PlayOutcome, bae_playback::PlayError>);
     delegate_async!(playback, playback_play_releases => play_releases(release_ids: Vec<String>) -> Result<bae_playback::PlayOutcome, bae_playback::PlayError>);
@@ -692,16 +684,6 @@ impl AppServices {
     /// after each change.
     pub fn subscribe_uploads_paused(&self) -> bae_store::live_query::LiveValues<bool> {
         self.library.manager().values_until_closed(self.library.store().subscribe_uploads_paused())
-    }
-
-    /// `source`'s values as a surface pulls them: the first at once, then
-    /// each the source follows with, until the surface cancels or the
-    /// library closes.
-    pub fn follow_source<T: Clone + PartialEq + Send + 'static>(
-        &self,
-        source: impl bae_store::live_query::IntoLiveSource<T>,
-    ) -> bae_store::live_query::LiveValues<T> {
-        self.library.manager().values_until_closed(source)
     }
 
     /// Whether files move only on unmetered networks: the first value at

@@ -32,18 +32,21 @@ pub mod verdict;
 pub mod view;
 
 pub use agreements::{Agreements, CandidateText};
-pub use combine::{Findings, LookupAnswers, NamedNote, NarrowedOut};
-pub use fit::{unattended_pick, Declined, FolderCheck, TracklistFit, UnattendedPick};
+#[cfg(any(test, feature = "test-utils"))]
+pub use combine::NarrowedOut;
+pub use combine::{Findings, NamedNote};
+pub use fit::{unattended_pick, Declined, FolderCheck, TracklistFit};
 pub use lookup_choices::{ChoiceChange, LookupChoiceEdit, LookupChoices, SearchWords};
 pub use medium::MediumConflict;
 pub use not_asked::NotAskedReason;
 pub use release_group::PressingLink;
 pub use shared_album::{AlbumLink, SharedAlbum};
+#[cfg(any(test, feature = "test-utils"))]
 pub use state::{
-    BarcodeProgress, CatalogProgress, DiscIdAnswer, DiscLookup, DiscidProgress, IdentifyEvent,
-    IdentifyState, IsrcProgress, LookupOutcome, LookupResults, LookupState, ProviderLookup,
-    SearchProgress, TitleSearch, ValueLookup,
+    BarcodeProgress, CatalogProgress, DiscLookup, DiscidProgress, IdentifyEvent, IsrcProgress,
+    LookupState, ProviderLookup, SearchProgress, ValueLookup,
 };
+pub use state::{DiscIdAnswer, IdentifyState, TitleSearch};
 pub use verdict::{IdentifyFailure, TerminalVerdict};
 pub use view::{
     BarcodeStepView, CatalogCandidateView, CatalogStepView, CellCards, ChipLook, ChipState,

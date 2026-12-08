@@ -141,6 +141,7 @@ impl ReleaseQueueProgress {
     /// each part dropped when its count is zero. The order and the drop rule
     /// are the decision; only the two verbs differ by queue, so the caller
     /// names them.
+    #[cfg(any(test, feature = "test-utils"))]
     pub fn summary_parts(&self, active_key: &str, queued_key: &str) -> Vec<CountLabel> {
         [(active_key, self.active), ("core.queue.failed", self.failed), (queued_key, self.queued)]
             .into_iter()
@@ -150,6 +151,7 @@ impl ReleaseQueueProgress {
 
     /// The Pinning screen's line: the summary parts of a queue of pins, in
     /// pinning's words.
+    #[cfg(any(test, feature = "test-utils"))]
     pub fn pin_summary_parts(&self) -> Vec<CountLabel> {
         self.summary_parts("core.queue.pinning", "core.queue.queued_to_pin")
     }

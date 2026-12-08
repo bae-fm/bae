@@ -26,7 +26,7 @@ mod values;
 pub use crate::live_results::UnreturnedResults;
 /// Where a live source reports a panic around a coven run.
 pub use coven::task::BugSinkRef;
-pub use read::{LiveRead, LiveRequest, ReadFor};
+pub use read::LiveRead;
 pub use values::{IntoLiveSource, LiveSource, LiveValues, NextValue};
 
 /// The subscription is over: it was cancelled, or its query is gone or has

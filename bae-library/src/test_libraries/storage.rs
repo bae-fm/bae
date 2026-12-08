@@ -105,7 +105,7 @@ pub async fn remove_uploaded_file(
 
 /// Wait until the download queue's live read holds what `done` looks for,
 /// and return that queue.
-pub async fn download_queue_until(
+pub(crate) async fn download_queue_until(
     transfers: &bae_transfers::Transfers,
     done: impl Fn(&bae_transfers::DownloadSnapshot) -> bool,
 ) -> bae_transfers::DownloadSnapshot {

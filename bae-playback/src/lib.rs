@@ -57,15 +57,13 @@ const TEST_SCHEMA: bae_store::Schema = bae_store::Schema::new(&[
 ]);
 
 pub use audio_focus::{AudioFocus, AudioFocusRefused, AudioFocusSystem};
-pub use audio_output::{
-    AudioError, AudioOutput, AudioOutputDevice, AudioState, AudioStream, CompletionEvent,
-    PositionEvent,
-};
+#[cfg(any(test, feature = "test-utils"))]
+pub use audio_output::AudioOutput;
+pub use audio_output::{AudioError, AudioOutputDevice};
 #[cfg(any(test, feature = "test-utils"))]
 pub use capture_output::{
-    AudioClock, CaptureAudioDevice, CaptureAudioOutput, CapturedStream, CapturedStreamSender,
-    CapturedStreams, ManualCaptureAudioOutput, ManualCaptureDevice, PlayedReport,
-    RealtimeProbeDevice, RealtimeProbeOutput,
+    AudioClock, CaptureAudioDevice, CapturedStream, CapturedStreams, ManualCaptureDevice,
+    RealtimeProbeDevice,
 };
 #[cfg(any(test, feature = "test-utils"))]
 pub use clock::ManualPlaybackClock;
@@ -76,7 +74,6 @@ pub use clock::{LocalZone, LocalZoneError, LocalZoneRef};
 pub use clock::{PlaybackClock, PlaybackClockRef, PlaybackSleep};
 pub use context::ContextSource;
 pub use error::read_failure_reason;
-pub use error::PlaybackError;
 pub use error_reason::{AudioOutputProblem, PlaybackDiagnostic, PlaybackErrorReason};
 pub use now_playing::{
     MediaControlPlayback, NowPlayingDisplay, NowPlayingTrack, NowPlayingValues, PlayingTrack,
@@ -85,8 +82,7 @@ pub use now_playing::{
 #[cfg(any(test, feature = "test-utils"))]
 pub use progress::PlaybackPositionsWatch;
 pub use progress::{
-    PlaybackChange, PlaybackPosition, PlaybackPositions, PlaybackProgress, PlaybackProgressFeed,
-    PlaybackTimeline, PlaybackValues, PositionMotion, PreviewPosition, PreviewState,
+    PlaybackChange, PlaybackProgress, PlaybackProgressFeed, PlaybackTimeline, PreviewState,
     PreviewTimelinePoint, RemotePlayback, TimelinePoint, POSITION_REPORT_INTERVAL_MS,
 };
 pub use queue::{NextEntry, PlaybackQueue, PreviousAction, QueueEntry, QueueEntryId, QueueLane};
@@ -94,13 +90,12 @@ pub use queue::{NextEntry, PlaybackQueue, PreviousAction, QueueEntry, QueueEntry
 pub use queue_values::ResolvedQueueSnapshot;
 pub use queue_values::{QueueItem, QueueStatus, ResolvedContext};
 pub use repeat_mode::RepeatMode;
-pub use replay_gain::{loudness_gain_db, loudness_gain_linear, ReplayGainModeCell, TrackLoudness};
+pub use replay_gain::{loudness_gain_db, ReplayGainModeCell, TrackLoudness};
 pub use service::{
     LoadingTrack, PlayError, PlayOutcome, PlaybackHandle, PlaybackPauseReason, PlaybackService,
     PlaybackSideCountdown, PlaybackSidePausePrompt, PlaybackState, PlaybackTrackInfo,
     QueueEditError, SetVolumeError,
 };
-pub use source::{TrackCrossing, TrackFmt};
-pub use timeline::{StreamPosition, TrackTimeline};
+pub use timeline::StreamPosition;
 pub use track_buffered::{TrackBuffered, TrackBufferedFollow, TrackSpan};
 pub use volume_level::Volume;

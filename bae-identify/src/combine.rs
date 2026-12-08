@@ -74,6 +74,7 @@ pub struct NarrowedOut {
 }
 
 impl NarrowedOut {
+    #[cfg(any(test, feature = "test-utils"))]
     pub fn is_empty(&self) -> bool {
         self.matches.is_empty()
     }

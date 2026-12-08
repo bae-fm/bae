@@ -3,7 +3,7 @@
 //! transitions, their progress, and their subscribed storage values.
 
 use bae_records::GallerySource;
-use bae_transfers::pin_transfer::TransferProgress;
+use bae_transfers::TransferProgress;
 use bae_util::test_channels::HANG_GUARD;
 use bae_util::test_files::TestFolder;
 use bae_views::album_detail::ReleaseStorageState;
@@ -53,9 +53,7 @@ async fn create_remote_release(
 }
 
 /// Drain a transfer receiver to its terminal event.
-async fn collect_progress(
-    mut rx: bae_transfers::pin_transfer::TransferProgressFeed,
-) -> Vec<TransferProgress> {
+async fn collect_progress(mut rx: bae_transfers::TransferProgressFeed) -> Vec<TransferProgress> {
     let mut events = Vec::new();
     while let Some(event) = rx.recv().await {
         let terminal =

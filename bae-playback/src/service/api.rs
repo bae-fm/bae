@@ -121,6 +121,8 @@ pub(crate) type QueueEditReply<T> = oneshot::Sender<Result<T, QueueEditError>>;
 
 #[derive(Debug)]
 pub(crate) enum PlaybackCommand {
+    /// Play one track; only tests send it.
+    #[cfg(any(test, feature = "test-utils"))]
     Play(String),
     /// Play a release from `start_track_id`, or from its first track.
     PlayRelease {
@@ -186,7 +188,9 @@ pub(crate) enum PlaybackCommand {
         error: Arc<bae_track_audio::TrackReadError>,
     },
     Previous,
-    /// Seek to this time in the current track, as the player shows it.
+    /// Seek to this time in the current track, as the player shows it; only
+    /// tests send it.
+    #[cfg(any(test, feature = "test-utils"))]
     Seek(TrackTime),
     /// Seek by slider ratio (0.0–1.0) of the current track's duration and pregap.
     SeekByRatio(f64),
@@ -458,6 +462,7 @@ impl PlaybackHandle {
         self.worker.send(PlaybackMessage::Asked(command)).map_err(|ended| ended.end)
     }
 
+    #[cfg(any(test, feature = "test-utils"))]
     pub fn play(&self, track_id: String) {
         self.dispatch(PlaybackCommand::Play(track_id));
     }
@@ -526,6 +531,7 @@ impl PlaybackHandle {
     }
     /// Seek the current track to `time`, from its start (INDEX 01) as the
     /// player shows it; a negative time lands in its pregap.
+    #[cfg(any(test, feature = "test-utils"))]
     pub fn seek(&self, time: TrackTime) {
         self.dispatch(PlaybackCommand::Seek(time));
     }

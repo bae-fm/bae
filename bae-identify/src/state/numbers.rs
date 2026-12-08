@@ -2,10 +2,11 @@
 //! ones that come into effect as found releases carry what the folder
 //! states, each searched under the artists its catalog's search names.
 
+use super::progress::ProviderLookup;
 use super::progress::{
     answer_provider, ask_every, providers_failures, providers_results, providers_settled,
 };
-use super::{Effect, LookupOutcome, LookupResults, LookupState, ProviderLookup, SignalsContext};
+use super::{Effect, LookupOutcome, LookupResults, LookupState, SignalsContext};
 use crate::row_facts::FolderFacts;
 use bae_catalogs::catalog::LookupCatalog;
 use bae_catalogs::search::{MetadataResult, SourceFailure};
@@ -181,11 +182,6 @@ impl CatalogProgress {
     /// Every chosen number's results, in chosen order.
     pub fn results(&self) -> LookupResults {
         self.lookups().iter().flat_map(CatalogLookup::results).collect()
-    }
-
-    /// Every provider that failed any chosen number's lookup.
-    pub fn failures(&self) -> Vec<SourceFailure> {
-        self.lookups().iter().flat_map(CatalogLookup::failures).collect()
     }
 
     /// The chosen numbers' lookups, in chosen order.

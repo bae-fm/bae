@@ -20,6 +20,7 @@ impl PlaybackService {
             self.cancel_side_pause_countdown();
         }
         match command {
+            #[cfg(any(test, feature = "test-utils"))]
             PlaybackCommand::Play(track_id) => {
                 self.handle_play(track_id).await;
             }
@@ -101,6 +102,7 @@ impl PlaybackService {
             PlaybackCommand::Previous => {
                 self.handle_previous().await;
             }
+            #[cfg(any(test, feature = "test-utils"))]
             PlaybackCommand::Seek(time) => self.seek_to_track_time(time).await,
             PlaybackCommand::SeekByRatio(ratio) => self.seek_by_ratio(ratio).await,
             PlaybackCommand::SetVolume(volume, reply) => {

@@ -23,12 +23,12 @@ mod file_decisions;
 mod file_reads;
 pub mod fragments;
 mod invalid;
-pub mod listed_fragments;
+pub(crate) mod listed_fragments;
 mod progress;
 pub(super) mod read;
 mod reading;
 mod roots;
-pub mod row_fragments;
+pub(crate) mod row_fragments;
 mod sidecar;
 pub(crate) mod supported_cover;
 pub(super) mod tag_snapshot;
@@ -313,7 +313,7 @@ impl ImportTables {
 
     /// Store one folder's sidecar files, as the scan's batched write stores
     /// them.
-    #[cfg(any(test, feature = "test-utils", debug_assertions))]
+    #[cfg(any(test, feature = "test-utils"))]
     pub async fn save_folder_sidecar(
         &self,
         watched_folder_path: &Path,
@@ -874,10 +874,6 @@ fn misplaced(
         });
     }
     if let (ScanItem::Discovered(candidate) | ScanItem::Valid(candidate), false) = (item, grouped) {
-        #[expect(
-            clippy::read_pick,
-            reason = "kept finding: finds a stored candidate with a part outside the watched folder it is stored under"
-        )]
         if !candidate.file_root.starts_with(root)
             || candidate.files.parts.iter().any(|part| !part.folder.starts_with(root))
         {

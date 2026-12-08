@@ -31,7 +31,9 @@ pub use actions::{
 };
 pub use model::*;
 pub use selection::SelectionOffer;
-pub use standing::{BadgeTone, NeedsYouReason, PendingBadge, PendingStanding, PendingState};
+#[cfg(any(test, feature = "test-utils"))]
+pub use standing::PendingState;
+pub use standing::{BadgeTone, NeedsYouReason, PendingBadge, PendingStanding};
 
 /// What the last import of a candidate left in the tables.
 ///

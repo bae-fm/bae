@@ -48,6 +48,7 @@ coven::read!(
 );
 
 // One release's cover's version; no row for a release with no cover.
+#[cfg(any(test, feature = "test-utils"))]
 coven::read!(
     OneCoverVersion(release: String),
     r#"
@@ -329,6 +330,7 @@ impl Records {
     }
 
     /// The version of one release's cover, or `None` when it has no cover.
+    #[cfg(any(test, feature = "test-utils"))]
     pub async fn cover_version(&self, release_id: &str) -> Result<Option<String>, DbError> {
         let statement = OneCoverVersionParams { release: release_id.to_owned() };
         let row =

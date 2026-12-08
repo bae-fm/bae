@@ -19,6 +19,7 @@ pub struct TrackTableSide {
 
 impl TrackTableSide {
     /// The rows on this side, in table order.
+    #[cfg(any(test, feature = "test-utils"))]
     pub fn rows(&self) -> impl Iterator<Item = &TrackTableRow> {
         self.runs.iter().flat_map(TrackTableRun::rows)
     }

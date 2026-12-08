@@ -4,8 +4,8 @@
 //! path comes from the same bytes (`coven::path_text`, or `coven_path_text`
 //! in SQL) and never opens a file.
 //!
-//! One reader for each way a column reaches Rust: its bytes in a row, or its
-//! `hex()` inside a JSON document. A query matching the column against a
+//! One reader for each way a column reaches Rust: its bytes, or its `hex()`
+//! inside a JSON document. A query matching the column against a
 //! list of paths takes them as JSON text from [`hex_list`] and `unhex`es each.
 
 use crate::DbError;
@@ -15,24 +15,6 @@ use std::path::PathBuf;
 /// store nothing here wrote.
 pub fn decode(bytes: Vec<u8>) -> Result<PathBuf, DbError> {
     coven::path_from_bytes(bytes).map_err(DbError::StoredPath)
-}
-
-/// The path column `index` of `row` records. Bytes this platform never
-/// records fail the read: the row is one nothing here wrote.
-pub fn get<I: rusqlite::RowIndex>(row: &rusqlite::Row<'_>, index: I) -> rusqlite::Result<PathBuf> {
-    Ok(row.get::<_, StoredPath>(index)?.0)
-}
-
-/// A path column's value, read as its bytes. A TEXT value is refused, so a
-/// path bound as text by mistake fails rather than reading back.
-struct StoredPath(PathBuf);
-
-impl rusqlite::types::FromSql for StoredPath {
-    fn column_result(value: rusqlite::types::ValueRef<'_>) -> rusqlite::types::FromSqlResult<Self> {
-        coven::path_from_bytes(value.as_blob()?.to_vec())
-            .map(StoredPath)
-            .map_err(|error| rusqlite::types::FromSqlError::Other(Box::new(error)))
-    }
 }
 
 /// The path a column's `hex()` records, as a JSON document holds it.

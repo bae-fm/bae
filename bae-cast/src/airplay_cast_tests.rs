@@ -9,7 +9,8 @@ use crate::airplay::fake_verification_receiver::{listen_for_verification, Verifi
 use crate::airplay::owner_wait::{NOTICE_AFTER, OWNER_DECIDES_WITHIN};
 use crate::airplay::pairing::public_key;
 use crate::renderer::discovery::reported::ReportedRenderer;
-use crate::renderer::{RendererDiscovery, RendererServiceType};
+use crate::renderer::discovery::RendererServiceType;
+use crate::renderer::RendererDiscovery;
 use crate::tests::{
     no_code, set_casting, start_discovery, test_controller, test_controller_timing_replies_with,
 };

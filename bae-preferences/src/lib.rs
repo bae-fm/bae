@@ -37,9 +37,10 @@ pub use save::{
     SaveFolderPattern, SaveFolderValue, SaveFormat, SavePreset,
 };
 pub use secrets::{generate_mcp_token, SecretError, ServerSecrets};
+#[cfg(any(test, feature = "test-utils"))]
+pub use server::MCP_DEFAULT_PORT;
 pub use server::{
-    McpConfig, SubsonicConfig, SubsonicCredential, SubsonicNetwork, MCP_DEFAULT_PORT,
-    SUBSONIC_DEFAULT_PORT,
+    McpConfig, SubsonicConfig, SubsonicCredential, SubsonicNetwork, SUBSONIC_DEFAULT_PORT,
 };
 
 #[cfg(any(test, feature = "test-utils"))]

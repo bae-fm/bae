@@ -501,7 +501,10 @@ fn work_detail_conversion_preserves_work_release_rows() {
 #[test]
 fn a_failed_start_crosses_as_sync_failed_with_its_category_line() {
     let snapshot = bae_sync_status::SyncStatusSnapshot {
-        error: Some(bae_diagnostics::UiError::internal("sync cycle: pull Store commits")),
+        error: Some(bae_diagnostics::UiError::diagnostic(
+            bae_diagnostics::UiErrorCategory::Internal,
+            "sync cycle: pull Store commits",
+        )),
         coven: coven::SyncStatus { state: coven::SyncState::Synced, last_synced: None },
         retry_effect: coven::RetryEffect::Pass,
         storage_setup: None,
@@ -591,7 +594,10 @@ fn a_storage_setup_crosses_undone_or_running() {
 #[test]
 fn a_failed_start_crosses_offering_reconnect() {
     let snapshot = bae_sync_status::SyncStatusSnapshot {
-        error: Some(bae_diagnostics::UiError::internal("the store key is missing")),
+        error: Some(bae_diagnostics::UiError::diagnostic(
+            bae_diagnostics::UiErrorCategory::Internal,
+            "the store key is missing",
+        )),
         coven: coven::SyncStatus { state: coven::SyncState::Synced, last_synced: None },
         retry_effect: coven::RetryEffect::NotSyncing,
         storage_setup: None,

@@ -358,6 +358,7 @@ pub struct ReportedThread {
 }
 
 impl ReportedThread {
+    #[cfg(any(test, feature = "test-utils"))]
     pub fn is_finished(&self) -> bool {
         self.thread.is_finished()
     }

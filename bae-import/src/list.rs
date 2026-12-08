@@ -32,7 +32,7 @@ pub use pending_filter::{PendingFilter, PendingFilterEntry};
 #[cfg(any(test, feature = "test-utils"))]
 pub use test_read::{FollowedImportList, ImportListRead};
 
-pub use super::triage::TriageTab;
+use super::triage::TriageTab;
 
 /// What the list is currently showing: which tab, which filters, and in which
 /// direction. Which groups it folds shut is not part of it: the request holds
@@ -125,6 +125,7 @@ impl From<ImportListView> for ImportListRequest {
 
 impl ImportListRequest {
     /// The request showing `view` with every group open.
+    #[cfg(any(test, feature = "test-utils"))]
     pub fn of(view: ImportListView) -> Self {
         view.into()
     }

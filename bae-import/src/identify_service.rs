@@ -244,6 +244,7 @@ impl IdentifyService {
     /// Nothing in the app asks: the identification queue is the only thing
     /// that starts a candidate's run, and its own entry says what that run is
     /// doing. A test asks to check that from the outside.
+    #[cfg(any(test, feature = "test-utils"))]
     pub fn is_running(&self, key: &crate::CandidateKey) -> bool {
         self.inner.candidates.is_working(CandidateWork::Identify, key)
     }

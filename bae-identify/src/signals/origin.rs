@@ -66,6 +66,7 @@ pub struct SourcedValue {
 
 impl SourcedValue {
     /// A value read off no file of the candidate's.
+    #[cfg(any(test, feature = "test-utils"))]
     pub fn new(value: String) -> Self {
         Self { value, origin_path: None }
     }

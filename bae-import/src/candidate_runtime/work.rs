@@ -123,6 +123,7 @@ impl CandidateRuntime {
         assert!(poisoner.join().is_err());
     }
 
+    #[cfg(any(test, feature = "test-utils"))]
     pub(crate) fn is_working(&self, work: CandidateWork, key: &CandidateKey) -> bool {
         self.work
             .lock()

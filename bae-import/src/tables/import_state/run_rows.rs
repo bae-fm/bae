@@ -74,6 +74,7 @@ coven::fragment!(
 
 // The run each key shows, with the cards it published: one row for each
 // pressing row of its cards.
+#[cfg(any(test, feature = "test-utils"))]
 coven::read!(
     RuntimeOf(key: crate::CandidateKey),
     r#"
@@ -171,6 +172,7 @@ fn run_of(
 }
 
 /// The runtime of the one key the rows of a [`RuntimeOf`] read hold.
+#[cfg(any(test, feature = "test-utils"))]
 fn runtime_in(rows: Vec<RuntimeOfRow>) -> Result<StoredRuntime, DbError> {
     let mut runtimes = runtimes_of(rows.into_iter().map(|row| (row.runtime, row.cards)).collect())?;
     match (runtimes.pop(), runtimes.is_empty()) {
@@ -184,6 +186,7 @@ fn runtime_in(rows: Vec<RuntimeOfRow>) -> Result<StoredRuntime, DbError> {
 
 /// The runtime of each key whose rows `rows` hold, in key order, each key's
 /// rows being one after another.
+#[cfg(any(test, feature = "test-utils"))]
 pub(crate) fn runtimes_of(
     rows: Vec<(RuntimeRows, Option<super::card_fragments::KeyOwnerCards>)>,
 ) -> Result<Vec<(CandidateKey, StoredRuntime)>, DbError> {
@@ -325,6 +328,7 @@ coven::write!(
 
 impl ImportTables {
     /// Where `key` stands and what each of its runs in flight last published.
+    #[cfg(any(test, feature = "test-utils"))]
     pub(crate) async fn load_candidate_runtime(
         &self,
         key: &CandidateKey,

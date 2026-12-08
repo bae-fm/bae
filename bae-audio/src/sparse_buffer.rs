@@ -639,6 +639,7 @@ impl SparseStreamingBuffer {
         self.data_available.notify_all();
     }
 
+    #[cfg(any(test, feature = "test-instrumentation"))]
     pub fn is_cancelled(&self) -> bool {
         let inner = self.state();
         matches!(inner.stop, Some(BufferStop::Cancelled))
@@ -649,6 +650,7 @@ impl SparseStreamingBuffer {
     }
 
     /// The source-read error this buffer failed with, if it did.
+    #[cfg(any(test, feature = "test-instrumentation"))]
     pub fn failure(&self) -> Option<SourceReadError> {
         match &self.state().stop {
             Some(BufferStop::Failed(error)) => Some(error.clone()),

@@ -31,6 +31,7 @@ pub struct FolderAudio<'a> {
 impl FolderAudio<'static> {
     /// Files that prove nothing about their medium, and hold no tracks a
     /// tracklist could count.
+    #[cfg(any(test, feature = "test-utils"))]
     pub const UNPROVEN: Self = Self {
         origin: &AudioOrigin { source: None, not_cd_rate: None },
         mono: false,

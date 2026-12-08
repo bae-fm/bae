@@ -9,4 +9,4 @@ pub mod test_services;
 
 pub use app_services::*;
 mod watched_values;
-pub use watched_values::{WatchEnded, WatchedValues};
+pub use watched_values::WatchedValues;

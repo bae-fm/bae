@@ -82,19 +82,9 @@ fn has_its_end(content_type: &ContentType, data: &[u8]) -> bool {
     }
 }
 
-/// Decode the first image using the formats and resource limits shared by
-/// remote validation and [`stored_jpeg`]. A JPEG decodes at the largest 1/2,
-/// 1/4 or 1/8 scale whose longer side is still at least [`STORED_MAX_EDGE`]
-/// pixels, so the decoded size, and the memory it takes, depend on the stored
-/// size and not on the photo's size.
-pub fn decode_image(data: &[u8]) -> Result<(image::DynamicImage, ContentType), String> {
-    decode(data).map(|decoded| (decoded.image, decoded.content_type))
-}
-
 /// A decoded image.
 struct Decoded {
     image: image::DynamicImage,
-    content_type: ContentType,
     /// What only a JPEG source has.
     jpeg: Option<JpegSource>,
     /// The colour profile of the source, when it has one.
@@ -108,6 +98,11 @@ struct JpegSource {
     storable_as_written: bool,
 }
 
+/// Decode the first image within the formats and resource limits of
+/// [`stored_jpeg`] and [`jpeg_as_written`]. A JPEG decodes at the largest
+/// 1/2, 1/4 or 1/8 scale whose longer side is still at least
+/// [`STORED_MAX_EDGE`] pixels, so the decoded size, and the memory it takes,
+/// depend on the stored size and not on the photo's size.
 fn decode(data: &[u8]) -> Result<Decoded, String> {
     let reader = ImageReader::new(Cursor::new(data))
         .with_guessed_format()
@@ -121,7 +116,6 @@ fn decode(data: &[u8]) -> Result<Decoded, String> {
     if format == image::ImageFormat::Jpeg {
         return decode_jpeg_scaled(data).map(|(image, jpeg, icc_profile)| Decoded {
             image,
-            content_type,
             jpeg: Some(jpeg),
             icc_profile,
         });
@@ -140,7 +134,7 @@ fn decode(data: &[u8]) -> Result<Decoded, String> {
     allocation.reserve(image::ImageDecoder::total_bytes(&decoder)).map_err(failed)?;
     let icc_profile = image::ImageDecoder::icc_profile(&mut decoder).map_err(failed)?;
     let image = image::DynamicImage::from_decoder(decoder).map_err(failed)?;
-    Ok(Decoded { image, content_type, jpeg: None, icc_profile })
+    Ok(Decoded { image, jpeg: None, icc_profile })
 }
 
 /// Decode a JPEG with the decoder's scaled decode, which skips the inverse

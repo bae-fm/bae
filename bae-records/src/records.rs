@@ -62,12 +62,12 @@ pub use release_edit_save::{
 };
 mod emptied;
 pub mod layout;
-pub mod layout_fragments;
+pub(crate) mod layout_fragments;
 pub mod sheet_files;
 pub mod sheet_fragments;
 use emptied::Emptiable;
 pub mod browse_fragments;
-pub mod credit_fragments;
+pub(crate) mod credit_fragments;
 #[cfg(desktop)]
 pub mod editor_files;
 #[cfg(desktop)]
@@ -87,7 +87,7 @@ pub mod place_fragments;
 mod release_deletion;
 pub mod release_detail;
 pub mod release_fragments;
-pub mod track_group_fragments;
+pub(crate) mod track_group_fragments;
 pub mod work_fragments;
 #[cfg(desktop)]
 pub use editor_files::{

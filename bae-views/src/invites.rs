@@ -42,6 +42,7 @@ pub enum InviteEntry {
 
 impl InviteEntry {
     /// The open invite, if this row is one.
+    #[cfg(any(test, feature = "test-utils"))]
     pub fn open(&self) -> Option<&OpenInvite> {
         match self {
             Self::Open(open) => Some(open),

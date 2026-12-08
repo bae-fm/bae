@@ -129,11 +129,6 @@ impl ImportProgressFeed {
     pub async fn recv(&mut self) -> Option<ImportProgress> {
         self.0.recv().await
     }
-
-    /// The next import's progress already sent, without waiting.
-    pub fn try_recv(&mut self) -> Result<ImportProgress, mpsc::error::TryRecvError> {
-        self.0.try_recv()
-    }
 }
 
 #[cfg(any(test, feature = "test-utils"))]
@@ -147,19 +142,6 @@ impl bae_util::test_channels::EventReader<ImportProgress> for ImportProgressFeed
 /// it.
 #[cfg(any(test, feature = "test-utils"))]
 pub struct ScanEvents(mpsc::UnboundedReceiver<ScanEvent>);
-
-#[cfg(any(test, feature = "test-utils"))]
-impl ScanEvents {
-    /// The next scan event, or `None` once the import service is gone.
-    pub async fn recv(&mut self) -> Option<ScanEvent> {
-        self.0.recv().await
-    }
-
-    /// The next scan event already sent, without waiting.
-    pub fn try_recv(&mut self) -> Result<ScanEvent, mpsc::error::TryRecvError> {
-        self.0.try_recv()
-    }
-}
 
 #[cfg(any(test, feature = "test-utils"))]
 impl bae_util::test_channels::EventReader<ScanEvent> for ScanEvents {

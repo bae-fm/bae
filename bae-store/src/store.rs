@@ -308,12 +308,6 @@ impl Store {
         self.inner.handle.subscribe_reconfigurable(initial_request, reads)
     }
 
-    /// Now, by the clock the store's writes stamp their rows with.
-    #[cfg(desktop)]
-    pub fn now(&self) -> std::time::SystemTime {
-        self.inner.clock.now()
-    }
-
     /// Now, by the clock the store's writes stamp their rows with, as a UTC date-time.
     pub fn now_utc(&self) -> time::UtcDateTime {
         utc_now(self.inner.clock.as_ref())

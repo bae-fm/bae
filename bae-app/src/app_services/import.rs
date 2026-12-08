@@ -16,7 +16,6 @@ impl AppServices {
     delegate_async!(import, import_scan_watched_folders => scan_watched_folders() -> Result<(), bae_import::ImportError>);
     delegate_async!(import, import_watched_folders => watched_folders() -> Result<Vec<bae_import::WatchedFolder>, bae_import::ImportError>);
     delegate_sync!(#[cfg(any(test, feature = "test-utils"))] import, import_emit_event_for_test => emit_event_for_test(event: bae_import::ImportEvent) -> ());
-    delegate_async!(#[cfg(any(test, feature = "test-utils"))] import, import_get_candidate => get_candidate(key: &bae_import::CandidateKey) -> Result<Option<bae_import::ImportCandidateSnapshot>, bae_import::ImportError>);
     delegate_async!(import, import_holds_candidate => holds_candidate(key: &bae_import::CandidateKey) -> Result<bool, bae_import::ImportError>);
     delegate_async!(import, import_read_watched_folders => read_watched_folders() -> Result<Vec<bae_import::WatchedFolderScanStatus>, bae_import::ImportError>);
     delegate_async!(import, import_set_candidate_skipped => set_candidate_skipped(candidate_key: bae_import::CandidateKey, skipped: bool) -> Result<(), bae_import::ImportError>);
@@ -112,15 +111,6 @@ impl AppServices {
         self.library.identification().cancel_all().await
     }
 
-    /// What is in flight for one key right now, read from the standings table
-    /// and the runtime.
-    pub async fn candidate_runtime(
-        &self,
-        key: &bae_import::CandidateKey,
-    ) -> Result<Option<bae_import::CandidateRuntimeSnapshot>, bae_import::ImportError> {
-        self.library.import().candidate_runtime(key).await
-    }
-
     /// Claim a candidate the way committing an import does, for a test with
     /// no worker behind it.
     #[cfg(any(test, feature = "test-utils"))]
@@ -142,17 +132,6 @@ impl AppServices {
         step: bae_import::ImportStep,
     ) {
         self.library.import().move_candidate_import_for_test(candidate_key, import_id, step).await;
-    }
-
-    /// End an import's claim on a candidate the way the import's own ending
-    /// does, for a test with no worker behind it.
-    #[cfg(any(test, feature = "test-utils"))]
-    pub async fn end_candidate_import_for_test(
-        &self,
-        candidate_key: &bae_import::CandidateKey,
-        import_id: &str,
-    ) {
-        self.library.import().end_candidate_import_for_test(candidate_key, import_id).await;
     }
 
     /// Each running import's percent, by candidate key, as its import last

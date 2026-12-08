@@ -146,6 +146,7 @@ impl Records {
         self.store.call_sql(move |sql| insert_release_medium_row(&sql, &medium)).await
     }
 
+    #[cfg(any(test, feature = "test-utils"))]
     pub async fn insert_track(&self, track: &DbTrack) -> Result<(), DbError> {
         let track = track.clone();
         self.store.call_sql(move |sql| insert_track_row(&sql, &track)).await

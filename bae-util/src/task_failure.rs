@@ -16,7 +16,7 @@
 //! the crash reporter, so whoever meets the failure later doesn't report it
 //! again.
 
-pub use coven::task::CarriesBug;
+use coven::task::CarriesBug;
 pub use coven::task::{caught, caught_sync, joined, panic_message, Bug, BugKind, TaskFailed};
 
 /// A failure holding a bug that has already reached the crash reporter, so

@@ -12,10 +12,9 @@ mod profiles;
 mod records;
 mod storage;
 
-pub use devices::{
-    run_first_device_test, run_library_test, run_two_device_test, DeviceLibrary, TestDevice,
-    TwoDevices,
-};
+#[cfg(test)]
+pub(crate) use devices::{run_first_device_test, run_library_test};
+pub use devices::{run_two_device_test, TestDevice, TwoDevices};
 pub use open::{runtime_with_open_library, start_services, start_services_on};
 pub use playback::{
     start_capture_playback, start_manual_playback, start_manual_playback_with_clock,
@@ -25,9 +24,11 @@ pub use records::{
     insert_local_release_with_files, insert_release, insert_release_with_queued_uploads,
     test_album, test_release, TEST_RELEASE_FOLDER,
 };
+#[cfg(test)]
+pub(crate) use storage::download_queue_until;
 pub use storage::{
-    connect_storage, download_queue_until, move_to_this_device_and_wait, remove_uploaded_file,
-    storage_library, storage_library_within,
+    connect_storage, move_to_this_device_and_wait, remove_uploaded_file, storage_library,
+    storage_library_within,
 };
 
 use crate::{CancellationToken, LibraryManager};
@@ -240,11 +241,6 @@ impl TestLibrary {
         &self.import_tables
     }
 
-    /// The cast picker's list over its store.
-    pub fn cast_picker(&self) -> bae_playback::renderer::CastPicker {
-        bae_playback::renderer::CastPicker::new(self.store.clone())
-    }
-
     /// The token whose cancel ends what runs while the library is open.
     pub fn closing(&self) -> &CancellationToken {
         &self.closing
@@ -363,19 +359,6 @@ impl TestLibrary {
             .map_err(|e| -> Box<dyn std::error::Error> { e.into() })?;
         let mut progress_rx = import.subscribe_import(import_id);
         Ok(bae_import::test_imports::wait_for_import_complete(&mut progress_rx).await)
-    }
-
-    /// The playback service alone, on a device that plays nothing, with no
-    /// stored queue restored.
-    pub async fn start_playback(&self) -> bae_playback::PlaybackHandle {
-        self.start_playback_reporting(
-            Box::new(bae_playback::audio_output::FailingAudioDevice),
-            Arc::new(bae_playback::WallPlaybackClock::new(self.clock.clone())),
-            50,
-            false,
-            bae_track_audio::data_source::FILL_WINDOW_SIZE,
-        )
-        .await
     }
 
     /// The playback service alone, playing on `device`, timing side-pause

@@ -13,10 +13,7 @@
 use serde::Deserialize;
 
 mod migration;
-pub use migration::{
-    members, migration, DeclaredFunction, Members, Migration, MigrationPart, MigrationTestPart,
-    Reader,
-};
+pub use migration::{members, migration, Members, Migration, MigrationPart};
 
 /// Why a `schema.toml` produced no Rust.
 #[derive(Debug, PartialEq, Eq)]

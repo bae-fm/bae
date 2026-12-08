@@ -59,12 +59,11 @@ impl LiveRequest for crate::list_windows::OrderKey {
     }
 }
 
-/// The read a value came from: the request it answered, that request's
-/// revision, and why the query ran.
+/// The read a value came from: the request it answered and that request's
+/// revision.
 pub struct ReadFor<'a, Request> {
     pub request: &'a Request,
     pub revision: u64,
-    pub cause: coven::LiveQueryCause,
 }
 
 /// A live read whose request changes in place through [`set`](Self::set):
@@ -173,11 +172,7 @@ where
                     continue;
                 }
                 let projection = event.result.map_err(LiveQueryError::Query)?;
-                let read = ReadFor {
-                    request: &event.request,
-                    revision: event.revision.0,
-                    cause: event.cause,
-                };
+                let read = ReadFor { request: &event.request, revision: event.revision.0 };
                 let value = {
                     let mut resolve =
                         self.resolve.lock().expect("live read resolve mutex poisoned");

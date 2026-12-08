@@ -96,7 +96,7 @@ impl Members {
 
 /// How the migration's files are read: the text of the file at a path
 /// relative to the workspace.
-pub type Reader<'a> = &'a dyn Fn(&Path) -> Result<String, ManifestError>;
+pub(crate) type Reader<'a> = &'a dyn Fn(&Path) -> Result<String, ManifestError>;
 
 /// The members of the library's migration, from bae-library's `schema.toml`.
 pub fn members(reader: Reader<'_>) -> Result<Members, ManifestError> {

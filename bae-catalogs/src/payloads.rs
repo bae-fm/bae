@@ -126,11 +126,6 @@ impl ReleasePayloads {
         }
     }
 
-    /// The release these documents describe.
-    pub fn release(&self) -> &LookupRef {
-        &self.release
-    }
-
     fn document(&self, source: PayloadSource, key: &str) -> Option<&str> {
         self.supporting
             .iter()

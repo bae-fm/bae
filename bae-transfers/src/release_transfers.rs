@@ -62,6 +62,7 @@ impl<Progress: Clone + PartialEq> ReleaseTransfers<Progress> {
 
     /// List `release_id`'s progress through the returned report until it
     /// drops, however the transfer ends.
+    #[cfg(any(test, feature = "test-utils"))]
     pub fn report(&self, release_id: &str) -> ReleaseTransferReport<Progress> {
         ReleaseTransferReport { transfers: self.clone(), release_id: release_id.to_string() }
     }
@@ -69,11 +70,13 @@ impl<Progress: Clone + PartialEq> ReleaseTransfers<Progress> {
 
 /// One release's progress while its transfer runs. Dropping it removes the
 /// release.
+#[cfg(any(test, feature = "test-utils"))]
 pub struct ReleaseTransferReport<Progress: Clone + PartialEq> {
     transfers: ReleaseTransfers<Progress>,
     release_id: String,
 }
 
+#[cfg(any(test, feature = "test-utils"))]
 impl<Progress: Clone + PartialEq> ReleaseTransferReport<Progress> {
     /// The release's transfer has reached `progress`.
     pub fn progress(&self, progress: Progress) {
@@ -81,6 +84,7 @@ impl<Progress: Clone + PartialEq> ReleaseTransferReport<Progress> {
     }
 }
 
+#[cfg(any(test, feature = "test-utils"))]
 impl<Progress: Clone + PartialEq> Drop for ReleaseTransferReport<Progress> {
     fn drop(&mut self) {
         self.transfers.remove(&self.release_id);

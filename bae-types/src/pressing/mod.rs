@@ -26,7 +26,9 @@ pub use area::{Region, ReleaseArea};
 pub use country::Country;
 pub use discogs_detail::DiscogsDetail;
 pub use edition_labels::{edition_labels, EditionLabel};
-pub use label_lines::{label_lines, LabelLine};
+pub use label_lines::label_lines;
+#[cfg(any(test, feature = "test-utils"))]
+pub use label_lines::LabelLine;
 pub use medium::{CdAudio, Medium};
 pub use packaging::Packaging;
 pub use stated_media::{StatedFormat, StatedMedia};
@@ -35,13 +37,16 @@ pub use status::ReleaseStatus;
 /// A closed vocabulary: an enum whose every variant has the key bae stores
 /// and serializes it as. The key never changes once written — it is what the
 /// database and the wire hold — and a key outside the list decodes to
-/// nothing, which the reader reports rather than guesses at.
+/// nothing, which the reader reports rather than guesses at. An `ALL:`
+/// line after the enum gives `ALL` an attribute, such as the cfg of a list
+/// only tests read.
 macro_rules! vocabulary {
     (
         $(#[$meta:meta])*
         pub enum $name:ident {
             $($(#[$vmeta:meta])* $variant:ident => $key:literal),+ $(,)?
         }
+        $(ALL: #[$all_meta:meta])?
     ) => {
         $(#[$meta])*
         #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, PartialOrd, Ord)]
@@ -51,6 +56,7 @@ macro_rules! vocabulary {
 
         impl $name {
             /// Every value, in declaration order.
+            $(#[$all_meta])?
             pub const ALL: &'static [Self] = &[$(Self::$variant),+];
 
             /// The key this value is stored and serialized as.

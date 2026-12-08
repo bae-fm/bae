@@ -104,7 +104,7 @@ async fn a_request_that_stops_waiting_passes_its_place_on() {
 }
 
 /// Every place a read of any turn takes on `share`, as large reads hold them.
-async fn fill(volumes: &Volumes) -> [crate::Permit; NETWORK] {
+async fn fill(volumes: &Volumes) -> [crate::gate::Permit; NETWORK] {
     [
         volumes.read_place(b"share", NETWORK, AskedTurn::unchanging(PictureTurn::Visible)).await,
         volumes.read_place(b"share", NETWORK, AskedTurn::unchanging(PictureTurn::Visible)).await,

@@ -275,11 +275,11 @@ struct InvalidatingOutput {
 }
 
 struct InvalidatingStream {
-    capture: Box<dyn crate::AudioStream>,
+    capture: Box<dyn crate::audio_output::AudioStream>,
     report: Arc<std::sync::Mutex<Option<String>>>,
 }
 
-impl crate::AudioStream for InvalidatingStream {
+impl crate::audio_output::AudioStream for InvalidatingStream {
     fn play(&self) -> Result<(), crate::AudioError> {
         self.capture.play()
     }
@@ -298,7 +298,7 @@ impl AudioOutput for InvalidatingOutput {
         source_channels: u32,
         audio_events: crate::audio_output::AudioEventSender,
         position_update_interval_ms: u32,
-    ) -> Result<Box<dyn crate::AudioStream>, crate::AudioError> {
+    ) -> Result<Box<dyn crate::audio_output::AudioStream>, crate::AudioError> {
         let capture = self.capture.create_stream(
             controls,
             source,

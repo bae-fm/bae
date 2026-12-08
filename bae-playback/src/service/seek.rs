@@ -2,6 +2,7 @@ use super::*;
 
 impl PlaybackService {
     /// Seek the current track to `time` from its start.
+    #[cfg(any(test, feature = "test-utils"))]
     pub(super) async fn seek_to_track_time(&mut self, time: TrackTime) {
         if let PlaybackSlot::Active(cur) = &self.slot {
             let position = cur.prepared.timeline.stream_position(time);

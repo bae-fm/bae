@@ -9,16 +9,6 @@ pub enum LibraryImageType {
     PersonPicture,
 }
 
-impl LibraryImageType {
-    pub fn as_str(&self) -> &'static str {
-        match self {
-            LibraryImageType::Cover => "cover",
-            LibraryImageType::Artist => "artist",
-            LibraryImageType::PersonPicture => "person_picture",
-        }
-    }
-}
-
 impl std::str::FromStr for LibraryImageType {
     type Err = String;
     fn from_str(s: &str) -> Result<Self, Self::Err> {

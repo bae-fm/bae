@@ -87,11 +87,3 @@ coven::fragment!(
             'credits', json(credits)) AS field
     FROM field_counts
 "#);
-
-impl ArtistFieldStanding {
-    /// The part of the draft the field is of (0 for the album's artists, 1 for
-    /// an explicit track's), the track's id for part 1, and the field's JSON.
-    pub fn into_columns(self) -> (i64, Option<String>, String) {
-        (self.part, self.track_id, self.field)
-    }
-}

@@ -113,7 +113,7 @@ impl Transfers {
 }
 
 /// What a pin that passed its preconditions works from.
-pub struct PinPlan {
+pub(crate) struct PinPlan {
     /// The release's files, which the pin keeps together.
     pub(crate) files: Vec<DbFile>,
     /// The progress the pin starts from: none of the bytes of its files.

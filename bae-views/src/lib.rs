@@ -18,13 +18,13 @@
 mod activity_bars;
 pub mod album;
 pub mod album_detail;
-pub mod album_search;
+pub(crate) mod album_search;
 pub mod artist;
 pub mod artist_search;
 mod browse;
 pub mod composer;
 pub mod composer_detail;
-pub mod download_batches;
+pub(crate) mod download_batches;
 pub mod fragments;
 pub mod history;
 mod invites;
@@ -41,7 +41,7 @@ pub mod person_page;
 pub mod phone_releases;
 pub mod playlists;
 pub mod release;
-pub mod release_details;
+pub(crate) mod release_details;
 #[cfg(desktop)]
 mod release_files;
 mod release_gallery;

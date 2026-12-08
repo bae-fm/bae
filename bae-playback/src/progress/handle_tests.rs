@@ -90,7 +90,7 @@ async fn a_new_line_is_in_the_timeline_row_before_its_event_is_forwarded() {
         track_id: "track-1".into(),
         position_ms,
         duration_ms: Some(100_000),
-        motion: crate::PositionMotion::Output,
+        motion: crate::progress::PositionMotion::Output,
     };
     progress_tx
         .send(PlaybackProgress::StateChanged {
@@ -263,7 +263,7 @@ async fn a_position_tick_moves_only_the_positions_and_a_state_change_moves_no_po
             track_id: "track-1".into(),
             position_ms: 10,
             duration_ms: Some(100),
-            motion: crate::PositionMotion::Output,
+            motion: crate::progress::PositionMotion::Output,
         })
         .unwrap();
     next_event(&mut events).await;

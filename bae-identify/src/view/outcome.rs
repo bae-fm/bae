@@ -65,6 +65,7 @@ impl<C: CellCards> RunOutcome<C> {
     }
 
     /// The ledger the run shows: as it stands, or as it recorded it.
+    #[cfg(any(test, feature = "test-utils"))]
     pub fn ledger(&self) -> Option<&IdentifyRunView<C>> {
         match self {
             Self::Running { ledger, .. } => Some(ledger),

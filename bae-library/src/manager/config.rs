@@ -217,6 +217,7 @@ impl LibraryManager {
     /// [`Preferences::metadata_sources`](bae_preferences::Preferences::metadata_sources)
     /// — the answer is a fact about the stored preferences, read here off the
     /// current ones.
+    #[cfg(any(test, feature = "test-utils"))]
     pub async fn metadata_sources(
         &self,
     ) -> Result<Vec<bae_preferences::CatalogAvailability>, bae_store::DbError> {
@@ -312,6 +313,7 @@ impl LibraryManager {
 
     /// The limits the open store runs under — what a change through the
     /// setters above has taken effect as.
+    #[cfg(any(test, feature = "test-utils"))]
     pub fn transfer_limits(&self) -> coven::TransferLimits {
         self.store.transfer_limits()
     }
@@ -338,6 +340,7 @@ impl LibraryManager {
         )
     }
 
+    #[cfg(any(test, feature = "test-utils"))]
     pub async fn save_presets(
         &self,
     ) -> Result<Vec<bae_preferences::SavePreset>, bae_store::DbError> {

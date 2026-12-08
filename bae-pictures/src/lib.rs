@@ -23,7 +23,7 @@ pub use bae_types::picture_step::PictureStep;
 pub use bae_types::picture_turn::PictureTurn;
 pub use copy::{make_copy, make_copy_of_bytes, CopyFormat, PictureCopy};
 pub use flights::{FlightError, Flights};
-pub use gate::{Permit, Volumes};
+pub use gate::Volumes;
 pub use origin::{HeldOrigin, PictureOrigin};
 pub use turn::AskedTurn;
 

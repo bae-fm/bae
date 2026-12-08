@@ -282,6 +282,7 @@ impl From<&bae_catalogs::search::MetadataResult> for LibraryCheck {
 #[cfg(desktop)]
 impl LibraryCheck {
     /// The keys the pane checks `release` against the library by.
+    #[cfg(any(test, feature = "test-utils"))]
     pub fn of_release(release: &bae_catalogs::source_release::SourceRelease) -> Self {
         Self {
             source: release.release.catalog().catalog(),
@@ -312,6 +313,7 @@ pub struct LibraryAlbumMatch {
 impl LibraryStatus {
     /// Nothing in the library matches this release — neither the release itself
     /// nor its album, so there is no album to name either.
+    #[cfg(any(test, feature = "test-utils"))]
     pub fn absent(release_id: impl Into<String>) -> Self {
         Self { release_id: release_id.into(), albums: Vec::new() }
     }

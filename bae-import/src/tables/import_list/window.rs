@@ -86,6 +86,7 @@ pub(super) struct StoredRelease {
 /// Reads the window `window` of the list `request` shows in one statement: the
 /// items of its range, each with its key, and each member of a group with its
 /// group's header.
+#[cfg(any(test, feature = "test-utils"))]
 pub(super) fn read_window(
     sql: &ReadContext<'_>,
     request: &ImportListRequest,

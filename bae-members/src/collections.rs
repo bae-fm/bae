@@ -86,6 +86,7 @@ pub enum EntryPlace {
     Down,
 }
 
+#[cfg(any(test, feature = "test-utils"))]
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub struct Rating {
     pub member: coven::MemberId,

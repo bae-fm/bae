@@ -264,7 +264,7 @@ async fn printed_lines(library: &CreditedLibrary) -> PrintedLines {
         .artist_line
         .plain_text();
     let tags = manager.library.manager().records.track_tags(&library.featured.id).await.unwrap();
-    let saved = bae_transfers::ResolvedSaveTags::of(tags).tags;
+    let (saved_artists, saved_album_artists) = bae_transfers::saved_credits(tags);
     let names = |line: &bae_types::credits::CreditLine| {
         line.name_values().map(str::to_string).collect::<Vec<_>>()
     };
@@ -274,8 +274,8 @@ async fn printed_lines(library: &CreditedLibrary) -> PrintedLines {
         plain_row: row(&library.plain.id),
         queued_featured,
         searched_album,
-        saved_people: names(&saved.artists),
-        saved_album_people: names(&saved.album_artists),
+        saved_people: names(&saved_artists),
+        saved_album_people: names(&saved_album_artists),
     }
 }
 

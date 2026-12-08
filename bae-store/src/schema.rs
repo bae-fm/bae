@@ -152,15 +152,6 @@ impl SqlArguments<'_> {
             Self::Bare(context) => context.get(index),
         }
     }
-
-    /// Argument `index`, counted from zero, as SQLite holds it.
-    #[cfg(any(test, feature = "test-utils"))]
-    pub fn get_raw(&self, index: usize) -> rusqlite::types::ValueRef<'_> {
-        match self {
-            Self::Store(arguments) => arguments.get_raw(index),
-            Self::Bare(context) => context.get_raw(index),
-        }
-    }
 }
 
 /// A scalar SQL function the schema names. A change to what it computes

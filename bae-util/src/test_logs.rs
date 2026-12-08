@@ -12,7 +12,6 @@
 //! on every line whether the thread it runs on is capturing.
 
 use std::cell::RefCell;
-use std::future::Future;
 use std::io::{self, Write};
 use std::sync::Once;
 use tracing::subscriber::Interest;
@@ -133,18 +132,6 @@ pub fn capture_logs_at(level: tracing::Level, run: impl FnOnce()) -> String {
 
 pub fn capture_warn_logs(run: impl FnOnce()) -> String {
     capture_logs_at(tracing::Level::WARN, run)
-}
-
-/// Everything `run` logs at warning or above on this thread, which a
-/// current-thread runtime polls it on.
-pub async fn capture_warn_logs_async<F, Fut>(run: F) -> String
-where
-    F: FnOnce() -> Fut,
-    Fut: Future<Output = ()>,
-{
-    let capture = CaptureGuard::start(tracing::Level::WARN);
-    run().await;
-    capture.logs()
 }
 
 #[cfg(test)]

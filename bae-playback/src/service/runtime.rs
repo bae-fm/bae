@@ -329,6 +329,7 @@ impl PlaybackService {
     /// Direct selection of `track_id`: its release becomes the playing context,
     /// from the chosen track. A track the library does not hold, or a failed
     /// fill, fails loud rather than falling back to a single-track queue.
+    #[cfg(any(test, feature = "test-utils"))]
     pub(super) async fn handle_play(&mut self, track_id: String) {
         self.stop_preview_for_main_playback();
         let failure =

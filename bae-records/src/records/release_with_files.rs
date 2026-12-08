@@ -105,6 +105,7 @@ impl super::file_fragments::ReleaseFileName {
 
 /// The release file `file_id`, of whichever release holds it; `None` when the
 /// library holds no such file.
+#[cfg(any(test, feature = "test-utils"))]
 pub fn release_file_on(
     sql: &impl bae_store::ReadStatements,
     file_id: &str,

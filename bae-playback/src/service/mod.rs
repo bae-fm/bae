@@ -534,6 +534,7 @@ impl AudioOutputDevice for SystemAudioOutputDevice {
 /// track-level queue additions and clears.
 fn playback_command_kind(command: &PlaybackCommand) -> Option<PlaybackCommandKind> {
     match command {
+        #[cfg(any(test, feature = "test-utils"))]
         PlaybackCommand::Play(_) => Some(PlaybackCommandKind::Play),
         PlaybackCommand::PlayRelease { .. } => Some(PlaybackCommandKind::PlayRelease),
         PlaybackCommand::PlayReleases { .. } => Some(PlaybackCommandKind::PlayReleases),
@@ -541,9 +542,9 @@ fn playback_command_kind(command: &PlaybackCommand) -> Option<PlaybackCommandKin
         PlaybackCommand::PlayLibraryShuffled(_) => Some(PlaybackCommandKind::PlayLibraryShuffled),
         PlaybackCommand::Next => Some(PlaybackCommandKind::Next),
         PlaybackCommand::Previous => Some(PlaybackCommandKind::Previous),
-        PlaybackCommand::Seek(_) | PlaybackCommand::SeekByRatio(_) => {
-            Some(PlaybackCommandKind::Seek)
-        }
+        #[cfg(any(test, feature = "test-utils"))]
+        PlaybackCommand::Seek(_) => Some(PlaybackCommandKind::Seek),
+        PlaybackCommand::SeekByRatio(_) => Some(PlaybackCommandKind::Seek),
         PlaybackCommand::Pause => Some(PlaybackCommandKind::Pause),
         PlaybackCommand::Resume => Some(PlaybackCommandKind::Resume),
         PlaybackCommand::CancelSidePauseCountdown => {
@@ -599,8 +600,9 @@ fn playback_command_kind(command: &PlaybackCommand) -> Option<PlaybackCommandKin
 /// starts the next side, as the countdown would have.
 fn cancels_side_pause_countdown(command: &PlaybackCommand) -> bool {
     match command {
-        PlaybackCommand::Play(_)
-        | PlaybackCommand::PlayRelease { .. }
+        #[cfg(any(test, feature = "test-utils"))]
+        PlaybackCommand::Play(_) | PlaybackCommand::Seek(_) => true,
+        PlaybackCommand::PlayRelease { .. }
         | PlaybackCommand::PlayReleases { .. }
         | PlaybackCommand::PlayTracks { .. }
         | PlaybackCommand::PlayLibraryShuffled(_)
@@ -608,7 +610,6 @@ fn cancels_side_pause_countdown(command: &PlaybackCommand) -> bool {
         | PlaybackCommand::Stop
         | PlaybackCommand::Next
         | PlaybackCommand::Previous
-        | PlaybackCommand::Seek(_)
         | PlaybackCommand::SeekByRatio(_)
         | PlaybackCommand::AddToQueue(..)
         | PlaybackCommand::AddNext(..)

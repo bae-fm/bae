@@ -335,16 +335,7 @@ pub(super) async fn try_pin_directly(
     release_id: &str,
 ) -> Result<bae_transfers::Finished, bae_transfers::TransferError> {
     let entry = manager.transfers.started_pin_entry_for_test(release_id).await;
-    let plan = pin_plan(manager, release_id).await;
-    manager.transfers.pin_release_files_for_test(release_id, &plan, entry, |_| {}).await
-}
-
-/// The plan of a pin of the release, as the download worker reads it.
-pub(super) async fn pin_plan(
-    manager: &LibraryManager,
-    release_id: &str,
-) -> bae_transfers::pin_transfer::PinPlan {
-    manager.transfers.pin_plan_for_test(release_id).await
+    manager.transfers.pin_release_files_for_test(release_id, entry, |_| {}).await
 }
 
 /// Wait for every file of a release being pinned to be kept whole on this

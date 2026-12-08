@@ -20,6 +20,7 @@ impl Pressing {
 
     /// The row's labels as it shows them: each name once, each catalog
     /// number once, as [`bae_types::pressing::label_lines()`] groups them.
+    #[cfg(any(test, feature = "test-utils"))]
     pub fn label_lines(&self) -> Vec<bae_types::pressing::LabelLine> {
         bae_types::pressing::label_lines(&self.labels())
     }

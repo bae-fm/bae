@@ -327,12 +327,6 @@ impl CategorizedFiles {
             .expect("release track count fits u32")
     }
 
-    /// This release's audio file paths, in `relative_path` order. The file metadata
-    /// import path reads embedded cover art from these.
-    pub fn audio_paths(&self) -> Vec<PathBuf> {
-        self.audio().map(|file| file.version.path.clone()).collect()
-    }
-
     /// Stable scan fingerprint of this release: a SHA-256 over the relative
     /// path, size, and modification time of every file in
     /// [`Self::release_files`], sorted so the result is independent of discovery

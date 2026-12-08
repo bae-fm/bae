@@ -120,6 +120,7 @@ impl TrackTimeline {
 
     /// The stream position at track time `time`, held at the stream's start.
     /// No upper bound: a position past the end plays nothing and completes.
+    #[cfg(any(test, feature = "test-utils"))]
     pub fn stream_position(self, time: TrackTime) -> StreamPosition {
         let ms = i128::from(time.as_millis()) + self.pregap.as_millis() as i128;
         StreamPosition::from_millis(u64::try_from(ms.max(0)).unwrap_or(u64::MAX))

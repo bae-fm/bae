@@ -52,7 +52,7 @@ use dlna::DlnaChannel;
 #[cfg(test)]
 use renderer::discovery::reported::ReportedRenderer;
 #[cfg(test)]
-use renderer::RendererServiceType;
+use renderer::discovery::RendererServiceType;
 use renderer::{RendererConnection, RendererDevice, RendererDiscovery};
 use session_server::{ServingNetwork, SessionServer};
 

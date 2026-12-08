@@ -91,6 +91,7 @@ impl ImportTables {
     }
 
     /// One window of the list `request` shows, once.
+    #[cfg(any(test, feature = "test-utils"))]
     pub async fn read_import_window(
         &self,
         request: ImportListRequest,

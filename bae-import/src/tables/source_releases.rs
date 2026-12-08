@@ -32,7 +32,7 @@ use writes::replace_source_release_on;
 
 mod fragments;
 mod reads;
-pub mod row_fragments;
+pub(crate) mod row_fragments;
 mod tracklist;
 mod writes;
 

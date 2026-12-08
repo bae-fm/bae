@@ -22,7 +22,8 @@ mod failure;
 mod query;
 use failure::mb_failure;
 pub use failure::{lookup_or_internal, provider_failure, remote_image_failure};
-pub use query::{CatalogNumberSearch, ProviderQuery, SearchQuery};
+use query::ProviderQuery;
+pub use query::{CatalogNumberSearch, SearchQuery};
 
 /// A metadata search result from either MusicBrainz or Discogs.
 ///

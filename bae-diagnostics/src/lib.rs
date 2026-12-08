@@ -32,7 +32,7 @@ mod telemetry;
 pub mod test_panic;
 mod ui_error;
 
-pub use background::{lock_or_crash, ReportedTask, ReportedThread, ThreadFailed, Unfinished};
+pub use background::{lock_or_crash, ReportedTask, ReportedThread, Unfinished};
 pub use error_category::{
     bootstrap_category, cloud_unlock_category, creation_category, database_category,
     deletion_category, device_only_category, file_read_category, key_category,
@@ -725,18 +725,6 @@ impl HeardBugReports {
     /// Whether every report heard so far has been taken.
     pub fn all_taken(&self) -> bool {
         self.heard.lock().expect("bug reports mutex poisoned").is_empty()
-    }
-
-    /// Wait for the first `(operation, detail)` not yet taken, and take it.
-    pub async fn next(&self) -> (String, String) {
-        loop {
-            let notified = self.notice.notified();
-            if let Some(report) = self.heard.lock().expect("bug reports mutex poisoned").pop_front()
-            {
-                return report;
-            }
-            notified.await;
-        }
     }
 
     /// Wait for the first report not yet taken whose detail holds `text`,

@@ -280,9 +280,6 @@ impl UiError {
     pub fn diagnostic(category: UiErrorCategory, detail: impl std::fmt::Display) -> Self {
         Self::Diagnostic { category, detail: detail.to_string() }
     }
-    pub fn internal(detail: impl std::fmt::Display) -> Self {
-        Self::diagnostic(UiErrorCategory::Internal, detail)
-    }
     pub fn import(detail: impl std::fmt::Display) -> Self {
         Self::diagnostic(UiErrorCategory::Import, detail)
     }

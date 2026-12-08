@@ -23,11 +23,6 @@ impl ReleaseMedium {
     pub fn one_sided(carrier: Option<Medium>) -> Self {
         Self { carrier, sides: NonZeroU8::MIN }
     }
-
-    /// Whether the medium is played side by side, so its sides carry letters.
-    pub fn is_sided(&self) -> bool {
-        self.carrier.is_some_and(Medium::is_sided)
-    }
 }
 
 /// Where a track sits: on which of its release's mediums (counted from one),

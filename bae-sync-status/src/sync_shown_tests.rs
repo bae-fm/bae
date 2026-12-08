@@ -353,7 +353,8 @@ fn last_synced_shows_under_a_problem_state_only() {
 /// start's error as its cause, and Reconnect while sync isn't running.
 #[test]
 fn a_failed_start_shows_why_and_offers_reconnect() {
-    let error = UiError::internal("the store key is missing");
+    let error =
+        UiError::diagnostic(bae_diagnostics::UiErrorCategory::Internal, "the store key is missing");
     let status = |effect| read(synced(), effect, Some(error.clone())).shown();
     let stopped = status(coven::RetryEffect::NotSyncing);
     assert_eq!(stopped.status, SyncStatusWord::SyncFailed);

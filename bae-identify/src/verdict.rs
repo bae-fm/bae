@@ -204,6 +204,7 @@ impl<C: CellCards> TerminalVerdict<C> {
     /// releases are named too: a surface offers them beside the matches, so
     /// their library status is checked with the matches' rather than left
     /// unanswered.
+    #[cfg(any(test, feature = "test-utils"))]
     pub fn named_releases(&self) -> Vec<&MetadataResult> {
         self.findings().map(|findings| findings.releases().collect()).unwrap_or_default()
     }

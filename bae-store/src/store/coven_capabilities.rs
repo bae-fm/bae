@@ -57,6 +57,7 @@ impl Store {
         self.reported(self.inner.handle.storage_config().await)
     }
 
+    #[cfg(any(test, feature = "test-utils"))]
     pub async fn pending(&self) -> Result<Vec<coven::PendingRecord>, DbError> {
         self.reported(self.inner.handle.pending().await).map_err(DbError::from)
     }
@@ -65,6 +66,7 @@ impl Store {
         self.inner.handle.set_transfer_limits(limits)
     }
 
+    #[cfg(any(test, feature = "test-utils"))]
     pub fn transfer_limits(&self) -> coven::TransferLimits {
         self.inner.handle.transfer_limits()
     }
@@ -251,6 +253,7 @@ impl Store {
 
     /// This device's id in the store, which a file on one device only names
     /// when it is this device's.
+    #[cfg(any(test, feature = "test-utils"))]
     pub fn device_id(&self) -> coven::DeviceId {
         self.inner.handle.device_id()
     }
@@ -328,6 +331,7 @@ impl Store {
         self.inner.handle.subscribe_download_transfers()
     }
 
+    #[cfg(any(test, feature = "test-utils"))]
     pub async fn unpin(&self, files: &[coven::FileId]) -> Result<(), DbError> {
         self.reported(self.inner.handle.unpin(files).await).map_err(DbError::from)
     }
@@ -335,6 +339,7 @@ impl Store {
     /// What this device keeps for the store, in bytes: each namespace's cache
     /// and pinned copies, partial downloads, the store's own files and the
     /// archives resets kept.
+    #[cfg(any(test, feature = "test-utils"))]
     pub async fn local_bytes(&self) -> Result<coven::LocalBytes, DbError> {
         self.reported(self.inner.handle.local_bytes().await).map_err(DbError::from)
     }
@@ -358,6 +363,7 @@ impl Store {
         self.reported(self.inner.handle.delete_discarded_devices().await).map_err(DbError::from)
     }
 
+    #[cfg(any(test, feature = "test-utils"))]
     pub async fn files_pinned(
         &self,
         files: &[coven::FileId],

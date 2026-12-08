@@ -125,6 +125,7 @@ impl<M> WorkerThread<M> {
     }
 
     /// How the thread ended, once it has.
+    #[cfg(any(test, feature = "test-utils"))]
     pub async fn ended(&self) -> WorkerEnd {
         let mut end = self.end.clone();
         let ended = match end.wait_for(Option::is_some).await.as_deref() {

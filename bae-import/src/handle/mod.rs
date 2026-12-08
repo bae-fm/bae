@@ -46,6 +46,7 @@ pub(crate) use verdict_write::VerdictWrite;
 
 use super::candidate_runtime::CandidateRuntime;
 use crate::watching::WatcherCommand;
+#[cfg(any(test, feature = "test-utils"))]
 use crate::CandidateRuntimeSnapshot;
 use crate::{ImportEvent, ImportEvents, ScanEvent};
 #[cfg(any(test, feature = "test-utils"))]

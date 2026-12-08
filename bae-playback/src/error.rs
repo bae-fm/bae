@@ -1,14 +1,12 @@
 //! Playback error types
 use thiserror::Error;
 #[derive(Error, Debug)]
-pub enum PlaybackError {
+pub(crate) enum PlaybackError {
     #[error("Database error: {0}")]
     Database(String),
     /// A track, file, or other resource the caller named doesn't exist.
     #[error("{0} not found: {1}")]
     NotFound(&'static str, String),
-    #[error("Invalid FLAC: {0}")]
-    InvalidFlac(String),
     /// An async task panicked or was cancelled.
     #[error("Task failed: {0}")]
     TaskFailed(String),
@@ -55,7 +53,7 @@ impl PlaybackError {
     /// this device can't reach the audio are user-actionable and keyed; every other mode
     /// is un-enumerable for the UI and goes to the diagnostic arm with the error
     /// chain as opaque, log-only detail.
-    pub fn ui_reason(&self) -> crate::PlaybackErrorReason {
+    pub(crate) fn ui_reason(&self) -> crate::PlaybackErrorReason {
         use crate::PlaybackErrorReason;
         match self {
             PlaybackError::AudioOutput(error) => {
@@ -77,7 +75,7 @@ impl PlaybackError {
     }
     /// Whether this failure is bae's own — a bug for the crash reporter —
     /// rather than the person's, the device's, the speaker's or the network's.
-    pub fn is_bug(&self) -> bool {
+    pub(crate) fn is_bug(&self) -> bool {
         matches!(
             self,
             PlaybackError::AudioOutput(crate::AudioError::Unexpected(_))
@@ -86,19 +84,16 @@ impl PlaybackError {
         )
     }
 
-    pub fn not_found(what: &'static str, id: impl Into<String>) -> Self {
+    pub(crate) fn not_found(what: &'static str, id: impl Into<String>) -> Self {
         Self::NotFound(what, id.into())
     }
-    pub fn database(e: impl std::fmt::Display) -> Self {
+    pub(crate) fn database(e: impl std::fmt::Display) -> Self {
         Self::Database(e.to_string())
     }
-    pub fn flac(msg: impl Into<String>) -> Self {
-        Self::InvalidFlac(msg.into())
-    }
-    pub fn task(e: impl std::fmt::Display) -> Self {
+    pub(crate) fn task(e: impl std::fmt::Display) -> Self {
         Self::TaskFailed(e.to_string())
     }
-    pub fn internal(msg: impl Into<String>) -> Self {
+    pub(crate) fn internal(msg: impl Into<String>) -> Self {
         Self::Internal(msg.into())
     }
 }

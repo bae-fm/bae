@@ -9,6 +9,7 @@ use crate::tables::ScannedEntry;
 impl ImportServiceHandle {
     /// What is in flight for one key right now, read from the standings table
     /// and the runtime.
+    #[cfg(any(test, feature = "test-utils"))]
     pub async fn candidate_runtime(
         &self,
         key: &crate::CandidateKey,

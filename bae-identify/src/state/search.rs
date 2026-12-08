@@ -1,8 +1,9 @@
 //! The fourth step: the search by the candidate's title, asked when the
 //! identifiers and the picked numbers name nothing.
 
+use super::progress::ProviderLookup;
 use super::progress::{providers_failures, providers_results};
-use super::{Effect, LookupResults, LookupState, ProviderLookup, SignalsContext};
+use super::{Effect, LookupResults, LookupState, SignalsContext};
 use bae_catalogs::search::SourceFailure;
 
 /// The album title and artist a run searches by.

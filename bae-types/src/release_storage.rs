@@ -30,6 +30,7 @@ impl ReleaseStorageAction {
     }
 
     /// The transition named `key`, or `None` when no transition goes by it.
+    #[cfg(test)]
     pub fn from_key(key: &str) -> Option<Self> {
         [Self::Upload, Self::Pin, Self::Unpin, Self::MoveToThisDevice]
             .into_iter()

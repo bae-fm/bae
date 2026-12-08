@@ -17,13 +17,6 @@ pub struct BridgeLibraryBrowseSection {
     pub artist_lines: Vec<bool>,
 }
 
-#[derive(Debug, Clone, Copy, PartialEq, Eq, uniffi::Enum)]
-pub enum BridgeLiveQueryCause {
-    Request,
-    Write,
-    RequestAndWrite,
-}
-
 impl BridgeLibraryBrowseSection {
     pub(crate) fn from_core(section: bae_views::LibraryBrowseSection) -> Self {
         Self {

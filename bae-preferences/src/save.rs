@@ -102,6 +102,7 @@ pub struct Numerals {
 
 impl Numerals {
     /// The digits 0 to 9.
+    #[cfg(test)]
     pub const LATIN: Numerals = Numerals { zero: '0' };
 
     /// The numerals whose zero is `zero_digit`, the text a language writes the

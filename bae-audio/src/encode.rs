@@ -593,6 +593,7 @@ impl StreamingEncoder {
     /// The first failure recorded during the stream, if any. Lets a driver
     /// running several decodes into one encoder stop at the failing one
     /// instead of feeding a dead encoder to the end.
+    #[cfg(test)]
     pub fn error(&self) -> Option<&str> {
         self.error.as_deref()
     }

@@ -138,7 +138,12 @@ fn a_moving_pass_shows_no_earlier_failure() {
 /// a loop runs, and not with no storage on this device to start sync with.
 #[test]
 fn only_a_failed_start_with_storage_set_up_offers_reconnect() {
-    let start_failed = || Some(UiError::internal("the store key is missing"));
+    let start_failed = || {
+        Some(UiError::diagnostic(
+            bae_diagnostics::UiErrorCategory::Internal,
+            "the store key is missing",
+        ))
+    };
     let offered = |state, effect, error| read(state, effect, error).reconnect_offered();
     let stopped = coven::RetryEffect::NotSyncing;
     assert!(offered(synced(), stopped, start_failed()));

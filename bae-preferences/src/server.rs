@@ -1,5 +1,6 @@
 use super::*;
 
+#[cfg(any(test, feature = "test-utils"))]
 pub const MCP_DEFAULT_PORT: u16 = 47777;
 
 /// The port Subsonic clients default to. bae's Subsonic server binds it unless
@@ -74,6 +75,7 @@ impl SubsonicConfig {
 }
 
 impl McpConfig {
+    #[cfg(any(test, feature = "test-utils"))]
     pub fn disabled_default() -> Self {
         Self { enabled: false, port: MCP_DEFAULT_PORT }
     }

@@ -396,6 +396,7 @@ pub struct FolderCandidate {
 }
 
 impl FolderCandidate {
+    #[cfg(any(test, feature = "test-utils"))]
     pub fn track_count(&self) -> u32 {
         self.files.track_count()
     }

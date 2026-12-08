@@ -4,10 +4,7 @@
 
 use std::collections::BTreeMap;
 
-use crate::release_queue::{
-    ReleaseQueueEntry, ReleaseQueueOp, ReleaseQueueProgress, ReleaseQueueRow, ReleaseQueueSnapshot,
-    ReleaseQueueState,
-};
+use crate::release_queue::{ReleaseQueueProgress, ReleaseQueueRow, ReleaseQueueState};
 use crate::ReleaseTransfersWatch;
 
 #[derive(Debug, Clone, PartialEq)]
@@ -195,18 +192,16 @@ pub enum DownloadRequest {
 }
 
 /// A release to queue for download.
-pub type QueuedPin = ReleaseQueueEntry<DownloadRequest>;
+#[cfg(any(test, feature = "test-utils"))]
+pub type QueuedPin = crate::release_queue::ReleaseQueueEntry<DownloadRequest>;
 pub type DownloadProgress = ReleaseQueueProgress;
-/// A download as the Downloads pane lists it: its phase without the active
-/// one's bytes, which travel apart, keyed by release
-/// (the library's download transfers watch).
-pub type QueuedDownload = ReleaseQueueOp<DownloadRequest, ()>;
 pub type DownloadPhase = ReleaseQueueState<()>;
 pub type DownloadRow = ReleaseQueueRow<DownloadRequest, ()>;
 /// The download queue as the Downloads pane shows it: its entries and their
 /// phases, each with its release. The snapshot changes as entries come, go,
 /// start or fail, not as bytes arrive.
-pub type DownloadSnapshot = ReleaseQueueSnapshot<DownloadRequest, ()>;
+#[cfg(any(test, feature = "test-utils"))]
+pub type DownloadSnapshot = crate::release_queue::ReleaseQueueSnapshot<DownloadRequest, ()>;
 
 #[cfg(test)]
 #[path = "download_snapshot_tests.rs"]

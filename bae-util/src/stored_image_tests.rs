@@ -161,7 +161,7 @@ fn a_jpeg_decodes_at_the_largest_scale_that_covers_the_output() {
         ((1500, 12), (750, 6)),
         ((1000, 7), (1000, 7)),
     ] {
-        let (image, _) = decode_image(&jpeg_source(source.0, source.1)).unwrap();
+        let image = decode(&jpeg_source(source.0, source.1)).unwrap().image;
         assert_eq!((image.width(), image.height()), decoded, "a {source:?} JPEG");
     }
 }
@@ -180,7 +180,7 @@ fn inspecting_an_image_reads_its_header_and_end_and_decodes_nothing() {
     // Cut off after its header, the picture cannot be decoded, and inspecting
     // it refuses it for its missing end without trying.
     let cut = &png[..png.len() - 8];
-    assert!(decode_image(cut).is_err());
+    assert!(decode(cut).is_err());
     assert!(inspect_image(cut).unwrap_err().contains("cut off"));
 }
 

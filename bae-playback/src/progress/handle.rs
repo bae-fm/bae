@@ -29,6 +29,7 @@ impl PlaybackProgressFeed {
     }
 
     /// The next event already reported, without waiting.
+    #[cfg(any(test, feature = "test-utils"))]
     pub fn try_recv(&mut self) -> Result<PlaybackProgress, tokio_mpsc::error::TryRecvError> {
         self.0.try_recv()
     }
