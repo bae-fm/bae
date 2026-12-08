@@ -148,6 +148,16 @@
                 }
         }
 
+        /// Reports a bug that keeps the menu from opening, and shows it.
+        private func failToOpen(_ detail: String) {
+            let error = popUpLog.reportBug(
+                operation: "Open a pop-up's menu",
+                detail: detail,
+                to: bugReports
+            )
+            openFailure = DisplayError(error).flatMap(ErrorDetails.init(error:))
+        }
+
         private func open() {
             guard let window = anchor.window, let frame = anchor.screenFrame
             else { return }
@@ -188,6 +198,9 @@
         private var bugReports
         @State
         private var session: MacMenuHandle?
+        /// Why the menu didn't open, until the person dismisses it.
+        @State
+        private var openFailure: ErrorDetails?
         @State
         private var appearance = HostedAppearance(
             tone: .standard,
@@ -259,6 +272,7 @@
             .buttonStyle(.accentPlain)
             .background(MacMenuAnchorView(anchor: anchor))
             .tracksMenuAppearance($appearance)
+            .errorDetailsAlert($openFailure)
             .accessibilityRepresentation {
                 Menu {
                 } label: {
@@ -272,22 +286,15 @@
         private func open() {
             guard let window = anchor.window, let frame = anchor.screenFrame
             else {
-                popUpLog.reportBug(
-                    operation: "Open a pop-up's menu",
-                    detail: "The pop-up has no window to open its menu over",
-                    to: bugReports
-                )
+                failToOpen("The pop-up has no window to open its menu over")
                 return
             }
             let menu = menu
             let placement: MacMenuPlacement
             if let openUnder {
                 guard let under = openUnder.screenFrame else {
-                    popUpLog.reportBug(
-                        operation: "Open a pop-up's menu",
-                        detail:
-                            "The pop-up's field has no frame on screen to open its menu under",
-                        to: bugReports
+                    failToOpen(
+                        "The pop-up's field has no frame on screen to open its menu under"
                     )
                     return
                 }
