@@ -1,11 +1,22 @@
 import AppKit
 import BaeKit
 import SwiftUI
+import os.log
+
+private let slideFillsLogger = Logger.bae("SlideFills")
+
+/// The delegate of a layer that refuses every implicit animation, so that no
+/// change to the layer needs a transaction around it.
+private final class RefusesActions: NSObject, CALayerDelegate {
+    func action(for layer: CALayer, forKey event: String) -> CAAction? {
+        NSNull()
+    }
+}
 
 /// The fills that the main window draws as plain layers behind a section
 /// that SwiftUI draws, so that a fill moves and resizes on the compositor
 /// while the side pane slides, on the pane's spring and begin time. A view
-/// asks for a fill with `slideFill`, which places an anchor view where the
+/// asks for a fill with `SlideFillBackground`, which places an anchor view where the
 /// fill stands; the window draws the fill's layer at the anchor's frame.
 ///
 /// While the pane slides, the section's text lays out on the main thread at
@@ -24,16 +35,16 @@ final class SlideFills {
         /// Whether the compositor moves the layer until the slide ends, so
         /// that the anchor's frames on each frame of the slide leave it be.
         var driven = false
-        /// Whether the layer has stood anywhere yet: a fill that is new has
-        /// no place to move from.
-        var placed = false
+        /// Whether the window made the layer while it measured a slide: the
+        /// fill is new, with no place to move from, and follows its anchor.
+        var isNew = false
     }
 
+    private let refusesActions = RefusesActions()
     private var fills: [ObjectIdentifier: Fill] = [:]
     /// Where each anchor stands at the width the section has once the pane
     /// stops, while the window measures it.
-    private var isMeasuring = false
-    private var measured: [ObjectIdentifier: CGRect] = [:]
+    private var measured: [ObjectIdentifier: CGRect]?
 
     #if DEBUG
         /// The recorder of a test, which counts how far the end of a slide
@@ -54,11 +65,10 @@ final class SlideFills {
         if fill.layer.backgroundColor != anchor.color {
             fill.layer.backgroundColor = anchor.color
         }
-        if isMeasuring {
-            measured[id] = frame
-            // A fill that is new stands where the section puts it, with
-            // nowhere to move from.
-            if !fill.placed { place(fill, at: frame) }
+        if measured != nil {
+            measured?[id] = frame
+            // A fill the measuring made stands where the section puts it.
+            if fill.isNew { place(fill, at: frame) }
             return
         }
         guard !fill.driven else { return }
@@ -86,13 +96,11 @@ final class SlideFills {
     {
         let fill = Fill()
         fill.anchor = anchor
+        fill.isNew = measured != nil
         let layer = fill.layer
         layer.anchorPoint = .zero
         // A fill changes at once, and moves only on the springs of a slide.
-        layer.actions = [
-            "position": NSNull(), "bounds": NSNull(),
-            "cornerRadius": NSNull(), "backgroundColor": NSNull(),
-        ]
+        layer.delegate = refusesActions
         // Behind every view of the window, so the sections draw over it.
         host?.layer?.insertSublayer(layer, at: 0)
         fills[id] = fill
@@ -102,7 +110,6 @@ final class SlideFills {
     private func place(_ fill: Fill, at frame: CGRect) {
         fill.layer.bounds = CGRect(origin: .zero, size: frame.size)
         fill.layer.position = frame.origin
-        fill.placed = true
     }
 
     // MARK: A slide
@@ -111,11 +118,13 @@ final class SlideFills {
     /// it, and returns where each anchor stands there.
     func measure(_ layout: () -> Void) -> [ObjectIdentifier: CGRect] {
         measured = [:]
-        isMeasuring = true
         layout()
         resync()
-        isMeasuring = false
-        return measured
+        guard let found = measured else {
+            preconditionFailure("a layout ended the measuring of the fills")
+        }
+        measured = nil
+        return found
     }
 
     /// Moves each fill that `final` places from where its layer stands to
@@ -131,14 +140,18 @@ final class SlideFills {
         #endif
         for (id, frame) in final {
             guard let fill = fills[id] else {
-                preconditionFailure(
-                    "a fill was measured and then lost its layer"
+                slideFillsLogger.error(
+                    "a fill was measured and then lost its layer; it does not slide"
                 )
+                continue
             }
             let was = AlbumGridLayerPlace(fill.layer)
-            let moves = fill.placed
             place(fill, at: frame)
-            guard moves else { continue }
+            // A new fill follows its anchor on each frame of the slide.
+            if fill.isNew {
+                fill.isNew = false
+                continue
+            }
             fill.driven = true
             for move in was.moves(to: AlbumGridLayerPlace(fill.layer)) {
                 move.layer.addSpring(
@@ -159,6 +172,9 @@ final class SlideFills {
             fill.driven = false
             guard let anchor = fill.anchor, let frame = anchor.frameInHost
             else {
+                slideFillsLogger.error(
+                    "a fill's anchor left the window without telling the fills"
+                )
                 fill.layer.removeFromSuperlayer()
                 fills[id] = nil
                 continue
