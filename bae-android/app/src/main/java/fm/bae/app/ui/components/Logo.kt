@@ -22,8 +22,8 @@ import androidx.compose.ui.graphics.ColorFilter
 import androidx.compose.ui.graphics.drawscope.DrawScope
 import androidx.compose.ui.graphics.drawscope.withTransform
 import androidx.compose.ui.graphics.toArgb
-import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.platform.LocalResources
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
@@ -176,12 +176,12 @@ private fun FloatingPiece(
     modifier: Modifier = Modifier,
     label: String? = null,
 ) {
-    val context = LocalContext.current
+    val resources = LocalResources.current
     val bugs = LocalBugReports.current
     val room =
-        remember(context, plain, loop) {
-            val floating = checkNotNull(context.getDrawable(loop)).intrinsicWidth
-            floating.toFloat() / checkNotNull(context.getDrawable(plain)).intrinsicWidth
+        remember(resources, plain, loop) {
+            val floating = resources.getDrawable(loop, null).intrinsicWidth
+            floating.toFloat() / resources.getDrawable(plain, null).intrinsicWidth
         }
     Box(modifier = modifier.size(width, height).countsLayout("FloatingPiece")) {
         // The drawing's view is no stop for a screen reader: Compose reads a node over a view after the screen's
