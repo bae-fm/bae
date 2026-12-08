@@ -63,6 +63,39 @@ enum class Interaction {
 
     /** The Pins at once row's dialog sets how many pins run at once. */
     SET_PINS_AT_ONCE,
+
+    /** The Library row in Settings opens the Library page. */
+    OPEN_LIBRARY_SETTINGS,
+
+    /** The name row on the Library page renames the library. */
+    RENAME_LIBRARY,
+
+    /** A rating row on the Library page sets how the library rates. */
+    SET_RATING_SYSTEM,
+
+    /** The Sync row on the Library page opens the Sync page. */
+    OPEN_SYNC_FROM_LIBRARY,
+
+    /** The People and devices row on the Library page opens People and devices. */
+    OPEN_PEOPLE,
+
+    /** The Name row on People and devices renames the person. */
+    RENAME_PERSON,
+
+    /** The Listening history row sets who sees the person's plays. */
+    SET_LISTENING_HISTORY,
+
+    /** The Devices row opens the person's devices. */
+    OPEN_DEVICES,
+
+    /** The Add device row opens the dialog that shows the code to scan. */
+    ADD_DEVICE,
+
+    /** Done closes the Add device dialog. */
+    CLOSE_ADD_DEVICE,
+
+    /** The Invite row opens the invite form. */
+    OPEN_INVITE,
 }
 
 /**
