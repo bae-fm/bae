@@ -48,7 +48,15 @@ pub async fn open_kept(
     clock: ClockRef,
 ) -> Store {
     let sources = TestSources::on(&clock);
-    let handle = open_over_saved_keychain(schema, app_dir, keychain, id, &sources).await;
+    let (_, handle) = open_over_saved_keychain(
+        schema,
+        &coven_app_dir(app_dir),
+        keychain,
+        id,
+        &sources,
+        |builder| builder,
+    )
+    .await;
     sources.store(handle)
 }
 
@@ -208,29 +216,36 @@ pub async fn blank_store_in(
     let blank = KeptSeeds { schema, version: 2, sizes: &[0], seed: nothing_to_seed };
     let seed = blank.kept(0).await;
     coven::copy_tree(&seed.join("app"), coven_app_dir);
-    let installation = sources
-        .installation_over_saved_keychain(coven_app_dir.to_path_buf(), &seed.join("keychain"));
-    let handle = configure(configure_store(sources.builder(&installation), schema))
-        .open(read_store_id(&seed), |_| ())
-        .await
-        .expect("open the copy of the blank store");
-    (installation, handle)
+    open_over_saved_keychain(
+        schema,
+        coven_app_dir,
+        &seed.join("keychain"),
+        read_store_id(&seed),
+        sources,
+        configure,
+    )
+    .await
 }
 
-/// The store `id` under `app_dir`, opened by `sources` over the device
-/// keychain saved at `keychain`.
+/// The store `id` in a new installation at `coven_app_dir` that `sources`
+/// makes over the device keychain saved at `keychain`, opened through a
+/// builder on `sources` that `configure` gives what the caller needs beyond
+/// bae's store.
 async fn open_over_saved_keychain(
     schema: Schema,
-    app_dir: &Path,
+    coven_app_dir: &Path,
     keychain: &Path,
     id: StoreId,
     sources: &TestSources,
-) -> coven::CovenHandle {
-    let installation = sources.installation_over_saved_keychain(coven_app_dir(app_dir), keychain);
-    configure_store(sources.builder(&installation), schema)
+    configure: impl FnOnce(coven::CovenBuilder) -> coven::CovenBuilder,
+) -> (Coven, coven::CovenHandle) {
+    let installation =
+        sources.installation_over_saved_keychain(coven_app_dir.to_path_buf(), keychain);
+    let handle = configure(configure_store(sources.builder(&installation), schema))
         .open(id, |_| ())
         .await
-        .expect("open the kept store")
+        .expect("open the kept store");
+    (installation, handle)
 }
 
 fn kept_clock() -> ClockRef {
