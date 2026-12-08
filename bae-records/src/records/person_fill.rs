@@ -85,8 +85,7 @@ impl PersonFillWrite {
             members: credits(memberships.members),
             bands: credits(memberships.bands),
         });
-        let says = fill.says.filter(|says| !says.is_empty());
-        Self { texts: fill.texts, link_ids, memberships, says }
+        Self { texts: fill.texts, link_ids, memberships, says: fill.says }
     }
 
     /// Store the fill for the artist `person_id`, an artist of its own: what
@@ -100,17 +99,13 @@ impl PersonFillWrite {
         person_id: &str,
     ) -> Result<Vec<DbPerson>, IdentityWriteError> {
         if let Some(says) = &self.says {
-            // The store keeps no empty text: an empty field says nothing.
-            fn blank(text: &Option<String>) -> Option<&str> {
-                text.as_deref().filter(|text| !text.is_empty())
-            }
             sql.run(&StorePersonDescriptionParams {
                 person_id,
-                disambiguation: blank(&says.disambiguation),
+                disambiguation: says.disambiguation.as_deref(),
                 kind: says.kind.map(|kind| kind.word()),
-                country: blank(&says.country),
-                begin_date: blank(&says.begin),
-                end_date: blank(&says.end),
+                country: says.country.as_deref(),
+                begin_date: says.begin.as_deref(),
+                end_date: says.end.as_deref(),
             })?;
         }
         let mut link_ids = self.link_ids.iter().cloned();
