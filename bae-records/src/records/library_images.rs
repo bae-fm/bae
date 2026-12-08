@@ -72,7 +72,9 @@ impl Records {
     }
 
     /// The large copy of the release's cover, the most bae keeps of it
-    /// besides its original; `None` when the release has no cover.
+    /// besides its original; `None` when the release has no cover. For a
+    /// test that checks a stored cover's bytes.
+    #[cfg(any(test, feature = "test-utils"))]
     pub async fn read_cover_image_bytes(
         &self,
         release_id: &str,
