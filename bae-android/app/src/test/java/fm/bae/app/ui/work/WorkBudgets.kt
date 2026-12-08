@@ -15,6 +15,54 @@ enum class Interaction {
 
     /** The person's menu in the library's header opens Settings. */
     OPEN_SETTINGS,
+
+    /** The Appearance row in Settings opens the Appearance page. */
+    OPEN_APPEARANCE,
+
+    /** The Playback row in Settings opens the Playback page. */
+    OPEN_PLAYBACK,
+
+    /** The About row in Settings opens the About page. */
+    OPEN_ABOUT,
+
+    /** The Transfers row in Settings opens the Transfers screen. */
+    OPEN_TRANSFERS,
+
+    /** Back from a Settings page shows the Settings list. */
+    BACK_FROM_SETTINGS_PAGE,
+
+    /** The Theme row's dialog sets the theme. */
+    SET_THEME,
+
+    /** The Tone row's dialog sets the surface tone. */
+    SET_TONE,
+
+    /** A swatch sets the accent. */
+    SET_ACCENT,
+
+    /** The switch turns pausing between sides and discs on or off. */
+    TOGGLE_PAUSE_BETWEEN_SIDES,
+
+    /** The Resume automatically row's menu sets the length of the pause. */
+    SET_RESUME_COUNTDOWN,
+
+    /** The switch turns restoring playback on launch on or off. */
+    TOGGLE_RESTORE_ON_LAUNCH,
+
+    /** A loudness choice is selected. */
+    SET_LOUDNESS,
+
+    /** The switch turns Play on other devices on or off. */
+    TOGGLE_PLAY_ON,
+
+    /** The Convert to row's menu sets the format for tracks a receiver can't play. */
+    SET_CAST_CONVERSION,
+
+    /** The switch turns pinning over Wi-Fi only on or off. */
+    TOGGLE_WIFI_ONLY,
+
+    /** The Pins at once row's dialog sets how many pins run at once. */
+    SET_PINS_AT_ONCE,
 }
 
 /**

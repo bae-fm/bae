@@ -1,6 +1,10 @@
 package fm.bae.app.core
 
+import androidx.compose.ui.semantics.SemanticsProperties
+import androidx.compose.ui.state.ToggleableState
+import androidx.compose.ui.test.SemanticsMatcher
 import androidx.compose.ui.test.SemanticsNodeInteraction
+import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.junit4.AndroidComposeTestRule
 import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.onNodeWithContentDescription
@@ -49,6 +53,21 @@ internal fun InAppRule.clickText(text: String) {
 internal fun InAppRule.waitForText(text: String): SemanticsNodeInteraction {
     waitUntil(HANG_GUARD_MS) { onAllNodesWithText(text).fetchSemanticsNodes().isNotEmpty() }
     return onNodeWithText(text)
+}
+
+/** Waits until a node matches [matcher], as core's answer shows it. */
+internal fun InAppRule.waitUntilShows(matcher: SemanticsMatcher) = waitUntilAtLeastOneExists(matcher, HANG_GUARD_MS)
+
+/**
+ * Taps the switch row named [title] and waits until the row shows the other state, as core's answer or the device's
+ * saved choice gives it; returns the state the row shows then.
+ */
+internal fun InAppRule.toggle(title: String): ToggleableState {
+    val before = onNodeWithText(title).fetchSemanticsNode().config[SemanticsProperties.ToggleableState]
+    val after = if (before == ToggleableState.On) ToggleableState.Off else ToggleableState.On
+    clickText(title)
+    waitUntilShows(hasText(title) and SemanticsMatcher.expectValue(SemanticsProperties.ToggleableState, after))
+    return after
 }
 
 /** Runs [interaction] and waits until the app has settled, and returns what the app did meanwhile. */
