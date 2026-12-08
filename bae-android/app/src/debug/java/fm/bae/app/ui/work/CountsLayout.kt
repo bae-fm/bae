@@ -45,12 +45,12 @@ fun Modifier.countsOnGloballyPositioned(
 
 /** Counts a measure of [view] under its class's name, in the counter that runs. */
 internal fun countsViewMeasure(view: View) {
-    WorkCounter.running?.measured(view.javaClass.simpleName)
+    WorkCounter.running?.measured(view.javaClass.simpleName, view)
 }
 
 /** Counts a layout of [view] under its class's name, in the counter that runs. */
 internal fun countsViewLayout(view: View) {
-    WorkCounter.running?.placed(view.javaClass.simpleName)
+    WorkCounter.running?.placed(view.javaClass.simpleName, view)
 }
 
 private data class CountsLayoutElement(
@@ -76,10 +76,10 @@ private class CountsLayoutNode(
         measurable: Measurable,
         constraints: Constraints,
     ): MeasureResult {
-        WorkCounter.running?.measured(name)
+        WorkCounter.running?.measured(name, this@CountsLayoutNode)
         val placeable = measurable.measure(constraints)
         return layout(placeable.width, placeable.height) {
-            WorkCounter.running?.placed(name)
+            WorkCounter.running?.placed(name, this@CountsLayoutNode)
             placeable.place(0, 0)
         }
     }
@@ -88,7 +88,7 @@ private class CountsLayoutNode(
         measurable: IntrinsicMeasurable,
         height: Int,
     ): Int {
-        WorkCounter.running?.askedIntrinsic(name)
+        WorkCounter.running?.askedIntrinsic(name, this@CountsLayoutNode)
         return measurable.minIntrinsicWidth(height)
     }
 
@@ -96,7 +96,7 @@ private class CountsLayoutNode(
         measurable: IntrinsicMeasurable,
         height: Int,
     ): Int {
-        WorkCounter.running?.askedIntrinsic(name)
+        WorkCounter.running?.askedIntrinsic(name, this@CountsLayoutNode)
         return measurable.maxIntrinsicWidth(height)
     }
 
@@ -104,7 +104,7 @@ private class CountsLayoutNode(
         measurable: IntrinsicMeasurable,
         width: Int,
     ): Int {
-        WorkCounter.running?.askedIntrinsic(name)
+        WorkCounter.running?.askedIntrinsic(name, this@CountsLayoutNode)
         return measurable.minIntrinsicHeight(width)
     }
 
@@ -112,7 +112,7 @@ private class CountsLayoutNode(
         measurable: IntrinsicMeasurable,
         width: Int,
     ): Int {
-        WorkCounter.running?.askedIntrinsic(name)
+        WorkCounter.running?.askedIntrinsic(name, this@CountsLayoutNode)
         return measurable.maxIntrinsicHeight(width)
     }
 }

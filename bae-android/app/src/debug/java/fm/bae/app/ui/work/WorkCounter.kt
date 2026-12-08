@@ -3,6 +3,8 @@ package fm.bae.app.ui.work
 import androidx.compose.runtime.Composer
 import androidx.compose.runtime.CompositionTracer
 import androidx.compose.runtime.InternalComposeTracingApi
+import java.util.Collections
+import java.util.IdentityHashMap
 
 /**
  * The work that the app's composables and View classes did while a test counted it, keyed by each one's name.
@@ -14,7 +16,9 @@ import androidx.compose.runtime.InternalComposeTracingApi
  * - each `onMeasure` and `onLayout` of one of our View classes, which [countsViewMeasure] and [countsViewLayout] report;
  * - each run of an action our code passes to `onSizeChanged` or `onGloballyPositioned`;
  * - the layout frames: the frames of Compose's clock, read through [frameTime], in which a counted node or View
- *   measured or placed.
+ *   measured or placed;
+ * - the instances of each composable and View class: the distinct root nodes and Views that measured, placed or
+ *   answered an intrinsic question under its name.
  *
  * Only debug builds have the counter. A release build's [countsLayout] and the other counting calls do nothing.
  */
@@ -27,6 +31,7 @@ class WorkCounter private constructor(
     private val intrinsics = HashMap<String, Int>()
     private val positionCallbacks = HashMap<String, Int>()
     private val frames = HashSet<Long>()
+    private val nodes = HashMap<String, MutableSet<Any>>()
 
     /** The runs of the composable function [name] that Compose did not skip. */
     @Synchronized
@@ -48,6 +53,18 @@ class WorkCounter private constructor(
     @Synchronized
     fun intrinsics(name: String): Int = intrinsics[name] ?: 0
 
+    /**
+     * The instances of the composable or View class [name] that did layout work: its distinct root nodes, or Views,
+     * that measured, placed or answered an intrinsic question. A composable with no root node of its own has none, and
+     * a node that a lazy layout reuses for another item counts once.
+     */
+    @Synchronized
+    fun instances(name: String): Int = nodes[name]?.size ?: 0
+
+    /** Every composable and View class that did layout work. */
+    @Synchronized
+    fun laidOut(): Set<String> = nodes.keys.toSet()
+
     /** The runs of the position callbacks counted under [name]. */
     @Synchronized
     fun positionCallbacks(name: String): Int = positionCallbacks[name] ?: 0
@@ -62,20 +79,39 @@ class WorkCounter private constructor(
     }
 
     @Synchronized
-    internal fun measured(name: String) {
+    internal fun measured(
+        name: String,
+        node: Any,
+    ) {
         measures.merge(name, 1, Int::plus)
         frames += frameTime()
+        worked(name, node)
     }
 
     @Synchronized
-    internal fun placed(name: String) {
+    internal fun placed(
+        name: String,
+        node: Any,
+    ) {
         placements.merge(name, 1, Int::plus)
         frames += frameTime()
+        worked(name, node)
     }
 
     @Synchronized
-    internal fun askedIntrinsic(name: String) {
+    internal fun askedIntrinsic(
+        name: String,
+        node: Any,
+    ) {
         intrinsics.merge(name, 1, Int::plus)
+        worked(name, node)
+    }
+
+    private fun worked(
+        name: String,
+        node: Any,
+    ) {
+        nodes.getOrPut(name) { Collections.newSetFromMap(IdentityHashMap()) } += node
     }
 
     @Synchronized

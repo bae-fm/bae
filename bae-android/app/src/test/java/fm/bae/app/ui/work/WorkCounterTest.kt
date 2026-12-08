@@ -71,6 +71,20 @@ class WorkCounterTest {
     }
 
     @Test
+    fun eachRootNodeIsAnInstance() {
+        compose.setContent {
+            TestTheme {
+                Column {
+                    AndroidEyebrow(text = "Side A")
+                    AndroidEyebrow(text = "Side B")
+                }
+            }
+        }
+        compose.waitForIdle()
+        assertEquals(2, counter.instances("AndroidEyebrow"))
+    }
+
+    @Test
     fun aCountedPositionCallbackReportsEachRun() {
         var runs = 0
         compose.setContent {

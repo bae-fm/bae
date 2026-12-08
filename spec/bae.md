@@ -7888,6 +7888,16 @@ counts its composition runs alone. A commit hook refuses a composable, a View
 class or a position callback of the Android app that does not count its work,
 and a release build counts nothing.
 
+A test also reads each name's instances: the distinct nodes or Views that did
+layout work under it. An interaction test fails when a composable or View class
+does more than its budget in the interaction. By default, a budget allows one
+composition run for each instance, and for each instance in each layout frame
+one measure, one placement and two intrinsic size questions. The window may lay
+out in at most two frames. A composable that emits no node in an interaction
+has no instances there, and the tests' budget table gives it a number of runs
+with the reason it emits none. The table names each exception to a default:
+the composable or the window, the interaction, the number and the reason.
+
 ### 11.5 What the Android app waits for
 
 A debug build of the Android app counts what it waits for core to answer: each
