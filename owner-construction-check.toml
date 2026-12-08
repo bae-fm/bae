@@ -355,6 +355,7 @@ task_types = [
     "bae_bridge::screens::lists::PersonSourcePicturesSubscription",
     "bae_bridge::screens::lists::SourcePictureKeptSubscription",
     "bae_bridge::screens::lists::CatalogArtistSearchSubscription",
+    "bae_bridge::screens::lists::CatalogPeopleSubscription",
     "bae_bridge::screens::lists::PersonSectionsSubscription",
     "bae_bridge::screens::MemberSubscription",
     "bae_bridge::screens::PlaybackTimelineSubscription",
