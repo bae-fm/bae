@@ -134,7 +134,6 @@ async fn a_playlist_is_made_holding_its_tracks_or_not_at_all() {
     .await;
 
     let id = library
-        .manager()
         .create_playlist(
             "Evening",
             Sharing::Private,
@@ -147,8 +146,7 @@ async fn a_playlist_is_made_holding_its_tracks_or_not_at_all() {
     assert_eq!(tracks, vec![second.clone(), first.clone(), second.clone()]);
 
     let unknown = test_uuid("made-unknown");
-    let refused =
-        library.manager().create_playlist("Morning", Sharing::Private, vec![first, unknown]).await;
+    let refused = library.create_playlist("Morning", Sharing::Private, vec![first, unknown]).await;
     assert!(refused.is_err());
     let names: Vec<String> =
         playlists_now(library.store()).await.into_iter().map(|p| p.name).collect();
@@ -178,11 +176,8 @@ async fn several_tracks_are_added_to_a_playlist_together_or_not_at_all() {
         &[(&first, "First"), (&second, "Second")],
     )
     .await;
-    let id = library
-        .manager()
-        .create_playlist("Evening", Sharing::Private, vec![first.clone()])
-        .await
-        .unwrap();
+    let id =
+        library.create_playlist("Evening", Sharing::Private, vec![first.clone()]).await.unwrap();
     let tracks = || async {
         profiles
             .playlist_entries(id)
@@ -193,17 +188,11 @@ async fn several_tracks_are_added_to_a_playlist_together_or_not_at_all() {
             .collect::<Vec<_>>()
     };
 
-    library
-        .manager()
-        .append_playlist_entries(id, vec![second.clone(), first.clone()])
-        .await
-        .unwrap();
+    library.append_playlist_entries(id, vec![second.clone(), first.clone()]).await.unwrap();
     assert_eq!(tracks().await, vec![first.clone(), second.clone(), first.clone()]);
 
-    let refused = library
-        .manager()
-        .append_playlist_entries(id, vec![second, test_uuid("several-unknown")])
-        .await;
+    let refused =
+        library.append_playlist_entries(id, vec![second, test_uuid("several-unknown")]).await;
     assert!(refused.is_err());
     assert_eq!(tracks().await.len(), 3);
     library.manager().close().await.unwrap();
@@ -250,23 +239,20 @@ async fn picked_tracks_go_into_a_playlist_in_their_release_s_order() {
     };
 
     let id = library
-        .manager()
         .create_playlist("Evening", Sharing::Private, picked(&[&second, &first]))
         .await
         .unwrap();
-    library.manager().append_playlist_entries(id, picked(&[&second, &first])).await.unwrap();
+    library.append_playlist_entries(id, picked(&[&second, &first])).await.unwrap();
     assert_eq!(
         tracks(id).await,
         vec![first.clone(), second.clone(), first.clone(), second.clone()]
     );
 
     let unknown = test_uuid("picked-unknown");
-    let refused =
-        library.manager().append_playlist_entries(id, picked(&[&second, &unknown, &first])).await;
+    let refused = library.append_playlist_entries(id, picked(&[&second, &unknown, &first])).await;
     assert!(refused.is_err());
     assert_eq!(tracks(id).await.len(), 4);
     let morning = library
-        .manager()
         .create_playlist("Morning", Sharing::Private, picked(&[&second, &unknown, &first]))
         .await
         .unwrap();
@@ -303,7 +289,6 @@ async fn picked_tracks_go_into_a_playlist_at_the_place_they_are_dropped() {
         bae_records::TrackList::Picked(ids.iter().map(|id| id.to_string()).collect())
     };
     let id = library
-        .manager()
         .create_playlist("Evening", Sharing::Private, vec![third.clone(), third.clone()])
         .await
         .unwrap();
@@ -314,7 +299,6 @@ async fn picked_tracks_go_into_a_playlist_at_the_place_they_are_dropped() {
     let (top, bottom) = (made[0].position_id, made[1].position_id);
 
     library
-        .manager()
         .insert_playlist_entries(
             id,
             picked(&[&second, &first]),
@@ -324,7 +308,6 @@ async fn picked_tracks_go_into_a_playlist_at_the_place_they_are_dropped() {
         .unwrap();
     assert_eq!(tracks().await, vec![third.clone(), first.clone(), second.clone(), third.clone()]);
     library
-        .manager()
         .insert_playlist_entries(
             id,
             picked(&[&first]),
@@ -333,7 +316,6 @@ async fn picked_tracks_go_into_a_playlist_at_the_place_they_are_dropped() {
         .await
         .unwrap();
     library
-        .manager()
         .insert_playlist_entries(
             id,
             picked(&[&second]),
@@ -355,7 +337,6 @@ async fn picked_tracks_go_into_a_playlist_at_the_place_they_are_dropped() {
 
     let unknown = test_uuid("inserted-unknown");
     let missing_place = library
-        .manager()
         .insert_playlist_entries(
             id,
             picked(&[&first]),
@@ -364,7 +345,6 @@ async fn picked_tracks_go_into_a_playlist_at_the_place_they_are_dropped() {
         .await;
     assert!(matches!(missing_place, Err(bae_members::collections::CollectionError::Missing)));
     let missing_track = library
-        .manager()
         .insert_playlist_entries(
             id,
             picked(&[&first, &unknown]),
@@ -374,7 +354,6 @@ async fn picked_tracks_go_into_a_playlist_at_the_place_they_are_dropped() {
     assert!(missing_track.is_err());
     assert_eq!(tracks().await.len(), 6);
     library
-        .manager()
         .insert_playlist_entries(
             id,
             picked(&[&third]),
@@ -415,11 +394,8 @@ async fn picked_tracks_go_into_an_empty_playlist_from_its_start() {
     let picked = |ids: &[&String]| {
         bae_records::TrackList::Picked(ids.iter().map(|id| id.to_string()).collect())
     };
-    let id = library
-        .manager()
-        .create_playlist("Evening", Sharing::Private, Vec::<String>::new())
-        .await
-        .unwrap();
+    let id =
+        library.create_playlist("Evening", Sharing::Private, Vec::<String>::new()).await.unwrap();
     let views = bae_views::LibraryViews::new(library.store().clone());
     let mut head = views.subscribe_playlist_head(Some(id.to_string()));
     let shown = page_matching(&mut head, |head| head.is_some()).await.unwrap();
@@ -435,17 +411,12 @@ async fn picked_tracks_go_into_an_empty_playlist_from_its_start() {
     };
 
     library
-        .manager()
         .insert_playlist_entries(id, picked(&[&second, &first]), InsertPlace::Start)
         .await
         .unwrap();
     assert_eq!(tracks().await, vec![first.clone(), second.clone()]);
     page_matching(&mut head, |head| head.as_ref().is_some_and(|head| !head.empty)).await;
-    library
-        .manager()
-        .insert_playlist_entries(id, picked(&[&second]), InsertPlace::Start)
-        .await
-        .unwrap();
+    library.insert_playlist_entries(id, picked(&[&second]), InsertPlace::Start).await.unwrap();
     assert_eq!(tracks().await, vec![second.clone(), first.clone(), second.clone()]);
     library.manager().close().await.unwrap();
 }
@@ -563,7 +534,6 @@ async fn the_playlist_reads_follow_each_change_to_a_playlist() {
     assert!(query_matching(&mut can_create, |_| true).await);
 
     let id = library
-        .manager()
         .create_playlist("Evening", Sharing::Private, vec![second.clone(), first.clone()])
         .await
         .unwrap();
@@ -632,7 +602,7 @@ async fn the_playlist_reads_follow_each_change_to_a_playlist() {
     })
     .await;
 
-    let appended = library.manager().append_playlist_entry(id, first.clone()).await.unwrap();
+    let appended = library.append_playlist_entry(id, first.clone()).await.unwrap();
     let grown = page_matching(&mut entries, |entries| {
         entries.as_ref().is_some_and(|entries| entries.rows.len() == 3)
     })
@@ -692,7 +662,7 @@ async fn playlists_list_by_name_in_the_devices_language() {
     .await;
     let views = bae_views::LibraryViews::new(library.store().clone());
     for name in ["Ängel", "Zebra", "Apa"] {
-        library.manager().create_playlist(name, Sharing::Private, Vec::new()).await.unwrap();
+        library.create_playlist(name, Sharing::Private, Vec::new()).await.unwrap();
     }
     let names = |listing: &bae_views::playlists::PlaylistList| -> Vec<String> {
         listing.playlists.iter().map(|playlist| playlist.name.clone()).collect()

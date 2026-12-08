@@ -37,7 +37,7 @@ async fn an_import_goes_where_the_stored_choice_says_as_it_starts() {
         f.handle.select_candidate_file_tags(key.clone()).await.unwrap();
     }
 
-    f.library.manager().set_import_destination(ImportDestination::Cloud).await.unwrap();
+    f.library.preferences().set_import_destination(ImportDestination::Cloud).await.unwrap();
     let outcome = import_outcome(&f, &keys[0]).await;
     let bae_import::ImportProgress::RemoteUploadQueued { id, .. } = outcome else {
         panic!("the cloud choice queues the release's upload: {outcome:?}");
@@ -61,7 +61,7 @@ async fn an_import_goes_where_the_stored_choice_says_as_it_starts() {
         "the cloud import is kept in the cloud only"
     );
 
-    f.library.manager().set_import_destination(ImportDestination::ThisDevice).await.unwrap();
+    f.library.preferences().set_import_destination(ImportDestination::ThisDevice).await.unwrap();
     assert!(
         matches!(import_outcome(&f, &keys[1]).await, bae_import::ImportProgress::Complete { .. }),
         "the local choice completes the release where it is"

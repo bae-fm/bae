@@ -899,7 +899,7 @@ fn a_restore_code_in_the_groups_it_is_shown_in_restores_the_library() {
         let installation = coven::Coven::in_memory(app_dir.coven_app_dir());
         let storage = std::sync::Arc::new(coven::MemoryStorage::builder().build().unwrap());
         let (store, _, code) = connected_library(&installation, &storage, "Household").await;
-        let shown = crate::sync::restore_code::grouped(&code);
+        let shown = bae_members::membership::grouped(&code);
         assert!(shown.contains(' '));
         assert!(matches!(
             crate::sync::decode_code_info(&shown).unwrap(),

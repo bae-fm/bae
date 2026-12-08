@@ -25,7 +25,7 @@ pub struct BridgeRestoreCodeShare {
     pub qr_text: String,
 }
 impl BridgeRestoreCodeShare {
-    pub(crate) fn from_core(value: bae_library::sync::restore_code::RestoreCodeShare) -> Self {
+    pub(crate) fn from_core(value: bae_members::membership::RestoreCodeShare) -> Self {
         Self { code: value.code, masked_groups: value.masked_groups, qr_text: value.qr_text }
     }
 }

@@ -34,7 +34,6 @@ mod service;
 mod album;
 mod person;
 pub use person::credit_name;
-mod collections;
 mod config;
 pub(crate) mod coven_files;
 mod device_storage;
@@ -55,7 +54,6 @@ pub use fixture::{
 };
 mod image;
 mod lifecycle;
-mod members;
 mod picture_tiles;
 mod playback_state;
 #[cfg(desktop)]
@@ -63,7 +61,6 @@ mod records;
 mod release;
 pub use config::LiveSaveChoice;
 pub use device_storage::{DeviceStorage, StorageKind, StoragePart};
-pub use members::{DeviceCutOff, DeviceRemoval};
 mod storage;
 mod sync;
 use bae_diagnostics::{
@@ -222,6 +219,15 @@ impl From<bae_records::TrackAudioError> for LibraryError {
         match error {
             bae_records::TrackAudioError::Database(error) => Self::Database(error),
             error => Self::TrackMapping(error.to_string()),
+        }
+    }
+}
+
+impl From<bae_members::membership::DeviceError> for LibraryError {
+    fn from(error: bae_members::membership::DeviceError) -> Self {
+        match error {
+            bae_members::membership::DeviceError::Database(error) => Self::Database(error),
+            bae_members::membership::DeviceError::Sync(error) => Self::Sync(error),
         }
     }
 }
@@ -651,10 +657,8 @@ pub enum CoverSelection {
 #[derive(Clone)]
 pub struct LibraryManager {
     store: Store,
-    preferences: bae_preferences::PreferencesRow,
     records: bae_records::Records,
     profiles: bae_members::Profiles,
-    membership: bae_members::Membership,
     sync_status: SyncStatus,
     /// The app directory this library is registered under: where renaming
     /// another library finds it, where the active-library pointer is written,

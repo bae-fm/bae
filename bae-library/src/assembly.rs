@@ -18,10 +18,9 @@ use coven::{ClockRef, IdSourceRef};
 /// the manager waits for them.
 pub async fn open_library_manager(
     store: Store,
-    preferences: bae_preferences::PreferencesRow,
+    #[cfg(desktop)] preferences: bae_preferences::PreferencesRow,
     records: bae_records::Records,
     profiles: bae_members::Profiles,
-    membership: bae_members::Membership,
     sync_status: SyncStatus,
     closing: CancellationToken,
     app_dir: bae_app_dir::AppDir,
@@ -48,10 +47,8 @@ pub async fn open_library_manager(
     .await?;
     let manager = LibraryManager::new(
         store,
-        preferences,
         records,
         profiles,
-        membership,
         sync_status,
         app_dir,
         clock,
@@ -112,7 +109,10 @@ pub async fn start_library_services(
 ) -> Result<OpenLibrary, ServicesStartError> {
     let views = bae_views::LibraryViews::new(store.clone());
     let secrets = bae_preferences::ServerSecrets::new(store.clone(), diagnostics.clone());
+    let preferences = bae_preferences::PreferencesRow::new(store.clone());
     let opened_files = files.clone();
+    let opened_ids = ids.clone();
+    let opened_diagnostics = diagnostics.clone();
     let track_streams = bae_track_audio::TrackStreams::new(
         std::sync::Arc::new(records.clone()),
         files.clone(),
@@ -210,12 +210,15 @@ pub async fn start_library_services(
         Ok(OpenLibrary::new(
             manager,
             store,
+            preferences,
             records,
             profiles,
             membership,
             sync_status,
             secrets,
             opened_files,
+            opened_ids,
+            opened_diagnostics,
             track_streams,
             transfers,
             views,
@@ -233,12 +236,15 @@ pub async fn start_library_services(
     Ok(OpenLibrary::new(
         manager,
         store,
+        preferences,
         records,
         profiles,
         membership,
         sync_status,
         secrets,
         opened_files,
+        opened_ids,
+        opened_diagnostics,
         track_streams,
         transfers,
         views,

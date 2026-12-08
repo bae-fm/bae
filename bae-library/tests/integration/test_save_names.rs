@@ -170,7 +170,7 @@ async fn one_filename_pattern_names_every_format() {
         NamePiece::Text(" -  ".to_string()),
         NamePiece::Value(SaveFilenameValue::Title),
     ]);
-    manager.set_save_filename_pattern(pattern.clone()).await.unwrap();
+    f.library.preferences().set_save_filename_pattern(pattern.clone()).await.unwrap();
     assert_eq!(manager.save_settings().await.unwrap().filename_pattern, pattern);
     assert_eq!(
         transfers.save_track_suggested_name(&tracks[0].id).await.unwrap(),
@@ -191,7 +191,7 @@ async fn one_filename_pattern_names_every_format() {
         NamePiece::Value(SaveFilenameValue::Title),
         NamePiece::Text("/".to_string()),
     ]);
-    manager.set_save_filename_pattern(invalid.clone()).await.unwrap();
+    f.library.preferences().set_save_filename_pattern(invalid.clone()).await.unwrap();
     assert_eq!(manager.save_settings().await.unwrap().filename_pattern, invalid);
     assert!(matches!(
         transfers.save_track_suggested_name(&tracks[0].id).await,
@@ -215,7 +215,8 @@ async fn one_filename_pattern_names_every_format() {
         matches!(refused, Err(bae_transfers::TransferError::FilenamePattern(_))),
         "the save is refused for its file name pattern: {refused:?}"
     );
-    manager
+    f.library
+        .preferences()
         .set_save_filename_pattern(NamePattern::new(vec![NamePiece::Text(String::new())]))
         .await
         .expect_err("typed text of nothing is refused");

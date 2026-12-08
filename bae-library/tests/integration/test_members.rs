@@ -4,7 +4,7 @@ use bae_library::followed::query_matching;
 use bae_library::test_libraries::{own_profile, storage_library};
 use bae_members::profiles::HistorySharing;
 
-mod avatars;
+mod devices;
 mod name_order;
 mod rating_systems;
 mod ratings;
@@ -53,10 +53,10 @@ async fn the_creator_changes_the_profile_the_library_was_created_with() {
 /// The code of the owner's invite `id`, once its sync has granted its access.
 async fn granted_code(owner: &coven::CovenHandle, id: coven::InviteId) -> String {
     let mut invites = owner.subscribe::<_, coven::CovenError>(coven::Invite::live());
-    let granted = |invite: &coven::Invite| match bae_library::members::invite_shown(invite) {
-        bae_library::members::InviteShown::Code { code, .. } if invite.id == id => Some(code),
-        bae_library::members::InviteShown::Code { .. }
-        | bae_library::members::InviteShown::Granting => None,
+    let granted = |invite: &coven::Invite| match bae_members::membership::invite_shown(invite) {
+        bae_members::membership::InviteShown::Code { code, .. } if invite.id == id => Some(code),
+        bae_members::membership::InviteShown::Code { .. }
+        | bae_members::membership::InviteShown::Granting => None,
     };
     bae_library::followed::query_matching(&mut invites, |invites| {
         invites.iter().any(|invite| granted(invite).is_some())
@@ -329,10 +329,12 @@ impl Household {
         .await
         .unwrap();
         let mut invites = self.owner.subscribe::<_, coven::CovenError>(coven::Invite::live());
-        let granted = |invite: &coven::Invite| match bae_library::members::invite_shown(invite) {
-            bae_library::members::InviteShown::Code { code, .. } if invite.id == id => Some(code),
-            bae_library::members::InviteShown::Code { .. }
-            | bae_library::members::InviteShown::Granting => None,
+        let granted = |invite: &coven::Invite| match bae_members::membership::invite_shown(invite) {
+            bae_members::membership::InviteShown::Code { code, .. } if invite.id == id => {
+                Some(code)
+            }
+            bae_members::membership::InviteShown::Code { .. }
+            | bae_members::membership::InviteShown::Granting => None,
         };
         let code = bae_library::followed::query_matching(&mut invites, |invites| {
             invites.iter().any(|invite| granted(invite).is_some())
@@ -403,13 +405,14 @@ impl Household {
     /// Approve the first request among the owner's open invites.
     pub(super) async fn approve(&self) {
         let mut invites = self.owner.subscribe::<_, coven::CovenError>(coven::Invite::live());
-        let deciding = |invite: &coven::Invite| match bae_library::members::invite_shown(invite) {
-            bae_library::members::InviteShown::Code {
-                progress: bae_library::members::InviteProgress::Deciding(request),
+        let deciding = |invite: &coven::Invite| match bae_members::membership::invite_shown(invite)
+        {
+            bae_members::membership::InviteShown::Code {
+                progress: bae_members::membership::InviteProgress::Deciding(request),
                 ..
             } => Some(request),
-            bae_library::members::InviteShown::Code { .. }
-            | bae_library::members::InviteShown::Granting => None,
+            bae_members::membership::InviteShown::Code { .. }
+            | bae_members::membership::InviteShown::Granting => None,
         };
         let request = bae_library::followed::query_matching(&mut invites, |invites| {
             invites.iter().any(|invite| deciding(invite).is_some())

@@ -34,6 +34,16 @@ macro_rules! delegate_values {
     };
 }
 
+/// A live query of one of the library's parts, as a surface pulls its values.
+macro_rules! delegate_values_of {
+    ($(#[$meta:meta])* $field:ident, $name:ident => $target:ident($($arg:ident: $ty:ty),* $(,)?) -> $value:ty) => {
+        $(#[$meta])*
+        pub fn $name(&self, $($arg: $ty),*) -> bae_store::live_query::LiveValues<$value> {
+            self.library.manager().values_until_closed(self.library.$field().$target($($arg),*))
+        }
+    };
+}
+
 macro_rules! delegate_async {
     ($(#[$meta:meta])* $field:ident, $name:ident => $target:ident($($arg:ident: $ty:ty),* $(,)?) -> $ret:ty) => {
         $(#[$meta])*
@@ -223,90 +233,55 @@ impl AppServices {
     delegate_sync!(store, store_id => store_id() -> coven::StoreId);
     delegate_async!(secrets, ensure_mcp_token => ensure_mcp_token() -> Result<String, bae_preferences::SecretError>);
     delegate_async!(secrets, set_mcp_token => set_mcp_token(token: String) -> Result<(), bae_preferences::SecretError>);
-    delegate_async!(manager, set_cast_enabled => set_cast_enabled(enabled: bool) -> Result<(), bae_preferences::PreferencesError>);
-    delegate_async!(manager, set_cast_transcode_format => set_cast_transcode_format(format: bae_preferences::CastTranscodeFormat) -> Result<(), bae_preferences::PreferencesError>);
+    delegate_async!(preferences, set_cast_enabled => set_cast_enabled(enabled: bool) -> Result<(), bae_preferences::PreferencesError>);
+    delegate_async!(preferences, set_cast_transcode_format => set_cast_transcode_format(format: bae_preferences::CastTranscodeFormat) -> Result<(), bae_preferences::PreferencesError>);
     pub fn store_key_state(&self) -> Result<coven::StoreKeyState, bae_library::LibraryError> {
         Ok(self.library.store().store_key_state()?)
     }
-    delegate_async!(manager, set_max_concurrent_uploads => set_max_concurrent_uploads(n: u32) -> Result<(), bae_preferences::PreferencesError>);
-    delegate_async!(manager, set_max_concurrent_downloads => set_max_concurrent_downloads(n: u32) -> Result<(), bae_preferences::PreferencesError>);
-    delegate_async!(manager, set_side_pause_countdown => set_side_pause_countdown(countdown: bae_preferences::SidePauseCountdown) -> Result<(), bae_preferences::PreferencesError>);
-    delegate_async!(manager, set_show_remaining_time => set_show_remaining_time(enabled: bool) -> Result<(), bae_preferences::PreferencesError>);
-    delegate_async!(manager, set_library_full_width => set_library_full_width(enabled: bool) -> Result<(), bae_preferences::PreferencesError>);
-    delegate_async!(manager, set_album_head_detail => set_album_head_detail(detail: bae_preferences::AlbumHeadDetail) -> Result<(), bae_preferences::PreferencesError>);
-    delegate_async!(manager, set_ask_before_unpinning => set_ask_before_unpinning(enabled: bool) -> Result<(), bae_preferences::PreferencesError>);
-    delegate_async!(manager, set_identify_automatically => set_identify_automatically(enabled: bool) -> Result<(), bae_preferences::PreferencesError>);
-    delegate_async!(manager, set_import_when_identified => set_import_when_identified(enabled: bool) -> Result<(), bae_preferences::PreferencesError>);
-    delegate_async!(manager, set_import_destination => set_import_destination(destination: bae_preferences::ImportDestination) -> Result<(), bae_preferences::PreferencesError>);
+    delegate_async!(preferences, set_max_concurrent_uploads => set_max_concurrent_uploads(n: u32) -> Result<(), bae_preferences::PreferencesError>);
+    delegate_async!(preferences, set_max_concurrent_downloads => set_max_concurrent_downloads(n: u32) -> Result<(), bae_preferences::PreferencesError>);
+    delegate_async!(preferences, set_side_pause_countdown => set_side_pause_countdown(countdown: bae_preferences::SidePauseCountdown) -> Result<(), bae_preferences::PreferencesError>);
+    delegate_async!(preferences, set_show_remaining_time => set_show_remaining_time(enabled: bool) -> Result<(), bae_preferences::PreferencesError>);
+    delegate_async!(preferences, set_library_full_width => set_library_full_width(enabled: bool) -> Result<(), bae_preferences::PreferencesError>);
+    delegate_async!(preferences, set_album_head_detail => set_album_head_detail(detail: bae_preferences::AlbumHeadDetail) -> Result<(), bae_preferences::PreferencesError>);
+    delegate_async!(preferences, set_ask_before_unpinning => set_ask_before_unpinning(enabled: bool) -> Result<(), bae_preferences::PreferencesError>);
+    delegate_async!(preferences, set_identify_automatically => set_identify_automatically(enabled: bool) -> Result<(), bae_preferences::PreferencesError>);
+    delegate_async!(preferences, set_import_when_identified => set_import_when_identified(enabled: bool) -> Result<(), bae_preferences::PreferencesError>);
+    delegate_async!(preferences, set_import_destination => set_import_destination(destination: bae_preferences::ImportDestination) -> Result<(), bae_preferences::PreferencesError>);
 
     /// Ask, or stop asking, one metadata source — the switch on the Find online
     /// header and in Settings, which are two views of this one preference.
     ///
     /// Written here rather than delegated, because switching a source off is
-    /// not only a preference: everything already asking it has to stop. The
-    /// live searches close that source's part, dropping the results it had
-    /// found and the answer it still has out; every live identify run is
-    /// replaced by one that reads the list as it now stands, so no run is left
-    /// waiting on the source nobody is asking. This is the one object that
-    /// holds the config, the searches, and the runs, which is why the order
-    /// lives here.
-    ///
-    /// Switching Discogs off also clears its key, the last thing done.
-    ///
-    /// Switching a source *on* re-runs nothing: the next run or search asks it.
-    /// Re-dispatching a settled run because a source became available would
-    /// throw away an answer the person is reading.
+    /// not only a preference: everything already asking it has to stop, which
+    /// import does once the preference is written.
     pub async fn set_metadata_source_enabled(
         &self,
         source: bae_catalogs::catalog::LookupCatalog,
         enabled: bool,
     ) -> Result<(), MetadataSourceSwitchError> {
-        self.library.manager().set_metadata_source_enabled(source, enabled).await?;
+        self.library.preferences().set_metadata_source_enabled(source, enabled).await?;
         #[cfg(desktop)]
-        {
-            if !enabled {
-                // Searches first: a landing that races the switch then finds a
-                // part that has stopped looking, and is dropped.
-                self.library
-                    .import()
-                    .stop_asking_source(source)
-                    .await
-                    .map_err(bae_library::LibraryError::from)?;
-                // A run reads the provider list once, at its start, so every
-                // run in flight is answering the list as it was. Each is
-                // superseded by a run that reads the list as it now is — every
-                // one of them, not only the candidate whose pane the switch was
-                // flicked on, because a background run waiting on a source
-                // nobody asks is exactly as wrong as the open one. A candidate
-                // that already settled has no run to supersede; its next run
-                // reads the list as it stands then.
-                for key in self.library.import().identifying_keys() {
-                    self.library.identification().rerun_identify(key);
-                }
-                // Switching Discogs off is how its key goes: the preference is
-                // written (and any refusal made) before the key is cleared, so
-                // a refused switch keeps the key, and a clear that fails is
-                // told to the person, who switches it off again.
-                if source == bae_catalogs::catalog::LookupCatalog::Discogs {
-                    self.library
-                        .import()
-                        .remove_discogs_token()
-                        .await
-                        .map_err(bae_library::LibraryError::from)?;
-                }
-            }
+        if !enabled {
+            bae_import::stop_asking_metadata_source(
+                self.library.import(),
+                self.library.identification(),
+                source,
+            )
+            .await
+            .map_err(bae_library::LibraryError::from)?;
         }
         Ok(())
     }
 
-    delegate_async!(manager, add_save_preset => add_save_preset(preset: bae_preferences::SavePreset) -> Result<(), bae_preferences::PreferencesError>);
-    delegate_async!(manager, replace_save_preset => replace_save_preset(preset: bae_preferences::SavePreset) -> Result<(), bae_preferences::PreferencesError>);
-    delegate_async!(manager, delete_save_preset => delete_save_preset(id: String) -> Result<(), bae_preferences::PreferencesError>);
-    delegate_async!(manager, set_save_embed_cover => set_save_embed_cover(on: bool) -> Result<(), bae_preferences::PreferencesError>);
-    delegate_async!(manager, set_save_cover_file => set_save_cover_file(on: bool) -> Result<(), bae_preferences::PreferencesError>);
-    delegate_async!(manager, set_save_loudness_tags => set_save_loudness_tags(on: bool) -> Result<(), bae_preferences::PreferencesError>);
-    delegate_async!(manager, set_save_folder_pattern => set_save_folder_pattern(pattern: bae_preferences::SaveFolderPattern) -> Result<(), bae_preferences::PreferencesError>);
-    delegate_async!(manager, set_save_filename_pattern => set_save_filename_pattern(pattern: bae_preferences::SaveFilenamePattern) -> Result<(), bae_preferences::PreferencesError>);
+    delegate_async!(preferences, add_save_preset => add_save_preset(preset: bae_preferences::SavePreset) -> Result<(), bae_preferences::PreferencesError>);
+    delegate_async!(preferences, replace_save_preset => replace_save_preset(preset: bae_preferences::SavePreset) -> Result<(), bae_preferences::PreferencesError>);
+    delegate_async!(preferences, delete_save_preset => delete_save_preset(id: String) -> Result<(), bae_preferences::PreferencesError>);
+    delegate_async!(preferences, set_save_embed_cover => set_save_embed_cover(on: bool) -> Result<(), bae_preferences::PreferencesError>);
+    delegate_async!(preferences, set_save_cover_file => set_save_cover_file(on: bool) -> Result<(), bae_preferences::PreferencesError>);
+    delegate_async!(preferences, set_save_loudness_tags => set_save_loudness_tags(on: bool) -> Result<(), bae_preferences::PreferencesError>);
+    delegate_async!(preferences, set_save_folder_pattern => set_save_folder_pattern(pattern: bae_preferences::SaveFolderPattern) -> Result<(), bae_preferences::PreferencesError>);
+    delegate_async!(preferences, set_save_filename_pattern => set_save_filename_pattern(pattern: bae_preferences::SaveFilenamePattern) -> Result<(), bae_preferences::PreferencesError>);
     pub async fn rename_library(
         &self,
         name: &bae_store::EnteredName,
@@ -387,20 +362,20 @@ impl AppServices {
     delegate_async!(manager, delete_album => delete_album(album_id: &str) -> Result<(), bae_library::LibraryError>);
     delegate_async!(manager, use_access_key => use_access_key(access_key_id: String, secret_access_key: coven::SecretText, cancel: &tokio::sync::watch::Receiver<bool>) -> bae_library::AccessKeyOutcome);
     delegate_async!(manager, save_s3_config => save_s3_config(data: bae_library::sync::S3ConfigData, steps: bae_library::StorageSetupSteps<'_>) -> Result<coven::StorageSetup, bae_library::LibraryError>);
-    delegate_async!(manager, generate_restore_code => generate_restore_code() -> Result<bae_library::sync::restore_code::RestoreCodeShare, bae_library::LibraryError>);
+    delegate_lib!(membership, generate_restore_code => generate_restore_code() -> bae_members::membership::RestoreCodeShare);
     delegate_lib!(membership, remove_member => remove_member(member: &coven::MemberId) -> ());
-    delegate_values!(subscribe_members => subscribe_members() -> bae_members::membership::Members);
+    delegate_values_of!(membership, subscribe_members => subscribe_members() -> bae_members::membership::Members);
     delegate_async!(membership, this_device_name => this_device_name() -> Result<String, bae_store::DbError>);
-    delegate_sync!(manager, hold_invite_screen_sync => hold_invite_screen_sync() -> coven::SyncOftenGuard);
-    delegate_async!(manager, add_device => add_device() -> Result<bae_library::sync::membership::AddingDevice, bae_library::LibraryError>);
-    delegate_values!(follow_add_device => follow_add_device(pairing: coven::AddDeviceId) -> Option<coven::AddDeviceStatus>);
-    delegate_async!(manager, approve_add_device => approve_add_device(request: &coven::AddDeviceRequest) -> Result<(), bae_library::LibraryError>);
-    delegate_async!(manager, decline_add_device => decline_add_device(request: &coven::AddDeviceRequest) -> Result<(), bae_library::LibraryError>);
-    delegate_async!(manager, end_add_device => end_add_device(pairing: coven::AddDeviceId) -> Result<(), bae_library::LibraryError>);
-    delegate_async!(manager, remove_device => remove_device(device: coven::DeviceId) -> Result<bae_library::DeviceRemoval, bae_library::LibraryError>);
-    delegate_async!(manager, confirm_device_cut_off => confirm_device_cut_off(device: coven::DeviceId) -> Result<bae_library::DeviceCutOff, bae_library::LibraryError>);
+    delegate_sync!(membership, hold_invite_screen_sync => hold_invite_screen_sync() -> coven::SyncOftenGuard);
+    delegate_lib!(membership, add_device => add_device() -> bae_members::membership::AddingDevice);
+    delegate_values_of!(membership, follow_add_device => follow_add_device(pairing: coven::AddDeviceId) -> Option<coven::AddDeviceStatus>);
+    delegate_lib!(membership, approve_add_device => approve_add_device(request: &coven::AddDeviceRequest) -> ());
+    delegate_lib!(membership, decline_add_device => decline_add_device(request: &coven::AddDeviceRequest) -> ());
+    delegate_lib!(membership, end_add_device => end_add_device(pairing: coven::AddDeviceId) -> ());
+    delegate_lib!(membership, remove_device => remove_device_offering_cut_off(device: coven::DeviceId) -> bae_members::membership::DeviceRemoval);
+    delegate_lib!(membership, confirm_device_cut_off => confirm_device_cut_off(device: coven::DeviceId) -> bae_members::membership::DeviceCutOff);
     delegate_lib!(membership, set_member_role => set_member_role(member: &coven::MemberId, role: coven::MemberRole) -> ());
-    delegate_values!(subscribe_admin_changes => subscribe_admin_changes(place: bae_members::admin_change::AdminChangePlace) -> bae_members::admin_change::AdminChanges);
+    delegate_values_of!(membership, subscribe_admin_changes => subscribe_admin_changes(place: bae_members::admin_change::AdminChangePlace) -> bae_members::admin_change::AdminChanges);
     delegate_lib!(membership, acknowledge_admin_change => acknowledge_admin_change(operation: coven::OperationId) -> ());
     delegate_lib!(membership, invite_member => invite_member(role: coven::MemberRole, access: coven::InviteAccess, lifetime: coven::InviteLifetime) -> coven::InviteId);
     /// This device's open invites, each with the pending record of its
@@ -432,7 +407,20 @@ impl AppServices {
     delegate_lib!(membership, dismiss_refused_invite => dismiss_refused_invite(operation: coven::OperationId) -> ());
     delegate_lib!(membership, approve_join_request => approve_join_request(request: &coven::JoinRequest) -> ());
     delegate_lib!(store, decline_join_request => decline_join_request(request: &coven::JoinRequest) -> ());
-    delegate_async!(manager, cancel_invite => cancel_invite(invite: &coven::InviteId) -> Result<(), bae_library::LibraryError>);
+
+    /// Cancel an invite and take back its access. Once approval of its
+    /// person has begun, the invite can't be cancelled (§5.6).
+    pub async fn cancel_invite(
+        &self,
+        invite: &coven::InviteId,
+    ) -> Result<(), bae_library::LibraryError> {
+        match self.library.membership().cancel_invite(invite).await {
+            Err(error @ coven::SyncError::InvitationChanged) => {
+                Err(bae_library::LibraryError::InviteJoining(error))
+            }
+            result => Ok(result?),
+        }
+    }
 
     delegate_async!(transfers, retry_outbox_now => retry_outbox_now() -> Result<(), bae_transfers::TransferError>);
     delegate_async!(transfers, cancel_release_transition => cancel_release_transition(release_id: &str) -> Result<(), bae_transfers::TransferError>);
@@ -706,7 +694,7 @@ impl AppServices {
         &self,
         mode: bae_preferences::ReplayGainMode,
     ) -> Result<(), bae_preferences::PreferencesError> {
-        self.library.manager().set_replay_gain_mode(mode).await?;
+        self.library.preferences().set_replay_gain_mode(mode).await?;
         self.library.playback().set_replay_gain_mode(mode);
         Ok(())
     }
@@ -722,7 +710,7 @@ impl AppServices {
         &self,
         enabled: bool,
     ) -> Result<(), bae_preferences::PreferencesError> {
-        self.library.manager().set_pause_between_sides(enabled).await?;
+        self.library.preferences().set_pause_between_sides(enabled).await?;
         if enabled {
             self.library.playback().reevaluate_side_pause_staging();
         }
@@ -775,6 +763,7 @@ mod storage_reads;
 mod tests;
 
 mod personal;
+pub use personal::AvatarError;
 pub use personal::PlayPlaylistError;
 
 mod removal;

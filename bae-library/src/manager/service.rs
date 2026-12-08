@@ -7,10 +7,8 @@ impl LibraryManager {
     /// its tasks when it closes, and closing the manager closes `transfers`.
     pub(crate) fn new(
         store: Store,
-        preferences: bae_preferences::PreferencesRow,
         records: bae_records::Records,
         profiles: bae_members::Profiles,
-        membership: bae_members::Membership,
         sync_status: SyncStatus,
         app_dir: bae_app_dir::AppDir,
         clock: ClockRef,
@@ -31,10 +29,8 @@ impl LibraryManager {
             ),
             closing,
             store,
-            preferences,
             records,
             profiles,
-            membership,
             sync_status,
             app_dir,
             tiles,

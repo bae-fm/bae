@@ -362,7 +362,7 @@ async fn enqueue_release_save_captures_the_preset() {
         })
         .collect();
     for preset in edited {
-        manager.replace_save_preset(preset).await.unwrap();
+        test.library.preferences().replace_save_preset(preset).await.unwrap();
     }
 
     let snap = output_queue_now(manager).await;

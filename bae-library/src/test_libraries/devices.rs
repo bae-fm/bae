@@ -53,6 +53,15 @@ impl TestDevice {
         &self.library.membership
     }
 
+    /// How many operations of the kind `kind` coven lists on this device.
+    pub async fn operations_of_kind(&self, kind: &str) -> i64 {
+        self.store()
+            .read_row(OperationCountOfKindParams { kind: kind.into() })
+            .await
+            .expect("read the operations coven lists")
+            .listed
+    }
+
     /// Idle sync passes of this device at most [`stores::SYNC_OFTEN`] apart
     /// until the guard drops, for a test that waits for a change another
     /// device made.
@@ -162,7 +171,7 @@ impl DeviceLibrary {
         let app = AppDir::temporary().unwrap();
         let installation = self.sources.installation(app.coven_app_dir());
         let storage = Arc::new(self.storage.for_device());
-        let code = crate::sync::restore_code::entered(code);
+        let code = bae_members::membership::entered(code);
         let handle = stores::pair_store(
             crate::SCHEMA,
             &installation,
@@ -228,7 +237,7 @@ impl DeviceLibrary {
         let app = AppDir::temporary().unwrap();
         let installation = self.sources.installation(app.coven_app_dir());
         let storage = Arc::new(self.storage.for_device());
-        let code = crate::sync::restore_code::entered(code);
+        let code = bae_members::membership::entered(code);
         let handle = stores::restore_store(
             crate::SCHEMA,
             &installation,
@@ -400,3 +409,13 @@ impl RunningLibrary {
 #[cfg(test)]
 #[path = "devices_tests.rs"]
 mod tests;
+
+// How many operations of the kind `kind` coven lists.
+coven::read!(
+    OperationCountOfKind(kind: String) { listed: i64 },
+    r#"
+    SELECT COUNT(*) AS listed
+    FROM coven_operations AS operation
+    WHERE operation.kind = :kind
+"#
+);

@@ -17,6 +17,7 @@ mod row;
 mod save;
 mod secrets;
 mod server;
+mod setters;
 
 pub use catalog_availability::{
     asked_sources, asks_a_source, is_the_only_asked_source, CatalogAvailability, SourceAvailability,

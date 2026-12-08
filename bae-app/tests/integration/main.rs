@@ -5,6 +5,7 @@
 //! bae-app --features test-utils --test integration -- test_live_reads::`.
 
 mod storage_list;
+mod test_avatars;
 mod test_discogs_switch;
 mod test_first_selection;
 mod test_import_live_query_reruns;

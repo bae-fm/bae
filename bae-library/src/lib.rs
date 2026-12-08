@@ -13,7 +13,6 @@ pub mod library_name;
 mod library_standing;
 mod local_lifecycle;
 pub mod manager;
-pub mod members;
 mod open_library;
 mod opening;
 mod outbox_watch;

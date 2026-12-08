@@ -45,6 +45,8 @@ mod library_documents;
 pub use library_documents::LibraryDocumentError;
 pub mod list;
 pub mod loudness;
+mod metadata_source_switch;
+pub use metadata_source_switch::stop_asking_metadata_source;
 pub mod mapping;
 mod track_table;
 pub use track_table::{

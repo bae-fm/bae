@@ -23,6 +23,8 @@ struct Parts {
     manager: LibraryManager,
     /// The library's store.
     store: bae_store::Store,
+    /// The preferences row, which every setter of a preference writes.
+    preferences: bae_preferences::PreferencesRow,
     /// The library's records.
     records: bae_records::Records,
     /// The library's people, profiles and personal collections.
@@ -36,6 +38,10 @@ struct Parts {
     /// The installation's budget of open files, which every read of the
     /// library's files takes its places from.
     files: coven::FileBudget,
+    /// The source of the ids the library's writes name new rows by.
+    ids: coven::IdSourceRef,
+    /// Where the library's failures are reported and its blocking work runs.
+    diagnostics: bae_diagnostics::Diagnostics,
     /// The streams a client outside playback reads a track's stored audio
     /// through.
     track_streams: bae_track_audio::TrackStreams,
@@ -110,12 +116,15 @@ impl OpenLibrary {
     pub(crate) fn new(
         manager: LibraryManager,
         store: bae_store::Store,
+        preferences: bae_preferences::PreferencesRow,
         records: bae_records::Records,
         profiles: bae_members::Profiles,
         membership: bae_members::Membership,
         sync_status: bae_sync_status::SyncStatus,
         secrets: bae_preferences::ServerSecrets,
         files: coven::FileBudget,
+        ids: coven::IdSourceRef,
+        diagnostics: bae_diagnostics::Diagnostics,
         track_streams: bae_track_audio::TrackStreams,
         transfers: bae_transfers::Transfers,
         views: bae_views::LibraryViews,
@@ -133,12 +142,15 @@ impl OpenLibrary {
             parts: Arc::new(Parts {
                 manager,
                 store,
+                preferences,
                 records,
                 profiles,
                 membership,
                 sync_status,
                 secrets,
                 files,
+                ids,
+                diagnostics,
                 track_streams,
                 transfers,
                 views,
@@ -169,6 +181,10 @@ impl OpenLibrary {
         &self.parts.store
     }
 
+    pub fn preferences(&self) -> &bae_preferences::PreferencesRow {
+        &self.parts.preferences
+    }
+
     pub fn records(&self) -> &bae_records::Records {
         &self.parts.records
     }
@@ -191,6 +207,14 @@ impl OpenLibrary {
 
     pub fn files(&self) -> &coven::FileBudget {
         &self.parts.files
+    }
+
+    pub fn ids(&self) -> &coven::IdSourceRef {
+        &self.parts.ids
+    }
+
+    pub fn diagnostics(&self) -> &bae_diagnostics::Diagnostics {
+        &self.parts.diagnostics
     }
 
     pub fn track_streams(&self) -> &bae_track_audio::TrackStreams {

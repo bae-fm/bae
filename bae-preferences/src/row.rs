@@ -395,7 +395,7 @@ pub fn subscribe_save_choice(
 /// edit at a time.
 #[derive(Clone)]
 pub struct PreferencesRow {
-    store: Store,
+    pub(crate) store: Store,
 }
 
 impl PreferencesRow {

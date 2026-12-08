@@ -5,13 +5,10 @@
 //! declared with the schema, in `bae_records::synced`.
 
 /// What a code a person entered holds: typed in the groups it shows in or
-/// pasted, as [`restore_code::entered`] reads it.
+/// pasted, as [`bae_members::membership::entered`] reads it.
 pub fn decode_code_info(text: &str) -> Result<coven::CodeInfo, coven::CodeError> {
-    coven::decode_code_info(&restore_code::entered(text))
+    coven::decode_code_info(&bae_members::membership::entered(text))
 }
-
-pub mod membership;
-pub mod restore_code;
 
 /// S3 configuration data for save_s3_config.
 pub struct S3ConfigData {

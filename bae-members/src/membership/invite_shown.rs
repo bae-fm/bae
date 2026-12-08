@@ -1,7 +1,4 @@
-//! Where an open invite stands, as People shows it, and setting a person's
-//! avatar from a picked image.
-
-use bae_members::profiles::ProfileError;
+//! Where an open invite stands, as People shows it.
 
 /// Where an open invite stands, as People shows it (§5.6).
 #[derive(Clone, Debug, PartialEq, Eq)]
@@ -42,33 +39,6 @@ pub fn invite_shown(invite: &coven::Invite) -> InviteShown {
     }
 }
 
-/// Setting this person's avatar failed: the picked image, or the
-/// profile's write.
-#[derive(Debug, thiserror::Error)]
-pub enum AvatarError {
-    /// The image picked for an avatar cannot be decoded or resized.
-    #[error("the avatar image failed: {detail}")]
-    Image { detail: String },
-    /// Resizing the avatar ran apart from its caller and gave no result: it
-    /// panicked, which the caller reports as a bug, or its runtime is shutting
-    /// down.
-    #[error(transparent)]
-    Unfinished(#[from] bae_util::task_failure::TaskFailed),
-    #[error(transparent)]
-    Profile(#[from] ProfileError),
-}
-
-impl AvatarError {
-    pub fn category(&self) -> bae_diagnostics::UiErrorCategory {
-        use bae_diagnostics::UiErrorCategory as C;
-        match self {
-            Self::Image { .. } => C::Config,
-            Self::Unfinished(_) => C::Internal,
-            Self::Profile(error) => error.category(),
-        }
-    }
-}
-
 #[cfg(test)]
-#[path = "members_tests.rs"]
+#[path = "invite_shown_tests.rs"]
 mod tests;

@@ -29,7 +29,11 @@ async fn removal_releases_custody_and_preferences() {
         bae_diagnostics::Diagnostics::noop(),
     );
     secrets.ensure_mcp_token().await.unwrap();
-    manager.set_mcp_config(bae_preferences::McpConfig::disabled_default()).await.unwrap();
+    test.library
+        .preferences()
+        .set_mcp_config(bae_preferences::McpConfig::disabled_default())
+        .await
+        .unwrap();
     manager.app_dir.save_active_library(manager.store.store_id()).unwrap();
     manager.remove_library(&test.installation, &|_| ()).await.unwrap();
     assert!(secrets.mcp_token().await.is_err());

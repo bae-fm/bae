@@ -58,7 +58,7 @@ fn a_removed_person_s_device_keeps_recording_their_private_plays() {
         let before = play(profiles, &track).await;
 
         let mut changes = owner
-            .manager()
+            .membership()
             .subscribe_admin_changes(bae_members::admin_change::AdminChangePlace::Members);
         owner.membership().remove_member(&rowan.id).await.unwrap();
         query_matching(&mut changes, |changes| {

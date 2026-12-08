@@ -25,13 +25,13 @@ fn an_approval_is_listed_by_the_joiners_name_until_dismissed() {
                 bae_views::LibraryViews::new(library.store().clone()).subscribe_invites();
             let deciding = |entry: &bae_views::InviteEntry| {
                 let open = entry.open()?;
-                match bae_library::members::invite_shown(&open.invite) {
-                    bae_library::members::InviteShown::Code {
-                        progress: bae_library::members::InviteProgress::Deciding(request),
+                match bae_members::membership::invite_shown(&open.invite) {
+                    bae_members::membership::InviteShown::Code {
+                        progress: bae_members::membership::InviteProgress::Deciding(request),
                         ..
                     } => Some((request, open.requester.clone())),
-                    bae_library::members::InviteShown::Code { .. }
-                    | bae_library::members::InviteShown::Granting => None,
+                    bae_members::membership::InviteShown::Code { .. }
+                    | bae_members::membership::InviteShown::Granting => None,
                 }
             };
             let request = bae_library::followed::query_matching(&mut invites, |invites| {
@@ -53,7 +53,7 @@ fn an_approval_is_listed_by_the_joiners_name_until_dismissed() {
         let guest = super::test_joined_library::loaded(joined.unwrap().unwrap());
 
         let mut changes = library
-            .manager()
+            .membership()
             .subscribe_admin_changes(bae_members::admin_change::AdminChangePlace::Members);
         let done = bae_library::followed::query_matching(&mut changes, |changes| {
             changes.changes.iter().any(|change| change.state == AdminChangeState::Done)

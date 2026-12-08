@@ -1,11 +1,58 @@
 use super::*;
 use bae_members::collections::{CollectionError, RatingTarget, Stars};
-use bae_members::profiles::Sharing;
+use bae_members::profiles::{ProfileError, Sharing};
+
+/// Setting this person's avatar failed: the picked image, or the
+/// profile's write.
+#[derive(Debug, thiserror::Error)]
+pub enum AvatarError {
+    /// The image picked for an avatar cannot be decoded or resized.
+    #[error("the avatar image failed: {detail}")]
+    Image { detail: String },
+    /// Resizing the avatar ran apart from its caller and gave no result: it
+    /// panicked, which the caller reports as a bug, or its runtime is shutting
+    /// down.
+    #[error(transparent)]
+    Unfinished(#[from] bae_util::task_failure::TaskFailed),
+    #[error(transparent)]
+    Profile(#[from] ProfileError),
+}
+
+impl AvatarError {
+    pub fn category(&self) -> bae_diagnostics::UiErrorCategory {
+        use bae_diagnostics::UiErrorCategory as C;
+        match self {
+            Self::Image { .. } => C::Config,
+            Self::Unfinished(_) => C::Internal,
+            Self::Profile(error) => error.category(),
+        }
+    }
+}
 
 impl AppServices {
     delegate_async!(profiles, rename_profile => rename_profile(name: &str) -> Result<(), bae_members::profiles::ProfileError>);
     delegate_async!(profiles, set_history_sharing => set_history_sharing(sharing: bae_members::profiles::HistorySharing) -> Result<(), bae_members::profiles::ProfileError>);
-    delegate_async!(manager, set_avatar => set_avatar(bytes: Option<Vec<u8>>) -> Result<(), bae_library::members::AvatarError>);
+
+    /// Set this person's avatar to the image in `bytes`, downscaled to the
+    /// JPEG bae stores for covers and artist pictures, or clear it with `None`.
+    pub async fn set_avatar(&self, bytes: Option<Vec<u8>>) -> Result<(), AvatarError> {
+        let avatar = match bytes {
+            Some(bytes) => {
+                // Decoding and re-encoding the image is CPU work.
+                let jpeg = self
+                    .library
+                    .diagnostics()
+                    .blocking("resize an avatar", move || {
+                        bae_util::stored_image::stored_jpeg(&bytes)
+                    })
+                    .await?
+                    .map_err(|detail| AvatarError::Image { detail })?;
+                Some(jpeg)
+            }
+            None => None,
+        };
+        Ok(self.library.profiles().set_avatar(avatar).await?)
+    }
     delegate_async!(profiles, avatar => avatar(member: coven::MemberId) -> Result<Option<Vec<u8>>, bae_members::profiles::ProfileError>);
     /// Every playlist this device holds, now and after each change.
     pub fn subscribe_playlists(
@@ -28,8 +75,8 @@ impl AppServices {
             .manager()
             .values_until_closed(self.library.views().subscribe_can_create_playlist())
     }
-    delegate_values!(subscribe_members_view => subscribe_members_view() -> bae_members::profiles::MembersView);
-    delegate_values!(subscribe_member => subscribe_member(member: coven::MemberId) -> Option<bae_members::profiles::Member>);
+    delegate_values_of!(profiles, subscribe_members_view => subscribe_members_view() -> bae_members::profiles::MembersView);
+    delegate_values_of!(profiles, subscribe_member => subscribe_member(member: coven::MemberId) -> Option<bae_members::profiles::Member>);
     delegate_async!(profiles, set_rating => set_rating(target: RatingTarget, stars: Option<Stars>) -> Result<(), CollectionError>);
     delegate_async!(profiles, set_hearted => set_hearted(target: RatingTarget, hearted: bool) -> Result<(), CollectionError>);
     delegate_async!(profiles, set_library_languages => set_library_languages(languages: Vec<String>) -> Result<(), bae_members::profiles::LibraryLanguageError>);
@@ -42,12 +89,57 @@ impl AppServices {
             .manager()
             .values_until_closed(self.library.profiles().subscribe_rating_systems())
     }
-    delegate_async!(manager, create_playlist => create_playlist(name: &str, sharing: Sharing, tracks: bae_records::TrackList) -> Result<uuid::Uuid, CollectionError>);
+    /// Makes a playlist holding `tracks` in the list's order, from its first
+    /// write, and returns its id.
+    pub async fn create_playlist(
+        &self,
+        name: &str,
+        sharing: Sharing,
+        tracks: bae_records::TrackList,
+    ) -> Result<uuid::Uuid, CollectionError> {
+        let ids = self.library.ids();
+        let positions = (0..tracks.track_count()).map(|_| ids.new_id()).collect();
+        let playlist = self
+            .library
+            .profiles()
+            .create_playlist(ids.new_id(), name, sharing, positions, tracks)
+            .await?;
+        Ok(playlist.id)
+    }
     delegate_async!(profiles, edit_playlist => edit_playlist(id: uuid::Uuid, name: &str, sharing: Sharing) -> Result<(), CollectionError>);
     delegate_async!(profiles, delete_playlist => delete_playlist(id: uuid::Uuid) -> Result<(), CollectionError>);
-    delegate_async!(manager, append_playlist_entry => append_playlist_entry(playlist: uuid::Uuid, track: String) -> Result<uuid::Uuid, CollectionError>);
-    delegate_async!(manager, append_playlist_entries => append_playlist_entries(playlist: uuid::Uuid, tracks: bae_records::TrackList) -> Result<(), CollectionError>);
-    delegate_async!(manager, insert_playlist_entries => insert_playlist_entries(playlist: uuid::Uuid, tracks: bae_records::TrackList, place: bae_members::collections::InsertPlace) -> Result<(), CollectionError>);
+    pub async fn append_playlist_entry(
+        &self,
+        playlist: uuid::Uuid,
+        track: String,
+    ) -> Result<uuid::Uuid, CollectionError> {
+        let position = self.library.ids().new_id();
+        self.library.profiles().append_playlist_entry(playlist, position, track).await?;
+        Ok(position)
+    }
+    /// Adds `tracks` to the end of the playlist in the list's order, in one
+    /// write.
+    pub async fn append_playlist_entries(
+        &self,
+        playlist: uuid::Uuid,
+        tracks: bae_records::TrackList,
+    ) -> Result<(), CollectionError> {
+        let ids = self.library.ids();
+        let positions = (0..tracks.track_count()).map(|_| ids.new_id()).collect();
+        self.library.profiles().append_playlist_entries(playlist, positions, tracks).await
+    }
+    /// Adds `tracks` at `place` in the playlist in the list's order, in one
+    /// write.
+    pub async fn insert_playlist_entries(
+        &self,
+        playlist: uuid::Uuid,
+        tracks: bae_records::TrackList,
+        place: bae_members::collections::InsertPlace,
+    ) -> Result<(), CollectionError> {
+        let ids = self.library.ids();
+        let positions = (0..tracks.track_count()).map(|_| ids.new_id()).collect();
+        self.library.profiles().insert_playlist_entries(playlist, positions, tracks, place).await
+    }
     delegate_async!(profiles, remove_playlist_entry => remove_playlist_entry(playlist: uuid::Uuid, position: uuid::Uuid) -> Result<(), CollectionError>);
     delegate_async!(profiles, move_playlist_entry => move_playlist_entry(playlist: uuid::Uuid, position: uuid::Uuid, place: bae_members::collections::EntryPlace) -> Result<(), CollectionError>);
 }

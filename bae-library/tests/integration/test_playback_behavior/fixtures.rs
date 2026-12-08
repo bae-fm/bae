@@ -465,8 +465,8 @@ impl SidePauseTestFixture {
         .await?;
         // Set before the playback service starts, so its first preload reads
         // them.
-        library.manager().set_pause_between_sides(pause_between_sides).await?;
-        library.manager().set_side_pause_countdown(countdown).await?;
+        library.preferences().set_pause_between_sides(pause_between_sides).await?;
+        library.preferences().set_side_pause_countdown(countdown).await?;
         assert_eq!(imported.track_ids.len(), 3, "side-pause fixture imports 3 tracks");
 
         let clock = Arc::new(bae_playback::ManualPlaybackClock::new(side_pause_clock_start()));
@@ -495,7 +495,7 @@ impl SidePauseTestFixture {
     /// does; this fixture has no `AppServices`.
     pub(super) async fn set_pause_between_sides_mid_track(&self, enabled: bool) {
         self.library
-            .manager()
+            .preferences()
             .set_pause_between_sides(enabled)
             .await
             .expect("set_pause_between_sides");

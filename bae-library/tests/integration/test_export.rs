@@ -178,7 +178,7 @@ async fn a_lossless_format_writes_the_depth_of_the_track_it_saves() {
         name: "16-bit".to_string(),
         codec: SaveCodec::Flac { bit_depth: SaveBitDepth::Bits16 },
     };
-    manager.add_save_preset(sixteen.clone()).await.unwrap();
+    f.library.preferences().add_save_preset(sixteen.clone()).await.unwrap();
 
     let depths = |preset: &SavePreset| {
         let (f, tracks, preset) = (&f, &tracks, preset.id.clone());
@@ -266,7 +266,6 @@ async fn a_saved_track_carries_replaygain_tags_only_when_asked() {
     );
     let release_id = import_unknown_local(&f, &album_dir).await;
     let tracks = f.library.records().get_tracks_for_release(&release_id).await.unwrap();
-    let manager = f.library.manager();
     let transfers = f.library.transfers();
     let gain_of = |path: &Path| {
         let file = lofty::read_from(&mut f.temp.open(path)).unwrap();
@@ -284,7 +283,7 @@ async fn a_saved_track_carries_replaygain_tags_only_when_asked() {
     assert!(track_gain.expect("a track gain").ends_with(" dB"));
     assert!(track_peak.is_some() && album_gain.is_some());
 
-    manager.set_save_loudness_tags(false).await.unwrap();
+    f.library.preferences().set_save_loudness_tags(false).await.unwrap();
     let without_tags = f.temp.path().join("without.flac");
     transfers.save_track(&tracks[0].id, &without_tags, "flac").await.unwrap();
     assert_eq!(gain_of(&without_tags), (None, None, None));
@@ -586,15 +585,14 @@ async fn a_wav_track_saves_as_wav_at_its_own_depth_or_16_bits() {
     f.temp.write(album_dir.join("02.wav"), &source);
     let release_id = import_unknown_local(&f, &album_dir).await;
     let tracks = f.library.records().get_tracks_for_release(&release_id).await.unwrap();
-    let manager = f.library.manager();
     let transfers = f.library.transfers();
     let wav = |id: &str, bit_depth| SavePreset {
         id: id.to_string(),
         name: id.to_string(),
         codec: SaveCodec::Wav { bit_depth },
     };
-    manager.add_save_preset(wav("same", SaveBitDepth::SameAsSource)).await.unwrap();
-    manager.add_save_preset(wav("sixteen", SaveBitDepth::Bits16)).await.unwrap();
+    f.library.preferences().add_save_preset(wav("same", SaveBitDepth::SameAsSource)).await.unwrap();
+    f.library.preferences().add_save_preset(wav("sixteen", SaveBitDepth::Bits16)).await.unwrap();
 
     let same = f.temp.path().join("same.wav");
     transfers.save_track(&tracks[1].id, &same, "same").await.expect("the track saves");
@@ -707,7 +705,7 @@ async fn a_release_save_of_two_names_one_drive_holds_as_one_fails() {
     );
     let release_id = import_unknown_local(&f, &album_dir).await;
     let preset = flac_save_preset("titles");
-    f.library.manager().add_save_preset(preset.clone()).await.unwrap();
+    f.library.preferences().add_save_preset(preset.clone()).await.unwrap();
 
     let target = f.temp.path().join("export-target");
     f.temp.create_folder(&target);
@@ -788,7 +786,7 @@ async fn peak_sources_open_saving(
     source_dir: &Path,
     preset: SavePreset,
 ) -> usize {
-    f.library.manager().add_save_preset(preset.clone()).await.unwrap();
+    f.library.preferences().add_save_preset(preset.clone()).await.unwrap();
     let target = f.temp.path().join(format!("export-{}", preset.id));
     f.temp.create_folder(&target);
 

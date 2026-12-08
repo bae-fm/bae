@@ -61,7 +61,7 @@ async fn the_import_pane_first_selection() {
     let temp = bae_util::test_files::TestFolder::new();
     let library = temp.create_folder("library");
     let test_library = bae_library::test_libraries::open_test_library(&library).await;
-    test_library.manager().set_identify_automatically(false).await.unwrap();
+    test_library.preferences().set_identify_automatically(false).await.unwrap();
     let root = temp.path().join("watched");
     test_library.manager().write_fixture(&fixture(&root)).await.expect("write the fixture");
     let services = bae_app::test_services::start_services(&test_library)

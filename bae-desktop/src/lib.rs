@@ -19,6 +19,7 @@ use tokio::runtime::Handle;
 
 pub struct DesktopServices {
     manager: LibraryManager,
+    preferences: bae_preferences::PreferencesRow,
     /// The servers' secrets, which a password change writes.
     secrets: bae_preferences::ServerSecrets,
     mcp_controller: McpServerController,
@@ -154,6 +155,7 @@ impl DesktopServices {
 
         Self {
             manager: library.manager().clone(),
+            preferences: library.preferences().clone(),
             secrets: library.secrets().clone(),
             mcp_controller: controller,
             subsonic_controller,
@@ -171,7 +173,7 @@ impl DesktopServices {
             config,
             self.stored_preferences().await?.mcp,
             |config| self.mcp_controller.apply_config(config),
-            |config| self.manager.set_mcp_config(config),
+            |config| self.preferences.set_mcp_config(config),
         )
         .await
     }
@@ -183,22 +185,22 @@ impl DesktopServices {
     }
 
     pub async fn set_subsonic_enabled(&self, enabled: bool) -> Result<(), PreferencesError> {
-        self.manager.set_subsonic_enabled(enabled).await
+        self.preferences.set_subsonic_enabled(enabled).await
     }
 
     pub async fn set_subsonic_port(&self, port: u32) -> Result<(), PreferencesError> {
-        self.manager.set_subsonic_port(port).await
+        self.preferences.set_subsonic_port(port).await
     }
 
     pub async fn set_subsonic_username(&self, username: String) -> Result<(), PreferencesError> {
-        self.manager.set_subsonic_username(username).await
+        self.preferences.set_subsonic_username(username).await
     }
 
     pub async fn set_subsonic_network(
         &self,
         network: SubsonicNetwork,
     ) -> Result<(), PreferencesError> {
-        self.manager.set_subsonic_network(network).await
+        self.preferences.set_subsonic_network(network).await
     }
 
     /// Store a new Subsonic server password in the keyring. The running server

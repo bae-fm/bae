@@ -186,7 +186,7 @@ pub struct BridgeDeviceRemoval {
     pub offers_cut_off: bool,
 }
 impl BridgeDeviceRemoval {
-    pub(crate) fn from_core(value: bae_library::DeviceRemoval) -> Self {
+    pub(crate) fn from_core(value: bae_members::membership::DeviceRemoval) -> Self {
         Self {
             instruction: value.instruction.map(BridgeProviderSignOut::from_core),
             offers_cut_off: value.offers_cut_off,
@@ -205,11 +205,13 @@ pub enum BridgeDeviceCutOff {
     DeviceNotGone,
 }
 impl BridgeDeviceCutOff {
-    pub(crate) fn from_core(value: bae_library::DeviceCutOff) -> Self {
+    pub(crate) fn from_core(value: bae_members::membership::DeviceCutOff) -> Self {
         match value {
-            bae_library::DeviceCutOff::Confirmed => Self::Confirmed,
-            bae_library::DeviceCutOff::ProviderRequestRunning => Self::ProviderRequestRunning,
-            bae_library::DeviceCutOff::DeviceNotGone => Self::DeviceNotGone,
+            bae_members::membership::DeviceCutOff::Confirmed => Self::Confirmed,
+            bae_members::membership::DeviceCutOff::ProviderRequestRunning => {
+                Self::ProviderRequestRunning
+            }
+            bae_members::membership::DeviceCutOff::DeviceNotGone => Self::DeviceNotGone,
         }
     }
 }
@@ -326,13 +328,13 @@ pub enum BridgeInviteProgress {
 }
 impl BridgeInvite {
     pub(crate) fn from_core(value: bae_views::OpenInvite) -> Self {
-        use bae_library::members::{InviteProgress, InviteShown};
+        use bae_members::membership::{InviteProgress, InviteShown};
         let bae_views::OpenInvite { invite, held, requester } = value;
         let label = match &invite.access {
             coven::MemberAccess::ProviderAccount(address) => address.clone(),
             coven::MemberAccess::S3AccessKey { access_key_id } => access_key_id.clone(),
         };
-        let shown = match bae_library::members::invite_shown(&invite) {
+        let shown = match bae_members::membership::invite_shown(&invite) {
             InviteShown::Granting => BridgeInviteShown::Granting,
             InviteShown::Code { code, progress } => BridgeInviteShown::Code {
                 code,

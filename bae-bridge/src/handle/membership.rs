@@ -62,7 +62,7 @@ pub struct BridgeAddDevice {
     pub qr_text: String,
 }
 impl BridgeAddDevice {
-    fn from_core(value: bae_library::sync::membership::AddingDevice) -> Self {
+    fn from_core(value: bae_members::membership::AddingDevice) -> Self {
         Self { id: value.id.0.to_string(), code: value.code, qr_text: value.qr_text }
     }
 }

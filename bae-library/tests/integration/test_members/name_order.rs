@@ -57,7 +57,7 @@ fn the_people_list_others_by_name_in_the_devices_language() {
                 .filter_map(|person| person.profile.as_ref().map(|profile| profile.name.clone()))
                 .collect()
         };
-        let mut view = owner.manager().subscribe_members_view();
+        let mut view = owner.profiles().subscribe_members_view();
 
         let listed = query_matching(&mut view, |view| names(view).len() == 2).await;
         assert_eq!(names(&listed), ["Östen", "Zoe"]);

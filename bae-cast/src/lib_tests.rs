@@ -40,7 +40,7 @@ pub(crate) fn set_casting(
     enabled: bool,
 ) {
     let mut applied = controller.setting_applied.subscribe();
-    runtime.block_on(library.manager().set_cast_enabled(enabled)).unwrap();
+    runtime.block_on(library.preferences().set_cast_enabled(enabled)).unwrap();
     runtime
         .block_on(applied.wait_for(|applied| *applied == Some(enabled)))
         .expect("the setting watcher runs while the controller is alive");
@@ -152,7 +152,7 @@ fn discovery_and_casting_follow_the_cast_setting() {
         "casting is off: a session must be refused"
     );
 
-    runtime.block_on(library.manager().set_cast_enabled(true)).unwrap();
+    runtime.block_on(library.preferences().set_cast_enabled(true)).unwrap();
     start_discovery(&runtime, &controller);
     assert!(browsing(&controller), "casting is on: browsing may run");
     // No device was reported, so the request reaches the device lookup and
@@ -170,7 +170,7 @@ fn discovery_and_casting_follow_the_cast_setting() {
 #[test]
 fn a_stop_before_the_setting_is_read_wins() {
     let (runtime, controller, library, _tmp) = test_controller(RendererDiscovery::reported());
-    runtime.block_on(library.manager().set_cast_enabled(true)).unwrap();
+    runtime.block_on(library.preferences().set_cast_enabled(true)).unwrap();
 
     let mut decided = controller.browsing_decided.subscribe();
     decided.mark_unchanged();
@@ -187,7 +187,7 @@ fn a_stop_before_the_setting_is_read_wins() {
 fn turning_casting_off_stops_browsing() {
     let (runtime, controller, library, _tmp) = test_controller(RendererDiscovery::reported());
 
-    runtime.block_on(library.manager().set_cast_enabled(true)).unwrap();
+    runtime.block_on(library.preferences().set_cast_enabled(true)).unwrap();
     start_discovery(&runtime, &controller);
     assert!(browsing(&controller));
 
@@ -195,7 +195,7 @@ fn turning_casting_off_stops_browsing() {
     runtime
         .block_on(applied.wait_for(|applied| *applied == Some(true)))
         .expect("the setting watcher runs while the controller is alive");
-    runtime.block_on(library.manager().set_cast_enabled(false)).unwrap();
+    runtime.block_on(library.preferences().set_cast_enabled(false)).unwrap();
     runtime
         .block_on(applied.wait_for(|applied| *applied == Some(false)))
         .expect("the setting watcher runs while the controller is alive");
@@ -273,7 +273,7 @@ fn reported_devices_follow_the_host_browser_and_the_cast_setting() {
         "casting is off: nothing browses and no report is taken"
     );
 
-    runtime.block_on(library.manager().set_cast_enabled(true)).unwrap();
+    runtime.block_on(library.preferences().set_cast_enabled(true)).unwrap();
     start_discovery(&runtime, &controller);
     controller.renderer_found(reported_cast_service("Kitchen", "cast-1", port));
     controller.renderer_found(reported_cast_service("Study", "cast-2", port));
@@ -435,7 +435,7 @@ fn the_picker_lists_the_devices_from_the_library() {
     };
     until_listed(&[]);
 
-    runtime.block_on(library.manager().set_cast_enabled(true)).unwrap();
+    runtime.block_on(library.preferences().set_cast_enabled(true)).unwrap();
     start_discovery(&runtime, &controller);
     let port = refusing_loopback_port();
     controller.renderer_found(reported_cast_service("Study", "cast-2", port));

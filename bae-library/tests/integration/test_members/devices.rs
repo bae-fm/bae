@@ -1,10 +1,7 @@
 //! People and devices: Add Device's pairing, the admin changes a device asks
 //! for, invites, and the membership read without a provider.
 
-use super::DeviceCutOff;
-use crate::manager::tests::*;
-use crate::test_libraries::run_two_device_test;
-use crate::test_libraries::{run_library_test, TestDevice};
+use bae_library::test_libraries::{run_library_test, run_two_device_test, TestDevice};
 use bae_members::admin_change::{AdminChange, AdminChangeKind, AdminChangeState};
 use bae_members::membership::ActiveDevice;
 
@@ -15,8 +12,8 @@ async fn request_that_comes(
     first: &TestDevice,
     pairing: coven::AddDeviceId,
 ) -> coven::AddDeviceRequest {
-    let mut status = first.manager().follow_add_device(pairing);
-    let status = crate::followed::query_matching(&mut status, |status| {
+    let mut status = first.membership().follow_add_device(pairing);
+    let status = bae_library::followed::query_matching(&mut status, |status| {
         matches!(status, Some(coven::AddDeviceStatus::Waiting { request: Some(_) }))
     })
     .await;
@@ -35,16 +32,16 @@ fn an_approved_request_adds_the_device_that_scanned_the_qr_code() {
     run_library_test(async |library| {
         let first = library.first();
         let _often = first.sync_often();
-        let adding = first.manager().add_device().await.unwrap();
+        let adding = first.membership().add_device().await.unwrap();
         let (phone, ()) = tokio::join!(library.pair(&adding.qr_text, None, "Phone"), async {
             let request = request_that_comes(first, adding.id).await;
             assert_eq!(request.device_name, "Phone");
-            first.manager().approve_add_device(&request).await.unwrap();
+            first.membership().approve_add_device(&request).await.unwrap();
         });
         let phone = phone.expect("the approved request lets the phone in");
         let phone_device = this_device(&phone).await;
-        let mut status = first.manager().follow_add_device(adding.id);
-        let ended = crate::followed::query_matching(&mut status, |status| {
+        let mut status = first.membership().follow_add_device(adding.id);
+        let ended = bae_library::followed::query_matching(&mut status, |status| {
             matches!(status, Some(coven::AddDeviceStatus::Ended(_)))
         })
         .await;
@@ -60,7 +57,7 @@ fn an_approved_request_adds_the_device_that_scanned_the_qr_code() {
             panic!("the pairing ended as the phone added: {ended:?}");
         };
         assert_eq!((device, name), (phone_device.id, phone_device.name));
-        first.manager().end_add_device(adding.id).await.unwrap();
+        first.membership().end_add_device(adding.id).await.unwrap();
     });
 }
 
@@ -71,13 +68,13 @@ fn the_code_to_type_pairs_with_the_s3_key_typed_beside_it() {
     run_library_test(async |library| {
         let first = library.first();
         let _often = first.sync_often();
-        let adding = first.manager().add_device().await.unwrap();
+        let adding = first.membership().add_device().await.unwrap();
         assert_ne!(adding.code, adding.qr_text, "the QR code carries a key the typed one does not");
         let (phone, ()) = tokio::join!(
             library.pair(&adding.code, Some(bae_store::test_devices::owner_credentials()), "Phone"),
             async {
                 let request = request_that_comes(first, adding.id).await;
-                first.manager().approve_add_device(&request).await.unwrap();
+                first.membership().approve_add_device(&request).await.unwrap();
             }
         );
         let phone = phone.expect("the approved request lets the phone in");
@@ -92,18 +89,18 @@ fn a_declined_request_ends_the_pairing_without_the_device() {
     run_library_test(async |library| {
         let first = library.first();
         let _often = first.sync_often();
-        let adding = first.manager().add_device().await.unwrap();
+        let adding = first.membership().add_device().await.unwrap();
         let (phone, ()) = tokio::join!(library.pair(&adding.qr_text, None, "Phone"), async {
             let request = request_that_comes(first, adding.id).await;
-            first.manager().decline_add_device(&request).await.unwrap();
+            first.membership().decline_add_device(&request).await.unwrap();
         });
         assert!(phone.is_none(), "a declined request lets no device in");
-        let mut status = first.manager().follow_add_device(adding.id);
-        crate::followed::query_matching(&mut status, |status| {
+        let mut status = first.membership().follow_add_device(adding.id);
+        bae_library::followed::query_matching(&mut status, |status| {
             matches!(status, Some(coven::AddDeviceStatus::Ended(coven::AddDeviceEnd::Declined)))
         })
         .await;
-        first.manager().end_add_device(adding.id).await.unwrap();
+        first.membership().end_add_device(adding.id).await.unwrap();
     });
 }
 
@@ -156,20 +153,20 @@ fn a_rename_is_listed_waiting_then_done_until_dismissed() {
     run_two_device_test(async |devices| {
         let laptop = devices.a();
         laptop.stop_sync().await;
-        let manager = laptop.manager();
-        let mut changes =
-            manager.subscribe_admin_changes(bae_members::admin_change::AdminChangePlace::Library);
-        crate::followed::query_matching(&mut changes, |changes| {
+        let membership = laptop.membership();
+        let mut changes = membership
+            .subscribe_admin_changes(bae_members::admin_change::AdminChangePlace::Library);
+        bae_library::followed::query_matching(&mut changes, |changes| {
             !changes.any && changes.changes.is_empty()
         })
         .await;
 
-        manager
-            .membership
+        membership
             .rename_store(bae_store::EnteredName::parse("Home").unwrap().as_str())
             .await
             .unwrap();
-        let waiting = crate::followed::query_matching(&mut changes, |changes| changes.any).await;
+        let waiting =
+            bae_library::followed::query_matching(&mut changes, |changes| changes.any).await;
         let [AdminChange {
             operation,
             change: AdminChangeKind::RenameLibrary { name },
@@ -180,35 +177,28 @@ fn a_rename_is_listed_waiting_then_done_until_dismissed() {
         };
         assert_eq!(name, "Home");
         // A rename shows with the library's name, not on People and devices.
-        let mut people =
-            manager.subscribe_admin_changes(bae_members::admin_change::AdminChangePlace::Members);
+        let mut people = membership
+            .subscribe_admin_changes(bae_members::admin_change::AdminChangePlace::Members);
         assert!(!people.next_inline().await.unwrap().unwrap().any);
         let operation = *operation;
-        assert_eq!(manager.store.store_name().await.unwrap(), "Test Library");
-        assert!(manager.membership.acknowledge_admin_change(operation).await.is_err());
+        assert_eq!(laptop.store().store_name().await.unwrap(), "Test Library");
+        assert!(membership.acknowledge_admin_change(operation).await.is_err());
 
         laptop.store().start_sync().await.unwrap();
-        crate::followed::query_matching(&mut changes, |changes| {
+        bae_library::followed::query_matching(&mut changes, |changes| {
             changes.changes.len() == 1 && changes.changes[0].state == AdminChangeState::Done
         })
         .await;
-        assert_eq!(manager.store.store_name().await.unwrap(), "Home");
+        assert_eq!(laptop.store().store_name().await.unwrap(), "Home");
 
-        manager.membership.acknowledge_admin_change(operation).await.unwrap();
-        crate::followed::query_matching(&mut changes, |changes| {
+        membership.acknowledge_admin_change(operation).await.unwrap();
+        bae_library::followed::query_matching(&mut changes, |changes| {
             !changes.any && changes.changes.is_empty()
         })
         .await;
-        let listed = laptop
-            .store()
-            .read_row(crate::manager::members::OperationCountOfKindParams {
-                kind: "RenameStore".into(),
-            })
-            .await
-            .unwrap()
-            .listed;
+        let listed = laptop.operations_of_kind("RenameStore").await;
         assert_eq!(listed, 0, "coven still lists the rename");
-        let again = manager.membership.acknowledge_admin_change(operation).await;
+        let again = membership.acknowledge_admin_change(operation).await;
         assert!(
             matches!(
                 again,
@@ -243,7 +233,7 @@ fn a_change_this_devices_removal_ends_is_listed_as_stopped() {
         laptop.wait_until("the tablet's registration", || active(tablet_id)).await;
         laptop.stop_sync().await;
         let mut changes = laptop
-            .manager()
+            .membership()
             .subscribe_admin_changes(bae_members::admin_change::AdminChangePlace::Members);
         laptop.membership().remove_device(tablet_id).await.unwrap();
 
@@ -262,7 +252,7 @@ fn a_change_this_devices_removal_ends_is_listed_as_stopped() {
             .await;
 
         laptop.store().start_sync().await.unwrap();
-        let stopped = crate::followed::query_matching(&mut changes, |changes| {
+        let stopped = bae_library::followed::query_matching(&mut changes, |changes| {
             changes.changes.iter().any(|change| change.state != AdminChangeState::Waiting)
         })
         .await;
@@ -289,15 +279,16 @@ fn a_removal_of_a_device_this_device_hasnt_read_is_refused_as_gone() {
         let laptop = devices.a();
         laptop.stop_sync().await;
         let mut changes = laptop
-            .manager()
+            .membership()
             .subscribe_admin_changes(bae_members::admin_change::AdminChangePlace::Members);
-        crate::followed::query_matching(&mut changes, |changes| {
+        bae_library::followed::query_matching(&mut changes, |changes| {
             !changes.any && changes.changes.is_empty()
         })
         .await;
         let unknown = coven::DeviceId(u64::MAX);
         laptop.membership().remove_device(unknown).await.unwrap();
-        let waiting = crate::followed::query_matching(&mut changes, |changes| changes.any).await;
+        let waiting =
+            bae_library::followed::query_matching(&mut changes, |changes| changes.any).await;
         let [AdminChange {
             change: AdminChangeKind::RemoveDevice { device, name: None },
             state: AdminChangeState::Waiting,
@@ -309,7 +300,7 @@ fn a_removal_of_a_device_this_device_hasnt_read_is_refused_as_gone() {
         assert_eq!(*device, unknown);
 
         laptop.store().start_sync().await.unwrap();
-        let refused = crate::followed::query_matching(&mut changes, |changes| {
+        let refused = bae_library::followed::query_matching(&mut changes, |changes| {
             changes.changes.iter().any(|change| change.state != AdminChangeState::Waiting)
         })
         .await;
@@ -333,12 +324,12 @@ fn a_removal_of_a_device_this_device_hasnt_read_is_refused_as_gone() {
 #[test]
 fn an_invite_is_listed_until_it_is_cancelled() {
     run_library_test(async |library| {
-        let manager = library.first().manager();
+        let first = library.first();
         let views = bae_views::LibraryViews::new(library.first().store().clone());
         let mut invites = views.subscribe_invites();
-        crate::followed::query_matching(&mut invites, Vec::is_empty).await;
-        let invite = manager
-            .store
+        bae_library::followed::query_matching(&mut invites, Vec::is_empty).await;
+        let invite = first
+            .store()
             .invite_member(
                 coven::MemberRole::Member,
                 coven::InviteAccess::S3AccessKey {
@@ -351,7 +342,8 @@ fn an_invite_is_listed_until_it_is_cancelled() {
             .await
             .unwrap();
         let listed =
-            crate::followed::query_matching(&mut invites, |invites| !invites.is_empty()).await;
+            bae_library::followed::query_matching(&mut invites, |invites| !invites.is_empty())
+                .await;
         assert_eq!(
             listed
                 .iter()
@@ -360,11 +352,11 @@ fn an_invite_is_listed_until_it_is_cancelled() {
                 .collect::<Vec<_>>(),
             vec![(invite, coven::InviteAdmits::NewPerson)]
         );
-        let granted = crate::followed::query_matching(&mut invites, |invites| {
+        let granted = bae_library::followed::query_matching(&mut invites, |invites| {
             invites.iter().any(|listed| {
                 matches!(
-                    crate::members::invite_shown(&listed.open().unwrap().invite),
-                    crate::members::InviteShown::Code { .. }
+                    bae_members::membership::invite_shown(&listed.open().unwrap().invite),
+                    bae_members::membership::InviteShown::Code { .. }
                 )
             })
         })
@@ -373,18 +365,18 @@ fn an_invite_is_listed_until_it_is_cancelled() {
             .iter()
             .filter_map(bae_views::InviteEntry::open)
             .all(|listed| listed.held.is_none()));
-        manager.cancel_invite(&invite).await.unwrap();
-        crate::followed::query_matching(&mut invites, Vec::is_empty).await;
+        first.membership().cancel_invite(&invite).await.unwrap();
+        bae_library::followed::query_matching(&mut invites, Vec::is_empty).await;
     });
 }
 
 #[tokio::test]
 async fn membership_reads_committed_local_state_without_a_provider() {
-    let (test, _temp) = setup_test_manager().await;
-    let manager = test.library.manager();
-    let membership = manager.membership.members().await.unwrap();
-    assert!(!manager.is_sync_configured().await.unwrap());
-    assert!(membership.members.iter().all(|member| member.is_self));
+    let directory = bae_util::test_files::TestFolder::new();
+    let test = bae_library::test_libraries::open_test_library(directory.path()).await;
+    let members = test.membership().members().await.unwrap();
+    assert!(test.store().storage_config().await.unwrap().is_none());
+    assert!(members.members.iter().all(|member| member.is_self));
 }
 
 /// Robin's library is on S3, where no account is shared and none holds the
@@ -399,38 +391,15 @@ fn on_s3_no_member_holds_the_storage_and_a_cut_off_cant_be_confirmed() {
         laptop
             .wait_until("the tablet's registration", || has_member_device(laptop, &tablet_id))
             .await;
-        let removal = laptop.manager().remove_device(tablet_id).await.unwrap();
+        let removal = laptop.membership().remove_device_offering_cut_off(tablet_id).await.unwrap();
         assert!(removal.instruction.is_none() && !removal.offers_cut_off, "{removal:?}");
-        let answer = laptop.manager().confirm_device_cut_off(tablet_id).await;
+        let answer = laptop.membership().confirm_device_cut_off(tablet_id).await;
         assert!(
             matches!(
                 answer,
-                Err(crate::manager::LibraryError::Sync(coven::SyncError::CutOffRefused(
-                    coven::CutOffRefusal::NoAccountShared
-                )))
+                Err(coven::SyncError::CutOffRefused(coven::CutOffRefusal::NoAccountShared))
             ),
             "{answer:?}"
         );
     });
-}
-
-/// A provider request to one of the accounts runs when Robin confirms: coven
-/// changes nothing and says to call again once it ends, which is not a failure
-/// of the library, so the person is asked to try again.
-#[test]
-fn a_running_provider_request_asks_to_confirm_again() {
-    use super::device_cut_off;
-    let not_gone = coven::SyncError::CutOffRefused(coven::CutOffRefusal::DeviceNotGone);
-    assert_eq!(device_cut_off(Err(not_gone)).unwrap(), DeviceCutOff::DeviceNotGone);
-    let refused =
-        device_cut_off(Err(coven::SyncError::CutOffRefused(coven::CutOffRefusal::NotStoreOwner)));
-    assert!(matches!(refused, Err(crate::manager::LibraryError::Sync(_))), "{refused:?}");
-    let running = Err(coven::SyncError::from(coven::DbError::ProviderRequestRunning));
-    assert_eq!(device_cut_off(running).unwrap(), DeviceCutOff::ProviderRequestRunning);
-    assert_eq!(device_cut_off(Ok(())).unwrap(), DeviceCutOff::Confirmed);
-    let refused = device_cut_off(Err(coven::SyncError::NoStorage));
-    assert!(
-        matches!(refused, Err(crate::manager::LibraryError::Sync(coven::SyncError::NoStorage))),
-        "{refused:?}"
-    );
 }

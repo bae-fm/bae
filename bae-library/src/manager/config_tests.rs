@@ -1,6 +1,4 @@
-//! The library's settings: save presets and the defaults that name them, the
-//! MCP and Subsonic servers' settings and secrets, the metadata sources, a
-//! Discogs key's check, and the transfer limits the open store takes.
+//! A Discogs key's check, which reads and writes the preferences row.
 
 use crate::manager::tests::*;
 
@@ -13,10 +11,10 @@ async fn revalidate_errors_when_config_claims_a_key_the_keyring_lacks() {
 
     let (test, _temp_dir) = setup_test_manager().await;
 
-    let manager = test.library.manager();
     // Config claims an Unvalidated key; the keyring has none — the torn state.
-    manager
-        .update_preferences(|prefs| {
+    test.library
+        .preferences()
+        .edit(|prefs| {
             prefs.discogs = Some(DiscogsValidation::Unvalidated);
             Ok(())
         })
@@ -57,181 +55,4 @@ async fn a_key_checked_offline_is_stored_unvalidated() {
 
     handle.revalidate_discogs_token().await.expect("still offline is not a failure");
     assert_eq!(manager.preferences().await.unwrap().discogs, Some(DiscogsValidation::Unvalidated));
-}
-
-/// The last-used format must name a preset that exists; any format can be it,
-/// whichever kind of save used it.
-#[tokio::test]
-async fn set_last_save_preset_rejects_unknown_and_takes_any_format() {
-    let (test, _temp_dir) = setup_test_manager().await;
-    let manager = test.library.manager();
-    let preferences = bae_preferences::PreferencesRow::new(test.library.store().clone());
-
-    let wav_16 = bae_preferences::SavePreset {
-        id: "wav-16".to_string(),
-        name: "WAV 16-bit".to_string(),
-        codec: bae_preferences::SaveCodec::Wav { bit_depth: bae_preferences::SaveBitDepth::Bits16 },
-    };
-    assert!(
-        preferences.set_last_save_preset(wav_16.clone()).await.is_err(),
-        "the schema refuses a preset no stored preset has the id of"
-    );
-
-    manager.add_save_preset(wav_16.clone()).await.unwrap();
-
-    preferences.set_last_save_preset(wav_16).await.unwrap();
-    assert_eq!(manager.save_settings().await.unwrap().last_save_preset.id, "wav-16");
-}
-
-#[tokio::test]
-async fn mcp_config_rejects_port_zero_and_persists_valid_config() {
-    let (test, _temp_dir) = setup_test_manager().await;
-    let manager = test.library.manager();
-    let invalid = bae_preferences::McpConfig { enabled: true, port: 0 };
-    assert!(manager.set_mcp_config(invalid).await.is_err());
-    assert_eq!(
-        manager.preferences().await.unwrap().mcp,
-        bae_preferences::McpConfig::disabled_default()
-    );
-
-    let valid =
-        bae_preferences::McpConfig { enabled: true, port: bae_preferences::MCP_DEFAULT_PORT + 1 };
-    manager.set_mcp_config(valid).await.unwrap();
-    assert_eq!(manager.preferences().await.unwrap().mcp, valid);
-}
-
-/// Each Subsonic setting is stored on its own and as set, so a setting saved
-/// after another never writes the other back, and nothing is refused for
-/// what the server can't run on.
-#[tokio::test]
-async fn each_subsonic_setting_is_stored_on_its_own_and_as_set() {
-    let (test, _temp_dir) = setup_test_manager().await;
-    let manager = test.library.manager();
-
-    manager.set_subsonic_enabled(true).await.unwrap();
-    assert_eq!(
-        manager.preferences().await.unwrap().subsonic,
-        bae_preferences::SubsonicConfig {
-            enabled: true,
-            ..bae_preferences::SubsonicConfig::disabled_default()
-        },
-        "switched on with no username"
-    );
-
-    manager.set_subsonic_port(70000).await.unwrap();
-    manager.set_subsonic_username("listener".to_string()).await.unwrap();
-    manager
-        .set_subsonic_network(bae_preferences::SubsonicNetwork::Interface("en0".to_string()))
-        .await
-        .unwrap();
-    assert_eq!(
-        manager.preferences().await.unwrap().subsonic,
-        bae_preferences::SubsonicConfig {
-            enabled: true,
-            port: 70000,
-            username: "listener".to_string(),
-            network: bae_preferences::SubsonicNetwork::Interface("en0".to_string()),
-        }
-    );
-}
-
-/// Something has to be asked. Core refuses the write that would leave nothing,
-/// and refuses it whichever source is last — the rule is about the list, not
-/// about MusicBrainz.
-#[tokio::test]
-async fn the_last_source_being_asked_cannot_be_switched_off() {
-    use bae_catalogs::catalog::LookupCatalog;
-    use bae_preferences::SourceAvailability;
-
-    let (test, _temp_dir) = setup_test_manager().await;
-
-    let manager = test.library.manager();
-
-    // No Discogs key in a fresh library, so MusicBrainz is the only one asked.
-    let states: Vec<_> = manager
-        .metadata_sources()
-        .await
-        .unwrap()
-        .into_iter()
-        .map(|entry| (entry.catalog, entry.state))
-        .collect();
-    assert_eq!(
-        states,
-        vec![
-            (LookupCatalog::MusicBrainz, SourceAvailability::On),
-            (LookupCatalog::Discogs, SourceAvailability::NotConfigured),
-        ]
-    );
-
-    let refused = manager
-        .set_metadata_source_enabled(LookupCatalog::MusicBrainz, false)
-        .await
-        .expect_err("the only source being asked cannot be switched off");
-    assert!(refused.to_string().contains("MusicBrainz"), "the refusal names the source: {refused}");
-    assert_eq!(
-        manager.metadata_sources().await.unwrap()[0].state,
-        SourceAvailability::On,
-        "the refused write changed nothing"
-    );
-}
-
-/// A source switched on without its credential says it needs one rather than
-/// looking on; switched off, it is off. Either way the person's switch is what
-/// is stored.
-#[tokio::test]
-async fn an_unreachable_source_reports_the_switch_before_the_missing_key() {
-    use bae_catalogs::catalog::LookupCatalog;
-    use bae_preferences::SourceAvailability;
-
-    let (test, _temp_dir) = setup_test_manager().await;
-
-    let manager = test.library.manager();
-    assert_eq!(
-        manager.metadata_sources().await.unwrap()[1].state,
-        SourceAvailability::NotConfigured,
-        "switched on, with no key, Discogs needs one"
-    );
-
-    manager
-        .set_metadata_source_enabled(LookupCatalog::Discogs, false)
-        .await
-        .expect("switching off a source nothing is asking is allowed");
-    assert_eq!(
-        manager.metadata_sources().await.unwrap()[1].state,
-        SourceAvailability::Off,
-        "switched off, it is off"
-    );
-    assert!(
-        !manager
-            .preferences()
-            .await
-            .unwrap()
-            .identification
-            .catalogs
-            .enabled(LookupCatalog::Discogs),
-        "the switch is stored where the person left it"
-    );
-}
-
-/// The concurrency settings reach the open store when they are written, not
-/// at the next open: the limit the next upload drain and pin read is the one
-/// just set.
-#[tokio::test]
-async fn transfer_concurrency_settings_apply_to_the_open_store() {
-    let (test, _temp) = setup_test_manager().await;
-    let manager = test.library.manager();
-    let before = manager.transfer_limits();
-
-    manager.set_max_concurrent_uploads(5).await.unwrap();
-    manager.set_max_concurrent_downloads(2).await.unwrap();
-
-    let after = manager.transfer_limits();
-    assert_eq!(after.uploads.get(), 5);
-    assert_eq!(after.downloads.get(), 2);
-    assert_ne!((before.uploads, before.downloads), (after.uploads, after.downloads));
-    assert_eq!(manager.preferences().await.unwrap().max_concurrent_uploads.get(), 5);
-    assert_eq!(manager.preferences().await.unwrap().max_concurrent_downloads.get(), 2);
-
-    assert!(manager.set_max_concurrent_uploads(0).await.is_err());
-    assert_eq!(manager.transfer_limits().uploads.get(), 5, "a rejected value changes nothing");
 }

@@ -1,5 +1,5 @@
-use super::*;
-use bae_library::test_libraries::connect_storage;
+use bae_app::AvatarError;
+use bae_library::test_libraries::{connect_storage, own_profile, storage_library};
 
 /// A PNG of `width` by `height` pixels in one color.
 fn solid_png(width: u32, height: u32, color: [u8; 3]) -> Vec<u8> {
@@ -23,6 +23,7 @@ async fn a_profile_names_each_new_avatar_at_once() {
     .await;
     let profiles = library.profiles().clone();
     connect_storage(library.manager(), library.store(), &storage).await;
+    let services = bae_app::test_services::start_services(&library).await.unwrap();
     let profile = own_profile(library.profiles()).await;
     assert_eq!(library.profiles().avatar(profile.id).await.unwrap(), None);
     let first_source = solid_png(16, 16, [120, 40, 200]);
@@ -34,11 +35,11 @@ async fn a_profile_names_each_new_avatar_at_once() {
     // long as the test holds the provider's creates.
     let gate = std::sync::Arc::new(tokio::sync::Semaphore::new(0));
     storage.gate_creations(gate.clone()).await;
-    library.manager().set_avatar(Some(first_source)).await.unwrap();
+    services.set_avatar(Some(first_source)).await.unwrap();
     let avatar = async || profiles.profile(profile.id).await.unwrap().unwrap().avatar;
     let first = avatar().await.expect("the first avatar");
     assert_eq!(library.profiles().avatar(profile.id).await.unwrap().unwrap(), first_jpeg);
-    library.manager().set_avatar(Some(second_source)).await.unwrap();
+    services.set_avatar(Some(second_source)).await.unwrap();
     let second = avatar().await.expect("the second avatar");
     // The profile row references each new avatar's coven file from the write
     // that sets it; a new avatar is a new file.
@@ -48,7 +49,7 @@ async fn a_profile_names_each_new_avatar_at_once() {
     assert!(second.version.starts_with(&format!("{}@", second.file.0)), "{}", second.version);
     assert_eq!(library.profiles().avatar(profile.id).await.unwrap().unwrap(), second_jpeg);
     gate.add_permits(tokio::sync::Semaphore::MAX_PERMITS);
-    let mut listing = library.manager().subscribe_members_view();
+    let mut listing = library.profiles().subscribe_members_view();
     let own_avatar = |listed: &bae_members::profiles::MembersView| {
         listed
             .own
@@ -69,10 +70,10 @@ async fn a_profile_names_each_new_avatar_at_once() {
         "the version moves to the file's alone as the file is stored"
     );
     assert_eq!(library.profiles().avatar(profile.id).await.unwrap().unwrap(), second_jpeg);
-    library.manager().set_avatar(None).await.unwrap();
+    services.set_avatar(None).await.unwrap();
     assert_eq!(library.profiles().avatar(profile.id).await.unwrap(), None);
     assert_eq!(avatar().await, None);
-    library.manager().close().await.unwrap();
+    services.close_for_test().await.unwrap();
 }
 
 /// A camera-sized photo is stored as a cover is: a JPEG downscaled to fit the
@@ -88,6 +89,7 @@ async fn an_oversized_avatar_is_stored_as_a_downscaled_jpeg() {
     )
     .await;
     connect_storage(library.manager(), library.store(), &storage).await;
+    let services = bae_app::test_services::start_services(&library).await.unwrap();
     let profile = own_profile(library.profiles()).await;
     let edge = bae_util::stored_image::STORED_MAX_EDGE;
     let photo = png(image::RgbImage::from_fn(edge * 5, edge * 10 / 3, |x, y| {
@@ -96,7 +98,7 @@ async fn an_oversized_avatar_is_stored_as_a_downscaled_jpeg() {
         image::Rgb([r, g, b])
     }));
 
-    library.manager().set_avatar(Some(photo)).await.unwrap();
+    services.set_avatar(Some(photo)).await.unwrap();
 
     let stored = library.profiles().avatar(profile.id).await.unwrap().unwrap();
     assert_eq!(image::guess_format(&stored).unwrap(), image::ImageFormat::Jpeg);
@@ -106,7 +108,7 @@ async fn an_oversized_avatar_is_stored_as_a_downscaled_jpeg() {
         (edge, edge * 2 / 3),
         "downscaled to fit the stored edge, aspect kept"
     );
-    library.manager().close().await.unwrap();
+    services.close_for_test().await.unwrap();
 }
 
 /// A picked PNG is stored as a cover or an artist picture would be: the
@@ -121,15 +123,16 @@ async fn a_png_avatar_is_stored_as_covers_are() {
     )
     .await;
     connect_storage(library.manager(), library.store(), &storage).await;
+    let services = bae_app::test_services::start_services(&library).await.unwrap();
     let profile = own_profile(library.profiles()).await;
     let picked = solid_png(16, 16, [120, 40, 200]);
 
-    library.manager().set_avatar(Some(picked.clone())).await.unwrap();
+    services.set_avatar(Some(picked.clone())).await.unwrap();
 
     let stored = library.profiles().avatar(profile.id).await.unwrap().unwrap();
     assert_eq!(stored, bae_util::stored_image::stored_jpeg(&picked).unwrap());
     assert_eq!(image::guess_format(&stored).unwrap(), image::ImageFormat::Jpeg);
-    library.manager().close().await.unwrap();
+    services.close_for_test().await.unwrap();
 }
 
 /// Bytes that are no image make no avatar: the setting is refused and the
@@ -144,15 +147,15 @@ async fn an_undecodable_avatar_is_refused() {
     )
     .await;
     connect_storage(library.manager(), library.store(), &storage).await;
+    let services = bae_app::test_services::start_services(&library).await.unwrap();
     let profile = own_profile(library.profiles()).await;
 
-    let error = library
-        .manager()
+    let error = services
         .set_avatar(Some(b"not an image".to_vec()))
         .await
         .expect_err("bytes that are no image make no avatar");
 
-    assert!(matches!(error, bae_library::members::AvatarError::Image { .. }), "{error}");
+    assert!(matches!(error, AvatarError::Image { .. }), "{error}");
     assert_eq!(library.profiles().avatar(profile.id).await.unwrap(), None);
-    library.manager().close().await.unwrap();
+    services.close_for_test().await.unwrap();
 }

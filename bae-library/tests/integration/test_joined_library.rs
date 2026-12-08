@@ -120,7 +120,7 @@ fn a_join_whose_load_is_refused_gets_the_profile_when_the_library_loads() {
             .unwrap();
         let library_dir = bae_util::test_files::TestFolder::new();
         let library = household.library(reopened.clone(), library_dir.path()).await;
-        let mut listed = library.manager().subscribe_members_view();
+        let mut listed = library.profiles().subscribe_members_view();
         library.manager().attach_and_start_sync().await.unwrap();
         let listed = bae_library::followed::query_matching(&mut listed, |listed| {
             listed.own.iter().any(|own| own.profile.as_ref().is_some_and(|p| p.name == "Rowan"))
@@ -134,7 +134,7 @@ fn a_join_whose_load_is_refused_gets_the_profile_when_the_library_loads() {
         // household's owner as the one other person, and counts two people
         // and two devices, and a person's page reads the owner by member id.
         let view = bae_library::followed::query_matching(
-            &mut library.manager().subscribe_members_view(),
+            &mut library.profiles().subscribe_members_view(),
             |view| view.own.is_some() && view.others.len() == 1,
         )
         .await;
@@ -143,7 +143,7 @@ fn a_join_whose_load_is_refused_gets_the_profile_when_the_library_loads() {
         assert_eq!(view.devices, 2);
         let owner = view.others[0].membership.id;
         let page = bae_library::followed::query_matching(
-            &mut library.manager().subscribe_member(owner),
+            &mut library.profiles().subscribe_member(owner),
             Option::is_some,
         )
         .await

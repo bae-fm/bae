@@ -84,6 +84,8 @@ coven = { workspace = true, features = ["test-utils"] }
 keyring-core = { workspace = true }
 # The library fixtures the bootstrap tests write.
 serde_json = { workspace = true }
+# Builds the images the avatar tests pick and decodes what they store.
+image = { workspace = true, features = ["jpeg", "png", "gif", "webp"] }
 
 [features]
 default = []

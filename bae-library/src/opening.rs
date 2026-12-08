@@ -632,6 +632,7 @@ fn open_library(
             runtime.block_on(open_store(builder, Arc::clone(&clock), diagnostics))
         })
         .map_err(classify_open_error)?;
+    #[cfg(desktop)]
     let preferences = bae_preferences::PreferencesRow::new(store.clone());
     let records = bae_records::Records::new(store.clone(), ids.clone());
     #[cfg(desktop)]
@@ -668,10 +669,10 @@ fn open_library(
         .stage(library_id, "open library manager", || {
             runtime.block_on(crate::open_library_manager(
                 store.clone(),
+                #[cfg(desktop)]
                 preferences,
                 records.clone(),
                 profiles.clone(),
-                membership.clone(),
                 sync_status.clone(),
                 closing.clone(),
                 app_dir.clone(),

@@ -4,8 +4,16 @@
 use bae_store::WriteContext;
 use bae_store::{DbError, Store};
 
+mod adding_device;
 mod admin_operations;
+mod devices;
+mod invite_shown;
+mod restore_code;
+pub use adding_device::AddingDevice;
 pub use admin_operations::{InviteError, RefusedInviteDismissError};
+pub use devices::{DeviceCutOff, DeviceError, DeviceRemoval, WAITING_SCREEN_CHECK_INTERVAL};
+pub use invite_shown::{invite_shown, InviteProgress, InviteShown};
+pub use restore_code::{entered, grouped, RestoreCodeShare};
 pub mod fragments;
 mod members;
 

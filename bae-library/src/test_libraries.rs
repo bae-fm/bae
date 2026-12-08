@@ -50,6 +50,7 @@ pub struct TestLibrary {
     manager: LibraryManager,
     transfers: bae_transfers::Transfers,
     store: Store,
+    preferences: bae_preferences::PreferencesRow,
     records: bae_records::Records,
     cover_lists: bae_records::ReleaseCoverLists,
     profiles: bae_members::Profiles,
@@ -123,7 +124,6 @@ impl TestLibrary {
             preferences.clone(),
             records.clone(),
             profiles.clone(),
-            membership.clone(),
             sync_status.clone(),
             closing.clone(),
             app_dir,
@@ -141,6 +141,7 @@ impl TestLibrary {
             manager,
             transfers,
             store,
+            preferences,
             records,
             cover_lists,
             profiles,
@@ -165,6 +166,62 @@ impl TestLibrary {
     /// The library's transfers.
     pub fn transfers(&self) -> &bae_transfers::Transfers {
         &self.transfers
+    }
+
+    /// Make a playlist of `tracks` as the apps' service does, minting the ids
+    /// its entries are named by from the library's id source.
+    pub async fn create_playlist(
+        &self,
+        name: &str,
+        sharing: bae_members::profiles::Sharing,
+        tracks: impl Into<bae_records::TrackList>,
+    ) -> Result<uuid::Uuid, bae_members::collections::CollectionError> {
+        let tracks = tracks.into();
+        let positions = (0..tracks.track_count()).map(|_| self.ids.new_id()).collect();
+        let playlist = self
+            .profiles
+            .create_playlist(self.ids.new_id(), name, sharing, positions, tracks)
+            .await?;
+        Ok(playlist.id)
+    }
+
+    /// Add `track` to the end of `playlist`, returning the entry's id.
+    pub async fn append_playlist_entry(
+        &self,
+        playlist: uuid::Uuid,
+        track: String,
+    ) -> Result<uuid::Uuid, bae_members::collections::CollectionError> {
+        let position = self.ids.new_id();
+        self.profiles.append_playlist_entry(playlist, position, track).await?;
+        Ok(position)
+    }
+
+    /// Add `tracks` to the end of `playlist` in the list's order.
+    pub async fn append_playlist_entries(
+        &self,
+        playlist: uuid::Uuid,
+        tracks: impl Into<bae_records::TrackList>,
+    ) -> Result<(), bae_members::collections::CollectionError> {
+        let tracks = tracks.into();
+        let positions = (0..tracks.track_count()).map(|_| self.ids.new_id()).collect();
+        self.profiles.append_playlist_entries(playlist, positions, tracks).await
+    }
+
+    /// Add `tracks` at `place` in `playlist` in the list's order.
+    pub async fn insert_playlist_entries(
+        &self,
+        playlist: uuid::Uuid,
+        tracks: impl Into<bae_records::TrackList>,
+        place: bae_members::collections::InsertPlace,
+    ) -> Result<(), bae_members::collections::CollectionError> {
+        let tracks = tracks.into();
+        let positions = (0..tracks.track_count()).map(|_| self.ids.new_id()).collect();
+        self.profiles.insert_playlist_entries(playlist, positions, tracks, place).await
+    }
+
+    /// The library's preferences row.
+    pub fn preferences(&self) -> &bae_preferences::PreferencesRow {
+        &self.preferences
     }
 
     /// The library's store.

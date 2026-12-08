@@ -88,7 +88,7 @@ pub async fn restore_from_code(
     cancel: &watch::Receiver<bool>,
     diagnostics: &bae_diagnostics::Diagnostics,
 ) -> Result<coven::CovenHandle, RestoreFromCodeError> {
-    let code = &crate::sync::restore_code::entered(code);
+    let code = &bae_members::membership::entered(code);
     let metadata = auth::code_metadata(code)?;
     auth::authenticate(&mut builder, metadata.oauth_access, cancel, diagnostics).await?;
     coven::restore_from_code(
@@ -139,13 +139,6 @@ pub enum JoinedLibrary {
     Published { handle: coven::CovenHandle, failure: Box<coven::BootstrapError> },
 }
 
-/// How often this device checks while a screen waits on another device: a
-/// join's waiting screen for its approval, and Add Device's sheet for the new
-/// device. A quiet check is two requests: about 24 a minute, only while the
-/// screen shows.
-pub(crate) const WAITING_SCREEN_CHECK_INTERVAL: std::time::Duration =
-    std::time::Duration::from_secs(5);
-
 /// The app's hold on a running join: cancel it before its request is sent, or
 /// check for approval often while the waiting screen shows. One control
 /// covers coven's join and any provider sign-in bae runs for it.
@@ -175,12 +168,16 @@ impl JoinControl {
     }
 
     /// Whether the join's waiting screen shows. While it does, the join
-    /// checks for approval every `WAITING_SCREEN_CHECK_INTERVAL` from the
+    /// checks for approval every `bae_members::membership::WAITING_SCREEN_CHECK_INTERVAL` from the
     /// end of its last check, and otherwise on coven's doubling waits.
     pub fn set_screen_shown(&self, shown: bool) {
         let mut often = self.often.lock().expect("the check hold's lock is never poisoned");
         match (shown, often.is_some()) {
-            (true, false) => *often = Some(self.join.check_often(WAITING_SCREEN_CHECK_INTERVAL)),
+            (true, false) => {
+                *often = Some(
+                    self.join.check_often(bae_members::membership::WAITING_SCREEN_CHECK_INTERVAL),
+                )
+            }
             (false, true) => *often = None,
             (true, true) | (false, false) => {}
         }
@@ -225,7 +222,7 @@ pub async fn join_with_invite(
     control: &JoinControl,
     diagnostics: &bae_diagnostics::Diagnostics,
 ) -> Result<Option<JoinedLibrary>, RestoreFromCodeError> {
-    let code = &crate::sync::restore_code::entered(code);
+    let code = &bae_members::membership::entered(code);
     // Coven refuses a restore or pairing code before the provider sign-in,
     // so the person is asked for no sign-in the join would refuse.
     let invite = coven::decode_invite_info(code)
@@ -278,7 +275,7 @@ pub async fn join_with_pairing(
     control: &JoinControl,
     diagnostics: &bae_diagnostics::Diagnostics,
 ) -> Result<Option<coven::CovenHandle>, RestoreFromCodeError> {
-    let code = &crate::sync::restore_code::entered(code);
+    let code = &bae_members::membership::entered(code);
     // Coven refuses a restore or invite code before the provider sign-in,
     // so the person is asked for no sign-in the pairing would refuse.
     let pairing = coven::decode_pairing_info(code)
@@ -491,7 +488,7 @@ pub async fn restore_replacing_device(
 ) -> Result<coven::CovenHandle, RestoreFromCodeError> {
     // Coven refuses an invite or another library's code before the provider
     // sign-in, so the person is asked for no sign-in the restore would refuse.
-    let code = &crate::sync::restore_code::entered(code);
+    let code = &bae_members::membership::entered(code);
     let access = coven::restore_sign_in(store, code)
         .map_err(|error| restore_error(coven::BootstrapError::Code(error)))?;
     auth::authenticate(&mut builder, access, cancel, diagnostics).await?;
