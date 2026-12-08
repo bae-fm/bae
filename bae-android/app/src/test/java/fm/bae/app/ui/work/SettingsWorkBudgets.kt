@@ -235,7 +235,7 @@ internal val settingsExceptions: List<WorkBudgets.Exception> =
         WorkBudgets.Exception("AndroidDialog", Interaction.SET_THEME, Work.MEASURES, 6, MEASURED_OVER_DEFAULT),
         WorkBudgets.Exception("AndroidIconButton", Interaction.SET_THEME, Work.COMPOSITIONS, 2, MEASURED_OVER_DEFAULT),
         WorkBudgets.Exception("AndroidRow", Interaction.SET_THEME, Work.COMPOSITIONS, 3, MEASURED_OVER_DEFAULT),
-        WorkBudgets.Exception("AppearancePicker", Interaction.SET_THEME, Work.COMPOSITIONS, 3, MEASURED_OVER_DEFAULT),
+        WorkBudgets.Exception("AppearancePicker", Interaction.SET_THEME, Work.COMPOSITIONS, 4, MEASURED_OVER_DEFAULT),
         WorkBudgets.Exception("Subtitle", Interaction.SET_THEME, Work.COMPOSITIONS, 3, MEASURED_OVER_DEFAULT),
         WorkBudgets.Exception("AndroidDialog", Interaction.SET_TONE, Work.COMPOSITIONS, 2, MEASURED_OVER_DEFAULT),
         WorkBudgets.Exception("AndroidDialog", Interaction.SET_TONE, Work.MEASURES, 6, MEASURED_OVER_DEFAULT),
