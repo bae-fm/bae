@@ -21,6 +21,7 @@ pub mod medium;
 pub mod packaging;
 pub mod stated_media;
 pub mod status;
+mod wording;
 
 pub use area::{Region, ReleaseArea};
 pub use country::Country;
@@ -33,6 +34,7 @@ pub use medium::{CdAudio, Medium};
 pub use packaging::Packaging;
 pub use stated_media::{StatedFormat, StatedMedia};
 pub use status::ReleaseStatus;
+pub use wording::{localized, media_terms, medium_label, verbatim, FactTerm, TermLabel};
 
 /// A closed vocabulary: an enum whose every variant has the key bae stores
 /// and serializes it as. The key never changes once written — it is what the

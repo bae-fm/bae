@@ -15,6 +15,10 @@
 //! index serves it. Local triggers write them in the same write as the rows
 //! they come from, so they always match those rows.
 
+// The macro `bae_views_records`, which passes bae-bridge each record a
+// screen read generates.
+coven::records!();
+
 mod activity_bars;
 pub mod album;
 pub mod album_detail;

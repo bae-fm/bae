@@ -58,6 +58,34 @@ pub use search::*;
 pub use storage::*;
 pub use track::{revealed_track, RevealedTrack, TrackDetail, TrackGroup, TrackRating};
 
+/// What a list of an album's releases calls one of them, as the apps show it:
+/// [`ReleaseName`] with its media worded. Each app words the rest in the
+/// reader's language.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub enum WordedReleaseName {
+    /// The name the person gave it.
+    Named { name: String },
+    /// No name: its year and media, whichever it states. The media arrive
+    /// worded, and the app joins them after the year.
+    Described { year: Option<i32>, media: Vec<bae_types::pressing::FactTerm> },
+    /// No name and nothing to describe it by: its place among the album's
+    /// releases, counted from one, which the app words with
+    /// `core.release.numbered`.
+    Numbered { number: i64 },
+}
+
+impl From<ReleaseName> for WordedReleaseName {
+    fn from(name: ReleaseName) -> Self {
+        match name {
+            ReleaseName::Named(name) => Self::Named { name },
+            ReleaseName::Described { year, media } => {
+                Self::Described { year, media: bae_types::pressing::media_terms(&media) }
+            }
+            ReleaseName::Numbered(number) => Self::Numbered { number },
+        }
+    }
+}
+
 /// What the album-detail download control shows for one release — the join of
 /// the release's pin state, the transitions core offers it, and its entry in the
 /// download queue.

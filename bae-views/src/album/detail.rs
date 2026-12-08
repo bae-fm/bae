@@ -6,10 +6,7 @@
 //! show.
 
 use super::*;
-use crate::album_detail::{
-    AlbumDetailRequest, AlbumHead, AlbumRating, AlbumReleaseChoices, AlbumSummary, ReleaseChoice,
-    ReleaseName,
-};
+use crate::album_detail::{AlbumDetailRequest, AlbumHead, AlbumRating, AlbumSummary, ReleaseName};
 use bae_store::{at_most_one, statement_optional};
 
 // The album `album` as its page's head shows it: the album a list shows, and
@@ -27,24 +24,88 @@ coven::read!(
 "#
 );
 
-// The releases of the album `album` as its release picker lists them, in the
-// album's order, each with the place of the release its page shows (the one
-// that holds the track `track`, else `chosen`, else the primary release;
-// `track` and `chosen` name nothing when empty); no row for an album the
-// library does not hold or that has no releases.
-coven::read!(
-    AlbumReleaseChoicesOf(album: String, chosen: String, track: String),
+// A release as the album's release picker lists it: its id, the name the
+// person gave it, its year, its media and its number in its album, which name
+// it where it has no name.
+coven::fragment!(
+    ListedReleaseChoice {
+        media: json<Vec<bae_types::pressing::MediaCount>>,
+        release_number: Option<i64>,
+    },
     r#"
-    SELECT choice.*, shown.*, counted.*
-    FROM @bae_records::records::release_detail::AlbumReleaseOrder(album: :album) AS ordered
-    JOIN @bae_records::records::release_detail::ReleaseChoice AS choice
-      ON choice.choice_release_id = ordered.ordered_id
-    JOIN @bae_records::records::release_detail::ShownReleaseOfAlbum(
-        album: :album, chosen: :chosen, track: :track) AS shown ON 1
+    SELECT choice.choice_release_id, choice.release_name, choice.year, choice.media,
+           choice.release_number
+    FROM @bae_records::records::release_detail::ReleaseChoice AS choice
+"#
+);
+
+// What the release picker of the album `album` shows once: the place of the
+// release its page shows (the one that holds the track `track`, else `chosen`,
+// else the primary release; `track` and `chosen` name nothing when empty),
+// whether that release is not the primary one, which is first, and whether
+// the album has more than one release to choose among.
+coven::fragment!(
+    ReleaseChoicesHead(album: String, chosen: String, track: String) {
+        shown_release_index: i64,
+        shown_release_can_become_primary: bool,
+        shows_release_choices: bool,
+    },
+    r#"
+    SELECT shown.shown_release_index,
+           shown.shown_release_index > 0 AS shown_release_can_become_primary,
+           counted.shows_release_choices
+    FROM @bae_records::records::release_detail::ShownReleaseOfAlbum(
+        album: :album, chosen: :chosen, track: :track) AS shown
     JOIN @bae_records::records::release_detail::AlbumReleaseCount(album: :album) AS counted ON 1
+"#
+);
+
+// The releases of the album `album` as its release picker lists them, in the
+// album's order, with what the picker shows once (`ReleaseChoicesHead`); no
+// row for an album the library does not hold or that has no releases. The
+// shown release's place is the place of one of the rows, since both come from
+// the album's order.
+coven::read!(
+    AlbumReleaseChoicesOf(album: String, chosen: String, track: String)
+    record Option<BridgeAlbumReleaseChoices> {
+        releases: Vec<BridgeReleaseChoice> {
+            id = choice.choice_release_id,
+            name: crate::album_detail::WordedReleaseName = crate::album::detail::release_choice_name(
+                choice.release_name, choice.year, choice.media, choice.release_number
+            )?,
+        },
+        shown_release_index: u32 = checked head.shown_release_index,
+        shown_release_can_become_primary = head.shown_release_can_become_primary,
+        shows_release_choices = head.shows_release_choices,
+    },
+    r#"
+    SELECT choice.*, head.*
+    FROM @bae_records::records::release_detail::AlbumReleaseOrder(album: :album) AS ordered
+    JOIN @crate::album::detail::ListedReleaseChoice AS choice
+      ON choice.choice_release_id = ordered.ordered_id
+    JOIN @crate::album::detail::ReleaseChoicesHead(
+        album: :album, chosen: :chosen, track: :track) AS head ON 1
     ORDER BY ordered.ordered_index
 "#
 );
+
+/// What the release picker calls a release: the name the person gave it, else
+/// its year and media, else its number in its album, which every release has.
+pub(crate) fn release_choice_name(
+    release_name: Option<String>,
+    year: Option<i64>,
+    media: Vec<bae_types::pressing::MediaCount>,
+    release_number: Option<i64>,
+) -> Result<crate::album_detail::WordedReleaseName, DbError> {
+    let year = year
+        .map(|year| {
+            i32::try_from(year).map_err(|_error| DbError::unreadable("a release's year", year))
+        })
+        .transpose()?;
+    let release_number = release_number
+        .ok_or_else(|| DbError::unreadable("a release's number in its album", "NULL"))?;
+    Ok(ReleaseName::of(release_name.as_deref(), year, &media, release_number).into())
+}
 
 // The tracks, by side, of the release the page of the album `album` shows (the
 // one that holds the track `track`, else `chosen`, else the primary release;
@@ -147,43 +208,6 @@ fn head_of(row: Option<AlbumHeadOfRow>) -> Result<Option<AlbumHead>, DbError> {
     .transpose()
 }
 
-/// The album's release choices as their rows read; `None` for no rows.
-fn choices_of(rows: Vec<AlbumReleaseChoicesOfRow>) -> Result<Option<AlbumReleaseChoices>, DbError> {
-    let Some(first) = rows.first() else {
-        return Ok(None);
-    };
-    let place = first.shown.index();
-    let shows_release_choices = first.counted.shows_release_choices();
-    let shown_release_index =
-        u32::try_from(place).map_err(|_error| DbError::unreadable("a release's place", place))?;
-    let releases: Vec<ReleaseChoice> = rows
-        .into_iter()
-        .map(|row| {
-            let release = row.choice.decoded()?;
-            Ok(ReleaseChoice {
-                name: ReleaseName::of(
-                    release.release_name.as_deref(),
-                    release.year,
-                    &release.media,
-                    release.release_number,
-                ),
-                id: release.id,
-            })
-        })
-        .collect::<Result<_, DbError>>()?;
-    // The shown release's place is one of the rows' places.
-    if shown_release_index as usize >= releases.len() {
-        return Err(DbError::unreadable("a release's place", place));
-    }
-    Ok(Some(AlbumReleaseChoices {
-        shows_release_choices,
-        releases,
-        shown_release_index,
-        // The first release is the primary one.
-        shown_release_can_become_primary: shown_release_index > 0,
-    }))
-}
-
 /// What the page shows of the shown release, from its row.
 fn release_of(row: AlbumReleaseOfRow) -> Result<crate::album_detail::AlbumRelease, DbError> {
     Ok(crate::album_detail::AlbumRelease::from_raw(
@@ -264,9 +288,12 @@ impl LibraryViews {
     pub async fn find_album_release_choices(
         &self,
         request: &AlbumDetailRequest,
-    ) -> Result<Option<AlbumReleaseChoices>, DbError> {
+    ) -> Result<Option<BridgeAlbumReleaseChoices>, DbError> {
         let statement = choices_read(request);
-        self.store.read(move |sql| Ok(sql.reads(&statement)?)).process(choices_of).await
+        self.store
+            .read(move |sql| Ok(sql.reads(&statement)?))
+            .process(|rows| Ok(AlbumReleaseChoicesOfRow::records(rows)?))
+            .await
     }
 
     /// The track list of the album `request` names, read once. `None` for an
@@ -362,7 +389,7 @@ impl LibraryViews {
         initial: Option<AlbumDetailRequest>,
     ) -> coven::ReconfigurableLiveQuery<
         Option<AlbumDetailRequest>,
-        Option<AlbumReleaseChoices>,
+        Option<BridgeAlbumReleaseChoices>,
         bae_store::DbError,
     > {
         self.store
@@ -370,7 +397,8 @@ impl LibraryViews {
                 Ok(coven::Maybe::new(request.clone(), choices_read))
             })
             .process(|_, rows| {
-                rows.map(|(_, rows)| choices_of(rows)).transpose().map(Option::flatten)
+                let records = rows.map(|(_, rows)| AlbumReleaseChoicesOfRow::records(rows));
+                Ok(records.transpose()?.flatten())
             })
     }
 

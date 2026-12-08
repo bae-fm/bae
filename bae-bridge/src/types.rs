@@ -16,6 +16,7 @@ mod device_storage;
 mod editing;
 mod events_and_transfers;
 mod gallery_shown;
+mod generated;
 #[cfg(desktop)]
 mod import;
 mod library_playback;
@@ -64,6 +65,7 @@ pub use device_storage::*;
 pub use editing::*;
 pub use events_and_transfers::*;
 pub use gallery_shown::*;
+pub use generated::*;
 #[cfg(desktop)]
 pub use import::*;
 pub use library_playback::*;

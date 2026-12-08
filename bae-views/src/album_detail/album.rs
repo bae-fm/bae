@@ -1,7 +1,9 @@
 //! Resolved album types.
 //!
-//! The album page's three reads' values ([`AlbumHead`], [`AlbumReleaseChoices`]
-//! and [`AlbumTrackList`]) and the album's summary and rating.
+//! The album page's head and track list ([`AlbumHead`] and [`AlbumTrackList`])
+//! and the album's summary and rating. The release choices are the record
+//! `BridgeAlbumReleaseChoices`, which their read generates
+//! (`crate::album::detail`).
 
 use super::*;
 use crate::DbAlbumAppearance;
@@ -36,31 +38,6 @@ pub struct AlbumHead {
     pub album: AlbumSummary,
     /// How the page shows the album's ratings, and who gave them.
     pub rating: AlbumRating,
-}
-
-/// What the album page's release picker shows: the album's releases in album
-/// order (the primary release first), and which of them the page shows.
-#[derive(Debug, Clone, PartialEq)]
-pub struct AlbumReleaseChoices {
-    pub releases: Vec<ReleaseChoice>,
-    /// The shown release's place in `releases`: the release that holds the
-    /// track the request named while the album holds it, else the one the
-    /// request chose while the album holds it, else the primary release.
-    pub shown_release_index: u32,
-    /// Whether the shown release is not the primary release, so the page
-    /// offers to make it the primary one.
-    pub shown_release_can_become_primary: bool,
-    /// Whether the album has more than one release, so its page offers a
-    /// choice between them.
-    pub shows_release_choices: bool,
-}
-
-/// One release as the release picker lists it.
-#[derive(Debug, Clone, PartialEq)]
-pub struct ReleaseChoice {
-    pub id: String,
-    /// What the picker calls the release.
-    pub name: ReleaseName,
 }
 
 /// The shown release's tracks as the album page draws them.

@@ -4,8 +4,8 @@
 //! with the tracks it covers only when they are fewer than every track. An app
 //! iterates and draws what it gets.
 
-use super::pressing::{localized, verbatim};
 use super::{BridgeCreditRole, BridgeReleaseRecord};
+use bae_types::pressing::{localized, verbatim};
 use bae_views::album_detail as core;
 
 /// The page a name opens.

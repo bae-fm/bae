@@ -792,7 +792,7 @@ impl crate::types::BridgeDraftReleaseLines {
                 year.map(|text| crate::types::BridgeFactTerm::Worded {
                     label: crate::types::BridgeTermLabel::Verbatim { text },
                 }),
-                labels.into_iter().map(crate::types::BridgeEditionLabel::from_core).collect(),
+                labels,
                 facts.area.clone(),
             ),
             media_terms: crate::types::bridge_media_terms(facts.media.clone()),

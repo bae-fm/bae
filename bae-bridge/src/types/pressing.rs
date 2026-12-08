@@ -498,34 +498,29 @@ mirror_enum! {
     },
 }
 
+pub use bae_types::pressing::{localized, verbatim};
+
 /// How a surface words one vocabulary value: through its string catalog, or
 /// as the term is printed — a proper name, a size, a file type — which reads
-/// the same in every language.
-#[derive(Debug, Clone, PartialEq, Eq, uniffi::Enum)]
+/// the same in every language. Declares `bae_types::pressing::TermLabel`.
+pub type BridgeTermLabel = bae_types::pressing::TermLabel;
+
+#[uniffi::remote(Enum)]
 pub enum BridgeTermLabel {
     Localized { key: String },
     Verbatim { text: String },
 }
 
-pub(super) fn localized(key: &str) -> BridgeTermLabel {
-    BridgeTermLabel::Localized { key: key.to_string() }
-}
-
-pub(super) fn verbatim(text: &str) -> BridgeTermLabel {
-    BridgeTermLabel::Verbatim { text: text.to_string() }
-}
-
 /// One part of a pressing's line, in the order a surface shows them joined
-/// by its list separator.
-#[derive(Debug, Clone, PartialEq, Eq, uniffi::Enum)]
+/// by its list separator. Declares `bae_types::pressing::FactTerm`.
+pub type BridgeFactTerm = bae_types::pressing::FactTerm;
+
+#[uniffi::remote(Enum)]
 pub enum BridgeFactTerm {
     /// A country, which the platform names in the reader's language from its
     /// ISO 3166-1 code.
     Country { code: String },
     /// A value worded as its label says.
-    ///
-    /// Not `Label`: C# nests each variant as a record in the enum's scope, and
-    /// a variant named `Label` would shadow `Counted`'s `Label` member's type.
     Worded { label: BridgeTermLabel },
     /// More than one of a medium: the surface words it with
     /// `core.pressing.media_count`, its `count` and the medium's label.
@@ -540,18 +535,14 @@ pub enum BridgeFactTerm {
 }
 
 /// One label of an edition line, or a catalog number stated with no label.
-/// Mirrors `bae_types::pressing::EditionLabel`.
-#[derive(Debug, Clone, PartialEq, Eq, uniffi::Record)]
+/// Declares `bae_types::pressing::EditionLabel`.
+pub type BridgeEditionLabel = bae_types::pressing::EditionLabel;
+
+#[uniffi::remote(Record)]
 pub struct BridgeEditionLabel {
     /// `None` for a number stated with no label.
     pub name: Option<String>,
     pub catalog_numbers: Vec<String>,
-}
-
-mirror_struct! {
-    BridgeEditionLabel = bae_types::pressing::EditionLabel,
-    from_core: pub(crate) fn,
-    fields: { name, catalog_numbers },
 }
 
 /// The edition line of a release, as the parts a surface joins: the year
@@ -590,50 +581,7 @@ pub fn bridge_packaging_key(packaging: BridgePackaging) -> String {
 /// printed.
 #[uniffi::export]
 pub fn bridge_medium_label(medium: BridgeMedium) -> BridgeTermLabel {
-    match medium {
-        BridgeMedium::Cd => verbatim("CD"),
-        BridgeMedium::Sacd => verbatim("SACD"),
-        BridgeMedium::Dvd => verbatim("DVD"),
-        BridgeMedium::HdDvd => verbatim("HD DVD"),
-        BridgeMedium::BluRay => verbatim("Blu-ray"),
-        BridgeMedium::Vinyl => localized("core.pressing.medium.vinyl"),
-        BridgeMedium::Shellac => localized("core.pressing.medium.shellac"),
-        BridgeMedium::Acetate => localized("core.pressing.medium.acetate"),
-        BridgeMedium::Cassette => localized("core.pressing.medium.cassette"),
-        BridgeMedium::Dcc => verbatim("DCC"),
-        BridgeMedium::Dat => verbatim("DAT"),
-        BridgeMedium::Cartridge => localized("core.pressing.medium.cartridge"),
-        BridgeMedium::ReelToReel => localized("core.pressing.medium.reel_to_reel"),
-        BridgeMedium::Digital => localized("core.pressing.medium.digital"),
-        BridgeMedium::MiniDisc => verbatim("MiniDisc"),
-        BridgeMedium::LaserDisc => verbatim("LaserDisc"),
-        BridgeMedium::Cdv => verbatim("CDV"),
-        BridgeMedium::VideoCd => localized("core.pressing.medium.video_cd"),
-        BridgeMedium::VideoTape => localized("core.pressing.medium.video_tape"),
-        BridgeMedium::FlashMemory => localized("core.pressing.medium.flash_memory"),
-        BridgeMedium::Floppy => localized("core.pressing.medium.floppy"),
-        BridgeMedium::Cylinder => localized("core.pressing.medium.cylinder"),
-        BridgeMedium::DualDisc => verbatim("DualDisc"),
-        BridgeMedium::VinylDisc => verbatim("VinylDisc"),
-        BridgeMedium::DvdPlus => verbatim("DVDplus"),
-        BridgeMedium::CdRecord => verbatim("CD-Record"),
-        BridgeMedium::PianoRoll => localized("core.pressing.medium.piano_roll"),
-        BridgeMedium::EdisonDisc => localized("core.pressing.medium.edison_disc"),
-        BridgeMedium::PatheDisc => verbatim("Pathé Disc"),
-        BridgeMedium::Tefifon => verbatim("Tefifon"),
-        BridgeMedium::Umd => verbatim("UMD"),
-        BridgeMedium::Vhd => verbatim("VHD"),
-        BridgeMedium::SelectaVision => verbatim("SelectaVision"),
-        BridgeMedium::Ted => verbatim("TeD"),
-        BridgeMedium::Mvd => verbatim("MVD"),
-        BridgeMedium::WireRecording => localized("core.pressing.medium.wire_recording"),
-        BridgeMedium::FilmReel => localized("core.pressing.medium.film_reel"),
-        BridgeMedium::MightyTiny => verbatim("Mighty Tiny"),
-        BridgeMedium::Sopic => verbatim("Sopic"),
-        BridgeMedium::KitAlbum => verbatim("KiT Album"),
-        BridgeMedium::RomCartridge => localized("core.pressing.medium.rom_cartridge"),
-        BridgeMedium::DataPlay => verbatim("DataPlay"),
-    }
+    bae_types::pressing::medium_label(medium.into_core())
 }
 
 /// How a Discogs detail is worded: a word ("Reissue") through the catalog, a
@@ -687,16 +635,14 @@ pub fn bridge_pressing_details(facts: BridgePressingFacts) -> Vec<BridgeFactTerm
 /// "DVD".
 #[uniffi::export]
 pub fn bridge_media_terms(media: Vec<BridgeMediaCount>) -> Vec<BridgeFactTerm> {
-    media
+    let media: Vec<bae_types::pressing::MediaCount> = media
         .into_iter()
-        .map(|counted| {
-            let label = bridge_medium_label(counted.medium);
-            match counted.count {
-                1 => BridgeFactTerm::Worded { label },
-                count => BridgeFactTerm::Counted { count, label },
-            }
+        .map(|counted| bae_types::pressing::MediaCount {
+            medium: counted.medium.into_core(),
+            count: counted.count,
         })
-        .collect()
+        .collect();
+    bae_types::pressing::media_terms(&media)
 }
 
 /// Every ISO 3166-1 country code, for a picker to name and sort.
@@ -729,9 +675,11 @@ pub fn bridge_packagings() -> Vec<BridgePackaging> {
         .collect()
 }
 
-/// What a list of an album's releases calls one of them. Mirrors
-/// `bae_views::album_detail::ReleaseName`; each surface words it.
-#[derive(Debug, Clone, PartialEq, Eq, uniffi::Enum)]
+/// What a list of an album's releases calls one of them, worded. Declares
+/// `bae_views::album_detail::WordedReleaseName`.
+pub type BridgeReleaseName = bae_views::album_detail::WordedReleaseName;
+
+#[uniffi::remote(Enum)]
 pub enum BridgeReleaseName {
     /// The name the person gave it.
     Named { name: String },
@@ -741,21 +689,6 @@ pub enum BridgeReleaseName {
     /// No name and nothing to describe it by: its place among the album's
     /// releases, counted from one, worded with `core.release.numbered`.
     Numbered { number: i64 },
-}
-
-impl BridgeReleaseName {
-    pub(crate) fn from_core(name: bae_views::album_detail::ReleaseName) -> Self {
-        match name {
-            bae_views::album_detail::ReleaseName::Named(name) => Self::Named { name },
-            bae_views::album_detail::ReleaseName::Described { year, media } => Self::Described {
-                year,
-                media: bridge_media_terms(
-                    media.into_iter().map(BridgeMediaCount::from_core).collect(),
-                ),
-            },
-            bae_views::album_detail::ReleaseName::Numbered(number) => Self::Numbered { number },
-        }
-    }
 }
 
 #[cfg(test)]

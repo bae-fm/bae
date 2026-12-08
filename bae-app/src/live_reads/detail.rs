@@ -20,7 +20,7 @@ pub fn subscribe_album_release_choices(
     library: &LibraryManager,
     library_views: &LibraryViews,
 ) -> crate::live_reads::LiveDetail<
-    bae_views::album_detail::AlbumReleaseChoices,
+    bae_views::album::detail::BridgeAlbumReleaseChoices,
     bae_views::album_detail::AlbumDetailRequest,
 > {
     detail_read(library, library_views.subscribe_album_release_choices(None), |choices| choices)

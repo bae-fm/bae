@@ -2,12 +2,12 @@
 //! each qualifier, from the catalog for what bae names and as the catalog
 //! wrote it for the rest.
 
-use super::pressing::{localized, verbatim};
 use super::BridgeTermLabel;
 use bae_types::credit_role::part::{Instrument, Part, Voice};
 use bae_types::credit_role::{
     CreditRole, CreditRoleKind, CreditedAs, QualifierKind, RoleQualifier,
 };
+use bae_types::pressing::{localized, verbatim};
 
 /// What an artist did, worded in parts: the role, then its qualifiers in the
 /// order the catalog stated them. The apps join the qualifiers with their list

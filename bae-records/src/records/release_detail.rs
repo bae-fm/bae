@@ -265,40 +265,6 @@ coven::fragment!(
 "#
 );
 
-/// A release as the release picker lists it, as its row reads.
-#[derive(Debug, Clone, PartialEq)]
-pub struct DbReleaseChoice {
-    pub id: String,
-    pub release_name: Option<String>,
-    pub year: Option<i32>,
-    pub media: Vec<bae_types::pressing::MediaCount>,
-    /// The release's place among its album's releases, counted from 1 by
-    /// album order, then id.
-    pub release_number: i64,
-}
-
-impl ReleaseChoice {
-    /// The release the row lists.
-    pub fn decoded(self) -> Result<DbReleaseChoice, DbError> {
-        let year = self
-            .year
-            .map(|year| {
-                i32::try_from(year).map_err(|_error| DbError::unreadable("a release's year", year))
-            })
-            .transpose()?;
-        let release_number = self.release_number.ok_or_else(|| {
-            DbError::unreadable("a release's number in its album", &self.choice_release_id)
-        })?;
-        Ok(DbReleaseChoice {
-            media: self.media.counts()?,
-            id: self.choice_release_id,
-            release_name: self.release_name,
-            year,
-            release_number,
-        })
-    }
-}
-
 // Whether the album `album` has more than one release, so its page offers a
 // choice between them.
 coven::fragment!(
@@ -310,13 +276,6 @@ coven::fragment!(
     WHERE owner.id = :album
 "#
 );
-
-impl AlbumReleaseCount {
-    /// Whether the album has more than one release.
-    pub fn shows_release_choices(&self) -> bool {
-        self.shows_release_choices
-    }
-}
 
 // The title of the album a release is in, with its year, its credits and
 // whether it is a compilation.
@@ -367,13 +326,6 @@ coven::fragment!(
     )
 "#
 );
-
-impl ShownReleaseOfAlbum {
-    /// The shown release's place among the album's releases in album order.
-    pub fn index(&self) -> i64 {
-        self.shown_release_index
-    }
-}
 
 impl ReleaseAlbumFacts {
     /// Whether the album is a compilation.

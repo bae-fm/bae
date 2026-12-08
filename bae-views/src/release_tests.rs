@@ -98,6 +98,10 @@ async fn a_releases_number_is_its_place_in_its_album() {
         crate::album_detail::ReleaseName::Numbered(number) => *number,
         other => panic!("a release with no name, year or media shows its number: {other:?}"),
     };
+    let worded_numbers = |name: &crate::album_detail::WordedReleaseName| match name {
+        crate::album_detail::WordedReleaseName::Numbered { number } => *number,
+        other => panic!("a release with no name, year or media shows its number: {other:?}"),
+    };
     let check = |expected: Vec<(&'static str, i64)>| {
         let views = views.clone();
         async move {
@@ -114,7 +118,11 @@ async fn a_releases_number_is_its_place_in_its_album() {
                     .iter()
                     .find(|release| release.id == *release_id)
                     .expect("the album page lists the release");
-                assert_eq!(numbers(&on_album_page.name), *number, "{release_id} on the album");
+                assert_eq!(
+                    worded_numbers(&on_album_page.name),
+                    *number,
+                    "{release_id} on the album"
+                );
                 let on_release_page = views
                     .find_release_detail(release_id)
                     .await

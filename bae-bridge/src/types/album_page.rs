@@ -37,30 +37,6 @@ pub struct BridgeAlbumHead {
     pub rating: super::BridgeAlbumRating,
 }
 
-/// What the album page's release picker shows.
-#[derive(Debug, Clone, uniffi::Record)]
-pub struct BridgeAlbumReleaseChoices {
-    /// The album's releases in album order, the primary release first.
-    pub releases: Vec<BridgeReleaseChoice>,
-    /// The shown release's place in `releases`, which the release picker
-    /// marks: the release that holds the requested track, else the one the
-    /// request chose while the album holds it, else the primary release.
-    pub shown_release_index: u32,
-    /// Whether the shown release is not the primary release, so the page
-    /// offers Set as primary release.
-    pub shown_release_can_become_primary: bool,
-    /// Whether the album has more than one release, so its page offers a
-    /// choice between them.
-    pub shows_release_choices: bool,
-}
-
-/// One release as the release picker lists it.
-#[derive(Debug, Clone, uniffi::Record)]
-pub struct BridgeReleaseChoice {
-    pub id: String,
-    pub name: super::BridgeReleaseName,
-}
-
 /// The shown release's tracks as the album page draws them.
 #[derive(Debug, Clone, uniffi::Record)]
 pub struct BridgeAlbumTrackList {

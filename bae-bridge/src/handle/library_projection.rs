@@ -110,16 +110,13 @@ impl BridgeRelease {
         let facts = crate::types::BridgePressingFacts::from_core(facts);
         let edition_terms = crate::types::bridge_edition_terms(
             distinct_year.map(|year| crate::types::BridgeFactTerm::Year { year }),
-            bae_types::pressing::edition_labels(&labels)
-                .into_iter()
-                .map(crate::types::BridgeEditionLabel::from_core)
-                .collect(),
+            bae_types::pressing::edition_labels(&labels),
             facts.area.clone(),
         );
         BridgeRelease {
             id,
             album_id,
-            name: crate::types::BridgeReleaseName::from_core(name),
+            name: bae_views::album_detail::WordedReleaseName::from(name),
             edition_terms,
             media_terms: crate::types::bridge_media_terms(facts.media.clone()),
             pressing_details: crate::types::bridge_pressing_details(facts),
@@ -299,29 +296,6 @@ impl BridgeAlbumHead {
         BridgeAlbumHead {
             album: BridgeAlbum::from_core(album),
             rating: crate::types::BridgeAlbumRating::from_core(rating),
-        }
-    }
-}
-
-impl BridgeAlbumReleaseChoices {
-    pub(crate) fn from_core(choices: bae_views::album_detail::AlbumReleaseChoices) -> Self {
-        let bae_views::album_detail::AlbumReleaseChoices {
-            releases,
-            shown_release_index,
-            shown_release_can_become_primary,
-            shows_release_choices,
-        } = choices;
-        BridgeAlbumReleaseChoices {
-            releases: releases
-                .into_iter()
-                .map(|release| crate::types::BridgeReleaseChoice {
-                    id: release.id,
-                    name: crate::types::BridgeReleaseName::from_core(release.name),
-                })
-                .collect(),
-            shown_release_index,
-            shown_release_can_become_primary,
-            shows_release_choices,
         }
     }
 }
@@ -526,10 +500,8 @@ impl BridgeWorkReleaseSummary {
             release_id,
             album_id,
             album_title,
-            name: crate::types::BridgeReleaseName::from_core(name),
-            media: crate::types::bridge_media_terms(
-                media.into_iter().map(crate::types::BridgeMediaCount::from_core).collect(),
-            ),
+            name: bae_views::album_detail::WordedReleaseName::from(name),
+            media: bae_types::pressing::media_terms(&media),
             cover: cover.map(crate::types::BridgeImageRef::from_core),
         }
     }

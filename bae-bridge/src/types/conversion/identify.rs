@@ -424,9 +424,7 @@ impl BridgeTermsStatement {
         statement: bae_identify::release_group::Statement<Vec<bae_types::pressing::MediaCount>>,
     ) -> Self {
         Self {
-            terms: crate::types::bridge_media_terms(
-                statement.value.into_iter().map(BridgeMediaCount::from_core).collect(),
-            ),
+            terms: bae_types::pressing::media_terms(&statement.value),
             catalogs: bridge_catalogs(statement.catalogs),
         }
     }

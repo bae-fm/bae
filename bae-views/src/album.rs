@@ -19,7 +19,7 @@ pub(crate) use listing::{
 pub(crate) use order::AlbumOrder;
 
 pub(crate) mod card;
-pub(crate) mod detail;
+pub mod detail;
 mod key_reads;
 mod listing;
 mod numbered_reads;

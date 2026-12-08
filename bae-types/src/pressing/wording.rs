@@ -1,0 +1,113 @@
+//! The words a surface shows a pressing's facts in: a vocabulary value
+//! worded through the string catalog or printed as it is, and the parts of a
+//! line that a surface joins.
+
+use super::{EditionLabel, MediaCount, Medium};
+
+/// How a surface words one vocabulary value: through its string catalog, or
+/// as the term is printed — a proper name, a size, a file type — which reads
+/// the same in every language.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub enum TermLabel {
+    Localized { key: String },
+    Verbatim { text: String },
+}
+
+/// The label that the string catalog's `key` words.
+pub fn localized(key: &str) -> TermLabel {
+    TermLabel::Localized { key: key.to_string() }
+}
+
+/// The label printed as `text` in every language.
+pub fn verbatim(text: &str) -> TermLabel {
+    TermLabel::Verbatim { text: text.to_string() }
+}
+
+/// One part of a pressing's line, in the order a surface shows them joined
+/// by its list separator.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub enum FactTerm {
+    /// A country, which the platform names in the reader's language from its
+    /// ISO 3166-1 code.
+    Country { code: String },
+    /// A value worded as its label says.
+    ///
+    /// Not `Label`: C# nests each variant as a record in the enum's scope, and
+    /// a variant named `Label` would shadow `Counted`'s `Label` member's type.
+    Worded { label: TermLabel },
+    /// More than one of a medium: the surface words it with
+    /// `core.pressing.media_count`, its `count` and the medium's label.
+    Counted { count: u32, label: TermLabel },
+    /// A year, which the platform writes in the reader's digits, without a
+    /// thousands separator.
+    Year { year: i32 },
+    /// The labels of an edition line: each label with its own catalog
+    /// numbers, the surface joining the labels, and a label's numbers, with
+    /// `core.label.list_separator`.
+    Labels { labels: Vec<EditionLabel> },
+}
+
+/// How a medium is worded: a family a person has a word for ("vinyl",
+/// "cassette") through the catalog, a format's own name ("CD", "Blu-ray") as
+/// printed.
+pub fn medium_label(medium: Medium) -> TermLabel {
+    match medium {
+        Medium::Cd => verbatim("CD"),
+        Medium::Sacd => verbatim("SACD"),
+        Medium::Dvd => verbatim("DVD"),
+        Medium::HdDvd => verbatim("HD DVD"),
+        Medium::BluRay => verbatim("Blu-ray"),
+        Medium::Vinyl => localized("core.pressing.medium.vinyl"),
+        Medium::Shellac => localized("core.pressing.medium.shellac"),
+        Medium::Acetate => localized("core.pressing.medium.acetate"),
+        Medium::Cassette => localized("core.pressing.medium.cassette"),
+        Medium::Dcc => verbatim("DCC"),
+        Medium::Dat => verbatim("DAT"),
+        Medium::Cartridge => localized("core.pressing.medium.cartridge"),
+        Medium::ReelToReel => localized("core.pressing.medium.reel_to_reel"),
+        Medium::Digital => localized("core.pressing.medium.digital"),
+        Medium::MiniDisc => verbatim("MiniDisc"),
+        Medium::LaserDisc => verbatim("LaserDisc"),
+        Medium::Cdv => verbatim("CDV"),
+        Medium::VideoCd => localized("core.pressing.medium.video_cd"),
+        Medium::VideoTape => localized("core.pressing.medium.video_tape"),
+        Medium::FlashMemory => localized("core.pressing.medium.flash_memory"),
+        Medium::Floppy => localized("core.pressing.medium.floppy"),
+        Medium::Cylinder => localized("core.pressing.medium.cylinder"),
+        Medium::DualDisc => verbatim("DualDisc"),
+        Medium::VinylDisc => verbatim("VinylDisc"),
+        Medium::DvdPlus => verbatim("DVDplus"),
+        Medium::CdRecord => verbatim("CD-Record"),
+        Medium::PianoRoll => localized("core.pressing.medium.piano_roll"),
+        Medium::EdisonDisc => localized("core.pressing.medium.edison_disc"),
+        Medium::PatheDisc => verbatim("Pathé Disc"),
+        Medium::Tefifon => verbatim("Tefifon"),
+        Medium::Umd => verbatim("UMD"),
+        Medium::Vhd => verbatim("VHD"),
+        Medium::SelectaVision => verbatim("SelectaVision"),
+        Medium::Ted => verbatim("TeD"),
+        Medium::Mvd => verbatim("MVD"),
+        Medium::WireRecording => localized("core.pressing.medium.wire_recording"),
+        Medium::FilmReel => localized("core.pressing.medium.film_reel"),
+        Medium::MightyTiny => verbatim("Mighty Tiny"),
+        Medium::Sopic => verbatim("Sopic"),
+        Medium::KitAlbum => verbatim("KiT Album"),
+        Medium::RomCartridge => localized("core.pressing.medium.rom_cartridge"),
+        Medium::DataPlay => verbatim("DataPlay"),
+    }
+}
+
+/// Media as a line's parts, each carrier once with its count — "2×CD",
+/// "DVD".
+pub fn media_terms(media: &[MediaCount]) -> Vec<FactTerm> {
+    media
+        .iter()
+        .map(|counted| {
+            let label = medium_label(counted.medium);
+            match counted.count {
+                1 => FactTerm::Worded { label },
+                count => FactTerm::Counted { count, label },
+            }
+        })
+        .collect()
+}
