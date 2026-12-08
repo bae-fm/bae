@@ -577,7 +577,7 @@
     <string name="artist_merge_action">Birleştir</string>
     <string name="person_load_failed">Bu kişi yüklenemedi</string>
     <string name="person_not_found">Kişi bulunamadı</string>
-    <string name="person_also_credited_as">Ayrıca %1$s olarak anılıyor</string>
+    <string name="person_also_known_as">Ayrıca şu adla bilinir: %1$s</string>
     <string name="person_section_members">Üyeler</string>
     <string name="person_section_member_of">Üye olduğu gruplar</string>
     <string name="person_see_all">Tümünü göster</string>

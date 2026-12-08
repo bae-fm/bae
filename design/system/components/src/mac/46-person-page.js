@@ -18,7 +18,7 @@
     var main = h('div', { className: 'bae-m-person-main' },
       h('div', { className: 'bae-m-person-head' },
         h(Artwork, { title: props.name, size: 120, round: true, missing: props.noImage }),
-        h('div', { className: 'bae-m-person-text' }, h('h1', { className: 'bae-m-person-name' }, props.name), props.aka ? h('div', { className: 'bae-muted bae-m-detail' }, 'Also credited as ' + props.aka) : null)),
+        h('div', { className: 'bae-m-person-text' }, h('h1', { className: 'bae-m-person-name' }, props.name), props.aka ? h('div', { className: 'bae-muted bae-m-detail' }, 'Also known as ' + props.aka) : null)),
       props.bio ? h(PersonBio, { className: 'bae-m-person-bio', text: props.bio }) : null,
       props.source ? h('div', { className: 'bae-m-person-src' }, 'From ' + props.source) : null,
       props.children);

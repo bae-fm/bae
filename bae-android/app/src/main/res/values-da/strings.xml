@@ -575,7 +575,7 @@
     <string name="artist_merge_action">Flet</string>
     <string name="person_load_failed">Personen kunne ikke indlæses</string>
     <string name="person_not_found">Personen blev ikke fundet</string>
-    <string name="person_also_credited_as">Krediteres også som %1$s</string>
+    <string name="person_also_known_as">Også kendt som %1$s</string>
     <string name="person_section_members">Medlemmer</string>
     <string name="person_section_member_of">Medlem af</string>
     <string name="person_see_all">Se alle</string>

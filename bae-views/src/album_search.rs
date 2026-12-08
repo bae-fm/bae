@@ -22,7 +22,7 @@ coven::fragment!(
 // printed names, the first such name by its printed form (an artist merged
 // into it contributes its names too): the name that explains why the artist
 // was found. `ArtistsFound` finds an artist by its other names through this,
-// so the picker's "Also credited as" names the match that found it.
+// so the picker's "Also known as" names the match that found it.
 coven::fragment!(
     MatchedOtherName(pattern: Option<String>) {
         matched_person_id: sql,

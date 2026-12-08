@@ -68,7 +68,7 @@
       h('div', { className: 'bae-pp-head' },
         h(Artwork, { title: props.name, size: 96, round: true, missing: props.noImage }),
         h('div', { className: 'bae-pp-text' }, h('h1', { className: 'bae-pp-name' }, props.name),
-          props.aka ? h('div', { className: 'bae-pp-aka' }, 'Also credited as ' + props.aka) : null)),
+          props.aka ? h('div', { className: 'bae-pp-aka' }, 'Also known as ' + props.aka) : null)),
       props.bio ? h(PersonBio, { className: 'bae-pp-bio', text: props.bio }) : null,
       props.source ? h('div', { className: 'bae-pp-src' }, 'From ' + props.source) : null,
       sections,

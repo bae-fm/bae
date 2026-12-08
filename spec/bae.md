@@ -897,7 +897,7 @@ another, and the credit makes a new artist (§2.3, *Which artist a credit
 names*). Edit lists the names, and
 renames or removes each in one write with every credit linking it: renamed,
 they print the new name; removed, the artist's own. The page shows the names
-under the person's name ("Also credited as") but does not edit them. Adding or
+under the person's name ("Also known as") but does not edit them. Adding or
 renaming a name of an artist deleted or merged away meanwhile is refused. The
 artist field of an editor opens a dropdown that hangs from the middle of the
 bottom of the field. Top to bottom it shows the field's credits as person
@@ -909,10 +909,11 @@ type a new name"). While the person searches, the library people it finds
 come next, then the people MusicBrainz and Discogs list under the typed name
 whose record no library person links (the first five of each catalog the
 device asks, Discogs only with a stored Discogs key), and last comes an
-*Add “…” as a new person* row for the typed name. The dropdown has no heading
+*Add “…” as a new person* row for the typed name. The artist field's dropdown exists only on the Mac: iOS and Android have no
+artist field dropdown. The dropdown has no heading
 for the field's kind. Every person is a library row: the person's picture,
 their name and a second line that describes them. A library person's says
-"Also credited as …" when the search matched one of the person's other
+"Also known as …" when the search matched one of the person's other
 names, else what MusicBrainz says of them (its disambiguation, country and
 years, stored with the person's data), and is empty when it says nothing. A
 catalog's person is drawn as the same row, with no mark of which catalog found
@@ -937,8 +938,8 @@ spelled it differently prints the artist's own name.
 
 **A person's page.** One page shows an artist, a composer or any other
 credited person, whatever they did. Its header shows the person's main picture
-and name and, under the name, the other names their credits print when they
-have some ("Also credited as"). Under it come the bio, in secondary text, cut at four lines with *More* under it only when the text is cut, and its source ("From Wikipedia"), in the device's language when that is a library language and else
+and name and, under the name, the person's other names when they
+have some ("Also known as"). Under it come the bio, in secondary text, cut at four lines with *More* under it only when the text is cut, and its source ("From Wikipedia"), in the device's language when that is a library language and else
 in the library's first language, with the links of that language, then the sections that apply, in this order:
 *Albums* when they made albums, *Works* when they wrote any, *Members* for a
 band or *Member of* for a person in bands, then one section for each other role

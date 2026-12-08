@@ -595,7 +595,7 @@
     <string name="artist_merge_action">Об’єднати</string>
     <string name="person_load_failed">Не вдалося завантажити цю особу</string>
     <string name="person_not_found">Особу не знайдено</string>
-    <string name="person_also_credited_as">Також вказується як %1$s</string>
+    <string name="person_also_known_as">Також відомий як %1$s</string>
     <string name="person_section_members">Учасники</string>
     <string name="person_section_member_of">Учасник гуртів</string>
     <string name="person_see_all">Показати все</string>

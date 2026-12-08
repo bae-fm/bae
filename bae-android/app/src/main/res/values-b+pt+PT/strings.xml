@@ -578,7 +578,7 @@
     <string name="artist_merge_action">Juntar</string>
     <string name="person_load_failed">Não foi possível carregar esta pessoa</string>
     <string name="person_not_found">Pessoa não encontrada</string>
-    <string name="person_also_credited_as">Também creditado como %1$s</string>
+    <string name="person_also_known_as">Também conhecido como %1$s</string>
     <string name="person_section_members">Membros</string>
     <string name="person_section_member_of">Membro de</string>
     <string name="person_see_all">Ver tudo</string>

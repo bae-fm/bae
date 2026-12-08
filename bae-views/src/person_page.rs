@@ -58,7 +58,7 @@ pub struct PersonHead {
     /// The main picture; `None` when the person has none or its file has
     /// no version yet.
     pub picture: Option<bae_records::ImageRef>,
-    /// The printed names under the person's name ("Also credited as"), each
+    /// The other names under the person's name ("Also known as"), each
     /// with the key an edit renames or removes it by; `None` when their
     /// credits print no other name.
     pub also_known_as: Option<Vec<bae_records::credits::OtherName>>,

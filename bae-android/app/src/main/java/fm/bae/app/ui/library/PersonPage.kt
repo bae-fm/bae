@@ -147,7 +147,7 @@ private fun PersonHeader(head: BridgePersonHead) {
                 Text(
                     text =
                         stringResource(
-                            R.string.person_also_credited_as,
+                            R.string.person_also_known_as,
                             LocalContext.current.namesLine(names.map { it.name }),
                         ),
                     style = ThemeText.detail.style,

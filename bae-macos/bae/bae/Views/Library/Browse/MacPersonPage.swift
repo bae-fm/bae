@@ -167,7 +167,7 @@ struct MacPersonPage: View {
                     .padding(.bottom, ThemeSpace.inline)
                 if let names = head.alsoKnownAs {
                     Text(
-                        "Also credited as \(ListFormatter.localizedString(byJoining: names.map(\.name)))"
+                        "Also known as \(ListFormatter.localizedString(byJoining: names.map(\.name)))"
                     )
                     .themeText(.detail)
                     .foregroundStyle(Theme.textSecondary)

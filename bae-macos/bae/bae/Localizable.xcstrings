@@ -3272,175 +3272,175 @@
         }
       }
     },
-    "Also credited as %@" : {
-      "comment" : "Second line of a person the artist dropdown found: the other name the search matched; %@ is that name",
+    "Also known as %@" : {
+      "comment" : "The line under a person's name on their page, and the second line of a person the artist dropdown found by another name: %@ is the person's other names, or the one the search matched",
       "localizations" : {
         "ar" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "يُنسب إليه أيضًا باسم %@"
+            "value" : "يُعرف أيضًا باسم %@"
           }
         },
         "bg" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Също кредитиран като %@"
+            "value" : "Известен още като %@"
           }
         },
         "cs" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Uváděn také jako %@"
+            "value" : "Také známý jako %@"
           }
         },
         "da" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Også krediteret som %@"
+            "value" : "Også kendt som %@"
           }
         },
         "de" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Auch genannt als %@"
+            "value" : "Auch bekannt als %@"
           }
         },
         "el" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Αναφέρεται επίσης ως %@"
+            "value" : "Επίσης γνωστός ως %@"
           }
         },
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Also credited as %@"
+            "value" : "Also known as %@"
           }
         },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "También acreditado como %@"
+            "value" : "También conocido como %@"
           }
         },
         "fi" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Mainitaan myös nimellä %@"
+            "value" : "Tunnetaan myös nimellä %@"
           }
         },
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Aussi crédité sous %@"
+            "value" : "Aussi connu sous le nom %@"
           }
         },
         "he" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "מופיע גם בשם %@"
+            "value" : "ידוע גם בשם %@"
           }
         },
         "hr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Navodi se i kao %@"
+            "value" : "Poznat i kao %@"
           }
         },
         "hu" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Más néven is szerepel %@"
+            "value" : "Más néven: %@"
           }
         },
         "it" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Accreditato anche come %@"
+            "value" : "Noto anche come %@"
           }
         },
         "ja" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "別名義 %@"
+            "value" : "別名: %@"
           }
         },
         "ko" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "다른 표기 %@"
+            "value" : "다른 이름: %@"
           }
         },
         "nb" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Også kreditert som %@"
+            "value" : "Også kjent som %@"
           }
         },
         "nl" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Ook vermeld als %@"
+            "value" : "Ook bekend als %@"
           }
         },
         "pl" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Występuje też jako %@"
+            "value" : "Znany też jako %@"
           }
         },
         "pt-BR" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Também creditado como %@"
+            "value" : "Também conhecido como %@"
           }
         },
         "pt-PT" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Também creditado como %@"
+            "value" : "Também conhecido como %@"
           }
         },
         "ro" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Creditat și ca %@"
+            "value" : "Cunoscut și ca %@"
           }
         },
         "sk" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Uvádzaný aj ako %@"
+            "value" : "Známy aj ako %@"
           }
         },
         "sv" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Även krediterad som %@"
+            "value" : "Även känd som %@"
           }
         },
         "tr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Diğer adıyla %@"
+            "value" : "Ayrıca şu adla bilinir: %@"
           }
         },
         "uk" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Також зазначається як %@"
+            "value" : "Також відомий як %@"
           }
         },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "其他署名：%@"
+            "value" : "又名 %@"
           }
         },
         "zh-Hant" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "其他署名：%@"
+            "value" : "又名 %@"
           }
         }
       }

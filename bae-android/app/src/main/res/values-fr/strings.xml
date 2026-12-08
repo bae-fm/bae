@@ -584,7 +584,7 @@
     <string name="artist_merge_action">Fusionner</string>
     <string name="person_load_failed">Impossible de charger cette personne</string>
     <string name="person_not_found">Personne introuvable</string>
-    <string name="person_also_credited_as">Aussi crédité sous le nom %1$s</string>
+    <string name="person_also_known_as">Aussi connu sous le nom %1$s</string>
     <string name="person_section_members">Membres</string>
     <string name="person_section_member_of">Membre de</string>
     <string name="person_see_all">Tout afficher</string>

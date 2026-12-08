@@ -137,7 +137,7 @@ struct MacPeoplePicker: View {
             subtitle: result?.matchedOtherName
                 .map {
                     String(
-                        localized: "Also credited as \($0)",
+                        localized: "Also known as \($0)",
                         comment:
                             "Second line of a found person: the other name the search matched"
                     )

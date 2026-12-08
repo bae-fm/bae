@@ -568,7 +568,7 @@
     <string name="artist_merge_action">統合</string>
     <string name="person_load_failed">この人物を読み込めませんでした</string>
     <string name="person_not_found">人物が見つかりません</string>
-    <string name="person_also_credited_as">%1$s としてもクレジット</string>
+    <string name="person_also_known_as">別名: %1$s</string>
     <string name="person_section_members">メンバー</string>
     <string name="person_section_member_of">所属バンド</string>
     <string name="person_see_all">すべて表示</string>

@@ -11,7 +11,7 @@ pub struct BridgePersonHead {
     pub name: String,
     /// The main picture; none when the person has none.
     pub picture: Option<crate::types::BridgeImageRef>,
-    /// The names under the person's name ("Also credited as"), none when
+    /// The names under the person's name ("Also known as"), none when
     /// their credits print no other name. The editor lists them, and an edit
     /// renames or removes one by its key.
     pub also_known_as: Option<Vec<crate::types::BridgeOtherName>>,

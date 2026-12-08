@@ -575,7 +575,7 @@
     <string name="artist_merge_action">Slå ihop</string>
     <string name="person_load_failed">Det gick inte att läsa in personen</string>
     <string name="person_not_found">Personen hittades inte</string>
-    <string name="person_also_credited_as">Krediteras också som %1$s</string>
+    <string name="person_also_known_as">Även känd som %1$s</string>
     <string name="person_section_members">Medlemmar</string>
     <string name="person_section_member_of">Medlem i</string>
     <string name="person_see_all">Visa alla</string>

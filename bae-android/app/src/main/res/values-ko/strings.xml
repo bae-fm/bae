@@ -568,7 +568,7 @@
     <string name="artist_merge_action">병합</string>
     <string name="person_load_failed">이 사람을 불러오지 못했습니다</string>
     <string name="person_not_found">사람을 찾을 수 없습니다</string>
-    <string name="person_also_credited_as">%1$s(으)로도 표기됨</string>
+    <string name="person_also_known_as">다른 이름: %1$s</string>
     <string name="person_section_members">멤버</string>
     <string name="person_section_member_of">소속 밴드</string>
     <string name="person_see_all">모두 보기</string>

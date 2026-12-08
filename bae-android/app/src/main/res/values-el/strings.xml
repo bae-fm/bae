@@ -575,7 +575,7 @@
     <string name="artist_merge_action">Συγχώνευση</string>
     <string name="person_load_failed">Δεν ήταν δυνατή η φόρτωση αυτού του ατόμου</string>
     <string name="person_not_found">Το άτομο δεν βρέθηκε</string>
-    <string name="person_also_credited_as">Αναφέρεται και ως %1$s</string>
+    <string name="person_also_known_as">Επίσης γνωστός ως %1$s</string>
     <string name="person_section_members">Μέλη</string>
     <string name="person_section_member_of">Μέλος των</string>
     <string name="person_see_all">Εμφάνιση όλων</string>

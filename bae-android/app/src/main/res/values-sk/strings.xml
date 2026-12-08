@@ -593,7 +593,7 @@
     <string name="artist_merge_action">Zlúčiť</string>
     <string name="person_load_failed">Túto osobu sa nepodarilo načítať</string>
     <string name="person_not_found">Osoba sa nenašla</string>
-    <string name="person_also_credited_as">Uvádzaný aj ako %1$s</string>
+    <string name="person_also_known_as">Známy aj ako %1$s</string>
     <string name="person_section_members">Členovia</string>
     <string name="person_section_member_of">Člen</string>
     <string name="person_see_all">Zobraziť všetko</string>

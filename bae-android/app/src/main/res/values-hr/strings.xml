@@ -586,7 +586,7 @@
     <string name="artist_merge_action">Spoji</string>
     <string name="person_load_failed">Osobu nije moguće učitati</string>
     <string name="person_not_found">Osoba nije pronađena</string>
-    <string name="person_also_credited_as">Navodi se i kao %1$s</string>
+    <string name="person_also_known_as">Poznat i kao %1$s</string>
     <string name="person_section_members">Članovi</string>
     <string name="person_section_member_of">Član grupe</string>
     <string name="person_see_all">Prikaži sve</string>

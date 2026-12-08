@@ -575,7 +575,7 @@
     <string name="artist_merge_action">Yhdistä</string>
     <string name="person_load_failed">Henkilöä ei voitu ladata</string>
     <string name="person_not_found">Henkilöä ei löytynyt</string>
-    <string name="person_also_credited_as">Mainitaan myös nimellä %1$s</string>
+    <string name="person_also_known_as">Tunnetaan myös nimellä %1$s</string>
     <string name="person_section_members">Jäsenet</string>
     <string name="person_section_member_of">Jäsen yhtyeissä</string>
     <string name="person_see_all">Näytä kaikki</string>

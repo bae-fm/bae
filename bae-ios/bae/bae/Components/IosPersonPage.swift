@@ -2,7 +2,7 @@ import BaeKit
 import SwiftUI
 
 /// A person's page for an artist, a composer or any credited person: the
-/// header, a round picture beside the name with the "Also credited as" line
+/// header, a round picture beside the name with the "Also known as" line
 /// under it when core hands one over, then the bio in secondary text with More
 /// and its source, then the page's `sections`, each a `Section` whose header
 /// is a pinned `IosListHeading`, and last the person's links as rows. `shown`
@@ -79,7 +79,7 @@ struct IosPersonPage<Sections: View>: View {
                     .multilineTextAlignment(.leading)
                     .accessibilityAddTraits(.isHeader)
                 if let alsoKnownAs = head.alsoKnownAs {
-                    Text("Also credited as \(alsoKnownAs.map(\.name).joined(separator: " · "))")
+                    Text("Also known as \(alsoKnownAs.map(\.name).joined(separator: " · "))")
                         .themeText(.detail)
                         .foregroundStyle(Theme.textSecondary)
                 }
