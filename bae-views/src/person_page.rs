@@ -59,8 +59,8 @@ pub struct PersonHead {
     /// no version yet.
     pub picture: Option<bae_records::ImageRef>,
     /// The other names under the person's name ("Also known as"), each
-    /// with the key an edit renames or removes it by; `None` when their
-    /// credits print no other name.
+    /// with the key an edit renames or removes it by; `None` when the
+    /// person has no other name.
     pub also_known_as: Option<Vec<bae_records::credits::OtherName>>,
     /// The catalog records the person links, one in each catalog.
     pub linked: Vec<bae_records::LinkedRecord>,

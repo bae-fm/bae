@@ -416,7 +416,7 @@ async fn a_person_with_no_text_in_the_shown_language_shows_none() {
 }
 
 /// The head hands over the "Also known as" names, or none when the
-/// person's credits print no other name.
+/// person has no other name.
 #[tokio::test]
 async fn the_head_lists_the_names_the_person_is_also_known_as() {
     let (db, _tmp) = seeded().await;

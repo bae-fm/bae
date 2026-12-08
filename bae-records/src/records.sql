@@ -25,9 +25,10 @@ CREATE INDEX IF NOT EXISTS idx_artists_discogs_id ON people (discogs_artist_id);
 
 CREATE INDEX IF NOT EXISTS idx_artists_mb_id ON people (musicbrainz_artist_id);
 
--- An artist's other names: a name a credit prints for it that is not
--- its own (`people.name`). A row is keyed by the artist and the folded name,
--- so one printed name of an artist is one row.
+-- An artist's other names, none of them its own (`people.name`): a name a
+-- credit prints for it, or an alias of a catalog record its data comes from.
+-- A row is keyed by the artist and the folded name, so one name of an artist
+-- is one row.
 CREATE TABLE IF NOT EXISTS person_names (
     person_id TEXT NOT NULL,
     name_key TEXT NOT NULL,
