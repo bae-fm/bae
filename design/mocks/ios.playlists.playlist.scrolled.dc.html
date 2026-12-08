@@ -1,0 +1,22 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Playlist, the header under the bar</title>
+<script src="./support.js"></script>
+<link rel="stylesheet" href="ds/bae/tokens.css">
+<link rel="stylesheet" href="ds/bae/components/bundle.css">
+<script src="ds/bae/components/bundle.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet><style>body{margin:0;background:var(--background)}</style></helmet>
+<x-import component-from-global-scope="Bae.IosDetailScreen" track-title="Low Tide Hours" track-artist="Mara Quill" track-album="Low Tide Hours" playing="{{yes}}" elapsed="1:42" duration="5:03" height="874" back="Playlists" menu="{{yes}}" menu-label="Playlist options" title="Late night" title-picture="Low Tide Hours" title-strength="1.00"><div style="flex:none;margin-top:-440px"><x-import component-from-global-scope="Bae.IosPlaylistHeader" covers="Low Tide Hours,Copper Sky,Small Hours,Paper Lanterns" name="Late night" owner="Ana" count="12 tracks" length="57 min" sharing="Everyone"></x-import><div><x-import component-from-global-scope="Bae.IosTrackRow" title="Harbor Lights" artist="Mara Quill" album="Low Tide Hours" duration="4:32"></x-import><x-import component-from-global-scope="Bae.IosTrackRow" title="Copper Sky" artist="Odile Fen" album="Copper Sky" duration="3:58"></x-import><x-import component-from-global-scope="Bae.IosTrackRow" title="Night Ferry" artist="Mara Quill" album="Low Tide Hours" duration="4:36"></x-import><x-import component-from-global-scope="Bae.IosTrackRow" title="Small Hours" artist="Tomas Brell" album="Small Hours" duration="6:10"></x-import><x-import component-from-global-scope="Bae.IosTrackRow" title="Paper Lanterns" artist="The Cold Assassins" album="Paper Lanterns" duration="5:01"></x-import><x-import component-from-global-scope="Bae.IosTrackRow" title="Slow Morning" artist="Mara Quill" album="Low Tide Hours" duration="10:22"></x-import><x-import component-from-global-scope="Bae.IosTrackRow" title="Harbor Wall" artist="Ines Varga Trio" album="Glass Harbor" duration="3:12"></x-import><x-import component-from-global-scope="Bae.IosTrackRow" title="Lantern Walk" artist="The Cold Assassins" album="Paper Lanterns" duration="2:58"></x-import><x-import component-from-global-scope="Bae.IosTrackRow" title="Copper Wire" artist="Odile Fen" album="Copper Sky" duration="3:40"></x-import><x-import component-from-global-scope="Bae.IosTrackRow" title="Last Ferry Home" artist="Tomas Brell" album="Small Hours" duration="3:05"></x-import><x-import component-from-global-scope="Bae.IosTrackRow" title="Salt Glass" artist="Ines Varga Trio" album="Glass Harbor" duration="3:31"></x-import><x-import component-from-global-scope="Bae.IosTrackRow" title="Morning Tide" artist="Mara Quill" album="Low Tide Hours" duration="3:15"></x-import></div></div></x-import>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":402,"height":874}}'>
+class Component extends DCLogic {
+  renderVals() { return { yes: true, no: false }; }
+}
+</script>
+</body>
+</html>

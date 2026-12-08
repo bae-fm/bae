@@ -7001,6 +7001,166 @@
    "w": 1400,
    "x": 7400,
    "y": 3000
+  },
+  "android.library.album.scrolled-half.dc.html": {
+   "h": 916,
+   "page": "home",
+   "title": "Album, scrolled halfway through the header",
+   "w": 412,
+   "x": 2460,
+   "y": 240
+  },
+  "android.library.album.scrolled-long-name.dc.html": {
+   "h": 916,
+   "page": "home",
+   "title": "Album, a long name",
+   "w": 412,
+   "x": 2952,
+   "y": 240
+  },
+  "android.library.album.scrolled.dc.html": {
+   "h": 916,
+   "page": "home",
+   "title": "Album, the header under the bar",
+   "w": 412,
+   "x": 1968,
+   "y": 240
+  },
+  "android.library.work.scrolled-half.dc.html": {
+   "h": 916,
+   "page": "home",
+   "title": "Work, scrolled halfway through the header",
+   "w": 412,
+   "x": 3444,
+   "y": 15184
+  },
+  "android.library.work.scrolled-long-name.dc.html": {
+   "h": 916,
+   "page": "home",
+   "title": "Work, a long name",
+   "w": 412,
+   "x": 3936,
+   "y": 15184
+  },
+  "android.library.work.scrolled.dc.html": {
+   "h": 916,
+   "page": "home",
+   "title": "Work, the header under the bar",
+   "w": 412,
+   "x": 2952,
+   "y": 15184
+  },
+  "android.playlists.playlist.scrolled-half.dc.html": {
+   "h": 916,
+   "page": "playlists",
+   "title": "Playlist, scrolled halfway through the header",
+   "w": 412,
+   "x": 5316,
+   "y": 260
+  },
+  "android.playlists.playlist.scrolled-long-name.dc.html": {
+   "h": 916,
+   "page": "playlists",
+   "title": "Playlist, a long name",
+   "w": 412,
+   "x": 5808,
+   "y": 260
+  },
+  "android.playlists.playlist.scrolled-no-picture.dc.html": {
+   "h": 916,
+   "page": "playlists",
+   "title": "Playlist with no picture, the name alone",
+   "w": 412,
+   "x": 6300,
+   "y": 260
+  },
+  "android.playlists.playlist.scrolled.dc.html": {
+   "h": 916,
+   "page": "playlists",
+   "title": "Playlist, the header under the bar",
+   "w": 412,
+   "x": 4824,
+   "y": 260
+  },
+  "ios.library.album.scrolled-half.dc.html": {
+   "h": 874,
+   "page": "home",
+   "title": "Album, scrolled halfway through the header",
+   "w": 402,
+   "x": 2440,
+   "y": 1636
+  },
+  "ios.library.album.scrolled-long-name.dc.html": {
+   "h": 874,
+   "page": "home",
+   "title": "Album, a long name",
+   "w": 402,
+   "x": 2922,
+   "y": 1636
+  },
+  "ios.library.album.scrolled.dc.html": {
+   "h": 874,
+   "page": "home",
+   "title": "Album, the header under the bar",
+   "w": 402,
+   "x": 1958,
+   "y": 1636
+  },
+  "ios.library.work.scrolled-half.dc.html": {
+   "h": 874,
+   "page": "home",
+   "title": "Work, scrolled halfway through the header",
+   "w": 402,
+   "x": 3424,
+   "y": 16580
+  },
+  "ios.library.work.scrolled-long-name.dc.html": {
+   "h": 874,
+   "page": "home",
+   "title": "Work, a long name",
+   "w": 402,
+   "x": 3906,
+   "y": 16580
+  },
+  "ios.library.work.scrolled.dc.html": {
+   "h": 874,
+   "page": "home",
+   "title": "Work, the header under the bar",
+   "w": 402,
+   "x": 2942,
+   "y": 16580
+  },
+  "ios.playlists.playlist.scrolled-half.dc.html": {
+   "h": 874,
+   "page": "playlists",
+   "title": "Playlist, scrolled halfway through the header",
+   "w": 402,
+   "x": 5296,
+   "y": 1656
+  },
+  "ios.playlists.playlist.scrolled-long-name.dc.html": {
+   "h": 874,
+   "page": "playlists",
+   "title": "Playlist, a long name",
+   "w": 402,
+   "x": 5778,
+   "y": 1656
+  },
+  "ios.playlists.playlist.scrolled-no-picture.dc.html": {
+   "h": 874,
+   "page": "playlists",
+   "title": "Playlist with no picture, the name alone",
+   "w": 402,
+   "x": 6260,
+   "y": 1656
+  },
+  "ios.playlists.playlist.scrolled.dc.html": {
+   "h": 874,
+   "page": "playlists",
+   "title": "Playlist, the header under the bar",
+   "w": 402,
+   "x": 4814,
+   "y": 1656
   }
  },
  "createdOnFiles": {
@@ -9328,6 +9488,9 @@
   "android.library.albums.dc.html",
   "android.library.albums.not-on-this-device.dc.html",
   "android.album.page.dc.html",
+  "android.library.album.scrolled.dc.html",
+  "android.library.album.scrolled-half.dc.html",
+  "android.library.album.scrolled-long-name.dc.html",
   "mac.library.albums.dc.html",
   "mac.playback.bar.track-menu.dc.html",
   "mac.library.albums.album-open.dc.html",
@@ -9391,6 +9554,9 @@
   "mac.playback.bar.side-ended-no-pause.dc.html",
   "android.library.composers.dc.html",
   "android.library.work.dc.html",
+  "android.library.work.scrolled.dc.html",
+  "android.library.work.scrolled-half.dc.html",
+  "android.library.work.scrolled-long-name.dc.html",
   "android.library.work.track-menu.dc.html",
   "android.library.composers.empty.dc.html",
   "android.library.artists.dc.html",
@@ -9546,6 +9712,10 @@
   "mac.playlists.new-playlist.dc.html",
   "android.playlists.list.dc.html",
   "android.playlists.playlist.dc.html",
+  "android.playlists.playlist.scrolled.dc.html",
+  "android.playlists.playlist.scrolled-half.dc.html",
+  "android.playlists.playlist.scrolled-long-name.dc.html",
+  "android.playlists.playlist.scrolled-no-picture.dc.html",
   "mac.album.play-picked-tracks.dc.html",
   "mac.playback.queue.these-tracks.dc.html",
   "android.settings.playback.loudness.dc.html",
@@ -9744,6 +9914,9 @@
   "ios.activity.sheet.launch-problem.dc.html",
   "ios.activity.sheet.problem-open.dc.html",
   "ios.album.page.dc.html",
+  "ios.library.album.scrolled.dc.html",
+  "ios.library.album.scrolled-half.dc.html",
+  "ios.library.album.scrolled-long-name.dc.html",
   "ios.album.record-sides.dc.html",
   "ios.errors.alert.bug.dc.html",
   "ios.errors.alert.play-failed.dc.html",
@@ -9765,6 +9938,9 @@
   "ios.library.more-menu.dc.html",
   "ios.library.view-menu.dc.html",
   "ios.library.work.dc.html",
+  "ios.library.work.scrolled.dc.html",
+  "ios.library.work.scrolled-half.dc.html",
+  "ios.library.work.scrolled-long-name.dc.html",
   "ios.library.work.track-menu.dc.html",
   "ios.playback.bar.values-failed.dc.html",
   "ios.playback.queue.failed.dc.html",
@@ -9906,6 +10082,10 @@
   "ios.playlists.menu.dc.html",
   "ios.playlists.new-playlist.dc.html",
   "ios.playlists.playlist.dc.html",
+  "ios.playlists.playlist.scrolled.dc.html",
+  "ios.playlists.playlist.scrolled-half.dc.html",
+  "ios.playlists.playlist.scrolled-long-name.dc.html",
+  "ios.playlists.playlist.scrolled-no-picture.dc.html",
   "ios.playlists.reordering.dc.html",
   "ios.playlists.track-menu.dc.html",
   "ios.search.open.dc.html",
