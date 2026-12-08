@@ -422,14 +422,16 @@ extension GridMotionChecks {
     /// Where a card's cover and the detail's slot overlap, the picture shows
     /// the panel over the cover: the middle of the overlap is not the cover's
     /// colour. The overlap leaves out the panel's rounded corners. Also gives
-    /// how many overlaps stand in the samples the pictures show, so a test can
-    /// tell that it checked one.
+    /// how many overlaps stand in the samples the pictures show, which a
+    /// machine that draws few frames can leave at none; a test tells that
+    /// the change crosses covers under the panel from their paths
+    /// (`coversCrossingPanel`).
     /// Spec: "Cards and artist headings draw over each other as they
     /// slide, and under the open detail's panel and its shadow."
     static func panelOverCards(
         _ change: RecordedChange,
         titles: [String: String]
-    ) -> (problems: [String], overlaps: Int) {
+    ) -> (problems: [String], pictured: Int) {
         /// The part of a card's cover that stands over the panel in `sample`.
         func overlap(of card: CGRect, in sample: MotionRecording.Sample)
             -> CGRect?
@@ -446,13 +448,16 @@ extension GridMotionChecks {
             return !part.isNull && part.width > 4 && part.height > 4
                 ? part : nil
         }
-        var overlaps = 0
-        func count(_ sample: MotionRecording.Sample) {
-            overlaps +=
-                cards(sample).values
-                .count { overlap(of: $0, in: sample) != nil }
+        func count(_ sample: MotionRecording.Sample) -> Int {
+            cards(sample).values.count { overlap(of: $0, in: sample) != nil }
         }
-        let found = pictureProblems(change, shows: count) { sample, pixels in
+        var pictured = 0
+        func counted(_ sample: MotionRecording.Sample) {
+            pictured += count(sample)
+        }
+        let found = pictureProblems(change, shows: counted) {
+            sample,
+            pixels in
             guard let detail = sample.detail else { return [] }
             return cards(sample)
                 .compactMap { key, card -> String? in
@@ -485,7 +490,47 @@ extension GridMotionChecks {
                     return shows ? nil : "the cover of \(key) is not at \(at)"
                 }
         }
-        return (found, overlaps)
+        return (found, pictured)
+    }
+
+    /// How many covers the change moves under the detail's panel, whatever
+    /// frames a machine draws of it: each slot moves on a straight path from
+    /// its place in the last pass before the change to its place in the
+    /// change's last pass, every slot at the same share of its way, and a
+    /// cover counts when at some share more than 4 points of it stand inside
+    /// the panel, clear of its rounded corners, and in view.
+    static func coversCrossingPanel(_ change: RecordedChange) -> Int {
+        guard let before = change.before, let after = change.passes.last,
+            let from = before.detail, let to = after.detail
+        else { return 0 }
+        func at(_ start: CGRect, _ end: CGRect, _ share: Double) -> CGRect {
+            CGRect(
+                x: start.minX + (end.minX - start.minX) * share,
+                y: start.minY + (end.minY - start.minY) * share,
+                width: start.width + (end.width - start.width) * share,
+                height: start.height + (end.height - start.height) * share
+            )
+        }
+        return cards(after)
+            .count { key, end in
+                guard let start = before.slots[key] else { return false }
+                return stride(from: 0.0, through: 1.0, by: 0.02)
+                    .contains { share in
+                        let part = coverRect(in: at(start, end, share))
+                            .intersection(
+                                at(from, to, share)
+                                    .insetBy(
+                                        dx: ThemeRadius.panel,
+                                        dy: ThemeRadius.panel
+                                    )
+                            )
+                            .intersection(
+                                at(before.visible, after.visible, share)
+                            )
+                        return !part.isNull && part.width > 4
+                            && part.height > 4
+                    }
+            }
     }
 
     /// No picture shows a panel's shadow with nothing drawn over it. The

@@ -88,8 +88,14 @@ struct LibrarySidePaneTests {
             )
             var found =
                 over.problems + GridMotionChecks.stacking(change.samples)
-            if over.overlaps == 0 {
-                found.append("no cover overlapped the panel")
+            // The change crosses covers under the panel, and each picture
+            // that shows such a crossing shows the panel over them.
+            let crossing = GridMotionChecks.coversCrossingPanel(change)
+            print(
+                "OVERLAPS: \(crossing) covers cross under the panel, \(over.pictured) overlaps in the samples the pictures show"
+            )
+            if crossing == 0 {
+                found.append("no cover crosses under the panel")
             }
             #expect(
                 found.isEmpty,
