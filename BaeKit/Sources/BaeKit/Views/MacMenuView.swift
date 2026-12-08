@@ -30,16 +30,17 @@
             padding + ThemeSpace.related + markWidth + ThemeSpace.compact
 
         /// The height of `words` in `text`'s type wrapped to `width`, each
-        /// line as tall as the role names.
+        /// line as tall as the role `line` names.
         private static func wrapped(
             _ words: String,
             in text: ThemeText = .body,
+            line: ThemeText = .body,
             width: CGFloat
         ) -> CGFloat {
             var attributes: [NSAttributedString.Key: Any] = [
                 .font: text.nsFont
             ]
-            if let line = text.macOSLine {
+            if let line = line.macOSLine {
                 let style = NSMutableParagraphStyle()
                 style.minimumLineHeight = line
                 style.maximumLineHeight = line
@@ -80,20 +81,27 @@
 
         /// An item with a detail is its title's line and the detail under
         /// it, both in detail type as the board's source menu sets them: a
-        /// value wrapped to the detail width, up to four lines, or the
-        /// spinner with an inline space above and below it.
+        /// value wrapped to the detail width at the body's line height, up
+        /// to four lines, or the spinner with an inline space above and
+        /// below it.
         static func detailHeight(_ detail: MacMenuDetail) -> CGFloat {
-            let line = wrapped("Ag", in: .detail, width: detailTextWidth)
+            let title = wrapped(
+                "Ag",
+                in: .detail,
+                line: .detail,
+                width: detailTextWidth
+            )
             let under =
                 switch detail {
                 case .spinner: spinnerSize + 2 * ThemeSpace.inline
                 case .text(let words):
                     min(
                         wrapped(words, in: .detail, width: detailTextWidth),
-                        line * CGFloat(detailLines)
+                        wrapped("Ag", in: .detail, width: detailTextWidth)
+                            * CGFloat(detailLines)
                     )
                 }
-            return 2 * ThemeSpace.compact + line + ThemeSpace.line + under
+            return 2 * ThemeSpace.compact + title + ThemeSpace.line + under
         }
 
         /// The system's small spinner, which an item draws while its detail
@@ -409,7 +417,7 @@
                         .themeText(.detail)
                         .fontWeight(ThemeText.rowTitle.weight)
                     detailLine(detail)
-                        .themeText(.detail)
+                        .themeText(.detail, line: .body)
                         .foregroundStyle(detailColor)
                 }
             }
