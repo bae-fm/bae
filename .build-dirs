@@ -37,10 +37,20 @@
 # and proc macros there with `cargo check --workspace`; main's target held
 # about 5G of check metadata and build-script output, older copies included.
 #
+# target-macos's app cap leaves room for what a Mac app build reuses plus what
+# it adds. Before each app build, builds deletes the copies no build used for
+# longest until the folder and the build's booked growth fit the cap. Measured
+# in the mac lane's app checkouts on 2026-12-07: a build reuses about 7G of
+# build copies, rewrites libbae_bridge's .a, .rlib and .dylib (3.8G together),
+# and grows the folder by up to 7.7G, mostly a new bae-bridge copy of 4.6-4.8G.
+# That is about 18.5G, and builds' cleanup caps a folder at 20 GiB at most, so
+# the cap is 20G. At 10G builds deleted what the next build reuses, and Mac app
+# builds recompiled every crate.
+#
 # path                                cap  [app cap]  [lane]
 target                                30G  app 15G
 target-ra                             10G
-target-macos                          15G  app 10G  lane mac
+target-macos                          20G  app 20G  lane mac
 target-ios                            24G  lane ios
 target-android                        13G  app 10G  lane android
 target-android-host                   13G  app 10G  lane android
