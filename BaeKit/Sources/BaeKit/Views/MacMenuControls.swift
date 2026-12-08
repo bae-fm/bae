@@ -63,6 +63,35 @@
         }
     }
 
+    extension EnvironmentValues {
+        /// The view the pop-ups inside it open their menus under, set by
+        /// `popUpMenusOpenUnder()`; `nil` opens a pop-up's menu over it.
+        @Entry
+        var popUpMenuAnchor: MacMenuAnchor?
+    }
+
+    /// Marks the view as the one its pop-ups open their menus under.
+    private struct PopUpMenusOpenUnder: ViewModifier {
+        @State
+        private var anchor = MacMenuAnchor()
+
+        func body(content: Content) -> some View {
+            content
+                .environment(\.popUpMenuAnchor, anchor)
+                .background(MacMenuAnchorView(anchor: anchor))
+        }
+    }
+
+    extension View {
+        /// Opens the menu of each pop-up inside the view under the view,
+        /// the menu's right edge on the view's, as a field opens the menu
+        /// of the pop-up at its end, where a pop-up alone opens its menu
+        /// over itself.
+        public func popUpMenusOpenUnder() -> some View {
+            modifier(PopUpMenusOpenUnder())
+        }
+    }
+
     /// What a `MacButton` with a menu draws: the button of its kind, and bae's
     /// menu opening under it.
     struct MacMenuOpener<Label: View>: View {
@@ -150,6 +179,8 @@
 
         @State
         private var anchor = MacMenuAnchor()
+        @Environment(\.popUpMenuAnchor)
+        private var openUnder
         @State
         private var session: MacMenuHandle?
         @State
@@ -237,11 +268,18 @@
             guard let window = anchor.window, let frame = anchor.screenFrame
             else { return }
             let menu = menu
+            let placement: MacMenuPlacement =
+                if let under = openUnder?.screenFrame {
+                    .underTrailing(anchor: under)
+                }
+                else {
+                    .over(anchor: frame, chosen: menu.chosen)
+                }
             session =
                 MacMenuSession.present(
                     menu.entries,
                     over: window,
-                    placement: .over(anchor: frame, chosen: menu.chosen),
+                    placement: placement,
                     appearance: appearance,
                     isPopUp: true
                 ) {

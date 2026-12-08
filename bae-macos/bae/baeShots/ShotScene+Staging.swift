@@ -64,6 +64,31 @@ enum OverWindow {
         ])
     }
 
+    /// An open menu over the window that shows `content`, as `menu(_:at:over:)`
+    /// shows one, with its top-right corner `corner.x` points in from the
+    /// window's right and `corner.y` points below its top: a menu that
+    /// opens under a field, its right edge on the field's.
+    @MainActor
+    static func menu(
+        _ menu: some View,
+        topTrailing corner: CGPoint,
+        over content: some View
+    ) -> some View {
+        content.macLayers([
+            MacLayer(id: "open menu") {
+                menu
+                    .padding(.trailing, corner.x)
+                    .padding(.top, corner.y)
+                    .frame(
+                        maxWidth: .infinity,
+                        maxHeight: .infinity,
+                        alignment: .topTrailing
+                    )
+                    .background(MenuWindowMark())
+            }
+        ])
+    }
+
     /// An open menu over `sheet`, a sheet's content, as the app shows one:
     /// a window of its own over the sheet's window, which can reach past the
     /// sheet's edges. The menu's top-left is `origin` points from the

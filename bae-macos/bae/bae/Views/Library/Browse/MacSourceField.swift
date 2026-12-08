@@ -40,6 +40,9 @@ struct MacSourceField: View {
                 popUp
             }
         }
+        // The board opens the menu under the whole field, its right edge on
+        // the pop-up's.
+        .popUpMenusOpenUnder()
     }
 
     private var popUp: some View {

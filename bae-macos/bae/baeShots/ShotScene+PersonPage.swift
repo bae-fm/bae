@@ -821,9 +821,11 @@ extension ShotScene {
         switch modal {
         case .editor(let shot):
             uiStore.presentModal {
+                // The bio's menu opens under the bio's field, its right
+                // edge on the field's, where the board puts it.
                 OverWindow.menu(
                     bioMenu(shot),
-                    at: CGPoint(x: 668, y: 604),
+                    topTrailing: CGPoint(x: 174, y: 600),
                     over: MacPersonEditor(
                         personId: name,
                         language: shot == .svenska ? "sv" : nil,

@@ -7,11 +7,23 @@
     enum MacMenuPlacement {
         /// Under the anchor, its left edges together.
         case below(anchor: NSRect)
+        /// Under the anchor, its right edges together, as a field opens the
+        /// menu of the pop-up at its end.
+        case underTrailing(anchor: NSRect)
         /// Over the anchor as a pop-up opens: the line `chosen` on the
         /// anchor's line, the words of its lines over the anchor's value.
         case over(anchor: NSRect, chosen: Int?)
         /// Its top left corner at a point, as a context menu opens.
         case at(NSPoint)
+
+        /// The anchor a menu opens under, which it flips above when the
+        /// screen has no room below.
+        var anchorBelow: NSRect? {
+            switch self {
+            case .below(let rect), .underTrailing(let rect): rect
+            case .over, .at: nil
+            }
+        }
     }
 
     /// A borderless panel that can take the keyboard.
@@ -261,6 +273,11 @@
                 switch placement {
                 case .below(let rect):
                     return NSPoint(x: rect.minX, y: rect.minY - 2 - height)
+                case .underTrailing(let rect):
+                    return NSPoint(
+                        x: rect.maxX - fullSize.width,
+                        y: rect.minY - ThemeSpace.inline - height
+                    )
                 case .over(let rect, let chosen):
                     let frames = MacMenuMetrics.frames(
                         of: entries,
@@ -291,7 +308,7 @@
             origin = originFor(height: size.height)
             // Flip above the anchor, or up from the point, when there is no
             // room below.
-            if origin.y < visible.minY, case .below(let rect) = placement {
+            if origin.y < visible.minY, let rect = placement.anchorBelow {
                 let above = rect.maxY + 2
                 if above + size.height <= visible.maxY { origin.y = above }
             }

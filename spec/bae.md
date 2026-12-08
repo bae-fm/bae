@@ -1006,7 +1006,8 @@ field's stores that source. A merge gives the survivor the other artist's links
 with their source where the survivor has none, and the survivor takes the
 kept name with that name's source, the survivor's own or the other artist's. Opening the menu asks
 every linked source (Wikipedia, Discogs, MusicBrainz) for its value as it is
-now, and each source shows a spinner until it answers. The menu has a row
+now, and each source shows a spinner until it answers. On a Mac the menu opens
+under the field, with its right edge on the pop-up's. The menu has a row
 for each linked source that can give the field, Wikimedia Commons, which gives
 pictures only, never among them. A row shows the source's value for the
 field in the library language the editor shows: the name; the bio in that
