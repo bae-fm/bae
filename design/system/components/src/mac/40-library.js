@@ -368,8 +368,10 @@
   }
 
   // Heads an artist's albums when the grid is grouped by artist: the artist's picture, as the artist list draws it, beside the name over the album count. `noImage`: the artist has no picture.
+  // `pinned`: the strip the grid keeps under the Library's heading while that artist's albums scroll: the picture (24pt) and the name in the strong type, with a hairline under it and no count; like the full heading it opens the artist.
   function MacArtistGroupHeading(props) {
+    if (props.pinned) return h('div', { className: 'bae-m-groupheading-pinned', role: 'button', 'aria-label': props.name }, h(Artwork, { title: props.name, size: 24, radius: 'radius-artwork', missing: props.noImage }), h('div', { className: 'bae-m-groupheading-pinned-name' }, props.name));
     return h('div', { className: 'bae-m-groupheading' },
       h(Artwork, { title: props.name, size: 'size-row-artwork', radius: 'radius-artwork', missing: props.noImage }),
-      h('div', { className: 'bae-m-groupheading-text' }, h('h2', { className: 'bae-m-groupheading-name' }, props.name), h('div', { className: 'bae-m-groupheading-count' }, props.count)));
+      h('div', { className: 'bae-m-groupheading-text' }, h('h2', { className: 'bae-m-groupheading-name' }, props.name), props.count ? h('div', { className: 'bae-m-groupheading-count' }, props.count) : null));
   }

@@ -1042,6 +1042,14 @@
    "x": 2560,
    "y": 7220
   },
+  "mac.library.albums.grouped-scrolled.dc.html": {
+   "h": 760,
+   "page": "home",
+   "title": "MacOS: grouped by artist, scrolled",
+   "w": 1200,
+   "x": -1280,
+   "y": 7220
+  },
   "mac.library.albums.no-covers.dc.html": {
    "h": 760,
    "page": "home",
@@ -9334,6 +9342,7 @@
   "mac.library.albums.scrolled.dc.html",
   "mac.library.view-menu.dc.html",
   "mac.library.albums.grouped.dc.html",
+  "mac.library.albums.grouped-scrolled.dc.html",
   "mac.library.albums.sorted-two-fields.dc.html",
   "android.library.albums.empty.dc.html",
   "android.library.albums.failed.dc.html",
