@@ -20,12 +20,8 @@ struct LibrarySidePaneSpringTests {
     func oneBeginTime() async throws {
         try await GridWindow.open(.landscape) { run in
             try run.press("Queue")
-            var seen = Set<String>()
-            try await Wait.until(
-                "the pane's spring and the grid's; the animations seen: \(seen.sorted())"
-            ) {
-                seen.formUnion(Self.keys(in: run.window))
-                return !Self.springs(in: run.window, named: "side pane")
+            try await Self.until("the pane's spring and the grid's") {
+                !Self.springs(in: run.window, named: "side pane")
                     .isEmpty
                     && !Self.springs(in: run.window, named: "grid motion")
                         .isEmpty
@@ -43,7 +39,7 @@ struct LibrarySidePaneSpringTests {
                 run.recording.ticks().isEmpty,
                 "the window ticked a clock while the pane moved"
             )
-            try await Wait.until("the pane to rest") {
+            try await Self.until("the pane to rest") {
                 Self.springs(in: run.window, named: "side pane").isEmpty
             }
         }
@@ -56,7 +52,7 @@ struct LibrarySidePaneSpringTests {
     func turnsFromWhereItStands(size: GridWindowSize) async throws {
         try await GridWindow.open(size) { run in
             try run.press("Queue")
-            try await Wait.until("the pane's spring") {
+            try await Self.until("the pane's spring") {
                 !Self.springs(in: run.window, named: "side pane").isEmpty
             }
             let begin = try #require(
@@ -64,7 +60,7 @@ struct LibrarySidePaneSpringTests {
             )
             .beginTime
             // Partway: the spring has run for a fifth of its time.
-            try await Wait.until("the pane to be partway") {
+            try await Self.until("the pane to be partway") {
                 CACurrentMediaTime() > begin + 0.05
             }
             let change = try await run.change(expecting: .sidePaneClosed) {
@@ -111,13 +107,20 @@ struct LibrarySidePaneSpringTests {
         return window.contentView.map { animations(under: $0) } ?? []
     }
 
-    /// The keys of every animation under `window`'s content, by view class.
-    private static func keys(in window: NSWindow) -> [String] {
-        func keys(under view: NSView) -> [String] {
-            let own = (view.layer?.animationKeys() ?? [])
-                .map { "\(type(of: view)): \($0)" }
-            return own + view.subviews.flatMap { keys(under: $0) }
+    /// Returns once `condition` holds, read on every turn of the run loop:
+    /// the compositor's animations post no notice that a wait could listen
+    /// for. Throws when `seconds` pass first.
+    private static func until(
+        _ what: String,
+        within seconds: Double = 5,
+        _ condition: @MainActor () -> Bool
+    ) async throws {
+        let deadline = ContinuousClock.now.advanced(by: .seconds(seconds))
+        while !condition() {
+            if ContinuousClock.now >= deadline {
+                throw Wait.Overdue(what: what, seconds: seconds)
+            }
+            await Task.yield()
         }
-        return window.contentView.map { keys(under: $0) } ?? ["no content view"]
     }
 }
