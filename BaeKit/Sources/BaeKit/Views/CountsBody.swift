@@ -6,18 +6,20 @@ import SwiftUI
     /// declares one (`@CountsBody(Name.self) private var countsBody`), and
     /// its body reads it once: it passes it to `countsLayout`, or, when the
     /// view counts its body runs only, discards it (`let _ = countsBody`).
+    /// A view modifier's body counts its runs the same way, under the
+    /// modifier's type.
     ///
     /// The read counts the run. SwiftUI also updates a view's dynamic
     /// properties when it then finds the body needs no new run, so the
     /// update counts nothing.
     @propertyWrapper
     public struct CountsBody: DynamicProperty {
-        /// The type of the view that declares the property.
-        let view: any View.Type
+        /// The type of the view or modifier that declares the property.
+        let view: Any.Type
         @Environment(\.viewWorkCounter)
         private var counter
 
-        public init(_ view: any View.Type) {
+        public init(_ view: Any.Type) {
             self.view = view
         }
 
@@ -45,6 +47,6 @@ import SwiftUI
     public struct CountsBody {
         public var wrappedValue: Self { self }
 
-        public init(_: any View.Type) {}
+        public init(_: Any.Type) {}
     }
 #endif

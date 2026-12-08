@@ -89,7 +89,7 @@
         private static var names: [ObjectIdentifier: String] = [:]
 
         /// The name of views of type `view`.
-        static func name(of view: any View.Type) -> String {
+        static func name(of view: Any.Type) -> String {
             let key = ObjectIdentifier(view)
             if let name = names[key] {
                 return name
