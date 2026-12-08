@@ -96,16 +96,18 @@ struct RecordedChange {
     }
 
     /// Where in `shown` the samples a picture taken at `time` may show
-    /// stand: the last sample at or before it and the first after it; nil
+    /// stand: the last sample at or before it and the two after it; nil
     /// when no sample came before it. A sample reads what the window has
     /// committed, and a picture can show a commit that came after the last
-    /// sample before it, which the next sample reads.
+    /// sample before it, which the next samples read: the compositor draws
+    /// the motion on its own clock, a display frame or two apart from the
+    /// display link that takes the samples.
     static func indices(
         around time: Double,
         in shown: [MotionRecording.Sample]
     ) -> ClosedRange<Int>? {
         shown.lastIndex { $0.time <= time }
-            .map { $0...min($0 + 1, shown.count - 1) }
+            .map { $0...min($0 + 2, shown.count - 1) }
     }
 
     /// The samples a picture taken at `time` may show
