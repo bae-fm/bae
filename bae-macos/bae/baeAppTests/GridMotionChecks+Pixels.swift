@@ -80,6 +80,22 @@ extension GridMotionChecks {
         }
     }
 
+    /// The problem of a change that has no picture, with its passes and
+    /// how many samples it has, when its samples show the screen change:
+    /// the window gives a picture only of a screen that changed.
+    private static func noPicture(_ change: RecordedChange) -> [String] {
+        let shown = change.shownSamples
+        guard
+            shown.contains(where: {
+                shown.first.map($0.looksDifferent(from:)) ?? false
+            })
+        else { return [] }
+        let moving = change.samples.filter(\.motion).count
+        return [
+            "the change has no picture; its passes:\n\(timeline(change.passes))\nand \(change.samples.count) samples, \(moving) in motion"
+        ]
+    }
+
     /// What the pictures of a change show wrong, by `problems`, which says
     /// what a picture shows wrong if it shows a sample, or nil for a sample
     /// it cannot judge. A picture shows the grid as one sample read it, and
@@ -97,21 +113,15 @@ extension GridMotionChecks {
     /// is a problem, and so is a change whose pictures are all skipped,
     /// whose pictures the test attaches. The test's output counts the
     /// pictures judged, and names each picture skipped with the sample it
-    /// shows best.
-    /// The problem of a change that has no picture, with its passes and how
-    /// many samples it has.
-    private static func noPicture(_ change: RecordedChange) -> String {
-        let moving = change.samples.filter(\.motion).count
-        return
-            "the change has no picture; its passes:\n\(timeline(change.passes))\nand \(change.samples.count) samples, \(moving) in motion"
-    }
-
+    /// shows best. The window gives a picture only of a screen that
+    /// changed, so a change with no picture is a problem only when its
+    /// samples show the screen change.
     static func pictureProblems(
         _ change: RecordedChange,
         _ problems: (MotionRecording.Sample, MotionRecording.Pixels) ->
             [String]?
     ) -> [String] {
-        if change.frames.isEmpty { return [noPicture(change)] }
+        if change.frames.isEmpty { return noPicture(change) }
         var found: [String] = []
         var shown = 0
         var judged = 0

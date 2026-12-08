@@ -120,9 +120,9 @@ struct MotionRecording {
     }
 }
 
-extension MotionRecorder.Pass {
-    /// Whether a picture of the window shows this pass differently from
-    /// `other`: a slot's part in view that moved or resized by half a
+extension GridFacts {
+    /// Whether a picture of the window shows these facts, a pass's or a
+    /// sample's, differently from `other`: a slot's part in view that moved or resized by half a
     /// point, a slot that came into view or left it, or another scroll
     /// offset. A smaller change, or one of a slot's parts out of view,
     /// draws the same pixels.
