@@ -353,9 +353,10 @@ extension IosNavBar where Trailing == EmptyView {
     init(
         _ title: Text?,
         large: Bool = false,
-        back: Text? = nil
+        back: Text? = nil,
+        subject: IosBarSubject? = nil
     ) {
-        self.init(title, large: large, back: back) {
+        self.init(title, large: large, back: back, subject: subject) {
             EmptyView()
         }
     }
