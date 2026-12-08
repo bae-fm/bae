@@ -31,7 +31,7 @@ import java.io.File
 
 /**
  * A library the real core opens for a test: the bridge built for this machine as the phones' build
- * (bae-bridge/build-android-host.sh), its keys in memory and its folders in [folder], on [fixture], which core writes
+ * (bae-bridge/build-android-host.sh), its keys in memory and its home in [folder], on [fixture], which core writes
  * into the library before its services start (bae-library's `LibraryFixture`). With [waits], the session counts its
  * reads, its calls and its undelivered changes there, as a debug build's session counts them in the app's.
  *
@@ -54,7 +54,7 @@ internal class LibraryOnCore(
 
     init {
         val context = RuntimeEnvironment.getApplication()
-        setTemporaryDirectory(folder.newFolder("cache").absolutePath)
+        setTemporaryDirectory(processTemporaryTables().absolutePath)
         host = BridgeHost(diagnostics, BridgeAppDir(folder.newFolder("home").absolutePath), AudioFocus(context))
         val libraryId =
             runBlocking {
@@ -100,3 +100,14 @@ internal class LibraryOnCore(
         }
     }
 }
+
+/**
+ * The folder for SQLite's temporary tables in this test process. Core names one folder for the whole process, as the
+ * app names its cache folder at launch, and refuses another, so every test names this one, whose path the process's
+ * id makes the same for each of them.
+ */
+private fun processTemporaryTables(): File =
+    File(System.getProperty("java.io.tmpdir"), "bae-temporary-tables-${ProcessHandle.current().pid()}").apply {
+        mkdirs()
+        deleteOnExit()
+    }
