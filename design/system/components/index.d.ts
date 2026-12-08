@@ -98,7 +98,7 @@ export declare function MacMenuItem(props: MacMenuItemProps): React.ReactElement
 export interface MacDisclosureProps { label?: string; open?: boolean; children?: React.ReactNode }
 export declare function MacDisclosure(props: MacDisclosureProps): React.ReactElement;
 
-/** A sheet: title, divider, content, and a MacSheetFooter last. overlay dims what is under it and sits it at the top. onPanel, with overlay, hangs the sheet from a panel over the window, such as MacModal's: its dimming covers the window's lights, and the close button stays on. */
+/** A sheet: title, divider, content, and a MacSheetFooter last. overlay dims what is under it and sits it at the top. onPanel, with overlay, hangs the sheet from a panel over the window, such as MacModal's: its dimming covers the window's lights, the window under the panel takes the same grey beneath the panel, and the close button stays on. */
 export interface MacSheetProps { title?: string; message?: string; overlay?: boolean; onPanel?: boolean; width?: number; children?: React.ReactNode }
 export declare function MacSheet(props: MacSheetProps): React.ReactElement;
 
