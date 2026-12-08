@@ -7768,11 +7768,10 @@ names each crate's kind. A crate whose parts are of two kinds names both.
 
 One interface may span crates: bae-mcp runs the MCP server, and
 bae-automation contains its tools, so bae-mcp's calls into bae-automation stay
-inside one interface. These crates break the interface rules: bae-automation,
-bae-subsonic and bae-cast take the open library and call the apps' library
-service, `AppServices` in bae-app, over it in place of the domains; bae-cast's
-session server runs bae-subsonic's router to serve its receivers; and
-bae-bridge takes the Subsonic server's status types from bae-subsonic.
+inside one interface. These crates break the interface rules: bae-automation
+takes the open library and calls the apps' library service, `AppServices` in
+bae-app, over it in place of the domains, and bae-bridge takes the Subsonic
+server's status types from bae-subsonic.
 bae-library also does domain work for the library manager beside its
 composition root work.
 
