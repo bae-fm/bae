@@ -24,12 +24,16 @@ final class SlideFills {
         /// Whether the compositor moves the layer until the slide ends, so
         /// that the anchor's frames on each frame of the slide leave it be.
         var driven = false
+        /// Whether the layer has stood anywhere yet: a fill that is new has
+        /// no place to move from.
+        var placed = false
     }
 
     private var fills: [ObjectIdentifier: Fill] = [:]
     /// Where each anchor stands at the width the section has once the pane
     /// stops, while the window measures it.
-    private var measured: [ObjectIdentifier: CGRect]?
+    private var isMeasuring = false
+    private var measured: [ObjectIdentifier: CGRect] = [:]
 
     #if DEBUG
         /// The recorder of a test, which counts how far the end of a slide
@@ -43,15 +47,31 @@ final class SlideFills {
             recorder?.fillReported()
         #endif
         let id = ObjectIdentifier(anchor)
-        if measured != nil {
-            measured?[id] = frame
+        let fill = fills[id] ?? make(for: anchor, id: id)
+        if fill.layer.cornerRadius != anchor.radius {
+            fill.layer.cornerRadius = anchor.radius
+        }
+        if fill.layer.backgroundColor != anchor.color {
+            fill.layer.backgroundColor = anchor.color
+        }
+        if isMeasuring {
+            measured[id] = frame
+            // A fill that is new stands where the section puts it, with
+            // nowhere to move from.
+            if !fill.placed { place(fill, at: frame) }
             return
         }
-        let fill = fills[id] ?? make(for: anchor, id: id)
-        fill.layer.cornerRadius = anchor.radius
-        fill.layer.backgroundColor = anchor.color
         guard !fill.driven else { return }
-        place(fill.layer, at: frame)
+        place(fill, at: frame)
+    }
+
+    /// Tells each anchor to report where it stands, for a frame that moved
+    /// it with no layout of its own: a section centred in the window moves
+    /// its card when the width changes and the card keeps its size.
+    func resync() {
+        for fill in fills.values {
+            fill.anchor?.report()
+        }
     }
 
     /// An anchor left the window.
@@ -68,31 +88,34 @@ final class SlideFills {
         fill.anchor = anchor
         let layer = fill.layer
         layer.anchorPoint = .zero
-        // A fill moves only on the springs of a slide.
-        layer.actions = ["position": NSNull(), "bounds": NSNull()]
+        // A fill changes at once, and moves only on the springs of a slide.
+        layer.actions = [
+            "position": NSNull(), "bounds": NSNull(),
+            "cornerRadius": NSNull(), "backgroundColor": NSNull(),
+        ]
         // Behind every view of the window, so the sections draw over it.
         host?.layer?.insertSublayer(layer, at: 0)
         fills[id] = fill
         return fill
     }
 
-    private func place(_ layer: CALayer, at frame: CGRect) {
-        layer.bounds = CGRect(origin: .zero, size: frame.size)
-        layer.position = frame.origin
+    private func place(_ fill: Fill, at frame: CGRect) {
+        fill.layer.bounds = CGRect(origin: .zero, size: frame.size)
+        fill.layer.position = frame.origin
+        fill.placed = true
     }
 
     // MARK: A slide
 
-    /// The window starts to measure where the anchors stand once the
-    /// section has the width the pane leaves it.
-    func beginMeasuring() {
+    /// Runs `layout`, which lays the section out at the width the pane leaves
+    /// it, and returns where each anchor stands there.
+    func measure(_ layout: () -> Void) -> [ObjectIdentifier: CGRect] {
         measured = [:]
-    }
-
-    /// The window has laid the section out at its final width.
-    func endMeasuring() -> [ObjectIdentifier: CGRect] {
-        defer { measured = nil }
-        return measured ?? [:]
+        isMeasuring = true
+        layout()
+        resync()
+        isMeasuring = false
+        return measured
     }
 
     /// Moves each fill that `final` places from where its layer stands to
@@ -107,61 +130,50 @@ final class SlideFills {
             recorder?.fillsSlid(count: final.count, begin: begin)
         #endif
         for (id, frame) in final {
-            guard let fill = fills[id] else { continue }
-            let layer = fill.layer
-            let was = CGRect(
-                origin: layer.position,
-                size: layer.bounds.size
-            )
-            place(layer, at: frame)
+            guard let fill = fills[id] else {
+                preconditionFailure(
+                    "a fill was measured and then lost its layer"
+                )
+            }
+            let was = AlbumGridLayerPlace(fill.layer)
+            let moves = fill.placed
+            place(fill, at: frame)
+            guard moves else { continue }
             fill.driven = true
-            layer.addSpring(
-                spring,
-                of: "position",
-                by: .point(
-                    CGPoint(
-                        x: was.minX - frame.minX,
-                        y: was.minY - frame.minY
-                    )
-                ),
-                begin: begin,
-                key: "\(key) position"
-            )
-            layer.addSpring(
-                spring,
-                of: "bounds.size",
-                by: .size(
-                    CGSize(
-                        width: was.width - frame.width,
-                        height: was.height - frame.height
-                    )
-                ),
-                begin: begin,
-                key: "\(key) size"
-            )
+            for move in was.moves(to: AlbumGridLayerPlace(fill.layer)) {
+                move.layer.addSpring(
+                    spring,
+                    of: move.keyPath,
+                    by: move.offset,
+                    begin: begin,
+                    key: "\(key) \(move.keyPath)"
+                )
+            }
         }
     }
 
-    /// The pane has stopped: each fill stands where its anchor does.
+    /// The pane has stopped: each fill stands where its anchor does, and a
+    /// fill whose anchor has left the window goes.
     func settle() {
-        for fill in fills.values {
+        for (id, fill) in Array(fills) {
             fill.driven = false
             guard let anchor = fill.anchor, let frame = anchor.frameInHost
-            else { continue }
+            else {
+                fill.layer.removeFromSuperlayer()
+                fills[id] = nil
+                continue
+            }
             #if DEBUG
-                let was = CGRect(
-                    origin: fill.layer.position,
-                    size: fill.layer.bounds.size
-                )
+                let was = AlbumGridLayerPlace(fill.layer)
                 recorder?
                     .fillSettled(
-                        moved: abs(was.minX - frame.minX)
-                            + abs(was.minY - frame.minY)
-                            + abs(was.width - frame.width)
-                            + abs(was.height - frame.height)
+                        moved: abs(was.position.x - frame.minX)
+                            + abs(was.position.y - frame.minY)
+                            + abs(was.size.width - frame.width)
+                            + abs(was.size.height - frame.height)
                     )
             #endif
-            place(fill.layer, at: frame)
+            place(fill, at: frame)
         }
     }
 }
@@ -189,7 +201,7 @@ final class SlideFillAnchorView: NSView {
         return convert(bounds, to: host)
     }
 
-    private func report() {
+    func report() {
         guard let frame = frameInHost else { return }
         fills?.report(self, at: frame)
     }

@@ -200,6 +200,7 @@ final class MacMainWindowLayoutView: NSView {
             movePane(from: wasPaneX, to: paneX)
             slideFills(to: finalFills)
         }
+        fills.resync()
         follow(follows)
     }
 
@@ -210,10 +211,10 @@ final class MacMainWindowLayoutView: NSView {
     private func measureFills(contentFrame: CGRect) -> [ObjectIdentifier:
         CGRect]
     {
-        fills.beginMeasuring()
-        content.frame = contentFrame
-        content.layoutSubtreeIfNeeded()
-        return fills.endMeasuring()
+        fills.measure {
+            content.frame = contentFrame
+            content.layoutSubtreeIfNeeded()
+        }
     }
 
     /// Moves the section's fills to `final` on the pane's spring and begin

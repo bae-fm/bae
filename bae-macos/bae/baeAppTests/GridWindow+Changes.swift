@@ -171,7 +171,7 @@ struct RecordedChange {
     static func indices(
         around time: Double,
         in shown: [MotionRecording.Sample],
-        after: Int = 1
+        after: Int = 2
     ) -> ClosedRange<Int>? {
         shown.lastIndex { $0.time <= time }
             .map { $0...min($0 + after, shown.count - 1) }
