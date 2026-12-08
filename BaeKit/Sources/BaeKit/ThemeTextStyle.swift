@@ -8,7 +8,15 @@ extension View {
     /// text sets none.
     public func themeText(_ text: ThemeText) -> some View {
         font(text.font)
-            .modifier(ThemeTextLine(text: text))
+            .modifier(ThemeTextLine(text: text, line: text))
+    }
+
+    /// Sets text in the theme text role `text` with the line height of the
+    /// role `line`, as a board sets a value in one role's type at another's
+    /// line height. On iOS it is `themeText(text)`.
+    public func themeText(_ text: ThemeText, line: ThemeText) -> some View {
+        font(text.font)
+            .modifier(ThemeTextLine(text: text, line: line))
     }
 }
 
@@ -21,6 +29,8 @@ extension View {
 /// draw it.
 private struct ThemeTextLine: ViewModifier {
     let text: ThemeText
+    /// The role whose line height each line takes, on macOS.
+    let line: ThemeText
 
     #if os(iOS)
         @Environment(\.dynamicTypeSize)
@@ -49,7 +59,7 @@ private struct ThemeTextLine: ViewModifier {
     #if os(macOS)
         @ViewBuilder
         private func lined(_ content: some View) -> some View {
-            if let line = text.macOSLine {
+            if let line = line.macOSLine {
                 let natural = text.swiftUILine
                 // SwiftUI puts the spacing between lines only, so one more
                 // goes around the whole text, and n lines are n times the
