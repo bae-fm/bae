@@ -445,6 +445,28 @@ pub(crate) struct Found {
     pub(crate) songs: Vec<(SubsonicSong, SubsonicAlbum)>,
 }
 
+impl Found {
+    /// What a search's rows list, each row holding the artist, album and
+    /// song at one place, none for a kind that lists fewer.
+    fn of(
+        rows: impl Iterator<
+            Item = (
+                Option<SubsonicArtist>,
+                Option<SubsonicAlbum>,
+                Option<(SubsonicSong, SubsonicAlbum)>,
+            ),
+        >,
+    ) -> Self {
+        let mut found = Self::default();
+        for (artist, album, song) in rows {
+            found.artists.extend(artist);
+            found.albums.extend(album);
+            found.songs.extend(song);
+        }
+        found
+    }
+}
+
 /// Every artist the artist list shows, in name order.
 pub(crate) async fn every_artist(store: &Store) -> Result<Vec<SubsonicArtist>, DbError> {
     let rows = store.read_rows(EveryArtistParams {}).await?;
@@ -525,8 +547,7 @@ pub(crate) async fn search(
     pages: SearchPages,
 ) -> Result<Found, DbError> {
     let SearchPages { artists, albums, songs } = pages;
-    let mut found = Found::default();
-    match query {
+    let found = match query {
         Some(query) => {
             let statement = SearchParams {
                 pattern: search_pattern(query.as_str()),
@@ -537,11 +558,13 @@ pub(crate) async fn search(
                 song_offset: sql_bound(songs.offset),
                 song_limit: sql_bound(songs.limit),
             };
-            for row in store.read_rows(statement).await? {
-                found.artists.extend(row.artist.map(|listed| listed.artist));
-                found.albums.extend(row.album.map(|listed| listed.album));
-                found.songs.extend(row.song.map(|listed| (listed.song, listed.album)));
-            }
+            Found::of(store.read_rows(statement).await?.into_iter().map(|row| {
+                (
+                    row.artist.map(|listed| listed.artist),
+                    row.album.map(|listed| listed.album),
+                    row.song.map(|listed| (listed.song, listed.album)),
+                )
+            }))
         }
         None => {
             let statement = SearchEverythingParams {
@@ -552,13 +575,15 @@ pub(crate) async fn search(
                 song_offset: sql_bound(songs.offset),
                 song_limit: sql_bound(songs.limit),
             };
-            for row in store.read_rows(statement).await? {
-                found.artists.extend(row.artist.map(|listed| listed.artist));
-                found.albums.extend(row.album.map(|listed| listed.album));
-                found.songs.extend(row.song.map(|listed| (listed.song, listed.album)));
-            }
+            Found::of(store.read_rows(statement).await?.into_iter().map(|row| {
+                (
+                    row.artist.map(|listed| listed.artist),
+                    row.album.map(|listed| listed.album),
+                    row.song.map(|listed| (listed.song, listed.album)),
+                )
+            }))
         }
-    }
+    };
     Ok(found)
 }
 
