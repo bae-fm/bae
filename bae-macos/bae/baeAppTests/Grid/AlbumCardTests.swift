@@ -82,7 +82,7 @@ struct AlbumCardTests {
     }
 
     @Test(
-        "VoiceOver reads a card's title, artist line and year, then its options"
+        "VoiceOver reads a tile's options, then its title, artist line and year"
     )
     func voiceOverReadsTheCard() async throws {
         try await GridWindow.open(.landscape) { run in
@@ -107,10 +107,9 @@ struct AlbumCardTests {
             let read = tree.nodes.filter { $0.parent == group }
                 .map { $0.textWords ?? "\($0.role) \($0.description ?? "")" }
             let expected =
-                [props.title]
-                + [props.artist, props.year.map(String.init)]
+                ["\(NSAccessibility.Role.button.rawValue) Album options"]
+                + [props.title, props.artist, props.year.map(String.init)]
                 .compactMap { $0 }
-                + ["\(NSAccessibility.Role.button.rawValue) Album options"]
             #expect(read == expected)
         }
     }
