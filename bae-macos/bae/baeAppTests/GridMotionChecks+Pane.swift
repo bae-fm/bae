@@ -93,10 +93,10 @@ extension GridMotionChecks {
     /// No picture of the window shows a card as blank: each card that the
     /// sample the picture shows places in view has something drawn in its
     /// frame besides the page's background, which the picture shows in the
-    /// gap between the first two cards of the sample's top row. The pictures
-    /// are read against the samples as `pictureProblems` reads them; a
-    /// sample whose first two cards in view are not side by side shows no
-    /// gap and is not judged.
+    /// gap between the first two cards of the sample's top row, else beside
+    /// or below its first card where no slot and no heading stands. The
+    /// pictures are read against the samples as `pictureProblems` reads
+    /// them; a sample that leaves no such place in view is not judged.
     /// Spec: "Every frame draws each card in view at the size and place that
     /// frame's layout gives it, never blank."
     static func blankCards(_ change: RecordedChange) -> [String] {
@@ -104,8 +104,8 @@ extension GridMotionChecks {
     }
 
     /// The cards that `sample` places in view and that the picture `pixels`
-    /// shows blank, if it shows `sample`; nil when the sample's first two
-    /// cards in view are not side by side.
+    /// shows blank, if it shows `sample`; nil when the sample leaves no
+    /// place in view where the picture shows the page.
     private static func blankCards(
         of sample: MotionRecording.Sample,
         in pixels: MotionRecording.Pixels
@@ -115,17 +115,50 @@ extension GridMotionChecks {
                 ($0.value.minY, $0.value.minX)
                     < ($1.value.minY, $1.value.minX)
             }
-        guard cards.count >= 2, cards[0].value.minY == cards[1].value.minY
-        else { return nil }
-        let gap = Int((cards[0].value.maxX + cards[1].value.minX) / 2)
-        let background = pixels.colour(
-            x: gap,
-            y: Int(cards[0].value.midY)
-        )
+        guard let page = pagePoint(of: sample, cards: cards) else {
+            return nil
+        }
+        let background = pixels.colour(x: Int(page.x), y: Int(page.y))
         return cards.compactMap { key, card in
             drawnShare(of: card, in: pixels, over: background) < 0.02
                 ? "\(key) is blank in the picture; its frame is \(card)" : nil
         }
+    }
+
+    /// A point in view where `sample` draws only the page: the middle of the
+    /// gap between the first two of `cards`, the cards in view from the top
+    /// row on, when they stand side by side; else the first point right of,
+    /// then below, the first card that no slot or heading of the sample
+    /// covers. Cards move across rows while the side pane opens or closes,
+    /// and a narrow grid shows one card a row.
+    private static func pagePoint(
+        of sample: MotionRecording.Sample,
+        cards: [(key: String, value: CGRect)]
+    ) -> CGPoint? {
+        guard let first = cards.first?.value else { return nil }
+        if cards.count >= 2, cards[1].value.minY == first.minY {
+            return CGPoint(
+                x: (first.maxX + cards[1].value.minX) / 2,
+                y: first.midY
+            )
+        }
+        let covers =
+            Array(sample.slots.values) + [sample.heading].compactMap { $0 }
+        let beside = stride(from: 4.0, through: 40, by: 2)
+            .map {
+                CGPoint(x: first.maxX + $0, y: first.midY)
+            }
+        let below = stride(from: 4.0, through: 40, by: 2)
+            .map {
+                CGPoint(x: first.midX, y: first.maxY + $0)
+            }
+        return (beside + below)
+            .first { point in
+                sample.visible.contains(point)
+                    && !covers.contains {
+                        $0.insetBy(dx: -2, dy: -2).contains(point)
+                    }
+            }
     }
 
     /// The share of the pixels inside `rect` that differ from `background`.
