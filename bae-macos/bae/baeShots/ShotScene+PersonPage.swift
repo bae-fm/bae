@@ -775,7 +775,7 @@ extension ShotScene {
                     offline: PersonField.bio.offline,
                     none: PersonField.bio.none
                 ),
-                selection: SourceMenuModel.marked(.wikipedia, in: model),
+                selection: .wikipedia,
                 select: { _ in }
             )
             MacMenuInPlace(

@@ -332,7 +332,7 @@
     }
 
     /// The menu a pop-up opens: an item for each option, the one `selection`
-    /// names checked, and a divider for each divider.
+    /// names checked once its value is read, and a divider for each divider.
     public struct MacMenu<Value: Hashable> {
         public let entries: [MacMenuEntry]
         /// The line of the checked item, which the menu opens over the
@@ -355,7 +355,10 @@
                 case .waiting:
                     entries.append(.item(.waiting))
                 case .option(let option):
-                    let isChosen = option.value == selection
+                    // An option whose value is still being read isn't the
+                    // chosen one yet, as the boards draw it.
+                    let isChosen =
+                        option.value == selection && option.detail != .spinner
                     if isChosen { chosen = entries.count }
                     entries.append(
                         .item(

@@ -94,6 +94,22 @@ struct MacMenuTests {
         #expect(waiting.isDisabled)
     }
 
+    @Test
+    func theChosenOptionIsCheckedOnlyOnceItsValueIsRead() {
+        func chosen(_ detail: MacMenuDetail) -> MacMenuItem? {
+            let option = MacPopUpOption(
+                verbatim: "Discogs",
+                value: 1,
+                detail: detail
+            )
+            let menu = MacMenu([.option(option)], selection: 1) { _ in }
+            guard case .item(let item) = menu.entries[0] else { return nil }
+            return item
+        }
+        #expect(chosen(.spinner)?.isChecked == false)
+        #expect(chosen(.text("Juno Vale"))?.isChecked == true)
+    }
+
     private func menu(
         @MacMenuBuilder _ content: () -> [MacMenuEntry]
     ) -> [MacMenuEntry] {
