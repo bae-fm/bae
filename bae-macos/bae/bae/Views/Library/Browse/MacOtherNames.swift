@@ -50,6 +50,8 @@ struct MacOtherNames: View {
     ) -> some View {
         HStack(spacing: ThemeSpace.related) {
             BoxedField(text: text)
+                // The board's hidden label names each name's field.
+                .accessibilityLabel(Text("Other name"))
             MacButton("Remove", action: remove)
         }
     }
