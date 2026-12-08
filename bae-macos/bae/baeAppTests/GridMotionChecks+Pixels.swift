@@ -98,12 +98,20 @@ extension GridMotionChecks {
     /// whose pictures the test attaches. The test's output counts the
     /// pictures judged, and names each picture skipped with the sample it
     /// shows best.
+    /// The problem of a change that has no picture, with its passes and how
+    /// many samples it has.
+    private static func noPicture(_ change: RecordedChange) -> String {
+        let moving = change.samples.filter(\.motion).count
+        return
+            "the change has no picture; its passes:\n\(timeline(change.passes))\nand \(change.samples.count) samples, \(moving) in motion"
+    }
+
     static func pictureProblems(
         _ change: RecordedChange,
         _ problems: (MotionRecording.Sample, MotionRecording.Pixels) ->
             [String]?
     ) -> [String] {
-        if change.frames.isEmpty { return ["the change has no picture"] }
+        if change.frames.isEmpty { return [noPicture(change)] }
         var found: [String] = []
         var shown = 0
         var judged = 0

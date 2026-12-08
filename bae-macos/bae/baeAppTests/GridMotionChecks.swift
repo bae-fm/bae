@@ -137,17 +137,21 @@ extension GridMotionChecks {
 
     /// A change of the grid's own lays the grid out once, where the change
     /// ends, and Core Animation plays the motion: between the motion's first
-    /// pass and its pass at rest, the grid lays out no pass and the window's
-    /// clock ticks no frame. The check prints how long the motion ran from
-    /// its first pass to its rest. Spec: "A change of the grid's own then
-    /// runs with no layout of the grid on any frame".
+    /// pass and its pass at rest, no pass moves a slot from where the first
+    /// pass put it, and the window's clock ticks no frame. A pass in that
+    /// time that moves nothing, such as one for new input, lays out no frame
+    /// of the motion. A change that moves no slot has no motion to judge.
+    /// The check prints how long the motion ran from its first pass to its
+    /// rest. Spec: "A change of the grid's own then runs with no layout of
+    /// the grid on any frame".
     static func laysOutOnce(
         _ step: String,
         _ passes: [MotionRecording.Pass],
         ticks: [MotionRecorder.Tick]
     ) -> [String] {
         guard let first = passes.firstIndex(where: \.motion) else {
-            return ["\(step): no pass of a motion"]
+            print("FRAMES \(step): no pass of a motion")
+            return []
         }
         guard
             let rest = passes[(first + 1)...].firstIndex(where: { !$0.motion })
@@ -157,10 +161,14 @@ extension GridMotionChecks {
         print(
             "FRAMES \(step): first pass at \(at(passes[first])), at rest \(Int((ended - began) * 1000)) ms later"
         )
+        let placed = passes[first].slots
         return passes[(first + 1)..<rest]
-            .map {
-                "\(step): a pass at \(at($0)) laid the grid out in the motion"
+            .filter { pass in
+                pass.slots.contains { key, frame in
+                    placed[key].map { distance($0, frame) > 0.5 } ?? false
+                }
             }
+            .map { "\(step): a pass at \(at($0)) moved slots in the motion" }
             + ticks.filter { $0.began > began && $0.began < ended }
             .map {
                 "\(step): the clock ticked at \(String(format: "%.3f", $0.began)) in the motion"

@@ -9,9 +9,10 @@ import Testing
 /// sets the section's frame, and the album grid reads its own width in its
 /// own layout pass, as it does while the side pane moves: no step of the drag
 /// reaches SwiftUI. Through the steps, the main window gives its hosting
-/// views no new roots, the grid's SwiftUI view gives its AppKit view no new
-/// input, and no album card takes new content: no card takes a width, and no
-/// list takes a height.
+/// views no new roots, the grid's SwiftUI view gives its AppKit view new
+/// input only once, for the album the column change keeps on top, and no
+/// album card takes new content: no card takes a width, and no list takes a
+/// height.
 @MainActor
 @Suite("A live resize of the window")
 struct LibraryWindowResizeTests {
@@ -70,10 +71,6 @@ struct LibraryWindowResizeTests {
                         display: true
                     )
                 }
-                // Read before the column change's motion ends: the grid then
-                // scrolls to the new rows and tells core which album it keeps
-                // on top, a change of what it reads, which its SwiftUI view
-                // draws once.
                 afterSteps = SwiftUIWork(recorder)
             }
             #expect(
@@ -85,8 +82,11 @@ struct LibraryWindowResizeTests {
                 steps.roots == atStart.roots,
                 "the window gave its hosting views new roots \(steps.roots - atStart.roots) times"
             )
+            // The column change scrolls to its new rows as it starts and
+            // tells core which album it keeps on top, a change of what the
+            // grid reads, which its SwiftUI view draws once.
             #expect(
-                steps.inputs == atStart.inputs,
+                steps.inputs <= atStart.inputs + 1,
                 "the grid's SwiftUI view gave new input \(steps.inputs - atStart.inputs) times"
             )
             #expect(

@@ -7,7 +7,7 @@ import Testing
 /// the running app, read from the app's own recording of its layout passes and
 /// of its clock's ticks (`MotionRecording`). A detail that opens, switches and
 /// closes lays the grid out once, and Core Animation plays its motion: no pass
-/// and no tick of the window's clock runs until it rests
+/// moves a slot and no tick of the window's clock runs until it rests
 /// (`GridMotionChecks.laysOutOnce`). The side pane's motion lays out a pass on
 /// each tick of the display link past its first ticks, which build what it
 /// moves (`GridMotionChecks.missedFrames`). The test prints each motion's
