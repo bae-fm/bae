@@ -108,7 +108,11 @@ struct MacPictureGallery: View {
                     )
                 }
                 .frame(maxWidth: .infinity, alignment: .leading)
+                // Room for a selected tile's ring, which the scroll view
+                // would clip, with the tiles where they were.
+                .padding(PictureTile.ring)
             }
+            .padding(-PictureTile.ring)
             detail
                 .frame(width: 320)
         }

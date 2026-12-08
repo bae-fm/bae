@@ -28,12 +28,21 @@ struct PictureTile: View {
         isMain ? "Main" : chip
     }
 
-    private static let ring: CGFloat = 3
+    /// How far the selection ring reaches outside the tile.
+    static let ring: CGFloat = 3
 
     var body: some View {
         Artwork(imageRef: image, pointSize: size, cornerRadius: nil)
             .frame(width: size, height: size)
             .clipShape(Circle())
+            // The board's ring lies outside the picture, under the chip.
+            .overlay {
+                Circle()
+                    .inset(by: -Self.ring / 2)
+                    .stroke(Theme.accent, lineWidth: Self.ring)
+                    .opacity(selected ? 1 : 0)
+                    .accessibilityHidden(true)
+            }
             .overlay(alignment: .bottomLeading) {
                 if let label {
                     Text(label)
@@ -51,13 +60,6 @@ struct PictureTile: View {
                         )
                         .padding([.leading, .bottom], ThemeSpace.compact)
                 }
-            }
-            .overlay {
-                // The board's ring lies outside the picture.
-                Circle()
-                    .inset(by: -Self.ring / 2)
-                    .stroke(Theme.accent, lineWidth: Self.ring)
-                    .opacity(selected ? 1 : 0)
             }
     }
 }
