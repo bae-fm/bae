@@ -38,16 +38,24 @@ enum HostedInput {
     }
 
     /// A press and release of the left button at `point` in `window`'s
-    /// coordinates, as the `count`th click of a sequence.
+    /// coordinates, as the `count`th click of a sequence, with `modifiers`
+    /// held.
     static func click(
         at point: NSPoint,
         in window: NSWindow,
-        count: Int = 1
+        count: Int = 1,
+        modifiers: NSEvent.ModifierFlags = []
     ) throws {
         try autoreleasepool {
             for type in [NSEvent.EventType.leftMouseDown, .leftMouseUp] {
                 window.sendEvent(
-                    try mouseEvent(type, at: point, in: window, count: count)
+                    try mouseEvent(
+                        type,
+                        at: point,
+                        in: window,
+                        count: count,
+                        modifiers: modifiers
+                    )
                 )
             }
         }

@@ -22,6 +22,7 @@ struct AlbumGridView: NSViewRepresentable {
         #endif
         view.scrollView.onEscape = input.onEscape
         view.document.recorder = context.environment.motionRecorder
+        view.document.cardColors = AlbumCardColors(in: context.environment)
         #if DEBUG
             view.heading.recorder = context.environment.motionRecorder
         #endif

@@ -10,8 +10,8 @@ import Testing
 /// own layout pass, as it does while the side pane moves: no step of the drag
 /// reaches SwiftUI. Through the steps, the main window gives its hosting
 /// views no new roots, the grid's SwiftUI view gives its AppKit view no new
-/// input, and no album card draws its body again: no card takes a width, and
-/// no list takes a height.
+/// input, and no album card takes new content: no card takes a width, and no
+/// list takes a height.
 @MainActor
 @Suite("A live resize of the window")
 struct LibraryWindowResizeTests {
@@ -25,7 +25,7 @@ struct LibraryWindowResizeTests {
         init(_ recorder: MotionRecorder) {
             roots = recorder.count(of: .windowRoots)
             inputs = recorder.count(of: .gridInput)
-            cards = recorder.count(of: .cardBody)
+            cards = recorder.count(of: .cardContent)
         }
     }
 
@@ -91,7 +91,7 @@ struct LibraryWindowResizeTests {
             )
             #expect(
                 steps.cards == atStart.cards,
-                "album cards drew their bodies again \(steps.cards - atStart.cards) times"
+                "album cards took new content \(steps.cards - atStart.cards) times"
             )
         }
     }

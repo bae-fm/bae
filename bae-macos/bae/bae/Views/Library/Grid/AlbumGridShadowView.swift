@@ -78,7 +78,7 @@ extension AlbumGridDocumentView {
             shadow.removeFromSuperview()
             panelShadows[id] = nil
         }
-        for (id, detail) in slots where id.isDetail {
+        for (id, detail) in slots.compactMapValues(\.hosted) where id.isDetail {
             let shadow = panelShadows[id] ?? AlbumGridShadowView()
             if shadow.superview == nil {
                 addSubview(shadow)
@@ -94,7 +94,7 @@ extension AlbumGridDocumentView {
     }
 
     /// Stacks the document's views, from the bottom: the cards and headings,
-    /// the panel shadows, the details. Sorting moves no view out of the
+    /// the ⋯ button, the panel shadows, the details. Sorting moves no view out of the
     /// document, and keeps the order within each layer.
     private func stackLayers() {
         let layers = subviews.map(AlbumGridStackLayer.init(of:))
@@ -117,12 +117,17 @@ extension AlbumGridDocumentView {
 /// The layer of the document's stack a view stands in, from the bottom.
 private enum AlbumGridStackLayer: Int, Comparable {
     case card
+    /// The ⋯ button of the card under the pointer.
+    case moreButton
     case panelShadow
     case detail
 
     @MainActor
     init(of view: NSView) {
-        if view is AlbumGridShadowView {
+        if view is AlbumCardMoreButton {
+            self = .moreButton
+        }
+        else if view is AlbumGridShadowView {
             self = .panelShadow
         }
         else if (view as? AlbumGridSlotView)?.reveal != nil {

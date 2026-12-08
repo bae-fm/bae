@@ -7,10 +7,14 @@ import Testing
 /// What a test sends to its window: events, which the window routes as it
 /// routes the person's.
 extension GridWindow {
-    /// A click at `point`, in points from the window's top left. A point on
-    /// an AppKit control runs the control's own tracking, which an event sent
-    /// to the window does not (`HostedInput.track`).
-    func click(at point: CGPoint) throws {
+    /// A click at `point`, in points from the window's top left, with
+    /// `modifiers` held. A point on an AppKit control runs the control's own
+    /// tracking, which an event sent to the window does not
+    /// (`HostedInput.track`).
+    func click(
+        at point: CGPoint,
+        modifiers: NSEvent.ModifierFlags = []
+    ) throws {
         let inWindow = NSPoint(
             x: point.x,
             y: window.frame.height - point.y
@@ -23,13 +27,16 @@ extension GridWindow {
             }
             view = found.superview
         }
-        try HostedInput.click(at: inWindow, in: window)
+        try HostedInput.click(at: inWindow, in: window, modifiers: modifiers)
     }
 
-    /// Clicks the card titled `title` where the last pass drew it, and
-    /// returns the time of the click.
+    /// Clicks the card titled `title` where the last pass drew it, with
+    /// `modifiers` held, and returns the time of the click.
     @discardableResult
-    func click(card title: String) async throws -> CFTimeInterval {
+    func click(
+        card title: String,
+        modifiers: NSEvent.ModifierFlags = []
+    ) async throws -> CFTimeInterval {
         // The card can arrive after the grid's first rows.
         try await Wait.until("the card \(title) to be drawn in view") {
             recording.card(title) != nil
@@ -39,7 +46,10 @@ extension GridWindow {
             "\(title) is not drawn in view"
         )
         let time = CACurrentMediaTime()
-        try click(at: CGPoint(x: card.frame.midX, y: card.frame.midY))
+        try click(
+            at: CGPoint(x: card.frame.midX, y: card.frame.midY),
+            modifiers: modifiers
+        )
         return time
     }
 

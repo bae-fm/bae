@@ -1,3 +1,4 @@
+import AppKit
 import BaeKit
 import SwiftUI
 
@@ -75,20 +76,118 @@ extension ShotScene {
         width: CGFloat = 160,
         menu: AlbumCardMenu
     ) -> some View {
-        MacAlbumTile(
+        let album = BridgeAlbum(
+            id: title,
             title: title,
-            artistNames: artist,
             year: year,
-            cover: covered ? cover(title) : nil,
-            isExpanded: open,
-            isSelected: selected,
-            isUnplayable: unplayable,
-            isHovered: hover,
-            menu: menu
+            isCompilation: false,
+            artistLine: .named(artist ?? title),
+            primaryReleaseId: title,
+            cover: covered ? cover(title) : nil
         )
-        // The frame and the cover's decode side the grid gives a card
-        // `width` wide.
-        .frame(width: width)
-        .environment(\.albumCoverDecodeSide, albumCoverSide(cardWidth: width))
+        return ShotAlbumCard(
+            content: AlbumCardContent(
+                appearance: BridgeAlbumAppearance(
+                    album: album,
+                    primaryReleaseUnplayable: unplayable,
+                    displayArtistLine: artist.map { .named($0) }
+                ),
+                isOpen: open
+            ),
+            menu: menu,
+            selected: selected,
+            hover: hover,
+            width: width
+        )
+    }
+}
+
+/// A card of the grid, drawn as the grid draws it at `width`, with the
+/// grid's ⋯ button over its cover when `hover`.
+private struct ShotAlbumCard: View {
+    let content: AlbumCardContent
+    let menu: AlbumCardMenu
+    let selected: Bool
+    let hover: Bool
+    let width: CGFloat
+
+    @Environment(ImageStore.self)
+    private var images
+
+    var body: some View {
+        ShotAlbumCardView(
+            content: content,
+            menu: menu,
+            selected: selected,
+            hover: hover,
+            width: width,
+            images: images
+        )
+        .frame(
+            width: width,
+            height: AlbumCardLayout(
+                width: width,
+                showsArtistLine: content.artistLine != nil
+            )
+            .height
+        )
+    }
+}
+
+private struct ShotAlbumCardView: NSViewRepresentable {
+    let content: AlbumCardContent
+    let menu: AlbumCardMenu
+    let selected: Bool
+    let hover: Bool
+    let width: CGFloat
+    let images: ImageStore
+
+    final class Stage: NSView {
+        override var isFlipped: Bool { true }
+        let card: AlbumCardView
+        let more = AlbumGridMoreMenu()
+
+        init(images: ImageStore) {
+            card = AlbumCardView(images: images)
+            super.init(frame: .zero)
+            addSubview(card)
+            addSubview(more.button)
+        }
+
+        @available(*, unavailable)
+        required init?(coder: NSCoder) { nil }
+    }
+
+    func makeNSView(context: Context) -> Stage {
+        Stage(images: images)
+    }
+
+    func updateNSView(_ stage: Stage, context: Context) {
+        let card = stage.card
+        let menu = menu
+        card.colors = AlbumCardColors(in: context.environment)
+        // The side the grid decodes a card's cover at.
+        card.show(content, decodeSide: albumCoverSide(cardWidth: width))
+        card.actions = AlbumCardActions(
+            tap: { _ in },
+            menu: { menu },
+            payload: { "" }
+        )
+        card.isSelected = selected
+        card.finalWidth = width
+        let layout = AlbumCardLayout(
+            width: width,
+            showsArtistLine: content.artistLine != nil
+        )
+        card.frame = CGRect(x: 0, y: 0, width: width, height: layout.height)
+        card.modelFrame = card.frame
+        if hover {
+            stage.more.show(
+                over: .album(content.album.id),
+                menu: menu,
+                hosted: context.environment.hostedEnvironment
+            )
+            stage.more.place(over: card.frame, layout: layout)
+        }
     }
 }

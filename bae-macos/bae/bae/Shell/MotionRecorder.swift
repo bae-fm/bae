@@ -68,9 +68,9 @@
             /// The album grid's SwiftUI view gave its AppKit view new input,
             /// as it does each time the grid's body runs.
             case gridInput
-            /// An album card's body ran, as it does when the card's input
-            /// changes.
-            case cardBody
+            /// An album card of the grid took new content: a card the grid
+            /// built, or one whose album's row or open state changed.
+            case cardContent
             /// A row of the import track table drew its body.
             case trackRowBody
             /// The body of the library heading's view name ran, as it does

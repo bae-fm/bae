@@ -33,20 +33,22 @@
                         uniqueKeysWithValues: slots.map {
                             (
                                 "\($0.key)",
-                                fromTop(convert($0.value.frame, to: nil))
+                                fromTop(convert($0.value.view.frame, to: nil))
                             )
                         }
                     ),
                     opacities: Dictionary(
                         uniqueKeysWithValues: slots.map {
-                            ("\($0.key)", Double($0.value.alphaValue))
+                            ("\($0.key)", Double($0.value.view.alphaValue))
                         }
                     ),
                     contentHeights: Dictionary(
-                        uniqueKeysWithValues: slots.filter { $0.key.isDetail }
-                            .map {
-                                ("\($0.key)", Double($0.value.contentHeight))
+                        uniqueKeysWithValues: slots.compactMap { id, slot in
+                            guard id.isDetail, let detail = slot.hosted else {
+                                return nil
                             }
+                            return ("\(id)", Double(detail.contentHeight))
+                        }
                     ),
                     stack: stackNames()
                 )
@@ -60,7 +62,7 @@
         /// The name a recording gives `view`: its slot's, or "shadow <slot>"
         /// for a panel's shadow; nil for any other view.
         private func name(of view: NSView) -> String? {
-            if let slot = slots.first(where: { $0.value === view }) {
+            if let slot = slots.first(where: { $0.value.view === view }) {
                 return "\(slot.key)"
             }
             if let shadow = panelShadows.first(where: { $0.value === view }) {
@@ -138,7 +140,8 @@
             let stacked = layer?.presentation()?.sublayers ?? []
             var frames: [String: CGRect] = [:]
             var opacities: [String: Double] = [:]
-            for (id, view) in slots {
+            for (id, slot) in slots {
+                let view = slot.view
                 // A slot makes its own layer as it is made.
                 guard let slotLayer = view.layer else {
                     throw MotionRecorder.Unplaced(

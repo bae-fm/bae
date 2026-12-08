@@ -3,8 +3,9 @@ import BaeKit
 import SwiftUI
 
 /// What the grid's SwiftUI side gives its document: the slots at any column
-/// count, the views that draw them, and the heading above them. The grid's
-/// AppKit view works out the columns from its own width.
+/// count, what each card shows and the views that draw the other slots, and
+/// the heading above them. The grid's AppKit view works out the columns from
+/// its own width.
 struct AlbumGridInput {
     /// The grid's slots at a column count, from the list as the grid's view
     /// read it.
@@ -16,8 +17,21 @@ struct AlbumGridInput {
     let heading: LibraryHeadingContent?
     /// Where core places the album the grid keeps on top.
     let albumPlace: (card: AlbumGridCard, place: BridgeAlbumPlace)?
-    /// The view that draws `cell`.
+    /// What the card of an album's `cell` shows, and what it does with its
+    /// input; nil for any other cell, or a position whose row the list does
+    /// not hold.
+    let card:
+        (AlbumGridCell) -> (
+            content: AlbumCardContent, actions: AlbumCardActions
+        )?
+    /// The view that draws a heading's, a filler's or the detail's `cell`.
     let slot: (AlbumGridCell) -> AnyView
+    /// The list the cells are read from, whose pages the grid holds.
+    let list: AlbumList
+    /// The multi-selection, which tints the cards of its albums.
+    let selection: AlbumGridSelection
+    /// The store the cards' covers come from.
+    let images: ImageStore
     /// A click on the space around the cards.
     let onBackgroundClick: () -> Void
     /// The Esc key, which returns whether it did anything.
@@ -63,7 +77,22 @@ final class AlbumGridDocumentView: NSView {
     private var built: (input: Int, layout: AlbumGridLayout)?
     /// Whether the side pane was open, or opening, at the last pass.
     private var paneShown: Bool?
-    var slots: [AlbumGridCell.Identity: AlbumGridSlotView] = [:]
+    var slots: [AlbumGridCell.Identity: AlbumGridBuiltSlot] = [:]
+    /// The colours the cards draw in, from the environment the grid is
+    /// drawn in.
+    var cardColors: AlbumCardColors? {
+        didSet {
+            guard cardColors != oldValue else { return }
+            for card in cards.values {
+                card.colors = cardColors
+            }
+        }
+    }
+    let pageHolds = AlbumGridPageHolds()
+    /// The ⋯ button of the card under the pointer.
+    let moreMenu = AlbumGridMoreMenu()
+    /// Whether the cards' tints follow the selection's next change.
+    var followsSelection = false
     /// The shadow of each detail panel, under every slot.
     var panelShadows: [AlbumGridCell.Identity: AlbumGridShadowView] = [:]
     /// An animated change that has begun and not reached the rows yet.
@@ -83,6 +112,8 @@ final class AlbumGridDocumentView: NSView {
     init(clock: MotionClock) {
         self.clock = clock
         super.init(frame: .zero)
+        addSubview(moreMenu.button)
+        moreMenu.onClose = { [weak self] in self?.hoverWherePointerIs() }
     }
 
     @available(*, unavailable)
@@ -98,49 +129,20 @@ final class AlbumGridDocumentView: NSView {
         gridView?.needsLayout = true
     }
 
-    #if DEBUG
-        override func viewDidMoveToWindow() {
-            super.viewDidMoveToWindow()
-            sampleWhileShown(after: recorder)
+    override func viewDidMoveToWindow() {
+        super.viewDidMoveToWindow()
+        // A grid out of every window shows no card, and holds no page; the
+        // next pass holds the pages again.
+        if window == nil {
+            pageHolds.releaseAll()
         }
-    #endif
+        #if DEBUG
+            sampleWhileShown(after: recorder)
+        #endif
+    }
 
     override func mouseDown(with event: NSEvent) {
         input?.onBackgroundClick()
-    }
-
-    // MARK: Motion
-
-    /// An animated change of `kind` begins: the slots as they stand are
-    /// where it starts from.
-    func beginMotion(_ kind: AlbumGridMotion.Kind) {
-        guard pending == nil, let viewport else { return }
-        pending = AlbumGridPendingMotion(
-            kind: kind,
-            rows: viewport.rows,
-            layout: viewport.layout,
-            metrics: viewport.metrics,
-            shift: viewport.shift(),
-            shown: slots.mapValues(\.frame),
-            heading: viewport.drawnHeading
-        )
-        clock.refresh()
-    }
-
-    /// The change that began the animated change has reached the rows.
-    func armMotion() {
-        pending?.armed = true
-    }
-
-    /// A tick of the clock at `time` lays the grid out at it. The first tick
-    /// after a motion's first layout begins the motion's spring at the
-    /// tick's time; the pane's motion begins with the pane's own first tick.
-    func tick(at time: CFTimeInterval) {
-        if lateStart.frameCame(), let current = motion, current.kind != .pane {
-            motion = current.begun(at: time)
-        }
-        gridView?.needsLayout = true
-        gridView?.layoutSubtreeIfNeeded()
     }
 
     // MARK: Layout pass
@@ -282,64 +284,162 @@ final class AlbumGridDocumentView: NSView {
         drawnInput = inputCount
         var kept: Set<AlbumGridCell.Identity> = []
         for slot in built {
+            guard
+                let view = build(
+                    slot,
+                    metrics: metrics,
+                    input: input,
+                    redraw: redraw
+                )
+            else { continue }
             kept.insert(slot.id)
-            let view: AlbumGridSlotView
-            if let existing = slots[slot.id] {
-                view = existing
-                if redraw {
-                    view.rootView = root(
-                        input.slot(slot.cell),
-                        metrics: metrics,
-                        in: slot.cell.isDetail ? view : nil
-                    )
-                }
-            }
-            else {
-                view = newSlot(for: slot, metrics: metrics, input: input)
-                slots[slot.id] = view
-                addSubview(view)
-            }
             let to = documentFrame(
                 slot.frame,
                 metrics: metrics,
                 shift: shift
             )
-            view.contentWidth = slot.cell.spansRow ? to.width : nil
-            view.reveal?.fullHeight = to.height
+            switch view {
+            case .card(let card):
+                card.finalWidth = to.width
+                card.modelFrame = to
+            case .hosted(let hosted):
+                hosted.contentWidth = slot.cell.spansRow ? to.width : nil
+                hosted.reveal?.fullHeight = to.height
+            }
             if let motion {
                 let moved = motion.frame(of: slot.id, at: to, reached: reached)
-                view.frame = moved.frame
-                view.alphaValue = moved.opacity
+                view.view.frame = moved.frame
+                view.view.alphaValue = moved.opacity
             }
             else {
-                view.frame = to
-                view.alphaValue = 1
+                view.view.frame = to
+                view.view.alphaValue = 1
             }
         }
-        for (id, view) in slots where !kept.contains(id) {
+        removeSlots(keeping: kept, shift: shift, reached: reached)
+        holdPages(of: built, input: input)
+        followSelection()
+        placeShadow()
+        hoverWherePointerIs()
+    }
+
+    /// Takes away each slot that is not in `kept`, except a detail that
+    /// leaves while a motion runs, which goes on to where it leaves for.
+    private func removeSlots(
+        keeping kept: Set<AlbumGridCell.Identity>,
+        shift: CGFloat,
+        reached: CGFloat
+    ) {
+        for (id, slot) in slots where !kept.contains(id) {
             if let motion, id.isDetail, let before = motion.from[id] {
                 let leaving = motion.leavingFrame(
                     of: before,
                     reached: reached,
                     shift: shift
                 )
-                view.frame = leaving.frame
-                view.alphaValue = leaving.opacity
+                slot.view.frame = leaving.frame
+                slot.view.alphaValue = leaving.opacity
             }
             else {
-                view.removeFromSuperview()
+                slot.view.removeFromSuperview()
                 slots[id] = nil
             }
         }
-        placeShadow()
     }
 }
 
 extension AlbumGridDocumentView {
-    /// A view for `slot`.
+    /// An animated change of `kind` begins: the slots as they stand are
+    /// where it starts from.
+    func beginMotion(_ kind: AlbumGridMotion.Kind) {
+        guard pending == nil, let viewport else { return }
+        pending = AlbumGridPendingMotion(
+            kind: kind,
+            rows: viewport.rows,
+            layout: viewport.layout,
+            metrics: viewport.metrics,
+            shift: viewport.shift(),
+            shown: slots.mapValues(\.view.frame),
+            heading: viewport.drawnHeading
+        )
+        clock.refresh()
+    }
+
+    /// The change that began the animated change has reached the rows.
+    func armMotion() {
+        pending?.armed = true
+    }
+
+    /// A tick of the clock at `time` lays the grid out at it. The first tick
+    /// after a motion's first layout begins the motion's spring at the
+    /// tick's time; the pane's motion begins with the pane's own first tick.
+    func tick(at time: CFTimeInterval) {
+        if lateStart.frameCame(), let current = motion, current.kind != .pane {
+            motion = current.begun(at: time)
+        }
+        gridView?.needsLayout = true
+        gridView?.layoutSubtreeIfNeeded()
+    }
+}
+
+extension AlbumGridDocumentView {
+    /// The view of `slot`, made when the grid had none, and drawn again
+    /// when the input is new (`redraw`): a card for an album, a hosted view
+    /// for a heading, a filler or the detail, and none for a placeholder, or
+    /// for an album whose row the list does not hold.
+    private func build(
+        _ slot: AlbumGridRows.Slot,
+        metrics: AlbumGridMetrics,
+        input: AlbumGridInput,
+        redraw: Bool
+    ) -> AlbumGridBuiltSlot? {
+        switch slot.cell {
+        case .placeholder:
+            return nil
+        case .album:
+            guard
+                let card = cardView(
+                    for: slot.cell,
+                    existing: slots[slot.id]?.card,
+                    metrics: metrics,
+                    input: input,
+                    redraw: redraw
+                )
+            else { return nil }
+            return adding(.card(card), as: slot.id)
+        case .heading, .sectionFiller, .detail, .filler:
+            if let existing = slots[slot.id]?.hosted {
+                if redraw {
+                    existing.rootView = root(
+                        input.slot(slot.cell),
+                        in: slot.cell.isDetail ? existing : nil
+                    )
+                }
+                return .hosted(existing)
+            }
+            return adding(
+                .hosted(newSlot(for: slot, input: input)),
+                as: slot.id
+            )
+        }
+    }
+
+    /// `slot`, in the document as the slot `id`.
+    private func adding(
+        _ slot: AlbumGridBuiltSlot,
+        as id: AlbumGridCell.Identity
+    ) -> AlbumGridBuiltSlot {
+        if slots[id]?.view !== slot.view {
+            slots[id]?.view.removeFromSuperview()
+            slots[id] = slot
+            addSubview(slot.view)
+        }
+        return slot
+    }
+
+    /// A hosted view for `slot`.
     private func newSlot(
         for slot: AlbumGridRows.Slot,
-        metrics: AlbumGridMetrics,
         input: AlbumGridInput
     ) -> AlbumGridSlotView {
         let cell = slot.cell
@@ -350,27 +450,16 @@ extension AlbumGridDocumentView {
             view.reveal = AlbumGridDetailReveal(fullHeight: slot.frame.height)
             view.onPanelFrame = { [weak self] in self?.placeShadow() }
         }
-        view.rootView = root(
-            input.slot(cell),
-            metrics: metrics,
-            in: cell.isDetail ? view : nil
-        )
+        view.rootView = root(input.slot(cell), in: cell.isDetail ? view : nil)
         return view
     }
 
-    /// `view` in the grid's environment, its cards decoding their covers at
-    /// the side `metrics` gives them, which the root keeps while a resize
-    /// changes the slot's frame. A detail's slot also takes the frame its
-    /// panel reports.
-    private func root(
-        _ view: AnyView,
-        metrics: AlbumGridMetrics,
-        in detail: AlbumGridSlotView?
-    ) -> AnyView {
-        let cards = view.environment(\.albumCoverDecodeSide, metrics.coverSide)
-        return hosted.installed(
-            on: detail.map { AnyView($0.reportingFrame(of: AnyView(cards))) }
-                ?? AnyView(cards)
+    /// `view` in the grid's environment. A detail's slot also takes the
+    /// frame its panel reports.
+    private func root(_ view: AnyView, in detail: AlbumGridSlotView?) -> AnyView
+    {
+        hosted.installed(
+            on: detail.map { AnyView($0.reportingFrame(of: view)) } ?? view
         )
     }
 }

@@ -1,0 +1,74 @@
+import AppKit
+
+/// How far the pointer moves with the button down before a press of a card
+/// becomes a drag of it.
+private let dragThreshold: CGFloat = 3
+
+extension AlbumCardView: NSDraggingSource {
+    /// A click on a card in a window in the background acts on the card, as
+    /// one in the front window does.
+    override func acceptsFirstMouse(for _: NSEvent?) -> Bool { true }
+
+    override func mouseDown(with event: NSEvent) {
+        pressedAt = event.locationInWindow
+        dragging = false
+    }
+
+    override func mouseDragged(with event: NSEvent) {
+        guard let pressedAt, !dragging, let actions else { return }
+        let moved = hypot(
+            event.locationInWindow.x - pressedAt.x,
+            event.locationInWindow.y - pressedAt.y
+        )
+        guard moved > dragThreshold else { return }
+        dragging = true
+        let item = NSDraggingItem(
+            pasteboardWriter: actions.payload() as NSString
+        )
+        item.setDraggingFrame(bounds, contents: picture())
+        beginDraggingSession(with: [item], event: event, source: self)
+    }
+
+    /// A press that ends with no drag is a click: on the retry face of a
+    /// cover that failed to load, it loads the cover again, and anywhere
+    /// else on the card it goes to the grid with its modifier keys.
+    override func mouseUp(with event: NSEvent) {
+        defer {
+            pressedAt = nil
+            dragging = false
+        }
+        guard pressedAt != nil, !dragging else { return }
+        let point = convert(event.locationInWindow, from: nil)
+        guard bounds.contains(point) else { return }
+        if face == .failed, cardLayout.cover.contains(point) {
+            retryCover()
+            return
+        }
+        actions?.tap(event.modifierFlags)
+    }
+
+    override func menu(for _: NSEvent) -> NSMenu? {
+        actions?.menu().contextMenu()
+    }
+
+    func draggingSession(
+        _: NSDraggingSession,
+        sourceOperationMaskFor _: NSDraggingContext
+    ) -> NSDragOperation {
+        .copy
+    }
+
+    /// A picture of the card's layers at the card's size, which a drag
+    /// shows under the pointer.
+    private func picture() -> NSImage {
+        // The card's layers stand in its flipped geometry, which a flipped
+        // picture draws upright.
+        NSImage(size: bounds.size, flipped: true) { [weak self] _ in
+            guard let layer = self?.layer,
+                let context = NSGraphicsContext.current?.cgContext
+            else { return false }
+            layer.render(in: context)
+            return true
+        }
+    }
+}

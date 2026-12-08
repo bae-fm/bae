@@ -102,7 +102,14 @@ extension View {
 extension ThemeText {
     /// The role's weight as AppKit or UIKit draws it.
     public var platformWeight: PlatformFontWeight {
-        switch weight {
+        weight.platformWeight
+    }
+}
+
+extension Font.Weight {
+    /// The weight as AppKit or UIKit draws it.
+    public var platformWeight: PlatformFontWeight {
+        switch self {
         case .ultraLight: .ultraLight
         case .thin: .thin
         case .light: .light
@@ -165,6 +172,18 @@ extension ThemeText {
                 return (nsFont.ascender, -nsFont.descender)
             }
             return (macOSSize * 1950 / 2048, macOSSize * 494 / 2048)
+        }
+
+        /// One line of the role as `themeText` lays it out: how tall it is,
+        /// and how far below its top the baseline is. A line height the role
+        /// names puts the baseline where the board's is, and the line is as
+        /// tall as that height, or as the font's own line when that is
+        /// taller.
+        @MainActor
+        public var macOSLineBox: (height: CGFloat, baseline: CGFloat) {
+            let natural = swiftUILine
+            guard let line = macOSLine else { return natural }
+            return (max(line, natural.height), boardBaseline(in: line))
         }
 
         /// One line of the role's font as SwiftUI lays it out with no line

@@ -12,7 +12,7 @@ import Testing
 extension GridMotionChecks {
     /// Where a card of frame `card` has its cover: the card pads its cover
     /// by `ThemeSpace.compact` on each side and above, and the cover is as
-    /// wide as the card's frame leaves it (`AlbumCardStack`).
+    /// wide as the card's frame leaves it (`AlbumCardLayout`).
     static func coverRect(in card: CGRect) -> CGRect {
         let inset = Double(ThemeSpace.compact)
         let side = card.width - 2 * inset

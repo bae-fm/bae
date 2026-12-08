@@ -10,6 +10,8 @@ struct MacAlbumGrid<ExpansionContent: View>: View {
     private var uiStore
     @Environment(Library.self)
     private var library
+    @Environment(ImageStore.self)
+    private var images
     /// The window's clock, which a host outside the main window gives.
     @Environment(\.motionClock)
     private var givenClock
@@ -179,7 +181,11 @@ struct MacAlbumGrid<ExpansionContent: View>: View {
                 fullWidth: fullWidth,
                 heading: heading,
                 albumPlace: keptPlace,
+                card: { cell in card(cell) },
                 slot: { cell in AnyView(slot(cell)) },
+                list: list,
+                selection: selection,
+                images: images,
                 onBackgroundClick: {
                     if !selection.isEmpty {
                         selection.clear()
@@ -401,6 +407,7 @@ extension MacAlbumGrid {
         }
     }
 
+    /// The hosted view of a heading's, a filler's or the detail's slot.
     @ViewBuilder
     private func slot(_ cell: AlbumGridCell) -> some View {
         switch cell {
@@ -411,29 +418,9 @@ extension MacAlbumGrid {
                 countLabel: section.countLine
             )
             .frame(maxWidth: .infinity, alignment: .leading)
-        case .album(let position, let albumId, let sectionId):
-            albumCard(albumId, position: position, sectionId: sectionId)
-                .frame(
-                    maxWidth: .infinity,
-                    maxHeight: .infinity,
-                    alignment: .topLeading
-                )
-                .task(id: RowLoadID(epoch: list.loadEpoch, index: position)) {
-                    await list.holdPage(containing: position)
-                }
-        case .placeholder(let position, _):
-            AlbumCardPlaceholder()
-                .frame(
-                    maxWidth: .infinity,
-                    maxHeight: .infinity,
-                    alignment: .topLeading
-                )
-                .task(id: RowLoadID(epoch: list.loadEpoch, index: position)) {
-                    await list.holdPage(containing: position)
-                }
         case .detail(let albumId):
             detailSlot(albumId)
-        case .filler, .sectionFiller:
+        case .album, .placeholder, .filler, .sectionFiller:
             EmptyView()
         }
     }
@@ -461,44 +448,35 @@ extension MacAlbumGrid {
         }
     }
 
-    /// The album's card, drawn from the row the grid's query returned at
-    /// `position`, or its placeholder until that row's page lands. The card
-    /// lays out at the frame its slot gives it.
-    private func albumCard(
-        _ albumId: String,
-        position: Int,
-        sectionId: String?
-    ) -> AnyView {
-        guard let appearance = list.row(at: position) else {
-            return AnyView(AlbumCardPlaceholder())
-        }
-        let album = appearance.album
-        #if DEBUG
-            motionRecorder?.title(album.title, ofAlbum: albumId)
-        #endif
-        let isExpanded =
-            uiStore.selectedAlbumId == albumId
-            && (!groupByArtist || expandedSectionId == sectionId)
-        let menu = cardMenu(for: albumId)
-        let payload = dragPayload(for: albumId)
-        return AnyView(
-            MacAlbumTileContainer(
-                album: album,
-                artistNames: appearance.displayArtistLine?.text,
-                isExpanded: isExpanded,
-                selection: selection,
-                isUnplayable: appearance.primaryReleaseUnplayable,
-                menu: menu,
+    /// What the card of an album's `cell` shows, from the row the grid's
+    /// query returned at its position, and what it does with its input;
+    /// nil for any other cell, or until that row's page lands.
+    private func card(_ cell: AlbumGridCell)
+        -> (content: AlbumCardContent, actions: AlbumCardActions)?
+    {
+        guard case .album(let position, let albumId, let sectionId) = cell,
+            let appearance = list.row(at: position)
+        else { return nil }
+        return (
+            AlbumCardContent(
+                appearance: appearance,
+                isOpen: isOpen(albumId, in: sectionId)
+            ),
+            AlbumCardActions(
+                // A click acts on what the card shows when it comes, which
+                // a quick click before the grid draws again still reads.
+                tap: { modifiers in
+                    handleTap(
+                        on: albumId,
+                        position: position,
+                        sectionId: sectionId,
+                        isOpen: isOpen(albumId, in: sectionId),
+                        modifiers: modifiers
+                    )
+                },
+                menu: { cardMenu(for: albumId) },
+                payload: { dragPayload(for: albumId) }
             )
-            .draggable(payload)
-            .onTapGesture {
-                handleTap(
-                    on: albumId,
-                    position: position,
-                    sectionId: sectionId,
-                    isOpen: isExpanded
-                )
-            }
         )
     }
 }
@@ -824,9 +802,9 @@ extension MacAlbumGrid {
         on albumId: String,
         position: Int,
         sectionId: String?,
-        isOpen: Bool
+        isOpen: Bool,
+        modifiers: NSEvent.ModifierFlags
     ) {
-        let modifiers = NSEvent.modifierFlags
         if modifiers.contains(.command) {
             selection.setSelected(
                 albumId,
@@ -876,6 +854,13 @@ extension MacAlbumGrid {
                 uiStore.selectAlbum(isOpen ? nil : albumId)
             }
         }
+    }
+
+    /// Whether the card of `albumId` in the group of `sectionId` shows its
+    /// album's detail open under it.
+    private func isOpen(_ albumId: String, in sectionId: String?) -> Bool {
+        uiStore.selectedAlbumId == albumId
+            && (!groupByArtist || expandedSectionId == sectionId)
     }
 
     /// The card's menu, acting on the whole selection when the card is in it.

@@ -133,10 +133,15 @@ struct Artwork: View {
         }
     }
 
+    /// The space between an open album's ring and its art, and the ring's
+    /// width.
+    static let ringGap: CGFloat = 4.5
+    static let ringWidth: CGFloat = 3
+
     private var artwork: some View {
         let radius = cornerRadius ?? 0
-        let ringGap: CGFloat = 4.5
-        let ringWidth: CGFloat = 3
+        let ringGap = Self.ringGap
+        let ringWidth = Self.ringWidth
         let outset = ringGap + ringWidth / 2
         return
             shapedContent
@@ -303,23 +308,29 @@ struct ImagePlaceholderView: View {
                     .contentShape(Rectangle())
             }
             .buttonStyle(.accentPlain)
-            .help(
-                String(
-                    localized: "Could not load the image. Click to try again."
-                )
-            )
-            .accessibilityLabel(
-                String(localized: "Try loading the image again")
-            )
+            .help(Self.retryHelp)
+            .accessibilityLabel(Self.retryLabel)
         }
     }
 
-    private var usesCompactChrome: Bool {
+    /// The retry's help text and its name for VoiceOver.
+    static var retryHelp: String {
+        String(localized: "Could not load the image. Click to try again.")
+    }
+    static var retryLabel: String {
+        String(localized: "Try loading the image again")
+    }
+
+    /// Whether art of `pointSize` points draws its retry icon at the
+    /// medium icon size, not the large.
+    static func usesCompactChrome(pointSize: CGFloat) -> Bool {
         pointSize < 56
     }
 
     private var retryIconFont: Font {
-        (usesCompactChrome ? ThemeIcon.medium : ThemeIcon.large).font
+        (Self.usesCompactChrome(pointSize: pointSize)
+            ? ThemeIcon.medium : ThemeIcon.large)
+            .font
     }
 }
 
