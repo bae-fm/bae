@@ -440,7 +440,7 @@ the shape the page's header draws it in: round for a person, the cover's
 rounded square for an album or a work, and the playlist's picture, one cover
 or four, for a playlist. A playlist with no cover has no picture, and its bar
 shows its name alone. A name too long for the bar ends in an ellipsis. A screen
-reader reads the title only once the header is wholly gone. On iOS
+reader reads the title while it shows. On iOS
 the bar's title reads the page's scroll position itself, in UIKit, so no frame
 of the scroll runs a SwiftUI body. On Android the bar reads the scroll outside
 composition and takes the tint Material gives a bar once content is under it.

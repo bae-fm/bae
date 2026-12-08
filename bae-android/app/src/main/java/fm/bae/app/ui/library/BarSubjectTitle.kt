@@ -89,8 +89,8 @@ internal fun BarSubjectTitle(
             Modifier
                 .graphicsLayer { alpha = strength.value }
                 .testTag(BAR_SUBJECT_TAG)
-                // A screen reader reads the title only once the header has wholly gone, as on iOS.
-                .semantics { if (strength.value < 1f) invisibleToUser() }
+                // A screen reader reads the title while it shows, as on iOS.
+                .semantics { if (strength.value <= 0f) invisibleToUser() }
                 .countsLayout("BarSubjectTitle"),
         horizontalArrangement = Arrangement.spacedBy(ThemeSpace.related),
         verticalAlignment = Alignment.CenterVertically,

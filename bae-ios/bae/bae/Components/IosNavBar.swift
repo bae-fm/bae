@@ -278,11 +278,11 @@ final class IosBarSubjectTitleController: UIViewController {
         show(scroll.strength)
     }
 
-    /// The title at `strength`: wholly drawn, and read by VoiceOver, only
-    /// once the header has wholly gone.
+    /// The title at `strength`: drawn as far as the header has gone, and
+    /// read by VoiceOver while it shows.
     private func show(_ strength: Double) {
         titleView.alpha = strength
-        titleView.isAccessibilityElement = strength >= 1
+        titleView.isAccessibilityElement = strength > 0
     }
 }
 
