@@ -16,7 +16,7 @@
 # coven's script this checkout's rust-toolchain.toml.
 set -eu
 cd "$(dirname "$0")/../.."
-revision=84043ba05513177b22370f96d1ef943c8e0a4d34
+revision=6bb7051e2f510a8e3c87a6de264b02ad736d011c
 
 case "${1-}:$#" in
 key:1)

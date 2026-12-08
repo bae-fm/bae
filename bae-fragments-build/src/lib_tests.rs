@@ -1,6 +1,6 @@
 use super::{foreign_reads, shipped};
 use crate::domains::Domains;
-use sqlive_compose::compiler::{compile_crate, Input, Setup};
+use sqlive_compose::compiler::{compile_crate, Input, Setup, Views};
 
 const POLICY: &str = r#"
 [database]
@@ -49,6 +49,7 @@ fn refusals(people: &str) -> Vec<String> {
             functions: Vec::new(),
             collations: Vec::new(),
         },
+        views: Views::InSchema,
     })
     .unwrap_or_else(|errors| panic!("{errors:?}"));
     foreign_reads("bae-music", &Domains::from_policy(POLICY).unwrap(), &compiled.calls)

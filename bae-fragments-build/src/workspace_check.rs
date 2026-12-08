@@ -8,7 +8,7 @@
 
 use super::{read_file, read_text, setup_of};
 use bae_schema_manifest::migration;
-use sqlive_compose::compiler::{compile_crate, unread_sql_columns, Input};
+use sqlive_compose::compiler::{compile_crate, unread_sql_columns, Input, Views};
 use std::collections::BTreeMap;
 use std::path::Path;
 
@@ -29,6 +29,9 @@ pub fn unnamed_sql_columns(root: &Path) -> Result<Vec<String>, String> {
             source_reader: &source_reader,
             manifests: crates[&name].iter().map(|below| manifests[below].clone()).collect(),
             setup: setup.clone(),
+            // Each crate compiles its fragments as views, as every crate did before
+            // the compiler took this choice.
+            views: Views::InSchema,
         })
         .map_err(|errors| {
             errors.iter().map(|error| format!("{name}: {error}")).collect::<Vec<_>>().join("\n")

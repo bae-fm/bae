@@ -18,7 +18,9 @@ pub use workspace_check::unnamed_sql_columns;
 
 use bae_schema_manifest::{members, migration, ManifestError, Migration};
 use fingerprints::Compiled;
-use sqlive_compose::compiler::{compile_crate, CallKind, CompiledCall, Function, Input, Setup};
+use sqlive_compose::compiler::{
+    compile_crate, CallKind, CompiledCall, Function, Input, Setup, Views,
+};
 use std::path::{Path, PathBuf};
 
 /// The build script of a crate that writes fragments, or only reads them
@@ -118,6 +120,9 @@ fn check_crate(
             source_reader: &source_reader,
             manifests: manifests.to_vec(),
             setup,
+            // Each crate compiles its fragments as views, as every crate did before
+            // the compiler took this choice.
+            views: Views::InSchema,
         });
         let label = if desktop { "desktop" } else { "phone" };
         match compiled {
