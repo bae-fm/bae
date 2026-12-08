@@ -18,7 +18,6 @@ unread = [
     "BridgeCandidateDraftSummary.track_count",
     "BridgeCandidateLiveState.import",
     "BridgeCandidateStage::Imported.release",
-    "BridgeCatalogSays::Discogs.thumbnail",
     "BridgeCatalogSays::MusicBrainz.kind",
     "BridgeClosingProgress.step",
     "BridgeComposerDetailItem::Work.part",
