@@ -621,9 +621,10 @@ grid as the same clicks a second apart leave it: the same scroll offset, the
 same detail and every card in the same place. A toggle of the side pane while
 the pane moves turns the pane from where it stands, at the speed it has.
 
-A motion's spring starts at the frame after the motion's first layout, which
-builds the views the motion moves, so a slow first frame skips no part of the
-spring. A change of the grid's own then runs with no layout of the grid on any
+A change of the grid's own begins its springs once its one layout has built and
+placed the views the motion moves, and the side pane's motion begins its spring
+at the frame after its first layout, so a slow first layout skips no part of
+either spring. A change of the grid's own then runs with no layout of the grid on any
 frame, and every frame draws each card in view at the size and place the motion
 gives it, never blank. The side pane's motion lays the grid out on every frame
 the display shows, at the place the pane stands. Every frame draws the open detail only inside its row.
