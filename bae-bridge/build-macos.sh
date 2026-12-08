@@ -119,12 +119,16 @@ if [ -z "${RUSTC_WRAPPER+x}" ] && command -v sccache &> /dev/null; then
 fi
 
 echo "Building for macOS (arm64, $CARGO_PROFILE, features: $BAE_BRIDGE_FEATURES)..."
+# The app links only the staticlib, so `cargo rustc --crate-type staticlib`
+# builds only it: the crate also lists a cdylib for the other platforms, and
+# compiling and linking it here costs time and feeds nothing. The bindings come
+# from the staticlib's uniffi metadata.
 if [[ "$RUST_HOST" == "$MACOS_TARGET" ]]; then
-    ./scripts/cargo.sh build $CARGO_FLAGS --target-dir "$MACOS_TARGET_DIR" -p bae-bridge --lib \
-        --features "$BAE_BRIDGE_FEATURES"
+    ./scripts/cargo.sh rustc $CARGO_FLAGS --target-dir "$MACOS_TARGET_DIR" -p bae-bridge --lib \
+        --features "$BAE_BRIDGE_FEATURES" --crate-type staticlib
 else
-    ./scripts/cargo.sh build $CARGO_FLAGS --target "$MACOS_TARGET" --target-dir "$MACOS_TARGET_DIR" \
-        -p bae-bridge --lib --features "$BAE_BRIDGE_FEATURES"
+    ./scripts/cargo.sh rustc $CARGO_FLAGS --target "$MACOS_TARGET" --target-dir "$MACOS_TARGET_DIR" \
+        -p bae-bridge --lib --features "$BAE_BRIDGE_FEATURES" --crate-type staticlib
 fi
 ./scripts/cargo.sh build $CARGO_FLAGS --target-dir "$MACOS_TARGET_DIR" -p bae-uniffi-bindgen
 
@@ -147,11 +151,8 @@ else
 fi
 
 SWIFT_BINDINGS_DIR="bae-bridge/swift-bindings-macos"
-# The staticlib links into the app. The generator reads the uniffi metadata
-# from the dylib, which the same build writes and which is a sixth of the
-# staticlib's size.
+# The staticlib links into the app, and the generator reads its uniffi metadata.
 STATIC_LIB="$CARGO_ARTIFACT_DIR/libbae_bridge.a"
-DYLIB="$CARGO_ARTIFACT_DIR/libbae_bridge.dylib"
 BINDGEN="$MACOS_TARGET_DIR/$CARGO_PROFILE/uniffi-bindgen"
 INSTALLED_BINDINGS="BaeKit/Sources/BaeBridge/bae_bridge_macos.swift"
 XCFRAMEWORK="BaeKit/Frameworks/BaeBridgeFFI.xcframework"
@@ -177,7 +178,6 @@ else
     STAMP_CONTENT="$(cat "$COMPLETION_STAMP")"
     if [[ "$STAMP_CONTENT" != "$EXPECTED_STAMP" ]] ||
        [[ "$STATIC_LIB" -nt "$COMPLETION_STAMP" ]] ||
-       [[ "$DYLIB" -nt "$COMPLETION_STAMP" ]] ||
        [[ "$UNIFFI_CONFIG" -nt "$COMPLETION_STAMP" ]] ||
        [[ "$CANCELLABLE_GROUPS" -nt "$COMPLETION_STAMP" ]] ||
        [[ "$CANCELLABLE_TOOL" -nt "$COMPLETION_STAMP" ]] ||
@@ -209,7 +209,7 @@ if [[ "$NEEDS_GENERATION" -eq 1 ]]; then
     # was. The generator discards that output, so formatting changes nothing
     # and only costs time.
     "$BINDGEN" generate \
-        --library "$DYLIB" \
+        --library "$STATIC_LIB" \
         --language swift \
         --config "$CANCELLABLE_CONFIG" \
         --out-dir "$GENERATED_BINDINGS/" \
@@ -220,8 +220,15 @@ if [[ "$NEEDS_GENERATION" -eq 1 ]]; then
     cp "$GENERATED_BINDINGS/bae_bridgeFFI.modulemap" \
         "$GENERATED_BINDINGS/headers/module.modulemap"
 
-    rm -rf "$SWIFT_BINDINGS_DIR"
-    mv "$GENERATED_BINDINGS" "$SWIFT_BINDINGS_DIR"
+    # Each generated file replaces its installed copy only when its bytes
+    # differ, so a Rust change that keeps the bridge's exports leaves the
+    # headers' modification times, which Xcode compiles Swift again for.
+    mkdir -p "$SWIFT_BINDINGS_DIR/headers"
+    ( cd "$GENERATED_BINDINGS" && find . -type f -print0 ) | while IFS= read -r -d '' relative; do
+        if ! cmp -s "$GENERATED_BINDINGS/$relative" "$SWIFT_BINDINGS_DIR/$relative"; then
+            mv "$GENERATED_BINDINGS/$relative" "$SWIFT_BINDINGS_DIR/$relative"
+        fi
+    done
     ./bae-bridge/install-swift-bindings.sh macos
 
     # The iOS slices build-ios.sh wrote stay in the xcframework.
@@ -239,7 +246,7 @@ fi
 
 # The fields screen reads answer, from the library the bindings come from, which
 # scripts/check-screen-fields.sh reads.
-"$MACOS_TARGET_DIR/$CARGO_PROFILE/screen-fields" "$DYLIB" >"$SWIFT_BINDINGS_DIR/screen-fields.json"
+"$MACOS_TARGET_DIR/$CARGO_PROFILE/screen-fields" "$STATIC_LIB" >"$SWIFT_BINDINGS_DIR/screen-fields.json"
 
 echo "Generating localization String Catalog (Apple)..."
 ./scripts/cargo.sh run -q $CARGO_FLAGS --target-dir "$MACOS_TARGET_DIR" -p bae-loc --bin loc-gen -- \

@@ -64,64 +64,92 @@ BINDINGS_DIR=$(android_bindings_dir "$BAE_BRIDGE_FEATURES")
 ./scripts/build-ffmpeg-android.sh
 ./scripts/build-libvips-android.sh
 
+# Replaces the file at "$2" with the one at "$1" only when the bytes differ, so
+# an output that a build leaves the same keeps its modification time.
+copy_if_changed() {
+    mkdir -p "$(dirname "$2")"
+    cmp -s "$1" "$2" || cp "$1" "$2"
+}
+
+# The app ships only the cdylib, and `cargo rustc --crate-type cdylib` builds
+# only it: the crate also lists a staticlib for Apple, which costs a compile
+# and 2 GB here and feeds nothing. A release profile strips the cdylib of the
+# uniffi metadata the generator reads, and jniLibs below gets a stripped copy
+# anyway, so a release build keeps the symbols in the library that the
+# generator reads.
+BRIDGE_CARGO_CONFIG=("${ANDROID_CARGO_CONFIG[@]}")
+[[ "$CARGO_PROFILE" == release ]] && BRIDGE_CARGO_CONFIG+=(--config profile.release.strip=false)
+
 # Build each selected ABI.
 for ABI in "${ABIS[@]}"; do
     TARGET=$(android_rust_target "$ABI")
     # The FFmpeg download names each arch by its target triple's first part.
     FA="${TARGET%%-*}"
     echo "Building bae-bridge for $ABI ($TARGET, $CARGO_PROFILE, features: ${BAE_BRIDGE_FEATURES:-(none)})..."
-    FFMPEG_DIR="$ANDROID_FFMPEG_DIR/$FA" LIBVIPS_DIR="$ANDROID_LIBVIPS_DIR/$FA" ./scripts/cargo.sh build $CARGO_FLAGS "${ANDROID_CARGO_CONFIG[@]}" --target "$TARGET" --target-dir "$ANDROID_TARGET_DIR" -p bae-bridge --features "$BAE_BRIDGE_FEATURES"
+    FFMPEG_DIR="$ANDROID_FFMPEG_DIR/$FA" LIBVIPS_DIR="$ANDROID_LIBVIPS_DIR/$FA" ./scripts/cargo.sh rustc $CARGO_FLAGS "${BRIDGE_CARGO_CONFIG[@]}" --target "$TARGET" --target-dir "$ANDROID_TARGET_DIR" -p bae-bridge --lib --features "$BAE_BRIDGE_FEATURES" --crate-type cdylib
 done
 
-# Bindings come from the built .a: the release .so is stripped of the uniffi
-# metadata the generator reads.
+# Bindings come from the built .so.
 FIRST_TARGET=$(android_rust_target "${ABIS[0]}")
 echo "Generating Kotlin bindings into $BINDINGS_DIR ..."
-# Regenerated from scratch so another feature set's functions can't linger.
-rm -rf "$BINDINGS_DIR"
+# Generated into a folder of their own, then each file replaces its installed
+# copy only when its bytes differ, and a file the generator no longer writes is
+# removed, so another feature set's functions can't linger.
+GENERATED_BINDINGS="$(mktemp -d)"
+LOC_STAGING="$(mktemp -d)"
+trap 'rm -rf "$GENERATED_BINDINGS" "$LOC_STAGING"' EXIT
 mkdir -p "$BINDINGS_DIR"
 # The generator is its own host-only package so this build doesn't compile
 # bae-library again.
 ./scripts/cargo.sh build -p bae-uniffi-bindgen
 BINDGEN="target/debug/uniffi-bindgen"
 "$BINDGEN" generate \
-    --library "$ANDROID_TARGET_DIR/$FIRST_TARGET/$CARGO_PROFILE/libbae_bridge.a" \
+    --library "$ANDROID_TARGET_DIR/$FIRST_TARGET/$CARGO_PROFILE/libbae_bridge.so" \
     --language kotlin \
-    --out-dir "$BINDINGS_DIR/" \
+    --out-dir "$GENERATED_BINDINGS/" \
     --no-format
+while IFS= read -r -d '' installed; do
+    [[ -e "$GENERATED_BINDINGS/${installed#"$BINDINGS_DIR"/}" || "$installed" == "$BINDINGS_DIR/screen-fields.json" ]] || rm "$installed"
+done < <(find "$BINDINGS_DIR" -type f -print0)
+while IFS= read -r -d '' generated; do
+    copy_if_changed "$generated" "$BINDINGS_DIR/${generated#"$GENERATED_BINDINGS"/}"
+done < <(find "$GENERATED_BINDINGS" -type f -print0)
 # The fields screen reads answer, from the library the bindings come from, which
 # scripts/check-screen-fields.sh reads.
-target/debug/screen-fields "$ANDROID_TARGET_DIR/$FIRST_TARGET/$CARGO_PROFILE/libbae_bridge.a" \
+target/debug/screen-fields "$ANDROID_TARGET_DIR/$FIRST_TARGET/$CARGO_PROFILE/libbae_bridge.so" \
     >"$BINDINGS_DIR/screen-fields.json"
 
-# loc-gen emits core_strings.xml per locale; the old set is deleted first so a
-# dropped locale can't linger.
+# loc-gen emits core_strings.xml per locale. A locale it no longer emits is
+# deleted, so a dropped locale can't linger, and each file replaces its
+# installed copy only when its bytes differ.
 echo "Generating localization string resources (Android)..."
 RES_DIR=bae-android/app/src/main/res
-LOC_STAGING="$(mktemp -d)"
-trap 'rm -rf "$LOC_STAGING"' EXIT
 ./scripts/cargo.sh run -q -p bae-loc --bin loc-gen -- emit --target android --out-dir "$LOC_STAGING"
-find "$RES_DIR" -name core_strings.xml -delete
-( cd "$LOC_STAGING" && find . -name core_strings.xml -print0 ) | while IFS= read -r -d '' rel; do
-    dest="$RES_DIR/${rel#./}"
-    mkdir -p "$(dirname "$dest")"
-    cp "$LOC_STAGING/${rel#./}" "$dest"
-done
+while IFS= read -r -d '' installed; do
+    [[ -e "$LOC_STAGING/${installed#"$RES_DIR"/}" ]] || rm "$installed"
+done < <(find "$RES_DIR" -name core_strings.xml -print0)
+while IFS= read -r -d '' generated; do
+    copy_if_changed "$generated" "$RES_DIR/${generated#"$LOC_STAGING"/}"
+done < <(find "$LOC_STAGING" -name core_strings.xml -print0)
 
 echo "Generating the theme (Android)..."
 ./scripts/cargo.sh run -q -p bae-theme --bin theme-gen -- emit --target android --out-dir bae-android/app/generated/theme
 
-# Every shipped ABI's dir is wiped so only the selected ABIs ship.
+# A shipped ABI that is not selected is removed, so only the selected ABIs
+# ship. Each selected ABI's folder is built in a staging folder, and each of its
+# files replaces the installed one only when its bytes differ.
 echo "Installing .so files (stripped; debug symbols split out)..."
 JNILIBS=bae-android/app/src/main/jniLibs
+INSTALL_STAGING="$(mktemp -d)"
+trap 'rm -rf "$GENERATED_BINDINGS" "$LOC_STAGING" "$INSTALL_STAGING"' EXIT
 for ABI in ${ANDROID_ABIS//,/ }; do
-    rm -rf "${JNILIBS:?}/$ABI"
+    [[ " ${ABIS[*]} " == *" $ABI "* ]] || rm -rf "${JNILIBS:?}/$ABI"
 done
 for ABI in "${ABIS[@]}"; do
     TARGET=$(android_rust_target "$ABI")
     FA="${TARGET%%-*}"
-    DEST="$JNILIBS/$ABI"
-    SYMDIR="bae-android/debug-symbols/$ABI"
+    DEST="$INSTALL_STAGING/jniLibs/$ABI"
+    SYMDIR="$INSTALL_STAGING/debug-symbols/$ABI"
     mkdir -p "$DEST" "$SYMDIR"
     SRC="$ANDROID_TARGET_DIR/$TARGET/$CARGO_PROFILE/libbae_bridge.so"
     # Ship a stripped .so and keep the debug info beside it for symbolicating
@@ -135,6 +163,17 @@ for ABI in "${ABIS[@]}"; do
     done
     # So do libvips and every library of its dist, which it loads.
     cp "$ANDROID_LIBVIPS_DIR/$FA/lib/"*.so "$DEST/"
+    for pair in "$DEST:$JNILIBS/$ABI" "$SYMDIR:bae-android/debug-symbols/$ABI"; do
+        staged="${pair%%:*}"
+        installed="${pair#*:}"
+        mkdir -p "$installed"
+        while IFS= read -r -d '' file; do
+            [[ -e "$staged/${file#"$installed"/}" ]] || rm "$file"
+        done < <(find "$installed" -type f -print0)
+        while IFS= read -r -d '' file; do
+            copy_if_changed "$file" "$installed/${file#"$staged"/}"
+        done < <(find "$staged" -type f -print0)
+    done
 done
 
 echo ""

@@ -148,6 +148,11 @@ fn emit_target(args: &Args, catalog: &Catalog) -> Result<(), String> {
     reason = "file system: a dev tool that reads and writes the repo's files, never a library's"
 )]
 fn write_file(path: &Path, contents: &str) -> Result<(), String> {
+    // An unchanged file keeps its modification time, so the app build does not
+    // compile what did not change.
+    if fs::read_to_string(path).is_ok_and(|existing| existing == contents) {
+        return Ok(());
+    }
     if let Some(parent) = path.parent() {
         fs::create_dir_all(parent).map_err(|e| format!("creating {}: {e}", parent.display()))?;
     }

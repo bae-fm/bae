@@ -8,6 +8,10 @@ present. Each platform's build script writes only its own slices with
 `write`, and the slices of the other platform already in the xcframework are
 carried over unchanged, so a checkout that builds both platforms keeps both.
 
+`write` replaces a file of the xcframework only when its bytes differ, so a
+header, the module map or a library that the new build leaves the same keeps
+its modification time and Xcode does not compile again what reads it.
+
     xcframework.py has <macos|ios> <xcframework> [--device] [--simulator]
         Exit 0 when the xcframework holds a slice for the platform, and, for
         each of --device and --simulator given, an iOS slice for it.
@@ -15,6 +19,7 @@ carried over unchanged, so a checkout that builds both platforms keeps both.
         Replace the platform's slices with the libraries given.
 """
 
+import filecmp
 import os
 import plistlib
 import shutil
@@ -59,6 +64,34 @@ def carried_arguments(platform, xcframework):
     return carried
 
 
+def synchronize(source, destination):
+    """Make the tree at `destination` hold the files of the tree at `source`,
+    moving a file in only when the destination lacks it or its bytes differ,
+    and removing what `source` lacks. Empties `source` of the files it moved."""
+    os.makedirs(destination, exist_ok=True)
+    wanted = set(os.listdir(source))
+    for name in os.listdir(destination):
+        if name not in wanted:
+            stale = os.path.join(destination, name)
+            if os.path.isdir(stale) and not os.path.islink(stale):
+                shutil.rmtree(stale)
+            else:
+                os.remove(stale)
+    for name in sorted(wanted):
+        new = os.path.join(source, name)
+        old = os.path.join(destination, name)
+        if os.path.isdir(new) and not os.path.islink(new):
+            if os.path.lexists(old) and (not os.path.isdir(old) or os.path.islink(old)):
+                os.remove(old)
+            synchronize(new, old)
+        elif os.path.isfile(old) and not os.path.islink(old) and filecmp.cmp(new, old, shallow=False):
+            continue
+        else:
+            if os.path.isdir(old) and not os.path.islink(old):
+                shutil.rmtree(old)
+            os.replace(new, old)
+
+
 def write(platform, xcframework, own_arguments):
     carried = carried_arguments(platform, xcframework)
     parent = os.path.dirname(os.path.abspath(xcframework))
@@ -70,10 +103,7 @@ def write(platform, xcframework, own_arguments):
             ["xcodebuild", "-create-xcframework", *own_arguments, *carried, "-output", written],
             check=True,
         )
-        replaced = os.path.join(staging, "replaced")
-        if os.path.exists(xcframework):
-            os.rename(xcframework, replaced)
-        os.rename(written, xcframework)
+        synchronize(written, xcframework)
     finally:
         shutil.rmtree(staging)
 
