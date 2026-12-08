@@ -56,22 +56,37 @@ class CoreWaits {
  * from the call's start until it returns.
  */
 class LifecycleCallsInFlight {
-    private val byName = ConcurrentHashMap<String, Int>()
+    private val named = RunningNames()
 
     /** The name of each call that runs now, as many times as it runs. */
-    val running: List<String>
-        get() = byName.flatMap { (name, calls) -> List(calls) { name } }.sorted()
+    val running: List<String> get() = named.running
 
     internal suspend fun <T> whileRunning(
         call: String,
         run: suspend () -> T,
     ): T {
-        byName.merge(call, 1, Int::plus)
+        named.started(call)
         try {
             return run()
         } finally {
-            byName.computeIfPresent(call) { _, calls -> (calls - 1).takeIf { it > 0 } }
+            named.ended(call)
         }
+    }
+}
+
+/** The names of the calls that run now, each as many times as it runs. */
+private class RunningNames {
+    private val byName = ConcurrentHashMap<String, Int>()
+
+    val running: List<String>
+        get() = byName.flatMap { (name, calls) -> List(calls) { name } }.sorted()
+
+    fun started(call: String) {
+        byName.merge(call, 1, Int::plus)
+    }
+
+    fun ended(call: String) {
+        byName.computeIfPresent(call) { _, calls -> (calls - 1).takeIf { it > 0 } }
     }
 }
 
@@ -134,14 +149,13 @@ class UndeliveredChanges {
 /** The calls on an open library's handle that have not returned yet. */
 class BridgeCallsInFlight {
     private val total = AtomicInteger()
-    private val byName = ConcurrentHashMap<String, Int>()
+    private val named = RunningNames()
 
     /** How many calls run now. */
     val count: Int get() = total.get()
 
     /** The name of each call that runs now, as many times as it runs, for a test to say what it waited on. */
-    val running: List<String>
-        get() = byName.flatMap { (name, calls) -> List(calls) { name } }.sorted()
+    val running: List<String> get() = named.running
 
     /**
      * [handle], with each call on it counted while it runs: a suspending call until it resumes its caller, any other
@@ -220,11 +234,11 @@ class BridgeCallsInFlight {
 
     private fun started(call: String) {
         total.incrementAndGet()
-        byName.merge(call, 1, Int::plus)
+        named.started(call)
     }
 
     private fun ended(call: String) {
-        byName.computeIfPresent(call) { _, calls -> (calls - 1).takeIf { it > 0 } }
+        named.ended(call)
         check(total.decrementAndGet() >= 0) { "a bridge call ended that never started" }
     }
 

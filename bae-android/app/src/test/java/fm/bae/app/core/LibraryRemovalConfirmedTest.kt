@@ -28,6 +28,7 @@ class LibraryRemovalConfirmedTest {
         compose.launched(compose.activity.application as BaeTestApp)
         compose.openLibraries()
         compose.chooseRemoveOnOpenLibrary()
+        compose.waitForIdle()
 
         val counter = compose.counting { compose.onNodeWithText("Remove").performClick() }
 
