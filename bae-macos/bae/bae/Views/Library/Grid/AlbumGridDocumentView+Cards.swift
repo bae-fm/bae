@@ -35,8 +35,9 @@ extension AlbumGridDocumentView {
         shown.hover = tile.props.hover
         if shown != tile.props {
             recordContent(props, ofAlbum: albumId)
+            tile.props = shown
         }
-        tile.props = props
+        select(tile, props.selected)
         tile.decodeSide = metrics.coverSide
         tile.actions = given.actions
         return tile
@@ -51,6 +52,15 @@ extension AlbumGridDocumentView {
             recorder?.did(.cardContent)
             recorder?.title(props.title, ofAlbum: albumId)
         #endif
+    }
+
+    /// Puts `tile` in the selection or takes it out.
+    private func select(_ tile: MacAlbumTile, _ selected: Bool) {
+        guard tile.props.selected != selected else { return }
+        #if DEBUG
+            recorder?.did(.cardTint)
+        #endif
+        tile.props.selected = selected
     }
 
     /// The grid's tiles, by their slots.
@@ -68,7 +78,7 @@ extension AlbumGridDocumentView {
         followsSelection = true
         withObservationTracking {
             for case .card(let tile, let albumId) in slots.values {
-                tile.props.selected = selection.contains(albumId)
+                select(tile, selection.contains(albumId))
             }
         } onChange: { [weak self] in
             Task { @MainActor in
