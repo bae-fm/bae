@@ -102,6 +102,9 @@ extension MacAlbumTile {
                 return
             }
             catch {
+                // A cancelled load can still end in the shared load's own
+                // failure; the tile shows what its next load gives.
+                guard !Task.isCancelled else { return }
                 logger.warning(
                     "Failed to load \(image.description): \(String(reflecting: error))"
                 )
