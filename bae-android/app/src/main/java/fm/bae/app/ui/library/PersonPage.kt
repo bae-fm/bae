@@ -94,8 +94,13 @@ internal fun PersonPageContent(
     modifier: Modifier = Modifier,
 ) {
     LazyColumn(state = state, modifier = modifier.fillMaxSize().countsLayout("PersonPageContent")) {
-        item(key = "head") { PersonHeader(head) }
-        text?.bio?.let { bio -> item(key = "bio") { PersonBio(bio) } }
+        // The page's header, which the bar's title follows as it scrolls away: the head and the bio.
+        item(key = "head") {
+            Column(modifier = Modifier.countsLayout("PersonPageHeader")) {
+                PersonHeader(head)
+                text?.bio?.let { bio -> PersonBio(bio) }
+            }
+        }
         for (section in sections) {
             stickyHeader(key = "heading-${section.title}") {
                 Box(modifier = Modifier.background(MaterialTheme.colorScheme.background)) {

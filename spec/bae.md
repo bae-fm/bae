@@ -434,7 +434,8 @@ On Android and iOS, the page of an album, a work, a person (an artist or a
 composer) or a playlist shows its subject in the bar as the page's header
 scrolls under it: the subject's small picture and its name, at a strength in
 step with how much of the header is gone, none while the header shows whole
-and full once the header's picture and name are wholly gone. The picture takes
+and full once the header is wholly gone. A person's header is their head and
+their bio. The picture takes
 the shape the page's header draws it in: round for a person, the cover's
 rounded square for an album or a work, and the playlist's picture, one cover
 or four, for a playlist. A playlist with no cover has no picture, and its bar

@@ -2,8 +2,6 @@ package fm.bae.app.shots
 
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.mutableFloatStateOf
-import androidx.compose.runtime.remember
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
@@ -64,14 +62,13 @@ import uniffi.bae_bridge.BridgeWebLink
 class PersonBoardShots : BaeBoardShot() {
     /**
      * The page under the bar the boards draw: [back] names the list it opened from and [scrolled] points of the page
-     * are gone, and the bar shows the person's picture and name at [strength], as the board states it.
+     * are gone, so the bar shows the person's picture and name as far as that much of the header is gone.
      */
     @Composable
     private fun Page(
         person: PersonFixture,
         back: Int = R.string.back_to_artists,
         scrolled: Int = 0,
-        strength: Float = 0f,
     ) {
         Covers {
             val offset = with(LocalDensity.current) { scrolled.dp.roundToPx() }
@@ -82,7 +79,6 @@ class PersonBoardShots : BaeBoardShot() {
                 nowPlayingBar = { Bar(playingGlassWeather) },
                 barSubject = BarSubject(person.head.name, BarPicture.Round(person.head.picture)),
                 listState = state,
-                barStrength = remember { mutableFloatStateOf(strength) },
                 actions = { ArtistOptionsMenu(onEdit = {}, onMerge = {}) },
             ) {
                 PersonPageContent(
@@ -110,20 +106,20 @@ class PersonBoardShots : BaeBoardShot() {
     @Test
     fun androidLibraryPersonScrolledHalf() =
         shot("android.library.person.scrolled-half") {
-            ScreenScene { Page(junoVale, scrolled = 118, strength = 0.5f) }
+            ScreenScene { Page(junoVale, scrolled = 118) }
         }
 
     /** The page scrolled until the header is gone, the bar's picture and name fully shown. */
     @Test
     fun androidLibraryPersonScrolled() =
         shot("android.library.person.scrolled") {
-            ScreenScene { Page(junoVale, scrolled = 236, strength = 1f) }
+            ScreenScene { Page(junoVale, scrolled = 236) }
         }
 
     /** The page scrolled to the Works section, whose heading stays under the bar. */
     @Test
     fun androidLibraryPersonScrolledPinned() =
-        shot("android.library.person.scrolled-pinned") { ScreenScene { Page(junoVale, scrolled = 600, strength = 1f) } }
+        shot("android.library.person.scrolled-pinned") { ScreenScene { Page(junoVale, scrolled = 600) } }
 
     /** A composer's page: the Works section with its parts indented, then the other roles. */
     @Test

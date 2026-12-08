@@ -7,7 +7,7 @@ import SwiftUI
 /// and its source, then the page's `sections`, each a `Section` whose header
 /// is a pinned `IosListHeading`, and last the person's links as rows. `shown`
 /// is the text core says the page shows, nil until it has answered. The page
-/// writes its header's height to `scroll`, which the bar's subject title
+/// writes its header's height, the head's and the bio's, to `scroll`, which the bar's subject title
 /// compares with how far the page has scrolled.
 struct IosPersonPage<Sections: View>: View {
     @CountsBody(IosPersonPage.self)
@@ -38,15 +38,20 @@ struct IosPersonPage<Sections: View>: View {
 
     var body: some View {
         LazyVStack(alignment: .leading, spacing: 0, pinnedViews: [.sectionHeaders]) {
-            header
-            if let bio = shown?.bio {
-                IosPersonBio(bio: bio.text)
-                Text("From \(bio.source.name)")
-                    .themeText(.detail)
-                    .foregroundStyle(Theme.textTertiary)
-                    .padding(.top, ThemeSpace.inline)
-                    .padding(.horizontal, ThemeSpace.edge)
+            // The page's header, which the bar's title follows as it scrolls
+            // away: the head and the bio.
+            VStack(alignment: .leading, spacing: 0) {
+                header
+                if let bio = shown?.bio {
+                    IosPersonBio(bio: bio.text)
+                    Text("From \(bio.source.name)")
+                        .themeText(.detail)
+                        .foregroundStyle(Theme.textTertiary)
+                        .padding(.top, ThemeSpace.inline)
+                        .padding(.horizontal, ThemeSpace.edge)
+                }
             }
+            .iosPageHeader(scroll)
             sections
             if let links = shown?.links {
                 Section {
@@ -83,7 +88,6 @@ struct IosPersonPage<Sections: View>: View {
         }
         .padding(.top, ThemeSpace.related)
         .padding(.horizontal, ThemeSpace.edge)
-        .iosPageHeader(scroll)
     }
 
     private func linkRow(_ link: BridgeWebLink) -> some View {
