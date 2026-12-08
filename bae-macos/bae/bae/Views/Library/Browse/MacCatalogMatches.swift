@@ -23,7 +23,8 @@ struct MacCatalogMatches: View {
 
     private func row(_ match: BridgeCatalogArtistMatch) -> some View {
         // The selected match is the chosen row of a picker, so its text is
-        // on-fill on the accent fill, as accent-selection's usage says.
+        // on-fill on the accent fill, as accent-selection's usage says: the
+        // name takes the selection's own colour.
         let selected = selectedId == match.recordId
         return Button {
             selectedId = match.recordId
@@ -35,25 +36,18 @@ struct MacCatalogMatches: View {
                     Text(verbatim: match.name)
                         .themeText(.detail)
                         .fontWeight(ThemeText.rowTitle.weight)
-                        .foregroundStyle(
-                            selected ? Theme.onFill : Theme.textPrimary
-                        )
                     if let says = match.says.line {
                         Text(verbatim: says)
                             .themeText(.detail)
                             .foregroundStyle(
-                                selected
-                                    ? Theme.onFillSecondary
-                                    : Theme.textSecondary
+                                MacSelectionText.secondary(selected)
                             )
                     }
                 }
                 Spacer(minLength: ThemeSpace.related)
                 Text(verbatim: match.recordId)
                     .themeText(.detail)
-                    .foregroundStyle(
-                        selected ? Theme.onFillSecondary : Theme.textTertiary
-                    )
+                    .foregroundStyle(MacSelectionText.tertiary(selected))
             }
             .padding(.horizontal, ThemeSpace.fieldInset)
             .padding(.vertical, ThemeSpace.related)

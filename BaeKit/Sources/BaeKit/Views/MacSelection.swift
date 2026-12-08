@@ -10,12 +10,29 @@ private struct MacSelection<Outline: Shape>: ViewModifier {
 
     func body(content: Content) -> some View {
         content
-            .foregroundStyle(selected ? Theme.onFill : Theme.textPrimary)
+            .foregroundStyle(MacSelectionText.primary(selected))
             .environment(\.chipsOnFill, selected)
             .background(
                 selected ? accent.buttonColor : Color.clear,
                 in: outline
             )
+    }
+}
+
+/// The colours of a choice row's text, on the accent selection when the row
+/// is selected: on-fill for the name, and on-fill-secondary for the lines
+/// that are secondary or tertiary off the fill.
+public enum MacSelectionText {
+    public static func primary(_ selected: Bool) -> Color {
+        selected ? Theme.onFill : Theme.textPrimary
+    }
+
+    public static func secondary(_ selected: Bool) -> Color {
+        selected ? Theme.onFillSecondary : Theme.textSecondary
+    }
+
+    public static func tertiary(_ selected: Bool) -> Color {
+        selected ? Theme.onFillSecondary : Theme.textTertiary
     }
 }
 

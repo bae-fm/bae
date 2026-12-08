@@ -233,8 +233,7 @@ public struct MacRow<Lead: View, Label: View, Content: View, Info: View>: View {
     }
 
     private var secondaryColor: Color {
-        options.selection == true
-            ? Theme.onFillSecondary : Theme.textSecondary
+        MacSelectionText.secondary(options.selection == true)
     }
 
     private func row(
