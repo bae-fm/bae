@@ -300,7 +300,7 @@ extension ShotScene {
                                 .entries
                             },
                             highlighted: 1,
-                            isPopUp: true
+                            kind: .popUp
                         )
                         .padding(.leading, 555)
                         .padding(.top, 195)

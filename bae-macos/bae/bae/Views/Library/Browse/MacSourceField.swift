@@ -55,7 +55,8 @@ struct MacSourceField: View {
             selection: Binding(get: { checked }, set: { _ in }),
             // The closed pop-up names the source the value came from.
             placeholder: checked?.name ?? String(localized: "Source"),
-            isOpen: $isOpen
+            isOpen: $isOpen,
+            listsSources: true
         ) {
             SourceMenuModel.popUpEntries(
                 model,

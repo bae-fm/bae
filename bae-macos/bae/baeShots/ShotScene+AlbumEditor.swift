@@ -714,7 +714,7 @@ extension ShotScene {
                 .entries
             },
             highlighted: 0,
-            isPopUp: true
+            kind: .popUp
         )
     }
 }

@@ -57,7 +57,7 @@ extension ShotScene {
         return MacMenuInPlace(
             { menu.entries },
             highlighted: menu.chosen,
-            isPopUp: true
+            kind: .popUp
         )
         .offset(x: x - 31, y: y - 6)
     }

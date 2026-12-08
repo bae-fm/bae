@@ -109,7 +109,7 @@
         private let fallbackScreen: NSScreen
         private let appearance: HostedAppearance
         private let colorScheme: ColorScheme
-        private let isPopUp: Bool
+        private let kind: MacMenuKind
         private var levels: [OpenLevel] = []
         private var eventMonitor: Any?
         private var observers: [NSObjectProtocol] = []
@@ -127,7 +127,7 @@
             over parent: NSWindow,
             placement: MacMenuPlacement,
             appearance: HostedAppearance,
-            isPopUp: Bool,
+            kind: MacMenuKind,
             onClose: @escaping @MainActor () -> Void = {}
         ) -> MacMenuSession? {
             current?.close()
@@ -145,7 +145,7 @@
                 parent: parent,
                 screen: screen,
                 appearance: appearance,
-                isPopUp: isPopUp,
+                kind: kind,
                 onClose: onClose
             )
             current = session
@@ -157,13 +157,13 @@
             parent: NSWindow,
             screen: NSScreen,
             appearance: HostedAppearance,
-            isPopUp: Bool,
+            kind: MacMenuKind,
             onClose: @escaping @MainActor () -> Void
         ) {
             self.parent = parent
             self.fallbackScreen = screen
             self.appearance = appearance
-            self.isPopUp = isPopUp
+            self.kind = kind
             self.onClose = onClose
             let match = parent.effectiveAppearance.bestMatch(
                 from: [.aqua, .darkAqua]
@@ -205,7 +205,7 @@
             let host = MenuHostingView(
                 rootView: MacMenuPanelContent(
                     level: model,
-                    isPopUp: isPopUp,
+                    kind: kind,
                     appearance: appearance,
                     colorScheme: colorScheme,
                     hover: { [weak self] row, inside in

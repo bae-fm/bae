@@ -29,7 +29,7 @@ extension ShotScene {
                 MacMenuInPlace(
                     { menu.entries },
                     highlighted: menu.chosen,
-                    isPopUp: true
+                    kind: .popUp
                 )
                 // The menu's left edge is 31 points left of the button's,
                 // and its chosen line is on the button's.
@@ -53,7 +53,7 @@ extension ShotScene {
                 MacMenuInPlace(
                     { menu.entries },
                     highlighted: menu.chosen,
-                    isPopUp: true
+                    kind: .popUp
                 )
                 // The board moves the menu to keep it on the screen: its
                 // right edge 6 points past the button's, so its left edge

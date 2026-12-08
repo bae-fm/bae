@@ -24,7 +24,7 @@ struct MacMenuAccessibilityTests {
                     tone: .standard,
                     accent: .standard
                 ),
-                isPopUp: false
+                kind: .menu
             )
         )
         defer {
@@ -67,7 +67,7 @@ struct MacMenuAccessibilityTests {
                     tone: .standard,
                     accent: .standard
                 ),
-                isPopUp: false
+                kind: .menu
             )
         )
         defer {

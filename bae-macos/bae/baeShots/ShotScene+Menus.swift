@@ -100,7 +100,7 @@ extension ShotScene {
                     .entries
                 },
                 highlighted: 4,
-                isPopUp: true
+                kind: .popUp
             )
             return ShotStage(
                 OverWindow.attachedSheet(

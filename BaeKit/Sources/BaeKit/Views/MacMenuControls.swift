@@ -156,7 +156,7 @@
                 over: window,
                 placement: .below(anchor: frame),
                 appearance: appearance,
-                isPopUp: false
+                kind: .menu
             ) { [isOpen] in
                 isOpen?.wrappedValue = false
             }
@@ -179,6 +179,9 @@
         /// True while the menu is open, for a caller that reads what the
         /// menu lists only then.
         let isOpen: Binding<Bool>?
+        /// `.sources` when the options are the sources a field's value can
+        /// come from, and `.popUp` otherwise.
+        let kind: MacMenuKind
 
         @State
         private var anchor = MacMenuAnchor()
@@ -216,12 +219,14 @@
             selection: Binding<Value>,
             placeholder: String = "",
             isOpen: Binding<Bool>? = nil,
+            listsSources: Bool = false,
             @MacPopUpBuilder<Value> options: () -> [MacPopUpEntry<Value>]
         ) {
             self.label = label
             self._selection = selection
             self.placeholder = placeholder
             self.isOpen = isOpen
+            self.kind = listsSources ? .sources : .popUp
             self.options = options()
         }
 
@@ -309,7 +314,7 @@
                     over: window,
                     placement: placement,
                     appearance: appearance,
-                    isPopUp: true
+                    kind: kind
                 ) {
                     session = nil
                     isOpen?.wrappedValue = false
@@ -382,7 +387,7 @@
                             over: window,
                             placement: .at(point),
                             appearance: appearance,
-                            isPopUp: false
+                            kind: .menu
                         )
                     }
                 )
@@ -462,7 +467,7 @@
                     over: window,
                     placement: placement,
                     appearance: appearance,
-                    isPopUp: false
+                    kind: .menu
                 )
                 .map(MacMenuHandle.init)
         }

@@ -153,7 +153,7 @@ extension ShotScene {
                 MacMenuInPlace(
                     { menu.entries },
                     highlighted: menu.chosen,
-                    isPopUp: true
+                    kind: .popUp
                 )
                 // The chosen line is on the pop-up's, and the menu is moved
                 // in to stay inside the window.

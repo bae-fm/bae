@@ -781,7 +781,7 @@ extension ShotScene {
             MacMenuInPlace(
                 { menu.entries },
                 highlighted: shot == .sources ? menu.chosen : nil,
-                isPopUp: true
+                kind: .sources
             )
         }
     }

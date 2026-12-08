@@ -244,11 +244,23 @@
         }
     }
 
+    /// What a menu's face is for, which sets how it draws.
+    public enum MacMenuKind: Sendable {
+        /// A menu of commands.
+        case menu
+        /// The options of a pop-up, whose lines end an edge space from the
+        /// face.
+        case popUp
+        /// The sources a field's value can come from, as the board's source
+        /// menu draws them: a face with a field's corners and no edge.
+        case sources
+    }
+
     /// A menu's face: bae's raised colour with a hairline edge, the
     /// highlighted line in the accent the person chose.
     struct MacMenuFace: View {
         let level: MacMenuLevel
-        let isPopUp: Bool
+        let kind: MacMenuKind
         /// Whether VoiceOver reads the face's lines: a menu's panel gives
         /// VoiceOver an element of its own for each line instead.
         let readsLines: Bool
@@ -297,17 +309,10 @@
             }
         }
 
-        /// Whether the face lists sources, whose lines have details: the
-        /// board's source menu draws its face with a field's corners and no
-        /// edge.
-        private var listsSources: Bool {
-            level.entries.contains { entry in
-                guard case .item(let item) = entry else { return false }
-                return item.detail != nil
-            }
-        }
-
         private var face: some View {
+            // The board's source menu draws its face with a field's corners
+            // and no edge.
+            let listsSources = kind == .sources
             let corner =
                 listsSources ? ThemeRadius.field : MacMenuMetrics.cornerRadius
             return
@@ -461,12 +466,11 @@
             }
             .themeText(.body)
             .padding(.leading, ThemeSpace.related)
-            // A pop-up's lines end an edge space from the face, but the
-            // board's source menu ends its two-line lines a related space
-            // from it.
+            // A pop-up's lines end an edge space from the face, and the
+            // board's source menu ends its lines a related space from it.
             .padding(
                 .trailing,
-                isPopUp && detail == nil ? ThemeSpace.edge : ThemeSpace.related
+                kind == .popUp ? ThemeSpace.edge : ThemeSpace.related
             )
             .frame(
                 maxWidth: .infinity,
@@ -565,7 +569,7 @@
     /// the window it opened from.
     struct MacMenuPanelContent: View {
         let level: MacMenuLevel
-        let isPopUp: Bool
+        let kind: MacMenuKind
         let appearance: HostedAppearance
         let colorScheme: ColorScheme
         let hover: (Int, Bool) -> Void
@@ -574,7 +578,7 @@
         var body: some View {
             MacMenuFace(
                 level: level,
-                isPopUp: isPopUp,
+                kind: kind,
                 readsLines: false,
                 hover: hover,
                 pick: pick
@@ -592,22 +596,22 @@
     public struct MacMenuInPlace: View {
         let entries: [MacMenuEntry]
         let highlighted: Int?
-        let isPopUp: Bool
+        let kind: MacMenuKind
 
         public init(
             @MacMenuBuilder _ entries: () -> [MacMenuEntry],
             highlighted: Int? = nil,
-            isPopUp: Bool = false
+            kind: MacMenuKind = .menu
         ) {
             self.entries = entries()
             self.highlighted = highlighted
-            self.isPopUp = isPopUp
+            self.kind = kind
         }
 
         public var body: some View {
             MacMenuFace(
                 level: MacMenuLevel(entries: entries, highlighted: highlighted),
-                isPopUp: isPopUp,
+                kind: kind,
                 readsLines: true,
                 hover: { _, _ in },
                 pick: { _ in }

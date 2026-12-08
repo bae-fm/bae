@@ -121,7 +121,7 @@ struct MacMenuScrollTests {
                     tone: .standard,
                     accent: .standard
                 ),
-                isPopUp: false
+                kind: .menu
             )
         )
         defer {
