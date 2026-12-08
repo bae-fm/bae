@@ -1,5 +1,6 @@
-use super::{foreign_reads, shipped};
+use super::{foreign_reads, shipped, views_of};
 use crate::domains::Domains;
+use bae_schema_manifest::Members;
 use sqlive_compose::compiler::{compile_crate, Input, Setup, Views};
 
 const POLICY: &str = r#"
@@ -159,4 +160,11 @@ fn a_phone_build_of_a_crate_no_phone_holds_fails_naming_the_crate() {
 #[test]
 fn a_desktop_build_of_a_crate_no_phone_holds_ships_the_desktop_compile() {
     assert_eq!(shipped("bae-import", true, Some("desktop"), None), Ok("desktop"));
+}
+
+#[test]
+fn only_a_crate_the_schema_lists_keeps_its_fragments_as_views() {
+    let members = Members { crates: vec!["bae-records".to_owned()], desktop_only: Vec::new() };
+    assert!(matches!(views_of(&members, "bae-records"), Views::InSchema));
+    assert!(matches!(views_of(&members, "bae-subsonic"), Views::Absent));
 }

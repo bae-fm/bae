@@ -77,6 +77,12 @@ pub struct Members {
 }
 
 impl Members {
+    /// Whether the migration lists a part of `crate_name`, so that a library
+    /// creates the crate's views.
+    pub fn lists(&self, crate_name: &str) -> bool {
+        self.crates.iter().any(|name| name == crate_name)
+    }
+
     /// Whether `crate_name` belongs to the migration of a phone's library, or
     /// is no member and so is built for every device.
     pub fn on_phone(&self, crate_name: &str) -> bool {

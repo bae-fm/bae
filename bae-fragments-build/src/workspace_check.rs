@@ -6,9 +6,9 @@
 //! their builds do for a desktop, and gives coven's check the fragments
 //! manifest of each.
 
-use super::{read_file, read_text, setup_of};
-use bae_schema_manifest::migration;
-use sqlive_compose::compiler::{compile_crate, unread_sql_columns, Input, Views};
+use super::{read_file, read_text, setup_of, views_of};
+use bae_schema_manifest::{members, migration};
+use sqlive_compose::compiler::{compile_crate, unread_sql_columns, Input};
 use std::collections::BTreeMap;
 use std::path::Path;
 
@@ -18,6 +18,7 @@ use std::path::Path;
 pub fn unnamed_sql_columns(root: &Path) -> Result<Vec<String>, String> {
     let workspace = |path: &Path| read_file(&root.join(path));
     let setup = setup_of(&migration(&workspace, true).map_err(|error| error.to_string())?);
+    let schema_members = members(&workspace).map_err(|error| error.to_string())?;
     let crates = step_crates(root)?;
     let mut manifests: BTreeMap<String, String> = BTreeMap::new();
     for name in compile_order(&crates)? {
@@ -29,9 +30,7 @@ pub fn unnamed_sql_columns(root: &Path) -> Result<Vec<String>, String> {
             source_reader: &source_reader,
             manifests: crates[&name].iter().map(|below| manifests[below].clone()).collect(),
             setup: setup.clone(),
-            // Each crate's fragments with no inputs are views of bae's schema
-            // (spec/bae.md, Appendix A).
-            views: Views::InSchema,
+            views: views_of(&schema_members, &name),
         })
         .map_err(|errors| {
             errors.iter().map(|error| format!("{name}: {error}")).collect::<Vec<_>>().join("\n")

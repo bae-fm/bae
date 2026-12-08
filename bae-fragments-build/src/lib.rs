@@ -16,7 +16,7 @@ mod workspace_check;
 
 pub use workspace_check::unnamed_sql_columns;
 
-use bae_schema_manifest::{members, migration, ManifestError, Migration};
+use bae_schema_manifest::{members, migration, ManifestError, Members, Migration};
 use fingerprints::Compiled;
 use sqlive_compose::compiler::{
     compile_crate, CallKind, CompiledCall, Function, Input, Setup, Views,
@@ -120,9 +120,7 @@ fn check_crate(
             source_reader: &source_reader,
             manifests: manifests.to_vec(),
             setup,
-            // Each crate's fragments with no inputs are views of bae's schema
-            // (spec/bae.md, Appendix A).
-            views: Views::InSchema,
+            views: views_of(&members, crate_name),
         });
         let label = if desktop { "desktop" } else { "phone" };
         match compiled {
@@ -145,17 +143,24 @@ fn check_crate(
     let device = shipped(crate_name, desktop_build, desktop_output, phone_output)?;
     let fingerprints = fingerprints::files(crate_name, &device)?;
     let output = device.output;
-    if !output.view_part.sql.is_empty() && !members.crates.iter().any(|name| name == crate_name) {
-        return Err(format!(
-            "{crate_name} has fragments that become views, but bae-library/schema.toml lists \
-             no part of it, so no library creates them"
-        ));
-    }
     let foreign = foreign_reads(crate_name, &domains, &output.calls);
     if !foreign.is_empty() {
         return Err(foreign.join("\n"));
     }
     Ok(Checked { output, fingerprints, schema_files })
+}
+
+/// Whether a library's schema holds the views of `crate_name`'s fragments
+/// that read no value from outside (spec/bae.md, Appendix A): only when
+/// bae-library's `schema.toml` lists a part of the crate, as for a domain's
+/// crate. The fragments of a crate it lists no part of, as an interface's,
+/// are WITH entries of the statements that spread them.
+fn views_of(members: &Members, crate_name: &str) -> Views {
+    if members.lists(crate_name) {
+        Views::InSchema
+    } else {
+        Views::Absent
+    }
 }
 
 /// The output of the device a build targets: the phone's compile for a phone
