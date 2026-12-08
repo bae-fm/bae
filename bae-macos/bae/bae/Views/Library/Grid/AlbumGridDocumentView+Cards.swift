@@ -5,11 +5,12 @@ import Observation
 /// The grid's album cards: what each shows, its selection's tint, the ⋯
 /// button of the card under the pointer, and the pages the cards hold.
 extension AlbumGridDocumentView {
-    /// The tile for `cell`, showing what the input gives it, made when the
-    /// grid had none; nil when the list holds no row there.
+    /// The tile for `cell`, the cell of the album `albumId`, showing what
+    /// the input gives it, made when the grid had none; nil when the list
+    /// holds no row there.
     func cardView(
         for cell: AlbumGridCell,
-        existing: MacAlbumTile?,
+        albumId: String,
         metrics: AlbumGridMetrics,
         input: AlbumGridInput,
         redraw: Bool
@@ -17,7 +18,7 @@ extension AlbumGridDocumentView {
         guard let given = input.card(cell) else { return nil }
         var props = given.props
         props.hover = moreMenu.card == cell.id
-        guard let tile = existing else {
+        guard let tile = slots[cell.id]?.card else {
             let tile = MacAlbumTile(
                 props,
                 actions: given.actions,
@@ -25,7 +26,7 @@ extension AlbumGridDocumentView {
                 images: input.images
             )
             tile.colors = cardColors
-            recordContent(props, of: cell)
+            recordContent(props, ofAlbum: albumId)
             return tile
         }
         tile.colors = cardColors
@@ -34,7 +35,7 @@ extension AlbumGridDocumentView {
         shown.selected = tile.props.selected
         shown.hover = tile.props.hover
         if shown != tile.props {
-            recordContent(props, of: cell)
+            recordContent(props, ofAlbum: albumId)
         }
         tile.props = props
         tile.decodeSide = metrics.coverSide
@@ -45,10 +46,9 @@ extension AlbumGridDocumentView {
     /// Records that a tile takes words or a cover it did not show.
     private func recordContent(
         _ props: MacAlbumTile.Props,
-        of cell: AlbumGridCell
+        ofAlbum albumId: String
     ) {
         #if DEBUG
-            guard case .album(_, let albumId, _) = cell else { return }
             recorder?.did(.cardContent)
             recorder?.title(props.title, ofAlbum: albumId)
         #endif
@@ -68,8 +68,7 @@ extension AlbumGridDocumentView {
         }
         followsSelection = true
         withObservationTracking {
-            for (id, tile) in cards {
-                guard case .album(let albumId, _) = id else { continue }
+            for case .card(let tile, let albumId) in slots.values {
                 tile.props.selected = selection.contains(albumId)
             }
         } onChange: { [weak self] in

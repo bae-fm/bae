@@ -299,7 +299,7 @@ final class AlbumGridDocumentView: NSView {
                 shift: shift
             )
             switch view {
-            case .card(let card):
+            case .card(let card, _):
                 card.finalWidth = to.width
                 card.modelFrame = to
             case .hosted(let hosted):
@@ -396,17 +396,17 @@ extension AlbumGridDocumentView {
         switch slot.cell {
         case .placeholder:
             return nil
-        case .album:
+        case .album(_, let albumId, _):
             guard
                 let card = cardView(
                     for: slot.cell,
-                    existing: slots[slot.id]?.card,
+                    albumId: albumId,
                     metrics: metrics,
                     input: input,
                     redraw: redraw
                 )
             else { return nil }
-            return adding(.card(card), as: slot.id)
+            return adding(.card(card, albumId: albumId), as: slot.id)
         case .heading, .sectionFiller, .detail, .filler:
             if let existing = slots[slot.id]?.hosted {
                 if redraw {
