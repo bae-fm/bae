@@ -4,7 +4,6 @@ import SwiftUI
 enum StableOptionalTextForeground {
     case primary
     case secondary
-    case tertiary
 }
 
 struct StableOptionalText: View {
@@ -48,8 +47,6 @@ struct StableOptionalText: View {
             baseText
         case .secondary:
             baseText.foregroundStyle(Theme.textSecondary)
-        case .tertiary:
-            baseText.foregroundStyle(Theme.textTertiary)
         }
     }
 
