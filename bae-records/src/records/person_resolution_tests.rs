@@ -213,7 +213,13 @@ async fn a_printed_name_of_a_library_artist_does_not_name_it() {
     add_person(&db, "second", "Other Name", None, None).await;
     let records = crate::test_fixtures::test_records(&db);
     let printed = bae_store::EnteredName::parse("Printed Name").unwrap();
-    records.add_person_other_name("second", &printed).await.unwrap();
+    records
+        .edit_person(
+            "second",
+            crate::PersonEdit { added_names: vec![printed.clone()], ..Default::default() },
+        )
+        .await
+        .unwrap();
 
     let resolved = resolve(&db, &[credit("credit", "Printed Name", None, None)]).await;
 

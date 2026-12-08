@@ -407,7 +407,13 @@ async fn search_library_finds_an_artist_by_another_printed_name() {
     let records = bae_records::test_fixtures::test_records(&db);
     for (artist, name) in [(PERSON_ALBUM, "Printed Alias"), (PERSON_COMPOSER, "Composer Alias")] {
         records
-            .add_person_other_name(artist, &bae_store::EnteredName::parse(name).unwrap())
+            .edit_person(
+                artist,
+                bae_records::PersonEdit {
+                    added_names: vec![bae_store::EnteredName::parse(name).unwrap()],
+                    ..Default::default()
+                },
+            )
             .await
             .unwrap();
     }

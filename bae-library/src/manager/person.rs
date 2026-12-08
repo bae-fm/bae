@@ -25,29 +25,6 @@ impl LibraryManager {
         Ok(self.records.find_person_by_id(person_id).await?)
     }
 
-    /// Give an artist another name, which credits can then print for
-    /// it. A name it already goes by adds nothing.
-    pub async fn add_person_other_name(
-        &self,
-        person_id: &str,
-        name: &str,
-    ) -> Result<(), LibraryError> {
-        let name = credit_name(name)?;
-        Ok(self.records.add_person_other_name(person_id, &name).await?)
-    }
-
-    /// Rename one of an artist's other names; every credit printing
-    /// it prints the new name.
-    pub async fn rename_person_other_name(
-        &self,
-        person_id: &str,
-        key: &str,
-        name: &str,
-    ) -> Result<(), LibraryError> {
-        let name = credit_name(name)?;
-        Ok(self.records.rename_person_other_name(person_id, key, &name).await?)
-    }
-
     /// Change the person `person_id` as `edit` says, in one write: their
     /// name, other names and the bio and links of each language it changes.
     pub async fn edit_person(

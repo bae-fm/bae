@@ -1,31 +1,6 @@
-//! An artist's other names: refused for an artist the library no
-//! longer holds.
+//! An artist's other names.
 
 use super::*;
-
-/// Adding a printed name to an artist the library no longer holds, as one
-/// deleted or merged after the person opened it, is refused as that, and
-/// nothing is written.
-#[tokio::test]
-async fn a_name_for_an_artist_no_longer_held_is_refused() {
-    let (db, _temp) = bae_store::test_fixtures::temp_db(crate::test_fixtures::TEST_SCHEMA).await;
-    let records = crate::test_fixtures::test_records(&db);
-    let name = bae_store::EnteredName::parse("Printed Name").unwrap();
-
-    let refused = records.add_person_other_name("gone", &name).await;
-
-    assert!(
-        matches!(&refused, Err(OtherNameError::PersonMissing(artist)) if artist == "gone"),
-        "{refused:?}"
-    );
-    let held = records
-        .store
-        .read_row(crate::records::person_names::OtherNameCountParams {})
-        .await
-        .unwrap()
-        .names;
-    assert_eq!(held, 0);
-}
 
 /// A role or work credit printing one of the artist's other names links it as
 /// an album credit does: the name is among the artist's other names, and
@@ -96,7 +71,16 @@ async fn role_and_work_credits_link_the_names_they_print() {
     );
     assert_eq!(linked().await, vec![Some(printed.key.clone()); 3]);
 
-    records.remove_person_other_name(PERSON_COMPOSER, &printed.key).await.unwrap();
+    records
+        .edit_person(
+            PERSON_COMPOSER,
+            crate::PersonEdit {
+                name_changes: [(printed.key.clone(), crate::NameChange::Remove)].into(),
+                ..Default::default()
+            },
+        )
+        .await
+        .unwrap();
 
     assert_eq!(linked().await, vec![None, None, None]);
 }

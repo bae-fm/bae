@@ -149,10 +149,6 @@ pub enum LibraryError {
     /// not one of the album's, or the store failed.
     #[error(transparent)]
     PrimaryRelease(bae_records::PrimaryReleaseError),
-    /// Adding or renaming an artist's other name did not commit:
-    /// the artist is not in the library, or the store failed.
-    #[error(transparent)]
-    OtherName(bae_records::OtherNameError),
     /// A person's change to an artist did not commit: the artist is not in
     /// the library as one of its own, a merge named it twice, or the store
     /// failed.
@@ -292,7 +288,6 @@ impl bae_util::task_failure::ReportedBug for LibraryError {
             LibraryError::AdminChangeDismiss(error) => error.reported_bug(),
             LibraryError::RefusedInviteDismiss(error) => error.reported_bug(),
             LibraryError::PrimaryRelease(error) => error.reported_bug(),
-            LibraryError::OtherName(error) => error.reported_bug(),
             LibraryError::PersonEdit(error) => error.reported_bug(),
             LibraryError::Deletion(error) => error.reported_bug(),
             LibraryError::ImageWrite(error) => error.reported_bug(),
@@ -342,7 +337,6 @@ impl LibraryError {
             LibraryError::AdminChangeDismiss(error) => admin_change_dismiss_category(error),
             LibraryError::RefusedInviteDismiss(error) => refused_invite_dismiss_category(error),
             LibraryError::PrimaryRelease(error) => primary_release_category(error),
-            LibraryError::OtherName(error) => other_name_category(error),
             LibraryError::PersonEdit(error) => {
                 write_error_category(error, person_edit_refusal_category)
             }
@@ -575,28 +569,6 @@ impl From<bae_records::PrimaryReleaseError> for LibraryError {
         match error {
             bae_records::PrimaryReleaseError::Database(error) => Self::Database(error),
             error => Self::PrimaryRelease(error),
-        }
-    }
-}
-
-/// The class a surface words a refused printed name in: an artist deleted
-/// or merged after the person opened it is theirs to find again as the
-/// library now holds it.
-fn other_name_category(error: &bae_records::OtherNameError) -> bae_diagnostics::UiErrorCategory {
-    use bae_records::OtherNameError as E;
-    match error {
-        E::Database(error) => bae_diagnostics::database_category(error),
-        E::PersonMissing(_) => bae_diagnostics::UiErrorCategory::ChangedMeanwhile,
-    }
-}
-
-/// A printed name's write that failed in the store is the library's store
-/// failure.
-impl From<bae_records::OtherNameError> for LibraryError {
-    fn from(error: bae_records::OtherNameError) -> Self {
-        match error {
-            bae_records::OtherNameError::Database(error) => Self::Database(error),
-            error => Self::OtherName(error),
         }
     }
 }

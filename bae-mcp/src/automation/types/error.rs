@@ -86,7 +86,6 @@ impl From<LibraryError> for AutomationError {
             | LibraryError::AdminChangeDismiss(_)
             | LibraryError::RefusedInviteDismiss(_)
             | LibraryError::PrimaryRelease(_)
-            | LibraryError::OtherName(_)
             | LibraryError::PersonEdit(_)
             | LibraryError::PictureImage { .. }
             | LibraryError::PersonLookup(_)

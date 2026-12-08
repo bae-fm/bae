@@ -207,7 +207,13 @@ async fn artist_search_follows_writes_to_what_it_finds() {
     assert_eq!(count.next_inline().await.expect("the query stays open").unwrap(), 4);
 
     records
-        .add_person_other_name(FIRST, &bae_store::EnteredName::parse("Artist Name Alias").unwrap())
+        .edit_person(
+            FIRST,
+            bae_records::PersonEdit {
+                added_names: vec![bae_store::EnteredName::parse("Artist Name Alias").unwrap()],
+                ..Default::default()
+            },
+        )
         .await
         .unwrap();
     let named = tokio::time::timeout(HANG_GUARD, live.next_inline())
@@ -234,11 +240,23 @@ async fn a_found_artist_reads_its_image_and_names_in_its_row() {
     let (db, _tmp) = seeded().await;
     let records = test_records(&db);
     records
-        .add_person_other_name(FIRST, &bae_store::EnteredName::parse("Zed Alias").unwrap())
+        .edit_person(
+            FIRST,
+            bae_records::PersonEdit {
+                added_names: vec![bae_store::EnteredName::parse("Zed Alias").unwrap()],
+                ..Default::default()
+            },
+        )
         .await
         .unwrap();
     records
-        .add_person_other_name(FIRST, &bae_store::EnteredName::parse("Alpha Alias").unwrap())
+        .edit_person(
+            FIRST,
+            bae_records::PersonEdit {
+                added_names: vec![bae_store::EnteredName::parse("Alpha Alias").unwrap()],
+                ..Default::default()
+            },
+        )
         .await
         .unwrap();
     let image = write_person_image(&records, FIRST, "artist image bytes").await;

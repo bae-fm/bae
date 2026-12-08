@@ -41,7 +41,6 @@ pub use records::person_fill::{
     FillFetchError, FillPictures, FillRefusal, FillTarget, FillWriteError, PeopleFills,
     PeopleFillsWrite, StagedFillPictures,
 };
-pub use records::person_names::OtherNameError;
 pub use records::track_display::TrackDisplay;
 pub use records::AlbumFields;
 #[cfg(desktop)]

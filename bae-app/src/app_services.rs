@@ -353,9 +353,6 @@ impl AppServices {
         self.library.records().set_sort_language(tag).await
     }
 
-    delegate_async!(manager, add_person_other_name => add_person_other_name(person_id: &str, name: &str) -> Result<(), bae_library::LibraryError>);
-    delegate_async!(manager, rename_person_other_name => rename_person_other_name(person_id: &str, key: &str, name: &str) -> Result<(), bae_library::LibraryError>);
-    delegate_lib!(records, remove_person_other_name => remove_person_other_name(person_id: &str, key: &str) -> ());
     delegate_async!(manager, edit_person => edit_person(person_id: &str, edit: bae_records::PersonEdit) -> Result<(), bae_library::LibraryError>);
     delegate_async!(manager, keep_person_picture => keep_person_picture(person_id: &str, bytes: Vec<u8>, origin_url: Option<String>) -> Result<String, bae_library::LibraryError>);
     delegate_async!(manager, set_main_person_picture => set_main_person_picture(person_id: &str, picture_id: &str) -> Result<(), bae_library::LibraryError>);

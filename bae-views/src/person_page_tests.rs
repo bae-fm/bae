@@ -423,7 +423,13 @@ async fn the_head_lists_the_names_the_person_is_also_credited_as() {
     let records = test_records(&db);
     for name in ["Alias Two", "Alias One"] {
         records
-            .add_person_other_name(PERSON, &bae_store::EnteredName::parse(name).unwrap())
+            .edit_person(
+                PERSON,
+                bae_records::PersonEdit {
+                    added_names: vec![bae_store::EnteredName::parse(name).unwrap()],
+                    ..Default::default()
+                },
+            )
             .await
             .unwrap();
     }
@@ -451,8 +457,20 @@ async fn a_name_two_merged_artists_hold_is_listed_once() {
     let (db, _tmp) = seeded().await;
     let records = test_records(&db);
     let name = bae_store::EnteredName::parse("Shared Alias").unwrap();
-    records.add_person_other_name(PERSON, &name).await.unwrap();
-    records.add_person_other_name(OTHER, &name).await.unwrap();
+    records
+        .edit_person(
+            PERSON,
+            bae_records::PersonEdit { added_names: vec![name.clone()], ..Default::default() },
+        )
+        .await
+        .unwrap();
+    records
+        .edit_person(
+            OTHER,
+            bae_records::PersonEdit { added_names: vec![name.clone()], ..Default::default() },
+        )
+        .await
+        .unwrap();
     records.merge_people(PERSON, OTHER, bae_records::KeptName::This).await.unwrap();
 
     let head = LibraryViews::new(db.clone())

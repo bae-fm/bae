@@ -365,12 +365,28 @@ async fn an_artist_write_answers_the_credits_it_reaches_again() {
     assert_eq!(answer(&db, "New Person").await, CreditResolution::New);
 
     records
-        .add_person_other_name("named", &bae_store::EnteredName::parse("Printed Name").unwrap())
+        .edit_person(
+            "named",
+            bae_records::PersonEdit {
+                added_names: vec![bae_store::EnteredName::parse("Printed Name").unwrap()],
+                ..Default::default()
+            },
+        )
         .await
         .unwrap();
     assert_eq!(answer(&db, "Printed Name").await, CreditResolution::New);
     records
-        .remove_person_other_name("named", &bae_types::text_match::person_name_key("Printed Name"))
+        .edit_person(
+            "named",
+            bae_records::PersonEdit {
+                name_changes: [(
+                    bae_types::text_match::person_name_key("Printed Name"),
+                    bae_records::NameChange::Remove,
+                )]
+                .into(),
+                ..Default::default()
+            },
+        )
         .await
         .unwrap();
     assert_eq!(answer(&db, "Printed Name").await, CreditResolution::New);

@@ -160,7 +160,16 @@ fn a_done_row_follows_its_library_album() {
         let entered = |name: &str| bae_store::EnteredName::parse(name).unwrap();
         assert_eq!(
             lib.moved_after(async {
-                records.add_person_other_name(&person_b, &entered("Printed B")).await.unwrap()
+                records
+                    .edit_person(
+                        &person_b,
+                        bae_records::PersonEdit {
+                            added_names: vec![entered("Printed B")],
+                            ..Default::default()
+                        },
+                    )
+                    .await
+                    .unwrap()
             })
             .await,
             moves([]),
@@ -177,10 +186,16 @@ fn a_done_row_follows_its_library_album() {
         assert_eq!(
             lib.moved_after(async {
                 records
-                    .rename_person_other_name(
+                    .edit_person(
                         &person_b,
-                        &bae_records::credits::OtherName::of("Printed B").key,
-                        &entered("Printed Bee"),
+                        bae_records::PersonEdit {
+                            name_changes: [(
+                                bae_records::credits::OtherName::of("Printed B").key,
+                                bae_records::NameChange::Rename(entered("Printed Bee")),
+                            )]
+                            .into(),
+                            ..Default::default()
+                        },
                     )
                     .await
                     .unwrap()

@@ -2,7 +2,7 @@
 //! when a credit prints one, what the artist page lists and edits, and what
 //! the artist picker offers under each artist.
 //!
-//! A credit name is keyed by its artist and its folded name: one printed name
+//! An other name is keyed by its artist and its folded name: one name
 //! of an artist is one row. A link names it by that key; a
 //! name the person removes or renames is first unlinked or relinked in the
 //! same write, so no link names a key its artist no longer holds.
@@ -11,30 +11,7 @@ use super::person_edits::{PersonEditError, PersonEditRefusal};
 use super::*;
 use crate::credits::{OtherName, PersonOtherName};
 use bae_store::WriteStatements as _;
-use bae_util::timestamp::StoredTimestamp as _;
 use std::collections::BTreeMap;
-
-/// Why an artist's other name could not be added or renamed.
-#[derive(Debug, thiserror::Error)]
-pub enum OtherNameError {
-    /// The artist is not in the library: it was deleted, or merged into
-    /// another, after the person opened it. Nothing was written.
-    #[error("artist {0} is not in the library")]
-    PersonMissing(String),
-    #[error(transparent)]
-    Database(#[from] DbError),
-}
-
-/// A bug the store's write carried back, which the store reported as it
-/// returned; a refusal holds none.
-impl bae_util::task_failure::ReportedBug for OtherNameError {
-    fn reported_bug(&self) -> Option<&coven::task::Bug> {
-        match self {
-            Self::Database(error) => error.reported_bug(),
-            Self::PersonMissing(_) => None,
-        }
-    }
-}
 
 /// The credit name a link to `person_id` stores for `credit`: none where it
 /// folds to the artist's own name, else its key, the name added to the
@@ -414,19 +391,6 @@ coven::read!(
 "#
 );
 
-/// Rename `person_id`'s credit name `key` to `renamed`, for an artist whose
-/// own name's key is `own`, as [`change_other_names_on`] renames it.
-fn rename_other_name_beside(
-    conn: &WriteContext<'_>,
-    person_id: &str,
-    own: &str,
-    key: &str,
-    renamed: &OtherName,
-    now: &str,
-) -> Result<(), DbError> {
-    change_other_names_on(conn, person_id, own, &BTreeMap::from([(key, Some(renamed))]), now)
-}
-
 /// Remove `person_id`'s credit name `key`: its links print the artist's own
 /// name from then on.
 fn remove_other_name_on(
@@ -437,76 +401,6 @@ fn remove_other_name_on(
     relink_other_names(conn, person_id, &BTreeMap::from([(key, None)]))?;
     conn.run(&DeleteOtherNameParams { person_id, name_key: key })?;
     Ok(())
-}
-
-impl Records {
-    /// Give `person_id` the other name `name`. A name that folds to
-    /// the artist's own, or to one it already goes by, adds nothing: the
-    /// artist already goes by it. An artist the library no longer holds is
-    /// refused.
-    pub async fn add_person_other_name(
-        &self,
-        person_id: &str,
-        name: &bae_store::EnteredName,
-    ) -> Result<(), OtherNameError> {
-        let (artist, name) = (person_id.to_string(), name.as_str().to_string());
-        let now = self.store.now_utc().to_rfc3339();
-        let held = self
-            .store
-            .call_sql(move |sql| {
-                let Some(own) = own_name_key_on(&sql, &artist)? else {
-                    return Ok(false);
-                };
-                settle_other_name_beside(&sql, &artist, &own, &OtherName::of(&name), &now)?;
-                Ok(true)
-            })
-            .await?;
-        match held {
-            true => Ok(()),
-            false => Err(OtherNameError::PersonMissing(person_id.to_string())),
-        }
-    }
-
-    /// Rename `person_id`'s credit name `key` to `name`, in one write: its
-    /// links follow it. A new spelling of the same folded name rewrites the
-    /// name; a name another of the artist's names already is joins that one;
-    /// the artist's own name leaves the links printing it, and the credit name
-    /// goes. An artist the library no longer holds is refused.
-    pub async fn rename_person_other_name(
-        &self,
-        person_id: &str,
-        key: &str,
-        name: &bae_store::EnteredName,
-    ) -> Result<(), OtherNameError> {
-        let (artist, key, name) =
-            (person_id.to_string(), key.to_string(), name.as_str().to_string());
-        let now = self.store.now_utc().to_rfc3339();
-        let held = self
-            .store
-            .call_sql(move |sql| {
-                let Some(own) = own_name_key_on(&sql, &artist)? else {
-                    return Ok(false);
-                };
-                rename_other_name_beside(&sql, &artist, &own, &key, &OtherName::of(&name), &now)?;
-                Ok(true)
-            })
-            .await?;
-        match held {
-            true => Ok(()),
-            false => Err(OtherNameError::PersonMissing(person_id.to_string())),
-        }
-    }
-
-    /// Remove `person_id`'s credit name `key`, in one write: its links print
-    /// the artist's own name from then on.
-    pub async fn remove_person_other_name(
-        &self,
-        person_id: &str,
-        key: &str,
-    ) -> Result<(), DbError> {
-        let (person_id, key) = (person_id.to_string(), key.to_string());
-        self.store.call_sql(move |sql| remove_other_name_on(&sql, &person_id, &key)).await
-    }
 }
 
 // How many printed names the artists hold.

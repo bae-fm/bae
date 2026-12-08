@@ -303,7 +303,13 @@ async fn person_albums_order_by_year_then_title_with_unknown_years_last() {
     }
     library.write(&test_records(&db)).await;
     test_records(&db)
-        .add_person_other_name(PERSON_A, &bae_store::EnteredName::parse("Artist Alias").unwrap())
+        .edit_person(
+            PERSON_A,
+            bae_records::PersonEdit {
+                added_names: vec![bae_store::EnteredName::parse("Artist Alias").unwrap()],
+                ..Default::default()
+            },
+        )
         .await
         .unwrap();
 

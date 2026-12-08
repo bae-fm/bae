@@ -150,7 +150,16 @@ fn the_album_credits_print_as_one_line() {
         let entered = |name: &str| bae_store::EnteredName::parse(name).unwrap();
         assert_eq!(
             lib.moved_after(async {
-                records.add_person_other_name(&picked_id, &entered("Other Name")).await.unwrap()
+                records
+                    .edit_person(
+                        &picked_id,
+                        bae_records::PersonEdit {
+                            added_names: vec![entered("Other Name")],
+                            ..Default::default()
+                        },
+                    )
+                    .await
+                    .unwrap()
             })
             .await,
             shown("First Artist, Printed Second, Other Name")
@@ -158,7 +167,17 @@ fn the_album_credits_print_as_one_line() {
         assert_eq!(
             lib.moved_after(async {
                 records
-                    .rename_person_other_name(&picked_id, &other_name.key, &entered("Other NAME"))
+                    .edit_person(
+                        &picked_id,
+                        bae_records::PersonEdit {
+                            name_changes: [(
+                                other_name.key.clone(),
+                                bae_records::NameChange::Rename(entered("Other NAME")),
+                            )]
+                            .into(),
+                            ..Default::default()
+                        },
+                    )
                     .await
                     .unwrap()
             })
@@ -167,7 +186,20 @@ fn the_album_credits_print_as_one_line() {
         );
         assert_eq!(
             lib.moved_after(async {
-                records.remove_person_other_name(&picked_id, &other_name.key).await.unwrap()
+                records
+                    .edit_person(
+                        &picked_id,
+                        bae_records::PersonEdit {
+                            name_changes: [(
+                                other_name.key.clone(),
+                                bae_records::NameChange::Remove,
+                            )]
+                            .into(),
+                            ..Default::default()
+                        },
+                    )
+                    .await
+                    .unwrap()
             })
             .await,
             shown("First Artist, Printed Second, Renamed Artist")
