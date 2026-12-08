@@ -31,7 +31,7 @@ impl LibraryManager {
     pub async fn library_image_file_for_test(
         &self,
         id: &str,
-        image_type: &LibraryImageType,
+        image_type: &bae_records::LibraryImageType,
     ) -> Result<Option<coven::FileRef>, LibraryError> {
         Ok(self.records.library_image_file(id, image_type).await?)
     }
@@ -106,7 +106,10 @@ impl LibraryManager {
     /// The cover [`ImageRef`] for one release — its image id paired with the
     /// cover's version — or `None` when the release has no cover row.
     #[cfg(any(test, feature = "test-utils"))]
-    pub async fn cover_ref(&self, release_id: &str) -> Result<Option<ImageRef>, LibraryError> {
+    pub async fn cover_ref(
+        &self,
+        release_id: &str,
+    ) -> Result<Option<bae_records::ImageRef>, LibraryError> {
         Ok(bae_records::cover_ref(release_id, self.records.cover_version(release_id).await?))
     }
 }

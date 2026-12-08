@@ -20,10 +20,8 @@ use thiserror::Error;
 use crate::sync::S3ConfigData;
 use bae_diagnostics::{Diagnostics, SyncOperation, TelemetryEvent};
 use bae_records::GallerySource;
-use bae_records::{
-    CoverCopy, DbFile, DbRelease, ImageRef, LibraryImageType, NewEmbeddedPreview, NewReleasePreview,
-};
-#[cfg(desktop)]
+use bae_records::{CoverCopy, DbFile, DbRelease, NewEmbeddedPreview, NewReleasePreview};
+#[cfg(any(test, feature = "test-utils"))]
 use bae_records::{DbAlbum, DbPerson, DbTrack};
 #[cfg(desktop)]
 use bae_records::{NewCover, NewCoverPicture};
