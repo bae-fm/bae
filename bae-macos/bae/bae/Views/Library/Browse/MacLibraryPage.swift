@@ -27,10 +27,12 @@ struct MacLibraryPage<Content: View>: View {
                     maxHeight: .infinity,
                     alignment: .topLeading
                 )
-                .background(
-                    Theme.surface,
-                    in: RoundedRectangle(cornerRadius: ThemeRadius.panel)
-                )
+                .background {
+                    SlideFillBackground(
+                        fill: Theme.surface,
+                        radius: ThemeRadius.panel
+                    )
+                }
                 .clipShape(RoundedRectangle(cornerRadius: ThemeRadius.panel))
             if besideList {
                 card

@@ -55,7 +55,7 @@ struct LibraryView: View {
             .frame(maxWidth: .infinity, maxHeight: .infinity)
             .environment(\.libraryPageScrolls, pageScrolls)
         }
-        .background(Theme.background)
+        .background { PageBackground() }
         .task(id: uiStore.libraryBrowserMode) {
             switch uiStore.libraryBrowserMode {
             case .albums:

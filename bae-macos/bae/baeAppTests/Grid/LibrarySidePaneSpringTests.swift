@@ -43,6 +43,97 @@ struct LibrarySidePaneSpringTests {
         }
     }
 
+    @Test("A card drawn off its place fails the picture check")
+    func aCardOffItsPlaceFails() async throws {
+        try await GridWindow.open(.landscape) { run in
+            let change = try await run.toggleSidePane(
+                opening: true,
+                pictures: true
+            )
+            let titles = run.recorder.titles
+            #expect(
+                GridMotionChecks.coverProblems(
+                    change,
+                    titles: titles,
+                    sizes: true
+                )
+                .isEmpty,
+                "the pictures of the toggle show a cover off its card"
+            )
+            let middle = change.samples[change.samples.count / 2]
+            let key = try #require(
+                GridMotionChecks.cards(middle)
+                    .filter { middle.visible.contains($0.value) }.keys.sorted()
+                    .first
+            )
+            let moved = RecordedChange(
+                before: change.before,
+                sampleBefore: change.sampleBefore.map {
+                    Self.moving(key, in: $0, by: 24)
+                },
+                frames: change.frames,
+                passes: change.passes,
+                samples: change.samples.map { Self.moving(key, in: $0, by: 24) }
+            )
+            #expect(
+                !GridMotionChecks.coverProblems(
+                    moved,
+                    titles: titles,
+                    sizes: true
+                )
+                .isEmpty,
+                "the check found no fault in a card drawn 24 points from its place"
+            )
+        }
+    }
+
+    @Test("A toggle slides the artists page's fill on the pane's spring")
+    func fillsSlide() async throws {
+        try await GridWindow.open(.landscape) { run in
+            let ui = run.target.uiStore
+            ui.setLibraryBrowserMode(.artists)
+            run.afterwards { ui.setLibraryBrowserMode(.albums) }
+            try await Wait.until("the artists page to place its fill") {
+                run.recorder.fillReports > 0
+            }
+            let mark = run.recording.mark()
+            try run.press("Queue")
+            try await run.recording.waitFor(.sidePaneOpened, since: mark)
+            let slide = try #require(
+                run.recorder.fillSlides.last,
+                "no fill slid with the pane"
+            )
+            #expect(slide.count > 0)
+            #expect(slide.begin == run.recorder.paneBegins.last)
+            #expect(
+                run.recorder.fillSettles.allSatisfy { $0 < 1 },
+                "the end of the slide moved a fill by \(run.recorder.fillSettles)"
+            )
+            _ = try await run.toggleSidePane(opening: false)
+        }
+    }
+
+    /// `sample` with the card `key` `distance` points right of its place.
+    private static func moving(
+        _ key: String,
+        in sample: MotionRecording.Sample,
+        by distance: CGFloat
+    ) -> MotionRecording.Sample {
+        var slots = sample.slots
+        slots[key] = slots[key]?.offsetBy(dx: distance, dy: 0)
+        return MotionRecording.Sample(
+            time: sample.time,
+            offset: sample.offset,
+            motion: sample.motion,
+            visible: sample.visible,
+            content: sample.content,
+            heading: sample.heading,
+            slots: slots,
+            opacities: sample.opacities,
+            stack: sample.stack
+        )
+    }
+
     @Test(
         "A toggle while the pane moves turns every card from where it stands",
         arguments: GridWindowSize.allCases

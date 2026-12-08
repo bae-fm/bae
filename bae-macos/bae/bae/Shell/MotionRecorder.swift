@@ -57,6 +57,12 @@
         @ObservationIgnored
         private var storedPaneSteps: [PaneStep] = []
         @ObservationIgnored
+        private var storedFillSlides: [FillSlide] = []
+        @ObservationIgnored
+        private var storedFillSettles: [CGFloat] = []
+        @ObservationIgnored
+        private var storedFillReports = 0
+        @ObservationIgnored
         private var storedEvents: [Announcement] = []
         @ObservationIgnored
         private var storedFrames: [Frame] = []
@@ -114,6 +120,25 @@
         var paneSteps: [PaneStep] {
             access(keyPath: \.paneSteps)
             return storedPaneSteps
+        }
+
+        /// The slides of the window's fills so far.
+        var fillSlides: [FillSlide] {
+            access(keyPath: \.fillSlides)
+            return storedFillSlides
+        }
+
+        /// How many times an anchor has told the window where its fill
+        /// stands.
+        var fillReports: Int {
+            access(keyPath: \.fillReports)
+            return storedFillReports
+        }
+
+        /// How far the end of each slide moved each fill, in points.
+        var fillSettles: [CGFloat] {
+            access(keyPath: \.fillSettles)
+            return storedFillSettles
         }
 
         /// The ticks of the window's clock so far, one for each callback of
@@ -271,6 +296,25 @@
                 frame: frame
             )
             withMutation(keyPath: \.ticks) { storedTicks.append(tick) }
+        }
+
+        /// Records that `count` fills slid on springs that began at `begin`.
+        func fillsSlid(count: Int, begin: CFTimeInterval) {
+            withMutation(keyPath: \.fillSlides) {
+                storedFillSlides.append(FillSlide(count: count, begin: begin))
+            }
+        }
+
+        /// Records that an anchor told the window where its fill stands.
+        func fillReported() {
+            withMutation(keyPath: \.fillReports) { storedFillReports += 1 }
+        }
+
+        /// Records how far the end of a slide moved a fill.
+        func fillSettled(moved: CGFloat) {
+            withMutation(keyPath: \.fillSettles) {
+                storedFillSettles.append(moved)
+            }
         }
 
         /// Records that a side pane spring began at `time`.

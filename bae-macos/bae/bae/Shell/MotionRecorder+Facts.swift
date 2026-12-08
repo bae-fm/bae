@@ -41,6 +41,13 @@
             case contentMounted
         }
 
+        /// The fills of the window that moved on the compositor with the side
+        /// pane: how many, and when their springs began.
+        struct FillSlide: Sendable {
+            let count: Int
+            let begin: CFTimeInterval
+        }
+
         /// The spring of the motion that runs at a pass.
         struct PassSpring: Sendable {
             /// When the spring began, on `CACurrentMediaTime`'s clock.

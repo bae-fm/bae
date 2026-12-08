@@ -602,12 +602,17 @@ area that moves with it on the compositor. The album grid's cards, heading and
 scroll view are such parts, and no frame of the slide lays the window out while
 the grid is the section. Every other screen in the content area (Import, the
 artists and composers lists, a person's page, the other sections) follows the
-slide with no jump: SwiftUI draws its parts, and no part of them is a plain
-layer that Core Animation draws itself, so the window gives such a section its
-width on each frame of the slide, from where the pane stands, and SwiftUI lays
-the section out on the main thread on each of those frames. A plain layer on
-such a screen that moves or changes size, such as a fill, divider, border or
-box, moves on the pane's spring on the compositor, its size as a layer size.
+slide with no jump. The rounded fill of the card that the artists and
+composers lists, a person's page and a work's page show their detail in is a
+plain layer that the window draws behind the section: it moves and resizes on
+the pane's spring, from where it stands to where the section puts it once the
+pane has stopped, which the window reads from one layout of the section at that
+width before the slide. The rest of such a screen is SwiftUI, which cannot be a
+plain layer: the window gives the section its width on each frame of the
+slide, from where the pane stands, and SwiftUI lays the section out on the main
+thread on each of those frames, with the text, the lists and the panes beside
+them, such as Import's pane for the selected folder. Import's divider stands
+where the list's width puts it and moves only with that width.
 The page's background shows in the space the pane has still to cover while it
 opens. A pane that opens from closed builds its content once the window has
 sent the slide's first frame to the screen, so that the first frame waits for no

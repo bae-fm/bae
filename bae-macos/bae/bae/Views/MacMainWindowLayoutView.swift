@@ -20,6 +20,7 @@ final class MacMainWindowLayoutView: NSView {
     override var isFlipped: Bool { true }
 
     let motion = SidePaneMotion()
+    private let fills = SlideFills()
     private let titleBar = ResizeReportingHostingView()
     private let content = NSHostingView<AnyView>.intrinsic()
     private let queuePanel = NSHostingView<AnyView>.intrinsic()
@@ -63,6 +64,7 @@ final class MacMainWindowLayoutView: NSView {
     override init(frame: NSRect) {
         super.init(frame: frame)
         wantsLayer = true
+        fills.host = self
         queuePanel.wantsLayer = true
         // The accessibility tree reads the title bar, the section, the side
         // pane, then the bar, as the boards do.
@@ -96,6 +98,9 @@ final class MacMainWindowLayoutView: NSView {
         self.parts = parts
         self.hosted = hosted
         self.recorder = recorder
+        #if DEBUG
+            fills.recorder = recorder
+        #endif
         showsSidePane = showSidePane
         followsSidePane = false
         layer?.backgroundColor = colors.page
@@ -154,6 +159,16 @@ final class MacMainWindowLayoutView: NSView {
         let follows = paneSprings > 0 && slideFollows
         let contentWidth = follows ? min(width, shownPaneX) : paneX
         let wasPaneX = queuePanel.frame.minX
+        let finalFills =
+            toggled && follows
+            ? measureFills(
+                contentFrame: CGRect(
+                    x: 0,
+                    y: titleHeight,
+                    width: paneX,
+                    height: middleHeight
+                )
+            ) : nil
 
         titleBar.frame = CGRect(x: 0, y: 0, width: width, height: titleHeight)
         content.frame = CGRect(
@@ -183,8 +198,34 @@ final class MacMainWindowLayoutView: NSView {
         }
         if toggled {
             movePane(from: wasPaneX, to: paneX)
+            slideFills(to: finalFills)
         }
         follow(follows)
+    }
+
+    /// Where the section's fills stand once the pane has stopped, read from
+    /// one layout of the section in `contentFrame`, its final frame. A
+    /// section that SwiftUI draws follows the pane frame by frame, and its
+    /// fills move on the pane's spring from where they stand to there.
+    private func measureFills(contentFrame: CGRect) -> [ObjectIdentifier:
+        CGRect]
+    {
+        fills.beginMeasuring()
+        content.frame = contentFrame
+        content.layoutSubtreeIfNeeded()
+        return fills.endMeasuring()
+    }
+
+    /// Moves the section's fills to `final` on the pane's spring and begin
+    /// time; a section on the compositor has none.
+    private func slideFills(to final: [ObjectIdentifier: CGRect]?) {
+        guard let final else { return }
+        fills.slide(
+            to: final,
+            spring: QueuePanelMotion.spring,
+            begin: motion.beginTime(),
+            key: "side pane fill \(motion.serial)"
+        )
     }
 
     /// Plays the pane's motion from its place before the toggle: an
@@ -218,6 +259,7 @@ final class MacMainWindowLayoutView: NSView {
         guard paneSprings == 0 else { return }
         needsLayout = true
         layoutSubtreeIfNeeded()
+        fills.settle()
     }
 
     /// Gives each hosting view its root once the window takes new parts,
@@ -235,7 +277,9 @@ final class MacMainWindowLayoutView: NSView {
             #endif
             titleBar.rootView = root(parts.titleBar)
             content.rootView = root(
-                parts.content.environment(\.sidePaneMotion, motion)
+                parts.content
+                    .environment(\.sidePaneMotion, motion)
+                    .environment(\.slideFills, fills)
             )
             nowPlayingBar.rootView = root(parts.nowPlayingBar)
             // New roots are new content: the window measures both bars
