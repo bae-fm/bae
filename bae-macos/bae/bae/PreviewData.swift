@@ -2,14 +2,10 @@
     import BaeKit
     import Foundation
 
-    /// Sample data the album grid's SwiftUI previews read. The rest of the
-    /// fixtures live in `Fixtures/`, compiled only into the test and shot targets.
-    enum PreviewData {
-        /// The grid list, derived from the detail payloads so the grid summaries and
-        /// the seeded `releaseDetails` agree on release ids. Ordered a-01..a-23,
-        /// matching `albumDetailList`.
-        static let albums: [BridgeAlbum] = albumDetailList.map(\.album)
-    }
+    /// The namespace of the sample data that previews and fixtures read.
+    /// Most of it is in `Fixtures/`, which only the test and shot targets
+    /// compile.
+    enum PreviewData {}
 
     extension BridgeDurationClock {
         /// The clock core shows for a track `ms` milliseconds long ("3:07"),
