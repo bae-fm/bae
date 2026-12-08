@@ -69,6 +69,7 @@ struct LibraryFrameTimeTests {
             found += GridMotionChecks.laysOutOnce(
                 step,
                 change.passes,
+                before: change.before,
                 ticks: run.recording.ticks()
             )
         }

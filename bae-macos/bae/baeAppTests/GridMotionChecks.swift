@@ -130,18 +130,28 @@ extension GridMotionChecks {
     /// A change of the grid's own lays the grid out once, where the change
     /// ends, and Core Animation plays the motion: between the motion's first
     /// pass and its pass at rest, no pass moves a slot from where the first
-    /// pass put it, and the window's clock ticks no frame. A pass in that
-    /// time that moves nothing, such as one for new input, lays out no frame
-    /// of the motion. A change that moves no slot has no motion to judge.
-    /// The check prints how long the motion ran from its first pass to its
-    /// rest. Spec: "A change of the grid's own then runs with no layout of
-    /// the grid on any frame".
+    /// pass put it, and the window's clock ticks no frame. The motion's
+    /// first pass is the first that moves a slot from where the pass before
+    /// it (`before` for the change's first pass) put it: a pass that moves
+    /// nothing, such as one for new input, or the click that opens a detail
+    /// at no height while it reads, lays out no frame of the motion. A
+    /// change that moves no slot has no motion to judge. The check prints
+    /// how long the motion ran from its first pass to its rest. Spec: "A
+    /// change of the grid's own then runs with no layout of the grid on any
+    /// frame".
     static func laysOutOnce(
         _ step: String,
         _ passes: [MotionRecording.Pass],
+        before: MotionRecording.Pass?,
         ticks: [MotionRecorder.Tick]
     ) -> [String] {
-        guard let first = passes.firstIndex(where: \.motion) else {
+        let previous = [before] + passes.dropLast().map(Optional.some)
+        guard
+            let first = passes.indices.first(where: { index in
+                passes[index].motion
+                    && moves(passes[index], from: previous[index])
+            })
+        else {
             print("FRAMES \(step): no pass of a motion")
             return []
         }
@@ -389,5 +399,17 @@ extension GridMotionChecks {
             abs(a.maxX - b.maxX),
             abs(a.maxY - b.maxY)
         )
+    }
+
+    /// Whether `pass` put a slot somewhere other than `previous` had it; a
+    /// change's first pass with no pass before it moves its slots.
+    private static func moves(
+        _ pass: MotionRecording.Pass,
+        from previous: MotionRecording.Pass?
+    ) -> Bool {
+        guard let previous else { return true }
+        return pass.slots.contains { key, frame in
+            previous.slots[key].map { distance($0, frame) > 0.5 } ?? false
+        }
     }
 }
