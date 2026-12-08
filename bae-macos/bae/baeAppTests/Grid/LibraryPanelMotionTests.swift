@@ -69,38 +69,29 @@ struct LibraryPanelMotionTests {
 
 extension RecordedChange {
     /// The pictures whose panel, found by its colour down column `x`, has its
-    /// top anywhere but at its slot's top in each sample the picture may
-    /// show (`samples(around:)`). Spec: "Every frame draws the open detail
-    /// only inside its row."
+    /// top anywhere but at its slot's top in the sample the picture shows
+    /// (`GridMotionChecks.pictureProblems`). Spec: "Every frame draws the
+    /// open detail only inside its row."
     func offTop(_ step: String, panel: [UInt8], x: Int, inset: Int)
         -> [String]
     {
-        let first = frames.first?.time ?? 0
-        return frames.compactMap { frame in
-            let may = samples(around: frame.time)
-            guard
-                let newest = may.last, let slot = newest.detail,
-                slot.height > 100,
-                let pixels = frame.pixels(),
+        GridMotionChecks.pictureProblems(self) { sample, pixels in
+            guard let slot = sample.detail, slot.height > 100,
                 let run = pixels.run(
                     x: x,
-                    containing: Int(max(slot.minY, newest.visible.minY))
+                    containing: Int(max(slot.minY, sample.visible.minY))
                         + inset + 12,
                     colour: panel
                 )
             else { return nil }
             // The panel draws only inside the visible area.
-            let top = max(Double(run.lowerBound), newest.visible.minY)
-            let slotTops = may.compactMap { sample in
-                sample.detail.map {
-                    max($0.minY, sample.visible.minY) + Double(inset)
-                }
-            }
-            guard !slotTops.contains(where: { abs(top - $0) <= 2 }) else {
-                return nil
-            }
-            return
-                "\(step) t=\(Int((frame.time - first) * 1000))ms: the panel's top is at \(Int(top)), its slot's at \(slotTops.map { String(Int($0)) }.joined(separator: " or "))"
+            let top = max(Double(run.lowerBound), sample.visible.minY)
+            let slotTop = max(slot.minY, sample.visible.minY) + Double(inset)
+            return abs(top - slotTop) <= 2
+                ? []
+                : [
+                    "\(step): the panel's top is at \(Int(top)), its slot's at \(Int(slotTop))"
+                ]
         }
     }
 }

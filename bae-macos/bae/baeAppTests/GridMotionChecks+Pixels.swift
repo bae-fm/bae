@@ -125,8 +125,7 @@ extension GridMotionChecks {
                 found.append("\(time): no sample of the grid came before it")
                 continue
             }
-            shown = min(shown, around.upperBound)
-            let may = shown...around.upperBound
+            let may = min(shown, around.upperBound)...around.upperBound
             guard
                 let best = shownSample(
                     among: samples,
@@ -142,6 +141,7 @@ extension GridMotionChecks {
             }
             judged += 1
             if !best.problems.isEmpty {
+                change.attach(frame, named: "picture with problems")
                 found.append(
                     "\(time): "
                         + closest(
@@ -534,46 +534,51 @@ extension GridMotionChecks {
     }
 
     /// No picture of the detail's panel reaches below its slot or over the
-    /// first row of cards below it: the panel's colour, found down the column
-    /// `x` from inside the panel, ends at the slot's bottom or above it, and
-    /// above the top of the first row below the slot. A change whose pictures
-    /// show no panel at all is a problem. Spec: "Every frame draws the open
-    /// detail only inside its row."
+    /// first row of cards below it, in the sample the picture shows
+    /// (`pictureProblems`): the panel's colour, found down the column `x`
+    /// from 20 points below the slot's visible top, ends at the slot's bottom
+    /// or above it, and above the top of the first row below the slot. The
+    /// panel's colour is the picture's own at that row, which shows a panel
+    /// that is still fading in. A sample whose slot is 100 points tall or
+    /// less, whose row is out of view, or whose picture shows nothing but the
+    /// page at the row is not judged, and a change whose pictures show no
+    /// panel in a sample judged is a problem. Spec: "Every frame draws the
+    /// open detail only inside its row."
     static func panelEnds(
         _ change: RecordedChange,
         x: Int
     ) -> [String] {
-        let sights = change.panelSights(x: x, below: 20)
-        // A picture that shows nothing drawn at the row is not judged; but a
-        // change whose pictures show no panel at all is a problem.
-        if !sights.contains(where: { $0.run != nil }) {
-            return ["no picture shows the detail's panel at column \(x)"]
-        }
-        return sights.compactMap { sight in
-            guard let run = sight.run else { return nil }
-            // The picture may show any of the samples around it.
-            let bottom =
-                sight.may.compactMap { $0.detail?.maxY }
-                .max() ?? sight.slot.maxY
+        pictureProblems(change) { sample, pixels in
+            guard let slot = sample.detail, slot.height > 100 else {
+                return nil
+            }
+            let row = Int(max(slot.minY, sample.visible.minY)) + 20
+            // Below the grid's visible area the window draws no panel.
+            guard Double(row) < sample.visible.maxY else { return nil }
+            let own = pixels.colour(x: x, y: row)
+            guard
+                !MotionRecording.Pixels.similar(
+                    own,
+                    pixels.colour(x: 8, y: row)
+                ),
+                let run = pixels.run(x: x, containing: row, colour: own)
+            else { return nil }
             let ends = Double(run.upperBound)
-            if ends > bottom + 2 {
-                change.attach(sight.frame, named: "panel below its slot")
-                return
-                    "\(sight.at): the panel is drawn to \(run.upperBound), below its slot's bottom at \(Int(bottom))"
+            if ends > slot.maxY + 2 {
+                return [
+                    "the panel is drawn to \(run.upperBound), below its slot's bottom at \(Int(slot.maxY))"
+                ]
             }
             // The first row below the slot: the cards that stand at or below
-            // the slot's top, in a sample the picture may show.
-            func rowBelow(_ sample: MotionRecording.Sample) -> Double? {
-                guard let slot = sample.detail else { return nil }
-                let tops = cards(sample).values.map { Double($0.minY) }
-                return tops.filter { $0 >= Double(slot.minY) - 1 }.min()
+            // the slot's top.
+            let below = cards(sample).values.map { Double($0.minY) }
+                .filter { $0 >= Double(slot.minY) - 1 }.min()
+            if let below, ends > below + 2 {
+                return [
+                    "the panel is drawn to \(run.upperBound), over the first row of cards below it, which starts at \(Int(below))"
+                ]
             }
-            if let row = sight.may.compactMap(rowBelow).max(), ends > row + 2 {
-                change.attach(sight.frame, named: "panel over the row below")
-                return
-                    "\(sight.at): the panel is drawn to \(run.upperBound), over the first row of cards below it, which starts at \(Int(row))"
-            }
-            return nil
+            return []
         }
     }
 

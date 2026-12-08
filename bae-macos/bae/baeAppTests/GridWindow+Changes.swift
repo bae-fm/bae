@@ -115,55 +115,6 @@ struct RecordedChange {
         return Self.indices(around: time, in: shown).map { shown[$0] } ?? []
     }
 
-    /// What one picture shows of the detail's panel.
-    struct PanelSight {
-        /// The picture, and its time since the first, for a message.
-        let frame: MotionRecording.Frame
-        let at: String
-        /// The samples the picture may show (`samples(around:)`).
-        let may: ArraySlice<MotionRecording.Sample>
-        /// The detail's slot in the newest of them.
-        let slot: CGRect
-        /// The panel's rows down the column, nil when the picture does not
-        /// decode or shows nothing but the page at the row.
-        let run: ClosedRange<Int>?
-    }
-
-    /// Each picture whose newest sample has a detail slot taller than 100
-    /// and the row `offset` points below the slot's visible top, within the
-    /// grid's visible area: the run of the panel's colour down column `x`
-    /// through that row. The panel's colour is the picture's own at the row, which
-    /// shows a panel that is still fading in, unless it is the colour of the
-    /// page at the window's left margin, where nothing is drawn yet.
-    func panelSights(x: Int, below offset: Int) -> [PanelSight] {
-        let first = frames.first?.time ?? 0
-        return frames.compactMap { frame -> PanelSight? in
-            let may = samples(around: frame.time)
-            guard let sample = may.last, let slot = sample.detail,
-                slot.height > 100
-            else { return nil }
-            let row = Int(max(slot.minY, sample.visible.minY)) + offset
-            // Below the grid's visible area the window draws no panel.
-            guard Double(row) < sample.visible.maxY else { return nil }
-            let pixels = frame.pixels()
-            var run: ClosedRange<Int>?
-            if let pixels {
-                let own = pixels.colour(x: x, y: row)
-                let page = pixels.colour(x: 8, y: row)
-                if !MotionRecording.Pixels.similar(own, page) {
-                    run = pixels.run(x: x, containing: row, colour: own)
-                }
-            }
-            return PanelSight(
-                frame: frame,
-                at: "t=\(Int((frame.time - first) * 1000))ms",
-                may: may,
-                slot: slot,
-                run: run
-            )
-        }
-    }
-
     /// Attaches the picture `frame`, named for `problem`, and beside it the
     /// change's record from 150 ms before the picture to 50 ms after: the
     /// time of each pass and sample, with its detail slots' frames and
