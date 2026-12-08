@@ -187,7 +187,7 @@ non_owner_types = [
     "bae_track_audio::decode::SegmentDecodeParams",
     "bae_playback::stream_pipeline::DecoderSetup",
     "bae_playback::stream_pipeline::DecodeFailureReport",
-    "bae_playback::service::PreparedAudioSegment",
+    "bae_track_audio::stream_decode::PreparedAudioSegment",
     "bae_playback::service::PlaybackPreparedTrack",
     # What opening a library hands the app, and what a join hands the
     # bridge: the joined library's handle, with what failed once it was
@@ -435,7 +435,7 @@ task_types = [
     "bae_audio::sparse_buffer::SharedSparseBuffer",
     "bae_track_audio::data_source::FillTask",
     # One track's decode for a caller outside the library.
-    "bae_library::track_decode::TrackDecode",
+    "bae_track_audio::track_decode::TrackDecode",
     # One device reset the app confirms once, or again to finish one that
     # stopped partway.
     "bae_bridge::host::bootstrap::BridgeDeviceReset",
@@ -660,10 +660,10 @@ task_types = [
 # Task starts are listed with them: each starts a service's long-lived work,
 # which the handle it returns stops.
 [composition_roots]
-# Opens the library manager over the store, building its transfer queues once,
-# and starts the services that run while a library is open: its tables, views
-# and cast picker, playback, and on desktop the import service.
-"bae-library/src/assembly.rs" = ["open_library_manager", "start_library_services"]
+# Opens the library manager and the transfers over the store, and starts the
+# services that run while a library is open: its tables, views and cast
+# picker, playback, and on desktop the import service and the release editor.
+"bae-library/src/assembly.rs" = ["open_library_manager", "release_editor", "start_library_services"]
 # The open library's constructor builds it from the parts the composition root
 # started, and its getters hand each interface the composition root starts the
 # parts of the library it composes.
@@ -675,6 +675,11 @@ task_types = [
     "OpenLibrary::profiles",
     "OpenLibrary::membership",
     "OpenLibrary::sync_status",
+    "OpenLibrary::secrets",
+    "OpenLibrary::files",
+    "OpenLibrary::track_streams",
+    "OpenLibrary::transfers",
+    "OpenLibrary::release_editor",
     "OpenLibrary::views",
     "OpenLibrary::playback",
     "OpenLibrary::cast_picker",
@@ -847,11 +852,16 @@ task_types = [
 # An owner's constructor builds the owner, and the parts it holds that nothing
 # else shares.
 "bae-automation/src/automation.rs" = ["Automation::new"]
+"bae-diagnostics/src/owned_tasks.rs" = ["OwnedTasks::new"]
+"bae-import/src/release_editor.rs" = ["ReleaseEditor::new"]
 "bae-members/src/membership.rs" = ["Membership::new"]
 "bae-members/src/profiles.rs" = ["Profiles::new"]
 "bae-preferences/src/row.rs" = ["PreferencesRow::new"]
+"bae-preferences/src/secrets.rs" = ["ServerSecrets::new"]
 "bae-records/src/release_cover_lists.rs" = ["ReleaseCoverLists::new"]
 "bae-sync-status/src/sync_status.rs" = ["SyncStatus::new"]
+"bae-track-audio/src/track_streams.rs" = ["TrackStreams::new"]
+"bae-transfers/src/transfers/mod.rs" = ["Transfers::open"]
 "bae-views/src/lib.rs" = ["LibraryViews::new"]
 # Patterns compiled on first use and kept for the process: the process is
 # their scope.
@@ -1034,9 +1044,6 @@ task_types = [
     "resume_join",
 ]
 "bae-library/src/manager/service.rs" = ["LibraryManager::new"]
-# An owner's task set, which each owner that starts tasks builds from the
-# runtime, diagnostics and closing signal its composition root hands it.
-"bae-diagnostics/src/owned_tasks.rs" = ["OwnedTasks::new"]
 "bae-transfers/src/transfers/pin_transfer.rs" = [
     "ReleaseTransfer::new",
     # A pin's task: its running op holds the abort a cancel uses.
