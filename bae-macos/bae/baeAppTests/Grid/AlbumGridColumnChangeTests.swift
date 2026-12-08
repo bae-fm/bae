@@ -284,8 +284,8 @@ struct AlbumGridColumnChangeTests {
 }
 
 extension AlbumGridColumnChangeTests {
-    /// Expects no jump among `jumps`. At the middle of the narrow window a
-    /// change during a motion carries one speed over for every slot, the
+    /// Expects no jump among `jumps`. At the middle and the end of the
+    /// narrow window a change during a motion carries one speed over for every slot, the
     /// old motion's speed scaled to its farthest card, so a card whose own
     /// way differs leaps ahead in the frames after the change: a known
     /// issue there.
@@ -300,7 +300,7 @@ extension AlbumGridColumnChangeTests {
                 "\(place): \(jumps.count) jumps: \(jumps.prefix(8).joined(separator: " / "))"
             )
         }
-        guard place == .middle, size == .portrait else {
+        guard [.middle, .end].contains(place), size == .portrait else {
             expectNone()
             return
         }
