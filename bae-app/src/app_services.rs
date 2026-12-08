@@ -337,16 +337,11 @@ impl AppServices {
         bytes: Vec<u8>,
         origin_url: Option<String>,
     ) -> Result<String, bae_library::LibraryError> {
-        // Decoding and re-encoding the image is CPU work.
-        let jpeg = self
+        Ok(self
             .library
-            .diagnostics()
-            .blocking("resize an artist picture", move || {
-                bae_util::stored_image::stored_jpeg(&bytes)
-            })
-            .await?
-            .map_err(|detail| bae_library::LibraryError::PictureImage { detail })?;
-        Ok(self.library.records().keep_person_picture(person_id, jpeg, origin_url).await?)
+            .records()
+            .keep_person_image(self.library.diagnostics(), person_id, bytes, origin_url)
+            .await?)
     }
     delegate_view!(album_ids_between => album_ids_between(sort: &[bae_views::AlbumSortCriterion], group_by_artist: bool, from: bae_views::album::AlbumCard<'_>, to: bae_views::album::AlbumCard<'_>) -> Vec<String>);
     delegate_view!(albums_in_browse_order => albums_in_browse_order(sort: &[bae_views::AlbumSortCriterion], album_ids: Vec<String>, group_by_artist: bool) -> Vec<bae_views::album_detail::AlbumSummary>);

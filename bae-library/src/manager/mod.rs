@@ -218,6 +218,16 @@ impl From<bae_records::TrackAudioError> for LibraryError {
     }
 }
 
+impl From<bae_records::KeptImageError> for LibraryError {
+    fn from(error: bae_records::KeptImageError) -> Self {
+        match error {
+            bae_records::KeptImageError::Image { detail } => Self::PictureImage { detail },
+            bae_records::KeptImageError::Unfinished(error) => error.into(),
+            bae_records::KeptImageError::Edit(error) => error.into(),
+        }
+    }
+}
+
 impl From<bae_records::RequestedDeletionError> for LibraryError {
     fn from(error: bae_records::RequestedDeletionError) -> Self {
         use bae_records::RequestedDeletionError as E;

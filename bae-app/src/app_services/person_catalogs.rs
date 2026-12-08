@@ -225,14 +225,14 @@ impl AppServices {
                     .library_languages()
                     .await
                     .map_err(bae_library::LibraryError::from)?;
-                let fetcher = bae_catalogs::person_fill::PersonFetcher::new(
-                    session,
-                    std::sync::Arc::new(self.library.remote_images().clone()),
-                    self.library.diagnostics().clone(),
-                    languages,
-                );
                 let fills = records
-                    .fetch_people_fills(&fetcher, vec![target])
+                    .fetch_people_fills_through(
+                        session,
+                        self.library.remote_images(),
+                        self.library.diagnostics(),
+                        languages,
+                        vec![target],
+                    )
                     .await
                     .map_err(bae_library::LibraryError::from)?;
                 Some(bae_records::PeopleFillsWrite::new(

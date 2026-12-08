@@ -274,6 +274,20 @@ impl Records {
             .await
     }
 
+    /// [`Records::fetch_people_fills`] asking through `session`, with the
+    /// pictures cached in `images`, in the library's `languages`.
+    pub async fn fetch_people_fills_through(
+        &self,
+        session: bae_catalogs::providers::CatalogSession,
+        images: &bae_catalogs::remote_image::RemoteImageCache,
+        diagnostics: &bae_diagnostics::Diagnostics,
+        languages: Vec<String>,
+        targets: Vec<FillTarget>,
+    ) -> Result<PeopleFills, FillFetchError> {
+        let fetcher = PersonFetcher::new(session, images.clone(), diagnostics.clone(), languages);
+        self.fetch_people_fills(&fetcher, targets).await
+    }
+
     /// Fetch what the people `targets` are filled with, then what each person
     /// their fills name as a member or a band, and the library lacks, is
     /// filled with: their texts and picture, and no members or bands. A

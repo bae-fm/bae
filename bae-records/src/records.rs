@@ -104,6 +104,7 @@ mod release_locality;
 mod release_tracks;
 pub mod release_with_files;
 pub mod track_display;
+pub use person_pictures::KeptImageError;
 pub use release_deletion::{
     Deleted, DeletionError, DeletionRefusal, ReleaseDeletion, RequestedDeletionError,
 };

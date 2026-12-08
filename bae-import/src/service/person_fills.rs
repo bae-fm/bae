@@ -46,13 +46,15 @@ where
     if targets.is_empty() {
         return Ok(bae_records::PeopleFills::default());
     }
-    let fetcher = bae_catalogs::person_fill::PersonFetcher::new(
-        catalogs.session().await?,
-        std::sync::Arc::new(remote_images.clone()),
-        diagnostics.clone(),
-        profiles.library_languages().await?,
-    );
-    Ok(records.fetch_people_fills(&fetcher, targets).await?)
+    Ok(records
+        .fetch_people_fills_through(
+            catalogs.session().await?,
+            remote_images,
+            diagnostics,
+            profiles.library_languages().await?,
+            targets,
+        )
+        .await?)
 }
 
 #[cfg(test)]

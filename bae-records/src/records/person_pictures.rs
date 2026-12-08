@@ -74,7 +74,39 @@ impl KeptPersonPicture {
     }
 }
 
+/// Keeping a picture an artist was given as image bytes failed.
+#[derive(Debug, thiserror::Error)]
+pub enum KeptImageError {
+    /// The image cannot be decoded or resized.
+    #[error("the picture failed: {detail}")]
+    Image { detail: String },
+    /// Resizing ran apart from its caller and gave no result.
+    #[error(transparent)]
+    Unfinished(#[from] bae_util::task_failure::TaskFailed),
+    #[error(transparent)]
+    Edit(#[from] PersonEditError),
+}
+
 impl Records {
+    /// Keep the image in `bytes`, in any format bae reads, downscaled to the
+    /// JPEG bae stores, as [`Records::keep_person_picture`] does.
+    pub async fn keep_person_image(
+        &self,
+        diagnostics: &bae_diagnostics::Diagnostics,
+        person_id: &str,
+        bytes: Vec<u8>,
+        origin_url: Option<String>,
+    ) -> Result<String, KeptImageError> {
+        // Decoding and re-encoding the image is CPU work.
+        let jpeg = diagnostics
+            .blocking("resize an artist picture", move || {
+                bae_util::stored_image::stored_jpeg(&bytes)
+            })
+            .await?
+            .map_err(|detail| KeptImageError::Image { detail })?;
+        Ok(self.keep_person_picture(person_id, jpeg, origin_url).await?)
+    }
+
     /// Keep the picture `jpeg`, a JPEG [`bae_util::stored_image::stored_jpeg`]
     /// made, for the artist `person_id`; `origin_url` is the address of the
     /// source picture it copies, `None` for a picked file. It is the artist's
