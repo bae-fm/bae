@@ -1,8 +1,9 @@
 import Foundation
 import Observation
 
-/// What the sources a person's linked records give the person's editor, and
-/// the artists a catalog lists under a name.
+/// What the sources a person's linked records give the person's editor, the
+/// artists a catalog lists under a name, and the people the catalogs find for
+/// a name typed into an artist picker.
 public final class PersonSources: Sendable, Observable {
     /// The source menus of the editor of an artist for a library language,
     /// each source's row as it answers.
@@ -20,6 +21,12 @@ public final class PersonSources: Sendable, Observable {
     public let searchCatalog:
         @Sendable (_ catalog: BridgeLookupCatalog, _ name: String) async throws
             -> PulledValues<BridgeCatalogSearchState>
+    /// Where the catalogs' search for the people listed under `name` stands,
+    /// from searching to the people the library doesn't hold.
+    public let catalogPeople:
+        @Sendable (_ name: String) async throws -> PulledValues<
+            BridgeCatalogPeopleState
+        >
     /// The bytes of the picture a source shows at an address.
     public let pictureBytes: @Sendable (_ url: String) async throws -> Data
 
@@ -37,6 +44,10 @@ public final class PersonSources: Sendable, Observable {
             -> PulledValues<BridgeCatalogSearchState> = { _, _ in
                 throw StubError.notImplemented
             },
+        catalogPeople:
+            @escaping @Sendable (String) async throws -> PulledValues<
+                BridgeCatalogPeopleState
+            > = { _ in throw StubError.notImplemented },
         pictureBytes:
             @escaping @Sendable (String) async throws -> Data = { _ in
                 throw StubError.notImplemented
@@ -45,6 +56,7 @@ public final class PersonSources: Sendable, Observable {
         self.menus = menus
         self.pictures = pictures
         self.searchCatalog = searchCatalog
+        self.catalogPeople = catalogPeople
         self.pictureBytes = pictureBytes
     }
 
@@ -74,6 +86,9 @@ public final class PersonSources: Sendable, Observable {
                     )
                 )
             },
+            catalogPeople: {
+                PulledValues(try await handle.subscribeCatalogPeople(name: $0))
+            },
             pictureBytes: { try await handle.sourcePictureBytes(url: $0) }
         )
     }
@@ -83,7 +98,8 @@ public final class PersonSources: Sendable, Observable {
     extension PersonSources {
         /// Sources over fixed values, for shots and tests: the editor's menus
         /// are `menus`, the pictures sheet's sections `pictures`, a catalog
-        /// search stands at `search`, and `bytes` gives the bytes of a source picture.
+        /// search stands at `search`, and `bytes` gives the bytes of a source
+        /// picture.
         public static func fixed(
             menus: BridgePersonSourceMenus,
             pictures: BridgePersonSourcePictures,

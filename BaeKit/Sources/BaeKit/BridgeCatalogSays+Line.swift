@@ -30,4 +30,12 @@ extension BridgeCatalogSays {
             return nil
         }
     }
+
+    /// The address of the catalog's thumbnail of the artist: Discogs' only.
+    public var thumbnail: String? {
+        switch self {
+        case .musicBrainz: nil
+        case .discogs(let thumbnail): thumbnail
+        }
+    }
 }

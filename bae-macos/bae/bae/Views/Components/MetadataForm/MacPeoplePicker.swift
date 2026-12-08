@@ -3,10 +3,14 @@ import SwiftUI
 
 /// The artist field's dropdown: a `MacPickList` of people. A credit of the
 /// field is a row ending in ✕, with a New chip when it adds a person. A New
-/// credit's Suggested people, and the people the search found, are rows ending
-/// in ›: a click anywhere on the row credits the person, by their own name,
-/// and closes the dropdown, which never opens a person's page. The search is
-/// its own live query, open while the dropdown is.
+/// credit's Suggested people, the library people the search found and the
+/// people MusicBrainz and Discogs found that the library doesn't hold are rows
+/// ending in ›: a click anywhere on the row credits the person, by their own
+/// name, and closes the dropdown, which never opens a person's page. The
+/// library search is its own live query, open while the dropdown is; the
+/// catalogs' search starts once typing pauses, with a loading row in its
+/// people's place until they answer and one line naming a catalog bae cannot
+/// reach.
 struct MacPeoplePicker: View {
     let field: BridgeArtistField?
     let artistSearch: ArtistSearchOpener
@@ -18,8 +22,18 @@ struct MacPeoplePicker: View {
     private var query: String
     @State
     private var search: ArtistSearchResults?
+    @State
+    private var catalogs = AsyncSubscriptionReader<BridgeCatalogPeopleState>()
     @Environment(\.debounceClock)
     private var debounceClock
+    @Environment(PersonSources.self)
+    private var sources
+    @Environment(UiStore.self)
+    private var uiStore
+
+    /// How long typing pauses before the catalogs are asked: each ask is a
+    /// request to a service that limits how often bae may ask.
+    static let catalogPause: Duration = .milliseconds(500)
 
     /// The picker open on `field`, with `query` already typed.
     init(
@@ -41,6 +55,7 @@ struct MacPeoplePicker: View {
             query: $query,
             placeholder: "Find a person, or type a new name",
             fieldLabel: "Person",
+            note: unreachableLine,
             add: addWords,
             onAdd: addTypedPerson
         ) {
@@ -85,8 +100,13 @@ struct MacPeoplePicker: View {
                         }
                 }
             }
+            if !typedName.isEmpty {
+                catalogPeople
+            }
         }
         .onChange(of: query) { search?.search(query) }
+        .task(id: typedName) { await searchCatalogs(for: typedName) }
+        .onDisappear { catalogs.close() }
         .task {
             let opened = ArtistSearchResults(
                 open: artistSearch,
@@ -102,8 +122,8 @@ struct MacPeoplePicker: View {
     }
 
     /// One person the search found: their picture and name, and the other
-    /// name the search matched, if it matched one; a row whose page has not
-    /// answered yet is the loading row.
+    /// name the search matched, if it matched one, else what MusicBrainz says
+    /// of them; a row whose page has not answered yet is the loading row.
     private func foundPerson(_ result: BridgeArtistSearchResult?)
         -> some View
     {
@@ -117,12 +137,67 @@ struct MacPeoplePicker: View {
                         comment:
                             "Second line of a found person: the other name the search matched"
                     )
-                },
+                } ?? result?.says?.line,
             chevron: true,
             loading: result == nil,
             action: {
                 if let result { pick(result.artist, replacing: nil) }
             }
+        )
+    }
+
+    /// The people the catalogs found that the library doesn't hold, drawn as
+    /// the library's are, or the loading row until the catalogs answer.
+    @ViewBuilder
+    private var catalogPeople: some View {
+        switch catalogs.value {
+        case .none, .searching:
+            MacLibraryRowButton(loading: true, action: {})
+        case .answered(let people, _):
+            ForEach(people, id: \.found.recordId) { person in
+                MacLibraryRowButton(
+                    remotePicture: person.found.says.thumbnail,
+                    title: person.found.name,
+                    subtitle: person.found.says.line,
+                    chevron: true,
+                    action: { pickCataloged(person) }
+                )
+            }
+        }
+    }
+
+    /// The line naming the catalogs bae could not reach, in their people's
+    /// place.
+    private var unreachableLine: String? {
+        guard !typedName.isEmpty,
+            case .answered(_, let unreachable) = catalogs.value,
+            !unreachable.isEmpty
+        else { return nil }
+        let names = unreachable.map { bridgeLookupCatalogName(catalog: $0) }
+        return String(
+            localized: "bae cannot reach \(names.formatted(.list(type: .or))).",
+            comment:
+                "The line in the artist dropdown where the catalogs' people would be, when bae cannot reach a catalog; %@ names the catalogs, as a list joined with or (MusicBrainz or Discogs)"
+        )
+    }
+
+    /// Ask the catalogs for the people listed under `name` once typing has
+    /// paused, or stop asking when nothing is typed.
+    private func searchCatalogs(for name: String) async {
+        guard !name.isEmpty else {
+            catalogs.close()
+            return
+        }
+        do {
+            try await debounceClock.sleep(for: Self.catalogPause)
+        }
+        catch {
+            return
+        }
+        let sources = sources
+        catalogs.open(
+            { try await sources.catalogPeople(name) },
+            onError: { [uiStore] in uiStore.showError($0) }
         )
     }
 
@@ -168,6 +243,13 @@ struct MacPeoplePicker: View {
             next.append(picked)
         }
         onChange(next)
+        onClose()
+    }
+
+    /// Credit `person`, a person a catalog found, as a new person linked to
+    /// their record, after the field's credits, and close.
+    private func pickCataloged(_ person: BridgeCatalogPerson) {
+        onChange(assignments + [.cataloged(person)])
         onClose()
     }
 

@@ -52,6 +52,26 @@ extension ShotScene {
             )
         },
         ShotScene(
+            id: "mac.album.edit.artist-searching",
+            size: albumEditorSize,
+            frame: .window(title: "bae", titleBar: .hidden)
+        ) {
+            albumEditorStage(
+                stage: .artistPicker(.catalogsAnswering),
+                release: artistPickerRelease(.catalogsAnswering)
+            )
+        },
+        ShotScene(
+            id: "mac.album.edit.artist-unreachable",
+            size: albumEditorSize,
+            frame: .window(title: "bae", titleBar: .hidden)
+        ) {
+            albumEditorStage(
+                stage: .artistPicker(.catalogsUnreachable),
+                release: artistPickerRelease(.catalogsUnreachable)
+            )
+        },
+        ShotScene(
             id: "mac.album.edit.artist-new",
             size: albumEditorSize,
             frame: .window(title: "bae", titleBar: .hidden)
@@ -125,9 +145,21 @@ extension ShotScene {
     )
 
     /// What the album artist field's people picker shows: the credits of the
-    /// field alone, a search that found people, a typed new person, and the
-    /// people suggested for a new credit.
-    enum ArtistPickerExample { case open, searching, typedNew, suggested }
+    /// field alone, a search that found library and catalog people, the same
+    /// search while the catalogs answer and with the catalogs out of reach, a
+    /// typed new person, and the people suggested for a new credit.
+    enum ArtistPickerExample {
+        case open, searching, catalogsAnswering, catalogsUnreachable, typedNew,
+            suggested
+
+        /// Whether the person has typed into the picker's search.
+        var searches: Bool {
+            switch self {
+            case .searching, .catalogsAnswering, .catalogsUnreachable: true
+            case .open, .typedNew, .suggested: false
+            }
+        }
+    }
 
     private static let editedReleaseId = "rel-board-0"
 
@@ -498,7 +530,7 @@ extension ShotScene {
             )
         }
         switch example {
-        case .open, .searching:
+        case .open, .searching, .catalogsAnswering, .catalogsUnreachable:
             return BridgeArtistField(
                 standing: .library,
                 credits: [mara(join: nil)]
@@ -550,14 +582,23 @@ extension ShotScene {
             BridgeArtistSearchResult(
                 artist: person("Mara Quill", id: "board-artist-Mara Quill"),
                 image: artistImage("Mara Quill"),
-                matchedCreditName: "Mara Quil"
+                matchedCreditName: "Mara Quil",
+                says: nil
             ),
             BridgeArtistSearchResult(
                 artist: person("Mara Quill Quartet", id: "mara-quill-quartet"),
                 image: artistImage("Mara Quill Quartet"),
-                matchedCreditName: nil
+                matchedCreditName: nil,
+                says: .musicBrainz(
+                    disambiguation: "jazz quartet",
+                    kind: .group,
+                    country: "NO",
+                    begin: "2004",
+                    end: "2015"
+                )
             ),
         ]
+        let catalogState = catalogPeople(example)
         // The board's dropdown is centred under the field, its arrow in the
         // middle of its 360-point top edge.
         return MacPopoverInPlace(arrowSide: .top, arrowOffset: 180) {
@@ -565,11 +606,61 @@ extension ShotScene {
                 field: artistPickerField(example),
                 artistSearch: { _ in .fixed(found, answers: UnansweredCount())
                 },
-                query: example == .searching ? "Mara" : "",
+                query: example.searches ? "Mara" : "",
                 onChange: { _ in },
                 onClose: {}
             )
             .environment(\.debounceClock, NoWaitClock())
+            .environment(
+                PersonSources(
+                    catalogPeople: { _ in .fixed(catalogState) },
+                    // A Discogs thumbnail's address is the board's name for
+                    // its picture.
+                    pictureBytes: { try BoardArtwork.data(named: $0) }
+                )
+            )
+        }
+    }
+
+    /// Where the catalogs' search for the typed name stands in `example`: the
+    /// people MusicBrainz and Discogs found, still searching, or neither
+    /// reachable.
+    private static func catalogPeople(_ example: ArtistPickerExample)
+        -> BridgeCatalogPeopleState
+    {
+        switch example {
+        case .catalogsAnswering:
+            return .searching
+        case .catalogsUnreachable:
+            return .answered(people: [], unreachable: [.musicBrainz, .discogs])
+        default:
+            return .answered(
+                people: [
+                    BridgeCatalogPerson(
+                        catalog: .musicBrainz,
+                        found: BridgeCatalogArtistMatch(
+                            recordId: "mara-quell-mb",
+                            name: "Mara Quell",
+                            says: .musicBrainz(
+                                disambiguation: "singer-songwriter",
+                                kind: .person,
+                                country: "CA",
+                                begin: "1990",
+                                end: nil
+                            )
+                        )
+                    ),
+                    BridgeCatalogPerson(
+                        catalog: .discogs,
+                        found: BridgeCatalogArtistMatch(
+                            recordId: "4242",
+                            name: "Mara Quinn",
+                            says: .discogs(thumbnail: "Mara Quinn")
+                        )
+                    ),
+                ],
+                unreachable: []
+            )
         }
     }
 
@@ -585,7 +676,8 @@ extension ShotScene {
         -> CGPoint
     {
         switch example {
-        case .open, .searching: CGPoint(x: 22.5, y: 173)
+        case .open, .searching, .catalogsAnswering, .catalogsUnreachable:
+            CGPoint(x: 22.5, y: 173)
         case .typedNew: CGPoint(x: 83.25, y: 173)
         case .suggested: CGPoint(x: 41.25, y: 173)
         }

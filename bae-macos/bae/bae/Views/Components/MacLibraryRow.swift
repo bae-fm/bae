@@ -31,6 +31,9 @@ struct MacLibraryRow: View {
     var picture: BridgeImageRef?
     /// A playlist's picture, in place of `picture`.
     var playlistCover: BridgePlaylistCover?
+    /// The address of a picture a source shows, in place of `picture`: a
+    /// catalog's thumbnail of a person it found.
+    var remotePicture: String?
     var title: String?
     var subtitle: String?
     var trailing: String?
@@ -134,6 +137,14 @@ struct MacLibraryRow: View {
             PlaylistPicture(cover: playlistCover, size: ThemeSize.rowArtwork)
                 .clipShape(RoundedRectangle(cornerRadius: ThemeRadius.artwork))
         }
+        else if let remotePicture {
+            RemotePicture(address: remotePicture)
+                .frame(
+                    width: ThemeSize.rowArtwork,
+                    height: ThemeSize.rowArtwork
+                )
+                .clipShape(RoundedRectangle(cornerRadius: ThemeRadius.artwork))
+        }
         else {
             Artwork(
                 imageRef: picture,
@@ -209,6 +220,7 @@ struct MacLibraryRow: View {
 struct MacLibraryRowButton: View {
     var picture: BridgeImageRef?
     var playlistCover: BridgePlaylistCover?
+    var remotePicture: String?
     var title: String?
     var subtitle: String?
     var trailing: String?
@@ -231,6 +243,7 @@ struct MacLibraryRowButton: View {
             MacLibraryRow(
                 picture: picture,
                 playlistCover: playlistCover,
+                remotePicture: remotePicture,
                 title: title,
                 subtitle: subtitle,
                 trailing: trailing,

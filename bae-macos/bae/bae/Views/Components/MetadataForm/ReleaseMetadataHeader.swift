@@ -143,6 +143,25 @@ extension BridgeCredited {
             join: nil
         )
     }
+
+    /// A person a catalog found, in a new place of a credit list: a new
+    /// person by the catalog's name for them, linked to their record.
+    static func cataloged(_ person: BridgeCatalogPerson) -> Self {
+        let record = person.found.recordId
+        return BridgeCredited(
+            artist: .credit(
+                credit: BridgeArtistCredit(
+                    name: person.found.name,
+                    sortName: nil,
+                    musicbrainzArtistId: person.catalog == .musicBrainz
+                        ? record : nil,
+                    discogsArtistId: person.catalog == .discogs ? record : nil,
+                    creditedAs: nil
+                )
+            ),
+            join: nil
+        )
+    }
 }
 
 /// A badge beside an artist field's names: its words and its tone.
