@@ -34,7 +34,7 @@
     var bar = h('div', { className: 'bae-i-navbar-row' },
       props.back ? h('button', { type: 'button', className: 'bae-i-navbar-back', 'aria-label': props.backLabel || props.back },
         iosGlyph('backward', 'icon-large'), h('span', null, props.back)) : h('span', { className: 'bae-i-navbar-spacer' }),
-      !props.large && props.title ? h('h1', { className: cx('bae-i-navbar-title', props.titlePicture && 'bae-i-navbar-title-person'), style: props.titleStrength != null ? { opacity: Number(props.titleStrength) } : null }, props.titlePicture ? h(Artwork, { title: props.titlePicture, size: 24, round: true }) : null, props.title) : null,
+      !props.large && props.title ? h('h1', { className: cx('bae-i-navbar-title', props.titlePicture && 'bae-i-navbar-title-person'), style: props.titleStrength != null ? { opacity: Number(props.titleStrength) } : null }, props.titlePicture ? barPicture(props.titlePicture, props.titleShape, 24) : null, props.title) : null,
       h('span', { className: 'bae-i-navbar-trailing' }, props.trailing || null));
     return h('header', { className: 'bae-i-navbar', 'aria-hidden': props.behind || null }, bar,
       props.large && props.title ? h('h1', { className: 'bae-i-navbar-large' }, props.title) : null);

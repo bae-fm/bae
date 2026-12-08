@@ -15,12 +15,12 @@
     return { content: content, over: over };
   }
 
-  // `close`: the leading button is Close, for a screen that edits (Edit, Pictures); `action`: a text button at the bar's end (Save); `titlePicture`, `titleStrength` and `tint`: a person's page shows their small picture and name in the bar as the header scrolls under it, at a strength in step with how much of it has gone, and the bar takes the tint Material gives it once content is under it.
+  // `close`: the leading button is Close, for a screen that edits (Edit, Pictures); `action`: a text button at the bar's end (Save); `titlePicture`, `titleShape`, `titleStrength` and `tint`: a page shows its subject's small picture (`titleShape`: round for a person, `cover` or `playlist` as each page's header draws it) and name in the bar as the header scrolls under it, at a strength in step with how much of it has gone, and the bar takes the tint Material gives it once content is under it.
   // A screen's bar, 64dp on the page's own colour: the back button, which every bar has, named Back, or `backLabel` where it names where it goes (Back to library on a screen opened from the library), the title, and `menu`, a choice that applies to the whole screen (History's whose plays), at the bar's end, opening a menu of its choices.
   function AndroidTopBar(props) {
     return h('header', { className: cx('bae-a-topbar', props.tint && 'bae-a-topbar-tint') },
       h(AndroidIconButton, { icon: props.close ? 'close' : 'back', label: props.close ? 'Close' : props.backLabel || 'Back' }),
-      props.title ? h('h1', { className: props.titlePicture ? 'bae-a-topbar-person' : null, style: props.titleStrength != null ? { opacity: Number(props.titleStrength) } : null }, props.titlePicture ? h(Artwork, { title: props.titlePicture, size: 28, round: true }) : null, props.title) : null,
+      props.title ? h('h1', { className: props.titlePicture ? 'bae-a-topbar-person' : null, style: props.titleStrength != null ? { opacity: Number(props.titleStrength) } : null }, props.titlePicture ? barPicture(props.titlePicture, props.titleShape, 28) : null, props.title) : null,
       props.action ? h('span', { className: 'bae-a-topbar-more' }, h(AndroidButton, { kind: 'text' }, props.action)) : null,
       props.menu ? h('button', { type: 'button', 'aria-haspopup': 'menu', className: 'bae-a-topbar-menu' }, props.menu, h(Glyph, { name: 'down', size: 'medium' })) : null,
       props.more ? h('span', { className: 'bae-a-topbar-more' }, h(AndroidIconButton, { icon: 'more', label: props.more })) : null);

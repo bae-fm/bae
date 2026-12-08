@@ -21,6 +21,7 @@
     W('Paused', rows(null, row(album, { current: true }))),
     W('Artist', rows(null, row(album, { artist: 'Mara Quill' }))),
     W('Listed', rows(null, row(listed, { key: 1 }), row(listed, { key: 2 }))),
+    W('No cover', rows(null, row(listed, { noCover: true }))),
     W('Listed, playing', rows(null, row(listed, { current: true }))),
     W('History', rows(null, row(listed, { key: 1, time: '9:41 PM', who: 'Ana' }), row(listed, { key: 2, time: '9:37 PM', who: 'Ana' }))),
     W('Dragging', rows(null, row(listed, { key: 1 }), row(listed, { key: 2, dragging: true }), row(listed, { key: 3 }))),

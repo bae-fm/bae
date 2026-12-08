@@ -110,7 +110,7 @@
   function AndroidDetailScreen(props) {
     var split = splitOverlays(props.children);
     return h('div', { className: 'bae-a-screen bae-a-libscreen', style: { width: Number(props.width || 412), height: Number(props.height || 916) } },
-      h(AndroidTopBar, { backLabel: props.back ? 'Back to ' + props.back : 'Back to library', more: props.menu ? (props.menuLabel || 'Album options') : null, title: props.title, titlePicture: props.titlePicture, titleStrength: props.titleStrength, tint: props.tint }),
+      h(AndroidTopBar, { backLabel: props.back ? 'Back to ' + props.back : 'Back to library', more: props.menu ? (props.menuLabel || 'Album options') : null, title: props.title, titlePicture: props.titlePicture, titleShape: props.titleShape, titleStrength: props.titleStrength, tint: props.tint }),
       h('main', { className: 'bae-a-libbody' }, split.content),
       h(AndroidNowPlayingBar, { title: props.trackTitle, artist: props.trackArtist, album: props.trackAlbum, noCover: props.trackNoCover, playing: props.playing, waiting: props.waiting, held: props.held, elapsed: props.elapsed, duration: props.duration, casting: props.casting, repeat: props.repeat }),
       split.over);

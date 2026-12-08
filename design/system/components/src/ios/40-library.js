@@ -81,7 +81,7 @@
           over));
   }
 
-  // `titlePicture` and `titleStrength`: a person's page shows their small picture and name in the bar as the header scrolls under it, at a strength (0 to 1) in step with how much of the header has gone, 1 once the picture and the name are wholly gone, on the same baseline as the back button's words.
+  // `titlePicture`, `titleShape` and `titleStrength`: a page shows its subject's small picture (`titleShape`: round for a person, `cover` or `playlist` as each page's header draws it) and name in the bar as the header scrolls under it, at a strength (0 to 1) in step with how much of the header has gone, 1 once the picture and the name are wholly gone, on the same baseline as the back button's words.
   // A page about one thing, opened from the library: the bar with the back button, named by the screen it goes back to (`back`, Albums unless given), and More when the page has a menu (`menu`); the page's content; and the mini player over the foot. `keyboard` draws the keyboard up, with no mini player. `dimmed` dims the whole screen, its bars, mini player, keyboard and home indicator included, under a long-pressed track row, which `IosTrackRow` raises over the dim with its menu.
   function IosDetailScreen(props) {
     var split = iosLibraryOverlays(props.children);
@@ -89,7 +89,7 @@
     if (props.keyboard) return h(IosScreen, { back: props.back || 'Albums', trailing: more, keyboard: true, dimmed: props.dimmed, width: props.width, height: props.height }, props.children);
     return h('div', { className: cx('bae-i-screen', props.dimmed && 'bae-i-screen-dimmed'), style: { width: Number(props.width || 402), height: Number(props.height || 874) } },
       iosStatusBar(),
-      h(IosNavBar, { back: props.back || 'Albums', title: props.title, titlePicture: props.titlePicture, titleStrength: props.titleStrength, trailing: more, behind: split.modal }),
+      h(IosNavBar, { back: props.back || 'Albums', title: props.title, titlePicture: props.titlePicture, titleShape: props.titleShape, titleStrength: props.titleStrength, trailing: more, behind: split.modal }),
       h('main', { className: 'bae-i-main bae-i-libbody', 'aria-hidden': split.modal }, split.content),
       h(IosNowPlayingBar, { title: props.trackTitle, artist: props.trackArtist, album: props.trackAlbum, noCover: props.trackNoCover, playing: props.playing, waiting: props.waiting, elapsed: props.elapsed, duration: props.duration, casting: props.casting, error: props.barError, behind: split.modal }),
       h('div', { className: 'bae-i-home', 'aria-hidden': true }),
