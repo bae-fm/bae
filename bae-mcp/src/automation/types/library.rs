@@ -44,29 +44,19 @@ pub(crate) struct AutomationReleaseSummary {
     pub cover: Option<AutomationImageRef>,
 }
 
-/// A release's files in this device's upload queue. Mirrors
-/// `bae_views::album_detail::ReleaseUpload`'s counts.
+/// A release's files in this device's upload queue.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize)]
 pub(crate) struct AutomationReleaseUpload {
     pub queued: u32,
     pub uploading: u32,
 }
 
-/// A release's storage state. Mirrors `bae_views::album_detail::ReleaseStorageState`.
+/// A release's storage state.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize)]
 #[serde(rename_all = "snake_case", tag = "place")]
 pub(crate) enum AutomationReleaseStorageState {
     OnOneDevice,
     InStorage { pinned: bool },
-}
-
-impl From<ReleaseStorageState> for AutomationReleaseStorageState {
-    fn from(state: ReleaseStorageState) -> Self {
-        match state {
-            ReleaseStorageState::OnOneDevice => Self::OnOneDevice,
-            ReleaseStorageState::InStorage { pinned } => Self::InStorage { pinned },
-        }
-    }
 }
 
 /// A storage transition a release allows. Mirrors
@@ -156,7 +146,6 @@ pub(crate) enum AutomationGalleryLabel {
 pub(crate) enum AutomationGallerySource {
     Cover { image: AutomationImageRef },
     ReleaseFile { file_id: String },
-    EmbeddedPicture { picture_id: String },
 }
 
 #[derive(Debug, Clone, Serialize)]

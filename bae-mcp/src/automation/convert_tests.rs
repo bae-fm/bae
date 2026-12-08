@@ -173,26 +173,26 @@ mod release_metadata_update_input {
 /// The storage state and actions serialize as snake_case strings.
 #[test]
 fn release_storage_state_and_actions_serialize_snake_case() {
-    let summary = AutomationReleaseSummary::from_core(bae_views::album_detail::ReleaseSummary {
+    let summary = AutomationReleaseSummary {
         id: "rel-1".to_string(),
         album_id: "alb-1".to_string(),
         media: vec![bae_types::pressing::MediaCount {
             medium: bae_types::pressing::Medium::Digital,
             count: 1,
         }],
-        storage_state: ReleaseStorageState::InStorage { pinned: true },
+        storage_state: AutomationReleaseStorageState::InStorage { pinned: true },
         storage_actions: vec![
-            ReleaseStorageAction::Unpin,
-            ReleaseStorageAction::MoveToThisDevice,
-            ReleaseStorageAction::Upload,
-            ReleaseStorageAction::Pin,
+            AutomationReleaseStorageAction::Unpin,
+            AutomationReleaseStorageAction::MoveToThisDevice,
+            AutomationReleaseStorageAction::Upload,
+            AutomationReleaseStorageAction::Pin,
         ],
         upload: None,
         transitioning: true,
         file_count: 2,
         total_size: 100,
         cover: None,
-    });
+    };
     let json = serde_json::to_value(summary).unwrap();
 
     assert_eq!(json["storage_state"], serde_json::json!({"place": "in_storage", "pinned": true}));
@@ -204,18 +204,18 @@ fn release_storage_state_and_actions_serialize_snake_case() {
 
 #[test]
 fn a_local_release_serializes_its_state_and_absent_transfer() {
-    let summary = AutomationReleaseSummary::from_core(bae_views::album_detail::ReleaseSummary {
+    let summary = AutomationReleaseSummary {
         id: "rel-2".to_string(),
         album_id: "alb-1".to_string(),
         media: Vec::new(),
-        storage_state: ReleaseStorageState::OnOneDevice,
+        storage_state: AutomationReleaseStorageState::OnOneDevice,
         storage_actions: Vec::new(),
         upload: None,
         transitioning: false,
         file_count: 0,
         total_size: 0,
         cover: None,
-    });
+    };
     let json = serde_json::to_value(summary).unwrap();
 
     assert_eq!(json["storage_state"], serde_json::json!({"place": "on_one_device"}));

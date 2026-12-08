@@ -18,21 +18,6 @@ fn every_tool_input_schema_has_root_object_type() {
 mod release_storage_action {
     use super::*;
 
-    fn summary(actions: Vec<AutomationReleaseStorageAction>) -> AutomationReleaseSummary {
-        AutomationReleaseSummary {
-            id: "release-1".to_string(),
-            album_id: "album-1".to_string(),
-            media: Vec::new(),
-            storage_state: AutomationReleaseStorageState::InStorage { pinned: false },
-            storage_actions: actions,
-            upload: None,
-            transitioning: false,
-            file_count: 11,
-            total_size: 320_000_000,
-            cover: None,
-        }
-    }
-
     fn parse(args: Value) -> ReleaseStorageActionInput {
         from_value::<ReleaseStorageActionInput>(args).expect("the tool's own input shape")
     }
@@ -86,7 +71,7 @@ mod release_storage_action {
                 "release_id": "release-1",
                 "action": { "kind": name, "destination_dir": "/music/out" },
             }));
-            let refusal = require_action(&summary(vec![action]), A::Unpin, "unpin")
+            let refusal = require_action("release-1", &[action], A::Unpin, "unpin")
                 .err()
                 .filter(|_| action != A::Unpin);
             if let Some(refusal) = refusal {
@@ -113,16 +98,17 @@ mod release_storage_action {
     /// A transition core doesn't offer is refused before any transfer starts.
     #[test]
     fn only_the_transitions_core_offers_are_run() {
-        let pinnable = summary(vec![
+        let pinnable = vec![
             AutomationReleaseStorageAction::Pin,
             AutomationReleaseStorageAction::MoveToThisDevice,
-        ]);
+        ];
 
-        require_action(&pinnable, AutomationReleaseStorageAction::Pin, "pin")
+        require_action("release-1", &pinnable, AutomationReleaseStorageAction::Pin, "pin")
             .expect("core offers the pin");
 
-        let error = require_action(&pinnable, AutomationReleaseStorageAction::Unpin, "unpin")
-            .expect_err("core does not offer the unpin");
+        let error =
+            require_action("release-1", &pinnable, AutomationReleaseStorageAction::Unpin, "unpin")
+                .expect_err("core does not offer the unpin");
         assert_eq!(error.kind(), "validation");
         assert!(
             error.message().contains("pin, move_to_this_device"),
@@ -135,7 +121,7 @@ mod release_storage_action {
     #[test]
     fn a_release_with_no_transitions_says_why() {
         let error =
-            require_action(&summary(Vec::new()), AutomationReleaseStorageAction::Upload, "upload")
+            require_action("release-1", &[], AutomationReleaseStorageAction::Upload, "upload")
                 .expect_err("a library with no storage cannot move anything to it");
         assert!(error.message().contains("no storage"), "unexpected refusal: {}", error.message());
     }

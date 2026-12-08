@@ -21,9 +21,6 @@ use bae_records::LibraryStatus;
 use bae_types::audio_format::AudioFormat;
 use bae_types::mediums::{TrackPosition, TrackSide};
 use bae_types::release_storage::ReleaseStorageAction;
-use bae_views::album_detail::{
-    FileDetail, GalleryItem, ReleaseDetail, ReleaseStorageState, SearchResults, TrackDetail,
-};
 use schemars::JsonSchema;
 use serde::{Deserialize, Serialize};
 use serde_json::{Map, Value};

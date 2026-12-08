@@ -298,20 +298,10 @@ impl Automation {
         &self,
         release_id: String,
     ) -> Result<AutomationRelease, AutomationError> {
-        let detail = bae_app::AppServices::new(self.library.clone())
-            .find_release_detail(&release_id)
+        let read = crate::reads::release::release(self.library.store(), &release_id)
             .await?
-            .ok_or_else(|| {
-                AutomationError::not_found(format!("release '{release_id}' not found"))
-            })?;
-        let track_groups = bae_app::AppServices::new(self.library.clone())
-            .find_release_track_list(&release_id)
-            .await?
-            .map(|list| list.track_groups)
-            .ok_or_else(|| {
-                AutomationError::not_found(format!("release '{release_id}' not found"))
-            })?;
-        Ok(AutomationRelease::from_core(detail, track_groups))
+            .ok_or_else(|| release_not_found(&release_id))?;
+        Ok(automation_release(read.detail, read.track_groups, read.actions))
     }
 
     /// Enqueue a release to export its files verbatim to `target_dir`. Returns
@@ -340,10 +330,15 @@ impl Automation {
         release_id: String,
         action: AutomationStorageAction,
     ) -> Result<AutomationStorageActionOutcome, AutomationError> {
-        let summary = self.release_storage_summary(&release_id).await?;
+        let offered = self.release_storage_actions(&release_id).await?;
         match action {
             AutomationStorageAction::Upload => {
-                require_action(&summary, AutomationReleaseStorageAction::Upload, "upload")?;
+                require_action(
+                    &release_id,
+                    &offered,
+                    AutomationReleaseStorageAction::Upload,
+                    "upload",
+                )?;
                 let outcome = self
                     .library
                     .transfers()
@@ -361,7 +356,7 @@ impl Automation {
                 Ok(AutomationStorageActionOutcome::UploadQueued { release_id })
             }
             AutomationStorageAction::Pin => {
-                require_action(&summary, AutomationReleaseStorageAction::Pin, "pin")?;
+                require_action(&release_id, &offered, AutomationReleaseStorageAction::Pin, "pin")?;
                 // The pin joins the download queue rather than running inline —
                 // the same path the Storage Manager's Pin uses, so a batch
                 // serializes and reports through the Downloads pane.
@@ -369,13 +364,19 @@ impl Automation {
                 Ok(AutomationStorageActionOutcome::PinQueued { release_id })
             }
             AutomationStorageAction::Unpin => {
-                require_action(&summary, AutomationReleaseStorageAction::Unpin, "unpin")?;
+                require_action(
+                    &release_id,
+                    &offered,
+                    AutomationReleaseStorageAction::Unpin,
+                    "unpin",
+                )?;
                 self.library.transfers().unpin_releases(std::slice::from_ref(&release_id)).await?;
                 Ok(AutomationStorageActionOutcome::Unpinned { release_id })
             }
             AutomationStorageAction::MoveToThisDevice { destination_dir } => {
                 require_action(
-                    &summary,
+                    &release_id,
+                    &offered,
                     AutomationReleaseStorageAction::MoveToThisDevice,
                     "detach audio",
                 )?;
@@ -397,16 +398,21 @@ impl Automation {
         }
     }
 
-    /// The release's storage facts, or `NotFound` when no release wears that id.
-    async fn release_storage_summary(
+    /// The transitions the release offers now, or `NotFound` when no release
+    /// wears that id.
+    async fn release_storage_actions(
         &self,
         release_id: &str,
-    ) -> Result<AutomationReleaseSummary, AutomationError> {
-        bae_app::AppServices::new(self.library.clone())
-            .find_release_detail(release_id)
+    ) -> Result<Vec<AutomationReleaseStorageAction>, AutomationError> {
+        let actions = crate::reads::release::storage_actions(self.library.store(), release_id)
             .await?
-            .map(|detail| AutomationReleaseSummary::from_core(detail.summary))
-            .ok_or_else(|| AutomationError::not_found(format!("release '{release_id}' not found")))
+            .ok_or_else(|| release_not_found(release_id))?;
+        Ok(actions
+            .offered
+            .list()
+            .into_iter()
+            .map(AutomationReleaseStorageAction::from_core)
+            .collect())
     }
 
     /// The current export-queue snapshot: per-release state, each release as
@@ -500,13 +506,18 @@ impl Automation {
     ) -> Result<AutomationLibrarySearchResults, AutomationError> {
         // Trimming and the blank check are core policy: a blank query is not a
         // search and returns nothing, rather than matching every row.
-        let results = match bae_views::LibrarySearchQuery::parse(&query) {
+        let found = match bae_views::LibrarySearchQuery::parse(&query) {
             Some(query) => {
-                bae_app::AppServices::new(self.library.clone()).search_library(&query).await?
+                crate::reads::search::found(
+                    self.library.store(),
+                    &query,
+                    bae_views::SEARCH_RESULT_LIMIT,
+                )
+                .await?
             }
-            None => SearchResults::default(),
+            None => crate::reads::search::Found::default(),
         };
-        Ok(AutomationLibrarySearchResults::from_core(results))
+        Ok(automation_library_search_results(found))
     }
 
     pub async fn call_tool(
@@ -633,6 +644,10 @@ impl Automation {
             }
         }
     }
+}
+
+fn release_not_found(release_id: &str) -> AutomationError {
+    AutomationError::not_found(format!("release '{release_id}' not found"))
 }
 
 fn unknown_candidate(candidate_key: &str) -> AutomationError {

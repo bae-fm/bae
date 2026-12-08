@@ -428,6 +428,8 @@ async fn a_scan_waited_on_names_a_folder_whose_read_failed() {
 
 #[path = "calls_tests/candidate_answers.rs"]
 mod candidate_answers;
+#[path = "calls_tests/library_reads.rs"]
+mod library_reads;
 
 /// A candidate key that names nothing fails as `not_found` before anything is
 /// fetched, so a typo never reads as a candidate awaiting identification.

@@ -17,8 +17,6 @@ bae-desktop-cfg = { workspace = true }
 bae-fragments-build = { workspace = true }
 
 [dependencies]
-# The apps' library service, which the tools call over the open library.
-bae-app = { workspace = true }
 # The open library the tools are built over.
 bae-library = { workspace = true }
 # The library's records its answers carry.
@@ -38,7 +36,9 @@ bae-types = { workspace = true }
 bae-transfers = { workspace = true }
 # The library's store, which MCP's reads run on, and its errors.
 bae-store = { workspace = true }
-# The library's views and the shapes the screens show.
+# The ratings a track list reads, and the track a search lists.
+bae-members = { workspace = true }
+# The library's views, whose search it reads.
 bae-views = { workspace = true }
 bae-mirror = { workspace = true }
 # Writes a failed import's time as RFC 3339 text.
@@ -56,8 +56,6 @@ tracing = { workspace = true }
 
 [dev-dependencies]
 # The test libraries the tools are driven over.
-# The apps' library service's test-only calls, which the fixture makes.
-bae-app = { workspace = true, features = ["test-utils"] }
 bae-library = { workspace = true, features = ["test-utils"] }
 # The import runs the import tests land releases with.
 bae-import = { workspace = true, features = ["test-utils"] }

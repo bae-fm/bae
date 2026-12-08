@@ -2,10 +2,12 @@ use super::*;
 
 mod candidates;
 mod identify;
+mod release;
 mod signals;
 
 pub(crate) use candidates::*;
 pub(crate) use identify::*;
+pub(crate) use release::automation_release;
 
 /// A candidate's key as automation names it: the hex of its bytes, so a
 /// folder whose name isn't valid Unicode is named as surely as any other.
@@ -139,22 +141,22 @@ pub(super) fn automation_output_snapshot(
 /// Refuse a transition core does not offer for the release, naming the ones it
 /// does.
 pub(super) fn require_action(
-    summary: &AutomationReleaseSummary,
+    release_id: &str,
+    offered: &[AutomationReleaseStorageAction],
     action: AutomationReleaseStorageAction,
     requested: &str,
 ) -> Result<(), AutomationError> {
-    if summary.storage_actions.contains(&action) {
+    if offered.contains(&action) {
         return Ok(());
     }
-    let available = summary.storage_actions.iter().map(storage_action_name).collect::<Vec<_>>();
+    let available = offered.iter().map(storage_action_name).collect::<Vec<_>>();
     let available = if available.is_empty() {
         "none (this library has no storage)".to_string()
     } else {
         available.join(", ")
     };
     Err(AutomationError::validation(format!(
-        "release '{}' cannot {requested} right now; available: {available}",
-        summary.id
+        "release '{release_id}' cannot {requested} right now; available: {available}"
     )))
 }
 
@@ -418,12 +420,6 @@ mirror_enum! {
 }
 
 mirror_enum! {
-    AutomationGalleryLabel = bae_views::album_detail::GalleryLabel,
-    from_core: pub(crate) fn,
-    variants: { Cover, File { name } },
-}
-
-mirror_enum! {
     AutomationCoverStanding = bae_catalogs::remote_image::CoverStanding,
     from_core: pub(crate) fn,
     variants: { Stated, Unstated },
@@ -587,98 +583,6 @@ mirror_enum! {
     variants: { ReadingFiles, MeasuringLoudness, Finalizing },
 }
 
-impl AutomationRelease {
-    /// Drops core's `source_audio`, which the candidate view reports.
-    pub(crate) fn from_core(
-        release: ReleaseDetail,
-        track_groups: Vec<bae_views::album_detail::TrackGroup>,
-    ) -> Self {
-        let tracks: Vec<AutomationTrackDetail> = track_groups
-            .iter()
-            .flat_map(|group| group.tracks.iter().cloned())
-            .map(AutomationTrackDetail::from_core)
-            .collect();
-        Self {
-            summary: AutomationReleaseSummary::from_core(release.summary),
-            name: AutomationReleaseName::from_core(release.name),
-            year: release.year,
-            labels: release.labels,
-            facts: release.facts,
-            total_duration_ms: release.total_duration_ms,
-            tracks,
-            track_groups: track_groups.into_iter().map(AutomationTrackGroup::from_core).collect(),
-            files: release.files.into_iter().map(AutomationFileDetail::from_core).collect(),
-            image_files: release
-                .image_files
-                .into_iter()
-                .map(AutomationFileDetail::from_core)
-                .collect(),
-            gallery_items: release
-                .gallery_items
-                .into_iter()
-                .map(AutomationGalleryItem::from_core)
-                .collect(),
-            records: release.records.into_iter().map(AutomationReleaseRecord::from_core).collect(),
-        }
-    }
-}
-
-impl AutomationTrackGroup {
-    /// Drops core's display-only `total_duration_ms` and `shows_time`.
-    pub(crate) fn from_core(group: bae_views::album_detail::TrackGroup) -> Self {
-        Self {
-            side: AutomationTrackSide::from_core(group.side),
-            tracks: group.tracks.into_iter().map(AutomationTrackDetail::from_core).collect(),
-        }
-    }
-}
-
-mirror_struct! {
-    AutomationReleaseSummary = bae_views::album_detail::ReleaseSummary,
-    from_core: pub(crate) fn,
-    fields: {
-        id,
-        album_id,
-        media,
-        storage_state: (into),
-        storage_actions: (each AutomationReleaseStorageAction),
-        upload: (opt AutomationReleaseUpload),
-        transitioning,
-        file_count,
-        total_size,
-        cover: (opt AutomationImageRef),
-    },
-}
-
-impl AutomationReleaseUpload {
-    /// Drops core's bytes, which an automation client polls the release for
-    /// rather than follows.
-    pub(crate) fn from_core(upload: bae_views::album_detail::ReleaseUpload) -> Self {
-        Self { queued: upload.progress.queued, uploading: upload.progress.uploading }
-    }
-}
-
-impl AutomationImageRef {
-    /// Drops core's `image_type`, which the automation fetch does not take.
-    pub(crate) fn from_core(image: ImageRef) -> Self {
-        Self { id: image.id, version: image.version }
-    }
-}
-
-impl AutomationTrackDetail {
-    /// Drops core's `display_artist`, a rendering choice.
-    pub(crate) fn from_core(track: TrackDetail) -> Self {
-        Self {
-            id: track.id,
-            title: track.title,
-            duration_ms: track.duration_ms,
-            person_names: track.artist_line.plain_text(),
-            position_text: track.position_text,
-            position: AutomationTrackPosition::from_core(track.position),
-        }
-    }
-}
-
 mirror_enum! {
     AutomationTrackPosition = TrackPosition,
     from_core: pub(crate) fn,
@@ -699,19 +603,10 @@ mirror_enum! {
     },
 }
 
-impl AutomationFileDetail {
-    /// Lifts the audio format out of core's nested scan record.
-    pub(crate) fn from_core(file: FileDetail) -> Self {
-        Self {
-            id: file.id,
-            original_filename: file.original_filename,
-            file_size: file.file_size,
-            is_image: file.is_image,
-            content_type: file.content_type,
-            audio_format: file
-                .source_audio
-                .map(|source_audio| AutomationAudioFormat::from_core(source_audio.format)),
-        }
+impl AutomationImageRef {
+    /// Drops core's `image_type`, which the automation fetch does not take.
+    pub(crate) fn from_core(image: ImageRef) -> Self {
+        Self { id: image.id, version: image.version }
     }
 }
 
@@ -727,65 +622,36 @@ mirror_struct! {
     },
 }
 
-mirror_enum! {
-    AutomationGallerySource = GallerySource,
-    from_core: pub(crate) fn,
-    variants: {
-        Cover(image: (AutomationImageRef)),
-        ReleaseFile { file_id },
-        EmbeddedPicture { picture_id },
-    },
-}
-
-mirror_struct! {
-    AutomationGalleryItem = GalleryItem,
-    from_core: pub(crate) fn,
-    fields: { id, label: (AutomationGalleryLabel), source: (AutomationGallerySource) },
-}
-
-impl AutomationLibrarySearchResults {
-    /// Keeps albums and tracks; automation does not expose the other hits.
-    pub(crate) fn from_core(results: SearchResults) -> Self {
-        Self {
-            albums: results
-                .albums
-                .into_iter()
-                .map(AutomationAlbumSearchResult::from_core)
-                .collect(),
-            tracks: results
-                .tracks
-                .into_iter()
-                .map(AutomationTrackSearchResult::from_core)
-                .collect(),
-        }
-    }
-}
-
-impl AutomationAlbumSearchResult {
-    /// The automation surface has no viewer language: its artist is the
-    /// line's plain text.
-    pub(crate) fn from_core(album: bae_views::album_detail::AlbumSearchResult) -> Self {
-        Self {
-            id: album.id,
-            title: album.title,
-            year: album.year,
-            person_name: album.artist_line.plain_text(),
-            cover: album.cover.map(AutomationImageRef::from_core),
-        }
-    }
-}
-
-impl AutomationTrackSearchResult {
-    /// Drops the cover, which the album hit already carries.
-    pub(crate) fn from_core(track: bae_views::album_detail::ListedTrack) -> Self {
-        Self {
-            id: track.track_id,
-            title: track.display.title,
-            duration_ms: track.duration_ms,
-            album_id: track.display.album_id,
-            album_title: track.display.album_title,
-            person_name: track.display.artist_line.plain_text(),
-        }
+/// The albums and tracks a library search found, as the automation surface
+/// shows them: the artists as the plain text of their credit lines.
+pub(crate) fn automation_library_search_results(
+    found: crate::reads::search::Found,
+) -> AutomationLibrarySearchResults {
+    AutomationLibrarySearchResults {
+        albums: found
+            .albums
+            .into_iter()
+            .map(|album| AutomationAlbumSearchResult {
+                cover: bae_records::cover_ref(&album.primary_release_id, album.cover_version)
+                    .map(AutomationImageRef::from_core),
+                person_name: album.artist_line.plain_text(),
+                id: album.id,
+                title: album.title,
+                year: album.year,
+            })
+            .collect(),
+        tracks: found
+            .tracks
+            .into_iter()
+            .map(|track| AutomationTrackSearchResult {
+                id: track.track_id,
+                title: track.display.title,
+                duration_ms: track.duration_ms,
+                album_id: track.display.album_id,
+                album_title: track.display.album_title,
+                person_name: track.display.artist_line.plain_text(),
+            })
+            .collect(),
     }
 }
 

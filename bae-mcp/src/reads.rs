@@ -3,3 +3,5 @@
 //! each tool's answer.
 
 pub(crate) mod candidates;
+pub(crate) mod release;
+pub(crate) mod search;
