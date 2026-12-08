@@ -537,8 +537,9 @@ extension ShotScene {
             .map { index in
                 BridgePersonPicture(
                     pictureId: String(index),
-                    image: cover(
-                        index == 1 ? person.name : "Glass Weather \(index)"
+                    image: BoardArtwork.keptPicture(
+                        of: person.name,
+                        index: index
                     ),
                     isMain: index == 1,
                     originUrl: nil

@@ -1,5 +1,6 @@
 import AppKit
 import BaeKit
+import CoreImage.CIFilterBuiltins
 import CryptoKit
 import Foundation
 
@@ -63,10 +64,68 @@ final class BoardArtwork {
     }
 
     static func data(named name: String) throws -> Data {
+        if let kept = KeptPicture(id: name) {
+            return try kept.data()
+        }
         if let file = try bundledURL(named: name) {
             return try Data(contentsOf: file)
         }
         return gradient(named: name)
+    }
+
+    /// A person's kept picture as the boards draw it (`PictureTile`): the
+    /// first is the person's picture, and each after it the board's variant
+    /// 2 of it, in grayscale at 1.1 contrast.
+    static func keptPicture(of person: String, index: Int) -> BridgeImageRef {
+        BridgeImageRef(
+            id: KeptPicture(person: person, index: index).id,
+            version: "1",
+            imageType: .personPicture
+        )
+    }
+
+    /// The id of a kept picture's image, which names its person and place.
+    private struct KeptPicture {
+        let person: String
+        let index: Int
+
+        private static let mark = "/kept/"
+
+        init(person: String, index: Int) {
+            self.person = person
+            self.index = index
+        }
+
+        init?(id: String) {
+            guard let range = id.range(of: Self.mark),
+                let index = Int(id[range.upperBound...])
+            else { return nil }
+            self.init(person: String(id[..<range.lowerBound]), index: index)
+        }
+
+        var id: String { person + Self.mark + String(index) }
+
+        func data() throws -> Data {
+            let picture = try BoardArtwork.data(named: person)
+            return index == 1 ? picture : try Self.grayscale(picture)
+        }
+
+        /// `picture` as CSS's `grayscale(1) contrast(1.1)` draws it.
+        private static func grayscale(_ picture: Data) throws -> Data {
+            let filter = CIFilter.colorControls()
+            filter.inputImage = CIImage(data: picture)
+            filter.saturation = 0
+            filter.contrast = 1.1
+            guard let image = filter.outputImage,
+                let space = CGColorSpace(name: CGColorSpace.sRGB),
+                let jpeg = CIContext()
+                    .jpegRepresentation(
+                        of: image,
+                        colorSpace: space
+                    )
+            else { throw CocoaError(.fileReadCorruptFile) }
+            return jpeg
+        }
     }
 
     /// The folder scan's local image. A packaging failure fails the capture which asks for it.
