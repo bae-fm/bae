@@ -34,16 +34,15 @@ struct SearchRevealTests {
             #expect(try !run.gridShows(Self.farTrack))
 
             try await run.search(for: Self.farTrack)
+            let mark = run.recording.mark()
             try await run.pickTrackResult(Self.farTrack)
             // The grid scrolls the album into view, opens its detail, reads
-            // its tracks, scrolls the row into view and flashes it for 3 s,
-            // which the wait waits out.
-            try await run.settled(
-                "the picked track's row to be in view; the grid stands at \(String(describing: run.recording.passes().last?.offset))",
-                within: 10
-            ) {
-                try run.gridShows(Self.farTrack)
-            }
+            // its tracks and scrolls the row into view, then says so.
+            try await run.recording.waitFor(.trackRevealed, since: mark)
+            #expect(
+                try run.gridShows(Self.farTrack),
+                "the grid stands at \(String(describing: run.recording.passes().last?.offset))"
+            )
         }
     }
 }
