@@ -2,8 +2,9 @@
 //! as the edits its form makes to the CUE sheets lay them out, and its Images
 //! read.
 
-// The files the release editor's Files list shows, one row each as
-// [`ListedReleaseFiles`] gives them, in the release's file order: the files no
+// The files the release editor's Files list shows, one row each with the JSON
+// of the file and, for a sheet, of the sheet, as [`ListedReleaseFiles`] gives
+// them, in the release's file order: the files no
 // track plays from, and each CUE sheet none of whose tracks stay, as the form's
 // edits `edits` (the JSON object of a
 // [`SheetEdits`](super::sheet_files::SheetEdits)) lay the release's files out
@@ -12,7 +13,10 @@
 // choices are the sides of the mediums the form lays the release out on
 // ([`BaseMediums`](super::layout_fragments::BaseMediums)).
 coven::read!(
-    EditorFileRows(release: String, applied: bool, mediums: String, edits: String),
+    EditorFileRows(release: String, applied: bool, mediums: String, edits: String) {
+        file_json: String,
+        sheet_without_tracks: Option<String>,
+    },
     r#"
     WITH gone AS MATERIALIZED (
         SELECT dropped.*
@@ -79,7 +83,7 @@ coven::read!(
         SELECT segment.*
         FROM @crate::records::sheet_fragments::LaidSegments(
             release: :release, edits: :edits) AS segment)
-    SELECT entry.*
+    SELECT entry.file_json, entry.sheet_without_tracks
     FROM @crate::records::file_fragments::ListedReleaseFiles(
         files: (SELECT * FROM files),
         segments: (SELECT file_id FROM segments),

@@ -143,7 +143,8 @@ coven::fragment!(
 // file. The rows have no order; a list orders them by the release's file order
 // (natural order of their names, case aside, id breaking a tie). The release
 // detail and the release editor list a release's files by these rows, so each
-// rule is written once.
+// rule is written once. Every column is for SQL alone: the reads that spread
+// the rows type the columns their callers read.
 coven::fragment!(
     ListedReleaseFiles
     with files(
@@ -160,8 +161,8 @@ coven::fragment!(
         showable: sql,
         in_files: sql,
         listed_size: sql,
-        file_json: String,
-        sheet_without_tracks: Option<String>
+        file_json: sql,
+        sheet_without_tracks: sql
     },
     r#"
     WITH unplayed AS (

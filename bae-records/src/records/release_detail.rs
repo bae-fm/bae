@@ -400,7 +400,7 @@ impl super::editor_files::EditorFileRowsRow {
     /// choices among its lines.
     pub fn carried_file(&self) -> Result<DbCarriedFile, DbError> {
         const DOCUMENT: &str = "a release's files";
-        match &self.entry.sheet_without_tracks {
+        match &self.sheet_without_tracks {
             Some(sheet) => {
                 serde_json::from_str::<super::sheet_files::SheetWithoutTracksColumns>(sheet)
                     .map_err(|error| DbError::unreadable_json(DOCUMENT, sheet, error))?
@@ -408,7 +408,7 @@ impl super::editor_files::EditorFileRowsRow {
                     .map(DbCarriedFile::Sheet)
                     .map_err(|reason| DbError::unreadable(DOCUMENT, reason))
             }
-            None => file_of_json(&self.entry.file_json).map(DbCarriedFile::File),
+            None => file_of_json(&self.file_json).map(DbCarriedFile::File),
         }
     }
 }
