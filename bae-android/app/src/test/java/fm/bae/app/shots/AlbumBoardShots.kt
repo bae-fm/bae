@@ -41,6 +41,7 @@ import fm.bae.app.ui.albumdetail.unavailableReleaseHeading
 import fm.bae.app.ui.appearance.ThemeSpace
 import fm.bae.app.ui.components.AndroidMenuItemStyle
 import fm.bae.app.ui.library.AndroidDetailScreen
+import fm.bae.app.ui.library.BarSubject
 import org.junit.Test
 import uniffi.bae_bridge.BridgeAlbumRating
 import uniffi.bae_bridge.BridgeAudioFormat
@@ -168,6 +169,7 @@ internal fun boardFile(
 internal fun boardAlbum(
     rating: BridgeAlbumRating = BridgeAlbumRating.Stars(mine = null, raters = null),
     trackCount: Int = 10,
+    title: String = "Low Tide Hours",
 ): AlbumPage {
     val tracks =
         listOf(
@@ -187,12 +189,12 @@ internal fun boardAlbum(
                 durationClock = PreviewData.durationClock(durationMs),
             )
         }
-    val album = PreviewData.album(title = "Low Tide Hours", year = 1992, artistNames = "Mara Quill")
+    val album = PreviewData.album(title = title, year = 1992, artistNames = "Mara Quill")
     val release =
         harborRelease.copy(
             id = "rel-alb-1",
             albumId = album.id,
-            cover = PreviewData.imageRef(album.title),
+            cover = PreviewData.imageRef("Low Tide Hours"),
         )
     return PreviewData.albumDetail(album, listOf(release), listOf(PreviewData.trackGroup(tracks))).let {
         it.copy(head = it.head.copy(rating = rating))
@@ -269,7 +271,7 @@ internal val playingLowTideHours =
         )
     }
 
-private val boardMenu =
+internal val boardMenu =
     AlbumMenuActions(
         play = PlayMenuActions(onShuffle = {}, onPlayNext = {}, onAddToQueue = {}),
         rating = { AlbumRatingAction.Rate {} },
@@ -325,12 +327,13 @@ internal fun AlbumPageAtDetails(
 }
 
 @Composable
-private fun AlbumPageContent(
+internal fun AlbumPageContent(
     detail: AlbumPage,
     bar: PlayerStaging,
     playback: AlbumPlaybackState = AlbumPlaybackState(currentTrackId = null, isPlaying = false),
     details: BridgeReleaseDetails? = null,
     state: LazyListState = rememberLazyListState(),
+    barSubject: BarSubject? = null,
     actions: @Composable RowScope.() -> Unit,
 ) {
     Covers {
@@ -338,6 +341,8 @@ private fun AlbumPageContent(
             onBack = {},
             backLabel = stringResource(R.string.back_to_library),
             nowPlayingBar = { Bar(bar) },
+            barSubject = barSubject,
+            listState = state,
             actions = actions,
         ) {
             Box(modifier = Modifier.weight(1f).fillMaxWidth()) {

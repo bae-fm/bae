@@ -136,6 +136,78 @@ enum BoardPlaylists {
     /// Late night's head: its page's playlist, holding entries.
     static let lateNightHead = BridgePlaylistHead(summary: lateNight, empty: false)
 
+    /// The head of the playlist the long-name boards draw: Late night's
+    /// tracks and picture under a name too long for the bar.
+    static let longNameHead = BridgePlaylistHead(
+        summary: playlist(
+            "Songs for a Long Night Drive Home",
+            tracks: 12,
+            minutes: 57,
+            sharing: .household,
+            covers: ["Low Tide Hours", "Copper Sky", "Small Hours", "Paper Lanterns"]
+        ),
+        empty: false
+    )
+
+    /// The head of Rainy Sunday, a playlist whose tracks have no cover and
+    /// so has no picture.
+    static let rainySundayHead = BridgePlaylistHead(
+        summary: BridgePlaylistSummary(
+            id: BoardLibrary.id("Rainy Sunday"),
+            name: "Rainy Sunday",
+            sharing: .household,
+            owner: ana,
+            yours: true,
+            headerSharing: .household,
+            trackCount: BridgeCountLabel(key: "core.library.track_count", count: 12),
+            totalDuration: .minutesOnly(minutes: 50),
+            cover: .single(cover: nil)
+        ),
+        empty: false
+    )
+
+    /// Rainy Sunday's page: its twelve tracks, none with a cover.
+    static let rainySundayEntries: BridgePlaylistEntries = {
+        let tracks = [
+            ("Window Seat", "Pia Lund", "Quiet Rooms", 4, 10),
+            ("Kettle Song", "Pia Lund", "Quiet Rooms", 3, 20),
+            ("Rain Study No. 1", "Oskar Hale", "Rain Study", 5, 45),
+            ("Rain Study No. 2", "Oskar Hale", "Rain Study", 4, 50),
+            ("Field Note", "Dena Roe", "Field Notes", 2, 55),
+            ("Long Corridor", "Pia Lund", "Quiet Rooms", 6, 5),
+            ("Wet Pavement", "Oskar Hale", "Rain Study", 3, 35),
+            ("Lamp Room", "Dena Roe", "Field Notes", 4, 25),
+            ("Sunday Radio", "Dena Roe", "Field Notes", 3, 15),
+            ("Cold Tea", "Pia Lund", "Quiet Rooms", 3, 40),
+            ("Grey Light", "Oskar Hale", "Rain Study", 4, 0),
+            ("Last Bus", "Dena Roe", "Field Notes", 3, 50),
+        ]
+        return BridgePlaylistEntries(
+            rows: tracks.enumerated()
+                .map { index, track in
+                    BridgePlaylistEntryRow(
+                        positionId: BoardLibrary.id("Rainy Sunday entry \(index + 1)"),
+                        track: BridgeListedTrack(
+                            trackId: BoardLibrary.id("\(track.2) \(track.0)"),
+                            display: BridgeTrackDisplay(
+                                title: track.0,
+                                artistLine: .named(track.1),
+                                albumId: BoardLibrary.id(track.2),
+                                releaseId: BoardLibrary.id("\(track.2) release"),
+                                albumTitle: track.2,
+                                coverImage: nil
+                            ),
+                            durationClock: BoardLibrary.clock(UInt32(track.3), UInt32(track.4)),
+                            rating: .hidden
+                        ),
+                        number: UInt64(index + 1),
+                        canMoveUp: index > 0,
+                        canMoveDown: index < tracks.count - 1
+                    )
+                }
+        )
+    }()
+
     private static let lateNight = playlist(
         "Late night",
         tracks: 12,

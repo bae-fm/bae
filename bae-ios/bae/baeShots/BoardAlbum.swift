@@ -24,6 +24,14 @@ enum BoardAlbum {
         groups: [trackGroup(.flat, numbers: 1...10, positions: 1...10)]
     )
 
+    /// The album the long-name boards draw: Low Tide Hours' tracks and cover
+    /// under a title too long for the bar.
+    static let longName = albumDetail(
+        title: "Songs for the Long Way Round the Harbor",
+        media: .worded(label: .verbatim(text: "CD")),
+        groups: [trackGroup(.flat, numbers: 1...10, positions: 1...10)]
+    )
+
     /// Low Tide Hours on vinyl: its tracks under Side A and Side B, five
     /// each.
     static let lowTideHoursOnVinyl = albumDetail(
@@ -42,6 +50,8 @@ enum BoardAlbum {
         let album: String
         let durationMs: UInt64
         var artist = "Mara Quill"
+        /// The track's title where it differs from its album's.
+        var title: String?
 
         /// Low Tide Hours, 5:03, which most boards play.
         static let lowTideHours = Playing(
@@ -55,6 +65,15 @@ enum BoardAlbum {
             album: "Glass Weather",
             durationMs: 281_000,
             artist: "Juno Vale"
+        )
+        /// Window Seat on Quiet Rooms by Pia Lund, 4:10, which the boards
+        /// play under the playlist whose tracks have no cover.
+        static let windowSeat = Playing(
+            trackId: BoardLibrary.id("Window Seat track"),
+            album: "Quiet Rooms",
+            durationMs: 250_000,
+            artist: "Pia Lund",
+            title: "Window Seat"
         )
         /// Northbound, 4:51, which the boards play while Low Tide Hours is
         /// not on this iPhone.
@@ -79,7 +98,7 @@ enum BoardAlbum {
                 track: BridgeListedTrack(
                     trackId: playing.trackId,
                     display: BridgeTrackDisplay(
-                        title: playing.album,
+                        title: playing.title ?? playing.album,
                         artistLine: .named(playing.artist),
                         albumId: BoardLibrary.id(playing.album),
                         releaseId: BoardLibrary.id("\(playing.album) release"),
@@ -135,13 +154,16 @@ enum BoardAlbum {
         )
     }
 
-    /// Low Tide Hours on Harbor Records, catalog number HR-1042, released
-    /// in the US, on `media`, its tracks in `groups`.
+    /// Low Tide Hours, or the album `title` names with Low Tide Hours'
+    /// cover, on Harbor Records, catalog number HR-1042, released in the US,
+    /// on `media`, its tracks in `groups`.
     private static func albumDetail(
+        title: String = "Low Tide Hours",
         media: BridgeFactTerm,
         groups: [BridgeTrackGroup]
     ) -> BoardAlbumDetail {
-        let album = BoardLibrary.bridgeAlbum("Low Tide Hours", "Mara Quill", 1992, cover: true)
+        var album = BoardLibrary.bridgeAlbum(title, "Mara Quill", 1992, cover: true)
+        album.cover = BoardArtwork.ref("Low Tide Hours")
         let release = BridgeRelease(
             id: album.primaryReleaseId,
             albumId: album.id,

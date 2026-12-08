@@ -24,6 +24,26 @@ extension ShotScene {
         ShotScene(id: "ios.playlists.playlist") {
             lateNight()
         },
+        // The head half gone, wholly gone, wholly gone under a name too long
+        // for the bar, and wholly gone on a playlist with no picture, whose
+        // bar shows its name alone.
+        ShotScene(id: "ios.playlists.playlist.scrolled-half") {
+            lateNight(scrolled: 220)
+        },
+        ShotScene(id: "ios.playlists.playlist.scrolled") {
+            lateNight(scrolled: 440)
+        },
+        ShotScene(id: "ios.playlists.playlist.scrolled-long-name") {
+            lateNight(head: BoardPlaylists.longNameHead, scrolled: 440)
+        },
+        ShotScene(id: "ios.playlists.playlist.scrolled-no-picture") {
+            lateNight(
+                head: BoardPlaylists.rainySundayHead,
+                entries: BoardPlaylists.rainySundayEntries,
+                playing: .windowSeat,
+                scrolled: 440
+            )
+        },
         ShotScene(id: "ios.playlists.menu", taps: "Playlist options") {
             lateNight()
         },
@@ -67,11 +87,16 @@ extension ShotScene {
         )
     }
 
-    /// Late night's page, opened from Playlists.
-    private static func lateNight() -> ShotStage {
-        let shot = ShotLibrary()
-        let head = BoardPlaylists.lateNightHead
-        let entries = BoardPlaylists.lateNightEntries
+    /// Late night's page, or that of the playlist `head` and `entries` give,
+    /// opened from Playlists, its first `scrolled` points gone, with `playing`
+    /// in the bar.
+    private static func lateNight(
+        head: BridgePlaylistHead = BoardPlaylists.lateNightHead,
+        entries: BridgePlaylistEntries = BoardPlaylists.lateNightEntries,
+        playing: BoardAlbum.Playing = .lowTideHours,
+        scrolled: CGFloat = 0
+    ) -> ShotStage {
+        let shot = ShotLibrary(track: playing)
         let playlistHead = shot.awaited(
             KeyedDetailQuery.fixed(answers: shot.answers) {
                 (id: String) in id == head.summary.id ? head : nil
@@ -90,9 +115,10 @@ extension ShotScene {
                 playlistEntries: { playlistEntries }
             )
         )
-        shot.playing()
+        shot.playing(cover: playing.trackId == BoardAlbum.Playing.lowTideHours.trackId)
         return shot.stage(
-            PlaylistPageContainer(playlistId: head.summary.id, back: Text("Playlists"))
+            PlaylistPageContainer(playlistId: head.summary.id, back: Text("Playlists")),
+            isDrawn: { scrolled == 0 || $0.hasScrolled(to: scrolled) }
         )
     }
 }

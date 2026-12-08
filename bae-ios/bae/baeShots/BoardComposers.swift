@@ -35,50 +35,60 @@ enum BoardComposers {
 
     /// The Low Tide Suite's page: its three parts, the two releases that
     /// perform it and two of its recordings.
-    static let lowTideSuite = BridgeWorkDetail(
-        work: workSummary("Low Tide Suite", cover: "Blue Room Sessions"),
-        childWorks: ["I. Ebb", "II. Slack Water", "III. Flood"]
-            .map {
-                workSummary($0, cover: "Blue Room Sessions")
-            },
-        releases: [
-            BridgeWorkReleaseSummary(
-                releaseId: BoardLibrary.id("Blue Room Sessions release"),
-                albumId: BoardLibrary.id("Blue Room Sessions"),
-                albumTitle: "Blue Room Sessions",
-                name: .described(year: nil, media: [.worded(label: .verbatim(text: "CD"))]),
-                media: [],
-                cover: BoardArtwork.ref("Blue Room Sessions")
-            ),
-            BridgeWorkReleaseSummary(
-                releaseId: BoardLibrary.id("Glass Harbor release"),
-                albumId: BoardLibrary.id("Glass Harbor"),
-                albumTitle: "Glass Harbor",
-                name: .named(name: "LP · 2014 reissue"),
-                media: [],
-                cover: BoardArtwork.ref("Glass Harbor")
-            ),
-        ],
-        tracks: [("I. Ebb", (7, 12)), ("II. Slack Water", (6, 48))]
-            .map { (part: String, length: (UInt32, UInt32)) in
-                BridgeListedTrack(
-                    trackId: BoardLibrary.id("Low Tide Suite: \(part)"),
-                    display: BridgeTrackDisplay(
-                        title: "Low Tide Suite: \(part)",
-                        artistLine: .named("Northlight String Quartet"),
-                        albumId: BoardLibrary.id("Blue Room Sessions"),
-                        releaseId: BoardLibrary.id("Blue Room Sessions release"),
-                        albumTitle: "Blue Room Sessions",
-                        coverImage: BoardArtwork.ref("Blue Room Sessions")
-                    ),
-                    durationClock: BoardLibrary.clock(length.0, length.1),
-                    rating: .hidden
-                )
-            },
-        childWorkCount: 3,
-        releaseCount: 2,
-        trackCount: 2
+    static let lowTideSuite = suitePage(titled: "Low Tide Suite")
+
+    /// The page of the suite the long-name boards draw: the Low Tide Suite's
+    /// parts, releases and recordings under a title too long for the bar.
+    static let longNamedSuite = suitePage(
+        titled: "Low Tide Suite for String Quartet and Harbor Bells"
     )
+
+    private static func suitePage(titled title: String) -> BridgeWorkDetail {
+        BridgeWorkDetail(
+            work: workSummary(title, cover: "Blue Room Sessions"),
+            childWorks: ["I. Ebb", "II. Slack Water", "III. Flood"]
+                .map {
+                    workSummary($0, cover: "Blue Room Sessions")
+                },
+            releases: [
+                BridgeWorkReleaseSummary(
+                    releaseId: BoardLibrary.id("Blue Room Sessions release"),
+                    albumId: BoardLibrary.id("Blue Room Sessions"),
+                    albumTitle: "Blue Room Sessions",
+                    name: .described(year: nil, media: [.worded(label: .verbatim(text: "CD"))]),
+                    media: [],
+                    cover: BoardArtwork.ref("Blue Room Sessions")
+                ),
+                BridgeWorkReleaseSummary(
+                    releaseId: BoardLibrary.id("Glass Harbor release"),
+                    albumId: BoardLibrary.id("Glass Harbor"),
+                    albumTitle: "Glass Harbor",
+                    name: .named(name: "LP · 2014 reissue"),
+                    media: [],
+                    cover: BoardArtwork.ref("Glass Harbor")
+                ),
+            ],
+            tracks: [("I. Ebb", (7, 12)), ("II. Slack Water", (6, 48))]
+                .map { (part: String, length: (UInt32, UInt32)) in
+                    BridgeListedTrack(
+                        trackId: BoardLibrary.id("Low Tide Suite: \(part)"),
+                        display: BridgeTrackDisplay(
+                            title: "Low Tide Suite: \(part)",
+                            artistLine: .named("Northlight String Quartet"),
+                            albumId: BoardLibrary.id("Blue Room Sessions"),
+                            releaseId: BoardLibrary.id("Blue Room Sessions release"),
+                            albumTitle: "Blue Room Sessions",
+                            coverImage: BoardArtwork.ref("Blue Room Sessions")
+                        ),
+                        durationClock: BoardLibrary.clock(length.0, length.1),
+                        rating: .hidden
+                    )
+                },
+            childWorkCount: 3,
+            releaseCount: 2,
+            trackCount: 2
+        )
+    }
 
     private static func composer(_ name: String, works: Int) -> BridgeComposerSummary {
         BridgeComposerSummary(

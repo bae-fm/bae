@@ -52,6 +52,17 @@ extension ShotScene {
         ShotScene(id: "ios.library.work") {
             workPage()
         },
+        // The row half gone, wholly gone, and wholly gone under a title too
+        // long for the bar.
+        ShotScene(id: "ios.library.work.scrolled-half") {
+            workPage(scrolled: 35)
+        },
+        ShotScene(id: "ios.library.work.scrolled") {
+            workPage(scrolled: 70)
+        },
+        ShotScene(id: "ios.library.work.scrolled-long-name") {
+            workPage(BoardComposers.longNamedSuite, scrolled: 70)
+        },
         ShotScene(id: "ios.library.libraries") {
             let shot = ShotLibrary()
             shot.listing(BoardLibrary.libraries)
@@ -61,13 +72,15 @@ extension ShotScene {
 
     /// The Low Tide Suite's page over the library, with the boards' track in
     /// the bar.
-    private static func workPage() -> ShotStage {
+    private static func workPage(
+        _ page: BridgeWorkDetail = BoardComposers.lowTideSuite,
+        scrolled: CGFloat = 0
+    ) -> ShotStage {
         let shot = ShotLibrary()
         let work = shot.awaited(
             KeyedDetailQuery.fixed(answers: shot.answers) {
                 (id: String) in
-                id == BoardComposers.lowTideSuite.work.workId
-                    ? BoardComposers.lowTideSuite : nil
+                id == page.work.workId ? page : nil
             }
         )
         let canCreate = shot.awaited(PulledValues.fixed(true))
@@ -77,10 +90,8 @@ extension ShotScene {
         )
         shot.playing()
         return shot.stage(
-            WorkPageContainer(
-                workId: BoardComposers.lowTideSuite.work.workId,
-                back: Text("Back")
-            )
+            WorkPageContainer(workId: page.work.workId, back: Text("Back")),
+            isDrawn: { scrolled == 0 || $0.hasScrolled(to: scrolled) }
         )
     }
 

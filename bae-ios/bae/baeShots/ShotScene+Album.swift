@@ -11,6 +11,17 @@ extension ShotScene {
         ShotScene(id: "ios.album.page") {
             albumPage(BoardAlbum.lowTideHours)
         },
+        // The head half gone, wholly gone, and wholly gone under a title too
+        // long for the bar: the bar's title at half and full strength.
+        ShotScene(id: "ios.library.album.scrolled-half") {
+            albumPage(BoardAlbum.lowTideHours, scrolledBy: 210)
+        },
+        ShotScene(id: "ios.library.album.scrolled") {
+            albumPage(BoardAlbum.lowTideHours, scrolledBy: 420)
+        },
+        ShotScene(id: "ios.library.album.scrolled-long-name") {
+            albumPage(BoardAlbum.longName, scrolledBy: 420)
+        },
         ShotScene(id: "ios.album.record-sides") {
             albumPage(BoardAlbum.lowTideHoursOnVinyl)
         },
