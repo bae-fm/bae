@@ -4,33 +4,65 @@
     import CoreGraphics
     import Foundation
 
+    /// Where the album grid stands at one moment, in points from the
+    /// window's top left: what a layout pass sets, and what a sample reads
+    /// on screen.
+    protocol GridFacts: Sendable {
+        /// The moment, on `CACurrentMediaTime`'s clock.
+        var time: Double { get }
+        /// How far the grid's content is scrolled.
+        var offset: Double { get }
+        /// Whether a motion of the grid runs.
+        var motion: Bool { get }
+        /// The grid's visible area.
+        var visible: CGRect { get }
+        /// The height of the grid's content.
+        var content: Double { get }
+        /// Where the library's heading draws its words, when it shows.
+        var heading: CGRect? { get }
+        /// Each slot's frame, by the slot's name.
+        var slots: [String: CGRect] { get }
+        /// Each slot's opacity, by the slot's name.
+        var opacities: [String: Double] { get }
+        /// The slots and the panel shadows ("shadow <slot>") by name, from
+        /// the bottom of the stack to the top.
+        var stack: [String] { get }
+    }
+
     extension MotionRecorder {
-        /// One layout pass of the album grid, in points from the window's top
-        /// left. The frames the person sees are drawn from these.
-        struct Pass: Sendable {
+        /// One layout pass of the album grid: the facts it set. The frames
+        /// the person sees are drawn from these.
+        struct Pass: GridFacts {
             let time: Double
-            /// How long the pass took, in seconds.
-            let seconds: Double
             let offset: Double
-            let shift: Double
             let motion: Bool
             let visible: CGRect
             /// What the grid keeps where it is on screen: "album <id>" or
             /// "detail", empty for none.
             let anchor: String
-            /// The height of the grid's content.
             let content: Double
-            /// Where the library's heading draws its words, when it shows.
             var heading: CGRect?
-            /// Each slot's frame, by the slot's name.
             let slots: [String: CGRect]
-            /// Each slot's opacity, by the slot's name.
             let opacities: [String: Double]
             /// The height each detail slot's content lays out at, by the
             /// slot's name.
             let contentHeights: [String: Double]
-            /// The slots and the panel shadows ("shadow <slot>") by name, from
-            /// the bottom of the stack to the top.
+            let stack: [String]
+        }
+
+        /// What the window showed of the album grid at one display frame,
+        /// read from the presentation layers: the place and opacity at which
+        /// the screen draws each slot, whatever layout pass or animation put
+        /// it there.
+        struct Sample: GridFacts {
+            let time: Double
+            let offset: Double
+            let motion: Bool
+            let visible: CGRect
+            let content: Double
+            var heading: CGRect?
+            let slots: [String: CGRect]
+            let opacities: [String: Double]
             let stack: [String]
         }
 

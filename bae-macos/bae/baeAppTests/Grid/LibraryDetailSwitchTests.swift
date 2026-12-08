@@ -39,7 +39,7 @@ struct LibraryDetailSwitchTests {
             let switched = try await run.switching(to: first[1].title)
             var found = switched.clickedCardMoves()
             let keys = Set(
-                switched.passes.flatMap { $0.slots.keys }
+                switched.samples.flatMap { $0.slots.keys }
                     .filter { $0.hasPrefix("detail") }
             )
             if keys.count != 1 {
@@ -158,50 +158,51 @@ struct Switch {
     let change: RecordedChange
     let before: MotionRecording.Pass?
     let clickedKey: String
-    var passes: [MotionRecording.Pass] { change.passes }
+    /// What the screen showed of the grid through the switch.
+    var samples: [MotionRecording.Sample] { change.samples }
 
-    /// The passes where the clicked card is not where it stood. Spec: "the
+    /// The frames where the clicked card is not where it stood. Spec: "the
     /// clicked card stays where it stands on screen".
     func clickedCardMoves() -> [String] {
         guard let start = before?.slots[clickedKey] else {
             return ["the clicked card was not in view before the click"]
         }
-        return passes.compactMap { pass in
-            guard let card = pass.slots[clickedKey] else { return nil }
+        return samples.compactMap { sample in
+            guard let card = sample.slots[clickedKey] else { return nil }
             return abs(card.minY - start.minY) > 1
-                ? "the clicked card moved from \(Int(start.minY)) to \(Int(card.minY)) at \(String(format: "%.3f", pass.time)), offset \(Int(pass.offset)), shift \(Int(pass.shift)), motion \(pass.motion)"
+                ? "the clicked card moved from \(Int(start.minY)) to \(Int(card.minY)) at \(String(format: "%.3f", sample.time)), offset \(Int(sample.offset)), motion \(sample.motion)"
                 : nil
         }
     }
 
-    /// The passes where the detail that stays open is anywhere but at the
+    /// The frames where the detail that stays open is anywhere but at the
     /// distance below the clicked card that it ends at: a panel moves with
     /// its row and never between rows. Spec: "No detail moves between rows."
     func panelMovesFromItsCard(clicked: String) -> [String] {
-        guard let last = passes.last,
+        guard let last = change.passes.last,
             let open = last.slots.filter({ $0.key.hasPrefix("detail") })
                 .max(by: { $0.value.height < $1.value.height }),
             let card = last.slots[clicked]
         else { return [] }
         let gap = open.value.minY - card.maxY
-        return passes.compactMap { pass in
-            guard let panel = pass.slots[open.key], panel.height > 2,
-                let own = pass.slots[clicked]
+        return samples.compactMap { sample in
+            guard let panel = sample.slots[open.key], panel.height > 2,
+                let own = sample.slots[clicked]
             else { return nil }
             let distance = panel.minY - own.maxY
             return abs(distance - gap) > 3
-                ? "\(open.key) stands \(Int(distance)) below the clicked card at \(String(format: "%.3f", pass.time)), not \(Int(gap)) (offset \(Int(pass.offset)), shift \(Int(pass.shift)))"
+                ? "\(open.key) stands \(Int(distance)) below the clicked card at \(String(format: "%.3f", sample.time)), not \(Int(gap)) (offset \(Int(sample.offset)))"
                 : nil
         }
     }
 
     /// The old detail shrinks while the new one grows on the same frames:
-    /// at each pass the share the old has closed equals the share the new
+    /// at each frame the share the old has closed equals the share the new
     /// has opened. Spec: "When the card is in another row, the old slot
     /// shrinks while the new one grows".
     func opensAndClosesTogether() -> [String] {
         let keys = Set(
-            passes.flatMap { $0.slots.keys }
+            samples.flatMap { $0.slots.keys }
                 .filter { $0.hasPrefix("detail") }
         )
         guard keys.count == 2, let start = before else {
@@ -210,32 +211,33 @@ struct Switch {
         guard let old = keys.first(where: { start.slots[$0] != nil }),
             let new = keys.first(where: { $0 != old }),
             let oldHeight = start.slots[old]?.height,
-            let newHeight = passes.last?.slots[new]?.height, newHeight > 40
+            let newHeight = change.passes.last?.slots[new]?.height,
+            newHeight > 40
         else { return ["the switch's slots are not an old and a new one"] }
-        return passes.compactMap { pass in
-            let closed = 1 - (pass.slots[old]?.height ?? 0) / oldHeight
-            let opened = (pass.slots[new]?.height ?? 0) / newHeight
+        return samples.compactMap { sample in
+            let closed = 1 - (sample.slots[old]?.height ?? 0) / oldHeight
+            let opened = (sample.slots[new]?.height ?? 0) / newHeight
             return abs(closed - opened) > 0.08
-                ? "at \(String(format: "%.3f", pass.time)) the old detail has closed \(Int(closed * 100))% and the new one opened \(Int(opened * 100))%"
+                ? "at \(String(format: "%.3f", sample.time)) the old detail has closed \(Int(closed * 100))% and the new one opened \(Int(opened * 100))%"
                 : nil
         }
     }
 
-    /// No pass draws the old detail in view: it closes above the view. Spec:
-    /// "When the old detail is above the view, it closes there, and only the
-    /// new detail's opening shows."
+    /// No frame draws the old detail in view: it closes above the view.
+    /// Spec: "When the old detail is above the view, it closes there, and
+    /// only the new detail's opening shows."
     func oldDetailStaysOutOfView() -> [String] {
         guard let start = before, let old = start.detail else { return [] }
-        return passes.compactMap { pass in
+        return samples.compactMap { sample in
             guard
-                let slot = pass.slots.first(where: {
+                let slot = sample.slots.first(where: {
                     $0.key.hasPrefix("detail") && $0.value.height > 2
                         && abs($0.value.minY - old.minY) < 1
                 })?
                 .value
             else { return nil }
-            return slot.maxY > pass.visible.minY
-                ? "the old detail shows in view at \(String(format: "%.3f", pass.time))"
+            return slot.maxY > sample.visible.minY
+                ? "the old detail shows in view at \(String(format: "%.3f", sample.time))"
                 : nil
         }
     }

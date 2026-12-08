@@ -12,7 +12,8 @@
     /// from outside the views: a picture of the window for every display frame
     /// that changes it (`frames/<number>-<time>.png` in the folder it is made
     /// with, the time in seconds on `CACurrentMediaTime`'s clock), the facts
-    /// of every layout pass of the album grid, the events the app announces
+    /// of every layout pass of the album grid, a sample of what the screen
+    /// shows of the grid at every display frame, the events the app announces
     /// when a change has finished showing, and the title of each album the
     /// grid has drawn. The app reads its own window, which needs no Screen
     /// Recording permission.
@@ -46,6 +47,8 @@
         // without reading them.
         @ObservationIgnored
         private var storedPasses: [Pass] = []
+        @ObservationIgnored
+        private var storedSamples: [Sample] = []
         @ObservationIgnored
         private var storedTicks: [Tick] = []
         @ObservationIgnored
@@ -101,6 +104,13 @@
             return storedPasses
         }
 
+        /// The samples of the grid so far, one for each display frame while
+        /// the window shows a grid.
+        var samples: [Sample] {
+            access(keyPath: \.samples)
+            return storedSamples
+        }
+
         /// The ticks of the window's clock so far, one for each callback of
         /// its display link.
         var ticks: [Tick] {
@@ -137,6 +147,10 @@
         @ObservationIgnored
         weak var heading: NSView?
 
+        /// How many album grids in the window take samples now: a window
+        /// on another section shows none, and takes no samples.
+        private(set) var samplingGrids = 0
+
         init(folder: URL) throws {
             self.folder = folder
             super.init()
@@ -164,15 +178,82 @@
         func pass(_ pass: Pass) {
             var pass = pass
             if let heading, let window = heading.window {
-                let inWindow = heading.convert(heading.bounds, to: nil)
-                pass.heading = CGRect(
-                    x: inWindow.minX,
-                    y: window.frame.height - inWindow.maxY,
-                    width: inWindow.width,
-                    height: inWindow.height
+                pass.heading = Self.fromTop(
+                    heading.convert(heading.bounds, to: nil),
+                    in: window
                 )
             }
             withMutation(keyPath: \.passes) { storedPasses.append(pass) }
+        }
+
+        /// A grid in the window starts or stops taking samples.
+        func gridSamples(_ sampling: Bool) {
+            samplingGrids += sampling ? 1 : -1
+        }
+
+        /// Records a sample of the grid at a display frame, with the place
+        /// at which the screen draws the heading.
+        func sample(_ sample: Sample) {
+            var sample = sample
+            do {
+                sample.heading = try Self.shown(heading)
+            }
+            catch {
+                fail("the heading's place cannot be read: \(error)")
+                return
+            }
+            withMutation(keyPath: \.samples) { storedSamples.append(sample) }
+        }
+
+        /// `inWindow`, a rect in `window`'s base coordinates, in points from
+        /// the window's top left, as the recording gives every place.
+        static func fromTop(_ inWindow: CGRect, in window: NSWindow) -> CGRect {
+            CGRect(
+                x: inWindow.minX,
+                y: window.frame.height - inWindow.maxY,
+                width: inWindow.width,
+                height: inWindow.height
+            )
+        }
+
+        /// A view whose layer, or whose window's content, the recording
+        /// cannot place on screen.
+        struct Unplaced: Error, CustomStringConvertible {
+            let what: String
+
+            var description: String { what }
+        }
+
+        /// Where the screen draws `view` now, in points from the window's top
+        /// left: its layer's presentation bounds, converted through each
+        /// presentation above it up to the window's content layer. Nil for
+        /// no view, a view in no window, and a view that the window has not
+        /// displayed yet, which has no layer or no presentation and is not
+        /// on screen.
+        static func shown(_ view: NSView?) throws -> CGRect? {
+            guard let view, let window = view.window else { return nil }
+            guard let content = window.contentView else {
+                throw Unplaced(what: "the window has no content view")
+            }
+            // AppKit gives a view of a layer-backed window its layer when it
+            // first displays the view, so a view with no layer yet, as a
+            // grid just put in the window has, is not on screen.
+            guard let contentLayer = content.layer,
+                let layer = view.layer,
+                var at = layer.presentation()
+            else { return nil }
+            var rect = at.bounds
+            while at.model() !== contentLayer {
+                guard let above = at.superlayer else {
+                    throw Unplaced(
+                        what:
+                            "the presentation of \(view)'s layer lies under no window content layer"
+                    )
+                }
+                rect = at.convert(rect, to: above)
+                at = above
+            }
+            return fromTop(content.convert(rect, to: nil), in: window)
         }
 
         /// Records that a tick of the window's clock ran its followers from

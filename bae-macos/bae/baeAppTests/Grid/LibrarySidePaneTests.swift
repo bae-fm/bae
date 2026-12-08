@@ -10,8 +10,8 @@ import Testing
 /// - the scroll stays inside the content;
 /// - every card moves and resizes from its place before the toggle to its
 ///   place after it in a straight line, as far along as the pane has come
-///   on every pass, with no jump;
-/// - the heading's left edge stands where the cards' does on every pass;
+///   on every frame, with no jump;
+/// - the heading's left edge stands where the cards' does on every frame;
 /// - no picture of the window shows a card blank;
 /// - the pane closing brings every card back to where it stood.
 ///
@@ -87,7 +87,7 @@ struct LibrarySidePaneTests {
                 titles: run.recorder.titles
             )
             var found =
-                over.problems + GridMotionChecks.stacking(change.passes)
+                over.problems + GridMotionChecks.stacking(change.samples)
             if over.overlaps == 0 {
                 found.append("no cover overlapped the panel")
             }
@@ -174,15 +174,15 @@ struct LibrarySidePaneTests {
                 )
                 let after = try #require(change.passes.last)
                 found +=
-                    (GridMotionChecks.scroll(change.passes)
-                    + GridMotionChecks.stacking(change.passes)
+                    (GridMotionChecks.scroll(change.samples)
+                    + GridMotionChecks.stacking(change.samples)
                     + GridMotionChecks.followsPane(
-                        change.passes,
+                        change.samples,
                         before: before,
                         after: after
                     )
                     + GridMotionChecks.headingFollowsCards(
-                        change.passes,
+                        change.samples,
                         before: before,
                         after: after
                     )

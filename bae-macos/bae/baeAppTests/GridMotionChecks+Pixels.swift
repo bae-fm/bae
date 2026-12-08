@@ -7,7 +7,7 @@ import Testing
 /// The rules the window's pictures keep through one change, read from the
 /// colours of the fixture's covers: each cover is one flat colour, so a
 /// picture shows where each cover is drawn, and the rules compare that with
-/// the frames the grid's passes gave the cards and the detail
+/// the frames at which the grid's samples show the cards and the detail
 /// (`GridMotionChecks`).
 extension GridMotionChecks {
     /// Where a card of frame `card` has its cover: the card pads its cover
@@ -81,58 +81,62 @@ extension GridMotionChecks {
     }
 
     /// What the pictures of a change show wrong, by `problems`, which says
-    /// what a picture shows wrong if it shows a pass, or nil for a pass it
-    /// cannot judge. A picture shows the grid as one pass left it, and which
-    /// pass that is the picture's time bounds from above: the last pass
+    /// what a picture shows wrong if it shows a sample, or nil for a sample
+    /// it cannot judge. A picture shows the grid as one sample read it, and
+    /// which sample that is the picture's time bounds: the last sample at or
     /// before the picture's time (the last before the change, for a picture
-    /// the change has not yet moved), and no pass before the one the
-    /// previous picture showed. Of those passes the picture must show one in
-    /// whole (the earliest it shows), and a picture that shows none is a
-    /// problem, reported with the problems of the pass it shows with the
-    /// fewest, and the pass of the whole change it shows best. A picture that
-    /// may show a pass `problems` cannot judge, and shows none of the passes
-    /// it can judge in whole, is skipped: it may show the pass not judged.
-    /// A picture that cannot be read, or that no pass came before, is a
-    /// problem, and so is a change whose pictures are all skipped, whose
-    /// pictures the test attaches. The test's output counts the pictures
-    /// judged, and names each picture skipped with the pass it shows best.
+    /// the change has not yet moved) or the one after it
+    /// (`RecordedChange.samples(around:)`), and no sample before the one the
+    /// previous picture showed. Of those samples the picture must show one
+    /// in whole (the earliest it shows), and a picture that shows none is a
+    /// problem, reported with the problems of the sample it shows with the
+    /// fewest, and the sample of the whole change it shows best. A picture
+    /// that may show a sample `problems` cannot judge, and shows none of the
+    /// samples it can judge in whole, is skipped: it may show the sample not
+    /// judged. A picture that cannot be read, or that no sample came before,
+    /// is a problem, and so is a change whose pictures are all skipped,
+    /// whose pictures the test attaches. The test's output counts the
+    /// pictures judged, and names each picture skipped with the sample it
+    /// shows best.
     static func pictureProblems(
         _ change: RecordedChange,
-        shows: (MotionRecording.Pass) -> Void = { _ in },
-        _ problems: (MotionRecording.Pass, MotionRecording.Pixels) -> [String]?
+        shows: (MotionRecording.Sample) -> Void = { _ in },
+        _ problems: (MotionRecording.Sample, MotionRecording.Pixels) ->
+            [String]?
     ) -> [String] {
         if change.frames.isEmpty { return ["the change has no picture"] }
         var found: [String] = []
         var shown = 0
         var judged = 0
         var skipped: [SkippedPicture] = []
-        let passes = (change.before.map { [$0] } ?? []) + change.passes
+        let samples = change.shownSamples
         for frame in change.frames {
             let time = String(format: "%.3f", frame.time)
             guard let pixels = frame.pixels() else {
                 found.append("\(time): the picture cannot be read")
                 continue
             }
-            guard let last = passes.lastIndex(where: { $0.time <= frame.time })
+            guard
+                let around = RecordedChange.indices(
+                    around: frame.time,
+                    in: samples
+                )
             else {
-                found.append("\(time): no pass of the grid came before it")
+                found.append("\(time): no sample of the grid came before it")
                 continue
             }
-            shown = min(shown, last)
+            shown = min(shown, around.upperBound)
+            let may = shown...around.upperBound
             guard
-                let best = shownPass(
-                    among: passes,
-                    in: shown...last,
+                let best = shownSample(
+                    among: samples,
+                    in: may,
                     by: pixels,
                     problems
                 )
             else {
                 skipped.append(
-                    SkippedPicture(
-                        frame: frame,
-                        pixels: pixels,
-                        may: shown...last
-                    )
+                    SkippedPicture(frame: frame, pixels: pixels, may: may)
                 )
                 continue
             }
@@ -142,14 +146,14 @@ extension GridMotionChecks {
                     "\(time): "
                         + closest(
                             of: pixels,
-                            passes: passes,
-                            may: shown...last,
+                            samples: samples,
+                            may: may,
                             problems
                         )
                 )
             }
             shown = best.index
-            if best.problems.isEmpty { shows(passes[best.index]) }
+            if best.problems.isEmpty { shows(samples[best.index]) }
             found += best.problems.map { "\(time): \($0)" }
         }
         return found
@@ -157,12 +161,12 @@ extension GridMotionChecks {
                 judged,
                 of: change,
                 skipped: skipped,
-                passes: passes,
+                samples: samples,
                 problems
             )
     }
 
-    /// A picture `pictureProblems` skipped, and the passes it may show.
+    /// A picture `pictureProblems` skipped, and the samples it may show.
     private struct SkippedPicture {
         let frame: MotionRecording.Frame
         let pixels: MotionRecording.Pixels
@@ -170,52 +174,54 @@ extension GridMotionChecks {
     }
 
     /// Prints how many of the change's pictures were judged, and each
-    /// picture skipped with the pass it shows best; with none judged,
+    /// picture skipped with the sample it shows best; with none judged,
     /// attaches the pictures and returns that problem.
     private static func judgedProblems(
         _ judged: Int,
         of change: RecordedChange,
         skipped: [SkippedPicture],
-        passes: [MotionRecording.Pass],
-        _ problems: (MotionRecording.Pass, MotionRecording.Pixels) -> [String]?
+        samples: [MotionRecording.Sample],
+        _ problems: (MotionRecording.Sample, MotionRecording.Pixels) ->
+            [String]?
     ) -> [String] {
         let named = skipped.map { picture in
             String(format: "%.3f", picture.frame.time) + " ("
                 + closest(
                     of: picture.pixels,
-                    passes: passes,
+                    samples: samples,
                     may: picture.may,
                     problems
                 ) + ")"
         }
         print(
-            "PICTURES: \(judged) of \(change.frames.count) judged; skipped, each showing a pass not judged or no judged pass in whole: \(named.isEmpty ? "none" : named.joined(separator: " / "))"
+            "PICTURES: \(judged) of \(change.frames.count) judged; skipped, each showing a sample not judged or no judged sample in whole: \(named.isEmpty ? "none" : named.joined(separator: " / "))"
         )
         if judged > 0 { return [] }
         for picture in skipped {
             picture.frame.attach(named: "unjudged picture")
         }
         return [
-            "none of the change's \(change.frames.count) pictures shows a pass the check can judge"
+            "none of the change's \(change.frames.count) pictures shows a sample the check can judge"
         ]
     }
 
-    /// Of the passes in `range`, the earliest that the picture `pixels`
+    /// Of the samples in `range`, the earliest that the picture `pixels`
     /// shows in whole, by `problems`, else the one it shows with the fewest
     /// problems; nil when `problems` judges none of them, or when the
     /// picture shows none of the judged ones in whole and may show one not
-    /// judged. The earliest pass the picture can show leaves the later
-    /// pictures the most passes to show.
-    private static func shownPass(
-        among passes: [MotionRecording.Pass],
+    /// judged. The earliest sample the picture can show leaves the later
+    /// pictures the most samples to show.
+    private static func shownSample(
+        among samples: [MotionRecording.Sample],
         in range: ClosedRange<Int>,
         by pixels: MotionRecording.Pixels,
-        _ problems: (MotionRecording.Pass, MotionRecording.Pixels) -> [String]?
+        _ problems: (MotionRecording.Sample, MotionRecording.Pixels) ->
+            [String]?
     ) -> (index: Int, problems: [String])? {
         var best: (index: Int, problems: [String])?
         var unjudged = false
         for index in range {
-            guard let wrong = problems(passes[index], pixels) else {
+            guard let wrong = problems(samples[index], pixels) else {
                 unjudged = true
                 continue
             }
@@ -228,18 +234,19 @@ extension GridMotionChecks {
         return best
     }
 
-    /// Which pass of the whole change the picture `pixels` shows with the
-    /// fewest problems, beside the passes it may show (`may`): whether the
-    /// picture shows a pass before or after those, which a failure prints.
+    /// Which sample of the whole change the picture `pixels` shows with the
+    /// fewest problems, beside the samples it may show (`may`): whether the
+    /// picture shows a sample before or after those, which a failure prints.
     private static func closest(
         of pixels: MotionRecording.Pixels,
-        passes: [MotionRecording.Pass],
+        samples: [MotionRecording.Sample],
         may: ClosedRange<Int>,
-        _ problems: (MotionRecording.Pass, MotionRecording.Pixels) -> [String]?
+        _ problems: (MotionRecording.Sample, MotionRecording.Pixels) ->
+            [String]?
     ) -> String {
-        let counts = passes.map { problems($0, pixels)?.count }
+        let counts = samples.map { problems($0, pixels)?.count }
         let times = { (index: Int) in
-            String(format: "%.3f", passes[index].time)
+            String(format: "%.3f", samples[index].time)
         }
         let mays = counts[may].map { $0.map(String.init) ?? "-" }
             .joined(separator: " ")
@@ -248,19 +255,18 @@ extension GridMotionChecks {
                 count.map { (index: index, count: $0) }
             }
         guard let best = judged.min(by: { $0.count < $1.count }) else {
-            return "no pass of the change can be judged"
+            return "no sample of the change can be judged"
         }
         return
-            "the picture shows pass \(best.index) of \(passes.count) (at \(times(best.index))) best, with \(best.count) problems; it may show passes \(may.lowerBound) to \(may.upperBound) (at \(times(may.lowerBound)) to \(times(may.upperBound))), with \(mays)"
+            "the picture shows sample \(best.index) of \(samples.count) (at \(times(best.index))) best, with \(best.count) problems; it may show samples \(may.lowerBound) to \(may.upperBound) (at \(times(may.lowerBound)) to \(times(may.upperBound))), with \(mays)"
     }
 
-    /// What the pictures of a change show of the covers, by the passes of
-    /// the grid's layout, read as `pictureProblems` reads them: a picture
-    /// that shows none of the passes it may show, such as a cover drawn at
-    /// a size or a place that no pass gave it, is a problem. In the pass it
-    /// shows:
+    /// What the pictures of a change show of the covers, by the grid's
+    /// samples, read as `pictureProblems` reads them: a picture that shows
+    /// none of the samples it may show, such as a cover drawn at a size or a
+    /// place that no sample read, is a problem. In the sample it shows:
     /// - no card in view is blank: the middle of each card's cover that the
-    ///   pass places wholly in view shows the cover's colour, or the colour
+    ///   sample places wholly in view shows the cover's colour, or the colour
     ///   fading over the page, unless another card is drawn over that place;
     /// - with `sizes`, each cover is as large as its card's frame gives it:
     ///   its left, top, right and bottom edges stand within 1 point of the
@@ -274,22 +280,22 @@ extension GridMotionChecks {
         titles: [String: String],
         sizes: Bool
     ) -> [String] {
-        pictureProblems(change) { pass, pixels in
-            coverProblems(of: pass, in: pixels, titles: titles, sizes: sizes)
+        pictureProblems(change) { sample, pixels in
+            coverProblems(of: sample, in: pixels, titles: titles, sizes: sizes)
         }
     }
 
     /// What the picture `pixels` shows wrong of the covers if it shows
-    /// `pass`.
+    /// `sample`.
     private static func coverProblems(
-        of pass: MotionRecording.Pass,
+        of sample: MotionRecording.Sample,
         in pixels: MotionRecording.Pixels,
         titles: [String: String],
         sizes: Bool
     ) -> [String] {
         var found: [String] = []
-        let all = cards(pass)
-        for (key, card) in all where pass.visible.contains(card) {
+        let all = cards(sample)
+        for (key, card) in all where sample.visible.contains(card) {
             guard let colour = coverColour(of: key, titles: titles) else {
                 found.append("the grid drew no known title for \(key)")
                 continue
@@ -364,18 +370,20 @@ extension GridMotionChecks {
         var found: [String] = []
         for frame in change.frames {
             guard let pixels = frame.pixels() else { continue }
+            // The newest sample the picture may show: the panel's right
+            // edge stands still as it opens and closes.
             guard
-                let pass = change.passes.last(where: { $0.time <= frame.time }),
-                let slot = pass.detail, slot.height > 100
+                let sample = change.samples(around: frame.time).last,
+                let slot = sample.detail, slot.height > 100
             else { continue }
-            let row = Int(max(slot.minY, pass.visible.minY)) + 20
-            guard Double(row) < pass.visible.maxY else { continue }
+            let row = Int(max(slot.minY, sample.visible.minY)) + 20
+            guard Double(row) < sample.visible.maxY else { continue }
             let own = pixels.colour(x: x, y: row)
             let page = pixels.colour(x: 8, y: row)
             if MotionRecording.Pixels.similar(own, page) { continue }
             guard
                 let run = pixels.run(x: x, containing: row, colour: own),
-                Double(run.upperBound) < pass.visible.maxY - 8
+                Double(run.upperBound) < sample.visible.maxY - 8
             else { continue }
             judged += 1
             let corner = pixels.colour(
@@ -414,7 +422,7 @@ extension GridMotionChecks {
     /// Where a card's cover and the detail's slot overlap, the picture shows
     /// the panel over the cover: the middle of the overlap is not the cover's
     /// colour. The overlap leaves out the panel's rounded corners. Also gives
-    /// how many overlaps stand in the passes the pictures show, so a test can
+    /// how many overlaps stand in the samples the pictures show, so a test can
     /// tell that it checked one.
     /// Spec: "Cards and artist headings draw over each other as they
     /// slide, and under the open detail's panel and its shadow."
@@ -422,11 +430,11 @@ extension GridMotionChecks {
         _ change: RecordedChange,
         titles: [String: String]
     ) -> (problems: [String], overlaps: Int) {
-        /// The part of a card's cover that stands over the panel in `pass`.
-        func overlap(of card: CGRect, in pass: MotionRecording.Pass)
+        /// The part of a card's cover that stands over the panel in `sample`.
+        func overlap(of card: CGRect, in sample: MotionRecording.Sample)
             -> CGRect?
         {
-            guard let detail = pass.detail else { return nil }
+            guard let detail = sample.detail else { return nil }
             let part = coverRect(in: card)
                 .intersection(
                     detail.insetBy(
@@ -434,35 +442,35 @@ extension GridMotionChecks {
                         dy: ThemeRadius.panel
                     )
                 )
-                .intersection(pass.visible)
+                .intersection(sample.visible)
             return !part.isNull && part.width > 4 && part.height > 4
                 ? part : nil
         }
         var overlaps = 0
-        func count(_ pass: MotionRecording.Pass) {
+        func count(_ sample: MotionRecording.Sample) {
             overlaps +=
-                cards(pass).values
-                .count { overlap(of: $0, in: pass) != nil }
+                cards(sample).values
+                .count { overlap(of: $0, in: sample) != nil }
         }
-        let found = pictureProblems(change, shows: count) { pass, pixels in
-            guard let detail = pass.detail else { return [] }
-            return cards(pass)
+        let found = pictureProblems(change, shows: count) { sample, pixels in
+            guard let detail = sample.detail else { return [] }
+            return cards(sample)
                 .compactMap { key, card -> String? in
                     guard let colour = coverColour(of: key, titles: titles)
                     else { return "the grid drew no known title for \(key)" }
-                    let over = overlap(of: card, in: pass)
+                    let over = overlap(of: card, in: sample)
                     let cover = coverRect(in: card)
                     let part = over ?? cover
                     let at = CGPoint(x: part.midX, y: part.midY)
                     // A cover clear of the panel and its shadow tells which
-                    // pass the picture shows.
+                    // sample the picture shows.
                     let reach =
                         ThemeShadow.panelBlur + ThemeShadow.panelOffset
                     let clear =
-                        pass.visible.contains(at)
+                        sample.visible.contains(at)
                         && !detail.insetBy(dx: -reach, dy: -reach).contains(at)
                         // Another card may be drawn over this one.
-                        && !cards(pass)
+                        && !cards(sample)
                             .contains { $0.key != key && $0.value.contains(at) }
                     guard over != nil || clear else { return nil }
                     let shows = MotionRecording.Pixels.similar(
@@ -543,12 +551,10 @@ extension GridMotionChecks {
         }
         return sights.compactMap { sight in
             guard let run = sight.run else { return nil }
-            // The pass before the picture's may be the one the picture shows.
-            let before = change.passes.last { $0.time < sight.pass.time }
-            let bottom = max(
-                sight.slot.maxY,
-                before?.detail?.maxY ?? sight.slot.maxY
-            )
+            // The picture may show any of the samples around it.
+            let bottom =
+                sight.may.compactMap { $0.detail?.maxY }
+                .max() ?? sight.slot.maxY
             let ends = Double(run.upperBound)
             if ends > bottom + 2 {
                 change.attach(sight.frame, named: "panel below its slot")
@@ -556,18 +562,13 @@ extension GridMotionChecks {
                     "\(sight.at): the panel is drawn to \(run.upperBound), below its slot's bottom at \(Int(bottom))"
             }
             // The first row below the slot: the cards that stand at or below
-            // the slot's top, in the picture's pass or the one before.
-            func rowBelow(_ pass: MotionRecording.Pass?) -> Double? {
-                guard let pass, let slot = pass.detail else { return nil }
-                let tops: [Double] = cards(pass).values.map { Double($0.minY) }
+            // the slot's top, in a sample the picture may show.
+            func rowBelow(_ sample: MotionRecording.Sample) -> Double? {
+                guard let slot = sample.detail else { return nil }
+                let tops = cards(sample).values.map { Double($0.minY) }
                 return tops.filter { $0 >= Double(slot.minY) - 1 }.min()
             }
-            if let row = [rowBelow(sight.pass), rowBelow(before)]
-                .compactMap({
-                    $0
-                })
-                .max(), ends > row + 2
-            {
+            if let row = sight.may.compactMap(rowBelow).max(), ends > row + 2 {
                 change.attach(sight.frame, named: "panel over the row below")
                 return
                     "\(sight.at): the panel is drawn to \(run.upperBound), over the first row of cards below it, which starts at \(Int(row))"

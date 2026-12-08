@@ -6,14 +6,16 @@ import Testing
 @testable import bae
 
 /// What a grid test reads of its window's `MotionRecorder`: a picture of the
-/// window for every display frame that changed it, and the album grid's facts
-/// for every layout pass. Times are on `CACurrentMediaTime`'s clock, which the
+/// window for every display frame that changed it, the album grid's facts for
+/// every layout pass, and a sample of what the screen shows of the grid at
+/// every display frame. Times are on `CACurrentMediaTime`'s clock, which the
 /// app and the test share.
 @MainActor
 struct MotionRecording {
     let recorder: MotionRecorder
 
     typealias Pass = MotionRecorder.Pass
+    typealias Sample = MotionRecorder.Sample
     typealias Frame = MotionRecorder.Frame
 
     struct Pixels {
@@ -87,6 +89,27 @@ struct MotionRecording {
     /// The passes recorded so far, in order.
     func passes() -> [Pass] { recorder.passes }
 
+    /// The samples recorded so far, in order.
+    func samples() -> [Sample] { recorder.samples }
+
+    /// Waits until the samples show the grid's last pass: two samples taken
+    /// after it. The window commits a pass at the end of the main loop's
+    /// turn that ran it, and the display link calls once in a turn, so the
+    /// second sample after a pass comes in a later turn and reads what the
+    /// pass set. A window that shows no grid, such as one on another
+    /// section, takes no samples, and nothing waits for them. Throws the
+    /// recorder's failure, such as a sample it could not read.
+    func samplesCatchUp() async throws {
+        let last = passes().last?.time ?? 0
+        try await Wait.until("two samples of the grid after its last pass") {
+            recorder.failure != nil || recorder.samplingGrids == 0
+                || samples().reversed().prefix { $0.time > last }.count >= 2
+        }
+        if let failure = recorder.failure {
+            throw GridWindow.RecordingFailed(reason: failure)
+        }
+    }
+
     /// The ticks of the window's clock recorded so far: when each began,
     /// how long its followers took, and its display frame.
     func ticks() -> [MotionRecorder.Tick] { recorder.ticks }
@@ -123,6 +146,9 @@ extension MotionRecorder.Pass {
         }
     }
 
+}
+
+extension GridFacts {
     /// The tallest detail slot: the open one while a closing one shrinks.
     var detail: CGRect? {
         slots.filter { $0.key.hasPrefix("detail") }.values

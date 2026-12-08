@@ -47,8 +47,8 @@ struct AlbumLeavesTheListTests {
                 }
             }
             let found =
-                GridMotionChecks.shrinks(closed.passes, before: before)
-                + GridMotionChecks.scroll(closed.passes)
+                GridMotionChecks.shrinks(closed.samples, before: before)
+                + GridMotionChecks.scroll(closed.samples)
             #expect(
                 found.isEmpty,
                 "\(found.prefix(4).joined(separator: " / "))"

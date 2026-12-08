@@ -46,8 +46,15 @@ final class AlbumGridDocumentView: NSView {
     private let probes = AlbumGridRowProbes()
     var input: AlbumGridInput?
     var hosted: HostedEnvironment?
-    /// The recorder of the window's motion, when a test made one.
-    var recorder: MotionRecorderHandle?
+    /// The recorder of the window's motion, when a test made one, to which
+    /// the grid reports each pass, and a sample at each display frame.
+    var recorder: MotionRecorderHandle? {
+        didSet {
+            #if DEBUG
+                if recorder !== oldValue { sampleWhileShown(after: oldValue) }
+            #endif
+        }
+    }
     /// Counts the inputs the grid took, so that each slot's view is drawn
     /// again once.
     private var inputCount = 0
@@ -68,6 +75,9 @@ final class AlbumGridDocumentView: NSView {
     #if DEBUG
         /// The grid has shown its first rows, which a UI test waits for.
         var announcedReady = false
+        /// The display link that samples the grid for the recorder at each
+        /// display frame, while the grid is in a window.
+        var sampler: CADisplayLink?
     #endif
 
     init(clock: MotionClock) {
@@ -87,6 +97,13 @@ final class AlbumGridDocumentView: NSView {
         pending?.armed = true
         gridView?.needsLayout = true
     }
+
+    #if DEBUG
+        override func viewDidMoveToWindow() {
+            super.viewDidMoveToWindow()
+            sampleWhileShown(after: recorder)
+        }
+    #endif
 
     override func mouseDown(with event: NSEvent) {
         input?.onBackgroundClick()
@@ -139,9 +156,6 @@ final class AlbumGridDocumentView: NSView {
         paneShown: Bool,
         placeHeading: (_ collapse: CGFloat, _ inset: CGFloat) -> Void
     ) {
-        #if DEBUG
-            let began = CACurrentMediaTime()
-        #endif
         guard let viewport, let input, let scrollView = enclosingScrollView,
             !viewport.awaitsInput
         else { return }
@@ -190,7 +204,7 @@ final class AlbumGridDocumentView: NSView {
             }
         )
         #if DEBUG
-            recordAndAnnounce(hasRows: rows != nil, began: began)
+            recordAndAnnounce(hasRows: rows != nil)
         #endif
     }
 

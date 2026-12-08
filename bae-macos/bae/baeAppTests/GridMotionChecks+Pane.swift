@@ -2,17 +2,17 @@ import Foundation
 
 @testable import bae
 
-/// The rules the grid's passes and the window's pictures keep while the side
-/// pane opens or closes (`GridMotionChecks`).
+/// The rules the grid's samples and the window's pictures keep while the
+/// side pane opens or closes (`GridMotionChecks`).
 extension GridMotionChecks {
     /// Every card in view before and after the side pane's toggle stands,
-    /// on every pass, on the straight path from its place before to its
+    /// on every frame, on the straight path from its place before to its
     /// place after, as far along it as the pane has come: as far as the
     /// grid's visible width has come from its width before to its width
     /// after. Spec: "Every card moves and resizes to its final place on the
     /// pane's own animation".
     static func followsPane(
-        _ passes: [MotionRecording.Pass],
+        _ samples: [MotionRecording.Sample],
         before: MotionRecording.Pass,
         after: MotionRecording.Pass
     ) -> [String] {
@@ -26,10 +26,10 @@ extension GridMotionChecks {
             guard let end = after.slots[key],
                 distance(start, end) > 2
             else { continue }
-            for pass in passes {
-                guard let seen = pass.slots[key] else { continue }
+            for sample in samples {
+                guard let seen = sample.slots[key] else { continue }
                 let share =
-                    (pass.visible.width - before.visible.width) / widthChange
+                    (sample.visible.width - before.visible.width) / widthChange
                 if share > 0.05, share < 0.95 { judged += 1 }
                 let expected = CGRect(
                     x: start.minX + (end.minX - start.minX) * share,
@@ -40,7 +40,7 @@ extension GridMotionChecks {
                 let missed = distance(seen, expected)
                 if missed > 3 {
                     found.append(
-                        "\(at(pass)): \(key) stands \(Int(missed)) off its place with the pane at \(Int(share * 100))%"
+                        "\(at(sample)): \(key) stands \(Int(missed)) off its place with the pane at \(Int(share * 100))%"
                     )
                 }
             }
@@ -48,23 +48,23 @@ extension GridMotionChecks {
         // A motion drawn on few frames, which a loaded machine makes, has too
         // few readings to tell a card that moves with the pane from one that
         // jumps.
-        let drawn = passes.filter(\.motion).count
+        let drawn = samples.filter(\.motion).count
         if judged < 3, drawn >= 8 {
             found.append(
-                "only \(judged) passes of a moving card fell while the pane moved, of \(drawn) passes of the motion"
+                "only \(judged) samples of a moving card fell while the pane moved, of \(drawn) samples of the motion"
             )
         }
         return found
     }
 
     /// The heading's left edge stands where the cards' of the first column
-    /// do on every pass: the cards that stand in the first column before
+    /// do on every frame: the cards that stand in the first column before
     /// and after the toggle show how far the heading stands from them.
     /// Spec: "While the pane moves, the library's heading above the grid
     /// keeps its left edge in line with the cards of the first column on
     /// every frame."
     static func headingFollowsCards(
-        _ passes: [MotionRecording.Pass],
+        _ samples: [MotionRecording.Sample],
         before: MotionRecording.Pass,
         after: MotionRecording.Pass
     ) -> [String] {
@@ -80,37 +80,37 @@ extension GridMotionChecks {
                 after.slots[key].map { heading.minX - $0.minX }
             })
         else { return [] }
-        return passes.compactMap { pass in
-            guard let heading = pass.heading, let card = pass.slots[key]
+        return samples.compactMap { sample in
+            guard let heading = sample.heading, let card = sample.slots[key]
             else { return nil }
             let inset = heading.minX - card.minX
             return abs(inset - rest) > 1
-                ? "\(at(pass)): the heading is \(Int(inset)) right of its card's left edge, not \(Int(rest))"
+                ? "\(at(sample)): the heading is \(Int(inset)) right of its card's left edge, not \(Int(rest))"
                 : nil
         }
     }
 
     /// No picture of the window shows a card as blank: each card that the
-    /// pass the picture shows places in view has something drawn in its
+    /// sample the picture shows places in view has something drawn in its
     /// frame besides the page's background, which the picture shows in the
-    /// gap between the first two cards of the pass's top row. The pictures
-    /// are read against the passes as `pictureProblems` reads them; a pass
-    /// whose first two cards in view are not side by side shows no gap and
-    /// is not judged.
+    /// gap between the first two cards of the sample's top row. The pictures
+    /// are read against the samples as `pictureProblems` reads them; a
+    /// sample whose first two cards in view are not side by side shows no
+    /// gap and is not judged.
     /// Spec: "Every frame draws each card in view at the size and place that
     /// frame's layout gives it, never blank."
     static func blankCards(_ change: RecordedChange) -> [String] {
         pictureProblems(change, blankCards(of:in:))
     }
 
-    /// The cards that `pass` places in view and that the picture `pixels`
-    /// shows blank, if it shows `pass`; nil when the pass's first two cards
-    /// in view are not side by side.
+    /// The cards that `sample` places in view and that the picture `pixels`
+    /// shows blank, if it shows `sample`; nil when the sample's first two
+    /// cards in view are not side by side.
     private static func blankCards(
-        of pass: MotionRecording.Pass,
+        of sample: MotionRecording.Sample,
         in pixels: MotionRecording.Pixels
     ) -> [String]? {
-        let cards = cards(pass).filter { pass.visible.contains($0.value) }
+        let cards = cards(sample).filter { sample.visible.contains($0.value) }
             .sorted {
                 ($0.value.minY, $0.value.minX)
                     < ($1.value.minY, $1.value.minX)

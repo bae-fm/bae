@@ -19,7 +19,7 @@ extension GridWindow {
         try change()
         try await recording.waitFor(event, since: mark)
         if pictures { try await recording.picturesCatchUp() }
-        return recorded(since: time)
+        return try await recorded(since: time)
     }
 
     /// Runs `change` and waits until the grid's last pass satisfies `done`
@@ -35,15 +35,21 @@ extension GridWindow {
             guard let pass = recording.passes().last else { return false }
             return pass.time > time && !pass.motion && done(pass)
         }
-        return recorded(since: time)
+        return try await recorded(since: time)
     }
 
-    private func recorded(since time: CFTimeInterval) -> RecordedChange {
+    /// What the app recorded from `time` on, once the samples show the
+    /// grid's last pass.
+    func recorded(since time: CFTimeInterval) async throws -> RecordedChange {
+        try await recording.samplesCatchUp()
         let passes = recording.passes()
+        let samples = recording.samples()
         return RecordedChange(
             before: passes.last { $0.time < time },
+            sampleBefore: samples.last { $0.time < time },
             frames: recording.frames().filter { $0.time >= time },
-            passes: passes.filter { $0.time >= time }
+            passes: passes.filter { $0.time >= time },
+            samples: samples.filter { $0.time >= time }
         )
     }
 
@@ -67,46 +73,78 @@ extension GridWindow {
         try await click(card: title)
         try await recording.waitFor(event(try albumId(of: title)), since: mark)
         if pictures { try await recording.picturesCatchUp() }
-        return recorded(since: time)
+        return try await recorded(since: time)
     }
 }
 
-/// The recording of one change: the frames and passes from the change on,
-/// and the last pass before it, which the first pictures can still show.
+/// The recording of one change: the pictures, passes and samples from the
+/// change on, and the last pass and the last sample before it. The first
+/// pictures can still show the grid as it stood before the change.
 struct RecordedChange {
     let before: MotionRecording.Pass?
+    let sampleBefore: MotionRecording.Sample?
     let frames: [MotionRecording.Frame]
     let passes: [MotionRecording.Pass]
+    /// What the screen showed of the grid at each display frame from the
+    /// change on, through at least two samples after its last pass.
+    let samples: [MotionRecording.Sample]
+
+    /// The samples a picture of the change may show: the last before the
+    /// change, then the change's own.
+    var shownSamples: [MotionRecording.Sample] {
+        (sampleBefore.map { [$0] } ?? []) + samples
+    }
+
+    /// Where in `shown` the samples a picture taken at `time` may show
+    /// stand: the last sample at or before it and the first after it; nil
+    /// when no sample came before it. A sample reads what the window has
+    /// committed, and a picture can show a commit that came after the last
+    /// sample before it, which the next sample reads.
+    static func indices(
+        around time: Double,
+        in shown: [MotionRecording.Sample]
+    ) -> ClosedRange<Int>? {
+        shown.lastIndex { $0.time <= time }
+            .map { $0...min($0 + 1, shown.count - 1) }
+    }
+
+    /// The samples a picture taken at `time` may show
+    /// (`indices(around:in:)`), none when no sample came before it.
+    func samples(around time: Double) -> ArraySlice<MotionRecording.Sample> {
+        let shown = shownSamples
+        return Self.indices(around: time, in: shown).map { shown[$0] } ?? []
+    }
 
     /// What one picture shows of the detail's panel.
     struct PanelSight {
         /// The picture, and its time since the first, for a message.
         let frame: MotionRecording.Frame
         let at: String
-        /// The last pass before the picture, and its detail's slot.
-        let pass: MotionRecording.Pass
+        /// The samples the picture may show (`samples(around:)`).
+        let may: ArraySlice<MotionRecording.Sample>
+        /// The detail's slot in the newest of them.
         let slot: CGRect
         /// The panel's rows down the column, nil when the picture does not
         /// decode or shows nothing but the page at the row.
         let run: ClosedRange<Int>?
     }
 
-    /// Each picture whose pass has a detail slot taller than 100 and the row
-    /// `offset` points below the slot's visible top, within the grid's
-    /// visible area: the run of the panel's colour down column `x` through
-    /// that row. The panel's colour is the picture's own at the row, which
+    /// Each picture whose newest sample has a detail slot taller than 100
+    /// and the row `offset` points below the slot's visible top, within the
+    /// grid's visible area: the run of the panel's colour down column `x`
+    /// through that row. The panel's colour is the picture's own at the row, which
     /// shows a panel that is still fading in, unless it is the colour of the
     /// page at the window's left margin, where nothing is drawn yet.
     func panelSights(x: Int, below offset: Int) -> [PanelSight] {
         let first = frames.first?.time ?? 0
         return frames.compactMap { frame -> PanelSight? in
-            guard
-                let pass = passes.last(where: { $0.time <= frame.time }),
-                let slot = pass.detail, slot.height > 100
+            let may = samples(around: frame.time)
+            guard let sample = may.last, let slot = sample.detail,
+                slot.height > 100
             else { return nil }
-            let row = Int(max(slot.minY, pass.visible.minY)) + offset
+            let row = Int(max(slot.minY, sample.visible.minY)) + offset
             // Below the grid's visible area the window draws no panel.
-            guard Double(row) < pass.visible.maxY else { return nil }
+            guard Double(row) < sample.visible.maxY else { return nil }
             let pixels = frame.pixels()
             var run: ClosedRange<Int>?
             if let pixels {
@@ -119,7 +157,7 @@ struct RecordedChange {
             return PanelSight(
                 frame: frame,
                 at: "t=\(Int((frame.time - first) * 1000))ms",
-                pass: pass,
+                may: may,
                 slot: slot,
                 run: run
             )

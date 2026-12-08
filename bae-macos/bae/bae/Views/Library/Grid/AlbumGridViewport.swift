@@ -744,7 +744,7 @@ extension AlbumGridViewport {
             // A scroll that needs no new rows runs no layout pass: the UI
             // test's recording still shows where the scroll stands.
             (scrollView.documentView as? AlbumGridDocumentView)?
-                .recordPass(began: CACurrentMediaTime())
+                .recordPass()
         #endif
     }
 

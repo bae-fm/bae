@@ -6,7 +6,8 @@ import Testing
 /// The person closes an open detail in each way the app offers, in a window
 /// of the running app, read from the app's own recording of its grid
 /// (`MotionRecording`). However the detail closes, it closes as its row does:
-/// the slot shrinks on more than one pass, on the detail's spring.
+/// the slot shows at more than one height on its way, on the detail's
+/// spring.
 ///
 /// Spec, §2.1, *How the album grid moves*: "Every way of opening or closing a
 /// detail, such as a click on the card, the detail's close button, a menu
@@ -41,8 +42,8 @@ struct LibraryClosePathsTests {
                 try way(run)
             }
             let found =
-                GridMotionChecks.shrinks(closed.passes, before: before)
-                + GridMotionChecks.scroll(closed.passes)
+                GridMotionChecks.shrinks(closed.samples, before: before)
+                + GridMotionChecks.scroll(closed.samples)
             #expect(
                 found.isEmpty,
                 "\(found.prefix(4).joined(separator: " / "))"

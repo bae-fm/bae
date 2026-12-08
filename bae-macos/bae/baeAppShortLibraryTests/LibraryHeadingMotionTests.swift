@@ -10,7 +10,7 @@ import Testing
 /// The person opens an album, scrolls the open detail up until the heading
 /// has collapsed, and closes the album with a click on its card. The closed
 /// rows are shorter than the window, so the grid comes back to the top of
-/// its content and the heading opens again: it moves on the same passes as
+/// its content and the heading opens again: it moves in the same frames as
 /// the cards, as far along its way as they are on theirs, and nothing moves
 /// once the cards have come to rest.
 ///
@@ -44,45 +44,48 @@ struct LibraryHeadingMotionTests {
                 "the heading moves from \(start) to \(rested)"
             )
             let found =
-                Self.headingAfterRest(closing.change.passes)
+                Self.headingAfterRest(closing.change.samples)
                 + Self.headingWithCards(
-                    closing.change.passes,
+                    closing.change.samples,
                     card: closing.below,
                     before: before,
                     end: end
                 )
             #expect(
                 found.isEmpty,
-                "\(found.count) passes: \(found.prefix(6).joined(separator: " / "))"
+                "\(found.count) samples: \(found.prefix(6).joined(separator: " / "))"
             )
         }
     }
 
-    /// No pass after the last pass of the motion moves the heading. Spec:
-    /// "Nothing moves after that spring comes to rest: the grid never
-    /// corrects a card's place, the scroll offset or the heading once a
-    /// change has settled."
-    static func headingAfterRest(_ passes: [MotionRecording.Pass]) -> [String] {
-        guard let last = passes.lastIndex(where: \.motion),
-            let rest = passes[last].heading
-        else { return ["no pass of the change ran a motion"] }
-        return passes[(last + 1)...]
-            .compactMap { pass in
-                guard let heading = pass.heading,
+    /// No sample after the last sample of the motion shows the heading
+    /// moved. Spec: "Nothing moves after that spring comes to rest: the grid
+    /// never corrects a card's place, the scroll offset or the heading once
+    /// a change has settled."
+    static func headingAfterRest(_ samples: [MotionRecording.Sample])
+        -> [String]
+    {
+        guard let last = samples.lastIndex(where: \.motion),
+            let rest = samples[last].heading
+        else { return ["no sample of the change shows a motion"] }
+        return samples[(last + 1)...]
+            .compactMap { sample in
+                guard let heading = sample.heading,
                     GridMotionChecks.distance(heading, rest) > 0.5
                 else { return nil }
                 return
-                    "\(GridMotionChecks.at(pass)): the heading moved from \(rest) to \(heading) after the motion, offset \(Int(pass.offset))"
+                    "\(GridMotionChecks.at(sample)): the heading moved from \(rest) to \(heading) after the motion, offset \(Int(sample.offset))"
             }
     }
 
-    /// On each pass of the motion, the heading has come as far along its way
-    /// as the card `card` has along its own, within 4%: they move on one
-    /// spring, in the same frames, and more than one pass shows the heading
-    /// on its way. Spec: "The grid moves whatever the offset cannot absorb,
-    /// and the heading, on the change's own spring, in the same motion."
+    /// On each sample of the motion, the heading has come as far along its
+    /// way as the card `card` has along its own, within 4%: they move on one
+    /// spring, in the same frames, and more than one sample shows the
+    /// heading on its way. Spec: "The grid moves whatever the offset cannot
+    /// absorb, and the heading, on the change's own spring, in the same
+    /// motion."
     static func headingWithCards(
-        _ passes: [MotionRecording.Pass],
+        _ samples: [MotionRecording.Sample],
         card: String,
         before: MotionRecording.Pass,
         end: MotionRecording.Pass
@@ -99,9 +102,9 @@ struct LibraryHeadingMotionTests {
         }
         var found: [String] = []
         var onItsWay = 0
-        for pass in passes where pass.motion {
-            guard let heading = pass.heading?.minY,
-                let cardY = GridMotionChecks.slot(card, in: pass)?.minY
+        for sample in samples where sample.motion {
+            guard let heading = sample.heading?.minY,
+                let cardY = GridMotionChecks.slot(card, in: sample)?.minY
             else { continue }
             let headingShare =
                 (heading - headingFrom) / (headingTo - headingFrom)
@@ -111,13 +114,13 @@ struct LibraryHeadingMotionTests {
             }
             if abs(headingShare - cardShare) > 0.04 {
                 found.append(
-                    "\(GridMotionChecks.at(pass)): the heading has come \(Int(headingShare * 100))% of its way and \(card) \(Int(cardShare * 100))%"
+                    "\(GridMotionChecks.at(sample)): the heading has come \(Int(headingShare * 100))% of its way and \(card) \(Int(cardShare * 100))%"
                 )
             }
         }
         if onItsWay < 2 {
             found.append(
-                "the heading shows on its way on \(onItsWay) passes of the motion"
+                "the heading shows on its way on \(onItsWay) samples of the motion"
             )
         }
         return found
@@ -171,13 +174,8 @@ extension GridWindow {
             since: mark
         )
         try await recording.picturesCatchUp()
-        let passes = recording.passes()
         return ScrolledDetailClose(
-            change: RecordedChange(
-                before: passes.last { $0.time < time },
-                frames: recording.frames().filter { $0.time >= time },
-                passes: passes.filter { $0.time >= time }
-            ),
+            change: try await recorded(since: time),
             below: below
         )
     }

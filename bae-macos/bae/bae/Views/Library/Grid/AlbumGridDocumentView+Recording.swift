@@ -3,19 +3,14 @@
 
     extension AlbumGridDocumentView {
         /// Gives the test's motion recording the facts of the layout pass
-        /// that just ran: the scroll offset, the shift, whether a motion
-        /// runs, and each slot's frame in points from the window's top left.
-        func recordPass(began: CFTimeInterval) {
+        /// that just ran: the scroll offset, whether a motion runs, and each
+        /// slot's frame in points from the window's top left.
+        func recordPass() {
             guard let recorder, let window,
                 let viewport, let scroll = enclosingScrollView
             else { return }
             func fromTop(_ inWindow: CGRect) -> CGRect {
-                CGRect(
-                    x: inWindow.minX,
-                    y: window.frame.height - inWindow.maxY,
-                    width: inWindow.width,
-                    height: inWindow.height
-                )
+                MotionRecorder.fromTop(inWindow, in: window)
             }
             let visible = scroll.convert(scroll.contentView.frame, to: nil)
             // What the grid keeps where it is on screen.
@@ -28,9 +23,7 @@
             recorder.pass(
                 MotionRecorder.Pass(
                     time: CACurrentMediaTime(),
-                    seconds: CACurrentMediaTime() - began,
                     offset: scroll.contentView.bounds.origin.y,
-                    shift: viewport.shift(),
                     motion: motion != nil,
                     visible: fromTop(visible),
                     anchor: anchor,
@@ -61,23 +54,126 @@
         }
 
         private func stackNames() -> [String] {
-            subviews.compactMap { view in
-                if let slot = slots.first(where: { $0.value === view }) {
-                    return "\(slot.key)"
-                }
-                if let shadow = panelShadows.first(where: { $0.value === view })
-                {
-                    return "shadow \(shadow.key)"
-                }
-                return nil
+            subviews.compactMap(name(of:))
+        }
+
+        /// The name a recording gives `view`: its slot's, or "shadow <slot>"
+        /// for a panel's shadow; nil for any other view.
+        private func name(of view: NSView) -> String? {
+            if let slot = slots.first(where: { $0.value === view }) {
+                return "\(slot.key)"
             }
+            if let shadow = panelShadows.first(where: { $0.value === view }) {
+                return "shadow \(shadow.key)"
+            }
+            return nil
+        }
+
+        /// Samples the grid for the recorder at each display frame while
+        /// the grid is in a window and has a recorder, and tells the
+        /// recorder, and `previous`, the recorder it had, when that starts
+        /// and stops.
+        func sampleWhileShown(after previous: MotionRecorder?) {
+            if let sampler {
+                sampler.invalidate()
+                self.sampler = nil
+                previous?.gridSamples(false)
+            }
+            guard let recorder, window != nil else { return }
+            let link = displayLink(
+                target: SampleTarget(self),
+                selector: #selector(SampleTarget.frame)
+            )
+            link.add(to: .main, forMode: .common)
+            sampler = link
+            recorder.gridSamples(true)
+        }
+
+        /// What the sampling display link calls, which leaves the grid to
+        /// its owner: the link keeps its target.
+        @MainActor
+        private final class SampleTarget: NSObject {
+            weak var grid: AlbumGridDocumentView?
+
+            init(_ grid: AlbumGridDocumentView) {
+                self.grid = grid
+            }
+
+            @objc
+            func frame(_ link: CADisplayLink) {
+                grid?.reportSample()
+            }
+        }
+
+        /// Gives the recorder a sample of what the screen shows of the grid
+        /// now; a sample that cannot be read fails the recording.
+        private func reportSample() {
+            guard let recorder else { return }
+            do {
+                if let sample = try sample() { recorder.sample(sample) }
+            }
+            catch {
+                recorder.fail("a sample of the grid cannot be read: \(error)")
+            }
+        }
+
+        /// What the screen shows of the grid now, read from the presentation
+        /// layers (`MotionRecorder.shown`): each slot's frame and opacity,
+        /// the visible area, the offset and the stack, as the window last
+        /// committed them, with any animation's value at this moment. A view
+        /// that the window has not displayed yet is not on screen, and such
+        /// a slot is not in the sample. Nil until the window has displayed
+        /// the scroll view and the document; throws for a grid that no
+        /// sample can place on screen.
+        private func sample() throws -> MotionRecorder.Sample? {
+            guard let scroll = enclosingScrollView else {
+                throw MotionRecorder.Unplaced(
+                    what: "the album grid is in no scroll view"
+                )
+            }
+            guard let visible = try MotionRecorder.shown(scroll.contentView),
+                let document = try MotionRecorder.shown(self)
+            else { return nil }
+            // A layer with no sublayers, as an empty grid's, has none listed.
+            let stacked = layer?.presentation()?.sublayers ?? []
+            var frames: [String: CGRect] = [:]
+            var opacities: [String: Double] = [:]
+            for (id, view) in slots {
+                // A slot makes its own layer as it is made.
+                guard let slotLayer = view.layer else {
+                    throw MotionRecorder.Unplaced(
+                        what: "slot \(id) has no layer"
+                    )
+                }
+                // A slot built in a pass the window has not committed yet.
+                guard let shown = slotLayer.presentation(),
+                    let frame = try MotionRecorder.shown(view)
+                else { continue }
+                frames["\(id)"] = frame
+                opacities["\(id)"] = Double(shown.opacity)
+            }
+            let stack = stacked.compactMap { sublayer in
+                subviews.first { $0.layer === sublayer.model() }
+                    .flatMap(name(of:))
+            }
+            return MotionRecorder.Sample(
+                time: CACurrentMediaTime(),
+                offset: visible.minY - document.minY,
+                motion: motion != nil,
+                visible: visible,
+                content: document.height,
+                heading: nil,
+                slots: frames,
+                opacities: opacities,
+                stack: stack
+            )
         }
 
         /// Records the pass that just ran, then tells a UI test what it
         /// shows: that the grid has rows, and that no motion is left to
         /// come to rest, which a change that landed at once never had.
-        func recordAndAnnounce(hasRows: Bool, began: CFTimeInterval) {
-            recordPass(began: began)
+        func recordAndAnnounce(hasRows: Bool) {
+            recordPass()
             if let viewport, !viewport.animating, pending == nil {
                 viewport.onRest()
             }

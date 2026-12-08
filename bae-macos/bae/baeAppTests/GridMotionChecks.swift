@@ -2,13 +2,14 @@ import Foundation
 
 @testable import bae
 
-/// The rules the grid's passes keep through one change, each returning what
-/// breaks it. A pass is one layout pass of the grid: the frames the person
-/// sees are drawn from these. Each rule names the sentence of spec/bae.md
-/// §2.1, *How the album grid moves*, that it holds.
+/// The rules the grid keeps through one change, each returning what breaks
+/// it. A rule of a motion's frames reads samples, one for each display frame,
+/// of what the screen shows of the grid; a rule of the grid at rest reads the
+/// layout passes, which set what the grid shows. Each rule names the
+/// sentence of spec/bae.md §2.1, *How the album grid moves*, that it holds.
 enum GridMotionChecks {
-    static func at(_ pass: MotionRecording.Pass) -> String {
-        String(format: "%.3f", pass.time)
+    static func at(_ facts: some GridFacts) -> String {
+        String(format: "%.3f", facts.time)
     }
 
     /// One line for each of `passes`, for a failure to print: when it ran,
@@ -28,30 +29,30 @@ enum GridMotionChecks {
             .joined(separator: "\n")
     }
 
-    /// The album cards of a pass, by slot name.
-    static func cards(_ pass: MotionRecording.Pass) -> [String: CGRect] {
-        pass.slots.filter { $0.key.hasPrefix("album(") }
+    /// The album cards of a pass or a sample, by slot name.
+    static func cards(_ facts: some GridFacts) -> [String: CGRect] {
+        facts.slots.filter { $0.key.hasPrefix("album(") }
     }
 
-    /// The frame of the slot `key` names in `pass`: an album's card is the
+    /// The frame of the slot `key` names in `facts`, a pass or a sample: an album's card is the
     /// same card whichever section it stands in.
-    static func slot(_ key: String, in pass: MotionRecording.Pass) -> CGRect? {
-        if let exact = pass.slots[key] { return exact }
+    static func slot(_ key: String, in facts: some GridFacts) -> CGRect? {
+        if let exact = facts.slots[key] { return exact }
         let id = albumId(key)
         guard key.hasPrefix("album(") else { return nil }
-        return pass.slots.first { $0.key.hasPrefix(id + "\"") }?.value
+        return facts.slots.first { $0.key.hasPrefix(id + "\"") }?.value
     }
 
-    /// The leftmost card of the pass's top row.
+    /// The leftmost card of the top row of `facts`, a pass or a sample.
     static func topCard(
-        _ pass: MotionRecording.Pass
+        _ facts: some GridFacts
     ) -> (key: String, frame: CGRect)? {
         // The grid keeps the row on top: the first row of which at least
         // half shows.
-        let top = cards(pass)
+        let top = cards(facts)
             .filter {
-                $0.value.midY > pass.visible.minY
-                    && $0.value.minY < pass.visible.maxY
+                $0.value.midY > facts.visible.minY
+                    && $0.value.minY < facts.visible.maxY
             }
             .min {
                 ($0.value.minY, $0.value.minX) < ($1.value.minY, $1.value.minX)
@@ -59,10 +60,10 @@ enum GridMotionChecks {
         return top.map { ($0.key, $0.value) }
     }
 
-    /// The cards of the pass's top row, left to right.
-    static func topRow(_ pass: MotionRecording.Pass) -> [String] {
-        guard let top = topCard(pass) else { return [] }
-        return cards(pass)
+    /// The cards of the top row of `facts`, left to right.
+    static func topRow(_ facts: some GridFacts) -> [String] {
+        guard let top = topCard(facts) else { return [] }
+        return cards(facts)
             .filter { abs($0.value.minY - top.frame.minY) < 1 }
             .sorted { $0.value.minX < $1.value.minX }
             .map(\.key)
@@ -121,38 +122,40 @@ enum GridMotionChecks {
             }
     }
 
-    /// The card of the album `albumId` in the pass.
+    /// The card of the album `albumId` in `facts`, a pass or a sample.
     static func card(
         ofAlbum albumId: String,
-        in pass: MotionRecording.Pass
+        in facts: some GridFacts
     ) -> (key: String, frame: CGRect)? {
-        cards(pass).first { $0.key.hasPrefix("album(\"\(albumId)\"") }
+        cards(facts).first { $0.key.hasPrefix("album(\"\(albumId)\"") }
             .map { ($0.key, $0.value) }
     }
 
-    /// The scroll stays inside the content on every pass. Spec: "every
+    /// The scroll stays inside the content on every frame: in each sample of
+    /// a motion, or each pass of a change that lands at once. Spec: "every
     /// frame shows the rows and the scroll offset of one layout".
-    static func scroll(_ passes: [MotionRecording.Pass]) -> [String] {
-        passes.compactMap { pass in
-            let end = max(0, pass.content - pass.visible.height)
-            return pass.offset < -0.5 || pass.offset > end + 0.5
-                ? "\(at(pass)): offset \(Int(pass.offset)) outside 0...\(Int(end))"
+    static func scroll(_ shown: [some GridFacts]) -> [String] {
+        shown.compactMap { facts in
+            let end = max(0, facts.content - facts.visible.height)
+            return facts.offset < -0.5 || facts.offset > end + 0.5
+                ? "\(at(facts)): offset \(Int(facts.offset)) outside 0...\(Int(end))"
                 : nil
         }
     }
 
-    /// No pass draws two cards over each other. Spec: "every frame shows
-    /// the rows and the scroll offset of one layout".
-    static func ownRows(_ passes: [MotionRecording.Pass]) -> [String] {
-        passes.compactMap { pass in
-            let cards = cards(pass).sorted { $0.key < $1.key }
+    /// No frame draws two cards over each other: no sample of a motion, or
+    /// pass of a change that lands at once. Spec: "every frame shows the rows
+    /// and the scroll offset of one layout".
+    static func ownRows(_ shown: [some GridFacts]) -> [String] {
+        shown.compactMap { facts in
+            let cards = cards(facts).sorted { $0.key < $1.key }
             for (index, card) in cards.enumerated() {
                 for other in cards[(index + 1)...]
                 where card.value.insetBy(dx: 1, dy: 1)
                     .intersects(other.value.insetBy(dx: 1, dy: 1))
                 {
                     return
-                        "\(at(pass)): \(other.key) at \(other.value) over \(card.key) at \(card.value), offset \(Int(pass.offset))"
+                        "\(at(facts)): \(other.key) at \(other.value) over \(card.key) at \(card.value), offset \(Int(facts.offset))"
                 }
             }
             return nil
@@ -160,12 +163,14 @@ enum GridMotionChecks {
     }
 
     /// The card `key`, in view before and after the change, stands on
-    /// every pass between its top before and its top after, and in view.
+    /// every frame (`shown`: each sample of a motion, or each pass of a
+    /// change that lands at once) between its top before and its top after,
+    /// and in view.
     /// Spec: "the album or detail that the new rows still hold on top stays
     /// where it stands on screen, or moves only on the change's spring".
     static func steady(
         _ key: String,
-        _ passes: [MotionRecording.Pass],
+        _ shown: [some GridFacts],
         before: MotionRecording.Pass,
         after: MotionRecording.Pass
     ) -> [String] {
@@ -174,25 +179,25 @@ enum GridMotionChecks {
         else { return [] }
         let low = min(start, end) - 1
         let high = max(start, end) + 1
-        return passes.compactMap { pass in
-            guard let card = slot(key, in: pass) else {
+        return shown.compactMap { facts in
+            guard let card = slot(key, in: facts) else {
                 return
-                    "\(at(pass)): \(key) out of view, offset \(Int(pass.offset))"
+                    "\(at(facts)): \(key) out of view, offset \(Int(facts.offset))"
             }
             return card.minY >= low && card.minY <= high
                 ? nil
-                : "\(at(pass)): \(key) at \(Int(card.minY)), outside \(Int(start))...\(Int(end)), offset \(Int(pass.offset)), shift \(Int(pass.shift)), motion \(pass.motion)"
+                : "\(at(facts)): \(key) at \(Int(card.minY)), outside \(Int(start))...\(Int(end)), offset \(Int(facts.offset)), motion \(facts.motion)"
         }
     }
 
     /// Each card below the opened card that moves more than 20 points and
-    /// stays in view shows on more than one pass on its way: a card that
-    /// lands in one pass does not move on the detail's spring. Spec: "When
+    /// stays in view shows at more than one place on its way: a card that
+    /// lands in one frame does not move on the detail's spring. Spec: "When
     /// the person opens or closes an album's detail, the grid keeps that
     /// album's card where it stands on screen, and the rows below the card
     /// move with the detail."
     static func onTheirWay(
-        _ passes: [MotionRecording.Pass],
+        _ samples: [MotionRecording.Sample],
         before: MotionRecording.Pass,
         after: MotionRecording.Pass,
         opened: String
@@ -203,81 +208,84 @@ enum GridMotionChecks {
                 guard let last = after.slots[below.key]?.minY,
                     abs(last - below.value.minY) > 20
                 else { return nil }
-                let between = passes.compactMap { $0.slots[below.key]?.minY }
-                    .filter {
-                        abs($0 - below.value.minY) > 2 && abs($0 - last) > 2
-                    }
+                let between = Set(
+                    samples.compactMap { $0.slots[below.key]?.minY }
+                        .filter {
+                            abs($0 - below.value.minY) > 2 && abs($0 - last) > 2
+                        }
+                )
                 return between.count > 1
                     ? nil
-                    : "\(below.key) moves from \(Int(below.value.minY)) to \(Int(last)) with \(between.count) passes on its way"
+                    : "\(below.key) moves from \(Int(below.value.minY)) to \(Int(last)) with \(between.count) places on its way"
             }
     }
 
-    /// The detail's slot grows to the height it ends at on more than one
-    /// pass: its row opens on the spring, not in one pass. Spec: "The detail
-    /// opens once it has read what it shows, and shows as much of itself as
-    /// its row has opened on the detail's spring."
+    /// The detail's slot shows at more than one height between nothing and
+    /// the height it ends at: its row opens on the spring, not in one frame.
+    /// Spec: "The detail opens once it has read what it shows, and shows as
+    /// much of itself as its row has opened on the detail's spring."
     static func grows(
-        _ passes: [MotionRecording.Pass],
+        _ samples: [MotionRecording.Sample],
         end: MotionRecording.Pass
     ) -> [String] {
         guard let full = end.detail?.height, full > 40 else { return [] }
-        let heights = passes.compactMap { $0.detail?.height }
-        let between = heights.filter { $0 > 2 && $0 < full - 2 }
+        let heights = samples.compactMap { $0.detail?.height }
+        let between = Set(heights.filter { $0 > 2 && $0 < full - 2 })
         return between.count > 1
             ? []
             : [
-                "the detail's slot grows to \(Int(full)) with \(between.count) passes between; heights: \(heights.map { String(Int($0)) }.joined(separator: " "))"
+                "the detail's slot grows to \(Int(full)) with \(between.count) heights between; heights: \(heights.map { String(Int($0)) }.joined(separator: " "))"
             ]
     }
 
-    /// The detail's slot shrinks from the height it had to nothing on more
-    /// than one pass: its row closes on the spring, not in one pass. Spec:
-    /// "Every way of opening or closing a detail, such as a click on the
-    /// card, the detail's close button, a menu command, the side pane, or the
-    /// open album leaving the list, runs on the same spring."
+    /// The detail's slot shows at more than one height between the height it
+    /// had and nothing: its row closes on the spring, not in one frame.
+    /// Spec: "Every way of opening or closing a detail, such as a click on
+    /// the card, the detail's close button, a menu command, the side pane, or
+    /// the open album leaving the list, runs on the same spring."
     static func shrinks(
-        _ passes: [MotionRecording.Pass],
+        _ samples: [MotionRecording.Sample],
         before: MotionRecording.Pass
     ) -> [String] {
         guard let full = before.detail?.height, full > 40 else { return [] }
-        let heights = passes.map { $0.detail?.height ?? 0 }
-        let between = heights.filter { $0 > 2 && $0 < full - 2 }
+        let heights = samples.map { $0.detail?.height ?? 0 }
+        let between = Set(heights.filter { $0 > 2 && $0 < full - 2 })
         return between.count > 1
             ? []
             : [
-                "the detail's slot shrinks from \(Int(full)) with \(between.count) passes between; heights: \(heights.map { String(Int($0)) }.joined(separator: " "))"
+                "the detail's slot shrinks from \(Int(full)) with \(between.count) heights between; heights: \(heights.map { String(Int($0)) }.joined(separator: " "))"
             ]
     }
 
-    /// Every pass shows the detail where `before` shows it. Spec: "When the
-    /// open album's detail is on top, the grid keeps the detail where it
-    /// stands." and "When the new album's card is in the old detail's row,
-    /// the detail's slot stays and shows the new album".
+    /// Every frame (`shown`: each sample of a motion, or each pass of a
+    /// change that lands at once) shows the detail where `before` shows it.
+    /// Spec: "When the open album's detail is on top, the grid keeps the
+    /// detail where it stands." and "When the new album's card is in the old
+    /// detail's row, the detail's slot stays and shows the new album".
     static func keepsDetail(
-        _ passes: [MotionRecording.Pass],
+        _ shown: [some GridFacts],
         before: MotionRecording.Pass
     ) -> [String] {
         guard let start = before.detail else { return [] }
-        return passes.compactMap { pass in
-            guard let detail = pass.detail else {
-                return "\(at(pass)): no detail"
+        return shown.compactMap { facts in
+            guard let detail = facts.detail else {
+                return "\(at(facts)): no detail"
             }
             return abs(detail.minY - start.minY) > 1
-                ? "\(at(pass)): the detail at \(Int(detail.minY)), not at \(Int(start.minY))"
+                ? "\(at(facts)): the detail at \(Int(detail.minY)), not at \(Int(start.minY))"
                 : nil
         }
     }
 
     /// Each card that the grid had not built before the change and builds
-    /// during it appears at full opacity on every pass, and moves to its end
-    /// place from where the old rows put it: on the first pass that shows it,
-    /// it stands more than 2 points from its end place, on the side the cards
-    /// move from. `lifted` says the rows move up, as when a detail closes.
-    /// Spec: "A card that comes into view moves from where the old rows put
-    /// it, off screen too, and shows at full opacity throughout."
+    /// during it appears at full opacity on every frame, and moves to its end
+    /// place from where the old rows put it: on the first frame that shows
+    /// it, it stands more than 2 points from its end place, on the side the
+    /// cards move from. `lifted` says the rows move up, as when a detail
+    /// closes. Spec: "A card that comes into view moves from where the old
+    /// rows put it, off screen too, and shows at full opacity throughout."
     static func arrivalsMove(
-        _ passes: [MotionRecording.Pass],
+        _ samples: [MotionRecording.Sample],
         before: MotionRecording.Pass,
         after: MotionRecording.Pass,
         lifted: Bool
@@ -287,10 +295,10 @@ enum GridMotionChecks {
             .sorted()
             .compactMap { key -> String? in
                 guard let end = after.slots[key],
-                    let first = passes.first(where: { $0.slots[key] != nil }),
+                    let first = samples.first(where: { $0.slots[key] != nil }),
                     let start = first.slots[key]
                 else { return nil }
-                let faded = passes.compactMap { $0.opacities[key] }
+                let faded = samples.compactMap { $0.opacities[key] }
                     .filter { $0 < 1 }
                 if !faded.isEmpty {
                     return "\(key) arrives at opacity \(faded.min() ?? 0)"
@@ -303,20 +311,20 @@ enum GridMotionChecks {
             }
     }
 
-    /// Every pass stacks the cards and headings under every panel shadow, and
-    /// every shadow under every detail. Spec: "Cards and artist headings draw
-    /// over each other as they slide, and under the open detail's panel and
-    /// its shadow."
-    static func stacking(_ passes: [MotionRecording.Pass]) -> [String] {
+    /// Every frame stacks the cards and headings under every panel shadow,
+    /// and every shadow under every detail. Spec: "Cards and artist headings
+    /// draw over each other as they slide, and under the open detail's panel
+    /// and its shadow."
+    static func stacking(_ samples: [MotionRecording.Sample]) -> [String] {
         func layer(_ name: String) -> Int {
             if name.hasPrefix("shadow ") { return 1 }
             return name.hasPrefix("detail") ? 2 : 0
         }
-        return passes.compactMap { pass in
-            let layers = pass.stack.map(layer)
+        return samples.compactMap { sample in
+            let layers = sample.stack.map(layer)
             return layers == layers.sorted()
                 ? nil
-                : "\(at(pass)): stacked from the bottom \(layers.map(String.init).joined())"
+                : "\(at(sample)): stacked from the bottom \(layers.map(String.init).joined())"
         }
     }
 

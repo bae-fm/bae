@@ -12,7 +12,7 @@ import Testing
 ///
 /// After the sequence the grid rests where the same clicks, a second apart,
 /// leave it: the same scroll offset, the same detail height, the same cards
-/// in the same places. On every pass no two cards overlap, the scroll stays
+/// in the same places. On every frame no two cards overlap, the scroll stays
 /// inside the content and the clicked card stays where it was on screen.
 ///
 /// Spec, §2.1, *How the album grid moves*: "A click during a motion starts the
@@ -68,7 +68,7 @@ struct LibraryClickSequenceTests {
     }
 
     /// A second click on the card beside the first, while the first click's
-    /// spring runs: no pass draws two cards over each other, the scroll
+    /// spring runs: no frame draws two cards over each other, the scroll
     /// stays inside the content, the second card stands where it stood
     /// before the first click, and the detail ends open under it. Spec: "A
     /// click during a motion starts the next change from where every card and
@@ -100,13 +100,14 @@ struct LibraryClickSequenceTests {
                     || recording.has(.detailSwitched(albumId: id), since: mark))
                     && recording.passes().last?.motion == false
             }
-            let passes = recording.passes().filter { $0.time >= time }
+            try await recording.samplesCatchUp()
+            let samples = recording.samples().filter { $0.time >= time }
             let found =
-                GridMotionChecks.scroll(passes)
-                + GridMotionChecks.ownRows(passes)
+                GridMotionChecks.scroll(samples)
+                + GridMotionChecks.ownRows(samples)
                 + GridMotionChecks.steady(
                     key,
-                    passes,
+                    samples,
                     before: before,
                     after: before
                 )
@@ -145,14 +146,15 @@ struct LibraryClickSequenceTests {
                 recording.lastEventOpenedDetail(since: mark)
                     && recording.passes().last?.motion == false
             }
-            let passes = recording.passes().filter { $0.time >= time }
-            let fast = try #require(passes.last)
+            try await recording.samplesCatchUp()
+            let samples = recording.samples().filter { $0.time >= time }
+            let fast = try #require(recording.passes().last)
             var found =
-                GridMotionChecks.scroll(passes)
-                + GridMotionChecks.ownRows(passes)
+                GridMotionChecks.scroll(samples)
+                + GridMotionChecks.ownRows(samples)
                 + GridMotionChecks.steady(
                     key,
-                    passes,
+                    samples,
                     before: before,
                     after: before
                 )

@@ -10,12 +10,12 @@ import Testing
 /// view and one in the first:
 /// - the scroll stays inside the content and no two cards overlap;
 /// - as the detail opens, each card below the open card that stays in view
-///   shows on more than one pass on its way, and the detail's slot grows on
-///   more than one pass;
-/// - as another album opens in its place, every pass shows the detail where
-///   it stood;
+///   shows at more than one place on its way, and the detail's slot shows
+///   at more than one height on its way;
+/// - as another album opens in its place, every frame shows the detail
+///   where it stood;
 /// - the open album's card stays between where it stood before the change
-///   and where it stands after, on every pass.
+///   and where it stands after, on every frame.
 ///
 /// Spec, §2.1, *How the album grid moves*: "When the person opens or closes
 /// an album's detail, the grid keeps that album's card where it stands on
@@ -91,7 +91,7 @@ struct LibraryDetailMotionTests {
             )
             let after = try #require(change.passes.last)
             let found = GridMotionChecks.arrivalsMove(
-                change.passes,
+                change.samples,
                 before: before,
                 after: after,
                 lifted: true
@@ -129,20 +129,20 @@ struct LibraryDetailMotionTests {
                 expecting: UiTestEvent.detailOpened
             )
             var after = try #require(change.passes.last)
-            found += Self.common("open", change, before: before, after: after)
+            found += Self.common("open", change)
             found += GridMotionChecks.steady(
                 key,
-                change.passes,
+                change.samples,
                 before: before,
                 after: after
             )
             found += GridMotionChecks.onTheirWay(
-                change.passes,
+                change.samples,
                 before: before,
                 after: after,
                 opened: key
             )
-            found += GridMotionChecks.grows(change.passes, end: after)
+            found += GridMotionChecks.grows(change.samples, end: after)
 
             // Open the album beside it in its place.
             before = try #require(recording.passes().last)
@@ -152,8 +152,11 @@ struct LibraryDetailMotionTests {
                 expecting: UiTestEvent.detailSwitched
             )
             after = try #require(change.passes.last)
-            found += Self.common("switch", change, before: before, after: after)
-            found += GridMotionChecks.keepsDetail(change.passes, before: before)
+            found += Self.common("switch", change)
+            found += GridMotionChecks.keepsDetail(
+                change.samples,
+                before: before
+            )
 
             // Close it.
             before = try #require(recording.passes().last)
@@ -162,10 +165,10 @@ struct LibraryDetailMotionTests {
                 expecting: UiTestEvent.detailClosed
             )
             after = try #require(change.passes.last)
-            found += Self.common("close", change, before: before, after: after)
+            found += Self.common("close", change)
             found += GridMotionChecks.steady(
                 besideKey,
-                change.passes,
+                change.samples,
                 before: before,
                 after: after
             )
@@ -178,13 +181,11 @@ struct LibraryDetailMotionTests {
 
     private static func common(
         _ step: String,
-        _ change: RecordedChange,
-        before: MotionRecording.Pass,
-        after: MotionRecording.Pass
+        _ change: RecordedChange
     ) -> [String] {
-        (GridMotionChecks.scroll(change.passes)
-            + GridMotionChecks.ownRows(change.passes)
-            + GridMotionChecks.stacking(change.passes))
+        (GridMotionChecks.scroll(change.samples)
+            + GridMotionChecks.ownRows(change.samples)
+            + GridMotionChecks.stacking(change.samples))
             .map { "\(step) \($0)" }
     }
 }
