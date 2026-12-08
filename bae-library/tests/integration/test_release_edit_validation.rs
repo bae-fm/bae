@@ -62,7 +62,8 @@ async fn seed(records: &bae_records::Records) -> (String, String) {
 }
 
 /// A wire edit built field-for-field, exactly as `bae-mcp`'s
-/// `release_user_edit` builds one from an MCP tool call — no shaping, no trimming.
+/// `AutomationReleaseMetadataEdit::into_core` builds one from an MCP tool call
+/// — no shaping, no trimming.
 fn wire_edit(album_title: &str, album_person_seed_names: &[&str]) -> ReleaseMetadataEdit {
     ReleaseMetadataEdit {
         album_title: album_title.to_string(),

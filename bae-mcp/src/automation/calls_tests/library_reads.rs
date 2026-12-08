@@ -10,8 +10,11 @@ fn one_track(folder: &bae_util::test_files::TestFolder, dir: &std::path::Path) {
     );
 }
 
-/// An automation over a library holding one imported release, and its id.
-async fn held_release() -> (Automation, String, bae_library::OpenLibrary) {
+/// A release's detail, and the search over its titles, name its album, its
+/// tracks by side and its files. One import serves both, since an import is
+/// what costs.
+#[tokio::test(flavor = "multi_thread")]
+async fn a_held_release_is_read_by_detail_and_found_by_search() {
     let fakes = bae_catalogs::fake_catalogs::FakeCatalogs::offline();
     let (library, imported) = bae_library::test_libraries::imported_release_setup_with(
         &fakes,
@@ -29,61 +32,21 @@ async fn held_release() -> (Automation, String, bae_library::OpenLibrary) {
     let open = bae_library::test_libraries::start_services(&library)
         .await
         .expect("the test library's services start");
-    (Automation::new(open.clone()), imported.release_id, open)
-}
-
-/// A release's detail names its album, its tracks by side and its files.
-#[tokio::test(flavor = "multi_thread")]
-async fn a_release_detail_names_its_tracks_and_files() {
-    let (automation, release_id, _open) = held_release().await;
+    let automation = Automation::new(open);
 
     let json = automation
         .call_tool(
             AutomationTool::ReleaseDetailGet,
-            serde_json::json!({ "release_id": release_id }),
+            serde_json::json!({ "release_id": imported.release_id }),
         )
         .await
         .expect("the release reads");
-
-    assert_eq!(json["summary"]["id"], release_id);
+    assert_eq!(json["summary"]["id"], imported.release_id);
     assert_eq!(json["tracks"].as_array().unwrap().len(), 1);
     assert_eq!(json["tracks"][0]["title"], "Track One");
     assert_eq!(json["track_groups"].as_array().unwrap().len(), 1);
     assert!(!json["files"].as_array().unwrap().is_empty());
     assert_eq!(json["summary"]["storage_state"]["place"], "on_one_device");
-}
-
-/// A release the library doesn't hold is not found.
-#[tokio::test(flavor = "multi_thread")]
-async fn an_unknown_release_is_not_found() {
-    let (automation, _release_id, _open) = held_release().await;
-
-    let error = automation
-        .call_tool(
-            AutomationTool::ReleaseDetailGet,
-            serde_json::json!({ "release_id": "no-such-release" }),
-        )
-        .await
-        .expect_err("no such release");
-    assert_eq!(error.kind(), "not_found");
-    let error = automation
-        .call_tool(
-            AutomationTool::ReleaseStorageAction,
-            serde_json::json!({
-                "release_id": "no-such-release",
-                "action": { "kind": "pin" },
-            }),
-        )
-        .await
-        .expect_err("no such release");
-    assert_eq!(error.kind(), "not_found");
-}
-
-/// Library search finds the album and the track by their titles, and a blank
-/// query finds nothing.
-#[tokio::test(flavor = "multi_thread")]
-async fn library_search_finds_albums_and_tracks() {
-    let (automation, _release_id, _open) = held_release().await;
 
     let found = automation
         .call_tool(AutomationTool::LibrarySearch, serde_json::json!({ "query": "held" }))
@@ -96,9 +59,36 @@ async fn library_search_finds_albums_and_tracks() {
         .expect("the search runs");
     assert_eq!(found["tracks"][0]["title"], "Track One");
     assert_eq!(found["tracks"][0]["album_title"], "Held Album");
-    let blank = automation
+}
+
+/// A blank search finds nothing, and a release the library doesn't hold is
+/// not found, by detail and by storage action.
+#[tokio::test(flavor = "multi_thread")]
+async fn a_blank_search_finds_nothing_and_an_unknown_release_is_not_found() {
+    let fixture = automation_over().await;
+
+    let blank = fixture
+        .automation
         .call_tool(AutomationTool::LibrarySearch, serde_json::json!({ "query": "  " }))
         .await
         .expect("a blank query is no search");
     assert!(blank["albums"].as_array().unwrap().is_empty());
+    let error = fixture
+        .automation
+        .call_tool(
+            AutomationTool::ReleaseDetailGet,
+            serde_json::json!({ "release_id": "no-such-release" }),
+        )
+        .await
+        .expect_err("no such release");
+    assert_eq!(error.kind(), "not_found");
+    let error = fixture
+        .automation
+        .call_tool(
+            AutomationTool::ReleaseStorageAction,
+            serde_json::json!({ "release_id": "no-such-release", "action": { "kind": "pin" } }),
+        )
+        .await
+        .expect_err("no such release");
+    assert_eq!(error.kind(), "not_found");
 }

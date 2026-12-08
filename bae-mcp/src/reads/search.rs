@@ -63,13 +63,10 @@ pub(crate) struct Found {
     pub(crate) tracks: Vec<bae_members::profiles::ListedTrack>,
 }
 
-/// What the search `query` finds, at most `limit` of each kind.
-pub(crate) async fn found(
-    store: &Store,
-    query: &LibrarySearchQuery,
-    limit: usize,
-) -> Result<Found, DbError> {
-    let places: Vec<usize> = (1..=limit.max(1)).collect();
+/// What the search `query` finds, at most `SEARCH_RESULT_LIMIT` of each kind.
+pub(crate) async fn found(store: &Store, query: &LibrarySearchQuery) -> Result<Found, DbError> {
+    let limit = bae_views::SEARCH_RESULT_LIMIT;
+    let places: Vec<usize> = (1..=limit).collect();
     let statement = FoundInLibraryParams {
         pattern: Some(search_pattern(query.as_str())),
         places: serde_json::to_string(&places).expect("numbers serialize as JSON"),

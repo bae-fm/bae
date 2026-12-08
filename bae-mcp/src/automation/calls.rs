@@ -507,14 +507,7 @@ impl Automation {
         // Trimming and the blank check are core policy: a blank query is not a
         // search and returns nothing, rather than matching every row.
         let found = match bae_views::LibrarySearchQuery::parse(&query) {
-            Some(query) => {
-                crate::reads::search::found(
-                    self.library.store(),
-                    &query,
-                    bae_views::SEARCH_RESULT_LIMIT,
-                )
-                .await?
-            }
+            Some(query) => crate::reads::search::found(self.library.store(), &query).await?,
             None => crate::reads::search::Found::default(),
         };
         Ok(automation_library_search_results(found))
