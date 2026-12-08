@@ -9,8 +9,6 @@
 //! shows of the library is `bae_views`', which reads the same store.
 
 use std::future::Future;
-#[cfg(desktop)]
-use std::path::Path;
 use std::path::PathBuf;
 #[cfg(test)]
 use std::sync::Arc;

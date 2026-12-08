@@ -8,6 +8,7 @@ use bae_import::folder_scanner::{
     CandidateFile, CategorizedFiles, FileRole, FolderCandidate, ReleaseFileScope, ScanItem,
     ScannedAudio, ScannedFile,
 };
+use std::path::Path;
 
 /// A watched folder of a [`LibraryFixture`] and what its last read found.
 #[derive(Debug, Clone, serde::Deserialize)]
