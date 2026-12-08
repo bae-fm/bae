@@ -64,39 +64,6 @@ enum class Interaction {
     /** The Pins at once row's dialog sets how many pins run at once. */
     SET_PINS_AT_ONCE,
 
-    /** The Library row in Settings opens the Library page. */
-    OPEN_LIBRARY_SETTINGS,
-
-    /** The name row on the Library page renames the library. */
-    RENAME_LIBRARY,
-
-    /** A rating row on the Library page sets how the library rates. */
-    SET_RATING_SYSTEM,
-
-    /** The Sync row on the Library page opens the Sync page. */
-    OPEN_SYNC_FROM_LIBRARY,
-
-    /** The People and devices row on the Library page opens People and devices. */
-    OPEN_PEOPLE,
-
-    /** The Name row on People and devices renames the person. */
-    RENAME_PERSON,
-
-    /** The Listening history row sets who sees the person's plays. */
-    SET_LISTENING_HISTORY,
-
-    /** The Devices row opens the person's devices. */
-    OPEN_DEVICES,
-
-    /** The Add device row opens the dialog that shows the code to scan. */
-    ADD_DEVICE,
-
-    /** Done closes the Add device dialog. */
-    CLOSE_ADD_DEVICE,
-
-    /** The Invite row opens the invite form. */
-    OPEN_INVITE,
-
     /** The Storage row in Settings opens the Storage screen. */
     OPEN_STORAGE,
 
@@ -111,12 +78,6 @@ enum class Interaction {
 
     /** A filter on the releases list changes which releases it lists. */
     FILTER_RELEASES,
-
-    /** Show code on the Sync page reveals the restore code. */
-    SHOW_RESTORE_CODE,
-
-    /** Hide on the Sync page masks the restore code again. */
-    HIDE_RESTORE_CODE,
 }
 
 /**
@@ -196,7 +157,7 @@ object WorkBudgets {
                 NoRootNode("menuActionsForScreenReaders", open, 6, RETURNS_A_MODIFIER),
                 NoRootNode("opensMenuOnLongPress", open, 6, RETURNS_A_MODIFIER),
             )
-        }
+        } + settingsNoRootNode
 
     private val exceptions: List<Exception> =
         Interaction.OPEN_ALBUM_DETAIL.let { open ->
@@ -209,10 +170,10 @@ object WorkBudgets {
                 Exception("AndroidTrackRow", open, Work.COMPOSITIONS, 12, MEASURED_OVER_DEFAULT),
                 Exception("TransferLinesBlock", open, Work.COMPOSITIONS, 2, MEASURED_OVER_DEFAULT),
             )
-        }
+        } + settingsExceptions
 
     private val frameExceptions: List<FrameException> =
-        listOf(FrameException(Interaction.OPEN_ALBUM_DETAIL, 4, MEASURED_OVER_DEFAULT))
+        listOf(FrameException(Interaction.OPEN_ALBUM_DETAIL, 4, MEASURED_OVER_DEFAULT)) + settingsFrameExceptions
 
     /** Each composable and View class whose work in [interaction] [counter] found over its budget, with its counts. */
     fun overBudget(

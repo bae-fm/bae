@@ -50,10 +50,10 @@ class SettingsAppearanceInteractionTest {
         val counter =
             compose.counting {
                 compose.clickText("Tone")
-                compose.clickText("Plum")
+                compose.clickText("Slate")
             }
 
-        compose.onNodeWithText("Plum").assertIsDisplayed()
+        compose.onNodeWithText("Slate").assertIsDisplayed()
         assertWithinBudget(Interaction.SET_TONE, counter)
     }
 
