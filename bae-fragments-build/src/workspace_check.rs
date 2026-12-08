@@ -29,8 +29,8 @@ pub fn unnamed_sql_columns(root: &Path) -> Result<Vec<String>, String> {
             source_reader: &source_reader,
             manifests: crates[&name].iter().map(|below| manifests[below].clone()).collect(),
             setup: setup.clone(),
-            // Each crate compiles its fragments as views, as every crate did before
-            // the compiler took this choice.
+            // Each crate's fragments with no inputs are views of bae's schema
+            // (spec/bae.md, Appendix A).
             views: Views::InSchema,
         })
         .map_err(|errors| {

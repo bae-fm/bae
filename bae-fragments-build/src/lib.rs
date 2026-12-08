@@ -120,8 +120,8 @@ fn check_crate(
             source_reader: &source_reader,
             manifests: manifests.to_vec(),
             setup,
-            // Each crate compiles its fragments as views, as every crate did before
-            // the compiler took this choice.
+            // Each crate's fragments with no inputs are views of bae's schema
+            // (spec/bae.md, Appendix A).
             views: Views::InSchema,
         });
         let label = if desktop { "desktop" } else { "phone" };
