@@ -67,6 +67,16 @@ struct LibraryDetailMotionTests {
     }
 
     @Test(
+        "Thirteen points short of the end in the last row",
+        arguments: GridWindowSize.allCases
+    )
+    func thirteenPointsShortOfTheEndInTheLastRow(size: GridWindowSize)
+        async throws
+    {
+        try await run(at: .shortOfEnd, row: .last, in: size)
+    }
+
+    @Test(
         "Cards that come into view as a detail closes move from the old rows",
         arguments: GridWindowSize.allCases
     )

@@ -5,16 +5,18 @@ import Testing
 
 /// Every motion of the album grid draws on every display frame, in a window of
 /// the running app, read from the app's own recording of its layout passes and
-/// of its clock's ticks (`MotionRecording`): past the motion's first ticks,
-/// which build what it moves, each tick of the display link lays out a pass of
-/// the motion (`GridMotionChecks.missedFrames`). The test prints each motion's
-/// numbers, the slowest tick among them. A regroup lands in one pass with no motion, so
-/// its passes give the check nothing to judge.
+/// of its clock's ticks (`MotionRecording`). A detail that opens, switches and
+/// closes lays the grid out once, and Core Animation plays its motion: no pass
+/// and no tick of the window's clock runs until it rests
+/// (`GridMotionChecks.laysOutOnce`). The side pane's motion lays out a pass on
+/// each tick of the display link past its first ticks, which build what it
+/// moves (`GridMotionChecks.missedFrames`). The test prints each motion's
+/// numbers. A regroup lands in one pass with no motion, so its passes give the
+/// check nothing to judge.
 ///
-/// Spec, §2.1, *How the album grid moves*: "A motion's spring starts at the
-/// frame after the motion's first layout, which builds the views the motion
-/// moves, so a slow first frame skips no part of the spring. From then on the
-/// grid draws the motion on every frame the display shows."
+/// Spec, §2.1, *How the album grid moves*: "A change of the grid's own then
+/// runs with no layout of the grid on any frame" and "The side pane's motion
+/// lays the grid out on every frame the display shows".
 @MainActor
 @Suite("Frame times of every motion")
 struct LibraryFrameTimeTests {
@@ -26,18 +28,18 @@ struct LibraryFrameTimeTests {
     {
         try await GridWindow.open(size) { run in
             let found =
-                try await Self.detailMissedFrames(run)
+                try await Self.detailLayouts(run)
                 + Self.listMissedFrames(run)
             #expect(
                 found.isEmpty,
-                "\(found.count) missed frames: \(found.prefix(10).joined(separator: " / "))"
+                "\(found.count) problems: \(found.prefix(10).joined(separator: " / "))"
             )
         }
     }
 
-    /// The missed frames of a detail that opens, switches in its row and
-    /// closes.
-    private static func detailMissedFrames(_ run: GridWindow) async throws
+    /// What a detail that opens, switches in its row and closes lays out
+    /// in its motions.
+    private static func detailLayouts(_ run: GridWindow) async throws
         -> [String]
     {
         let cards = try #require(run.recording.cardRows().first)
@@ -65,7 +67,7 @@ struct LibraryFrameTimeTests {
                 )
             ),
         ] {
-            found += GridMotionChecks.missedFrames(
+            found += GridMotionChecks.laysOutOnce(
                 step,
                 change.passes,
                 ticks: run.recording.ticks()

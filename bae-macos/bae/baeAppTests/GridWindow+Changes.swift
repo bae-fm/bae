@@ -175,14 +175,21 @@ extension GridWindow {
         /// Half way down the content.
         case middle
         case end
+        /// Thirteen points short of the end, where a detail that opens in
+        /// the last row moves the scroll offset by less than a row's gap.
+        case shortOfEnd
 
         var description: String {
             switch self {
             case .top: "top"
             case .middle: "middle"
             case .end: "end"
+            case .shortOfEnd: "thirteen points short of the end"
             }
         }
+
+        /// How far short of the content's end the place stands.
+        fileprivate var shortOfEnd: Double { self == .shortOfEnd ? 13 : 0 }
     }
 
     /// Scrolls the grid by `delta` points with the wheel, and waits for the
@@ -193,9 +200,10 @@ extension GridWindow {
         try await recording.waitFor(.scrollRested, since: mark)
     }
 
-    /// Scrolls the grid to `place` with the person's wheel. The end is
-    /// reached in steps that stop short of it, because a wheel that scrolls
-    /// past the end leaves the scroll view stretched there.
+    /// Scrolls the grid to `place` with the person's wheel. The end, and a
+    /// place short of it, are reached in steps that stop short of them,
+    /// because a wheel that scrolls past the end leaves the scroll view
+    /// stretched there.
     func scroll(to place: Place) async throws {
         func last() throws -> MotionRecording.Pass {
             try #require(recording.passes().last)
@@ -207,13 +215,13 @@ extension GridWindow {
         case .top: return
         case .middle:
             try await scroll(by: end(of: try last()) / 2)
-        case .end:
+        case .end, .shortOfEnd:
             // How far the wheel moves the grid for a delta, learned from
             // each step.
             var scale = 1.0
             for step in 0..<8 {
                 let pass = try last()
-                let remaining = end(of: pass) - pass.offset
+                let remaining = end(of: pass) - place.shortOfEnd - pass.offset
                 if remaining < 1 { break }
                 // The first turn only learns the scale: a turn that is too
                 // long scrolls past the end. The wheel turns by whole pixels,
@@ -229,8 +237,8 @@ extension GridWindow {
             }
             let pass = try last()
             #expect(
-                abs(pass.offset - end(of: pass)) <= 1,
-                "the grid did not scroll to its end"
+                abs(pass.offset - (end(of: pass) - place.shortOfEnd)) <= 1,
+                "the grid did not scroll to \(place)"
             )
         }
     }

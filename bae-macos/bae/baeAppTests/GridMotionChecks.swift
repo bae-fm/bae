@@ -24,11 +24,15 @@ enum GridMotionChecks {
                     } ?? "first"
                 let top = topCard(pass).map { "\($0.key) at \($0.frame)" }
                 let spring =
-                    pass.spring.map {
-                        String(
-                            format: " reached %.3f of a spring begun at %.3f",
-                            $0.reached,
-                            $0.start
+                    pass.spring.map { spring in
+                        let reached =
+                            spring.reached.map {
+                                String(format: " reached %.3f of", $0)
+                            } ?? " on"
+                        return String(
+                            format: "%@ a spring begun at %.3f",
+                            reached,
+                            spring.start
                         )
                     } ?? ""
                 return
@@ -76,22 +80,23 @@ enum GridMotionChecks {
             .sorted { $0.value.minX < $1.value.minX }
             .map(\.key)
     }
+}
 
-    /// bae draws every frame of a motion that the display asks for: past the
-    /// motion's start, each tick of the window's clock, which the display
-    /// link calls once for each display frame, lays out a pass of the
-    /// motion. The check prints how long the ticks take and how many take
+/// The checks of how the grid lays out its motions.
+extension GridMotionChecks {
+    /// bae draws every frame of the side pane's motion that the display
+    /// asks for: past the motion's start, each tick of the window's clock,
+    /// which the display link calls once for each display frame, lays out a
+    /// pass of the motion. The check prints how long the ticks take and how many take
     /// longer than their display frame, and fails only on a tick that lays
     /// out no pass. The motion's start is its first `startTicks` ticks after its first pass:
     /// the main thread does the change's own work in them, and for the side
     /// pane the mount of its content. The check judges no gap between two
     /// ticks: the host delivers the link's callbacks, and a host that skips
     /// display frames, such as a virtual machine, skips them for every app.
-    /// The numbers go to the test's output. Spec: "A motion's spring starts
-    /// at the frame after the motion's first layout, which builds the views
-    /// the motion moves, so a slow first frame skips no part of the spring.
-    /// From then on the grid draws the motion on every frame the display
-    /// shows."
+    /// The numbers go to the test's output. Spec: "The side pane's motion
+    /// lays the grid out on every frame the display shows, at the place the
+    /// pane stands."
     static func missedFrames(
         _ step: String,
         _ passes: [MotionRecording.Pass],
@@ -130,6 +135,40 @@ enum GridMotionChecks {
             }
     }
 
+    /// A change of the grid's own lays the grid out once, where the change
+    /// ends, and Core Animation plays the motion: between the motion's first
+    /// pass and its pass at rest, the grid lays out no pass and the window's
+    /// clock ticks no frame. The check prints how long the motion ran from
+    /// its first pass to its rest. Spec: "A change of the grid's own then
+    /// runs with no layout of the grid on any frame".
+    static func laysOutOnce(
+        _ step: String,
+        _ passes: [MotionRecording.Pass],
+        ticks: [MotionRecorder.Tick]
+    ) -> [String] {
+        guard let first = passes.firstIndex(where: \.motion) else {
+            return ["\(step): no pass of a motion"]
+        }
+        guard
+            let rest = passes[(first + 1)...].firstIndex(where: { !$0.motion })
+        else { return ["\(step): the motion came to no rest"] }
+        let began = passes[first].time
+        let ended = passes[rest].time
+        print(
+            "FRAMES \(step): first pass at \(at(passes[first])), at rest \(Int((ended - began) * 1000)) ms later"
+        )
+        return passes[(first + 1)..<rest]
+            .map {
+                "\(step): a pass at \(at($0)) laid the grid out in the motion"
+            }
+            + ticks.filter { $0.began > began && $0.began < ended }
+            .map {
+                "\(step): the clock ticked at \(String(format: "%.3f", $0.began)) in the motion"
+            }
+    }
+}
+
+extension GridMotionChecks {
     /// The card of the album `albumId` in `facts`, a pass or a sample.
     static func card(
         ofAlbum albumId: String,

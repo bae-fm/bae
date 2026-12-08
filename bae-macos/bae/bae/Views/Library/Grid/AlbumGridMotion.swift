@@ -1,9 +1,10 @@
 import CoreGraphics
 import SwiftUI
 
-/// An animated change of the grid's rows: where each slot stood when the
-/// change began, and the spring that moves the slots to the places the new
-/// rows give them.
+/// The side pane's motion of the grid's rows: where each slot stood when the
+/// pane began to move, and the pane's spring, which moves the slots to the
+/// places the new rows give them on every frame of the pane's motion. The
+/// grid's own changes run on Core Animation (`AlbumGridSpringMotion`).
 struct AlbumGridMotion {
     /// What starts an animated change, which says the spring that runs it.
     enum Kind {
@@ -25,36 +26,11 @@ struct AlbumGridMotion {
     let fromShift: CGFloat
     /// Where the heading stood when the change began.
     let fromHeading: AlbumGridHeadingPlace
-    /// The farthest any slot moves, in points, which carries the speed of
-    /// this motion into the one that replaces it.
-    let distance: CGFloat
-
-    /// This motion with its spring begun at `time`: the same places and the
-    /// same speed, a frame later.
-    func begun(at time: CFTimeInterval) -> AlbumGridMotion {
-        AlbumGridMotion(
-            kind: kind,
-            track: track.restarted(at: time),
-            from: from,
-            fromShift: fromShift,
-            fromHeading: fromHeading,
-            distance: distance
-        )
-    }
 
     /// How far the slots have come from where they stood to where the rows
     /// put them, 0 to 1 and beyond while the spring overshoots.
     func reached(at time: CFTimeInterval) -> CGFloat {
         CGFloat(track.reached(at: time))
-    }
-
-    func isSettled(at time: CFTimeInterval) -> Bool {
-        track.isSettled(at: time)
-    }
-
-    /// The speed of the motion at `time`, in points per second.
-    func pointsPerSecond(at time: CFTimeInterval) -> CGFloat {
-        CGFloat(track.speed(at: time)) * distance
     }
 
     /// Where a slot that the rows put at `to` stands once the motion has
@@ -132,8 +108,12 @@ struct AlbumGridPendingMotion {
     let rows: AlbumGridRows?
     let layout: AlbumGridLayout?
     let metrics: AlbumGridMetrics?
-    /// How far an earlier animated change had lifted the rows.
+    /// How far the side pane's motion had lifted the rows.
     let shift: CGFloat
+    /// The scroll offset, and the part of the document the scroll view
+    /// showed.
+    let offset: CGFloat
+    let shownSpan: ClosedRange<CGFloat>
     /// The frame of each slot in the document.
     let shown: [AlbumGridCell.Identity: CGRect]
     /// Where the heading stood.

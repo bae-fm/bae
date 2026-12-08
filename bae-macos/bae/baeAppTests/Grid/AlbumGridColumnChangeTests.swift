@@ -8,10 +8,9 @@ import Testing
 /// running app, read from the app's own recording of its grid
 /// (`MotionRecording`). At two scroll places and both window sizes:
 /// - the column change runs on its spring until the spring settles, every
-///   pass laid out while the spring is partway shows the cards between their
-///   places, and every frame shows each card that stays in view between its
-///   place before and its place after, however few frames the machine
-///   draws;
+///   frame while the spring is partway shows the cards between their places,
+///   and every frame shows each card that stays in view between its place
+///   before and its place after, however few frames the machine draws;
 /// - the card on top stays at its place on screen, where the content allows;
 /// - in the frame in which the motion comes to rest, no card moves farther
 ///   than the spring still had to go;
@@ -114,12 +113,12 @@ struct AlbumGridColumnChangeTests {
     }
 
     /// The change runs on its spring until the spring settles
-    /// (`springRuns`); each pass laid out while the spring is between 5 and
-    /// 95 percent of its way shows each card that moves more than 20 points
+    /// (`springRuns`); each frame while the spring is between 15 and 85
+    /// percent of its way shows each card that moves more than 20 points
     /// away from both its places; and each card that stays in view stands
     /// between its places before and after on every frame. A machine that
-    /// lays out few passes may lay none out partway, and one that draws few
-    /// frames may show none of the motion: what they show is still judged.
+    /// draws few frames may show none of the motion: what it shows is still
+    /// judged.
     private static func slidesBetween(
         _ change: RecordedChange,
         _ before: MotionRecording.Pass,
@@ -127,8 +126,17 @@ struct AlbumGridColumnChangeTests {
     ) -> [String] {
         var found = springRuns(change.passes)
         let moving = change.samples.filter(\.motion)
-        let partway = change.passes.filter { pass in
-            pass.spring.map { (0.05...0.95).contains($0.reached) } ?? false
+        let spring = change.passes.compactMap(\.spring).last
+        let partway = moving.filter { sample in
+            spring.map {
+                (0.15...0.85)
+                    .contains(
+                        AlbumGridMotion.Kind.detailSpring.value(
+                            target: 1.0,
+                            time: sample.time - $0.start
+                        )
+                    )
+            } ?? false
         }
         for key in GridMotionChecks.cards(before).keys {
             guard let start = seen(key, in: before),
@@ -144,13 +152,13 @@ struct AlbumGridColumnChangeTests {
                 )
             }
             guard GridMotionChecks.distance(start, end) > 20 else { continue }
-            for pass in partway {
-                guard let card = seen(key, in: pass),
+            for sample in partway {
+                guard let card = seen(key, in: sample),
                     GridMotionChecks.distance(card, start) <= 2
                         || GridMotionChecks.distance(card, end) <= 2
                 else { continue }
                 found.append(
-                    "\(GridMotionChecks.at(pass)): \(key) at \(card) stands at its place before or after, \(start) or \(end), with the spring partway"
+                    "\(GridMotionChecks.at(sample)): \(key) at \(card) stands at its place before or after, \(start) or \(end), with the spring partway"
                 )
             }
         }
@@ -159,10 +167,9 @@ struct AlbumGridColumnChangeTests {
 
     /// The motion of `passes` runs on its spring until the spring settles:
     /// the first pass at rest after the last pass on the spring comes no
-    /// sooner than the spring's settling time after that spring began. The
-    /// spring begins and settles by the clock's frame times, which stand up
-    /// to a display frame ahead of the time a pass records, so the pass at
-    /// rest may come up to 50 ms early.
+    /// sooner than the spring's settling time after that spring began, less
+    /// 50 ms for the time between the spring's begin and the moment the
+    /// pass reads the clock.
     fileprivate static func springRuns(
         _ passes: [MotionRecording.Pass]
     ) -> [String] {
@@ -198,13 +205,12 @@ struct AlbumGridColumnChangeTests {
     }
 
     /// The first sample at rest shows no card farther from where the last
-    /// sample in motion, if any, showed it than the spring still had to go: setting
-    /// the scroll offset moves nothing. Frames that come far apart, as on a
-    /// loaded machine, leave the last sample in motion short of the end. The
-    /// last sample in motion shows a pass laid out after the sample before
-    /// it, so the spring ran for at most the time from that sample to the
-    /// first at rest. A card's way is the farthest any sample of the motion
-    /// showed it from its place at rest.
+    /// sample in motion, if any, showed it than the spring still had to go:
+    /// the motion's end moves nothing. Frames that come far apart, as on a
+    /// loaded machine, leave the last sample in motion short of the end, by
+    /// at most what the spring had to go from the sample before it. A
+    /// card's way is the farthest any sample of the motion showed it from
+    /// its place at rest.
     private static func restMovesNothing(
         _ samples: [MotionRecording.Sample]
     ) -> [String] {
@@ -260,14 +266,17 @@ struct AlbumGridColumnChangeTests {
             let columns = GridMotionChecks.topRow(before).count
             let began = CACurrentMediaTime()
             Self.resize(run.window, toWidth: Self.crossing(size))
-            // The slide is under way: a pass has laid the cards out on the
+            // The slide is under way: a frame has shown the cards on the
             // spring past their start, so the second change comes while the
-            // cards move, however few frames the machine lays out.
-            try await Wait.until("a pass to lay the slide out partway") {
-                guard let pass = run.recording.passes().last,
-                    pass.time > began, let spring = pass.spring
+            // cards move, however few frames the machine draws.
+            try await Wait.until("a frame to show the slide partway") {
+                guard
+                    let spring = run.recording.passes()
+                        .last(where: { $0.time > began })?
+                        .spring
                 else { return false }
-                return spring.reached > 0
+                return run.recording.samples()
+                    .contains { $0.motion && $0.time > spring.start + 0.05 }
             }
             let second = CACurrentMediaTime()
             Self.resize(run.window, toWidth: size.size.width)
@@ -281,75 +290,40 @@ struct AlbumGridColumnChangeTests {
             try await run.recording.samplesCatchUp()
             let samples = run.recording.samples().filter { $0.time >= began }
             let recorded = run.recording.passes()
-            let passesBefore = recorded.filter { $0.time < second }
             var found = Self.springRuns(recorded.filter { $0.time > second })
             found += GridMotionChecks.scroll(samples)
+            found += Self.jumps(samples, at: second)
             #expect(
                 found.isEmpty,
                 "\(place): \(found.count) problems: \(found.prefix(8).joined(separator: " / "))"
-            )
-            Self.expectNoJumps(
-                Self.jumps(passes: passesBefore, samples, at: second),
-                at: place,
-                in: size
             )
         }
     }
 }
 
 extension AlbumGridColumnChangeTests {
-    /// Expects no jump among `jumps`. At the middle and the end of the
-    /// narrow window a change during a motion carries one speed over for every slot, the
-    /// old motion's speed scaled to its farthest card, so a card whose own
-    /// way differs leaps ahead in the frames after the change: a known
-    /// issue there.
-    fileprivate static func expectNoJumps(
-        _ jumps: [String],
-        at place: GridWindow.Place,
-        in size: GridWindowSize
-    ) {
-        func expectNone() {
-            #expect(
-                jumps.isEmpty,
-                "\(place): \(jumps.count) jumps: \(jumps.prefix(8).joined(separator: " / "))"
-            )
-        }
-        guard [.middle, .end].contains(place), size == .portrait else {
-            expectNone()
-            return
-        }
-        withKnownIssue(
-            "A change mid-motion carries one speed over for every slot",
-            isIntermittent: true
-        ) {
-            expectNone()
-        }
-    }
-
     /// A change that comes at `time` starts from where the cards stand: in
     /// the first sample after it, no card moves more than 40 points past
-    /// three times as far as its speed between the last two passes before
-    /// it carries it in the time to that sample. The cards stand where the
-    /// last pass put them, which a sample shows a frame later, so the
-    /// passes give where they stood and how fast they moved. A main thread
-    /// that lays out the change for several display frames shows no sample
-    /// in that time, so the next sample shows the cards that much farther. A
-    /// card that had not moved yet may start moving from its place with the
+    /// three times as far as its speed between the last two samples before
+    /// it carries it in the time to that sample. A main thread that lays
+    /// out the change for several display frames shows no sample in that
+    /// time, so the next sample shows the cards that much farther. A card
+    /// that had not moved yet may start moving from its place with the
     /// speed the change carries, which the first sample after the change
     /// does not show.
     fileprivate static func jumps(
-        passes earlier: [MotionRecording.Pass],
         _ samples: [MotionRecording.Sample],
         at time: CFTimeInterval
     ) -> [String] {
+        let earlier = samples.filter { $0.time < time }
         guard let last = earlier.last, earlier.count > 1 else {
-            return ["no two passes before the second change"]
+            return ["no two samples before the second change"]
         }
         let before = earlier[earlier.count - 2]
         guard let next = samples.first(where: { $0.time >= time }) else {
             return ["no sample after the second change"]
         }
-        // How many of the gaps between the last two passes before the
+        // How many of the gaps between the last two samples before the
         // change the gap to the first sample after it spans.
         let gaps = max(1, (next.time - last.time) / (last.time - before.time))
         return GridMotionChecks.cards(next).keys
@@ -363,7 +337,7 @@ extension AlbumGridColumnChangeTests {
                     ?? 0
                 let moved = GridMotionChecks.distance(was, now)
                 return moved > 3 * carried * gaps + 40
-                    ? "\(GridMotionChecks.at(next)): \(key) jumped from \(was) to \(now), after moving \(Int(carried)) in the \(Int((last.time - before.time) * 1000)) ms before, and \(Int((next.time - last.time) * 1000)) ms from the last pass before the change"
+                    ? "\(GridMotionChecks.at(next)): \(key) jumped from \(was) to \(now), after moving \(Int(carried)) in the \(Int((last.time - before.time) * 1000)) ms before, and \(Int((next.time - last.time) * 1000)) ms from the last sample before the change"
                     : nil
             }
     }

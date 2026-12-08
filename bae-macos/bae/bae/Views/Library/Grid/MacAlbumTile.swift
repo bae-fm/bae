@@ -88,6 +88,13 @@ final class MacAlbumTile: NSView {
     let artistLine: AlbumCardLineLayer = StillLayer.make()
     let year: AlbumCardLineLayer = StillLayer.make()
 
+    /// The layers the tile lays out from its width, which move with it as
+    /// its width changes: the lines inside `text` stand at the width the
+    /// tile ends at, and `text` clips them.
+    var motionLayers: [CALayer] {
+        [tint, ringBacking, coverShadow, cover, dim, retryIcon, ring, text]
+    }
+
     /// What the cover shows.
     var face = AlbumCardFace.missing {
         didSet {

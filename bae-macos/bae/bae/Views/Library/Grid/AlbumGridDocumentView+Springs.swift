@@ -1,0 +1,267 @@
+import AppKit
+import SwiftUI
+
+/// The change of the grid's own that a layout pass starts: where the slots
+/// stood, and the springs the pass adds as it places each slot where the
+/// change ends.
+struct AlbumGridSpringStart {
+    let old: AlbumGridPendingMotion
+    /// How far the pass moves the scroll offset.
+    var scrolled: CGFloat = 0
+    /// Where the new rows put each slot near the span the grid builds,
+    /// which a slot that leaves the view moves to.
+    var ends: [AlbumGridCell.Identity: CGRect] = [:]
+    var moves: [AlbumGridLayerMove] = []
+    var leaving: Set<AlbumGridCell.Identity> = []
+
+    /// Where `slot` stood when the change began, in the document as the
+    /// pass leaves it, and how opaque it was: a detail that the old rows
+    /// held closed, or did not hold, opens from the height 0 at the top it
+    /// ends at, and a new detail fades in. Nil for a slot that stands where
+    /// the new rows put it, such as an album new to the list.
+    func from(_ slot: AlbumGridRows.Slot, to: CGRect) -> (
+        frame: CGRect, opacity: CGFloat
+    )? {
+        let before = old.place(of: slot)
+            .map {
+                $0.offsetBy(dx: 0, dy: scrolled)
+            }
+        if slot.cell.isDetail {
+            guard let before, before.height >= 1 else {
+                return (AlbumGridMotion.collapsed(to), before == nil ? 0 : 1)
+            }
+            return (before, 1)
+        }
+        return before.map { ($0, 1) }
+    }
+}
+
+extension AlbumGridDocumentView {
+    /// Where `rows` put each slot near the span `placed` builds, in the
+    /// document.
+    func ends(
+        of rows: AlbumGridRows,
+        fit: AlbumGridFit,
+        near placed: AlbumGridPlaced
+    ) -> [AlbumGridCell.Identity: CGRect] {
+        let span = placed.builtSpan
+        let reach = span.upperBound - span.lowerBound
+        let near = rows.slots(
+            of: fit.layout,
+            in: (span.lowerBound - reach)...(span.upperBound + reach)
+        )
+        return Dictionary(
+            near.map { slot in
+                (slot.id, fit.metrics.documentFrame(slot.frame, shift: 0))
+            },
+            uniquingKeysWith: { first, _ in first }
+        )
+    }
+
+    /// The layers that move with `slot`'s view: the card's own layer and
+    /// the layers it lays out from its width, or a hosted slot's layer.
+    private func movingLayers(of slot: AlbumGridBuiltSlot) -> [CALayer] {
+        switch slot {
+        case .card(let card, _):
+            [card.layer].compactMap(\.self) + card.motionLayers
+        case .hosted(let hosted): [hosted.layer].compactMap(\.self)
+        }
+    }
+
+    /// Puts `view` at `to` at the opacity `toOpacity`, and returns the
+    /// springs that move `layers` there from where they stand with the view
+    /// at `from` at the opacity `opacity`.
+    private func moves(
+        of view: NSView,
+        layers: [CALayer],
+        from: (frame: CGRect, opacity: CGFloat),
+        to: (frame: CGRect, opacity: CGFloat)
+    ) -> [AlbumGridLayerMove] {
+        view.frame = from.frame
+        view.alphaValue = from.opacity
+        let before = layers.map(AlbumGridLayerPlace.init)
+        view.frame = to.frame
+        view.alphaValue = to.opacity
+        return zip(before, layers.map(AlbumGridLayerPlace.init))
+            .flatMap { $0.moves(to: $1) }
+    }
+
+    /// Puts the slot `id`'s view at `to`, and returns the springs that move
+    /// it there from `from`, with its panel's shadow for a detail.
+    func springMoves(
+        of slot: AlbumGridBuiltSlot,
+        id: AlbumGridCell.Identity,
+        from: (frame: CGRect, opacity: CGFloat),
+        to: (frame: CGRect, opacity: CGFloat)
+    ) -> [AlbumGridLayerMove] {
+        var moves = moves(
+            of: slot.view,
+            layers: movingLayers(of: slot),
+            from: from,
+            to: to
+        )
+        if id.isDetail {
+            let shadow = panelShadow(of: id)
+            let around = StretchableShadow.panel
+            moves += self.moves(
+                of: shadow,
+                layers: [shadow.layer].compactMap(\.self),
+                from: (around.frame(around: from.frame), from.opacity),
+                to: (around.frame(around: to.frame), to.opacity)
+            )
+        }
+        return moves
+    }
+
+    /// Places the slot `slot` that the grid built, at `to`: from where it
+    /// stood when the change this pass starts began, or, built while a
+    /// motion runs, from where that motion's old rows put it, on that
+    /// motion's springs; else at once.
+    func place(
+        _ built: AlbumGridBuiltSlot,
+        _ slot: AlbumGridRows.Slot,
+        at to: CGRect,
+        isNew: Bool
+    ) {
+        if var start {
+            if let from = start.from(slot, to: to) {
+                start.moves += springMoves(
+                    of: built,
+                    id: slot.id,
+                    from: from,
+                    to: (to, 1)
+                )
+                start.leaving.remove(slot.id)
+                self.start = start
+                return
+            }
+        }
+        else if isNew, let running = springs.last,
+            let from = running.place(of: slot)
+        {
+            for move in springMoves(
+                of: built,
+                id: slot.id,
+                from: (from, 1),
+                to: (to, 1)
+            ) {
+                move.layer.addSpring(
+                    AlbumGridSpringMotion.spring,
+                    of: move.keyPath,
+                    by: move.offset,
+                    begin: running.begin,
+                    key: running.key(move.keyPath)
+                )
+            }
+            return
+        }
+        built.view.frame = to
+        built.view.alphaValue = 1
+    }
+
+    /// Whether the slot `id`, which the rows of this pass do not build,
+    /// stays: it stood in view when the change this pass starts began, and
+    /// it moves out of the view on the spring, or it leaves the view on the
+    /// springs of a motion that still runs.
+    func keepsLeaving(_ slot: AlbumGridBuiltSlot, id: AlbumGridCell.Identity)
+        -> Bool
+    {
+        if springs.contains(where: { $0.leaving.contains(id) }) {
+            return true
+        }
+        guard var start, let before = start.old.shown[id],
+            before.maxY > start.old.shownSpan.lowerBound,
+            before.minY < start.old.shownSpan.upperBound
+        else { return false }
+        let from = before.offsetBy(dx: 0, dy: start.scrolled)
+        let end: (frame: CGRect, opacity: CGFloat)
+        if let place = start.ends[id] {
+            end = (place, 1)
+        }
+        else if case .detail(let albumId) = id {
+            // A detail that closes closes where it stood, under the card
+            // of its album, which may move.
+            let card = start.ends.first { key, _ in
+                if case .album(albumId, _) = key { return true }
+                return false
+            }
+            let moved = card.flatMap { key, frame in
+                start.old.shown[key]
+                    .map {
+                        frame.minY - $0.minY - start.scrolled
+                    }
+            }
+            end = (
+                AlbumGridMotion.collapsed(from)
+                    .offsetBy(dx: 0, dy: moved ?? 0),
+                0
+            )
+        }
+        else {
+            return false
+        }
+        start.moves += springMoves(of: slot, id: id, from: (from, 1), to: end)
+        start.leaving.insert(id)
+        self.start = start
+        return true
+    }
+
+    /// Adds the springs of the change this pass started, with the heading's
+    /// and the scroll view's from `edges`, as they stood before the pass,
+    /// all beginning now, in one transaction whose completion ends the
+    /// motion.
+    func startSprings(
+        _ start: AlbumGridSpringStart,
+        edges: [AlbumGridLayerPlace]
+    ) {
+        let motion = AlbumGridSpringMotion(
+            id: nextSpringId,
+            begin: CACurrentMediaTime(),
+            old: start.old,
+            scrolled: start.scrolled,
+            leaving: start.leaving
+        )
+        nextSpringId += 1
+        springs.append(motion)
+        let moves =
+            start.moves
+            + edges.flatMap { $0.moves(to: AlbumGridLayerPlace($0.layer)) }
+        CATransaction.begin()
+        CATransaction.setCompletionBlock { [weak self] in
+            MainActor.assumeIsolated { self?.springsEnded(motion.id) }
+        }
+        for move in moves {
+            move.layer.addSpring(
+                AlbumGridSpringMotion.spring,
+                of: move.keyPath,
+                by: move.offset,
+                begin: motion.begin,
+                key: motion.key(move.keyPath)
+            )
+        }
+        CATransaction.commit()
+    }
+
+    /// The springs of the motion `id` have ended: the slots that left the
+    /// view with it, and that no motion still moves, go.
+    private func springsEnded(_ id: Int) {
+        guard let index = springs.firstIndex(where: { $0.id == id }) else {
+            preconditionFailure("the grid ends a motion it does not run")
+        }
+        let ended = springs.remove(at: index)
+        for leaving in ended.leaving
+        where !builtIds.contains(leaving)
+            && !springs.contains(where: { $0.leaving.contains(leaving) })
+        {
+            slots[leaving]?.view.removeFromSuperview()
+            slots[leaving] = nil
+        }
+        placeShadow()
+        hoverWherePointerIs()
+        #if DEBUG
+            if springs.isEmpty {
+                recordAndAnnounce(hasRows: true, reached: 1)
+            }
+        #endif
+    }
+}

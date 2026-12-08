@@ -4,8 +4,8 @@
     extension AlbumGridDocumentView {
         /// Gives the test's motion recording the facts of the layout pass
         /// that just ran: the scroll offset, whether a motion runs, the
-        /// motion's spring with the share of its way the pass laid the slots
-        /// at (`reached`, nil for a pass that laid out no slot), and each
+        /// running motion's spring, with the share of its way the pass laid
+        /// the slots at for the side pane's motion (`reached`), and each
         /// slot's frame in points from the window's top left.
         func recordPass(reached: CGFloat? = nil) {
             guard let recorder, let window,
@@ -26,15 +26,8 @@
                 MotionRecorder.Pass(
                     time: CACurrentMediaTime(),
                     offset: scroll.contentView.bounds.origin.y,
-                    motion: motion != nil,
-                    spring: motion.flatMap { motion in
-                        reached.map {
-                            MotionRecorder.PassSpring(
-                                start: motion.track.start,
-                                reached: Double($0)
-                            )
-                        }
-                    },
+                    motion: moves,
+                    spring: passSpring(reached: reached),
                     visible: fromTop(visible),
                     anchor: anchor,
                     content: bounds.height,
@@ -63,6 +56,25 @@
                     stack: stackNames()
                 )
             )
+        }
+
+        /// Whether a motion runs: the side pane's, or a change of the
+        /// grid's own whose springs run.
+        private var moves: Bool { motion != nil || !springs.isEmpty }
+
+        /// The running motion's spring: the side pane's, laid out at
+        /// `reached`, else the latest spring of the grid's own.
+        private func passSpring(reached: CGFloat?) -> MotionRecorder.PassSpring?
+        {
+            if let motion {
+                return MotionRecorder.PassSpring(
+                    start: motion.track.start,
+                    reached: reached.map(Double.init)
+                )
+            }
+            return springs.last.map {
+                MotionRecorder.PassSpring(start: $0.begin, reached: nil)
+            }
         }
 
         private func stackNames() -> [String] {
@@ -172,7 +184,7 @@
             return MotionRecorder.Sample(
                 time: CACurrentMediaTime(),
                 offset: visible.minY - document.minY,
-                motion: motion != nil,
+                motion: moves,
                 visible: visible,
                 content: document.height,
                 heading: nil,
@@ -188,7 +200,9 @@
         /// come to rest, which a change that landed at once never had.
         func recordAndAnnounce(hasRows: Bool, reached: CGFloat) {
             recordPass(reached: reached)
-            if let viewport, !viewport.animating, pending == nil {
+            if let viewport, !viewport.animating, pending == nil,
+                springs.isEmpty
+            {
                 viewport.onRest()
             }
             if hasRows, !announcedReady {

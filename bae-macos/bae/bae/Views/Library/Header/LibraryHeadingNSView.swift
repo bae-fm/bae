@@ -115,6 +115,12 @@ final class LibraryHeadingNSView: NSView {
         )
     }
 
+    /// The layers of the heading and of the views it places in its row,
+    /// which a motion moves from where they stood.
+    var motionLayers: [CALayer?] {
+        [layer, row.layer, back.layer, titleButton.layer, trailing.layer]
+    }
+
     /// The heading's height at `collapse`: its paddings and its row.
     func height(collapse: CGFloat) -> CGFloat {
         guard content != nil else { return 0 }

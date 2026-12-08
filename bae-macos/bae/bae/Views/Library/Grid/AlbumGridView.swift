@@ -69,6 +69,16 @@ final class AlbumGridNSView: NSView {
         )
     }
 
+    /// The layers a change of the grid's own moves with the cards: the
+    /// heading's, and the scroll view's and its clip view's, whose top edge
+    /// the cards pass under.
+    var edgeLayers: [CALayer] {
+        (heading.motionLayers + [
+            scrollView.layer, scrollView.contentView.layer,
+        ])
+        .compactMap(\.self)
+    }
+
     @objc
     private func scrollerStyleChanged() {
         needsLayout = true

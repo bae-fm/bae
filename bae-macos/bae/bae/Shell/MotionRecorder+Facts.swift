@@ -30,12 +30,14 @@
     }
 
     extension MotionRecorder {
-        /// A motion's spring as a pass laid the slots out on it.
+        /// The spring of the motion that runs at a pass.
         struct PassSpring: Sendable {
             /// When the spring began, on `CACurrentMediaTime`'s clock.
             let start: Double
-            /// The share of their way the pass laid the slots out at.
-            let reached: Double
+            /// The share of their way the pass laid the slots out at, for
+            /// the side pane's motion, which lays the grid out on every
+            /// frame; nil for a spring that Core Animation runs.
+            let reached: Double?
         }
 
         /// One layout pass of the album grid: the facts it set. The frames
@@ -44,8 +46,7 @@
             let time: Double
             let offset: Double
             let motion: Bool
-            /// The running motion's spring, nil when no motion runs or the
-            /// pass laid out no slot.
+            /// The running motion's spring, nil when no motion runs.
             let spring: PassSpring?
             let visible: CGRect
             /// What the grid keeps where it is on screen: "album <id>" or

@@ -482,14 +482,18 @@ the change's own spring, in the same motion. Nothing moves after that spring
 comes to rest: the grid never corrects a card's place, the scroll offset or the
 heading once a change has settled.
 
-When a detail opens, grows, closes or switches, the side pane opens or closes,
-or the window's width changes the column count, the grid moves every card and
-detail from where it stands to where the
-new rows put it, on the change's spring, while the scroll offset stays where it
-is. A card that comes into view moves from where the old rows put it, off screen
-too, and shows at full opacity throughout. A detail fades in as it grows open and fades out, with its shadow, as it shrinks closed. In the frame in which the spring comes to rest, the grid sets the scroll
-offset to the place the new rows give it, and nothing on screen moves in that
-frame. The grid shows the new rows and scroll offset of a regroup, a resort,
+When a detail opens, grows, closes or switches, or the window's width changes
+the column count, the grid sets the scroll offset to the place the new rows give
+it as the change begins, and moves every card and detail on screen from where it
+stood to where the new rows put it, on the change's spring. When the side pane
+opens or closes, the grid moves every card and detail the same way on the pane's
+spring, while the scroll offset stays where it is; in the frame in which the
+pane stops, the grid sets the scroll offset to the place the new rows give it,
+and nothing on screen moves in that frame. A card that comes into view moves
+from where the old rows put it, off screen too, and shows at full opacity
+throughout. A card or detail that leaves the view moves out of it on the spring.
+A detail fades in as it grows open and fades out, with its shadow, as it shrinks
+closed. The grid shows the new rows and scroll offset of a regroup, a resort,
 albums coming or going above the album on top, and a reveal's scroll in one
 frame. A card moves to another row only when the column count changes. A change
 that comes while a motion still runs starts from where the cards stand, with no
@@ -619,9 +623,10 @@ the pane moves turns the pane from where it stands, at the speed it has.
 
 A motion's spring starts at the frame after the motion's first layout, which
 builds the views the motion moves, so a slow first frame skips no part of the
-spring. From then on the grid draws the motion on every frame the display shows.
-Every frame draws each card in view at the size and place that frame's layout
-gives it, never blank. Every frame draws the open detail only inside its row.
+spring. A change of the grid's own then runs with no layout of the grid on any
+frame, and every frame draws each card in view at the size and place the motion
+gives it, never blank. The side pane's motion lays the grid out on every frame
+the display shows, at the place the pane stands. Every frame draws the open detail only inside its row.
 On every frame of a detail's opening and closing, the panel shows as the board
 draws it, a rounded rectangle with its border and shadow, at the height the
 motion gives it. Cards and artist headings draw over each other as they slide,
