@@ -1,8 +1,8 @@
 use super::*;
 use std::sync::{Arc, Mutex};
 
+use crate::{NotRunningTone, ServedAddress, SubsonicStatus};
 use bae_library::OpenLibrary;
-use bae_util::subsonic_status::{NotRunningTone, ServedAddress, SubsonicStatus};
 use bae_util::test_files::TestFolder;
 
 async fn test_manager() -> (OpenLibrary, TestFolder) {
