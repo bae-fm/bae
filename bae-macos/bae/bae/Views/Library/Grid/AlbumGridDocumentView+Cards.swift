@@ -86,7 +86,7 @@ extension AlbumGridDocumentView {
                 self.followsSelection = false
                 self.followSelection()
                 // The ⋯ menu acts on the selection as it stands.
-                self.showMoreMenu(over: self.moreMenu.card)
+                self.showMoreMenu(on: self.moreMenu.tile)
             }
         }
     }
@@ -134,15 +134,15 @@ extension AlbumGridDocumentView {
         hover(at: nil)
     }
 
-    /// Shows the ⋯ button over the card whose place the rows give under
-    /// `point`, or none.
+    /// Shows the ⋯ button on the tile whose place the rows give under
+    /// `point`, or on none. A tile built again for the same album takes the
+    /// button too.
     func hover(at point: CGPoint?) {
-        let id = point.flatMap { point in
-            cards.first { $0.value.modelFrame.contains(point) }?.key
+        let tile = point.flatMap { point in
+            cards.values.first { $0.modelFrame.contains(point) }
         }
-        // A tile built again for the same album takes the button too.
-        if id != moreMenu.card || id.flatMap({ cards[$0] }) !== moreMenu.tile {
-            showMoreMenu(over: id)
+        if tile !== moreMenu.tile {
+            showMoreMenu(on: tile)
         }
     }
 
@@ -157,18 +157,13 @@ extension AlbumGridDocumentView {
         hover(at: visibleRect.contains(point) ? point : nil)
     }
 
-    /// Shows the ⋯ button on the tile `id`, with that tile's menu, or
-    /// takes it away.
-    private func showMoreMenu(over id: AlbumGridCell.Identity?) {
-        guard let id, let tile = cards[id] else {
+    /// Shows the ⋯ button on `tile`, with that tile's menu, or takes it
+    /// away.
+    private func showMoreMenu(on tile: MacAlbumTile?) {
+        guard let tile else {
             moreMenu.hide()
             return
         }
-        moreMenu.show(
-            on: tile,
-            id: id,
-            menu: tile.actions.menu(),
-            hosted: hosted
-        )
+        moreMenu.show(on: tile, menu: tile.actions.menu(), hosted: hosted)
     }
 }

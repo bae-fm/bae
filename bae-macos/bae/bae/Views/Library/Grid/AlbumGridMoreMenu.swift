@@ -8,9 +8,8 @@ import SwiftUI
 @MainActor
 final class AlbumGridMoreMenu {
     let button = NSHostingView(rootView: AnyView(EmptyView()))
-    /// The tile that shows the button, and its slot, while it shows.
+    /// The tile that shows the button, while it shows.
     private(set) weak var tile: MacAlbumTile?
-    private(set) var card: AlbumGridCell.Identity?
     /// Whether the button's menu is open.
     private(set) var isOpen = false
     /// Runs when the button's menu closes, after which the pointer may stand
@@ -22,12 +21,10 @@ final class AlbumGridMoreMenu {
         button.safeAreaRegions = []
     }
 
-    /// Shows the button on `tile`, the tile of the slot `id`, with the
-    /// items of `menu`. While its menu is open, the button stays where it
-    /// is.
+    /// Shows the button on `tile`, with the items of `menu`. While its menu
+    /// is open, the button stays where it is.
     func show(
         on tile: MacAlbumTile,
-        id: AlbumGridCell.Identity,
         menu: AlbumCardMenu,
         hosted: HostedEnvironment?
     ) {
@@ -36,7 +33,6 @@ final class AlbumGridMoreMenu {
             self.tile?.props.hover = false
         }
         self.tile = tile
-        card = id
         let isOpen = Binding(
             get: { [weak self] in self?.isOpen ?? false },
             set: { [weak self] in self?.menuOpened($0) }
@@ -59,10 +55,9 @@ final class AlbumGridMoreMenu {
 
     /// Takes the button away, unless its menu is open.
     func hide() {
-        guard !isOpen, card != nil else { return }
-        tile?.props.hover = false
-        tile = nil
-        card = nil
+        guard !isOpen, let tile else { return }
+        tile.props.hover = false
+        self.tile = nil
     }
 
     private func menuOpened(_ open: Bool) {
