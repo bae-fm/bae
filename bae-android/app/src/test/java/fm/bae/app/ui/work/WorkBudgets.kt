@@ -318,6 +318,45 @@ enum class Interaction {
 
     /** A tap on Play in the now-playing bar resumes the playback. */
     RESUME_PLAYBACK,
+
+    /** Choosing Playlists in the person's menu opens the list of playlists. */
+    OPEN_PLAYLISTS,
+
+    /** A tap on a playlist's row in the list opens the playlist's page. */
+    OPEN_PLAYLIST,
+
+    /** A tap on Play on a playlist's page plays the playlist from its first entry. */
+    PLAY_PLAYLIST,
+
+    /** Shuffle in a playlist's options menu plays the playlist shuffled. */
+    SHUFFLE_PLAYLIST,
+
+    /** A tap on a playlist's entry plays the playlist from it. */
+    PLAY_PLAYLIST_ENTRY,
+
+    /** Remove from playlist in an entry's menu takes the entry out of the playlist. */
+    REMOVE_PLAYLIST_ENTRY,
+
+    /** Move down, a screen reader's action on an entry, moves the entry one place down. */
+    MOVE_PLAYLIST_ENTRY_DOWN,
+
+    /** Move up, a screen reader's action on an entry, moves the entry one place up. */
+    MOVE_PLAYLIST_ENTRY_UP,
+
+    /** Delete playlist… in a playlist's options menu asks whether to delete the playlist. */
+    ASK_DELETE_PLAYLIST,
+
+    /** A tap on Cancel in the delete question keeps the playlist. */
+    CANCEL_DELETE_PLAYLIST,
+
+    /** A tap on Delete in the delete question deletes the playlist and returns to the list. */
+    DELETE_PLAYLIST,
+
+    /** Add to playlist… in a track's menu opens the sheet of the person's playlists. */
+    OPEN_ADD_TO_PLAYLIST,
+
+    /** A tap on a playlist in the Add to playlist sheet adds the track to its end. */
+    ADD_TRACK_TO_PLAYLIST,
 }
 
 /**
@@ -437,6 +476,7 @@ object WorkBudgets {
             BudgetTable(LibraryBrowseBudgets.noRootNode, LibraryBrowseBudgets.exceptions, LibraryBrowseBudgets.frameExceptions),
             BudgetTable(LibrarySearchBudgets.noRootNode, LibrarySearchBudgets.exceptions, LibrarySearchBudgets.frameExceptions),
             BudgetTable(PlayerBudgets.noRootNode, PlayerBudgets.exceptions, PlayerBudgets.frameExceptions),
+            BudgetTable(PlaylistBudgets.noRootNode, PlaylistBudgets.exceptions, PlaylistBudgets.frameExceptions),
         )
 
     private val allNoRootNode = tables.flatMap(BudgetTable::noRootNode)

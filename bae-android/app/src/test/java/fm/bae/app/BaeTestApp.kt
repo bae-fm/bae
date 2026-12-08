@@ -98,9 +98,21 @@ private fun receiversJson(): JSONArray =
 /** The title of the run fixture's album of twelve discs. */
 const val TWELVE_DISC_ALBUM = "Album 00"
 
+/** The title of the run fixture's playlist of three tracks of [TWELVE_DISC_ALBUM], in the order of their titles. */
+const val LONG_PLAYLIST = "Late night"
+
+/** The title of the run fixture's playlist of one track, [TWELVE_DISC_ALBUM]'s first. */
+const val SHORT_PLAYLIST = "Kitchen radio"
+
+/** The track of [TWELVE_DISC_ALBUM] on [disc] and at [number], which the run fixture titles. */
+fun twelveDiscTrack(
+    disc: Int,
+    number: Int,
+): String = "$TWELVE_DISC_ALBUM Track $disc-%02d".format(number)
+
 /**
  * The library every interaction test opens: an album of twelve discs, 147 tracks in all, each title 19 characters
- * long.
+ * long, and two playlists of its tracks.
  */
 private fun runFixture(): JSONObject {
     val discs = listOf(16, 14, 13, 14, 10, 9, 13, 13, 11, 10, 11, 13)
@@ -108,13 +120,30 @@ private fun runFixture(): JSONObject {
         discs.mapIndexed { disc, count ->
             JSONArray((1..count).map { "$TWELVE_DISC_ALBUM Track ${disc + 1}-%02d".format(it) })
         }
+    val long = playlist(LONG_PLAYLIST, (1..3).map { twelveDiscTrack(1, it) })
+    val short = playlist(SHORT_PLAYLIST, listOf(twelveDiscTrack(1, 1)))
     val album =
         JSONObject()
             .put("title", TWELVE_DISC_ALBUM)
             .put("artists", JSONArray(listOf("Artist")))
             .put("discs", JSONArray(tracks))
-    return JSONObject().put("albums", JSONArray(listOf(album))).put("playlists", JSONArray()).put("works", JSONArray())
+    return JSONObject()
+        .put("albums", JSONArray(listOf(album)))
+        .put("playlists", JSONArray(listOf(long, short)))
+        .put("works", JSONArray())
 }
+
+/** A playlist named [name] of the tracks [titles] of [TWELVE_DISC_ALBUM], in order. */
+private fun playlist(
+    name: String,
+    titles: List<String>,
+): JSONObject =
+    JSONObject()
+        .put("name", name)
+        .put(
+            "tracks",
+            JSONArray(titles.map { JSONObject().put("album", TWELVE_DISC_ALBUM).put("track", it) }),
+        )
 
 /**
  * The folder for SQLite's temporary tables in this test process. Core names one folder for the whole process, as the

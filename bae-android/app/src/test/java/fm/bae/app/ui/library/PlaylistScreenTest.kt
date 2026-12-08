@@ -41,7 +41,7 @@ import uniffi.bae_bridge_shared.BridgePlayOutcome
 import uniffi.bae_bridge_playlists.NoHandle as PlaylistsNoHandle
 
 /**
- * A playlist's page plays the playlist, or one of its entries, through the session. The page has a phone's size,
+ * A playlist entry's menu opens its credits sheet. The page has a phone's size,
  * so the list composes the entries below the page's head.
  */
 @RunWith(BaeRobolectricTestRunner::class)
@@ -149,44 +149,6 @@ class PlaylistScreenTest {
     }
 
     @Test
-    fun playStartsTheListFromItsFirstEntry() {
-        showPage()
-        compose.onNodeWithText("Play").performClick()
-        compose.waitUntil(HANG_GUARD_MS) { handle.played.isNotEmpty() }
-
-        assertEquals(listOf(Played("playlist-1", null, false)), handle.played)
-    }
-
-    @Test
-    fun shuffleStartsTheListShuffled() {
-        showPage()
-        compose.onNodeWithContentDescription("Playlist options").performClick()
-        compose.onNodeWithText("Shuffle").performClick()
-        compose.waitUntil(HANG_GUARD_MS) { handle.played.isNotEmpty() }
-
-        assertEquals(listOf(Played("playlist-1", null, true)), handle.played)
-    }
-
-    @Test
-    fun tappingAnEntryPlaysFromItInOrder() {
-        showPage()
-        compose.onNodeWithText("Footpath past the Tile Kiln").performClick()
-        compose.waitUntil(HANG_GUARD_MS) { handle.played.isNotEmpty() }
-
-        assertEquals(listOf(Played("playlist-1", "position-2", false)), handle.played)
-    }
-
-    @Test
-    fun anEntrysMenuRemovesItFromThePlaylist() {
-        showPage()
-        compose.onNodeWithText("Footpath past the Tile Kiln").performTouchInput { longClick() }
-        compose.onNodeWithText("Remove from playlist").performClick()
-        compose.waitUntil(HANG_GUARD_MS) { handle.removed.isNotEmpty() }
-
-        assertEquals(listOf("playlist-1/position-2"), handle.removed)
-    }
-
-    @Test
     fun anEntrysMenuOpensItsCreditsSheet() {
         showPage()
         compose.onNodeWithText("Footpath past the Tile Kiln").performTouchInput { longClick() }
@@ -195,30 +157,5 @@ class PlaylistScreenTest {
 
         // The entry's row and the sheet's heading both name the track.
         compose.onAllNodesWithText("Footpath past the Tile Kiln").assertCountEquals(2)
-    }
-
-    private fun moveActions(row: Int): List<String> =
-        compose
-            .onAllNodes(SemanticsMatcher.keyIsDefined(SemanticsActions.CustomActions))[row]
-            .fetchSemanticsNode()
-            .config[SemanticsActions.CustomActions]
-            .map { it.label }
-
-    @Test
-    fun aScreenReaderMovesAnEntryDownAndUp() {
-        showPage()
-        assertEquals(listOf("Move down"), moveActions(0))
-        assertEquals(listOf("Move up"), moveActions(1))
-
-        val down =
-            compose
-                .onAllNodes(SemanticsMatcher.keyIsDefined(SemanticsActions.CustomActions))[0]
-                .fetchSemanticsNode()
-                .config[SemanticsActions.CustomActions]
-                .single()
-        compose.runOnUiThread { down.action() }
-        compose.waitUntil(HANG_GUARD_MS) { handle.moved.isNotEmpty() }
-
-        assertEquals(listOf("position-1" to BridgeEntryPlace.Down), handle.moved)
     }
 }

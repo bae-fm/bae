@@ -1,0 +1,75 @@
+package fm.bae.app.core
+
+import androidx.compose.ui.test.assertIsDisplayed
+import androidx.compose.ui.test.hasText
+import androidx.compose.ui.test.longClick
+import androidx.compose.ui.test.onNodeWithText
+import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.performTouchInput
+import fm.bae.app.BaeRobolectricTestRunner
+import fm.bae.app.BaeTestApp
+import fm.bae.app.LONG_PLAYLIST
+import fm.bae.app.SHORT_PLAYLIST
+import fm.bae.app.TWELVE_DISC_ALBUM
+import fm.bae.app.twelveDiscTrack
+import fm.bae.app.ui.work.Interaction
+import org.junit.Before
+import org.junit.Test
+import org.junit.runner.RunWith
+import org.robolectric.annotation.Config
+
+/**
+ * The person's interactions with the Add to playlist sheet, which a track's menu on the album's page opens, in the
+ * app's own activity over the real core.
+ */
+@RunWith(BaeRobolectricTestRunner::class)
+@Config(sdk = [35], application = BaeTestApp::class, qualifiers = "w411dp-h914dp")
+class AddToPlaylistInteractionTest : InteractionOnCore() {
+    private val track = twelveDiscTrack(1, 1)
+
+    @Before
+    fun openTheAlbum() {
+        openLibrary()
+        compose.onNodeWithText(TWELVE_DISC_ALBUM).performClick()
+        compose.waitForIdle()
+    }
+
+    private fun openTheSheet() {
+        compose.onNodeWithText(track).performTouchInput { longClick() }
+        compose.onNodeWithText("Add to playlist…").performClick()
+        compose.waitForIdle()
+    }
+
+    /** Leaves the album's page and the library for the Playlists list. */
+    private fun openPlaylistsList() {
+        goBack()
+        chooseFromPersonMenu("Playlists")
+    }
+
+    @Test
+    fun addToPlaylistOpensTheSheetOfThePlaylists() {
+        compose.onNodeWithText(track).performTouchInput { longClick() }
+        perform(
+            Interaction.OPEN_ADD_TO_PLAYLIST,
+            action = { compose.onNodeWithText("Add to playlist…").performClick() },
+            shows = {
+                compose.onNodeWithText("Add to playlist").assertIsDisplayed()
+                compose.onNodeWithText("New playlist…").assertIsDisplayed()
+                compose.onNodeWithText(LONG_PLAYLIST).assertIsDisplayed()
+                compose.onNodeWithText(SHORT_PLAYLIST).assertIsDisplayed()
+            },
+        )
+    }
+
+    @Test
+    fun aTapOnAPlaylistAddsTheTrackToItsEnd() {
+        openTheSheet()
+        perform(
+            Interaction.ADD_TRACK_TO_PLAYLIST,
+            action = { compose.onNodeWithText(SHORT_PLAYLIST).performClick() },
+            shows = { compose.onNodeWithText("New playlist…").assertDoesNotExist() },
+        )
+        openPlaylistsList()
+        compose.onNode(hasText(SHORT_PLAYLIST) and hasText("2 tracks", substring = true)).assertIsDisplayed()
+    }
+}
