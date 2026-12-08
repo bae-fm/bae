@@ -637,7 +637,6 @@ extension ShotScene {
             return .answered(
                 people: [
                     BridgeCatalogPerson(
-                        catalog: .musicBrainz,
                         found: BridgeCatalogArtistMatch(
                             recordId: "mara-quell-mb",
                             name: "Mara Quell",
@@ -655,7 +654,6 @@ extension ShotScene {
                         )
                     ),
                     BridgeCatalogPerson(
-                        catalog: .discogs,
                         found: BridgeCatalogArtistMatch(
                             recordId: "4242",
                             name: "Mara Quinn",
