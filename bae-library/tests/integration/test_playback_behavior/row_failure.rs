@@ -11,7 +11,13 @@ use bae_util::test_channels::HANG_GUARD;
 async fn a_failed_write_of_the_playback_row_stops_the_track() {
     with_fixture(PlaybackTestFixture::new(), async |fixture| {
         let track = fixture.track_ids[0].clone();
-        play_and_wait_on(&fixture.playback_handle, &mut fixture.progress_rx, &track).await;
+        play_and_wait_on(
+            &fixture.library,
+            &fixture.playback_handle,
+            &mut fixture.progress_rx,
+            &track,
+        )
+        .await;
         bae_playback::tables::lose_playback_level_for_test(fixture._temp_dir.path());
 
         fixture

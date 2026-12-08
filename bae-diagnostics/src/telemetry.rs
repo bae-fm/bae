@@ -174,7 +174,6 @@ telemetry_value_enum! {
     /// commands (auto-advance, shutdown), pure queries (get volume/queue), and
     /// continuous inputs (volume, position ticks) have none and ship nothing.
     pub enum PlaybackCommandKind {
-        Play => "play",
         PlayRelease => "play_release",
         PlayReleases => "play_releases",
         PlayTracks => "play_tracks",

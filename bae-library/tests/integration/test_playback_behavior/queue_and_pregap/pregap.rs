@@ -12,7 +12,7 @@ async fn test_direct_play_skips_pregap(shape: AlbumShape) {
         async |fixture| {
             let pregapped_track_id = fixture.track_ids[1].clone();
 
-            fixture.playback_handle.play(pregapped_track_id.clone());
+            fixture.library.play_track(&fixture.playback_handle, &pregapped_track_id).await;
             wait_for_state_on(&mut fixture.progress_rx, |s| {
                 matches!(s, PlaybackState::Playing { track, .. }
                 if track.track_id == pregapped_track_id)
@@ -53,7 +53,7 @@ async fn test_next_button_skips_pregap(shape: AlbumShape) {
             let first_track_id = fixture.track_ids[0].clone();
             let pregapped_track_id = fixture.track_ids[1].clone();
 
-            fixture.playback_handle.play(first_track_id.clone());
+            fixture.library.play_track(&fixture.playback_handle, &first_track_id).await;
             wait_for_state_on(&mut fixture.progress_rx, |s| {
                 matches!(s, PlaybackState::Playing { .. })
             })
@@ -102,7 +102,7 @@ async fn test_auto_advance_plays_pregap(shape: AlbumShape) {
             let first_track_id = fixture.track_ids[0].clone();
             let pregapped_track_id = fixture.track_ids[1].clone();
 
-            fixture.playback_handle.play(first_track_id.clone());
+            fixture.library.play_track(&fixture.playback_handle, &first_track_id).await;
             wait_for_state_on(&mut fixture.progress_rx, |s| {
                 matches!(s, PlaybackState::Playing { track, .. }
                 if track.track_id == first_track_id)
@@ -155,7 +155,13 @@ async fn the_whole_album_plays_to_its_end(shape: AlbumShape) {
         async { CueFlacTestFixture::of(shape).await.expect("set up the CUE/FLAC fixture") },
         async |fixture| {
             let tracks = fixture.track_ids.clone();
-            play_and_wait_on(&fixture.playback_handle, &mut fixture.progress_rx, &tracks[0]).await;
+            play_and_wait_on(
+                &fixture.library,
+                &fixture.playback_handle,
+                &mut fixture.progress_rx,
+                &tracks[0],
+            )
+            .await;
 
             let mut spans = std::collections::HashMap::<String, (i64, i64)>::new();
             let mut completed_early = Vec::new();
@@ -208,7 +214,13 @@ async fn a_seek_into_a_pregap_plays_it_and_then_the_track(shape: AlbumShape) {
         async { CueFlacTestFixture::of(shape).await.expect("set up the CUE/FLAC fixture") },
         async |fixture| {
             let track_id = fixture.track_ids[1].clone();
-            play_and_wait_on(&fixture.playback_handle, &mut fixture.progress_rx, &track_id).await;
+            play_and_wait_on(
+                &fixture.library,
+                &fixture.playback_handle,
+                &mut fixture.progress_rx,
+                &track_id,
+            )
+            .await;
 
             fixture.playback_handle.seek(TrackTime::from_millis(-1_000));
             let landed = bae_util::test_channels::next_matching(
@@ -250,7 +262,7 @@ async fn test_cue_flac_seek(shape: AlbumShape) {
         async |fixture| {
             let track_id = fixture.track_ids[1].clone();
 
-            fixture.playback_handle.play(track_id.clone());
+            fixture.library.play_track(&fixture.playback_handle, &track_id).await;
             // The seek below starts a new capture stream.
             let _play_stream = fixture.next_capture_stream().await;
 
@@ -351,7 +363,13 @@ async fn seek_lands_at_the_track_time_it_names(shape: AlbumShape) {
         async { CueFlacTestFixture::of(shape).await.expect("set up the CUE/FLAC fixture") },
         async |fixture| {
             let track_id = fixture.track_ids[1].clone();
-            play_and_wait_on(&fixture.playback_handle, &mut fixture.progress_rx, &track_id).await;
+            play_and_wait_on(
+                &fixture.library,
+                &fixture.playback_handle,
+                &mut fixture.progress_rx,
+                &track_id,
+            )
+            .await;
 
             fixture.playback_handle.seek(TrackTime::from_millis(4_000));
             let seeked = bae_util::test_channels::next_matching(
@@ -426,7 +444,7 @@ async fn test_direct_play_skips_pregap_cue_flac(shape: AlbumShape) {
             let track_id = fixture.track_ids[1].clone();
 
             // The audio the device captures is what shows where playback started.
-            fixture.playback_handle.play(track_id);
+            fixture.library.play_track(&fixture.playback_handle, &track_id).await;
             let mut captured = fixture.next_capture_stream().await;
 
             // XLD splits at INDEX 01, so the reference has no pregap.
@@ -602,7 +620,13 @@ async fn assert_back_twice_reaches_previous(
     track_id: &str,
     previous_track_id: &str,
 ) {
-    play_and_wait_on(&fixture.playback_handle, &mut fixture.progress_rx, track_id).await;
+    play_and_wait_on(
+        &fixture.library,
+        &fixture.playback_handle,
+        &mut fixture.progress_rx,
+        track_id,
+    )
+    .await;
     fixture.playback_handle.seek_by_ratio(0.5);
     wait_for_track_position_where(
         &fixture.playback_handle,
@@ -676,6 +700,7 @@ async fn back_on_a_paused_track_shows_the_track_start(shape: AlbumShape) {
         async |fixture| {
             let pregapped_track_id = fixture.track_ids[1].clone();
             play_and_wait_on(
+                &fixture.library,
                 &fixture.playback_handle,
                 &mut fixture.progress_rx,
                 &pregapped_track_id,
@@ -715,6 +740,7 @@ async fn next_on_a_paused_track_shows_the_next_track_start(shape: AlbumShape) {
             let pregapped_track_id = fixture.track_ids[1].clone();
             let next_track_id = fixture.track_ids[2].clone();
             play_and_wait_on(
+                &fixture.library,
                 &fixture.playback_handle,
                 &mut fixture.progress_rx,
                 &pregapped_track_id,

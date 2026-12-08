@@ -197,7 +197,11 @@ async fn test_cue_flac_playback_uses_track_positions() {
     let track_id = fixture.track_ids[1].clone();
 
     // Play track 2 (direct play skips pregap, starts at INDEX 01)
-    fixture.playback_handle.play(track_id.clone());
+    fixture
+        .playback_handle
+        .play_release(fixture.release_id.clone(), Some(track_id.clone()), false)
+        .await
+        .unwrap();
     let mut captured = fixture.next_capture_stream().await;
 
     // Decode XLD reference for track 2 (white noise)
@@ -256,7 +260,7 @@ async fn test_cue_flac_decoded_duration_matches_cue_timing() {
     let (playback_handle, _capture_stream_rx) =
         bae_library::test_libraries::start_capture_playback(&library).await;
     let mut progress_rx = playback_handle.subscribe_progress();
-    playback_handle.play(track1.id.clone());
+    library.play_track(&playback_handle, &track1.id).await;
 
     let playback_duration_ms = bae_util::test_channels::next_matching(
         &mut progress_rx,
@@ -324,6 +328,8 @@ async fn import_cue_flac_fixture(
 
 struct CueFlacCaptureFixture {
     playback_handle: bae_playback::PlaybackHandle,
+    /// The album's one release, which holds every track.
+    release_id: String,
     track_ids: Vec<String>,
     capture_stream_rx: bae_playback::test_capture::CaptureStreamRx,
     _temp_dir: TestFolder,
@@ -346,6 +352,7 @@ impl CueFlacCaptureFixture {
             bae_library::test_libraries::start_capture_playback(&library).await;
         Ok(Self {
             playback_handle,
+            release_id: imported.release_id,
             track_ids: imported.track_ids,
             capture_stream_rx,
             _temp_dir: imported.temp_dir,

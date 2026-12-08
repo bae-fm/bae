@@ -234,42 +234,6 @@ async fn halt_on_error_noops_when_stopped() {
     assert!(progress_rx.try_recv().is_err(), "halting an already-stopped slot must emit nothing");
 }
 
-/// A `Play` whose context load fails (here: the track doesn't exist) must
-/// fail loud — a `PlaybackError` and nothing else — rather than silently
-/// falling back to a single-track queue. `release_id` is a required column,
-/// so there is no legitimate "track with no context" case to preserve a
-/// fallback for.
-#[tokio::test]
-async fn play_context_load_failure_surfaces_error_without_touching_the_queue() {
-    let (_home, mut service, mut progress_rx) = test_playback_service().await;
-    let queue_before = crate::tables::queue_value(&service.store).await.unwrap();
-
-    service.handle_play("4b6f0e2a-91c3-4d58-b7e6-0a2f3c4d5e6f".to_string()).await;
-
-    let mut saw_error = false;
-    let mut saw_playing = false;
-    while let Ok(progress) = progress_rx.try_recv() {
-        match progress {
-            PlaybackProgress::PlaybackError { .. } => saw_error = true,
-            PlaybackProgress::StateChanged { state: PlaybackState::Playing { .. } } => {
-                saw_playing = true
-            }
-            _ => {}
-        }
-    }
-    assert!(saw_error, "a failed context load must surface a PlaybackError");
-    assert_eq!(
-        crate::tables::queue_value(&service.store).await.unwrap(),
-        queue_before,
-        "a failed context load must not mutate the queue with a fallback single-track entry"
-    );
-    assert!(!saw_playing, "a failed context load must never reach Playing");
-    assert!(
-        matches!(service.slot, PlaybackSlot::Stopped),
-        "the slot must stay Stopped, not start loading a track whose context failed"
-    );
-}
-
 /// A stale `AutoAdvance` — for a track that is no longer current because the user
 /// pressed Next first — must be dropped, not advance again (which would skip the
 /// track Next landed on). The completed track's id no longer matches the current
@@ -315,7 +279,7 @@ async fn auto_advance_ignores_a_matching_track_that_is_no_longer_completed() {
 /// A play command ships `playback_command` (the user intent), `playback_started`
 /// (the new context), and `track_started` (the track it begins), driven through
 /// the real command loop out to the (recording) Datadog transport. Driving it as
-/// a queued command — not a direct `handle_play` — is what exercises the
+/// a queued command — not a direct call of its handler — is what exercises the
 /// `playback_command` emission, which lives in the loop, not the handler. The
 /// seeded release has no backing audio, so preparing the track fails after all
 /// three events are already emitted — the events fire at the command, not on a
@@ -336,7 +300,12 @@ async fn a_play_command_ships_playback_command_started_and_track_started() {
     let commands = service.command_tx.clone();
     dispatch_command(
         &commands,
-        PlaybackCommand::Play("08c80007-b56a-4fc9-8df6-af2967fa09b9".to_string()),
+        PlaybackCommand::PlayRelease {
+            release_id: "c61a9e19-f3ba-4728-842c-c59dbc82e238".to_string(),
+            start_track_id: Some("08c80007-b56a-4fc9-8df6-af2967fa09b9".to_string()),
+            shuffle: false,
+            reply: tokio::sync::oneshot::channel().0,
+        },
     );
     let (shutdown_tx, _shutdown_rx) = tokio::sync::oneshot::channel::<()>();
     dispatch_command(&commands, PlaybackCommand::Shutdown(shutdown_tx));

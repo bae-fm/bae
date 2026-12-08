@@ -10,7 +10,7 @@ async fn a_local_load_waits_on_no_storage_and_holds_the_whole_track() {
         let mut buffered = playback.playback_handle.follow_track_buffered();
 
         let track = playback.track_ids[0].clone();
-        playback.playback_handle.play(track.clone());
+        playback.library.play_track(&playback.playback_handle, &track).await;
         let states = collect_states_on(
             &mut playback.progress_rx,
             |s| matches!(s, PlaybackState::Playing { track: playing } if playing.track_id == track),
@@ -54,7 +54,7 @@ async fn switching_tracks_within_a_multi_window_file_keeps_streaming(shape: Albu
         playback.play_and_wait(&last_track).await;
 
         let middle_track = playback.track_ids[1].clone();
-        playback.playback_handle.play(middle_track.clone());
+        playback.library.play_track(&playback.playback_handle, &middle_track).await;
         let playing = wait_for_state_on(
             &mut playback.progress_rx,
             |s| matches!(s, PlaybackState::Playing { track, .. } if track.track_id == middle_track),
@@ -280,7 +280,7 @@ async fn seek_immediately_after_playing_lands_and_plays_over_sparse_buffer(shape
     with_fixture(MultiWindowPlayback::of("multi-window-seek-immediate", shape), async |playback| {
         let last_track = playback.track_ids[2].clone();
 
-        playback.playback_handle.play(last_track.clone());
+        playback.library.play_track(&playback.playback_handle, &last_track).await;
         let playing = wait_for_state_on(
             &mut playback.progress_rx,
             |s| matches!(s, PlaybackState::Playing { track, .. } if track.track_id == last_track),
@@ -583,7 +583,7 @@ async fn stopping_playback_closes_the_files_it_streamed() {
     let (playback_handle, _capture, _audio_clock) = start_capture_service(&library).await;
     let mut progress_rx = playback_handle.subscribe_progress();
 
-    playback_handle.play(imported.track_ids[0].clone());
+    library.play_track(&playback_handle, &imported.track_ids[0]).await;
     bae_playback::test_capture::wait_until_playing(&mut progress_rx, &imported.track_ids[0]).await;
     assert!(
         !coven::open_files_under(imported.album_dir.path()).is_empty(),

@@ -230,7 +230,7 @@ async fn mid_flight_cloud_read_failure_ends_in_stopped() {
     fixture.cloud.set_online(false);
 
     let track_id = fixture.track_ids[0].clone();
-    fixture.playback_handle.play(track_id);
+    fixture.library.play_track(&fixture.playback_handle, &track_id).await;
 
     // Collect the whole StateChanged sequence up to Stopped. The read fails
     // before the decoder's ready signal, so Playing must never appear: the

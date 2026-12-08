@@ -203,7 +203,11 @@ async fn test_cue_ape_track_playback_matches_reference() {
         (1usize, "02 Test Artist - Track Two.flac", "track 2"),
     ] {
         let track_id = fixture.track_ids[track_index].clone();
-        fixture.playback_handle.play(track_id.clone());
+        fixture
+            .playback_handle
+            .play_release(fixture.release_id.clone(), Some(track_id.clone()), false)
+            .await
+            .unwrap();
         let mut captured = fixture.next_capture_stream().await;
 
         // Wait for playback to start.
@@ -260,7 +264,11 @@ async fn test_cue_ape_seek() {
 
     let track_id = fixture.track_ids[1].clone();
 
-    fixture.playback_handle.play(track_id.clone());
+    fixture
+        .playback_handle
+        .play_release(fixture.release_id.clone(), Some(track_id.clone()), false)
+        .await
+        .unwrap();
     // Drain the play stream; the seek below mints a fresh one.
     let _play_stream = fixture.next_capture_stream().await;
 
@@ -389,7 +397,11 @@ async fn test_cue_ape_auto_advance_no_replay() {
     let track2_id = fixture.track_ids[1].clone();
 
     // Play track 1 and queue track 2 so auto-advance uses the preload path
-    fixture.playback_handle.play(track1_id.clone());
+    fixture
+        .playback_handle
+        .play_release(fixture.release_id.clone(), Some(track1_id.clone()), false)
+        .await
+        .unwrap();
     // Drain track 1's play stream. With gapless playback the auto-advance does
     // NOT mint a new stream — track 2 plays through the seek stream below, so
     // that single buffer holds track 1's tail followed by track 2.

@@ -343,7 +343,7 @@ async fn a_burst_of_commands_with_no_audio_device_reports_one_failure_per_comman
 
         let commands = 3;
         for _ in 0..commands {
-            handle.play(playback.track_ids[0].clone());
+            handle.resume();
         }
         for _ in 0..commands {
             failures_per_end.push(await_an_end(&mut progress_rx).await);

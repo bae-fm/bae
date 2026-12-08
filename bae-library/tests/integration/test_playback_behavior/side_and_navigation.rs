@@ -245,7 +245,7 @@ async fn assert_skip_preserves_play_state(direction: SkipDirection, start_paused
             SkipDirection::Previous => (second_track_id, first_track_id),
         };
 
-        fixture.playback_handle.play(start_track_id.clone());
+        fixture.library.play_track(&fixture.playback_handle, &start_track_id).await;
         fixture
             .wait_for_state(|s| {
                 matches!(s, PlaybackState::Playing { track, .. }
@@ -315,7 +315,7 @@ async fn pause_and_seek_interact_in_both_orderings() {
     // Seek while paused, then resume.
     with_fixture(PlaybackTestFixture::new(), async |fixture| {
         let track_id = fixture.track_ids[0].clone();
-        fixture.playback_handle.play(track_id.clone());
+        fixture.library.play_track(&fixture.playback_handle, &track_id).await;
         fixture
             .wait_for_state(|s| matches!(s, PlaybackState::Playing { .. }))
             .await
@@ -360,7 +360,7 @@ async fn pause_and_seek_interact_in_both_orderings() {
     // Seek while playing, then pause and resume.
     with_fixture(PlaybackTestFixture::new(), async |fixture| {
         let track_id = fixture.track_ids[0].clone();
-        fixture.playback_handle.play(track_id.clone());
+        fixture.library.play_track(&fixture.playback_handle, &track_id).await;
         fixture
             .wait_for_state(|s| matches!(s, PlaybackState::Playing { .. }))
             .await
@@ -400,7 +400,7 @@ async fn test_fresh_play_always_starts_playing() {
         let first_track_id = fixture.track_ids[0].clone();
         let second_track_id = fixture.track_ids[1].clone();
 
-        fixture.playback_handle.play(first_track_id.clone());
+        fixture.library.play_track(&fixture.playback_handle, &first_track_id).await;
         let _playing_state =
             fixture.wait_for_state(|s| matches!(s, PlaybackState::Playing { .. })).await;
 
@@ -409,7 +409,7 @@ async fn test_fresh_play_always_starts_playing() {
             fixture.wait_for_state(|s| matches!(s, PlaybackState::Paused { .. })).await;
         assert!(paused_state.is_some(), "Should be paused");
 
-        fixture.playback_handle.play(second_track_id.clone());
+        fixture.library.play_track(&fixture.playback_handle, &second_track_id).await;
 
         let new_play_state = fixture
             .wait_for_state(|s| {
@@ -432,7 +432,7 @@ async fn test_seek_while_playing_advances_position() {
 
     let track_id = fixture.track_ids[0].clone();
 
-    fixture.playback_handle.play(track_id.clone());
+    fixture.library.play_track(&fixture.playback_handle, &track_id).await;
     let playing_state = fixture
         .wait_for_state(|s| matches!(s, PlaybackState::Playing { .. }))
         .await;
@@ -473,7 +473,7 @@ async fn gapless_boundary_hands_off_without_rebuild() {
         let first = fixture.track_ids[0].clone();
         let second = fixture.track_ids[1].clone();
 
-        fixture.playback_handle.play(first.clone());
+        fixture.library.play_track(&fixture.playback_handle, &first).await;
         fixture
             .wait_for_state(
                 |s| matches!(s, PlaybackState::Playing { track, .. } if track.track_id == first),
@@ -542,7 +542,7 @@ async fn gapless_boundary_repreloads_following_track() {
         let second = fixture.track_ids[1].clone();
         let third = fixture.track_ids[2].clone();
 
-        fixture.playback_handle.play(first.clone());
+        fixture.library.play_track(&fixture.playback_handle, &first).await;
         fixture
             .wait_for_state(
                 |s| matches!(s, PlaybackState::Playing { track, .. } if track.track_id == first),
@@ -597,7 +597,7 @@ async fn boundary_advances_to_next_track_after_late_seek() {
         let first = fixture.track_ids[0].clone();
         let second = fixture.track_ids[1].clone();
 
-        fixture.playback_handle.play(first.clone());
+        fixture.library.play_track(&fixture.playback_handle, &first).await;
         fixture
             .wait_for_state(
                 |s| matches!(s, PlaybackState::Playing { track, .. } if track.track_id == first),
@@ -637,7 +637,7 @@ async fn seek_preserves_staged_next_for_a_gapless_advance() {
         let first = fixture.track_ids[0].clone();
         let second = fixture.track_ids[1].clone();
 
-        fixture.playback_handle.play(first.clone());
+        fixture.library.play_track(&fixture.playback_handle, &first).await;
         fixture
             .wait_for_state(
                 |s| matches!(s, PlaybackState::Playing { track, .. } if track.track_id == first),
@@ -693,7 +693,7 @@ async fn seek_with_dropped_capture_receiver_keeps_playing() {
         .await;
     let mut progress_rx = handle.subscribe_progress();
 
-    handle.play(first.clone());
+    lib.library.play_track(&handle, &first).await;
     wait_for_state_on(
         &mut progress_rx,
         |s| matches!(s, PlaybackState::Playing { track, .. } if track.track_id == first),

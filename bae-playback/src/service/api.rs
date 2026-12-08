@@ -121,9 +121,6 @@ pub(crate) type QueueEditReply<T> = oneshot::Sender<Result<T, QueueEditError>>;
 
 #[derive(Debug)]
 pub(crate) enum PlaybackCommand {
-    /// Play one track; only tests send it.
-    #[cfg(any(test, feature = "test-utils"))]
-    Play(String),
     /// Play a release from `start_track_id`, or from its first track.
     PlayRelease {
         release_id: String,
@@ -462,10 +459,6 @@ impl PlaybackHandle {
         self.worker.send(PlaybackMessage::Asked(command)).map_err(|ended| ended.end)
     }
 
-    #[cfg(any(test, feature = "test-utils"))]
-    pub fn play(&self, track_id: String) {
-        self.dispatch(PlaybackCommand::Play(track_id));
-    }
     /// Send the play `command` builds around its reply, and wait for what it
     /// did. Commands run in order, so every one sent before has run.
     async fn play_answered(

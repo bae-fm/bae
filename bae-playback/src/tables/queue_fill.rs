@@ -8,13 +8,11 @@ use super::queue_steps;
 use super::*;
 use crate::{ContextSource, QueueEntry};
 use bae_store::WriteStatements;
-use bae_store::{statement_optional, statement_row, statement_rows};
+use bae_store::{statement_row, statement_rows};
 
 /// What a play fills the context lane with.
 #[derive(Debug, Clone)]
 pub enum ContextFill {
-    /// The release `track_id` is on, in its order, from that track.
-    ReleaseOfTrack(String),
     /// One release in its order, from where `start` says.
     Release { release_id: String, start: ReleaseStart },
     /// Releases one after another in the order given, each in its own order,
@@ -237,16 +235,6 @@ coven::write!(
 "#
 );
 
-// The release that holds the track `track`.
-coven::read!(
-    ReleaseOfTrack(track: String),
-    r#"
-    SELECT track.release_id
-    FROM @bae_records::records::spread_fragments::TrackRow AS track
-    WHERE track.track_id = :track
-"#
-);
-
 // Whether the release `release` holds any track.
 coven::read!(
     ReleaseHasTracks(release: String) { has_tracks: bool },
@@ -396,21 +384,6 @@ pub(super) fn fill_on(
     fill: ContextFill,
 ) -> Result<ContextFilled, DbError> {
     let (source, rows, whole_shuffled, start, left_out) = match fill {
-        ContextFill::ReleaseOfTrack(track_id) => {
-            let release_id =
-                statement_optional(sql, &ReleaseOfTrackParams { track: track_id.clone() })?
-                    .map(|row| row.release_id);
-            let Some(release_id) = release_id else {
-                return Ok(ContextFilled::StartMissing);
-            };
-            (
-                ContextSource::Release(release_id.clone()),
-                FillSource::Release(release_id),
-                false,
-                FillCursor::Track(track_id),
-                LeftOut::Nothing,
-            )
-        }
         ContextFill::Release { release_id, start } => {
             let has_tracks =
                 statement_row(sql, &ReleaseHasTracksParams { release: release_id.clone() })?

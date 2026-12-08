@@ -255,6 +255,8 @@ fn create_mp3_test_album() -> DiscogsRelease {
 /// audio device). Works with any format.
 struct PlaybackTestFixture {
     playback_handle: bae_playback::PlaybackHandle,
+    /// The album's one release.
+    release_id: String,
     progress_rx: bae_playback::PlaybackProgressFeed,
     track_ids: Vec<String>,
     /// The album's source audio file, kept so the test can decode it directly and
@@ -301,6 +303,7 @@ impl PlaybackTestFixture {
         Ok(Self {
             playback_handle,
             progress_rx,
+            release_id: imported.release_id,
             track_ids: imported.track_ids,
             source_file: imported.album_dir.join(source_file),
             album: imported.album_dir,
@@ -404,7 +407,11 @@ fn measure_decode_baseline_factor(fixture: &PlaybackTestFixture, label: &str) ->
 /// measurement window equals the audio played.
 async fn measure_playback_realtime_factor(fixture: &mut PlaybackTestFixture, label: &str) -> f64 {
     let track_id = fixture.track_ids[0].clone();
-    fixture.playback_handle.play(track_id);
+    fixture
+        .playback_handle
+        .play_release(fixture.release_id.clone(), Some(track_id), false)
+        .await
+        .expect("the track's release plays");
 
     await_playing(fixture, label).await;
 

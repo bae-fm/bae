@@ -15,7 +15,11 @@ async fn test_cue_ape_next_track() {
     let track1_id = fixture.track_ids[0].clone();
     let track2_id = fixture.track_ids[1].clone();
 
-    fixture.playback_handle.play(track1_id.clone());
+    fixture
+        .playback_handle
+        .play_release(fixture.release_id.clone(), Some(track1_id.clone()), false)
+        .await
+        .unwrap();
     // Drain track 1's play stream; the Next below mints a fresh one for track 2.
     let _track1_play = fixture.next_capture_stream().await;
 

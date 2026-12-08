@@ -181,13 +181,14 @@ pub(super) async fn wait_for_position_advance(
     .await
 }
 
-/// Play `track_id` and wait for it to reach `Playing`.
+/// Play `track_id` of `library` and wait for it to reach `Playing`.
 pub(super) async fn play_and_wait_on(
+    library: &TestLibrary,
     handle: &bae_playback::PlaybackHandle,
     progress_rx: &mut bae_playback::PlaybackProgressFeed,
     track_id: &str,
 ) {
-    handle.play(track_id.to_string());
+    library.play_track(handle, track_id).await;
     let playing = wait_for_state_on(
         progress_rx,
         |s| matches!(s, PlaybackState::Playing { track, .. } if track.track_id == track_id),

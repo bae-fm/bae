@@ -8,10 +8,13 @@ use super::*;
 #[test]
 fn playback_command_kind_maps_user_intent_only() {
     assert!(matches!(
-        playback_command_kind(&PlaybackCommand::Play(
-            "08c80007-b56a-4fc9-8df6-af2967fa09b9".to_string()
-        )),
-        Some(PlaybackCommandKind::Play)
+        playback_command_kind(&PlaybackCommand::PlayRelease {
+            release_id: "c61a9e19-f3ba-4728-842c-c59dbc82e238".to_string(),
+            start_track_id: None,
+            shuffle: false,
+            reply: oneshot::channel().0,
+        }),
+        Some(PlaybackCommandKind::PlayRelease)
     ));
     assert!(matches!(
         playback_command_kind(&PlaybackCommand::SetRepeatMode(
@@ -41,7 +44,10 @@ fn commands_that_steer_playback_stop_the_countdown_and_the_rest_leave_it() {
         PlaybackCommand::Previous,
         PlaybackCommand::Seek(TrackTime::START),
         PlaybackCommand::SeekByRatio(0.5),
-        PlaybackCommand::Play("track".to_string()),
+        PlaybackCommand::PlayReleases {
+            release_ids: vec!["release".to_string()],
+            reply: oneshot::channel().0,
+        },
         PlaybackCommand::PlayLibraryShuffled(oneshot::channel().0),
         PlaybackCommand::AddToQueue(vec!["track".to_string()].into(), oneshot::channel().0),
         PlaybackCommand::ClearUpNext(oneshot::channel().0),

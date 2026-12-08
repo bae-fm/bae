@@ -103,7 +103,8 @@ impl RemoteMultiWindowPlayback {
     }
 
     async fn play_and_wait(&mut self, track_id: &str) {
-        play_and_wait_on(&self.playback_handle, &mut self.progress_rx, track_id).await;
+        play_and_wait_on(&self.library, &self.playback_handle, &mut self.progress_rx, track_id)
+            .await;
     }
 }
 
@@ -130,7 +131,7 @@ async fn a_load_from_storage_waits_on_storage() {
         let values = manager.values_until_closed(manager.subscribe_now_playing());
         let mut buffered = playback.playback_handle.follow_track_buffered();
 
-        playback.playback_handle.play(track.clone());
+        playback.library.play_track(&playback.playback_handle, &track).await;
         observed.await.expect("the load reads the FLAC from storage");
         now_playing_until(&values, "the load waiting on storage", |state| {
             matches!(
@@ -192,7 +193,7 @@ async fn switching_tracks_within_a_multi_window_file_over_remote_cloud(shape: Al
             playback.play_and_wait(&last_track).await;
 
             let middle_track = playback.track_ids[1].clone();
-            playback.playback_handle.play(middle_track.clone());
+            playback.library.play_track(&playback.playback_handle, &middle_track).await;
             let playing = wait_for_state_on(
             &mut playback.progress_rx,
             |s| matches!(s, PlaybackState::Playing { track, .. } if track.track_id == middle_track),
@@ -343,7 +344,7 @@ async fn an_album_plays_on_after_a_track_was_left_mid_fetch() {
             let (resume, resumed) = tokio::sync::oneshot::channel();
             let held = playback.flac_objects[2].clone();
             playback.cloud.hold_body_at(held, 12, reached, resumed).await;
-            playback.playback_handle.play(third);
+            playback.library.play_track(&playback.playback_handle, &third).await;
             observed.await.expect("the third track reads its file from storage");
 
             playback.play_and_wait(&first).await;

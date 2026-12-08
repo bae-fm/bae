@@ -6,7 +6,7 @@ async fn test_previous_track_navigation() {
     with_fixture(PlaybackTestFixture::new(), async |fixture| {
         let first_track_id = fixture.track_ids[0].clone();
         let second_track_id = fixture.track_ids[1].clone();
-        fixture.playback_handle.play(first_track_id.clone());
+        fixture.library.play_track(&fixture.playback_handle, &first_track_id).await;
         let first_track_state =
             fixture.wait_for_state(|s| matches!(s, PlaybackState::Playing { .. })).await;
         assert!(first_track_state.is_some(), "Should be playing first track after play command",);
@@ -66,7 +66,7 @@ async fn test_previous_track_navigation() {
 async fn test_same_position_seek_keeps_position_updates_flowing() {
     with_fixture(PlaybackTestFixture::new(), async |fixture| {
         let track_id = &fixture.track_ids[0];
-        fixture.playback_handle.play(track_id.clone());
+        fixture.library.play_track(&fixture.playback_handle, track_id).await;
         let playing_state =
             fixture.wait_for_state(|s| matches!(s, PlaybackState::Playing { .. })).await;
         assert!(playing_state.is_some(), "Should be playing after play command");
@@ -99,7 +99,7 @@ async fn test_queue_maintained_after_previous_navigation() {
     with_fixture(PlaybackTestFixture::new(), async |fixture| {
         let first_track_id = fixture.track_ids[0].clone();
         let second_track_id = fixture.track_ids[1].clone();
-        fixture.playback_handle.play(first_track_id.clone());
+        fixture.library.play_track(&fixture.playback_handle, &first_track_id).await;
         let _first_track_state = fixture
             .wait_for_state(|s| {
                 if let PlaybackState::Playing { track, .. } = s {
@@ -170,7 +170,7 @@ async fn assert_preload_refreshed_after_queue_mutation<F>(
     F: FnOnce(&bae_playback::PlaybackHandle, &[bae_playback::QueueEntry]),
 {
     fixture.playback_handle.add_to_queue(initial_queue).await.expect("add_to_queue succeeds");
-    fixture.playback_handle.play(track0.to_string());
+    fixture.library.play_track(&fixture.playback_handle, track0).await;
 
     // `play` refills the context lane from the track's release, minting fresh
     // entry ids, and leaves Up Next alone — so capture the entries *after* play
@@ -507,7 +507,7 @@ async fn skip_to_entry_jumps_to_that_queue_entry() {
     with_fixture(PlaybackTestFixture::new(), async |fixture| {
         let first = fixture.track_ids[0].clone();
         let third = fixture.track_ids[2].clone();
-        fixture.playback_handle.play(first.clone());
+        fixture.library.play_track(&fixture.playback_handle, &first).await;
         let (played, entries) = fixture.wait_for_playing_capturing_queue().await;
         assert!(played, "the release starts playing");
         let target = entries
@@ -542,7 +542,7 @@ async fn clear_up_next_empties_the_manual_lane_keeping_the_context() {
     with_fixture(PlaybackTestFixture::new(), async |fixture| {
         let first = fixture.track_ids[0].clone();
         let second = fixture.track_ids[1].clone();
-        fixture.playback_handle.play(first.clone());
+        fixture.library.play_track(&fixture.playback_handle, &first).await;
         fixture
             .wait_for_state(
                 |s| matches!(s, PlaybackState::Playing { track, .. } if track.track_id == first),
@@ -569,7 +569,7 @@ async fn clear_playing_from_drops_the_context_while_the_track_keeps_playing() {
     with_fixture(PlaybackTestFixture::new(), async |fixture| {
         let first = fixture.track_ids[0].clone();
         let queued = fixture.track_ids[2].clone();
-        fixture.playback_handle.play(first.clone());
+        fixture.library.play_track(&fixture.playback_handle, &first).await;
         fixture
             .wait_for_state(
                 |s| matches!(s, PlaybackState::Playing { track, .. } if track.track_id == first),
@@ -608,7 +608,7 @@ async fn clear_playing_from_drops_the_context_while_the_track_keeps_playing() {
 async fn add_release_to_queue_appends_its_tracks_to_the_manual_lane() {
     with_fixture(PlaybackTestFixture::new(), async |fixture| {
         let first = fixture.track_ids[0].clone();
-        fixture.playback_handle.play(first.clone());
+        fixture.library.play_track(&fixture.playback_handle, &first).await;
         fixture
             .wait_for_state(
                 |s| matches!(s, PlaybackState::Playing { track, .. } if track.track_id == first),
@@ -636,7 +636,7 @@ async fn add_release_next_puts_its_tracks_at_the_front_of_the_manual_lane() {
     with_fixture(PlaybackTestFixture::new(), async |fixture| {
         let first = fixture.track_ids[0].clone();
         let second = fixture.track_ids[1].clone();
-        fixture.playback_handle.play(first.clone());
+        fixture.library.play_track(&fixture.playback_handle, &first).await;
         fixture
             .wait_for_state(
                 |s| matches!(s, PlaybackState::Playing { track, .. } if track.track_id == first),
@@ -671,7 +671,7 @@ async fn remove_currently_playing_entry_stops_playback() {
     with_fixture(PlaybackTestFixture::new(), async |fixture| {
         let first = fixture.track_ids[0].clone();
         let second = fixture.track_ids[1].clone();
-        fixture.playback_handle.play(first.clone());
+        fixture.library.play_track(&fixture.playback_handle, &first).await;
         let (played, entries) = fixture.wait_for_playing_capturing_queue().await;
         assert!(played, "the release starts playing");
 
@@ -714,7 +714,7 @@ async fn play_release_starts_at_the_named_track() {
     with_fixture(PlaybackTestFixture::new(), async |fixture| {
         let first = fixture.track_ids[0].clone();
         let third = fixture.track_ids[2].clone();
-        fixture.playback_handle.play(first.clone());
+        fixture.library.play_track(&fixture.playback_handle, &first).await;
         fixture
             .wait_for_state(
                 |s| matches!(s, PlaybackState::Playing { track, .. } if track.track_id == first),
@@ -747,7 +747,7 @@ async fn play_release_starts_at_the_named_track() {
 async fn play_release_from_a_track_it_does_not_have_plays_nothing() {
     with_fixture(PlaybackTestFixture::new(), async |fixture| {
         let third = fixture.track_ids[2].clone();
-        fixture.playback_handle.play(third.clone());
+        fixture.library.play_track(&fixture.playback_handle, &third).await;
         fixture
             .wait_for_state(
                 |s| matches!(s, PlaybackState::Playing { track, .. } if track.track_id == third),
@@ -817,7 +817,7 @@ async fn tracks_deleted_clears_a_preloaded_next_then_stops_on_the_current() {
     let (handle, _capture_rx, audio_clock) = start_capture_service(&lib.library).await;
     let mut progress = handle.subscribe_progress();
 
-    handle.play(first.clone());
+    lib.library.play_track(&handle, &first).await;
     wait_for_state_on(
         &mut progress,
         |s| matches!(s, PlaybackState::Playing { track, .. } if track.track_id == first),

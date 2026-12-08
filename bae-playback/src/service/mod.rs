@@ -534,8 +534,6 @@ impl AudioOutputDevice for SystemAudioOutputDevice {
 /// track-level queue additions and clears.
 fn playback_command_kind(command: &PlaybackCommand) -> Option<PlaybackCommandKind> {
     match command {
-        #[cfg(any(test, feature = "test-utils"))]
-        PlaybackCommand::Play(_) => Some(PlaybackCommandKind::Play),
         PlaybackCommand::PlayRelease { .. } => Some(PlaybackCommandKind::PlayRelease),
         PlaybackCommand::PlayReleases { .. } => Some(PlaybackCommandKind::PlayReleases),
         PlaybackCommand::PlayTracks { .. } => Some(PlaybackCommandKind::PlayTracks),
@@ -601,7 +599,7 @@ fn playback_command_kind(command: &PlaybackCommand) -> Option<PlaybackCommandKin
 fn cancels_side_pause_countdown(command: &PlaybackCommand) -> bool {
     match command {
         #[cfg(any(test, feature = "test-utils"))]
-        PlaybackCommand::Play(_) | PlaybackCommand::Seek(_) => true,
+        PlaybackCommand::Seek(_) => true,
         PlaybackCommand::PlayRelease { .. }
         | PlaybackCommand::PlayReleases { .. }
         | PlaybackCommand::PlayTracks { .. }

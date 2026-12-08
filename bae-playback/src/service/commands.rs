@@ -20,10 +20,6 @@ impl PlaybackService {
             self.cancel_side_pause_countdown();
         }
         match command {
-            #[cfg(any(test, feature = "test-utils"))]
-            PlaybackCommand::Play(track_id) => {
-                self.handle_play(track_id).await;
-            }
             PlaybackCommand::PlayRelease { release_id, start_track_id, shuffle, reply } => {
                 // A shuffled play starts wherever the shuffle puts first.
                 let start = match (shuffle, start_track_id) {

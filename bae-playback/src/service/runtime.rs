@@ -326,41 +326,6 @@ impl PlaybackService {
         self.record_telemetry(TelemetryEvent::Anomaly { kind });
     }
 
-    /// Direct selection of `track_id`: its release becomes the playing context,
-    /// from the chosen track. A track the library does not hold, or a failed
-    /// fill, fails loud rather than falling back to a single-track queue.
-    #[cfg(any(test, feature = "test-utils"))]
-    pub(super) async fn handle_play(&mut self, track_id: String) {
-        self.stop_preview_for_main_playback();
-        let failure =
-            match self.playback_queue.play(ContextFill::ReleaseOfTrack(track_id.clone())).await {
-                Ok(ContextFilled::Playing { track_count, .. }) => {
-                    self.telemetry_playback_started(PlaybackStartSource::Release, track_count);
-                    None
-                }
-                Ok(ContextFilled::NoTracks | ContextFilled::StartMissing) => {
-                    Some(PlaybackError::not_found("Track", track_id.clone()))
-                }
-                Err(e) => Some(PlaybackError::from(e)),
-            };
-        if let Some(e) = failure {
-            error!("Failed to play {track_id} from its release: {e}");
-            self.telemetry_playback_failed(PlaybackOperation::LoadContext);
-            emit_progress(
-                &self.progress_tx,
-                PlaybackProgress::PlaybackError { reason: e.ui_reason() },
-            );
-            return;
-        }
-        self.play_track(
-            &track_id,
-            TrackStart::Direct,
-            PlayTarget::Playing,
-            TrackTransition::Manual,
-        )
-        .await;
-    }
-
     /// Manual skip to the next track (skip pregap). A side-pause forces the next
     /// side to start playing; any other state carries the outgoing track's
     /// play/pause intent forward (a naturally-completed track carries Playing, so

@@ -80,6 +80,8 @@ async fn import_cue_ape_fixture() -> (bae_library::test_libraries::TestLibrary, 
 
 struct CueApeTestFixture {
     playback_handle: bae_playback::PlaybackHandle,
+    /// The album's one release, which holds every track.
+    release_id: String,
     progress_rx: bae_playback::PlaybackProgressFeed,
     track_ids: Vec<String>,
     capture_stream_rx: bae_playback::test_capture::CaptureStreamRx,
@@ -107,6 +109,7 @@ impl CueApeTestFixture {
         Ok(Self {
             playback_handle,
             progress_rx,
+            release_id: imported.release_id,
             track_ids: imported.track_ids,
             capture_stream_rx,
             audio_clock,

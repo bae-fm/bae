@@ -187,6 +187,16 @@ impl TestLibrary {
         &self.records
     }
 
+    /// Play the release of `track_id` from that track on `playback`, as a
+    /// person playing the track on its album's page does.
+    pub async fn play_track(&self, playback: &bae_playback::PlaybackHandle, track_id: &str) {
+        let track = self.records.find_track_by_id(track_id).await.unwrap().expect("a held track");
+        playback
+            .play_release(track.release_id, Some(track_id.to_owned()), false)
+            .await
+            .expect("the track's release plays");
+    }
+
     /// The library's lists of catalog pictures.
     pub fn cover_lists(&self) -> &bae_records::ReleaseCoverLists {
         &self.cover_lists

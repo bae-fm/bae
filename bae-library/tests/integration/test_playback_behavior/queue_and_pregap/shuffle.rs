@@ -10,7 +10,7 @@ async fn set_shuffle_permutes_and_unpermutes_the_context_lane_in_place() {
         let first = fixture.track_ids[0].clone();
         let second = fixture.track_ids[1].clone();
         let third = fixture.track_ids[2].clone();
-        fixture.playback_handle.play(first.clone());
+        fixture.library.play_track(&fixture.playback_handle, &first).await;
         fixture
             .wait_for_state(
                 |s| matches!(s, PlaybackState::Playing { track, .. } if track.track_id == first),
@@ -75,7 +75,7 @@ async fn shuffling_makes_the_next_track_follow_the_reshuffled_queue_front() {
     with_fixture(PlaybackTestFixture::new(), async |fixture| {
     let first = fixture.track_ids[0].clone();
     let sequential_next = fixture.track_ids[1].clone();
-    fixture.playback_handle.play(first.clone());
+    fixture.library.play_track(&fixture.playback_handle, &first).await;
     fixture
         .wait_for_state(
             |s| matches!(s, PlaybackState::Playing { track, .. } if track.track_id == first),

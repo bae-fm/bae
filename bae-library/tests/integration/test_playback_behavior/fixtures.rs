@@ -9,7 +9,7 @@ pub(super) async fn play_emits_bare_loading_then_loading_with_metadata_then_play
         assert!(!fixture.track_ids.is_empty(), "fixture must import at least one playable track");
         let track_id = fixture.track_ids[0].clone();
 
-        fixture.playback_handle.play(track_id.clone());
+        fixture.library.play_track(&fixture.playback_handle, &track_id).await;
         let states =
             fixture.collect_states_until(|s| matches!(s, PlaybackState::Playing { .. })).await;
 
@@ -50,7 +50,7 @@ pub(super) async fn play_emits_bare_loading_then_loading_with_metadata_then_play
 #[tokio::test]
 pub(super) async fn seek_past_end_of_track_signals_rather_than_hanging() {
     with_fixture(PlaybackTestFixture::new(), async |fixture| {
-        fixture.playback_handle.play(fixture.track_ids[0].clone());
+        fixture.library.play_track(&fixture.playback_handle, &fixture.track_ids[0]).await;
         fixture
             .wait_for_state(|s| matches!(s, PlaybackState::Playing { .. }))
             .await
@@ -81,7 +81,7 @@ pub(super) async fn seek_past_end_of_track_signals_rather_than_hanging() {
 #[tokio::test]
 pub(super) async fn seek_by_ratio_maps_to_a_proportional_position() {
     with_fixture(PlaybackTestFixture::new(), async |fixture| {
-        fixture.playback_handle.play(fixture.track_ids[0].clone());
+        fixture.library.play_track(&fixture.playback_handle, &fixture.track_ids[0]).await;
         fixture
             .wait_for_state(|s| matches!(s, PlaybackState::Playing { .. }))
             .await
@@ -715,7 +715,8 @@ impl MultiWindowPlayback {
 
     /// Play `track_id` and wait for its Playing state.
     pub(super) async fn play_and_wait(&mut self, track_id: &str) {
-        play_and_wait_on(&self.playback_handle, &mut self.progress_rx, track_id).await;
+        play_and_wait_on(&self.library, &self.playback_handle, &mut self.progress_rx, track_id)
+            .await;
     }
 }
 

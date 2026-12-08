@@ -345,7 +345,7 @@ async fn assert_preload_refreshed_over_sparse_buffer<F>(
     F: FnOnce(&bae_playback::PlaybackHandle, &[bae_playback::QueueEntry]),
 {
     playback.playback_handle.add_to_queue(initial_queue).await.expect("add_to_queue succeeds");
-    playback.playback_handle.play(track0.to_string());
+    playback.library.play_track(&playback.playback_handle, track0).await;
 
     let (played, entries) =
         wait_for_playing_capturing_queue_on(&playback.playback_handle, &mut playback.progress_rx)
@@ -483,7 +483,7 @@ async fn skip_to_entry_jumps_to_that_queue_entry_over_sparse_buffer() {
     with_fixture(MultiWindowPlayback::new("multi-window-skip-to-entry"), async |playback| {
         let first = playback.track_ids[0].clone();
         let third = playback.track_ids[2].clone();
-        playback.playback_handle.play(first.clone());
+        playback.library.play_track(&playback.playback_handle, &first).await;
         let (played, entries) = wait_for_playing_capturing_queue_on(
             &playback.playback_handle,
             &mut playback.progress_rx,

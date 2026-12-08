@@ -82,15 +82,15 @@ async fn playback_opens_at_most_four_files_across_advances() {
         move |state: &PlaybackState| matches!(state, PlaybackState::Playing { track: playing, .. } if playing.track_id == track)
     };
 
-    play_and_wait_on(&handle, &mut progress_rx, &one).await;
+    play_and_wait_on(&library, &handle, &mut progress_rx, &one).await;
     handle.next();
     wait_for_state_on(&mut progress_rx, playing(&two)).await.expect("track two plays");
     handle.next();
     wait_for_state_on(&mut progress_rx, playing(&three)).await.expect("track three plays");
     handle.previous();
     wait_for_state_on(&mut progress_rx, playing(&two)).await.expect("track two plays again");
-    play_and_wait_on(&handle, &mut progress_rx, &three).await;
-    play_and_wait_on(&handle, &mut progress_rx, &one).await;
+    play_and_wait_on(&library, &handle, &mut progress_rx, &three).await;
+    play_and_wait_on(&library, &handle, &mut progress_rx, &one).await;
     handle.stop();
     wait_for_state_on(&mut progress_rx, |state| matches!(state, PlaybackState::Stopped))
         .await

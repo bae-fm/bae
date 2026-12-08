@@ -69,7 +69,7 @@ async fn assert_plays(library: &bae_library::test_libraries::TestLibrary, track_
         bae_library::test_libraries::start_manual_playback(library).await;
     let mut progress_rx = playback_handle.subscribe_progress();
 
-    playback_handle.play(track_id.to_string());
+    library.play_track(&playback_handle, &track_id).await;
 
     wait_for_state_on(
         &mut progress_rx,

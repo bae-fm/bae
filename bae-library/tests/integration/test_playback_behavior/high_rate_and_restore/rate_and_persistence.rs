@@ -101,7 +101,7 @@ async fn test_high_sample_rate_position_calculation() {
         HighSampleRateTestFixture::new().await.expect("set up high sample rate fixture");
 
     // Play the 96kHz track (3 seconds duration) to its end.
-    fixture.playback_handle.play(fixture.track_id.clone());
+    fixture.library.play_track(&fixture.playback_handle, &fixture.track_id).await;
     bae_playback::test_capture::wait_until_playing(&mut fixture.progress_rx, &fixture.track_id)
         .await;
     play_to_track_end(&fixture.playback_handle, &fixture.audio_clock).await;
@@ -168,7 +168,7 @@ async fn test_seek_lands_near_target_position() {
         let track_id = fixture.track_ids[0].clone();
 
         // Play the track (5 seconds at 44.1kHz mono = 220500 total samples)
-        fixture.playback_handle.play(track_id.clone());
+        fixture.library.play_track(&fixture.playback_handle, &track_id).await;
 
         // Wait for playback to start
         let playing_state =
@@ -238,7 +238,7 @@ async fn test_cue_flac_seek_respects_track_end_boundary() {
         async |fixture| {
             let track_id = fixture.track_ids[1].clone();
 
-            fixture.playback_handle.play(track_id.clone());
+            fixture.library.play_track(&fixture.playback_handle, &track_id).await;
             // Drain the play stream; the seek below mints a fresh one. Track 2 then
             // advances gaplessly into track 3 within that same seek stream, so we assert
             // on the decoder's own sample count rather than the captured buffer length.
@@ -480,7 +480,7 @@ async fn test_position_persists_periodically_while_playing() {
     with_fixture(PlaybackTestFixture::new(), async |fixture| {
         let track_id = fixture.track_ids[0].clone();
 
-        fixture.playback_handle.play(track_id.clone());
+        fixture.library.play_track(&fixture.playback_handle, &track_id).await;
         fixture
             .wait_for_state(|s| matches!(s, PlaybackState::Playing { .. }))
             .await
