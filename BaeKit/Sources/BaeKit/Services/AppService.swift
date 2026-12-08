@@ -334,6 +334,12 @@ open class AppService: @unchecked Sendable, Observable {
             syncActivityStore
         }
 
+        /// How many changes of the library's live queries core has yet to
+        /// hand the screen reads that pull them: a write's change reaches
+        /// its reads after the write's call returns.
+        public nonisolated var undeliveredChanges: UInt64 {
+            undeliveredLiveQueryChanges(handle: appHandle)
+        }
     #endif
 }
 

@@ -183,21 +183,5 @@
                 stack: stack
             )
         }
-
-        /// Records the pass that just ran, then tells a UI test what it
-        /// shows: that the grid has rows, and that no motion is left to
-        /// come to rest, which a change that landed at once never had.
-        func recordAndAnnounce(hasRows: Bool) {
-            recordPass()
-            if let viewport, !viewport.animating, pending == nil,
-                springs.isEmpty
-            {
-                viewport.onRest()
-            }
-            if hasRows, !announcedReady {
-                announcedReady = true
-                UiTestEvent.gridReady.emit(to: recorder)
-            }
-        }
     }
 #endif

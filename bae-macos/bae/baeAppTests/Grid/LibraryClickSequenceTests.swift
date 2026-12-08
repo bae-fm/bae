@@ -88,17 +88,14 @@ struct LibraryClickSequenceTests {
             let key = try #require(
                 recording.key(of: cards[1].title, in: before)
             )
-            let mark = recording.mark()
             let time = CACurrentMediaTime()
             try await run.click(card: cards[0].title)
             // The person's second click comes 0.15 s after the first.
             try await Task.sleep(for: .seconds(0.15))
             try await run.click(card: cards[1].title)
             let id = try run.albumId(of: cards[1].title)
-            try await Wait.until("the detail to open under the second card") {
-                (recording.has(.detailOpened(albumId: id), since: mark)
-                    || recording.has(.detailSwitched(albumId: id), since: mark))
-                    && recording.passes().last?.motion == false
+            try await run.settled("the detail to open under the second card") {
+                run.showsDetail(of: id)
             }
             try await recording.samplesCatchUp()
             let samples = recording.samples().filter { $0.time >= time }
@@ -134,7 +131,6 @@ struct LibraryClickSequenceTests {
             let first = try #require(recording.cardRows().first?.first)
             let before = try #require(recording.passes().last)
             let key = try #require(recording.key(of: first.title, in: before))
-            let mark = recording.mark()
             let time = CACurrentMediaTime()
             try await run.click(card: first.title)
             for gap in gaps {
@@ -142,9 +138,9 @@ struct LibraryClickSequenceTests {
                 try await Task.sleep(for: .seconds(gap))
                 try await run.click(card: first.title)
             }
-            try await Wait.until("the detail to open after the clicks") {
-                recording.lastEventOpenedDetail(since: mark)
-                    && recording.passes().last?.motion == false
+            let id = try run.albumId(of: first.title)
+            try await run.settled("the detail to open after the clicks") {
+                run.showsDetail(of: id)
             }
             try await recording.samplesCatchUp()
             let samples = recording.samples().filter { $0.time >= time }
@@ -170,11 +166,11 @@ struct LibraryClickSequenceTests {
             // The same clicks a second apart: close, then open.
             _ = try await run.click(
                 card: first.title,
-                expecting: UiTestEvent.detailClosed
+                then: .closed
             )
             _ = try await run.click(
                 card: first.title,
-                expecting: UiTestEvent.detailOpened
+                then: .open
             )
             let slow = try #require(recording.passes().last)
             found += Self.differences(fast, from: slow)

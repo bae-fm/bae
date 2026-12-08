@@ -30,7 +30,7 @@ struct AlbumDetailSwapTests {
 
             _ = try await run.click(
                 card: first,
-                expecting: UiTestEvent.detailOpened
+                then: .open
             )
             let opened = try #require(recording.passes().last)
             let firstCard = try run.slot(of: first, in: opened)
@@ -38,7 +38,7 @@ struct AlbumDetailSwapTests {
 
             _ = try await run.click(
                 card: sameRow,
-                expecting: UiTestEvent.detailSwitched
+                then: .open
             )
             // The detail shows the other album where it showed the first,
             // under the same row, which stays where it was.
@@ -64,7 +64,7 @@ struct AlbumDetailSwapTests {
             }
             _ = try await run.click(
                 card: nextRow,
-                expecting: UiTestEvent.detailSwitched
+                then: .open
             )
             let moved = try #require(recording.passes().last)
             #expect(

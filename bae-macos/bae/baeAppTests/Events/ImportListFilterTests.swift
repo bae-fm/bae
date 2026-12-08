@@ -103,7 +103,7 @@ extension GridWindow {
             return (others.isEmpty ? [] : ["\(entry) lists \(others)"])
                 + (missing.isEmpty ? [] : ["\(entry) leaves out \(missing)"])
         }
-        try await idleUntil(
+        try await settled(
             "the list to narrow: \(String(describing: try? mismatches()))"
         ) {
             try mismatches().isEmpty
@@ -137,7 +137,7 @@ extension GridWindow {
         -> [NSAccessibilityElement]
     {
         // A menu opened before closes with Escape, as the person's key does.
-        try await idleUntil("the menu opened before to close") {
+        try await settled("the menu opened before to close") {
             openMenuLines().isEmpty
         }
         let content = try #require(window.contentView)
@@ -154,7 +154,7 @@ extension GridWindow {
             at: NSPoint(x: trigger.bounds.midX, y: trigger.bounds.midY),
             in: trigger
         )
-        try await idleUntil(
+        try await settled(
             "the list's menu to show \(titles); the menu open lists \(openMenuLines().compactMap { $0.accessibilityLabel() }); the menu's button is \(trigger.accessibilityFrame()), enabled \(trigger.isAccessibilityEnabled()); the window is key \(window.isKeyWindow); the windows are \(NSApp.windows.map { "\($0.className) visible \($0.isVisible)" })"
         ) {
             let shown = Set(

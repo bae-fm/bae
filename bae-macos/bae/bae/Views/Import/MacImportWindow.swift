@@ -23,8 +23,6 @@ struct MacImportWindow: View {
     var importStore
     @Environment(ConfigStore.self)
     var configStore
-    @Environment(\.motionRecorder)
-    var motionRecorder
 
     /// The stored import destination; shown only when the library syncs.
     var importDestination: Binding<BridgeImportDestination> {
@@ -108,12 +106,6 @@ struct MacImportWindow: View {
                 }
                 candidateMutationTasks.removeAll()
             }
-        }
-        .onAppear {
-            #if DEBUG
-                UiTestEvent.sectionShown(section: "import")
-                    .emit(to: motionRecorder)
-            #endif
         }
         .macAlert(item: $candidateActionConfirmation) { offer in
             (

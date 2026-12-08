@@ -1,33 +1,19 @@
 #if DEBUG
     import Foundation
 
-    /// The events a grid test waits for. The app announces one to the test's
-    /// `MotionRecorder` at the moment a change finishes showing. Without a
-    /// recorder no event is announced.
+    /// The events a grid test waits for where the app's settled signal
+    /// (`Settled`) cannot see the end: AppKit ends a scroll of the person's
+    /// wheel on its own schedule, once it has waited for the gesture's last
+    /// events. The app announces one to the test's `MotionRecorder` at the
+    /// moment the change finishes. Without a recorder no event is announced.
     ///
-    /// | event              | the change that finished showing              |
+    /// | event              | the change                                    |
     /// |--------------------|-----------------------------------------------|
-    /// | `gridReady`        | the album grid's first rows                   |
-    /// | `detailOpened`     | a detail opened under its card                |
-    /// | `detailClosed`     | a detail closed                               |
-    /// | `detailSwitched`   | the open detail now shows this album          |
     /// | `sidePaneMoved`    | the side pane's spring began, which the recorder times |
-    /// | `sidePaneOpened`   | the side pane came to rest open               |
-    /// | `sidePaneClosed`   | the side pane came to rest closed             |
-    /// | `sectionShown`     | a section of the main window showed           |
-    /// | `scrollRested`     | a scroll of the grid came to rest             |
-    /// | `trackRevealed`    | a revealed track's row showed in full view    |
+    /// | `scrollRested`     | a scroll of the grid finished, at rest        |
     enum UiTestEvent: Equatable, Sendable {
-        case gridReady
-        case detailOpened(albumId: String)
-        case detailClosed(albumId: String)
-        case detailSwitched(albumId: String)
         case sidePaneMoved
-        case sidePaneOpened
-        case sidePaneClosed
-        case sectionShown(section: String)
         case scrollRested
-        case trackRevealed
 
         /// Announces the event once the main loop has finished the pass that
         /// is running, so a test that wakes on it finds the pass the change

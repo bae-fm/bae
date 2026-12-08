@@ -48,21 +48,21 @@ struct LibraryFrameTimeTests {
                 "open",
                 try await run.click(
                     card: cards[0].title,
-                    expecting: UiTestEvent.detailOpened
+                    then: .open
                 )
             ),
             (
                 "switch in the row",
                 try await run.click(
                     card: cards[1].title,
-                    expecting: UiTestEvent.detailSwitched
+                    then: .open
                 )
             ),
             (
                 "close",
                 try await run.click(
                     card: cards[1].title,
-                    expecting: UiTestEvent.detailClosed
+                    then: .closed
                 )
             ),
         ] {

@@ -28,7 +28,7 @@ struct EditMenuClipboardTests {
             )
 
             try run.choose("Copy", in: "Edit")
-            try await run.idleUntil("the pasteboard to hold the copied text") {
+            try await run.settled("the pasteboard to hold the copied text") {
                 NSPasteboard.general.string(forType: .string) == "Album"
             }
             #expect(try run.enabled(["Paste"], in: "Edit") == ["Paste": true])
@@ -57,11 +57,11 @@ struct EditMenuClipboardTests {
 
             try run.choose("Select All", in: "Edit")
             try run.choose("Copy", in: "Edit")
-            try await run.idleUntil("the pasteboard to hold the copied text") {
+            try await run.settled("the pasteboard to hold the copied text") {
                 NSPasteboard.general.string(forType: .string) == query
             }
             // The results for the whole query are listed.
-            try await run.idleUntil("the results for \(query) to be listed") {
+            try await run.settled("the results for \(query) to be listed") {
                 try run.element(startingWith: query, as: .button) != nil
             }
         }

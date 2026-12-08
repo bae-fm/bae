@@ -21,15 +21,6 @@ extension MotionRecording {
         recorder.events.dropFirst(mark).contains { $0.event == event }
     }
 
-    /// Whether the last event after the first `mark` events is a detail that
-    /// opened.
-    func lastEventOpenedDetail(since mark: Int) -> Bool {
-        if case .detailOpened? = recorder.events.dropFirst(mark).last?.event {
-            return true
-        }
-        return false
-    }
-
     /// Waits for `event` to be announced after the first `mark` events,
     /// whenever it arrived: the recorder keeps every event the app has
     /// announced. The failure says what the app announced instead.

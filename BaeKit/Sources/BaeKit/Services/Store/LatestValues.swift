@@ -142,7 +142,7 @@ public final class LatestStream<Value: Sendable & Equatable>: Sendable {
         }
         return LatestFeed(
             pulls: ScreenSubscription(
-                stream,
+                changesOf: stream,
                 onValue: { [self] changes in take(changes) },
                 onError: onFailedRead
             ),

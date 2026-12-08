@@ -15,6 +15,9 @@ struct HostedAlbumGrid {
     let uiStore: UiStore
     /// The grid's page reads not yet answered.
     let answers: UnansweredCount
+    /// The open library's service when the grid reads the app's list, nil
+    /// when it reads fixtures.
+    var core: AppService?
 
     /// Six hundred albums, `grid-0` to `grid-599`.
     static let albums: [BridgeAlbum] = (0..<600)
@@ -149,51 +152,11 @@ struct HostedAlbumGrid {
         )
     }
 
-    /// Where the grid's views are and where it is scrolled to.
-    private struct Geometry: Equatable {
-        let frames: [CGRect]
-        let offset: CGPoint
-    }
-
-    /// The grid's geometry together with a value the test reads beside it.
-    private struct Standing<Reading: Equatable>: Equatable {
-        let geometry: Geometry
-        let reading: Reading
-    }
-
-    private func geometry() -> Geometry {
-        host.layoutSubtreeIfNeeded()
-        return Geometry(
-            frames: SnapshotTestSupport.descendants(of: host).map(\.frame),
-            offset: scrollView?.contentView.bounds.origin ?? .zero
-        )
-    }
-
-    /// Return once every page the grid asked for has come back and its views
-    /// and scroll position have stopped moving, asking again if coming to
-    /// rest asked for more pages. The grid's own animated changes are waited
-    /// for; an animation of the host's is not: its caller waits for its end
-    /// first.
-    ///
-    /// `reading` is a value the test takes from the grid that the frames do
-    /// not show, such as where a view reports itself to be: it must stand
-    /// still across the idle too.
-    func settle<Reading: Equatable>(
-        reading: @MainActor () -> Reading
-    ) async throws {
-        while true {
-            try await Wait.untilLaidOut(host) {
-                answers.value == 0 && !motionRunning
-            }
-            try await Wait.untilSteady {
-                Standing(geometry: geometry(), reading: reading())
-            }
-            if answers.value == 0 { return }
-        }
-    }
-
+    /// Return once the app has settled after the test's last change
+    /// (`Wait.untilSettled`): every page the grid asked for has come back,
+    /// and its views, its scroll position and its motions stand still.
     func settle() async throws {
-        try await settle { 0 }
+        try await Wait.untilSettled(window: window, core: core)
     }
 
     /// Return once the grid is scrolled away from its top.
@@ -201,13 +164,6 @@ struct HostedAlbumGrid {
         let clip = try #require(scrollView).contentView
         let moves = Wait.Notice(NSView.boundsDidChangeNotification, of: clip)
         try await Wait.until(notices: [moves]) { clip.bounds.origin.y > 0 }
-    }
-
-    /// Whether an animated change of the grid's rows is still running, which
-    /// no observation tells of: a wait for it reads it at each idle.
-    private var motionRunning: Bool {
-        (scrollView?.documentView as? AlbumGridDocumentView)?.viewport?
-            .animating ?? false
     }
 
     /// The slot of the open album's detail: the tallest slot that spans the

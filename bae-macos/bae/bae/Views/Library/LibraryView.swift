@@ -24,8 +24,6 @@ struct LibraryView: View {
     /// the heading it places itself.
     @State
     private var pageScrolls = LibraryPageScrolls()
-    @Environment(\.motionRecorder)
-    private var motionRecorder
     /// The album a grid card's menu asked to delete, while its confirmation
     /// shows.
     @State
@@ -69,12 +67,6 @@ struct LibraryView: View {
             }
         }
         .task { libraryProjections.activatePlaylists() }
-        .onAppear {
-            #if DEBUG
-                UiTestEvent.sectionShown(section: "library")
-                    .emit(to: motionRecorder)
-            #endif
-        }
         .onDisappear { retryRead.cancel() }
         .onChange(of: libraryProjections.work.error?.line) { _, line in
             if let line { uiStore.showError(line) }

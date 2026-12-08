@@ -68,7 +68,7 @@ struct QueueSidebarTests {
             // Still answering: a card opens its album's detail.
             _ = try await run.click(
                 card: closed[0][0],
-                expecting: UiTestEvent.detailOpened
+                then: .open
             )
         }
     }

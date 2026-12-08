@@ -241,10 +241,6 @@ final class AlbumGridViewport {
     var onAnchor: () -> Void = {}
     /// A layout pass measured another screen: the list's window fits it.
     var onScreen: (AlbumGridScreen) -> Void = { _ in }
-    #if DEBUG
-        /// An animated change came to rest, or moved no row.
-        var onRest: () -> Void = {}
-    #endif
 
     /// A revealed track's row, in the slot of its album's detail.
     struct RowBelowContent: Equatable {

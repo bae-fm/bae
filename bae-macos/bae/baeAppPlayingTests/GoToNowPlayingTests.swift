@@ -13,7 +13,7 @@ struct GoToNowPlayingTests {
         try await GridWindow.open(.landscape) { run in
             try await run.focus()
             var playing: String?
-            try await run.idleUntil(
+            try await run.settled(
                 "the bar to name the playing track; the window's buttons: \(run.buttonNames())"
             ) {
                 playing = try run.playingTitle()
@@ -24,7 +24,7 @@ struct GoToNowPlayingTests {
             #expect(try !run.gridShows(track))
 
             try run.key(.l, modifiers: .command)
-            try await run.idleUntil(
+            try await run.settled(
                 "the playing track's row to be scrolled into view"
             ) {
                 try run.gridShows(track)

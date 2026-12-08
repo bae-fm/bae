@@ -58,7 +58,7 @@ struct MacTitleBar: View {
             MacSectionTabs(
                 selection: uiStore.activeSection,
                 onSelect: { newValue in
-                    withAnimation(.spring(duration: 0.2, bounce: 0.15)) {
+                    withCountedAnimation(.spring(duration: 0.2, bounce: 0.15)) {
                         uiStore.switchSection(newValue)
                     }
                 }

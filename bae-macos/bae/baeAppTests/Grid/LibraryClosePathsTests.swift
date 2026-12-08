@@ -33,12 +33,10 @@ struct LibraryClosePathsTests {
                 .title
             _ = try await run.click(
                 card: title,
-                expecting: UiTestEvent.detailOpened
+                then: .open
             )
             let before = try #require(run.recording.passes().last)
-            let closed = try await run.change(
-                expecting: .detailClosed(albumId: try run.albumId(of: title))
-            ) {
+            let closed = try await run.closingDetail {
                 try way(run)
             }
             let found =

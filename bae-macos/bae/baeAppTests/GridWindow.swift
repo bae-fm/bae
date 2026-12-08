@@ -199,10 +199,7 @@ final class GridWindow {
         if let failure = recorder.failure {
             throw RecordingFailed(reason: failure)
         }
-        try await recording.waitFor(.gridReady, within: 20)
-        // The grid shows its first rows before the albums arrive: wait for
-        // the cards of two rows.
-        try await Wait.until("the grid to draw two rows of cards", within: 20) {
+        try await settled("the grid to draw two rows of cards", within: 20) {
             recording.cardRows().count >= 2
         }
         // The window took its size after the grid's first layout, which keeps
@@ -210,18 +207,14 @@ final class GridWindow {
         // again from a state that holds nothing, at the window's size, as a
         // grid that starts with it.
         let uiStore = target.uiStore
-        let shown = recording.mark()
         uiStore.navigateToImport()
-        try await recording.waitFor(
-            .sectionShown(section: "import"),
-            since: shown
-        )
+        try await settled("the Import section to show") {
+            uiStore.activeSection == .importing
+        }
         session.startGridFromNothing()
-        let back = recording.mark()
         uiStore.navigateToLibraryRoot()
-        try await recording.waitFor(.gridReady, since: back)
-        try await Wait.until("the grid to draw two rows of cards", within: 20) {
-            recording.cardRows().count >= 2
+        try await settled("the grid to draw two rows of cards", within: 20) {
+            uiStore.activeSection == .library && recording.cardRows().count >= 2
         }
     }
 

@@ -84,7 +84,7 @@ struct AlbumGridResizeTests {
                     self.detailTop != nil
                 }
             }
-            try await hosted.settle { self.detailTop }
+            try await hosted.settle()
         }
 
         /// Scroll the open detail's top `past` points above the top of the

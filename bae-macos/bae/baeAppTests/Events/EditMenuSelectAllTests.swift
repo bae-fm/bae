@@ -18,46 +18,46 @@ struct EditMenuSelectAllTests {
             // The list draws only the rows on screen, and the count it
             // reaches with Select All is the check that it lists every
             // candidate.
-            try await run.idleUntil("the list to show its rows") {
+            try await run.settled("the list to show its rows") {
                 try run.texts()
                     .contains { ImportFixture.state(ofFolder: $0.text) != nil }
             }
 
             try run.clickTopRowOfImportList()
             try run.key(.a, modifiers: .command)
-            try await run.idleUntil("\(selectedAll) to show") {
+            try await run.settled("\(selectedAll) to show") {
                 try run.lists(selectedAll)
             }
 
             // One row selected: the all-rows selection is gone. The click
             // waits for the table to draw the rows selected.
-            try await run.idleUntil("the table to draw the selection") {
+            try await run.settled("the table to draw the selection") {
                 try run.importTable().selectedRowIndexes.count > 1
             }
             try run.clickTopRowOfImportList()
-            try await run.idleUntil(
+            try await run.settled(
                 "\(selectedAll) to go; \(run.selectionState())"
             ) {
                 try !run.lists(selectedAll)
             }
-            try await run.idleUntil("Select All to be enabled") {
+            try await run.settled("Select All to be enabled") {
                 try run.enabled(["Select All"], in: "Edit") == [
                     "Select All": true
                 ]
             }
             try run.choose("Select All", in: "Edit")
-            try await run.idleUntil("\(selectedAll) to show") {
+            try await run.settled("\(selectedAll) to show") {
                 try run.lists(selectedAll)
             }
 
             // One row selected again: the import screen shows its filter
             // field beside the list, which it does not with several rows
             // selected.
-            try await run.idleUntil("the table to draw the selection") {
+            try await run.settled("the table to draw the selection") {
                 try run.importTable().selectedRowIndexes.count > 1
             }
             try run.clickTopRowOfImportList()
-            try await run.idleUntil(
+            try await run.settled(
                 "\(selectedAll) to go; \(run.selectionState())"
             ) {
                 try !run.lists(selectedAll)
@@ -78,7 +78,7 @@ extension GridWindow {
                 y: field.y + field.height / 2
             )
         )
-        try await idleUntil("the filter field to take the keys") {
+        try await settled("the filter field to take the keys") {
             isEditingText
         }
         try type("Album")
@@ -93,7 +93,7 @@ extension GridWindow {
         // emptied for the tests that follow.
         try await commandA()
         try key(.delete)
-        try await idleUntil("the filter to empty") {
+        try await settled("the filter to empty") {
             try lists("0 of \(ImportFixture.total)") == false
                 && editor.string.isEmpty
         }
@@ -102,7 +102,7 @@ extension GridWindow {
     /// The import screen's filter field, once it shows.
     func filterField() async throws -> AccessibilityTree.Node {
         var filter: AccessibilityTree.Node?
-        try await idleUntil("the filter field to show") {
+        try await settled("the filter field to show") {
             filter =
                 try AccessibilityTree.read(
                     of: window,
@@ -132,7 +132,7 @@ extension GridWindow {
     /// Command-A, once the Edit menu's Select All is enabled for the
     /// responder that has the keys: the menu takes the key only then.
     func commandA() async throws {
-        try await idleUntil("Select All to be enabled for the field") {
+        try await settled("Select All to be enabled for the field") {
             try enabled(["Select All"], in: "Edit") == ["Select All": true]
         }
         try key(.a, modifiers: .command)

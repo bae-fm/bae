@@ -26,7 +26,7 @@ struct AlbumLeavesTheListTests {
                 .title
             _ = try await run.click(
                 card: title,
-                expecting: UiTestEvent.detailOpened
+                then: .open
             )
             let before = try #require(run.recording.passes().last)
             let albumId = try run.albumId(of: title)
@@ -34,9 +34,7 @@ struct AlbumLeavesTheListTests {
             // album write, with none of the close the delete command of this
             // Mac's views makes after it.
             let albumWrites = run.target.library.albumWrites
-            let closed = try await run.change(
-                expecting: .detailClosed(albumId: albumId)
-            ) {
+            let closed = try await run.closingDetail {
                 Task {
                     do {
                         try await albumWrites.deleteAlbum(albumId)

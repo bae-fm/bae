@@ -1,5 +1,4 @@
 import Foundation
-import QuartzCore
 import Testing
 
 @testable import bae
@@ -152,7 +151,7 @@ extension GridWindow {
         )
         _ = try await click(
             card: first.title,
-            expecting: { .detailOpened(albumId: $0) }
+            then: .open
         )
         try await scroll(by: 120)
         let scrolled = try #require(recording.passes().last)
@@ -166,17 +165,9 @@ extension GridWindow {
             "the open album's card is out of view"
         )
         try #require(card.height > 20, "too little of the card shows: \(card)")
-        let time = CACurrentMediaTime()
-        let mark = recording.mark()
-        try click(at: CGPoint(x: card.midX, y: card.midY))
-        try await recording.waitFor(
-            .detailClosed(albumId: openId),
-            since: mark
-        )
-        try await recording.picturesCatchUp()
-        return ScrolledDetailClose(
-            change: try await recorded(since: time),
-            below: below
-        )
+        let change = try await closingDetail(pictures: true) {
+            try click(at: CGPoint(x: card.midX, y: card.midY))
+        }
+        return ScrolledDetailClose(change: change, below: below)
     }
 }

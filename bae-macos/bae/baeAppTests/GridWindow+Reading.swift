@@ -10,28 +10,25 @@ import Testing
 extension GridWindow {
     // MARK: Waiting
 
-    /// Returns once `condition` holds, read at each idle of the main run
-    /// loop: what the accessibility tree lists changes with no event of its
-    /// own, and SwiftUI publishes it over several turns that each end at an
-    /// idle. Throws `Wait.Overdue` naming `what` after `seconds`.
-    func idleUntil(
-        _ what: @autoclosure () -> String,
+    /// Returns once the app has settled after the test's last interaction
+    /// and `condition` holds (`Wait.untilSettled`). Throws `Wait.Unsettled`
+    /// naming `what` after `seconds`.
+    func settled(
+        _ what: @autoclosure () -> String = "the app to settle",
         within seconds: Double = 5,
         file: StaticString = #filePath,
         line: UInt = #line,
-        _ condition: @MainActor () throws -> Bool
+        _ condition: @MainActor () throws -> Bool = { true }
     ) async throws {
-        do {
-            try await Wait.untilIdle(
-                before: ContinuousClock.now.advanced(by: .seconds(seconds)),
-                file: file,
-                line: line,
-                condition
-            )
-        }
-        catch is Wait.TimedOut {
-            throw Wait.Overdue(what: what(), seconds: seconds)
-        }
+        try await Wait.untilSettled(
+            what(),
+            window: window,
+            core: GridHost.delegate.appService,
+            within: seconds,
+            file: file,
+            line: line,
+            condition
+        )
     }
 
     /// Makes the window the application's key window, which the main menu's
@@ -219,14 +216,12 @@ extension GridWindow {
 }
 
 extension GridWindow {
-    /// Shows the Import section by pressing its tab, and waits for the app to
-    /// announce it.
+    /// Shows the Import section by pressing its tab, and waits until the
+    /// app has settled with it shown.
     func showImport() async throws {
-        let mark = recording.mark()
         try press("Import", as: .tab)
-        try await recording.waitFor(
-            .sectionShown(section: "import"),
-            since: mark
-        )
+        try await settled("the Import section to show") {
+            target.uiStore.activeSection == .importing
+        }
     }
 }

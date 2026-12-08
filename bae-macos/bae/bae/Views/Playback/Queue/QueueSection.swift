@@ -130,7 +130,10 @@ struct QueueSection: View {
                         .frame(height: isRemoving ? 0 : nil, alignment: .top)
                         .clipped()
                         .opacity(isRemoving ? 0 : 1)
-                        .animation(.linear(duration: 0.25), value: isRemoving)
+                        .countedAnimation(
+                            .linear(duration: 0.25),
+                            value: isRemoving
+                        )
                         // The drop line sits over the gap, on the bottom of
                         // the row above it; gap 0 uses row 0's top.
                         .overlay(alignment: .bottom) {
@@ -262,7 +265,7 @@ extension QueueSection {
         // The rows move aside under this spring; the floating copy glides
         // into its slot in AppKit under the same one, and tells the
         // coordinator once it has settled.
-        withAnimation(.snappy(duration: 0.2, extraBounce: 0)) {
+        withCountedAnimation(.snappy(duration: 0.2, extraBounce: 0)) {
             finishDrag()
         }
     }
@@ -406,7 +409,7 @@ extension QueueSection {
                     onRemove: { id in
                         // Collapse first and send the remove once the collapse
                         // has finished, so core's echo can't cut it short.
-                        withAnimation(.spring(duration: 0.2)) {
+                        withCountedAnimation(.spring(duration: 0.2)) {
                             _ = removingEntryIds.insert(id)
                         } completion: {
                             onRemove(id)
@@ -424,7 +427,7 @@ extension QueueSection {
                     )
                     .onChanged { value in
                         if coordinator.isDragging {
-                            withAnimation(
+                            withCountedAnimation(
                                 .snappy(duration: 0.15, extraBounce: 0)
                             ) {
                                 coordinator.update(location: value.location)

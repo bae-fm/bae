@@ -237,7 +237,7 @@ struct AlbumGridRevealTests {
             let track = "\(albums.far)-t28"
             hosted.uiStore.navigateToAlbum(albums.far, trackId: track)
             try await hosted.untilScrolled()
-            try await hosted.settleAnswered(albums.list)
+            try await hosted.settle()
             #expect(stage.flashed == nil)
 
             stage.rowsShown = true
@@ -257,10 +257,10 @@ struct AlbumGridRevealTests {
                 trackId: "\(albums.far)-t28"
             )
             try await hosted.untilScrolled()
-            try await hosted.settleAnswered(albums.list)
+            try await hosted.settle()
             #expect(stage.revealing == "\(albums.far)-t28")
             hosted.uiStore.closeAlbumDetail()
-            try await hosted.settleAnswered(albums.list)
+            try await hosted.settle()
 
             // Opening the album again later reveals and flashes nothing.
             hosted.uiStore.selectAlbum(albums.far)
@@ -268,7 +268,7 @@ struct AlbumGridRevealTests {
             try await Wait.until {
                 stage.rowFrames["\(albums.far)-t29"] != nil
             }
-            try await hosted.settleAnswered(albums.list)
+            try await hosted.settle()
             #expect(stage.revealing == nil)
             #expect(stage.flashed == nil)
         }
@@ -282,7 +282,7 @@ struct AlbumGridRevealTests {
             try await Wait.until {
                 stage.rowFrames["\(albums.far)-t0"] != nil
             }
-            try await hosted.settleAnswered(albums.list)
+            try await hosted.settle()
 
             #expect(stage.flashed == nil)
         }
@@ -299,7 +299,7 @@ extension AlbumGridRevealTests {
             try await revealed(track, in: hosted, stage)
             hosted.uiStore.navigateToAlbum(albums.far, trackId: track)
             try await Wait.until { stage.flashed?.flashes == 2 }
-            try await hosted.settleAnswered(albums.list)
+            try await hosted.settle()
 
             #expect(stage.revealing == nil)
             #expect(stage.flashCount == 2)
@@ -310,12 +310,12 @@ extension AlbumGridRevealTests {
     @Test("a reveal of an album the grid has no card of ends where it is")
     func albumWithNoCardEndsReveal() async throws {
         let stage = Stage()
-        try await withGrid(stage) { hosted, albums in
+        try await withGrid(stage) { hosted, _ in
             let top = try #require(hosted.scrollView).contentView.bounds
                 .origin
 
             hosted.uiStore.navigateToAlbum("no-such-album")
-            try await hosted.settleAnswered(albums.list)
+            try await hosted.settle()
 
             #expect(
                 try #require(hosted.scrollView).contentView.bounds.origin

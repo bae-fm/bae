@@ -15,7 +15,7 @@ extension GridWindow {
     func focusSearchField() async throws {
         try await focus()
         if !isEditingText { try key(.slash) }
-        try await idleUntil("the search field to take the keys") {
+        try await settled("the search field to take the keys") {
             isEditingText
         }
     }
@@ -27,7 +27,7 @@ extension GridWindow {
         try await focusSearchField()
         try key(.a, modifiers: .command)
         try key(.delete)
-        try await idleUntil("the search field to empty") {
+        try await settled("the search field to empty") {
             (window.firstResponder as? NSTextView)?.string.isEmpty == true
                 && target.uiStore.searchResults == nil
         }
@@ -62,7 +62,7 @@ extension GridWindow {
     ) async throws {
         var target: CGPoint?
         var before: CGPoint?
-        try await idleUntil("the search results to list \(title) in place") {
+        try await settled("the search results to list \(title) in place") {
             before = target
             target = try row(title)
             return target != nil && target == before

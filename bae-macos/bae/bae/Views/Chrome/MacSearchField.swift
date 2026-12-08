@@ -116,7 +116,7 @@ private struct MacSearchFieldBox: ViewModifier {
                         .drawingGroup()
                         .allowsHitTesting(false)
                 )
-                .animation(.easeInOut(duration: 0.15), value: focused)
+                .countedAnimation(.easeInOut(duration: 0.15), value: focused)
         case .filter:
             content
                 .padding(.horizontal, ThemeSpace.related)

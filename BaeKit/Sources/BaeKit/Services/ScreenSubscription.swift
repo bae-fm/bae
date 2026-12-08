@@ -1,5 +1,5 @@
 import Foundation
-import os.log
+import os
 
 private let logger = Logger.bae("ScreenSubscription")
 
@@ -23,16 +23,57 @@ public final class ScreenSubscription<Source: PulledSubscription>: Sendable {
     private let source: Source
     private let pulls: Task<Void, Never>
 
-    public init(
+    /// Read `source`, which owes its first value: core answers its first
+    /// pull at once.
+    public convenience init(
         _ source: Source,
         onValue: @escaping @MainActor @Sendable (Source.Value) -> Void,
         onError: @escaping @MainActor @Sendable (any Error) -> Void
     ) {
+        self.init(
+            source,
+            owesFirstValue: true,
+            onValue: onValue,
+            onError: onError
+        )
+    }
+
+    /// Read `source`, which answers only when its value changes, so it
+    /// owes no value now: a stream of fast values, which holds nothing
+    /// until something moves.
+    public convenience init(
+        changesOf source: Source,
+        onValue: @escaping @MainActor @Sendable (Source.Value) -> Void,
+        onError: @escaping @MainActor @Sendable (any Error) -> Void
+    ) {
+        self.init(
+            source,
+            owesFirstValue: false,
+            onValue: onValue,
+            onError: onError
+        )
+    }
+
+    private init(
+        _ source: Source,
+        owesFirstValue: Bool,
+        onValue: @escaping @MainActor @Sendable (Source.Value) -> Void,
+        onError: @escaping @MainActor @Sendable (any Error) -> Void
+    ) {
         self.source = source
+        #if DEBUG
+            let firstValue = owesFirstValue ? ScreenReads.FirstValue() : nil
+        #endif
         pulls = Task { @MainActor in
+            #if DEBUG
+                defer { firstValue?.answered() }
+            #endif
             while !Task.isCancelled {
                 do {
                     let value = try await source.next()
+                    #if DEBUG
+                        firstValue?.answered()
+                    #endif
                     if Task.isCancelled { return }
                     onValue(value)
                 }
@@ -46,6 +87,9 @@ public final class ScreenSubscription<Source: PulledSubscription>: Sendable {
                     return
                 }
                 catch {
+                    #if DEBUG
+                        firstValue?.answered()
+                    #endif
                     if Task.isCancelled { return }
                     onError(error)
                 }
@@ -77,6 +121,40 @@ public final class ScreenSubscription<Source: PulledSubscription>: Sendable {
         }
     }
 }
+
+#if DEBUG
+    /// The screen reads of the process that have not yet answered: each
+    /// `ScreenSubscription` that owes its first value counts from its start
+    /// until that value, its first failure or its end, and each detail read
+    /// that moves to another item counts until that item's value arrives, in
+    /// `UnansweredCount.unanswered`.
+    enum ScreenReads {
+        private static let waiting = UnansweredCount()
+
+        /// One read's wait for its first answer, counted from its making
+        /// until `answered`, which counts once, or until it goes.
+        final class FirstValue: Sendable {
+            private let waits = OSAllocatedUnfairLock(initialState: true)
+
+            init() {
+                ScreenReads.waiting.change(by: 1)
+            }
+
+            deinit {
+                answered()
+            }
+
+            func answered() {
+                let waited = waits.withLock { waits in
+                    defer { waits = false }
+                    return waits
+                }
+                guard waited else { return }
+                ScreenReads.waiting.change(by: -1)
+            }
+        }
+    }
+#endif
 
 /// A subscription's values as a screen takes them: each value a bridge
 /// object answers with, turned into the shape the screen reads. Ending it

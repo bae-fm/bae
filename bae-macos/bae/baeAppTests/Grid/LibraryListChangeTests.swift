@@ -75,7 +75,7 @@ struct LibraryListChangeTests {
                 .title
             _ = try await run.click(
                 card: title,
-                expecting: UiTestEvent.detailOpened
+                then: .open
             )
         }
     }

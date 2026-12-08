@@ -45,6 +45,8 @@ check composables-count-work bae-android/app/src/main/**/*.kt python3 scripts/ch
 whole composables-count-work-all scripts/check-composables-count-work.py,scripts/source_tokens.py python3 scripts/check-composables-count-work.py
 check views-count-work BaeKit/Sources/**/*.swift,bae-macos/bae/bae/**/*.swift,bae-ios/bae/bae/**/*.swift python3 scripts/check-views-count-work.py {files}
 whole views-count-work-all scripts/check-views-count-work.py,scripts/source_tokens.py python3 scripts/check-views-count-work.py
+check counted-animations BaeKit/Sources/**/*.swift,bae-macos/bae/bae/**/*.swift python3 scripts/check-counted-animations.py {files}
+whole counted-animations-all scripts/check-counted-animations.py,scripts/source_tokens.py python3 scripts/check-counted-animations.py
 check xcode-trees * python3 scripts/check-xcode-trees.py {files}
 whole xcode-trees-all scripts/check-xcode-trees.py,scripts/xcode-trees.sh python3 scripts/check-xcode-trees.py
 
@@ -88,6 +90,7 @@ test system-text-colours-test scripts/check-system-text-colours.py,scripts/sourc
 test no-ide-previews-test scripts/check-no-previews.py,scripts/source_tokens.py,scripts/tests/check-no-previews-test.py python3 scripts/tests/check-no-previews-test.py
 test composables-count-work-test scripts/check-composables-count-work.py,scripts/source_tokens.py,scripts/tests/check-composables-count-work-test.py python3 scripts/tests/check-composables-count-work-test.py
 test views-count-work-test scripts/check-views-count-work.py,scripts/source_tokens.py,scripts/tests/check-views-count-work-test.py python3 scripts/tests/check-views-count-work-test.py
+test counted-animations-test scripts/check-counted-animations.py,scripts/source_tokens.py,scripts/tests/check-counted-animations-test.py python3 scripts/tests/check-counted-animations-test.py
 test screen-fields-test scripts/check-screen-fields.py,scripts/swift_deps.py,scripts/source_tokens.py,scripts/tests/check-screen-fields-test.py python3 scripts/tests/check-screen-fields-test.py
 test loc-words-test scripts/loc-words.py,scripts/tests/loc-words-test.py python3 scripts/tests/loc-words-test.py
 test bundled-libraries-test scripts/check-bundled-libraries.py,scripts/tests/check-bundled-libraries-test.py python3 scripts/tests/check-bundled-libraries-test.py

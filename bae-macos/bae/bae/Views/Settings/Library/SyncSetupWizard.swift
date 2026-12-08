@@ -123,7 +123,7 @@ struct SyncSetupWizard: View {
             onDone()
             return
         }
-        withAnimation(.easeInOut(duration: 0.15)) {
+        withCountedAnimation(.easeInOut(duration: 0.15)) {
             step = .selectProvider
         }
     }
@@ -166,7 +166,7 @@ struct SyncSetupWizard: View {
             MacSheetFooter {
                 MacButton("Cancel") { onDone() }
                 MacButton("Continue", kind: .primary) {
-                    withAnimation(.easeInOut(duration: 0.15)) {
+                    withCountedAnimation(.easeInOut(duration: 0.15)) {
                         step = .configure(choice)
                     }
                 }
@@ -237,7 +237,7 @@ struct SyncSetupWizard: View {
     /// The storage is connected: show the restore code before the sheet
     /// closes, whether or not the Mac's keychain carries it anywhere else.
     private func connected(_ setup: BridgeStorageSetup) {
-        withAnimation(.easeInOut(duration: 0.15)) {
+        withCountedAnimation(.easeInOut(duration: 0.15)) {
             step = .restoreCode(choice, stored: setup.location)
         }
     }

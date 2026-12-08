@@ -52,7 +52,7 @@ struct GroupedGridScrollTests {
                 }
                 _ = try await run.click(
                     card: Self.shared,
-                    expecting: UiTestEvent.detailOpened
+                    then: .open
                 )
             }
             // From the top of the list, whatever the setup scrolled.

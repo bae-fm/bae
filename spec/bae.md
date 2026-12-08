@@ -7978,6 +7978,29 @@ what the window builds, such as the root of a view that AppKit or UIKit hosts.
 A commit hook refuses a view of the Mac app, the iOS app or BaeKit that does
 not count its work, and a release build counts nothing.
 
+### 11.7 When the Mac app has settled
+
+A debug build of the Mac app tells a hosted test when the app has settled after
+an interaction: no view of the test's window waits to lay out, no motion with an
+end runs, no read is unanswered, and core has delivered every change of the
+library's live queries to the reads that pull them (§11.5). The motions are the
+window's clock's motions, such as the side pane's, the Core Animation
+animations of the window's layers, such as the album grid's springs, and every
+SwiftUI animation. Animations that repeat until their view goes, such as the
+progress bar's march, the storage wait's arc and the logo, never keep the app
+from settling. BaeKit counts the unanswered reads in its read path, in debug
+builds only: each screen read until its first value or failure, each item a
+detail read moves to until the value of that item arrives, each image
+until it is decoded or fails, and each answer a fixture owes. A stream of fast
+values (§11.5) owes no value until something moves, so BaeKit counts none. Each SwiftUI
+animation of the Mac app and BaeKit starts through one helper, or one modifier,
+which a debug build counts until SwiftUI removes the animation, and a commit
+hook refuses an animation that starts any other way. A hosted test performs an
+interaction, waits until the app has settled, and then reads what the
+interaction did. The app announces an event only where the settled signal
+cannot see the end: AppKit ends a scroll of the person's wheel on its own
+schedule. A release build counts nothing.
+
 ---
 ## Appendix A. Schema
 

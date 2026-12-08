@@ -35,7 +35,7 @@ struct LibraryPixelMotionTests {
             let title = try #require(recording.cardRows().first?.first).title
             let opened = try await run.click(
                 card: title,
-                expecting: UiTestEvent.detailOpened,
+                then: .open,
                 pictures: true
             )
             let rest = try #require(opened.passes.last)
@@ -53,7 +53,7 @@ struct LibraryPixelMotionTests {
                 .map { "open \($0)" }
             let closed = try await run.click(
                 card: title,
-                expecting: UiTestEvent.detailClosed,
+                then: .closed,
                 pictures: true
             )
             found +=
@@ -82,7 +82,7 @@ struct LibraryPixelMotionTests {
             let title = try #require(recording.cardRows().first?.first).title
             let opened = try await run.click(
                 card: title,
-                expecting: UiTestEvent.detailOpened,
+                then: .open,
                 pictures: true
             )
             let rest = try #require(opened.passes.last)

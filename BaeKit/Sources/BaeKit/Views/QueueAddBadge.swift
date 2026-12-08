@@ -74,14 +74,14 @@ public struct QueueAddBadge: View {
 
     private func show(count: Int) {
         hideCancellable?.cancel()
-        withAnimation(.spring(response: 0.3, dampingFraction: 0.6)) {
+        withCountedAnimation(.spring(response: 0.3, dampingFraction: 0.6)) {
             displayedCount = count
         }
         hideCancellable =
             Just(())
             .delay(for: .milliseconds(1400), scheduler: scheduler)
             .sink { _ in
-                withAnimation(.easeIn(duration: 0.2)) {
+                withCountedAnimation(.easeIn(duration: 0.2)) {
                     displayedCount = nil
                 }
             }

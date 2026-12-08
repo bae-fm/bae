@@ -193,11 +193,6 @@ final class MacMainWindowLayoutView: NSView {
         guard paneSprings == 0 else { return }
         needsLayout = true
         layoutSubtreeIfNeeded()
-        #if DEBUG
-            let event: UiTestEvent =
-                sidePaneShown ? .sidePaneOpened : .sidePaneClosed
-            event.emit(to: recorder)
-        #endif
     }
 
     /// Gives each hosting view its root once the window takes new parts,

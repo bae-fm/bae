@@ -26,7 +26,7 @@ struct SearchAlbumPickTests {
             try await run.pickAlbumResult(Self.picked)
             // The album's title is in view, on its card or atop its detail, and
             // the detail is open.
-            try await run.idleUntil(
+            try await run.settled(
                 "the picked album to be in view, open; the grid stands at \(String(describing: recording.passes().last?.offset)), its detail \(String(describing: recording.passes().last?.detail)), in view \(String(describing: recording.passes().last?.visible))"
             ) {
                 try run.gridShows(Self.picked)

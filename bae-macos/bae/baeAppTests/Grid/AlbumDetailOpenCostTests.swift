@@ -26,11 +26,11 @@ struct AlbumDetailOpenCostTests {
                 ?? ViewCounts()
             _ = try await run.click(
                 card: title,
-                expecting: UiTestEvent.detailOpened
+                then: .open
             )
             // The detail opens once it has read its rows; the passes its rows
             // ask for after the motion end at the next idle.
-            try await run.idleUntil(
+            try await run.settled(
                 "the detail's \(rows) rows to run their bodies"
             ) {
                 (recorder.viewWork.work(of: "TrackRowView")?.bodies ?? 0)

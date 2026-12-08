@@ -372,7 +372,9 @@
             place()
             panel.makeKeyAndOrderFront(nil)
             if !model.shown {
-                withAnimation(.easeInOut(duration: 0.2)) { model.shown = true }
+                withCountedAnimation(.easeInOut(duration: 0.2)) {
+                    model.shown = true
+                }
             }
         }
 
@@ -462,7 +464,7 @@
                 // meanwhile.
                 entry.panel.ignoresMouseEvents = true
                 let parent = entry.parent
-                withAnimation(.easeInOut(duration: 0.2)) {
+                withCountedAnimation(.easeInOut(duration: 0.2)) {
                     model.shown = false
                 } completion: {
                     MainActor.assumeIsolated {

@@ -6,20 +6,43 @@ import Testing
 
 /// What a test waits for after it changed something in its window.
 extension GridWindow {
-    /// Runs `change` and waits for `event`, which the app announces once the
-    /// change has finished; returns what the app recorded from the start.
-    /// With `pictures`, it also waits for the window's pictures of the change.
+    /// What a change leaves of the album detail once the app has settled.
+    enum DetailEnd {
+        /// The clicked card's album is open, its detail drawn under the card.
+        case open
+        /// No album is open, and no detail is drawn.
+        case closed
+    }
+
+    /// Runs `change`, waits until the app has settled and `shows` holds,
+    /// and returns what the app recorded from the start. `what` names the
+    /// change's result for the failure. With `pictures`, it also waits for
+    /// the window's pictures of the change.
     func change(
-        expecting event: UiTestEvent,
+        settling what: @autoclosure () -> String,
+        pictures: Bool = false,
+        until shows: @MainActor () throws -> Bool = { true },
+        _ change: () throws -> Void
+    ) async throws -> RecordedChange {
+        let time = CACurrentMediaTime()
+        try change()
+        try await settled(what(), shows)
+        if pictures { try await recording.picturesCatchUp() }
+        return try await recorded(since: time)
+    }
+
+    /// Runs `change`, which closes the open album, and waits until the app
+    /// has settled with no detail drawn.
+    func closingDetail(
         pictures: Bool = false,
         _ change: () throws -> Void
     ) async throws -> RecordedChange {
-        let mark = recording.mark()
-        let time = CACurrentMediaTime()
-        try change()
-        try await recording.waitFor(event, since: mark)
-        if pictures { try await recording.picturesCatchUp() }
-        return try await recorded(since: time)
+        try await self.change(
+            settling: "the detail to close",
+            pictures: pictures,
+            until: { showsDetail(of: nil) },
+            change
+        )
     }
 
     /// Runs `change` and waits until the grid's last pass satisfies `done`
@@ -61,19 +84,37 @@ extension GridWindow {
         )
     }
 
-    /// Clicks the card titled `title` and waits for the event `event` makes of
-    /// its album's id.
+    /// Clicks the card titled `title`, and waits until the app has settled
+    /// with its album's detail as `end` says.
     func click(
         card title: String,
-        expecting event: (String) -> UiTestEvent,
+        then end: DetailEnd,
         pictures: Bool = false
     ) async throws -> RecordedChange {
         let time = CACurrentMediaTime()
-        let mark = recording.mark()
         try await click(card: title)
-        try await recording.waitFor(event(try albumId(of: title)), since: mark)
+        let id = try albumId(of: title)
+        try await settled(
+            end == .open
+                ? "the detail of \(title) to open" : "the detail to close"
+        ) {
+            showsDetail(of: end == .open ? id : nil)
+        }
         if pictures { try await recording.picturesCatchUp() }
         return try await recorded(since: time)
+    }
+
+    /// Whether the album `albumId` is the open one, with its detail drawn
+    /// in the grid's last pass and no other; with nil, whether no album is
+    /// open and no detail is drawn.
+    func showsDetail(of albumId: String?) -> Bool {
+        guard target.uiStore.selectedAlbumId == albumId,
+            let pass = recording.passes().last
+        else { return false }
+        let details = pass.slots.keys.filter { $0.hasPrefix("detail") }
+        guard let albumId else { return details.isEmpty }
+        return details.count == 1
+            && details.allSatisfy { $0.contains("\"\(albumId)\"") }
     }
 }
 
@@ -246,13 +287,14 @@ extension GridWindow {
     }
 
     /// Opens the side pane or closes it with its button in the title bar, and
-    /// waits for the app to announce that its motion has rested.
+    /// waits until the app has settled with the pane at rest.
     func toggleSidePane(
         opening: Bool,
         pictures: Bool = false
     ) async throws -> RecordedChange {
         try await change(
-            expecting: opening ? .sidePaneOpened : .sidePaneClosed,
+            settling: opening
+                ? "the side pane to open" : "the side pane to close",
             pictures: pictures
         ) {
             try press("Queue")

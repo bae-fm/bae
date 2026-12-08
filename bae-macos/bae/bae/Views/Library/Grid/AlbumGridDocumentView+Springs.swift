@@ -351,7 +351,7 @@ extension AlbumGridDocumentView {
         hoverWherePointerIs()
         #if DEBUG
             if springs.isEmpty {
-                recordAndAnnounce(hasRows: true)
+                recordPass()
             }
         #endif
     }

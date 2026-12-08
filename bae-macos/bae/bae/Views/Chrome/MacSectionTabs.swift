@@ -74,7 +74,7 @@ private struct SectionPills: View {
                 .contentShape(Rectangle())
         }
         .buttonStyle(.accentPlain)
-        .animation(.easeInOut(duration: 0.15), value: active)
+        .countedAnimation(.easeInOut(duration: 0.15), value: active)
         .tabStripFrame(section, in: model)
     }
 }

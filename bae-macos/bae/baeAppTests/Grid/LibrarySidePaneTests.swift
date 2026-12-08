@@ -68,7 +68,7 @@ struct LibrarySidePaneTests {
             let title = try #require(recording.cardRows().first?.first).title
             _ = try await run.click(
                 card: title,
-                expecting: UiTestEvent.detailOpened
+                then: .open
             )
             _ = try await run.toggleSidePane(opening: true)
             // The scroll away drops the detail and the cards around it, and
@@ -159,7 +159,7 @@ struct LibrarySidePaneTests {
                 .title
                 _ = try await run.click(
                     card: title,
-                    expecting: UiTestEvent.detailOpened
+                    then: .open
                 )
             }
             let start = try #require(recording.passes().last)

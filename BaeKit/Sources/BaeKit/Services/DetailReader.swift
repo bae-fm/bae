@@ -57,6 +57,11 @@ public final class KeyedDetailReader<Value: Sendable, Id: Hashable & Sendable> {
     /// The item shown now, or `nil` before the first `show` and after
     /// `close`.
     public private(set) var id: Id?
+    #if DEBUG
+        /// The wait for the first value of the item the open read moved to,
+        /// counted until it arrives, the read fails or the read ends.
+        private var moved: ScreenReads.FirstValue?
+    #endif
 
     /// A reader whose `open` opens the read of the id the reader passes it.
     public init(
@@ -110,6 +115,10 @@ public final class KeyedDetailReader<Value: Sendable, Id: Hashable & Sendable> {
     private func request(_ id: Id) {
         do {
             if let opened {
+                #if DEBUG
+                    moved?.answered()
+                    moved = ScreenReads.FirstValue()
+                #endif
                 try opened.query.setId(id)
             }
             else {
@@ -117,6 +126,9 @@ public final class KeyedDetailReader<Value: Sendable, Id: Hashable & Sendable> {
             }
         }
         catch {
+            #if DEBUG
+                moved?.answered()
+            #endif
             onError(id, error)
         }
     }
@@ -131,6 +143,9 @@ public final class KeyedDetailReader<Value: Sendable, Id: Hashable & Sendable> {
                     guard let self, let id = delivery.id, id == self.id else {
                         return
                     }
+                    #if DEBUG
+                        self.moved?.answered()
+                    #endif
                     self.onValue(id, delivery.value)
                 },
                 onError: { [weak self] error in self?.readFailed(error) }
@@ -139,6 +154,9 @@ public final class KeyedDetailReader<Value: Sendable, Id: Hashable & Sendable> {
     }
 
     private func readFailed(_ error: any Error) {
+        #if DEBUG
+            moved?.answered()
+        #endif
         if let id {
             onError(id, error)
         }
@@ -151,6 +169,10 @@ public final class KeyedDetailReader<Value: Sendable, Id: Hashable & Sendable> {
     }
 
     private func closeRead() {
+        #if DEBUG
+            moved?.answered()
+            moved = nil
+        #endif
         opened?.deliveries.stop()
         opened = nil
     }

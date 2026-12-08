@@ -50,21 +50,16 @@ extension HostedAlbumGrid {
             grid(source, session.albumGrid)
                 .layerEnvironment { app.installEnvironment($0) }
         )
-        let hosted = show(
+        var hosted = show(
             view,
             uiStore: target.uiStore,
-            // The real list reports no count of its reads: `settleAnswered`
-            // waits for them.
+            // The real list's reads count where every screen read does
+            // (`ScreenReads`), which `settle` waits for.
             answers: UnansweredCount()
         )
-        try await hosted.settleAnswered(source.list)
+        hosted.core = app
+        try await hosted.settle()
         return hosted
-    }
-
-    /// `settle`, after the reads the app's list opened last have answered.
-    func settleAnswered(_ list: AlbumList) async throws {
-        await list.waitForAnswers()
-        try await settle()
     }
 
     /// Closes the window and puts the session's view state back.

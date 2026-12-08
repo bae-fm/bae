@@ -23,13 +23,13 @@ struct CloseLibraryTests {
 
             try run.choose("Close Library", in: "File")
 
-            try await run.idleUntil(
+            try await run.settled(
                 "the welcome chooser to show",
                 within: 15
             ) {
                 try run.lists("Your music, everywhere")
             }
-            try await run.idleUntil("the window to take the chooser's width") {
+            try await run.settled("the window to take the chooser's width") {
                 abs(run.window.frame.width - 690) <= 2
             }
         }

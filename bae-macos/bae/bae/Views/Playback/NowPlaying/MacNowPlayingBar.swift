@@ -241,7 +241,7 @@ extension MacNowPlayingBar {
                 ),
         )
         .scaleEffect(queueButtonDropTargeted ? 1.15 : 1.0)
-        .animation(
+        .countedAnimation(
             .easeInOut(duration: 0.15),
             value: queueButtonDropTargeted
         )

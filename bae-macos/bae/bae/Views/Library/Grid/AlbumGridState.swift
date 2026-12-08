@@ -52,10 +52,4 @@ final class AlbumGridState {
             key: held.key
         )
     }
-
-    #if DEBUG
-        /// The album whose detail stood when the grid last came to rest,
-        /// which says what a UI test's next event announces.
-        var restedAlbum: String?
-    #endif
 }

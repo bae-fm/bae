@@ -112,8 +112,6 @@ final class AlbumGridDocumentView: NSView {
     /// environment the grid is drawn in.
     var bugReporter: (any BridgeBugReporter)?
     #if DEBUG
-        /// The grid has shown its first rows, which a UI test waits for.
-        var announcedReady = false
         /// The display link that samples the grid for the recorder at each
         /// display frame, while the grid is in a window.
         var sampler: CADisplayLink?
@@ -229,7 +227,7 @@ final class AlbumGridDocumentView: NSView {
             startSprings(start, edges: edges)
         }
         #if DEBUG
-            recordAndAnnounce(hasRows: rows != nil)
+            recordPass()
         #endif
     }
 

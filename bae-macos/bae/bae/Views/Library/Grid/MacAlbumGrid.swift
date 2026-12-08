@@ -637,9 +637,6 @@ extension MacAlbumGrid {
             viewport.endRevealScroll()
             endReveal(of: reveal.albumId)
             uiStore.flashTrack(row.trackId)
-            #if DEBUG
-                UiTestEvent.trackRevealed.emit(to: motionRecorder)
-            #endif
             return
         }
         albumGridLogger.debug(
@@ -661,27 +658,6 @@ extension MacAlbumGrid {
     private func followAnchor() {
         lists.keep(viewport.anchor?.shows)
     }
-
-    #if DEBUG
-        /// The grid came to rest with the detail standing as the open album
-        /// asks: a UI test learns which change finished, once the pass that
-        /// shows it is recorded.
-        private func announceRest() {
-            guard detailCard?.albumId == uiStore.selectedAlbumId else { return }
-            let now = detailCard?.albumId
-            let before = held.restedAlbum
-            held.restedAlbum = now
-            let event: UiTestEvent
-            switch (before, now) {
-            case (nil, let now?): event = .detailOpened(albumId: now)
-            case (let before?, nil): event = .detailClosed(albumId: before)
-            case (let before?, let now?) where before != now:
-                event = .detailSwitched(albumId: now)
-            default: return
-            }
-            event.emit(to: motionRecorder)
-        }
-    #endif
 
     /// The detail of `albumId` has laid out at `height`. The detail that
     /// stands in another row closes, and this one opens, on one spring; a
@@ -745,9 +721,6 @@ extension MacAlbumGrid {
         // The person scrolling ends the reveal: the grid no longer shows
         // what they asked to see.
         viewport.onWheel = { reveal = nil }
-        #if DEBUG
-            viewport.onRest = { announceRest() }
-        #endif
     }
 
     /// Where core places the card the grid keeps on top, once it answers

@@ -65,7 +65,7 @@ struct MacThumbnailStrip<Item: LightboxImage, Content: View>: View {
                 }
             )
             .onChange(of: current) { _, newId in
-                withAnimation(.easeInOut(duration: 0.2)) {
+                withCountedAnimation(.easeInOut(duration: 0.2)) {
                     scrollProxy.scrollTo(newId, anchor: .center)
                 }
             }

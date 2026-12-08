@@ -69,7 +69,7 @@ struct TrackRowView: View {
         .onReceive(uiStore.trackFlashes) { trackId in
             guard trackId == track.id else { return }
             highlightOpacity = ThemeOpacity.tintStrong
-            withAnimation(.easeOut(duration: 3)) {
+            withCountedAnimation(.easeOut(duration: 3)) {
                 highlightOpacity = 0
             }
         }
