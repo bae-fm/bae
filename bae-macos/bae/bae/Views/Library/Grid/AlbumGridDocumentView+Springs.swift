@@ -25,21 +25,25 @@ struct AlbumGridSpringStart {
     }
 
     /// How far the change moves the row that the detail of the album
-    /// `albumId` stood under: the slot before the detail in the old rows,
-    /// from where it stood to where the new rows put it; 0 when the old
-    /// rows hold no such slot, or the new rows put it out of reach.
-    func moveOfRow(aboveDetailOf albumId: String) -> CGFloat {
+    /// `albumId` stood under: its last slot that is no filler, the slot
+    /// before the fillers that end the row in the old rows, from where it
+    /// stood to where the new rows put it; nil when the old rows hold no
+    /// such slot, or the new rows put it out of reach. Throws when the old
+    /// rows hold no frame for that slot.
+    func moveOfRow(aboveDetailOf albumId: String) throws(AlbumGridRowsMiss)
+        -> CGFloat?
+    {
         guard let layout = old.layout, let rows = old.rows,
             let metrics = old.metrics,
-            let index = layout.index(of: .detail(albumId: albumId)), index > 0
-        else { return 0 }
-        let above = layout[index - 1]
-        guard
-            let was = rows.frame(ofSlot: index - 1, spansRow: above.spansRow),
-            let now = ends[above.id]
-        else { return 0 }
-        return now.minY
-            - metrics.documentFrame(was, shift: old.shift).minY - scrolled
+            var above = layout.index(of: .detail(albumId: albumId))
+        else { return nil }
+        above -= 1
+        while above >= 0, case .filler = layout[above] {
+            above -= 1
+        }
+        guard above >= 0, let now = ends[layout[above].id] else { return nil }
+        let was = try old.frame(ofSlot: above, of: rows, metrics: metrics)
+        return now.minY - was.minY - scrolled
     }
 }
 
@@ -207,7 +211,9 @@ extension AlbumGridDocumentView {
                 AlbumGridMotion.collapsed(from)
                     .offsetBy(
                         dx: 0,
-                        dy: start.moveOfRow(aboveDetailOf: albumId)
+                        dy: reportingMiss { () throws(AlbumGridRowsMiss) in
+                            try start.moveOfRow(aboveDetailOf: albumId)
+                        } ?? 0
                     ),
                 0
             )
@@ -268,10 +274,10 @@ extension AlbumGridDocumentView {
 
     /// The place `lookup` finds in the old rows, or nil when they hold
     /// none; a layout and rows that disagree are a bug of the grid's, which
-    /// it reports, and the slot then stands where the new rows put it.
-    func reportingMiss(_ lookup: () throws(AlbumGridRowsMiss) -> CGRect?)
-        -> CGRect?
-    {
+    /// it reports, and the slot then moves from no old place.
+    func reportingMiss<Place>(
+        _ lookup: () throws(AlbumGridRowsMiss) -> Place?
+    ) -> Place? {
         do {
             return try lookup()
         }

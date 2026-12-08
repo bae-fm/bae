@@ -117,8 +117,22 @@ extension AlbumGridPendingMotion {
             // and only when the same album stood there.
             slot.cell.isDetail || layout[index].id == slot.id
         else { return nil }
-        guard
-            let frame = rows.frame(ofSlot: index, spansRow: slot.cell.spansRow)
+        return try frame(ofSlot: index, of: rows, metrics: metrics)
+    }
+
+    /// Where the old rows put the slot at `index` of their layout, in the
+    /// document before the change. Throws when the rows hold no frame
+    /// there.
+    func frame(
+        ofSlot index: Int,
+        of rows: AlbumGridRows,
+        metrics: AlbumGridMetrics
+    ) throws(AlbumGridRowsMiss) -> CGRect {
+        guard let layout,
+            let frame = rows.frame(
+                ofSlot: index,
+                spansRow: layout[index].spansRow
+            )
         else { throw AlbumGridRowsMiss(index: index) }
         return metrics.documentFrame(frame, shift: shift)
     }
