@@ -54,21 +54,24 @@ struct MacPersonEditor: View {
         VStack(spacing: 0) {
             MacModalHeader(title: "Edit", subtitle: reader.head?.name) {}
             ScrollView {
-                if let head = reader.head {
-                    form(head)
+                // The boards end the form with its buttons, which scroll
+                // with it.
+                MacEditForm {
+                    if let head = reader.head {
+                        rows(head)
+                    }
+                    MacSheetFooter {
+                        MacButton("Cancel", action: onClose)
+                            .keyboardShortcut(.cancelAction)
+                        MacButton("Save", kind: .primary, action: save)
+                            .keyboardShortcut(.defaultAction)
+                            .disabled(
+                                reader.head == nil || reader.language == nil
+                                    || saving != nil
+                            )
+                    }
                 }
             }
-            MacSheetFooter {
-                MacButton("Cancel", action: onClose)
-                    .keyboardShortcut(.cancelAction)
-                MacButton("Save", kind: .primary, action: save)
-                    .keyboardShortcut(.defaultAction)
-                    .disabled(
-                        reader.head == nil || reader.language == nil
-                            || saving != nil
-                    )
-            }
-            .padding(ThemeSpace.section)
         }
         .frame(width: Self.size.width, height: Self.size.height)
         // A system sheet on the editor's own panel, which macOS dims behind
@@ -117,25 +120,25 @@ struct MacPersonEditor: View {
         }
     }
 
-    private func form(_ head: BridgePersonHead) -> some View {
-        MacEditForm {
-            MacEditSection("Pictures")
-            PersonPicturesReader(
-                personId: personId,
-                onBrowse: { browse(head.name) }
-            )
-            EditTextsReader(reader: reader) { text in
-                texts(head, text)
-            }
-            MacEditSection("Other names")
-            MacOtherNames(names: head.alsoCreditedAs ?? [], draft: $draft)
-            MacEditSection("Linked to")
-            MacLinkedRecords(
-                records: head.linked,
-                unlinked: head.unlinked,
-                onLink: { linking = $0 }
-            )
+    /// The form's rows above its buttons, once the person's head is read.
+    @ViewBuilder
+    private func rows(_ head: BridgePersonHead) -> some View {
+        MacEditSection("Pictures")
+        PersonPicturesReader(
+            personId: personId,
+            onBrowse: { browse(head.name) }
+        )
+        EditTextsReader(reader: reader) { text in
+            texts(head, text)
         }
+        MacEditSection("Other names")
+        MacOtherNames(names: head.alsoCreditedAs ?? [], draft: $draft)
+        MacEditSection("Linked to")
+        MacLinkedRecords(
+            records: head.linked,
+            unlinked: head.unlinked,
+            onLink: { linking = $0 }
+        )
     }
 
     /// Opens the pictures sheet over the editor.
