@@ -855,13 +855,10 @@ extension MacAlbumGrid {
                     albumId: albumId,
                     sectionId: sectionId
                 )
-                // The store reads the open album when the click comes,
-                // which a quick click before the grid draws again still
-                // reads.
-                uiStore.toggleAlbum(
-                    albumId,
-                    inOpenGroup: !groupByArtist
-                        || expandedSectionId == sectionId
+                // Whether the tile is open when the click comes, which a
+                // click before the grid draws the last one still reads.
+                uiStore.selectAlbum(
+                    isOpen(albumId, in: sectionId) ? nil : albumId
                 )
             }
         }

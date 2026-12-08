@@ -270,15 +270,6 @@ class UiStore: @unchecked Sendable {
         selectedAlbumId = albumId
     }
 
-    /// A click on a tile of `albumId`: closes the album when its detail is
-    /// open under that tile, and opens the album otherwise. `inOpenGroup`
-    /// says whether the tile stands in the artist's group that shows the
-    /// open album's detail; a grid with no groups passes true.
-    func toggleAlbum(_ albumId: String, inOpenGroup: Bool) {
-        selectedAlbumId =
-            selectedAlbumId == albumId && inOpenGroup ? nil : albumId
-    }
-
     func closeAlbumDetail() {
         selectedAlbumId = nil
     }
