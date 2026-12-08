@@ -4,10 +4,9 @@
     extension AlbumGridDocumentView {
         /// Gives the test's motion recording the facts of the layout pass
         /// that just ran: the scroll offset, whether a motion runs, the
-        /// running motion's spring, with the share of its way the pass laid
-        /// the slots at for the side pane's motion (`reached`), and each
-        /// slot's frame in points from the window's top left.
-        func recordPass(reached: CGFloat? = nil) {
+        /// running motion's spring, and each slot's frame in points from the
+        /// window's top left.
+        func recordPass() {
             guard let recorder, let window,
                 let viewport, let scroll = enclosingScrollView
             else { return }
@@ -27,7 +26,7 @@
                     time: CACurrentMediaTime(),
                     offset: scroll.contentView.bounds.origin.y,
                     motion: moves,
-                    spring: passSpring(reached: reached),
+                    spring: passSpring(),
                     visible: fromTop(visible),
                     anchor: anchor,
                     content: bounds.height,
@@ -58,22 +57,13 @@
             )
         }
 
-        /// Whether a motion runs: the side pane's, or a change of the
-        /// grid's own whose springs run.
-        private var moves: Bool { motion != nil || !springs.isEmpty }
+        /// Whether a motion runs: a change whose springs run.
+        private var moves: Bool { !springs.isEmpty }
 
-        /// The running motion's spring: the side pane's, laid out at
-        /// `reached`, else the latest spring of the grid's own.
-        private func passSpring(reached: CGFloat?) -> MotionRecorder.PassSpring?
-        {
-            if let motion {
-                return MotionRecorder.PassSpring(
-                    start: motion.track.start,
-                    reached: reached.map(Double.init)
-                )
-            }
-            return springs.last.map {
-                MotionRecorder.PassSpring(start: $0.begin, reached: nil)
+        /// The running motion's spring: the latest one the grid runs.
+        private func passSpring() -> MotionRecorder.PassSpring? {
+            springs.last.map {
+                MotionRecorder.PassSpring(start: $0.begin)
             }
         }
 
@@ -194,12 +184,11 @@
             )
         }
 
-        /// Records the pass that just ran, which laid the slots out at
-        /// `reached` of the motion's way, then tells a UI test what it
+        /// Records the pass that just ran, then tells a UI test what it
         /// shows: that the grid has rows, and that no motion is left to
         /// come to rest, which a change that landed at once never had.
-        func recordAndAnnounce(hasRows: Bool, reached: CGFloat) {
-            recordPass(reached: reached)
+        func recordAndAnnounce(hasRows: Bool) {
+            recordPass()
             if let viewport, !viewport.animating, pending == nil,
                 springs.isEmpty
             {

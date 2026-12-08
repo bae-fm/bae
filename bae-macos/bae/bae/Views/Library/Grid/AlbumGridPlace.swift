@@ -6,8 +6,8 @@ private let albumGridPlaceLogger = Logger.bae("AlbumGridPlace")
 
 /// A slot the grid keeps on top, and how far the scroll stands past its top.
 /// What the person sees of a slot is
-/// `screenY(slot) = top(slot) - shift - offset`: the rows' places, how far an
-/// animated change has lifted every row, and the scroll's offset.
+/// `screenY(slot) = top(slot) - offset`: the rows' places and the scroll's
+/// offset.
 struct AlbumGridScrollState: Equatable {
     /// The slot kept where it is on screen; nil until the person scrolls or
     /// a change names one.
@@ -66,9 +66,8 @@ struct AlbumGridPlaced: Equatable {
 /// rows is no event: `place` puts the anchor where it belongs in them.
 enum AlbumGridEvent: Equatable {
     /// The scroll stands at `offset` whoever moved it: the person, or a
-    /// change of the visible height that clamped it. `shift` is how far an
-    /// animated change has lifted the rows.
-    case scrolled(offset: CGFloat, shift: CGFloat)
+    /// change of the visible height that clamped it.
+    case scrolled(offset: CGFloat)
     /// A reveal or a click names the slot to keep, `delta` points past its top.
     case anchored(AlbumGridAnchorSlot, delta: CGFloat)
     /// The rows have another column count: the anchor goes on top.
@@ -225,13 +224,13 @@ enum AlbumGridPlace {
     ) -> AlbumGridScrollState {
         var next = state
         switch event {
-        case .scrolled(let offset, let shift):
+        case .scrolled(let offset):
             next.offset = offset
             if let rows, let layout,
                 let top = topSlot(
                     rows: rows,
                     layout: layout,
-                    at: offset + shift
+                    at: offset
                 )
             {
                 next.anchor = top

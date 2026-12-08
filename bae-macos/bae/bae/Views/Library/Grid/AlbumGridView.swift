@@ -8,14 +8,14 @@ import SwiftUI
 /// layout pass.
 struct AlbumGridView: NSViewRepresentable {
     let viewport: AlbumGridViewport
-    /// The window's clock, which drives the grid's motions.
-    let clock: MotionClock
+    /// The window's side pane motion, nil outside the main window.
+    let sidePane: SidePaneMotion?
     let input: AlbumGridInput
     @Environment(BugReports.self)
     private var bugReports
 
     func makeNSView(context: Context) -> AlbumGridNSView {
-        AlbumGridNSView(viewport: viewport, clock: clock)
+        AlbumGridNSView(viewport: viewport, sidePane: sidePane)
     }
 
     func updateNSView(_ view: AlbumGridNSView, context: Context) {
@@ -44,12 +44,18 @@ final class AlbumGridNSView: NSView {
 
     let scrollView = AlbumGridNSScrollView()
     let document: AlbumGridDocumentView
+    /// The window's side pane motion, nil outside the main window.
+    private let sidePane: SidePaneMotion?
+    /// Whether the grid has told the side pane motion that it moves with the
+    /// pane on the compositor.
+    private var registered = false
     /// The heading, which the pass places by its frame and lays out at the
     /// collapse it places it at.
     let heading = LibraryHeadingNSView()
 
-    init(viewport: AlbumGridViewport, clock: MotionClock) {
-        document = AlbumGridDocumentView(clock: clock)
+    init(viewport: AlbumGridViewport, sidePane: SidePaneMotion?) {
+        self.sidePane = sidePane
+        document = AlbumGridDocumentView(sidePane: sidePane)
         super.init(frame: .zero)
         heading.onResize = { [weak self] in self?.needsLayout = true }
         document.viewport = viewport
@@ -95,6 +101,21 @@ final class AlbumGridNSView: NSView {
         needsLayout = true
     }
 
+    /// The grid in a window moves with the side pane on the compositor, so
+    /// the window sets the content's width once, for where the pane ends.
+    override func viewDidMoveToWindow() {
+        super.viewDidMoveToWindow()
+        let inWindow = window != nil
+        guard let sidePane, inWindow != registered else { return }
+        registered = inWindow
+        if inWindow {
+            sidePane.registerCompositorView()
+        }
+        else {
+            sidePane.unregisterCompositorView()
+        }
+    }
+
     /// The window, or its screen, changed: the heading's height rounds to
     /// the new pixels.
     override func viewDidChangeBackingProperties() {
@@ -118,13 +139,11 @@ final class AlbumGridNSView: NSView {
             collapsedHeading: heading.height(collapse: 1),
             scale: window?.backingScaleFactor
         )
-        // The columns of the width the grid has once the side pane comes to
-        // rest, which the pane's motion moves the cards to as soon as it
-        // starts; outside the main window the grid stands at rest.
-        let rest = document.clock.contentRest
+        // The window gives the grid the width it has once the side pane comes
+        // to rest, so the cards take their columns as the pane starts to
+        // move.
         let metrics = AlbumGridMetrics(
-            width: bounds.width - (rest?.narrowing ?? 0)
-                - AlbumGridNSScrollView.scrollerWidth,
+            width: bounds.width - AlbumGridNSScrollView.scrollerWidth,
             fullWidth: input.fullWidth
         )
         document.viewport?
@@ -138,7 +157,6 @@ final class AlbumGridNSView: NSView {
         document.pass(
             area: area,
             metrics: metrics,
-            paneShown: rest?.sidePaneShown ?? false,
             edges: edgeLayers
         ) { collapse, inset in
             placeHeading(collapse: collapse, inset: inset, in: area)

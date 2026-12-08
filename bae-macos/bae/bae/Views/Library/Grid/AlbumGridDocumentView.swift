@@ -45,14 +45,12 @@ struct AlbumGridInput {
 /// sets the heading's collapse, the document's height, every slot's frame and
 /// the scroll offset in one call, so that one frame shows all of them.
 ///
-/// An animated change of the grid's own lays the grid out once, where the
-/// change ends, and moves each slot, the heading and the scroll view from
-/// where they stood on additive Core Animation springs
-/// (`AlbumGridSpringMotion`), so no frame of the motion lays the grid out.
-/// The side pane's motion moves the slots between the frames they had and
-/// the frames the new rows give them on every frame of the pane's spring,
-/// which a `MotionClock` runs, lifted by the shift that keeps the anchor
-/// where it is on screen while the scroll offset stays where it is.
+/// An animated change of the grid, such as a detail opening or the side
+/// pane's toggle, lays the grid out once, where the change ends, and moves
+/// each slot, the heading and the scroll view from where they stood on
+/// additive Core Animation springs (`AlbumGridSpringMotion`), so no frame of
+/// the motion lays the grid out. The side pane's toggle runs on the pane's
+/// spring and begin time, which the window gives through `SidePaneMotion`.
 final class AlbumGridDocumentView: NSView {
     override var isFlipped: Bool { true }
 
@@ -60,7 +58,8 @@ final class AlbumGridDocumentView: NSView {
     /// The grid's view, which places the heading and this document's scroll
     /// view, and runs the pass.
     weak var gridView: AlbumGridNSView?
-    let clock: MotionClock
+    /// The window's side pane motion, nil outside the main window.
+    let sidePane: SidePaneMotion?
     private let probes = AlbumGridRowProbes()
     var input: AlbumGridInput?
     var hosted: HostedEnvironment?
@@ -79,8 +78,9 @@ final class AlbumGridDocumentView: NSView {
     private var drawnInput = -1
     /// The slots of the last input at the last column count.
     private var built: (input: Int, layout: AlbumGridLayout)?
-    /// Whether the side pane was open, or opening, at the last pass.
-    private var paneShown: Bool?
+    /// How many toggles of the side pane the grid has seen, nil before its
+    /// first pass.
+    private var seenToggles: Int?
     var slots: [AlbumGridCell.Identity: AlbumGridBuiltSlot] = [:]
     /// The colours the cards draw in, from the environment the grid is
     /// drawn in.
@@ -101,12 +101,10 @@ final class AlbumGridDocumentView: NSView {
     var panelShadows: [AlbumGridCell.Identity: AlbumGridShadowView] = [:]
     /// An animated change that has begun and not reached the rows yet.
     var pending: AlbumGridPendingMotion?
-    /// The side pane's motion of the slots, while the pane moves.
-    var motion: AlbumGridMotion?
-    /// The grid's own changes whose springs run, oldest first.
+    /// The animated changes whose springs run, oldest first.
     var springs: [AlbumGridSpringMotion] = []
     var nextSpringId = 0
-    /// The change of the grid's own that the running pass starts.
+    /// The change that the running pass starts.
     var start: AlbumGridSpringStart?
     /// The slots the last pass built.
     var builtIds: Set<AlbumGridCell.Identity> = []
@@ -121,8 +119,8 @@ final class AlbumGridDocumentView: NSView {
         var sampler: CADisplayLink?
     #endif
 
-    init(clock: MotionClock) {
-        self.clock = clock
+    init(sidePane: SidePaneMotion?) {
+        self.sidePane = sidePane
         super.init(frame: .zero)
         moreMenu.onClose = { [weak self] in self?.hoverWherePointerIs() }
     }
@@ -160,15 +158,13 @@ final class AlbumGridDocumentView: NSView {
 
     /// The grid's pass, in the grid view's layout pass: `area` is the grid's
     /// area with the heading at its top, `metrics` the columns of the width
-    /// the grid has once the side pane comes to rest, `paneShown` whether
-    /// the pane is open or opening, `edges` the heading's and the scroll
-    /// view's layers, which a change of the grid's own moves with the
-    /// slots, and `placeHeading` places the heading at a collapse and an
-    /// inset, and the scroll view under it.
+    /// the grid has, `edges` the heading's and the scroll view's layers,
+    /// which an animated change moves with the slots, and `placeHeading`
+    /// places the heading at a collapse and an inset, and the scroll view
+    /// under it.
     func pass(
         area: AlbumGridArea,
         metrics: AlbumGridMetrics,
-        paneShown: Bool,
         edges edgeLayers: [CALayer],
         placeHeading: (_ collapse: CGFloat, _ inset: CGFloat) -> Void
     ) {
@@ -176,9 +172,14 @@ final class AlbumGridDocumentView: NSView {
             !viewport.awaitsInput
         else { return }
         // A pass that waits for its input lays nothing out, so the pane's
-        // toggle in that time starts its motion in the first pass that does.
-        let paneMoves = self.paneShown.map { $0 != paneShown } ?? false
-        self.paneShown = paneShown
+        // toggle in that time starts its motion in the first pass that does,
+        // if the pane still moves.
+        let paneMoves =
+            sidePane.map { pane in
+                let toggled = seenToggles.map { $0 != pane.serial } ?? false
+                seenToggles = pane.serial
+                return toggled && pane.isMoving
+            } ?? false
         let fit = AlbumGridFit(metrics: metrics) { columns in
             layout(of: input, columnCount: columns)
         }
@@ -194,7 +195,6 @@ final class AlbumGridDocumentView: NSView {
         viewport.lay(rows, of: fit.layout, albumPlace: input.albumPlace)
 
         beginPendingMotion(rows: rows, fit: fit, viewport: viewport)
-        let reached = progress(viewport)
         // Where the heading and the scroll view stand before a change of
         // the grid's own moves them.
         let edges =
@@ -203,16 +203,15 @@ final class AlbumGridDocumentView: NSView {
             scrollView: scrollView,
             document: self,
             metrics: metrics,
-            placeHeading: { settled in
-                let standing = heading(
-                    settled: settled,
-                    inset: metrics.leadingInset,
-                    reached: reached
+            placeHeading: { collapse in
+                let standing = AlbumGridHeadingPlace(
+                    collapse: collapse,
+                    inset: metrics.leadingInset
                 )
                 placeHeading(standing.collapse, standing.inset)
                 return standing
             },
-            placeSlots: { placed, shift in
+            placeSlots: { placed in
                 if let rows, let old = start?.old {
                     start?.scrolled = placed.offset - old.offset
                     start?.ends = ends(of: rows, fit: fit, near: placed)
@@ -221,9 +220,7 @@ final class AlbumGridDocumentView: NSView {
                     rows.map { $0.slots(of: fit.layout, in: placed.builtSpan) }
                         ?? [],
                     metrics: metrics,
-                    input: input,
-                    shift: shift,
-                    reached: reached
+                    input: input
                 )
             }
         )
@@ -232,7 +229,7 @@ final class AlbumGridDocumentView: NSView {
             startSprings(start, edges: edges)
         }
         #if DEBUG
-            recordAndAnnounce(hasRows: rows != nil, reached: reached)
+            recordAndAnnounce(hasRows: rows != nil)
         #endif
     }
 
@@ -249,61 +246,17 @@ final class AlbumGridDocumentView: NSView {
         guard let rows,
             pending.rows != rows
                 || pending.metrics?.leadingInset != fit.metrics.leadingInset
-        else {
-            if motion == nil {
-                viewport.paneMotionEnded()
-            }
-            return
-        }
-        switch pending.kind {
-        case .pane:
-            startMotion(pending, rows: rows, fit: fit, viewport: viewport)
-        case .own:
-            // A change of the grid's own takes the slots on from where the
-            // side pane's motion has them, and sets the scroll offset now.
-            if motion != nil {
-                motion = nil
-                clock.stopFollowing(self)
-                viewport.paneMotionEnded()
-            }
-            start = AlbumGridSpringStart(old: pending)
-        }
-    }
-
-    /// How far the side pane's motion has come, 1 with none; ends it once
-    /// the pane has stopped.
-    private func progress(_ viewport: AlbumGridViewport) -> CGFloat {
-        guard let current = motion else { return 1 }
-        // The pane's motion ends with the window's pane track, which the
-        // window may begin after this motion did.
-        if clock.paneTrack == nil {
-            motion = nil
-            clock.stopFollowing(self)
-            viewport.paneMotionEnded()
-            return 1
-        }
-        // The pane's motion is the share the window placed the pane at.
-        if let applied = clock.appliedPaneShare,
-            current.track.to != current.track.from
-        {
-            return CGFloat(
-                (applied - current.track.from)
-                    / (current.track.to - current.track.from)
-            )
-        }
-        return current.reached(at: clock.time)
+        else { return }
+        start = AlbumGridSpringStart(old: pending)
     }
 
     /// Builds the slots `built` and puts each at its frame: where the rows
-    /// put it, moving there from where it stood on the springs of a change
-    /// of the grid's own, or while the side pane moves, at the place between
-    /// where it stood and there that the pane's motion has reached.
+    /// put it, moving there from where it stood on the springs of an animated
+    /// change.
     private func place(
         _ built: [AlbumGridRows.Slot],
         metrics: AlbumGridMetrics,
-        input: AlbumGridInput,
-        shift: CGFloat,
-        reached: CGFloat
+        input: AlbumGridInput
     ) {
         let redraw = drawnInput != inputCount
         drawnInput = inputCount
@@ -319,7 +272,7 @@ final class AlbumGridDocumentView: NSView {
                 )
             else { continue }
             kept.insert(slot.id)
-            let to = metrics.documentFrame(slot.frame, shift: shift)
+            let to = metrics.documentFrame(slot.frame)
             switch view {
             case .card(let card, _):
                 card.finalWidth = to.width
@@ -328,17 +281,10 @@ final class AlbumGridDocumentView: NSView {
                 hosted.contentWidth = slot.cell.spansRow ? to.width : nil
                 hosted.reveal?.fullHeight = to.height
             }
-            if let motion {
-                let moved = motion.frame(of: slot.id, at: to, reached: reached)
-                view.view.frame = moved.frame
-                view.view.alphaValue = moved.opacity
-            }
-            else {
-                place(view, slot, at: to, isNew: existing !== view.view)
-            }
+            place(view, slot, at: to, isNew: existing !== view.view)
         }
         builtIds = kept
-        removeSlots(keeping: kept, shift: shift, reached: reached)
+        removeSlots(keeping: kept)
         holdPages(of: built, input: input)
         followSelection()
         placeShadow()
@@ -346,24 +292,10 @@ final class AlbumGridDocumentView: NSView {
     }
 
     /// Takes away each slot that is not in `kept`, except a slot that leaves
-    /// the view on a spring (`keepsLeaving`), and a detail that leaves while
-    /// the side pane moves, which goes on to where it leaves for.
-    private func removeSlots(
-        keeping kept: Set<AlbumGridCell.Identity>,
-        shift: CGFloat,
-        reached: CGFloat
-    ) {
+    /// the view on a spring (`keepsLeaving`).
+    private func removeSlots(keeping kept: Set<AlbumGridCell.Identity>) {
         for (id, slot) in slots where !kept.contains(id) {
-            if let motion, id.isDetail, let before = motion.from[id] {
-                let leaving = motion.leavingFrame(
-                    of: before,
-                    reached: reached,
-                    shift: shift
-                )
-                slot.view.frame = leaving.frame
-                slot.view.alphaValue = leaving.opacity
-            }
-            else if !keepsLeaving(slot, id: id) {
+            if !keepsLeaving(slot, id: id) {
                 slot.view.removeFromSuperview()
                 slots[id] = nil
             }
@@ -381,26 +313,17 @@ extension AlbumGridDocumentView {
             rows: viewport.rows,
             layout: viewport.layout,
             metrics: viewport.metrics,
-            shift: viewport.shift(),
             offset: viewport.state.offset,
             shownSpan: viewport.state
                 .offset...(viewport.state.offset
                 + viewport.visibleHeight),
-            shown: slots.mapValues(\.view.frame),
-            heading: viewport.drawnHeading
+            shown: slots.mapValues(\.view.frame)
         )
-        clock.refresh()
     }
 
     /// The change that began the animated change has reached the rows.
     func armMotion() {
         pending?.armed = true
-    }
-
-    /// A tick of the clock lays the grid out at the side pane's place.
-    func tick() {
-        gridView?.needsLayout = true
-        gridView?.layoutSubtreeIfNeeded()
     }
 }
 
@@ -504,8 +427,7 @@ extension AlbumGridDocumentView {
 
     /// Starts the motion of a change of the columns' width: the side pane's,
     /// when the pane starts to move, else the grid's own spring when the
-    /// width crosses a column count. While the pane moves, its own motion
-    /// carries the change.
+    /// width crosses a column count.
     private func beginColumnChange(
         paneMoves: Bool,
         to metrics: AlbumGridMetrics,
@@ -516,7 +438,7 @@ extension AlbumGridDocumentView {
         if paneMoves {
             viewport.paneMoves()
         }
-        else if clock.paneTrack == nil, old.columnCount != metrics.columnCount {
+        else if old.columnCount != metrics.columnCount {
             viewport.widthMoves(.own)
         }
     }

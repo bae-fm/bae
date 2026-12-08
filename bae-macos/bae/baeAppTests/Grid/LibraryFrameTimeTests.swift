@@ -6,17 +6,16 @@ import Testing
 /// Every motion of the album grid draws on every display frame, in a window of
 /// the running app, read from the app's own recording of its layout passes and
 /// of its clock's ticks (`MotionRecording`). A detail that opens, switches and
-/// closes lays the grid out once, and Core Animation plays its motion: no pass
-/// moves a slot and no tick of the window's clock runs until it rests
-/// (`GridMotionChecks.laysOutOnce`). The side pane's motion lays out a pass on
-/// each tick of the display link past its first ticks, which build what it
-/// moves (`GridMotionChecks.missedFrames`). The test prints each motion's
-/// numbers. A regroup lands in one pass with no motion, so its passes give the
-/// check nothing to judge.
+/// closes, and the side pane that opens and closes, lay the grid out once, and
+/// Core Animation plays their motion: no pass moves a slot and no tick of the
+/// window's clock runs until it rests (`GridMotionChecks.laysOutOnce`). The
+/// test prints each motion's numbers. A regroup lands in one pass with no
+/// motion, so its passes give the check nothing to judge.
 ///
 /// Spec, §2.1, *How the album grid moves*: "A change of the grid's own then
 /// runs with no layout of the grid on any frame" and "The side pane's motion
-/// lays the grid out on every frame the display shows".
+/// lays the grid out once, where the pane ends, and runs with no layout of the
+/// grid on any frame".
 @MainActor
 @Suite("Frame times of every motion")
 struct LibraryFrameTimeTests {
@@ -76,8 +75,8 @@ struct LibraryFrameTimeTests {
         return found
     }
 
-    /// The missed frames of the side pane that opens and closes, and of the
-    /// list that groups. The pane mounts its content in its first frames.
+    /// What the side pane that opens and closes lays out in its motions, and
+    /// the missed frames of the list that groups.
     private static func listMissedFrames(_ run: GridWindow) async throws
         -> [String]
     {
@@ -85,11 +84,10 @@ struct LibraryFrameTimeTests {
         for (step, opening) in [
             ("side pane opens", true), ("side pane closes", false),
         ] {
-            found += GridMotionChecks.missedFrames(
+            found += GridMotionChecks.laysOutOnce(
                 step,
                 try await run.toggleSidePane(opening: opening).passes,
-                ticks: run.recording.ticks(),
-                startTicks: 4
+                ticks: run.recording.ticks()
             )
         }
         let before = try #require(run.recording.passes().last)

@@ -24,16 +24,8 @@ enum GridMotionChecks {
                     } ?? "first"
                 let top = topCard(pass).map { "\($0.key) at \($0.frame)" }
                 let spring =
-                    pass.spring.map { spring in
-                        let reached =
-                            spring.reached.map {
-                                String(format: " reached %.3f of", $0)
-                            } ?? " on"
-                        return String(
-                            format: "%@ a spring begun at %.3f",
-                            reached,
-                            spring.start
-                        )
+                    pass.spring.map {
+                        String(format: " on a spring begun at %.3f", $0.start)
                     } ?? ""
                 return
                     "\(at(pass)) \(gap) \(pass.motion ? "motion" : "rest")\(spring) offset \(pass.offset) visible \(pass.visible) anchor \(pass.anchor) top \(top ?? "none")"

@@ -500,10 +500,8 @@ When a detail opens, grows, closes or switches, or the window's width changes
 the column count, the grid sets the scroll offset to the place the new rows give
 it as the change begins, and moves every card and detail on screen from where it
 stood to where the new rows put it, on the change's spring. When the side pane
-opens or closes, the grid moves every card and detail the same way on the pane's
-spring, while the scroll offset stays where it is; in the frame in which the
-pane stops, the grid sets the scroll offset to the place the new rows give it,
-and nothing on screen moves in that frame. A card that comes into view moves
+opens or closes, the grid does the same on the pane's spring, which begins with
+the pane's. A card that comes into view moves
 from where the old rows put it, off screen too, and shows at full opacity
 throughout. A card or detail that leaves the view moves out of it on the spring.
 A detail fades in as it grows open and fades out, with its shadow, as it shrinks
@@ -582,12 +580,27 @@ move. Every card moves and resizes to its final place on the pane's own
 animation, and the album the grid keeps on top keeps its place on screen: the
 album the person last opened or closed, or, once they have scrolled since, the
 album they scrolled to the top. After the pane opens and closes, the grid shows
-the same albums in the same places as before. When the pane stops, the grid scrolls to the place
-of the album it keeps on top in the new columns, in the same frame in which its
-rows take their places. When the grid finds no place for that album, it logs a
-warning that names its slot and leaves the scroll where it is. While the pane
-moves, the library's heading above the grid keeps its left edge in line with the
-cards of the first column on every frame.
+the same albums in the same places as before. As the pane starts to move, the
+grid scrolls to the place of the album it keeps on top in the new columns. When
+the grid finds no place for that album, it logs a warning that names its slot
+and leaves the scroll where it is. While the pane moves, the library's heading
+above the grid keeps its left edge in line with the cards of the first column on
+every frame.
+
+**The side pane's slide.** When the person opens or closes the side pane, the
+window lays itself out once, for where the pane ends, and the pane's motion is a
+spring that begins at one time for the pane and for every part of the content
+area that moves with it on the compositor, so that no frame of the slide lays
+the window out. The album grid's cards, heading and scroll view are such parts.
+Every other screen in the content area (Import, the artists and composers lists,
+a person's page, the other sections) follows the slide with no jump. A part of
+such a screen that moves, or that changes size and is a plain layer that Core
+Animation draws itself, such as a fill, divider, border or box, moves on the
+pane's spring on the compositor, its size as a layer size. A part that SwiftUI
+draws and that cannot be a plain layer, and text whose line breaks or
+truncation change with the width, lays out on the main thread on each frame of
+the slide. The page's background shows in the space the pane has still to cover
+while it opens.
 
 The album grid keeps an open album's detail associated with the entry the person
 opened. When the grid groups by artist, the association uses that artist's
@@ -635,13 +648,12 @@ grid as the same clicks a second apart leave it: the same scroll offset, the
 same detail and every card in the same place. A toggle of the side pane while
 the pane moves turns the pane from where it stands, at the speed it has.
 
-A change of the grid's own begins its springs once its one layout has built and
-placed the views the motion moves, and the side pane's motion begins its spring
-at the frame after its first layout, so a slow first layout skips no part of
-either spring. A change of the grid's own then runs with no layout of the grid on any
-frame, and every frame draws each card in view at the size and place the motion
-gives it, never blank. The side pane's motion lays the grid out on every frame
-the display shows, at the place the pane stands. Every frame draws the open detail only inside its row.
+An animated change of the grid, including the side pane's toggle, begins its
+springs once its one layout has built and placed the views the motion moves, so
+a slow first layout skips no part of the spring. The change then runs with no
+layout of the grid on any frame, and every frame draws each card in view at the
+size and place the motion gives it, never blank. Every frame draws the open
+detail only inside its row.
 On every frame of a detail's opening and closing, the panel shows as the board
 draws it, a rounded rectangle with its border and shadow, at the height the
 motion gives it. Cards and artist headings draw over each other as they slide,

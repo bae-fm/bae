@@ -34,10 +34,6 @@
         struct PassSpring: Sendable {
             /// When the spring began, on `CACurrentMediaTime`'s clock.
             let start: Double
-            /// The share of their way the pass laid the slots out at, for
-            /// the side pane's motion, which lays the grid out on every
-            /// frame; nil for a spring that Core Animation runs.
-            let reached: Double?
         }
 
         /// One layout pass of the album grid: the facts it set. The frames

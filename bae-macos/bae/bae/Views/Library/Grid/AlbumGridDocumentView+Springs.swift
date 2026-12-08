@@ -3,9 +3,8 @@ import BaeKit
 import SwiftUI
 import os.log
 
-/// The change of the grid's own that a layout pass starts: where the slots
-/// stood, and the springs the pass adds as it places each slot where the
-/// change ends.
+/// The change that a layout pass starts: where the slots stood, and the
+/// springs the pass adds as it places each slot where the change ends.
 struct AlbumGridSpringStart {
     let old: AlbumGridPendingMotion
     /// How far the pass moves the scroll offset.
@@ -68,7 +67,7 @@ extension AlbumGridDocumentView {
         )
         return Dictionary(
             near.map { slot in
-                (slot.id, fit.metrics.documentFrame(slot.frame, shift: 0))
+                (slot.id, fit.metrics.documentFrame(slot.frame))
             },
             uniquingKeysWith: { first, _ in first }
         )
@@ -171,7 +170,7 @@ extension AlbumGridDocumentView {
                 to: (to, 1)
             ) {
                 move.layer.addSpring(
-                    AlbumGridSpringMotion.spring,
+                    running.spring,
                     of: move.keyPath,
                     by: move.offset,
                     begin: running.begin,
@@ -246,9 +245,16 @@ extension AlbumGridDocumentView {
         _ start: AlbumGridSpringStart,
         edges: [AlbumGridLayerPlace]
     ) {
+        // The side pane's toggle begins its springs with the pane's, which
+        // the window sets once everything it moves has been laid out.
+        let begin =
+            start.old.kind == .pane
+            ? sidePane?.beginTime() ?? CACurrentMediaTime()
+            : CACurrentMediaTime()
         let motion = AlbumGridSpringMotion(
             id: nextSpringId,
-            begin: CACurrentMediaTime(),
+            spring: start.old.kind.spring,
+            begin: begin,
             old: start.old,
             scrolled: start.scrolled,
             leaving: start.leaving
@@ -267,7 +273,7 @@ extension AlbumGridDocumentView {
         }
         for move in moves {
             move.layer.addSpring(
-                AlbumGridSpringMotion.spring,
+                motion.spring,
                 of: move.keyPath,
                 by: move.offset,
                 begin: motion.begin,
@@ -335,7 +341,7 @@ extension AlbumGridDocumentView {
         hoverWherePointerIs()
         #if DEBUG
             if springs.isEmpty {
-                recordAndAnnounce(hasRows: true, reached: 1)
+                recordAndAnnounce(hasRows: true)
             }
         #endif
     }

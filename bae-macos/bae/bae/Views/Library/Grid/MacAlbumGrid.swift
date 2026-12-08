@@ -15,9 +15,10 @@ struct MacAlbumGrid<ExpansionContent: View>: View {
     private var library
     @Environment(ImageStore.self)
     private var images
-    /// The window's clock, which a host outside the main window gives.
-    @Environment(\.motionClock)
-    private var givenClock
+    /// The window's side pane motion, which a host outside the main window
+    /// gives none.
+    @Environment(\.sidePaneMotion)
+    private var sidePane
     /// The list the library shows, with the order it reads.
     let source: AlbumGridSource
     /// Span the window instead of the capped column; it feeds the column
@@ -162,13 +163,6 @@ struct MacAlbumGrid<ExpansionContent: View>: View {
         [closingCard, openCard].compactMap { $0 }
     }
 
-    private var clock: MotionClock {
-        guard let givenClock else {
-            preconditionFailure("The album grid has no motion clock")
-        }
-        return givenClock
-    }
-
     private var expandedSectionId: String? {
         openPlace?.sectionId
     }
@@ -178,7 +172,7 @@ struct MacAlbumGrid<ExpansionContent: View>: View {
         let _ = connectViewport()
         AlbumGridView(
             viewport: viewport,
-            clock: clock,
+            sidePane: sidePane,
             input: AlbumGridInput(
                 layout: cells(),
                 fullWidth: fullWidth,

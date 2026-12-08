@@ -1,14 +1,16 @@
 import AppKit
 import SwiftUI
 
-/// A change of the grid's rows of the grid's own, which Core Animation plays:
-/// a detail opening, growing, closing or switching, or the window's width
-/// crossing a column count. The pass that starts it lays the grid out where
+/// A change of the grid's rows that Core Animation plays: a detail opening,
+/// growing, closing or switching, the window's width crossing a column count,
+/// or the side pane's toggle. The pass that starts it lays the grid out where
 /// the change ends and adds to each layer that moves an additive spring from
 /// where the layer stood. The grid keeps the record until the springs end.
 struct AlbumGridSpringMotion {
     /// Tells this motion's animations apart from every other motion's.
     let id: Int
+    /// The spring every animation of the motion runs on.
+    let spring: Spring
     /// The time the springs begin, in the media time.
     let begin: CFTimeInterval
     /// The rows as they stood when the change began, which place a slot the
@@ -22,8 +24,6 @@ struct AlbumGridSpringMotion {
     /// stays until the motion ends, so that it leaves the view on the
     /// spring.
     var leaving: Set<AlbumGridCell.Identity>
-
-    static let spring = AlbumGridMotion.Kind.detailSpring
 
     /// The key of this motion's animation of `keyPath`.
     func key(_ keyPath: String) -> String {
@@ -140,6 +140,6 @@ extension AlbumGridPendingMotion {
                 spansRow: layout[index].spansRow
             )
         else { throw AlbumGridRowsMiss(index: index) }
-        return metrics.documentFrame(frame, shift: shift)
+        return metrics.documentFrame(frame)
     }
 }

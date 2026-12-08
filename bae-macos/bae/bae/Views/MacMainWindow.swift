@@ -6,21 +6,6 @@ enum QueuePanelMotion {
     static let spring = Spring(duration: 0.24, bounce: 0.12)
 }
 
-/// How the main window's content area stands once the side pane comes to
-/// rest, beside how it stands now. It changes as soon as the pane is toggled,
-/// so a view that lays itself out for it, as the album grid does, can move to
-/// its final layout on the pane's spring. The window sets it on its clock in
-/// each layout pass (`MotionClock.contentRest`), and the view reads it in its
-/// own layout pass with its own width.
-struct MainContentRest: Equatable {
-    /// How many points narrower the content stands once the pane comes to
-    /// rest than it stands now: the part of the pane's width the pane has
-    /// still to cover, less than 0 while the pane closes.
-    let narrowing: CGFloat
-    /// Whether the side pane is open, or opening.
-    let sidePaneShown: Bool
-}
-
 /// The main window's layout: the title bar, the active section beside the
 /// docked side pane, and the now playing bar along the bottom. The caller supplies
 /// each part; `MacMainWindowContainer` reads the stores for them.

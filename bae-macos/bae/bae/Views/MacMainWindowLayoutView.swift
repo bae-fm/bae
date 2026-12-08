@@ -4,17 +4,22 @@ import SwiftUI
 
 /// The main window's parts as AppKit lays them out: the title bar across the
 /// top, the active section and the docked side pane side by side under it,
-/// and the now playing bar along the bottom, each in a hosting view. The
-/// window's `MotionClock` sets the section's and the pane's frames on every
-/// frame the pane moves, in the callback that lays the album grid out, so
-/// that the pane, the section and the cards move on one clock. The window
-/// measures the title bar and the now playing bar only when a bar reports
-/// that its content's size changed, so no frame of a motion lays them out
-/// to measure them.
+/// and the now playing bar along the bottom, each in a hosting view.
+///
+/// A toggle of the side pane lays the window out once, for where the pane
+/// ends, and plays the pane's motion as a Core Animation spring of the pane's
+/// layer. The window tells the section's views about the toggle through its
+/// `SidePaneMotion`, and a view that moves with the pane on the compositor,
+/// such as the album grid, adds its own springs on the same spring and begin
+/// time. A section that SwiftUI draws cannot do that, so the window sets its
+/// width on each frame of the slide, from where the pane's layer stands. The
+/// window measures the title bar and the now playing bar only when a bar
+/// reports that its content's size changed, so no frame of a motion lays them
+/// out to measure them.
 final class MacMainWindowLayoutView: NSView {
     override var isFlipped: Bool { true }
 
-    let clock = MotionClock()
+    let motion = SidePaneMotion()
     private let titleBar = ResizeReportingHostingView()
     private let content = NSHostingView<AnyView>.intrinsic()
     private let queuePanel = NSHostingView<AnyView>.intrinsic()
@@ -30,11 +35,14 @@ final class MacMainWindowLayoutView: NSView {
     private var recorder: MotionRecorderHandle?
     /// Whether the side pane is open, or opening.
     private var sidePaneShown = false
-    /// How far the pane has come, 0 closed to 1 open, when no motion runs.
-    private var paneShare: CGFloat = 0
-    /// The pane's motion begins at the frame after its first layout, which
-    /// mounts the pane's content.
-    private var paneStart = LateStart()
+    /// Whether the pane was open, or opening, at the last layout; nil before
+    /// the first.
+    private var laidOutShown: Bool?
+    /// How many of the pane's springs have not ended.
+    private var paneSprings = 0
+    /// The display link that sets the section's width on each frame of the
+    /// slide, while a section that is not on the compositor needs it.
+    private var follower: (link: CADisplayLink, target: LinkTarget)?
     /// Whether the hosting views have the roots of the parts the window took
     /// last.
     private var rootsApplied = false
@@ -42,12 +50,13 @@ final class MacMainWindowLayoutView: NSView {
 
     override init(frame: NSRect) {
         super.init(frame: frame)
+        wantsLayer = true
+        queuePanel.wantsLayer = true
         // The accessibility tree reads the title bar, the section, the side
         // pane, then the bar, as the boards do.
         for part in [titleBar, content, queuePanel, nowPlayingBar] {
             addSubview(part)
         }
-        clock.attach(to: self)
         titleBar.onResize = { [weak self] in
             self?.titleHeight = nil
             self?.needsLayout = true
@@ -61,92 +70,43 @@ final class MacMainWindowLayoutView: NSView {
     @available(*, unavailable)
     required init?(coder: NSCoder) { nil }
 
-    /// Takes the parts and whether the side pane is open. A change of the
-    /// pane starts its motion, from the place it has now.
+    /// Takes the parts and whether the side pane is open, and the page's
+    /// colour, which shows in the space the pane has still to cover while it
+    /// opens. A change of the pane starts its motion in the next layout.
     func take(
         _ parts: MacMainWindowParts,
         showSidePane: Bool,
+        pageColor: CGColor,
         hosted: HostedEnvironment,
         recorder: MotionRecorderHandle?
     ) {
-        let first = self.parts == nil
         self.parts = parts
         self.hosted = hosted
         self.recorder = recorder
-        clock.recorder = recorder
-        if first {
-            sidePaneShown = showSidePane
-            paneShare = showSidePane ? 1 : 0
-        }
-        else if showSidePane != sidePaneShown {
-            sidePaneShown = showSidePane
-            movePane(to: showSidePane ? 1 : 0)
-        }
+        sidePaneShown = showSidePane
+        layer?.backgroundColor = pageColor
         rootsApplied = false
         appliedPaneMounted = nil
         needsLayout = true
     }
 
-    private func movePane(to share: Double) {
-        clock.refresh()
-        let now = clock.time
-        let from = clock.paneTrack?.value(at: now) ?? Double(paneShare)
-        let speed = clock.paneTrack?.speed(at: now) ?? 0
-        clock.paneTrack = SpringTrack(
-            QueuePanelMotion.spring,
-            from: from,
-            to: share,
-            start: now,
-            velocity: speed
-        )
-        paneStart.begin()
-        clock.follow(self) { [weak self] time in
-            MainActor.assumeIsolated { self?.tick(at: time) }
-        }
-    }
-
-    private func tick(at time: CFTimeInterval) {
-        if paneStart.frameCame(), let track = clock.paneTrack {
-            clock.paneTrack = track.restarted(at: time)
-        }
-        needsLayout = true
-        layoutSubtreeIfNeeded()
-    }
-
     // MARK: Layout
 
-    /// How far the pane has come at the clock's time; ends its motion once
-    /// the spring has settled.
-    private func currentPaneShare() -> CGFloat {
-        guard let track = clock.paneTrack else { return paneShare }
-        if track.isSettled(at: clock.time) {
-            paneShare = CGFloat(track.to)
-            clock.paneTrack = nil
-            clock.stopFollowing(self)
-            #if DEBUG
-                // After this frame's layout, which draws the pane at rest.
-                let event: UiTestEvent =
-                    sidePaneShown ? .sidePaneOpened : .sidePaneClosed
-                event.emit(to: recorder)
-            #endif
-            return paneShare
-        }
-        return CGFloat(track.value(at: clock.time))
+    /// Where the pane's left edge stands now on the screen: its layer as the
+    /// pane's springs have moved it.
+    private var shownPaneX: CGFloat {
+        queuePanel.layer?.presentation()?.frame.minX ?? queuePanel.frame.minX
     }
 
     override func layout() {
         super.layout()
         guard let parts else { return }
-        defer { _ = paneStart.layoutRan() }
-        let share = currentPaneShare()
-        clock.appliedPaneShare = Double(share)
-        let paneWidth = MacSidePaneLayout.width
-        // The section lays itself out for the width it has once the pane
-        // comes to rest, which its own layout pass reads from the clock.
-        clock.contentRest = MainContentRest(
-            narrowing: ((sidePaneShown ? 1 : 0) - share) * paneWidth,
-            sidePaneShown: sidePaneShown
-        )
+        let toggled = laidOutShown.map { $0 != sidePaneShown } ?? false
+        laidOutShown = sidePaneShown
+        if toggled {
+            motion.toggled()
+            paneSprings += 1
+        }
         applyRoots(parts)
         let width = bounds.width
         let titleHeight = titleHeight ?? titleBar.fittingSize.height
@@ -156,17 +116,24 @@ final class MacMainWindowLayoutView: NSView {
         nowPlayingHeight = barHeight
         let middleHeight = max(0, bounds.height - titleHeight - barHeight)
 
+        // The window lays out for where the pane ends. A section that is not
+        // on the compositor follows the pane's layer frame by frame.
+        let paneX = sidePaneShown ? width - MacSidePaneLayout.width : width
+        let follows = paneSprings > 0 && !motion.contentMovesOnCompositor
+        let contentWidth = follows ? min(width, shownPaneX) : paneX
+        let wasPaneX = queuePanel.frame.minX
+
         titleBar.frame = CGRect(x: 0, y: 0, width: width, height: titleHeight)
         content.frame = CGRect(
             x: 0,
             y: titleHeight,
-            width: width - share * paneWidth,
+            width: contentWidth,
             height: middleHeight
         )
         queuePanel.frame = CGRect(
-            x: width - share * paneWidth,
+            x: paneX,
             y: titleHeight,
-            width: paneWidth,
+            width: MacSidePaneLayout.width,
             height: middleHeight
         )
         nowPlayingBar.frame = CGRect(
@@ -176,11 +143,51 @@ final class MacMainWindowLayoutView: NSView {
             height: barHeight
         )
         // The hosting views lay their SwiftUI roots out at their new sizes
-        // before the next commit, so the section and the grid in it show
-        // this frame's size.
-        for part in [titleBar, content, queuePanel, nowPlayingBar] {
+        // before the next commit. The pane, whose first layout mounts its
+        // root, and the bars come before the section, so that the section's
+        // layout, which the begin time follows, is the last that can run
+        // long.
+        for part in [queuePanel, titleBar, nowPlayingBar, content] {
             part.layoutSubtreeIfNeeded()
         }
+        if toggled {
+            movePane(from: wasPaneX, to: paneX)
+        }
+        follow(follows)
+    }
+
+    /// Plays the pane's motion from its place before the toggle: an
+    /// additive spring on the pane's layer, on the begin time the section's
+    /// views share, in a transaction whose completion ends the spring.
+    private func movePane(from wasPaneX: CGFloat, to paneX: CGFloat) {
+        let begin = motion.beginTime()
+        CATransaction.begin()
+        CATransaction.setCompletionBlock { [weak self] in
+            MainActor.assumeIsolated { self?.paneSpringEnded() }
+        }
+        queuePanel.layer?
+            .addSpring(
+                QueuePanelMotion.spring,
+                of: "position",
+                by: .point(CGPoint(x: wasPaneX - paneX, y: 0)),
+                begin: begin,
+                key: "side pane \(motion.serial)"
+            )
+        CATransaction.commit()
+    }
+
+    /// One of the pane's springs has ended; once none is left the pane is at
+    /// rest: a closed pane unmounts, and the section takes its width.
+    private func paneSpringEnded() {
+        paneSprings -= 1
+        guard paneSprings == 0 else { return }
+        needsLayout = true
+        layoutSubtreeIfNeeded()
+        #if DEBUG
+            let event: UiTestEvent =
+                sidePaneShown ? .sidePaneOpened : .sidePaneClosed
+            event.emit(to: recorder)
+        #endif
     }
 
     /// Gives each hosting view its root once the window takes new parts,
@@ -194,7 +201,7 @@ final class MacMainWindowLayoutView: NSView {
             #endif
             titleBar.rootView = root(parts.titleBar)
             content.rootView = root(
-                parts.content.environment(\.motionClock, clock)
+                parts.content.environment(\.sidePaneMotion, motion)
             )
             nowPlayingBar.rootView = root(parts.nowPlayingBar)
             // New roots are new content: the window measures both bars
@@ -202,7 +209,7 @@ final class MacMainWindowLayoutView: NSView {
             titleHeight = nil
             nowPlayingHeight = nil
         }
-        let paneMounted = sidePaneShown || clock.paneTrack != nil
+        let paneMounted = sidePaneShown || paneSprings > 0
         if appliedPaneMounted != paneMounted {
             appliedPaneMounted = paneMounted
             queuePanel.rootView =
@@ -213,6 +220,49 @@ final class MacMainWindowLayoutView: NSView {
 
     private func root(_ view: some View) -> AnyView {
         hosted.installed(on: view)
+    }
+
+    // MARK: Following
+
+    /// Runs the display link that lays the window out on each frame while
+    /// `follows`, and stops it otherwise.
+    private func follow(_ follows: Bool) {
+        if follows, follower == nil {
+            let target = LinkTarget(self)
+            let link = displayLink(
+                target: target,
+                selector: #selector(LinkTarget.tick)
+            )
+            link.add(to: .main, forMode: .common)
+            follower = (link, target)
+        }
+        else if !follows, let running = follower {
+            running.link.invalidate()
+            follower = nil
+        }
+    }
+
+    fileprivate func tick(frame: CFTimeInterval) {
+        #if DEBUG
+            let began = CACurrentMediaTime()
+            defer { recorder?.tick(began: began, frame: frame) }
+        #endif
+        needsLayout = true
+        layoutSubtreeIfNeeded()
+    }
+
+    @MainActor
+    private final class LinkTarget: NSObject {
+        weak var window: MacMainWindowLayoutView?
+
+        init(_ window: MacMainWindowLayoutView) {
+            self.window = window
+        }
+
+        @objc
+        func tick(_ link: CADisplayLink) {
+            window?.tick(frame: link.targetTimestamp - link.timestamp)
+        }
     }
 }
 
@@ -240,6 +290,8 @@ struct MacMainWindowLayout: NSViewRepresentable {
         view.take(
             parts,
             showSidePane: showSidePane,
+            pageColor: Theme.background.resolve(in: context.environment)
+                .resolve(in: context.environment).cgColor,
             hosted: context.environment.hostedEnvironment,
             recorder: context.environment.motionRecorder
         )

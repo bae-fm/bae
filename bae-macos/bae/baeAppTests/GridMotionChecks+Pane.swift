@@ -31,7 +31,7 @@ extension GridMotionChecks {
                 let share =
                     (sample.visible.width - before.visible.width) / widthChange
                 if share > 0.05, share < 0.95 { judged += 1 }
-                let expected = AlbumGridMotion.between(start, end, share)
+                let expected = Self.between(start, end, share)
                 let missed = distance(seen, expected)
                 if missed > 3 {
                     found.append(
@@ -50,6 +50,18 @@ extension GridMotionChecks {
             )
         }
         return found
+    }
+
+    /// The frame `share` of the way from `from` to `to`.
+    private static func between(_ from: CGRect, _ to: CGRect, _ share: CGFloat)
+        -> CGRect
+    {
+        CGRect(
+            x: from.minX + (to.minX - from.minX) * share,
+            y: from.minY + (to.minY - from.minY) * share,
+            width: from.width + (to.width - from.width) * share,
+            height: max(0, from.height + (to.height - from.height) * share)
+        )
     }
 
     /// The heading's left edge stands where the cards' of the first column
