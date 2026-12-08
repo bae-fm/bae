@@ -10,7 +10,7 @@ runs:
     - name: Name the agent-instructions commit
       id: pin
       shell: bash
-      run: echo "rev=c16877103a8e48a17698878791346a69aa3b5ff9" >> "$GITHUB_OUTPUT"
+      run: echo "rev=f224979f4b00ed2d33d0288dbaff910ecc4bde63" >> "$GITHUB_OUTPUT"
     # builds compiles on Linux too, since `builds host setup` builds it on
     # Linux hosts. It goes in a folder of its own outside ~/.local/bin, so
     # scripts/cargo.sh still runs cargo itself on CI.
