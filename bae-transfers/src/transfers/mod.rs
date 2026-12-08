@@ -190,18 +190,15 @@ impl Transfers {
         T: Send + 'static,
         Fut: Future<Output = Result<T, TransferError>> + Send + 'static,
     {
-        let task = self.tasks.spawn_tracked(name, operation, move |caught| {
-            let result = caught.unwrap_or_else(|bug| Err(bug.into()));
-            if let Err(error) = &result {
-                tracing::error!(operation = name, %error, "file operation failed");
-            }
-            result
-        })?;
-        // The task catches its work's panic and hands it back, so its join
-        // fails only as its runtime ends it.
-        task.await.map_err(|error| {
-            self.diagnostics.bug(bae_util::task_failure::TaskFailed::of_join(name, error))
-        })?
+        self.tasks
+            .run_tracked(name, operation, move |caught| {
+                let result = caught.unwrap_or_else(|bug| Err(bug.into()));
+                if let Err(error) = &result {
+                    tracing::error!(operation = name, %error, "file operation failed");
+                }
+                result
+            })
+            .await?
     }
 
     /// Run `task` on the runtime and hand how it ended, its value or its

@@ -705,6 +705,9 @@ pub struct LibraryManager {
     /// subscriptions, startup sync), which each hold a clone of it and so of
     /// the store. [`LibraryManager::close`] ends them all.
     tasks: bae_diagnostics::OwnedTasks,
+    /// The signal that closing the manager sends its tasks, which each
+    /// read that ends with the library takes a child of.
+    closing: tokio_util::sync::CancellationToken,
     /// The library's transfers, whose download progress the Activity bars
     /// read, and which [`LibraryManager::close`] closes before the store.
     transfers: bae_transfers::Transfers,

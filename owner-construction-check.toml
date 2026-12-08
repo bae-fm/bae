@@ -1034,6 +1034,9 @@ task_types = [
     "resume_join",
 ]
 "bae-library/src/manager/service.rs" = ["LibraryManager::new"]
+# An owner's task set, which each owner that starts tasks builds from the
+# runtime, diagnostics and closing signal its composition root hands it.
+"bae-diagnostics/src/owned_tasks.rs" = ["OwnedTasks::new"]
 "bae-transfers/src/transfers/pin_transfer.rs" = [
     "ReleaseTransfer::new",
     # A pin's task: its running op holds the abort a cancel uses.

@@ -22,14 +22,13 @@ async fn tracked_work_that_panics_ends_with_its_bug_and_lets_the_owner_close() {
     let (tasks, reports) = tasks();
 
     let ended = tasks
-        .spawn_tracked(
+        .run_tracked(
             "test operation",
             |_closing| async move { test_panic::panics(message) },
             |ended: Result<(), Bug>| ended,
         )
-        .expect("an open owner starts the work")
         .await
-        .unwrap();
+        .expect("an open owner runs the work to its end");
 
     assert_eq!(ended, Err(test_panic::bug("test operation", message)));
     assert_eq!(
@@ -48,31 +47,34 @@ async fn close_waits_for_tracked_work_and_refuses_new_work() {
     let (admitted, admission) = tokio::sync::oneshot::channel();
     let (entered, reached) = tokio::sync::oneshot::channel();
     let (release, released) = tokio::sync::oneshot::channel::<()>();
-    let operation = tasks
-        .spawn_tracked(
-            "rollback test",
-            move |closing| async move {
-                admitted.send(()).unwrap();
-                closing.cancelled().await;
-                entered.send(()).unwrap();
-                released.await.unwrap();
-                "rolled back"
-            },
-            |ended| ended.unwrap(),
-        )
-        .unwrap();
+    let running = tasks.clone();
+    let operation = bae_util::test_spawn::task(async move {
+        running
+            .run_tracked(
+                "rollback test",
+                move |closing| async move {
+                    admitted.send(()).unwrap();
+                    closing.cancelled().await;
+                    entered.send(()).unwrap();
+                    released.await.unwrap();
+                    "rolled back"
+                },
+                |ended| ended.unwrap(),
+            )
+            .await
+    });
     admission.await.unwrap();
     let closing = tasks.clone();
     let close = bae_util::test_spawn::task(async move { closing.close().await });
     reached.await.unwrap();
 
     assert!(matches!(
-        tasks.spawn_tracked("late operation", |_| async {}, |_| ()),
-        Err(TasksClosed("late operation"))
+        tasks.run_tracked("late operation", |_| async {}, |_| ()).await,
+        Err(TrackedRunError::Closed(TasksClosed("late operation")))
     ));
     assert!(!close.is_finished(), "close waits for the rollback");
     release.send(()).unwrap();
-    assert_eq!(operation.await.unwrap(), "rolled back");
+    assert_eq!(operation.await.unwrap().unwrap(), "rolled back");
     close.await.unwrap();
 }
 

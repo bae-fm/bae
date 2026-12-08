@@ -158,6 +158,17 @@ impl bae_util::task_failure::ReportedBug for TransferError {
     }
 }
 
+/// Tracked work that never started because the transfers closed, or that
+/// its runtime ended before it finished.
+impl From<bae_diagnostics::TrackedRunError> for TransferError {
+    fn from(error: bae_diagnostics::TrackedRunError) -> Self {
+        match error {
+            bae_diagnostics::TrackedRunError::Closed(closed) => Self::Closed(closed),
+            bae_diagnostics::TrackedRunError::Unfinished(failed) => Self::Unfinished(failed),
+        }
+    }
+}
+
 impl From<coven::DbError> for TransferError {
     fn from(error: coven::DbError) -> Self {
         Self::Database(error.into())

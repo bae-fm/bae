@@ -27,8 +27,9 @@ impl LibraryManager {
             tasks: bae_diagnostics::OwnedTasks::new(
                 diagnostics.clone(),
                 runtime_handle.clone(),
-                closing,
+                closing.clone(),
             ),
+            closing,
             store,
             preferences,
             records,
@@ -102,7 +103,7 @@ impl LibraryManager {
     {
         bae_store::live_query::CancellableLiveQuery::new(
             query,
-            self.tasks.closing().child_token(),
+            self.closing.child_token(),
             self.bugs(),
         )
     }
@@ -115,11 +116,7 @@ impl LibraryManager {
         &self,
         query: impl bae_store::live_query::IntoLiveSource<T>,
     ) -> bae_store::live_query::LiveValues<T> {
-        bae_store::live_query::LiveValues::new(
-            query,
-            self.tasks.closing().child_token(),
-            self.bugs(),
-        )
+        bae_store::live_query::LiveValues::new(query, self.closing.child_token(), self.bugs())
     }
 
     /// Close the library: stop the sync loop, end every background task the

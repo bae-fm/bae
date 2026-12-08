@@ -5,7 +5,7 @@
 use std::future::Future;
 use std::sync::{Arc, Mutex};
 
-use bae_util::task_failure::{caught, Bug};
+use bae_util::task_failure::{caught, Bug, TaskFailed};
 use tokio_util::sync::CancellationToken;
 use tokio_util::task::TaskTracker;
 
@@ -16,8 +16,17 @@ use super::Diagnostics;
 #[error("{0} cannot start: the library is closed")]
 pub struct TasksClosed(pub &'static str);
 
-/// An owner's tasks, and the signal that ends them and the reads it made
-/// cancellable. Clones share the tasks.
+/// Why tracked work gave its caller nothing: the owner had closed, so it
+/// never started, or its runtime ended it before it finished.
+#[derive(Debug, thiserror::Error)]
+pub enum TrackedRunError {
+    #[error(transparent)]
+    Closed(#[from] TasksClosed),
+    #[error(transparent)]
+    Unfinished(#[from] TaskFailed),
+}
+
+/// An owner's tasks, and the signal that ends them. Clones share the tasks.
 #[derive(Clone)]
 pub struct OwnedTasks {
     tracker: TaskTracker,
@@ -29,7 +38,7 @@ pub struct OwnedTasks {
 
 impl OwnedTasks {
     /// Tasks on `runtime`, each panic reported to `diagnostics`, that
-    /// `closing` ends with the reads they made.
+    /// `closing` ends.
     pub fn new(
         diagnostics: Diagnostics,
         runtime: tokio::runtime::Handle,
@@ -42,12 +51,6 @@ impl OwnedTasks {
             diagnostics,
             runtime,
         }
-    }
-
-    /// The signal closing sends, which a read that ends with the owner
-    /// takes a child of.
-    pub fn closing(&self) -> &CancellationToken {
-        &self.closing
     }
 
     /// Run `task` until it ends or the owner closes. Nothing awaits it, so a
@@ -87,50 +90,55 @@ impl OwnedTasks {
         Ok(())
     }
 
-    /// Start the work `operation` makes, handed a token of its own that
-    /// closing cancels, and run it to its end even when its caller stops
-    /// waiting; `end` takes how it ended, on the same task: its value, or
-    /// the panic caught in it, which the panic hook reported. The caller awaits the returned join for what
-    /// `end` gave. An owner that has closed starts nothing and says so.
-    pub fn spawn_tracked<T, U, Fut>(
+    /// Run the work `operation` makes, handed a token of its own that
+    /// closing cancels, to its end even when its caller stops waiting, and
+    /// give the caller what `end` made of how it ended: its value, or the
+    /// panic caught in it, which the panic hook reported. `end` runs on the
+    /// work's task. An owner that has closed starts nothing and says so.
+    pub async fn run_tracked<T, U, Fut>(
         &self,
         name: &'static str,
         operation: impl FnOnce(CancellationToken) -> Fut,
         end: impl FnOnce(Result<T, Bug>) -> U + Send + 'static,
-    ) -> Result<tokio::task::JoinHandle<U>, TasksClosed>
+    ) -> Result<U, TrackedRunError>
     where
         T: Send + 'static,
         U: Send + 'static,
         Fut: Future<Output = T> + Send + 'static,
     {
-        let closed = self.closed.lock().unwrap();
-        if *closed {
-            return Err(TasksClosed(name));
-        }
-        let stop = CancellationToken::new();
-        let work = operation(stop.clone());
-        let closing = self.closing.clone();
-        let diagnostics = self.diagnostics.clone();
-        #[expect(
-            clippy::disallowed_methods,
-            reason = "the work runs under caught and the caller awaits its join, and closing waits for the tracker"
-        )]
-        Ok(self.tracker.spawn_on(
-            async move {
-                let work = caught(name, work);
-                tokio::pin!(work);
-                let caught = tokio::select! {
-                    biased;
-                    caught = &mut work => caught,
-                    () = closing.cancelled() => {
-                        stop.cancel();
-                        work.await
-                    }
-                };
-                end(caught.map_err(|bug| diagnostics.panicked(bug)))
-            },
-            &self.runtime,
-        ))
+        let task = {
+            let closed = self.closed.lock().unwrap();
+            if *closed {
+                return Err(TasksClosed(name).into());
+            }
+            let stop = CancellationToken::new();
+            let work = operation(stop.clone());
+            let closing = self.closing.clone();
+            let diagnostics = self.diagnostics.clone();
+            #[expect(
+                clippy::disallowed_methods,
+                reason = "the work runs under caught and this call awaits its join, and closing waits for the tracker"
+            )]
+            self.tracker.spawn_on(
+                async move {
+                    let work = caught(name, work);
+                    tokio::pin!(work);
+                    let caught = tokio::select! {
+                        biased;
+                        caught = &mut work => caught,
+                        () = closing.cancelled() => {
+                            stop.cancel();
+                            work.await
+                        }
+                    };
+                    end(caught.map_err(|bug| diagnostics.panicked(bug)))
+                },
+                &self.runtime,
+            )
+        };
+        // The task catches its work's panic and hands it to `end`, so its
+        // join fails only as its runtime ends it.
+        task.await.map_err(|error| self.diagnostics.bug(TaskFailed::of_join(name, error)).into())
     }
 
     /// End every task and wait for each to be gone, with whatever it held.

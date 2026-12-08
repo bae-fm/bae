@@ -39,7 +39,7 @@ pub use error_category::{
     pending_reason_category, storage_category, storage_error_category, storage_setup_category,
     store_list_category, sync_category, use_access_key_category,
 };
-pub use owned_tasks::{OwnedTasks, TasksClosed};
+pub use owned_tasks::{OwnedTasks, TasksClosed, TrackedRunError};
 pub use panic_reports::report_panics;
 pub use telemetry::*;
 pub use ui_error::{GroupingBlockReason, UiError, UiErrorCategory, UiErrorClass};
