@@ -5,8 +5,8 @@ import SwiftUI
 /// unless `size` says another. `isMain` puts the Main chip on the picture the
 /// person's page shows; another `chip` says where the picture came from.
 /// `selected` rings the tile in the accent; a tile inside a button leaves it
-/// off and the button takes `pictureTileRing`, so the button's box stays the
-/// tile's.
+/// off and a stack around the button takes `pictureTileRing`, so the
+/// button's box stays the tile's.
 struct PictureTile: View {
     let image: BridgeImageRef?
     var isMain = false

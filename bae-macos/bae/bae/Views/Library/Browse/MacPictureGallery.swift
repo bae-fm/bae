@@ -133,6 +133,15 @@ struct MacPictureGallery: View {
     // MARK: - Tiles
 
     private func keptTile(_ picture: BridgePersonPicture) -> some View {
+        // The ring is drawn on a stack around the button, so the button's
+        // box stays the tile's.
+        ZStack {
+            keptTileButton(picture)
+        }
+        .pictureTileRing(pick == Pick.kept(pictureId: picture.pictureId))
+    }
+
+    private func keptTileButton(_ picture: BridgePersonPicture) -> some View {
         Button {
             pick = .kept(pictureId: picture.pictureId)
         } label: {
@@ -144,7 +153,6 @@ struct MacPictureGallery: View {
             )
         }
         .buttonStyle(.plain)
-        .pictureTileRing(pick == Pick.kept(pictureId: picture.pictureId))
         // The sheet names a kept picture by where it is kept, and its chip
         // is the value VoiceOver reads after it.
         .accessibilityLabel(Text("Kept in your library"))
