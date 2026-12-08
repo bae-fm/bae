@@ -29,14 +29,14 @@ extension MacAlbumTile {
         guard let elements else { return nil }
         let retry = face == .failed ? [elements.retry] : []
         let own: [any NSAccessibilityElementProtocol] = elements.lines + retry
-        let options: any NSAccessibilityElementProtocol =
-            if let optionsButton, optionsButton.superview === self {
-                optionsButton
-            }
-            else {
-                elements.options
-            }
-        return own + [options]
+        // The ⋯ button's hosting view is a container: VoiceOver reads the
+        // pop-up button inside it, which stands where the tile stands now.
+        if let optionsButton, optionsButton.superview === self {
+            let shown = NSAccessibility.unignoredChildren(from: [optionsButton])
+                .compactMap { $0 as? any NSAccessibilityElementProtocol }
+            if !shown.isEmpty { return own + shown }
+        }
+        return own + [elements.options]
     }
 
     override func accessibilityFrame() -> NSRect {
