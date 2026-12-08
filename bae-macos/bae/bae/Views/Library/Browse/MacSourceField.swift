@@ -29,11 +29,10 @@ struct MacSourceField: View {
                 .foregroundStyle(Theme.textSecondary)
             HStack(alignment: .top, spacing: ThemeSpace.group) {
                 Text(verbatim: value)
-                    .themeText(.detail)
+                    // The board sets the value's lines at the body's line
+                    // height in the form's detail type.
+                    .themeText(.detail, line: .body)
                     .foregroundStyle(Theme.textPrimary)
-                    // The board sets the value's lines at the body's 16
-                    // points in the form's 14-point detail lines.
-                    .lineSpacing(2)
                     .padding(.top, ThemeSpace.compact)
                     .frame(maxWidth: .infinity, alignment: .leading)
                     .textSelection(.enabled)
