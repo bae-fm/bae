@@ -43,40 +43,44 @@ async fn settings(
 
 /// Restoring over this device's copy starts it at a new library's settings,
 /// as a reset does: nothing carries the replaced copy's preferences or save
-/// presets. The load runs under the transfer limits a library starts at.
-#[tokio::test]
-async fn a_restore_over_this_devices_copy_starts_at_a_new_librarys_settings() {
-    let app_dir = AppDir::temporary().unwrap();
-    let installation = coven::Coven::in_memory(app_dir.coven_app_dir());
-    let storage = std::sync::Arc::new(coven::MemoryStorage::builder().build().unwrap());
-    let replaced = keys_replaced_elsewhere(&installation, &storage).await;
-    let builder = || {
-        bae_store::test_devices::test_builder(&installation)
-            .storage_connector(std::sync::Arc::new(storage.for_device()))
-    };
-    change_settings(builder(), replaced.store).await;
-    let (_sender, cancel) = watch::channel(false);
+/// presets. The load runs under the transfer limits a library starts at. The
+/// restore loads the store from storage, which needs a deeper stack than a
+/// test thread's.
+#[test]
+fn a_restore_over_this_devices_copy_starts_at_a_new_librarys_settings() {
+    bae_store::test_devices::on_device_runtime(async || {
+        let app_dir = AppDir::temporary().unwrap();
+        let installation = coven::Coven::in_memory(app_dir.coven_app_dir());
+        let storage = std::sync::Arc::new(coven::MemoryStorage::builder().build().unwrap());
+        let replaced = keys_replaced_elsewhere(&installation, &storage).await;
+        let builder = || {
+            bae_store::test_devices::test_builder(&installation)
+                .storage_connector(std::sync::Arc::new(storage.for_device()))
+        };
+        change_settings(builder(), replaced.store).await;
+        let (_sender, cancel) = watch::channel(false);
 
-    let restored = restore_replacing_device(
-        builder(),
-        replaced.store,
-        &replaced.current_code,
-        Some(owner_key()),
-        "Laptop",
-        |_| {},
-        |_| {},
-        &cancel,
-        &bae_diagnostics::Diagnostics::noop(),
-    )
-    .await
-    .unwrap();
-    assert_ne!(restored.device_id(), replaced.device);
-    assert_eq!(restored.transfer_limits(), bae_app_dir::default_transfer_limits());
-    assert_eq!(
-        settings(&restored).await,
-        (bae_preferences::Preferences::default(), bae_preferences::SaveSettings::default())
-    );
-    restored.close().await.unwrap();
+        let restored = restore_replacing_device(
+            builder(),
+            replaced.store,
+            &replaced.current_code,
+            Some(owner_key()),
+            "Laptop",
+            |_| {},
+            |_| {},
+            &cancel,
+            &bae_diagnostics::Diagnostics::noop(),
+        )
+        .await
+        .unwrap();
+        assert_ne!(restored.device_id(), replaced.device);
+        assert_eq!(restored.transfer_limits(), bae_app_dir::default_transfer_limits());
+        assert_eq!(
+            settings(&restored).await,
+            (bae_preferences::Preferences::default(), bae_preferences::SaveSettings::default())
+        );
+        restored.close().await.unwrap();
+    });
 }
 
 /// Resetting this device's copy starts it at a new library's settings: a
