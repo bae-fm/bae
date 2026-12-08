@@ -54,7 +54,7 @@ object WorkBudgets {
     private const val RETURNS_A_VALUE = "returns a value and emits no node; it runs with each run of its caller"
     private const val RETURNS_A_MODIFIER = "returns a modifier and emits no node; it runs with each run of its caller"
     private const val SHOWS_NOTHING = "emits a node only while it has something to show, and shows nothing as the detail opens"
-    private const val NOT_YET_FOUND = "today's count as the detail opens, over the default; no reason for more is known"
+    private const val MEASURED_OVER_DEFAULT = "the count measured as the detail opens; no reason for work over the default is known"
 
     private val noRootNode: List<NoRootNode> =
         Interaction.OPEN_ALBUM_DETAIL.let { open ->
@@ -96,18 +96,18 @@ object WorkBudgets {
     private val exceptions: List<Exception> =
         Interaction.OPEN_ALBUM_DETAIL.let { open ->
             listOf(
-                Exception("AlbumBarActions", open, Work.COMPOSITIONS, 2, NOT_YET_FOUND),
-                Exception("AlbumDetailScreen", open, Work.COMPOSITIONS, 3, NOT_YET_FOUND),
-                Exception("AlbumOptionsMenu", open, Work.COMPOSITIONS, 2, NOT_YET_FOUND),
-                Exception("AlbumPageBody", open, Work.COMPOSITIONS, 3, NOT_YET_FOUND),
-                Exception("AndroidIconButton", open, Work.COMPOSITIONS, 4, NOT_YET_FOUND),
-                Exception("AndroidTrackRow", open, Work.COMPOSITIONS, 12, NOT_YET_FOUND),
-                Exception("TransferLinesBlock", open, Work.COMPOSITIONS, 2, NOT_YET_FOUND),
+                Exception("AlbumBarActions", open, Work.COMPOSITIONS, 2, MEASURED_OVER_DEFAULT),
+                Exception("AlbumDetailScreen", open, Work.COMPOSITIONS, 3, MEASURED_OVER_DEFAULT),
+                Exception("AlbumOptionsMenu", open, Work.COMPOSITIONS, 2, MEASURED_OVER_DEFAULT),
+                Exception("AlbumPageBody", open, Work.COMPOSITIONS, 3, MEASURED_OVER_DEFAULT),
+                Exception("AndroidIconButton", open, Work.COMPOSITIONS, 4, MEASURED_OVER_DEFAULT),
+                Exception("AndroidTrackRow", open, Work.COMPOSITIONS, 12, MEASURED_OVER_DEFAULT),
+                Exception("TransferLinesBlock", open, Work.COMPOSITIONS, 2, MEASURED_OVER_DEFAULT),
             )
         }
 
     private val frameExceptions: List<FrameException> =
-        listOf(FrameException(Interaction.OPEN_ALBUM_DETAIL, 4, NOT_YET_FOUND))
+        listOf(FrameException(Interaction.OPEN_ALBUM_DETAIL, 4, MEASURED_OVER_DEFAULT))
 
     /** Each composable and View class whose work in [interaction] [counter] found over its budget, with its counts. */
     fun overBudget(
