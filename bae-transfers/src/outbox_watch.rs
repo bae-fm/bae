@@ -4,8 +4,8 @@
 //! each file has got is coven's upload watch, and how fast is measured here
 //! from it. Neither is held by any table.
 
-use super::upload_throughput::UploadThroughput;
-use super::UploadBar;
+use crate::upload_throughput::UploadThroughput;
+use crate::UploadBar;
 use bae_records::DbSendingUploads;
 use bae_store::live_results::LiveResults;
 use std::collections::{BTreeMap, HashMap};
@@ -86,7 +86,7 @@ impl OutboxTransfers {
                 add(&mut release.throughput_bps, rate);
                 let size =
                     file.file_size.expect("a release file being sent has its size read with it");
-                let sent = moved.map_or(0.0, bae_transfers::file_progress::fraction);
+                let sent = moved.map_or(0.0, crate::file_progress::fraction);
                 add(&mut release.bar.bytes_done, (size as f64 * sent) as u64);
             }
             add(&mut total.throughput_bps, rate);
@@ -160,7 +160,7 @@ impl OutboxTransfersWatch {
                     Err(error) => return Some(Err(error)),
                 },
                 changes = self.watch.next() => {
-                    bae_transfers::file_progress::apply(&mut self.progress, changes?);
+                    crate::file_progress::apply(&mut self.progress, changes?);
                 }
             }
             if let Some(sending) = &self.read {

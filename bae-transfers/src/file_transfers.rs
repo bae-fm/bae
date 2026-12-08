@@ -5,7 +5,7 @@
 
 use std::collections::BTreeMap;
 
-use bae_transfers::file_progress::fraction;
+use crate::file_progress::fraction;
 
 /// A change to one file's share moved, or every file's.
 #[derive(Debug, Clone, PartialEq)]

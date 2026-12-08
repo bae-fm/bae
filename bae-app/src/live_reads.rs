@@ -3,7 +3,9 @@
 //! reads into the shape a screen shows, and moves to another id or window in
 //! place. The library closing ends every one.
 
+mod album_selection;
 mod detail;
+mod detail_snapshot;
 #[cfg(desktop)]
 mod import_candidate;
 #[cfg(desktop)]
@@ -12,7 +14,9 @@ mod release_gallery;
 #[cfg(desktop)]
 mod storage_inspector;
 
+pub use album_selection::{AlbumSelectionSnapshot, LiveAlbumSelection};
 pub use detail::*;
+pub use detail_snapshot::{DetailSnapshot, LiveDetail};
 #[cfg(desktop)]
 pub use import_candidate::LiveImportCandidate;
 
@@ -20,7 +24,7 @@ pub use import_candidate::LiveImportCandidate;
 /// The pane's head of the same candidate is [`LiveImportCandidate`].
 #[cfg(desktop)]
 pub type LiveImportCandidatePart<Value> =
-    bae_library::LiveDetail<Value, bae_import::CandidateKey, bae_import::ImportError>;
+    crate::live_reads::LiveDetail<Value, bae_import::CandidateKey, bae_import::ImportError>;
 /// The head of a folder that failed validation, read live by key.
 #[cfg(desktop)]
 pub type LiveInvalidCandidateHead = LiveImportCandidatePart<bae_import::triage::InvalidRow>;

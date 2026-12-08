@@ -169,7 +169,7 @@ async fn the_upcoming_list_follows_the_playing_track_through_its_window_and_coun
 /// entry as `matches` looks for.
 #[cfg(desktop)]
 async fn inspected_export_until(
-    inspector: &bae_library::LiveDetail<bae_views::storage_inspector::StorageInspector>,
+    inspector: &crate::live_reads::LiveDetail<bae_views::storage_inspector::StorageInspector>,
     matches: impl Fn(&bae_transfers::OutputPhaseRow) -> bool,
 ) -> bae_transfers::OutputPhaseRow {
     use bae_views::storage_inspector::StorageInspectorTransfer;

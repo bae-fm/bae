@@ -47,6 +47,7 @@ mod save;
 #[cfg(desktop)]
 mod save_encoder;
 mod uploads;
+mod watches;
 
 pub use error::{TransferError, TransferWork};
 #[cfg(all(desktop, any(test, feature = "test-utils")))]

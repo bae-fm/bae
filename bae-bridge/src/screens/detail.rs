@@ -40,7 +40,7 @@ macro_rules! detail_subscription {
             snapshot: $snapshot,
             value: $bridge_value,
             id: $id = $core_id,
-            read: bae_library::LiveDetail<<$bridge_value as DetailValue>::Core, $core_id>,
+            read: bae_app::live_reads::LiveDetail<<$bridge_value as DetailValue>::Core, $core_id>,
         }
     };
     (
@@ -65,7 +65,7 @@ macro_rules! detail_subscription {
             $(#[cfg($cfg)])?
             /// A read that shows nothing until `set_id` names an item.
             $object: $read => $snapshot,
-            converted by |snapshot: bae_library::DetailSnapshot<
+            converted by |snapshot: bae_app::live_reads::DetailSnapshot<
                 <$bridge_value as DetailValue>::Core,
                 $core_id,
             >| $snapshot {

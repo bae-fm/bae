@@ -425,12 +425,12 @@ async fn the_transfers_name_only_the_files_being_sent() {
         uploads: std::num::NonZeroUsize::new(1).unwrap(),
         ..manager.store.transfer_limits()
     });
-    let mut watch = manager.watch_outbox_transfers();
+    let mut watch = test.library.transfers().watch_outbox_transfers();
     assert_eq!(
         watch.next().await.unwrap().unwrap(),
-        crate::OutboxTransfers {
+        bae_transfers::OutboxTransfers {
             releases: Default::default(),
-            total: crate::UploadTransfer { bar: None, throughput_bps: 0 },
+            total: bae_transfers::UploadTransfer { bar: None, throughput_bps: 0 },
         },
         "files that only wait have no transfer"
     );
@@ -494,8 +494,8 @@ async fn a_file_sent_in_one_request_moves_its_release_as_it_goes() {
         &[("a.flac", b"bytes-a")],
     )
     .await;
-    let mut watch = manager.watch_outbox_transfers();
-    let mut files = manager.watch_upload_file_transfers();
+    let mut watch = test.library.transfers().watch_outbox_transfers();
+    let mut files = test.library.transfers().watch_upload_file_transfers();
     watch.next().await.unwrap().unwrap();
 
     // The memory provider takes a request's bytes as it starts, then holds
@@ -525,7 +525,7 @@ async fn a_file_sent_in_one_request_moves_its_release_as_it_goes() {
     .expect("the release moves while its one request goes");
     assert_eq!(
         bar,
-        crate::UploadBar { bytes_done: 7, bytes_total: 7 },
+        bae_transfers::UploadBar { bytes_done: 7, bytes_total: 7 },
         "the file's whole share counts once its request has taken it"
     );
     let fraction = tokio::time::timeout(bae_util::test_channels::HANG_GUARD, async {
@@ -533,11 +533,11 @@ async fn a_file_sent_in_one_request_moves_its_release_as_it_goes() {
         loop {
             for change in files.next().await.unwrap() {
                 match change {
-                    crate::FileTransferChange::Reset(all) => held = all,
-                    crate::FileTransferChange::Updated { file, fraction } => {
+                    bae_transfers::FileTransferChange::Reset(all) => held = all,
+                    bae_transfers::FileTransferChange::Updated { file, fraction } => {
                         held.insert(file, fraction);
                     }
-                    crate::FileTransferChange::Removed { file } => {
+                    bae_transfers::FileTransferChange::Removed { file } => {
                         held.remove(&file);
                     }
                 }

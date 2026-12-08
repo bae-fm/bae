@@ -235,21 +235,6 @@ impl LibraryManager {
         self.store.results(bae_sync_status::subscribe_sync_status(&self.store))
     }
 
-    /// How far and how fast each release with files being sent goes, and
-    /// the files being sent together, told as each one moves.
-    pub fn watch_outbox_transfers(&self) -> crate::OutboxTransfersWatch {
-        crate::OutboxTransfersWatch::of(
-            bae_store::live_results::LiveResults::new(
-                self.records.subscribe_sending_uploads(),
-                self.bugs(),
-                self.store.unreturned_results(),
-            ),
-            self.store.subscribe_upload_transfers(),
-            self.clock.clone(),
-            self.diagnostics.clone(),
-        )
-    }
-
     /// A watch of every Activity transfer line's bar, each from its own watch.
     pub fn watch_activity_bars(&self) -> crate::ActivityBarsWatch {
         crate::ActivityBarsWatch::of(
@@ -285,18 +270,6 @@ impl LibraryManager {
             ),
             self.transfers.watch_download_transfers(),
         )
-    }
-
-    /// How far each file being sent has got, by file, told as each one
-    /// moves.
-    pub fn watch_upload_file_transfers(&self) -> crate::FileTransfersWatch {
-        crate::FileTransfersWatch::of(self.store.subscribe_upload_transfers())
-    }
-
-    /// How far each file being downloaded to keep whole has got, by file,
-    /// told as each one moves.
-    pub fn watch_pin_file_transfers(&self) -> crate::FileTransfersWatch {
-        crate::FileTransfersWatch::of(self.store.subscribe_download_file_transfers())
     }
 }
 

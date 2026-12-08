@@ -14,7 +14,7 @@ use bae_views::storage_inspector::StorageInspector;
 pub fn subscribe_storage_inspector(
     library: &LibraryManager,
     library_views: &LibraryViews,
-) -> bae_library::LiveDetail<StorageInspector> {
+) -> crate::live_reads::LiveDetail<StorageInspector> {
     detail_read(library, library_views.subscribe_storage_inspector(None), |inspector| inspector)
 }
 
@@ -26,6 +26,6 @@ pub fn subscribe_storage_inspector(
 pub fn subscribe_storage_file(
     library: &LibraryManager,
     library_views: &LibraryViews,
-) -> bae_library::LiveDetail<bae_views::album_detail::FileDetail> {
+) -> crate::live_reads::LiveDetail<bae_views::album_detail::FileDetail> {
     detail_read(library, library_views.subscribe_storage_file(None), |file| file)
 }

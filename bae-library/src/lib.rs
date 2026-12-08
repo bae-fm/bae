@@ -1,12 +1,9 @@
 mod activity_bars;
-mod album_selection;
 mod assembly;
 mod bootstrap;
 mod closing_step;
-mod detail;
 #[cfg(all(feature = "dev-reset", unix))]
 pub mod dev_reset;
-mod file_transfers;
 #[cfg(any(test, feature = "test-utils"))]
 pub mod followed;
 pub mod library_name;
@@ -15,18 +12,14 @@ mod local_lifecycle;
 pub mod manager;
 mod open_library;
 mod opening;
-mod outbox_watch;
 mod saved_restore_codes;
 mod schema;
 pub mod sync;
 #[cfg(all(desktop, any(test, feature = "test-utils")))]
 pub mod test_libraries;
-mod upload_progress;
-mod upload_throughput;
 pub use activity_bars::{
     ActivityBarChange, ActivityBarsWatch, ActivityLine, DownloadBarWatch, UploadBarWatch,
 };
-pub use album_selection::{AlbumSelectionSnapshot, LiveAlbumSelection};
 #[cfg(any(test, feature = "test-utils"))]
 pub use assembly::ServicesStartError;
 pub use assembly::{open_library_manager, start_library_services, PlaybackOutput};
@@ -41,8 +34,6 @@ pub use closing_step::ClosingStep;
 pub use library_standing::{closed_library_standing, LibraryStanding, StandingState};
 
 pub use bae_store::StorageSetupSteps;
-pub use detail::{DetailSnapshot, LiveDetail};
-pub use file_transfers::{FileTransferChange, FileTransfersWatch};
 pub use local_lifecycle::{
     finish_deletion, finish_removals, remove_unopenable_library, unsent_before_removal,
     LibraryRemovalError, UnfinishedRemoval,
@@ -52,12 +43,8 @@ pub use open_library::OpenLibrary;
 #[cfg(any(test, feature = "test-utils", debug_assertions))]
 pub use opening::bootstrap_on_fixture;
 pub use opening::{bootstrap, bootstrap_prepared, BootstrapError, OpenFailure};
-pub use outbox_watch::{
-    OutboxTransfers, OutboxTransfersWatch, ReleaseUploadTransfer, UploadTransfer,
-};
 pub use saved_restore_codes::saved_restore_codes;
 pub use schema::SCHEMA;
-pub use upload_progress::UploadBar;
 
 pub use tokio_util::sync::CancellationToken;
 

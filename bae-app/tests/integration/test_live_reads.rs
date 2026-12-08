@@ -397,7 +397,7 @@ async fn a_move_to_this_device_entry_reaches_the_reads() {
     );
     let waiting = Some(bae_views::album_detail::MoveToThisDeviceStatus::Queued);
     let release_shows = |status: Option<bae_views::album_detail::MoveToThisDeviceStatus>| {
-        move |snapshot: &bae_library::DetailSnapshot<
+        move |snapshot: &bae_app::live_reads::DetailSnapshot<
             bae_views::release_storage_band::ReleaseStorageBand,
         >| {
             snapshot.value.as_ref().is_some_and(|band| {
@@ -446,7 +446,7 @@ async fn a_move_to_this_device_entry_reaches_the_reads() {
 
 /// Follow the inspector until it shows a value `accept` takes.
 async fn inspector_until(
-    inspector: &bae_library::LiveDetail<bae_views::storage_inspector::StorageInspector>,
+    inspector: &bae_app::live_reads::LiveDetail<bae_views::storage_inspector::StorageInspector>,
     accept: impl Fn(&bae_views::storage_inspector::StorageInspector) -> bool,
 ) -> bae_views::storage_inspector::StorageInspector {
     tokio::time::timeout(HANG_GUARD, async {

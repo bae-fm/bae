@@ -9,6 +9,8 @@ pub mod download_batch;
 pub mod download_entry;
 mod download_snapshot;
 pub mod file_progress;
+mod file_transfers;
+mod outbox_watch;
 mod output_snapshot;
 pub mod queue_counts;
 pub mod queued_releases;
@@ -17,6 +19,8 @@ mod release_transfers;
 pub mod storage_actions;
 pub mod storage_moves;
 mod transfers;
+mod upload_progress;
+mod upload_throughput;
 
 pub use download_entry::{DownloadEntry, DownloadKind, DownloadStep};
 pub use download_snapshot::{
@@ -28,6 +32,10 @@ pub use download_snapshot::{
 pub use download_snapshot::{DownloadSnapshot, QueuedPin};
 #[cfg(any(test, feature = "test-utils"))]
 pub use output_snapshot::OutputPhaseSnapshot;
+pub use file_transfers::{FileTransferChange, FileTransfersWatch};
+pub use outbox_watch::{
+    OutboxTransfers, OutboxTransfersWatch, ReleaseUploadTransfer, UploadTransfer,
+};
 pub use output_snapshot::{
     OutputEntry, OutputKind, OutputPhase, OutputPhaseRow, OutputRequest, OutputSnapshot,
     OutputState,

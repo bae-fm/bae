@@ -11,7 +11,7 @@ pub struct BridgeAlbumSelectionSnapshot {
 }
 
 impl BridgeAlbumSelectionSnapshot {
-    fn from_core(snapshot: bae_library::AlbumSelectionSnapshot) -> Self {
+    fn from_core(snapshot: bae_app::live_reads::AlbumSelectionSnapshot) -> Self {
         Self { requested: snapshot.requested.into_iter().collect(), gone: snapshot.gone }
     }
 }
@@ -20,7 +20,7 @@ pulled_read! {
     /// The album grid's multi-selection read live: one query for as long as
     /// the grid is open, whose ids move in place as the selection changes. It
     /// starts with none.
-    AlbumSelectionSubscription: bae_library::LiveAlbumSelection => BridgeAlbumSelectionSnapshot,
+    AlbumSelectionSubscription: bae_app::live_reads::LiveAlbumSelection => BridgeAlbumSelectionSnapshot,
     converted by BridgeAlbumSelectionSnapshot::from_core,
     built by album_selection
 }

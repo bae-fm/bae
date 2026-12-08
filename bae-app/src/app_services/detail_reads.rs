@@ -4,7 +4,7 @@
 
 use super::*;
 use crate::live_reads;
-use bae_library::LiveDetail;
+use crate::live_reads::LiveDetail;
 use bae_views::album_detail::{
     AlbumDetailRequest, AlbumHead, AlbumRelease, AlbumReleaseChoices, AlbumTrackList,
     ReleaseDetails, TrackCredits, WorkDetail,

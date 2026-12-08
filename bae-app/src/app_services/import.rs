@@ -232,7 +232,9 @@ impl AppServices {
         crate::live_reads::LiveImportCandidate::new(
             bae_store::live_query::LiveRead::new(
                 self.library.manager().until_closed(query),
-                |read, value| Some(bae_library::DetailSnapshot { id: read.request.clone(), value }),
+                |read, value| {
+                    Some(crate::live_reads::DetailSnapshot { id: read.request.clone(), value })
+                },
             ),
             self.library.identification().shown_candidate(),
         )
@@ -253,7 +255,9 @@ impl AppServices {
     {
         bae_store::live_query::LiveRead::new(
             self.library.manager().until_closed(query),
-            |read, value| Some(bae_library::DetailSnapshot { id: read.request.clone(), value }),
+            |read, value| {
+                Some(crate::live_reads::DetailSnapshot { id: read.request.clone(), value })
+            },
         )
     }
 }

@@ -258,10 +258,10 @@ async fn a_file_a_pin_downloads_reads_as_downloading() {
     let release_id = uploaded_release(manager, &temp_dir, "pin-files", "Pin Files", false).await;
     let file = release_files(manager, &release_id).await.remove(0);
     manager.evict_file_for_test(file.file).await.unwrap();
-    let mut files = manager.watch_pin_file_transfers();
+    let mut files = test.library.transfers().watch_pin_file_transfers();
     assert_eq!(
         files.next().await.unwrap(),
-        vec![crate::FileTransferChange::Reset(Default::default())],
+        vec![bae_transfers::FileTransferChange::Reset(Default::default())],
         "nothing downloads before the pin"
     );
 
@@ -288,7 +288,7 @@ async fn a_file_a_pin_downloads_reads_as_downloading() {
     let fetched = tokio::time::timeout(bae_util::test_channels::HANG_GUARD, async {
         loop {
             for change in files.next().await.unwrap() {
-                if let crate::FileTransferChange::Updated { file, .. } = change {
+                if let bae_transfers::FileTransferChange::Updated { file, .. } = change {
                     return file;
                 }
             }

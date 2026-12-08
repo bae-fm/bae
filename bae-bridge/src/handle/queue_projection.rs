@@ -1,17 +1,17 @@
 impl crate::types::BridgeUploadBar {
-    pub(super) fn from_core(bar: bae_library::UploadBar) -> Self {
+    pub(super) fn from_core(bar: bae_transfers::UploadBar) -> Self {
         Self { bytes_done: bar.bytes_done, bytes_total: bar.bytes_total, fraction: bar.fraction() }
     }
 }
 
 mirror_struct! {
-    crate::types::BridgeUploadTransfer = bae_library::UploadTransfer,
+    crate::types::BridgeUploadTransfer = bae_transfers::UploadTransfer,
     from_core: pub(crate) fn,
     fields: { bar: (opt crate::types::BridgeUploadBar), throughput_bps },
 }
 
 mirror_struct! {
-    crate::types::BridgeReleaseUploadTransfer = bae_library::ReleaseUploadTransfer,
+    crate::types::BridgeReleaseUploadTransfer = bae_transfers::ReleaseUploadTransfer,
     from_core: pub(crate) fn,
     fields: { bar: (crate::types::BridgeUploadBar), throughput_bps },
 }

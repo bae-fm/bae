@@ -197,14 +197,17 @@ impl AppServices {
     /// Which of the albums the grid has selected are gone from the library,
     /// as one live query whose ids move in place as the selection changes; it
     /// starts with none.
-    pub fn subscribe_album_selection(&self) -> bae_library::LiveAlbumSelection {
+    pub fn subscribe_album_selection(&self) -> crate::live_reads::LiveAlbumSelection {
         let manager = self.library.manager();
-        bae_library::LiveAlbumSelection::new(
+        crate::live_reads::LiveAlbumSelection::new(
             manager.until_closed(
                 self.library.views().subscribe_album_selection(std::collections::BTreeSet::new()),
             ),
             |read, gone| {
-                Some(bae_library::AlbumSelectionSnapshot { requested: read.request.clone(), gone })
+                Some(crate::live_reads::AlbumSelectionSnapshot {
+                    requested: read.request.clone(),
+                    gone,
+                })
             },
         )
     }
@@ -730,10 +733,10 @@ impl AppServices {
 
     delegate_lib!(store, is_sync_paused => uploads_paused() -> bool);
 
-    delegate_sync!(manager, watch_outbox_transfers => watch_outbox_transfers() -> bae_library::OutboxTransfersWatch);
+    delegate_sync!(transfers, watch_outbox_transfers => watch_outbox_transfers() -> bae_transfers::OutboxTransfersWatch);
     delegate_sync!(manager, watch_activity_bars => watch_activity_bars() -> bae_library::ActivityBarsWatch);
-    delegate_sync!(manager, watch_upload_file_transfers => watch_upload_file_transfers() -> bae_library::FileTransfersWatch);
-    delegate_sync!(manager, watch_pin_file_transfers => watch_pin_file_transfers() -> bae_library::FileTransfersWatch);
+    delegate_sync!(transfers, watch_upload_file_transfers => watch_upload_file_transfers() -> bae_transfers::FileTransfersWatch);
+    delegate_sync!(transfers, watch_pin_file_transfers => watch_pin_file_transfers() -> bae_transfers::FileTransfersWatch);
 
     /// Set how playback evens out loudness on this device. The setting is
     /// written first, then playback applies it at once to the track playing

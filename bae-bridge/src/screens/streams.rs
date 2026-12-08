@@ -61,7 +61,7 @@ fn release_transfers_held<Progress>(
 
 /// The files being sent together as their stream holds them: only while
 /// any is being sent.
-fn upload_total(transfer: bae_library::UploadTransfer) -> Option<BridgeFastValue> {
+fn upload_total(transfer: bae_transfers::UploadTransfer) -> Option<BridgeFastValue> {
     transfer.bar.is_some().then(|| BridgeFastValue::UploadTotal {
         transfer: crate::types::BridgeUploadTransfer::from_core(transfer),
     })
@@ -83,8 +83,8 @@ fn file_shares_held(shares: BTreeMap<coven::FileId, f64>) -> HashMap<Vec<u8>, Br
 }
 
 /// Write each batch of a file transfer watch, keyed by file id.
-fn write_file_changes(writer: &StreamWriter, changes: Vec<bae_library::FileTransferChange>) {
-    use bae_library::FileTransferChange;
+fn write_file_changes(writer: &StreamWriter, changes: Vec<bae_transfers::FileTransferChange>) {
+    use bae_transfers::FileTransferChange;
     for change in changes {
         match change {
             FileTransferChange::Updated { file, fraction } => {
@@ -103,7 +103,7 @@ fn write_file_changes(writer: &StreamWriter, changes: Vec<bae_library::FileTrans
 fn write_outbox_transfers(
     releases: &StreamWriter,
     total: &StreamWriter,
-    transfers: bae_library::OutboxTransfers,
+    transfers: bae_transfers::OutboxTransfers,
 ) {
     releases.reset(
         transfers

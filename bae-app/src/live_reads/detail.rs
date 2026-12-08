@@ -9,7 +9,7 @@ use super::*;
 pub fn subscribe_album_head(
     library: &LibraryManager,
     library_views: &LibraryViews,
-) -> bae_library::LiveDetail<bae_views::album_detail::AlbumHead> {
+) -> crate::live_reads::LiveDetail<bae_views::album_detail::AlbumHead> {
     detail_read(library, library_views.subscribe_album_head(None), |head| head)
 }
 
@@ -19,7 +19,7 @@ pub fn subscribe_album_head(
 pub fn subscribe_album_release_choices(
     library: &LibraryManager,
     library_views: &LibraryViews,
-) -> bae_library::LiveDetail<
+) -> crate::live_reads::LiveDetail<
     bae_views::album_detail::AlbumReleaseChoices,
     bae_views::album_detail::AlbumDetailRequest,
 > {
@@ -31,7 +31,7 @@ pub fn subscribe_album_release_choices(
 pub fn subscribe_album_release(
     library: &LibraryManager,
     library_views: &LibraryViews,
-) -> bae_library::LiveDetail<
+) -> crate::live_reads::LiveDetail<
     bae_views::album_detail::AlbumRelease,
     bae_views::album_detail::AlbumDetailRequest,
 > {
@@ -43,7 +43,7 @@ pub fn subscribe_album_release(
 pub fn subscribe_album_track_list(
     library: &LibraryManager,
     library_views: &LibraryViews,
-) -> bae_library::LiveDetail<
+) -> crate::live_reads::LiveDetail<
     bae_views::album_detail::AlbumTrackList,
     bae_views::album_detail::AlbumDetailRequest,
 > {
@@ -59,7 +59,7 @@ pub fn subscribe_album_track_list(
 pub fn subscribe_release_storage_band(
     library: &LibraryManager,
     library_views: &LibraryViews,
-) -> bae_library::LiveDetail<bae_views::release_storage_band::ReleaseStorageBand> {
+) -> crate::live_reads::LiveDetail<bae_views::release_storage_band::ReleaseStorageBand> {
     detail_read(library, library_views.subscribe_release_storage_band(None), |band| band)
 }
 
@@ -69,7 +69,7 @@ pub fn subscribe_release_storage_band(
 pub fn subscribe_release_details(
     library: &LibraryManager,
     library_views: &LibraryViews,
-) -> bae_library::LiveDetail<bae_views::album_detail::ReleaseDetails> {
+) -> crate::live_reads::LiveDetail<bae_views::album_detail::ReleaseDetails> {
     detail_read(library, library_views.subscribe_release_details(None), |details| details)
 }
 
@@ -78,7 +78,7 @@ pub fn subscribe_release_details(
 pub fn subscribe_track_credits(
     library: &LibraryManager,
     library_views: &LibraryViews,
-) -> bae_library::LiveDetail<bae_views::album_detail::TrackCredits> {
+) -> crate::live_reads::LiveDetail<bae_views::album_detail::TrackCredits> {
     detail_read(library, library_views.subscribe_track_credits(None), |credits| credits)
 }
 
@@ -88,7 +88,7 @@ pub fn subscribe_track_credits(
 pub fn subscribe_person_head(
     library: &LibraryManager,
     library_views: &LibraryViews,
-) -> bae_library::LiveDetail<bae_views::person_page::PersonHead> {
+) -> crate::live_reads::LiveDetail<bae_views::person_page::PersonHead> {
     detail_read(library, library_views.subscribe_person_head(None), |head| head)
 }
 
@@ -97,7 +97,7 @@ pub fn subscribe_person_head(
 pub fn subscribe_person_edit_text(
     library: &LibraryManager,
     library_views: &LibraryViews,
-) -> bae_library::LiveDetail<
+) -> crate::live_reads::LiveDetail<
     bae_views::person_editor::PersonEditText,
     bae_views::person_editor::PersonEditTextRequest,
 > {
@@ -109,7 +109,7 @@ pub fn subscribe_person_edit_text(
 pub fn subscribe_playlist_head(
     library: &LibraryManager,
     library_views: &LibraryViews,
-) -> bae_library::LiveDetail<bae_views::playlists::PlaylistHead> {
+) -> crate::live_reads::LiveDetail<bae_views::playlists::PlaylistHead> {
     detail_read(library, library_views.subscribe_playlist_head(None), |head| head)
 }
 
@@ -118,7 +118,7 @@ pub fn subscribe_playlist_head(
 pub fn subscribe_playlist_entries(
     library: &LibraryManager,
     library_views: &LibraryViews,
-) -> bae_library::LiveDetail<bae_views::playlists::PlaylistEntries> {
+) -> crate::live_reads::LiveDetail<bae_views::playlists::PlaylistEntries> {
     detail_read(library, library_views.subscribe_playlist_entries(None), |entries| entries)
 }
 
@@ -127,7 +127,7 @@ pub fn subscribe_playlist_entries(
 pub fn subscribe_work_detail(
     library: &LibraryManager,
     library_views: &LibraryViews,
-) -> bae_library::LiveDetail<bae_views::album_detail::WorkDetail> {
+) -> crate::live_reads::LiveDetail<bae_views::album_detail::WorkDetail> {
     detail_read(
         library,
         library_views.subscribe_work_detail(None),
@@ -141,13 +141,13 @@ pub fn detail_read<Projection, Value, Id>(
     library: &LibraryManager,
     query: coven::ReconfigurableLiveQuery<Option<Id>, Projection, bae_store::DbError>,
     resolve: impl Fn(Projection) -> Option<Value> + Send + 'static,
-) -> bae_library::LiveDetail<Value, Id>
+) -> crate::live_reads::LiveDetail<Value, Id>
 where
     Projection: Clone + PartialEq + Send + 'static,
     Value: Send + 'static,
     Id: Clone + PartialEq + Send + Sync + 'static,
 {
-    follow_request(library, query, move |id, projection| bae_library::DetailSnapshot {
+    follow_request(library, query, move |id, projection| crate::live_reads::DetailSnapshot {
         id: id.clone(),
         value: resolve(projection),
     })

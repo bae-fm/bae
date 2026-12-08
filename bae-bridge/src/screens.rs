@@ -95,61 +95,61 @@ live_query_read!(
 #[cfg(desktop)]
 live_query_read!(
     bae_app::live_reads::LiveImportCandidate
-        => bae_library::DetailSnapshot<bae_import::ImportCandidateHead, bae_import::CandidateKey>
+        => bae_app::live_reads::DetailSnapshot<bae_import::ImportCandidateHead, bae_import::CandidateKey>
 );
 
 #[cfg(desktop)]
 live_query_read!(
     bae_app::live_reads::LiveImportCandidateSummary
-        => bae_library::DetailSnapshot<bae_import::CandidateDraftSummary, bae_import::CandidateKey>
+        => bae_app::live_reads::DetailSnapshot<bae_import::CandidateDraftSummary, bae_import::CandidateKey>
 );
 
 #[cfg(desktop)]
 live_query_read!(
     bae_app::live_reads::LiveImportCandidateAlbumArtists
-        => bae_library::DetailSnapshot<bae_import::ArtistField, bae_import::CandidateKey>
+        => bae_app::live_reads::DetailSnapshot<bae_import::ArtistField, bae_import::CandidateKey>
 );
 
 #[cfg(desktop)]
 live_query_read!(
     bae_app::live_reads::LiveImportCandidateTracks
-        => bae_library::DetailSnapshot<Vec<bae_import::TrackTableSide>, bae_import::CandidateKey>
+        => bae_app::live_reads::DetailSnapshot<Vec<bae_import::TrackTableSide>, bae_import::CandidateKey>
 );
 
 #[cfg(desktop)]
 live_query_read!(
     bae_app::live_reads::LiveImportCandidateFiles
-        => bae_library::DetailSnapshot<Vec<bae_import::MappingFileRow>, bae_import::CandidateKey>
+        => bae_app::live_reads::DetailSnapshot<Vec<bae_import::MappingFileRow>, bae_import::CandidateKey>
 );
 
 #[cfg(desktop)]
 live_query_read!(
     bae_app::live_reads::LiveImportCandidateImages
-        => bae_library::DetailSnapshot<Vec<bae_import::MappingImage>, bae_import::CandidateKey>
+        => bae_app::live_reads::DetailSnapshot<Vec<bae_import::MappingImage>, bae_import::CandidateKey>
 );
 
 #[cfg(desktop)]
 live_query_read!(
     bae_app::live_reads::LiveInvalidCandidateHead
-        => bae_library::DetailSnapshot<bae_import::triage::InvalidRow, bae_import::CandidateKey>
+        => bae_app::live_reads::DetailSnapshot<bae_import::triage::InvalidRow, bae_import::CandidateKey>
 );
 
 #[cfg(desktop)]
 live_query_read!(
     bae_app::live_reads::LiveInvalidCandidateFiles
-        => bae_library::DetailSnapshot<Vec<bae_import::MappingFile>, bae_import::CandidateKey>
+        => bae_app::live_reads::DetailSnapshot<Vec<bae_import::MappingFile>, bae_import::CandidateKey>
 );
 
 #[cfg(desktop)]
 live_query_read!(
     bae_app::live_reads::LiveImportCandidateFiledAlbum
-        => bae_library::DetailSnapshot<bae_import::DraftAlbum, bae_import::CandidateKey>
+        => bae_app::live_reads::DetailSnapshot<bae_import::DraftAlbum, bae_import::CandidateKey>
 );
 
 #[cfg(desktop)]
 live_query_read!(
     bae_app::live_reads::LiveImportCandidateLeftOut
-        => bae_library::DetailSnapshot<bae_import::LeftOutAudio, bae_import::CandidateKey>
+        => bae_app::live_reads::DetailSnapshot<bae_import::LeftOutAudio, bae_import::CandidateKey>
 );
 
 /// A screen's read as the app pulls it: `$object` holds `$inner`, a
