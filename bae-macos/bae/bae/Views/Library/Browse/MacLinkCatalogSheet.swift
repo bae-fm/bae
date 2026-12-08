@@ -42,7 +42,10 @@ struct MacLinkCatalogSheet: View {
             title: Text("Link \(bridgeLookupCatalogName(catalog: catalog))"),
             width: 480
         ) {
-            VStack(alignment: .leading, spacing: ThemeSpace.related) {
+            VStack(
+                alignment: .leading,
+                spacing: ThemeSpace.related + ThemeSpace.line
+            ) {
                 FieldColumn {
                     MacTextField("Name", labelHidden: true) {
                         BoxedField(placeholder: "Name", text: $name)

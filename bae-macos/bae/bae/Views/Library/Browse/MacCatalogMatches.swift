@@ -15,6 +15,10 @@ struct MacCatalogMatches: View {
                 row(match)
             }
         }
+        // The board's list sits a field inset below the field and an inline
+        // gap above the footer.
+        .padding(.top, ThemeSpace.fieldInset)
+        .padding(.bottom, ThemeSpace.inline)
     }
 
     private func row(_ match: BridgeCatalogArtistMatch) -> some View {
@@ -37,7 +41,7 @@ struct MacCatalogMatches: View {
                     .themeText(.detail)
                     .foregroundStyle(Theme.textTertiary)
             }
-            .padding(.horizontal, ThemeSpace.related)
+            .padding(.horizontal, ThemeSpace.fieldInset)
             .padding(.vertical, ThemeSpace.related)
             .frame(maxWidth: .infinity, alignment: .leading)
             .background(
