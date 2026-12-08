@@ -363,8 +363,11 @@ extension GridMotionChecks {
             )
             // The pictures have one pixel for each point, so an edge lands on
             // a whole pixel, up to half a point from the card's frame, and
-            // the extent counts the pixels at least half covered.
-            if distance(drawn, place) > 1 {
+            // the extent counts the pixels at least half covered. The
+            // compositor draws a moving cover between the samples, which
+            // read the presentation at the display link's frame: a picture
+            // and the sample it matches best can differ by a point more.
+            if distance(drawn, place) > 2 {
                 found.append(
                     "the cover of \(key) is drawn at \(drawn), its card's frame gives \(place)"
                 )

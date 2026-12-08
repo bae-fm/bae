@@ -92,18 +92,17 @@ struct LibrarySidePaneSpringTests {
             }
     }
 
-    /// The animations of the layers under `window`'s content whose key
-    /// starts with `name`.
+    /// The animations of the layers of the views under `window`'s content
+    /// whose key starts with `name`.
     private static func springs(in window: NSWindow, named name: String)
         -> [CAAnimation]
     {
-        func animations(under layer: CALayer) -> [CAAnimation] {
-            let own = (layer.animationKeys() ?? [])
+        func animations(under view: NSView) -> [CAAnimation] {
+            let own = (view.layer?.animationKeys() ?? [])
                 .filter { $0.hasPrefix(name) }
-                .compactMap { layer.animation(forKey: $0) }
-            return own
-                + (layer.sublayers ?? []).flatMap { animations(under: $0) }
+                .compactMap { view.layer?.animation(forKey: $0) }
+            return own + view.subviews.flatMap { animations(under: $0) }
         }
-        return window.contentView?.layer.map { animations(under: $0) } ?? []
+        return window.contentView.map { animations(under: $0) } ?? []
     }
 }
