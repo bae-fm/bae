@@ -31,6 +31,11 @@ final class LibraryModeTitleWords {
     /// The views that draw the words, which SwiftUI owns.
     private let views = NSHashTable<LibraryModeTitleView>.weakObjects()
 
+    /// The layers of the views that draw the words.
+    var layers: [CALayer] {
+        views.allObjects.compactMap(\.layer)
+    }
+
     /// The words' box at `collapse`, as SwiftUI lays out a line of text: as
     /// wide as the words and as tall as the name's font's line, in whole
     /// pixels at `scale`, or as they are with no window.
@@ -136,6 +141,9 @@ final class LibraryModeTitleView: NSView {
     init(words: LibraryModeTitleWords) {
         self.words = words
         super.init(frame: .zero)
+        // The layer holds the words as drawn at the size the view has, so a
+        // motion that resizes the view stretches them on the compositor.
+        wantsLayer = true
         words.add(self)
     }
 

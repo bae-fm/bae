@@ -116,9 +116,12 @@ final class LibraryHeadingNSView: NSView {
     }
 
     /// The layers of the heading and of the views it places in its row,
-    /// which a motion moves from where they stood.
+    /// and of the views that draw the name, which a motion moves from where
+    /// they stood: the name's layer grows or shrinks to its new size on the
+    /// compositor, with the name drawn once at the size the motion ends at.
     var motionLayers: [CALayer?] {
         [layer, row.layer, back.layer, titleButton.layer, trailing.layer]
+            + words.layers
     }
 
     /// The heading's height at `collapse`: its paddings and its row.
