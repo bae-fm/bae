@@ -166,14 +166,7 @@ extension GridMotionChecks {
         let placed = passes[first].slots
         return passes[(first + 1)..<rest]
             .compactMap { pass in
-                let moved = pass.slots
-                    .compactMap { key, frame -> String? in
-                        guard let from = placed[key],
-                            distance(from, frame) > 0.5
-                        else { return nil }
-                        return "\(key) \(from) to \(frame)"
-                    }
-                    .sorted()
+                let moved = movedSlots(pass, from: placed)
                 guard !moved.isEmpty else { return nil }
                 return
                     "\(step): a pass at \(at(pass)), \(Int((pass.time - began) * 1000)) ms in, moved \(moved.count) slots in the motion: \(moved.prefix(3).joined(separator: ", "))"
@@ -408,8 +401,21 @@ extension GridMotionChecks {
         from previous: MotionRecording.Pass?
     ) -> Bool {
         guard let previous else { return true }
-        return pass.slots.contains { key, frame in
-            previous.slots[key].map { distance($0, frame) > 0.5 } ?? false
-        }
+        return !movedSlots(pass, from: previous.slots).isEmpty
+    }
+
+    /// Each slot `pass` put more than half a point from where `placed` had
+    /// it, with both frames, in key order.
+    private static func movedSlots(
+        _ pass: MotionRecording.Pass,
+        from placed: [String: CGRect]
+    ) -> [String] {
+        pass.slots
+            .compactMap { key, frame -> String? in
+                guard let from = placed[key], distance(from, frame) > 0.5
+                else { return nil }
+                return "\(key) \(from) to \(frame)"
+            }
+            .sorted()
     }
 }
