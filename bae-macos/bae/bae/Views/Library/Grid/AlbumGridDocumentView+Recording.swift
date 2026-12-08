@@ -3,9 +3,11 @@
 
     extension AlbumGridDocumentView {
         /// Gives the test's motion recording the facts of the layout pass
-        /// that just ran: the scroll offset, whether a motion runs, and each
+        /// that just ran: the scroll offset, whether a motion runs, the
+        /// motion's spring with the share of its way the pass laid the slots
+        /// at (`reached`, nil for a pass that laid out no slot), and each
         /// slot's frame in points from the window's top left.
-        func recordPass() {
+        func recordPass(reached: CGFloat? = nil) {
             guard let recorder, let window,
                 let viewport, let scroll = enclosingScrollView
             else { return }
@@ -25,6 +27,14 @@
                     time: CACurrentMediaTime(),
                     offset: scroll.contentView.bounds.origin.y,
                     motion: motion != nil,
+                    spring: motion.flatMap { motion in
+                        reached.map {
+                            MotionRecorder.PassSpring(
+                                start: motion.track.start,
+                                reached: Double($0)
+                            )
+                        }
+                    },
                     visible: fromTop(visible),
                     anchor: anchor,
                     content: bounds.height,
@@ -172,11 +182,12 @@
             )
         }
 
-        /// Records the pass that just ran, then tells a UI test what it
+        /// Records the pass that just ran, which laid the slots out at
+        /// `reached` of the motion's way, then tells a UI test what it
         /// shows: that the grid has rows, and that no motion is left to
         /// come to rest, which a change that landed at once never had.
-        func recordAndAnnounce(hasRows: Bool) {
-            recordPass()
+        func recordAndAnnounce(hasRows: Bool, reached: CGFloat) {
+            recordPass(reached: reached)
             if let viewport, !viewport.animating, pending == nil {
                 viewport.onRest()
             }

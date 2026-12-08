@@ -23,8 +23,16 @@ enum GridMotionChecks {
                         String(format: "+%.0f ms", (pass.time - $0.time) * 1000)
                     } ?? "first"
                 let top = topCard(pass).map { "\($0.key) at \($0.frame)" }
+                let spring =
+                    pass.spring.map {
+                        String(
+                            format: " reached %.3f of a spring begun at %.3f",
+                            $0.reached,
+                            $0.start
+                        )
+                    } ?? ""
                 return
-                    "\(at(pass)) \(gap) \(pass.motion ? "motion" : "rest") offset \(pass.offset) visible \(pass.visible) anchor \(pass.anchor) top \(top ?? "none")"
+                    "\(at(pass)) \(gap) \(pass.motion ? "motion" : "rest")\(spring) offset \(pass.offset) visible \(pass.visible) anchor \(pass.anchor) top \(top ?? "none")"
             }
             .joined(separator: "\n")
     }

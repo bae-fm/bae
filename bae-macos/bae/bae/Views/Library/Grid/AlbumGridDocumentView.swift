@@ -206,7 +206,7 @@ final class AlbumGridDocumentView: NSView {
             }
         )
         #if DEBUG
-            recordAndAnnounce(hasRows: rows != nil)
+            recordAndAnnounce(hasRows: rows != nil, reached: reached)
         #endif
     }
 

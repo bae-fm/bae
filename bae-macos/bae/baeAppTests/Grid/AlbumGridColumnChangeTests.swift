@@ -7,9 +7,11 @@ import Testing
 /// The person resizes the window across a column count, in a window of the
 /// running app, read from the app's own recording of its grid
 /// (`MotionRecording`). At two scroll places and both window sizes:
-/// - the column change runs over several frames, cards show between their
-///   places, and every card that stays in view stands between its place
-///   before and its place after on each of them;
+/// - the column change runs on its spring until the spring settles, every
+///   pass laid out while the spring is partway shows the cards between their
+///   places, and every frame shows each card that stays in view between its
+///   place before and its place after, however few frames the machine
+///   draws;
 /// - the card on top stays at its place on screen, where the content allows;
 /// - in the frame in which the motion comes to rest, no card moves farther
 ///   than the spring still had to go;
@@ -91,7 +93,7 @@ struct AlbumGridColumnChangeTests {
                 Self.resize(run.window, toWidth: Self.crossing(size))
             }
             let after = try #require(change.passes.last)
-            var found = Self.slidesBetween(change.samples, before, after)
+            var found = Self.slidesBetween(change, before, after)
             // The card on top stays where it stands on screen, where the
             // content allows: not at the end of the list.
             if place == .middle {
@@ -111,54 +113,72 @@ struct AlbumGridColumnChangeTests {
         }
     }
 
-    /// The change runs over several frames, cards show between their places
-    /// before and after, and each card that stays in view stands between
-    /// those places on each of the frames.
+    /// The change runs on its spring until the spring settles
+    /// (`springRuns`); each pass laid out while the spring is between 5 and
+    /// 95 percent of its way shows each card that moves more than 20 points
+    /// away from both its places; and each card that stays in view stands
+    /// between its places before and after on every frame. A machine that
+    /// lays out few passes may lay none out partway, and one that draws few
+    /// frames may show none of the motion: what they show is still judged.
     private static func slidesBetween(
-        _ samples: [MotionRecording.Sample],
+        _ change: RecordedChange,
         _ before: MotionRecording.Pass,
         _ after: MotionRecording.Pass
     ) -> [String] {
-        var found: [String] = []
-        let moving = samples.filter(\.motion)
-        if moving.count < 3 {
-            found.append(
-                "the column change ran over \(moving.count) samples with motion"
-            )
+        var found = springRuns(change.passes)
+        let moving = change.samples.filter(\.motion)
+        let partway = change.passes.filter { pass in
+            pass.spring.map { (0.05...0.95).contains($0.reached) } ?? false
         }
-        var moved = 0
         for key in GridMotionChecks.cards(before).keys {
             guard let start = seen(key, in: before),
                 let end = seen(key, in: after)
             else { continue }
             let slack = 2 + 0.02 * GridMotionChecks.distance(start, end)
             let box = start.union(end).insetBy(dx: -slack, dy: -slack)
-            var between = 0
             for sample in moving {
-                guard let card = seen(key, in: sample) else { continue }
-                if !box.contains(card) {
-                    found.append(
-                        "\(GridMotionChecks.at(sample)): \(key) at \(card), outside \(start) to \(end)"
-                    )
-                }
-                if GridMotionChecks.distance(card, start) > 2,
-                    GridMotionChecks.distance(card, end) > 2
-                {
-                    between += 1
-                }
+                guard let card = seen(key, in: sample), !box.contains(card)
+                else { continue }
+                found.append(
+                    "\(GridMotionChecks.at(sample)): \(key) at \(card), outside \(start) to \(end)"
+                )
             }
-            // A machine that draws few frames shows a spring of the grid's
-            // length in as few as one frame between its ends.
-            if GridMotionChecks.distance(start, end) > 20 && between > 0 {
-                moved += 1
+            guard GridMotionChecks.distance(start, end) > 20 else { continue }
+            for pass in partway {
+                guard let card = seen(key, in: pass),
+                    GridMotionChecks.distance(card, start) <= 2
+                        || GridMotionChecks.distance(card, end) <= 2
+                else { continue }
+                found.append(
+                    "\(GridMotionChecks.at(pass)): \(key) at \(card) stands at its place before or after, \(start) or \(end), with the spring partway"
+                )
             }
-        }
-        if moved < 3 {
-            found.append(
-                "\(moved) cards moved through a frame between their places"
-            )
         }
         return found
+    }
+
+    /// The motion of `passes` runs on its spring until the spring settles:
+    /// the first pass at rest after the last pass on the spring comes no
+    /// sooner than the spring's settling time after that spring began. The
+    /// spring begins and settles by the clock's frame times, which stand up
+    /// to a display frame ahead of the time a pass records, so the pass at
+    /// rest may come up to 50 ms early.
+    fileprivate static func springRuns(
+        _ passes: [MotionRecording.Pass]
+    ) -> [String] {
+        guard let last = passes.lastIndex(where: { $0.spring != nil }),
+            let spring = passes[last].spring
+        else { return ["no pass laid the cards out on a spring"] }
+        guard
+            let rest = passes[(last + 1)...].first(where: { !$0.motion })
+        else { return ["the motion came to no rest"] }
+        let settles = AlbumGridMotion.Kind.detailSpring.settlingDuration
+        let ran = rest.time - spring.start
+        return ran >= settles - 0.05
+            ? []
+            : [
+                "the motion came to rest \(Int(ran * 1000)) ms after its spring began, which settles in \(Int(settles * 1000)) ms"
+            ]
     }
 
     private static func topCardStays(
@@ -178,7 +198,7 @@ struct AlbumGridColumnChangeTests {
     }
 
     /// The first sample at rest shows no card farther from where the last
-    /// sample in motion showed it than the spring still had to go: setting
+    /// sample in motion, if any, showed it than the spring still had to go: setting
     /// the scroll offset moves nothing. Frames that come far apart, as on a
     /// loaded machine, leave the last sample in motion short of the end. The
     /// last sample in motion shows a pass laid out after the sample before
@@ -188,9 +208,14 @@ struct AlbumGridColumnChangeTests {
     private static func restMovesNothing(
         _ samples: [MotionRecording.Sample]
     ) -> [String] {
-        guard let moving = samples.lastIndex(where: \.motion),
-            moving + 1 < samples.count
-        else { return ["no sample shows the motion and then its rest"] }
+        // A machine that draws few frames may show none of the motion,
+        // which leaves no last frame in motion to judge the rest by.
+        guard let moving = samples.lastIndex(where: \.motion) else {
+            return []
+        }
+        guard moving + 1 < samples.count else {
+            return ["no sample shows the motion's rest"]
+        }
         let end = moving + 1
         let last = samples[moving]
         let rest = samples[end]
@@ -235,21 +260,14 @@ struct AlbumGridColumnChangeTests {
             let columns = GridMotionChecks.topRow(before).count
             let began = CACurrentMediaTime()
             Self.resize(run.window, toWidth: Self.crossing(size))
-            // The slide is under way on screen: the last two samples of the
-            // motion show the cards at different places, so the second
-            // change comes while the cards move.
-            try await Wait.until("the samples to show the slide moving cards") {
-                let moving = run.recording.samples()
-                    .filter { $0.time > began && $0.motion }
-                guard moving.count >= 2 else { return false }
-                let last = moving[moving.count - 1]
-                let previous = moving[moving.count - 2]
-                return GridMotionChecks.cards(last)
-                    .contains { key, frame in
-                        previous.slots[key]
-                            .map { GridMotionChecks.distance($0, frame) > 1 }
-                            ?? false
-                    }
+            // The slide is under way: a pass has laid the cards out on the
+            // spring past their start, so the second change comes while the
+            // cards move, however few frames the machine lays out.
+            try await Wait.until("a pass to lay the slide out partway") {
+                guard let pass = run.recording.passes().last,
+                    pass.time > began, let spring = pass.spring
+                else { return false }
+                return spring.reached > 0
             }
             let second = CACurrentMediaTime()
             Self.resize(run.window, toWidth: size.size.width)
@@ -262,13 +280,8 @@ struct AlbumGridColumnChangeTests {
             }
             try await run.recording.samplesCatchUp()
             let samples = run.recording.samples().filter { $0.time >= began }
-            var found: [String] = []
-            let afterSecond = samples.filter { $0.time > second && $0.motion }
-            if afterSecond.count < 3 {
-                found.append(
-                    "the second change ran over \(afterSecond.count) samples with motion"
-                )
-            }
+            let passes = run.recording.passes().filter { $0.time > second }
+            var found = Self.springRuns(passes)
             found += GridMotionChecks.scroll(samples)
             #expect(
                 found.isEmpty,
