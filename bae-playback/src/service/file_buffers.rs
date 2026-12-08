@@ -79,7 +79,7 @@ impl FileBuffers {
     /// next-track preload's reader yields to them, and follow the bytes it
     /// plays from INDEX 01. Called wherever a track becomes the current one.
     pub(super) fn mark_foreground(&self, prepared: &PlaybackPreparedTrack) {
-        let buffer_ids = prepared.segments.iter().map(|segment| segment.buffer.id()).collect();
+        let buffer_ids = prepared.segments.iter().map(|segment| segment.buffer().id()).collect();
         self.arbiter.set_foreground(buffer_ids, &prepared.track_id);
         self.playing.send_replace(prepared.playing_bytes());
     }
@@ -126,9 +126,9 @@ impl FileBuffers {
     ) {
         for segment in &prepared.segments {
             if retained_file_ids.contains(segment.file_id.as_str()) {
-                segment.buffer.wake_readers();
+                segment.buffer().wake_readers();
             } else {
-                segment.buffer.cancel();
+                segment.buffer().cancel();
                 self.cached.remove(&segment.file_id);
             }
         }

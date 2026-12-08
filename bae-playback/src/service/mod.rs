@@ -215,7 +215,7 @@ impl PlaybackPreparedTrack {
 
     /// Whether this track reads its bytes from the buffer with this id.
     fn reads_buffer(&self, buffer_id: u64) -> bool {
-        self.segments.iter().any(|segment| segment.buffer.id() == buffer_id)
+        self.segments.iter().any(|segment| segment.buffer().id() == buffer_id)
     }
 
     /// The distinct release files this track plays from.
@@ -238,11 +238,11 @@ impl PlaybackPreparedTrack {
             self.track_id.clone(),
             TrackBytes::new(
                 main.span,
-                main.buffer.get_total_size(),
+                main.buffer().get_total_size(),
                 main.scrub_points.as_slice(),
                 samples,
             ),
-            main.buffer.subscribe_held(),
+            main.buffer().subscribe_held(),
         ))
     }
 }
@@ -332,7 +332,7 @@ fn discard_preloaded_decoder(
 ) {
     cancel_token.store(true, std::sync::atomic::Ordering::Release);
     for segment in &prepared.segments {
-        segment.buffer.wake_readers();
+        segment.buffer().wake_readers();
     }
 }
 

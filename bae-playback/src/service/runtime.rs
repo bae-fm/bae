@@ -127,7 +127,7 @@ impl PlaybackService {
         {
             cancel_token.store(true, std::sync::atomic::Ordering::Release);
             for segment in &prepared.segments {
-                segment.buffer.wake_readers();
+                segment.buffer().wake_readers();
             }
             drop(handle);
             if let Some((decoder, buffers)) = outgoing_decoder {

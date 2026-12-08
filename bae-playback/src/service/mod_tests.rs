@@ -387,13 +387,13 @@ pub(super) fn test_prepared_track_with_file(
 ) -> PlaybackPreparedTrack {
     PlaybackPreparedTrack {
         track_id: track_id.to_string(),
-        segments: vec![PreparedAudioSegment {
-            role: DbAudioSegmentRole::Main,
-            file_id: file_id.to_string(),
+        segments: vec![PreparedAudioSegment::new(
+            DbAudioSegmentRole::Main,
+            file_id.to_string(),
             buffer,
-            span: bae_records::SegmentSpan::whole_file(),
-            scrub_points: bae_records::ScrubPoints::new(Vec::new()),
-        }],
+            bae_records::SegmentSpan::whole_file(),
+            bae_records::ScrubPoints::new(Vec::new()),
+        )],
         sample_rate: 44_100,
         channels: 2,
         generated_pregap_frames: 0,
@@ -927,30 +927,30 @@ fn prepared_track_with_pregap_segments(
         std::time::Duration::from_millis(1010),
     );
     prepared.segments = vec![
-        PreparedAudioSegment {
-            role: DbAudioSegmentRole::AudioPregap,
-            file_id: "pregap-file".to_string(),
-            buffer: pregap_buffer.clone(),
-            span: bae_records::SegmentSpan {
+        PreparedAudioSegment::new(
+            DbAudioSegmentRole::AudioPregap,
+            "pregap-file".to_string(),
+            pregap_buffer.clone(),
+            bae_records::SegmentSpan {
                 start_sample: 1_000,
                 end_sample: None,
                 start_byte: Some(100),
                 end_byte: None,
             },
-            scrub_points: bae_records::ScrubPoints::new(Vec::new()),
-        },
-        PreparedAudioSegment {
-            role: DbAudioSegmentRole::Main,
-            file_id: "main-file".to_string(),
-            buffer: main_buffer.clone(),
-            span: bae_records::SegmentSpan {
+            bae_records::ScrubPoints::new(Vec::new()),
+        ),
+        PreparedAudioSegment::new(
+            DbAudioSegmentRole::Main,
+            "main-file".to_string(),
+            main_buffer.clone(),
+            bae_records::SegmentSpan {
                 start_sample: 44_100,
                 end_sample: Some(88_200),
                 start_byte: Some(2_000),
                 end_byte: Some(4_000),
             },
-            scrub_points: bae_records::ScrubPoints::new(Vec::new()),
-        },
+            bae_records::ScrubPoints::new(Vec::new()),
+        ),
     ];
     (prepared, pregap_buffer, main_buffer)
 }

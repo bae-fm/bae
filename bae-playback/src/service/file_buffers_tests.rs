@@ -17,13 +17,13 @@ async fn every_file_the_playing_track_reads_fetches_as_the_playing_one() {
     let mut prepared = test_prepared_track_with_file("track", "main-file", main.clone());
     prepared.segments.insert(
         0,
-        PreparedAudioSegment {
-            role: DbAudioSegmentRole::AudioPregap,
-            file_id: "pregap-file".to_string(),
-            buffer: pregap.clone(),
-            span: bae_records::SegmentSpan::whole_file(),
-            scrub_points: bae_records::ScrubPoints::new(Vec::new()),
-        },
+        PreparedAudioSegment::new(
+            DbAudioSegmentRole::AudioPregap,
+            "pregap-file".to_string(),
+            pregap.clone(),
+            bae_records::SegmentSpan::whole_file(),
+            bae_records::ScrubPoints::new(Vec::new()),
+        ),
     );
 
     buffers.mark_foreground(&prepared);

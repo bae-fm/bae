@@ -86,7 +86,7 @@ pub fn stream_decode(
 pub struct PreparedAudioSegment {
     pub role: DbAudioSegmentRole,
     pub file_id: String,
-    pub buffer: SharedSparseBuffer,
+    buffer: SharedSparseBuffer,
     /// Where this segment sits inside its backing file, in samples and bytes.
     pub span: bae_records::SegmentSpan,
     /// The frames a decode inside this segment starts at.
@@ -94,18 +94,35 @@ pub struct PreparedAudioSegment {
 }
 
 impl PreparedAudioSegment {
+    /// A segment of `role` in the file `file_id`, at `span` of it, its
+    /// bytes read through `buffer`.
+    pub fn new(
+        role: DbAudioSegmentRole,
+        file_id: String,
+        buffer: SharedSparseBuffer,
+        span: bae_records::SegmentSpan,
+        scrub_points: bae_records::ScrubPoints,
+    ) -> Self {
+        Self { role, file_id, buffer, span, scrub_points }
+    }
+
+    /// The buffer the segment's bytes are read through.
+    pub fn buffer(&self) -> &SharedSparseBuffer {
+        &self.buffer
+    }
+
     /// `segment`, its bytes read through `buffer`.
     pub fn of(
         segment: &bae_records::ResolvedTrackAudioSegment,
         buffer: SharedSparseBuffer,
     ) -> Self {
-        Self {
-            role: segment.role.clone(),
-            file_id: segment.file_id.clone(),
+        Self::new(
+            segment.role.clone(),
+            segment.file_id.clone(),
             buffer,
-            span: segment.span,
-            scrub_points: segment.scrub_points.clone(),
-        }
+            segment.span,
+            segment.scrub_points.clone(),
+        )
     }
 
     /// This segment's decoder window, starting `offset` samples in, in a file

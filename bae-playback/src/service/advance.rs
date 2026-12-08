@@ -801,7 +801,7 @@ impl PlaybackService {
         if let Err(error) = attached {
             cancel_token.store(true, std::sync::atomic::Ordering::Release);
             for segment in &next_prepared.segments {
-                segment.buffer.wake_readers();
+                segment.buffer().wake_readers();
             }
             drop(decoder_handle);
             let reason = output::output_start_failed(

@@ -117,7 +117,7 @@ impl PlaybackService {
         };
 
         let old_buffers: Vec<_> =
-            prepared.segments.iter().map(|segment| segment.buffer.clone()).collect();
+            prepared.segments.iter().map(|segment| segment.buffer().clone()).collect();
 
         // The same Loading→ready arc the play path uses: the bar jumps to the seek
         // position via the `Seeked` below, Loading covers the wait for the demanded
