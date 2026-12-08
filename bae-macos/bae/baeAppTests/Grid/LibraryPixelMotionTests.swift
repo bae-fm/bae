@@ -101,9 +101,10 @@ struct LibraryPixelMotionTests {
             let time = CACurrentMediaTime()
             try await run.scroll(by: rest.offset)
             try await Wait.until("the panel to show again") {
-                guard let pixels = recording.frames().last?.pixels() else {
-                    return false
-                }
+                // A picture taken since the scroll back began.
+                guard let last = recording.frames().last, last.time >= time,
+                    let pixels = last.pixels()
+                else { return false }
                 return MotionRecording.Pixels.similar(
                     pixels.colour(x: x, y: y),
                     panel
