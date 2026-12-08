@@ -70,7 +70,8 @@
             guard let layer = root?.layer else { return nil }
             return animating(layer)
                 .map { layer in
-                    String(describing: type(of: layer.delegate ?? layer))
+                    layer.delegate.map { String(describing: type(of: $0)) }
+                        ?? String(describing: type(of: layer))
                 }
         }
 
