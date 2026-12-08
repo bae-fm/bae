@@ -247,9 +247,18 @@ jobs:
           --classpath "$ANDROID_PLATFORM_JAR" --jvm-target "$ANDROID_JAVA_VERSION"
 
     - name: Android Lint
+      id: lint
       # lint { abortOnError = true } is set in app/build.gradle.kts; only errors
       # block the build, warnings are visible in the HTML report.
       run: cd bae-android && ./gradlew "lint${GRADLE_FLAVOR}Debug" --no-daemon
+
+    # Gradle prints only the first error lint finds; the text report holds
+    # every one.
+    - name: Show every Android Lint error
+      if: ${{ failure() && steps.lint.conclusion == 'failure' }}
+      run: |
+        grep -h -A4 ': Error: ' \
+          bae-android/app/build/intermediates/lint_intermediate_text_report/*/*/lint-results-*.txt
 
     - name: Decode signing keystore
       if: inputs.profile == 'release'
