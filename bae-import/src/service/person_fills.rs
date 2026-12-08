@@ -13,17 +13,46 @@ impl ImportService {
         &self,
         targets: Vec<bae_records::FillTarget>,
     ) -> Result<bae_records::PeopleFills, crate::ImportError> {
-        if targets.is_empty() {
-            return Ok(bae_records::PeopleFills::default());
-        }
-        let fetcher = bae_catalogs::person_fill::PersonFetcher::new(
-            self.catalogs.session().await?,
-            self.remote_images.clone(),
-            self.diagnostics.clone(),
-            self.profiles.library_languages().await?,
-        );
-        Ok(self.records.fetch_people_fills(&fetcher, targets).await?)
+        fetch_people_fills(
+            &self.catalogs,
+            &self.records,
+            &self.profiles,
+            &self.remote_images,
+            &self.diagnostics,
+            targets,
+        )
+        .await
     }
+}
+
+/// What the sources give the people `targets`, and the people their fills
+/// name as members or bands that the library lacks, asked through a
+/// session of `catalogs` in the library's languages: what a write that
+/// creates people stores for them (§2.3, "A person's data"). No targets ask
+/// nothing.
+pub(crate) async fn fetch_people_fills<E>(
+    catalogs: &crate::CatalogSessions,
+    records: &bae_records::Records,
+    profiles: &bae_members::Profiles,
+    remote_images: &bae_catalogs::remote_image::RemoteImageCache,
+    diagnostics: &bae_diagnostics::Diagnostics,
+    targets: Vec<bae_records::FillTarget>,
+) -> Result<bae_records::PeopleFills, E>
+where
+    E: From<crate::CatalogSessionError>
+        + From<bae_store::DbError>
+        + From<bae_records::FillFetchError>,
+{
+    if targets.is_empty() {
+        return Ok(bae_records::PeopleFills::default());
+    }
+    let fetcher = bae_catalogs::person_fill::PersonFetcher::new(
+        catalogs.session().await?,
+        remote_images.clone(),
+        diagnostics.clone(),
+        profiles.library_languages().await?,
+    );
+    Ok(records.fetch_people_fills(&fetcher, targets).await?)
 }
 
 #[cfg(test)]

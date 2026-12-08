@@ -119,15 +119,15 @@ impl ReleaseEditor {
         if targets.is_empty() {
             return Ok(bae_records::PeopleFillsWrite::default());
         }
-        let session = self.catalogs.session().await?;
-        let languages = self.profiles.library_languages().await?;
-        let fetcher = bae_catalogs::person_fill::PersonFetcher::new(
-            session,
-            self.remote_images.clone(),
-            self.diagnostics.clone(),
-            languages,
-        );
-        let fills = self.records.fetch_people_fills(&fetcher, targets).await?;
+        let fills = crate::service::person_fills::fetch_people_fills::<ReleaseEditError>(
+            &self.catalogs,
+            &self.records,
+            &self.profiles,
+            &self.remote_images,
+            &self.diagnostics,
+            targets,
+        )
+        .await?;
         Ok(bae_records::PeopleFillsWrite::new(fills, &*self.ids, self.store.now_utc()))
     }
 
