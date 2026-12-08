@@ -471,14 +471,11 @@ extension MacAlbumGrid {
                 hover: false
             ),
             MacAlbumTile.Actions(
-                // A click acts on what the card shows when it comes, which
-                // a quick click before the grid draws again still reads.
                 tap: { modifiers in
                     handleTap(
                         on: albumId,
                         position: position,
                         sectionId: sectionId,
-                        isOpen: isOpen(albumId, in: sectionId),
                         modifiers: modifiers
                     )
                 },
@@ -805,12 +802,11 @@ extension MacAlbumGrid {
 
     /// Cmd toggles the album in the selection, shift extends the range, and a
     /// plain click clears the selection and closes the album's detail when the
-    /// card shows it open (`isOpen`), and opens it otherwise.
+    /// tile shows it open, and opens it otherwise.
     private func handleTap(
         on albumId: String,
         position: Int,
         sectionId: String?,
-        isOpen: Bool,
         modifiers: NSEvent.ModifierFlags
     ) {
         if modifiers.contains(.command) {
@@ -859,7 +855,14 @@ extension MacAlbumGrid {
                     albumId: albumId,
                     sectionId: sectionId
                 )
-                uiStore.selectAlbum(isOpen ? nil : albumId)
+                // The store reads the open album when the click comes,
+                // which a quick click before the grid draws again still
+                // reads.
+                uiStore.toggleAlbum(
+                    albumId,
+                    inOpenGroup: !groupByArtist
+                        || expandedSectionId == sectionId
+                )
             }
         }
     }
