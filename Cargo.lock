@@ -1043,6 +1043,13 @@ dependencies = [
 ]
 
 [[package]]
+name = "bae-gen"
+version = "0.1.0"
+dependencies = [
+ "tempfile",
+]
+
+[[package]]
 name = "bae-identify"
 version = "0.0.0-dev"
 dependencies = [
@@ -1161,7 +1168,7 @@ dependencies = [
 name = "bae-loc"
 version = "0.1.0"
 dependencies = [
- "bae-util",
+ "bae-gen",
  "serde",
  "serde_json",
  "toml",
@@ -1416,7 +1423,7 @@ dependencies = [
 name = "bae-theme"
 version = "0.1.0"
 dependencies = [
- "bae-util",
+ "bae-gen",
  "serde",
  "serde_json",
  "toml",

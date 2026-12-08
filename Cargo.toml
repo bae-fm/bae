@@ -16,6 +16,7 @@ members = [
     "bae-desktop",
     "bae-desktop-cfg",
     "bae-fragments-build",
+    "bae-gen",
     "bae-schema-manifest",
     "bae-diagnostics",
     "bae-identify",
@@ -126,6 +127,7 @@ bae-track-audio = { path = "bae-track-audio" }
 bae-audio-http = { path = "bae-audio-http" }
 bae-transfers = { path = "bae-transfers" }
 bae-types = { path = "bae-types" }
+bae-gen = { path = "bae-gen" }
 bae-util = { path = "bae-util" }
 bae-views = { path = "bae-views" }
 

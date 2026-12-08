@@ -81,7 +81,7 @@ fn emit(theme: &Theme, target: Option<String>, out_dir: Option<PathBuf>) -> Resu
         other => return Err(format!("unknown --target `{other}` (apple|android|web)")),
     };
     for (relative, contents) in files {
-        bae_util::fs::write_if_changed(&out_dir.join(relative), &contents)
+        bae_gen::write_if_changed(&out_dir.join(relative), &contents)
             .map_err(|error| error.to_string())?;
     }
     Ok(())

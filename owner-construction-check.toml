@@ -28,6 +28,7 @@ crate_order = [
     "bae-desktop-cfg",
     "bae-schema-manifest",
     "bae-fragments-build",
+    "bae-gen",
     "bae-mirror",
     "bae-types",
     "bae-util",

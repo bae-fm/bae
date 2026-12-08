@@ -1,0 +1,15 @@
+[package]
+name = "bae-gen"
+version = "0.1.0"
+edition = "2021"
+license = "LicenseRef-UNLICENSED"
+publish = false
+
+[lib]
+name = "bae_gen"
+
+[dev-dependencies]
+tempfile = { workspace = true }
+
+[lints]
+workspace = true

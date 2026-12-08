@@ -137,7 +137,7 @@ fn emit_target(args: &Args, catalog: &Catalog) -> Result<(), String> {
 
     for (relative, contents) in &files {
         let path = out_dir.join(relative);
-        bae_util::fs::write_if_changed(&path, contents).map_err(|error| error.to_string())?;
+        bae_gen::write_if_changed(&path, contents).map_err(|error| error.to_string())?;
         println!("loc-gen: wrote {}", path.display());
     }
     Ok(())

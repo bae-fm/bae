@@ -13,8 +13,8 @@ name = "loc-gen"
 path = "src/bin/loc-gen.rs"
 
 [dependencies]
-# The write that leaves an unchanged generated file alone (bae_util::fs).
-bae-util = { workspace = true }
+# The write that leaves an unchanged generated file alone.
+bae-gen = { workspace = true }
 serde = { workspace = true, features = ["derive"] }
 serde_json = { workspace = true }
 toml = { workspace = true }
