@@ -1,0 +1,84 @@
+package fm.bae.app.ui.work
+
+/**
+ * The budget entries of the screens that list the device's libraries and welcome a device with none: the Libraries
+ * screen and the welcome, which [WorkBudgets] adds to its own, each at the count measured today.
+ */
+internal object LibraryScreenBudgets {
+    private const val EMITS_NO_NODE = "emits no node in this interaction or returns a value; measured at today's count"
+    private const val MEASURED_OVER_DEFAULT = "measured at today's count; no reason for work over the default is known"
+
+    val noRootNode: List<WorkBudgets.NoRootNode> =
+        listOf(
+            WorkBudgets.NoRootNode("LibraryRemovalDialogs", Interaction.OPEN_LIBRARIES, 1, EMITS_NO_NODE),
+            WorkBudgets.NoRootNode("RowContent", Interaction.OPEN_LIBRARIES, 2, EMITS_NO_NODE),
+            WorkBudgets.NoRootNode("androidMenuColor", Interaction.OPEN_LIBRARIES, 2, EMITS_NO_NODE),
+            WorkBudgets.NoRootNode("cardRowSurface", Interaction.OPEN_LIBRARIES, 2, EMITS_NO_NODE),
+            WorkBudgets.NoRootNode("color", Interaction.OPEN_LIBRARIES, 3, EMITS_NO_NODE),
+            WorkBudgets.NoRootNode("libraryDetail", Interaction.OPEN_LIBRARIES, 2, EMITS_NO_NODE),
+            WorkBudgets.NoRootNode("rememberScreenScope", Interaction.OPEN_LIBRARIES, 1, EMITS_NO_NODE),
+            WorkBudgets.NoRootNode("title", Interaction.OPEN_LIBRARIES, 2, EMITS_NO_NODE),
+            WorkBudgets.NoRootNode("rememberScreenScope", Interaction.SWITCH_LIBRARY, 1, EMITS_NO_NODE),
+            WorkBudgets.NoRootNode("AndroidMenuItemStyle", Interaction.LEAVE_OPEN_LIBRARY, 1, EMITS_NO_NODE),
+            WorkBudgets.NoRootNode("androidMenuColor", Interaction.LEAVE_OPEN_LIBRARY, 1, EMITS_NO_NODE),
+            WorkBudgets.NoRootNode("rememberScreenScope", Interaction.LEAVE_OPEN_LIBRARY, 1, EMITS_NO_NODE),
+            WorkBudgets.NoRootNode("AndroidMenu", Interaction.CONFIRM_LIBRARY_REMOVAL, 1, EMITS_NO_NODE),
+            WorkBudgets.NoRootNode("LibraryRemovalDialogs", Interaction.CONFIRM_LIBRARY_REMOVAL, 2, EMITS_NO_NODE),
+            WorkBudgets.NoRootNode("RowContent", Interaction.CONFIRM_LIBRARY_REMOVAL, 2, EMITS_NO_NODE),
+            WorkBudgets.NoRootNode("SavedCodesContent", Interaction.CONFIRM_LIBRARY_REMOVAL, 1, EMITS_NO_NODE),
+            WorkBudgets.NoRootNode("SavedCodesSection", Interaction.CONFIRM_LIBRARY_REMOVAL, 1, EMITS_NO_NODE),
+            WorkBudgets.NoRootNode("androidMenuColor", Interaction.CONFIRM_LIBRARY_REMOVAL, 1, EMITS_NO_NODE),
+            WorkBudgets.NoRootNode("cardRowSurface", Interaction.CONFIRM_LIBRARY_REMOVAL, 4, EMITS_NO_NODE),
+            WorkBudgets.NoRootNode("color", Interaction.CONFIRM_LIBRARY_REMOVAL, 3, EMITS_NO_NODE),
+            WorkBudgets.NoRootNode("disabledContainer", Interaction.CONFIRM_LIBRARY_REMOVAL, 1, EMITS_NO_NODE),
+            WorkBudgets.NoRootNode("disabledContent", Interaction.CONFIRM_LIBRARY_REMOVAL, 2, EMITS_NO_NODE),
+            WorkBudgets.NoRootNode("filledColors", Interaction.CONFIRM_LIBRARY_REMOVAL, 1, EMITS_NO_NODE),
+            WorkBudgets.NoRootNode("libraryDetail", Interaction.CONFIRM_LIBRARY_REMOVAL, 1, EMITS_NO_NODE),
+            WorkBudgets.NoRootNode("outlineColor", Interaction.CONFIRM_LIBRARY_REMOVAL, 1, EMITS_NO_NODE),
+            WorkBudgets.NoRootNode("outlinedColors", Interaction.CONFIRM_LIBRARY_REMOVAL, 1, EMITS_NO_NODE),
+            WorkBudgets.NoRootNode("rememberScanRequest", Interaction.CONFIRM_LIBRARY_REMOVAL, 1, EMITS_NO_NODE),
+            WorkBudgets.NoRootNode("rememberScreenScope", Interaction.CONFIRM_LIBRARY_REMOVAL, 1, EMITS_NO_NODE),
+            WorkBudgets.NoRootNode("title", Interaction.CONFIRM_LIBRARY_REMOVAL, 2, EMITS_NO_NODE),
+            WorkBudgets.NoRootNode("ListedWelcome", Interaction.OPEN_ADD_LIBRARY, 1, EMITS_NO_NODE),
+            WorkBudgets.NoRootNode("color", Interaction.OPEN_ADD_LIBRARY, 2, EMITS_NO_NODE),
+            WorkBudgets.NoRootNode("disabledContainer", Interaction.OPEN_ADD_LIBRARY, 1, EMITS_NO_NODE),
+            WorkBudgets.NoRootNode("disabledContent", Interaction.OPEN_ADD_LIBRARY, 2, EMITS_NO_NODE),
+            WorkBudgets.NoRootNode("filledColors", Interaction.OPEN_ADD_LIBRARY, 1, EMITS_NO_NODE),
+            WorkBudgets.NoRootNode("outlineColor", Interaction.OPEN_ADD_LIBRARY, 1, EMITS_NO_NODE),
+            WorkBudgets.NoRootNode("outlinedColors", Interaction.OPEN_ADD_LIBRARY, 1, EMITS_NO_NODE),
+        )
+
+    val exceptions: List<WorkBudgets.Exception> =
+        listOf(
+            WorkBudgets.Exception("AndroidIconButton", Interaction.OPEN_LIBRARIES, Work.COMPOSITIONS, 6, MEASURED_OVER_DEFAULT),
+            WorkBudgets.Exception("AndroidMenu", Interaction.OPEN_LIBRARIES, Work.COMPOSITIONS, 2, MEASURED_OVER_DEFAULT),
+            WorkBudgets.Exception("AndroidProgress", Interaction.SWITCH_LIBRARY, Work.COMPOSITIONS, 2, MEASURED_OVER_DEFAULT),
+            WorkBudgets.Exception("AndroidProgress", Interaction.LEAVE_OPEN_LIBRARY, Work.COMPOSITIONS, 3, MEASURED_OVER_DEFAULT),
+            WorkBudgets.Exception("AndroidCard", Interaction.CONFIRM_LIBRARY_REMOVAL, Work.MEASURES, 6, MEASURED_OVER_DEFAULT),
+            WorkBudgets.Exception("AndroidCard", Interaction.CONFIRM_LIBRARY_REMOVAL, Work.PLACEMENTS, 6, MEASURED_OVER_DEFAULT),
+            WorkBudgets.Exception("AndroidIconButton", Interaction.CONFIRM_LIBRARY_REMOVAL, Work.COMPOSITIONS, 2, MEASURED_OVER_DEFAULT),
+            WorkBudgets.Exception("AndroidProgress", Interaction.CONFIRM_LIBRARY_REMOVAL, Work.COMPOSITIONS, 7, MEASURED_OVER_DEFAULT),
+            WorkBudgets.Exception("AndroidRow", Interaction.CONFIRM_LIBRARY_REMOVAL, Work.COMPOSITIONS, 4, MEASURED_OVER_DEFAULT),
+            WorkBudgets.Exception(
+                "AndroidWelcomeLibraries",
+                Interaction.CONFIRM_LIBRARY_REMOVAL,
+                Work.COMPOSITIONS,
+                3,
+                MEASURED_OVER_DEFAULT,
+            ),
+            WorkBudgets.Exception(
+                "WelcomeLibrariesContent",
+                Interaction.CONFIRM_LIBRARY_REMOVAL,
+                Work.COMPOSITIONS,
+                3,
+                MEASURED_OVER_DEFAULT,
+            ),
+        )
+
+    val frameExceptions: List<WorkBudgets.FrameException> =
+        listOf(
+            WorkBudgets.FrameException(Interaction.LEAVE_OPEN_LIBRARY, 6, MEASURED_OVER_DEFAULT),
+            WorkBudgets.FrameException(Interaction.CONFIRM_LIBRARY_REMOVAL, 5, MEASURED_OVER_DEFAULT),
+            WorkBudgets.FrameException(Interaction.OPEN_ADD_LIBRARY, 33, MEASURED_OVER_DEFAULT),
+        )
+}

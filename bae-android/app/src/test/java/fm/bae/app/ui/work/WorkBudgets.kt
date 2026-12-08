@@ -72,6 +72,21 @@ enum class Interaction {
 
     /** A filter on the releases list changes which releases it lists. */
     FILTER_RELEASES,
+
+    /** Choosing Libraries in the library screen's ⋮ menu opens the Libraries screen. */
+    OPEN_LIBRARIES,
+
+    /** A tap on another library on the Libraries screen opens it in place of the open one. */
+    SWITCH_LIBRARY,
+
+    /** Choosing Remove… on the open library's row of the Libraries screen closes it, and the welcome asks. */
+    LEAVE_OPEN_LIBRARY,
+
+    /** Confirming the welcome's question removes the library from the device. */
+    CONFIRM_LIBRARY_REMOVAL,
+
+    /** A tap on Add library on the welcome that lists a library opens the sheet of ways to add one. */
+    OPEN_ADD_LIBRARY,
 }
 
 /**
@@ -176,7 +191,8 @@ object WorkBudgets {
     ): List<String> {
         val frames = counter.layoutFrames()
         val over = mutableListOf<String>()
-        val frameBudget = frameExceptions.firstOrNull { it.interaction == interaction }?.frames ?: LAYOUT_FRAMES
+        val frameBudget =
+            (frameExceptions + LibraryScreenBudgets.frameExceptions).firstOrNull { it.interaction == interaction }?.frames ?: LAYOUT_FRAMES
         if (frames > frameBudget) over += "the window laid out in $frames frames, over its budget of $frameBudget"
         for (name in (counter.compositions().keys + counter.laidOut()).sorted()) {
             val counts =
@@ -206,12 +222,22 @@ object WorkBudgets {
         val defaults =
             mapOf(
                 Work.COMPOSITIONS to
-                    (noRootNode.firstOrNull { it.name == name && it.interaction == interaction }?.compositions ?: instances),
+                    (
+                        (noRootNode + LibraryScreenBudgets.noRootNode)
+                            .firstOrNull {
+                                it.name == name && it.interaction == interaction
+                            }?.compositions
+                            ?: instances
+                    ),
                 Work.MEASURES to instances * frames,
                 Work.PLACEMENTS to instances * frames,
                 Work.INTRINSICS to 2 * instances * frames,
             )
-        val excepted = exceptions.filter { it.name == name && it.interaction == interaction }.associate { it.work to it.number }
+        val excepted =
+            (exceptions + LibraryScreenBudgets.exceptions).filter { it.name == name && it.interaction == interaction }.associate {
+                it.work to
+                    it.number
+            }
         return defaults + excepted
     }
 }
