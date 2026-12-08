@@ -1,10 +1,10 @@
 import AppKit
 
-/// A card is a group for VoiceOver, which reads the controls on its cover
-/// from the top, then its words: its Album options button, which opens the
-/// card's menu (the grid's ⋯ button while the tile shows it, and an element
-/// of the tile's own otherwise), its retry while its cover failed to load,
-/// then its title, artist line and year in that order. Its own press
+/// A card is a group for VoiceOver, which reads its words, then the controls
+/// on its cover from the top: its title, artist line and year in that order,
+/// then its Album options button, which opens the card's menu (the grid's ⋯
+/// button while the tile shows it, and an element of the tile's own
+/// otherwise), then its retry while its cover failed to load. Its own press
 /// opens or closes the album. Each frame is where the rows put the card, so
 /// while the card moves VoiceOver reads the place it moves to.
 extension MacAlbumTile {
@@ -35,9 +35,9 @@ extension MacAlbumTile {
         if let optionsButton, optionsButton.superview === self {
             let shown = NSAccessibility.unignoredChildren(from: [optionsButton])
                 .compactMap { $0 as? any NSAccessibilityElementProtocol }
-            if !shown.isEmpty { return shown + retry + words }
+            if !shown.isEmpty { return words + shown + retry }
         }
-        return [elements.options] + retry + words
+        return words + [elements.options] + retry
     }
 
     override func accessibilityFrame() -> NSRect {

@@ -370,9 +370,9 @@ place in the grid is unchanged. The Albums section of a person's page lists thei
 albums oldest first, an album of unknown year after every year, and albums of
 one year by title.
 
-On macOS, VoiceOver offers each tile's *Album options* button, which opens the
-tile's menu, then reads the tile's title, artist line and year in that order,
-before moving to the next tile. The tile's ⋯ button shows over its cover while
+On macOS, VoiceOver reads each tile's title, artist line and year in that
+order, then offers the tile's *Album options* button, which opens the tile's
+menu, before moving to the next tile. The tile's ⋯ button shows over its cover while
 the pointer is over the tile, and stays while its menu is open.
 
 **Names order in the device's language.** Every list that sorts by a name
