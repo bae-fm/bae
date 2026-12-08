@@ -13,15 +13,13 @@ struct MacSectionHeader: View {
 
     var body: some View {
         HStack(alignment: .firstTextBaseline, spacing: ThemeSpace.related) {
-            Text(title)
-                .themeText(.heading)
-                .accessibilityAddTraits(.isHeader)
-            if let count {
-                Text(count.formatted())
-                    .themeText(.heading)
-                    .fontWeight(.regular)
-                    .foregroundStyle(Theme.textTertiary)
-            }
+            MacHeadingCount(
+                title: Text(title),
+                count: count.map { Text($0.formatted()) },
+                spacing: ThemeSpace.related,
+                countTone: .tertiaryText,
+                titleIsHeader: true
+            )
             Spacer(minLength: 0)
             if let onSeeAll {
                 Button("See all", action: onSeeAll)

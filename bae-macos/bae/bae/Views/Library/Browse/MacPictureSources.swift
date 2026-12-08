@@ -22,17 +22,10 @@ struct PictureSection<Tiles: View>: View {
             alignment: .leading,
             spacing: ThemeSpace.related + ThemeSpace.inline
         ) {
-            // The board's heading: the title in the heading type and the
-            // count after it at the body's weight.
-            HStack(alignment: .firstTextBaseline, spacing: ThemeSpace.compact) {
-                title.themeText(.heading)
-                if let count {
-                    Text(verbatim: count.formatted())
-                        .themeText(.heading)
-                        .fontWeight(ThemeText.body.weight)
-                        .foregroundStyle(Theme.textSecondary)
-                }
-            }
+            MacHeadingCount(
+                title: title,
+                count: count.map { Text(verbatim: $0.formatted()) }
+            )
             LazyVGrid(
                 columns: [
                     GridItem(

@@ -273,14 +273,11 @@ private struct MacCoverSectionHeading: View {
 
     var body: some View {
         VStack(spacing: 0) {
-            HStack(spacing: ThemeSpace.compact) {
-                Text(verbatim: title)
-                    .themeText(.heading)
-                Text(count, format: .number)
-                    .themeText(.heading)
-                    .fontWeight(.regular)
-                    .monospacedDigit()
-                    .foregroundStyle(Theme.textSecondary)
+            HStack(spacing: 0) {
+                MacHeadingCount(
+                    title: Text(verbatim: title),
+                    count: Text(count, format: .number).monospacedDigit()
+                )
                 Spacer(minLength: 0)
             }
             .padding(.horizontal, ThemeSpace.section)
