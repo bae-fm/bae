@@ -42,7 +42,12 @@ struct AlbumGridSpringStart {
             above -= 1
         }
         guard above >= 0, let now = ends[layout[above].id] else { return nil }
-        let was = try old.frame(ofSlot: above, of: rows, metrics: metrics)
+        let was = try old.frame(
+            ofSlot: above,
+            of: rows,
+            layout: layout,
+            metrics: metrics
+        )
         return now.minY - was.minY - scrolled
     }
 }
