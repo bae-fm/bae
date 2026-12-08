@@ -24,6 +24,7 @@ struct MacKeptPictures: View {
                 PictureTile(
                     image: picture.image,
                     isMain: picture.isMain,
+                    round: true,
                     selected: picture.isMain
                 )
                 .contextMenu {

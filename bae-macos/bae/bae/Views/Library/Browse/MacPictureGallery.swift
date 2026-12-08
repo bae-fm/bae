@@ -138,7 +138,10 @@ struct MacPictureGallery: View {
         ZStack {
             keptTileButton(picture)
         }
-        .pictureTileRing(pick == Pick.kept(pictureId: picture.pictureId))
+        .pictureTileRing(
+            pick == Pick.kept(pictureId: picture.pictureId),
+            round: false
+        )
     }
 
     private func keptTileButton(_ picture: BridgePersonPicture) -> some View {
