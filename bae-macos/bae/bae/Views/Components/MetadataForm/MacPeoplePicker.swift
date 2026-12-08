@@ -182,12 +182,12 @@ struct MacPeoplePicker: View {
     }
 
     /// Ask the catalogs for the people listed under `name` once typing has
-    /// paused, or stop asking when nothing is typed.
+    /// paused, or stop asking when nothing is typed. The answer for the name
+    /// typed before ends at once, so the loading row stands in its place
+    /// through the pause.
     private func searchCatalogs(for name: String) async {
-        guard !name.isEmpty else {
-            catalogs.close()
-            return
-        }
+        catalogs.close()
+        guard !name.isEmpty else { return }
         do {
             try await debounceClock.sleep(for: Self.catalogPause)
         }
