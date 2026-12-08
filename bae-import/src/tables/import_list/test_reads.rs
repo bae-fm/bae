@@ -124,7 +124,7 @@ coven::read!(
 "#
 );
 
-// Every row of the placement as `Placement` states it, with its paths as text.
+// Every row of the placement as `Placement` and `PlacementRow` state it, with its paths as text.
 #[cfg(test)]
 coven::read!(
     EveryPlacementStated {
@@ -135,8 +135,10 @@ coven::read!(
     r#"
     SELECT coven_path_text(placed.placement_watched_folder) AS watched,
         placed.placement_kind, coven_path_text(placed.placement_key) AS key_text,
-        placed.placement_listed_row
+        row.placement_listed_row
     FROM @crate::tables::import_list::placement::Placement AS placed
+    JOIN @crate::tables::import_list::placement::PlacementRow AS row
+        ON row.row_key = placed.placement_key
 "#
 );
 

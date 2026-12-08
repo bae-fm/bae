@@ -241,6 +241,12 @@ impl SourceAudioSummary {
             .map_err(|error| error.to_string())
     }
 
+    /// Reads the JSON object text that [`AudioSummary`] computes, or `None`
+    /// from its NULL.
+    pub fn of_nullable_stored_json(json: Option<&str>) -> Result<Option<Self>, String> {
+        json.map(Self::of_stored_json).transpose()
+    }
+
     /// Reads the JSON object that [`AudioSummary`] computes, or `None` from
     /// its NULL; for a `#[serde(deserialize_with)]` field.
     pub fn deserialize_stored<'de, D: serde::Deserializer<'de>>(

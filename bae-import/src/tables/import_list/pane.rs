@@ -196,13 +196,8 @@ pub(super) fn summary_of(
 fn source_audio_of(
     json: Option<String>,
 ) -> Result<Option<bae_records::source_audio::SourceAudioSummary>, DbError> {
-    let Some(json) = json else {
-        return Ok(None);
-    };
-    bae_records::source_audio::SourceAudioSummary::deserialize_stored(
-        &mut serde_json::Deserializer::from_str(&json),
-    )
-    .map_err(|error| DbError::unreadable_json("the audio summary of a listed folder", &json, error))
+    bae_records::source_audio::SourceAudioSummary::of_nullable_stored_json(json.as_deref())
+        .map_err(|error| DbError::unreadable("the audio summary of a listed folder", error))
 }
 
 fn album_artists_of(

@@ -109,8 +109,8 @@ coven::fragment!(
 // document. A candidate has one row for each pressing row of the cards of its
 // stored verdict and of its run in flight, each row holding the candidate's
 // own columns. A key of a folder that failed validation reads no candidate
-// columns: its row holds them empty. The placement is read once, since each
-// read of it prepares the `ListedRow` document's joins again.
+// columns: its row holds them empty. The placement's `ListedRow` document is
+// read once, since each read of it prepares its joins again.
 coven::fragment!(
     ListedCandidateRows with keys(candidate_key BLOB) {
         listed_candidate_key: bae_import::CandidateKey,
@@ -121,11 +121,13 @@ coven::fragment!(
     r#"
     SELECT p.placement_key AS listed_candidate_key, p.placement_watched_folder AS listed_root,
            p.placement_kind AS listed_item,
-           CASE WHEN p.placement_kind = 'invalid' THEN p.placement_listed_row END AS invalid_row,
+           CASE WHEN p.placement_kind = 'invalid' THEN row.placement_listed_row END AS invalid_row,
            folder.*, owner_cards.*
     FROM keys
     JOIN @bae_import::tables::import_list::placement::Placement AS p
         ON p.placement_key = keys.candidate_key AND p.placement_kind IN ('candidate', 'invalid')
+    JOIN @bae_import::tables::import_list::placement::PlacementRow AS row
+        ON row.row_key = p.placement_key
     LEFT JOIN @crate::reads::candidates::ListedFolderRows(keys: (SELECT * FROM keys)) AS folder
         ON folder.folder_key = p.placement_key
     LEFT JOIN @bae_import::tables::import_state::card_fragments::KeyOwnerCards(
@@ -137,9 +139,9 @@ coven::read!(
     r#"
     SELECT listed.*
     FROM @crate::reads::candidates::ListedCandidateRows(keys: (
-        SELECT p.placement_key_of AS candidate_key
-        FROM @bae_import::tables::import_list::placement::PlacementKeys AS p
-        WHERE p.placement_kind_of IN ('candidate', 'invalid'))) AS listed
+        SELECT p.placement_key AS candidate_key
+        FROM @bae_import::tables::import_list::placement::Placement AS p
+        WHERE p.placement_kind IN ('candidate', 'invalid'))) AS listed
     ORDER BY listed.listed_candidate_key, listed.owner_kind, listed.card_order,
         listed.section_number, listed.row_kind = 'narrowed_out', listed.row_order
 "#
@@ -274,14 +276,35 @@ impl VerdictStatuses {
     }
 }
 
-/// The summary of a folder's audio that `FolderAudio` computed.
-fn source_audio_of(json: Option<String>) -> Result<Option<SourceAudioSummary>, DbError> {
-    let Some(json) = json else {
-        return Ok(None);
-    };
-    SourceAudioSummary::deserialize_stored(&mut serde_json::Deserializer::from_str(&json)).map_err(
-        |error| DbError::unreadable_json("the audio summary of a listed folder", &json, error),
-    )
+/// The `FolderAudio` row of a read's columns, which are NULL together when the
+/// read found no row: its track count and its summary, which is NULL of its
+/// own for a folder with no audio.
+fn folder_audio_of(
+    track_count: Option<i64>,
+    summary: Option<String>,
+) -> Result<Option<(i64, Option<String>)>, DbError> {
+    match (track_count, summary) {
+        (Some(track_count), summary) => Ok(Some((track_count, summary))),
+        (None, None) => Ok(None),
+        (None, Some(summary)) => {
+            Err(DbError::unreadable("the audio summary of a folder with no track count", summary))
+        }
+    }
+}
+
+/// The `Failure` row of a read's columns, which are NULL together when the
+/// read found no row: its error and the time it failed at.
+fn failure_row_of(
+    error: Option<String>,
+    failed_at: Option<String>,
+) -> Result<Option<(String, String)>, DbError> {
+    match (error, failed_at) {
+        (Some(error), Some(failed_at)) => Ok(Some((error, failed_at))),
+        (None, None) => Ok(None),
+        (error, failed_at) => {
+            Err(DbError::unreadable("a failure with one of its error and time", (error, failed_at)))
+        }
+    }
 }
 
 /// The draft's tracks that `ListedTracks` returned.
@@ -308,7 +331,9 @@ fn folder_of(
         rows.imported,
     )?
     .ok_or_else(|| unreadable("the scan_candidate rows"))?;
-    let audio_track_count = rows.audio_track_count.ok_or_else(|| unreadable("the files"))?;
+    let (audio_track_count, audio_summary) =
+        folder_audio_of(rows.audio_track_count, rows.audio_summary)?
+            .ok_or_else(|| unreadable("the files"))?;
     let current = rows.state.map(import_state::current_state_of).transpose()?;
     let stored_verdict = import_state::stored_verdict_view(current.as_ref(), verdicts.stored);
     let (release_link, signals) = match current {
@@ -327,9 +352,7 @@ fn folder_of(
                     .map(|tracks| tracks.draft_tracks)
                     .ok_or_else(|| unreadable("the draft's tracks"))?,
             )?;
-            let failure = rows
-                .failure_error
-                .zip(rows.failed_at)
+            let failure = failure_row_of(rows.failure_error, rows.failed_at)?
                 .map(|(error, failed_at)| import_state::failure_of(error, &failed_at))
                 .transpose()?;
             Ok((import_state::draft_of(&draft)?, tracks, failure))
@@ -366,7 +389,8 @@ fn folder_of(
         track_count: u32::try_from(audio_track_count).map_err(|error| {
             DbError::unreadable("the track count of a listed folder", error.to_string())
         })?,
-        source_audio: source_audio_of(rows.audio_summary)?,
+        source_audio: SourceAudioSummary::of_nullable_stored_json(audio_summary.as_deref())
+            .map_err(|error| DbError::unreadable("the audio summary of a listed folder", error))?,
         resumed_identify_state: stored_verdict.unwrap_or(IdentifyStateView::Idle),
         signals,
         import_status,
