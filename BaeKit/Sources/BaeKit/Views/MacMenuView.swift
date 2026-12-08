@@ -396,6 +396,9 @@
             accessory: MacMenuAccessory? = nil
         ) -> some View {
             let highlighted = level.highlighted == index && !disabled
+            // A line whose value is still being read can't be chosen yet,
+            // and draws as a line that can, as the boards draw it.
+            let dimmed = disabled && detail != .spinner
             let rowHeight = MacMenuMetrics.height(of: level.entries[index])
             return HStack(spacing: ThemeSpace.compact) {
                 // A stack, which keeps its width with no mark in it: an
@@ -416,7 +419,7 @@
                     words(
                         title,
                         detail,
-                        detailColor: disabled
+                        detailColor: dimmed
                             ? Theme.textTertiary
                             : highlighted ? Theme.onFill : Theme.textSecondary
                     )
@@ -443,7 +446,7 @@
                 alignment: .leading
             )
             .foregroundStyle(
-                disabled
+                dimmed
                     ? Theme.textTertiary
                     : highlighted ? Theme.onFill : Theme.textPrimary
             )

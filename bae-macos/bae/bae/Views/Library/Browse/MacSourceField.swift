@@ -49,10 +49,11 @@ struct MacSourceField: View {
         // The pop-up lists what the sources answer while it is open, and
         // a spinner until core has answered.
         let model = isOpen ? menu() : nil
+        let marked = SourceMenuModel.marked(checked, in: model)
         return MacPopUpButton(
             label: Text("Source"),
             // Each option runs its own row's choice.
-            selection: Binding(get: { checked }, set: { _ in }),
+            selection: Binding(get: { marked }, set: { _ in }),
             // The closed pop-up names the source the value came from.
             placeholder: checked?.name ?? String(localized: "Source"),
             isOpen: $isOpen

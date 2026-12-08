@@ -775,7 +775,7 @@ extension ShotScene {
                     offline: PersonField.bio.offline,
                     none: PersonField.bio.none
                 ),
-                selection: Optional(BridgePersonSource.wikipedia),
+                selection: SourceMenuModel.marked(.wikipedia, in: model),
                 select: { _ in }
             )
             MacMenuInPlace(

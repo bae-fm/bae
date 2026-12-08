@@ -30,6 +30,25 @@ extension SourceMenuModel {
     }
 }
 
+extension SourceMenuModel {
+    /// The source the menu checks for a field whose value came from
+    /// `checked`: that source once it has answered, and none while it asks.
+    static func marked(
+        _ checked: BridgePersonSource?,
+        in model: SourceMenuModel?
+    ) -> BridgePersonSource? {
+        let asking =
+            model?.rows
+            .contains { row in
+                guard row.source == checked, case .asking = row.line else {
+                    return false
+                }
+                return true
+            } ?? false
+        return asking ? nil : checked
+    }
+}
+
 extension SourceMenuLine {
     /// The line under the source's name in the menu.
     fileprivate func detail(none: String) -> MacMenuDetail {
