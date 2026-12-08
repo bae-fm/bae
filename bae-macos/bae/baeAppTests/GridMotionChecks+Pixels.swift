@@ -100,7 +100,6 @@ extension GridMotionChecks {
     /// shows best.
     static func pictureProblems(
         _ change: RecordedChange,
-        shows: (MotionRecording.Sample) -> Void = { _ in },
         _ problems: (MotionRecording.Sample, MotionRecording.Pixels) ->
             [String]?
     ) -> [String] {
@@ -153,7 +152,6 @@ extension GridMotionChecks {
                 )
             }
             shown = best.index
-            if best.problems.isEmpty { shows(samples[best.index]) }
             found += best.problems.map { "\(time): \($0)" }
         }
         return found
@@ -421,17 +419,16 @@ extension GridMotionChecks {
 
     /// Where a card's cover and the detail's slot overlap, the picture shows
     /// the panel over the cover: the middle of the overlap is not the cover's
-    /// colour. The overlap leaves out the panel's rounded corners. Also gives
-    /// how many overlaps stand in the samples the pictures show, which a
-    /// machine that draws few frames can leave at none; a test tells that
-    /// the change crosses covers under the panel from their paths
+    /// colour. The overlap leaves out the panel's rounded corners. A machine
+    /// that draws few frames may show no overlap; a test tells that the
+    /// change crosses covers under the panel from their paths
     /// (`coversCrossingPanel`).
     /// Spec: "Cards and artist headings draw over each other as they
     /// slide, and under the open detail's panel and its shadow."
     static func panelOverCards(
         _ change: RecordedChange,
         titles: [String: String]
-    ) -> (problems: [String], pictured: Int) {
+    ) -> [String] {
         /// The part of a card's cover that stands over the panel in `sample`.
         func overlap(of card: CGRect, in sample: MotionRecording.Sample)
             -> CGRect?
@@ -448,16 +445,7 @@ extension GridMotionChecks {
             return !part.isNull && part.width > 4 && part.height > 4
                 ? part : nil
         }
-        func count(_ sample: MotionRecording.Sample) -> Int {
-            cards(sample).values.count { overlap(of: $0, in: sample) != nil }
-        }
-        var pictured = 0
-        func counted(_ sample: MotionRecording.Sample) {
-            pictured += count(sample)
-        }
-        let found = pictureProblems(change, shows: counted) {
-            sample,
-            pixels in
+        return pictureProblems(change) { sample, pixels in
             guard let detail = sample.detail else { return [] }
             return cards(sample)
                 .compactMap { key, card -> String? in
@@ -490,7 +478,6 @@ extension GridMotionChecks {
                     return shows ? nil : "the cover of \(key) is not at \(at)"
                 }
         }
-        return (found, pictured)
     }
 
     /// How many covers the change moves under the detail's panel, whatever
