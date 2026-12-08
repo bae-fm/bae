@@ -28,7 +28,11 @@ extension AlbumGridDocumentView {
             }
         }
         for slot in arriving where from[slot.id] == nil {
-            guard let place = pending.place(of: slot) else {
+            guard
+                let place = reportingMiss({ () throws(AlbumGridRowsMiss) in
+                    try pending.place(of: slot)
+                })
+            else {
                 albumGridMotionLogger.debug(
                     "The old rows hold no \(String(describing: slot.id)); it stands where the new rows put it"
                 )
@@ -85,7 +89,6 @@ extension AlbumGridDocumentView {
             return
         }
         motion = AlbumGridMotion(
-            kind: pending.kind,
             track: paneTrack,
             from: from,
             fromShift: pending.shift,

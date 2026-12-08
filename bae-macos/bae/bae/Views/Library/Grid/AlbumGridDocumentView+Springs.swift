@@ -1,4 +1,5 @@
 import AppKit
+import BaeKit
 import SwiftUI
 import os.log
 
@@ -16,24 +17,29 @@ struct AlbumGridSpringStart {
     var leaving: Set<AlbumGridCell.Identity> = []
 
     /// Where `slot` stood when the change began, in the document as the
-    /// pass leaves it, and how opaque it was: a detail that the old rows
-    /// held closed, or did not hold, opens from the height 0 at the top it
-    /// ends at, and a new detail fades in. Nil for a slot that stands where
-    /// the new rows put it, such as an album new to the list.
-    func from(_ slot: AlbumGridRows.Slot, to: CGRect) -> (
-        frame: CGRect, opacity: CGFloat
-    )? {
-        let before = old.place(of: slot)
-            .map {
-                $0.offsetBy(dx: 0, dy: scrolled)
-            }
-        if slot.cell.isDetail {
-            guard let before, before.height >= 1 else {
-                return (AlbumGridMotion.collapsed(to), before == nil ? 0 : 1)
-            }
-            return (before, 1)
-        }
-        return before.map { ($0, 1) }
+    /// pass leaves it; nil when the old rows held no such slot.
+    func place(of slot: AlbumGridRows.Slot) throws(AlbumGridRowsMiss)
+        -> CGRect?
+    {
+        try old.place(of: slot).map { $0.offsetBy(dx: 0, dy: scrolled) }
+    }
+
+    /// How far the change moves the row that the detail of the album
+    /// `albumId` stood under: the slot before the detail in the old rows,
+    /// from where it stood to where the new rows put it; 0 when the old
+    /// rows hold no such slot, or the new rows put it out of reach.
+    func moveOfRow(aboveDetailOf albumId: String) -> CGFloat {
+        guard let layout = old.layout, let rows = old.rows,
+            let metrics = old.metrics,
+            let index = layout.index(of: .detail(albumId: albumId)), index > 0
+        else { return 0 }
+        let above = layout[index - 1]
+        guard
+            let was = rows.frame(ofSlot: index - 1, spansRow: above.spansRow),
+            let now = ends[above.id]
+        else { return 0 }
+        return now.minY
+            - metrics.documentFrame(was, shift: old.shift).minY - scrolled
     }
 }
 
@@ -125,7 +131,14 @@ extension AlbumGridDocumentView {
         isNew: Bool
     ) {
         if var start {
-            if let from = start.from(slot, to: to) {
+            let before = reportingMiss { () throws(AlbumGridRowsMiss) in
+                try start.place(of: slot)
+            }
+            if let from = AlbumGridMotion.start(
+                of: slot.id,
+                before: before,
+                to: to
+            ) {
                 start.moves += springMoves(
                     of: built,
                     id: slot.id,
@@ -138,7 +151,9 @@ extension AlbumGridDocumentView {
             }
         }
         else if isNew, let running = springs.last,
-            let from = running.place(of: slot)
+            let from = reportingMiss({ () throws(AlbumGridRowsMiss) in
+                try running.place(of: slot)
+            })
         {
             for move in springMoves(
                 of: built,
@@ -186,21 +201,14 @@ extension AlbumGridDocumentView {
             end = (place, 1)
         }
         else if case .detail(let albumId) = id {
-            // A detail that closes closes where it stood, under the card
-            // of its album, which may move.
-            let card = start.ends.first { key, _ in
-                if case .album(albumId, _) = key { return true }
-                return false
-            }
-            let moved = card.flatMap { key, frame in
-                start.old.shown[key]
-                    .map {
-                        frame.minY - $0.minY - start.scrolled
-                    }
-            }
+            // A detail that closes closes where it stood, under the row it
+            // opened under, which may move.
             end = (
                 AlbumGridMotion.collapsed(from)
-                    .offsetBy(dx: 0, dy: moved ?? 0),
+                    .offsetBy(
+                        dx: 0,
+                        dy: start.moveOfRow(aboveDetailOf: albumId)
+                    ),
                 0
             )
         }
@@ -258,11 +266,48 @@ extension AlbumGridDocumentView {
         CATransaction.commit()
     }
 
+    /// The place `lookup` finds in the old rows, or nil when they hold
+    /// none; a layout and rows that disagree are a bug of the grid's, which
+    /// it reports, and the slot then stands where the new rows put it.
+    func reportingMiss(_ lookup: () throws(AlbumGridRowsMiss) -> CGRect?)
+        -> CGRect?
+    {
+        do {
+            return try lookup()
+        }
+        catch {
+            reportBug(
+                operation: "place a slot where it stood",
+                detail: "\(error)"
+            )
+            return nil
+        }
+    }
+
+    /// Logs and reports a bug in the grid's own bookkeeping, and goes on.
+    func reportBug(operation: String, detail: String) {
+        guard let bugReporter else {
+            albumGridMotionLogger.error(
+                "\(operation) failed, with no bug reporter to tell: \(detail)"
+            )
+            return
+        }
+        albumGridMotionLogger.reportBug(
+            operation: operation,
+            detail: detail,
+            to: bugReporter
+        )
+    }
+
     /// The springs of the motion `id` have ended: the slots that left the
     /// view with it, and that no motion still moves, go.
     private func springsEnded(_ id: Int) {
         guard let index = springs.firstIndex(where: { $0.id == id }) else {
-            preconditionFailure("the grid ends a motion it does not run")
+            reportBug(
+                operation: "end a motion of the grid",
+                detail: "the grid runs no motion \(id)"
+            )
+            return
         }
         let ended = springs.remove(at: index)
         albumGridMotionLogger.debug(

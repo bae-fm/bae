@@ -5,8 +5,9 @@ import SwiftUI
 
 extension View {
     /// The view as the main window hosts the album grid: with the window's
-    /// clock, driven by the screen the view is on, and no side pane, so the
-    /// grid lays out for the width it has.
+    /// clock, driven by the screen the view is on, a bug reporter that
+    /// records its reports, and no side pane, so the grid lays out for the
+    /// width it has.
     func hostedAsMainContent() -> some View {
         MainContentHost { self }
     }
@@ -21,6 +22,7 @@ private struct MainContentHost<Content: View>: View {
     var body: some View {
         content
             .environment(\.motionClock, clock)
+            .environment(BugReports.recording())
             .background(ClockScreen(clock: clock))
     }
 }

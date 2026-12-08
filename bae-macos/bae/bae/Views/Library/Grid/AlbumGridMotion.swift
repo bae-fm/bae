@@ -18,7 +18,6 @@ struct AlbumGridMotion {
         static let detailSpring = Spring(response: 0.3, dampingRatio: 0.85)
     }
 
-    let kind: Kind
     let track: SpringTrack
     /// Each slot's frame in the document when the change began.
     let from: [AlbumGridCell.Identity: CGRect]
@@ -34,28 +33,39 @@ struct AlbumGridMotion {
     }
 
     /// Where a slot that the rows put at `to` stands once the motion has
-    /// `reached` that share of its way, and how opaque it is: a slot moves
-    /// from where the old rows put it, and the detail that the old rows did
-    /// not hold opens from the height 0 and fades in. A slot that the old
-    /// rows did not hold at all, such as an album that is new to the list,
-    /// stands where the new rows put it.
+    /// `reached` that share of its way, and how opaque it is, from where it
+    /// starts (`start(of:before:to:)`).
     func frame(
         of id: AlbumGridCell.Identity,
         at to: CGRect,
         reached: CGFloat
     ) -> (frame: CGRect, opacity: CGFloat) {
-        if let before = from[id] {
-            // A detail that opens from no height keeps the top it ends at.
-            if id.isDetail, before.height < 1 {
-                return (Self.between(Self.collapsed(to), to, reached), 1)
-            }
-            return (Self.between(before, to, reached), 1)
+        guard let start = Self.start(of: id, before: from[id], to: to) else {
+            return (to, 1)
         }
-        if id.isDetail {
-            let fade = min(max(reached, 0), 1)
-            return (Self.between(Self.collapsed(to), to, reached), fade)
+        let fade = min(max(reached, 0), 1)
+        return (
+            Self.between(start.frame, to, reached),
+            start.opacity + (1 - start.opacity) * fade
+        )
+    }
+
+    /// Where the slot `id`, which stood at `before` and which the new rows
+    /// put at `to`, starts a motion, and how opaque it is then: a slot moves
+    /// from where it stood, and a detail that the old rows held closed, or
+    /// did not hold, opens from the height 0 at the top it ends at, fading
+    /// in when it is new. Nil for a slot that stands where the new rows put
+    /// it, such as an album that is new to the list.
+    static func start(
+        of id: AlbumGridCell.Identity,
+        before: CGRect?,
+        to: CGRect
+    ) -> (frame: CGRect, opacity: CGFloat)? {
+        guard id.isDetail else { return before.map { ($0, 1) } }
+        guard let before, before.height >= 1 else {
+            return (collapsed(to), before == nil ? 0 : 1)
         }
-        return (to, 1)
+        return (before, 1)
     }
 
     /// Where the heading stands once the motion has `reached` that share of

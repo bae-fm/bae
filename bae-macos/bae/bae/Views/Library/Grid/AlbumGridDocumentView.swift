@@ -110,6 +110,9 @@ final class AlbumGridDocumentView: NSView {
     var start: AlbumGridSpringStart?
     /// The slots the last pass built.
     var builtIds: Set<AlbumGridCell.Identity> = []
+    /// Where the grid reports a bug in its own bookkeeping, from the
+    /// environment the grid is drawn in.
+    var bugReporter: (any BridgeBugReporter)?
     #if DEBUG
         /// The grid has shown its first rows, which a UI test waits for.
         var announcedReady = false
@@ -158,12 +161,15 @@ final class AlbumGridDocumentView: NSView {
     /// The grid's pass, in the grid view's layout pass: `area` is the grid's
     /// area with the heading at its top, `metrics` the columns of the width
     /// the grid has once the side pane comes to rest, `paneShown` whether
-    /// the pane is open or opening, and `placeHeading` places the heading at
-    /// a collapse and an inset, and the scroll view under it.
+    /// the pane is open or opening, `edges` the heading's and the scroll
+    /// view's layers, which a change of the grid's own moves with the
+    /// slots, and `placeHeading` places the heading at a collapse and an
+    /// inset, and the scroll view under it.
     func pass(
         area: AlbumGridArea,
         metrics: AlbumGridMetrics,
         paneShown: Bool,
+        edges edgeLayers: [CALayer],
         placeHeading: (_ collapse: CGFloat, _ inset: CGFloat) -> Void
     ) {
         guard let viewport, let input, let scrollView = enclosingScrollView,
@@ -192,8 +198,7 @@ final class AlbumGridDocumentView: NSView {
         // Where the heading and the scroll view stand before a change of
         // the grid's own moves them.
         let edges =
-            start == nil
-            ? [] : (gridView?.edgeLayers ?? []).map(AlbumGridLayerPlace.init)
+            start == nil ? [] : edgeLayers.map(AlbumGridLayerPlace.init)
         viewport.layoutPass(
             scrollView: scrollView,
             document: self,
@@ -370,17 +375,17 @@ extension AlbumGridDocumentView {
     /// An animated change of `kind` begins: the slots as they stand are
     /// where it starts from.
     func beginMotion(_ kind: AlbumGridMotion.Kind) {
-        guard pending == nil, let viewport,
-            let clip = enclosingScrollView?.contentView
-        else { return }
+        guard pending == nil, let viewport else { return }
         pending = AlbumGridPendingMotion(
             kind: kind,
             rows: viewport.rows,
             layout: viewport.layout,
             metrics: viewport.metrics,
             shift: viewport.shift(),
-            offset: clip.bounds.minY,
-            shownSpan: clip.bounds.minY...clip.bounds.maxY,
+            offset: viewport.state.offset,
+            shownSpan: viewport.state
+                .offset...(viewport.state.offset
+                + viewport.visibleHeight),
             shown: slots.mapValues(\.view.frame),
             heading: viewport.drawnHeading
         )

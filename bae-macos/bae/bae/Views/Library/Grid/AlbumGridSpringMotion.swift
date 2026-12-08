@@ -32,8 +32,9 @@ struct AlbumGridSpringMotion {
 
     /// Where `slot` stood in the old rows, in the document as the change
     /// left it; nil when the old rows held no such slot.
-    func place(of slot: AlbumGridRows.Slot) -> CGRect? {
-        old.place(of: slot).map { $0.offsetBy(dx: 0, dy: scrolled) }
+    func place(of slot: AlbumGridRows.Slot) throws(AlbumGridRowsMiss) -> CGRect?
+    {
+        try old.place(of: slot).map { $0.offsetBy(dx: 0, dy: scrolled) }
     }
 }
 
@@ -92,19 +93,33 @@ struct AlbumGridLayerMove {
     let offset: AdditiveOffset
 }
 
+/// The old rows' layout gives a slot a place that the old rows hold no
+/// frame for: the layout and its rows disagree.
+struct AlbumGridRowsMiss: Error, CustomStringConvertible {
+    let index: Int
+
+    var description: String {
+        "the old rows hold no slot \(index) of their layout"
+    }
+}
+
 extension AlbumGridPendingMotion {
     /// Where `slot` stood in the document before the change: where the slot
     /// the grid had built stood, else where the old rows put it, off screen
-    /// or not; nil when the old rows hold no such slot.
-    func place(of slot: AlbumGridRows.Slot) -> CGRect? {
+    /// or not; nil when the old rows hold no such slot. Throws when the old
+    /// layout places the slot and its rows hold no frame there.
+    func place(of slot: AlbumGridRows.Slot) throws(AlbumGridRowsMiss) -> CGRect?
+    {
         if let shown = shown[slot.id] { return shown }
         guard let rows, let layout, let metrics,
             let index = layout.index(showing: slot.cell),
             // The old rows hold the card at the place of its list position,
             // and only when the same album stood there.
-            slot.cell.isDetail || layout[index].id == slot.id,
-            let frame = rows.frame(ofSlot: index, spansRow: slot.cell.spansRow)
+            slot.cell.isDetail || layout[index].id == slot.id
         else { return nil }
+        guard
+            let frame = rows.frame(ofSlot: index, spansRow: slot.cell.spansRow)
+        else { throw AlbumGridRowsMiss(index: index) }
         return metrics.documentFrame(frame, shift: shift)
     }
 }

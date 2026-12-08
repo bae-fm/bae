@@ -11,6 +11,8 @@ struct AlbumGridView: NSViewRepresentable {
     /// The window's clock, which drives the grid's motions.
     let clock: MotionClock
     let input: AlbumGridInput
+    @Environment(BugReports.self)
+    private var bugReports
 
     func makeNSView(context: Context) -> AlbumGridNSView {
         AlbumGridNSView(viewport: viewport, clock: clock)
@@ -22,6 +24,7 @@ struct AlbumGridView: NSViewRepresentable {
         #endif
         view.scrollView.onEscape = input.onEscape
         view.document.recorder = context.environment.motionRecorder
+        view.document.bugReporter = bugReports
         view.document.cardColors = AlbumCardColors(in: context.environment)
         #if DEBUG
             view.heading.recorder = context.environment.motionRecorder
@@ -135,7 +138,8 @@ final class AlbumGridNSView: NSView {
         document.pass(
             area: area,
             metrics: metrics,
-            paneShown: rest?.sidePaneShown ?? false
+            paneShown: rest?.sidePaneShown ?? false,
+            edges: edgeLayers
         ) { collapse, inset in
             placeHeading(collapse: collapse, inset: inset, in: area)
         }
