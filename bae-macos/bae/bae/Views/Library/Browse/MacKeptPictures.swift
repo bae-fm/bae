@@ -23,7 +23,8 @@ struct MacKeptPictures: View {
             ForEach(pictures) { picture in
                 PictureTile(
                     image: picture.image,
-                    isMain: picture.isMain
+                    isMain: picture.isMain,
+                    selected: picture.isMain
                 )
                 .contextMenu {
                     if !picture.isMain {

@@ -135,16 +135,10 @@ struct MacPictureGallery: View {
             PictureTile(
                 image: picture.image,
                 isMain: picture.isMain,
+                selected: pick == Pick.kept(pictureId: picture.pictureId),
                 size: 112,
                 chip: keptChip(picture)
             )
-            .overlay {
-                Circle().strokeBorder(Theme.accent, lineWidth: 2)
-                    .opacity(
-                        pick == Pick.kept(pictureId: picture.pictureId)
-                            ? 1 : 0
-                    )
-            }
         }
         .buttonStyle(.plain)
         // The sheet names a kept picture by where it is kept, and its chip

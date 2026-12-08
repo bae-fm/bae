@@ -3,13 +3,16 @@ import SwiftUI
 
 /// One picture of a person: a round tile of the picture, 72 points across
 /// unless `size` says another. `isMain` puts the Main chip on the picture the
-/// person's page shows and rings the tile in the accent; another `chip` says
-/// where the picture came from.
+/// person's page shows; another `chip` says where the picture came from.
+/// `selected` rings the tile in the accent.
 struct PictureTile: View {
     let image: BridgeImageRef?
     var isMain = false
+    var selected = false
     var size: CGFloat = 72
     var chip: LocalizedStringKey?
+    @Environment(\.accentChoice)
+    private var accent
 
     /// The chip the tile shows: Main on the main picture, else `chip`.
     private var label: LocalizedStringKey? {
@@ -25,26 +28,36 @@ struct PictureTile: View {
         isMain ? "Main" : chip
     }
 
+    private static let ring: CGFloat = 3
+
     var body: some View {
         Artwork(imageRef: image, pointSize: size, cornerRadius: nil)
             .frame(width: size, height: size)
             .clipShape(Circle())
-            .overlay(alignment: .bottom) {
+            .overlay(alignment: .bottomLeading) {
                 if let label {
                     Text(label)
-                        .themeText(.detail)
-                        .foregroundStyle(Theme.onFill)
-                        .padding(.horizontal, ThemeSpace.related)
-                        .background(
-                            isMain ? Theme.accent : Theme.scrim,
-                            in: Capsule()
+                        .themeText(.chip)
+                        .foregroundStyle(
+                            isMain ? accent.onAccentFillColor : Theme.onFill
                         )
-                        .padding(.bottom, ThemeSpace.inline)
+                        .padding(.vertical, ThemeSpace.line)
+                        .padding(.horizontal, ThemeSpace.compact)
+                        .background(
+                            isMain
+                                ? AnyShapeStyle(accent.fillColor)
+                                : AnyShapeStyle(Theme.scrim),
+                            in: RoundedRectangle(cornerRadius: ThemeRadius.chip)
+                        )
+                        .padding([.leading, .bottom], ThemeSpace.compact)
                 }
             }
             .overlay {
-                if isMain {
-                    Circle().strokeBorder(Theme.accent, lineWidth: 2)
+                // The board's ring lies outside the picture.
+                if selected {
+                    Circle()
+                        .inset(by: -Self.ring / 2)
+                        .stroke(Theme.accent, lineWidth: Self.ring)
                 }
             }
     }
