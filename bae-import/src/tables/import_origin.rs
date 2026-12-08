@@ -8,7 +8,7 @@
 use super::*;
 use bae_store::WriteStatements;
 
-pub(crate) mod fragments;
+pub mod fragments;
 
 coven::write!(
     InsertReleaseOrigin(release_id: &'p str, content_hash: &'p str),

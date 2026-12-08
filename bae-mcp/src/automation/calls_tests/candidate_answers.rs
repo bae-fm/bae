@@ -107,3 +107,24 @@ async fn a_verdict_s_offered_release_names_the_library_album_holding_it() {
     let by_key = fixture.get_candidate(&key_of(&root, "A")).await.expect("a scanned candidate");
     assert_eq!(library_statuses(&by_key), expected);
 }
+
+/// The list of every candidate reads with one statement, and so does one
+/// candidate.
+#[tokio::test]
+async fn the_candidates_read_with_one_statement_each() {
+    let fixture = automation_over().await;
+    let root = fixture.root();
+    write_scan(&fixture, &root, |items| {
+        items.push(candidate(&fixture.tmp, &root, "A"));
+        items.push(candidate(&fixture.tmp, &root, "B"));
+    })
+    .await;
+
+    let counter = fixture.store.track_work_for_test().await.unwrap();
+    assert_eq!(fixture.list_candidates().await.len(), 2);
+    assert_eq!(counter.take().app_read_statements, 1);
+
+    let counter = fixture.store.track_work_for_test().await.unwrap();
+    fixture.get_candidate(&key_of(&root, "A")).await.expect("the candidate reads");
+    assert_eq!(counter.take().app_read_statements, 1);
+}

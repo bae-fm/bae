@@ -44,7 +44,7 @@ pub enum CandidateStateRefusal {
 mod album_pick_rows;
 mod blank_draft_rows;
 mod candidate_rows;
-pub(crate) mod card_fragments;
+pub mod card_fragments;
 pub mod cards_fragment;
 mod cards_read;
 mod claim_rows;
@@ -54,7 +54,7 @@ mod draft_store;
 mod draft_values;
 pub(super) mod failure_rows;
 pub mod file_decision_rows;
-pub(crate) mod fragments;
+pub mod fragments;
 mod identify_state_rows;
 mod import_commit;
 mod layout;
@@ -70,14 +70,14 @@ mod preparation_rows;
 mod release_link_rows;
 pub mod row_fragments;
 mod rows;
-pub(crate) mod run_rows;
+pub mod run_rows;
 mod search_reads;
 mod search_rows;
 mod seed_rows;
 mod shared_album_rows;
 mod signal_rows;
 mod standing_rows;
-pub(crate) mod state_fragments;
+pub mod state_fragments;
 #[cfg(any(test, feature = "test-utils"))]
 pub(crate) mod test_reads;
 mod verdict_failure_rows;
@@ -85,13 +85,13 @@ mod verdict_layout;
 mod verdict_rows;
 
 pub(super) use candidate_rows::{CandidateRows, OneCandidate};
-pub(crate) use cards_read::{first_with_cards, key_verdicts_of, runs_by_key, KeyVerdicts};
+pub use cards_read::{first_with_cards, key_verdicts_of, runs_by_key, KeyVerdicts};
 pub(super) use claim_rows::{
     claimed_records_of_json, store_claims_of_albums_on, store_claims_of_releases_on,
 };
 pub(crate) use cover_rows::StoredCover;
 use failure_rows::delete_failure_on;
-pub(crate) use failure_rows::failure_of;
+pub use failure_rows::failure_of;
 #[cfg(any(test, feature = "test-utils", debug_assertions))]
 use failure_rows::load_failure_on;
 pub(super) use file_decision_rows::load_candidate_file_edits_on;
@@ -101,22 +101,22 @@ pub use import_commit::{ImportCommitError, ImportCommitRefusal};
 #[cfg(any(test, feature = "test-utils", debug_assertions))]
 use pane_failure_rows::load_pane_failure_on;
 pub(crate) use pane_failure_rows::pane_failure_of;
-pub(crate) use pane_rows::draft_of;
+pub use pane_rows::draft_of;
 #[cfg(any(test, feature = "test-utils", debug_assertions))]
 pub use pane_rows::DbCandidatePaneRows;
 pub(super) use pane_rows::StoredProvenance;
-pub(super) use pane_rows::StoredTrack;
+pub use pane_rows::StoredTrack;
 pub use preparation_rows::PreparationRefusal;
 pub(crate) use preparation_rows::{
     CandidatePreparationRead, CandidateSaveExpectation, CandidateSaveExtras, CandidateSaved,
     RunVerdictSaved,
 };
 pub(super) use release_link_rows::StoredReleaseLink;
-pub(crate) use rows::current_state_of;
-pub(super) use rows::stored_verdict_view;
+pub use rows::current_state_of;
+pub use rows::stored_verdict_view;
 pub use rows::DbImportCandidateState;
 pub(super) use seed_rows::{ensure_candidate_state, forget_at_or_below, restart_state_on};
-pub(super) use signal_rows::file_evidence_of_json;
+pub use signal_rows::file_evidence_of_json;
 use signal_rows::{delete_signals, store_signals};
 #[cfg(test)]
 pub(crate) use standing_rows::plant_facts_on;

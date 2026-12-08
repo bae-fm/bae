@@ -2,6 +2,7 @@
 extern crate bae_mirror;
 
 mod automation;
+mod reads;
 
 pub use automation::{Automation, AutomationError, AutomationTool};
 use axum::body::Body;

@@ -40,11 +40,12 @@ mod follows_scans;
 mod groups;
 pub mod list_items;
 mod listed;
-mod listed_candidates;
 mod mapping_rows;
 mod pane;
 pub mod placement;
 mod read;
+#[cfg(any(test, feature = "test-utils"))]
+mod resumed;
 mod search;
 mod selection;
 pub mod summary;
@@ -60,7 +61,18 @@ use bae_store::{statement_optional, statement_row, statement_rows};
 pub use folder_images::{
     FolderImageFocus, FolderImages, FolderImagesRequest, FolderImagesSnapshot,
 };
-pub use listed_candidates::{ListedCandidate, ListedDraft, ListedFolder, VerdictStatuses};
+
+/// The row of the folder at `key`, under the watched folder whose stored path
+/// is `watched_folder_path`, that failed validation, from the `ListedRow`
+/// document `document` that [`row_fragments::ListedRow`] states of its
+/// placement.
+pub fn invalid_row_of_document(
+    watched_folder_path: Vec<u8>,
+    key: crate::CandidateKey,
+    document: &str,
+) -> Result<crate::triage::InvalidRow, DbError> {
+    window::invalid_row_of(watched_folder_path, key, row_columns::release_columns(document)?)
+}
 
 fn pending_filter_column(filter: PendingFilter) -> &'static str {
     match filter {

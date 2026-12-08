@@ -74,6 +74,9 @@ pub struct Members {
     pub crates: Vec<String>,
     /// The crates a phone's library leaves out.
     pub desktop_only: Vec<String>,
+    /// The crates outside the migration that only a desktop's library has to
+    /// serve.
+    pub desktop_readers: Vec<String>,
 }
 
 impl Members {
@@ -84,9 +87,10 @@ impl Members {
     }
 
     /// Whether `crate_name` belongs to the migration of a phone's library, or
-    /// is no member and so is built for every device.
+    /// is no member and so is built for every device, unless the list names
+    /// it a reader that only a desktop's library has to serve.
     pub fn on_phone(&self, crate_name: &str) -> bool {
-        !self.desktop_only.iter().any(|name| name == crate_name)
+        !self.desktop_only.iter().chain(&self.desktop_readers).any(|name| name == crate_name)
     }
 }
 
@@ -98,7 +102,11 @@ pub type Reader<'a> = &'a dyn Fn(&Path) -> Result<String, ManifestError>;
 pub fn members(reader: Reader<'_>) -> Result<Members, ManifestError> {
     let file = PathBuf::from("bae-library/schema.toml");
     let manifest: LibraryFile = parse("bae-library/schema.toml", &reader(&file)?)?;
-    Ok(Members { crates: manifest.crates, desktop_only: manifest.desktop_only })
+    Ok(Members {
+        crates: manifest.crates,
+        desktop_only: manifest.desktop_only,
+        desktop_readers: manifest.desktop_readers,
+    })
 }
 
 /// The migration of a desktop's library when `desktop` holds, and of a

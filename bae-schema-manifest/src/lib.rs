@@ -149,6 +149,10 @@ struct LibraryFile {
     /// The crates of `crates` a phone's library leaves out.
     #[serde(default)]
     desktop_only: Vec<String>,
+    /// The crates outside `crates` that only a desktop's library has to
+    /// serve, such as an interface that reads the import tables.
+    #[serde(default)]
+    desktop_readers: Vec<String>,
 }
 
 fn parse<T: for<'de> Deserialize<'de>>(file: &str, text: &str) -> Result<T, ManifestError> {

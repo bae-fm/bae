@@ -26,7 +26,7 @@ coven::fragment!(
 );
 
 coven::fragment!(
-    ScanItems with keys(candidate_key BLOB) {
+    ScanItems complete with keys(candidate_key BLOB) {
         watched_folder_path: Vec<u8>,
         path: crate::CandidateKey,
         generation: i64,
@@ -141,7 +141,7 @@ coven::fragment!(
 // summary of its audio, as the JSON object `SourceAudioSummary` reads, NULL
 // for a candidate with no audio.
 coven::fragment!(
-    FolderAudio with keys(candidate_key BLOB) {
+    FolderAudio complete with keys(candidate_key BLOB) {
         audio_key: sql,
         audio_track_count: i64,
         audio_summary: Option<String>

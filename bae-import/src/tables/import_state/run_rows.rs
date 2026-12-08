@@ -30,7 +30,7 @@ use bae_store::WriteStatements as _;
 // else a release's running run before its others, newest first; NULL for a
 // key with none.
 coven::fragment!(
-    ChosenRun with keys(candidate_key TEXT) {
+    ChosenRun complete with keys(candidate_key TEXT) {
         chosen_key: crate::CandidateKey,
         identify_run: Option<i64>
     },
@@ -128,6 +128,16 @@ coven::read!(
 /// What a key's row of a runtime read holds, as the runtime shows it: where the
 /// key stands and what the run it names last published, with that run's
 /// `cards`.
+/// What is in flight for the key of `runtime`, as its snapshot shows it, with
+/// the cards `cards` of its run; `None` when nothing is.
+pub fn runtime_snapshot_of(
+    runtime: RuntimeRows,
+    cards: VerdictCards,
+) -> Result<Option<crate::CandidateRuntimeSnapshot>, DbError> {
+    let (key, stored) = runtime_of(runtime, cards)?;
+    Ok(crate::candidate_runtime::compose(&key, &stored))
+}
+
 pub(crate) fn runtime_of(
     runtime: RuntimeRows,
     cards: VerdictCards,

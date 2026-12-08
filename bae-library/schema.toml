@@ -25,3 +25,6 @@ crates = [
     "bae-views",
 ]
 desktop_only = ["bae-import"]
+# The interface that reads the import tables, which a phone's library lacks, is
+# built only for a desktop.
+desktop_readers = ["bae-mcp"]

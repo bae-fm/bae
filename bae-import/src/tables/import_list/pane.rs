@@ -186,10 +186,23 @@ pub(super) fn summary_of(
             .map(import_state::claimed_records_of_json)
             .transpose()?,
         has_cover_files: row.has_cover_files,
-        source_audio: super::listed_candidates::source_audio_of(row.source_audio)?,
+        source_audio: source_audio_of(row.source_audio)?,
         track_count: count(row.track_count, "the track count")?,
         untitled_track_count: count(row.untitled_track_count, "the untitled track count")?,
     }))
+}
+
+/// The summary of a folder's audio that `FolderAudio` computed.
+fn source_audio_of(
+    json: Option<String>,
+) -> Result<Option<bae_records::source_audio::SourceAudioSummary>, DbError> {
+    let Some(json) = json else {
+        return Ok(None);
+    };
+    bae_records::source_audio::SourceAudioSummary::deserialize_stored(
+        &mut serde_json::Deserializer::from_str(&json),
+    )
+    .map_err(|error| DbError::unreadable_json("the audio summary of a listed folder", &json, error))
 }
 
 fn album_artists_of(
@@ -419,16 +432,13 @@ impl ImportTables {
     ) -> Result<Option<crate::ImportCandidateDetail>, crate::ImportError> {
         let (head, draft) = self.load_pane_reads(key).await?;
         let Some(head) = head else { return Ok(None) };
-        let Some(crate::ListedCandidate::Folder(listed)) = self.load_listed_candidate(key).await?
-        else {
-            return Ok(None);
-        };
+        let (resumed_identify_state, file_evidence) = self.load_resumed_candidate(key).await?;
         let lookup_choices = self.load_candidate_lookup_choices(key).await?;
         Ok(Some(crate::ImportCandidateDetail {
             head,
             draft,
-            resumed_identify_state: listed.resumed_identify_state,
-            file_evidence: listed.file_evidence,
+            resumed_identify_state,
+            file_evidence,
             lookup_choices,
         }))
     }

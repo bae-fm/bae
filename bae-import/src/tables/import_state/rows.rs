@@ -126,7 +126,7 @@ fn stored_candidate_of<Signals>(
 
 /// The current state a pane's read selects, as
 /// [`super::state_fragments::CurrentState`] names it.
-pub(crate) fn current_state_of(
+pub fn current_state_of(
     state: CurrentState,
 ) -> Result<DbImportCandidateState<PaneSignals>, DbError> {
     let signals = super::signal_rows::StoredPaneSignals::of(state.signals.as_ref());
@@ -228,7 +228,7 @@ impl<Stored> StoredCandidate<Stored> {
 /// candidate's current state, holds, with `cards`, the cards the verdict's
 /// rows hold; `None` when the state holds no verdict. The pane's read and
 /// the candidate's runtime read both show a stored verdict through this.
-pub(crate) fn stored_verdict_view<Signals>(
+pub fn stored_verdict_view<Signals>(
     state: Option<&DbImportCandidateState<Signals>>,
     cards: bae_identify::VerdictCards,
 ) -> Option<bae_identify::IdentifyStateView> {

@@ -358,7 +358,7 @@ pub(super) fn has_draft_row_on(
 
 /// The draft a pane's read selects, as
 /// [`super::fragments::DraftRows`] names it.
-pub(crate) fn draft_of(draft: &super::fragments::DraftRows) -> Result<CandidateDraft, DbError> {
+pub fn draft_of(draft: &super::fragments::DraftRows) -> Result<CandidateDraft, DbError> {
     StoredDraftRow::of(draft)?.draft()
 }
 
@@ -436,7 +436,7 @@ impl StoredDraftRow {
 /// One `import_candidate_track` row as the draft's read holds it, with its
 /// artist assignments, roles and works.
 #[derive(serde::Deserialize)]
-pub(crate) struct StoredTrack {
+pub struct StoredTrack {
     track_id: String,
     title: String,
     assignment_kind: String,
@@ -454,7 +454,7 @@ pub(crate) struct StoredTrack {
 }
 
 impl StoredTrack {
-    pub(crate) fn track(self) -> Result<CandidateTrack, DbError> {
+    pub fn track(self) -> Result<CandidateTrack, DbError> {
         let missing = |what: &str| {
             DbError::unreadable(
                 format!(

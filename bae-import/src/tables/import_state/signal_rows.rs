@@ -35,7 +35,7 @@ impl rusqlite::ToSql for SignalsId {
 /// read off, each list in reading order, while the candidate's state is the
 /// current one, as the JSON array that [`super::fragments::FileEvidence`]
 /// returns. A library release's values name no file and are not selected.
-pub(crate) fn file_evidence_of_json(json: &str) -> Result<Vec<crate::FileEvidence>, DbError> {
+pub fn file_evidence_of_json(json: &str) -> Result<Vec<crate::FileEvidence>, DbError> {
     #[derive(serde::Deserialize)]
     struct Stored {
         list: String,

@@ -111,6 +111,12 @@ impl From<LibraryError> for AutomationError {
     }
 }
 
+impl From<bae_store::DbError> for AutomationError {
+    fn from(value: bae_store::DbError) -> Self {
+        Self::Database(value.to_string())
+    }
+}
+
 impl From<bae_transfers::TransferError> for AutomationError {
     fn from(value: bae_transfers::TransferError) -> Self {
         use bae_transfers::TransferError as E;

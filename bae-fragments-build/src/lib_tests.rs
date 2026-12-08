@@ -164,7 +164,11 @@ fn a_desktop_build_of_a_crate_no_phone_holds_ships_the_desktop_compile() {
 
 #[test]
 fn only_a_crate_the_schema_lists_keeps_its_fragments_as_views() {
-    let members = Members { crates: vec!["bae-records".to_owned()], desktop_only: Vec::new() };
+    let members = Members {
+        crates: vec!["bae-records".to_owned()],
+        desktop_only: Vec::new(),
+        desktop_readers: Vec::new(),
+    };
     assert!(matches!(views_of(&members, "bae-records"), Views::InSchema));
     assert!(matches!(views_of(&members, "bae-subsonic"), Views::Absent));
 }

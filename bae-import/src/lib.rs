@@ -261,7 +261,7 @@ include!(concat!(env!("OUT_DIR"), "/schema.rs"));
 pub use tables::{
     CoverFetch, CoverGallery, CoverGalleryRequest, CoverGallerySnapshot, CoverKey,
     FolderImageFocus, FolderImages, FolderImagesRequest, FolderImagesSnapshot, GalleryCover,
-    GalleryLabel, ListedCandidate, ListedDraft, ListedFolder, VerdictStatuses,
+    GalleryLabel,
 };
 
 /// The schema this crate's tests open their stores on: the catalogs' part,

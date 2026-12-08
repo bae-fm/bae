@@ -80,7 +80,7 @@ pub enum CandidateImportStatus {
 impl CandidateImportStatus {
     /// Where a candidate's import stands: the step running now, else what
     /// the last one left in the tables.
-    pub(crate) fn standing(
+    pub fn standing(
         running: Option<super::ImportStep>,
         imported: Option<&super::ImportedRelease>,
         blocked: Option<&super::GroupingBlock>,
@@ -94,10 +94,7 @@ impl CandidateImportStatus {
 
     /// The failure of the last import that a candidate shows: an attempt
     /// running now has an earlier failure behind it.
-    pub(crate) fn shown_failure(
-        importing: bool,
-        failure: Option<ImportFailure>,
-    ) -> Option<ImportFailure> {
+    pub fn shown_failure(importing: bool, failure: Option<ImportFailure>) -> Option<ImportFailure> {
         if importing {
             None
         } else {

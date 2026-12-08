@@ -11,14 +11,16 @@ use std::collections::HashMap;
 
 /// A release the import list lists, as the automation surface shows it.
 pub(crate) fn automation_candidate(
-    listed: &bae_import::ListedCandidate,
+    listed: &crate::reads::candidates::ListedCandidate,
     percents: &HashMap<CandidateKey, u32>,
 ) -> Result<AutomationCandidate, AutomationError> {
     match listed {
-        bae_import::ListedCandidate::Folder(folder) => {
+        crate::reads::candidates::ListedCandidate::Folder(folder) => {
             automation_candidate_from_folder(folder, percents)
         }
-        bae_import::ListedCandidate::Invalid(row) => Ok(automation_candidate_from_invalid(row)),
+        crate::reads::candidates::ListedCandidate::Invalid(row) => {
+            Ok(automation_candidate_from_invalid(row))
+        }
     }
 }
 
@@ -31,7 +33,7 @@ pub(crate) fn automation_candidate(
 /// release the state names is in the library is what the read found beside
 /// the verdict the state comes from.
 fn automation_candidate_from_folder(
-    listed: &bae_import::ListedFolder,
+    listed: &crate::reads::candidates::ListedFolder,
     percents: &HashMap<CandidateKey, u32>,
 ) -> Result<AutomationCandidate, AutomationError> {
     let folder = listed;

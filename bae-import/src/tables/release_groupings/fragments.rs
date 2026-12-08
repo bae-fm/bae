@@ -6,7 +6,7 @@
 // Each scanned candidate of `keys`: whether a grouping took it in, why it
 // cannot be worked on, and whether it is skipped.
 coven::fragment!(
-    GroupingOfCandidate with keys(candidate_key BLOB) {
+    GroupingOfCandidate complete with keys(candidate_key BLOB) {
         grouping_of_key: sql,
         taken_in: bool,
         skipped: Option<bool>

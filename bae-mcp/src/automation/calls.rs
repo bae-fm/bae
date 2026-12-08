@@ -1,24 +1,17 @@
 use super::*;
 
 impl Automation {
-    /// The tools over `library`, which they call through the apps' library
-    /// service.
+    /// The tools over `library`, which they call through its domains.
     pub fn new(library: bae_library::OpenLibrary) -> Self {
-        Self { services: AppServices::new(library) }
+        Self { library }
     }
 
     pub(crate) async fn config_get(&self) -> Result<AutomationConfig, AutomationError> {
         Ok(AutomationConfig {
-            library_id: self.services.store_id().to_string(),
-            library_name: self.services.library_name().await?,
-            library_path: self.services.library_path().to_string_lossy().to_string(),
-            mcp: self
-                .services
-                .preferences()
-                .await
-                .map_err(bae_library::LibraryError::from)?
-                .mcp
-                .into(),
+            library_id: self.library.store().store_id().to_string(),
+            library_name: self.library.store().store_name().await?,
+            library_path: self.library.manager().library_path().to_string_lossy().to_string(),
+            mcp: bae_preferences::preferences(self.library.store()).await?.mcp.into(),
         })
     }
 
@@ -26,8 +19,9 @@ impl Automation {
         &self,
     ) -> Result<Vec<AutomationWatchedFolder>, AutomationError> {
         Ok(self
-            .services
-            .import_watched_folders()
+            .library
+            .import()
+            .watched_folders()
             .await?
             .into_iter()
             .map(|folder| AutomationWatchedFolder {
@@ -42,7 +36,7 @@ impl Automation {
         &self,
         path: String,
     ) -> Result<Vec<AutomationWatchedFolder>, AutomationError> {
-        self.services.import_add_watched_folder(PathBuf::from(path)).await?;
+        self.library.import().add_watched_folder(PathBuf::from(path)).await?;
         self.watched_folders().await
     }
 
@@ -51,7 +45,7 @@ impl Automation {
         &self,
         key: String,
     ) -> Result<Vec<AutomationWatchedFolder>, AutomationError> {
-        self.services.import_remove_watched_folder(watched_folder_named(&key)?).await?;
+        self.library.import().remove_watched_folder(watched_folder_named(&key)?).await?;
         self.watched_folders().await
     }
 
@@ -61,12 +55,12 @@ impl Automation {
     ) -> Result<AutomationScanResult, AutomationError> {
         match wait {
             ScanWait::NoWait => {
-                self.services.import_scan_watched_folders().await?;
+                self.library.import().scan_watched_folders().await?;
             }
             ScanWait::UntilFinished { timeout_ms } => {
                 let statuses = tokio::time::timeout(
                     Duration::from_millis(timeout_ms),
-                    self.services.import_read_watched_folders(),
+                    self.library.import().read_watched_folders(),
                 )
                 .await
                 .map_err(|elapsed| {
@@ -106,8 +100,8 @@ impl Automation {
     pub(crate) async fn list_candidates(
         &self,
     ) -> Result<Vec<AutomationCandidate>, AutomationError> {
-        let listed = self.services.load_listed_candidates().await?;
-        let percents = self.services.import_percents();
+        let listed = crate::reads::candidates::load_listed_candidates(self.library.store()).await?;
+        let percents = self.library.import().import_percents();
         listed.iter().map(|listed| automation_candidate(listed, &percents)).collect()
     }
 
@@ -121,17 +115,19 @@ impl Automation {
         candidate_key: String,
     ) -> Result<AutomationCandidate, AutomationError> {
         let key = candidate_key_named(&candidate_key)?;
-        let Some(listed) = self.services.load_listed_candidate(&key).await? else {
+        let Some(listed) =
+            crate::reads::candidates::load_listed_candidate(self.library.store(), &key).await?
+        else {
             return Err(unknown_candidate(&candidate_key));
         };
-        automation_candidate(&listed, &self.services.import_percents())
+        automation_candidate(&listed, &self.library.import().import_percents())
     }
 
     /// The key `candidate_key` names, refused unless the import tables hold
     /// a candidate under it, so a typo is refused here rather than stored.
     async fn known_key(&self, candidate_key: String) -> Result<CandidateKey, AutomationError> {
         let key = candidate_key_named(&candidate_key)?;
-        if !self.services.import_holds_candidate(&key).await.map_err(AutomationError::from)? {
+        if !self.library.import().holds_candidate(&key).await.map_err(AutomationError::from)? {
             return Err(unknown_candidate(&candidate_key));
         }
         Ok(key)
@@ -142,8 +138,9 @@ impl Automation {
         candidate_key: String,
         skipped: bool,
     ) -> Result<(), AutomationError> {
-        self.services
-            .import_set_candidate_skipped(candidate_key_named(&candidate_key)?, skipped)
+        self.library
+            .import()
+            .set_candidate_skipped(candidate_key_named(&candidate_key)?, skipped)
             .await?;
         Ok(())
     }
@@ -153,7 +150,7 @@ impl Automation {
         query: AutomationSearchQuery,
     ) -> Result<AutomationSearchResults, AutomationError> {
         let (query, source) = search_query(query);
-        let results = self.services.import_search_with_status(query, source).await?;
+        let results = self.library.import().search_with_status(query, source).await?;
         Ok(AutomationSearchResults::from_core(results))
     }
 
@@ -164,8 +161,9 @@ impl Automation {
         link: AutomationPressingLink,
     ) -> Result<EmptyResponse, AutomationError> {
         let key = self.known_key(candidate_key).await?;
-        self.services
-            .import_select_candidate_release(
+        self.library
+            .import()
+            .select_candidate_release(
                 key,
                 link.into_core(),
                 bae_import::CatalogApplySteps::unread(),
@@ -181,7 +179,7 @@ impl Automation {
         candidate_key: String,
     ) -> Result<EmptyResponse, AutomationError> {
         let key = self.known_key(candidate_key).await?;
-        self.services.import_select_candidate_file_tags(key).await?;
+        self.library.import().select_candidate_file_tags(key).await?;
         Ok(EmptyResponse {})
     }
 
@@ -193,8 +191,9 @@ impl Automation {
         value: String,
     ) -> Result<EmptyResponse, AutomationError> {
         let key = self.known_key(candidate_key).await?;
-        self.services
-            .import_set_candidate_edit_field(
+        self.library
+            .import()
+            .set_candidate_edit_field(
                 &key,
                 bae_import::DraftFieldEdit::Text { field: field.into_core(), value },
             )
@@ -209,8 +208,9 @@ impl Automation {
         labels: Vec<AutomationLabelRow>,
     ) -> Result<EmptyResponse, AutomationError> {
         let key = self.known_key(candidate_key).await?;
-        self.services
-            .import_set_candidate_edit_field(
+        self.library
+            .import()
+            .set_candidate_edit_field(
                 &key,
                 bae_import::DraftFieldEdit::Labels(
                     labels.into_iter().map(AutomationLabelRow::into_core).collect(),
@@ -231,7 +231,7 @@ impl Automation {
             Some(album_id) => bae_import::AlbumPick::Album { album_id },
             None => bae_import::AlbumPick::Records,
         };
-        self.services.import_set_candidate_album(&key, pick).await?;
+        self.library.import().set_candidate_album(&key, pick).await?;
         Ok(EmptyResponse {})
     }
 
@@ -242,8 +242,9 @@ impl Automation {
         barcodes: Vec<String>,
     ) -> Result<EmptyResponse, AutomationError> {
         let key = self.known_key(candidate_key).await?;
-        self.services
-            .import_set_candidate_edit_field(&key, bae_import::DraftFieldEdit::Barcodes(barcodes))
+        self.library
+            .import()
+            .set_candidate_edit_field(&key, bae_import::DraftFieldEdit::Barcodes(barcodes))
             .await?;
         Ok(EmptyResponse {})
     }
@@ -255,8 +256,9 @@ impl Automation {
         fact: AutomationPressingFactEdit,
     ) -> Result<EmptyResponse, AutomationError> {
         let key = self.known_key(candidate_key).await?;
-        self.services
-            .import_set_candidate_edit_field(
+        self.library
+            .import()
+            .set_candidate_edit_field(
                 &key,
                 bae_import::DraftFieldEdit::PressingFact(fact.into_core()),
             )
@@ -271,7 +273,7 @@ impl Automation {
         cover: AutomationCoverSelection,
     ) -> Result<EmptyResponse, AutomationError> {
         let key = self.known_key(candidate_key).await?;
-        self.services.import_set_candidate_cover(&key, cover_selection(cover)).await?;
+        self.library.import().set_candidate_cover(&key, cover_selection(cover)).await?;
         Ok(EmptyResponse {})
     }
 
@@ -282,23 +284,27 @@ impl Automation {
         &self,
         candidate_key: String,
     ) -> Result<AutomationImportStarted, AutomationError> {
-        Ok(match self.services.import_start_import(&candidate_key_named(&candidate_key)?).await? {
-            bae_import::ImportStart::Queued { import_id } => {
-                AutomationImportStarted::Queued { import_id }
-            }
-            bae_import::ImportStart::WhenPickStored => AutomationImportStarted::WhenPickStored,
-        })
+        Ok(
+            match self.library.import().start_import(&candidate_key_named(&candidate_key)?).await? {
+                bae_import::ImportStart::Queued { import_id } => {
+                    AutomationImportStarted::Queued { import_id }
+                }
+                bae_import::ImportStart::WhenPickStored => AutomationImportStarted::WhenPickStored,
+            },
+        )
     }
 
     pub(crate) async fn release_detail(
         &self,
         release_id: String,
     ) -> Result<AutomationRelease, AutomationError> {
-        let detail = self.services.find_release_detail(&release_id).await?.ok_or_else(|| {
-            AutomationError::not_found(format!("release '{release_id}' not found"))
-        })?;
-        let track_groups = self
-            .services
+        let detail = bae_app::AppServices::new(self.library.clone())
+            .find_release_detail(&release_id)
+            .await?
+            .ok_or_else(|| {
+                AutomationError::not_found(format!("release '{release_id}' not found"))
+            })?;
+        let track_groups = bae_app::AppServices::new(self.library.clone())
             .find_release_track_list(&release_id)
             .await?
             .map(|list| list.track_groups)
@@ -315,7 +321,7 @@ impl Automation {
         release_id: String,
         target_dir: String,
     ) -> Result<AutomationReleaseExport, AutomationError> {
-        self.services.enqueue_export(&release_id, PathBuf::from(target_dir)).await?;
+        self.library.transfers().enqueue_export(&release_id, PathBuf::from(target_dir)).await?;
         Ok(AutomationReleaseExport { release_id })
     }
 
@@ -338,8 +344,11 @@ impl Automation {
         match action {
             AutomationStorageAction::Upload => {
                 require_action(&summary, AutomationReleaseStorageAction::Upload, "upload")?;
-                let outcome =
-                    self.services.upload_releases(std::slice::from_ref(&release_id)).await?;
+                let outcome = self
+                    .library
+                    .transfers()
+                    .upload_releases(std::slice::from_ref(&release_id))
+                    .await?;
                 match outcome {
                     bae_transfers::UploadReleasesOutcome::Complete { .. } => {}
                     bae_transfers::UploadReleasesOutcome::Partial { receipt: None, failure } => {
@@ -356,12 +365,12 @@ impl Automation {
                 // The pin joins the download queue rather than running inline —
                 // the same path the Storage Manager's Pin uses, so a batch
                 // serializes and reports through the Downloads pane.
-                self.services.enqueue_pins(vec![release_id.clone()]).await?;
+                self.library.transfers().enqueue_pins(vec![release_id.clone()]).await?;
                 Ok(AutomationStorageActionOutcome::PinQueued { release_id })
             }
             AutomationStorageAction::Unpin => {
                 require_action(&summary, AutomationReleaseStorageAction::Unpin, "unpin")?;
-                self.services.unpin_releases(std::slice::from_ref(&release_id)).await?;
+                self.library.transfers().unpin_releases(std::slice::from_ref(&release_id)).await?;
                 Ok(AutomationStorageActionOutcome::Unpinned { release_id })
             }
             AutomationStorageAction::MoveToThisDevice { destination_dir } => {
@@ -372,7 +381,8 @@ impl Automation {
                 )?;
                 // The move-to-this-device joins the download queue rather than running
                 // inline, as the Storage Manager's Move to this device does.
-                self.services
+                self.library
+                    .transfers()
                     .move_releases_to_this_device(
                         vec![release_id.clone()],
                         std::path::Path::new(&destination_dir),
@@ -381,7 +391,7 @@ impl Automation {
                 Ok(AutomationStorageActionOutcome::MoveToThisDeviceQueued { release_id })
             }
             AutomationStorageAction::Cancel => {
-                self.services.cancel_release_transition(&release_id).await?;
+                self.library.transfers().cancel_release_transition(&release_id).await?;
                 Ok(AutomationStorageActionOutcome::Cancelled { release_id })
             }
         }
@@ -392,7 +402,7 @@ impl Automation {
         &self,
         release_id: &str,
     ) -> Result<AutomationReleaseSummary, AutomationError> {
-        self.services
+        bae_app::AppServices::new(self.library.clone())
             .find_release_detail(release_id)
             .await?
             .map(|detail| AutomationReleaseSummary::from_core(detail.summary))
@@ -402,7 +412,7 @@ impl Automation {
     /// The current export-queue snapshot: per-release state, each release as
     /// the library holds it now, and rolled-up counts.
     pub(crate) async fn output_status(&self) -> Result<AutomationOutputSnapshot, AutomationError> {
-        Ok(automation_output_snapshot(self.services.output_snapshot().await?))
+        Ok(automation_output_snapshot(self.library.transfers().output_snapshot().await?))
     }
 
     /// Re-identify a library release as the catalog release `pressing`
@@ -418,15 +428,17 @@ impl Automation {
         let link = pressing.into_core();
         // A form of its own: an editor open on the release in the app keeps
         // its apply and pick, and this save makes that editor's save refuse.
-        let form = self.services.open_release_edit(&release_id).await?;
+        let form = self.library.release_editor().open_release_edit(&release_id).await?;
         let mut form = self
-            .services
+            .library
+            .release_editor()
             .apply_release_edit_catalog(form, &link, &bae_import::CatalogApplySteps::unread())
             .await?;
         if let Some(album_id) = album_id {
             form.album_pick = bae_import::AlbumPick::Album { album_id };
         }
-        self.services
+        self.library
+            .release_editor()
             .save_release_edit(
                 form,
                 bae_import::GonePick::Refuse,
@@ -444,9 +456,10 @@ impl Automation {
         release_id: String,
         album_id: String,
     ) -> Result<(), AutomationError> {
-        let mut form = self.services.open_release_edit(&release_id).await?;
+        let mut form = self.library.release_editor().open_release_edit(&release_id).await?;
         form.album_pick = bae_import::AlbumPick::Album { album_id };
-        self.services
+        self.library
+            .release_editor()
             .save_release_edit(
                 form,
                 bae_import::GonePick::Refuse,
@@ -461,7 +474,10 @@ impl Automation {
         release_id: String,
         edit: AutomationReleaseMetadataEdit,
     ) -> Result<(), AutomationError> {
-        self.services.apply_release_metadata_user_edit(&release_id, &edit.into_core()).await?;
+        self.library
+            .release_editor()
+            .apply_release_metadata_user_edit(&release_id, &edit.into_core())
+            .await?;
         Ok(())
     }
 
@@ -471,7 +487,10 @@ impl Automation {
         release_id: String,
         fact: AutomationPressingFactEdit,
     ) -> Result<(), AutomationError> {
-        self.services.change_release_pressing_fact(&release_id, fact.into_core()).await?;
+        self.library
+            .release_editor()
+            .change_release_pressing_fact(&release_id, fact.into_core())
+            .await?;
         Ok(())
     }
 
@@ -482,7 +501,9 @@ impl Automation {
         // Trimming and the blank check are core policy: a blank query is not a
         // search and returns nothing, rather than matching every row.
         let results = match bae_views::LibrarySearchQuery::parse(&query) {
-            Some(query) => self.services.search_library(&query).await?,
+            Some(query) => {
+                bae_app::AppServices::new(self.library.clone()).search_library(&query).await?
+            }
             None => SearchResults::default(),
         };
         Ok(AutomationLibrarySearchResults::from_core(results))

@@ -1,6 +1,5 @@
 //! The MCP server's tools: each tool's inputs and answers, and what each calls.
 
-use bae_app::AppServices;
 use bae_catalogs::catalog::{Catalog, LookupCatalog};
 use bae_catalogs::records::MetadataRef;
 use bae_catalogs::remote_image::RemoteCover;
@@ -43,5 +42,5 @@ pub(crate) use types::*;
 
 #[derive(Clone)]
 pub struct Automation {
-    services: AppServices,
+    library: bae_library::OpenLibrary,
 }

@@ -9,7 +9,7 @@
 // The verdict each owner shows the cards of, which is a running, found or
 // failed verdict.
 coven::fragment!(
-    OwnerVerdict with owner(content_hash TEXT, identify_run INTEGER) {
+    OwnerVerdict complete with owner(content_hash TEXT, identify_run INTEGER) {
         owner_row: String,
         verdict_id: i64,
         unattended_pick: Option<String>,
@@ -33,7 +33,7 @@ coven::fragment!(
 // members of a card layout: each with whether the candidate's link or the
 // pick being read chose it.
 coven::fragment!(
-    VerdictMembers with verdicts(verdict_id INTEGER, unattended_pick TEXT,
+    VerdictMembers complete with verdicts(verdict_id INTEGER, unattended_pick TEXT,
             content_hash TEXT, identify_run INTEGER) {
         chosen: bool,
         pick_being_read: bool
@@ -94,7 +94,7 @@ coven::fragment!(
 
 // The records of the matches [`VerdictMembers`] lists.
 coven::fragment!(
-    VerdictRecords with verdicts(verdict_id INTEGER) { record: String },
+    VerdictRecords complete with verdicts(verdict_id INTEGER) { record: String },
     r#"
     SELECT card_list.list AS list, found.position AS ord,
         json(@crate::tables::import_state::match_record::MatchRecord(parent: found)) AS record
@@ -136,7 +136,7 @@ coven::fragment!(
 // facts and the command that links the album read it here. One row for each
 // owner that has offered rows.
 coven::fragment!(
-    SharedAlbumOffer with offered(owner_row TEXT, card INTEGER, pressing INTEGER,
+    SharedAlbumOffer complete with offered(owner_row TEXT, card INTEGER, pressing INTEGER,
         source TEXT, source_group_id TEXT) {
         offer_row: String,
         offers_shared_album: bool
@@ -307,7 +307,7 @@ coven::fragment!(
 //
 // [`LibraryStatusRows`]: bae_records::records::fragments::LibraryStatusRows
 coven::fragment!(
-    VerdictLibraryStatuses with owner(content_hash TEXT, identify_run INTEGER) {
+    VerdictLibraryStatuses complete with owner(content_hash TEXT, identify_run INTEGER) {
         statuses_row: sql,
         library_statuses: String
     },

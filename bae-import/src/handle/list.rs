@@ -351,22 +351,6 @@ impl ImportServiceHandle {
         self.services.tables.load_import_candidate(key).await
     }
 
-    /// Every release the import list lists, in key order, each candidate
-    /// with what is in flight for it and the library statuses of its
-    /// verdicts.
-    pub async fn load_listed(&self) -> Result<Vec<crate::ListedCandidate>, crate::ImportError> {
-        self.services.tables.load_listed_candidates().await
-    }
-
-    /// The release the import list lists at `key`, read as
-    /// [`Self::load_listed`] reads each; `None` when it lists none there.
-    pub async fn load_listed_candidate(
-        &self,
-        key: &crate::CandidateKey,
-    ) -> Result<Option<crate::ListedCandidate>, crate::ImportError> {
-        self.services.tables.load_listed_candidate(key).await
-    }
-
     /// The pane's live read of where the candidate the request names stands;
     /// `None` for no key or a key naming no release the list lists. Setting a
     /// new key points the same query at another candidate.

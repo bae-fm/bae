@@ -205,14 +205,14 @@ pub(crate) fn verdict_facts_of(
 /// read return: the one stored for its current files and the run it shows,
 /// each with its cards; a verdict the rows hold none of has none.
 #[derive(Debug, Default)]
-pub(crate) struct KeyVerdicts {
-    pub(crate) stored: VerdictCards,
-    pub(crate) run: VerdictCards,
+pub struct KeyVerdicts {
+    pub stored: VerdictCards,
+    pub run: VerdictCards,
 }
 
 /// The verdicts that the rows of one key hold, which the read orders by owner
 /// kind, so that the rows of one owner follow one another.
-pub(crate) fn key_verdicts_of(
+pub fn key_verdicts_of(
     rows: impl IntoIterator<Item = super::card_fragments::KeyOwnerCards>,
 ) -> Result<KeyVerdicts, DbError> {
     let mut stored = Vec::new();
@@ -236,7 +236,7 @@ pub(crate) fn key_verdicts_of(
 
 /// The first of `rows`, which one key's rows repeat, and the card rows each
 /// holds, gathered.
-pub(crate) fn first_with_cards<Row>(
+pub fn first_with_cards<Row>(
     rows: impl IntoIterator<Item = Row>,
     mut take_cards: impl FnMut(&mut Row) -> Option<super::card_fragments::KeyOwnerCards>,
 ) -> (Row, Vec<super::card_fragments::KeyOwnerCards>) {
@@ -250,7 +250,7 @@ pub(crate) fn first_with_cards<Row>(
 }
 
 /// `rows` in runs of consecutive rows with the same `key`.
-pub(crate) fn runs_by_key<Key: PartialEq, Row>(
+pub fn runs_by_key<Key: PartialEq, Row>(
     rows: Vec<Row>,
     key: impl Fn(&Row) -> Key,
 ) -> Vec<(Key, Vec<Row>)> {

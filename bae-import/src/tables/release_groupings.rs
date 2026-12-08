@@ -25,10 +25,10 @@ pub(crate) use folder_readings::folder_release_decisions;
 pub(super) use folder_readings::{store_folder_reading, validate_decision_key_ownership};
 use std::path::{Path, PathBuf};
 
-pub(super) mod entry;
+pub mod entry;
 mod facts;
 pub(super) mod folder_readings;
-pub(crate) mod fragments;
+pub mod fragments;
 pub mod row_fragments;
 pub(crate) use entry::{
     listed_entry_of, load_candidate_entry_on, require_editable_files_on, require_workable_on,

@@ -42,7 +42,7 @@ pub(super) fn load_failure_on(
 
 /// The failure that the columns `error` and `failed_at` of
 /// `import_candidate_failure` hold.
-pub(crate) fn failure_of(error: String, failed_at: &str) -> Result<ImportFailure, DbError> {
+pub fn failure_of(error: String, failed_at: &str) -> Result<ImportFailure, DbError> {
     Ok(ImportFailure {
         reason: ImportFailureReason { detail: error },
         failed_at: bae_util::timestamp::parse_rfc3339(failed_at).map_err(|parse_error| {

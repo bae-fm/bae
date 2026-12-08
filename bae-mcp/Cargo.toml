@@ -4,6 +4,7 @@ version = "0.1.0"
 edition = "2021"
 license = "LicenseRef-UNLICENSED"
 publish = false
+links = "bae_mcp_sql"
 
 [lib]
 name = "bae_mcp"
@@ -12,6 +13,8 @@ path = "src/lib.rs"
 [build-dependencies]
 # Sets the `desktop` cfg for the crate's desktop-only code.
 bae-desktop-cfg = { workspace = true }
+# Checks MCP's reads against the schema and writes the Rust they include.
+bae-fragments-build = { workspace = true }
 
 [dependencies]
 # The apps' library service, which the tools call over the open library.
@@ -33,6 +36,8 @@ bae-catalogs = { workspace = true }
 bae-types = { workspace = true }
 # The export queue its export status reads.
 bae-transfers = { workspace = true }
+# The library's store, which MCP's reads run on, and its errors.
+bae-store = { workspace = true }
 # The library's views and the shapes the screens show.
 bae-views = { workspace = true }
 bae-mirror = { workspace = true }
@@ -62,9 +67,8 @@ bae-identify = { workspace = true, features = ["test-utils"] }
 # The catalog fakes and releases the import tests seed.
 bae-catalogs = { workspace = true, features = ["test-utils"] }
 bae-types = { workspace = true, features = ["test-utils"] }
-# The library albums and the store the candidate tests write them to.
+# The library albums the candidate tests write.
 bae-records = { workspace = true, features = ["test-utils"] }
-bae-store = { workspace = true }
 # The hang guard bounding the scan waits.
 bae-util = { workspace = true, features = ["test-utils"] }
 tokio = { workspace = true, features = ["macros", "rt-multi-thread", "sync", "time"] }

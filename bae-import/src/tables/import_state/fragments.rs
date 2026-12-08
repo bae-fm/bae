@@ -26,7 +26,7 @@ coven::fragment!(
 // The values each scanned candidate of `keys` read from its files that name
 // the file they came from: its disc IDs, then its barcodes.
 coven::fragment!(
-    FileEvidence with keys(candidate_key BLOB) {
+    FileEvidence complete with keys(candidate_key BLOB) {
         file_evidence_key: sql,
         file_evidence: String
     },
@@ -315,7 +315,7 @@ coven::fragment!(
 // `source_tracks_unknown` or `medium_disagrees` with the medium conflict the
 // verdict stores. No row for a candidate with no current state.
 coven::fragment!(
-    VerdictDecision with keys(candidate_key BLOB) {
+    VerdictDecision complete with keys(candidate_key BLOB) {
         decision_key: crate::CandidateKey,
         verdict_stored: bool,
         decision_check: Option<String>,
@@ -336,7 +336,7 @@ coven::fragment!(
 // records where its values were read from and what the candidate is linked to.
 // No row for a candidate with no current state.
 coven::fragment!(
-    DraftOrigin with keys(candidate_key BLOB) {
+    DraftOrigin complete with keys(candidate_key BLOB) {
         origin_key: crate::CandidateKey,
         draft_author: Option<String>,
         draft_valid: bool,

@@ -19,7 +19,7 @@ pub(super) struct Fixture {
     automation: Automation,
     store: bae_store::Store,
     tables: bae_import::tables::ImportTables,
-    services: AppServices,
+    library: bae_library::OpenLibrary,
     tmp: bae_util::test_files::TestFolder,
 }
 
@@ -49,7 +49,8 @@ impl Fixture {
     /// Claim `key` for [`IMPORT_ID`] as starting an import does; the runtime
     /// only takes progress from the import holding the key.
     pub(super) async fn claim(&self, key: &str) {
-        self.services
+        self.library
+            .import()
             .claim_candidate_for_import_for_test(&candidate_key_named(key).unwrap(), IMPORT_ID)
             .await;
     }
@@ -57,7 +58,7 @@ impl Fixture {
     /// Emit one import event as the import service would; the runtime has
     /// recorded it by the time this returns.
     pub(super) fn record(&self, event: ImportEvent) {
-        self.services.import_emit_event_for_test(event);
+        self.library.import().emit_event_for_test(event);
     }
 
     /// The watched root under the temporary directory, created if missing.
@@ -77,8 +78,7 @@ pub(super) async fn automation_over() -> Fixture {
         .await
         .expect("the test library's services start");
     let automation = Automation::new(open.clone());
-    let services = AppServices::new(open);
-    Fixture { automation, store, tables, services, tmp }
+    Fixture { automation, store, tables, library: open, tmp }
 }
 
 #[tokio::test]
@@ -355,7 +355,8 @@ async fn a_candidate_carries_the_import_service_s_runtime() {
         },
     });
     fixture
-        .services
+        .library
+        .import()
         .move_candidate_import_for_test(
             &candidate_key_named(&key).unwrap(),
             IMPORT_ID,

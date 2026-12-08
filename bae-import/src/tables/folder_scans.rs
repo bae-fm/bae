@@ -21,7 +21,7 @@ mod cover_choice;
 mod dates;
 mod file_decisions;
 mod file_reads;
-pub(crate) mod fragments;
+pub mod fragments;
 mod invalid;
 pub mod listed_fragments;
 mod progress;

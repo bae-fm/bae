@@ -70,11 +70,11 @@ async fn report(
     }
 }
 
-/// A listed candidate that holds a stored verdict and a run in flight reads
-/// the cards of each apart: the statement returns one row for each pressing row
+/// A candidate that holds a stored verdict and a run in flight reads the
+/// cards of each apart: the statement returns one row for each pressing row
 /// of both, in owner order.
 #[tokio::test]
-async fn a_listed_candidate_reads_the_cards_of_its_verdict_and_of_its_run_apart() {
+async fn a_candidate_reads_the_cards_of_its_verdict_and_of_its_run_apart() {
     let (tables, key, files, _tmp) = scanned().await;
     let key = &key;
     assert!(tables
@@ -92,11 +92,9 @@ async fn a_listed_candidate_reads_the_cards_of_its_verdict_and_of_its_run_apart(
     admit(&tables, key, &files, Admission::Requested).await;
     report(&tables, key, &files, run(1), barcode_half_answered()).await;
 
-    let Some(crate::ListedCandidate::Folder(folder)) =
-        tables.load_listed_candidate(key).await.unwrap()
-    else {
-        panic!("the candidate is listed");
-    };
+    let (resumed_identify_state, _evidence) = tables.load_resumed_candidate(key).await.unwrap();
+    let runtime =
+        crate::candidate_runtime::compose(key, &tables.load_candidate_runtime(key).await.unwrap());
 
     let leads = |groups: &[bae_identify::release_group::ReleaseGroup]| -> Vec<String> {
         groups
@@ -104,13 +102,12 @@ async fn a_listed_candidate_reads_the_cards_of_its_verdict_and_of_its_run_apart(
             .flat_map(|group| group.pressings().map(|row| row.lead().release_id.clone()))
             .collect()
     };
-    let bae_identify::IdentifyStateView::Found { cards, .. } = &folder.resumed_identify_state
-    else {
+    let bae_identify::IdentifyStateView::Found { cards, .. } = &resumed_identify_state else {
         panic!("the stored verdict is a found one");
     };
     assert_eq!(leads(&cards.groups), ["stored-release"]);
     let Some(crate::IdentificationInFlight::Run(published)) =
-        folder.runtime.as_ref().and_then(crate::CandidateRuntimeSnapshot::identification_in_flight)
+        runtime.as_ref().and_then(crate::CandidateRuntimeSnapshot::identification_in_flight)
     else {
         panic!("the run is in flight");
     };

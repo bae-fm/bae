@@ -14,7 +14,7 @@ mod draft_layout;
 mod draft_rows;
 pub mod folder_scans;
 pub mod import_list;
-mod import_origin;
+pub mod import_origin;
 pub mod import_state;
 mod layout_bindings;
 mod picture_copies;
@@ -38,10 +38,7 @@ pub(crate) use folder_scans::{
     FolderEntryToWrite, FolderReadingCommit, FolderReadingWrite, ScanItemReadings, ScanItemSeed,
     ScanItemToWrite, ScanWriteError,
 };
-pub use import_list::{
-    FolderImageFocus, FolderImages, FolderImagesRequest, FolderImagesSnapshot, ListedCandidate,
-    ListedDraft, ListedFolder, VerdictStatuses,
-};
+pub use import_list::{FolderImageFocus, FolderImages, FolderImagesRequest, FolderImagesSnapshot};
 #[cfg(any(test, feature = "test-utils", debug_assertions))]
 pub use import_state::DbCandidatePaneRows;
 #[cfg(any(test, feature = "test-utils"))]

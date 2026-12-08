@@ -23,7 +23,7 @@ coven::read!(
 
 /// A release stored at a key, and where it stands.
 #[derive(Debug, Clone, PartialEq)]
-pub(crate) struct CandidateEntry {
+pub struct CandidateEntry {
     pub candidate: FolderCandidate,
     /// The scan generation that wrote the entry.
     pub generation: u64,
@@ -54,7 +54,7 @@ pub(crate) enum ScannedEntry {
 impl CandidateEntry {
     /// The entry a read's fragments hold, or `None` for a folder that failed
     /// validation.
-    pub(crate) fn of(
+    pub fn of(
         scan: crate::tables::folder_scans::fragments::ScanItems,
         grouping: Option<GroupingOfCandidate>,
         standing: Option<Standing>,
