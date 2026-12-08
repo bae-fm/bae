@@ -83,7 +83,7 @@ final class HostedScreen {
                 !candidate.isHidden && !appWindows.contains { $0 === candidate }
             }
             .sorted { $0.windowLevel > $1.windowLevel }
-        return shown.flatMap { Self.reached(below: $0) }.map(HostedElement.init)
+        return shown.flatMap { ShotVoiceOver.reached(below: $0) }.map(HostedElement.init)
     }
 
     /// The first element `query` matches now, if any.
@@ -198,30 +198,5 @@ final class HostedScreen {
             pending.append(contentsOf: view.subviews)
         }
         return found
-    }
-
-    // MARK: - The accessibility tree
-
-    /// What VoiceOver reaches at `object`, as the shots host reads it
-    /// (`ShotVoiceOver`): nothing when it is hidden, itself when it is an
-    /// element, else what it contains.
-    private static func reached(below object: NSObject) -> [NSObject] {
-        if object.accessibilityElementsHidden { return [] }
-        if let view = object as? UIView, view.isHidden || view.alpha == 0 {
-            return []
-        }
-        if object.isAccessibilityElement { return [object] }
-        return contents(of: object).flatMap(reached(below:))
-    }
-
-    private static func contents(of object: NSObject) -> [NSObject] {
-        if let elements = object.accessibilityElements, !elements.isEmpty {
-            return elements.compactMap { $0 as? NSObject }
-        }
-        let count = object.accessibilityElementCount()
-        if count != NSNotFound, count > 0 {
-            return (0..<count).compactMap { object.accessibilityElement(at: $0) as? NSObject }
-        }
-        return (object as? UIView)?.subviews ?? []
     }
 }

@@ -157,11 +157,13 @@ targets:
     sources:
       - baeAppTests
       # The waits, which read a hosted view tree at each idle of the main run
-      # loop (`builds shots harness ios` writes the folder).
+      # loop, and the walk of what VoiceOver reaches in a window (`builds
+      # shots harness ios` writes the folder).
       - path: shots-harness
         optional: true
         includes:
           - host/Wait.swift
+          - host/ShotVoiceOver.swift
           - shared/HangGuard.swift
     dependencies:
       - target: bae
