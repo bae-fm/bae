@@ -288,6 +288,29 @@ impl<R> WriteError<R> {
             }
         }
     }
+
+    /// The write's failure as the caller's error `E`: `database` words a
+    /// store failure, `refused` the refusal, and `cleanup` puts each failed
+    /// rollback or byte removal after the failure it followed.
+    pub fn fold<E>(
+        self,
+        database: &impl Fn(DbError) -> E,
+        refused: &impl Fn(R) -> E,
+        cleanup: &impl Fn(E, E) -> E,
+    ) -> E {
+        match self {
+            Self::Database(error) => database(error),
+            Self::Refused(refusal) => refused(refusal),
+            Self::Rollback { operation, rollback } => {
+                cleanup(operation.fold(database, refused, cleanup), database(rollback.into()))
+            }
+            Self::FileCleanup { write, failures } => failures
+                .into_iter()
+                .fold(write.fold(database, refused, cleanup), |operation, failure| {
+                    cleanup(operation, database(failure.into()))
+                }),
+        }
+    }
 }
 
 impl<R> From<DbError> for WriteError<R> {

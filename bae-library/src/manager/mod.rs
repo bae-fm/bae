@@ -266,23 +266,10 @@ impl LibraryError {
         error: bae_store::WriteError<R>,
         refused: &impl Fn(R) -> Self,
     ) -> Self {
-        use bae_store::WriteError as E;
-        match error {
-            E::Database(error) => Self::Database(error),
-            E::Refused(refusal) => refused(refusal),
-            E::Rollback { operation, rollback } => Self::Cleanup {
-                operation: Box::new(Self::of_write(*operation, refused)),
-                cleanup: Box::new(Self::Database(rollback.into())),
-            },
-            E::FileCleanup { write, failures } => {
-                failures.into_iter().fold(Self::of_write(*write, refused), |operation, failure| {
-                    Self::Cleanup {
-                        operation: Box::new(operation),
-                        cleanup: Box::new(Self::Database(failure.into())),
-                    }
-                })
-            }
-        }
+        error.fold(&Self::Database, refused, &|operation, cleanup| Self::Cleanup {
+            operation: Box::new(operation),
+            cleanup: Box::new(cleanup),
+        })
     }
 }
 
