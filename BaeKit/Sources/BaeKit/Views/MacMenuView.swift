@@ -29,10 +29,22 @@
         static let wordsInset: CGFloat =
             padding + ThemeSpace.related + markWidth + ThemeSpace.compact
 
-        /// The height of `words` in body type wrapped to `width`.
-        private static func wrapped(_ words: String, width: CGFloat)
-            -> CGFloat
-        {
+        /// The height of `words` in `text`'s type wrapped to `width`, each
+        /// line as tall as the role names.
+        private static func wrapped(
+            _ words: String,
+            in text: ThemeText = .body,
+            width: CGFloat
+        ) -> CGFloat {
+            var attributes: [NSAttributedString.Key: Any] = [
+                .font: text.nsFont
+            ]
+            if let line = text.macOSLine {
+                let style = NSMutableParagraphStyle()
+                style.minimumLineHeight = line
+                style.maximumLineHeight = line
+                attributes[.paragraphStyle] = style
+            }
             let box = (words as NSString)
                 .boundingRect(
                     with: CGSize(
@@ -40,7 +52,7 @@
                         height: .greatestFiniteMagnitude
                     ),
                     options: .usesLineFragmentOrigin,
-                    attributes: [.font: ThemeText.body.nsFont]
+                    attributes: attributes
                 )
             return ceil(box.height)
         }
@@ -67,19 +79,39 @@
         static let detailLines = 4
 
         /// An item with a detail is its title's line and the detail under
-        /// it: a value wrapped to the detail width, up to four lines.
+        /// it, both in detail type as the board's source menu sets them: a
+        /// value wrapped to the detail width, up to four lines, or the
+        /// spinner with an inline space above and below it.
         static func detailHeight(_ detail: MacMenuDetail) -> CGFloat {
-            let line = wrapped("Ag", width: detailTextWidth)
+            let line = wrapped("Ag", in: .detail, width: detailTextWidth)
             let under =
                 switch detail {
-                case .spinner: line
+                case .spinner: spinnerSize + 2 * ThemeSpace.inline
                 case .text(let words):
                     min(
-                        wrapped(words, width: detailTextWidth),
+                        wrapped(words, in: .detail, width: detailTextWidth),
                         line * CGFloat(detailLines)
                     )
                 }
             return 2 * ThemeSpace.compact + line + ThemeSpace.line + under
+        }
+
+        /// The system's small spinner, which an item draws while its detail
+        /// is read.
+        static let spinnerSize: CGFloat = 16
+
+        /// The room above line `index`: a line's space between two items
+        /// with details, as the board's source menu keeps between its
+        /// sources, and none elsewhere.
+        static func gap(above index: Int, in entries: [MacMenuEntry])
+            -> CGFloat
+        {
+            guard index > 0,
+                case .item(let item) = entries[index], item.detail != nil,
+                case .item(let above) = entries[index - 1],
+                above.detail != nil
+            else { return 0 }
+            return ThemeSpace.line
         }
 
         static func height(of entry: MacMenuEntry) -> CGFloat {
@@ -100,7 +132,9 @@
             -> [CGRect]
         {
             var top = padding
-            return entries.map { entry in
+            return entries.indices.map { index in
+                let entry = entries[index]
+                top += gap(above: index, in: entries)
                 let frame = CGRect(
                     x: padding,
                     y: top,
@@ -113,7 +147,10 @@
         }
 
         static func faceHeight(of entries: [MacMenuEntry]) -> CGFloat {
-            2 * padding + entries.reduce(0) { $0 + height(of: $1) }
+            2 * padding
+                + entries.indices.reduce(0) {
+                    $0 + gap(above: $1, in: entries) + height(of: entries[$1])
+                }
         }
 
         /// The room a face keeps from the edges of the screen's visible
@@ -233,6 +270,10 @@
             VStack(alignment: .leading, spacing: 0) {
                 ForEach(level.entries.indices, id: \.self) { index in
                     line(index)
+                        .padding(
+                            .top,
+                            MacMenuMetrics.gap(above: index, in: level.entries)
+                        )
                 }
             }
         }
@@ -352,19 +393,29 @@
             }
         }
 
-        /// A line's title, with its detail under it when it has one.
+        /// A line's title, with its detail under it when it has one. A
+        /// line with a detail sets both in detail type, its title at a row
+        /// title's weight, as the board's source menu does.
+        @ViewBuilder
         private func words(
             _ title: String,
             _ detail: MacMenuDetail?,
             detailColor: Color
         ) -> some View {
-            VStack(alignment: .leading, spacing: ThemeSpace.line) {
-                Text(verbatim: title)
-                    .lineLimit(1)
-                if let detail {
+            if let detail {
+                VStack(alignment: .leading, spacing: ThemeSpace.line) {
+                    Text(verbatim: title)
+                        .lineLimit(1)
+                        .themeText(.detail)
+                        .fontWeight(ThemeText.rowTitle.weight)
                     detailLine(detail)
+                        .themeText(.detail)
                         .foregroundStyle(detailColor)
                 }
+            }
+            else {
+                Text(verbatim: title)
+                    .lineLimit(1)
             }
         }
 
@@ -381,8 +432,25 @@
                         alignment: .leading
                     )
             case .spinner:
-                MacSpinner.glyph
+                MacSpinner.sized(MacMenuMetrics.spinnerSize)
+                    .padding(.vertical, ThemeSpace.inline)
             }
+        }
+
+        /// The check of a checked line, `down` from the line's top; an
+        /// unchecked line keeps its room. A stack, which keeps its width with
+        /// no mark in it: an empty view drawn with a frame takes no room, and
+        /// the words of unchecked lines would sit left of the checked line's.
+        private func mark(_ checked: Bool, beside down: CGFloat) -> some View {
+            ZStack {
+                if checked {
+                    Image(systemName: "checkmark")
+                        .themeIcon(.chip)
+                }
+            }
+            .frame(width: MacMenuMetrics.markWidth)
+            .padding(.top, down)
+            .accessibilityHidden(true)
         }
 
         private func row(
@@ -400,18 +468,13 @@
             // and draws as a line that can, as the boards draw it.
             let dimmed = disabled && detail != .spinner
             let rowHeight = MacMenuMetrics.height(of: level.entries[index])
-            return HStack(spacing: ThemeSpace.compact) {
-                // A stack, which keeps its width with no mark in it: an
-                // empty view drawn with a frame takes no room, and the words
-                // of unchecked lines would sit left of the checked line's.
-                ZStack {
-                    if checked {
-                        Image(systemName: "checkmark")
-                            .themeIcon(.chip)
-                    }
-                }
-                .frame(width: MacMenuMetrics.markWidth)
-                .accessibilityHidden(true)
+            // A line with a detail puts its mark beside its title, a line's
+            // space down, as the board's source menu does.
+            return HStack(
+                alignment: detail == nil ? .center : .top,
+                spacing: ThemeSpace.compact
+            ) {
+                mark(checked, beside: detail == nil ? 0 : ThemeSpace.line)
                 if let image {
                     image
                 }
