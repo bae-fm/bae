@@ -1,5 +1,8 @@
 #if canImport(AppKit)
+    import OSLog
     import SwiftUI
+
+    private let popUpLog = Logger.bae("popup")
 
     /// The view a menu opens from, which knows where it is on the screen.
     @MainActor
@@ -266,11 +269,21 @@
 
         private func open() {
             guard let window = anchor.window, let frame = anchor.screenFrame
-            else { return }
+            else {
+                popUpLog.error(
+                    "A pop-up opened with no window to open its menu over"
+                )
+                return
+            }
             let menu = menu
             let placement: MacMenuPlacement
             if let openUnder {
-                guard let under = openUnder.screenFrame else { return }
+                guard let under = openUnder.screenFrame else {
+                    popUpLog.error(
+                        "A pop-up's field has no frame on screen to open its menu under"
+                    )
+                    return
+                }
                 placement = .underTrailing(anchor: under)
             }
             else {
