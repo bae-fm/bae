@@ -123,11 +123,12 @@
   function MacAlbumTile(props) {
     return h('div', { className: cx('bae-m-tile', props.selected && 'bae-m-tile-selected', props.unplayable && 'bae-tile-unplayable') },
       h('div', { className: 'bae-m-tile-art' },
-        h(Artwork, { title: props.title, missing: props.noCover, radius: 'radius-cover', shadow: 'tile', ring: props.open, dimmed: props.unplayable }),
-        props.hover ? h('span', { className: 'bae-m-tile-menu' }, h(MacMoreMenu, { overlay: true, label: 'Album options' })) : null),
+        h(Artwork, { title: props.title, missing: props.noCover, radius: 'radius-cover', shadow: 'tile', ring: props.open, dimmed: props.unplayable })),
       h('div', { className: 'bae-m-tile-title' }, props.title),
       props.artist ? h('div', { className: 'bae-m-tile-artist' }, props.artist) : null,
-      h('div', { className: 'bae-m-tile-year' }, props.year || ' '));
+      h('div', { className: 'bae-m-tile-year' }, props.year || ' '),
+      // The menu follows the words, so a screen reader reads what the album is before its menu, and draws over the cover's top trailing corner.
+      props.hover ? h('span', { className: 'bae-m-tile-menu' }, h(MacMoreMenu, { overlay: true, label: 'Album options' })) : null);
   }
 
   // A track row's lead: the track's number; under the pointer (`hover`) a Play button, or Pause on the current track while it plays; on the current track otherwise the speaker, which a screen reader names Now playing.

@@ -57,7 +57,8 @@
 .bae-m-tile { position: relative; display: flex; flex-direction: column; gap: var(--space-line); padding: var(--space-compact); border-radius: var(--radius-card); min-width: 0; }
 .bae-m-tile-selected { background: var(--accent-tint); }
 .bae-m-tile-art { position: relative; margin-bottom: var(--space-compact); }
-.bae-m-tile-menu { position: absolute; top: 6px; right: 6px; }
+/* 6px in from the cover's corner, which the tile's padding insets. */
+.bae-m-tile-menu { position: absolute; top: calc(var(--space-compact) + 6px); right: calc(var(--space-compact) + 6px); }
 .bae-m-tile-title { font: var(--type-row-title-weight) var(--type-row-title-size)/var(--type-row-title-line-height) var(--font-sans); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .bae-m-tile-artist { font: var(--type-detail-weight) var(--type-detail-size)/var(--type-detail-line-height) var(--font-sans); color: var(--text-secondary); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .bae-m-tile-year { font: var(--type-detail-weight) var(--type-detail-size)/var(--type-detail-line-height) var(--font-sans); color: var(--text-tertiary); }
