@@ -8,6 +8,7 @@ extension ShotScene {
     static let macTextFieldScenes: [ShotScene] = [
         textField("mac.component.text-field.resting"),
         textField("mac.component.text-field.focused", state: .focused),
+        textField("mac.component.text-field.selected", state: .selected),
         textField("mac.component.text-field.empty", text: ""),
         textField(
             "mac.component.text-field.note",
@@ -70,7 +71,7 @@ extension ShotScene {
 
     /// How a text field's box stands.
     private enum FieldState {
-        case resting, focused, invalid, secret, off
+        case resting, focused, selected, invalid, secret, off
     }
 
     private static func textField(
@@ -81,26 +82,59 @@ extension ShotScene {
         state: FieldState = .resting,
         labelColumn: Bool = false
     ) -> ShotScene {
-        component(id, width: previewWidth, height: 90) {
-            // A column of fields holds every label at the widest one's width;
-            // the preview's is 90.
-            FieldColumn(labelWidth: labelColumn ? 90 : nil) {
-                MacTextField(
-                    "Name",
-                    note: note,
-                    error: error,
-                    off: state == .off
-                ) {
-                    BoxedField(
-                        text: .constant(text),
-                        secret: state == .secret,
-                        invalid: state == .invalid,
-                        focusesOnAppear: state == .focused
-                    )
+        component(
+            id,
+            width: previewWidth,
+            height: 90,
+            isDrawn: { host in caretPlaced(for: state, in: host, text: text) },
+            view: {
+                // A column of fields holds every label at the widest one's width;
+                // the preview's is 90.
+                FieldColumn(labelWidth: labelColumn ? 90 : nil) {
+                    MacTextField(
+                        "Name",
+                        note: note,
+                        error: error,
+                        off: state == .off
+                    ) {
+                        BoxedField(
+                            text: .constant(text),
+                            secret: state == .secret,
+                            invalid: state == .invalid,
+                            focusesOnAppear: state == .focused
+                                || state == .selected
+                        )
+                    }
                 }
+                .frame(width: previewWidth, alignment: .leading)
             }
-            .frame(width: previewWidth, alignment: .leading)
+        )
+    }
+
+    /// Whether the field's editor holds the selection the row shows. AppKit
+    /// selects all of a field's text when the field takes the keyboard,
+    /// which the selected row shows. The focused row is a field being typed
+    /// in, so the capture moves the caret to the end of the text, with
+    /// nothing selected. A row with no focus has no editor to wait for.
+    @MainActor
+    private static func caretPlaced(
+        for state: FieldState,
+        in host: NSView,
+        text: String
+    ) -> Bool {
+        guard state == .focused || state == .selected else { return true }
+        guard let editor = host.window?.firstResponder as? NSTextView else {
+            return false
         }
+        let length = (text as NSString).length
+        let wanted =
+            state == .focused
+            ? NSRange(location: length, length: 0)
+            : NSRange(location: 0, length: length)
+        if editor.selectedRange() != wanted {
+            editor.setSelectedRange(wanted)
+        }
+        return editor.selectedRange() == wanted
     }
 
     /// The width of a wide row of the preview, which the field fills.

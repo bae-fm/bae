@@ -10,4 +10,6 @@ A label sits beside its field, aligned to the field's edge (right-aligned in lef
 
 `labelHidden` draws no label beside the field. The label still names the field to VoiceOver, and it shows in the box as the placeholder unless `placeholder` gives other words. In a column of fields, the field takes the label's column too, so its box starts at the column's edge, as the import search board draws its Artist and Album fields. In the code, `MacTextField(label, labelHidden: true)` leaves out the label's `Text`, gives the field the label as its accessibility label, and spans the field across both columns of the `FieldColumn` grid; the field passes its own placeholder.
 
+`state: 'selected'` draws a focused field with its whole value selected, as AppKit selects a system sheet's first field when the sheet opens, so typing replaces the value. The selection spans the text and one line's height, in the selection colour macOS mixes from the accent.
+
 A note or error under the field starts where the field's text starts, 10px in from its edge, as a grouped `Form` places a footer.

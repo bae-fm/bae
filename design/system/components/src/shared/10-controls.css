@@ -6,6 +6,9 @@
 /* A system sheet (MacSheet) leaves the dimming to macOS, which lays a grey over the whole window, title bar included, in place of the app's scrim: out = 0.388 × in + 12 per channel in dark, as the welcome sheet's shots measure it, and 0.4 × in + 102 in light, as a window with a sheet on macOS 27 measures it. */
 :root, [data-theme="dark"] { --bae-m-sheet-dimming: #1414149C; }
 [data-theme="light"] { --bae-m-sheet-dimming: #AAAAAA99; }
+/* A focused field's selected text: macOS mixes the accent 29.8% into grey #5A5A5A in dark and into white in light, as AppKit's selectedTextBackgroundColor reads for each system accent, and as the person editor's link sheet's shot measures it for bae's accent in dark (134, 108, 121). */
+:root, [data-theme="dark"] { --bae-m-text-selection: color-mix(in srgb, var(--accent) 29.8%, #5A5A5A); }
+[data-theme="light"] { --bae-m-text-selection: color-mix(in srgb, var(--accent) 29.8%, #FFFFFF); }
 /* A button that draws nothing of its own: its component's classes give it its look. */
 .bae-plainbtn { margin: 0; padding: 0; border: 0; background: none; color: inherit; font: inherit; text-align: inherit; cursor: pointer; }
 /* A disabled plain button dims to the off opacity, as PlainButtonLook dims it, and once: not again inside a control or row that is dimmed already. */

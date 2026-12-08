@@ -224,7 +224,10 @@
     var line = isError ? props.error : props.note;
     // A code field is a textbox drawn by hand: its placeholder is drawing only, named to readers as aria-placeholder, so the field's value is what's typed. Focused with nothing typed, it draws the insertion point before the placeholder.
     var codeHint = props.placeholder || (hidden ? props.label : null);
-    var input = props.code ? h('div', { role: 'textbox', 'aria-multiline': true, 'aria-label': props.label, 'aria-placeholder': codeHint || null,
+    // `selected`: focused with its whole value selected, as AppKit selects a sheet's first field when the sheet opens, so typing replaces it. An input can't hold a selection that a still picture shows, so the field is a textbox drawn by hand, as a code field is.
+    var selected = state === 'selected' && !props.code;
+    var input = selected ? h('div', { role: 'textbox', 'aria-label': props.label, className: 'bae-m-input bae-m-input-focused bae-m-input-selected' },
+      h('span', { className: 'bae-m-selection' }, props.value || '')) : props.code ? h('div', { role: 'textbox', 'aria-multiline': true, 'aria-label': props.label, 'aria-placeholder': codeHint || null,
       className: cx('bae-m-input', 'bae-m-codetext', state === 'focused' && 'bae-m-input-focused', isError && 'bae-m-input-error') },
       props.value ? groupCode(props.value) : [state === 'focused' ? h('span', { key: 'caret', className: 'bae-m-caret', 'aria-hidden': true }) : null,
         h('span', { key: 'hint', className: 'bae-m-codetext-placeholder', 'aria-hidden': true }, codeHint)]) : h('input', {
