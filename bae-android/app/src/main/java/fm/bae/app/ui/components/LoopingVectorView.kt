@@ -17,12 +17,12 @@ import fm.bae.app.ui.work.countsViewMeasure
 import kotlin.math.roundToInt
 
 /**
- * How long the view waits before it reads the process's animator scale again, while it lags the setting on Android
- * 12L and earlier, which tells an app of no change to it.
+ * How long the view waits before it reads again whether the process's animations are on, while they lag the setting
+ * on Android 12L and earlier, which tells an app of no change to them.
  */
 private const val SCALE_RECHECK_MS = 100L
 
-/** How long the view waits for the process's animator scale to agree with the setting before it gives up. */
+/** How long the view waits for the process's animations to come on, as the setting says, before it gives up. */
 private const val SCALE_WAIT_MS = 2_000L
 
 /**
@@ -108,8 +108,8 @@ internal open class LoopingVectorView(
      * Puts new copies of the drawing in place, at rest, and starts them when the scale is above zero. A drawing reads
      * the process's animator scale once, as it starts, so a new scale needs new copies. On Android 12L and earlier
      * the setting and Battery Saver can change before WindowManager gives this process the new scale, and nothing
-     * tells the app when it does, so the view reads the process's scale again until the two agree, for at most
-     * [SCALE_WAIT_MS].
+     * tells the app when it does, so the view reads again whether the process's animations are on until that agrees
+     * with the setting, for at most [SCALE_WAIT_MS].
      */
     private fun restart() {
         removeCallbacks(recheck)
@@ -126,26 +126,29 @@ internal open class LoopingVectorView(
     }
 
     /**
-     * Starts the copies once the process's animator scale is the one the view heard of. When the two still differ
-     * after [SCALE_WAIT_MS], the view reports it as a bug and starts at the process's scale, or rests when that is 0.
+     * Starts the copies, which the view does only while the scale it heard of is above zero. Android 13 and later
+     * tell the view the process's own scale. Earlier versions tell the app only whether the process's animations are
+     * on ([ValueAnimator.areAnimatorsEnabled]), so there the view waits until they are, and a change between two
+     * speeds above zero starts the copies at the speed the process has then. When the process's animations are still
+     * off after [SCALE_WAIT_MS], the view reports it as a bug and rests.
      */
     private fun start() {
-        val process = ValueAnimator.getDurationScale()
-        if (Build.VERSION.SDK_INT < Build.VERSION_CODES.TIRAMISU && process != scale) {
+        if (Build.VERSION.SDK_INT < Build.VERSION_CODES.TIRAMISU && !ValueAnimator.areAnimatorsEnabled()) {
             val now = SystemClock.uptimeMillis()
             val since = waitingSince ?: now.also { waitingSince = it }
             if (now - since < SCALE_WAIT_MS) {
                 postDelayed(recheck, SCALE_RECHECK_MS)
                 return
             }
-            // The loop shows the outcome where it is, resting or playing at the process's speed, so no snackbar.
+            // The loop shows the outcome where it is, at rest, so no snackbar.
             bugs.reportShownInPlace(
                 "a looping drawing's wait for the animator scale",
                 IllegalStateException(
-                    "the process's animator scale is $process, not the setting's $scale, after ${SCALE_WAIT_MS}ms",
+                    "the process's animations are still off after ${SCALE_WAIT_MS}ms, " +
+                        "while the setting's scale is $scale",
                 ),
             )
-            if (process == 0f) return
+            return
         }
         waitingSince = null
         isLooping = true

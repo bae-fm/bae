@@ -7360,6 +7360,9 @@ On Android 12L and earlier, they also hold still during Battery Saver.
 Android's render thread plays a moving progress bar's piece, the logo's float,
 the tile's pulse and the arc's turn, so the app runs no work on each frame
 while they move, and the system's animator scale sets their speed.
+On Android 12L and earlier, a change of the animator scale from one speed to
+another while one of them moves can leave it moving at the earlier speed until
+it starts again.
 
 **Long lists.** The album grid, the artist and composer lists, a composer's
 page, the download queue, the Storage manager, the phones' Releases page, an
