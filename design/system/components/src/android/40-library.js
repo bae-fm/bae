@@ -145,13 +145,13 @@
     return h('span', { className: 'bae-a-track-lead' }, props.current ? h(Glyph, { name: props.playing ? 'nowplaying' : 'play', size: 'large', className: 'bae-accent', label: props.playing ? 'Now playing' : 'Paused' }) : h('span', { className: 'bae-a-track-pos' }, props.position));
   }
 
-  // The track row every Android track list draws, configured by place. Lead: `position` (the album page), `time` (History) or none. `cover` (the album's title) draws the cover, left out on the album page, whose header shows it. The credit line is `artist` and `album` joined by a middle dot. `who` ends History's row with the listener's avatar. `duration` ends the row, which has no options button and no drag handle: a long press opens the row's menu, and `menu` draws the row pressed with the menu open under it (`menuAbove`: over it), the actions as a comma list with "-" between groups. `dragging` lifts the row as the finger holds it.
+  // The track row every Android track list draws, configured by place. Lead: `position` (the album page), `time` (History) or none. `cover` (the album's title) draws the cover, left out on the album page, whose header shows it; `noCover` draws the empty picture of an album with no cover. The credit line is `artist` and `album` joined by a middle dot. `who` ends History's row with the listener's avatar. `duration` ends the row, which has no options button and no drag handle: a long press opens the row's menu, and `menu` draws the row pressed with the menu open under it (`menuAbove`: over it), the actions as a comma list with "-" between groups. `dragging` lifts the row as the finger holds it.
   function AndroidTrackRow(props) {
     var line = [props.artist, props.album].filter(Boolean).join(', ');
-    var listed = props.cover != null || props.time != null;
+    var listed = props.cover != null || props.noCover || props.time != null;
     return h('div', { className: cx('bae-a-track', listed && 'bae-a-track-listed', props.dragging && 'bae-a-track-dragging', props.menu && 'bae-a-track-pressed') },
       props.position != null || props.time != null ? h(AndroidTrackLead, { position: props.position, time: props.time, current: props.current && !listed, playing: props.playing }) : null,
-      props.cover != null ? h(Artwork, { title: props.cover, size: 'size-android-row-artwork', radius: 'radius-artwork' }) : null,
+      props.cover != null || props.noCover ? h(Artwork, { title: props.cover, size: 'size-android-row-artwork', radius: 'radius-artwork', missing: props.noCover }) : null,
       h('div', { className: 'bae-a-track-text' }, h('div', { className: cx('bae-a-track-title', props.current && 'bae-accent') }, props.title), line ? h('div', { className: 'bae-a-track-artist' }, line) : null),
       props.who ? h(Avatar, { name: props.who, size: 24, android: true }) : null,
       props.duration ? h('span', { className: 'bae-a-track-time' }, props.duration) : null,

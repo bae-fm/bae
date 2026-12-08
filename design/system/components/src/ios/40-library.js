@@ -153,7 +153,7 @@
       h('div', { className: 'bae-i-track-tap', role: 'button', 'aria-label': [lead, props.title, line, props.who, props.duration].filter(Boolean).join(', ') },
         albumPage ? h(IosTrackLead, { position: props.position, current: props.current, playing: props.playing })
           : props.time ? h('span', { className: 'bae-i-track-timecol' }, props.time) : null,
-        albumPage ? null : h(Artwork, { title: props.album || props.title, size: 'size-row-artwork-ios', radius: 'radius-artwork' }),
+        albumPage ? null : h(Artwork, { title: props.album || props.title, size: 'size-row-artwork-ios', radius: 'radius-artwork', missing: props.noCover }),
         h('div', { className: 'bae-i-track-text' },
           h('div', { className: cx('bae-i-track-title', props.current && 'bae-accent') }, props.title),
           line ? h('div', { className: 'bae-i-track-sub' }, line) : null),
