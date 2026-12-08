@@ -42,6 +42,7 @@ fn library_declarations_match_the_store_audience_and_file_contract() {
             "release_embedded_picture_files",
             "person_images",
             "person_main_pictures",
+            "person_descriptions",
             "person_texts",
             "person_links",
             "person_members",
@@ -63,6 +64,7 @@ fn library_declarations_match_the_store_audience_and_file_contract() {
                 | "covers"
                 | "release_file_previews"
                 | "person_main_pictures"
+                | "person_descriptions"
                 | "person_texts"
                 | "person_members"
         );
