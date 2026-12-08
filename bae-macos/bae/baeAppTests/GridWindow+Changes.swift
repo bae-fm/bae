@@ -165,34 +165,41 @@ struct RecordedChange {
     }
 
     /// Attaches the picture `frame`, named for `problem`, and beside it the
-    /// change's record from 150 ms before the picture to 50 ms after: each
-    /// pass's time, its detail slots' frames and opacities, and the times of
-    /// the pictures, so a failure on another host shows which pass the
-    /// picture draws.
+    /// change's record from 150 ms before the picture to 50 ms after: the
+    /// time of each pass and sample, with its detail slots' frames and
+    /// opacities, and the times of the pictures, so a failure on another
+    /// host shows which pass and sample the picture draws.
     func attach(_ frame: MotionRecording.Frame, named problem: String) {
         frame.attach(named: problem)
         let span = (frame.time - 0.15)...(frame.time + 0.05)
         func rect(_ frame: CGRect) -> String {
             "x \(Int(frame.minX)) y \(Int(frame.minY)) to \(Int(frame.maxX)), \(Int(frame.maxY))"
         }
-        let passLines = ([before].compactMap { $0 } + passes)
-            .filter { span.contains($0.time) }
-            .map { pass in
-                let details = pass.slots.filter { $0.key.hasPrefix("detail") }
-                    .sorted { $0.key < $1.key }
-                    .map { key, slot in
-                        let opacity = pass.opacities[key]
-                            .map {
-                                "opacity \(String(format: "%.2f", $0))"
-                            }
-                        return
-                            "\(key) \(rect(slot)) \(opacity ?? "no opacity recorded")"
-                    }
-                return (
-                    pass.time,
-                    "pass \(String(format: "%.4f", pass.time)): \(details.isEmpty ? "no detail" : details.joined(separator: "; "))"
-                )
-            }
+        func lines(_ kind: String, _ record: [some GridFacts])
+            -> [(Double, String)]
+        {
+            record.filter { span.contains($0.time) }
+                .map { facts in
+                    let details = facts.slots
+                        .filter { $0.key.hasPrefix("detail") }
+                        .sorted { $0.key < $1.key }
+                        .map { key, slot in
+                            let opacity = facts.opacities[key]
+                                .map {
+                                    "opacity \(String(format: "%.2f", $0))"
+                                }
+                            return
+                                "\(key) \(rect(slot)) \(opacity ?? "no opacity recorded")"
+                        }
+                    return (
+                        facts.time,
+                        "\(kind) \(String(format: "%.4f", facts.time)): \(details.isEmpty ? "no detail" : details.joined(separator: "; "))"
+                    )
+                }
+        }
+        let recordLines =
+            lines("pass", [before].compactMap { $0 } + passes)
+            + lines("sample", shownSamples)
         let pictureLines = frames.filter { span.contains($0.time) }
             .map { picture in
                 (
@@ -200,7 +207,7 @@ struct RecordedChange {
                     "picture \(String(format: "%.4f", picture.time))\(picture.time == frame.time ? " (this one)" : "")"
                 )
             }
-        let text = (passLines + pictureLines).sorted { $0.0 < $1.0 }
+        let text = (recordLines + pictureLines).sorted { $0.0 < $1.0 }
             .map(\.1).joined(separator: "\n")
         Attachment.record(
             Data(text.utf8),
