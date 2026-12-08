@@ -201,13 +201,13 @@ extension GridMotionChecks {
             guard index + 1 < samples.count else { continue }
             let next = samples[index + 1]
             for step in 1...4 {
-                all.append(between(sample, next, Double(step) / 5))
+                all.append(interpolated(sample, next, Double(step) / 5))
             }
         }
         return all
     }
 
-    private static func between(
+    private static func interpolated(
         _ a: MotionRecording.Sample,
         _ b: MotionRecording.Sample,
         _ share: Double
