@@ -359,8 +359,25 @@ extension GridMotionChecks {
         titles: [String: String],
         sizes: Bool
     ) -> [String] {
-        pictureProblems(change) { sample, pixels in
-            coverProblems(of: sample, in: pixels, titles: titles, sizes: sizes)
+        // The cards in view before the change: a card that comes into view
+        // during it moves from where the old rows put it, off screen, and
+        // is judged by its size alone.
+        let stood = Set(
+            change.sampleBefore.map { before in
+                Array(
+                    cards(before)
+                        .filter { before.visible.intersects($0.value) }.keys
+                )
+            } ?? []
+        )
+        return pictureProblems(change) { sample, pixels in
+            coverProblems(
+                of: sample,
+                in: pixels,
+                titles: titles,
+                sizes: sizes,
+                judgedByPlace: stood
+            )
         }
     }
 
@@ -370,7 +387,8 @@ extension GridMotionChecks {
         of sample: MotionRecording.Sample,
         in pixels: MotionRecording.Pixels,
         titles: [String: String],
-        sizes: Bool
+        sizes: Bool,
+        judgedByPlace: Set<String>
     ) -> [String] {
         var found: [String] = []
         let all = cards(sample)
@@ -401,42 +419,61 @@ extension GridMotionChecks {
             guard sizes,
                 !others.contains(where: { $0.intersects(card) })
             else { continue }
-            let at = (x: Int(place.midX), y: Int(place.midY))
-            guard
-                let across = coverExtent(
-                    pixels,
-                    x: at.x,
-                    y: at.y,
-                    alongRow: true,
-                    colour: colour
-                ),
-                let down = coverExtent(
-                    pixels,
-                    x: at.x,
-                    y: at.y,
-                    alongRow: false,
-                    colour: colour
-                )
+            guard let drawn = drawnCover(in: pixels, at: place, colour: colour)
             else { continue }
-            let drawn = CGRect(
-                x: across.lowerBound,
-                y: down.lowerBound,
-                width: across.count,
-                height: down.count
-            )
             // The pictures have one pixel for each point, so an edge lands on
             // a whole pixel, up to half a point from the card's frame, and
             // the extent counts the pixels at least half covered. The
             // samples between which a picture falls are drawn by
             // `refined`, whose straight lines between two samples stand up
             // to 2 points from a spring's curve.
-            if distance(drawn, place) > 2 {
+            let off =
+                judgedByPlace.contains(key)
+                ? distance(drawn, place)
+                : max(
+                    abs(drawn.width - place.width),
+                    abs(drawn.height - place.height)
+                )
+            if off > 2 {
                 found.append(
                     "the cover of \(key) is drawn at \(drawn), its card's frame gives \(place)"
                 )
             }
         }
         return found
+    }
+
+    /// Where the picture draws the cover of colour `colour` that stands in
+    /// `place`: the pixels of that colour around its middle, in a row and a
+    /// column; nil when the picture shows no such run.
+    private static func drawnCover(
+        in pixels: MotionRecording.Pixels,
+        at place: CGRect,
+        colour: [UInt8]
+    ) -> CGRect? {
+        let at = (x: Int(place.midX), y: Int(place.midY))
+        guard
+            let across = coverExtent(
+                pixels,
+                x: at.x,
+                y: at.y,
+                alongRow: true,
+                colour: colour
+            ),
+            let down = coverExtent(
+                pixels,
+                x: at.x,
+                y: at.y,
+                alongRow: false,
+                colour: colour
+            )
+        else { return nil }
+        return CGRect(
+            x: across.lowerBound,
+            y: down.lowerBound,
+            width: across.count,
+            height: down.count
+        )
     }
 
     /// Every picture that shows the detail's panel with its bottom edge in
