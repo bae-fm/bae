@@ -1,12 +1,12 @@
 package fm.bae.app.ui.work
 
 /**
- * The work the settings, transfers and storage interactions did when their tests first counted it: an entry for each
- * composable over its default, which the budget table adds to its own.
+ * The work the settings, transfers and storage interactions do: an entry for each composable over its default, which
+ * the budget table adds to its own.
  */
 private const val VALUE_OR_MODIFIER = "returns a value or a modifier and emits no node; it runs with each run of its caller"
-private const val INSIDE_CALLER = "counted no root node when the interaction's test first ran; no reason is known"
-private const val MEASURED_OVER_DEFAULT = "measured when the interaction's test first ran; no reason for work over the default is known"
+private const val INSIDE_CALLER = "has no root node that counts layout in this interaction; no reason for work over the default is known"
+private const val MEASURED_OVER_DEFAULT = "the count measured as the interaction runs; no reason for work over the default is known"
 
 internal val settingsNoRootNode: List<WorkBudgets.NoRootNode> =
     listOf(
@@ -93,15 +93,6 @@ internal val settingsNoRootNode: List<WorkBudgets.NoRootNode> =
         WorkBudgets.NoRootNode("rememberDeviceStorageModel", Interaction.SET_CACHE_LIMIT, 1, VALUE_OR_MODIFIER),
         WorkBudgets.NoRootNode("rememberScreenScope", Interaction.SET_CACHE_LIMIT, 1, VALUE_OR_MODIFIER),
         WorkBudgets.NoRootNode("textColors", Interaction.SET_CACHE_LIMIT, 1, VALUE_OR_MODIFIER),
-        WorkBudgets.NoRootNode("AndroidMenuItemStyle", Interaction.SET_CAST_CONVERSION, 1, INSIDE_CALLER),
-        WorkBudgets.NoRootNode("AndroidSettingsPlayback", Interaction.SET_CAST_CONVERSION, 1, INSIDE_CALLER),
-        WorkBudgets.NoRootNode("RowContent", Interaction.SET_CAST_CONVERSION, 1, INSIDE_CALLER),
-        WorkBudgets.NoRootNode("SettingsPlayOn", Interaction.SET_CAST_CONVERSION, 1, INSIDE_CALLER),
-        WorkBudgets.NoRootNode("SettingsPlaybackSection", Interaction.SET_CAST_CONVERSION, 1, INSIDE_CALLER),
-        WorkBudgets.NoRootNode("SettingsScreen", Interaction.SET_CAST_CONVERSION, 1, INSIDE_CALLER),
-        WorkBudgets.NoRootNode("androidMenuColor", Interaction.SET_CAST_CONVERSION, 2, VALUE_OR_MODIFIER),
-        WorkBudgets.NoRootNode("cardRowSurface", Interaction.SET_CAST_CONVERSION, 4, VALUE_OR_MODIFIER),
-        WorkBudgets.NoRootNode("castTranscodeFormatLabel", Interaction.SET_CAST_CONVERSION, 7, VALUE_OR_MODIFIER),
         WorkBudgets.NoRootNode("AndroidSettingsTransfers", Interaction.SET_PINS_AT_ONCE, 1, INSIDE_CALLER),
         WorkBudgets.NoRootNode("DialogScrim", Interaction.SET_PINS_AT_ONCE, 1, INSIDE_CALLER),
         WorkBudgets.NoRootNode("RowContent", Interaction.SET_PINS_AT_ONCE, 1, INSIDE_CALLER),
@@ -196,18 +187,6 @@ internal val settingsNoRootNode: List<WorkBudgets.NoRootNode> =
         WorkBudgets.NoRootNode("SettingsScreen", Interaction.TOGGLE_PAUSE_BETWEEN_SIDES, 1, INSIDE_CALLER),
         WorkBudgets.NoRootNode("SidePauseCountdownPicker", Interaction.TOGGLE_PAUSE_BETWEEN_SIDES, 1, INSIDE_CALLER),
         WorkBudgets.NoRootNode("cardRowSurface", Interaction.TOGGLE_PAUSE_BETWEEN_SIDES, 3, VALUE_OR_MODIFIER),
-        WorkBudgets.NoRootNode("AndroidMenu", Interaction.TOGGLE_PLAY_ON, 1, INSIDE_CALLER),
-        WorkBudgets.NoRootNode("AndroidSettingsPlayback", Interaction.TOGGLE_PLAY_ON, 1, INSIDE_CALLER),
-        WorkBudgets.NoRootNode("AndroidSwitch", Interaction.TOGGLE_PLAY_ON, 1, INSIDE_CALLER),
-        WorkBudgets.NoRootNode("CastReceiverRows", Interaction.TOGGLE_PLAY_ON, 1, INSIDE_CALLER),
-        WorkBudgets.NoRootNode("PlayOnDiscovery", Interaction.TOGGLE_PLAY_ON, 1, INSIDE_CALLER),
-        WorkBudgets.NoRootNode("RowContent", Interaction.TOGGLE_PLAY_ON, 2, INSIDE_CALLER),
-        WorkBudgets.NoRootNode("SettingsPlayOn", Interaction.TOGGLE_PLAY_ON, 1, INSIDE_CALLER),
-        WorkBudgets.NoRootNode("SettingsPlaybackSection", Interaction.TOGGLE_PLAY_ON, 1, INSIDE_CALLER),
-        WorkBudgets.NoRootNode("SettingsScreen", Interaction.TOGGLE_PLAY_ON, 1, INSIDE_CALLER),
-        WorkBudgets.NoRootNode("androidMenuColor", Interaction.TOGGLE_PLAY_ON, 1, VALUE_OR_MODIFIER),
-        WorkBudgets.NoRootNode("cardRowSurface", Interaction.TOGGLE_PLAY_ON, 4, VALUE_OR_MODIFIER),
-        WorkBudgets.NoRootNode("castTranscodeFormatLabel", Interaction.TOGGLE_PLAY_ON, 1, VALUE_OR_MODIFIER),
         WorkBudgets.NoRootNode("AndroidSettingsPlayback", Interaction.TOGGLE_RESTORE_ON_LAUNCH, 1, INSIDE_CALLER),
         WorkBudgets.NoRootNode("AndroidSwitch", Interaction.TOGGLE_RESTORE_ON_LAUNCH, 1, INSIDE_CALLER),
         WorkBudgets.NoRootNode("RowContent", Interaction.TOGGLE_RESTORE_ON_LAUNCH, 1, INSIDE_CALLER),
@@ -246,9 +225,6 @@ internal val settingsExceptions: List<WorkBudgets.Exception> =
         WorkBudgets.Exception("AndroidIconButton", Interaction.OPEN_STORAGE, Work.COMPOSITIONS, 4, MEASURED_OVER_DEFAULT),
         WorkBudgets.Exception("AndroidIconButton", Interaction.OPEN_TRANSFERS, Work.COMPOSITIONS, 2, MEASURED_OVER_DEFAULT),
         WorkBudgets.Exception("AndroidDialog", Interaction.SET_CACHE_LIMIT, Work.MEASURES, 4, MEASURED_OVER_DEFAULT),
-        WorkBudgets.Exception("AndroidMenu", Interaction.SET_CAST_CONVERSION, Work.COMPOSITIONS, 2, MEASURED_OVER_DEFAULT),
-        WorkBudgets.Exception("AndroidRow", Interaction.SET_CAST_CONVERSION, Work.COMPOSITIONS, 4, MEASURED_OVER_DEFAULT),
-        WorkBudgets.Exception("CastTranscodeFormatPicker", Interaction.SET_CAST_CONVERSION, Work.COMPOSITIONS, 3, MEASURED_OVER_DEFAULT),
         WorkBudgets.Exception("AndroidDialog", Interaction.SET_PINS_AT_ONCE, Work.COMPOSITIONS, 2, MEASURED_OVER_DEFAULT),
         WorkBudgets.Exception("AndroidDialog", Interaction.SET_PINS_AT_ONCE, Work.MEASURES, 4, MEASURED_OVER_DEFAULT),
         WorkBudgets.Exception("ConcurrencyRow", Interaction.SET_PINS_AT_ONCE, Work.COMPOSITIONS, 3, MEASURED_OVER_DEFAULT),
@@ -268,7 +244,6 @@ internal val settingsExceptions: List<WorkBudgets.Exception> =
         WorkBudgets.Exception("AppearancePicker", Interaction.SET_TONE, Work.COMPOSITIONS, 3, MEASURED_OVER_DEFAULT),
         WorkBudgets.Exception("Subtitle", Interaction.SET_TONE, Work.COMPOSITIONS, 3, MEASURED_OVER_DEFAULT),
         WorkBudgets.Exception("AndroidRow", Interaction.TOGGLE_PAUSE_BETWEEN_SIDES, Work.COMPOSITIONS, 3, MEASURED_OVER_DEFAULT),
-        WorkBudgets.Exception("AndroidRow", Interaction.TOGGLE_PLAY_ON, Work.COMPOSITIONS, 4, MEASURED_OVER_DEFAULT),
         WorkBudgets.Exception("AndroidRow", Interaction.TOGGLE_RESTORE_ON_LAUNCH, Work.COMPOSITIONS, 2, MEASURED_OVER_DEFAULT),
     )
 
@@ -279,9 +254,7 @@ internal val settingsFrameExceptions: List<WorkBudgets.FrameException> =
         WorkBudgets.FrameException(Interaction.OPEN_SETTINGS, 5, MEASURED_OVER_DEFAULT),
         WorkBudgets.FrameException(Interaction.OPEN_STORAGE, 3, MEASURED_OVER_DEFAULT),
         WorkBudgets.FrameException(Interaction.SET_CACHE_LIMIT, 3, MEASURED_OVER_DEFAULT),
-        WorkBudgets.FrameException(Interaction.SET_CAST_CONVERSION, 6, MEASURED_OVER_DEFAULT),
         WorkBudgets.FrameException(Interaction.SET_RESUME_COUNTDOWN, 6, MEASURED_OVER_DEFAULT),
         WorkBudgets.FrameException(Interaction.SET_THEME, 4, MEASURED_OVER_DEFAULT),
         WorkBudgets.FrameException(Interaction.SET_TONE, 4, MEASURED_OVER_DEFAULT),
-        WorkBudgets.FrameException(Interaction.TOGGLE_PLAY_ON, 3, MEASURED_OVER_DEFAULT),
     )

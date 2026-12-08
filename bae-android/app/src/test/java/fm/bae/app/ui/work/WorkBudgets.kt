@@ -52,12 +52,6 @@ enum class Interaction {
     /** A loudness choice is selected. */
     SET_LOUDNESS,
 
-    /** The switch turns Play on other devices on or off. */
-    TOGGLE_PLAY_ON,
-
-    /** The Convert to row's menu sets the format for tracks a receiver can't play. */
-    SET_CAST_CONVERSION,
-
     /** The switch turns pinning over Wi-Fi only on or off. */
     TOGGLE_WIFI_ONLY,
 

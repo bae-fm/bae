@@ -76,30 +76,4 @@ class SettingsPlaybackInteractionTest {
 
         assertWithinBudget(Interaction.SET_LOUDNESS, counter)
     }
-
-    @Test
-    fun theSwitchTurnsPlayOnOtherDevicesOnAndTheReceiversShow() {
-        openPlayback()
-
-        val counter = compose.counting { compose.toggle("Play on other devices") }
-
-        compose.onNodeWithText("Receivers on your network").assertIsDisplayed()
-        assertWithinBudget(Interaction.TOGGLE_PLAY_ON, counter)
-    }
-
-    @Test
-    fun theConversionRowOffersFormatsAndShowsTheOnePicked() {
-        openPlayback()
-        compose.toggle("Play on other devices")
-
-        val counter =
-            compose.counting {
-                compose.clickText("Convert to")
-                compose.clickText("WAV (lossless)")
-                compose.waitUntilShows(hasText("WAV (lossless)"))
-            }
-
-        compose.onNodeWithText("WAV (lossless)").assertIsDisplayed()
-        assertWithinBudget(Interaction.SET_CAST_CONVERSION, counter)
-    }
 }

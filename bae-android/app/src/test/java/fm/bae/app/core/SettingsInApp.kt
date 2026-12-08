@@ -6,14 +6,12 @@ import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.state.ToggleableState
 import androidx.compose.ui.test.SemanticsMatcher
 import androidx.compose.ui.test.SemanticsNodeInteraction
-import androidx.compose.ui.test.hasSetTextAction
 import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.junit4.AndroidComposeTestRule
 import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
-import androidx.compose.ui.test.performTextReplacement
 import androidx.test.ext.junit.rules.ActivityScenarioRule
 import fm.bae.app.BaeTestApp
 import fm.bae.app.CoreAnswered
@@ -91,16 +89,3 @@ internal fun assertWithinBudget(
     interaction: Interaction,
     counter: WorkCounter,
 ) = assertEquals(emptyList<String>(), WorkBudgets.overBudget(interaction, counter))
-
-/** Opens the Library page of Settings, and waits for the app to settle. */
-internal fun InAppRule.openLibrarySettings() {
-    startOnTheLibrary()
-    openSettings()
-    clickText("Library")
-}
-
-/** Replaces the text of the dialog's one text field with [text]. */
-internal fun InAppRule.replaceFieldText(text: String) {
-    onNode(hasSetTextAction()).performTextReplacement(text)
-    waitForIdle()
-}

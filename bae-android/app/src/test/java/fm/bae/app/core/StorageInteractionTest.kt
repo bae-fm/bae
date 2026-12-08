@@ -63,14 +63,12 @@ class StorageInteractionTest {
                 compose.clickText("Keep up to")
                 val choice = compose.onAllNodes(unselected)[0]
                 val label =
-                    choice
-                        .fetchSemanticsNode()
-                        .config
-                        .getOrNull(SemanticsProperties.Text)
-                        ?.joinToString { it.text }
+                    checkNotNull(choice.fetchSemanticsNode().config.getOrNull(SemanticsProperties.Text)) {
+                        "the size's radio shows a text"
+                    }.joinToString { it.text }
                 choice.performClick()
                 compose.waitUntilDoesNotExist(isSelectable(), HANG_GUARD_MS)
-                compose.waitUntilShows(hasText(label.orEmpty()))
+                compose.waitUntilShows(hasText(label))
             }
 
         assertWithinBudget(Interaction.SET_CACHE_LIMIT, counter)
