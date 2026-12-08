@@ -64,15 +64,22 @@ struct MacLinkedRecords: View {
         HStack(alignment: .firstTextBaseline, spacing: ThemeSpace.compact) {
             Text(verbatim: bridgeLookupCatalogName(catalog: record.catalog))
                 .themeText(.detail)
-                .fontWeight(.medium)
-            Text(verbatim: "\(record.recordId) ↗")
+                .fontWeight(ThemeText.rowTitle.weight)
+            Text(verbatim: record.recordId)
                 .themeText(.detail)
                 .foregroundStyle(Theme.textTertiary)
+            Text(verbatim: "↗")
+                .themeText(.detail)
+                .foregroundStyle(Theme.textTertiary)
+                .accessibilityHidden(true)
         }
         .padding(.leading, ThemeSpace.fieldInset)
         .padding(.trailing, ThemeSpace.related)
         .padding(.vertical, ThemeSpace.compact)
-        .background(Theme.well, in: Capsule())
+        .background(
+            Theme.well,
+            in: RoundedRectangle(cornerRadius: ThemeRadius.chip)
+        )
     }
 
     private func open(_ record: BridgeLinkedRecord) {
