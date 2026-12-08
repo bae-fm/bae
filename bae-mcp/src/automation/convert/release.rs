@@ -2,7 +2,7 @@
 //! state of it.
 
 use super::*;
-use bae_records::{CoverSource, DbFile, DbReleaseDetail, DbTrackGroup, DbTrackWithPeople};
+use bae_records::{DbFile, DbReleaseDetail, DbTrackGroup, DbTrackWithPeople};
 
 /// The release `detail` with its tracks `groups` and the storage `actions` it
 /// offers.
@@ -23,58 +23,24 @@ pub(crate) fn automation_release(
         release_number,
     } = detail;
     let cover_ref = bae_records::cover_ref(&release.id, cover.as_ref().map(|c| c.version.clone()));
-    let source = cover.as_ref().map(|cover| &cover.source);
-    let own_entry = matches!(source, Some(CoverSource::Original | CoverSource::Embedded { .. }));
-    let mut gallery = Vec::new();
-    let cover_file = match (&cover_ref, source) {
-        (Some(cover_ref), _) if own_entry => {
-            gallery.push(AutomationGalleryItem {
-                id: "cover".to_string(),
-                label: AutomationGalleryLabel::Cover,
-                source: AutomationGallerySource::Cover {
-                    image: AutomationImageRef::from_core(cover_ref.clone()),
-                },
-            });
-            None
-        }
-        (_, Some(CoverSource::ReleaseFile { file_id })) => {
-            gallery.push(AutomationGalleryItem {
-                id: file_id.clone(),
-                label: AutomationGalleryLabel::Cover,
-                source: AutomationGallerySource::ReleaseFile { file_id: file_id.clone() },
-            });
-            Some(file_id.clone())
-        }
-        _ => None,
-    };
-    for image in files.images.iter().filter(|image| cover_file.as_ref() != Some(&image.id)) {
-        gallery.push(AutomationGalleryItem {
-            id: image.id.clone(),
-            label: AutomationGalleryLabel::File { name: image.original_filename.clone() },
-            source: AutomationGallerySource::ReleaseFile { file_id: image.id.clone() },
-        });
-    }
-    let name = match release.release_name.as_deref() {
-        Some(name) => AutomationReleaseName::Named { name: name.to_string() },
-        None if release.pressing.typed.year.is_some()
-            || !release.pressing.facts.media.is_empty() =>
-        {
-            AutomationReleaseName::Described {
-                year: release.pressing.typed.year,
-                media: release.pressing.facts.media.clone(),
-            }
-        }
-        None => AutomationReleaseName::Numbered { number: release_number },
-    };
+    let gallery = bae_records::release_gallery(
+        cover_ref.as_ref(),
+        cover.as_ref().map(|cover| &cover.source),
+        files.images.iter().map(|image| (image.id.as_str(), image.original_filename.as_str())),
+    );
+    let name = AutomationReleaseName::from_core(bae_records::ReleaseName::of(
+        release.release_name.as_deref(),
+        release.pressing.typed.year,
+        &release.pressing.facts.media,
+        release_number,
+    ));
     let summary = AutomationReleaseSummary {
         id: release.id.clone(),
         album_id: release.album_id.clone(),
         media: release.pressing.facts.media.clone(),
-        storage_state: if remote {
-            AutomationReleaseStorageState::InStorage { pinned }
-        } else {
-            AutomationReleaseStorageState::OnOneDevice
-        },
+        storage_state: AutomationReleaseStorageState::from_core(bae_records::storage_state(
+            remote, pinned,
+        )),
         storage_actions: actions
             .offered
             .list()
@@ -109,7 +75,7 @@ pub(crate) fn automation_release(
         track_groups,
         files: files.files.into_iter().map(automation_file).collect(),
         image_files: files.images.into_iter().map(automation_file).collect(),
-        gallery_items: gallery,
+        gallery_items: gallery.into_iter().map(AutomationGalleryItem::from_core).collect(),
         records: records.into_iter().map(AutomationReleaseRecord::from_core).collect(),
     }
 }

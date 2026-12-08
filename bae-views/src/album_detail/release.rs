@@ -49,7 +49,8 @@ impl AlbumRelease {
             &release.id,
             raw.cover.as_ref().map(|cover| cover.version.clone()),
         );
-        let own_entry = cover_is_its_own_entry(raw.cover.as_ref().map(|cover| &cover.source));
+        let own_entry =
+            bae_records::cover_is_its_own_entry(raw.cover.as_ref().map(|cover| &cover.source));
         AlbumRelease {
             name: ReleaseName::of(
                 release.release_name.as_deref(),
@@ -69,16 +70,6 @@ impl AlbumRelease {
             gallery_item_count: raw.image_count + u32::from(own_entry),
         }
     }
-}
-
-/// Whether a cover from `source` is a gallery entry of its own: one made from
-/// art in an audio file, or that keeps a catalog image of its own, is none of
-/// the release's image files.
-fn cover_is_its_own_entry(source: Option<&bae_records::CoverSource>) -> bool {
-    matches!(
-        source,
-        Some(bae_records::CoverSource::Original | bae_records::CoverSource::Embedded { .. })
-    )
 }
 
 /// The release's year when it differs from its album's, else `None`: what a
@@ -231,43 +222,11 @@ impl ReleaseDetail {
         let total_size = raw.files.total_size;
         let total_duration_ms = raw.total_duration_ms;
 
-        // The gallery shows the cover first, then each of the release's other
-        // image files. A cover made from one of the release's image files is
-        // that file's entry, named Cover, so the picture shows once; a cover
-        // made from art in an audio file, or that keeps a catalog image of its
-        // own, is an entry of its own.
-        let mut gallery = Vec::new();
-        let source = raw.cover.as_ref().map(|cover| &cover.source);
-        let cover_file = match (&ctx.cover, source) {
-            (Some(cover_ref), _) if cover_is_its_own_entry(source) => {
-                gallery.push(GalleryItem {
-                    id: "cover".to_string(),
-                    label: GalleryLabel::Cover,
-                    source: GallerySource::Cover(cover_ref.clone()),
-                });
-                None
-            }
-            (_, Some(bae_records::CoverSource::ReleaseFile { file_id })) => {
-                gallery.push(GalleryItem {
-                    id: file_id.clone(),
-                    label: GalleryLabel::Cover,
-                    source: GallerySource::ReleaseFile { file_id: file_id.clone() },
-                });
-                Some(file_id.clone())
-            }
-            _ => None,
-        };
-        // An image file has no stable bae path: the lightbox fetches its bytes
-        // by file id through `read_gallery_bytes`, and coven reads them from
-        // wherever they are — the user's own file on the one device holding it,
-        // the cache once it is in storage.
-        for f in image_files.iter().filter(|f| cover_file.as_ref() != Some(&f.id)) {
-            gallery.push(GalleryItem {
-                id: f.id.clone(),
-                label: GalleryLabel::File { name: f.original_filename.clone() },
-                source: GallerySource::ReleaseFile { file_id: f.id.clone() },
-            });
-        }
+        let gallery = bae_records::release_gallery(
+            ctx.cover.as_ref(),
+            raw.cover.as_ref().map(|cover| &cover.source),
+            image_files.iter().map(|file| (file.id.as_str(), file.original_filename.as_str())),
+        );
         let name = ReleaseName::of(
             release.release_name.as_deref(),
             release.pressing.typed.year,

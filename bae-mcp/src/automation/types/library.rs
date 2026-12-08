@@ -59,6 +59,15 @@ pub(crate) enum AutomationReleaseStorageState {
     InStorage { pinned: bool },
 }
 
+impl AutomationReleaseStorageState {
+    pub(crate) fn from_core(state: bae_records::ReleaseStorageState) -> Self {
+        match state {
+            bae_records::ReleaseStorageState::OnOneDevice => Self::OnOneDevice,
+            bae_records::ReleaseStorageState::InStorage { pinned } => Self::InStorage { pinned },
+        }
+    }
+}
+
 /// A storage transition a release allows. Mirrors
 /// `bae_types::release_storage::ReleaseStorageAction`.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize)]
@@ -134,6 +143,29 @@ pub(crate) struct AutomationGalleryItem {
     pub source: AutomationGallerySource,
 }
 
+impl AutomationGalleryItem {
+    pub(crate) fn from_core(item: bae_records::GalleryItem) -> Self {
+        Self {
+            id: item.id,
+            label: match item.label {
+                bae_records::GalleryLabel::Cover => AutomationGalleryLabel::Cover,
+                bae_records::GalleryLabel::File { name } => AutomationGalleryLabel::File { name },
+            },
+            source: match item.source {
+                bae_records::GallerySource::Cover(image) => {
+                    AutomationGallerySource::Cover { image: AutomationImageRef::from_core(image) }
+                }
+                bae_records::GallerySource::ReleaseFile { file_id } => {
+                    AutomationGallerySource::ReleaseFile { file_id }
+                }
+                bae_records::GallerySource::EmbeddedPicture { picture_id } => {
+                    AutomationGallerySource::EmbeddedPicture { picture_id }
+                }
+            },
+        }
+    }
+}
+
 #[derive(Debug, Clone, Serialize)]
 #[serde(rename_all = "snake_case", tag = "kind")]
 pub(crate) enum AutomationGalleryLabel {
@@ -146,6 +178,7 @@ pub(crate) enum AutomationGalleryLabel {
 pub(crate) enum AutomationGallerySource {
     Cover { image: AutomationImageRef },
     ReleaseFile { file_id: String },
+    EmbeddedPicture { picture_id: String },
 }
 
 #[derive(Debug, Clone, Serialize)]

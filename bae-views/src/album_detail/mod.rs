@@ -30,7 +30,7 @@
 //! lives with the type it produces.
 
 use bae_records::source_audio::SourceAudioFile;
-use bae_records::{cover_ref, GallerySource, ImageRef};
+use bae_records::{cover_ref, ImageRef};
 use bae_types::release_storage::ReleaseStorageAction;
 
 mod album;
@@ -48,6 +48,7 @@ pub use album::*;
 pub use artist::*;
 pub use bae_members::collections::Stars;
 pub use bae_members::profiles::ListedTrack;
+pub use bae_records::{storage_state, GalleryItem, GalleryLabel, ReleaseName, ReleaseStorageState};
 pub use composer::*;
 pub use details::*;
 pub use file_kind::{FileKind, FilePlace};
@@ -56,64 +57,6 @@ pub use release::*;
 pub use search::*;
 pub use storage::*;
 pub use track::{revealed_track, RevealedTrack, TrackDetail, TrackGroup, TrackRating};
-
-/// What a release is called where a list of an album's releases names it.
-/// Each surface words it in the reader's language.
-#[derive(Debug, Clone, PartialEq, Eq)]
-pub enum ReleaseName {
-    /// The name the person gave it.
-    Named(String),
-    /// No name: its year and media, whichever it states.
-    Described { year: Option<i32>, media: Vec<bae_types::pressing::MediaCount> },
-    /// No name and nothing to describe it by: its place among the album's
-    /// releases, counted from one.
-    Numbered(i64),
-}
-
-impl ReleaseName {
-    /// The stored `release_name`, else the year and media it states, else its
-    /// place among the album's releases.
-    pub(crate) fn of(
-        release_name: Option<&str>,
-        year: Option<i32>,
-        media: &[bae_types::pressing::MediaCount],
-        release_number: i64,
-    ) -> Self {
-        match release_name {
-            Some(name) => Self::Named(name.to_string()),
-            None if year.is_some() || !media.is_empty() => {
-                Self::Described { year, media: media.to_vec() }
-            }
-            None => Self::Numbered(release_number),
-        }
-    }
-}
-
-/// Where a release's files are: on the one device that holds its originals,
-/// or in storage, where every device reads them, with whether this device
-/// keeps its own copy of every file (pinned).
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
-pub enum ReleaseStorageState {
-    /// A file storage doesn't hold yet: the release plays from its originals
-    /// on the device that holds them, uploading or not.
-    OnOneDevice,
-    /// Every file is in storage, read through coven's cache or storage.
-    InStorage {
-        /// Whether this device keeps every file of it offline.
-        pinned: bool,
-    },
-}
-
-/// The state a release's listing gives: whether storage holds every file,
-/// and whether this device pins every file. Only a file in storage is
-/// pinned, so a release storage lacks a file of is never pinned whole.
-pub fn storage_state(stored: bool, pinned: bool) -> ReleaseStorageState {
-    if stored {
-        ReleaseStorageState::InStorage { pinned }
-    } else {
-        ReleaseStorageState::OnOneDevice
-    }
-}
 
 /// What the album-detail download control shows for one release — the join of
 /// the release's pin state, the transitions core offers it, and its entry in the
@@ -234,25 +177,6 @@ impl FileDetail {
             file_size: f.file_size,
         }
     }
-}
-
-/// One slot in a release's lightbox gallery. Read by id — there is no filesystem
-/// path.
-#[derive(Debug, Clone)]
-pub struct GalleryItem {
-    /// List identity only — `"cover"`, else the release-file id. The id used to
-    /// *fetch* lives in `source`.
-    pub id: String,
-    pub label: GalleryLabel,
-    pub source: GallerySource,
-}
-
-/// What a gallery slot is called. The surface words the cover; a file is
-/// called by its original filename.
-#[derive(Debug, Clone, PartialEq, Eq)]
-pub enum GalleryLabel {
-    Cover,
-    File { name: String },
 }
 
 #[cfg(test)]

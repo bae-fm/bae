@@ -1,4 +1,5 @@
 use super::*;
+use bae_records::GallerySource;
 
 /// What the album page shows of a release of `release_year`, in an album of
 /// `album_year`, that plays as `playability` says.

@@ -18,6 +18,7 @@ use time::UtcDateTime;
 mod images;
 mod person_identity;
 mod query;
+mod release_shown;
 mod scrub_points;
 // Only an import and an edit applying a catalog's release write a release
 // whole, and the mobile builds do neither.
@@ -29,6 +30,7 @@ pub use person_identity::ExistingPerson;
 pub use query::*;
 #[cfg(desktop)]
 pub use release_rows::{ReleaseRows, TrackRow, WorkGraphRows};
+pub use release_shown::*;
 pub use scrub_points::ScrubPoints;
 
 /// Whether two statements of one catalog id agree: an absent id makes no

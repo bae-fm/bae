@@ -133,6 +133,16 @@ pub(crate) enum AutomationReleaseName {
     Numbered { number: i64 },
 }
 
+impl AutomationReleaseName {
+    pub(crate) fn from_core(name: bae_records::ReleaseName) -> Self {
+        match name {
+            bae_records::ReleaseName::Named(name) => Self::Named { name },
+            bae_records::ReleaseName::Described { year, media } => Self::Described { year, media },
+            bae_records::ReleaseName::Numbered(number) => Self::Numbered { number },
+        }
+    }
+}
+
 impl AutomationPressingFactEdit {
     pub(crate) fn into_core(self) -> bae_import::PressingFactEdit {
         use bae_import::PressingFactEdit;
