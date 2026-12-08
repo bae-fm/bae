@@ -40,7 +40,7 @@ impl PersonRecord {
 
 // What MusicBrainz says of each artist it says anything of, by the artist.
 coven::fragment!(
-    PersonDescriptionRecord,
+    PersonDescriptionRecord complete,
     r#"
     SELECT said.id, said.disambiguation, said.kind, said.country, said.begin_date,
            said.end_date
