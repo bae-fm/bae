@@ -51,7 +51,6 @@ struct MacOtherNames: View {
         HStack(spacing: ThemeSpace.related) {
             BoxedField(text: text)
             MacButton("Remove", action: remove)
-                .destructive()
         }
     }
 
