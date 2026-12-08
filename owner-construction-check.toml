@@ -826,9 +826,14 @@ task_types = [
 ]
 # Starts a list view's task with the list's reads; its handle stops it.
 "bae-app/src/app_services/list_reads.rs" = ["AppServices::open_list_view"]
-# Builds an answer watch with the state its pulls keep of its two inputs, and
-# the asked read with the request it last asked.
-"bae-app/src/app_services/answer_watch.rs" = ["AnswerWatch::new", "AskedRead::new"]
+# Builds an answer watch with the state its pulls keep of its two inputs, the
+# asked read with the request it last asked, and what the pulls have heard of
+# the asks' panic once it arrives or the asks end.
+"bae-app/src/app_services/answer_watch.rs" = [
+    "AnswerWatch::new",
+    "AnswerWatch::panicked",
+    "AskedRead::new",
+]
 # Starts the identification queue's task; its handle stops it.
 # The service that makes the import list's pictures starts with the import
 # handle that asks it.
