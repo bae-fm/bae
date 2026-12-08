@@ -47,13 +47,20 @@
 # the cap is 20G. At 10G builds deleted what the next build reuses, and Mac app
 # builds recompiled every crate.
 #
+# target-android and target-android-host's app caps follow the same rule.
+# Measured in the android lane's app checkouts on 2026-12-08: a built bridge
+# folder holds 9.9G (the host one 9.5G) and a build grows it by up to 6.5G.
+# That is 16.4G, so the cap is 17G. At 10G builds deleted 6.4G of the copies
+# the next build reuses before every build, and every Android bridge build
+# recompiled all 454 crates (135-263 s, 400-540 s of CPU).
+#
 # path                                cap  [app cap]  [lane]
 target                                30G  app 15G
 target-ra                             10G
 target-macos                          20G  app 20G  lane mac
 target-ios                            24G  lane ios
-target-android                        13G  app 10G  lane android
-target-android-host                   13G  app 10G  lane android
+target-android                        17G  app 17G  lane android
+target-android-host                   17G  app 17G  lane android
 shots                                 1G
 bae-macos/bae/.build                  20G  app 19G  lane mac
 # The app the person launches (main) and tests (the mac lane's app checkout) is
