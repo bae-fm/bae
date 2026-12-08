@@ -587,7 +587,7 @@ async fn retrying_a_refused_upload_uploads_it() {
 async fn the_upload_pause_follows_each_change_with_an_empty_queue() {
     let (test, _temp_dir) = setup_test_manager().await;
     let manager = test.library.manager();
-    let mut paused = views(manager).subscribe_uploads_paused();
+    let mut paused = manager.store.subscribe_uploads_paused();
     assert!(!paused.next_inline().await.unwrap().unwrap());
     manager.store.set_uploads_paused(true).await.unwrap();
     assert!(paused.next_inline().await.unwrap().unwrap());
@@ -602,7 +602,7 @@ async fn the_upload_pause_follows_each_change_with_an_empty_queue() {
 async fn the_unmetered_only_setting_follows_each_change() {
     let (test, _temp_dir) = setup_test_manager().await;
     let manager = test.library.manager();
-    let mut unmetered_only = views(manager).subscribe_unmetered_only();
+    let mut unmetered_only = manager.store.subscribe_unmetered_only();
     assert!(!unmetered_only.next_inline().await.unwrap().unwrap());
     manager.store.set_unmetered_only(true).await.unwrap();
     assert!(unmetered_only.next_inline().await.unwrap().unwrap());

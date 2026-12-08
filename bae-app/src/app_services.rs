@@ -727,7 +727,7 @@ impl AppServices {
     /// Whether the person paused uploads: the first value at once, then one
     /// after each change.
     pub fn subscribe_uploads_paused(&self) -> bae_store::live_query::LiveValues<bool> {
-        self.library.manager().values_until_closed(self.library.views().subscribe_uploads_paused())
+        self.library.manager().values_until_closed(self.library.store().subscribe_uploads_paused())
     }
 
     /// `source`'s values as a surface pulls them: the first at once, then
@@ -743,7 +743,7 @@ impl AppServices {
     /// Whether files move only on unmetered networks: the first value at
     /// once, then one after each change.
     pub fn subscribe_unmetered_only(&self) -> bae_store::live_query::LiveValues<bool> {
-        self.library.manager().values_until_closed(self.library.views().subscribe_unmetered_only())
+        self.library.manager().values_until_closed(self.library.store().subscribe_unmetered_only())
     }
 
     delegate_lib!(store, is_sync_paused => uploads_paused() -> bool);

@@ -55,7 +55,6 @@ pub mod storage_inspector;
 mod storage_totals;
 mod sync_activity;
 pub mod track_lists;
-mod uploads;
 
 #[cfg(any(test, feature = "test-utils"))]
 pub use activity_bars::{download_bar_on, upload_bar_on};
