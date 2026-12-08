@@ -27,8 +27,11 @@ struct MacCatalogMatches: View {
         } label: {
             HStack {
                 VStack(alignment: .leading, spacing: ThemeSpace.line) {
+                    // The board sets the name in the detail type at the
+                    // row title's weight.
                     Text(verbatim: match.name)
-                        .themeText(.rowTitle)
+                        .themeText(.detail)
+                        .fontWeight(ThemeText.rowTitle.weight)
                         .foregroundStyle(Theme.textPrimary)
                     if let says = match.says.line {
                         Text(verbatim: says)
