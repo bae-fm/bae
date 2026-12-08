@@ -40,6 +40,8 @@ final class SlideFills {
         var isNew = false
     }
 
+    /// Where the fills report a bug in their own bookkeeping.
+    var bugReporter: (any BridgeBugReporter)?
     private let refusesActions = RefusesActions()
     private var fills: [ObjectIdentifier: Fill] = [:]
     /// Where each anchor stands at the width the section has once the pane
@@ -127,6 +129,21 @@ final class SlideFills {
         return found
     }
 
+    /// Logs and reports a bug in the fills' own bookkeeping, and goes on.
+    private func reportBug(operation: String, detail: String) {
+        guard let bugReporter else {
+            slideFillsLogger.error(
+                "\(operation) failed, with no bug reporter to tell: \(detail)"
+            )
+            return
+        }
+        slideFillsLogger.reportBug(
+            operation: operation,
+            detail: detail,
+            to: bugReporter
+        )
+    }
+
     /// Moves each fill that `final` places from where its layer stands to
     /// there, on `spring` beginning at `begin`.
     func slide(
@@ -140,8 +157,9 @@ final class SlideFills {
         #endif
         for (id, frame) in final {
             guard let fill = fills[id] else {
-                slideFillsLogger.error(
-                    "a fill was measured and then lost its layer; it does not slide"
+                reportBug(
+                    operation: "slide a fill with the side pane",
+                    detail: "a fill was measured and then lost its layer"
                 )
                 continue
             }
@@ -172,8 +190,10 @@ final class SlideFills {
             fill.driven = false
             guard let anchor = fill.anchor, let frame = anchor.frameInHost
             else {
-                slideFillsLogger.error(
-                    "a fill's anchor left the window without telling the fills"
+                reportBug(
+                    operation: "settle a fill where the side pane stopped",
+                    detail:
+                        "a fill's anchor left the window without telling the fills"
                 )
                 fill.layer.removeFromSuperlayer()
                 fills[id] = nil

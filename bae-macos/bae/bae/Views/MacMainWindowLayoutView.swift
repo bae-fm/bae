@@ -21,6 +21,11 @@ final class MacMainWindowLayoutView: NSView {
 
     let motion = SidePaneMotion()
     private let fills = SlideFills()
+    /// Where the window's fills report a bug in their own bookkeeping.
+    var bugReporter: (any BridgeBugReporter)? {
+        get { fills.bugReporter }
+        set { fills.bugReporter = newValue }
+    }
     private let titleBar = ResizeReportingHostingView()
     private let content = NSHostingView<AnyView>.intrinsic()
     private let queuePanel = NSHostingView<AnyView>.intrinsic()
@@ -395,6 +400,9 @@ struct MacMainWindowParts {
 
 /// The main window's layout in AppKit (`MacMainWindowLayoutView`).
 struct MacMainWindowLayout: NSViewRepresentable {
+    @Environment(BugReports.self)
+    private var bugReports
+
     /// Reads whether the side pane is open, which the window's own layout
     /// follows.
     let showSidePane: () -> Bool
@@ -408,6 +416,7 @@ struct MacMainWindowLayout: NSViewRepresentable {
         _ view: MacMainWindowLayoutView,
         context: Context
     ) {
+        view.bugReporter = bugReports
         view.take(
             parts,
             showSidePane: showSidePane,
