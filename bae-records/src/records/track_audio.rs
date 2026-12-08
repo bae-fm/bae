@@ -135,15 +135,15 @@ coven::read!(
     r#"
     SELECT tags.*
     FROM @crate::records::track_audio::TrackTags(
-        mediums: (SELECT medium.id, medium.release_id, medium.position, medium.medium,
-                         medium.side_count
+        mediums: (SELECT stored.*
                   FROM tracks AS asked
-                  JOIN release_mediums AS medium ON medium.release_id = asked.release_id
+                  JOIN @crate::records::place_fragments::StoredMediums AS stored
+                    ON stored.release_id = asked.release_id
                   WHERE asked.id = :track),
-        places: (SELECT held.id, held.release_id, held.medium_id, held.side,
-                        held.track_number, held.stated_length_ms, held.position
+        places: (SELECT stored.*
                  FROM tracks AS asked
-                 JOIN tracks AS held ON held.release_id = asked.release_id
+                 JOIN @crate::records::place_fragments::StoredPlaces AS stored
+                   ON stored.release_id = asked.release_id
                  WHERE asked.id = :track)) AS tags
     WHERE tags.tags_track_id = :track
 "#
@@ -157,15 +157,15 @@ coven::read!(
     SELECT audio.*, tags.*
     FROM @crate::records::track_audio::TrackAudio AS audio
     JOIN @crate::records::track_audio::TrackTags(
-        mediums: (SELECT medium.id, medium.release_id, medium.position, medium.medium,
-                         medium.side_count
+        mediums: (SELECT stored.*
                   FROM tracks AS asked
-                  JOIN release_mediums AS medium ON medium.release_id = asked.release_id
+                  JOIN @crate::records::place_fragments::StoredMediums AS stored
+                    ON stored.release_id = asked.release_id
                   WHERE asked.id = :track),
-        places: (SELECT held.id, held.release_id, held.medium_id, held.side,
-                        held.track_number, held.stated_length_ms, held.position
+        places: (SELECT stored.*
                  FROM tracks AS asked
-                 JOIN tracks AS held ON held.release_id = asked.release_id
+                 JOIN @crate::records::place_fragments::StoredPlaces AS stored
+                   ON stored.release_id = asked.release_id
                  WHERE asked.id = :track)) AS tags
       ON tags.tags_track_id = audio.audio_track_id
     WHERE audio.audio_track_id IN (
@@ -188,12 +188,12 @@ coven::read!(
     SELECT audio.*, tags.*
     FROM @crate::records::track_audio::TrackAudio AS audio
     JOIN @crate::records::track_audio::TrackTags(
-        mediums: (SELECT medium.id, medium.release_id, medium.position, medium.medium,
-                         medium.side_count
-                  FROM release_mediums AS medium WHERE medium.release_id = :release),
-        places: (SELECT held.id, held.release_id, held.medium_id, held.side,
-                        held.track_number, held.stated_length_ms, held.position
-                 FROM tracks AS held WHERE held.release_id = :release)) AS tags
+        mediums: (SELECT stored.*
+                  FROM @crate::records::place_fragments::StoredMediums AS stored
+                  WHERE stored.release_id = :release),
+        places: (SELECT stored.*
+                 FROM @crate::records::place_fragments::StoredPlaces AS stored
+                 WHERE stored.release_id = :release)) AS tags
       ON tags.tags_track_id = audio.audio_track_id
     WHERE audio.release_id = :release
     ORDER BY audio.position, audio.audio_track_id

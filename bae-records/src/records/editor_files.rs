@@ -41,12 +41,12 @@ coven::read!(
     placed AS (
         SELECT place.*
         FROM @crate::records::place_fragments::TrackPlaces(
-            mediums: (SELECT medium.id, medium.release_id, medium.position, medium.medium,
-                             medium.side_count
-                      FROM release_mediums AS medium WHERE medium.release_id = :release),
-            places: (SELECT held.id, held.release_id, held.medium_id, held.side,
-                            held.track_number, held.stated_length_ms, held.position
-                     FROM tracks AS held WHERE held.release_id = :release)) AS place),
+            mediums: (SELECT stored.*
+                      FROM @crate::records::place_fragments::StoredMediums AS stored
+                      WHERE stored.release_id = :release),
+            places: (SELECT stored.*
+                     FROM @crate::records::place_fragments::StoredPlaces AS stored
+                     WHERE stored.release_id = :release)) AS place),
     sheeted AS (
         SELECT carried.*
         FROM @crate::records::place_fragments::PlacedWithSheetSides(

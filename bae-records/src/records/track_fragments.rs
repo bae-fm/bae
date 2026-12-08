@@ -3,8 +3,11 @@
 //! included, for a read that selects the columns it needs. Each aggregate is
 //! a subquery of its own row, so a read that leaves a column out skips its
 //! work, and each subquery reads the row's release through the relation
-//! fragments of [`super::place_fragments`] and [`super::export_numbers`]. A
-//! track's audio is [`StoredAudioFormat`](super::track_audio::StoredAudioFormat).
+//! fragments of [`super::place_fragments`] and [`super::export_numbers`],
+//! narrowing [`StoredMediums`](super::place_fragments::StoredMediums) and
+//! [`StoredPlaces`](super::place_fragments::StoredPlaces) to the row's
+//! release. A track's audio is
+//! [`StoredAudioFormat`](super::track_audio::StoredAudioFormat).
 
 // Each medium of each release, with its carrier (NULL where the source
 // states none), and `sided`, `sides_before` and `medium_count` as
@@ -17,27 +20,21 @@ coven::fragment!(
            medium.medium AS carrier, medium.side_count, medium.created_at,
            (SELECT placed.sided
             FROM @crate::records::place_fragments::PlacedMediums(
-                mediums: (SELECT release_medium.id, release_medium.release_id,
-                                 release_medium.position, release_medium.medium,
-                                 release_medium.side_count
-                          FROM release_mediums AS release_medium
-                          WHERE release_medium.release_id = medium.release_id)) AS placed
+                mediums: (SELECT stored.*
+                          FROM @crate::records::place_fragments::StoredMediums AS stored
+                          WHERE stored.release_id = medium.release_id)) AS placed
             WHERE placed.medium_id = medium.id) AS sided,
            (SELECT placed.sides_before
             FROM @crate::records::place_fragments::PlacedMediums(
-                mediums: (SELECT release_medium.id, release_medium.release_id,
-                                 release_medium.position, release_medium.medium,
-                                 release_medium.side_count
-                          FROM release_mediums AS release_medium
-                          WHERE release_medium.release_id = medium.release_id)) AS placed
+                mediums: (SELECT stored.*
+                          FROM @crate::records::place_fragments::StoredMediums AS stored
+                          WHERE stored.release_id = medium.release_id)) AS placed
             WHERE placed.medium_id = medium.id) AS sides_before,
            (SELECT placed.medium_count
             FROM @crate::records::place_fragments::PlacedMediums(
-                mediums: (SELECT release_medium.id, release_medium.release_id,
-                                 release_medium.position, release_medium.medium,
-                                 release_medium.side_count
-                          FROM release_mediums AS release_medium
-                          WHERE release_medium.release_id = medium.release_id)) AS placed
+                mediums: (SELECT stored.*
+                          FROM @crate::records::place_fragments::StoredMediums AS stored
+                          WHERE stored.release_id = medium.release_id)) AS placed
             WHERE placed.medium_id = medium.id) AS medium_count
     FROM release_mediums AS medium
 "#
@@ -67,59 +64,39 @@ coven::fragment!(
            medium.position AS medium_position, medium.carrier, medium.side_count,
            (SELECT place.side_kind
             FROM @crate::records::place_fragments::TrackPlaces(
-                mediums: (SELECT release_medium.id, release_medium.release_id,
-                                 release_medium.position, release_medium.medium,
-                                 release_medium.side_count
-                          FROM release_mediums AS release_medium
-                          WHERE release_medium.release_id = track.release_id),
-                places: (SELECT release_track.id, release_track.release_id,
-                                release_track.medium_id, release_track.side,
-                                release_track.track_number, release_track.stated_length_ms,
-                                release_track.position
-                         FROM tracks AS release_track
-                         WHERE release_track.release_id = track.release_id)) AS place
+                mediums: (SELECT stored.*
+                          FROM @crate::records::place_fragments::StoredMediums AS stored
+                          WHERE stored.release_id = track.release_id),
+                places: (SELECT stored.*
+                         FROM @crate::records::place_fragments::StoredPlaces AS stored
+                         WHERE stored.release_id = track.release_id)) AS place
             WHERE place.track_id = track.id) AS side_kind,
            (SELECT place.side_ordinal
             FROM @crate::records::place_fragments::TrackPlaces(
-                mediums: (SELECT release_medium.id, release_medium.release_id,
-                                 release_medium.position, release_medium.medium,
-                                 release_medium.side_count
-                          FROM release_mediums AS release_medium
-                          WHERE release_medium.release_id = track.release_id),
-                places: (SELECT release_track.id, release_track.release_id,
-                                release_track.medium_id, release_track.side,
-                                release_track.track_number, release_track.stated_length_ms,
-                                release_track.position
-                         FROM tracks AS release_track
-                         WHERE release_track.release_id = track.release_id)) AS place
+                mediums: (SELECT stored.*
+                          FROM @crate::records::place_fragments::StoredMediums AS stored
+                          WHERE stored.release_id = track.release_id),
+                places: (SELECT stored.*
+                         FROM @crate::records::place_fragments::StoredPlaces AS stored
+                         WHERE stored.release_id = track.release_id)) AS place
             WHERE place.track_id = track.id) AS side_ordinal,
            (SELECT place.number
             FROM @crate::records::export_numbers::ExportNumbers(
-                mediums: (SELECT release_medium.id, release_medium.release_id,
-                                 release_medium.position, release_medium.medium,
-                                 release_medium.side_count
-                          FROM release_mediums AS release_medium
-                          WHERE release_medium.release_id = track.release_id),
-                places: (SELECT release_track.id, release_track.release_id,
-                                release_track.medium_id, release_track.side,
-                                release_track.track_number, release_track.stated_length_ms,
-                                release_track.position
-                         FROM tracks AS release_track
-                         WHERE release_track.release_id = track.release_id)) AS place
+                mediums: (SELECT stored.*
+                          FROM @crate::records::place_fragments::StoredMediums AS stored
+                          WHERE stored.release_id = track.release_id),
+                places: (SELECT stored.*
+                         FROM @crate::records::place_fragments::StoredPlaces AS stored
+                         WHERE stored.release_id = track.release_id)) AS place
             WHERE place.track_id = track.id) AS medium_track_number,
            (SELECT place.disc
             FROM @crate::records::export_numbers::ExportNumbers(
-                mediums: (SELECT release_medium.id, release_medium.release_id,
-                                 release_medium.position, release_medium.medium,
-                                 release_medium.side_count
-                          FROM release_mediums AS release_medium
-                          WHERE release_medium.release_id = track.release_id),
-                places: (SELECT release_track.id, release_track.release_id,
-                                release_track.medium_id, release_track.side,
-                                release_track.track_number, release_track.stated_length_ms,
-                                release_track.position
-                         FROM tracks AS release_track
-                         WHERE release_track.release_id = track.release_id)) AS place
+                mediums: (SELECT stored.*
+                          FROM @crate::records::place_fragments::StoredMediums AS stored
+                          WHERE stored.release_id = track.release_id),
+                places: (SELECT stored.*
+                         FROM @crate::records::place_fragments::StoredPlaces AS stored
+                         WHERE stored.release_id = track.release_id)) AS place
             WHERE place.track_id = track.id) AS disc,
            @crate::records::credit_fragments::TrackCredits(parent: track) AS shown_credits,
            COALESCE(@crate::records::credit_fragments::TrackOwnCredits(parent: track), '[]')

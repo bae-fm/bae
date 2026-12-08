@@ -1,9 +1,41 @@
 //! Where tracks sit on mediums, as fragments over rows the caller gives: the
-//! library's mediums and tracks, one release's of them as the library's
+//! library's mediums and tracks ([`StoredMediums`] and [`StoredPlaces`]), one
+//! release's of them as the library's
 //! [`super::track_fragments::Medium`] and [`super::track_fragments::Track`]
 //! give them, the rows a release editor's form lays out, or an import's
 //! draft. [`super::release_tracks::track_position_of`] reads a placed track's
 //! kind, ordinal and number, and [`crate::DbSheetSideColumns`] a side choice.
+
+// The library's mediums, in the columns that the placing fragments take as
+// `mediums`, which a caller narrows to the releases it places.
+coven::fragment!(
+    StoredMediums { id: sql, release_id: sql, position: sql, medium: sql, side_count: sql },
+    r#"
+    SELECT release_medium.id, release_medium.release_id, release_medium.position,
+           release_medium.medium, release_medium.side_count
+    FROM release_mediums AS release_medium
+"#
+);
+
+// The library's tracks, in the columns that the placing fragments take as
+// `places`, which a caller narrows to the releases it places.
+coven::fragment!(
+    StoredPlaces {
+        id: sql,
+        release_id: sql,
+        medium_id: sql,
+        side: sql,
+        track_number: sql,
+        stated_length_ms: sql,
+        position: sql
+    },
+    r#"
+    SELECT release_track.id, release_track.release_id, release_track.medium_id,
+           release_track.side, release_track.track_number,
+           release_track.stated_length_ms, release_track.position
+    FROM tracks AS release_track
+"#
+);
 
 // The carriers played side by side, as `release_mediums.medium` holds them:
 // a record, a cassette and every other carrier

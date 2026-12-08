@@ -20,14 +20,13 @@ coven::fragment!(
     with given(track_id TEXT, shown TEXT) { track_groups: String },
     r#"
     WITH own_mediums AS (
-        SELECT medium.id, medium.release_id, medium.position, medium.medium, medium.side_count
-        FROM release_mediums AS medium
-        WHERE medium.release_id = @parent.id),
+        SELECT stored.*
+        FROM @crate::records::place_fragments::StoredMediums AS stored
+        WHERE stored.release_id = @parent.id),
     own_places AS (
-        SELECT held.id, held.release_id, held.medium_id, held.side, held.track_number,
-               held.stated_length_ms, held.position
-        FROM tracks AS held
-        WHERE held.release_id = @parent.id),
+        SELECT stored.*
+        FROM @crate::records::place_fragments::StoredPlaces AS stored
+        WHERE stored.release_id = @parent.id),
     placed AS (
         SELECT track.id, track.title, track.duration_ms, place.position, place.number,
                place.side_kind, place.side_ordinal,

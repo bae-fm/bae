@@ -38,21 +38,16 @@ coven::fragment!(
     ReleaseWorks(release: String) with pages(person_id TEXT, page TEXT, picture TEXT)
     { work_rows: sql },
     r#"
-    WITH RECURSIVE own_mediums AS (
-        SELECT medium.id, medium.release_id, medium.position, medium.medium, medium.side_count
-        FROM release_mediums AS medium
-        WHERE medium.release_id = :release),
-    own_places AS (
-        SELECT held.id, held.release_id, held.medium_id, held.side, held.track_number,
-               held.stated_length_ms, held.position
-        FROM tracks AS held
-        WHERE held.release_id = :release),
-    placed AS (
+    WITH RECURSIVE placed AS (
         SELECT place.track_id AS id, place.position, place.number, place.side_kind,
                place.side_ordinal
         FROM @crate::records::place_fragments::TrackPlaces(
-            mediums: (SELECT * FROM own_mediums),
-            places: (SELECT * FROM own_places)) AS place),
+            mediums: (SELECT stored.*
+                      FROM @crate::records::place_fragments::StoredMediums AS stored
+                      WHERE stored.release_id = :release),
+            places: (SELECT stored.*
+                     FROM @crate::records::place_fragments::StoredPlaces AS stored
+                     WHERE stored.release_id = :release)) AS place),
     performed AS (
         SELECT performed.work_id, track.id AS track_id, track.position AS track_position
         FROM tracks AS track
@@ -157,14 +152,13 @@ coven::fragment!(
     },
     r#"
     WITH own_mediums AS (
-        SELECT medium.id, medium.release_id, medium.position, medium.medium, medium.side_count
-        FROM release_mediums AS medium
-        WHERE medium.release_id = @parent.release_id),
+        SELECT stored.*
+        FROM @crate::records::place_fragments::StoredMediums AS stored
+        WHERE stored.release_id = @parent.release_id),
     own_places AS (
-        SELECT held.id, held.release_id, held.medium_id, held.side, held.track_number,
-               held.stated_length_ms, held.position
-        FROM tracks AS held
-        WHERE held.release_id = @parent.release_id)
+        SELECT stored.*
+        FROM @crate::records::place_fragments::StoredPlaces AS stored
+        WHERE stored.release_id = @parent.release_id)
     SELECT json_object('side_kind', place.side_kind, 'side_ordinal', place.side_ordinal,
                        'number', place.number) AS track_place
     FROM @crate::records::place_fragments::TrackPlaces(
