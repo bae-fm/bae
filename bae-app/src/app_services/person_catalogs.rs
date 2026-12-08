@@ -226,7 +226,7 @@ impl AppServices {
                     .await
                     .map_err(bae_library::LibraryError::from)?;
                 let fills = records
-                    .fetch_people_fills_through(
+                    .fetch_people_fills(
                         session,
                         self.library.remote_images(),
                         self.library.diagnostics(),

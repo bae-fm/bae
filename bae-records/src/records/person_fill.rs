@@ -274,30 +274,22 @@ impl Records {
             .await
     }
 
-    /// [`Records::fetch_people_fills`] asking through `session`, with the
-    /// pictures cached in `images`, in the library's `languages`.
-    pub async fn fetch_people_fills_through(
-        &self,
-        session: bae_catalogs::providers::CatalogSession,
-        images: &bae_catalogs::remote_image::RemoteImageCache,
-        diagnostics: &bae_diagnostics::Diagnostics,
-        languages: Vec<String>,
-        targets: Vec<FillTarget>,
-    ) -> Result<PeopleFills, FillFetchError> {
-        let fetcher = PersonFetcher::new(session, images.clone(), diagnostics.clone(), languages);
-        self.fetch_people_fills(&fetcher, targets).await
-    }
-
-    /// Fetch what the people `targets` are filled with, then what each person
+    /// Fetch what the people `targets` are filled with, asking through
+    /// `session`, with the pictures cached in `images`, in the library's
+    /// `languages`, then what each person
     /// their fills name as a member or a band, and the library lacks, is
     /// filled with: their texts and picture, and no members or bands. A
     /// source that can't be reached, or a picture that can't be fetched,
     /// fails the fetch, naming the person.
     pub async fn fetch_people_fills(
         &self,
-        fetcher: &PersonFetcher,
+        session: bae_catalogs::providers::CatalogSession,
+        images: &bae_catalogs::remote_image::RemoteImageCache,
+        diagnostics: &bae_diagnostics::Diagnostics,
+        languages: Vec<String>,
         mut targets: Vec<FillTarget>,
     ) -> Result<PeopleFills, FillFetchError> {
+        let fetcher = &PersonFetcher::new(session, images.clone(), diagnostics.clone(), languages);
         let ids: Vec<String> = targets.iter().map(|target| target.person_id.clone()).collect();
         let keeping = self
             .store

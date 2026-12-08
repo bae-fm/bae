@@ -27,6 +27,7 @@ mod background;
 mod error_category;
 mod owned_tasks;
 mod panic_reports;
+mod resized_image;
 mod telemetry;
 #[cfg(any(test, feature = "test-utils"))]
 pub mod test_panic;
@@ -41,6 +42,7 @@ pub use error_category::{
 };
 pub use owned_tasks::{OwnedTasks, TasksClosed, TrackedRunError};
 pub use panic_reports::report_panics;
+pub use resized_image::ResizeError;
 pub use telemetry::*;
 pub use ui_error::{CategorizedError, GroupingBlockReason, UiError, UiErrorCategory, UiErrorClass};
 

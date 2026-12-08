@@ -77,12 +77,8 @@ impl KeptPersonPicture {
 /// Keeping a picture an artist was given as image bytes failed.
 #[derive(Debug, thiserror::Error)]
 pub enum KeptImageError {
-    /// The image cannot be decoded or resized.
-    #[error("the picture failed: {detail}")]
-    Image { detail: String },
-    /// Resizing ran apart from its caller and gave no result.
     #[error(transparent)]
-    Unfinished(#[from] bae_util::task_failure::TaskFailed),
+    Resize(#[from] bae_diagnostics::ResizeError),
     #[error(transparent)]
     Edit(#[from] PersonEditError),
 }
@@ -97,13 +93,7 @@ impl Records {
         bytes: Vec<u8>,
         origin_url: Option<String>,
     ) -> Result<String, KeptImageError> {
-        // Decoding and re-encoding the image is CPU work.
-        let jpeg = diagnostics
-            .blocking("resize an artist picture", move || {
-                bae_util::stored_image::stored_jpeg(&bytes)
-            })
-            .await?
-            .map_err(|detail| KeptImageError::Image { detail })?;
+        let jpeg = diagnostics.stored_jpeg("resize an artist picture", bytes).await?;
         Ok(self.keep_person_picture(person_id, jpeg, origin_url).await?)
     }
 

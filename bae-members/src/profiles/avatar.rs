@@ -4,24 +4,16 @@ use super::*;
 /// profile's write.
 #[derive(Debug, thiserror::Error)]
 pub enum AvatarError {
-    /// The image picked for an avatar cannot be decoded or resized.
-    #[error("the avatar image failed: {detail}")]
-    Image { detail: String },
-    /// Resizing the avatar ran apart from its caller and gave no result: it
-    /// panicked, which the caller reports as a bug, or its runtime is shutting
-    /// down.
     #[error(transparent)]
-    Unfinished(#[from] bae_util::task_failure::TaskFailed),
+    Resize(#[from] bae_diagnostics::ResizeError),
     #[error(transparent)]
     Profile(#[from] ProfileError),
 }
 
 impl AvatarError {
     pub fn category(&self) -> bae_diagnostics::UiErrorCategory {
-        use bae_diagnostics::UiErrorCategory as C;
         match self {
-            Self::Image { .. } => C::Config,
-            Self::Unfinished(_) => C::Internal,
+            Self::Resize(error) => error.category(),
             Self::Profile(error) => error.category(),
         }
     }
@@ -37,16 +29,7 @@ impl Profiles {
         bytes: Option<Vec<u8>>,
     ) -> Result<(), AvatarError> {
         let avatar = match bytes {
-            Some(bytes) => {
-                // Decoding and re-encoding the image is CPU work.
-                let jpeg = diagnostics
-                    .blocking("resize an avatar", move || {
-                        bae_util::stored_image::stored_jpeg(&bytes)
-                    })
-                    .await?
-                    .map_err(|detail| AvatarError::Image { detail })?;
-                Some(jpeg)
-            }
+            Some(bytes) => Some(diagnostics.stored_jpeg("resize an avatar", bytes).await?),
             None => None,
         };
         Ok(self.set_avatar(avatar).await?)

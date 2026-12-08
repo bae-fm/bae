@@ -47,7 +47,7 @@ where
         return Ok(bae_records::PeopleFills::default());
     }
     Ok(records
-        .fetch_people_fills_through(
+        .fetch_people_fills(
             catalogs.session().await?,
             remote_images,
             diagnostics,

@@ -155,7 +155,10 @@ async fn an_undecodable_avatar_is_refused() {
         .await
         .expect_err("bytes that are no image make no avatar");
 
-    assert!(matches!(error, AvatarError::Image { .. }), "{error}");
+    assert!(
+        matches!(error, AvatarError::Resize(bae_diagnostics::ResizeError::Image { .. })),
+        "{error}"
+    );
     assert_eq!(library.profiles().avatar(profile.id).await.unwrap(), None);
     services.close_for_test().await.unwrap();
 }
