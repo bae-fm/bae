@@ -498,7 +498,7 @@ fn playing_a_file_on_another_device_names_the_device() {
         assert_eq!(
             reason,
             PlaybackErrorReason::OnOtherDevice(bae_records::OtherDevice::Active {
-                name: "Device A".to_string()
+                name: "Test Device".to_string()
             })
         );
     });

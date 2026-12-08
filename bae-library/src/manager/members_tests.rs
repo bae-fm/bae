@@ -184,7 +184,7 @@ fn a_rename_is_listed_waiting_then_done_until_dismissed() {
             manager.subscribe_admin_changes(bae_members::admin_change::AdminChangePlace::Members);
         assert!(!people.next_inline().await.unwrap().unwrap().any);
         let operation = *operation;
-        assert_eq!(manager.store.store_name().await.unwrap(), "Two Devices");
+        assert_eq!(manager.store.store_name().await.unwrap(), "Test Library");
         assert!(manager.membership.acknowledge_admin_change(operation).await.is_err());
 
         laptop.store().start_sync().await.unwrap();

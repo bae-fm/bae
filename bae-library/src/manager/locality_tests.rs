@@ -131,7 +131,7 @@ async fn check_release_detachment(devices: &crate::test_libraries::TwoDevices, u
         assert_eq!(
             playback_error_reason_for_file(devices.b().manager(), file).await,
             bae_playback::PlaybackErrorReason::OnOtherDevice(OtherDevice::Active {
-                name: "Device A".to_string()
+                name: "Test Device".to_string()
             })
         );
     }
@@ -179,7 +179,9 @@ fn the_live_release_names_the_device_its_audio_is_on_until_it_moves_to_the_cloud
 
         assert_eq!(
             next_playability(&mut live, |_| true).await,
-            ReleasePlayability::OnOtherDevice(OtherDevice::Active { name: "Device A".to_string() })
+            ReleasePlayability::OnOtherDevice(OtherDevice::Active {
+                name: "Test Device".to_string()
+            })
         );
 
         devices.a().transfers().upload_release(&release.id).await.unwrap();
