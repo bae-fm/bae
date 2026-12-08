@@ -1,5 +1,6 @@
 import AppKit
 import SwiftUI
+import os.log
 
 /// The change of the grid's own that a layout pass starts: where the slots
 /// stood, and the springs the pass adds as it places each slot where the
@@ -169,10 +170,16 @@ extension AlbumGridDocumentView {
         if springs.contains(where: { $0.leaving.contains(id) }) {
             return true
         }
-        guard var start, let before = start.old.shown[id],
+        guard var start else { return false }
+        guard let before = start.old.shown[id],
             before.maxY > start.old.shownSpan.lowerBound,
             before.minY < start.old.shownSpan.upperBound
-        else { return false }
+        else {
+            albumGridMotionLogger.debug(
+                "\(String(describing: id)) leaves at once: it stood at \(String(describing: start.old.shown[id])), out of the shown \(String(describing: start.old.shownSpan))"
+            )
+            return false
+        }
         let from = before.offsetBy(dx: 0, dy: start.scrolled)
         let end: (frame: CGRect, opacity: CGFloat)
         if let place = start.ends[id] {
@@ -198,8 +205,14 @@ extension AlbumGridDocumentView {
             )
         }
         else {
+            albumGridMotionLogger.debug(
+                "\(String(describing: id)) leaves at once: the rows hold it no more"
+            )
             return false
         }
+        albumGridMotionLogger.debug(
+            "\(String(describing: id)) leaves on the spring from \(String(describing: from)) to \(String(describing: end.frame))"
+        )
         start.moves += springMoves(of: slot, id: id, from: (from, 1), to: end)
         start.leaving.insert(id)
         self.start = start
@@ -226,6 +239,9 @@ extension AlbumGridDocumentView {
         let moves =
             start.moves
             + edges.flatMap { $0.moves(to: AlbumGridLayerPlace($0.layer)) }
+        albumGridMotionLogger.debug(
+            "motion \(motion.id) begins with \(moves.count) springs, \(motion.leaving.count) slots leaving"
+        )
         CATransaction.begin()
         CATransaction.setCompletionBlock { [weak self] in
             MainActor.assumeIsolated { self?.springsEnded(motion.id) }
@@ -249,6 +265,9 @@ extension AlbumGridDocumentView {
             preconditionFailure("the grid ends a motion it does not run")
         }
         let ended = springs.remove(at: index)
+        albumGridMotionLogger.debug(
+            "motion \(id) ends \(Int((CACurrentMediaTime() - ended.begin) * 1000)) ms after it began"
+        )
         for leaving in ended.leaving
         where !builtIds.contains(leaving)
             && !springs.contains(where: { $0.leaving.contains(leaving) })

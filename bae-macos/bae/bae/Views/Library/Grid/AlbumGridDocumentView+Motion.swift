@@ -3,7 +3,7 @@ import BaeKit
 import SwiftUI
 import os.log
 
-private let albumGridMotionLogger = Logger.bae("AlbumGridMotion")
+let albumGridMotionLogger = Logger.bae("AlbumGridMotion")
 
 /// The side pane's motion of the grid's document.
 extension AlbumGridDocumentView {
