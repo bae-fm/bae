@@ -1,3 +1,5 @@
+@file:OptIn(androidx.compose.ui.test.ExperimentalTestApi::class)
+
 package fm.bae.app.core
 
 import androidx.compose.ui.semantics.SemanticsProperties
