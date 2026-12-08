@@ -5,6 +5,9 @@ import SwiftUI
 /// to share with, why the provider refused and what to fix, and Dismiss,
 /// which removes the notice for good.
 struct RefusedInviteRow: View {
+    @CountsBody(RefusedInviteRow.self)
+    private var countsBody
+
     let refused: BridgeRefusedInvite
 
     @Environment(Sync.self)
@@ -27,5 +30,6 @@ struct RefusedInviteRow: View {
                 }
             }
         }
+        .countsLayout(countsBody)
     }
 }

@@ -62,6 +62,9 @@ private struct IosMiniPlayerPlacement: ViewModifier {
 /// while the track waits on storage. A tap on the track runs `onOpen`, which
 /// opens the full player.
 struct IosNowPlayingBar: View {
+    @CountsBody(IosNowPlayingBar.self)
+    private var countsBody
+
     private let track: IosNowPlayingBarTrack
     private let isPlaying: Bool
     private let isWaiting: Bool
@@ -142,6 +145,7 @@ struct IosNowPlayingBar: View {
         // the rows under it from its top edge, as the boards place it.
         .accessibilityElement(children: .contain)
         .shadow(color: Theme.shadow, radius: 16, y: 8)
+        .countsLayout(countsBody)
     }
 
     @ViewBuilder
@@ -209,10 +213,14 @@ struct IosNowPlayingBar: View {
 /// The bar's line, which reads the track's playback line here so that a new
 /// line re-evaluates it alone.
 private struct PlayedLine: View {
+    @CountsBody(PlayedLine.self)
+    private var countsBody
+
     let playbackStore: PlaybackStore
     let thickness: CGFloat
 
     var body: some View {
         IosPlaybackBar(line: playbackStore.trackLine, thickness: thickness)
+            .countsLayout(countsBody)
     }
 }

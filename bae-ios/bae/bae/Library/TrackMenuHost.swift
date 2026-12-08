@@ -21,6 +21,9 @@ private struct CreditsTrack: Identifiable {
 /// menu asks for. It gives its content the opener that each track row needs,
 /// so a row cannot appear outside a host.
 struct TrackMenuHost<Content: View>: View {
+    @CountsBody(TrackMenuHost.self)
+    private var countsBody
+
     private let content: (TrackMenuOpener) -> Content
 
     @Environment(Library.self)
@@ -63,5 +66,6 @@ struct TrackMenuHost<Content: View>: View {
         }
         .environment(\.trackMenuPresenter, presenter)
         .overlay { IosTrackMenuLayer(presenter: presenter) }
+        .countsLayout(countsBody)
     }
 }

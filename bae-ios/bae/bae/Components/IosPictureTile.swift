@@ -6,6 +6,9 @@ import SwiftUI
 /// else `chip`, which says where the picture is from, on the scrim. The
 /// picture is `picture`, which draws square.
 struct IosPictureTile<Picture: View>: View {
+    @CountsBody(IosPictureTile.self)
+    private var countsBody
+
     let size: CGFloat
     var isMain = false
     var chip: Text?
@@ -37,6 +40,7 @@ struct IosPictureTile<Picture: View>: View {
                     label(chip, fill: Theme.scrim, text: Theme.onFill)
                 }
             }
+            .countsLayout(countsBody)
     }
 
     private func label(_ words: Text, fill: Color, text: Color) -> some View {

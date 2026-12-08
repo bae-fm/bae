@@ -8,6 +8,9 @@ import SwiftUI
 /// corners wider than the design system's card, and is a scroll view of its
 /// own where a screen's lists share one.
 struct IosList<Content: View>: View {
+    @CountsBody(IosList.self)
+    private var countsBody
+
     private let content: Content
 
     init(@ViewBuilder content: () -> Content) {
@@ -21,5 +24,6 @@ struct IosList<Content: View>: View {
         .frame(maxWidth: .infinity, alignment: .leading)
         .background(Theme.surface)
         .clipShape(.rect(cornerRadius: ThemeRadius.card))
+        .countsLayout(countsBody)
     }
 }

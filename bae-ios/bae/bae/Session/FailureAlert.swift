@@ -7,6 +7,9 @@ import SwiftUI
 /// offers its causes to copy when the error says more than its line; the
 /// alert's title is that line, so the causes follow it.
 struct FailureAlert: View {
+    @CountsBody(FailureAlert.self)
+    private var countsBody
+
     private let error: DisplayError
     private let retry: (() -> Void)?
     @Binding
@@ -23,37 +26,40 @@ struct FailureAlert: View {
     }
 
     var body: some View {
-        if error.isBug {
-            IosAlert(
-                Text(verbatim: error.line),
-                message: Text("Copy the details and send them with a bug report."),
-                isPresented: $isPresented,
-                buttons: [IosAlertButton(Text("OK"), preferred: true)]
-            ) {
-                details
+        Group {
+            if error.isBug {
+                IosAlert(
+                    Text(verbatim: error.line),
+                    message: Text("Copy the details and send them with a bug report."),
+                    isPresented: $isPresented,
+                    buttons: [IosAlertButton(Text("OK"), preferred: true)]
+                ) {
+                    details
+                }
+            }
+            else if let retry {
+                IosAlert(
+                    Text(verbatim: error.line),
+                    isPresented: $isPresented,
+                    buttons: [
+                        IosAlertButton(Text("Cancel")),
+                        IosAlertButton(Text("Retry"), preferred: true, action: retry),
+                    ]
+                ) {
+                    details
+                }
+            }
+            else {
+                IosAlert(
+                    Text(verbatim: error.line),
+                    isPresented: $isPresented,
+                    buttons: [IosAlertButton(Text("OK"), preferred: true)]
+                ) {
+                    details
+                }
             }
         }
-        else if let retry {
-            IosAlert(
-                Text(verbatim: error.line),
-                isPresented: $isPresented,
-                buttons: [
-                    IosAlertButton(Text("Cancel")),
-                    IosAlertButton(Text("Retry"), preferred: true, action: retry),
-                ]
-            ) {
-                details
-            }
-        }
-        else {
-            IosAlert(
-                Text(verbatim: error.line),
-                isPresented: $isPresented,
-                buttons: [IosAlertButton(Text("OK"), preferred: true)]
-            ) {
-                details
-            }
-        }
+        .countsLayout(countsBody)
     }
 
     @ViewBuilder

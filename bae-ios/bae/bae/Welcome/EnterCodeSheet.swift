@@ -9,6 +9,9 @@ import SwiftUI
 /// A join this iPhone had under way, whose code bae kept, offers Join while
 /// the field is empty, which resumes it.
 struct EnterCodeSheet: View {
+    @CountsBody(EnterCodeSheet.self)
+    private var countsBody
+
     @Bindable
     var form: BootstrapCodeForm
 
@@ -60,6 +63,7 @@ struct EnterCodeSheet: View {
             }
         }
         .onAppear { focused = true }
+        .countsLayout(countsBody)
     }
 
     /// Why the code didn't read, and why the restore or join failed.

@@ -5,6 +5,9 @@ import SwiftUI
 /// bar's Activity button, More and the person's picture, and the mini player.
 /// Search shows the view until the person types, then Search's results.
 struct IosLibraryScreenContainer: View {
+    @CountsBody(IosLibraryScreenContainer.self)
+    private var countsBody
+
     @Bindable
     var browse: LibraryBrowse
 
@@ -48,6 +51,7 @@ struct IosLibraryScreenContainer: View {
         } nowPlaying: {
             IosNowPlayingBarContainer()
         }
+        .countsLayout(countsBody)
     }
 }
 
@@ -55,6 +59,9 @@ struct IosLibraryScreenContainer: View {
 /// Group by artist on Albums in one group, then Shuffle library, Libraries
 /// and Settings.
 private struct LibraryMoreMenu: View {
+    @CountsBody(LibraryMoreMenu.self)
+    private var countsBody
+
     @Bindable
     var browse: LibraryBrowse
 
@@ -64,28 +71,31 @@ private struct LibraryMoreMenu: View {
     private var open
 
     var body: some View {
-        sortFields
-        switch browse.view {
-        case .albums:
-            Toggle("Descending", isOn: $browse.albumSort.direction.isDescending)
-            Toggle("Group by artist", isOn: $browse.groupByArtist)
-        case .artists:
-            Toggle("Descending", isOn: $browse.artistSort.direction.isDescending)
-        case .composers:
-            Toggle("Descending", isOn: $browse.composerSort.direction.isDescending)
+        Group {
+            sortFields
+            switch browse.view {
+            case .albums:
+                Toggle("Descending", isOn: $browse.albumSort.direction.isDescending)
+                Toggle("Group by artist", isOn: $browse.groupByArtist)
+            case .artists:
+                Toggle("Descending", isOn: $browse.artistSort.direction.isDescending)
+            case .composers:
+                Toggle("Descending", isOn: $browse.composerSort.direction.isDescending)
+            }
+            Divider()
+            Button {
+                playback.playLibraryShuffled()
+            } label: {
+                Label("Shuffle library", systemImage: "shuffle")
+            }
+            Button("Libraries") {
+                open(.libraries)
+            }
+            Button("Settings") {
+                open(.settings)
+            }
         }
-        Divider()
-        Button {
-            playback.playLibraryShuffled()
-        } label: {
-            Label("Shuffle library", systemImage: "shuffle")
-        }
-        Button("Libraries") {
-            open(.libraries)
-        }
-        Button("Settings") {
-            open(.settings)
-        }
+        .countsLayout(countsBody)
     }
 
     /// A toggle for each field rather than an inline picker, which the menu
@@ -130,34 +140,40 @@ private struct LibraryMoreMenu: View {
 /// then Settings after a divider.
 /// Nothing until the library reads who they are.
 private struct PersonPictureContainer: View {
+    @CountsBody(PersonPictureContainer.self)
+    private var countsBody
+
     @Environment(MembershipStore.self)
     private var membership
     @Environment(\.openLibraryRoute)
     private var open
 
     var body: some View {
-        if let profile = membership.selfProfile {
-            IosPersonMenuButton(profile: profile) {
-                Button("Add device") {
-                    open(.devices(adding: true))
-                }
-                if membership.selfIsAdmin {
-                    Button("Invite someone") {
-                        open(.people(inviting: true))
+        Group {
+            if let profile = membership.selfProfile {
+                IosPersonMenuButton(profile: profile) {
+                    Button("Add device") {
+                        open(.devices(adding: true))
                     }
-                }
-                Divider()
-                Button("Playlists") {
-                    open(.playlists)
-                }
-                Button("History") {
-                    open(.history)
-                }
-                Divider()
-                Button("Settings") {
-                    open(.settings)
+                    if membership.selfIsAdmin {
+                        Button("Invite someone") {
+                            open(.people(inviting: true))
+                        }
+                    }
+                    Divider()
+                    Button("Playlists") {
+                        open(.playlists)
+                    }
+                    Button("History") {
+                        open(.history)
+                    }
+                    Divider()
+                    Button("Settings") {
+                        open(.settings)
+                    }
                 }
             }
         }
+        .countsLayout(countsBody)
     }
 }

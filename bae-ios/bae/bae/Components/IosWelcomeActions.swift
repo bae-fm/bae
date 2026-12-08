@@ -5,6 +5,9 @@ import SwiftUI
 /// the screen: Scan code, filled, and Enter code, plain words in the accent,
 /// so one button has colour.
 struct IosWelcomeActions: View {
+    @CountsBody(IosWelcomeActions.self)
+    private var countsBody
+
     let onScanCode: () -> Void
     let onEnterCode: () -> Void
     var off = false
@@ -21,5 +24,6 @@ struct IosWelcomeActions: View {
             )
         }
         .padding(.horizontal, ThemeSpace.edge)
+        .countsLayout(countsBody)
     }
 }

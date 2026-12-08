@@ -6,6 +6,9 @@ import SwiftUI
 /// can't use the invite then, and on S3 the key the invite carried, which
 /// bae keeps no record of. Cancel invite runs `onCancel`.
 struct CancelInviteAlert: View {
+    @CountsBody(CancelInviteAlert.self)
+    private var countsBody
+
     let invite: BridgeInvite
     @Binding
     var isPresented: Bool
@@ -23,6 +26,7 @@ struct CancelInviteAlert: View {
                 IosAlertButton(Text("Cancel invite"), preferred: true, action: onCancel),
             ]
         )
+        .countsLayout(countsBody)
     }
 
     private var message: Text {

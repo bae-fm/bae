@@ -14,6 +14,9 @@ struct AlbumTrackFocus: Hashable {
 /// track it opens at, else the primary release, read live, with the album's
 /// More menu in the bar, and the sheets a track's menu opens over it.
 struct AlbumPageContainer: View {
+    @CountsBody(AlbumPageContainer.self)
+    private var countsBody
+
     let albumId: String
     let back: Text
     /// The track the page scrolls to, when a track opened it.
@@ -63,6 +66,7 @@ struct AlbumPageContainer: View {
         .onAppear { show() }
         .onChange(of: request) { show() }
         .onDisappear { reader?.close() }
+        .countsLayout(countsBody)
     }
 
     private func show() {
@@ -79,6 +83,9 @@ struct AlbumPageContainer: View {
 /// device's setting says to. The shown release's storage is a read of its
 /// own, which the page's transfer lines and the menu's Pin or Unpin follow.
 private struct AlbumScreen: View {
+    @CountsBody(AlbumScreen.self)
+    private var countsBody
+
     let albumId: String
     let back: Text
     let reader: AlbumPageReader?
@@ -212,6 +219,7 @@ private struct AlbumScreen: View {
                 "bae will remove its files from this iPhone now. The release stays in the cloud and streams while you are online."
             )
         }
+        .countsLayout(countsBody)
     }
 
     /// The album's rating, with a heart the person chose in place of the

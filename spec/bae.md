@@ -7930,19 +7930,19 @@ counts nothing.
 
 ### 11.6 Counted SwiftUI work
 
-In a debug build, every view of the Mac app and of BaeKit, the Swift package the
-Apple apps share, counts the SwiftUI work it does in a window that a test opens:
-each run of its body, and each time SwiftUI asks a view its body builds for its
-size, places that view or asks where one of its alignment guides is. A test
-reads the counts by the view's type name. Each view declares a property that
-counts a run of its body when the body reads it, and the body reads it once: it
-passes it to a modifier at its end that counts the layout questions. A view
-whose parent reads something of what its body returns that the modifier would
-hide, such as a form's section header or a grid's row, counts its body runs
-alone, and so does a view where the modifier would change what the window
-builds, such as the root of a view that AppKit hosts. A commit hook refuses a
-view of the Mac app or BaeKit that does not count its work, and a release build
-counts nothing.
+In a debug build, every view of the Mac app, of the iOS app and of BaeKit, the
+Swift package the Apple apps share, counts the SwiftUI work it does in a window
+that a test opens: each run of its body, and each time SwiftUI asks a view its
+body builds for its size, places that view or asks where one of its alignment
+guides is. A test reads the counts by the view's type name. Each view declares
+a property that counts a run of its body when the body reads it, and the body
+reads it once: it passes it to a modifier at its end that counts the layout
+questions. A view whose parent reads something of what its body returns that
+the modifier would hide, such as a form's section header or a grid's row,
+counts its body runs alone, and so does a view where the modifier would change
+what the window builds, such as the root of a view that AppKit or UIKit hosts.
+A commit hook refuses a view of the Mac app, the iOS app or BaeKit that does
+not count its work, and a release build counts nothing.
 
 ---
 ## Appendix A. Schema

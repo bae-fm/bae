@@ -6,6 +6,9 @@ import SwiftUI
 /// queue's summary and each release in it, in the order queued, with its
 /// state and Cancel. Nothing queued says Nothing to pin.
 struct DownloadsScreen: View {
+    @CountsBody(DownloadsScreen.self)
+    private var countsBody
+
     let back: Text
 
     @Environment(SettingsCalls.self)
@@ -57,6 +60,7 @@ struct DownloadsScreen: View {
             }
         }
         .task { await counts.follow(calls.downloadCounts) }
+        .countsLayout(countsBody)
     }
 
     /// What the queue allows; while its counts are unknown, nothing acts on
@@ -86,6 +90,9 @@ struct DownloadsScreen: View {
 /// The pin queue's rows under its summary, read as a long list: the rows
 /// near those on screen, and placeholders for the rest.
 private struct DownloadsList: View {
+    @CountsBody(DownloadsList.self)
+    private var countsBody
+
     let summary: String
 
     @Environment(SettingsCalls.self)
@@ -113,10 +120,14 @@ private struct DownloadsList: View {
                 }
             }
         }
+        .countsLayout(countsBody)
     }
 }
 
 private struct DownloadRows: View {
+    @CountsBody(DownloadRows.self)
+    private var countsBody
+
     let list: PaginatedList<BridgeDownloadOp>
 
     @Environment(Downloads.self)
@@ -139,6 +150,7 @@ private struct DownloadRows: View {
             }
         }
         .fitsWindow(of: list, rowHeight: rowHeight)
+        .countsLayout(countsBody)
     }
 
     @ViewBuilder

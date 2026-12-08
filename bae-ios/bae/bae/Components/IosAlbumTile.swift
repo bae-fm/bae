@@ -5,6 +5,9 @@ import SwiftUI
 /// title and line. `unplayable`: only another device holds the album's files,
 /// so its cover and words show dimmed; the tile still opens the album.
 struct IosAlbumTile: View {
+    @CountsBody(IosAlbumTile.self)
+    private var countsBody
+
     private let title: String
     private let line: String
     private let cover: ImageContent?
@@ -48,12 +51,16 @@ struct IosAlbumTile: View {
         }
         .buttonStyle(.plain)
         .accessibilityLabel(Text(verbatim: "\(title), \(line)"))
+        .countsLayout(countsBody)
     }
 }
 
 /// A tile's place while the grid has not read its album yet: the cover's
 /// plain tile, with no words.
 struct IosAlbumTilePlaceholder: View {
+    @CountsBody(IosAlbumTilePlaceholder.self)
+    private var countsBody
+
     var body: some View {
         VStack(alignment: .leading, spacing: 0) {
             Rectangle()
@@ -65,5 +72,6 @@ struct IosAlbumTilePlaceholder: View {
             Text(verbatim: " ").themeText(.detail)
         }
         .accessibilityHidden(true)
+        .countsLayout(countsBody)
     }
 }

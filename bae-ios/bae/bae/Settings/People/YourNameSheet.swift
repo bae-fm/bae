@@ -9,6 +9,9 @@ private let logger = Logger.bae("YourNameSheet")
 /// the sheet closes once core has the new name. A failure keeps the sheet and
 /// the typed name, and says so in a quiet notice with Details for the cause.
 struct YourNameSheet: View {
+    @CountsBody(YourNameSheet.self)
+    private var countsBody
+
     @State
     private var draft: String
     /// The save under way, which closing the sheet cancels.
@@ -79,6 +82,7 @@ struct YourNameSheet: View {
         .failureAlert($details)
         .onAppear { isFocused = true }
         .onDisappear { saving?.cancel() }
+        .countsLayout(countsBody)
     }
 
     private func save() {

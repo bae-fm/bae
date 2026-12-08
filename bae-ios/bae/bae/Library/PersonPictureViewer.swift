@@ -7,6 +7,9 @@ import SwiftUI
 /// once the library holds a copy. Remove and Use as main close the viewer
 /// as they write, and Keep leaves it open.
 struct PersonPictureViewer: View {
+    @CountsBody(PersonPictureViewer.self)
+    private var countsBody
+
     let personId: String
     let viewed: PersonPicturesSheet.Viewed
 
@@ -20,48 +23,51 @@ struct PersonPictureViewer: View {
     private var dismiss
 
     var body: some View {
-        switch viewed {
-        case .kept(let pictureId):
-            LiveReadContainer(key: pictureId, open: { reads.picture(personId, pictureId) }) {
-                state,
-                retry in
-                switch state {
-                case .reading:
-                    viewer(from: Text("Kept in your library"), actions: []) { IosSpinner() }
-                case .failed(let error):
-                    viewer(
-                        from: Text("Kept in your library"),
-                        actions: [.init(label: Text("Retry"), run: retry)]
-                    ) { IosSpinner() }
-                    .task { messages.show(error) }
-                case .read(let picture):
-                    if let picture {
-                        keptViewer(picture)
-                    }
-                    else {
-                        // Another device removed the picture meanwhile.
-                        Color.clear.onAppear { dismiss() }
+        Group {
+            switch viewed {
+            case .kept(let pictureId):
+                LiveReadContainer(key: pictureId, open: { reads.picture(personId, pictureId) }) {
+                    state,
+                    retry in
+                    switch state {
+                    case .reading:
+                        viewer(from: Text("Kept in your library"), actions: []) { IosSpinner() }
+                    case .failed(let error):
+                        viewer(
+                            from: Text("Kept in your library"),
+                            actions: [.init(label: Text("Retry"), run: retry)]
+                        ) { IosSpinner() }
+                        .task { messages.show(error) }
+                    case .read(let picture):
+                        if let picture {
+                            keptViewer(picture)
+                        }
+                        else {
+                            // Another device removed the picture meanwhile.
+                            Color.clear.onAppear { dismiss() }
+                        }
                     }
                 }
-            }
-        case .source(let source, let url):
-            LiveReadContainer(key: url, open: { reads.sourcePictureKept(personId, url) }) {
-                state,
-                retry in
-                switch state {
-                case .failed(let error):
-                    viewer(
-                        from: Text("From \(source.name), not kept"),
-                        actions: [.init(label: Text("Retry"), run: retry)]
-                    ) { IosRemotePicture(address: url, cornerRadius: 0) }
-                    .task { messages.show(error) }
-                case .reading:
-                    sourceViewer(source, url: url, isKept: nil)
-                case .read(let isKept):
-                    sourceViewer(source, url: url, isKept: isKept)
+            case .source(let source, let url):
+                LiveReadContainer(key: url, open: { reads.sourcePictureKept(personId, url) }) {
+                    state,
+                    retry in
+                    switch state {
+                    case .failed(let error):
+                        viewer(
+                            from: Text("From \(source.name), not kept"),
+                            actions: [.init(label: Text("Retry"), run: retry)]
+                        ) { IosRemotePicture(address: url, cornerRadius: 0) }
+                        .task { messages.show(error) }
+                    case .reading:
+                        sourceViewer(source, url: url, isKept: nil)
+                    case .read(let isKept):
+                        sourceViewer(source, url: url, isKept: isKept)
+                    }
                 }
             }
         }
+        .countsLayout(countsBody)
     }
 
     private func viewer<Picture: View>(

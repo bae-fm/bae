@@ -20,6 +20,9 @@ struct AlbumMenuActions {
 /// that storage action and no unpin runs (`unpinning`); Set as primary
 /// release while the release can become the primary; then Delete album….
 struct AlbumOptionsMenu: View {
+    @CountsBody(AlbumOptionsMenu.self)
+    private var countsBody
+
     let detail: AlbumPageValue
     /// The person's rating as the page shows it.
     let rating: BridgeAlbumRating
@@ -63,6 +66,7 @@ struct AlbumOptionsMenu: View {
                 Button("Delete album…", role: .destructive, action: actions.delete)
             }
         }
+        .countsLayout(countsBody)
     }
 
     /// Rate under Stars, Add heart or Remove heart under Heart, and nothing

@@ -6,32 +6,38 @@ import SwiftUI
 /// is its step's to draw. Before the call says where it stands, `waiting`
 /// names the call itself.
 struct BootstrapStatusLine: View {
+    @CountsBody(BootstrapStatusLine.self)
+    private var countsBody
+
     let status: BridgeBootstrapStatus?
     let waiting: Text?
 
     var body: some View {
-        switch status {
-        case nil:
-            IosSpinner(waiting)
-        case .opening, .loading:
-            IosSpinner()
-        case .connecting:
-            IosSpinner(Text("Connecting…"))
-        case .registering:
-            IosSpinner(Text("Registering this device…"))
-        case .committing:
-            IosSpinner(Text("Finishing…"))
-        case .pending(let records):
-            VStack(spacing: ThemeSpace.related) {
-                IosSpinner(Text("Waiting…"))
-                ForEach(records, id: \.self) { record in
-                    Text(verbatim: localizedCoreString(record.reason.key))
-                        .themeText(.detail)
-                        .foregroundStyle(Theme.textSecondary)
+        Group {
+            switch status {
+            case nil:
+                IosSpinner(waiting)
+            case .opening, .loading:
+                IosSpinner()
+            case .connecting:
+                IosSpinner(Text("Connecting…"))
+            case .registering:
+                IosSpinner(Text("Registering this device…"))
+            case .committing:
+                IosSpinner(Text("Finishing…"))
+            case .pending(let records):
+                VStack(spacing: ThemeSpace.related) {
+                    IosSpinner(Text("Waiting…"))
+                    ForEach(records, id: \.self) { record in
+                        Text(verbatim: localizedCoreString(record.reason.key))
+                            .themeText(.detail)
+                            .foregroundStyle(Theme.textSecondary)
+                    }
                 }
+            case .waitingForApproval:
+                EmptyView()
             }
-        case .waitingForApproval:
-            EmptyView()
         }
+        .countsLayout(countsBody)
     }
 }

@@ -7,6 +7,9 @@ import SwiftUI
 /// it to a circle, else to `cornerRadius`; `dimmed` draws it at the dimmed
 /// opacity, as an album this iPhone can't play.
 struct Artwork: View {
+    @CountsBody(Artwork.self)
+    private var countsBody
+
     private let content: ImageContent?
     private let cornerRadius: CGFloat
     private let isRound: Bool
@@ -67,6 +70,7 @@ struct Artwork: View {
                 await load()
             }
             .onDisappear { retrying?.cancel() }
+            .countsLayout(countsBody)
     }
 
     /// A failed load's tile: a tap asks for the picture again.

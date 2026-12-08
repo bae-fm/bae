@@ -33,6 +33,9 @@ struct IosAlertButton {
 /// bae draws its own because the system's alert draws its buttons as
 /// capsules, where the design system's are separated by hairlines.
 struct IosAlert<Content: View>: View {
+    @CountsBody(IosAlert.self)
+    private var countsBody
+
     private let title: Text
     private let message: Text?
     @Binding
@@ -92,6 +95,7 @@ struct IosAlert<Content: View>: View {
         // The alert centres on the whole screen, the bars included, and
         // above the keyboard while it is up.
         .ignoresSafeArea(.container)
+        .countsLayout(countsBody)
     }
 
     private var words: some View {

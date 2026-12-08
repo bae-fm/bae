@@ -28,6 +28,9 @@ enum IosCastRowEnd {
 /// connects to a receiver or waits for its owner to accept, the words of the
 /// wait stand in place of its kind, with a spinner before the row's end.
 struct IosCastRow: View {
+    @CountsBody(IosCastRow.self)
+    private var countsBody
+
     private let receiver: IosCastRowReceiver
     private let end: IosCastRowEnd
 
@@ -37,15 +40,18 @@ struct IosCastRow: View {
     }
 
     var body: some View {
-        switch receiver {
-        case .looking(let words):
-            IosSpinner(words)
-                .frame(maxWidth: .infinity, alignment: .leading)
-                .padding(.vertical, ThemeSpace.group)
-                .padding(.horizontal, ThemeSpace.edge)
-        case .receiver(let name, let kind, let isActive, let waiting):
-            row(name: name, kind: kind, active: isActive, waiting: waiting)
+        Group {
+            switch receiver {
+            case .looking(let words):
+                IosSpinner(words)
+                    .frame(maxWidth: .infinity, alignment: .leading)
+                    .padding(.vertical, ThemeSpace.group)
+                    .padding(.horizontal, ThemeSpace.edge)
+            case .receiver(let name, let kind, let isActive, let waiting):
+                row(name: name, kind: kind, active: isActive, waiting: waiting)
+            }
         }
+        .countsLayout(countsBody)
     }
 
     @ViewBuilder

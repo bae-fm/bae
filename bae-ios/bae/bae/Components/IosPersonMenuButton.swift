@@ -5,6 +5,9 @@ import SwiftUI
 /// across in a button a finger's width, which opens the person's menu
 /// (`items`). VoiceOver names it Your menu, as the board does.
 struct IosPersonMenuButton<Items: View>: View {
+    @CountsBody(IosPersonMenuButton.self)
+    private var countsBody
+
     private let initials: String
     private let picture: (person: String, version: String)?
     private let items: Items
@@ -33,6 +36,7 @@ struct IosPersonMenuButton<Items: View>: View {
         .menuStyle(.button)
         .buttonStyle(.plain)
         .accessibilityLabel(Text("Your menu"))
+        .countsLayout(countsBody)
     }
 }
 

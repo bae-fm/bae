@@ -8,6 +8,9 @@ import SwiftUI
 /// time, cover, title, credit line and album, the picture of who played it
 /// and its length. A tap opens the track's album at the track.
 struct IosHistory: View {
+    @CountsBody(IosHistory.self)
+    private var countsBody
+
     let back: Text
 
     @Environment(Library.self)
@@ -66,6 +69,7 @@ struct IosHistory: View {
         .onChange(of: person) { _, chosen in
             store?.show(person: chosen)
         }
+        .countsLayout(countsBody)
     }
 
     /// The choice of whose plays, once the list's count carries it.
@@ -109,6 +113,9 @@ private struct HistoryMenu {
 /// History's plays as rows under their days' headings, each row on screen
 /// keeping the list reading it.
 private struct HistoryPlays: View {
+    @CountsBody(HistoryPlays.self)
+    private var countsBody
+
     let list: HistoryList
     let opener: TrackMenuOpener
 
@@ -131,6 +138,7 @@ private struct HistoryPlays: View {
             }
         }
         .fitsWindow(of: list, rowHeight: rowHeight)
+        .countsLayout(countsBody)
     }
 
     @ViewBuilder

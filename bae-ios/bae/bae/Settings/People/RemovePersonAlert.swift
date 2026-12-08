@@ -6,6 +6,9 @@ import SwiftUI
 /// the admin deletes in the provider's console. Remove calls `removeMember`
 /// and the page closes once the person has left.
 struct RemovePersonAlert: View {
+    @CountsBody(RemovePersonAlert.self)
+    private var countsBody
+
     let person: BridgeLibraryMember
     @Binding
     var isPresented: Bool
@@ -29,6 +32,7 @@ struct RemovePersonAlert: View {
                 },
             ]
         )
+        .countsLayout(countsBody)
     }
 
     private var message: Text {

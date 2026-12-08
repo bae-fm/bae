@@ -5,6 +5,9 @@ import SwiftUI
 /// for each problem (`problems`); then Transfers, with a line for each
 /// transfer (`transfers`); or, with neither, Everything is up to date.
 struct IosActivity<Problems: View, Transfers: View>: View {
+    @CountsBody(IosActivity.self)
+    private var countsBody
+
     private let problems: Problems
     private let transfers: Transfers
 
@@ -44,6 +47,7 @@ struct IosActivity<Problems: View, Transfers: View>: View {
                 }
             }
         }
+        .countsLayout(countsBody)
     }
 
     private func cells(_ rows: SubviewsCollection) -> some View {

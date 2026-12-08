@@ -26,6 +26,9 @@ struct IosActivityState {
 /// does and whether a problem needs the person. With nothing moving, held or
 /// wrong the bar shows no button.
 struct IosActivityButton: View {
+    @CountsBody(IosActivityButton.self)
+    private var countsBody
+
     private let state: IosActivityState
     private let action: () -> Void
 
@@ -35,27 +38,30 @@ struct IosActivityButton: View {
     }
 
     var body: some View {
-        if state.isShown {
-            Button(action: action) {
-                // The marks, unseen, give the button their width: a clear
-                // colour would take all the width the bar has to spare.
-                marks
-                    .hidden()
-                    .frame(minWidth: ThemeSize.hitTarget, minHeight: ThemeSize.hitTarget)
-                    .contentShape(.rect)
+        Group {
+            if state.isShown {
+                Button(action: action) {
+                    // The marks, unseen, give the button their width: a clear
+                    // colour would take all the width the bar has to spare.
+                    marks
+                        .hidden()
+                        .frame(minWidth: ThemeSize.hitTarget, minHeight: ThemeSize.hitTarget)
+                        .contentShape(.rect)
+                }
+                .buttonStyle(.plain)
+                .accessibilityLabel(Text(verbatim: localizedCoreString("core.activity.title")))
+                // What the button shows is drawn over it, so a spinner is its
+                // own element beside the button, as the board lists it.
+                .overlay {
+                    marks.allowsHitTesting(false)
+                }
+                // The button and its spinner read together, before the bar's
+                // other buttons, as the board lists them; read by position, the
+                // spinner would come after them.
+                .accessibilityElement(children: .contain)
             }
-            .buttonStyle(.plain)
-            .accessibilityLabel(Text(verbatim: localizedCoreString("core.activity.title")))
-            // What the button shows is drawn over it, so a spinner is its
-            // own element beside the button, as the board lists it.
-            .overlay {
-                marks.allowsHitTesting(false)
-            }
-            // The button and its spinner read together, before the bar's
-            // other buttons, as the board lists them; read by position, the
-            // spinner would come after them.
-            .accessibilityElement(children: .contain)
         }
+        .countsLayout(countsBody)
     }
 
     /// The queue's mark and the warning mark, side by side.

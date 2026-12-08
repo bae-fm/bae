@@ -5,6 +5,9 @@ import SwiftUI
 /// compare before approving. The alert offers no other way to close it, so
 /// the request waits until the admin decides.
 struct JoinRequestAlert: View {
+    @CountsBody(JoinRequestAlert.self)
+    private var countsBody
+
     let name: String
     let confirmation: String
     let onDecline: () -> Void
@@ -22,5 +25,6 @@ struct JoinRequestAlert: View {
         ) {
             IosMatchCode(confirmation, dialog: true)
         }
+        .countsLayout(countsBody)
     }
 }

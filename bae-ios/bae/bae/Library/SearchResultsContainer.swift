@@ -12,6 +12,9 @@ private let logger = Logger.bae("SearchResultsContainer")
 /// opens its page, and a track opens its album. When nothing matches it says
 /// "No results for" the text; a failed search shows why with Retry.
 struct SearchResultsContainer: View {
+    @CountsBody(SearchResultsContainer.self)
+    private var countsBody
+
     let text: String
 
     @Environment(Library.self)
@@ -49,6 +52,7 @@ struct SearchResultsContainer: View {
                 ask(search.search, text)
             }
         }
+        .countsLayout(countsBody)
     }
 
     /// Open a search for the text, in place of the one that runs.

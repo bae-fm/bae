@@ -5,6 +5,9 @@ import SwiftUI
 /// draws them under its last track. The block stays empty while the read
 /// answers, and a read that fails says so in a notice with Retry and Details.
 struct AlbumReleaseDetailsContainer: View {
+    @CountsBody(AlbumReleaseDetailsContainer.self)
+    private var countsBody
+
     let releaseId: String
 
     @Environment(AlbumDetailsReads.self)
@@ -36,5 +39,6 @@ struct AlbumReleaseDetailsContainer: View {
                 )
             }
         }
+        .countsLayout(countsBody)
     }
 }

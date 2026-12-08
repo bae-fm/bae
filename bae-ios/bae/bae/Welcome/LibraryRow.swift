@@ -17,6 +17,9 @@ struct LibraryRowActions {
 /// steps the removal runs, with a spinner in place of the menu; `off` dims
 /// the row while another library's removal runs.
 struct LibraryRow: View {
+    @CountsBody(LibraryRow.self)
+    private var countsBody
+
     let library: BridgeLibrary
     var subtitle: Text?
     let press: IosRowPress?
@@ -26,40 +29,43 @@ struct LibraryRow: View {
     let actions: LibraryRowActions
 
     var body: some View {
-        if isRunning {
-            running
-        }
-        else {
-            IosRow(
-                Text(verbatim: library.title),
-                subtitle: library.stateLine.map { Text(verbatim: $0) } ?? subtitle,
-                tone: library.stateLine == nil ? nil : .danger,
-                press: press,
-                off: off
-            ) {
-                if case .nameUnreadable = library.state {
-                    IosButton(Text("Remove…"), kind: .plain) {
-                        actions.onRemove(library)
-                    }
-                }
-                else {
-                    IosMoreMenu(label: Text("Options for \(library.title)")) {
-                        if library.isOpenable {
-                            Button {
-                                actions.onDetails(library)
-                            } label: {
-                                Text("Details…")
-                            }
-                        }
-                        Button {
+        Group {
+            if isRunning {
+                running
+            }
+            else {
+                IosRow(
+                    Text(verbatim: library.title),
+                    subtitle: library.stateLine.map { Text(verbatim: $0) } ?? subtitle,
+                    tone: library.stateLine == nil ? nil : .danger,
+                    press: press,
+                    off: off
+                ) {
+                    if case .nameUnreadable = library.state {
+                        IosButton(Text("Remove…"), kind: .plain) {
                             actions.onRemove(library)
-                        } label: {
-                            Text("Remove…")
+                        }
+                    }
+                    else {
+                        IosMoreMenu(label: Text("Options for \(library.title)")) {
+                            if library.isOpenable {
+                                Button {
+                                    actions.onDetails(library)
+                                } label: {
+                                    Text("Details…")
+                                }
+                            }
+                            Button {
+                                actions.onRemove(library)
+                            } label: {
+                                Text("Remove…")
+                            }
                         }
                     }
                 }
             }
         }
+        .countsLayout(countsBody)
     }
 
     private var isRunning: Bool { opening != nil || removing != nil }

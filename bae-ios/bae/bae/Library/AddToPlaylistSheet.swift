@@ -8,6 +8,9 @@ import SwiftUI
 /// closes the sheet. While the playlists are read the sheet shows a
 /// spinner, and a failed read shows why with Retry.
 struct AddToPlaylistSheet: View, Identifiable {
+    @CountsBody(AddToPlaylistSheet.self)
+    private var countsBody
+
     let trackId: String
 
     nonisolated var id: String { trackId }
@@ -61,6 +64,7 @@ struct AddToPlaylistSheet: View, Identifiable {
                 dismiss()
             }
         }
+        .countsLayout(countsBody)
     }
 
     /// The person's own playlists, read while the sheet shows.

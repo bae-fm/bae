@@ -1,3 +1,4 @@
+import BaeKit
 import XCTest
 
 /// An album's page, opened from the grid of the run's fixture.
@@ -9,6 +10,25 @@ final class AlbumPageTests: XCTestCase {
         try await screen.tap(.button("\(title), \(artist)"))
         _ = try await screen.element(.button("Album options"))
         return screen
+    }
+
+    /// Opening an album's page counts the SwiftUI work of each of its track
+    /// rows (`IosTrackRow`): how many times they ran their bodies, and how
+    /// many times SwiftUI asked them for their size or placed them. The
+    /// fixture's Low Tide Hours has two tracks, and no other screen of the
+    /// run shows a track row.
+    @MainActor
+    func testOpeningAnAlbumCountsTheWorkOfEachOfItsTrackRows() async throws {
+        let screen = try await openAlbum("Low Tide Hours", by: "Mara Quill")
+        _ = try await screen.element(.button(containing: "Second Floor"))
+        _ = try await screen.settledBodies(of: "IosTrackRow")
+        let work = try XCTUnwrap(
+            screen.work.work(of: "IosTrackRow"),
+            "no track row ran its body"
+        )
+        XCTAssertGreaterThanOrEqual(work.bodies, 2, "\(work)")
+        XCTAssertGreaterThanOrEqual(work.sizes, 2, "\(work)")
+        XCTAssertGreaterThanOrEqual(work.placements, 2, "\(work)")
     }
 
     @MainActor

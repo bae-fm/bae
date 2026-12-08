@@ -6,6 +6,9 @@ import SwiftUI
 /// person already accepted. With no failure, the screen says the reset
 /// didn't finish.
 struct ResetUnfinishedScreen: View {
+    @CountsBody(ResetUnfinishedScreen.self)
+    private var countsBody
+
     let failure: ScreenFailure?
     let onFinish: () -> Void
 
@@ -41,5 +44,6 @@ struct ResetUnfinishedScreen: View {
                 ),
             details: $details
         )
+        .countsLayout(countsBody)
     }
 }

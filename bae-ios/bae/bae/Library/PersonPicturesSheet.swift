@@ -8,6 +8,9 @@ import SwiftUI
 /// the whole screen, where a kept picture offers Remove and Use as main and
 /// a source's picture offers Keep.
 struct PersonPicturesSheet: View {
+    @CountsBody(PersonPicturesSheet.self)
+    private var countsBody
+
     let personId: String
 
     /// A picture the person opened: one the person keeps, or one a source
@@ -77,5 +80,6 @@ struct PersonPicturesSheet: View {
             )
         }
         .onDisappear { answers.close() }
+        .countsLayout(countsBody)
     }
 }

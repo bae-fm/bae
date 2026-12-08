@@ -10,6 +10,9 @@ import SwiftUI
 /// the line after a key was replaced that asks the person to delete the old
 /// one.
 struct IosCloudHome<Notice: View>: View {
+    @CountsBody(IosCloudHome.self)
+    private var countsBody
+
     private let location: BridgeStorageLocation
     private let keyId: String?
     private let onReplaceKey: () -> Void
@@ -43,6 +46,7 @@ struct IosCloudHome<Notice: View>: View {
                 }
             }
         }
+        .countsLayout(countsBody)
     }
 
     @ViewBuilder

@@ -7,6 +7,9 @@ import SwiftUI
 /// failed. A release that is not pinned, or is pinned, shows no pin control:
 /// the album's menu offers Pin or Unpin for it.
 struct ReleaseTransferLines: View {
+    @CountsBody(ReleaseTransferLines.self)
+    private var countsBody
+
     let releaseId: String
     let storage: BridgeReleaseStorageBand
 
@@ -26,6 +29,7 @@ struct ReleaseTransferLines: View {
                 IosPinControl(pin, onCancel: cancel)
             }
         }
+        .countsLayout(countsBody)
     }
 
     private var pinState: IosPinState? {

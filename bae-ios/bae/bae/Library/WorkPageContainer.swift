@@ -4,6 +4,9 @@ import SwiftUI
 /// A work's page: the work's row, its parts, the releases that perform it
 /// and the recordings of it, each opening its page.
 struct WorkPageContainer: View {
+    @CountsBody(WorkPageContainer.self)
+    private var countsBody
+
     let workId: String
     let back: Text
 
@@ -33,6 +36,7 @@ struct WorkPageContainer: View {
         } nowPlaying: {
             IosNowPlayingBarContainer()
         }
+        .countsLayout(countsBody)
     }
 
     private func page(_ detail: BridgeWorkDetail, opener: TrackMenuOpener) -> some View {

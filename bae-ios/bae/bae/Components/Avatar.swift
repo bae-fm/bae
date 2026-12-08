@@ -5,6 +5,9 @@ import SwiftUI
 /// else their initials in the accent on the strong accent tint. The design
 /// system sets the initials at 40% of the picture's `size`.
 struct Avatar: View {
+    @CountsBody(Avatar.self)
+    private var countsBody
+
     /// The letters drawn while there is no picture.
     private let initials: String
     /// The person and the version of their avatar, when they have one.
@@ -44,5 +47,6 @@ struct Avatar: View {
         .accessibilityElement(children: .ignore)
         .accessibilityLabel(Text(verbatim: name ?? ""))
         .accessibilityHidden(name == nil)
+        .countsLayout(countsBody)
     }
 }

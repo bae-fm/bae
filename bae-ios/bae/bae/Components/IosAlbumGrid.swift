@@ -4,6 +4,9 @@ import SwiftUI
 /// The albums in two columns, 16 points in from the screen's edges: each a
 /// tile, laid out as it scrolls into view.
 struct IosAlbumGrid<Content: View>: View {
+    @CountsBody(IosAlbumGrid.self)
+    private var countsBody
+
     private let content: Content
 
     private static var columns: [GridItem] {
@@ -23,5 +26,6 @@ struct IosAlbumGrid<Content: View>: View {
         }
         .padding(.horizontal, ThemeSpace.edge)
         .padding(.vertical, ThemeSpace.related)
+        .countsLayout(countsBody)
     }
 }

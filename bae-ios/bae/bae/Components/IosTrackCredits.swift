@@ -6,6 +6,9 @@ import SwiftUI
 /// (`position`, as "Track 4"), then the sections (`sections`) core gives it,
 /// each left out when it has nothing in it.
 struct IosTrackCredits: View {
+    @CountsBody(IosTrackCredits.self)
+    private var countsBody
+
     private let title: String
     private let position: String
     private let sections: [IosDetailsSection]
@@ -29,5 +32,6 @@ struct IosTrackCredits: View {
                 .padding(.bottom, ThemeSpace.section)
             }
         }
+        .countsLayout(countsBody)
     }
 }

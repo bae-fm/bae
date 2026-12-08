@@ -11,6 +11,9 @@ private let logger = Logger.bae("IosRestoreCodeContainer")
 /// Print prints the code's page, which names where `location` keeps the
 /// library, and says under the code why a print failed.
 struct IosRestoreCodeContainer: View {
+    @CountsBody(IosRestoreCodeContainer.self)
+    private var countsBody
+
     let reveal: RestoreCodeReveal
     let location: BridgeStorageLocation
 
@@ -26,23 +29,26 @@ struct IosRestoreCodeContainer: View {
     private var printFailure: DisplayError?
 
     var body: some View {
-        switch reveal.state {
-        case .closed:
-            EmptyView()
-        case .loading:
-            IosSection(Text("Restore code")) {
-                IosSpinner(Text("Making your restore code…"))
-                    .padding(.horizontal, ThemeSpace.edge)
-            }
-        case .masked(let share):
-            code(share, groups: share.maskedGroups.joined(separator: " "), shown: false)
-        case .shown(let share):
-            code(share, groups: share.code, shown: true)
-        case .failed(let error):
-            IosSection(Text("Restore code")) {
-                IosNotice(Text(verbatim: error.line), tone: .danger)
+        Group {
+            switch reveal.state {
+            case .closed:
+                EmptyView()
+            case .loading:
+                IosSection(Text("Restore code")) {
+                    IosSpinner(Text("Making your restore code…"))
+                        .padding(.horizontal, ThemeSpace.edge)
+                }
+            case .masked(let share):
+                code(share, groups: share.maskedGroups.joined(separator: " "), shown: false)
+            case .shown(let share):
+                code(share, groups: share.code, shown: true)
+            case .failed(let error):
+                IosSection(Text("Restore code")) {
+                    IosNotice(Text(verbatim: error.line), tone: .danger)
+                }
             }
         }
+        .countsLayout(countsBody)
     }
 
     private func code(

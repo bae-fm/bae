@@ -6,6 +6,9 @@ import SwiftUI
 /// launch. Every screen but the open library lists what launch found wrong
 /// above it; the open library lists it in its Activity sheet.
 struct ContentView: View {
+    @CountsBody(ContentView.self)
+    private var countsBody
+
     let holder: AppSessionHolder
 
     @State
@@ -27,6 +30,7 @@ struct ContentView: View {
         }
         .environment(\.launchProblems, holder.launchProblems)
         .task { await holder.start() }
+        .countsLayout(countsBody)
     }
 
     /// Why closing a library failed, over the screen that followed the
@@ -102,6 +106,9 @@ struct ContentView: View {
 /// The screen that recovers a library that didn't open or can't sync, with
 /// its one call.
 private struct RecoveryScreen: View {
+    @CountsBody(RecoveryScreen.self)
+    private var countsBody
+
     let recovery: Recovery
     let holder: AppSessionHolder
 
@@ -109,52 +116,55 @@ private struct RecoveryScreen: View {
     private var setup
 
     var body: some View {
-        switch recovery {
-        case .resetOffered(let libraryId, let failure):
-            ResetOfferedScreen(
-                libraryId: libraryId,
-                failure: failure,
-                prepare: { try holder.prepareDeviceReset(libraryId) },
-                onReset: { reset in
-                    Task { await holder.resetDevice(libraryId, reset: reset, notice: nil) }
+        Group {
+            switch recovery {
+            case .resetOffered(let libraryId, let failure):
+                ResetOfferedScreen(
+                    libraryId: libraryId,
+                    failure: failure,
+                    prepare: { try holder.prepareDeviceReset(libraryId) },
+                    onReset: { reset in
+                        Task { await holder.resetDevice(libraryId, reset: reset, notice: nil) }
+                    }
+                )
+                // The board draws no back button; the edge swipe leaves without
+                // resetting, as Back does on Android.
+                .environment(\.iosBack, holder.leaveRecovery)
+            case .restoreOffered(let libraryId):
+                RestoreOverScreen(
+                    form: form(.restoreOver(libraryId: libraryId)),
+                    title: Text("Restore this library"),
+                    message: Text(
+                        verbatim: localizedCoreString("core.sync.restore_device.warning")
+                    ),
+                    // Going back opens the library again as it was.
+                    onBack: { holder.openLibrary(libraryId) }
+                )
+            case .resetUnfinished(let libraryId, let failure):
+                ResetUnfinishedScreen(failure: failure) {
+                    Task { await holder.finishReset(libraryId) }
                 }
-            )
-            // The board draws no back button; the edge swipe leaves without
-            // resetting, as Back does on Android.
-            .environment(\.iosBack, holder.leaveRecovery)
-        case .restoreOffered(let libraryId):
-            RestoreOverScreen(
-                form: form(.restoreOver(libraryId: libraryId)),
-                title: Text("Restore this library"),
-                message: Text(
-                    verbatim: localizedCoreString("core.sync.restore_device.warning")
-                ),
-                // Going back opens the library again as it was.
-                onBack: { holder.openLibrary(libraryId) }
-            )
-        case .resetUnfinished(let libraryId, let failure):
-            ResetUnfinishedScreen(failure: failure) {
-                Task { await holder.finishReset(libraryId) }
+                .environment(\.iosBack, holder.leaveRecovery)
+            case .restoreUnfinished(let libraryId):
+                RestoreOverScreen(
+                    form: form(.finishRestore(libraryId: libraryId)),
+                    title: Text("Finish restoring this library"),
+                    message: Text(
+                        verbatim: localizedCoreString(bridgeRecoveryLines().restoreUnfinished)
+                    ),
+                    // The library opens only once the restore finishes, so going
+                    // back leaves it waiting.
+                    onBack: holder.leaveRecovery
+                )
+            case .deletionUnfinished(let libraryId, let failure):
+                DeletionUnfinishedScreen(
+                    failure: failure,
+                    onFinish: { Task { await holder.finishDeletion(libraryId) } },
+                    onLeave: holder.leaveRecovery
+                )
             }
-            .environment(\.iosBack, holder.leaveRecovery)
-        case .restoreUnfinished(let libraryId):
-            RestoreOverScreen(
-                form: form(.finishRestore(libraryId: libraryId)),
-                title: Text("Finish restoring this library"),
-                message: Text(
-                    verbatim: localizedCoreString(bridgeRecoveryLines().restoreUnfinished)
-                ),
-                // The library opens only once the restore finishes, so going
-                // back leaves it waiting.
-                onBack: holder.leaveRecovery
-            )
-        case .deletionUnfinished(let libraryId, let failure):
-            DeletionUnfinishedScreen(
-                failure: failure,
-                onFinish: { Task { await holder.finishDeletion(libraryId) } },
-                onLeave: holder.leaveRecovery
-            )
         }
+        .countsLayout(countsBody)
     }
 
     private func form(_ entry: BootstrapCodeForm.Entry) -> BootstrapCodeForm {

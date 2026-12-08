@@ -10,6 +10,9 @@ private let logger = Logger.bae("WelcomeScreen")
 /// and going on with a join or restore this iPhone has under way, which the
 /// first screen does once, as it first shows, a join first.
 struct WelcomeScreen: View {
+    @CountsBody(WelcomeScreen.self)
+    private var countsBody
+
     /// Takes the library to ask about removing as the first screen shows;
     /// nil when none waits.
     let takeRemovalRequest: () -> String?
@@ -52,20 +55,23 @@ struct WelcomeScreen: View {
     private var cameraRefused: DisplayError?
 
     var body: some View {
-        switch mode {
-        case .home:
-            home(takeRemovalRequest: takeRemovalRequest)
-                .task { await resumeUnfinished() }
-                .failureAlert($cameraRefused)
-        case .code(let scanner):
-            codeScreen(.code, scanner: scanner)
-        case .restoreSaved(let saved):
-            codeScreen(.restoreSaved(saved))
-        case .resume(let join):
-            codeScreen(.resume(join))
-        case .resumeRestore(let restore):
-            codeScreen(.resumeRestore(restore))
+        Group {
+            switch mode {
+            case .home:
+                home(takeRemovalRequest: takeRemovalRequest)
+                    .task { await resumeUnfinished() }
+                    .failureAlert($cameraRefused)
+            case .code(let scanner):
+                codeScreen(.code, scanner: scanner)
+            case .restoreSaved(let saved):
+                codeScreen(.restoreSaved(saved))
+            case .resume(let join):
+                codeScreen(.resume(join))
+            case .resumeRestore(let restore):
+                codeScreen(.resumeRestore(restore))
+            }
         }
+        .countsLayout(countsBody)
     }
 
     private func home(takeRemovalRequest: @escaping () -> String?) -> some View {

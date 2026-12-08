@@ -18,6 +18,9 @@ struct IosLibraryScreen<
     Content: View,
     NowPlaying: View
 >: View {
+    @CountsBody(IosLibraryScreen.self)
+    private var countsBody
+
     private let title: Text
     private let trailing: Trailing
     private let viewMenu: ViewMenu
@@ -104,6 +107,7 @@ struct IosLibraryScreen<
         .foregroundStyle(Theme.textPrimary)
         .background(Theme.background)
         .toolbar(.hidden, for: .navigationBar)
+        .countsLayout(countsBody)
     }
 
     /// The collapsed title comes before the actions in the bar, so VoiceOver

@@ -8,6 +8,9 @@ import SwiftUI
 /// (`keepPausing`, named by `switchLabel`), and once it is off the alert says
 /// where to turn the pause back on.
 struct IosSidePause: View {
+    @CountsBody(IosSidePause.self)
+    private var countsBody
+
     private let title: String
     private let countdown: BridgeCountdown?
     private let switchLabel: String
@@ -61,5 +64,6 @@ struct IosSidePause: View {
                     .themeText(.detail)
             }
         }
+        .countsLayout(countsBody)
     }
 }

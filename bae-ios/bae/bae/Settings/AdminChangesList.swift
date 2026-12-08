@@ -9,6 +9,9 @@ import SwiftUI
 /// (`MembershipStore.showAdminChanges`), and the list shows only while there
 /// is one.
 struct AdminChangesList: View {
+    @CountsBody(AdminChangesList.self)
+    private var countsBody
+
     let place: BridgeAdminChangePlace
 
     @Environment(MembershipStore.self)
@@ -34,12 +37,16 @@ struct AdminChangesList: View {
                 }
             }
         }
+        .countsLayout(countsBody)
     }
 }
 
 /// One change: what it asks for, why it ended without being made, and how
 /// it stands, with Dismiss once it has ended.
 private struct AdminChangeRow: View {
+    @CountsBody(AdminChangeRow.self)
+    private var countsBody
+
     let change: BridgeAdminChange
     let onDismiss: () -> Void
 
@@ -64,6 +71,7 @@ private struct AdminChangeRow: View {
                 dismiss
             }
         }
+        .countsLayout(countsBody)
     }
 
     private func chip(_ words: Text, tone: StatusTone = .neutral) -> some View {

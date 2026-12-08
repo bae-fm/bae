@@ -5,6 +5,9 @@ import SwiftUI
 /// done, or what it waits on, with Cancel while Cancel can stop it. It
 /// takes the whole screen.
 struct CodeRunningStep: View {
+    @CountsBody(CodeRunningStep.self)
+    private var countsBody
+
     let status: BridgeBootstrapStatus?
     let openSteps: LatestSource<BridgeOpenProgress>?
     let steps: LatestSource<BridgeBootstrapStep>?
@@ -18,5 +21,6 @@ struct CodeRunningStep: View {
                 IosButton(Text("Cancel"), kind: .tinted, action: onCancel)
             }
         }
+        .countsLayout(countsBody)
     }
 }

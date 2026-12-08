@@ -10,6 +10,9 @@ import SwiftUI
 /// left the store but not this iPhone's files for it goes to
 /// `onFilesRemain`.
 struct LibraryRemovalAlerts: View {
+    @CountsBody(LibraryRemovalAlerts.self)
+    private var countsBody
+
     let removal: ClosedLibraryRemoval
     let relist: () async -> Void
     let onFilesRemain: (DisplayError?) -> Void
@@ -18,12 +21,15 @@ struct LibraryRemovalAlerts: View {
     private var removals
 
     var body: some View {
-        if let failed = removals.failed {
-            failure(failed)
+        Group {
+            if let failed = removals.failed {
+                failure(failed)
+            }
+            else if let pending = removal.pending {
+                question(pending)
+            }
         }
-        else if let pending = removal.pending {
-            question(pending)
-        }
+        .countsLayout(countsBody)
     }
 
     private func remove(_ confirmed: PendingRemoval) {

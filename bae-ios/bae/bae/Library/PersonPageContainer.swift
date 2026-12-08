@@ -10,6 +10,9 @@ private let logger = Logger.bae("PersonPageContainer")
 /// counts, the rows of each section, and the bio and links in the library's
 /// language.
 struct PersonPageContainer: View {
+    @CountsBody(PersonPageContainer.self)
+    private var countsBody
+
     let personId: String
     let back: Text
 
@@ -20,6 +23,7 @@ struct PersonPageContainer: View {
         DetailReadContainer(id: personId, open: library.personReads.head) { state, retry in
             PersonPage(state: state, retry: retry, back: back)
         }
+        .countsLayout(countsBody)
     }
 }
 
@@ -34,6 +38,9 @@ private enum PersonTask: Equatable {
 
 /// The page as its header read answered, with what its More menu opens.
 private struct PersonPage: View {
+    @CountsBody(PersonPage.self)
+    private var countsBody
+
     let state: DetailReadState<BridgePersonHead>
     let retry: () -> Void
     let back: Text
@@ -104,6 +111,7 @@ private struct PersonPage: View {
                 )
             }
         }
+        .countsLayout(countsBody)
     }
 
     /// The person in the bar, once the page has read its header.
@@ -152,6 +160,9 @@ private struct PersonPage: View {
 /// The question a link to a site that does not open at once asks: Open link?,
 /// with the address it goes to, Cancel and Open.
 struct OpenLinkAlert: View {
+    @CountsBody(OpenLinkAlert.self)
+    private var countsBody
+
     let url: String
     @Binding
     var isPresented: Bool
@@ -167,12 +178,16 @@ struct OpenLinkAlert: View {
                 IosAlertButton(Text("Open"), preferred: true, action: onOpen),
             ]
         )
+        .countsLayout(countsBody)
     }
 }
 
 /// The page's body: the header read's person with the reads of the bio and
 /// links the page shows and of the sections the page has.
 private struct PersonPageReads: View {
+    @CountsBody(PersonPageReads.self)
+    private var countsBody
+
     let head: BridgePersonHead
     let scroll: IosPersonScroll
     let openLink: (BridgeWebLink) -> Void
@@ -217,6 +232,7 @@ private struct PersonPageReads: View {
                 }
             }
         }
+        .countsLayout(countsBody)
     }
 
     /// A phone page lists each section's albums as rows, one tile to a row.

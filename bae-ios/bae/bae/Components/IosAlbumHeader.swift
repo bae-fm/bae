@@ -22,6 +22,9 @@ struct IosAlbumReleaseChoice {
 /// and the button that says where it is, which runs `unplayable`, stand where
 /// the page's actions stood.
 struct IosAlbumHeader<Actions: View>: View {
+    @CountsBody(IosAlbumHeader.self)
+    private var countsBody
+
     private let title: String
     private let artist: String
     private let year: String?
@@ -70,6 +73,7 @@ struct IosAlbumHeader<Actions: View>: View {
                 actions
             }
         }
+        .countsLayout(countsBody)
     }
 
     /// The artist, the year and the rating, then the release pop-up after

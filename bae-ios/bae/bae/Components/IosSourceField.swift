@@ -9,6 +9,9 @@ import SwiftUI
 /// could not reach sources one line says so (`offline`). Picking a source
 /// fills the field with its value.
 struct IosSourceField: View {
+    @CountsBody(IosSourceField.self)
+    private var countsBody
+
     let label: Text
     let value: String
     /// The source the value came from, when it is known: the pop-up names it
@@ -68,6 +71,7 @@ struct IosSourceField: View {
             }
         }
         .zIndex(isOpen ? 1 : 0)
+        .countsLayout(countsBody)
     }
 
     private var popUp: some View {

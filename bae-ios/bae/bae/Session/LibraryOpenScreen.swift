@@ -7,6 +7,9 @@ import SwiftUI
 /// its code opens the pairing sheet over the library while the full player
 /// is closed; the full player and its sheets show it over themselves.
 struct LibraryOpenScreen: View {
+    @CountsBody(LibraryOpenScreen.self)
+    private var countsBody
+
     let service: AppService
     let animatesFullPlayer: Bool
 
@@ -47,6 +50,7 @@ struct LibraryOpenScreen: View {
             .environment(playbackScreens)
             .environment(\.openLibraryRoute, { path.append($0) })
         )
+        .countsLayout(countsBody)
     }
 
     @ViewBuilder

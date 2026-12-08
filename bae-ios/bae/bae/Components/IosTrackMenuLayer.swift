@@ -43,6 +43,9 @@ extension EnvironmentValues {
 /// it, and the menu under the row at its trailing edge, or over the row when
 /// the menu would not fit above the screen's foot.
 struct IosTrackMenuLayer: View {
+    @CountsBody(IosTrackMenuLayer.self)
+    private var countsBody
+
     let presenter: IosTrackMenuPresenter
 
     private static let lineHeight: CGFloat = 42
@@ -50,49 +53,52 @@ struct IosTrackMenuLayer: View {
     private static let minWidth: CGFloat = 250
 
     var body: some View {
-        if let open = presenter.open {
-            GeometryReader { screen in
-                let origin = screen.frame(in: .global).origin
-                let row = open.frame.offsetBy(dx: -origin.x, dy: -origin.y)
-                let highlight = row.insetBy(dx: ThemeSpace.related, dy: 0)
-                let lines = open.actions.lines
-                let below =
-                    row.maxY + ThemeSpace.related + Self.height(of: lines)
-                    <= screen.size.height - screen.safeAreaInsets.bottom
-                ZStack {
-                    Theme.scrim
-                        .mask {
-                            Rectangle()
-                                .overlay(alignment: .topLeading) {
-                                    RoundedRectangle(cornerRadius: ThemeRadius.card)
-                                        .frame(width: highlight.width, height: highlight.height)
-                                        .offset(x: highlight.minX, y: highlight.minY)
-                                        .blendMode(.destinationOut)
-                                }
-                                .compositingGroup()
-                        }
-                        .contentShape(.rect)
-                        .onTapGesture { presenter.close() }
-                        .accessibilityHidden(true)
-                    menu(lines)
-                        .frame(
-                            maxWidth: .infinity,
-                            maxHeight: .infinity,
-                            alignment: below ? .topTrailing : .bottomTrailing
-                        )
-                        .padding(.trailing, screen.size.width - highlight.maxX)
-                        .padding(.top, below ? row.maxY + ThemeSpace.related : 0)
-                        .padding(
-                            .bottom,
-                            below ? 0 : screen.size.height - row.minY + ThemeSpace.related
-                        )
+        Group {
+            if let open = presenter.open {
+                GeometryReader { screen in
+                    let origin = screen.frame(in: .global).origin
+                    let row = open.frame.offsetBy(dx: -origin.x, dy: -origin.y)
+                    let highlight = row.insetBy(dx: ThemeSpace.related, dy: 0)
+                    let lines = open.actions.lines
+                    let below =
+                        row.maxY + ThemeSpace.related + Self.height(of: lines)
+                        <= screen.size.height - screen.safeAreaInsets.bottom
+                    ZStack {
+                        Theme.scrim
+                            .mask {
+                                Rectangle()
+                                    .overlay(alignment: .topLeading) {
+                                        RoundedRectangle(cornerRadius: ThemeRadius.card)
+                                            .frame(width: highlight.width, height: highlight.height)
+                                            .offset(x: highlight.minX, y: highlight.minY)
+                                            .blendMode(.destinationOut)
+                                    }
+                                    .compositingGroup()
+                            }
+                            .contentShape(.rect)
+                            .onTapGesture { presenter.close() }
+                            .accessibilityHidden(true)
+                        menu(lines)
+                            .frame(
+                                maxWidth: .infinity,
+                                maxHeight: .infinity,
+                                alignment: below ? .topTrailing : .bottomTrailing
+                            )
+                            .padding(.trailing, screen.size.width - highlight.maxX)
+                            .padding(.top, below ? row.maxY + ThemeSpace.related : 0)
+                            .padding(
+                                .bottom,
+                                below ? 0 : screen.size.height - row.minY + ThemeSpace.related
+                            )
+                    }
                 }
+                .ignoresSafeArea()
+                .accessibilityElement(children: .contain)
+                .accessibilityAddTraits(.isModal)
+                .accessibilityAction(.escape) { presenter.close() }
             }
-            .ignoresSafeArea()
-            .accessibilityElement(children: .contain)
-            .accessibilityAddTraits(.isModal)
-            .accessibilityAction(.escape) { presenter.close() }
         }
+        .countsLayout(countsBody)
     }
 
     private func menu(_ lines: [IosTrackMenuLine]) -> some View {

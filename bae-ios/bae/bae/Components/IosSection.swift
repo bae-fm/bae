@@ -6,6 +6,9 @@ import SwiftUI
 /// the space around it, for a section inside something that sets its own,
 /// such as a step of a flow.
 struct IosSection<Content: View>: View {
+    @CountsBody(IosSection.self)
+    private var countsBody
+
     private let title: Text?
     private let note: Text?
     private let isFlush: Bool
@@ -46,5 +49,6 @@ struct IosSection<Content: View>: View {
         .frame(maxWidth: .infinity, alignment: .leading)
         .padding(.top, isFlush ? 0 : ThemeSpace.section)
         .padding(.horizontal, isFlush ? 0 : ThemeSpace.edge)
+        .countsLayout(countsBody)
     }
 }

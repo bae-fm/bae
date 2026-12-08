@@ -1,3 +1,4 @@
+import BaeKit
 import SwiftUI
 import UIKit
 import XCTest
@@ -12,8 +13,8 @@ import XCTest
 @MainActor
 final class HostedScreen {
     let window: UIWindow
-    /// What the screen's views count of their bodies' runs.
-    let work = SwiftUIWorkLog()
+    /// What the screen's views count of their SwiftUI work.
+    let work = ViewWorkCounter()
     /// The windows the app had before this one, which show its own screens.
     private let appWindows: [UIWindow]
 
@@ -28,7 +29,7 @@ final class HostedScreen {
         window = UIWindow(windowScene: scene)
         window.windowLevel = .normal + 1
         window.rootViewController = UIHostingController(
-            rootView: HostedApp.installed(root.environment(\.swiftUIWork, work))
+            rootView: HostedApp.installed(root.environment(\.viewWorkCounter, work))
         )
         window.makeKeyAndVisible()
     }
@@ -153,20 +154,24 @@ final class HostedScreen {
         }
     }
 
-    /// How many times the screen's views ran the body of `kind`, once no
-    /// push, pop or presentation runs and the count reads the same at two
-    /// idles of the main run loop in a row: the runs that what came before
-    /// started have all come.
-    func settledCount(
-        of kind: SwiftUIWork,
+    /// How many times the screen's views named `view` (`ViewWorkCounter`)
+    /// ran their bodies, once no push, pop or presentation runs and the
+    /// count reads the same at two idles of the main run loop in a row: the
+    /// runs that what came before started have all come.
+    func settledBodies(
+        of view: String,
         file: StaticString = #filePath,
         line: UInt = #line
     ) async throws -> Int {
         try await wait(for: "the screen's transitions to end", file: file, line: line) {
             !isTransitioning
         }
-        try await Wait.untilSteady(file: file, line: line) { self.work.count(kind) }
-        return work.count(kind)
+        try await Wait.untilSteady(file: file, line: line) { self.bodies(of: view) }
+        return bodies(of: view)
+    }
+
+    private func bodies(of view: String) -> Int {
+        work.work(of: view)?.bodies ?? 0
     }
 
     /// Whether a view controller of the window runs a push, a pop or a

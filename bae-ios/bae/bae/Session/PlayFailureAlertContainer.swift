@@ -13,6 +13,9 @@ private let logger = Logger.bae("PlayFailureAlertContainer")
 /// the receiver, with Pair again…, which plays on the speaker again and so
 /// asks for its code, and Cancel.
 struct PlayFailureAlertContainer: View {
+    @CountsBody(PlayFailureAlertContainer.self)
+    private var countsBody
+
     @Environment(PlaybackStore.self)
     private var playbackStore
     @Environment(Playback.self)
@@ -63,6 +66,7 @@ struct PlayFailureAlertContainer: View {
             if cleared { isClearing = false }
         }
         .onDisappear { clearing?.cancel() }
+        .countsLayout(countsBody)
     }
 
     private var isPresented: Binding<Bool> {

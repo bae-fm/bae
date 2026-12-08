@@ -8,6 +8,9 @@ import SwiftUI
 /// release's images, and a release only another device holds names the device
 /// in a sheet. A page opened at a track scrolls to it.
 struct AlbumPage: View {
+    @CountsBody(AlbumPage.self)
+    private var countsBody
+
     let detail: AlbumPageValue
     /// The person's rating as the page shows it: a heart they chose shows
     /// before its write returns.
@@ -113,6 +116,7 @@ struct AlbumPage: View {
         ) {
             GalleryContainer(releaseId: shown.id)
         }
+        .countsLayout(countsBody)
     }
 }
 
@@ -120,6 +124,9 @@ struct AlbumPage: View {
 /// this device" with Done, and core's words for the device ("On Ana's
 /// Mac").
 private struct UnplayableSheet: View, Identifiable {
+    @CountsBody(UnplayableSheet.self)
+    private var countsBody
+
     let line: String
 
     nonisolated var id: String { line }
@@ -135,6 +142,7 @@ private struct UnplayableSheet: View, Identifiable {
         ) {
             IosNote(Text(verbatim: line))
         }
+        .countsLayout(countsBody)
     }
 }
 
@@ -144,6 +152,9 @@ private struct UnplayableSheet: View, Identifiable {
 /// row reads what plays itself, so a play, pause or track change redraws
 /// only the rows it changes.
 private struct AlbumTrackRow: View {
+    @CountsBody(AlbumTrackRow.self)
+    private var countsBody
+
     let track: Track
     let albumId: String
     let releaseId: String
@@ -173,5 +184,6 @@ private struct AlbumTrackRow: View {
                 }
             }
         )
+        .countsLayout(countsBody)
     }
 }

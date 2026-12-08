@@ -7,6 +7,9 @@ import SwiftUI
 /// bae draws its own because the system's ContentUnavailableView sets its
 /// title as a bold heading, where the design system's is a quiet sentence.
 struct IosContentUnavailable<Actions: View>: View {
+    @CountsBody(IosContentUnavailable.self)
+    private var countsBody
+
     private let title: Text
     private let actions: Actions
 
@@ -29,6 +32,7 @@ struct IosContentUnavailable<Actions: View>: View {
         }
         .padding(ThemeSpace.page)
         .frame(maxWidth: .infinity, maxHeight: .infinity)
+        .countsLayout(countsBody)
     }
 }
 

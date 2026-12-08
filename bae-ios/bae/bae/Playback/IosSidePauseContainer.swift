@@ -4,14 +4,20 @@ import SwiftUI
 /// The side pause over the open library while playback waits at the end of
 /// a side or disc, until the person answers it.
 struct IosSidePauseContainer: View {
+    @CountsBody(IosSidePauseContainer.self)
+    private var countsBody
+
     @Environment(PlaybackStore.self)
     private var playbackStore
 
     var body: some View {
-        if let prompt = playbackStore.presentedSidePausePrompt {
-            SidePausePrompt(prompt: prompt)
-                .id(prompt.id)
+        Group {
+            if let prompt = playbackStore.presentedSidePausePrompt {
+                SidePausePrompt(prompt: prompt)
+                    .id(prompt.id)
+            }
         }
+        .countsLayout(countsBody)
     }
 }
 
@@ -19,6 +25,9 @@ struct IosSidePauseContainer: View {
 /// shows while the pause between sides is on, and the setting is written
 /// only when the person answers.
 private struct SidePausePrompt: View {
+    @CountsBody(SidePausePrompt.self)
+    private var countsBody
+
     let prompt: BridgeSidePausePrompt
 
     @Environment(Playback.self)
@@ -39,6 +48,7 @@ private struct SidePausePrompt: View {
             keepPausing: $keepPausing,
             onAnswer: answer
         )
+        .countsLayout(countsBody)
     }
 
     private func answer(play: Bool) {

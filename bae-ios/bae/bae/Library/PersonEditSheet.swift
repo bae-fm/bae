@@ -10,6 +10,9 @@ private let logger = Logger.bae("PersonEditSheet")
 /// no change; Save writes the person's changes in one edit and leaves.
 /// Pictures write as the person adds them.
 struct PersonEditSheet: View {
+    @CountsBody(PersonEditSheet.self)
+    private var countsBody
+
     let head: BridgePersonHead
 
     @Environment(PersonEditorReads.self)
@@ -95,6 +98,7 @@ struct PersonEditSheet: View {
                 PersonLinkSheet(personId: head.personId, personName: head.name, catalog: catalog)
             }
         }
+        .countsLayout(countsBody)
     }
 
     @ViewBuilder
@@ -257,7 +261,11 @@ struct PersonEditSheet: View {
         )
     }
 
-    // MARK: - Leaving and linking
+}
+
+// MARK: - Leaving and linking
+
+extension PersonEditSheet {
 
     private func save() {
         // A name typed and not added yet is saved too.

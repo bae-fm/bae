@@ -10,6 +10,9 @@ import SwiftUI
 /// says which sources are still asked and which bae can't reach. A tap
 /// opens a picture (`IosPictureViewer`).
 struct IosPictureSections: View {
+    @CountsBody(IosPictureSections.self)
+    private var countsBody
+
     /// The kept pictures, `nil` while the read of them has not answered.
     let kept: BridgePersonPictures?
     /// What the sources answer, read here so an answer redraws only the
@@ -55,6 +58,7 @@ struct IosPictureSections: View {
         }
         .padding(.bottom, ThemeSpace.section)
         .frame(maxWidth: .infinity, alignment: .leading)
+        .countsLayout(countsBody)
     }
 
     private func grid<Tiles: View>(@ViewBuilder _ tiles: () -> Tiles) -> some View {

@@ -11,6 +11,9 @@ private let logger = Logger.bae("LibrariesScreenContainer")
 /// welcome's rows do; removing the open library closes it first and returns
 /// to the welcome, which asks there.
 struct LibrariesScreenContainer: View {
+    @CountsBody(LibrariesScreenContainer.self)
+    private var countsBody
+
     let back: Text
 
     @Environment(\.sessionActions)
@@ -102,6 +105,7 @@ struct LibrariesScreenContainer: View {
             retryRead.cancel()
             removal.stopCounting()
         }
+        .countsLayout(countsBody)
     }
 
     private var isBusy: Bool {

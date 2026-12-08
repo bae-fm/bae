@@ -11,6 +11,9 @@ import SwiftUI
 /// a glass track, where the design system's segments are rounded rectangles
 /// on the tile colour.
 struct IosSegmentedControl<Option: Hashable>: View {
+    @CountsBody(IosSegmentedControl.self)
+    private var countsBody
+
     private let label: Text
     private let options: [Option]
     @Binding
@@ -64,6 +67,7 @@ struct IosSegmentedControl<Option: Hashable>: View {
             // The picker VoiceOver reads takes the drawn control's box.
             .frame(maxWidth: .infinity, maxHeight: .infinity)
         }
+        .countsLayout(countsBody)
     }
 
     private func segment(_ option: Option) -> some View {

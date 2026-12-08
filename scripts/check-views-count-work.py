@@ -1,9 +1,9 @@
 #!/usr/bin/env python3
-"""Refuse a View struct of the Mac app or BaeKit that does not count its
-SwiftUI work.
+"""Refuse a View struct of the Mac app, the iOS app or BaeKit that does not
+count its SwiftUI work.
 
-Every struct in the Mac app's sources (bae-macos/bae/bae) and BaeKit's
-(BaeKit/Sources) that conforms to
+Every struct in the Mac app's sources (bae-macos/bae/bae), the iOS app's
+(bae-ios/bae/bae) and BaeKit's (BaeKit/Sources) that conforms to
 `View` declares `@CountsBody(<its name>.self) private var countsBody`, which
 in debug builds counts each run of the view's body when the body reads it, and
 its body ends with `.countsLayout(countsBody)`, which counts each size,
@@ -15,8 +15,8 @@ The views in BODY_ONLY count their body runs only: the layout that counts
 wraps each view of a body, and the parent of each of those views reads
 something of it that the wrapper hides, or the wrapper changes what the
 window builds. Such a body opens with `let _ = countsBody`, which swiftlint
-allows only under its exception comment for that one line. The check reads the tracked Swift
-files there, or the files named as arguments.
+allows only under its exception comment for that one line. The check reads
+the tracked Swift files there, or the files named as arguments.
 """
 
 from __future__ import annotations
@@ -29,12 +29,17 @@ from pathlib import Path
 from source_tokens import Token, tokenize
 
 APP = "bae-macos/bae/bae/"
+IOS = "bae-ios/bae/bae/"
 BAEKIT = "BaeKit/Sources/"
-SOURCES = (APP, BAEKIT)
+SOURCES = (APP, IOS, BAEKIT)
 
 SECTION = "its body is a section, whose header the form or list draws"
 GRID_ROW = "its body is a grid row, which its grid places"
 OWN_ROW = "its body is a row that places itself in the settings box"
+HOSTED_ROOT = (
+    "its body is the root of a hosting view, and the counting layout there "
+    "could change what the window builds"
+)
 
 # Each view, by file and name, that counts its body runs only, with what its
 # parent reads of its body.
@@ -65,6 +70,15 @@ BODY_ONLY = {
     ),
     f"{BAEKIT}BaeKit/Views/QueueAddBadge.swift:QueueAddBadge": (
         "its badge comes and goes with a transition of its own"
+    ),
+    f"{IOS}Components/IosFullPlayer.swift:IosFullPlayer": HOSTED_ROOT,
+    f"{IOS}Components/IosNavBar.swift:IosBarPersonTitleContent": HOSTED_ROOT,
+    f"{IOS}Components/IosTrackMore.swift:IosTrackMenuItems": (
+        "its body is the items of a menu, which UIKit builds and SwiftUI "
+        "never lays out"
+    ),
+    f"{IOS}Library/AlbumGridContainer.swift:GroupedSection": (
+        "its body is a section whose heading the scroll view pins"
     ),
     f"{APP}Views/Components/MacDisclosure.swift:MacDisclosure": SECTION,
     f"{APP}Views/Components/MacFactsGrid.swift:MacFact": GRID_ROW,

@@ -7,6 +7,9 @@ import SwiftUI
 /// record in each catalog), and a line that says a wrong link comes from a
 /// release's credit. A linked record cannot be removed here.
 struct IosLinkedRecords: View {
+    @CountsBody(IosLinkedRecords.self)
+    private var countsBody
+
     let records: [BridgeLinkedRecord]
     /// The catalogs the person links no record in, which offer Link.
     let unlinked: [BridgeLookupCatalog]
@@ -45,6 +48,7 @@ struct IosLinkedRecords: View {
             .themeText(.detail)
             .foregroundStyle(Theme.textTertiary)
         }
+        .countsLayout(countsBody)
     }
 
     private func chip(_ record: BridgeLinkedRecord) -> some View {

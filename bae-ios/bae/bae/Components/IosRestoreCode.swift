@@ -8,6 +8,9 @@ import SwiftUI
 /// an S3 library also needs its key. `groups` is the code as the list shows
 /// it: core's masked groups, or the whole code in groups of four.
 struct IosRestoreCode: View {
+    @CountsBody(IosRestoreCode.self)
+    private var countsBody
+
     private let groups: String
     private let isShown: Bool
     private let isS3: Bool
@@ -47,6 +50,7 @@ struct IosRestoreCode: View {
                 IosRow(Text("Print"), look: .action, press: .runs(onPrint))
             }
         }
+        .countsLayout(countsBody)
     }
 
     @ViewBuilder

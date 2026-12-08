@@ -6,6 +6,9 @@ import SwiftUI
 /// title. Settings offers no library switch: the More menu's Libraries
 /// switches.
 struct SettingsScreen: View {
+    @CountsBody(SettingsScreen.self)
+    private var countsBody
+
     let back: Text
 
     @Environment(SettingsCalls.self)
@@ -47,6 +50,7 @@ struct SettingsScreen: View {
         }
         .task { await libraryName.follow(calls.libraryName) }
         .task { await deviceStorage.follow() }
+        .countsLayout(countsBody)
     }
 
     private func summary(_ page: SettingsPage) -> String? {

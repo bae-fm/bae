@@ -5,6 +5,9 @@ import SwiftUI
 /// its title and its number. A name or work the sheet opens closes
 /// the sheet first, so its page shows over the album's.
 struct TrackCreditsContainer: View {
+    @CountsBody(TrackCreditsContainer.self)
+    private var countsBody
+
     let trackId: String
 
     @Environment(AlbumDetailsReads.self)
@@ -42,5 +45,6 @@ struct TrackCreditsContainer: View {
                 open(route)
             }
         )
+        .countsLayout(countsBody)
     }
 }

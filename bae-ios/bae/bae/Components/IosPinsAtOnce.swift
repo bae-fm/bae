@@ -6,6 +6,9 @@ import SwiftUI
 /// `limit`, the `selected` one raised. A tap on another number asks
 /// `onSelect` to write it.
 struct IosPinsAtOnce: View {
+    @CountsBody(IosPinsAtOnce.self)
+    private var countsBody
+
     private let selected: UInt32
     private let limit: UInt32
     private let onSelect: (UInt32) -> Void
@@ -31,5 +34,6 @@ struct IosPinsAtOnce: View {
         .padding(.top, ThemeSpace.related)
         .padding(.horizontal, ThemeSpace.edge)
         .padding(.bottom, ThemeSpace.group)
+        .countsLayout(countsBody)
     }
 }

@@ -5,6 +5,9 @@ import SwiftUI
 /// names and linked records in one column, with room for a source menu to
 /// open over it. The sheet scrolls it.
 struct IosEditBody<Content: View>: View {
+    @CountsBody(IosEditBody.self)
+    private var countsBody
+
     private let content: Content
 
     init(@ViewBuilder content: () -> Content) {
@@ -22,5 +25,6 @@ struct IosEditBody<Content: View>: View {
         .padding(.horizontal, ThemeSpace.section)
         .padding(.top, ThemeSpace.group)
         .padding(.bottom, ThemeSpace.page)
+        .countsLayout(countsBody)
     }
 }

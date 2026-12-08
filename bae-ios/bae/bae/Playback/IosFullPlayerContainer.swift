@@ -11,6 +11,9 @@ private let logger = Logger.bae("IosFullPlayerContainer")
 /// read of what plays, which the mini player then says. More opens the track
 /// menu of the track playing; a page it opens shows once the player closes.
 struct IosFullPlayerContainer: View {
+    @CountsBody(IosFullPlayerContainer.self)
+    private var countsBody
+
     @Environment(PlaybackScreens.self)
     private var screens
     @Environment(\.openLibraryRoute)
@@ -25,11 +28,15 @@ struct IosFullPlayerContainer: View {
                     open(route)
                 }
             )
+            .countsLayout(countsBody)
     }
 }
 
 /// The full player's card and the sheets it opens.
 private struct IosFullPlayerScreen: View {
+    @CountsBody(IosFullPlayerScreen.self)
+    private var countsBody
+
     let opener: TrackMenuOpener
 
     @Environment(PlaybackStore.self)
@@ -50,15 +57,11 @@ private struct IosFullPlayerScreen: View {
     private var queue
     @Environment(\.openLibraryRoute)
     private var open
-    @Environment(\.swiftUIWork)
-    private var swiftUIWork
 
     @State
     private var isQueueOpen = false
 
     var body: some View {
-        // swiftlint:disable:next redundant_discardable_let
-        let _ = swiftUIWork?.did(.fullPlayer)
         Group {
             // Core sends the settings in every playback value, so a track
             // that plays comes with them.
@@ -84,6 +87,7 @@ private struct IosFullPlayerScreen: View {
             IosPlaybackCastPicker()
         }
         .castCodeSheet(shown: !isQueueOpen && !screens.isCastPickerOpen)
+        .countsLayout(countsBody)
     }
 
     /// Whether the player has a track to show.

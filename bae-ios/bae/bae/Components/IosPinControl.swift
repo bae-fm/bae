@@ -17,6 +17,9 @@ enum IosPinState {
 /// pin with Details and Retry, over Cancel. Cancel runs `onCancel`. The bar
 /// and the bytes follow each value of the download the stream hands them.
 struct IosPinControl: View {
+    @CountsBody(IosPinControl.self)
+    private var countsBody
+
     private let state: IosPinState
     private let onCancel: () -> Void
 
@@ -72,6 +75,7 @@ struct IosPinControl: View {
         }
         .padding(.horizontal, ThemeSpace.edge)
         .padding(.bottom, ThemeSpace.group)
+        .countsLayout(countsBody)
     }
 
     private func line(

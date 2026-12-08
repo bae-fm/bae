@@ -4,6 +4,9 @@ import SwiftUI
 /// The Activity button in the library screen's bar, by what sync does and
 /// whether a problem needs the person, and the Activity sheet it opens.
 struct IosActivityButtonContainer: View {
+    @CountsBody(IosActivityButtonContainer.self)
+    private var countsBody
+
     @Environment(SyncActivityStore.self)
     private var store
     @Environment(\.launchProblems)
@@ -34,6 +37,7 @@ struct IosActivityButtonContainer: View {
                 )
             }
         }
+        .countsLayout(countsBody)
     }
 
     private var problems: ActivityProblems {
@@ -63,6 +67,9 @@ struct IosActivityButtonContainer: View {
 /// Open sync settings, which closes the sheet and opens Settings at Library and then Sync, and a
 /// tap on the pinning line closes it and opens the Pinning screen.
 private struct ActivitySheetContent: View {
+    @CountsBody(ActivitySheetContent.self)
+    private var countsBody
+
     @Binding
     var dismissed: Set<ActivityProblemID>
     let close: () -> Void
@@ -105,6 +112,7 @@ private struct ActivitySheetContent: View {
         } transfers: {
             transfers()
         }
+        .countsLayout(countsBody)
     }
 
     /// Open sync settings, which closes the sheet and opens Settings at

@@ -18,6 +18,9 @@ enum LiveReadState<Value> {
 /// else, such as another person's, names it by `key`: a new key opens the
 /// read again. `open` may throw, which ends the read as a failed one.
 struct LiveReadContainer<Value: Sendable, Content: View>: View {
+    @CountsBody(LiveReadContainer.self)
+    private var countsBody
+
     private let key: AnyHashable
     private let open: () throws -> PulledValues<Value>
     private let content: (LiveReadState<Value>, _ retry: @escaping () -> Void) -> Content
@@ -63,6 +66,7 @@ struct LiveReadContainer<Value: Sendable, Content: View>: View {
             }
             reading?.stop()
         }
+        .countsLayout(countsBody)
     }
 
     /// Open the read, which changes `state` until another opens; nil when

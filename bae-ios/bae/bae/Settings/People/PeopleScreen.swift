@@ -10,6 +10,9 @@ import SwiftUI
 /// reads run while any screen of People and devices is open
 /// (`readsPeople(while:)`).
 struct PeopleScreen: View {
+    @CountsBody(PeopleScreen.self)
+    private var countsBody
+
     let back: Text
 
     @Environment(MembershipStore.self)
@@ -71,6 +74,7 @@ struct PeopleScreen: View {
         }
         .onAppear { membership.showWaitingRequest(closed: []) }
         .onDisappear { membership.hideWaitingRequest() }
+        .countsLayout(countsBody)
     }
 }
 
@@ -95,32 +99,41 @@ private enum PeopleSheet: Identifiable {
 /// Why the last membership read failed: in place of the lists, with Retry,
 /// while no people have been read, and otherwise a notice above the lists.
 struct MembershipFailure: View {
+    @CountsBody(MembershipFailure.self)
+    private var countsBody
+
     @Environment(MembershipStore.self)
     private var membership
     @Environment(SessionMessages.self)
     private var messages
 
     var body: some View {
-        if membership.people == nil, let error = membership.error {
-            SettingsReadFailure(error: error, retry: membership.retry)
+        Group {
+            if membership.people == nil, let error = membership.error {
+                SettingsReadFailure(error: error, retry: membership.retry)
+            }
+            else if let error = membership.error {
+                IosNotice(
+                    Text(verbatim: error.line),
+                    tone: .danger,
+                    secondary: IosNoticeButton(label: Text("Details")) {
+                        messages.show(error)
+                    }
+                )
+                .padding(.horizontal, ThemeSpace.edge)
+                .padding(.top, ThemeSpace.related)
+            }
         }
-        else if let error = membership.error {
-            IosNotice(
-                Text(verbatim: error.line),
-                tone: .danger,
-                secondary: IosNoticeButton(label: Text("Details")) {
-                    messages.show(error)
-                }
-            )
-            .padding(.horizontal, ThemeSpace.edge)
-            .padding(.top, ThemeSpace.related)
-        }
+        .countsLayout(countsBody)
     }
 }
 
 /// This person's picture, name, role, listening history and devices, once
 /// the people are read.
 private struct YouSection: View {
+    @CountsBody(YouSection.self)
+    private var countsBody
+
     let onRename: (String) -> Void
 
     @Environment(MembershipStore.self)
@@ -129,9 +142,12 @@ private struct YouSection: View {
     private var open
 
     var body: some View {
-        if let people = membership.people {
-            section(people)
+        Group {
+            if let people = membership.people {
+                section(people)
+            }
         }
+        .countsLayout(countsBody)
     }
 
     private func section(_ people: BridgeMembersView) -> some View {
@@ -172,6 +188,9 @@ private struct YouSection: View {
 /// The other people, then this device's invites in the order made, and for
 /// an admin Invite, once the people are read.
 private struct PeopleSection: View {
+    @CountsBody(PeopleSection.self)
+    private var countsBody
+
     let onOpenInvite: (BridgeInvite) -> Void
     let onInvite: () -> Void
 
@@ -181,9 +200,12 @@ private struct PeopleSection: View {
     private var open
 
     var body: some View {
-        if let people = membership.people {
-            section(people)
+        Group {
+            if let people = membership.people {
+                section(people)
+            }
         }
+        .countsLayout(countsBody)
     }
 
     private func section(_ people: BridgeMembersView) -> some View {

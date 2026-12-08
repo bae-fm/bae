@@ -4,6 +4,9 @@ import SwiftUI
 /// The Artists view: the library's artists under its sort, each row opening
 /// the artist's page.
 struct ArtistListContainer: View {
+    @CountsBody(ArtistListContainer.self)
+    private var countsBody
+
     let criteria: [BridgeArtistSortCriterion]
 
     @Environment(Library.self)
@@ -26,10 +29,14 @@ struct ArtistListContainer: View {
                 ArtistRows(list: list)
             }
         }
+        .countsLayout(countsBody)
     }
 }
 
 private struct ArtistRows: View {
+    @CountsBody(ArtistRows.self)
+    private var countsBody
+
     let list: PaginatedList<BridgeArtistSummary>
 
     @Environment(\.openLibraryRoute)
@@ -48,6 +55,7 @@ private struct ArtistRows: View {
             }
         }
         .fitsWindow(of: list, rowHeight: rowHeight)
+        .countsLayout(countsBody)
     }
 
     @ViewBuilder

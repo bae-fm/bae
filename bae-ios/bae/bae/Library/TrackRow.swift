@@ -60,6 +60,9 @@ enum TrackRowCurrent {
 /// one track menu. The menu's actions and the tap run through the screen's
 /// playback, queue, navigation and `opener`, which its track menu host gives.
 struct TrackRow: View {
+    @CountsBody(TrackRow.self)
+    private var countsBody
+
     let track: TrackMenuTrack
     let opener: TrackMenuOpener
     var lead: IosTrackRowLead = .none
@@ -117,6 +120,7 @@ struct TrackRow: View {
             ),
             tap: run
         )
+        .countsLayout(countsBody)
     }
 
     private func run() {

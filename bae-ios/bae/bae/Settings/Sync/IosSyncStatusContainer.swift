@@ -10,6 +10,9 @@ private let logger = Logger.bae("IosSyncStatusContainer")
 /// of a sign-in and why a fix failed. Until the status is first read it
 /// shows nothing; a read that failed says so in the danger tone.
 struct IosSyncStatusContainer: View {
+    @CountsBody(IosSyncStatusContainer.self)
+    private var countsBody
+
     /// The library's storage, whose folder a fix opens.
     let location: BridgeStorageLocation?
     /// The S3 key sheet, which Sign in to S3 opens.
@@ -69,6 +72,7 @@ struct IosSyncStatusContainer: View {
             reconnecting?.cancel()
             signIns.cancel()
         }
+        .countsLayout(countsBody)
     }
 
     /// The fix's row: its words, this app's own but for those core words,

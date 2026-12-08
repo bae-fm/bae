@@ -11,6 +11,9 @@ private let logger = Logger.bae("InvitePersonSheet")
 /// is whole; it opens the new invite through `onCreated`, and a failure
 /// keeps the form with its notice.
 struct InvitePersonSheet: View {
+    @CountsBody(InvitePersonSheet.self)
+    private var countsBody
+
     let onCreated: (String) -> Void
 
     @Environment(Sync.self)
@@ -117,6 +120,7 @@ struct InvitePersonSheet: View {
             dismiss()
         }
         .onDisappear { creating?.cancel() }
+        .countsLayout(countsBody)
     }
 
     private func create() {

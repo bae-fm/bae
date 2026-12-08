@@ -6,6 +6,9 @@ import SwiftUI
 /// chooses. VoiceOver reads the swatches as one choice named Accent, each by
 /// its accent's name.
 struct IosAccentPicker: View {
+    @CountsBody(IosAccentPicker.self)
+    private var countsBody
+
     private let selected: AccentChoice
     private let onSelect: (AccentChoice) -> Void
 
@@ -35,6 +38,7 @@ struct IosAccentPicker: View {
         .padding(ThemeSpace.edge - (ThemeSize.hitTarget - Self.swatch) / 2)
         .accessibilityElement(children: .contain)
         .accessibilityLabel(Text("Accent"))
+        .countsLayout(countsBody)
     }
 
     private func swatch(_ accent: AccentChoice) -> some View {

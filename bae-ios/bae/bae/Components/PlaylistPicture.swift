@@ -4,6 +4,9 @@ import SwiftUI
 /// A playlist's picture: one cover filling the square, or four covers as a
 /// 2×2 square. A missing cover draws the missing-art tile in its place.
 struct PlaylistPicture: View {
+    @CountsBody(PlaylistPicture.self)
+    private var countsBody
+
     private let cover: BridgePlaylistCover
     private let cornerRadius: CGFloat
 
@@ -33,6 +36,7 @@ struct PlaylistPicture: View {
         .aspectRatio(1, contentMode: .fit)
         .clipShape(.rect(cornerRadius: cornerRadius))
         .accessibilityHidden(true)
+        .countsLayout(countsBody)
     }
 
     private func cell(_ covers: [BridgeImageRef?], _ index: Int) -> some View {

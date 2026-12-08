@@ -10,6 +10,9 @@ private let logger = Logger.bae("PlaylistSheet")
 /// while `save` runs; it closes the sheet once `save` returns, and a failure
 /// keeps the sheet open with why. New playlist and Edit playlist share it.
 struct PlaylistSheet: View {
+    @CountsBody(PlaylistSheet.self)
+    private var countsBody
+
     private let title: Text
     private let save: (_ name: String, _ sharing: BridgeSharing) async throws -> Void
 
@@ -77,6 +80,7 @@ struct PlaylistSheet: View {
                 }
             }
         }
+        .countsLayout(countsBody)
     }
 
     private func done() {

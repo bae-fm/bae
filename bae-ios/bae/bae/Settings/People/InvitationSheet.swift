@@ -12,6 +12,9 @@ private let logger = Logger.bae("InvitationSheet")
 /// this device syncs every few seconds, so the invite's request arrives soon
 /// after it is sent. The sheet closes when the invite ends.
 struct InvitationSheet: View {
+    @CountsBody(InvitationSheet.self)
+    private var countsBody
+
     let inviteId: String
     let onCancelInvite: (BridgeInvite) -> Void
 
@@ -68,6 +71,7 @@ struct InvitationSheet: View {
         .onAppear { membership.showInvite(inviteId) }
         .onDisappear { membership.hideInvite() }
         .task { await membership.holdInviteScreenSync() }
+        .countsLayout(countsBody)
     }
 
     private func stage(_ invite: BridgeInvite, _ storage: BridgeStorageLocation) -> IosInviteStage {

@@ -6,6 +6,9 @@ import SwiftUI
 /// them at the top, aligned to the start, as a step does while the keyboard
 /// is up.
 struct IosStep<Content: View>: View {
+    @CountsBody(IosStep.self)
+    private var countsBody
+
     private let title: Text
     private let text: Text?
     private let isTop: Bool
@@ -52,5 +55,6 @@ struct IosStep<Content: View>: View {
         .padding(.top, ThemeSpace.section)
         .padding(.horizontal, ThemeSpace.edge)
         .padding(.bottom, ThemeSpace.page)
+        .countsLayout(countsBody)
     }
 }

@@ -8,6 +8,9 @@ import SwiftUI
 /// the side pause, the artist's line says the side ended. A tap on the track
 /// opens the full player.
 struct IosNowPlayingBarContainer: View {
+    @CountsBody(IosNowPlayingBarContainer.self)
+    private var countsBody
+
     @Environment(PlaybackStore.self)
     private var playbackStore
     @Environment(Playback.self)
@@ -18,21 +21,24 @@ struct IosNowPlayingBarContainer: View {
     private var screens
 
     var body: some View {
-        if playbackStore.valuesReadFailure != nil {
-            bar(.failed(String(localized: "Could not read what is playing.")))
-        }
-        else if let playing = playbackStore.nowPlaying.nowPlayingTrack {
-            bar(
-                .track(
-                    title: playing.display.title,
-                    artist: playbackStore.presentedSidePausePrompt == nil
-                        ? playbackStore.nowPlaying.secondaryLine
-                        : playing.display.library?.artistLine.text,
-                    cover: playing.display.library?.coverImage.map(ImageContent.libraryImage),
-                    casting: castStore.castingDeviceName
+        Group {
+            if playbackStore.valuesReadFailure != nil {
+                bar(.failed(String(localized: "Could not read what is playing.")))
+            }
+            else if let playing = playbackStore.nowPlaying.nowPlayingTrack {
+                bar(
+                    .track(
+                        title: playing.display.title,
+                        artist: playbackStore.presentedSidePausePrompt == nil
+                            ? playbackStore.nowPlaying.secondaryLine
+                            : playing.display.library?.artistLine.text,
+                        cover: playing.display.library?.coverImage.map(ImageContent.libraryImage),
+                        casting: castStore.castingDeviceName
+                    )
                 )
-            )
+            }
         }
+        .countsLayout(countsBody)
     }
 
     private func bar(_ track: IosNowPlayingBarTrack) -> some View {

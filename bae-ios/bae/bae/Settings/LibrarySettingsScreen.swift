@@ -10,6 +10,9 @@ private let logger = Logger.bae("LibrarySettings")
 /// Retry, above the lists. A phone joins a library and never makes one, so
 /// a library with no storage is a bug, reported and said in place.
 struct LibrarySettingsScreen: View {
+    @CountsBody(LibrarySettingsScreen.self)
+    private var countsBody
+
     let back: Text
 
     @Environment(SettingsCalls.self)
@@ -109,6 +112,7 @@ struct LibrarySettingsScreen: View {
                 )
             }
         }
+        .countsLayout(countsBody)
     }
 
     private var hasStorage: Bool { configStore.storage != nil }
@@ -212,6 +216,9 @@ struct LibrarySettingsScreen: View {
 /// everyone in the library sees. Rename stays off while core says the name
 /// is blank, and the sheet closes once core has the new name.
 private struct RenameLibrarySheet: View {
+    @CountsBody(RenameLibrarySheet.self)
+    private var countsBody
+
     @State
     private var draft: String
     /// The rename under way, which closing the sheet cancels.
@@ -259,6 +266,7 @@ private struct RenameLibrarySheet: View {
         }
         .onAppear { isFocused = true }
         .onDisappear { renaming?.cancel() }
+        .countsLayout(countsBody)
     }
 
     private func rename() {

@@ -10,6 +10,9 @@ private let logger = Logger.bae("PictureRows")
 /// current picture and do nothing until the write of a chosen picture
 /// returns. A picture the phone cannot read shows its line in an alert.
 struct PictureRows: View {
+    @CountsBody(PictureRows.self)
+    private var countsBody
+
     let profile: BridgeProfile
 
     @Environment(Sync.self)
@@ -26,34 +29,37 @@ struct PictureRows: View {
     private var isSaving: Bool { saving != nil }
 
     var body: some View {
-        IosRow(
-            Text("Picture"),
-            lead: .avatar(
-                initials: profile.initials,
-                picture: profile.avatarVersion.map { (profile.id, $0) }
-            ),
-            press: .picksPhoto(selection: $picked),
-            off: isSaving
-        )
-        .onDisappear { saving?.cancel() }
-        .onChange(of: picked) { _, item in
-            guard let item else { return }
-            picked = nil
-            save {
-                guard let bytes = try await item.loadTransferable(type: Data.self) else {
-                    throw NoPictureData()
-                }
-                return bytes
-            }
-        }
-        if profile.avatarVersion != nil {
+        Group {
             IosRow(
-                Text("Remove picture"),
-                look: .destructive,
-                press: .runs { save { nil } },
+                Text("Picture"),
+                lead: .avatar(
+                    initials: profile.initials,
+                    picture: profile.avatarVersion.map { (profile.id, $0) }
+                ),
+                press: .picksPhoto(selection: $picked),
                 off: isSaving
             )
+            .onDisappear { saving?.cancel() }
+            .onChange(of: picked) { _, item in
+                guard let item else { return }
+                picked = nil
+                save {
+                    guard let bytes = try await item.loadTransferable(type: Data.self) else {
+                        throw NoPictureData()
+                    }
+                    return bytes
+                }
+            }
+            if profile.avatarVersion != nil {
+                IosRow(
+                    Text("Remove picture"),
+                    look: .destructive,
+                    press: .runs { save { nil } },
+                    off: isSaving
+                )
+            }
         }
+        .countsLayout(countsBody)
     }
 
     /// Write the picture `read` returns, or clear it with none. `read` is

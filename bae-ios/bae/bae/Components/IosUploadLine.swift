@@ -6,6 +6,9 @@ import SwiftUI
 /// original (`missing`, the file's name) as a quiet warning notice that
 /// names it.
 struct IosUploadLine: View {
+    @CountsBody(IosUploadLine.self)
+    private var countsBody
+
     private let phase: String
     private let missing: String?
 
@@ -31,5 +34,6 @@ struct IosUploadLine: View {
         .frame(maxWidth: .infinity, alignment: .leading)
         .padding(.horizontal, ThemeSpace.edge)
         .padding(.bottom, ThemeSpace.group)
+        .countsLayout(countsBody)
     }
 }

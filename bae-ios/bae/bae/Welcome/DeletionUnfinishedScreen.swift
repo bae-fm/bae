@@ -4,6 +4,9 @@ import SwiftUI
 /// Removing a library from this iPhone stopped partway, after this iPhone
 /// began leaving it; finishing removes it. Cancel leaves it waiting.
 struct DeletionUnfinishedScreen: View {
+    @CountsBody(DeletionUnfinishedScreen.self)
+    private var countsBody
+
     let failure: ScreenFailure?
     let onFinish: () -> Void
     let onLeave: () -> Void
@@ -46,5 +49,6 @@ struct DeletionUnfinishedScreen: View {
             .frame(maxWidth: .infinity, maxHeight: .infinity)
         }
         .failureAlert($details)
+        .countsLayout(countsBody)
     }
 }

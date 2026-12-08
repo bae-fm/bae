@@ -20,6 +20,9 @@ enum IosInviteStage {
 /// which ends the invite from any stage and asks first (`onCancel`). `extra` is what belongs under the code, such as an
 /// S3 key's notes and a failure.
 struct IosInvite<Extra: View>: View {
+    @CountsBody(IosInvite.self)
+    private var countsBody
+
     private let stage: IosInviteStage
     private let onCancel: () -> Void
     private let extra: Extra
@@ -47,6 +50,7 @@ struct IosInvite<Extra: View>: View {
         .padding(.horizontal, ThemeSpace.page)
         .padding(.bottom, ThemeSpace.page)
         .multilineTextAlignment(.center)
+        .countsLayout(countsBody)
     }
 
     @ViewBuilder

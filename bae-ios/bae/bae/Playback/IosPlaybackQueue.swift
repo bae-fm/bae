@@ -14,6 +14,9 @@ private let logger = Logger.bae("IosPlaybackQueue")
 /// until the move returns. The tracks playing from are as long as what plays, so the sheet
 /// reads the rows near those on screen and draws the rest as placeholders.
 struct IosPlaybackQueue: View {
+    @CountsBody(IosPlaybackQueue.self)
+    private var countsBody
+
     @Environment(\.dismiss)
     private var dismiss
     @Environment(\.openLibraryRoute)
@@ -30,11 +33,15 @@ struct IosPlaybackQueue: View {
                     open(route)
                 }
             )
+            .countsLayout(countsBody)
     }
 }
 
 /// The queue sheet's list, with the opener of the track menus its rows have.
 private struct IosQueueSheet: View {
+    @CountsBody(IosQueueSheet.self)
+    private var countsBody
+
     let opener: TrackMenuOpener
 
     @Environment(PlaybackStore.self)
@@ -99,6 +106,7 @@ private struct IosQueueSheet: View {
         ) {
             await playbackStore.showUpcoming(queue: queue)
         }
+        .countsLayout(countsBody)
     }
 
     // periphery:ignore - a `.task(id:)` identity: compared, never read.
@@ -285,6 +293,9 @@ private struct IosQueueSheet: View {
 /// The queue's row of the playing track: a tap pauses or resumes it. A track
 /// the library no longer holds shows its title alone, with no menu.
 private struct NowPlayingQueueRow: View {
+    @CountsBody(NowPlayingQueueRow.self)
+    private var countsBody
+
     let track: BridgeNowPlayingTrack
     let opener: TrackMenuOpener
 
@@ -296,34 +307,37 @@ private struct NowPlayingQueueRow: View {
     var body: some View {
         let play = { playback.playPause(for: playbackStore.nowPlaying) }
         let duration = DurationClock.text(track.track.durationMs.map(Int64.init))
-        switch track.display {
-        case .library(let listed):
-            let display = listed.display
-            TrackRow(
-                track: TrackMenuTrack(
-                    trackId: track.track.trackId,
-                    releaseId: display.releaseId,
-                    albumId: display.albumId
-                ),
-                opener: opener,
-                cover: .cover(display.coverImage.map(ImageContent.libraryImage)),
-                title: display.title,
-                line: display.creditAndAlbumLine,
-                duration: duration,
-                current: .always,
-                tap: .plays(play)
-            )
-        case .removed:
-            IosTrackRow(
-                cover: .cover(nil),
-                title: track.display.title,
-                line: nil,
-                duration: duration,
-                current: true,
-                menu: nil,
-                tap: play
-            )
+        Group {
+            switch track.display {
+            case .library(let listed):
+                let display = listed.display
+                TrackRow(
+                    track: TrackMenuTrack(
+                        trackId: track.track.trackId,
+                        releaseId: display.releaseId,
+                        albumId: display.albumId
+                    ),
+                    opener: opener,
+                    cover: .cover(display.coverImage.map(ImageContent.libraryImage)),
+                    title: display.title,
+                    line: display.creditAndAlbumLine,
+                    duration: duration,
+                    current: .always,
+                    tap: .plays(play)
+                )
+            case .removed:
+                IosTrackRow(
+                    cover: .cover(nil),
+                    title: track.display.title,
+                    line: nil,
+                    duration: duration,
+                    current: true,
+                    menu: nil,
+                    tap: play
+                )
+            }
         }
+        .countsLayout(countsBody)
     }
 }
 
@@ -362,6 +376,9 @@ extension View {
 /// A row of the tail the list has not read yet: the cover's tile and two
 /// bars where the words go.
 private struct IosQueuePlaceholderRow: View {
+    @CountsBody(IosQueuePlaceholderRow.self)
+    private var countsBody
+
     var body: some View {
         HStack(spacing: ThemeSpace.group) {
             RoundedRectangle(cornerRadius: ThemeRadius.artwork)
@@ -377,6 +394,7 @@ private struct IosQueuePlaceholderRow: View {
         .padding(.horizontal, ThemeSpace.edge)
         .frame(minHeight: IosTrackRow.height)
         .accessibilityHidden(true)
+        .countsLayout(countsBody)
     }
 }
 
@@ -400,6 +418,9 @@ extension QueuePlaybackContext {
 /// The tail's failed read under the rows it read, with Details, which shows
 /// its causes, and Retry, which reads the rows again.
 private struct UpcomingFailureNotice: View {
+    @CountsBody(UpcomingFailureNotice.self)
+    private var countsBody
+
     let error: DisplayError
 
     @Environment(PlaybackStore.self)
@@ -428,5 +449,6 @@ private struct UpcomingFailureNotice: View {
         }
         .padding(.vertical, ThemeSpace.section)
         .padding(.horizontal, ThemeSpace.edge)
+        .countsLayout(countsBody)
     }
 }

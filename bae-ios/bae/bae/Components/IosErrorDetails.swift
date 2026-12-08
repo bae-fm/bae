@@ -5,6 +5,9 @@ import UIKit
 /// An error's details: the chain of causes in mono on a panel, with Copy at
 /// its corner, which copies them all.
 struct IosErrorDetails: View {
+    @CountsBody(IosErrorDetails.self)
+    private var countsBody
+
     private let details: String
 
     init(_ details: String) {
@@ -48,5 +51,6 @@ struct IosErrorDetails: View {
             // the alert's spacing.
             .padding(.top, ThemeSpace.line)
             .accessibilityElement(children: .contain)
+            .countsLayout(countsBody)
     }
 }

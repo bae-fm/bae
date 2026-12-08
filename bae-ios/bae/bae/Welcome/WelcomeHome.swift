@@ -13,6 +13,9 @@ private let logger = Logger.bae("WelcomeHome")
 /// Scan code and Enter code. While a removal runs, its row shows each step,
 /// and nothing else can be opened or added until it ends.
 struct WelcomeHome: View {
+    @CountsBody(WelcomeHome.self)
+    private var countsBody
+
     /// Takes the library to ask about removing once the list shows it,
     /// after the open library closed for that; nil when none waits.
     let takeRemovalRequest: () -> String?
@@ -106,6 +109,7 @@ struct WelcomeHome: View {
             removal.stopCounting()
             listingRetry?.cancel()
         }
+        .countsLayout(countsBody)
     }
 
     /// Read this device's libraries again after a failed read, in place of a
@@ -248,6 +252,9 @@ struct WelcomeHome: View {
 /// iPhone, each restoring on a tap, with Delete… in its More menu, which
 /// asks first; or why they could not be read.
 private struct SavedCodesSection: View {
+    @CountsBody(SavedCodesSection.self)
+    private var countsBody
+
     let codes: SavedRestoreCodes
     let off: Bool
     let onRestore: (SavedRestoreCode) -> Void
@@ -276,6 +283,7 @@ private struct SavedCodesSection: View {
             } message: { entry in
                 Text(verbatim: Self.deleteMessage(entry))
             }
+            .countsLayout(countsBody)
     }
 
     @ViewBuilder
@@ -342,6 +350,9 @@ private struct SavedCodesSection: View {
 /// why, with its library id. Both end in a More menu holding Delete…,
 /// which VoiceOver names by the row's title.
 private struct SavedCodeRow: View {
+    @CountsBody(SavedCodeRow.self)
+    private var countsBody
+
     let entry: SavedRestoreEntry
     let off: Bool
     let onRestore: (SavedRestoreCode) -> Void
@@ -360,6 +371,7 @@ private struct SavedCodeRow: View {
                 }
             }
         }
+        .countsLayout(countsBody)
     }
 
     private var press: IosRowPress? {

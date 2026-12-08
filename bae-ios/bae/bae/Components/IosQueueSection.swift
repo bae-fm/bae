@@ -5,6 +5,9 @@ import SwiftUI
 /// (`clear`, such as Clear playing from), and Shuffle, in the accent while
 /// on (`shuffled`).
 struct IosQueueSection: View {
+    @CountsBody(IosQueueSection.self)
+    private var countsBody
+
     private let title: Text
     private let clear: (label: Text, action: () -> Void)?
     private let shuffle: (isOn: Bool, set: (Bool) -> Void)?
@@ -48,5 +51,6 @@ struct IosQueueSection: View {
         .padding(.top, ThemeSpace.section)
         .padding(.bottom, ThemeSpace.compact)
         .padding(.horizontal, ThemeSpace.edge)
+        .countsLayout(countsBody)
     }
 }

@@ -10,6 +10,9 @@ private let logger = Logger.bae("LibraryDetailsSheet")
 /// open reads it as this iPhone last knew it, without opening it. A library
 /// with no storage says it isn't synced.
 struct LibraryDetailsSheet: View {
+    @CountsBody(LibraryDetailsSheet.self)
+    private var countsBody
+
     let library: BridgeLibrary
     let readStanding: @Sendable (_ libraryId: String) async throws -> BridgeLibraryStanding
 
@@ -41,6 +44,7 @@ struct LibraryDetailsSheet: View {
             }
         }
         .task { await load() }
+        .countsLayout(countsBody)
     }
 
     @ViewBuilder

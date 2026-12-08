@@ -7,6 +7,9 @@ import SwiftUI
 /// open offers Retry when making the same call again can get past the
 /// failure, and Details shows the causes.
 struct FailedScreen: View {
+    @CountsBody(FailedScreen.self)
+    private var countsBody
+
     let failure: ScreenFailure
     let onRetry: () -> Void
 
@@ -27,6 +30,7 @@ struct FailedScreen: View {
             ),
             details: $details
         )
+        .countsLayout(countsBody)
     }
 
     private var retry: IosNoticeButton? {

@@ -5,22 +5,28 @@ import SwiftUI
 /// closed. They no longer have access, so their rows offer no actions. The
 /// section shows only while the member has any.
 struct FormerDevices: View {
+    @CountsBody(FormerDevices.self)
+    private var countsBody
+
     let member: BridgeMember
 
     var body: some View {
-        if member.formerDeviceCount > 0 {
-            IosSection {
-                IosDisclosure(
-                    Text("Removed devices (\(Int(member.formerDeviceCount)))")
-                ) {
-                    ForEach(member.formerDevices, id: \.id) { device in
-                        IosRow(
-                            Text(verbatim: device.name),
-                            subtitle: Text(verbatim: device.state.label)
-                        )
+        Group {
+            if member.formerDeviceCount > 0 {
+                IosSection {
+                    IosDisclosure(
+                        Text("Removed devices (\(Int(member.formerDeviceCount)))")
+                    ) {
+                        ForEach(member.formerDevices, id: \.id) { device in
+                            IosRow(
+                                Text(verbatim: device.name),
+                                subtitle: Text(verbatim: device.state.label)
+                            )
+                        }
                     }
                 }
             }
         }
+        .countsLayout(countsBody)
     }
 }

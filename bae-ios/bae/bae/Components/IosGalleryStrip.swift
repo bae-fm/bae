@@ -14,6 +14,9 @@ struct IosGalleryGroup: Identifiable {
 /// shown one has the accent ring. The strip scrolls to put the shown
 /// thumbnail at its centre.
 struct IosGalleryStrip: View {
+    @CountsBody(IosGalleryStrip.self)
+    private var countsBody
+
     static let height: CGFloat = 44
 
     private let groups: [IosGalleryGroup]
@@ -74,12 +77,16 @@ struct IosGalleryStrip: View {
                 withAnimation { reader.scrollTo(shown, anchor: .center) }
             }
         }
+        .countsLayout(countsBody)
     }
 }
 
 /// A thumbnail: the picture decoded to the strip's height, or the grey tile
 /// that pulses while it downloads.
 private struct IosGalleryThumbnailButton: View {
+    @CountsBody(IosGalleryThumbnailButton.self)
+    private var countsBody
+
     let picture: GalleryPicture
     let isShown: Bool
     let action: () -> Void
@@ -127,6 +134,7 @@ private struct IosGalleryThumbnailButton: View {
                 .accessibilityHidden(true)
         }
         .task(id: picture.content) { await load() }
+        .countsLayout(countsBody)
     }
 
     @ViewBuilder

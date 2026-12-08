@@ -7,6 +7,9 @@ import SwiftUI
 /// sheet, or goes back to the field from the second step; Merge writes the
 /// merge and closes the sheet.
 struct PersonMergeSheet: View {
+    @CountsBody(PersonMergeSheet.self)
+    private var countsBody
+
     let personId: String
     let name: String
 
@@ -26,12 +29,15 @@ struct PersonMergeSheet: View {
     }
 
     var body: some View {
-        if let picked {
-            PersonMergeConfirmation(personId: personId, otherId: picked) { self.picked = nil }
+        Group {
+            if let picked {
+                PersonMergeConfirmation(personId: personId, otherId: picked) { self.picked = nil }
+            }
+            else {
+                PersonMergeFinder(personId: personId, name: name, text: initialText) { picked = $0 }
+            }
         }
-        else {
-            PersonMergeFinder(personId: personId, name: name, text: initialText) { picked = $0 }
-        }
+        .countsLayout(countsBody)
     }
 }
 
@@ -40,6 +46,9 @@ struct PersonMergeSheet: View {
 /// the sheet, each with the sections their page has. Picking one hands its id
 /// to `onPick`.
 private struct PersonMergeFinder: View {
+    @CountsBody(PersonMergeFinder.self)
+    private var countsBody
+
     let personId: String
     let name: String
     let onPick: (String) -> Void
@@ -61,50 +70,62 @@ private struct PersonMergeFinder: View {
     }
 
     var body: some View {
-        IosSheet(Text("Merge \(name) with"), end: .cancel, height: .ofContent(aboveKeyboard: true))
-        {
-            IosSection {
-                IosList {
-                    IosTextField(
-                        text: $text,
-                        placeholder: Text(verbatim: ""),
-                        title: Text("Name")
+        Group {
+            IosSheet(
+                Text("Merge \(name) with"),
+                end: .cancel,
+                height: .ofContent(aboveKeyboard: true)
+            ) {
+                IosSection {
+                    IosList {
+                        IosTextField(
+                            text: $text,
+                            placeholder: Text(verbatim: ""),
+                            title: Text("Name")
+                        )
+                        .focused($isFieldFocused)
+                    }
+                }
+                PaginatedListContainer(key: text) {
+                    PaginatedList(
+                        queries: reads.mergeFinder(personId, text),
+                        onError: { [messages] in messages.show($0) }
                     )
-                    .focused($isFieldFocused)
+                } content: { list in
+                    MergeCandidateRows(list: list, onPick: onPick)
                 }
             }
-            PaginatedListContainer(key: text) {
-                PaginatedList(
-                    queries: reads.mergeFinder(personId, text),
-                    onError: { [messages] in messages.show($0) }
-                )
-            } content: { list in
-                MergeCandidateRows(list: list, onPick: onPick)
-            }
+            .onAppear { isFieldFocused = true }
         }
-        .onAppear { isFieldFocused = true }
+        .countsLayout(countsBody)
     }
 }
 
 /// The people a merge's field finds, as the artist list draws them, in a list
 /// of their own once there are any.
 private struct MergeCandidateRows: View {
+    @CountsBody(MergeCandidateRows.self)
+    private var countsBody
+
     let list: PaginatedList<BridgeMergeCandidate>
     let onPick: (String) -> Void
 
     var body: some View {
-        if let count = list.count, count.rows > 0 {
-            IosSection {
-                IosList {
-                    ForEach(0..<list.positionCount, id: \.self) { position in
-                        row(list.row(at: position))
-                            .task(id: RowLoadID(epoch: list.loadEpoch, index: position)) {
-                                await list.holdPage(containing: position)
-                            }
+        Group {
+            if let count = list.count, count.rows > 0 {
+                IosSection {
+                    IosList {
+                        ForEach(0..<list.positionCount, id: \.self) { position in
+                            row(list.row(at: position))
+                                .task(id: RowLoadID(epoch: list.loadEpoch, index: position)) {
+                                    await list.holdPage(containing: position)
+                                }
+                        }
                     }
                 }
             }
         }
+        .countsLayout(countsBody)
     }
 
     @ViewBuilder
@@ -129,6 +150,9 @@ private struct MergeCandidateRows: View {
 /// first. Merge hands the choice to core and closes the sheet; Cancel goes
 /// back to the finder (`back`).
 private struct PersonMergeConfirmation: View {
+    @CountsBody(PersonMergeConfirmation.self)
+    private var countsBody
+
     let personId: String
     let otherId: String
     let back: () -> Void
@@ -173,6 +197,7 @@ private struct PersonMergeConfirmation: View {
                 }
             }
         }
+        .countsLayout(countsBody)
     }
 
     private func sheet<Content: View>(

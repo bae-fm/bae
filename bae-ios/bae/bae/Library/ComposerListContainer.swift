@@ -4,6 +4,9 @@ import SwiftUI
 /// The Composers view: the library's composers under its sort, each row
 /// opening the composer's page.
 struct ComposerListContainer: View {
+    @CountsBody(ComposerListContainer.self)
+    private var countsBody
+
     let criteria: [BridgeComposerSortCriterion]
 
     @Environment(Library.self)
@@ -26,10 +29,14 @@ struct ComposerListContainer: View {
                 ComposerRows(list: list)
             }
         }
+        .countsLayout(countsBody)
     }
 }
 
 private struct ComposerRows: View {
+    @CountsBody(ComposerRows.self)
+    private var countsBody
+
     let list: PaginatedList<BridgeComposerSummary>
 
     @Environment(\.openLibraryRoute)
@@ -48,6 +55,7 @@ private struct ComposerRows: View {
             }
         }
         .fitsWindow(of: list, rowHeight: rowHeight)
+        .countsLayout(countsBody)
     }
 
     @ViewBuilder

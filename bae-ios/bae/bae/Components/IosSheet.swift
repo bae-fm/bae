@@ -65,6 +65,9 @@ struct IosSheetHeight {
 /// draws in the system's grey. A sheet with a `height` sets its own detents;
 /// the caller of any other sets them.
 struct IosSheet<Content: View>: View {
+    @CountsBody(IosSheet.self)
+    private var countsBody
+
     private let title: Text
     private let end: IosSheetEnd
     private let onCancel: (() -> Void)?
@@ -138,6 +141,7 @@ struct IosSheet<Content: View>: View {
         .presentationCornerRadius(ThemeRadius.panel)
         .presentationBackground(Theme.background)
         .modifier(IosSheetDrawnDetents(height: height, measured: measured))
+        .countsLayout(countsBody)
     }
 
     /// The content, in the sheet's own scroll view when the sheet is as tall

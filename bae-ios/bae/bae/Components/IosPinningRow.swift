@@ -18,6 +18,9 @@ enum IosPinningRowState {
 /// since removed from the library (no `title`) is named in secondary text,
 /// so it doesn't read as a title.
 struct IosPinningRow: View {
+    @CountsBody(IosPinningRow.self)
+    private var countsBody
+
     private let title: String?
     private let detail: String
     private let state: IosPinningRowState
@@ -68,6 +71,7 @@ struct IosPinningRow: View {
         .frame(maxWidth: .infinity, alignment: .leading)
         // The sort priority orders the row's own elements only.
         .accessibilityElement(children: .contain)
+        .countsLayout(countsBody)
     }
 
     @ViewBuilder

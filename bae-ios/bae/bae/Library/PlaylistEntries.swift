@@ -12,6 +12,9 @@ private let logger = Logger.bae("PlaylistEntries")
 /// until the write returns, then the playlist as stored, so a failed move
 /// puts the row back.
 struct PlaylistEntries<Notice: View>: View {
+    @CountsBody(PlaylistEntries.self)
+    private var countsBody
+
     let head: BridgePlaylistHead
     let entries: BridgePlaylistEntries
     let opener: TrackMenuOpener
@@ -55,6 +58,7 @@ struct PlaylistEntries<Notice: View>: View {
         .listStyle(.plain)
         .scrollContentBackground(.hidden)
         .environment(\.defaultMinListRowHeight, 0)
+        .countsLayout(countsBody)
     }
 
     /// `notice`, then the playlist's head with Play.

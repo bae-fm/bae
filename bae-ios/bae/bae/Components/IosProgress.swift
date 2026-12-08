@@ -133,6 +133,9 @@ extension IosProgress {
 /// call's stream as the bar starts to follow it, and set as the native bar
 /// tells a step starting or ending.
 struct IosProgressContainer<Step: ProgressStep, Idle: View>: View {
+    @CountsBody(IosProgressContainer.self)
+    private var countsBody
+
     private let steps: LatestSource<Step>?
     private let look: IosProgressLook
     private let idle: Idle
@@ -164,6 +167,7 @@ struct IosProgressContainer<Step: ProgressStep, Idle: View>: View {
         .onChange(of: steps) { _, steps in
             stepping = steps?.holdsValue ?? false
         }
+        .countsLayout(countsBody)
     }
 }
 

@@ -9,6 +9,9 @@ import SwiftUI
 /// and `label` is nil: the foot has no caption and the dialog no name. A tap
 /// anywhere that is not a picture, a thumbnail or Close closes it.
 struct IosLightbox<Content: View, Strip: View>: View {
+    @CountsBody(IosLightbox.self)
+    private var countsBody
+
     private let label: String?
     private let onClose: () -> Void
     private let content: Content
@@ -48,6 +51,7 @@ struct IosLightbox<Content: View, Strip: View>: View {
         .accessibilityElement(children: .contain)
         .accessibilityLabel(label.map { Text(verbatim: $0) } ?? Text(verbatim: ""))
         .accessibilityAddTraits(.isModal)
+        .countsLayout(countsBody)
     }
 
     private var closeButton: some View {
@@ -104,6 +108,9 @@ extension IosLightbox where Strip == EmptyView {
 /// A gallery image that is loading, in its place on the lightbox's stage:
 /// a spinner over "Loading the image…".
 struct IosLightboxWait: View {
+    @CountsBody(IosLightboxWait.self)
+    private var countsBody
+
     var body: some View {
         VStack(spacing: ThemeSpace.group) {
             ProgressView()
@@ -115,6 +122,7 @@ struct IosLightboxWait: View {
                 .foregroundStyle(Theme.onFillSecondary)
         }
         .frame(maxWidth: .infinity, maxHeight: .infinity)
+        .countsLayout(countsBody)
     }
 }
 
@@ -123,6 +131,9 @@ struct IosLightboxWait: View {
 /// trying again can help, and Details (`details`) for core's error behind
 /// it.
 struct IosLightboxFailure: View {
+    @CountsBody(IosLightboxFailure.self)
+    private var countsBody
+
     private let retry: (() -> Void)?
     private let details: (() -> Void)?
 
@@ -141,5 +152,6 @@ struct IosLightboxFailure: View {
         )
         .padding(.horizontal, ThemeSpace.edge)
         .frame(maxWidth: .infinity, maxHeight: .infinity)
+        .countsLayout(countsBody)
     }
 }

@@ -6,13 +6,19 @@ import SwiftUI
 /// copy; a bug, which asks for the causes in a bug report; how many tracks an
 /// add put in the queue; or a problem the Activity sheet lists.
 struct SessionAlertContainer: View {
+    @CountsBody(SessionAlertContainer.self)
+    private var countsBody
+
     @Environment(SessionMessages.self)
     private var messages
 
     var body: some View {
-        if let shown = messages.shown {
-            alert(shown)
+        Group {
+            if let shown = messages.shown {
+                alert(shown)
+            }
         }
+        .countsLayout(countsBody)
     }
 
     private var isPresented: Binding<Bool> {

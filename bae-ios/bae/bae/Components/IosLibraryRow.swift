@@ -19,6 +19,9 @@ enum IosLibraryRowArt {
 /// work's row, as a movement under its work. No line divides the rows. A tap runs `action`; a row
 /// with no `action` opens nothing. A track's row is `IosTrackRow`.
 struct IosLibraryRow: View {
+    @CountsBody(IosLibraryRow.self)
+    private var countsBody
+
     private let title: String
     private let subtitle: String?
     private let trailing: String?
@@ -55,6 +58,7 @@ struct IosLibraryRow: View {
                 content.accessibilityElement(children: .combine)
             }
         }
+        .countsLayout(countsBody)
     }
 
     private var content: some View {

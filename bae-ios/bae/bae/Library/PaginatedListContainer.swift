@@ -12,6 +12,9 @@ struct PaginatedListContainer<
     Key: Hashable,
     Content: View
 >: View where Row.ID: Sendable {
+    @CountsBody(PaginatedListContainer.self)
+    private var countsBody
+
     private let key: Key
     private let open: () -> PaginatedList<Row>
     private let content: (PaginatedList<Row>) -> Content
@@ -60,5 +63,6 @@ struct PaginatedListContainer<
             list?.cancel()
             list = nil
         }
+        .countsLayout(countsBody)
     }
 }

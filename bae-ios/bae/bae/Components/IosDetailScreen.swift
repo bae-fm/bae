@@ -9,6 +9,9 @@ import SwiftUI
 /// page names the person (`person`) to show in the bar, whose scroll object
 /// this screen keeps up to date with how far the content has scrolled.
 struct IosDetailScreen<Trailing: View, Content: View, NowPlaying: View>: View {
+    @CountsBody(IosDetailScreen.self)
+    private var countsBody
+
     private let back: Text
     private let person: IosBarPerson?
     private let trailing: Trailing
@@ -49,5 +52,6 @@ struct IosDetailScreen<Trailing: View, Content: View, NowPlaying: View>: View {
                 nowPlaying.iosMiniPlayerPlacement()
             }
         }
+        .countsLayout(countsBody)
     }
 }

@@ -7,6 +7,9 @@ import SwiftUI
 /// is never shown beside the QR code, which can carry more than a person
 /// typing the code needs.
 struct IosScanCode<Buttons: View>: View {
+    @CountsBody(IosScanCode.self)
+    private var countsBody
+
     private let instruction: Text
     private let qr: String
     private let buttons: Buttons
@@ -33,5 +36,6 @@ struct IosScanCode<Buttons: View>: View {
         }
         .padding(.vertical, ThemeSpace.related)
         .frame(maxWidth: .infinity)
+        .countsLayout(countsBody)
     }
 }

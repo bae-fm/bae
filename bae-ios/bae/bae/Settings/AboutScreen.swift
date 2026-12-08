@@ -3,6 +3,9 @@ import SwiftUI
 
 /// About: bae's logo, 96 points wide, over the version installed.
 struct AboutScreen: View {
+    @CountsBody(AboutScreen.self)
+    private var countsBody
+
     let back: Text
 
     /// The logo's width, as the board draws it.
@@ -22,5 +25,6 @@ struct AboutScreen: View {
                 }
             }
         }
+        .countsLayout(countsBody)
     }
 }

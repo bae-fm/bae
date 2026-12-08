@@ -14,6 +14,9 @@ struct IosPinningState: Equatable {
 /// `IosScreen` titled Pinning with Back to the library (`back`), Retry and
 /// Pause or Resume at the bar's end as `state` allows them, over `content`.
 struct IosPinningScreen<Content: View>: View {
+    @CountsBody(IosPinningScreen.self)
+    private var countsBody
+
     private let back: Text
     private let state: IosPinningState
     private let onRetry: () -> Void
@@ -46,5 +49,6 @@ struct IosPinningScreen<Content: View>: View {
         } content: {
             content
         }
+        .countsLayout(countsBody)
     }
 }

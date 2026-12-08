@@ -47,6 +47,9 @@ enum IosRowLead {
 /// The trailing control stays apart from the row's press and words, so a
 /// tap and VoiceOver reach it on its own.
 struct IosRow<Trailing: View>: View {
+    @CountsBody(IosRow.self)
+    private var countsBody
+
     typealias Look = IosRowLook
     typealias Press = IosRowPress
     typealias Lead = IosRowLead
@@ -102,6 +105,7 @@ struct IosRow<Trailing: View>: View {
         .accessibilityElement(children: .contain)
         .disabled(isOff)
         .opacity(isOff ? ThemeOpacity.off : 1)
+        .countsLayout(countsBody)
     }
 
     /// Whether the row ends in a control of its own, such as a switch or a
@@ -235,18 +239,24 @@ extension IosRow where Trailing == EmptyView {
 
 /// The symbol or the person's picture that leads a row.
 private struct LeadView: View {
+    @CountsBody(LeadView.self)
+    private var countsBody
+
     let lead: IosRowLead
 
     var body: some View {
-        switch lead {
-        case .symbol(let name):
-            Image(systemName: name)
-                .themeIcon(.medium)
-                .foregroundStyle(Theme.accent)
-                .accessibilityHidden(true)
-        case .avatar(let initials, let picture):
-            Avatar(initials: initials, picture: picture, size: ThemeSize.rowArtwork)
+        Group {
+            switch lead {
+            case .symbol(let name):
+                Image(systemName: name)
+                    .themeIcon(.medium)
+                    .foregroundStyle(Theme.accent)
+                    .accessibilityHidden(true)
+            case .avatar(let initials, let picture):
+                Avatar(initials: initials, picture: picture, size: ThemeSize.rowArtwork)
+            }
         }
+        .countsLayout(countsBody)
     }
 }
 

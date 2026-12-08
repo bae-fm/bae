@@ -8,6 +8,9 @@ private let logger = Logger.bae("IosRemotePicture")
 /// never stores: the missing-art tile with a spinner until the bytes
 /// arrive. A fetch that fails shows its error, and the tile stays empty.
 struct IosRemotePicture: View {
+    @CountsBody(IosRemotePicture.self)
+    private var countsBody
+
     let address: String
     var cornerRadius: CGFloat = ThemeRadius.artwork
 
@@ -37,6 +40,7 @@ struct IosRemotePicture: View {
             .aspectRatio(1, contentMode: .fit)
             .clipShape(.rect(cornerRadius: cornerRadius))
             .task(id: address) { await load() }
+            .countsLayout(countsBody)
     }
 
     private func load() async {

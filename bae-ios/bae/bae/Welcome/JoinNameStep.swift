@@ -6,6 +6,9 @@ import SwiftUI
 /// is blank. Back returns to the welcome. A name core refuses shows as the
 /// step's error.
 struct JoinNameStep: View {
+    @CountsBody(JoinNameStep.self)
+    private var countsBody
+
     let libraryName: String
     @Binding
     var name: String
@@ -38,5 +41,6 @@ struct JoinNameStep: View {
         }
         .environment(\.iosBack, onBack)
         .onAppear { focused = true }
+        .countsLayout(countsBody)
     }
 }

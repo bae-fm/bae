@@ -10,6 +10,9 @@ import SwiftUI
 /// writes its header's height to `scroll`, which the bar's person title
 /// compares with how far the page has scrolled.
 struct IosPersonPage<Sections: View>: View {
+    @CountsBody(IosPersonPage.self)
+    private var countsBody
+
     private let head: BridgePersonHead
     private let shown: BridgePersonShownText?
     private let scroll: IosPersonScroll
@@ -56,6 +59,7 @@ struct IosPersonPage<Sections: View>: View {
             }
         }
         .padding(.bottom, ThemeSpace.section)
+        .countsLayout(countsBody)
     }
 
     private var header: some View {
@@ -111,6 +115,9 @@ struct IosPersonPage<Sections: View>: View {
 /// A person's bio in secondary text: four lines, then More, which shows the
 /// whole of a bio that is longer.
 private struct IosPersonBio: View {
+    @CountsBody(IosPersonBio.self)
+    private var countsBody
+
     let bio: String
 
     @State
@@ -141,6 +148,7 @@ private struct IosPersonBio: View {
         }
         .padding(.top, ThemeSpace.edge)
         .padding(.horizontal, ThemeSpace.edge)
+        .countsLayout(countsBody)
     }
 
     private var bioText: some View {

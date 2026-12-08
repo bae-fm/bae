@@ -7,6 +7,9 @@ import SwiftUI
 /// and the screen stays open with the new value checked, as iOS's own
 /// settings do.
 struct SettingsChoiceScreen<Choice: Hashable>: View {
+    @CountsBody(SettingsChoiceScreen.self)
+    private var countsBody
+
     let title: Text
     let back: Text
     let choices: [Choice]
@@ -27,6 +30,7 @@ struct SettingsChoiceScreen<Choice: Hashable>: View {
                 )
             }
         }
+        .countsLayout(countsBody)
     }
 }
 
@@ -35,6 +39,9 @@ struct SettingsChoiceScreen<Choice: Hashable>: View {
 /// the list. Choosing the value already chosen writes nothing. A page that
 /// shows the choices among its other sections uses it directly.
 struct SettingsChoiceSection<Choice: Hashable>: View {
+    @CountsBody(SettingsChoiceSection.self)
+    private var countsBody
+
     var title: Text?
     let choices: [Choice]
     let chosen: Choice
@@ -56,5 +63,6 @@ struct SettingsChoiceSection<Choice: Hashable>: View {
                 }
             }
         }
+        .countsLayout(countsBody)
     }
 }

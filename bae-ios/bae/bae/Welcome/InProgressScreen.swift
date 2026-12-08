@@ -4,6 +4,9 @@ import SwiftUI
 /// A screen a call in flight fills: what it shows, centred, across the
 /// screen's width less its margins.
 struct InProgressScreen<Content: View>: View {
+    @CountsBody(InProgressScreen.self)
+    private var countsBody
+
     private let content: Content
 
     init(@ViewBuilder content: () -> Content) {
@@ -19,18 +22,23 @@ struct InProgressScreen<Content: View>: View {
             .padding(ThemeSpace.page)
             .frame(maxWidth: .infinity, maxHeight: .infinity)
         }
+        .countsLayout(countsBody)
     }
 }
 
 /// A wait no step of which runs yet, on the screen it fills: a spinner
 /// beside the words that name it.
 struct LoadingScreen: View {
+    @CountsBody(LoadingScreen.self)
+    private var countsBody
+
     let work: LoadingWork
 
     var body: some View {
         InProgressScreen {
             IosSpinner(work.title)
         }
+        .countsLayout(countsBody)
     }
 }
 
@@ -38,6 +46,9 @@ struct LoadingScreen: View {
 /// `title` beside a spinner, until it runs a step, then the step over its
 /// bar in its place.
 struct StepsScreen<Step: ProgressStep>: View {
+    @CountsBody(StepsScreen.self)
+    private var countsBody
+
     let steps: LatestSource<Step>
     let title: Text
 
@@ -48,16 +59,21 @@ struct StepsScreen<Step: ProgressStep>: View {
                     .frame(maxWidth: .infinity)
             }
         }
+        .countsLayout(countsBody)
     }
 }
 
 /// The screen of a device reset that `reset` follows, which reads where the
 /// reset stands as that changes.
 struct ResettingScreenContainer: View {
+    @CountsBody(ResettingScreenContainer.self)
+    private var countsBody
+
     let reset: DeviceResetSteps
 
     var body: some View {
         ResettingScreen(status: reset.status, steps: reset.steps)
+            .countsLayout(countsBody)
     }
 }
 
@@ -65,6 +81,9 @@ struct ResettingScreenContainer: View {
 /// it runs (`steps`) over its bar, or a spinner beside what it waits on
 /// (`status`), which before its first report is the reset itself.
 struct ResettingScreen: View {
+    @CountsBody(ResettingScreen.self)
+    private var countsBody
+
     let status: BridgeBootstrapStatus?
     let steps: LatestSource<BridgeBootstrapStep>
 
@@ -78,5 +97,6 @@ struct ResettingScreen: View {
                 .frame(maxWidth: .infinity)
             }
         }
+        .countsLayout(countsBody)
     }
 }

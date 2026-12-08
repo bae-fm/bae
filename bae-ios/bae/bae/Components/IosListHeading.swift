@@ -11,6 +11,9 @@ import SwiftUI
 /// background, for a heading the list holds under the bar while its rows
 /// scroll beneath it.
 struct IosListHeading: View {
+    @CountsBody(IosListHeading.self)
+    private var countsBody
+
     private let title: Text
     private let isLead: Bool
     private let isQuiet: Bool
@@ -55,6 +58,7 @@ struct IosListHeading: View {
         .padding(.leading, leading)
         .padding(.trailing, ThemeSpace.edge)
         .background(isPinned ? AnyShapeStyle(Theme.background) : AnyShapeStyle(.clear))
+        .countsLayout(countsBody)
     }
 
     private var headline: some View {

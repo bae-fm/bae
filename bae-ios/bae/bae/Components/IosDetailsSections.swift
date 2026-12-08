@@ -35,6 +35,9 @@ struct IosDetailsSection: Hashable {
 /// The sections of a track's Credits, one under another,
 /// each its heading over its rows.
 struct IosDetailsSections: View {
+    @CountsBody(IosDetailsSections.self)
+    private var countsBody
+
     private let sections: [IosDetailsSection]
 
     init(_ sections: [IosDetailsSection]) {
@@ -53,11 +56,15 @@ struct IosDetailsSections: View {
             .accessibilityElement(children: .contain)
             .accessibilityLabel(Text(verbatim: section.title))
         }
+        .countsLayout(countsBody)
     }
 }
 
 /// A row.
 private struct IosDetailsRowView: View {
+    @CountsBody(IosDetailsRowView.self)
+    private var countsBody
+
     let row: IosDetailsRow
 
     /// How far a level of a work's parts indents.
@@ -68,6 +75,7 @@ private struct IosDetailsRowView: View {
             .padding(.vertical, ThemeSpace.related)
             .padding(.horizontal, ThemeSpace.edge)
             .frame(maxWidth: .infinity, alignment: .leading)
+            .countsLayout(countsBody)
     }
 
     private var content: some View {
@@ -99,6 +107,9 @@ private struct IosDetailsRowView: View {
 
 /// One line of words, which opens the page its `link` names when it has one.
 struct IosDetailsLineView: View {
+    @CountsBody(IosDetailsLineView.self)
+    private var countsBody
+
     let line: IosDetailsLine
     let text: ThemeText
     let color: Color
@@ -110,18 +121,21 @@ struct IosDetailsLineView: View {
         let words = Text(verbatim: line.text)
             .themeText(text)
             .foregroundStyle(color)
-        if let link = line.link {
-            Button {
-                open(link)
-            } label: {
-                words.contentShape(.rect)
+        Group {
+            if let link = line.link {
+                Button {
+                    open(link)
+                } label: {
+                    words.contentShape(.rect)
+                }
+                .buttonStyle(.plain)
+                .accessibilityRemoveTraits(.isButton)
+                .accessibilityAddTraits(.isLink)
             }
-            .buttonStyle(.plain)
-            .accessibilityRemoveTraits(.isButton)
-            .accessibilityAddTraits(.isLink)
+            else {
+                words
+            }
         }
-        else {
-            words
-        }
+        .countsLayout(countsBody)
     }
 }

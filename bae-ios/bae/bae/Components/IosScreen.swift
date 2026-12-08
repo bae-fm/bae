@@ -11,6 +11,9 @@ import SwiftUI
 /// screen, the bars included. A screen pushed on a navigation stack closes
 /// with a swipe from the leading edge, as iOS's own screens do.
 struct IosScreen<Trailing: View, Content: View>: View {
+    @CountsBody(IosScreen.self)
+    private var countsBody
+
     private let title: Text?
     private let isLarge: Bool
     private let back: Text?
@@ -57,6 +60,7 @@ struct IosScreen<Trailing: View, Content: View>: View {
         .background(Theme.background)
         .toolbar(.hidden, for: .navigationBar)
         .iosSwipeBack()
+        .countsLayout(countsBody)
     }
 }
 

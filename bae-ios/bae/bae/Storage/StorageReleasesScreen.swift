@@ -7,6 +7,9 @@ import SwiftUI
 /// them, the ones this iPhone keeps whole, or the rest, and a line under it
 /// counts the shown list.
 struct StorageReleasesScreen: View {
+    @CountsBody(StorageReleasesScreen.self)
+    private var countsBody
+
     let back: Text
 
     @State
@@ -32,6 +35,7 @@ struct StorageReleasesScreen: View {
                 }
             }
         }
+        .countsLayout(countsBody)
     }
 }
 
@@ -39,6 +43,9 @@ struct StorageReleasesScreen: View {
 /// screen, and placeholders for the rest. Choosing another filter opens its
 /// list, and the rows of the last one stay until the new ones answer.
 private struct ReleaseList: View {
+    @CountsBody(ReleaseList.self)
+    private var countsBody
+
     let filter: BridgePhoneReleaseFilter
 
     @Environment(SettingsCalls.self)
@@ -73,6 +80,7 @@ private struct ReleaseList: View {
                 }
             }
         }
+        .countsLayout(countsBody)
     }
 
     /// "8 releases · 3.1 GB", from the list's count, which always carries the
@@ -89,6 +97,9 @@ private struct ReleaseList: View {
 }
 
 private struct ReleaseRows: View {
+    @CountsBody(ReleaseRows.self)
+    private var countsBody
+
     let list: PaginatedList<BridgePhoneReleaseRow>
 
     @State
@@ -105,6 +116,7 @@ private struct ReleaseRows: View {
             }
         }
         .fitsWindow(of: list, rowHeight: rowHeight)
+        .countsLayout(countsBody)
     }
 
     @ViewBuilder

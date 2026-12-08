@@ -5,7 +5,7 @@ import XCTest
 /// The scrolls and drags that move a screen's parts on every frame. UIKit
 /// reads each one, or SwiftUI reads it only where it changes a threshold, so
 /// no frame of the motion makes SwiftUI run a view's body: the screen's views
-/// count each body run (`SwiftUIWork`) and the tests read the counts.
+/// count each body run (`CountsBody`) and the tests read the counts.
 final class ScrollAndDragTests: XCTestCase {
     /// How far one drag of a finger moves the content: a quarter of the
     /// screen's height.
@@ -27,13 +27,13 @@ final class ScrollAndDragTests: XCTestCase {
         // The first drag pins the first heading, which is one change of
         // what its section shows.
         try await screen.scroll(drag(screen))
-        let pinned = try await screen.settledCount(of: .gridSection)
+        let pinned = try await screen.settledBodies(of: "GroupedSection")
         // Two shorter drags keep Ivo Dane's tiles under the heading, short
         // of where the grid builds the next artist's section.
         try await screen.scroll(drag(screen) / 2)
         try await screen.scroll(drag(screen) / 2)
 
-        let after = try await screen.settledCount(of: .gridSection)
+        let after = try await screen.settledBodies(of: "GroupedSection")
         XCTAssertEqual(after, pinned)
     }
 
@@ -43,11 +43,11 @@ final class ScrollAndDragTests: XCTestCase {
     func testPullingTheFullPlayerRunsNoBody() async throws {
         let screen = try await HostedScreen.library(for: self)
         try await screen.openFullPlayer()
-        let before = try await screen.settledCount(of: .fullPlayer)
+        let before = try await screen.settledBodies(of: "IosFullPlayerContainer")
 
         try await screen.pullFullPlayer(screen.window.bounds.height * 0.04)
 
-        let after = try await screen.settledCount(of: .fullPlayer)
+        let after = try await screen.settledBodies(of: "IosFullPlayerContainer")
         XCTAssertEqual(after, before)
         XCTAssertNotNil(
             screen.find(HostedScreen.fullPlayerQueue),
@@ -77,11 +77,11 @@ final class ScrollAndDragTests: XCTestCase {
         // The page's storage line comes from a read of its own, which lands
         // after the tracks and runs the page's body again.
         _ = try await screen.element(.text("Queued to upload"))
-        let before = try await screen.settledCount(of: .swipeBack)
+        let before = try await screen.settledBodies(of: "IosSwipeBack")
 
         try await screen.swipeBack(screen.window.bounds.width * 0.2)
 
-        let after = try await screen.settledCount(of: .swipeBack)
+        let after = try await screen.settledBodies(of: "IosSwipeBack")
         XCTAssertEqual(after, before)
         XCTAssertNotNil(screen.find(track), "a short swipe leaves the album open")
     }
@@ -98,7 +98,7 @@ final class ScrollAndDragTests: XCTestCase {
         // The page lists its first two albums, and grows as its reads land:
         // the drag starts once the second row shows.
         _ = try await screen.element(.button("Album 10"))
-        let before = try await screen.settledCount(of: .personBarTitle)
+        let before = try await screen.settledBodies(of: "IosBarPersonTitleContent")
 
         // The page is shorter than the screen, so the drag stretches it, and
         // it springs back once the finger lets go: the bar names the person
@@ -112,7 +112,7 @@ final class ScrollAndDragTests: XCTestCase {
         XCTAssertTrue(title.isAccessibilityElement, "VoiceOver reads the bar's title")
         XCTAssertEqual(title.accessibilityLabel, "Mara Quill")
 
-        let after = try await screen.settledCount(of: .personBarTitle)
+        let after = try await screen.settledBodies(of: "IosBarPersonTitleContent")
         XCTAssertEqual(after, before)
     }
 }

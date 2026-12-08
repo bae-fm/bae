@@ -5,6 +5,9 @@ import SwiftUI
 /// list, in from the list's text edge. A note about one list is that
 /// `IosSection`'s `note`.
 struct IosNote: View {
+    @CountsBody(IosNote.self)
+    private var countsBody
+
     private let text: Text
 
     init(_ text: Text) {
@@ -19,5 +22,6 @@ struct IosNote: View {
             .frame(maxWidth: .infinity, alignment: .leading)
             .padding(.top, ThemeSpace.related)
             .padding(.horizontal, ThemeSpace.page)
+            .countsLayout(countsBody)
     }
 }

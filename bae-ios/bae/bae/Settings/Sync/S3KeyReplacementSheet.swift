@@ -8,6 +8,9 @@ import SwiftUI
 /// again as typed, with why above them. Cancel closes the sheet and stops a
 /// check that runs.
 struct S3KeyReplacementSheet: View {
+    @CountsBody(S3KeyReplacementSheet.self)
+    private var countsBody
+
     /// What the fields hold as the sheet opens.
     struct Typed {
         var keyId = ""
@@ -57,6 +60,7 @@ struct S3KeyReplacementSheet: View {
         }
         // The caret starts in the first field left to fill.
         .onAppear { focus = keyId.isEmpty ? .id : .secret }
+        .countsLayout(countsBody)
     }
 
     private var isChecking: Bool { replacement.sheet == .checking }

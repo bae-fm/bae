@@ -10,6 +10,9 @@ import SwiftUI
 /// While the invite's request waits for a decision the alert for it covers
 /// the row.
 struct InviteRow: View {
+    @CountsBody(InviteRow.self)
+    private var countsBody
+
     let invite: BridgeInvite
     let onOpen: () -> Void
 
@@ -17,24 +20,27 @@ struct InviteRow: View {
     private var syncStatus
 
     var body: some View {
-        if case .code(_, .joining(let name, let initials)) = invite.shown {
-            IosRow(
-                Text(verbatim: name),
-                subtitle: Text(verbatim: invite.label),
-                lead: .avatar(initials: initials, picture: nil),
-                tag: Text("Joining")
-            )
+        Group {
+            if case .code(_, .joining(let name, let initials)) = invite.shown {
+                IosRow(
+                    Text(verbatim: name),
+                    subtitle: Text(verbatim: invite.label),
+                    lead: .avatar(initials: initials, picture: nil),
+                    tag: Text("Joining")
+                )
+            }
+            else {
+                IosRow(
+                    Text(verbatim: invite.label),
+                    subtitle: subtitle,
+                    tone: invite.held == nil ? nil : .danger,
+                    lead: .avatar(initials: invite.labelInitials, picture: nil),
+                    tag: Text("Invited"),
+                    press: .opens(onOpen)
+                )
+            }
         }
-        else {
-            IosRow(
-                Text(verbatim: invite.label),
-                subtitle: subtitle,
-                tone: invite.held == nil ? nil : .danger,
-                lead: .avatar(initials: invite.labelInitials, picture: nil),
-                tag: Text("Invited"),
-                press: .opens(onOpen)
-            )
-        }
+        .countsLayout(countsBody)
     }
 
     private var subtitle: Text? {

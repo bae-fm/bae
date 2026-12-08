@@ -7,6 +7,9 @@ import SwiftUI
 /// The rows it shows (the children) follow in the same list. The disclosure
 /// keeps whether it is open, which nothing else reads.
 struct IosDisclosure<Children: View>: View {
+    @CountsBody(IosDisclosure.self)
+    private var countsBody
+
     private let label: Text
     @State
     private var isOpen: Bool
@@ -50,5 +53,6 @@ struct IosDisclosure<Children: View>: View {
                 children
             }
         }
+        .countsLayout(countsBody)
     }
 }

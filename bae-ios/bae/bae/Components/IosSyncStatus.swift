@@ -13,6 +13,9 @@ struct IosSyncFix {
 /// in the accent that fixes it (`fix`); then when this iPhone last synced
 /// (`lastSynced`). Each shows only when given.
 struct IosSyncStatus<Countdown: View>: View {
+    @CountsBody(IosSyncStatus.self)
+    private var countsBody
+
     private let status: Text
     private let tone: StatusTone?
     private let cause: Text?
@@ -53,6 +56,7 @@ struct IosSyncStatus<Countdown: View>: View {
                 }
             }
         }
+        .countsLayout(countsBody)
     }
 
     /// The Status row with the state on its first line, and the cause and

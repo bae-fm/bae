@@ -6,6 +6,9 @@ import SwiftUI
 /// Main chip and the accent ring, then Browse sources…, which opens the
 /// pictures screen, and Add picture…, which `add` runs.
 struct IosKeptPictures<Add: View>: View {
+    @CountsBody(IosKeptPictures.self)
+    private var countsBody
+
     /// The kept pictures, `nil` while the read of them has not answered.
     let pictures: [BridgePersonPicture]?
     /// Opens the pictures screen.
@@ -45,6 +48,7 @@ struct IosKeptPictures<Add: View>: View {
             }
         }
         .frame(maxWidth: .infinity, alignment: .leading)
+        .countsLayout(countsBody)
     }
 
     private func tile(_ picture: BridgePersonPicture) -> some View {

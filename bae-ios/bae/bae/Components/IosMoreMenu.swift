@@ -7,6 +7,9 @@ import SwiftUI
 /// row of a list, or where the screen names its options, such as Album
 /// options.
 struct IosMoreMenu<Menu: View>: View {
+    @CountsBody(IosMoreMenu.self)
+    private var countsBody
+
     private let label: Text
     private let menu: Menu
 
@@ -36,6 +39,7 @@ struct IosMoreMenu<Menu: View>: View {
         // high and the button ends 6 points from the list's edge.
         .padding(.vertical, endsRow ? -ThemeSpace.fieldInset : 0)
         .padding(.trailing, endsRow ? -ThemeSpace.fieldInset : 0)
+        .countsLayout(countsBody)
     }
 }
 

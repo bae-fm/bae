@@ -5,6 +5,9 @@ import SwiftUI
 /// and the accent's swatches. Each choice writes the appearance preferences,
 /// which the whole app follows at once.
 struct AppearanceSettingsScreen: View {
+    @CountsBody(AppearanceSettingsScreen.self)
+    private var countsBody
+
     let back: Text
 
     private var preferences = AppearancePreferences()
@@ -63,6 +66,7 @@ struct AppearanceSettingsScreen: View {
                 )
             }
         }
+        .countsLayout(countsBody)
     }
 }
 

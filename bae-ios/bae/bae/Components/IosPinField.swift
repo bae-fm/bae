@@ -8,6 +8,9 @@ import SwiftUI
 /// every box ringed in red; `waiting` names a wait under them after a
 /// spinner. `off` dims the boxes and takes no typing.
 struct IosPinField: View {
+    @CountsBody(IosPinField.self)
+    private var countsBody
+
     @Binding
     private var code: String
     private let digits: Int
@@ -53,6 +56,7 @@ struct IosPinField: View {
         .padding(.horizontal, ThemeSpace.edge)
         .frame(maxWidth: .infinity, alignment: .leading)
         .onAppear { isFocused = !isOff }
+        .countsLayout(countsBody)
     }
 
     private var cells: some View {

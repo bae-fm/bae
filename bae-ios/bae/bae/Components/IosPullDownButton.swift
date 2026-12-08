@@ -7,6 +7,9 @@ import SwiftUI
 /// capsule on the accent's tint in the detail size, with the up-down chevron
 /// of a choice its menu changes.
 struct IosPullDownButton<Menu: View>: View {
+    @CountsBody(IosPullDownButton.self)
+    private var countsBody
+
     private let choice: Text
     private let tinted: Bool
     private let menu: Menu
@@ -34,5 +37,6 @@ struct IosPullDownButton<Menu: View>: View {
         }
         .menuStyle(.button)
         .buttonStyle(.plain)
+        .countsLayout(countsBody)
     }
 }

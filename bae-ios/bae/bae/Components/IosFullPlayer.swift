@@ -31,6 +31,9 @@ struct IosFullPlayerLibraryTrack {
 /// bae names where the volume is set in place of the slider. More opens the
 /// track menu of a track the library holds.
 struct IosFullPlayer: View {
+    @CountsBody(IosFullPlayer.self)
+    private var countsBody
+
     private let title: String
     private let library: IosFullPlayerLibraryTrack?
     private let isPlaying: Bool
@@ -68,6 +71,8 @@ struct IosFullPlayer: View {
     private static var grabberHeight: CGFloat { 5 }
 
     var body: some View {
+        // swiftlint:disable:next redundant_discardable_let
+        let _ = countsBody
         VStack(spacing: 0) {
             Capsule()
                 .fill(Theme.hairlineStrong)
@@ -233,6 +238,9 @@ struct IosFullPlayerActions {
 /// moves. The drag moves the output as it goes and sets the level it ends
 /// on, and the line shows that level until the set returns.
 private struct IosVolumeLine: View {
+    @CountsBody(IosVolumeLine.self)
+    private var countsBody
+
     let level: Float
     let onDrag: (Float) -> Void
     let onSet: (Float) async -> Void
@@ -280,6 +288,7 @@ private struct IosVolumeLine: View {
                 onDecrement: { set(max(0, (dragged ?? level) - Self.adjustStep)) }
             )
         }
+        .countsLayout(countsBody)
     }
 
     private func share(_ x: CGFloat, of width: CGFloat) -> Float {
@@ -300,10 +309,14 @@ private struct IosVolumeLine: View {
 /// The player's seek line, which reads the track's playback line here so that
 /// a new line re-evaluates it alone.
 private struct PlayerSeekLine: View {
+    @CountsBody(PlayerSeekLine.self)
+    private var countsBody
+
     let playbackStore: PlaybackStore
     let onSeek: (Double) -> Void
 
     var body: some View {
         IosSeekLine(line: playbackStore.trackLine, onSeek: onSeek)
+            .countsLayout(countsBody)
     }
 }

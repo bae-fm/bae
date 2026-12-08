@@ -14,6 +14,9 @@ enum IosS3KeyField: Hashable {
 /// `checking`: bae is checking the key, with a spinner under the list in
 /// place of the note, and the fields keep the key as typed.
 struct IosS3KeyFields: View {
+    @CountsBody(IosS3KeyFields.self)
+    private var countsBody
+
     @Binding
     private var keyId: String
     @Binding
@@ -84,5 +87,6 @@ struct IosS3KeyFields: View {
             }
         }
         .frame(maxWidth: .infinity, alignment: .leading)
+        .countsLayout(countsBody)
     }
 }

@@ -8,6 +8,9 @@ import SwiftUI
 /// or people (Everyone) glyph at the facts line's end; nil on a playlist
 /// someone else shared.
 struct IosPlaylistHeader: View {
+    @CountsBody(IosPlaylistHeader.self)
+    private var countsBody
+
     private let name: String
     private let owner: BridgeMemberRef
     private let facts: String
@@ -62,6 +65,7 @@ struct IosPlaylistHeader: View {
         } actions: {
             IosButton(Text("Play"), large: true, action: onPlay)
         }
+        .countsLayout(countsBody)
     }
 
     private func sharingGlyph(_ sharing: BridgeSharing) -> some View {

@@ -68,6 +68,9 @@ private struct AddDeviceSheetModifier: ViewModifier {
 /// to type; "Adding <name>…" once the person added a new device, then that
 /// it was added; or that the code ended or the request was refused.
 struct AddDeviceSheet: View {
+    @CountsBody(AddDeviceSheet.self)
+    private var countsBody
+
     let pairing: AddDevicePairing
 
     @Environment(MembershipStore.self)
@@ -84,6 +87,7 @@ struct AddDeviceSheet: View {
         ) {
             content
         }
+        .countsLayout(countsBody)
     }
 
     @ViewBuilder

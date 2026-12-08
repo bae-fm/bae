@@ -6,6 +6,9 @@ import SwiftUI
 /// and the removed devices in their own list. Add device opens the Add a
 /// device sheet over the screen, which also opens at once when `adding`.
 struct DevicesScreen: View {
+    @CountsBody(DevicesScreen.self)
+    private var countsBody
+
     let back: Text
 
     @Environment(MembershipStore.self)
@@ -61,12 +64,16 @@ struct DevicesScreen: View {
         .task {
             if adding { pairing.open(sync: sync, store: membership) }
         }
+        .countsLayout(countsBody)
     }
 }
 
 /// A member's active devices, in the order core gives them: this device
 /// first. A device that can be removed has a menu with Remove….
 struct DeviceRows: View {
+    @CountsBody(DeviceRows.self)
+    private var countsBody
+
     let member: BridgeMember
     let removal: DeviceRemoval
 
@@ -86,5 +93,6 @@ struct DeviceRows: View {
                 )
             }
         }
+        .countsLayout(countsBody)
     }
 }

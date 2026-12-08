@@ -6,6 +6,9 @@ import SwiftUI
 /// name with Add, off until the field holds one. Renaming a name or removing
 /// it changes every credit that prints it.
 struct IosOtherNames: View {
+    @CountsBody(IosOtherNames.self)
+    private var countsBody
+
     /// One name the editor lists: a stored name or one added here.
     struct Name: Identifiable {
         let id: String
@@ -42,6 +45,7 @@ struct IosOtherNames: View {
                 action: add
             )
         }
+        .countsLayout(countsBody)
     }
 
     private func row(

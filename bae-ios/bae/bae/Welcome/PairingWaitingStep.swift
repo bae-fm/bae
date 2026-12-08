@@ -7,6 +7,9 @@ import SwiftUI
 /// pairing's progress, as a restore's. Back leaves the screen, which ends
 /// the pairing.
 struct PairingWaitingStep: View {
+    @CountsBody(PairingWaitingStep.self)
+    private var countsBody
+
     let status: BridgeBootstrapStatus?
     let steps: LatestSource<BridgeBootstrapStep>?
     let cancellable: Bool
@@ -14,29 +17,32 @@ struct PairingWaitingStep: View {
     let onBack: () -> Void
 
     var body: some View {
-        if case .waitingForApproval(let confirmation) = status {
-            IosScreen(Text("Add device"), back: Text("Back")) {
-                IosStep(
-                    Text("Check that your other device shows this code"),
-                    text: Text("Then add this device there.")
-                ) {
-                    IosMatchCode(
-                        confirmation,
-                        waiting: Text("Waiting for your other device…")
-                    )
+        Group {
+            if case .waitingForApproval(let confirmation) = status {
+                IosScreen(Text("Add device"), back: Text("Back")) {
+                    IosStep(
+                        Text("Check that your other device shows this code"),
+                        text: Text("Then add this device there.")
+                    ) {
+                        IosMatchCode(
+                            confirmation,
+                            waiting: Text("Waiting for your other device…")
+                        )
+                    }
                 }
+                .environment(\.iosBack, onBack)
             }
-            .environment(\.iosBack, onBack)
+            else {
+                CodeRunningStep(
+                    status: status,
+                    openSteps: nil,
+                    steps: steps,
+                    cancellable: cancellable,
+                    onCancel: onCancel
+                )
+            }
         }
-        else {
-            CodeRunningStep(
-                status: status,
-                openSteps: nil,
-                steps: steps,
-                cancellable: cancellable,
-                onCancel: onCancel
-            )
-        }
+        .countsLayout(countsBody)
     }
 }
 
@@ -44,6 +50,9 @@ struct PairingWaitingStep: View {
 /// declined, expired or closed on the other device: one step that says so
 /// and what to do. OK returns to the welcome, as Back does.
 struct PairingEndedStep: View {
+    @CountsBody(PairingEndedStep.self)
+    private var countsBody
+
     let onOK: () -> Void
 
     var body: some View {
@@ -57,5 +66,6 @@ struct PairingEndedStep: View {
             }
         }
         .environment(\.iosBack, onOK)
+        .countsLayout(countsBody)
     }
 }

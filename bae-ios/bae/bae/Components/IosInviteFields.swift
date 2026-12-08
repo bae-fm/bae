@@ -7,6 +7,9 @@ import SwiftUI
 /// lasts, each a segmented control in a row. The first field takes the
 /// caret as the form opens.
 struct IosInviteFields: View {
+    @CountsBody(IosInviteFields.self)
+    private var countsBody
+
     private let storage: InviteStorage
     @Binding
     private var email: String
@@ -54,6 +57,7 @@ struct IosInviteFields: View {
         .onChange(of: usesOwnKey) { _, usesOwnKey in
             if !usesOwnKey { focusFirstField() }
         }
+        .countsLayout(countsBody)
     }
 
     private func focusFirstField() {

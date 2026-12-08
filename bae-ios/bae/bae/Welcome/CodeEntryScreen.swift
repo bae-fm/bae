@@ -14,6 +14,9 @@ import SwiftUI
 /// stops says so in an alert. Cancel on the sheet, or leaving the scanner,
 /// closes the flow (`onClose`).
 struct CodeEntryScreen<Background: View>: View {
+    @CountsBody(CodeEntryScreen.self)
+    private var countsBody
+
     @State
     private var form: BootstrapCodeForm
     /// The camera the scanner reads from while it shows, as it does until
@@ -108,6 +111,7 @@ struct CodeEntryScreen<Background: View>: View {
         // Leaving stops a restore; a join's call is dropped and the join
         // resumes at bae's next start.
         .onDisappear { form.leave() }
+        .countsLayout(countsBody)
     }
 
     /// Close the scanner whose camera did not start, for Enter code, and say
@@ -199,6 +203,9 @@ struct CodeEntryScreen<Background: View>: View {
 /// kept. Restore reads the code, off until the field holds something; the
 /// running restore takes the screen. Back leaves (`onBack`).
 struct RestoreOverScreen: View {
+    @CountsBody(RestoreOverScreen.self)
+    private var countsBody
+
     @State
     private var form: BootstrapCodeForm
     private let title: Text
@@ -267,6 +274,7 @@ struct RestoreOverScreen: View {
         }
         .onAppear { form.begin() }
         .onDisappear { form.leave() }
+        .countsLayout(countsBody)
     }
 
     private var notices: [DisplayError] {

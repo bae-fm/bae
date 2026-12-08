@@ -17,6 +17,9 @@ import UIKit
 /// bae draws its own because the system's bar draws the back button as a
 /// glyph alone on glass, where the design system's names where it goes.
 struct IosNavBar<Trailing: View>: View {
+    @CountsBody(IosNavBar.self)
+    private var countsBody
+
     private let title: Text?
     private let isLarge: Bool
     private let back: Text?
@@ -60,6 +63,7 @@ struct IosNavBar<Trailing: View>: View {
                     .padding(.bottom, ThemeSpace.related)
             }
         }
+        .countsLayout(countsBody)
     }
 
     private var bar: some View {
@@ -207,17 +211,17 @@ private struct IosBarPersonTitle: UIViewControllerRepresentable {
 }
 
 private struct IosBarPersonTitleContent: View {
-    let person: IosBarPerson
+    @CountsBody(IosBarPersonTitleContent.self)
+    private var countsBody
 
-    @Environment(\.swiftUIWork)
-    private var swiftUIWork
+    let person: IosBarPerson
 
     /// The side of the person's picture in the bar.
     static var picture: CGFloat { 24 }
 
     var body: some View {
         // swiftlint:disable:next redundant_discardable_let
-        let _ = swiftUIWork?.did(.personBarTitle)
+        let _ = countsBody
         HStack(spacing: ThemeSpace.related) {
             Artwork(person.picture, round: true)
                 .frame(width: Self.picture, height: Self.picture)

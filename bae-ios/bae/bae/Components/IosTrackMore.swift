@@ -74,10 +74,15 @@ extension IosTrackMenuActions {
 /// is in red under a divider (`divided`); an accessibility action list draws
 /// no divider.
 struct IosTrackMenuItems: View {
+    @CountsBody(IosTrackMenuItems.self)
+    private var countsBody
+
     let actions: IosTrackMenuActions
     var divided = true
 
     var body: some View {
+        // swiftlint:disable:next redundant_discardable_let
+        let _ = countsBody
         ForEach(actions.lines) { line in
             switch line.kind {
             case .divider:
@@ -100,6 +105,9 @@ struct IosTrackMenuItems: View {
 /// track menu for `actions`. Only the full player draws it: every track row
 /// opens its menu with a long press.
 struct IosTrackMore: View {
+    @CountsBody(IosTrackMore.self)
+    private var countsBody
+
     let label: Text
     let actions: IosTrackMenuActions
 
@@ -117,5 +125,6 @@ struct IosTrackMore: View {
         // reverse; the spec fixes their order.
         .menuOrder(.fixed)
         .accessibilityLabel(label)
+        .countsLayout(countsBody)
     }
 }

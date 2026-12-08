@@ -6,6 +6,9 @@ import SwiftUI
 /// left to fill: Cancel goes back (`onCancel`), and Add, off until both
 /// fields hold something, starts the restore.
 struct S3KeySheet: View {
+    @CountsBody(S3KeySheet.self)
+    private var countsBody
+
     @Bindable
     var form: BootstrapCodeForm
     let onCancel: () -> Void
@@ -54,5 +57,6 @@ struct S3KeySheet: View {
         }
         // The caret starts in the first field left to fill.
         .onAppear { focus = form.accessKey.isEmpty ? .id : .secret }
+        .countsLayout(countsBody)
     }
 }

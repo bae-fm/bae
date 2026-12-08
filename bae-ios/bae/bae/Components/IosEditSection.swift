@@ -6,6 +6,9 @@ import SwiftUI
 /// or the language control that switches the fields under it, which sits at
 /// the body's spacing from its neighbours.
 struct IosEditSection<Content: View>: View {
+    @CountsBody(IosEditSection.self)
+    private var countsBody
+
     private let content: Content
     private let label: Bool
 
@@ -22,16 +25,19 @@ struct IosEditSection<Content: View>: View {
     }
 
     var body: some View {
-        if label {
-            content
-                .themeText(.detail)
-                .foregroundStyle(Theme.textTertiary)
-                .accessibilityAddTraits(.isHeader)
-                .padding(.top, ThemeSpace.compact)
-                .padding(.bottom, -ThemeSpace.group)
+        Group {
+            if label {
+                content
+                    .themeText(.detail)
+                    .foregroundStyle(Theme.textTertiary)
+                    .accessibilityAddTraits(.isHeader)
+                    .padding(.top, ThemeSpace.compact)
+                    .padding(.bottom, -ThemeSpace.group)
+            }
+            else {
+                content.padding(.top, ThemeSpace.compact)
+            }
         }
-        else {
-            content.padding(.top, ThemeSpace.compact)
-        }
+        .countsLayout(countsBody)
     }
 }

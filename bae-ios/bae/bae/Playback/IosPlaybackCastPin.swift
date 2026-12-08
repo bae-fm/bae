@@ -8,6 +8,9 @@ import SwiftUI
 /// pairs the field is off and says Pairing…; a wrong code keeps the sheet and
 /// the code and says why, until the person edits the code.
 struct IosPlaybackCastPin: View {
+    @CountsBody(IosPlaybackCastPin.self)
+    private var countsBody
+
     let sheet: CastStart.CodeSheet
 
     @Environment(CastStart.self)
@@ -50,6 +53,7 @@ struct IosPlaybackCastPin: View {
         .presentationDetents([.medium])
         .interactiveDismissDisabled()
         .onChange(of: sheet) { editedSinceAsked = false }
+        .countsLayout(countsBody)
     }
 
     @ViewBuilder

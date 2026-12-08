@@ -4,6 +4,9 @@ import SwiftUI
 /// One part of `IosStorageUsage`'s key: its colour's dot, its `title` in
 /// secondary text and its `size`.
 struct IosUsageKey: View {
+    @CountsBody(IosUsageKey.self)
+    private var countsBody
+
     private let color: Color
     private let title: String
     private let size: String
@@ -33,5 +36,6 @@ struct IosUsageKey: View {
         .lineLimit(1)
         .fixedSize()
         .accessibilityElement(children: .combine)
+        .countsLayout(countsBody)
     }
 }

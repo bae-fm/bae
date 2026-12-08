@@ -29,6 +29,9 @@ enum ScannerCameraFailure {
 /// first QR code the camera reads goes to `onScan`, once. A camera that
 /// doesn't start goes to `onCameraFailure`.
 struct IosQRScanner: View {
+    @CountsBody(IosQRScanner.self)
+    private var countsBody
+
     private let camera: ScannerCamera
     private let instructions: Text?
     private let onScan: (String) -> Void
@@ -73,6 +76,7 @@ struct IosQRScanner: View {
             .padding(.bottom, ThemeSpace.page + ThemeSpace.section)
         }
         .background(Theme.backdrop.ignoresSafeArea())
+        .countsLayout(countsBody)
     }
 }
 

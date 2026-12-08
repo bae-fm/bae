@@ -7,6 +7,9 @@ import SwiftUI
 /// can't play is converted to, then how playback evens out loudness. The page searches for receivers while it
 /// shows with Play on other devices on, and only while the app is active.
 struct PlaybackSettingsScreen: View {
+    @CountsBody(PlaybackSettingsScreen.self)
+    private var countsBody
+
     let back: Text
 
     @Environment(ConfigStore.self)
@@ -127,6 +130,7 @@ struct PlaybackSettingsScreen: View {
             browse(browses)
         }
         .onDisappear { browse(false) }
+        .countsLayout(countsBody)
     }
 
     private var config: Config { configStore.config }
@@ -265,6 +269,9 @@ extension BridgeCastTranscodeFormat {
 /// or waits for its owner, or Looking for receivers… before the first. A tap
 /// plays on a receiver, and its menu's Details… opens its details.
 private struct PlaybackReceiverRows: View {
+    @CountsBody(PlaybackReceiverRows.self)
+    private var countsBody
+
     @Environment(Cast.self)
     private var cast
     @Environment(CastStore.self)
@@ -291,6 +298,7 @@ private struct PlaybackReceiverRows: View {
         .sheet(item: $details) { shown in
             ReceiverDetailsSheet(receiver: shown.receiver)
         }
+        .countsLayout(countsBody)
     }
 
     private func end(_ receiver: BridgeCastReceiver?) -> IosCastRowEnd {
@@ -324,6 +332,9 @@ private struct ShownReceiver: Identifiable {
 /// A receiver's details, titled with its name: its type, its model when it
 /// states one, and its address.
 private struct ReceiverDetailsSheet: View {
+    @CountsBody(ReceiverDetailsSheet.self)
+    private var countsBody
+
     let receiver: BridgeCastReceiver
 
     /// The sheet's height, as the board draws it.
@@ -347,5 +358,6 @@ private struct ReceiverDetailsSheet: View {
                 }
             }
         }
+        .countsLayout(countsBody)
     }
 }

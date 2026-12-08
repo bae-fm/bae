@@ -9,6 +9,9 @@ struct LibraryListState<
     Row: Identifiable & Sendable & Equatable,
     Rows: View
 >: View where Row.ID: Sendable {
+    @CountsBody(LibraryListState.self)
+    private var countsBody
+
     private let list: PaginatedList<Row>
     private let failed: Text
     private let empty: Text
@@ -37,6 +40,7 @@ struct LibraryListState<
         // doesn't cancel the load.
         ZStack { content }
             .onDisappear { retryLoad.cancel() }
+            .countsLayout(countsBody)
     }
 
     @ViewBuilder

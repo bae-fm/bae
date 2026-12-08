@@ -12,6 +12,9 @@ private let logger = Logger.bae("ResetOfferedScreen")
 /// Preparing the reset reads this iPhone's state and can fail, which shows
 /// as a failed reset does.
 struct ResetOfferedScreen: View {
+    @CountsBody(ResetOfferedScreen.self)
+    private var countsBody
+
     let libraryId: String
     let failure: ScreenFailure?
     let prepare: () throws -> BridgeDeviceReset
@@ -27,6 +30,7 @@ struct ResetOfferedScreen: View {
     var body: some View {
         NoticeScreen(notice: notice, details: $details)
             .resetConfirmation($offered, onReset: onReset)
+            .countsLayout(countsBody)
     }
 
     private var notice: IosNotice {

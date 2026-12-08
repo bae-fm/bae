@@ -7,6 +7,9 @@ private let logger = Logger.bae("PlaylistPageContainer")
 /// A playlist's page, read live, with the sheets a track's menu opens over
 /// it.
 struct PlaylistPageContainer: View {
+    @CountsBody(PlaylistPageContainer.self)
+    private var countsBody
+
     let playlistId: String
     let back: Text
 
@@ -32,6 +35,7 @@ struct PlaylistPageContainer: View {
                 }
             }
         }
+        .countsLayout(countsBody)
     }
 }
 
@@ -43,6 +47,9 @@ struct PlaylistPageContainer: View {
 /// shows why under the bar. A playlist deleted while its page shows says
 /// so in the page's middle.
 private struct PlaylistScreen: View {
+    @CountsBody(PlaylistScreen.self)
+    private var countsBody
+
     let back: Text
     let head: DetailReadState<BridgePlaylistHead>
     let entries: DetailReadState<BridgePlaylistEntries>
@@ -124,6 +131,7 @@ private struct PlaylistScreen: View {
         } message: {
             Text("bae will delete this playlist from every device. Its tracks stay in the library.")
         }
+        .countsLayout(countsBody)
     }
 
     private var deleteTitle: Text {

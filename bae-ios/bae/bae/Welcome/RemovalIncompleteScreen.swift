@@ -6,6 +6,9 @@ import SwiftUI
 /// succeed. The library already left its store, so there is nothing to
 /// reset from the cloud.
 struct RemovalIncompleteScreen: View {
+    @CountsBody(RemovalIncompleteScreen.self)
+    private var countsBody
+
     let error: DisplayError?
     let onRetry: () -> Void
 
@@ -27,5 +30,6 @@ struct RemovalIncompleteScreen: View {
             ),
             details: $details
         )
+        .countsLayout(countsBody)
     }
 }

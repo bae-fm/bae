@@ -6,6 +6,9 @@ import SwiftUI
 /// heading opening the artist; or that the library holds no albums, or why
 /// it couldn't be read.
 struct AlbumGridContainer: View {
+    @CountsBody(AlbumGridContainer.self)
+    private var countsBody
+
     let criteria: [BridgeSortCriterion]
     let groupByArtist: Bool
 
@@ -29,6 +32,7 @@ struct AlbumGridContainer: View {
                 AlbumGrid(list: list)
             }
         }
+        .countsLayout(countsBody)
     }
 
     private struct Key: Hashable {
@@ -42,6 +46,9 @@ struct AlbumGridContainer: View {
 /// The album list's tiles, in one run or under their artists' headings, as
 /// the list's count says it lays them out.
 private struct AlbumGrid: View {
+    @CountsBody(AlbumGrid.self)
+    private var countsBody
+
     let list: AlbumList
 
     @Environment(\.openLibraryRoute)
@@ -68,6 +75,7 @@ private struct AlbumGrid: View {
             }
         }
         .fitsWindow(of: list, rowHeight: rowHeight, columns: 2)
+        .countsLayout(countsBody)
     }
 
     private var isGrouped: Bool {
@@ -132,14 +140,15 @@ private struct AlbumGrid: View {
 /// One artist's heading over that artist's tiles. The heading is pinned while
 /// the tiles have scrolled up under its bottom edge.
 private struct GroupedSection<Tiles: View>: View {
+    @CountsBody(GroupedSection.self)
+    private var countsBody
+
     let section: BridgeLibraryBrowseSection
     @ViewBuilder
     let tiles: Tiles
 
     @Environment(\.openLibraryRoute)
     private var open
-    @Environment(\.swiftUIWork)
-    private var swiftUIWork
     /// Whether the heading sticks to the top of the scroll view, which is
     /// the one thing of the scroll that the section shows. The scroll's
     /// position itself reaches no SwiftUI view: the transform reads it and
@@ -149,7 +158,7 @@ private struct GroupedSection<Tiles: View>: View {
 
     var body: some View {
         // swiftlint:disable:next redundant_discardable_let
-        let _ = swiftUIWork?.did(.gridSection)
+        let _ = countsBody
         Section {
             IosAlbumGrid {
                 tiles

@@ -6,6 +6,9 @@ import SwiftUI
 /// with I cut off this device and another person's device only closes; and
 /// why that confirmation changed nothing, with Retry.
 struct DeviceRemovalAlerts: View {
+    @CountsBody(DeviceRemovalAlerts.self)
+    private var countsBody
+
     let removal: DeviceRemoval
 
     @Environment(Sync.self)
@@ -14,9 +17,12 @@ struct DeviceRemovalAlerts: View {
     private var messages
 
     var body: some View {
-        if let step = removal.step {
-            alert(step)
+        Group {
+            if let step = removal.step {
+                alert(step)
+            }
         }
+        .countsLayout(countsBody)
     }
 
     private var isPresented: Binding<Bool> {

@@ -7,6 +7,9 @@ import SwiftUI
 /// when the person pauses typing. Picking an artist links the person to its
 /// record and closes the sheet.
 struct PersonLinkSheet: View {
+    @CountsBody(PersonLinkSheet.self)
+    private var countsBody
+
     let personId: String
     let catalog: BridgeLookupCatalog
 
@@ -56,6 +59,7 @@ struct PersonLinkSheet: View {
         }
         .task(id: name) { await startSearch() }
         .onDisappear { search.close() }
+        .countsLayout(countsBody)
     }
 
     /// The list's place: a spinner while the catalog searches, the artists it

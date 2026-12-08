@@ -62,6 +62,14 @@ class ViewsCountWorkTests(unittest.TestCase):
         self.assertEqual(len(found), 1)
         self.assertIn(f"{kit}:2: Row lacks", found[0])
 
+    def test_an_ios_view_without_the_property_fails(self) -> None:
+        ios = "bae-ios/bae/bae/Components/Row.swift"
+        found = self.violations(
+            {ios: COUNTED.replace("    @CountsBody(Row.self) private var countsBody\n", "")}
+        )
+        self.assertEqual(len(found), 1)
+        self.assertIn(f"{ios}:2: Row lacks", found[0])
+
     def test_a_view_without_the_property_fails(self) -> None:
         found = self.violations(
             {VIEWS: COUNTED.replace("    @CountsBody(Row.self) private var countsBody\n", "")}

@@ -10,6 +10,9 @@ import SwiftUI
 /// invite monospaced over several lines, in the groups of four the bridge's
 /// `codeInGroups` gives the text.
 struct IosTextField: View {
+    @CountsBody(IosTextField.self)
+    private var countsBody
+
     enum Kind {
         case plain
         /// A password or key: the text drawn as dots.
@@ -67,6 +70,7 @@ struct IosTextField: View {
         .padding(.vertical, ThemeSpace.fieldInset)
         .padding(.horizontal, ThemeSpace.edge)
         .frame(minHeight: ThemeSize.field)
+        .countsLayout(countsBody)
     }
 
     /// The field named by its title or label: a field with a prompt gives

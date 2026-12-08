@@ -5,6 +5,9 @@ import SwiftUI
 /// figure's size, spaced apart, and, with `waiting`, a spinner with those
 /// words under them. `dialog` sets it inside an alert's words.
 struct IosMatchCode: View {
+    @CountsBody(IosMatchCode.self)
+    private var countsBody
+
     private let code: String
     private let waiting: Text?
     private let isDialog: Bool
@@ -30,5 +33,6 @@ struct IosMatchCode: View {
         }
         .multilineTextAlignment(.center)
         .padding(.top, isDialog ? ThemeSpace.related : 0)
+        .countsLayout(countsBody)
     }
 }

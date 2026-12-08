@@ -5,6 +5,9 @@ import SwiftUI
 /// heading with the section's count over its first rows. A heading offers See
 /// all when core says so, which opens the section whole.
 struct PersonSections: View {
+    @CountsBody(PersonSections.self)
+    private var countsBody
+
     let personId: String
     let sections: [BridgePersonSection]
 
@@ -25,12 +28,16 @@ struct PersonSections: View {
                 )
             }
         }
+        .countsLayout(countsBody)
     }
 }
 
 /// One section whole, under its own screen: the section's name and the
 /// person's, over every row of the section.
 struct PersonSectionScreen: View {
+    @CountsBody(PersonSectionScreen.self)
+    private var countsBody
+
     let personId: String
     let kind: BridgePersonSectionKind
     let back: Text
@@ -60,6 +67,7 @@ struct PersonSectionScreen: View {
                 }
             }
         }
+        .countsLayout(countsBody)
     }
 
     private func personName(_ state: DetailReadState<BridgePersonHead>) -> String {
@@ -76,6 +84,9 @@ struct PersonSectionScreen: View {
 /// every row when `shown` is nil. A role's or the albums' rows are albums; the
 /// works' rows are works with their parts beneath.
 struct PersonSectionRows: View {
+    @CountsBody(PersonSectionRows.self)
+    private var countsBody
+
     let personId: String
     let kind: BridgePersonSectionKind
     let shown: Int?
@@ -86,35 +97,38 @@ struct PersonSectionRows: View {
     private var messages
 
     var body: some View {
-        switch kind {
-        case .works:
-            PaginatedListContainer(key: personId) {
-                PaginatedList(
-                    queries: library.personReads.works(personId),
-                    onError: { [messages] in messages.show($0) }
-                )
-            } content: { list in
-                PersonWorkRows(list: list, limit: shown)
-            }
-        case .members, .memberOf:
-            PaginatedListContainer(key: kind) {
-                PaginatedList(
-                    queries: library.personReads.members(personId, kind),
-                    onError: { [messages] in messages.show($0) }
-                )
-            } content: { list in
-                PersonMemberRows(list: list, limit: shown)
-            }
-        case .albums, .role:
-            PaginatedListContainer(key: kind) {
-                PaginatedList(
-                    queries: library.personReads.albums(personId, kind),
-                    onError: { [messages] in messages.show($0) }
-                )
-            } content: { list in
-                PersonAlbumRows(list: list, showsArtists: kind != .albums, limit: shown)
+        Group {
+            switch kind {
+            case .works:
+                PaginatedListContainer(key: personId) {
+                    PaginatedList(
+                        queries: library.personReads.works(personId),
+                        onError: { [messages] in messages.show($0) }
+                    )
+                } content: { list in
+                    PersonWorkRows(list: list, limit: shown)
+                }
+            case .members, .memberOf:
+                PaginatedListContainer(key: kind) {
+                    PaginatedList(
+                        queries: library.personReads.members(personId, kind),
+                        onError: { [messages] in messages.show($0) }
+                    )
+                } content: { list in
+                    PersonMemberRows(list: list, limit: shown)
+                }
+            case .albums, .role:
+                PaginatedListContainer(key: kind) {
+                    PaginatedList(
+                        queries: library.personReads.albums(personId, kind),
+                        onError: { [messages] in messages.show($0) }
+                    )
+                } content: { list in
+                    PersonAlbumRows(list: list, showsArtists: kind != .albums, limit: shown)
+                }
             }
         }
+        .countsLayout(countsBody)
     }
 }
 
@@ -123,6 +137,9 @@ struct PersonSectionRows: View {
 /// position, which is nil while the list has not read it yet.
 private struct PersonRowList<Row: Identifiable & Sendable & Equatable, RowView: View>: View
 where Row.ID: Sendable {
+    @CountsBody(PersonRowList.self)
+    private var countsBody
+
     let list: PaginatedList<Row>
     let limit: Int?
     let row: (Row?) -> RowView
@@ -148,6 +165,7 @@ where Row.ID: Sendable {
                     }
             }
         }
+        .countsLayout(countsBody)
     }
 }
 
@@ -155,6 +173,9 @@ where Row.ID: Sendable {
 /// picture and name, and what they play when a catalog says, that opens their
 /// page.
 private struct PersonMemberRows: View {
+    @CountsBody(PersonMemberRows.self)
+    private var countsBody
+
     let list: PaginatedList<BridgePersonMember>
     let limit: Int?
 
@@ -177,12 +198,16 @@ private struct PersonMemberRows: View {
                 Color.clear.frame(height: ThemeSize.rowArtwork + 2 * ThemeSpace.compact)
             }
         }
+        .countsLayout(countsBody)
     }
 }
 
 /// A section's albums, each a row that opens the album: the year, and for a
 /// role's albums the artists that made them before it.
 private struct PersonAlbumRows: View {
+    @CountsBody(PersonAlbumRows.self)
+    private var countsBody
+
     let list: PaginatedList<BridgeAlbumAppearance>
     let showsArtists: Bool
     let limit: Int?
@@ -205,6 +230,7 @@ private struct PersonAlbumRows: View {
                 Color.clear.frame(height: ThemeSize.rowArtwork + 2 * ThemeSpace.compact)
             }
         }
+        .countsLayout(countsBody)
     }
 
     private func subtitle(_ album: BridgeAlbum) -> String? {
@@ -217,6 +243,9 @@ private struct PersonAlbumRows: View {
 /// The works section's rows, each work with its parts beneath it, as core
 /// hands them: the first `limit` rows, or every row when `limit` is nil.
 private struct PersonWorkRows: View {
+    @CountsBody(PersonWorkRows.self)
+    private var countsBody
+
     let list: PaginatedList<BridgePersonWork>
     let limit: Int?
 
@@ -239,5 +268,6 @@ private struct PersonWorkRows: View {
                 Color.clear.frame(height: ThemeSize.rowArtwork + 2 * ThemeSpace.compact)
             }
         }
+        .countsLayout(countsBody)
     }
 }

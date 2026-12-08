@@ -6,6 +6,9 @@ import SwiftUI
 /// the limit core gives. An iPhone never uploads release files, so there is
 /// no pause.
 struct TransfersScreen: View {
+    @CountsBody(TransfersScreen.self)
+    private var countsBody
+
     let back: Text
 
     @Environment(SettingsCalls.self)
@@ -63,6 +66,7 @@ struct TransfersScreen: View {
         .task {
             await unmeteredOnly.follow(calls.unmeteredOnly)
         }
+        .countsLayout(countsBody)
     }
 
     private var pinsAtOnce: UInt32 { configStore.config.maxConcurrentDownloads }

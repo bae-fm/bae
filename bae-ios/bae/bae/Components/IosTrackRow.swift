@@ -26,6 +26,9 @@ enum IosTrackRowLead {
 /// `current` track. No line divides the rows. `dragging` draws the row a move
 /// is writing, raised over the rows on the elevated fill.
 struct IosTrackRow: View {
+    @CountsBody(IosTrackRow.self)
+    private var countsBody
+
     private let lead: IosTrackRowLead
     private let cover: IosLibraryRowArt
     private let title: String
@@ -119,13 +122,16 @@ struct IosTrackRow: View {
                 }
             }
         }
-        if let menu {
-            row
-                .accessibilityActions { IosTrackMenuItems(actions: menu, divided: false) }
+        Group {
+            if let menu {
+                row
+                    .accessibilityActions { IosTrackMenuItems(actions: menu, divided: false) }
+            }
+            else {
+                row
+            }
         }
-        else {
-            row
-        }
+        .countsLayout(countsBody)
     }
 
     private var content: some View {

@@ -40,6 +40,9 @@ struct DetailReadContainer<
     Id: Hashable & Sendable,
     Content: View
 >: View {
+    @CountsBody(DetailReadContainer.self)
+    private var countsBody
+
     private let id: Id
     private let open: () -> KeyedDetailQuery<Value, Id>
     private let content: (DetailReadState<Value>, _ retry: @escaping () -> Void) -> Content
@@ -68,6 +71,7 @@ struct DetailReadContainer<
             content(state) { reader?.retry() }
         }
         .detailReading(id: id, open: open, state: $state, reader: $reader)
+        .countsLayout(countsBody)
     }
 }
 
@@ -104,6 +108,9 @@ extension View {
 /// A page whose read failed: `title` centred in the page, with Details,
 /// which shows the causes, and Retry.
 struct DetailReadFailure: View {
+    @CountsBody(DetailReadFailure.self)
+    private var countsBody
+
     let title: Text
     let error: DisplayError
     let retry: () -> Void
@@ -123,5 +130,6 @@ struct DetailReadFailure: View {
         )
         .padding(.horizontal, ThemeSpace.edge)
         .iosFillsScreen()
+        .countsLayout(countsBody)
     }
 }

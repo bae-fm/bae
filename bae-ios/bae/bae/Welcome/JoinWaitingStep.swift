@@ -8,6 +8,9 @@ import SwiftUI
 /// it can be cancelled. Back leaves the screen, and the join goes on at
 /// bae's next start.
 struct JoinWaitingStep: View {
+    @CountsBody(JoinWaitingStep.self)
+    private var countsBody
+
     let invite: BridgeInviteInfo
     let status: BridgeBootstrapStatus?
     let steps: LatestSource<BridgeBootstrapStep>?
@@ -39,6 +42,7 @@ struct JoinWaitingStep: View {
             }
         }
         .environment(\.iosBack, onBack)
+        .countsLayout(countsBody)
     }
 }
 
@@ -47,6 +51,9 @@ struct JoinWaitingStep: View {
 /// step that says so and whom to ask for a new one. OK returns to the
 /// welcome, as Back does.
 struct JoinEndedStep: View {
+    @CountsBody(JoinEndedStep.self)
+    private var countsBody
+
     let inviter: String
     let onOK: () -> Void
 
@@ -61,5 +68,6 @@ struct JoinEndedStep: View {
             }
         }
         .environment(\.iosBack, onOK)
+        .countsLayout(countsBody)
     }
 }

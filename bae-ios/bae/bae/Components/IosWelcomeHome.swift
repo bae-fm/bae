@@ -7,6 +7,9 @@ import SwiftUI
 /// outgrow it. `empty` draws an iPhone with no library: a larger logo
 /// centred in the space over `IosWelcomeActions`.
 struct IosWelcomeHome<Libraries: View, Children: View>: View {
+    @CountsBody(IosWelcomeHome.self)
+    private var countsBody
+
     private let actions: IosWelcomeActions?
     private let libraries: Libraries
     private let children: Children
@@ -25,32 +28,35 @@ struct IosWelcomeHome<Libraries: View, Children: View>: View {
     }
 
     var body: some View {
-        if let actions {
-            VStack(spacing: 0) {
-                VStack(spacing: ThemeSpace.edge) {
-                    Logo(size: Self.emptyLogoSize, bob: true, glow: true)
-                    tagline
-                }
-                .frame(maxWidth: .infinity, maxHeight: .infinity)
-                actions
-            }
-            .padding(.bottom, ThemeSpace.section)
-        }
-        else {
-            GeometryReader { screen in
-                ScrollView {
-                    VStack(spacing: 0) {
-                        Logo(size: Self.logoSize, bob: true, glow: true)
+        Group {
+            if let actions {
+                VStack(spacing: 0) {
+                    VStack(spacing: ThemeSpace.edge) {
+                        Logo(size: Self.emptyLogoSize, bob: true, glow: true)
                         tagline
-                        libraries
-                        children
                     }
-                    .padding(.bottom, ThemeSpace.page)
-                    .frame(maxWidth: .infinity, minHeight: screen.size.height)
+                    .frame(maxWidth: .infinity, maxHeight: .infinity)
+                    actions
                 }
-                .scrollBounceBehavior(.basedOnSize)
+                .padding(.bottom, ThemeSpace.section)
+            }
+            else {
+                GeometryReader { screen in
+                    ScrollView {
+                        VStack(spacing: 0) {
+                            Logo(size: Self.logoSize, bob: true, glow: true)
+                            tagline
+                            libraries
+                            children
+                        }
+                        .padding(.bottom, ThemeSpace.page)
+                        .frame(maxWidth: .infinity, minHeight: screen.size.height)
+                    }
+                    .scrollBounceBehavior(.basedOnSize)
+                }
             }
         }
+        .countsLayout(countsBody)
     }
 
     private var tagline: some View {

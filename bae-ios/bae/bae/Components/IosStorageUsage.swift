@@ -5,6 +5,9 @@ import SwiftUI
 /// size, the bar of its parts in their shares, and an `IosUsageKey` for each
 /// part, wrapping onto as many lines as they need.
 struct IosStorageUsage: View {
+    @CountsBody(IosStorageUsage.self)
+    private var countsBody
+
     private let usage: StorageUsage
 
     init(usage: StorageUsage) {
@@ -35,5 +38,6 @@ struct IosStorageUsage: View {
         }
         .frame(maxWidth: .infinity, alignment: .leading)
         .padding(ThemeSpace.edge)
+        .countsLayout(countsBody)
     }
 }

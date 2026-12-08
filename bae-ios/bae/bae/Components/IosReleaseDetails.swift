@@ -34,6 +34,9 @@ struct IosReleaseLink: Hashable {
 /// lines, the headings and the pictures start where the track numbers start
 /// and a credit's tracks end where the track lengths end.
 struct IosReleaseDetails: View {
+    @CountsBody(IosReleaseDetails.self)
+    private var countsBody
+
     private let lines: [String]
     private let sections: [IosReleaseCreditsSection]
     private let links: [IosReleaseLink]
@@ -82,42 +85,49 @@ struct IosReleaseDetails: View {
         }
         .frame(maxWidth: .infinity, alignment: .leading)
         .padding(.bottom, ThemeSpace.section)
+        .countsLayout(countsBody)
     }
 }
 
 /// One credit's row. A name or a writer that has a page opens it.
 private struct IosReleaseCreditRow: View {
+    @CountsBody(IosReleaseCreditRow.self)
+    private var countsBody
+
     let credit: IosReleaseCredit
 
     @Environment(\.openLibraryRoute)
     private var open
 
     var body: some View {
-        switch credit {
-        case .musician(let name, let instrument, let tracks):
-            IosLibraryRow(
-                title: name.text,
-                subtitle: instrument,
-                trailing: tracks,
-                art: .picture(nil),
-                accent: true,
-                action: name.link.map { route in { open(route) } }
-            )
-        case .work(let title, let writers, let tracks, let depth):
-            row(tracks: tracks, depth: depth) {
-                name(title)
-                if !writers.isEmpty {
-                    writersLine(writers)
+        Group {
+            switch credit {
+            case .musician(let name, let instrument, let tracks):
+                IosLibraryRow(
+                    title: name.text,
+                    subtitle: instrument,
+                    trailing: tracks,
+                    art: .picture(nil),
+                    accent: true,
+                    action: name.link.map { route in { open(route) } }
+                )
+            case .work(let title, let writers, let tracks, let depth):
+                row(tracks: tracks, depth: depth) {
+                    name(title)
+                    if !writers.isEmpty {
+                        writersLine(writers)
+                    }
+                }
+            case .role(let role, let person, let tracks):
+                row(tracks: tracks, depth: 0) {
+                    Text(verbatim: role)
+                        .themeText(.detail)
+                        .foregroundStyle(Theme.textSecondary)
+                    name(person)
                 }
             }
-        case .role(let role, let person, let tracks):
-            row(tracks: tracks, depth: 0) {
-                Text(verbatim: role)
-                    .themeText(.detail)
-                    .foregroundStyle(Theme.textSecondary)
-                name(person)
-            }
         }
+        .countsLayout(countsBody)
     }
 
     private func row<Words: View>(
@@ -164,6 +174,9 @@ private struct IosReleaseCreditRow: View {
 
 /// A link to a site: its mark, then its name in the accent.
 private struct IosReleaseLinkRow: View {
+    @CountsBody(IosReleaseLinkRow.self)
+    private var countsBody
+
     let link: IosReleaseLink
 
     @Environment(\.openURL)
@@ -187,5 +200,6 @@ private struct IosReleaseLinkRow: View {
         .buttonStyle(.plain)
         .accessibilityRemoveTraits(.isButton)
         .accessibilityAddTraits(.isLink)
+        .countsLayout(countsBody)
     }
 }

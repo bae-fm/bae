@@ -9,6 +9,9 @@ import SwiftUI
 /// pins; the space below the strip is empty, and touches there reach the
 /// albums beneath.
 struct IosArtistGroupHeading: View {
+    @CountsBody(IosArtistGroupHeading.self)
+    private var countsBody
+
     private let name: String
     private let count: String
     private let picture: ImageContent?
@@ -44,6 +47,7 @@ struct IosArtistGroupHeading: View {
                 strip
             }
         }
+        .countsLayout(countsBody)
     }
 
     private var full: some View {

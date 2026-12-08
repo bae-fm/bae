@@ -8,6 +8,9 @@ import SwiftUI
 /// profile "Playlists appear once you have a profile". New playlist opens
 /// the playlist's sheet, and the playlist it makes opens its page.
 struct PlaylistsScreenContainer: View {
+    @CountsBody(PlaylistsScreenContainer.self)
+    private var countsBody
+
     let back: Text
 
     @Environment(Library.self)
@@ -46,6 +49,7 @@ struct PlaylistsScreenContainer: View {
                 open(.playlist(id: id))
             }
         }
+        .countsLayout(countsBody)
     }
 
     /// `playlists` with the New playlist button, which shows once the

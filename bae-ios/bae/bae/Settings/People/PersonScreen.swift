@@ -7,6 +7,9 @@ import SwiftUI
 /// devices with the removed ones in a closed list. The page closes once the
 /// person has left the library.
 struct PersonScreen: View {
+    @CountsBody(PersonScreen.self)
+    private var countsBody
+
     let memberId: String
     let back: Text
 
@@ -46,6 +49,7 @@ struct PersonScreen: View {
         .onChange(of: read != nil && person == nil) { _, left in
             if left { dismiss() }
         }
+        .countsLayout(countsBody)
     }
 
     /// The person's name; none before the read answers.
@@ -55,6 +59,9 @@ struct PersonScreen: View {
 }
 
 private struct PersonPage: View {
+    @CountsBody(PersonPage.self)
+    private var countsBody
+
     let person: BridgeLibraryMember
     let removal: DeviceRemoval
     let onRemove: () -> Void
@@ -69,29 +76,32 @@ private struct PersonPage: View {
     private var member: BridgeMember { person.membership }
 
     var body: some View {
-        AdminChangesList(place: .member(member: member.id))
-        IosSection(note: member.access?.keyLine.map { Text(verbatim: $0) }) {
-            IosList {
-                IosRow(Text("Role"), value: Text(verbatim: member.role.label)) {
-                    if membership.selfIsAdmin, !member.isSelf {
-                        roleButton
+        Group {
+            AdminChangesList(place: .member(member: member.id))
+            IosSection(note: member.access?.keyLine.map { Text(verbatim: $0) }) {
+                IosList {
+                    IosRow(Text("Role"), value: Text(verbatim: member.role.label)) {
+                        if membership.selfIsAdmin, !member.isSelf {
+                            roleButton
+                        }
+                    }
+                    if member.canRemove {
+                        IosRow(
+                            Text("Remove from library"),
+                            look: .destructive,
+                            press: .runs(onRemove)
+                        )
                     }
                 }
-                if member.canRemove {
-                    IosRow(
-                        Text("Remove from library"),
-                        look: .destructive,
-                        press: .runs(onRemove)
-                    )
+            }
+            IosSection(Text("Devices")) {
+                IosList {
+                    DeviceRows(member: member, removal: removal)
                 }
             }
+            FormerDevices(member: member)
         }
-        IosSection(Text("Devices")) {
-            IosList {
-                DeviceRows(member: member, removal: removal)
-            }
-        }
-        FormerDevices(member: member)
+        .countsLayout(countsBody)
     }
 
     /// Makes an admin a member, or a member an admin.

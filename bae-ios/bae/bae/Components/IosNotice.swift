@@ -18,6 +18,9 @@ struct IosNoticeButton {
 /// words in ×. `onOpen` makes a tap on the notice open what it reports; the
 /// words stay text, and Dismiss and the buttons stay buttons of their own.
 struct IosNotice: View {
+    @CountsBody(IosNotice.self)
+    private var countsBody
+
     private let title: Text
     private let subtitle: Text?
     private let tone: StatusTone
@@ -56,12 +59,15 @@ struct IosNotice: View {
     }
 
     var body: some View {
-        if look == .centered || look == .centeredOnStage {
-            centered
+        Group {
+            if look == .centered || look == .centeredOnStage {
+                centered
+            }
+            else {
+                openableRow
+            }
         }
-        else {
-            openableRow
-        }
+        .countsLayout(countsBody)
     }
 
     private var centered: some View {

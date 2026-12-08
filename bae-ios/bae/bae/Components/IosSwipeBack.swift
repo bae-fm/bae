@@ -1,3 +1,4 @@
+import BaeKit
 import SwiftUI
 import UIKit
 
@@ -26,17 +27,19 @@ extension EnvironmentValues {
 /// reaches a SwiftUI view. SwiftUI's part is one background view that holds
 /// what going back runs, and its body runs when that changes.
 private struct IosSwipeBack: ViewModifier {
+    @CountsBody(IosSwipeBack.self)
+    private var countsBody
+
     @Environment(\.isPresented)
     private var isPresented
     @Environment(\.dismiss)
     private var dismiss
     @Environment(\.iosBack)
     private var iosBack
-    @Environment(\.swiftUIWork)
-    private var swiftUIWork
 
     func body(content: Content) -> some View {
-        swiftUIWork?.did(.swipeBack)
+        // swiftlint:disable:next redundant_discardable_let
+        let _ = countsBody
         return content.background {
             IosSwipeBackView(isEnabled: isPresented || iosBack != nil) {
                 if let iosBack {

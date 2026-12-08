@@ -5,6 +5,9 @@ import SwiftUI
 /// colour, 18 points across. Any site without a mark of its own draws the
 /// Website's globe.
 struct SiteMark: View {
+    @CountsBody(SiteMark.self)
+    private var countsBody
+
     private let site: BridgeLinkSite
 
     /// The side of the mark.
@@ -23,6 +26,7 @@ struct SiteMark: View {
         }
         .frame(width: Self.side, height: Self.side)
         .accessibilityHidden(true)
+        .countsLayout(countsBody)
     }
 
     private func draw(into context: inout GraphicsContext) {

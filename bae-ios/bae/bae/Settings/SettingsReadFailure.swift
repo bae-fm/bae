@@ -5,6 +5,9 @@ import SwiftUI
 /// place of what the read shows, with Details, and Retry unless core says
 /// reading again can't get past the failure.
 struct SettingsReadFailure: View {
+    @CountsBody(SettingsReadFailure.self)
+    private var countsBody
+
     let error: DisplayError
     let retry: () -> Void
 
@@ -23,5 +26,6 @@ struct SettingsReadFailure: View {
         )
         .padding(.horizontal, ThemeSpace.edge)
         .iosFillsScreen()
+        .countsLayout(countsBody)
     }
 }

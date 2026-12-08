@@ -6,6 +6,9 @@ import SwiftUI
 /// when there are any. VoiceOver names the spokes by those words, or Loading
 /// when there are none.
 struct IosSpinner: View {
+    @CountsBody(IosSpinner.self)
+    private var countsBody
+
     private let label: Text?
 
     init(_ label: Text? = nil) {
@@ -24,5 +27,6 @@ struct IosSpinner: View {
                     .foregroundStyle(Theme.textSecondary)
             }
         }
+        .countsLayout(countsBody)
     }
 }

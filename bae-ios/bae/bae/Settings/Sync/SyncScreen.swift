@@ -10,6 +10,9 @@ private let logger = Logger.bae("SyncScreen")
 /// makes the code as the page opens and drops it as the page closes. Replace
 /// key and Sign in to S3 open the S3 key sheet.
 struct SyncScreen: View {
+    @CountsBody(SyncScreen.self)
+    private var countsBody
+
     let back: Text
 
     @Environment(ConfigStore.self)
@@ -91,6 +94,7 @@ struct SyncScreen: View {
         ) {
             S3KeyReplacementSheet(replacement: keyReplacement, typed: typed)
         }
+        .countsLayout(countsBody)
     }
 
     private func cloudHome(_ location: BridgeStorageLocation) -> some View {
@@ -123,6 +127,9 @@ struct SyncScreen: View {
 /// The notices under the sync status: a storage setup that ended undone,
 /// with Dismiss; the steps of a sign-in that runs; and why a fix failed.
 private struct SyncNotices: View {
+    @CountsBody(SyncNotices.self)
+    private var countsBody
+
     let signIns: StorageReconnection
     let failure: DisplayError?
 
@@ -134,6 +141,7 @@ private struct SyncNotices: View {
                     .padding(.horizontal, ThemeSpace.edge)
             }
         }
+        .countsLayout(countsBody)
     }
 
     @ViewBuilder
@@ -151,6 +159,9 @@ private struct SyncNotices: View {
 /// A storage setup that ended undone with no setup screen there to hear it,
 /// such as one bae was stopped partway through: why, and Dismiss.
 private struct UndoneSetupNotice: View {
+    @CountsBody(UndoneSetupNotice.self)
+    private var countsBody
+
     @Environment(SyncStatusStore.self)
     private var status
     @Environment(Sync.self)
@@ -163,15 +174,18 @@ private struct UndoneSetupNotice: View {
     private var dismissing: Task<Void, Never>?
 
     var body: some View {
-        if let undone = status.snapshot?.undoneSetup, let error = DisplayError(undone.error) {
-            IosNotice(
-                Text(verbatim: error.line),
-                tone: .warning,
-                primary: IosNoticeButton(label: Text("Dismiss"), off: dismissing != nil) {
-                    dismiss(undone.operation)
-                }
-            )
+        Group {
+            if let undone = status.snapshot?.undoneSetup, let error = DisplayError(undone.error) {
+                IosNotice(
+                    Text(verbatim: error.line),
+                    tone: .warning,
+                    primary: IosNoticeButton(label: Text("Dismiss"), off: dismissing != nil) {
+                        dismiss(undone.operation)
+                    }
+                )
+            }
         }
+        .countsLayout(countsBody)
     }
 
     private func dismiss(_ operation: Int64) {

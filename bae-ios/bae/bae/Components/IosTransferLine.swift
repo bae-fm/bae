@@ -24,6 +24,9 @@ enum IosTransferProgress {
 /// on a tap anywhere on the line but Pause. VoiceOver reads its words as a
 /// button, then Pause and the bar.
 struct IosTransferLine: View {
+    @CountsBody(IosTransferLine.self)
+    private var countsBody
+
     private let label: String
     private let progress: IosTransferProgress
     private let onOpen: (() -> Void)?
@@ -77,6 +80,7 @@ struct IosTransferLine: View {
         }
         // The sort priority orders the line's own elements.
         .accessibilityElement(children: .contain)
+        .countsLayout(countsBody)
     }
 
     /// The label, the count and the chevron, as tall as Pause beside them.

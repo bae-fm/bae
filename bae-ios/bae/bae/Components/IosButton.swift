@@ -8,6 +8,9 @@ import SwiftUI
 /// `large` at a field's height across its space, and `off` dims it while it
 /// can't run.
 struct IosButton: View {
+    @CountsBody(IosButton.self)
+    private var countsBody
+
     enum Kind {
         case filled
         case tinted
@@ -47,12 +50,16 @@ struct IosButton: View {
         .iosButtonStyle(kind, destructive: isDestructive, large: isLarge)
         .disabled(isOff)
         .opacity(isOff ? ThemeOpacity.off : 1)
+        .countsLayout(countsBody)
     }
 }
 
 /// An `IosButton`'s words, led by its icon when it has one, for a control
 /// that takes the button's look without being one, such as a share link.
 struct IosButtonLabel: View {
+    @CountsBody(IosButtonLabel.self)
+    private var countsBody
+
     private let label: Text
     private let icon: String?
 
@@ -70,6 +77,7 @@ struct IosButtonLabel: View {
             }
             label
         }
+        .countsLayout(countsBody)
     }
 }
 

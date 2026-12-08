@@ -7,6 +7,9 @@ import SwiftUI
 /// `actions` at the foot, spread across the width, or centred when there is
 /// one.
 struct IosPictureViewer<Picture: View>: View {
+    @CountsBody(IosPictureViewer.self)
+    private var countsBody
+
     /// An action at the foot: its words in the accent, dimmed while `off`.
     struct Action {
         let label: Text
@@ -59,6 +62,7 @@ struct IosPictureViewer<Picture: View>: View {
         }
         .accessibilityElement(children: .contain)
         .accessibilityAddTraits(.isModal)
+        .countsLayout(countsBody)
     }
 
     private var closeButton: some View {

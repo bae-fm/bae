@@ -5,6 +5,9 @@ import SwiftUI
 /// move with the title's length: the `picture` in its 240-point square, the
 /// `title`, the `byline` under it, and `actions` across the page.
 struct IosPageHead<Picture: View, Byline: View, Actions: View>: View {
+    @CountsBody(IosPageHead.self)
+    private var countsBody
+
     private let title: String
     private let picture: Picture
     private let byline: Byline
@@ -46,5 +49,6 @@ struct IosPageHead<Picture: View, Byline: View, Actions: View>: View {
         .padding(.top, ThemeSpace.related)
         .padding(.horizontal, ThemeSpace.edge)
         .padding(.bottom, ThemeSpace.section)
+        .countsLayout(countsBody)
     }
 }

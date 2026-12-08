@@ -5,6 +5,9 @@ import SwiftUI
 /// opens this iPhone's own copy, else the counted step it runs, else what it
 /// waits on beside a spinner.
 struct RunningLines: View {
+    @CountsBody(RunningLines.self)
+    private var countsBody
+
     let status: BridgeBootstrapStatus?
     let openSteps: LatestSource<BridgeOpenProgress>?
     let steps: LatestSource<BridgeBootstrapStep>?
@@ -16,5 +19,6 @@ struct RunningLines: View {
                     .frame(maxWidth: .infinity)
             }
         }
+        .countsLayout(countsBody)
     }
 }

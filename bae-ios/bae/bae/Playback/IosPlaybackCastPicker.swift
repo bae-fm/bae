@@ -7,6 +7,9 @@ import SwiftUI
 /// searches for receivers while the sheet is open, and the sheet closes once
 /// a cast it started plays, or once Play on other devices turns off.
 struct IosPlaybackCastPicker: View {
+    @CountsBody(IosPlaybackCastPicker.self)
+    private var countsBody
+
     @Environment(Cast.self)
     private var cast
     @Environment(CastStore.self)
@@ -44,6 +47,7 @@ struct IosPlaybackCastPicker: View {
             castStart.dismissRefusal()
         }
         .castCodeSheet(shown: true)
+        .countsLayout(countsBody)
     }
 
     private var receivers: some View {

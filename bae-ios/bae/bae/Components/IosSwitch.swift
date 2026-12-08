@@ -5,6 +5,9 @@ import SwiftUI
 /// the accent. `label` names it to VoiceOver, since the row draws the words.
 /// `off` dims it while it can't change.
 struct IosSwitch: View {
+    @CountsBody(IosSwitch.self)
+    private var countsBody
+
     private let label: Text
     @Binding
     private var isOn: Bool
@@ -22,6 +25,7 @@ struct IosSwitch: View {
             .toggleStyle(SwitchStyle(Self.metrics))
             .animation(.snappy, value: isOn)
             .disabled(isOff)
+            .countsLayout(countsBody)
     }
 
     /// A 51 by 31 track with a knob 27 across, as UIKit's switch draws it;

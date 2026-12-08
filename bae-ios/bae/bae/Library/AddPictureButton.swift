@@ -8,6 +8,9 @@ private let logger = Logger.bae("AddPictureButton")
 /// The editor's Add picture… button: it opens the system's photo picker, and
 /// the photo the person picks becomes a kept picture of the person.
 struct AddPictureButton: View {
+    @CountsBody(AddPictureButton.self)
+    private var countsBody
+
     let personId: String
 
     @State
@@ -18,6 +21,7 @@ struct AddPictureButton: View {
             isPickerShown = true
         }
         .addsPictures(to: personId, isPickerShown: $isPickerShown)
+        .countsLayout(countsBody)
     }
 }
 

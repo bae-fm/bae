@@ -10,6 +10,9 @@ private let logger = Logger.bae("GalleryContainer")
 /// double-taps one to zoom, and closes it with Close, a tap off the pictures
 /// or a drag down.
 struct GalleryContainer: View {
+    @CountsBody(GalleryContainer.self)
+    private var countsBody
+
     let releaseId: String
 
     @Environment(Library.self)
@@ -66,6 +69,7 @@ struct GalleryContainer: View {
                 )
             }
         }
+        .countsLayout(countsBody)
     }
 }
 
@@ -73,6 +77,9 @@ struct GalleryContainer: View {
 /// under it, as core hands them over. The pager shows the page the person
 /// moved to at once, while the read that follows it catches up.
 private struct GalleryPager: View {
+    @CountsBody(GalleryPager.self)
+    private var countsBody
+
     let gallery: BridgeReleaseGallery
     let shown: BridgeReleaseShown
     @Binding
@@ -111,6 +118,7 @@ private struct GalleryPager: View {
                     : nil
             }
         )
+        .countsLayout(countsBody)
     }
 }
 
@@ -118,6 +126,9 @@ private struct GalleryPager: View {
 /// from core's tiles; the spinner while it loads; and the failure notice
 /// when it does not load or zoom.
 private struct GalleryPage: View {
+    @CountsBody(GalleryPage.self)
+    private var countsBody
+
     let content: ImageContent
     /// The picture's name, which VoiceOver reads for it: its type, file
     /// name or place.
@@ -193,6 +204,7 @@ private struct GalleryPage: View {
             await load()
         }
         .onDisappear { retrying?.cancel() }
+        .countsLayout(countsBody)
     }
 
     private func failed(_ failure: LightboxFailure) -> IosLightboxFailure {
