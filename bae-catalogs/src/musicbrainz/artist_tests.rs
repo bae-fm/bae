@@ -14,7 +14,8 @@ const ARTIST_DOCUMENT: &str = r#"{
   "annotation": "A group made up for tests.",
   "aliases": [
     { "name": "Test Alias", "sort-name": "Alias, Test", "locale": null, "type": null },
-    { "name": "Tester", "sort-name": "Tester", "locale": "en", "type": "Artist name" }
+    { "name": "Tester", "sort-name": "Tester", "locale": "en", "type": "Artist name" },
+    { "name": "Test Hint", "sort-name": "Hint, Test", "locale": null, "type": "Search hint" }
   ],
   "relations": [
     { "type": "official homepage", "target-type": "url",
@@ -36,7 +37,8 @@ const ARTIST_DOCUMENT: &str = r#"{
 }"#;
 
 /// An artist's document gives its name, annotation, other names, the
-/// addresses it links and what MusicBrainz says of it in its short fields.
+/// addresses it links and what MusicBrainz says of it in its short fields. An
+/// alias of the type *Search hint* lists a misspelling, so it is no name.
 #[tokio::test]
 async fn an_artist_lookup_reads_the_name_annotation_aliases_and_links() {
     let (url, requests, paths) = recording_server(vec![(200, ARTIST_DOCUMENT.to_string())]).await;

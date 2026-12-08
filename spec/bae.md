@@ -800,6 +800,12 @@ the same way before that write. bae
 stores what MusicBrainz says of the person in its short fields (their
 disambiguation, type, country and life span), which the artist field's
 dropdown shows under their name, unless something is stored already. bae
+adds the record's other names to the person's: MusicBrainz' aliases, except
+those of the type *Search hint*, which list misspellings rather than names,
+and Discogs' name variations, the spaces around each aside. A name that
+folds to the person's own name, or to one of their other names, adds
+nothing, and of two names one fill gives that fold to one key the first
+stays. bae
 fills each library language (§5.3). The bio is the Wikipedia article in
 that language, which bae finds through the Wikidata item the MusicBrainz or
 Discogs record names, else Discogs' profile, and the stored bio names its
@@ -834,8 +840,7 @@ one artist twice keeps both credits. Every reader takes the whole list:
 - An album's line names every credit in order (see "Credit lines" below).
 - Library search finds an album by its title or by any of its credits' names
   (an artist's own name or the other name the credit prints), and an artist
-  or a composer by its name, its sort name or any other name its credits
-  print. An editor's artist search finds artists the same way, and by their
+  or a composer by its name, its sort name or any of its other names. An editor's artist search finds artists the same way, and by their
   library, MusicBrainz or Discogs id. A query matches
   anywhere inside a title or a name, ignoring case by Unicode's lowercase
   (accents still count: `ecrin` doesn't find `Écrin`), and each kind of result
@@ -874,12 +879,13 @@ lists the album and Subsonic lists every credited artist in `people` (its
 one `artistId` is the first credit's).
 
 **An artist's other names.** `people.name` is the name an artist goes by.
-The other names a credit prints for it, a MusicBrainz credit name or a
-Discogs name variation (`anv`) that is not the artist's own (the spaces
-around either aside), on an album or track credit, a role credit (a release's
-or a track's) or a work's artist, are the
-artist's `person_names`, keyed by the artist and the folded name: one
-printed name of an artist is one row. A credit links one of them,
+The artist's other names are one list, `person_names`, keyed by the artist
+and the folded name: one name of an artist is one row. A row comes from
+either source: a name a credit prints for the artist that is not the
+artist's own, a MusicBrainz credit name or a Discogs name variation (`anv`)
+(the spaces around either aside), on an album or track credit, a role credit
+(a release's or a track's) or a work's artist; or an alias of a catalog
+record the artist's data comes from (§2.3, *A person's data*). A credit links one of them,
 or none to print the artist's own name; it is never text. Importing decides
 it once the artist is: a printed name that folds to the artist's own links
 none, any other links that name, added if new. A merged artist's credit
@@ -1065,8 +1071,7 @@ The editor first shows the person's kept pictures with **Browse sources…** and
 for each library language the bio and the links (§5.3); a control that lists
 the library's languages, each by its name in its own language ("Svenska"),
 switches the per-language fields, and shows only
-while the library has more than one language. After the fields come the other names their
-credits print, then **Linked to**: the catalog records the
+while the library has more than one language. After the fields come the person's other names, then **Linked to**: the catalog records the
 person links to. The other names section lists each name in a field with
 **Remove**, and a field that adds one. A name the artist and an artist merged
 into it both have is listed once, and renaming or removing it changes every
@@ -1119,7 +1124,7 @@ shows as is kept on the device (`person_shown_as`), written in the same write
 as the artist or the merge that decides it. No write deletes a merge; an
 artist a merge names stays while the merge does, and any other artist is
 deleted by the write that leaves nothing crediting it (§2.1), with its other
-printed names and its picture.
+names and its picture.
 
 **Which artist a credit names.** A credit names a library artist only by a
 catalog id. One rule decides, inside the transaction that
@@ -1154,7 +1159,7 @@ the field's one credit adds a person, or the number of credits that add one
 field shows no status when all its artists are in the library. A picked
 artist counts as in the library. The status reflects what importing or
 saving the draft would name.
-A new credit carries the library artists whose own name or other printed name
+A new credit carries the library artists whose own name or one of whose other names
 folds to its name, which the artist field lists under *Suggested*. The rules
 never name them: picking one credits that artist instead of a new one, and
 leaving them makes the new artist. The list reads the library as it is now, so
@@ -8030,7 +8035,7 @@ All sync.
 | Table | One row per |
 |---|---|
 | `people` | each person a release or work credits: name, the source the person picked the name from, folded name, sort name, MusicBrainz and Discogs ids |
-| `person_names` | another name a credit prints for an artist, keyed by the artist and the folded name (§2.3) |
+| `person_names` | another name of an artist: one a credit prints for it, or an alias of a catalog record its data comes from, keyed by the artist and the folded name (§2.3) |
 | `person_merges` | artist absorbed into another (§2.3); the view `merged_person_survivors` follows each chain to the artist it shows as |
 | `labels` | record label: name, name key, MusicBrainz and Discogs ids (§2.3) |
 | `label_merges` | label absorbed into another (§2.3); the view `merged_label_survivors` follows each chain to the label it shows as, for the triggers that fill `label_shown_as` |

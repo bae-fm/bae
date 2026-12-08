@@ -40,7 +40,7 @@ pub struct FilledText {
 }
 
 /// What the sources give a person: the text of each library language they
-/// give anything in, what MusicBrainz says of them, and, for a fill that asks
+/// give anything in, what MusicBrainz says of them, their other names, and, for a fill that asks
 /// for them, the person's band memberships.
 #[derive(Debug, Clone, Default, PartialEq, Eq)]
 pub struct PersonFill {
@@ -52,6 +52,9 @@ pub struct PersonFill {
     /// artist picker shows under their name; none when MusicBrainz says
     /// nothing or was not asked.
     pub says: Option<crate::musicbrainz::MbArtistSays>,
+    /// The other names the sources give the person: MusicBrainz' aliases,
+    /// then Discogs' name variations, each trimmed, with no blank one.
+    pub other_names: Vec<String>,
 }
 
 /// Each end of a person's band memberships that a catalog names anyone at.
@@ -160,7 +163,15 @@ impl PersonFill {
             FillReach::WithoutMemberships => None,
         };
         let says = musicbrainz.and_then(|values| values.says.clone());
-        Ok(Self { texts, memberships, says })
+        let other_names = [musicbrainz, discogs]
+            .into_iter()
+            .flatten()
+            .flat_map(|values| &values.other_names)
+            .map(|name| name.trim())
+            .filter(|name| !name.is_empty())
+            .map(str::to_string)
+            .collect();
+        Ok(Self { texts, memberships, says, other_names })
     }
 }
 

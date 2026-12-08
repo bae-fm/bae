@@ -160,3 +160,65 @@ async fn a_person_keeps_what_musicbrainz_said_first() {
 
     assert_eq!(description_of(&records.store, PERSON).await, Some(says("the first")));
 }
+
+async fn other_names(records: &Records, person: &str) -> Vec<String> {
+    let statement =
+        crate::records::person_names::OtherNamesOfPersonParams { artist: person.to_string() };
+    let (names, _count) = records
+        .store
+        .read(move |sql| Ok(bae_store::statement_row(&sql, &statement)?.listed.into_names()))
+        .await
+        .unwrap();
+    names.into_iter().map(|name| name.credit.name).collect()
+}
+
+fn names_fill(names: &[&str]) -> PersonFill {
+    PersonFill {
+        other_names: names.iter().map(ToString::to_string).collect(),
+        ..PersonFill::default()
+    }
+}
+
+/// A fill's names join the person's other names, and of two that fold to one
+/// key the first stays.
+#[tokio::test]
+async fn a_fills_names_join_the_persons_other_names() {
+    let (records, _temp) = person().await;
+
+    records
+        .fill_person_for_test(PERSON, names_fill(&["Alias One", "Alias Two", "ALIAS TWO"]))
+        .await;
+
+    assert_eq!(other_names(&records, PERSON).await, ["Alias One", "Alias Two"]);
+}
+
+/// A name that folds to the person's own name adds nothing.
+#[tokio::test]
+async fn a_name_that_folds_to_the_persons_own_adds_nothing() {
+    let (records, _temp) = person().await;
+
+    records.fill_person_for_test(PERSON, names_fill(&["SOME NAME"])).await;
+
+    assert!(other_names(&records, PERSON).await.is_empty());
+}
+
+/// A name that folds to one a credit gave the person adds nothing and keeps
+/// the credit's spelling.
+#[tokio::test]
+async fn a_name_a_credit_already_gave_the_person_keeps_its_spelling() {
+    let (records, _temp) = person().await;
+    records
+        .edit_person(
+            PERSON,
+            PersonEdit {
+                added_names: vec![bae_store::EnteredName::parse("Printed Name").unwrap()],
+                ..Default::default()
+            },
+        )
+        .await
+        .unwrap();
+
+    records.fill_person_for_test(PERSON, names_fill(&["PRINTED NAME"])).await;
+
+    assert_eq!(other_names(&records, PERSON).await, ["Printed Name"]);
+}

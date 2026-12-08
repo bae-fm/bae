@@ -212,6 +212,7 @@ fn discogs_without_a_key_gives_nothing() {
             }],
             memberships: Some(FilledMemberships::default()),
             says: None,
+            other_names: vec![],
         })
     );
 }
@@ -295,4 +296,51 @@ fn a_failed_lookup_names_the_person_only_when_trying_again_can_pass() {
         .category(),
         C::ImportData
     );
+}
+
+/// A person's other names are MusicBrainz' aliases, then Discogs' name
+/// variations, each with its spaces trimmed and no blank one.
+#[test]
+fn the_other_names_are_musicbrainz_aliases_then_discogs_variations() {
+    let answered = snapshot(vec![
+        (
+            FetchedSource::MusicBrainz,
+            SourceState::Answered(SourceValues {
+                other_names: vec![" Alias One ".into(), "  ".into(), "Alias Two".into()],
+                ..SourceValues::default()
+            }),
+        ),
+        (
+            FetchedSource::Discogs,
+            SourceState::Answered(SourceValues {
+                other_names: vec!["Variation".into(), "".into()],
+                ..SourceValues::default()
+            }),
+        ),
+    ]);
+
+    let fill = PersonFill::of(&answered, &languages(), FillReach::WithMemberships)
+        .expect("every source answered");
+
+    assert_eq!(fill.other_names, ["Alias One", "Alias Two", "Variation"]);
+}
+
+/// A Discogs source that needs a key adds no names.
+#[test]
+fn a_source_that_needs_a_key_gives_no_other_names() {
+    let answered = snapshot(vec![
+        (
+            FetchedSource::MusicBrainz,
+            SourceState::Answered(SourceValues {
+                other_names: vec!["Alias".into()],
+                ..SourceValues::default()
+            }),
+        ),
+        (FetchedSource::Discogs, SourceState::NeedsKey),
+    ]);
+
+    let fill = PersonFill::of(&answered, &languages(), FillReach::WithMemberships)
+        .expect("a source that needs a key does not fail the fill");
+
+    assert_eq!(fill.other_names, ["Alias"]);
 }

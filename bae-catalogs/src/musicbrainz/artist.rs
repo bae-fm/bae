@@ -155,7 +155,13 @@ impl SaysDocument {
 #[derive(Deserialize)]
 struct AliasDocument {
     name: String,
+    #[serde(rename = "type")]
+    kind: Option<String>,
 }
+
+/// The alias type that lists misspellings of the artist's name, which are no
+/// names of theirs.
+const SEARCH_HINT: &str = "Search hint";
 
 /// Which end of a band membership the artist looked up is.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -250,7 +256,12 @@ impl MusicBrainz {
                 id: document.id,
                 name: document.name,
                 annotation: document.annotation,
-                aliases: document.aliases.into_iter().map(|alias| alias.name).collect(),
+                aliases: document
+                    .aliases
+                    .into_iter()
+                    .filter(|alias| alias.kind.as_deref() != Some(SEARCH_HINT))
+                    .map(|alias| alias.name)
+                    .collect(),
                 links: document
                     .relations
                     .into_iter()

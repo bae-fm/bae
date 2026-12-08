@@ -12,7 +12,9 @@
 
 use super::person_edit::fill_text_on;
 use super::person_members::{store_memberships_on, End, MembershipCredit};
+use super::person_names::{add_person_other_name_on, own_name_key_on};
 use super::*;
+use crate::credits::OtherName;
 use bae_catalogs::musicbrainz::MbArtistSays;
 use bae_catalogs::person_fill::{
     FetchedPerson, FillReach, FilledText, PersonFetcher, PersonFill, PersonLookupFailed,
@@ -20,6 +22,7 @@ use bae_catalogs::person_fill::{
 };
 use bae_catalogs::person_sources::CatalogMembership;
 use bae_store::WriteStatements as _;
+use bae_util::timestamp::StoredTimestamp as _;
 use std::collections::{BTreeMap, BTreeSet};
 
 /// A person's fill, ready for a write: what the sources give, with the ids the
@@ -33,6 +36,10 @@ pub struct PersonFillWrite {
     memberships: Option<MembershipsWrite>,
     /// What MusicBrainz says of the person.
     says: Option<MbArtistSays>,
+    /// The other names the sources give the person.
+    other_names: Vec<OtherName>,
+    /// The time the names are added at.
+    now: String,
 }
 
 // What MusicBrainz says of the artist `person_id`, unless the artist keeps
@@ -85,14 +92,25 @@ impl PersonFillWrite {
             members: credits(memberships.members),
             bands: credits(memberships.bands),
         });
-        Self { texts: fill.texts, link_ids, memberships, says: fill.says }
+        let other_names = fill.other_names.iter().map(|name| OtherName::of(name)).collect();
+        Self {
+            texts: fill.texts,
+            link_ids,
+            memberships,
+            says: fill.says,
+            other_names,
+            now: now.to_rfc3339(),
+        }
     }
 
     /// Store the fill for the artist `person_id`, an artist of its own: what
     /// MusicBrainz says of it where it keeps nothing said, in each language,
     /// the bio where it keeps no bio and the links where it keeps no link, and
     /// the members and the bands the fill names, each in place of
-    /// the ones it had at that end. Returns the artists the memberships add.
+    /// the ones it had at that end. The other names the fill gives join the
+    /// artist's own other names: a name that folds to the artist's own, or to
+    /// one it or an artist merged into it already holds, adds nothing, and of
+    /// two names that fold to one key the first stays. Returns the artists the memberships add.
     pub fn write_on(
         &self,
         sql: &WriteContext<'_>,
@@ -111,6 +129,13 @@ impl PersonFillWrite {
         let mut link_ids = self.link_ids.iter().cloned();
         for text in &self.texts {
             fill_text_on(sql, person_id, text, &mut link_ids)?;
+        }
+        if !self.other_names.is_empty() {
+            let own = own_name_key_on(sql, person_id)?
+                .expect("a fill is written for an artist the write holds");
+            for name in &self.other_names {
+                add_person_other_name_on(sql, person_id, &own, name, &self.now)?;
+            }
         }
         let mut added = Vec::new();
         let Some(memberships) = &self.memberships else {

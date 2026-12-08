@@ -225,3 +225,59 @@ async fn a_link_with_nothing_fetched_for_the_record_is_refused() {
     );
     assert_eq!(ids(&records, FIRST).await, (None, None));
 }
+
+/// Linking a record whose fill names an alias that an artist merged into the
+/// person already holds adds no second row: the survivor lists the name once.
+#[tokio::test]
+async fn a_linked_records_alias_that_a_merged_artist_holds_is_listed_once() {
+    let (records, _temp) =
+        library(RecordsFixture::new().artist(FIRST, "First").artist(SECOND, "Second").catalog_ids(
+            SECOND,
+            None,
+            Some("mb-2"),
+        ))
+        .await;
+    records
+        .edit_person(
+            SECOND,
+            crate::PersonEdit {
+                added_names: vec![bae_store::EnteredName::parse("Shared Alias").unwrap()],
+                ..Default::default()
+            },
+        )
+        .await
+        .unwrap();
+    let target = records
+        .linked_person_to_fill(FIRST, LookupCatalog::MusicBrainz, "mb-2")
+        .await
+        .unwrap()
+        .expect("the link gives the artist a record");
+    let fetched = bae_catalogs::person_fill::FetchedPerson {
+        records: target.records,
+        fill: bae_catalogs::person_fill::PersonFill {
+            other_names: vec!["shared alias".to_string()],
+            ..Default::default()
+        },
+        picture: None,
+    };
+    let fill = PeopleFillsWrite::new(
+        PeopleFills { people: vec![fetched], members: Vec::new() },
+        &coven::UuidIds,
+        time::UtcDateTime::now(),
+    );
+
+    records
+        .link_person_catalog_record(FIRST, LookupCatalog::MusicBrainz, "mb-2", Some(fill))
+        .await
+        .unwrap();
+
+    let statement =
+        crate::records::person_names::OtherNamesOfPersonParams { artist: FIRST.to_string() };
+    let (names, _count) = records
+        .store
+        .read(move |sql| Ok(bae_store::statement_row(&sql, &statement)?.listed.into_names()))
+        .await
+        .unwrap();
+    let listed: Vec<_> = names.iter().map(|name| name.credit.name.as_str()).collect();
+    assert_eq!(listed, ["Second", "Shared Alias"]);
+}
