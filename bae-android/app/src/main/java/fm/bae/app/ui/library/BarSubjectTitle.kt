@@ -8,6 +8,7 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.State
 import androidx.compose.runtime.derivedStateOf
+import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.ExperimentalComposeUiApi
@@ -80,6 +81,9 @@ internal fun BarSubjectTitle(
     subject: BarSubject,
     strength: State<Float>,
 ) {
+    // The picture and the name are in the screen only once the header starts to go: the page's own header shows them
+    // until then. Reading the strength here recomposes the title only where it passes zero.
+    val started by remember(strength) { derivedStateOf { strength.value > 0f } }
     Row(
         modifier =
             Modifier
@@ -91,36 +95,38 @@ internal fun BarSubjectTitle(
         horizontalArrangement = Arrangement.spacedBy(ThemeSpace.related),
         verticalAlignment = Alignment.CenterVertically,
     ) {
-        when (val picture = subject.picture) {
-            is BarPicture.Round -> {
-                PersonPicture(picture = picture.picture, size = BAR_PICTURE, modifier = Modifier.size(BAR_PICTURE))
-            }
+        if (started) {
+            when (val picture = subject.picture) {
+                is BarPicture.Round -> {
+                    PersonPicture(picture = picture.picture, size = BAR_PICTURE, modifier = Modifier.size(BAR_PICTURE))
+                }
 
-            is BarPicture.Cover -> {
-                Artwork(
-                    cover = picture.cover,
-                    cornerRadius = ThemeRadius.artwork,
-                    iconPadding = BAR_PICTURE / 4,
-                    modifier = Modifier.size(BAR_PICTURE),
-                )
-            }
+                is BarPicture.Cover -> {
+                    Artwork(
+                        cover = picture.cover,
+                        cornerRadius = ThemeRadius.artwork,
+                        iconPadding = BAR_PICTURE / 4,
+                        modifier = Modifier.size(BAR_PICTURE),
+                    )
+                }
 
-            is BarPicture.Playlist -> {
-                PlaylistPicture(
-                    cover = picture.cover,
-                    cornerRadius = ThemeRadius.artwork,
-                    modifier = Modifier.size(BAR_PICTURE),
-                )
-            }
+                is BarPicture.Playlist -> {
+                    PlaylistPicture(
+                        cover = picture.cover,
+                        cornerRadius = ThemeRadius.artwork,
+                        modifier = Modifier.size(BAR_PICTURE),
+                    )
+                }
 
-            null -> {}
+                null -> {}
+            }
+            Text(
+                text = subject.name,
+                style = ThemeText.androidBarTitle.style,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis,
+            )
         }
-        Text(
-            text = subject.name,
-            style = ThemeText.androidBarTitle.style,
-            maxLines = 1,
-            overflow = TextOverflow.Ellipsis,
-        )
     }
 }
 

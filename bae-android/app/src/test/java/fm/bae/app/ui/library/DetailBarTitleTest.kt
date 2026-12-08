@@ -98,7 +98,8 @@ class DetailBarTitleTest {
         compose.waitForIdle()
 
         compose.onNodeWithTag(BAR_SUBJECT_TAG).assertIsDisplayed().assert(!readByNoOne)
-        assertEquals(composedAtTop, counter.compositions("BarSubjectTitle"))
+        // The title composes again once, where its strength first passes zero, and not with each frame of the scroll.
+        assertEquals(composedAtTop + 1, counter.compositions("BarSubjectTitle"))
     }
 
     @Test
