@@ -93,7 +93,7 @@
             )
             let under =
                 switch detail {
-                case .spinner: spinnerSize + 2 * ThemeSpace.inline
+                case .spinner: MacSpinner.systemSize + 2 * ThemeSpace.inline
                 case .text(let words):
                     min(
                         wrapped(words, in: .detail, width: detailTextWidth),
@@ -103,10 +103,6 @@
                 }
             return 2 * ThemeSpace.compact + title + ThemeSpace.line + under
         }
-
-        /// The system's small spinner, which an item draws while its detail
-        /// is read.
-        static let spinnerSize: CGFloat = 16
 
         /// The room above line `index`: a line's space between two items
         /// with details, as the board's source menu keeps between its
@@ -440,7 +436,7 @@
                         alignment: .leading
                     )
             case .spinner:
-                MacSpinner.sized(MacMenuMetrics.spinnerSize)
+                MacSpinner()
                     .padding(.vertical, ThemeSpace.inline)
             }
         }

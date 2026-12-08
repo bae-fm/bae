@@ -48,13 +48,16 @@ public struct MacSpinner: View {
         size = nil
     }
 
-    /// The system's small spinner is 16 points across; a smaller one draws
-    /// it scaled into its size.
+    /// How far across the system's small spinner is.
+    public static let systemSize: CGFloat = 16
+
+    /// A spinner of another size draws the system's small spinner scaled
+    /// into its size.
     @ViewBuilder
     private var sized: some View {
         if let size {
             SystemSpinner()
-                .scaleEffect(size / 16)
+                .scaleEffect(size / Self.systemSize)
                 .frame(width: size, height: size)
         }
         else {
