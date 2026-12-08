@@ -139,10 +139,22 @@ jobs:
       run: |
         DEVICE_TYPE="$(awk '$1 == "simulator" && $2 == "ios" { print $3 }' .app-build)"
         BUILDS_SIMULATOR="$(xcrun simctl create builds "$DEVICE_TYPE")"
+        # When a command fails before the tests start, as when the device's
+        # session is gone at the first spawn after a boot, the host's log of
+        # the simulator service and of the runtime's mounted image says why.
+        # The next step keeps it.
+        host_log() {
+          /usr/bin/log show --last 20m --info --debug \
+            --predicate 'subsystem BEGINSWITH "com.apple.CoreSimulator" OR process IN {"cryptexd", "CoreSimulatorService", "SimLaunchHost", "launchd_sim"}' \
+            > "$RUNNER_TEMP/simulator-host.log" \
+            || echo "The host's simulator log could not be read."
+        }
+        trap host_log ERR
         # A new device's first boot runs its data migration, and on this
         # runner that boot can end with the device not booted, or listed as
         # booted with a session that is gone at the first spawn. The tests
-        # run on a second boot, which runs no migration.
+        # run on a second boot, which runs no migration. The session can be
+        # gone after the second boot too, which host_log records.
         xcrun simctl bootstatus "$BUILDS_SIMULATOR" -b \
           || echo "The simulator's first boot failed."
         xcrun simctl shutdown "$BUILDS_SIMULATOR" \
@@ -183,6 +195,7 @@ jobs:
         SIMCTL_CHILD_BAE_UI_TESTING=1 xcrun simctl launch "$BUILDS_SIMULATOR" "$APP_ID"
         wait "$LAUNCHED" || echo "The tests start without a finished first launch."
         xcrun simctl terminate "$BUILDS_SIMULATOR" "$APP_ID"
+        trap - ERR
         TESTS_START="$(date '+%Y-%m-%d %H:%M:%S')"
         status=0
         BUILDS_SIMULATOR="$BUILDS_SIMULATOR" ./bae-ios/test.sh || status=$?
@@ -200,12 +213,14 @@ jobs:
           -name app.log -exec sh -c 'echo "---- app log left at $1 ----"; cat "$1"' sh {} \;
         exit "$status"
 
-    - name: Keep the simulator's log of failed UI tests
+    - name: Keep the simulator's logs of a failed run of the UI tests
       if: ${{ failure() && steps.build_ios.conclusion == 'success' }}
       uses: actions/upload-artifact@v7
       with:
         name: ios-simulator-log-${{ inputs.edition }}
-        path: ${{ runner.temp }}/simulator.log
+        path: |
+          ${{ runner.temp }}/simulator.log
+          ${{ runner.temp }}/simulator-host.log
         if-no-files-found: ignore
         retention-days: 7
 
