@@ -3,8 +3,8 @@ import BaeKit
 import OSLog
 import SwiftUI
 
-/// The side of a source picture's tile.
-private let pictureTileSize: CGFloat = 112
+/// The side of a tile in the pictures sheet, kept or from a source.
+let pictureTileSize: CGFloat = 112
 
 /// A titled section of the pictures sheet: its name with how many pictures
 /// it lists after it, over a grid of tiles.
@@ -15,7 +15,13 @@ struct PictureSection<Tiles: View>: View {
     let tiles: () -> Tiles
 
     var body: some View {
-        VStack(alignment: .leading, spacing: ThemeSpace.related) {
+        // The board's section: the tiles 12 points under the heading, in
+        // rows that keep each tile's size, 16 points apart across and 24
+        // down.
+        VStack(
+            alignment: .leading,
+            spacing: ThemeSpace.related + ThemeSpace.inline
+        ) {
             HStack(spacing: ThemeSpace.inline) {
                 title.themeText(.rowTitle)
                 if let count {
@@ -27,12 +33,15 @@ struct PictureSection<Tiles: View>: View {
             LazyVGrid(
                 columns: [
                     GridItem(
-                        .adaptive(minimum: pictureTileSize),
-                        spacing: ThemeSpace.related
+                        .adaptive(
+                            minimum: pictureTileSize,
+                            maximum: pictureTileSize
+                        ),
+                        spacing: ThemeSpace.edge
                     )
                 ],
                 alignment: .leading,
-                spacing: ThemeSpace.related
+                spacing: ThemeSpace.section
             ) { tiles() }
         }
     }
