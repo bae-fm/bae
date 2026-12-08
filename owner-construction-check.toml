@@ -290,11 +290,11 @@ task_types = [
     "bae_views::list_view::ListView",
     "bae_views::browse::LiveListPosition",
     "bae_views::browse::LiveListWindow",
-    "bae_library::album_selection::LiveAlbumSelection",
+    "bae_app::live_reads::album_selection::LiveAlbumSelection",
     "bae_views::search::LiveLibrarySearch",
     "bae_app::live_reads::LiveReleaseFiles",
     "bae_app::live_reads::LiveStorageSelection",
-    "bae_library::detail::LiveDetail",
+    "bae_app::live_reads::detail_snapshot::LiveDetail",
     "bae_app::live_reads::import_candidate::LiveImportCandidate",
     "bae_store::live_query::values::LiveValues",
     "bae_store::live_query::CancellableLiveQuery",
@@ -415,7 +415,7 @@ task_types = [
     "bae_subsonic::status::SubsonicWatch",
     "bae_util::server::ServerWatch",
     # One subscriber's watch on the outbox's transfers.
-    "bae_library::outbox_watch::OutboxTransfersWatch",
+    "bae_transfers::outbox_watch::OutboxTransfersWatch",
     # One subscriber's watch on every Activity transfer line's bar.
     "bae_library::activity_bars::ActivityBarsWatch",
     # One subscriber's watch on the Uploading line's bar.
