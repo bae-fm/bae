@@ -481,27 +481,21 @@ extension GridMotionChecks {
     }
 
     /// How many covers the change moves under the detail's panel, whatever
-    /// frames a machine draws of it: each slot moves on a straight path from
+    /// frames a machine draws of it: the grid's motion moves each slot from
     /// its place in the last pass before the change to its place in the
-    /// change's last pass, every slot at the same share of its way, and a
-    /// cover counts when at some share more than 4 points of it stand inside
-    /// the panel, clear of its rounded corners, and in view.
+    /// change's last pass (`AlbumGridMotion.between`), every slot at the
+    /// same share of its way, and a cover counts when at some share more
+    /// than 4 points of it stand inside the panel, clear of its rounded
+    /// corners, and in view.
     static func coversCrossingPanel(_ change: RecordedChange) -> Int {
         guard let before = change.before, let after = change.passes.last,
             let from = before.detail, let to = after.detail
         else { return 0 }
-        func at(_ start: CGRect, _ end: CGRect, _ share: Double) -> CGRect {
-            CGRect(
-                x: start.minX + (end.minX - start.minX) * share,
-                y: start.minY + (end.minY - start.minY) * share,
-                width: start.width + (end.width - start.width) * share,
-                height: start.height + (end.height - start.height) * share
-            )
-        }
+        let at = AlbumGridMotion.between
         return cards(after)
             .count { key, end in
                 guard let start = before.slots[key] else { return false }
-                return stride(from: 0.0, through: 1.0, by: 0.02)
+                return stride(from: CGFloat(0), through: 1, by: 0.02)
                     .contains { share in
                         let part = coverRect(in: at(start, end, share))
                             .intersection(

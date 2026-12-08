@@ -31,12 +31,7 @@ extension GridMotionChecks {
                 let share =
                     (sample.visible.width - before.visible.width) / widthChange
                 if share > 0.05, share < 0.95 { judged += 1 }
-                let expected = CGRect(
-                    x: start.minX + (end.minX - start.minX) * share,
-                    y: start.minY + (end.minY - start.minY) * share,
-                    width: start.width + (end.width - start.width) * share,
-                    height: start.height + (end.height - start.height) * share
-                )
+                let expected = AlbumGridMotion.between(start, end, share)
                 let missed = distance(seen, expected)
                 if missed > 3 {
                     found.append(
