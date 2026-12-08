@@ -7778,7 +7778,8 @@ names each crate's kind. A crate whose parts are of two kinds names both.
   through their fragments, writes and operations, and never uses an
   interface. One crate may contain several domains.
 - **Interface.** An interface serves one kind of caller: the apps through the
-  bridge, agents through MCP, or Subsonic clients through Subsonic's REST API.
+  bridge, agents through MCP, Subsonic clients through Subsonic's REST API, or
+  fetching receivers through the cast session's server.
   An interface writes no table. An interface answers its callers with reads of
   its own and with the domains' writes and operations. Its reads use fragments
   of its own, written over domains' fragments and never over tables, and each
@@ -7835,7 +7836,7 @@ composition root work.
 | bae-desktop | composition root: starts the MCP and Subsonic servers | the desktop services a bridge handle starts over the open library: the MCP and Subsonic servers, with their settings read and written through the library manager and their secrets through bae-preferences |
 | bae-subsonic | interface: Subsonic clients | the Subsonic server, with its own reads over the domains' fragments; its `stream` and `getCoverArt` serve through bae-audio-http |
 | bae-mcp | interface: agents | the MCP server and its tools, with their JSON shapes |
-| bae-cast | shared (the device protocols), and interface: the session server, for fetching receivers | the AirPlay, Google Cast and UPnP protocols, receiver discovery, and the session server, which serves each track and cover through bae-audio-http under URLs of its own that carry its random key |
+| bae-cast | interface over bae-playback: connects speakers to playback, and serves fetching receivers | the AirPlay, Google Cast and UPnP protocols and receiver discovery, which implement the renderer channel and the AirPlay sink that bae-playback defines, and the session server, which serves each track and cover through bae-audio-http under URLs of its own that carry its random key |
 | bae-mirror | shared | the macros that write field-for-field conversions |
 | bae-loc | build tool | the string catalog: checks it and writes each platform's resources |
 | bae-theme | build tool | the shared theme, written as Swift and Kotlin for the apps and as CSS custom properties for the website |
@@ -7844,14 +7845,15 @@ composition root work.
 | bae-uniffi-bindgen | build tool | the bindings generator, and the list of the fields screen reads answer, which each bridge build writes beside its bindings. After an app's build compiles it, a check fails the build on a listed field that no app reads, unless `screen-fields.toml` names it |
 | bae-desktop-cfg | build tool | the `desktop` cfg, which each crate with desktop-only code sets from its build script, and the test that says whether a build is a desktop's: a build for a desktop OS is, unless the `bae_phone` cfg makes it the phones' build on that desktop, which the Android app's unit tests load |
 
-bae-cast is apart from bae-playback, which holds the renderer session, because
-playback serves no HTTP: bae-cast's session server serves the audio through
-bae-audio-http, which Subsonic's server calls too, and neither server calls the
-other. Nothing in bae-library or bae-playback depends on a server crate. bae-playback
-holds no device protocol: playback drives a fetching receiver through a command
+bae-cast is above bae-playback, which holds the renderer session: bae-cast uses
+playback, and playback uses no bae-cast code. bae-playback holds no device
+protocol and serves no HTTP: it drives a fetching receiver through a command
 channel and hears its status as the receiver sends it (Cast) or asks for it
-(UPnP), and drives an AirPlay receiver through a sink it hands decoded audio to,
-and bae-cast connects each device and hands playback the channel or sink.
+(UPnP), and drives an AirPlay receiver through a sink it hands decoded audio
+to. bae-cast implements that channel and that sink for each device it connects,
+and hands them to playback. Its session server serves the audio through
+bae-audio-http, which Subsonic's server calls too, and neither server calls the
+other. Nothing in bae-library or bae-playback depends on a server crate.
 
 ### 11.2 Languages, telemetry and failures
 
