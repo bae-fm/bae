@@ -125,6 +125,7 @@ final class ScrollAndDragTests: XCTestCase {
         name: String
     ) async throws {
         let title = try XCTUnwrap(screen.views(of: IosBarSubjectTitleView.self).first)
+        let before = try await screen.settledBodies(of: "IosBarSubjectTitleContent")
         XCTAssertEqual(title.alpha, 0, "the bar shows nothing while the header shows")
         XCTAssertFalse(title.isAccessibilityElement)
         for _ in 0..<4 {
@@ -133,6 +134,8 @@ final class ScrollAndDragTests: XCTestCase {
         XCTAssertEqual(title.alpha, 1, "the bar shows the subject once the header is gone")
         XCTAssertTrue(title.isAccessibilityElement, "VoiceOver reads the bar's title")
         XCTAssertEqual(title.accessibilityLabel, name)
+        let after = try await screen.settledBodies(of: "IosBarSubjectTitleContent")
+        XCTAssertEqual(after, before, "scrolling runs no body of the bar's title")
     }
 
     /// An album's page shows the album in the bar once its header has

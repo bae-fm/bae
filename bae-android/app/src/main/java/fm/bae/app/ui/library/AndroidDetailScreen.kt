@@ -34,14 +34,7 @@ internal fun AndroidDetailScreen(
         AndroidTopBar(
             onBack = onBack,
             backLabel = backLabel,
-            titleContent =
-                if (barSubject != null &&
-                    listState != null
-                ) {
-                    ({ BarSubjectTitle(barSubject, rememberHeaderGone(listState)) })
-                } else {
-                    null
-                },
+            titleContent = barSubject?.let { subject -> { BarSubjectTitle(subject, rememberHeaderGone(listState)) } },
             tinted = { listState.canScrollBackward },
             actions = actions,
         )

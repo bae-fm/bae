@@ -4,17 +4,15 @@ import android.app.Application
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.lazy.LazyListState
-import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.LaunchedEffect
-import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.assertIsNotDisplayed
 import androidx.compose.ui.test.junit4.v2.createComposeRule
 import androidx.compose.ui.test.onNodeWithText
+import androidx.compose.ui.test.onRoot
+import androidx.compose.ui.test.performTouchInput
+import androidx.compose.ui.test.swipeUp
 import fm.bae.app.BaeRobolectricTestRunner
 import fm.bae.app.BridgeFixtures
 import fm.bae.app.shots.Covers
@@ -28,6 +26,10 @@ import fm.bae.app.ui.TestTheme
 import fm.bae.app.ui.albumdetail.AlbumDetailPage
 import fm.bae.app.ui.albumdetail.AlbumPlaybackState
 import fm.bae.app.ui.albumdetail.GalleryAccess
+import fm.bae.app.ui.work.WorkCounter
+import org.junit.After
+import org.junit.Assert.assertEquals
+import org.junit.Before
 import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -45,33 +47,53 @@ class DetailBarTitleTest {
     @get:Rule
     val compose = createComposeRule()
 
-    /** [page] under a detail screen whose bar names [subject], with the page's list scrolled past its header once [scrolled]. */
+    private lateinit var counter: WorkCounter
+
+    @Before
+    fun startCounting() {
+        counter = WorkCounter.start { compose.mainClock.currentTime }
+    }
+
+    @After
+    fun stopCounting() {
+        WorkCounter.stop()
+    }
+
+    /**
+     * [page] under a detail screen whose bar names [subject]: the bar shows nothing while the header shows, and once a
+     * swipe of the page has moved the header away it shows the subject, with no new composition of the bar's title.
+     */
     private fun show(
         subject: BarSubject,
         page: @Composable (LazyListState) -> Unit,
     ) {
-        var scrolled by mutableStateOf(false)
+        // The clock moves only by the frames this test advances, so the layout it reads is the same on every run.
+        compose.mainClock.autoAdvance = false
         compose.setContent {
             TestTheme {
                 Covers {
-                    val state = rememberLazyListState()
-                    LaunchedEffect(scrolled) { if (scrolled) state.scrollToItem(1) }
                     AndroidDetailScreen(
                         onBack = {},
                         backLabel = "Back",
                         nowPlayingBar = {},
                         barSubject = subject,
-                        listState = state,
-                    ) {
+                    ) { state ->
                         Box(modifier = Modifier.weight(1f).fillMaxWidth()) { page(state) }
                     }
                 }
             }
         }
+        compose.mainClock.advanceTimeBy(16)
         compose.onNodeWithText(subject.name).assertIsNotDisplayed()
-        scrolled = true
+        val composedAtTop = counter.compositions("BarSubjectTitle")
+
+        compose.onRoot().performTouchInput { swipeUp(startY = height * 0.9f, endY = 0f) }
         compose.waitForIdle()
+        compose.mainClock.advanceTimeBy(500)
+        compose.waitForIdle()
+
         compose.onNodeWithText(subject.name).assertIsDisplayed()
+        assertEquals(composedAtTop, counter.compositions("BarSubjectTitle"))
     }
 
     @Test

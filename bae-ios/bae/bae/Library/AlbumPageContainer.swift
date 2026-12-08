@@ -158,19 +158,6 @@ private struct AlbumScreen: View {
                     retry: { reader?.retry() }
                 )
             case .read(let detail):
-                if let deleteFailure {
-                    IosNotice(
-                        Text("Album not deleted"),
-                        subtitle: Text("Its releases are still on your devices and in the cloud."),
-                        tone: .danger,
-                        primary: IosNoticeButton(label: Text("Retry"), action: delete),
-                        secondary: IosNoticeButton(label: Text("Details")) {
-                            messages.show(deleteFailure)
-                        }
-                    )
-                    .padding(.top, ThemeSpace.related)
-                    .padding(.horizontal, ThemeSpace.edge)
-                }
                 AlbumPage(
                     detail: detail,
                     rating: shownRating(detail.head.rating),
@@ -180,7 +167,9 @@ private struct AlbumScreen: View {
                     onPickRelease: onPickRelease,
                     focus: focus?.trackId,
                     opener: opener
-                )
+                ) {
+                    deleteFailureNotice
+                }
             }
         } nowPlaying: {
             IosNowPlayingBarContainer()
@@ -224,6 +213,24 @@ private struct AlbumScreen: View {
             )
         }
         .countsLayout(countsBody)
+    }
+
+    /// The notice under the bar when the last delete failed.
+    @ViewBuilder
+    private var deleteFailureNotice: some View {
+        if let deleteFailure {
+            IosNotice(
+                Text("Album not deleted"),
+                subtitle: Text("Its releases are still on your devices and in the cloud."),
+                tone: .danger,
+                primary: IosNoticeButton(label: Text("Retry"), action: delete),
+                secondary: IosNoticeButton(label: Text("Details")) {
+                    messages.show(deleteFailure)
+                }
+            )
+            .padding(.top, ThemeSpace.related)
+            .padding(.horizontal, ThemeSpace.edge)
+        }
     }
 
     /// The album in the bar, once the page has read it.

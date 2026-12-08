@@ -13,6 +13,32 @@ enum IosLibraryRowArt {
     case none
 }
 
+extension IosLibraryRowArt {
+    /// Whether there is no art.
+    var isNone: Bool {
+        if case .none = self { return true }
+        return false
+    }
+
+    /// The art in a square of `side` points, in its shape: nothing for `none`.
+    @ViewBuilder
+    func drawn(side: CGFloat) -> some View {
+        switch self {
+        case .cover(let cover):
+            Artwork(cover)
+                .frame(width: side, height: side)
+        case .picture(let picture):
+            Artwork(picture, round: true)
+                .frame(width: side, height: side)
+        case .playlist(let cover):
+            PlaylistPicture(cover, cornerRadius: ThemeRadius.artwork)
+                .frame(width: side, height: side)
+        case .none:
+            EmptyView()
+        }
+    }
+}
+
 /// One row of a plain library list, such as the artist and composer lists
 /// and the artist, composer and work pages' rows: its art, its `title` over
 /// its `subtitle`, and its `trailing` words. `part` sets the row in from its
@@ -91,27 +117,11 @@ struct IosLibraryRow: View {
         .contentShape(.rect)
     }
 
-    @ViewBuilder
     private var artView: some View {
-        switch art {
-        case .cover(let cover):
-            Artwork(cover)
-                .frame(width: ThemeSize.rowArtwork, height: ThemeSize.rowArtwork)
-        case .picture(let picture):
-            Artwork(picture, round: true)
-                .frame(width: ThemeSize.rowArtwork, height: ThemeSize.rowArtwork)
-        case .playlist(let cover):
-            PlaylistPicture(cover, cornerRadius: ThemeRadius.artwork)
-                .frame(width: ThemeSize.rowArtwork, height: ThemeSize.rowArtwork)
-        case .none:
-            EmptyView()
-        }
+        art.drawn(side: ThemeSize.rowArtwork)
     }
 
-    private var hasArt: Bool {
-        if case .none = art { return false }
-        return true
-    }
+    private var hasArt: Bool { !art.isNone }
 }
 
 /// A row's press: the pressed fill under the whole row while a finger is on

@@ -78,9 +78,15 @@ class PlaylistBoardShots : BaeBoardShot() {
                 backLabel = stringResource(R.string.back_to_library),
                 nowPlayingBar = { Bar(playingLowTideHours) },
                 actions = { PlaylistOptionsMenu(onShuffle = {}, owner = PlaylistOwnerActions(onEdit = {}, onDelete = {})) },
-            ) {
+            ) { listState ->
                 Box(modifier = Modifier.weight(1f).fillMaxWidth()) {
-                    PlaylistContent(head = head, entries = playlistEntries, actions = actions, currentTrackId = { null })
+                    PlaylistContent(
+                        head = head,
+                        entries = playlistEntries,
+                        actions = actions,
+                        listState = listState,
+                        currentTrackId = { null },
+                    )
                 }
             }
         }

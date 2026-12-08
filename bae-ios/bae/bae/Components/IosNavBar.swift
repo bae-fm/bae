@@ -176,22 +176,11 @@ extension View {
     }
 }
 
-/// The picture a page's bar draws for its subject, in the shape the page's
-/// header draws it.
-enum IosBarPicture {
-    /// A person's round picture, an empty round tile for a person with none.
-    case round(ImageContent?)
-    /// An album's or a work's cover, a rounded square.
-    case cover(ImageContent?)
-    /// A playlist's picture: its one cover or the four covers as a square.
-    case playlist(BridgePlaylistCover)
-}
-
 /// What a page shows in its bar: the subject's name and, where it has one,
 /// its picture. A subject with no picture shows its name alone.
 struct IosBarSubject {
     let name: String
-    let picture: IosBarPicture?
+    let picture: IosLibraryRowArt
     let scroll: IosPageScroll
 }
 
@@ -231,7 +220,7 @@ private struct IosBarSubjectTitle: UIViewControllerRepresentable {
     private func update(_ controller: IosBarSubjectTitleController, context: Context) {
         controller.titleView.accessibilityLabel = subject.name
         controller.titleView.pictureWidth =
-            subject.picture == nil ? 0 : IosBarSubjectTitleContent.picture + ThemeSpace.related
+            subject.picture.isNone ? 0 : IosBarSubjectTitleContent.picture + ThemeSpace.related
         controller.host.show(
             IosBarSubjectTitleContent(subject: subject),
             environment: context.environment
@@ -252,28 +241,11 @@ private struct IosBarSubjectTitleContent: View {
         // swiftlint:disable:next redundant_discardable_let
         let _ = countsBody
         HStack(spacing: ThemeSpace.related) {
-            pictureView
+            subject.picture.drawn(side: Self.picture)
             Text(verbatim: subject.name)
                 .themeText(.heading)
                 .foregroundStyle(Theme.textPrimary)
                 .lineLimit(1)
-        }
-    }
-
-    @ViewBuilder
-    private var pictureView: some View {
-        switch subject.picture {
-        case .round(let picture):
-            Artwork(picture, round: true)
-                .frame(width: Self.picture, height: Self.picture)
-        case .cover(let cover):
-            Artwork(cover)
-                .frame(width: Self.picture, height: Self.picture)
-        case .playlist(let cover):
-            PlaylistPicture(cover)
-                .frame(width: Self.picture, height: Self.picture)
-        case nil:
-            EmptyView()
         }
     }
 }

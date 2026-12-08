@@ -47,9 +47,8 @@ internal fun WorkDetailScreen(
         backLabel = backLabel,
         nowPlayingBar = { AndroidNowPlayingBarContainer(session = session) },
         barSubject = query.answer?.let { BarSubject(it.work.title, BarPicture.Cover(it.work.representativeCover)) },
-        listState = listState,
         modifier = modifier.countsLayout("WorkDetailScreen"),
-    ) {
+    ) { listState ->
         DetailAnswer(
             query = query,
             loadFailed = R.string.work_detail_load_failed,

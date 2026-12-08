@@ -7,7 +7,7 @@ import SwiftUI
 /// and the release's details under the last track. The cover opens the
 /// release's images, and a release only another device holds names the device
 /// in a sheet. A page opened at a track scrolls to it.
-struct AlbumPage: View {
+struct AlbumPage<Notice: View>: View {
     @CountsBody(AlbumPage.self)
     private var countsBody
 
@@ -27,6 +27,9 @@ struct AlbumPage: View {
     let focus: String?
     /// What a track's menu opens.
     let opener: TrackMenuOpener
+    /// What shows over the head, such as why a delete failed. It scrolls
+    /// away with the head.
+    let notice: Notice
 
     @Environment(Playback.self)
     private var playback
@@ -37,6 +40,28 @@ struct AlbumPage: View {
     @State
     private var showsWhere = false
 
+    init(
+        detail: AlbumPageValue,
+        rating: BridgeAlbumRating,
+        storage: DetailReadState<BridgeReleaseStorageBand>,
+        scroll: IosPageScroll,
+        retryStorage: @escaping () -> Void,
+        onPickRelease: @escaping (_ releaseId: String) -> Void,
+        focus: String?,
+        opener: TrackMenuOpener,
+        @ViewBuilder notice: () -> Notice
+    ) {
+        self.detail = detail
+        self.rating = rating
+        self.storage = storage
+        self.scroll = scroll
+        self.retryStorage = retryStorage
+        self.onPickRelease = onPickRelease
+        self.focus = focus
+        self.opener = opener
+        self.notice = notice()
+    }
+
     var body: some View {
         let shown = detail.release
         let release = ReleaseDetail(bridge: shown)
@@ -44,23 +69,26 @@ struct AlbumPage: View {
         let choices = detail.choices
         ScrollViewReader { scroll in
             LazyVStack(alignment: .leading, spacing: 0) {
-                IosAlbumHeader(
-                    title: album.title,
-                    artist: album.artistLine.text,
-                    year: album.year.map { PressingText.year($0) },
-                    rating: rating,
-                    cover: shown.cover.map(ImageContent.libraryImage),
-                    releases: choices.showsReleaseChoices
-                        ? IosAlbumReleaseChoice(
-                            names: choices.releases.map(\.name.text),
-                            shown: Int(choices.shownReleaseIndex),
-                            pick: { onPickRelease(choices.releases[$0].id) }
-                        ) : nil,
-                    onCover: shown.cover == nil ? nil : { showsGallery = true },
-                    unplayable: release.unplayableLine == nil ? nil : { showsWhere = true }
-                ) {
-                    IosButton(Text("Play"), large: true) {
-                        playback.playRelease(shown.id, nil, false)
+                VStack(spacing: 0) {
+                    notice
+                    IosAlbumHeader(
+                        title: album.title,
+                        artist: album.artistLine.text,
+                        year: album.year.map { PressingText.year($0) },
+                        rating: rating,
+                        cover: shown.cover.map(ImageContent.libraryImage),
+                        releases: choices.showsReleaseChoices
+                            ? IosAlbumReleaseChoice(
+                                names: choices.releases.map(\.name.text),
+                                shown: Int(choices.shownReleaseIndex),
+                                pick: { onPickRelease(choices.releases[$0].id) }
+                            ) : nil,
+                        onCover: shown.cover == nil ? nil : { showsGallery = true },
+                        unplayable: release.unplayableLine == nil ? nil : { showsWhere = true }
+                    ) {
+                        IosButton(Text("Play"), large: true) {
+                            playback.playRelease(shown.id, nil, false)
+                        }
                     }
                 }
                 .iosPageHeader(scroll)

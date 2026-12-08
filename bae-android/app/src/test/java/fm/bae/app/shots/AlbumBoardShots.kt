@@ -194,7 +194,7 @@ internal fun boardAlbum(
         harborRelease.copy(
             id = "rel-alb-1",
             albumId = album.id,
-            cover = PreviewData.imageRef("Low Tide Hours"),
+            cover = PreviewData.imageRef(album.title),
         )
     return PreviewData.albumDetail(album, listOf(release), listOf(PreviewData.trackGroup(tracks))).let {
         it.copy(head = it.head.copy(rating = rating))
@@ -239,10 +239,13 @@ private fun UnavailableAlbumPage() {
 }
 
 /** The title track of the release shown on both the album and playlist boards. */
-internal val playingLowTideHours =
-    boardAlbum().let { detail ->
+internal val playingLowTideHours = playingOn(boardAlbum())
+
+/** The fourth track, Low Tide Hours, as it plays in the bar on [detail]'s album. */
+internal fun playingOn(detail: AlbumPage): PlayerStaging =
+    detail.let {
         val release = detail.shownRelease
-        val track = detail.trackGroups.flatMap { it.tracks }.single { it.title == detail.album.title }
+        val track = detail.trackGroups.flatMap { it.tracks }.single { it.title == "Low Tide Hours" }
         PlayerStaging(
             elapsedSeconds = 102,
             held = listOf(BridgeTrackSpan(0.0, 0.6)),

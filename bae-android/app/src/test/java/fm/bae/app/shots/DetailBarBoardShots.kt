@@ -54,7 +54,7 @@ class DetailBarBoardShots : BaeBoardShot() {
         ScreenScene {
             AlbumPageContent(
                 detail = detail,
-                bar = playingLowTideHours,
+                bar = playingOn(detail),
                 state = state,
                 barSubject = BarSubject(detail.album.title, BarPicture.Cover(detail.shownRelease.cover)),
             ) { AlbumOptionsMenu(boardMenu) }

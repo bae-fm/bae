@@ -119,7 +119,7 @@ private struct PersonPage: View {
         guard case .read(let head) = state else { return nil }
         return IosBarSubject(
             name: head.name,
-            picture: .round(head.picture.map(ImageContent.libraryImage)),
+            picture: .picture(head.picture.map(ImageContent.libraryImage)),
             scroll: scroll
         )
     }

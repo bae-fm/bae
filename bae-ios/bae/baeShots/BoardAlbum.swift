@@ -24,8 +24,8 @@ enum BoardAlbum {
         groups: [trackGroup(.flat, numbers: 1...10, positions: 1...10)]
     )
 
-    /// The album the long-name boards draw: Low Tide Hours' tracks and cover
-    /// under a title too long for the bar.
+    /// The album the long-name boards draw: Low Tide Hours' tracks under a
+    /// title too long for the bar.
     static let longName = albumDetail(
         title: "Songs for the Long Way Round the Harbor",
         media: .worded(label: .verbatim(text: "CD")),
@@ -65,6 +65,13 @@ enum BoardAlbum {
             album: "Glass Weather",
             durationMs: 281_000,
             artist: "Juno Vale"
+        )
+        /// Low Tide Hours' fourth track on the long-name album, 5:03.
+        static let onLongNameAlbum = Playing(
+            trackId: playingTrackId,
+            album: "Songs for the Long Way Round the Harbor",
+            durationMs: 303_000,
+            title: "Low Tide Hours"
         )
         /// Window Seat on Quiet Rooms by Pia Lund, 4:10, which the boards
         /// play under the playlist whose tracks have no cover.
@@ -162,8 +169,7 @@ enum BoardAlbum {
         media: BridgeFactTerm,
         groups: [BridgeTrackGroup]
     ) -> BoardAlbumDetail {
-        var album = BoardLibrary.bridgeAlbum(title, "Mara Quill", 1992, cover: true)
-        album.cover = BoardArtwork.ref("Low Tide Hours")
+        let album = BoardLibrary.bridgeAlbum(title, "Mara Quill", 1992, cover: true)
         let release = BridgeRelease(
             id: album.primaryReleaseId,
             albumId: album.id,

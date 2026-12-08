@@ -141,9 +141,9 @@ private struct PlaylistScreen: View {
     /// where the playlist has no cover.
     private var barSubject: IosBarSubject? {
         guard case .read(let head) = head else { return nil }
-        let picture: IosBarPicture? =
+        let picture: IosLibraryRowArt =
             switch head.summary.cover {
-            case .single(nil): nil
+            case .single(nil): .none
             case .single, .grid: .playlist(head.summary.cover)
             }
         return IosBarSubject(name: head.summary.name, picture: picture, scroll: scroll)

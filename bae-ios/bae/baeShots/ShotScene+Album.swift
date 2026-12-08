@@ -20,7 +20,11 @@ extension ShotScene {
             albumPage(BoardAlbum.lowTideHours, scrolledBy: 420)
         },
         ShotScene(id: "ios.library.album.scrolled-long-name") {
-            albumPage(BoardAlbum.longName, scrolledBy: 420)
+            albumPage(
+                BoardAlbum.longName,
+                in: ShotLibrary(track: .onLongNameAlbum),
+                scrolledBy: 420
+            )
         },
         ShotScene(id: "ios.album.record-sides") {
             albumPage(BoardAlbum.lowTideHoursOnVinyl)

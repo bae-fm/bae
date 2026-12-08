@@ -16,7 +16,7 @@ extension ShotScene {
         },
         pictured("ios.component.nav-bar.person") {
             subjectBar(
-                .round(ImageContent.libraryImage(BoardArtwork.ref("Juno Vale", type: .artist)))
+                .picture(ImageContent.libraryImage(BoardArtwork.ref("Juno Vale", type: .artist)))
             )
         },
         pictured("ios.component.nav-bar.album") {
@@ -33,7 +33,7 @@ extension ShotScene {
             )
         },
         component("ios.component.nav-bar.no-picture") {
-            subjectBar(nil)
+            subjectBar(.none)
         },
         component("ios.component.nav-bar.trailing") {
             IosNavBar(Text("Storage"), back: Text("Settings")) {
@@ -45,7 +45,7 @@ extension ShotScene {
     /// The bar over a page whose header is half gone, naming Juno Vale with
     /// `picture`.
     @MainActor
-    private static func subjectBar(_ picture: IosBarPicture?) -> some View {
+    private static func subjectBar(_ picture: IosLibraryRowArt) -> some View {
         let scroll = IosPageScroll()
         let scrollView = UIScrollView()
         scroll.headerHeight = 100

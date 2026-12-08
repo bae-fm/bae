@@ -69,7 +69,7 @@ struct PlaylistEntries<Notice: View>: View {
     /// `notice`, then the playlist's head with Play.
     private var header: some View {
         let summary = head.summary
-        return Group {
+        return VStack(spacing: 0) {
             notice
             IosPlaylistHeader(
                 name: summary.name,
@@ -82,9 +82,11 @@ struct PlaylistEntries<Notice: View>: View {
             ) {
                 playback.playPlaylist(summary.id, nil, false)
             }
-            .iosPageHeader(scroll)
-            .background { IosPageScrollAnchor(scroll: scroll) }
         }
+        // The notice and the head scroll away together, so the bar's title
+        // reaches full strength once both are gone.
+        .iosPageHeader(scroll)
+        .background { IosPageScrollAnchor(scroll: scroll) }
     }
 
     /// The entries as drawn: the order the page wrote until its write
