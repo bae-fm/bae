@@ -265,8 +265,12 @@ impl PersonLookupFailed {
             PersonFetchError::Unreachable(_) => C::Import,
             PersonFetchError::Picture(PictureFetchError::Catalog(error)) => error.category(),
             PersonFetchError::Picture(PictureFetchError::Image(error)) => error.category.clone(),
-            PersonFetchError::Picture(PictureFetchError::Unreadable(_)) => C::ImportData,
-            PersonFetchError::Picture(PictureFetchError::Task(_)) => C::Internal,
+            PersonFetchError::Picture(PictureFetchError::Resize(
+                bae_diagnostics::ResizeError::Image { .. },
+            )) => C::ImportData,
+            PersonFetchError::Picture(PictureFetchError::Resize(
+                bae_diagnostics::ResizeError::Unfinished(_),
+            )) => C::Internal,
         };
         if cause.retry_can_help() {
             C::PersonLookupFailed { person: self.name.clone() }
@@ -284,9 +288,7 @@ pub enum PictureFetchError {
     #[error(transparent)]
     Image(#[from] bae_diagnostics::CategorizedError),
     #[error("a person's picture could not be read: {0}")]
-    Unreadable(String),
-    #[error(transparent)]
-    Task(#[from] bae_util::task_failure::TaskFailed),
+    Resize(#[from] bae_diagnostics::ResizeError),
 }
 
 /// Where a person's picture comes from: the images of an address, kept by
@@ -357,14 +359,7 @@ impl PersonFetcher {
             debug!(discogs_artist_id = %discogs_id, %source_url, "Discogs' picture of a person is no image");
             return Ok(None);
         };
-        // Decoding and re-encoding the image is CPU work.
-        let jpeg = self
-            .diagnostics
-            .blocking("resize an artist picture", move || {
-                bae_util::stored_image::stored_jpeg(&image.bytes)
-            })
-            .await?
-            .map_err(PictureFetchError::Unreadable)?;
+        let jpeg = self.diagnostics.stored_jpeg("resize an artist picture", image.bytes).await?;
         Ok(Some(FetchedPicture { source_url, jpeg }))
     }
 }

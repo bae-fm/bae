@@ -293,8 +293,8 @@ fn a_failed_lookup_names_the_person_only_when_trying_again_can_pass() {
         named
     );
     assert_eq!(
-        failed(PersonFetchError::Picture(PictureFetchError::Unreadable(
-            "not an image".to_string()
+        failed(PersonFetchError::Picture(PictureFetchError::Resize(
+            bae_diagnostics::ResizeError::Image { detail: "not an image".to_string() }
         )))
         .category(),
         C::ImportData
