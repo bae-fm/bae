@@ -148,16 +148,6 @@
                 }
         }
 
-        /// Reports a bug that keeps the menu from opening, and shows it.
-        private func failToOpen(_ detail: String) {
-            let error = popUpLog.reportBug(
-                operation: "Open a pop-up's menu",
-                detail: detail,
-                to: bugReports
-            )
-            openFailure = DisplayError(error).flatMap(ErrorDetails.init(error:))
-        }
-
         private func open() {
             guard let window = anchor.window, let frame = anchor.screenFrame
             else { return }
@@ -281,6 +271,16 @@
                 .accessibilityValue(Text(verbatim: chosenTitle))
                 .accessibilityAction(.default, open)
             }
+        }
+
+        /// Reports a bug that keeps the menu from opening, and shows it.
+        private func failToOpen(_ detail: String) {
+            let error = popUpLog.reportBug(
+                operation: "Open a pop-up's menu",
+                detail: detail,
+                to: bugReports
+            )
+            openFailure = DisplayError(error).flatMap(ErrorDetails.init(error:))
         }
 
         private func open() {
