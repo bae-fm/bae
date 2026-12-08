@@ -470,7 +470,10 @@ extension ShotScene {
                 name: person.name,
                 picture: person.hasPicture ? cover(person.name) : nil,
                 alsoCreditedAs: edit == .otherNames
-                    ? [BridgeCreditName(key: "m-quill", name: "M. Quill")]
+                    ? [
+                        BridgeCreditName(key: "j-vale", name: "J. Vale"),
+                        BridgeCreditName(key: "juno-v", name: "Juno V."),
+                    ]
                     : nil,
                 linked: [
                     BridgeLinkedRecord(
