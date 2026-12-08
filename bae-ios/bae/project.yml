@@ -219,10 +219,10 @@ targets:
           - -framework AudioToolbox
           - -framework AVFoundation
           - -framework AVFAudio
-  # The app's Swift but its @main, as a module of its own for the shots host
-  # app, which imports it as the Mac's shots import the Mac app: the capture
-  # files share the names of the components they shoot, which one module
-  # cannot hold twice.
+  # The app's Swift but its @main and the delegate that only @main uses, as a
+  # module of its own for the shots host app, which imports it as the Mac's
+  # shots import the Mac app: the capture files share the names of the
+  # components they shoot, which one module cannot hold twice.
   baeViews:
     type: library.static
     platform: iOS
@@ -232,6 +232,7 @@ targets:
           - "**/*.swift"
         excludes:
           - App/baeApp.swift
+          - App/AppDelegate.swift
           - bae_bridge.swift
     dependencies:
       - package: BaeKit
