@@ -47,7 +47,8 @@ struct LibrarySectionSwitchTests {
             }
             // The library is built again: its grid shows its first rows.
             let back = try await run.change(
-                settling: "the grid to show its first rows",
+                settling:
+                    "the grid to show its first rows; the last of \(run.recording.passes().count) passes shows \(run.recording.cardRows().count) rows",
                 until: { run.recording.cardRows().count >= 2 }
             ) {
                 try run.press("Library", as: .tab)

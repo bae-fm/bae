@@ -38,7 +38,7 @@ extension GridWindow {
         _ change: () throws -> Void
     ) async throws -> RecordedChange {
         try await self.change(
-            settling: "the detail to close",
+            settling: "the detail to close; \(detailState())",
             pictures: pictures,
             until: { showsDetail(of: nil) },
             change
@@ -95,8 +95,9 @@ extension GridWindow {
         try await click(card: title)
         let id = try albumId(of: title)
         try await settled(
-            end == .open
-                ? "the detail of \(title) to open" : "the detail to close"
+            (end == .open
+                ? "the detail of \(title) (\(id)) to open"
+                : "the detail to close") + "; \(detailState())"
         ) {
             showsDetail(of: end == .open ? id : nil)
         }
@@ -104,17 +105,30 @@ extension GridWindow {
         return try await recorded(since: time)
     }
 
-    /// Whether the album `albumId` is the open one, with its detail drawn
-    /// in the grid's last pass and no other; with nil, whether no album is
-    /// open and no detail is drawn.
+    /// Whether the album `albumId` is the open one, with one detail drawn
+    /// in the grid's last pass; with nil, whether no album is open and no
+    /// detail is drawn. A detail's slot keeps the key of the album it
+    /// opened for while it shows another album of its row, so the slot's
+    /// key does not say which album it shows.
     func showsDetail(of albumId: String?) -> Bool {
-        guard target.uiStore.selectedAlbumId == albumId,
-            let pass = recording.passes().last
-        else { return false }
-        let details = pass.slots.keys.filter { $0.hasPrefix("detail") }
-        guard let albumId else { return details.isEmpty }
-        return details.count == 1
-            && details.allSatisfy { $0.contains("\"\(albumId)\"") }
+        guard target.uiStore.selectedAlbumId == albumId else { return false }
+        let details = drawnDetails()
+        return details.count == (albumId == nil ? 0 : 1)
+    }
+
+    /// The detail slots of the grid's last pass.
+    private func drawnDetails() -> [String] {
+        (recording.passes().last?.slots.keys)
+            .map { keys in
+                keys.filter { $0.hasPrefix("detail") }.sorted()
+            } ?? []
+    }
+
+    /// The open album and the grid's drawn details, for a wait's failure.
+    func detailState() -> String {
+        let passes = recording.passes()
+        return "the open album is \(target.uiStore.selectedAlbumId ?? "none"), "
+            + "the last of \(passes.count) passes draws \(drawnDetails())"
     }
 }
 
