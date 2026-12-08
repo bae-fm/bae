@@ -357,6 +357,24 @@ enum class Interaction {
 
     /** A tap on a playlist in the Add to playlist sheet adds the track to its end. */
     ADD_TRACK_TO_PLAYLIST,
+
+    /** Choosing History in the person's menu opens History, which holds no play. */
+    OPEN_HISTORY,
+
+    /** A tap on History's choice of whose plays opens the menu of people. */
+    OPEN_WHOSE_MENU,
+
+    /** A tap on Everyone in the menu of people chooses everyone's plays. */
+    CHOOSE_WHOSE_PLAYS,
+
+    /** Choosing History in the person's menu opens History, which holds a play. */
+    OPEN_HISTORY_WITH_A_PLAY,
+
+    /** A tap on a play opens the album of its track. */
+    OPEN_PLAY_ALBUM,
+
+    /** Go to album in a play's menu opens the album of its track. */
+    OPEN_PLAY_ALBUM_FROM_MENU,
 }
 
 /**
@@ -477,6 +495,7 @@ object WorkBudgets {
             BudgetTable(LibrarySearchBudgets.noRootNode, LibrarySearchBudgets.exceptions, LibrarySearchBudgets.frameExceptions),
             BudgetTable(PlayerBudgets.noRootNode, PlayerBudgets.exceptions, PlayerBudgets.frameExceptions),
             BudgetTable(PlaylistBudgets.noRootNode, PlaylistBudgets.exceptions, PlaylistBudgets.frameExceptions),
+            BudgetTable(HistoryBudgets.noRootNode, HistoryBudgets.exceptions, HistoryBudgets.frameExceptions),
         )
 
     private val allNoRootNode = tables.flatMap(BudgetTable::noRootNode)
