@@ -1,16 +1,11 @@
 package fm.bae.app.ui.work
 
-/**
- * The work budgets of the playlists' interactions: the counts the interactions took when they were first tested, as
- * the exceptions the budget table names, each over-budget composable awaiting its own fix.
- */
+/** The work budgets of the playlists' interactions: each interaction's measured counts, with why each is over the default. */
 internal object PlaylistBudgets {
-    private const val EMITS_NO_NODE = "emits no node that laid out in this interaction; the count measured as it ran"
     private const val ANSWERS_IN_PARTS =
         "core's answers reach the page in one change or in two, so the count is one higher in some runs"
     private const val WRITE_RETURNS =
         "the moved order stays on screen until core's write returns, so the frames it takes differ from run to run"
-    private const val MEASURED = "the count measured as the interaction ran; no reason for work over the default is known"
 
     val noRootNode: List<WorkBudgets.NoRootNode> =
         listOf(

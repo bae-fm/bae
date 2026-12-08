@@ -118,7 +118,7 @@ private fun runFixture(): JSONObject {
     val discs = listOf(16, 14, 13, 14, 10, 9, 13, 13, 11, 10, 11, 13)
     val tracks =
         discs.mapIndexed { disc, count ->
-            JSONArray((1..count).map { "$TWELVE_DISC_ALBUM Track ${disc + 1}-%02d".format(it) })
+            JSONArray((1..count).map { twelveDiscTrack(disc + 1, it) })
         }
     val long = playlist(LONG_PLAYLIST, (1..3).map { twelveDiscTrack(1, it) })
     val short = playlist(SHORT_PLAYLIST, listOf(twelveDiscTrack(1, 1)))

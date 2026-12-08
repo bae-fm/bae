@@ -1,15 +1,10 @@
 package fm.bae.app.core
 
-import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.semantics.SemanticsActions
 import androidx.compose.ui.test.SemanticsMatcher
 import androidx.compose.ui.test.assertIsDisplayed
-import androidx.compose.ui.test.assertIsEnabled
-import androidx.compose.ui.test.assertIsNotEnabled
-import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.longClick
 import androidx.compose.ui.test.onAllNodesWithText
-import androidx.compose.ui.test.onFirst
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
@@ -28,11 +23,16 @@ import org.robolectric.annotation.Config
 
 /**
  * The person's interactions with a playlist's page, in the app's own activity over the real core: playing it, its
- * entries' menus and moves, and its options menu with the Edit and Delete dialogs.
+ * entries' menus and moves, and its options menu with the Delete dialog.
  */
 @RunWith(BaeRobolectricTestRunner::class)
 @Config(sdk = [35], application = BaeTestApp::class, qualifiers = "w411dp-h914dp")
 class PlaylistPageInteractionTest : InteractionOnCore() {
+    private companion object {
+        /** Longer than any motion of a move or of the now-playing bar. */
+        const val SETTLED_MS = 2_000L
+    }
+
     private val first = twelveDiscTrack(1, 1)
     private val second = twelveDiscTrack(1, 2)
     private val third = twelveDiscTrack(1, 3)
@@ -50,19 +50,29 @@ class PlaylistPageInteractionTest : InteractionOnCore() {
         compose.onNodeWithText(item).performClick()
     }
 
-    /** The track [title]'s row is nearer the top of the window than the row of [other]. */
+    /**
+     * The track [title]'s row is nearer the top of the window than the row of [other]. The clock stops and draws a
+     * fixed time first, so the rows are where the last move put them and not where an animation passed.
+     */
     private fun isAbove(
         title: String,
         other: String,
-    ): Boolean =
-        compose
-            .onNodeWithText(title)
-            .fetchSemanticsNode()
-            .positionInRoot.y <
-            compose
-                .onNodeWithText(other)
+    ): Boolean {
+        compose.mainClock.autoAdvance = false
+        try {
+            compose.mainClock.advanceTimeBy(SETTLED_MS)
+            return compose
+                .onNodeWithText(title)
                 .fetchSemanticsNode()
-                .positionInRoot.y
+                .positionInRoot.y <
+                compose
+                    .onNodeWithText(other)
+                    .fetchSemanticsNode()
+                    .positionInRoot.y
+        } finally {
+            compose.mainClock.autoAdvance = true
+        }
+    }
 
     private fun playingNow(title: String) {
         // The row and the now-playing bar both name the track that plays.

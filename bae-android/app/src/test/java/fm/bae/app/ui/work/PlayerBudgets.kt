@@ -1,13 +1,10 @@
 package fm.bae.app.ui.work
 
 /**
- * The work budgets of a play, a pause, a resume and the player's and the queue's interactions: the counts the interactions took
- * when they were first tested, as the exceptions the budget table names, each over-budget composable awaiting its own fix.
+ * The work budgets of a play, a pause, a resume and the player's and the queue's interactions: each interaction's
+ * measured counts, with why each is over the default.
  */
 internal object PlayerBudgets {
-    private const val EMITS_NO_NODE = "emits no node that laid out in this interaction; the count measured as it ran"
-    private const val MEASURED = "the count measured as the interaction ran; no reason for work over the default is known"
-
     val noRootNode: List<WorkBudgets.NoRootNode> =
         listOf(
             WorkBudgets.NoRootNode("AndroidSidePause", Interaction.PLAY_ALBUM_TRACK, 4, EMITS_NO_NODE),

@@ -1,14 +1,9 @@
 package fm.bae.app.ui.work
 
-/**
- * The work budgets of History's interactions: the counts the interactions took when they were first tested, as
- * the exceptions the budget table names, each over-budget composable awaiting its own fix.
- */
+/** The work budgets of History's interactions: each interaction's measured counts, with why each is over the default. */
 internal object HistoryBudgets {
-    private const val EMITS_NO_NODE = "emits no node that laid out in this interaction; the count measured as it ran"
     private const val PLAY_ARRIVES =
         "the play reaches History while the test waits for it, in one change or in several, so the count differs from run to run"
-    private const val MEASURED = "the count measured as the interaction ran; no reason for work over the default is known"
 
     val noRootNode: List<WorkBudgets.NoRootNode> =
         listOf(

@@ -2,19 +2,15 @@ package fm.bae.app.ui.library
 
 import android.app.Application
 import androidx.compose.runtime.CompositionLocalProvider
-import androidx.compose.ui.semantics.SemanticsActions
-import androidx.compose.ui.test.SemanticsMatcher
 import androidx.compose.ui.test.assertCountEquals
 import androidx.compose.ui.test.junit4.v2.createComposeRule
 import androidx.compose.ui.test.longClick
 import androidx.compose.ui.test.onAllNodesWithText
-import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performTouchInput
 import fm.bae.app.BaeRobolectricTestRunner
 import fm.bae.app.BridgeFixtures
-import fm.bae.app.HANG_GUARD_MS
 import fm.bae.app.LocalBugReports
 import fm.bae.app.data.ImageStore
 import fm.bae.app.data.LocalImageStore
@@ -29,7 +25,6 @@ import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.annotation.Config
-import uniffi.bae_bridge_playlists.BridgeEntryPlace
 import uniffi.bae_bridge_playlists.BridgePlaylistEntriesSnapshot
 import uniffi.bae_bridge_playlists.BridgePlaylistEntryRow
 import uniffi.bae_bridge_playlists.BridgePlaylistHead
@@ -37,7 +32,6 @@ import uniffi.bae_bridge_playlists.BridgePlaylistHeadSnapshot
 import uniffi.bae_bridge_playlists.BridgePlaylists
 import uniffi.bae_bridge_playlists.PlaylistEntriesSubscription
 import uniffi.bae_bridge_playlists.PlaylistHeadSubscription
-import uniffi.bae_bridge_shared.BridgePlayOutcome
 import uniffi.bae_bridge_playlists.NoHandle as PlaylistsNoHandle
 
 /**
@@ -50,20 +44,10 @@ class PlaylistScreenTest {
     @get:Rule
     val compose = createComposeRule()
 
-    private data class Played(
-        val playlistId: String,
-        val startPositionId: String?,
-        val shuffle: Boolean,
-    )
-
-    private class PlayingHandle(
+    private class EntriesHandle(
         private val head: BridgePlaylistHead,
         private val entries: List<BridgePlaylistEntryRow>,
     ) : FakeAppHandle() {
-        val played = mutableListOf<Played>()
-        val removed = mutableListOf<String>()
-        val moved = mutableListOf<Pair<String, BridgeEntryPlace>>()
-
         private val playlists =
             object : FakePlaylists() {
                 override fun subscribePlaylistHead(): PlaylistHeadSubscription {
@@ -93,30 +77,6 @@ class PlaylistScreenTest {
                         override fun close() = read.cancel()
                     }
                 }
-
-                override suspend fun movePlaylistEntry(
-                    playlist: String,
-                    position: String,
-                    place: BridgeEntryPlace,
-                ) {
-                    moved += position to place
-                }
-
-                override suspend fun removePlaylistEntry(
-                    playlist: String,
-                    position: String,
-                ) {
-                    removed += "$playlist/$position"
-                }
-
-                override suspend fun playPlaylist(
-                    playlistId: String,
-                    startPositionId: String?,
-                    shuffle: Boolean,
-                ): BridgePlayOutcome {
-                    played += Played(playlistId, startPositionId, shuffle)
-                    return BridgePlayOutcome.Playing
-                }
             }
 
         override fun playlists(): BridgePlaylists = playlists
@@ -129,7 +89,7 @@ class PlaylistScreenTest {
             BridgeFixtures.playlistEntry("position-1", "Two Lamps above Brindle Cut", canMoveDown = true),
             BridgeFixtures.playlistEntry("position-2", "Footpath past the Tile Kiln", canMoveUp = true),
         )
-    private val handle = PlayingHandle(head, entries)
+    private val handle = EntriesHandle(head, entries)
 
     private fun showPage() {
         val session = openTestLibrary(handle)

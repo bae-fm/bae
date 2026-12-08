@@ -1,11 +1,7 @@
 package fm.bae.app.core
 
 import androidx.compose.ui.test.assertIsDisplayed
-import androidx.compose.ui.test.assertIsEnabled
-import androidx.compose.ui.test.assertIsNotEnabled
 import androidx.compose.ui.test.hasText
-import androidx.compose.ui.test.onAllNodesWithText
-import androidx.compose.ui.test.onFirst
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
@@ -21,8 +17,7 @@ import org.junit.runner.RunWith
 import org.robolectric.annotation.Config
 
 /**
- * The person's interactions with the Playlists list and the New playlist dialog, in the app's own activity over the
- * real core.
+ * The person's interactions with the Playlists list, in the app's own activity over the real core.
  */
 @RunWith(BaeRobolectricTestRunner::class)
 @Config(sdk = [35], application = BaeTestApp::class, qualifiers = "w411dp-h914dp")
