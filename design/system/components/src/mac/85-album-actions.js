@@ -1,7 +1,7 @@
   // ---- Album actions (macOS) ----
-  // The modal host: a scrim over the window, the content clipped to the sheet's face, centred over the whole window as the app's MacModal centres it.
+  // The modal host: a panel over the window, whose scrim dims the window and its lights, the content clipped to the sheet's face, centred over the whole window as the app's MacModal centres it.
   function MacModal(props) {
-    return h('div', { className: 'bae-m-scrim bae-m-scrim-centred' }, h('div', { className: 'bae-m-face-sheet bae-m-modal', style: { width: Number(props.width || 760), height: props.height ? Number(props.height) : null } }, props.children));
+    return h('div', { className: 'bae-m-scrim bae-m-scrim-centred bae-m-scrim-panel' }, h('div', { className: 'bae-m-face-sheet bae-m-modal', style: { width: Number(props.width || 760), height: props.height ? Number(props.height) : null } }, props.children));
   }
   // A modal's header: title, a second line space-line under it, its buttons on the right. The title is heading (title with `large`) and the second line detail, each a line of its token's height, as the app's MacModalHeader draws them.
   function MacModalHeader(props) {
