@@ -12,6 +12,9 @@ enum class Work {
 enum class Interaction {
     /** A click on an album's card in the library opens the album's detail. */
     OPEN_ALBUM_DETAIL,
+
+    /** The person's menu in the library's header opens Settings. */
+    OPEN_SETTINGS,
 }
 
 /**

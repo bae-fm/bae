@@ -1,0 +1,70 @@
+package fm.bae.app.core
+
+import androidx.compose.ui.test.SemanticsNodeInteraction
+import androidx.compose.ui.test.junit4.AndroidComposeTestRule
+import androidx.compose.ui.test.onAllNodesWithText
+import androidx.compose.ui.test.onNodeWithContentDescription
+import androidx.compose.ui.test.onNodeWithText
+import androidx.compose.ui.test.performClick
+import androidx.test.ext.junit.rules.ActivityScenarioRule
+import fm.bae.app.BaeTestApp
+import fm.bae.app.CoreAnswered
+import fm.bae.app.HANG_GUARD_MS
+import fm.bae.app.MainActivity
+import fm.bae.app.TWELVE_DISC_ALBUM
+import fm.bae.app.ui.work.Interaction
+import fm.bae.app.ui.work.WorkBudgets
+import fm.bae.app.ui.work.WorkCounter
+import org.junit.Assert.assertEquals
+
+/** The compose rule of a test that opens the app's own activity. */
+internal typealias InAppRule = AndroidComposeTestRule<ActivityScenarioRule<MainActivity>, MainActivity>
+
+/**
+ * Waits until the app has opened its library and shows its album, as the settings screens' interaction tests start:
+ * the app opens its library on its own threads before it counts any wait, so the test waits for the card the library
+ * shows, then for the app to settle.
+ */
+internal fun InAppRule.startOnTheLibrary() {
+    val app = activity.application as BaeTestApp
+    registerIdlingResource(CoreAnswered(checkNotNull(app.coreWaits)))
+    waitUntil(HANG_GUARD_MS) { onAllNodesWithText(TWELVE_DISC_ALBUM).fetchSemanticsNodes().isNotEmpty() }
+    waitForIdle()
+}
+
+/** Opens Settings from the person's menu in the library's header, and waits for the app to settle. */
+internal fun InAppRule.openSettings() {
+    onNodeWithContentDescription("Your menu").performClick()
+    onNodeWithText("Settings").performClick()
+    waitForIdle()
+}
+
+/** Clicks the row or button whose text is [text], and waits for the app to settle. */
+internal fun InAppRule.clickText(text: String) {
+    onNodeWithText(text).performClick()
+    waitForIdle()
+}
+
+/** Waits until the screen shows [text], which core's answer brings. */
+internal fun InAppRule.waitForText(text: String): SemanticsNodeInteraction {
+    waitUntil(HANG_GUARD_MS) { onAllNodesWithText(text).fetchSemanticsNodes().isNotEmpty() }
+    return onNodeWithText(text)
+}
+
+/** Runs [interaction] and waits until the app has settled, and returns what the app did meanwhile. */
+internal fun InAppRule.counting(interaction: () -> Unit): WorkCounter {
+    val counter = WorkCounter.start { mainClock.currentTime }
+    try {
+        interaction()
+        waitForIdle()
+    } finally {
+        WorkCounter.stop()
+    }
+    return counter
+}
+
+/** Fails with each composable and View class that did more work in [interaction] than its budget allows. */
+internal fun assertWithinBudget(
+    interaction: Interaction,
+    counter: WorkCounter,
+) = assertEquals(emptyList<String>(), WorkBudgets.overBudget(interaction, counter))
