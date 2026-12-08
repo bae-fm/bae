@@ -100,7 +100,7 @@
             }
 
             @objc
-            func frame(_ link: CADisplayLink) {
+            func frame(_: CADisplayLink) {
                 grid?.reportSample()
             }
         }
