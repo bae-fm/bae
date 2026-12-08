@@ -51,27 +51,31 @@ extension MacAlbumTile {
             AlbumCardElement(
                 of: self,
                 part: part,
-                role: .staticText,
-                value: words,
-                // The title says an unplayable album is elsewhere.
-                help: part == .title && props.unplayable
-                    ? String(localized: "Not on this device") : nil
+                kind: .line(
+                    words: words,
+                    // The title says an unplayable album is elsewhere.
+                    help: part == .title && props.unplayable
+                        ? String(localized: "Not on this device") : nil
+                )
             )
         }
         let retry = AlbumCardElement(
             of: self,
             part: .cover,
-            role: .button,
-            label: ImagePlaceholderView.retryLabel,
-            help: ImagePlaceholderView.retryHelp,
-            press: .retry
+            kind: .button(
+                label: ImagePlaceholderView.retryLabel,
+                help: ImagePlaceholderView.retryHelp,
+                press: .retry
+            )
         )
         let options = AlbumCardElement(
             of: self,
             part: .cover,
-            role: .button,
-            label: String(localized: "Album options"),
-            press: .menu
+            kind: .button(
+                label: String(localized: "Album options"),
+                help: nil,
+                press: .menu
+            )
         )
         elements = AlbumCardElements(
             lines: words,
@@ -160,30 +164,22 @@ final class AlbumCardElement: NSObject, NSAccessibilityElementProtocol {
         case menu
     }
 
+    /// What the element is: a line of the tile's words, or a button.
+    enum Kind {
+        /// A line that reads `words`, then `help` when it has one.
+        case line(words: String, help: String?)
+        /// A button that reads `label` and `help`, and runs `press`.
+        case button(label: String, help: String?, press: Press)
+    }
+
     private weak var card: MacAlbumTile?
     private let part: AlbumCardPart
-    private let role: NSAccessibility.Role
-    private let value: String?
-    private let label: String?
-    private let help: String?
-    private let action: Press?
+    private let kind: Kind
 
-    init(
-        of card: MacAlbumTile,
-        part: AlbumCardPart,
-        role: NSAccessibility.Role,
-        value: String? = nil,
-        label: String? = nil,
-        help: String? = nil,
-        press: Press? = nil
-    ) {
+    init(of card: MacAlbumTile, part: AlbumCardPart, kind: Kind) {
         self.card = card
         self.part = part
-        self.role = role
-        self.value = value
-        self.label = label
-        self.help = help
-        action = press
+        self.kind = kind
         super.init()
     }
 
@@ -191,16 +187,31 @@ final class AlbumCardElement: NSObject, NSAccessibilityElementProtocol {
     func isAccessibilityElement() -> Bool { true }
 
     @objc
-    func accessibilityRole() -> NSAccessibility.Role? { role }
+    func accessibilityRole() -> NSAccessibility.Role? {
+        switch kind {
+        case .line: .staticText
+        case .button: .button
+        }
+    }
 
     @objc
-    func accessibilityValue() -> Any? { value }
+    func accessibilityValue() -> Any? {
+        guard case .line(let words, _) = kind else { return nil }
+        return words
+    }
 
     @objc
-    func accessibilityLabel() -> String? { label }
+    func accessibilityLabel() -> String? {
+        guard case .button(let label, _, _) = kind else { return nil }
+        return label
+    }
 
     @objc
-    func accessibilityHelp() -> String? { help }
+    func accessibilityHelp() -> String? {
+        switch kind {
+        case .line(_, let help), .button(_, let help, _): help
+        }
+    }
 
     func accessibilityParent() -> Any? { card }
 
@@ -215,10 +226,10 @@ final class AlbumCardElement: NSObject, NSAccessibilityElementProtocol {
 
     @objc
     func accessibilityPerformPress() -> Bool {
-        guard let action else { return false }
+        guard case .button(_, _, let press) = kind else { return false }
         let card = card
         MainActor.assumeIsolated {
-            card?.press(action)
+            card?.press(press)
         }
         return true
     }
