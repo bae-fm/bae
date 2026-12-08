@@ -335,10 +335,6 @@
                 rootView: LayerRoot(model: model, modals: self)
             )
             host.sizingOptions = []
-            host.wantsLayer = true
-            host.layer?.cornerRadius = placement.cornerRadius
-            host.layer?.cornerCurve = .continuous
-            host.layer?.masksToBounds = true
             let panel = LayerPanel(
                 contentRect: placement.frame(over: parent),
                 styleMask: [.borderless, .nonactivatingPanel],
@@ -348,6 +344,7 @@
             // A layer stays up while bae is in the background.
             panel.hidesOnDeactivate = false
             Self.configure(panel, showing: host, over: parent)
+            panel.clip(to: placement.cornerRadius)
 
             let place: @MainActor () -> Void = {
                 [weak panel, weak parent] in
@@ -528,6 +525,24 @@
         /// The window each of the panels showing now sits over.
         public func parent(of panel: NSPanel) -> NSWindow? {
             shown.first { $0.panel === panel }?.parent
+        }
+    }
+
+    extension NSPanel {
+        /// Clips the panel at its frame view to corners of `radius`: the
+        /// content, and the dimming AppKit adds to the frame view when a sheet
+        /// hangs from the panel, which would otherwise cover the square past
+        /// the corners of the window under it.
+        fileprivate func clip(to radius: CGFloat) {
+            guard let frameView = contentView?.superview else {
+                preconditionFailure(
+                    "A panel shows its content in no frame view"
+                )
+            }
+            frameView.wantsLayer = true
+            frameView.layer?.cornerRadius = radius
+            frameView.layer?.cornerCurve = .continuous
+            frameView.layer?.masksToBounds = true
         }
     }
 #endif
