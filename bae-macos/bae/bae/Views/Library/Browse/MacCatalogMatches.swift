@@ -47,8 +47,10 @@ struct MacCatalogMatches: View {
             .padding(.horizontal, ThemeSpace.fieldInset)
             .padding(.vertical, ThemeSpace.related)
             .frame(maxWidth: .infinity, alignment: .leading)
-            .background(
-                selectedId == match.recordId ? Theme.accentSoft : .clear,
+            // The board fills the selected match with the accent, as a
+            // selected row.
+            .macSelection(
+                selectedId == match.recordId,
                 in: RoundedRectangle(cornerRadius: ThemeRadius.control)
             )
             .contentShape(Rectangle())
