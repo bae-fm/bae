@@ -364,7 +364,7 @@ async fn find_release_detail_does_not_panic_on_traversal_filenames_from_a_peer()
         detail
             .gallery_items
             .iter()
-            .all(|item| matches!(item.source, bae_records::GallerySource::ReleaseFile { .. })),
+            .all(|item| matches!(item.source, bae_records::GalleryItemSource::ReleaseFile { .. })),
         "with no cover row there is no cover slot; the traversal image file is a \
              release-file item, read by id"
     );
@@ -660,7 +660,7 @@ async fn gallery_includes_cloud_only_image_files_with_no_local_path() {
         bae_views::album_detail::GalleryLabel::File { name: "back.jpg".to_string() }
     );
     assert!(
-        matches!(item.source, bae_records::GallerySource::ReleaseFile { .. }),
+        matches!(item.source, bae_records::GalleryItemSource::ReleaseFile { .. }),
         "a release-file image is read by file id, not as the cover"
     );
 }

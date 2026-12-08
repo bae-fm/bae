@@ -62,9 +62,7 @@ impl ImportCandidateHead {
             let (release_id, album_id) = imported.release.into_ids();
             ImportedRelease { release_id, album_id }
         });
-        let failure = failure
-            .map(|failure| import_state::failure_of(failure.failure_error, &failure.failed_at))
-            .transpose()?;
+        let failure = failure.map(|failure| failure.decoded()).transpose()?;
         let import_status = CandidateImportStatus::standing(
             entry.runtime.import,
             imported.as_ref(),
@@ -186,18 +184,10 @@ pub(super) fn summary_of(
             .map(import_state::claimed_records_of_json)
             .transpose()?,
         has_cover_files: row.has_cover_files,
-        source_audio: source_audio_of(row.source_audio)?,
+        source_audio: folder_scans::fragments::source_audio_of(row.source_audio.as_deref())?,
         track_count: count(row.track_count, "the track count")?,
         untitled_track_count: count(row.untitled_track_count, "the untitled track count")?,
     }))
-}
-
-/// The summary of a folder's audio that `FolderAudio` computed.
-fn source_audio_of(
-    json: Option<String>,
-) -> Result<Option<bae_records::source_audio::SourceAudioSummary>, DbError> {
-    bae_records::source_audio::SourceAudioSummary::of_nullable_stored_json(json.as_deref())
-        .map_err(|error| DbError::unreadable("the audio summary of a listed folder", error))
 }
 
 fn album_artists_of(

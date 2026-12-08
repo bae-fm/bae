@@ -187,14 +187,18 @@ impl FolderAudio {
         self,
     ) -> Result<(i64, Option<bae_records::source_audio::SourceAudioSummary>), bae_store::DbError>
     {
-        let summary = bae_records::source_audio::SourceAudioSummary::of_nullable_stored_json(
-            self.audio_summary.as_deref(),
-        )
-        .map_err(|error| {
-            bae_store::DbError::unreadable("the audio summary of a listed folder", error)
-        })?;
-        Ok((self.audio_track_count, summary))
+        Ok((self.audio_track_count, source_audio_of(self.audio_summary.as_deref())?))
     }
+}
+
+/// The summary of a folder's audio that `FolderAudio` computed, or `None` from
+/// its NULL.
+pub(crate) fn source_audio_of(
+    json: Option<&str>,
+) -> Result<Option<bae_records::source_audio::SourceAudioSummary>, bae_store::DbError> {
+    bae_records::source_audio::SourceAudioSummary::of_nullable_stored_json(json).map_err(|error| {
+        bae_store::DbError::unreadable("the audio summary of a listed folder", error)
+    })
 }
 
 // What was read from the tags of each file of a stored file-tag snapshot, in

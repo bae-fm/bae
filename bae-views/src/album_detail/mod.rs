@@ -48,9 +48,7 @@ pub use album::*;
 pub use artist::*;
 pub use bae_members::collections::Stars;
 pub use bae_members::profiles::ListedTrack;
-pub use bae_records::{
-    storage_state, GalleryItem, GalleryItemSource, GalleryLabel, ReleaseName, ReleaseStorageState,
-};
+pub use bae_records::{storage_state, GalleryItem, GalleryLabel, ReleaseName, ReleaseStorageState};
 pub use composer::*;
 pub use details::*;
 pub use file_kind::{FileKind, FilePlace};
