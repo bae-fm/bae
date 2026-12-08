@@ -184,6 +184,8 @@
         private var anchor = MacMenuAnchor()
         @Environment(\.popUpMenuAnchor)
         private var openUnder
+        @Environment(BugReports.self)
+        private var bugReports
         @State
         private var session: MacMenuHandle?
         @State
@@ -270,8 +272,10 @@
         private func open() {
             guard let window = anchor.window, let frame = anchor.screenFrame
             else {
-                popUpLog.error(
-                    "A pop-up opened with no window to open its menu over"
+                popUpLog.reportBug(
+                    operation: "Open a pop-up's menu",
+                    detail: "The pop-up has no window to open its menu over",
+                    to: bugReports
                 )
                 return
             }
@@ -279,8 +283,11 @@
             let placement: MacMenuPlacement
             if let openUnder {
                 guard let under = openUnder.screenFrame else {
-                    popUpLog.error(
-                        "A pop-up's field has no frame on screen to open its menu under"
+                    popUpLog.reportBug(
+                        operation: "Open a pop-up's menu",
+                        detail:
+                            "The pop-up's field has no frame on screen to open its menu under",
+                        to: bugReports
                     )
                     return
                 }
