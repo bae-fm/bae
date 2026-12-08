@@ -47,9 +47,6 @@ class CoreWaits {
     override fun toString(): String = "${reads.count} reads unanswered, calls: ${calls.running}, undelivered: $changes"
 }
 
-/** [handle], with its calls counted in these waits; [handle] itself when the build keeps none. */
-fun CoreWaits?.counting(handle: OpenLibraryHandle): OpenLibraryHandle = this?.calls?.counting(handle) ?: handle
-
 /**
  * The open library [handle] as its session holds it, with its calls and its undelivered changes counted in these waits
  * until the session closes it; with nothing counted when the build keeps none.

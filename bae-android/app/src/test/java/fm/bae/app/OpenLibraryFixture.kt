@@ -35,7 +35,7 @@ internal fun openTestLibrary(
 ): OpenLibrary =
     testSession(
         libraryId = "lib-1",
-        appHandle = waits.counting(handle),
+        appHandle = waits?.calls?.counting(handle) ?: handle,
         diagnostics = FakeDiagnostics(),
         stores =
             OpenLibraryStores(
