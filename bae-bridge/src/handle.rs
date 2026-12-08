@@ -488,6 +488,18 @@ impl AppHandle {
     }
 }
 
+/// In debug builds, how many changes of `handle`'s library's live queries
+/// have yet to reach the screen reads that pull them
+/// (`Store::undelivered_live_queries`): an interaction test waits until it
+/// reads zero before it reads the screen. A function, not a method, so that
+/// the app's interface of the handle, which its fakes and wrappers
+/// implement, has no call that a release build lacks.
+#[cfg(debug_assertions)]
+#[uniffi::export]
+pub fn undelivered_live_query_changes(handle: std::sync::Arc<AppHandle>) -> u64 {
+    handle.library.store().undelivered_live_queries() as u64
+}
+
 #[cfg(test)]
 #[path = "handle_tests.rs"]
 pub(crate) mod tests;

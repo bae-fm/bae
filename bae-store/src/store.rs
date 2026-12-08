@@ -112,6 +112,21 @@ impl Store {
             .expect("a store opened as a test library is made with TestSources::store")
     }
 
+    /// In debug builds, how many changes of live queries have yet to reach
+    /// their reader: the store's live queries that a write changed and coven
+    /// has not run since, and the runs whose result bae's results layer
+    /// holds, of every store in the process
+    /// ([`crate::live_results::unreturned_results`]). A test that acts as a
+    /// person does waits until it reads zero before it reads the screen.
+    #[cfg(debug_assertions)]
+    pub fn undelivered_live_queries(&self) -> usize {
+        // coven's count first: bae's count of a run starts before coven's
+        // count of its query ends, so a change that leaves coven's count
+        // between the two reads is in bae's.
+        let unrun = self.inner.handle.undelivered_live_queries();
+        unrun + crate::live_results::unreturned_results()
+    }
+
     /// `result`, once the bug its coven call carried back, if any, has gone
     /// to the store's bug sink.
     fn reported<T, E: CarriesBug>(&self, result: Result<T, E>) -> Result<T, E> {

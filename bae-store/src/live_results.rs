@@ -6,10 +6,18 @@
 //! `run_changed()` on a blocking thread, so no thread waits while a write
 //! leaves the result equal (coven's api.md, E4). [`LiveResults`] does
 //! that for every async reader of a live query in bae.
+//!
+//! In debug builds, coven counts a live query that a write changed until
+//! its run returns; from just before that run until a reader takes its
+//! result, [`unreturned_results`] counts it here, so a test that waits for
+//! both counts to read zero waits until each change has reached its reader.
 
 use coven::task::{BugSinkRef, TaskFailed};
 use std::future::Future;
 use std::sync::{Arc, Mutex};
+
+#[cfg(debug_assertions)]
+use std::sync::atomic::{AtomicUsize, Ordering};
 
 /// What one result of a coven live query is: a value or the query's error,
 /// and for a query with a request, the request and revision it answers. This
@@ -80,7 +88,42 @@ where
 /// waiting, which the next read returns.
 struct Held<L: LiveQueryEvent> {
     query: L,
-    unread: Option<L::Event>,
+    unread: Option<(L::Event, Unreturned)>,
+}
+
+/// In debug builds, how many runs of live queries in this process have
+/// started and whose result no reader has taken yet, across every store.
+#[cfg(debug_assertions)]
+static UNRETURNED: AtomicUsize = AtomicUsize::new(0);
+
+/// In debug builds, how many runs of live queries in this process, of every
+/// store, have started and whose result no reader has taken yet: a run that
+/// returned nothing new counts no more once it returns. A test reads it after
+/// coven's count of the store's undelivered live queries
+/// (`Store::undelivered_live_queries`), since this count starts before that
+/// one ends.
+#[cfg(debug_assertions)]
+pub fn unreturned_results() -> usize {
+    UNRETURNED.load(Ordering::SeqCst)
+}
+
+/// One run's part of [`unreturned_results`], from just before the run until
+/// its result reaches a reader or is dropped. A release build counts nothing.
+struct Unreturned;
+
+impl Unreturned {
+    fn start() -> Self {
+        #[cfg(debug_assertions)]
+        UNRETURNED.fetch_add(1, Ordering::SeqCst);
+        Self
+    }
+}
+
+impl Drop for Unreturned {
+    fn drop(&mut self) {
+        #[cfg(debug_assertions)]
+        UNRETURNED.fetch_sub(1, Ordering::SeqCst);
+    }
 }
 
 /// A live query whose results async code takes one at a time. Each run goes
@@ -108,7 +151,7 @@ impl<L: CovenLiveQuery> LiveResults<L> {
             let changed = {
                 // A poisoned lock ends the query (`Run::Poisoned`).
                 let mut held = self.held.lock().ok()?;
-                if let Some(event) = held.unread.take() {
+                if let Some((event, _taken)) = held.unread.take() {
                     return Some(event);
                 }
                 if held.query.has_ended() {
@@ -124,7 +167,10 @@ impl<L: CovenLiveQuery> LiveResults<L> {
                         return Ok(Run::Poisoned);
                     };
                     if held.unread.is_none() {
-                        held.unread = held.query.run_changed();
+                        // Counted before the run, so the count starts before
+                        // coven's count of the query ends.
+                        let unreturned = Unreturned::start();
+                        held.unread = held.query.run_changed().map(|event| (event, unreturned));
                     }
                     Ok::<Run, coven::DbError>(Run::Ran)
                 })
