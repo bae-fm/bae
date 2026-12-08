@@ -267,6 +267,9 @@ impl BridgeCatalogArtistMatch {
 pub struct BridgeCatalogPerson {
     pub catalog: crate::types::BridgeLookupCatalog,
     pub found: BridgeCatalogArtistMatch,
+    /// The credit picking the person makes: a new person by the catalog's
+    /// name for them, linked to their record.
+    pub credit: crate::types::BridgeArtistCredit,
 }
 
 /// Where the catalogs' search for the name typed into an artist picker
@@ -291,6 +294,7 @@ impl BridgeCatalogPeopleState {
                 people: people
                     .into_iter()
                     .map(|person| BridgeCatalogPerson {
+                        credit: crate::types::BridgeArtistCredit::from_core(person.credit()),
                         catalog: crate::types::BridgeLookupCatalog::from_core(person.catalog),
                         found: BridgeCatalogArtistMatch::from_core(person.found),
                     })

@@ -1,12 +1,5 @@
 use super::super::*;
 
-mirror_struct! {
-    BridgeArtistCredit = bae_catalogs::credits::ArtistCredit,
-    from_core: pub(crate) fn,
-    into_core: pub(crate) fn,
-    fields: { name, sort_name, musicbrainz_artist_id, discogs_artist_id, credited_as },
-}
-
 mirror_enum! {
     BridgePersonAssignment = bae_import::PersonAssignment,
     from_core: pub(crate) fn,

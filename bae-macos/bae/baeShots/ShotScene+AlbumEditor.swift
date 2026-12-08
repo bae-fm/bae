@@ -648,6 +648,10 @@ extension ShotScene {
                                 begin: "1990",
                                 end: nil
                             )
+                        ),
+                        credit: catalogCredit(
+                            "Mara Quell",
+                            musicbrainz: "mara-quell-mb"
                         )
                     ),
                     BridgeCatalogPerson(
@@ -656,12 +660,29 @@ extension ShotScene {
                             recordId: "4242",
                             name: "Mara Quinn",
                             says: .discogs(thumbnail: "Mara Quinn")
-                        )
+                        ),
+                        credit: catalogCredit("Mara Quinn", discogs: "4242")
                     ),
                 ],
                 unreachable: []
             )
         }
+    }
+
+    /// The credit picking a catalog's person `name` makes, linked to their
+    /// record.
+    private static func catalogCredit(
+        _ name: String,
+        musicbrainz: String? = nil,
+        discogs: String? = nil
+    ) -> BridgeArtistCredit {
+        BridgeArtistCredit(
+            name: name,
+            sortName: nil,
+            musicbrainzArtistId: musicbrainz,
+            discogsArtistId: discogs,
+            creditedAs: nil
+        )
     }
 
     /// The picture of the artist `name`, which the scene's images serve by

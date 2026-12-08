@@ -142,6 +142,14 @@ pub struct BridgeArtistCredit {
     pub credited_as: Option<String>,
 }
 
+mirror_struct! {
+    BridgeArtistCredit = bae_catalogs::credits::ArtistCredit,
+    from_core: pub(crate) fn,
+    #[cfg(desktop)]
+    into_core: pub(crate) fn,
+    fields: { name, sort_name, musicbrainz_artist_id, discogs_artist_id, credited_as },
+}
+
 /// How one assigned artist stands to the library: what its badge says.
 /// Mirror of `bae_import::PersonStanding`.
 #[derive(Debug, Clone, PartialEq, Eq, uniffi::Enum)]
