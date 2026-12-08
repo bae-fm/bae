@@ -82,7 +82,7 @@ extension Wait {
     static func untilSettled(
         _ what: @autoclosure () -> String = "the app to settle",
         window: NSWindow,
-        core: AppService?,
+        core: BaeKit.AppService?,
         within seconds: Double = 5,
         file: StaticString = #filePath,
         line: UInt = #line,

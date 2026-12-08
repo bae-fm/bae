@@ -15,7 +15,7 @@ struct HostedAlbumGrid {
     let uiStore: UiStore
     /// The open library's service when the grid reads the app's list, nil
     /// when it reads fixtures.
-    var core: AppService?
+    var core: BaeKit.AppService?
 
     /// Six hundred albums, `grid-0` to `grid-599`.
     static let albums: [BridgeAlbum] = (0..<600)

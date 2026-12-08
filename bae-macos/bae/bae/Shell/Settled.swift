@@ -14,7 +14,9 @@
         /// shows; nil once it has settled. `window` is the window the test
         /// acts in, with its sheets and child windows, and `core` the open
         /// library's service, nil where the window reads fixtures.
-        static func unsettled(window: NSWindow, core: AppService?) -> String? {
+        static func unsettled(window: NSWindow, core: BaeKit.AppService?)
+            -> String?
+        {
             let windows = shown(from: window)
             if let view = windows.lazy.compactMap(awaitingLayout).first {
                 return "\(type(of: view)) waits to lay out"
