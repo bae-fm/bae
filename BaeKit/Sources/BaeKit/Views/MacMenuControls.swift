@@ -268,13 +268,14 @@
             guard let window = anchor.window, let frame = anchor.screenFrame
             else { return }
             let menu = menu
-            let placement: MacMenuPlacement =
-                if let under = openUnder?.screenFrame {
-                    .underTrailing(anchor: under)
-                }
-                else {
-                    .over(anchor: frame, chosen: menu.chosen)
-                }
+            let placement: MacMenuPlacement
+            if let openUnder {
+                guard let under = openUnder.screenFrame else { return }
+                placement = .underTrailing(anchor: under)
+            }
+            else {
+                placement = .over(anchor: frame, chosen: menu.chosen)
+            }
             session =
                 MacMenuSession.present(
                     menu.entries,
