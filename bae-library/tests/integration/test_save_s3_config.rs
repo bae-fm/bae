@@ -9,8 +9,8 @@
 //! atomicity asserted here.
 
 use bae_diagnostics::UiErrorCategory;
-use bae_library::sync::S3ConfigData;
 use bae_library::test_libraries::setup_fresh_library;
+use bae_sync_status::S3ConfigData;
 
 use crate::own_process::in_own_process;
 
@@ -37,7 +37,8 @@ fn probe_failure_persists_nothing_and_surfaces_as_storage_setup_network() {
     // Nothing listens on port 1, so the probe fails with connection-refused
     // before `save_s3_config` reaches any of its persisting steps.
     let err = runtime
-        .block_on(library.manager().save_s3_config(unreachable_s3_config(), &|_| ()))
+        .block_on(library.sync_status().save_s3_config(unreachable_s3_config(), &|_| ()))
+        .map_err(bae_library::LibraryError::from)
         .expect_err("an unreachable endpoint must fail the probe");
     // An unreachable backend is the network case within the cloud-setup
     // category, distinct from the authentication and permission cases.
@@ -69,7 +70,7 @@ fn save_s3_config_survives_a_narrow_host_stack() {
                 .spawn_scoped(scope, move || {
                     runtime
                         .block_on(
-                            library.manager().save_s3_config(unreachable_s3_config(), &|_| ()),
+                            library.sync_status().save_s3_config(unreachable_s3_config(), &|_| ()),
                         )
                         .expect_err("an unreachable endpoint must fail the probe");
                 })

@@ -4,7 +4,7 @@
 //! when no one but its owner can read or write it, and no error repeats its
 //! contents.
 
-use crate::sync::S3ConfigData;
+use bae_sync_status::S3ConfigData;
 use serde::Deserialize;
 use std::path::{Path, PathBuf};
 

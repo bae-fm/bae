@@ -30,8 +30,8 @@ async fn test_cue_flac_records_track_positions() {
     // Check that each track has audio format with its sample window recorded
     for (i, track) in tracks.iter().enumerate() {
         let audio_format = library
-            .manager()
-            .get_audio_format_by_track_id(&track.id)
+            .records()
+            .find_audio_format_by_track_id(&track.id)
             .await
             .expect("get audio format")
             .unwrap_or_else(|| {

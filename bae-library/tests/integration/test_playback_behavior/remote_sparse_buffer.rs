@@ -128,7 +128,7 @@ async fn a_load_from_storage_waits_on_storage() {
         let (resume, resumed) = tokio::sync::oneshot::channel();
         playback.cloud.hold_body_at(playback.flac_objects[0].clone(), 12, reached, resumed).await;
         let manager = playback.library.manager();
-        let values = manager.values_until_closed(manager.subscribe_now_playing());
+        let values = manager.values_until_closed(bae_playback::tables::subscribe_now_playing(playback.library.store()));
         let mut buffered = playback.playback_handle.follow_track_buffered();
 
         playback.library.play_track(&playback.playback_handle, &track).await;

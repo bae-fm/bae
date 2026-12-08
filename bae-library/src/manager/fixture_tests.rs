@@ -638,7 +638,8 @@ async fn playback_resumes_the_fixtures_playing_album_in_the_pregap() {
         .library
         .start_playback_on(device, bae_playback::test_capture::wall_playback_clock(), true)
         .await;
-    let values = manager.values_until_closed(manager.subscribe_now_playing());
+    let values = manager
+        .values_until_closed(bae_playback::tables::subscribe_now_playing(test.library.store()));
     let mut positions = playback.subscribe_positions();
     let restored = tokio::time::timeout(bae_util::test_channels::HANG_GUARD, async {
         loop {
@@ -752,7 +753,8 @@ async fn playback_resumes_the_fixtures_playing_track_file() {
         .library
         .start_playback_on(device, bae_playback::test_capture::wall_playback_clock(), true)
         .await;
-    let values = manager.values_until_closed(manager.subscribe_now_playing());
+    let values = manager
+        .values_until_closed(bae_playback::tables::subscribe_now_playing(test.library.store()));
     let mut positions = playback.subscribe_positions();
     let restored = tokio::time::timeout(bae_util::test_channels::HANG_GUARD, async {
         loop {

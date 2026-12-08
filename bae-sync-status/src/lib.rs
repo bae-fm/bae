@@ -10,6 +10,11 @@ pub use sync_status::{
     copy_behind, subscribe_sync_status, sync_status_on, CopyResetNotice, SetupDismissError,
     StorageSetupState, SyncRetryOutcome, SyncStatus, SyncStatusSnapshot,
 };
+mod setup_calls;
+pub use setup_calls::{
+    s3_location, storage_setup_finishing, storage_setup_share, AccessKeyOutcome, S3ConfigData,
+    SetupCallError,
+};
 mod sync_shown;
 pub use sync_shown::{SyncCauseLine, SyncFix, SyncShown, SyncStatusWord, SyncTone};
 

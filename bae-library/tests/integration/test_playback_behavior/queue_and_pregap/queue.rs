@@ -434,7 +434,9 @@ async fn skipping_to_or_removing_an_entry_no_longer_queued_changes_nothing() {
 async fn set_repeat_mode_applies_and_reports_each_mode() {
     with_fixture(PlaybackTestFixture::new(), async |fixture| {
         let manager = fixture.library.manager();
-        let values = manager.values_until_closed(manager.subscribe_queue_status());
+        let values = manager.values_until_closed(bae_playback::tables::subscribe_queue_status(
+            fixture.library.store(),
+        ));
         for expected in [RepeatMode::Context, RepeatMode::Track, RepeatMode::Off] {
             fixture
                 .playback_handle

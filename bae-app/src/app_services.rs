@@ -348,7 +348,21 @@ impl AppServices {
 
     delegate_async!(manager, read_gallery_bytes => read_gallery_bytes(release_id: &str, source: &bae_records::GallerySource, pixels: u32) -> Result<Vec<u8>, bae_library::LibraryError>);
     delegate_async!(#[cfg(desktop)] manager, read_release_document => read_release_document(release_id: &str, file_id: &str) -> Result<String, bae_library::LibraryError>);
-    delegate_async!(manager, resolve_to_track_ids => resolve_to_track_ids(ids: &[String]) -> Result<Vec<String>, bae_library::LibraryError>);
+
+    /// Resolve a mix of album and track IDs into track IDs. An album expands to the
+    /// tracks of its primary release, its lowest-ordered one.
+    pub async fn resolve_to_track_ids(
+        &self,
+        ids: &[String],
+    ) -> Result<Vec<String>, bae_library::LibraryError> {
+        self.library.records().track_ids_of_albums_and_tracks(ids).await?.map_err(
+            |bae_records::UnknownTrackSource(id)| {
+                bae_library::LibraryError::TrackMapping(format!(
+                    "ID not found as album or track: {id}"
+                ))
+            },
+        )
+    }
     delegate_async!(#[cfg(desktop)] manager, change_cover => change_cover(release_id: &str, selection: bae_library::CoverSelection) -> Result<(), bae_library::LibraryError>);
     delegate_lib!(records, set_album_primary_release => set_album_primary_release(album_id: &str, primary_release_id: &str) -> ());
     delegate_async!(transfers, unpin_releases => unpin_releases(release_ids: &[String]) -> Result<(), bae_transfers::TransferError>);
@@ -360,8 +374,20 @@ impl AppServices {
     delegate_async!(#[cfg(desktop)] transfers, move_releases_to_this_device => move_releases_to_this_device(release_ids: Vec<String>, folder: &std::path::Path) -> Result<(), bae_transfers::TransferError>);
     delegate_async!(manager, delete_release => delete_release(release_id: &str) -> Result<(), bae_library::LibraryError>);
     delegate_async!(manager, delete_album => delete_album(album_id: &str) -> Result<(), bae_library::LibraryError>);
-    delegate_async!(manager, use_access_key => use_access_key(access_key_id: String, secret_access_key: coven::SecretText, cancel: &tokio::sync::watch::Receiver<bool>) -> bae_library::AccessKeyOutcome);
-    delegate_async!(manager, save_s3_config => save_s3_config(data: bae_library::sync::S3ConfigData, steps: bae_library::StorageSetupSteps<'_>) -> Result<coven::StorageSetup, bae_library::LibraryError>);
+    delegate_async!(sync_status, use_access_key => use_access_key(access_key_id: String, secret_access_key: coven::SecretText, cancel: &tokio::sync::watch::Receiver<bool>) -> bae_sync_status::AccessKeyOutcome);
+    /// Set S3 up as the library's storage, telling `steps` each step coven
+    /// runs.
+    pub async fn save_s3_config(
+        &self,
+        data: bae_sync_status::S3ConfigData,
+        steps: bae_store::StorageSetupSteps<'_>,
+    ) -> Result<coven::StorageSetup, bae_library::LibraryError> {
+        let setup = self.library.sync_status().save_s3_config(data, steps).await?;
+        self.library.diagnostics().event(bae_diagnostics::TelemetryEvent::CloudProviderConnected {
+            provider: coven::CloudProvider::S3,
+        });
+        Ok(setup)
+    }
     delegate_lib!(membership, generate_restore_code => generate_restore_code() -> bae_members::membership::RestoreCodeShare);
     delegate_lib!(membership, remove_member => remove_member(member: &coven::MemberId) -> ());
     delegate_values_of!(membership, subscribe_members => subscribe_members() -> bae_members::membership::Members);
@@ -427,10 +453,32 @@ impl AppServices {
     delegate_lib!(store, set_sync_paused => set_uploads_paused(paused: bool) -> ());
     delegate_lib!(store, set_unmetered_only => set_unmetered_only(unmetered_only: bool) -> ());
     delegate_async!(transfers, enqueue_pins => enqueue_pins(release_ids: Vec<String>) -> Result<(), bae_transfers::TransferError>);
-    delegate_async!(manager, use_cloudkit => use_cloudkit(steps: bae_library::StorageSetupSteps<'_>) -> Result<coven::StorageSetup, bae_library::LibraryError>);
-    delegate_async!(#[cfg(feature = "oauth-providers")] manager, sign_in => sign_in(provider: coven::CloudProvider) -> Result<(), bae_library::LibraryError>);
-    delegate_async!(#[cfg(feature = "oauth-providers")] manager, sign_in_again => sign_in_again(steps: bae_library::StorageSetupSteps<'_>) -> Result<coven::StorageSetup, bae_library::LibraryError>);
-    delegate_async!(#[cfg(feature = "oauth-providers")] manager, setup_oauth_storage => setup_oauth_storage(storage: coven::StorageConfig, steps: bae_library::StorageSetupSteps<'_>) -> Result<coven::StorageSetup, bae_library::LibraryError>);
+    pub async fn use_cloudkit(
+        &self,
+        steps: bae_store::StorageSetupSteps<'_>,
+    ) -> Result<coven::StorageSetup, bae_library::LibraryError> {
+        let setup = self.library.sync_status().use_cloudkit(steps).await?;
+        self.library.diagnostics().event(bae_diagnostics::TelemetryEvent::CloudProviderConnected {
+            provider: coven::CloudProvider::CloudKit,
+        });
+        Ok(setup)
+    }
+    delegate_lib!(#[cfg(feature = "oauth-providers")] sync_status, sign_in => sign_in(provider: coven::CloudProvider) -> ());
+    delegate_lib!(#[cfg(feature = "oauth-providers")] sync_status, sign_in_again => sign_in_again(steps: bae_store::StorageSetupSteps<'_>) -> coven::StorageSetup);
+    /// Set up the OAuth provider `storage` names as the library's storage.
+    #[cfg(feature = "oauth-providers")]
+    pub async fn setup_oauth_storage(
+        &self,
+        storage: coven::StorageConfig,
+        steps: bae_store::StorageSetupSteps<'_>,
+    ) -> Result<coven::StorageSetup, bae_library::LibraryError> {
+        let provider = storage.provider();
+        let setup = self.library.sync_status().setup_oauth_storage(storage, steps).await?;
+        self.library
+            .diagnostics()
+            .event(bae_diagnostics::TelemetryEvent::CloudProviderConnected { provider });
+        Ok(setup)
+    }
     delegate_lib!(#[cfg(feature = "oauth-providers")] store, onedrive_root => onedrive_root() -> coven::StorageFolder);
     delegate_lib!(#[cfg(feature = "oauth-providers")] store, onedrive_folders => onedrive_folders(parent: &coven::StorageConfig) -> Vec<coven::StorageFolder>);
     delegate_lib!(#[cfg(feature = "oauth-providers")] store, create_onedrive_folder => create_onedrive_folder(parent: &coven::StorageConfig, name: &str) -> coven::StorageFolder);

@@ -250,7 +250,7 @@ async fn a_storage_setup_ends_the_failed_start_before_it() {
     let mut values = manager.library.manager().subscribe_sync_status();
     manager
         .library
-        .manager()
+        .sync_status()
         .save_s3_config(storage_setup::memory_s3_config(&manager), &|_| ())
         .await
         .unwrap();

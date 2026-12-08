@@ -11,7 +11,8 @@ impl AppServices {
         &self,
     ) -> bae_store::live_query::LiveValues<bae_playback::QueueStatus> {
         let manager = self.library.manager();
-        manager.values_until_closed(manager.subscribe_queue_status())
+        manager
+            .values_until_closed(bae_playback::tables::subscribe_queue_status(self.library.store()))
     }
 
     /// Up Next as its screens show it: the first value at once, then one
@@ -20,7 +21,7 @@ impl AppServices {
         &self,
     ) -> bae_store::live_query::LiveValues<Vec<bae_playback::QueueItem>> {
         let manager = self.library.manager();
-        manager.values_until_closed(manager.subscribe_up_next())
+        manager.values_until_closed(bae_playback::tables::subscribe_up_next(self.library.store()))
     }
 
     /// Returns the tracks a system media session lists after the playing one:
@@ -32,7 +33,10 @@ impl AppServices {
         limit: u64,
     ) -> bae_store::live_query::LiveValues<Vec<bae_playback::QueueItem>> {
         let manager = self.library.manager();
-        manager.values_until_closed(manager.subscribe_session_up_next(limit))
+        manager.values_until_closed(bae_playback::tables::subscribe_session_up_next(
+            self.library.store(),
+            limit,
+        ))
     }
 
     /// The reads of the tracks after the playing one, in the context lane's
@@ -43,7 +47,8 @@ impl AppServices {
             move |services, window| services.subscribe_upcoming_window(shuffled, window),
             move |services, key| services.subscribe_upcoming_position(shuffled, key),
             move |services, position| async move {
-                services.library.manager().upcoming_key_at(shuffled, position).await
+                bae_playback::tables::upcoming_key_at(services.library.store(), shuffled, position)
+                    .await
             },
         )
     }
@@ -59,7 +64,7 @@ impl AppServices {
     ) -> bae_views::LiveListWindow {
         super::list_reads::list_window(
             self.library.manager(),
-            self.library.manager().subscribe_upcoming_window(shuffled, window),
+            bae_playback::tables::subscribe_upcoming_window(self.library.store(), shuffled, window),
             |read| bae_views::ListWindowValue::of(read, bae_views::ListRows::Upcoming),
         )
     }
@@ -71,7 +76,7 @@ impl AppServices {
     ) -> bae_store::live_query::LiveValues<bae_views::ListCount> {
         super::list_reads::list_rows(
             self.library.manager(),
-            self.library.manager().subscribe_upcoming_count(shuffled),
+            bae_playback::tables::subscribe_upcoming_count(self.library.store(), shuffled),
         )
     }
 
@@ -83,7 +88,7 @@ impl AppServices {
     ) -> bae_views::LiveListPosition {
         super::list_reads::list_position(
             self.library.manager(),
-            self.library.manager().subscribe_upcoming_position(shuffled, key),
+            bae_playback::tables::subscribe_upcoming_position(self.library.store(), shuffled, key),
         )
     }
 }

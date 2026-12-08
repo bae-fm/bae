@@ -3,13 +3,12 @@ use crate::test_playback_behavior::support::*;
 /// `fixture`'s playback playing its first track with the queue's context
 /// holding the rest of the release, and that release's id.
 async fn playing_first_track(fixture: &PlaybackTestFixture) -> String {
-    let release_id = fixture
-        .library
-        .manager()
-        .get_track_display(&fixture.track_ids[0])
-        .await
-        .expect("read the first track's release")
-        .release_id;
+    let release_id =
+        bae_playback::tables::track_display(fixture.library.store(), &fixture.track_ids[0])
+            .await
+            .unwrap()
+            .expect("read the first track's release")
+            .release_id;
     let mut progress = fixture.playback_handle.subscribe_progress();
     let played = fixture
         .playback_handle
@@ -90,7 +89,11 @@ type FirstUpcoming = coven::ReconfigurableLiveQuery<
 
 /// The queue's upcoming read over its first track.
 fn first_upcoming(library: &TestLibrary) -> FirstUpcoming {
-    library.manager().subscribe_upcoming_window(false, bae_store::ListWindow::top(1))
+    bae_playback::tables::subscribe_upcoming_window(
+        library.store(),
+        false,
+        bae_store::ListWindow::top(1),
+    )
 }
 
 /// Changing the cover of the release the paused track is on shows the new

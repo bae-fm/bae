@@ -366,8 +366,11 @@ async fn closing_the_library_cancels_a_waiting_live_read() {
     let (test, _temp_dir) = setup_test_manager().await;
     let manager = test.library.manager();
     let read = Arc::new(bae_store::live_query::LiveRead::new(
-        manager
-            .until_closed(manager.subscribe_upcoming_window(false, bae_store::ListWindow::top(10))),
+        manager.until_closed(bae_playback::tables::subscribe_upcoming_window(
+            &manager.store,
+            false,
+            bae_store::ListWindow::top(10),
+        )),
         |_, window| Some(window),
     ));
     read.next().await.expect("the initial value");

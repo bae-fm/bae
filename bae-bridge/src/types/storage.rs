@@ -69,7 +69,7 @@ impl BridgeStorageLocation {
     #[cfg(any(test, feature = "oauth-providers"))]
     pub(crate) fn into_core(self) -> Result<coven::StorageConfig, BridgeError> {
         Ok(match self {
-            Self::S3 { bucket, region, endpoint, profile } => bae_library::sync::s3_location(
+            Self::S3 { bucket, region, endpoint, profile } => bae_sync_status::s3_location(
                 bucket,
                 region,
                 endpoint,
@@ -272,7 +272,7 @@ pub struct BridgeStorageSetupProgress {
 impl BridgeStorageSetupProgress {
     pub(crate) fn from_core(value: coven::Progress<coven::StorageSetupStep>) -> Self {
         use coven::StorageSetupStep as Step;
-        let fraction = bae_library::storage_setup_share(&value);
+        let fraction = bae_sync_status::storage_setup_share(&value);
         let step = match value.step {
             Step::CheckingLocation => BridgeStorageSetupStep::CheckingLocation,
             Step::DetectingSettings => BridgeStorageSetupStep::DetectingSettings,

@@ -40,11 +40,16 @@ async fn a_new_key_is_saved_and_the_config_shows_it() {
     config_showing(&config, "test-key").await;
 
     let (_cancel, cancelled) = uncancelled();
-    let outcome = manager
+    let outcome = test
+        .library
+        .sync_status()
         .use_access_key("new-key".into(), coven::SecretText::new("new-secret".into()), &cancelled)
         .await;
 
-    assert_eq!(outcome, crate::AccessKeyOutcome::Saved { replaced: Some("test-key".into()) });
+    assert_eq!(
+        outcome,
+        bae_sync_status::AccessKeyOutcome::Saved { replaced: Some("test-key".into()) }
+    );
     config_showing(&config, "new-key").await;
 }
 
@@ -53,15 +58,16 @@ async fn a_new_key_is_saved_and_the_config_shows_it() {
 #[tokio::test]
 async fn the_recorded_key_is_saved_with_no_old_key() {
     let (test, _temp) = setup_test_manager().await;
-    let manager = test.library.manager();
     connect_test_cloud_uploading(&test).await;
 
     let (_cancel, cancelled) = uncancelled();
-    let outcome = manager
+    let outcome = test
+        .library
+        .sync_status()
         .use_access_key("test-key".into(), coven::SecretText::new("test-secret".into()), &cancelled)
         .await;
 
-    assert_eq!(outcome, crate::AccessKeyOutcome::Saved { replaced: None });
+    assert_eq!(outcome, bae_sync_status::AccessKeyOutcome::Saved { replaced: None });
 }
 
 /// A cancel before the check ends it as cancelled, and the library keeps
@@ -74,11 +80,13 @@ async fn a_cancelled_check_changes_nothing() {
     let (cancel, cancelled) = uncancelled();
     cancel.send_replace(true);
 
-    let outcome = manager
+    let outcome = test
+        .library
+        .sync_status()
         .use_access_key("new-key".into(), coven::SecretText::new("new-secret".into()), &cancelled)
         .await;
 
-    assert_eq!(outcome, crate::AccessKeyOutcome::Cancelled);
+    assert_eq!(outcome, bae_sync_status::AccessKeyOutcome::Cancelled);
     let config = manager.storage().await.unwrap();
     assert_eq!(recorded_key(&config), Some("test-key"));
 }
@@ -93,12 +101,16 @@ async fn an_unreachable_storage_fails_the_key_in_its_line() {
     test.storage.set_online(false);
 
     let (_cancel, cancelled) = uncancelled();
-    let outcome = manager
+    let outcome = test
+        .library
+        .sync_status()
         .use_access_key("new-key".into(), coven::SecretText::new("new-secret".into()), &cancelled)
         .await;
 
-    let crate::AccessKeyOutcome::Failed(bae_diagnostics::UiError::Diagnostic { category, .. }) =
-        outcome
+    let bae_sync_status::AccessKeyOutcome::Failed(bae_diagnostics::UiError::Diagnostic {
+        category,
+        ..
+    }) = outcome
     else {
         panic!("an unreachable storage fails the key: {outcome:?}");
     };
@@ -106,34 +118,4 @@ async fn an_unreachable_storage_fails_the_key_in_its_line() {
     test.storage.set_online(true);
     let config = manager.storage().await.unwrap();
     assert_eq!(recorded_key(&config), Some("test-key"));
-}
-
-/// Storage refusing the key, as a key it doesn't know or one that can't
-/// write, is a refused key wherever in the check storage refused it; any
-/// other failure of the check is a failure in its own line.
-#[test]
-fn storage_refusing_the_key_is_a_refused_key() {
-    use coven::{StorageCheckError as Check, StorageFailure as F, UseAccessKeyError as E};
-    let storage = |failure| E::Check(Check::Storage(coven::StorageError::from(failure)));
-    let check = |failure| {
-        E::Check(Check::ProviderCheck {
-            check: coven::StorageCheck::Create,
-            source: coven::StorageError::from(failure),
-        })
-    };
-    for refused in [
-        storage(F::Authentication),
-        storage(F::PermissionDenied),
-        check(F::Authentication),
-        check(F::PermissionDenied),
-    ] {
-        assert_eq!(crate::AccessKeyOutcome::of(Err(refused)), crate::AccessKeyOutcome::Refused);
-    }
-    for failed in [storage(F::Network), check(F::ClockSkew)] {
-        assert!(matches!(
-            crate::AccessKeyOutcome::of(Err(failed)),
-            crate::AccessKeyOutcome::Failed(_)
-        ));
-    }
-    assert_eq!(crate::AccessKeyOutcome::of(Err(E::Cancelled)), crate::AccessKeyOutcome::Cancelled);
 }

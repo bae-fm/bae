@@ -103,8 +103,8 @@ async fn import_standalone_alac_m4a() {
 
     let track = &tracks[0];
     let af = library
-        .manager()
-        .get_audio_format_by_track_id(&track.id)
+        .records()
+        .find_audio_format_by_track_id(&track.id)
         .await
         .expect("get audio format")
         .expect("track has audio format");
@@ -135,8 +135,8 @@ async fn import_standalone_aac_m4a() {
 
     let track = &tracks[0];
     let af = library
-        .manager()
-        .get_audio_format_by_track_id(&track.id)
+        .records()
+        .find_audio_format_by_track_id(&track.id)
         .await
         .expect("get audio format")
         .expect("track has audio format");
@@ -244,8 +244,8 @@ async fn import_cue_alac_pair() {
 
     for (i, track) in tracks.iter().enumerate() {
         let af = library
-            .manager()
-            .get_audio_format_by_track_id(&track.id)
+            .records()
+            .find_audio_format_by_track_id(&track.id)
             .await
             .expect("get audio format")
             .unwrap_or_else(|| panic!("track {} has no audio format", i + 1));

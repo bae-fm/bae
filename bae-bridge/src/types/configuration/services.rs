@@ -505,8 +505,8 @@ pub struct BridgeSaveSyncConfig {
 }
 
 impl BridgeSaveSyncConfig {
-    pub(crate) fn into_core(self) -> Result<bae_library::sync::S3ConfigData, BridgeError> {
-        Ok(bae_library::sync::S3ConfigData {
+    pub(crate) fn into_core(self) -> Result<bae_sync_status::S3ConfigData, BridgeError> {
+        Ok(bae_sync_status::S3ConfigData {
             bucket: self.bucket,
             region: self.region,
             endpoint: self.endpoint,

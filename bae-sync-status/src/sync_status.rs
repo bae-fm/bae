@@ -21,7 +21,7 @@ pub use storage_setup::{SetupDismissError, StorageSetupState};
 #[derive(Clone)]
 pub struct SyncStatus {
     /// The store every read and write of the sync status runs through.
-    store: Store,
+    pub(crate) store: Store,
 }
 
 impl std::fmt::Debug for SyncStatus {

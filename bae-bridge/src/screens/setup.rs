@@ -254,7 +254,7 @@ impl SetupSteps {
     /// wakes its subscriptions, and each step's counts go to the stream.
     pub(crate) fn storage(&self, progress: coven::Progress<coven::StorageSetupStep>) {
         if let Some(finishing) = &self.storage_finishing {
-            finishing.say(bae_library::storage_setup_finishing(&progress.step));
+            finishing.say(bae_sync_status::storage_setup_finishing(&progress.step));
         }
         self.set(BridgeFastValue::StorageSetupProgress {
             progress: crate::types::BridgeStorageSetupProgress::from_core(progress),

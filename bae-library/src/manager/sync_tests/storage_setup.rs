@@ -1,12 +1,12 @@
 use super::*;
 
 /// The settings that set S3 storage up on the manager's memory storage.
-pub(super) fn memory_s3_config(manager: &TestManager) -> crate::sync::S3ConfigData {
+pub(super) fn memory_s3_config(manager: &TestManager) -> bae_sync_status::S3ConfigData {
     let coven::StorageConfig::S3 { bucket, region, endpoint, profile } = manager.storage.config()
     else {
         panic!("the memory provider uses S3 configuration");
     };
-    crate::sync::S3ConfigData {
+    bae_sync_status::S3ConfigData {
         bucket,
         region,
         endpoint: endpoint.map(|url| url.to_string()),
@@ -25,7 +25,8 @@ async fn a_failed_setup_call_leaves_its_undone_row_until_the_next_call() {
     let manager = test.library.manager();
     test.storage.set_online(false);
 
-    manager
+    test.library
+        .sync_status()
         .save_s3_config(memory_s3_config(&test), &|_| ())
         .await
         .expect_err("offline storage cannot be set up");
@@ -35,7 +36,11 @@ async fn a_failed_setup_call_leaves_its_undone_row_until_the_next_call() {
     ));
 
     test.storage.set_online(true);
-    manager.save_s3_config(memory_s3_config(&test), &|_| ()).await.expect("online storage sets up");
+    test.library
+        .sync_status()
+        .save_s3_config(memory_s3_config(&test), &|_| ())
+        .await
+        .expect("online storage sets up");
     assert_eq!(manager.sync_status().await.unwrap().storage_setup, None);
 }
 
@@ -49,7 +54,8 @@ async fn a_failed_acknowledgement_refuses_the_setup_before_it_runs() {
     bae_sync_status::test_fixtures::lose_operations_view_for_test(temp.path());
     let steps = std::sync::Mutex::new(0usize);
 
-    manager
+    test.library
+        .sync_status()
         .save_s3_config(memory_s3_config(&test), &|_| {
             *steps.lock().unwrap() += 1;
         })
@@ -66,10 +72,10 @@ async fn a_failed_acknowledgement_refuses_the_setup_before_it_runs() {
 async fn setting_up_s3_storage_tells_each_step_coven_reports() {
     use coven::StorageSetupStep::*;
     let (test, _temp) = setup_test_manager().await;
-    let manager = test.library.manager();
     let told = std::sync::Mutex::new(Vec::new());
 
-    manager
+    test.library
+        .sync_status()
         .save_s3_config(memory_s3_config(&test), &|progress| told.lock().unwrap().push(progress))
         .await
         .unwrap();
@@ -105,9 +111,10 @@ async fn a_finishing_step_is_past_the_point_of_no_return() {
     let manager = test.library.manager();
     let told = std::sync::Mutex::new(Vec::new());
 
-    manager
+    test.library
+        .sync_status()
         .save_s3_config(memory_s3_config(&test), &|progress| {
-            let finishing = crate::storage_setup_finishing(&progress.step);
+            let finishing = bae_sync_status::storage_setup_finishing(&progress.step);
             let answer = finishing.then(|| manager.store.cancel_storage_setup());
             told.lock().unwrap().push((progress.step, answer));
         })
@@ -141,7 +148,8 @@ async fn a_dropped_setup_call_cancels_its_setup() {
     // return while the call runs.
     let writes = Arc::new(tokio::sync::Semaphore::new(0));
     test.storage.gate_creations(writes.clone()).await;
-    let mut setup = Box::pin(manager.save_s3_config(memory_s3_config(&test), &|_| ()));
+    let mut setup =
+        Box::pin(test.library.sync_status().save_s3_config(memory_s3_config(&test), &|_| ()));
     let running = |status: &bae_sync_status::SyncStatusSnapshot| {
         status.storage_setup == Some(bae_sync_status::StorageSetupState::Running)
     };
@@ -163,24 +171,4 @@ async fn a_dropped_setup_call_cancels_its_setup() {
         .collect();
     assert_eq!(outcomes, vec![Some(coven::StorageSetupOutcome::Cancelled)]);
     assert!(!manager.is_sync_configured().await.unwrap());
-}
-
-/// A storage setup's loading step fills its bar to the share of its units
-/// done. Every other step is one unit, so its bar has no share and moves
-/// without a count.
-#[test]
-fn only_a_loading_step_of_storage_setup_has_a_share() {
-    let progress = |step, done, total| coven::Progress { step, done, total };
-    assert_eq!(
-        crate::storage_setup_share(&progress(
-            coven::StorageSetupStep::Loading(coven::LoadStep::Reading),
-            2,
-            4
-        )),
-        Some(0.5)
-    );
-    assert_eq!(
-        crate::storage_setup_share(&progress(coven::StorageSetupStep::Connecting, 0, 1)),
-        None
-    );
 }

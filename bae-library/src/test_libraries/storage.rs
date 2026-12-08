@@ -64,9 +64,9 @@ pub async fn connect_storage(
     let coven::StorageConfig::S3 { bucket, region, endpoint, profile } = storage.config() else {
         panic!("the memory provider uses S3 configuration");
     };
-    manager
+    bae_sync_status::SyncStatus::new(store.clone())
         .save_s3_config(
-            crate::sync::S3ConfigData {
+            bae_sync_status::S3ConfigData {
                 bucket,
                 region,
                 endpoint: endpoint.map(|url| url.to_string()),

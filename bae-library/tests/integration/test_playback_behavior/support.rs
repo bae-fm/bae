@@ -589,5 +589,8 @@ impl SkipDirection {
 pub(super) fn playback_values(
     fixture: &PlaybackTestFixture,
 ) -> bae_store::live_query::LiveValues<bae_playback::NowPlayingValues> {
-    fixture.library.manager().values_until_closed(fixture.library.manager().subscribe_now_playing())
+    fixture
+        .library
+        .manager()
+        .values_until_closed(bae_playback::tables::subscribe_now_playing(fixture.library.store()))
 }

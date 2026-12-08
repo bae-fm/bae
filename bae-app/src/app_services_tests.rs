@@ -125,8 +125,10 @@ async fn the_upcoming_list_follows_the_playing_track_through_its_window_and_coun
 
     // The same window object moves to later rows, from a key the list
     // gave.
-    let key =
-        services.library.manager().upcoming_key_at(false, 6).await.unwrap().expect("a key at 6");
+    let key = bae_playback::tables::upcoming_key_at(services.library.store(), false, 6)
+        .await
+        .unwrap()
+        .expect("a key at 6");
     window.set(bae_store::ListWindow { from: Some(key), limit: 2 }).unwrap();
     let moved = loop {
         let value = tokio::time::timeout(HANG_GUARD, window.next()).await.unwrap().unwrap();

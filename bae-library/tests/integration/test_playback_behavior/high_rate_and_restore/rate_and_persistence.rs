@@ -58,8 +58,8 @@ impl HighSampleRateTestFixture {
 
         // Verify the audio format was correctly detected as 96kHz
         let audio_format = library
-            .manager()
-            .get_audio_format_by_track_id(&track_id)
+            .records()
+            .find_audio_format_by_track_id(&track_id)
             .await?
             .expect("Audio format should be detected for 96kHz track");
         assert_eq!(

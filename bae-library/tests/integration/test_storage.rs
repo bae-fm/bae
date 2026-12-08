@@ -70,8 +70,8 @@ async fn test_local_import() {
 
     for track in &tracks {
         let audio_format = library
-            .manager()
-            .get_audio_format_by_track_id(&track.id)
+            .records()
+            .find_audio_format_by_track_id(&track.id)
             .await
             .expect("get audio_format");
         assert!(
@@ -298,8 +298,8 @@ async fn run_import_with_cover_test() {
 
     for track in &tracks {
         let audio_format = library
-            .manager()
-            .get_audio_format_by_track_id(&track.id)
+            .records()
+            .find_audio_format_by_track_id(&track.id)
             .await
             .expect("Failed to get audio format")
             .expect("Audio format should exist for track");

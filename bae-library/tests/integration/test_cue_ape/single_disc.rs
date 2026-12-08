@@ -142,8 +142,8 @@ async fn test_cue_ape_records_track_timing() {
 
     for (i, track) in tracks.iter().enumerate() {
         let af = library
-            .manager()
-            .get_audio_format_by_track_id(&track.id)
+            .records()
+            .find_audio_format_by_track_id(&track.id)
             .await
             .expect("get audio format")
             .unwrap_or_else(|| panic!("Track {} should have audio format", i + 1));

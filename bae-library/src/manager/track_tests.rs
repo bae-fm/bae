@@ -1,4 +1,4 @@
-//! Tracks and the queue: the library's track order, the queue's lanes, a
+//! Tracks and the queue, as the playback tables read them over the library: the library's track order, the queue's lanes, a
 //! track's display and audio on another device, and resolving ids to tracks.
 
 use super::*;
@@ -33,7 +33,10 @@ async fn track_display_carries_the_cover_version() {
     manager.records.insert_track_person(&track_person).await.unwrap();
 
     // No cover row yet: nothing to reference.
-    let display = manager.get_track_display(&track.id).await.unwrap();
+    let display = bae_playback::tables::track_display(&manager.store, &track.id)
+        .await
+        .unwrap()
+        .expect("the track is in the library");
     assert_eq!(display.cover_image, None);
 
     store_test_cover(manager, &release.id, b"cover").await;
@@ -43,7 +46,10 @@ async fn track_display_carries_the_cover_version() {
         .await
         .unwrap()
         .expect("the stored cover has a version");
-    let display = manager.get_track_display(&track.id).await.unwrap();
+    let display = bae_playback::tables::track_display(&manager.store, &track.id)
+        .await
+        .unwrap()
+        .expect("the track is in the library");
     assert_eq!(
         display.cover_image,
         Some(bae_records::ImageRef {
@@ -299,7 +305,7 @@ async fn resolve_to_track_ids_expands_album_to_primary_release() {
 
     manager.records.set_album_primary_release(&album.id, &release2.id).await.unwrap();
 
-    let resolved = manager.resolve_to_track_ids(std::slice::from_ref(&album.id)).await.unwrap();
+    let resolved = resolve_to_track_ids(manager, std::slice::from_ref(&album.id)).await.unwrap();
     assert!(resolved.contains(&"cc4180bc-58f5-456f-8116-f9b2099f5b7f".to_string()));
     assert!(resolved.contains(&"cc4181bc-58f5-4722-8116-fab2099f5d32".to_string()));
     assert!(
@@ -322,10 +328,12 @@ async fn resolve_to_track_ids_keeps_the_ids_order() {
     let empty = create_test_album();
     manager.records.insert_album(&empty).await.unwrap();
 
-    let resolved = manager
-        .resolve_to_track_ids(&[tracks[2].clone(), empty.id.clone(), album_id, tracks[2].clone()])
-        .await
-        .unwrap();
+    let resolved = resolve_to_track_ids(
+        manager,
+        &[tracks[2].clone(), empty.id.clone(), album_id, tracks[2].clone()],
+    )
+    .await
+    .unwrap();
 
     assert_eq!(
         resolved,
@@ -343,7 +351,7 @@ async fn resolve_to_track_ids_keeps_the_ids_order() {
 async fn resolve_to_track_ids_rejects_unknown_id() {
     let (test, _temp_dir) = setup_test_manager().await;
     let manager = test.library.manager();
-    let err = manager.resolve_to_track_ids(&["missing-id".to_string()]).await.unwrap_err();
+    let err = resolve_to_track_ids(manager, &["missing-id".to_string()]).await.unwrap_err();
     assert!(
         matches!(err, LibraryError::TrackMapping(message) if message.contains("missing-id")),
         "unknown ids must fail instead of being treated as track ids"
@@ -398,3 +406,16 @@ async fn check_scrub_points_sync(devices: &mut crate::test_libraries::TwoDevices
 }
 
 const REL_2: &str = "dcdebf05-2d41-4dfc-8823-024993c9d00f"; // was "e6cdc0f3-3a7b-458b-86aa-fd093cc5e79b"
+
+/// The tracks a mix of album and track ids names, as the apps' service
+/// resolves them.
+async fn resolve_to_track_ids(
+    manager: &LibraryManager,
+    ids: &[String],
+) -> Result<Vec<String>, LibraryError> {
+    manager.records.track_ids_of_albums_and_tracks(ids).await?.map_err(
+        |bae_records::UnknownTrackSource(id)| {
+            LibraryError::TrackMapping(format!("ID not found as album or track: {id}"))
+        },
+    )
+}

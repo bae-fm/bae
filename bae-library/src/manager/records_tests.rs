@@ -403,8 +403,12 @@ async fn set_records_clears_primary_when_it_pointed_at_the_moved_release() {
         .expect("album should still exist with release_beta");
 
     // The primary release is the lowest-ordered one left: release_beta.
-    let resolved_track_ids =
-        manager.resolve_to_track_ids(std::slice::from_ref(&album_a.id)).await.unwrap();
+    let resolved_track_ids = manager
+        .records
+        .track_ids_of_albums_and_tracks(std::slice::from_ref(&album_a.id))
+        .await
+        .unwrap()
+        .unwrap();
     assert_eq!(
         resolved_track_ids,
         vec![beta_track_id.clone()],

@@ -128,7 +128,7 @@ impl BridgeSyncRetryOutcome {
     }
 }
 
-/// What using a new S3 key came to. Mirrors `bae_library::AccessKeyOutcome`.
+/// What using a new S3 key came to. Mirrors `bae_sync_status::AccessKeyOutcome`.
 #[derive(Debug, Clone, uniffi::Enum)]
 pub enum BridgeAccessKeyOutcome {
     /// The library uses the new key. `replaced` names the key the library
@@ -144,12 +144,12 @@ pub enum BridgeAccessKeyOutcome {
 }
 
 impl BridgeAccessKeyOutcome {
-    pub(crate) fn from_core(outcome: bae_library::AccessKeyOutcome) -> Self {
+    pub(crate) fn from_core(outcome: bae_sync_status::AccessKeyOutcome) -> Self {
         match outcome {
-            bae_library::AccessKeyOutcome::Saved { replaced } => Self::Saved { replaced },
-            bae_library::AccessKeyOutcome::Refused => Self::Refused,
-            bae_library::AccessKeyOutcome::Cancelled => Self::Cancelled,
-            bae_library::AccessKeyOutcome::Failed(error) => {
+            bae_sync_status::AccessKeyOutcome::Saved { replaced } => Self::Saved { replaced },
+            bae_sync_status::AccessKeyOutcome::Refused => Self::Refused,
+            bae_sync_status::AccessKeyOutcome::Cancelled => Self::Cancelled,
+            bae_sync_status::AccessKeyOutcome::Failed(error) => {
                 Self::Failed { error: super::BridgeError::from_core(error) }
             }
         }

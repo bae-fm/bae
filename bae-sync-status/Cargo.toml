@@ -35,6 +35,12 @@ rusqlite = { workspace = true }
 # How a failure to record a failed start says it holds a bug already reported.
 bae-util = { workspace = true }
 thiserror = { workspace = true }
+# How a dropped storage setup call says it cancelled its setup.
+tracing = { workspace = true }
+# The S3 endpoint a person types.
+url = { workspace = true }
+# The channel a person's cancel of an access key's check arrives on.
+tokio = { workspace = true, features = ["sync"] }
 
 [dev-dependencies]
 bae-store = { workspace = true, features = ["test-utils"] }
@@ -43,11 +49,12 @@ bae-members = { workspace = true, features = ["test-utils"] }
 coven = { workspace = true, features = ["test-utils"] }
 bae-util = { workspace = true, features = ["test-utils"] }
 uuid = { workspace = true }
-url = { workspace = true }
-tokio = { workspace = true, features = ["macros", "rt", "rt-multi-thread", "time"] }
+tokio = { workspace = true, features = ["macros", "rt", "rt-multi-thread", "time", "sync"] }
 
 [features]
 default = []
+# Sign-in with the account providers' OAuth: Dropbox and OneDrive.
+oauth-providers = ["bae-store/oauth-providers"]
 # Test stores on the sync status's schema, for the tests of every crate that
 # builds on this one. Dev/test-only: a production build never enables it.
 test-utils = [

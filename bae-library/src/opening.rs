@@ -701,10 +701,10 @@ fn open_library(
         // point of no return (opening undid any before it), and commits its
         // location only once sync's connection finishes it.
         let setup_finishing = runtime
-            .block_on(library_manager.storage_setup_running())
+            .block_on(sync_status.storage_setup_running())
             .map_err(|error| BootstrapError::Database(error.to_string()))?;
         runtime
-            .block_on(library_manager.acknowledge_settled_storage_setups())
+            .block_on(sync_status.acknowledge_settled_storage_setups())
             .map_err(|error| BootstrapError::Database(error.to_string()))?;
         let connects = provider_configured || setup_finishing;
         let key_state = store

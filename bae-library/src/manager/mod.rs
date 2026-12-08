@@ -15,7 +15,6 @@ use std::sync::Arc;
 
 use thiserror::Error;
 
-use crate::sync::S3ConfigData;
 use bae_diagnostics::{Diagnostics, SyncOperation, TelemetryEvent};
 use bae_records::GallerySource;
 use bae_records::{CoverCopy, DbFile, NewEmbeddedPreview, NewReleasePreview};
@@ -67,8 +66,6 @@ use bae_diagnostics::{
     cloud_unlock_category, file_read_category, key_category, storage_error_category,
     storage_setup_category, sync_category,
 };
-pub use sync::{storage_setup_finishing, storage_setup_share, AccessKeyOutcome};
-mod track;
 
 #[derive(Error, Debug)]
 pub enum LibraryError {
@@ -219,6 +216,19 @@ impl From<bae_records::TrackAudioError> for LibraryError {
         match error {
             bae_records::TrackAudioError::Database(error) => Self::Database(error),
             error => Self::TrackMapping(error.to_string()),
+        }
+    }
+}
+
+impl From<bae_sync_status::SetupCallError> for LibraryError {
+    fn from(error: bae_sync_status::SetupCallError) -> Self {
+        use bae_sync_status::SetupCallError as E;
+        match error {
+            E::Database(error) => Self::Database(error),
+            E::Setup(error) => Self::StorageSetup(error),
+            E::Sync(error) => Self::Sync(error),
+            E::InvalidEndpoint(error) => Self::Validation(format!("invalid S3 endpoint: {error}")),
+            E::Unsupported(message) => Self::Internal(message),
         }
     }
 }
@@ -849,6 +859,10 @@ mod release_edit_draft_tests;
 #[cfg(all(desktop, test))]
 #[path = "release_metadata_tests.rs"]
 mod release_metadata_tests;
+
+#[cfg(test)]
+#[path = "track_tests.rs"]
+mod track_tests;
 
 #[cfg(test)]
 #[path = "uploads_tests.rs"]

@@ -16,7 +16,8 @@ impl AppServices {
         &self,
     ) -> bae_store::live_query::LiveValues<bae_playback::NowPlayingValues> {
         let manager = self.library.manager();
-        manager.values_until_closed(manager.subscribe_now_playing())
+        manager
+            .values_until_closed(bae_playback::tables::subscribe_now_playing(self.library.store()))
     }
 
     /// What the system's media controls show: the library's playing track, or
@@ -25,7 +26,9 @@ impl AppServices {
         &self,
     ) -> bae_store::live_query::LiveValues<bae_playback::MediaControlPlayback> {
         let manager = self.library.manager();
-        manager.values_until_closed(manager.subscribe_media_control())
+        manager.values_until_closed(bae_playback::tables::subscribe_media_control(
+            self.library.store(),
+        ))
     }
 
     /// What the preview player holds: the first value at once, then one after
@@ -34,7 +37,7 @@ impl AppServices {
         &self,
     ) -> bae_store::live_query::LiveValues<bae_playback::PreviewState> {
         let manager = self.library.manager();
-        manager.values_until_closed(manager.subscribe_preview())
+        manager.values_until_closed(bae_playback::tables::subscribe_preview(self.library.store()))
     }
 
     /// The person dismissed the failure notice: clear the failure that the
@@ -57,7 +60,9 @@ impl AppServices {
         &self,
     ) -> bae_store::live_query::LiveValues<bae_playback::PlaybackTimeline> {
         let manager = self.library.manager();
-        manager.values_until_closed(manager.subscribe_playback_timeline())
+        manager.values_until_closed(bae_playback::tables::subscribe_playback_timeline(
+            self.library.store(),
+        ))
     }
 
     /// The receivers the cast picker lists, the cast-to receiver first, then

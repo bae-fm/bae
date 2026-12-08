@@ -7,11 +7,9 @@ use crate::test_playback_behavior::support::*;
 #[tokio::test]
 async fn test_restart_resumes_the_stored_queue_in_its_order() {
     let lib = restore_test_library().await;
-    let release_id = lib
-        .library
-        .manager()
-        .get_track_display(&lib.track_ids[0])
+    let release_id = bae_playback::tables::track_display(lib.library.store(), &lib.track_ids[0])
         .await
+        .unwrap()
         .expect("the imported track")
         .release_id;
 
@@ -258,7 +256,7 @@ async fn mid_flight_cloud_read_failure_ends_in_stopped() {
     let state = fixture
         .library
         .manager()
-        .values_until_closed(fixture.library.manager().subscribe_now_playing())
+        .values_until_closed(bae_playback::tables::subscribe_now_playing(fixture.library.store()))
         .next()
         .await
         .expect("the playback values resolve")
