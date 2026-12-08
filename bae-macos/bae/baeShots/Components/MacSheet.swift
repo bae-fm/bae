@@ -16,6 +16,13 @@ extension ShotScene {
         ) {
             attachedCloudHomeSheet()
         },
+        ShotScene(
+            id: "mac.component.sheet.on-a-panel",
+            size: sheetRowSize,
+            frame: .window(title: "bae", titleBar: .hidden)
+        ) {
+            panelCloudHomeSheet()
+        },
         component("mac.component.sheet.without-scrim", width: 600, height: 240)
         {
             MacSheet("Set up a cloud home", width: 460) {
@@ -47,6 +54,24 @@ extension ShotScene {
             )
         )
         .awaitingSheet()
+    }
+
+    /// The cloud home sheet hung from a panel that covers a window drawn in
+    /// the background colour, as a sheet hangs from a modal's panel.
+    @MainActor
+    private static func panelCloudHomeSheet() -> ShotStage {
+        ShotStage(
+            Rectangle().fill(Theme.background)
+                .macLayers([
+                    MacLayer(id: "panel") {
+                        OverWindow.attachedSheet(
+                            cloudHomeSheet(),
+                            over: Color.clear
+                        )
+                    }
+                ])
+        )
+        .awaitingModalSheet()
     }
 
     /// The sheet the default row shows.
