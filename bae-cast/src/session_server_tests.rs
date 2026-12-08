@@ -37,13 +37,8 @@ fn the_server_answers_only_its_key_and_stops() {
     let (runtime, library, _tmp) = bae_library::test_libraries::runtime_with_open_library();
 
     runtime.block_on(async move {
-        let served = ServedLibrary {
-            records: library.records().clone(),
-            files: library.files().clone(),
-            streams: library.track_streams().clone(),
-        };
         let server =
-            SessionServer::start(served, ServingNetwork::Loopback, &Diagnostics::noop(), || {})
+            SessionServer::start(&library, ServingNetwork::Loopback, &Diagnostics::noop(), || {})
                 .await
                 .expect("the session server binds a real port");
         assert!(
@@ -52,8 +47,11 @@ fn the_server_answers_only_its_key_and_stops() {
             server.base_url
         );
 
-        let minted =
-            server.stream_urls()("missing-track", &RendererStreamFormat::TranscodeWav).unwrap();
+        let minted = stream_url_provider(server.base_url.clone(), server.key.clone())(
+            "missing-track",
+            &RendererStreamFormat::TranscodeWav,
+        )
+        .unwrap();
         let status = |url: String| async move {
             reqwest::get(&url).await.expect("the server is reachable on its bound port").status()
         };

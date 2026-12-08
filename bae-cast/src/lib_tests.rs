@@ -1,7 +1,6 @@
 use super::*;
 use crate::airplay::UnreadableSetting;
 use crate::airplay_cast::airplay_pairing_failure;
-use bae_util::audio_container::AudioContainer;
 use bae_util::test_channels::HANG_GUARD;
 
 /// Whether a browse is live right now — the gate the `cast_enabled` setting
@@ -466,12 +465,10 @@ fn session_server_start_does_not_reenter_the_owned_runtime() {
     runtime.block_on(async {
         controller.ensure_server().await.expect("server starts from the controller runtime");
     });
-    let url = controller.server.lock().unwrap().as_ref().unwrap().stream_urls()(
-        "track",
-        &bae_playback::renderer::RendererStreamFormat::Raw(AudioContainer::Flac),
-    )
-    .unwrap();
-    assert!(url.starts_with("http://127.0.0.1:"), "the test's server stays on loopback: {url}");
+    assert!(
+        controller.server.lock().unwrap().is_some(),
+        "the controller holds the server it started"
+    );
 }
 
 /// The id source a sink builds its sessions' ids from.

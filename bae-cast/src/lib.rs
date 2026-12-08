@@ -38,7 +38,7 @@ use std::time::Duration;
 
 use bae_diagnostics::{lock_or_crash, Diagnostics, ReportedTask, Unfinished};
 use bae_library::OpenLibrary;
-use bae_playback::renderer::{RendererFlavor, RendererLink, RendererMediaSource};
+use bae_playback::renderer::{RendererFlavor, RendererLink};
 use bae_playback::{PlaybackProgress, RemotePlayback};
 use bae_util::task_failure::{caught, caught_sync, TaskFailed};
 use tokio::runtime::Handle;
@@ -54,7 +54,7 @@ use renderer::discovery::reported::ReportedRenderer;
 #[cfg(test)]
 use renderer::RendererServiceType;
 use renderer::{RendererConnection, RendererDevice, RendererDiscovery};
-use session_server::{ServedLibrary, ServingNetwork, SessionServer};
+use session_server::{ServingNetwork, SessionServer};
 
 /// A place that lists the receivers bae finds, and so asks it to browse.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
@@ -565,18 +565,14 @@ impl CastController {
         };
 
         self.ensure_server().await?;
-        let (stream_provider, cover_provider) = {
+        let media_source = {
             let slot = self.server.lock().unwrap();
             let server = slot.as_ref().expect("ensure_server installed the session server");
-            (server.stream_urls(), server.cover_urls())
+            server.media_source(flavor)
         };
 
         self.hand_over(number, || {
-            self.library.playback().play_on(
-                link,
-                device.receiver(),
-                RendererMediaSource::new(stream_provider, cover_provider, flavor),
-            );
+            self.library.playback().play_on(link, device.receiver(), media_source);
         })
     }
 
@@ -606,16 +602,12 @@ impl CastController {
         // A server that panics serves nothing more: end the cast it served,
         // and the next cast starts another in its place.
         let playback = self.library.playback().clone();
-        let served = ServedLibrary {
-            records: self.library.records().clone(),
-            files: self.library.files().clone(),
-            streams: self.library.track_streams().clone(),
-        };
-        let server = SessionServer::start(served, self.serving, &self.diagnostics, move || {
-            playback.stop_remote()
-        })
-        .await
-        .map_err(CastError::Serving)?;
+        let server =
+            SessionServer::start(&self.library, self.serving, &self.diagnostics, move || {
+                playback.stop_remote()
+            })
+            .await
+            .map_err(CastError::Serving)?;
         *self.server.lock().unwrap() = Some(server);
         Ok(())
     }

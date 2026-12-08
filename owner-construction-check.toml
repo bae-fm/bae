@@ -539,7 +539,7 @@ task_types = [
     "bae_import::loudness::LoudnessProgress",
     "bae_track_audio::track_sources::SourceStream",
     # A streamed track's encoded chunks on their way to the response.
-    "bae_subsonic::endpoints::media::ChannelSink",
+    "bae_audio_http::ChannelSink",
     # One MCP client session's server, built when the session opens.
     "bae_mcp::BaeMcpServer",
     # One AirPlay connection to one receiver: its sink, session and the PCM feed
@@ -957,7 +957,7 @@ task_types = [
     "BuiltinDiscovery::new",
 ]
 "bae-cast/src/renderer/published_devices.rs" = ["PublishedDevices::new"]
-"bae-cast/src/session_server.rs" = ["SessionServer::start"]
+"bae-cast/src/session_server.rs" = ["SessionServer::start", "SessionServer::media_source"]
 "bae-cast/src/renderer/service_browser.rs" = ["MdnsBrowse::start"]
 "bae-catalogs/src/discogs/client.rs" = [
     "Discogs::new",

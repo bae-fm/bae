@@ -18,8 +18,10 @@ use axum::routing::get;
 use axum::Router;
 use bae_audio_http::StreamForm;
 use bae_diagnostics::{Diagnostics, ReportedTask};
+use bae_library::OpenLibrary;
 use bae_playback::renderer::{
-    CoverUrlProvider, MediaUrlProvider, RendererStreamFormat, TRANSCODE_BITRATE_KBPS,
+    CoverUrlProvider, MediaUrlProvider, RendererFlavor, RendererMediaSource, RendererStreamFormat,
+    TRANSCODE_BITRATE_KBPS,
 };
 use bae_records::{LibraryImageType, Records, ResolvedTrackAudio, TrackAudioError};
 use bae_track_audio::TrackStreams;
@@ -58,21 +60,15 @@ impl ServingNetwork {
     }
 }
 
-/// What the session server serves from: the library's records, which state
+/// What each request is answered from: the library's records, which state
 /// each track's audio and read each cover, its files, which a cover is read
-/// through, and the streams each track is served through.
-#[derive(Clone)]
-pub(crate) struct ServedLibrary {
-    pub(crate) records: Records,
-    pub(crate) files: coven::FileBudget,
-    pub(crate) streams: TrackStreams,
-}
-
-/// What each request is answered from: the library, the key every request
+/// through, the streams each track is served through, the key every request
 /// must carry, and where a panic in a request or a stream is reported.
 #[derive(Clone)]
 struct Serving {
-    library: ServedLibrary,
+    records: Records,
+    files: coven::FileBudget,
+    streams: TrackStreams,
     key: Arc<str>,
     diagnostics: Diagnostics,
 }
@@ -101,7 +97,7 @@ impl SessionServer {
         reason = "the server runs on the runtime its caller runs on, and the SessionServer that holds its task cancels it"
     )]
     pub(crate) async fn start(
-        library: ServedLibrary,
+        library: &OpenLibrary,
         network: ServingNetwork,
         diagnostics: &Diagnostics,
         on_panic: impl FnOnce() + Send + 'static,
@@ -117,8 +113,13 @@ impl SessionServer {
             .port();
         let base_url = format!("http://{url_ip}:{port}");
 
-        let router =
-            router(Serving { library, key: key.clone(), diagnostics: diagnostics.clone() });
+        let router = router(Serving {
+            records: library.records().clone(),
+            files: library.files().clone(),
+            streams: library.track_streams().clone(),
+            key: key.clone(),
+            diagnostics: diagnostics.clone(),
+        });
         let cancel = CancellationToken::new();
         let server_cancel = cancel.clone();
         let panicked = Arc::new(AtomicBool::new(false));
@@ -148,15 +149,14 @@ impl SessionServer {
         self.panicked.load(Ordering::Acquire)
     }
 
-    /// The URL of each track the receiver plays, in the form the playback
-    /// service asks for.
-    pub(crate) fn stream_urls(&self) -> MediaUrlProvider {
-        stream_url_provider(self.base_url.clone(), self.key.clone())
-    }
-
-    /// The URL of each cover the receiver shows.
-    pub(crate) fn cover_urls(&self) -> CoverUrlProvider {
-        cover_url_provider(self.base_url.clone(), self.key.clone())
+    /// Where a receiver of `flavor` fetches each track, in the form the
+    /// playback service asks for, and each cover: this server's URLs.
+    pub(crate) fn media_source(&self, flavor: RendererFlavor) -> RendererMediaSource {
+        RendererMediaSource::new(
+            stream_url_provider(self.base_url.clone(), self.key.clone()),
+            cover_url_provider(self.base_url.clone(), self.key.clone()),
+            flavor,
+        )
     }
 
     pub(crate) async fn stop(self) {
@@ -240,8 +240,7 @@ async fn track(
     Query(query): Query<TrackQuery>,
     headers: HeaderMap,
 ) -> Response {
-    let library = &serving.library;
-    let audio = match ResolvedTrackAudio::resolve(&library.records, &track_id).await {
+    let audio = match ResolvedTrackAudio::resolve(&serving.records, &track_id).await {
         Ok(audio) => audio,
         Err(TrackAudioError::TrackNotFound(_)) => return StatusCode::NOT_FOUND.into_response(),
         Err(error) => {
@@ -260,7 +259,7 @@ async fn track(
         },
     };
     match bae_audio_http::serve_track(
-        &library.streams,
+        &serving.streams,
         &serving.diagnostics,
         &audio,
         form,
@@ -276,10 +275,9 @@ async fn track(
 /// Serve the cover of the release `release_id`. A release with no cover
 /// answers 404.
 async fn cover(State(serving): State<Serving>, Path(release_id): Path<String>) -> Response {
-    let library = &serving.library;
-    match library
+    match serving
         .records
-        .read_library_image(&release_id, &LibraryImageType::Cover, &library.files)
+        .read_library_image(&release_id, &LibraryImageType::Cover, &serving.files)
         .await
     {
         Ok(Some(image)) => bae_audio_http::image_response(image),
