@@ -70,7 +70,7 @@ class StorageInteractionTest {
                         ?.joinToString { it.text }
                 choice.performClick()
                 compose.waitUntilDoesNotExist(isSelectable(), HANG_GUARD_MS)
-                compose.waitUntilShows(hasText(label))
+                compose.waitUntilShows(hasText(label.orEmpty()))
             }
 
         assertWithinBudget(Interaction.SET_CACHE_LIMIT, counter)
