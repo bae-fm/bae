@@ -29,7 +29,7 @@ pub async fn create_kept(
     let handle = crate::test_devices::create_test_store(
         sources.builder(&installation),
         schema,
-        "Kept Library",
+        "Test Library",
         "Test Device",
     )
     .await
@@ -173,15 +173,30 @@ impl KeptSeeds {
 }
 
 /// The store every test starts from: the one `Store::new_test_within` opens
-/// in a copy of a blank store of `schema`, created and closed once for this
-/// schema and coven pin under `target/bench-seed`. The copy goes into
-/// `directory`, and the installation `sources` makes opens it over the blank
-/// store's saved keychain.
+/// in a copy of a blank store of `schema` (`blank_store_in`), in `directory`.
 pub(crate) async fn open_blank_copy(
     schema: Schema,
     directory: &Path,
     sources: &TestSources,
 ) -> coven::CovenHandle {
+    blank_store_in(schema, &coven_app_dir(directory), sources, |builder| builder).await.1
+}
+
+/// A copy of the blank store of `schema`, opened in a new installation at
+/// `coven_app_dir` that `sources` makes over the blank store's saved keychain,
+/// through a builder on `sources` that `configure` gives what the test needs
+/// beyond bae's store, such as its storage. The blank store is created and
+/// closed once for this schema and coven pin under `target/bench-seed`, so
+/// every test process, each of nextest's included, copies it instead of
+/// creating a store. Every copy is the same store, with the same ids and keys:
+/// a test that needs two stores in one installation, identities of its own, or
+/// a store's creation itself creates each store with `create_test_store`.
+pub async fn blank_store_in(
+    schema: Schema,
+    coven_app_dir: &Path,
+    sources: &TestSources,
+    configure: impl FnOnce(coven::CovenBuilder) -> coven::CovenBuilder,
+) -> (Coven, coven::CovenHandle) {
     fn nothing_to_seed<'a>(
         _: &'a Store,
         _: &'a Path,
@@ -190,17 +205,16 @@ pub(crate) async fn open_blank_copy(
     ) -> Pin<Box<dyn Future<Output = ()> + 'a>> {
         Box::pin(async {})
     }
-    let blank = KeptSeeds { schema, version: 1, sizes: &[0], seed: nothing_to_seed };
+    let blank = KeptSeeds { schema, version: 2, sizes: &[0], seed: nothing_to_seed };
     let seed = blank.kept(0).await;
-    coven::copy_tree(&seed.join("app"), directory);
-    open_over_saved_keychain(
-        schema,
-        directory,
-        &seed.join("keychain"),
-        read_store_id(&seed),
-        sources,
-    )
-    .await
+    coven::copy_tree(&seed.join("app"), coven_app_dir);
+    let installation = sources
+        .installation_over_saved_keychain(coven_app_dir.to_path_buf(), &seed.join("keychain"));
+    let handle = configure(configure_store(sources.builder(&installation), schema))
+        .open(read_store_id(&seed), |_| ())
+        .await
+        .expect("open the copy of the blank store");
+    (installation, handle)
 }
 
 /// The store `id` under `app_dir`, opened by `sources` over the device

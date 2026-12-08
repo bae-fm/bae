@@ -165,16 +165,14 @@ pub(super) fn fresh_test_library_asking(
         .build()
         .expect("test runtime");
     let app_dir = bae_app_dir::AppDir::under_home(root.path()).unwrap();
-    let installation = coven::Coven::in_memory(app_dir.coven_app_dir());
     let sources = bae_library::test_libraries::TestSources::system();
-    let handle = runtime
-        .block_on(bae_store::test_devices::create_test_store(
-            sources.builder(&installation),
+    let (_installation, handle) =
+        runtime.block_on(bae_store::test_fixtures::kept_store::blank_store_in(
             bae_library::SCHEMA,
-            "Test Library",
-            "Test Device",
-        ))
-        .expect("test store");
+            &app_dir.coven_app_dir(),
+            &sources,
+            |builder| builder,
+        ));
     let library = runtime.block_on(bae_library::test_libraries::test_library_from_handle(
         handle,
         root.path(),

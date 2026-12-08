@@ -16,19 +16,16 @@ use coven::MemoryStorage;
 #[tokio::test]
 async fn opening_a_library_keeps_its_download_queue() {
     let app_dir = bae_app_dir::AppDir::temporary().unwrap();
-    let installation = coven::Coven::in_memory(app_dir.coven_app_dir());
     let clock: coven::ClockRef = Arc::new(coven::SystemClock);
     let sources = bae_store::TestSources::on(&clock);
-    let handle = bae_store::test_devices::create_test_store(
-        sources.builder(&installation).storage_connector(Arc::new(
-            MemoryStorage::builder().clock(clock.clone()).build().unwrap(),
-        )),
+    let storage = Arc::new(MemoryStorage::builder().clock(clock.clone()).build().unwrap());
+    let (_installation, handle) = bae_store::test_fixtures::kept_store::blank_store_in(
         crate::SCHEMA,
-        "Test Library",
-        "Test Device",
+        &app_dir.coven_app_dir(),
+        &sources,
+        |builder| builder.storage_connector(storage),
     )
-    .await
-    .unwrap();
+    .await;
     let left = sources.store(handle.clone());
     // The queue takes only a release the library holds.
     bae_records::test_fixtures::person_album_release()

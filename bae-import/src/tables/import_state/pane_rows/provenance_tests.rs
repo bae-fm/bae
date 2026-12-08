@@ -12,17 +12,14 @@ use std::sync::Arc;
 #[tokio::test]
 async fn every_metadata_provenance_variant_survives_a_database_reopen() {
     let tmp = TestFolder::new();
-    let installation =
-        coven::Coven::in_memory(bae_app_dir::AppDir::at(tmp.path()).unwrap().coven_app_dir());
     let clock: coven::ClockRef = Arc::new(FixedClock::new(fixed_now().into()));
-    let handle = bae_store::test_devices::create_test_store(
-        bae_store::TestSources::on(&clock).builder(&installation),
+    let (installation, handle) = bae_store::test_fixtures::kept_store::blank_store_in(
         crate::TEST_SCHEMA,
-        "Test Library",
-        "Test Device",
+        &bae_app_dir::AppDir::at(tmp.path()).unwrap().coven_app_dir(),
+        &bae_store::TestSources::on(&clock),
+        |builder| builder,
     )
-    .await
-    .unwrap();
+    .await;
     let id = handle.store_id();
     let db = bae_store::test_devices::store_under(handle, clock.clone());
     fetched(&db, "release-a").await;

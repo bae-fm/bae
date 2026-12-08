@@ -81,15 +81,13 @@ fn a_bootstrap_that_fails_after_the_library_starts_closes_it() {
         .unwrap();
     let temp = bae_util::test_files::TestFolder::new();
     let app_dir = bae_app_dir::AppDir::at(temp.path()).unwrap();
-    let installation = coven::Coven::in_memory(app_dir.coven_app_dir());
-    let handle = runtime
-        .block_on(bae_store::test_devices::create_test_store(
-            bae_store::test_devices::test_builder(&installation),
+    let (_installation, handle) =
+        runtime.block_on(bae_store::test_fixtures::kept_store::blank_store_in(
             crate::SCHEMA,
-            "Failing Bootstrap",
-            "Test Device",
-        ))
-        .unwrap();
+            &app_dir.coven_app_dir(),
+            &bae_store::TestSources::system(),
+            |builder| builder,
+        ));
     let library_id = handle.store_id().to_string();
 
     let failed = super::bootstrap_opening(
@@ -197,17 +195,15 @@ fn closed_library(
 ) -> coven::StoreDir {
     use coven::Storage;
     let app_dir = bae_app_dir::AppDir::at(home).unwrap();
-    let installation = coven::Coven::in_memory(app_dir.coven_app_dir());
     let storage = std::sync::Arc::new(coven::MemoryStorage::builder().build().unwrap());
-    let id = runtime.block_on(async {
-        let handle = bae_store::test_devices::create_test_store(
-            bae_store::test_devices::test_builder(&installation).storage_connector(storage.clone()),
+    let (installation, id) = runtime.block_on(async {
+        let (installation, handle) = bae_store::test_fixtures::kept_store::blank_store_in(
             crate::SCHEMA,
-            "Library",
-            "Test Device",
+            &app_dir.coven_app_dir(),
+            &bae_store::TestSources::system(),
+            |builder| builder.storage_connector(storage.clone()),
         )
-        .await
-        .unwrap();
+        .await;
         if stored {
             handle
                 .setup_s3_storage(
@@ -221,7 +217,7 @@ fn closed_library(
         }
         let id = handle.store_id();
         handle.close().await.unwrap();
-        id
+        (installation, id)
     });
     installation.store_dir(&id)
 }

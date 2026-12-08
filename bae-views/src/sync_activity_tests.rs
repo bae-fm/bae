@@ -162,10 +162,9 @@ pub(crate) fn run_on_library_with_storage(
         let storage = std::sync::Arc::new(
             coven::MemoryStorage::builder().clock(sources.clock().clone()).build().unwrap(),
         );
-        let installation = coven::Coven::in_memory(dir.path().to_path_buf());
-        let handle = bae_store::test_devices::create_first_store(
+        let (_installation, handle) = bae_store::test_devices::create_first_store(
             crate::TEST_SCHEMA,
-            &installation,
+            dir.path(),
             &sources,
             storage,
         )

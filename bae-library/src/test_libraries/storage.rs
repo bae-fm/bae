@@ -38,17 +38,15 @@ async fn storage_library_on(
     sources: super::TestSources,
 ) -> (super::TestLibrary, Arc<MemoryStorage>) {
     let app_dir = bae_app_dir::AppDir::under_home(directory).unwrap();
-    let installation = sources.installation(app_dir.coven_app_dir());
     let storage =
         Arc::new(MemoryStorage::builder().clock(sources.clock().clone()).build().unwrap());
-    let handle = bae_store::test_devices::create_test_store(
-        sources.builder(&installation).storage_connector(storage.clone()),
+    let (_installation, handle) = bae_store::test_fixtures::kept_store::blank_store_in(
         crate::SCHEMA,
-        "Test Library",
-        "Test Device",
+        &app_dir.coven_app_dir(),
+        &sources,
+        |builder| builder.storage_connector(storage.clone()),
     )
-    .await
-    .unwrap();
+    .await;
     let library =
         super::test_library_from_handle(handle, directory, providers, http, &sources).await;
     library.manager().start().unwrap();

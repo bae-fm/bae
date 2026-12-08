@@ -4,16 +4,13 @@
 async fn real_schema_opens_with_the_declarations_and_device_only_files() {
     let directory = bae_util::test_files::TestFolder::new();
     let sources = bae_library::test_libraries::TestSources::system();
-    let installation =
-        sources.installation(bae_app_dir::AppDir::at(directory.path()).unwrap().coven_app_dir());
-    let handle = bae_store::test_devices::create_test_store(
-        sources.builder(&installation),
+    let (_installation, handle) = bae_store::test_fixtures::kept_store::blank_store_in(
         bae_library::SCHEMA,
-        "Schema Test",
-        "Test Device",
+        &bae_app_dir::AppDir::at(directory.path()).unwrap().coven_app_dir(),
+        &sources,
+        |builder| builder,
     )
-    .await
-    .unwrap();
+    .await;
     let records = bae_records::Records::new(sources.store(handle.clone()), sources.ids().clone());
     let artist = bae_records::DbPerson {
         id: coven::IdSource::new_id(&**sources.ids()).to_string(),

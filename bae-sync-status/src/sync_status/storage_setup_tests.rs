@@ -36,16 +36,15 @@ async fn library(
     app_dir: &bae_util::test_files::TestFolder,
     device: Arc<coven::MemoryStorage>,
 ) -> (Store, SyncStatus) {
-    let installation = coven::Coven::in_memory(app_dir.path().to_path_buf());
-    let handle = bae_store::test_devices::create_test_store(
-        bae_store::test_devices::test_builder(&installation).storage_connector(device),
+    let sources = bae_store::TestSources::system();
+    let (_installation, handle) = bae_store::test_fixtures::kept_store::blank_store_in(
         crate::test_fixtures::TEST_SCHEMA,
-        "Household",
-        "Test Device",
+        app_dir.path(),
+        &sources,
+        |builder| builder.storage_connector(device),
     )
-    .await
-    .unwrap();
-    let store = bae_store::test_devices::store_under(handle, Arc::new(coven::SystemClock));
+    .await;
+    let store = sources.store(handle);
     let sync_status = crate::test_fixtures::test_sync_status(&store);
     (store, sync_status)
 }

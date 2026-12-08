@@ -39,20 +39,7 @@ async fn processing_runs_off_the_runtime_and_preserves_database_errors() {
 #[tokio::test]
 async fn a_call_that_panics_is_reported_once_by_the_store() {
     use bae_util::task_failure::ReportedBug;
-    let tmp = bae_util::test_files::TestFolder::new();
-    let installation =
-        coven::Coven::in_memory(bae_app_dir::AppDir::at(tmp.path()).unwrap().coven_app_dir());
-    let clock: coven::ClockRef = std::sync::Arc::new(coven::SystemClock);
-    let handle = crate::test_devices::create_test_store(
-        crate::TestSources::on(&clock).builder(&installation),
-        Schema::new(&[]),
-        "Test Library",
-        "Test Device",
-    )
-    .await
-    .unwrap();
-    let heard = coven::task::HeardBugs::shared();
-    let db = crate::Store::new(handle, clock, heard.clone());
+    let (db, _tmp, heard) = crate::test_fixtures::temp_db_hearing_bugs(Schema::new(&[])).await;
 
     let error =
         db.call(|_| -> Result<(), DbError> { panic!("note 43 has no title") }).await.unwrap_err();

@@ -675,21 +675,21 @@ mod sign_in {
         let clock: coven::ClockRef = Arc::new(coven::SystemClock);
         let storage = Arc::new(MemoryStorage::builder().clock(clock.clone()).build().unwrap());
         let sources = bae_store::TestSources::on(&clock);
-        let handle = bae_store::test_devices::create_test_store(
-            sources
-                .builder(&coven::Coven::in_memory(app_dir.coven_app_dir()))
-                .oauth_clients(coven::OAuthClients::new(
-                    Some(coven::DropboxClients::FullDropbox { app_key: "dropbox-key".into() }),
-                    Some("onedrive-id".into()),
-                ))
-                .oauth_presenter(presenter)
-                .storage_connector(storage.clone()),
+        let (_installation, handle) = bae_store::test_fixtures::kept_store::blank_store_in(
             crate::SCHEMA,
-            "Test Library",
-            "Test Device",
+            &app_dir.coven_app_dir(),
+            &sources,
+            |builder| {
+                builder
+                    .oauth_clients(coven::OAuthClients::new(
+                        Some(coven::DropboxClients::FullDropbox { app_key: "dropbox-key".into() }),
+                        Some("onedrive-id".into()),
+                    ))
+                    .oauth_presenter(presenter)
+                    .storage_connector(storage.clone())
+            },
         )
-        .await
-        .unwrap();
+        .await;
         let library = TestLibrary::open(
             sources.store(handle),
             app_dir,

@@ -52,23 +52,23 @@ pub fn owner_credentials() -> coven::S3Credentials {
     }
 }
 
-/// Create the library's store on `schema` in `installation` as its first
-/// device does, set its storage up on `storage`, and wait until it has
-/// synced.
+/// The library's store on `schema` as its first device has it, in a new
+/// installation at `coven_app_dir`: a copy of the blank store
+/// ([`crate::test_fixtures::kept_store::blank_store_in`]) with its storage set
+/// up on `storage`, once it has synced.
 pub async fn create_first_store(
     schema: crate::Schema,
-    installation: &coven::Coven,
+    coven_app_dir: &std::path::Path,
     sources: &crate::TestSources,
     storage: Arc<coven::MemoryStorage>,
-) -> coven::CovenHandle {
-    let handle = create_test_store(
-        sources.builder(installation).storage_connector(storage.clone()),
+) -> (coven::Coven, coven::CovenHandle) {
+    let (installation, handle) = crate::test_fixtures::kept_store::blank_store_in(
         schema,
-        "Two Devices",
-        "Device A",
+        coven_app_dir,
+        sources,
+        |builder| builder.storage_connector(storage.clone()),
     )
-    .await
-    .unwrap();
+    .await;
     let credentials = owner_credentials();
     handle
         .setup_s3_storage(
@@ -80,7 +80,7 @@ pub async fn create_first_store(
         .await
         .unwrap();
     handle.test_sync_status().wait_for(|status| status.state == coven::SyncState::Synced).await;
-    handle
+    (installation, handle)
 }
 
 /// Restore another of the person's devices into `installation` from `code`,
@@ -442,8 +442,8 @@ impl TwoStores {
             coven::MemoryStorage::builder().clock(sources.clock().clone()).build().unwrap(),
         );
         let dir = bae_util::test_files::TestFolder::new();
-        let installation = sources.installation(dir.path().to_path_buf());
-        let handle = create_first_store(schema, &installation, &sources, storage.clone()).await;
+        let (installation, handle) =
+            create_first_store(schema, dir.path(), &sources, storage.clone()).await;
         let a = StoreDevice::new(handle, &sources, installation, dir);
         let code = a.store.generate_restore_code().await.unwrap();
         let dir = bae_util::test_files::TestFolder::new();

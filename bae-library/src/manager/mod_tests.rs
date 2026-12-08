@@ -39,11 +39,8 @@ pub(super) struct TestManager {
     pub(super) installation: coven::Coven,
 }
 
-/// A manager over a store coven creates as the app does: its keys, its
-/// schema and its first write. Creating the store takes about 0.33 s of the
-/// 0.37 s this takes, and opening the library over it and the test artist
-/// the rest, so a test that uses this takes at least that. The time is
-/// coven's creation of a store; a cheaper one is a change to coven.
+/// A manager over a copy of the blank store, which coven created once as the
+/// app does: its keys, its schema and its first write.
 pub(super) async fn setup_test_manager() -> (TestManager, TestFolder) {
     setup_test_manager_with_clock(Arc::new(coven::SystemClock)).await
 }
@@ -60,17 +57,15 @@ pub(super) async fn setup_test_manager_with(
 ) -> (TestManager, TestFolder) {
     let temp_dir = TestFolder::new();
     let app_dir = bae_app_dir::AppDir::at(temp_dir.path()).unwrap();
-    let installation = coven::Coven::in_memory(app_dir.coven_app_dir());
     let storage = Arc::new(MemoryStorage::builder().clock(clock.clone()).build().unwrap());
     let sources = bae_store::TestSources::on(&clock);
-    let handle = bae_store::test_devices::create_test_store(
-        sources.builder(&installation).storage_connector(storage.clone()),
+    let (installation, handle) = bae_store::test_fixtures::kept_store::blank_store_in(
         crate::SCHEMA,
-        "Test Library",
-        "Test Device",
+        &app_dir.coven_app_dir(),
+        &sources,
+        |builder| builder.storage_connector(storage.clone()),
     )
-    .await
-    .unwrap();
+    .await;
     let database = sources.store(handle);
     let fakes = bae_catalogs::fake_catalogs::FakeCatalogs::offline();
     let manager = TestLibrary::open_with(

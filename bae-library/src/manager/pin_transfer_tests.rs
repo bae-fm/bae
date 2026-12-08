@@ -34,18 +34,14 @@ async fn manager_with_recording_transport_over_storage() -> (
             .build()
             .expect("memory storage builds"),
     );
-    let installation = coven::Coven::in_memory(
-        bae_app_dir::AppDir::under_home(home.path()).unwrap().coven_app_dir(),
-    );
     let sources = crate::test_libraries::TestSources::system();
-    let handle = bae_store::test_devices::create_test_store(
-        sources.builder(&installation).storage_connector(storage.clone()),
+    let (_installation, handle) = bae_store::test_fixtures::kept_store::blank_store_in(
         crate::SCHEMA,
-        "Test Library",
-        "Test Device",
+        &bae_app_dir::AppDir::under_home(home.path()).unwrap().coven_app_dir(),
+        &sources,
+        |builder| builder.storage_connector(storage.clone()),
     )
-    .await
-    .unwrap();
+    .await;
     let database = sources.store(handle);
     let store = database.clone();
 

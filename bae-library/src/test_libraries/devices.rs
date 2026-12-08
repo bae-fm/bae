@@ -214,10 +214,13 @@ impl DeviceLibrary {
             coven::MemoryStorage::builder().clock(sources.clock().clone()).build().unwrap(),
         );
         let app = AppDir::temporary().unwrap();
-        let installation = sources.installation(app.coven_app_dir());
-        let handle =
-            stores::create_first_store(crate::SCHEMA, &installation, &sources, storage.clone())
-                .await;
+        let (installation, handle) = stores::create_first_store(
+            crate::SCHEMA,
+            &app.coven_app_dir(),
+            &sources,
+            storage.clone(),
+        )
+        .await;
         let first = device(app, handle, installation, storage.clone(), sources.clone()).await;
         Self { first, storage, sources }
     }
