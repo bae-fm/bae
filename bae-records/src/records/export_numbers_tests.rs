@@ -4,8 +4,8 @@ use bae_types::pressing::Medium;
 
 const RELEASE: &str = "0d6f3b52-7c41-4f0e-9a1b-2c3d4e5f6a01";
 
-/// The numbers a Subsonic album and song state of a release whose tracks
-/// sit, in playing order, on the places `places` ((medium, side, number on
+/// The numbers a save of a release and of each of its tracks tags a track
+/// with, for a release whose tracks sit, in playing order, on the places `places` ((medium, side, number on
 /// the side)) of `records` two-sided records.
 async fn numbers_of(records: u16, places: &[(u16, u8, u32)]) -> Vec<(u32, Option<u32>)> {
     let (db, temp) = bae_store::test_fixtures::temp_db(crate::test_fixtures::TEST_SCHEMA).await;
@@ -49,21 +49,21 @@ async fn numbers_of(records: u16, places: &[(u16, u8, u32)]) -> Vec<(u32, Option
     for id in &ids {
         crate::test_fixtures::audio::store_audio(&library, &temp, RELEASE, id, false).await;
     }
-    let numbered = library.served_album(RELEASE).await.unwrap().unwrap().tracks;
+    let numbered = library.release_tracks_for_save(RELEASE).await.unwrap();
     for track in &numbered {
-        let one = library.served_song(&track.track.id).await.unwrap().unwrap().track;
+        let one = library.track_tags(&track.audio.track_id).await.unwrap();
         assert_eq!(
             (one.number, one.disc),
-            (track.number, track.disc),
+            (track.tags.number, track.tags.disc),
             "one track reads as its release's list has it"
         );
     }
     assert_eq!(
-        numbered.iter().map(|track| track.track.id.clone()).collect::<Vec<_>>(),
+        numbered.iter().map(|track| track.audio.track_id.clone()).collect::<Vec<_>>(),
         ids,
         "the release's tracks come in playing order"
     );
-    numbered.into_iter().map(|track| (track.number, track.disc)).collect()
+    numbered.into_iter().map(|track| (track.tags.number, track.tags.disc)).collect()
 }
 
 /// A single record's tracks number on across its two sides, so side B's

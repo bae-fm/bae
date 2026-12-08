@@ -9,6 +9,7 @@ use crate::id::SubId;
 use crate::library_map::{album_id3, artist_id3, lib_err, track_child};
 use crate::model::ArtistId3;
 use crate::params::Params;
+use crate::reads;
 use crate::AppState;
 
 /// `getArtists` — every artist, grouped into `<index>` buckets by first letter.
@@ -26,15 +27,12 @@ async fn artist_index(
     state: &AppState,
     payload_name: &'static str,
 ) -> Result<Option<Element>, SubError> {
-    let artists = state.services.served_artists().await.map_err(lib_err)?;
+    let artists = reads::every_artist(&state.store).await.map_err(lib_err)?;
 
     // Bucket by first sort letter, keeping buckets ordered.
     let mut buckets: BTreeMap<String, Vec<ArtistId3>> = BTreeMap::new();
     for artist in &artists {
-        buckets
-            .entry(index_letter(&artist.artist.artist.name))
-            .or_default()
-            .push(artist_id3(artist));
+        buckets.entry(index_letter(&artist.name)).or_default().push(artist_id3(artist)?);
     }
 
     let mut payload = Element::new(payload_name).attr("ignoredArticles", "");
@@ -65,16 +63,15 @@ pub(crate) async fn get_artist(
     params: Params,
 ) -> Result<Option<Element>, SubError> {
     let artist_id = SubId::parse(params.require("id")?)?.expect_artist()?.to_string();
-    let (artist, releases) = state
-        .services
-        .served_artist(&artist_id)
+    let (artist, albums) = reads::artist_albums(&state.store, &artist_id)
         .await
         .map_err(lib_err)?
         .ok_or_else(SubError::not_found)?;
-    let element = artist_id3(&artist)
-        .to_element()
-        .children(releases.iter().map(|release| album_id3(release).to_element()));
-    Ok(Some(element))
+    let albums = albums
+        .iter()
+        .map(|album| album_id3(album).map(|shown| shown.to_element()))
+        .collect::<Result<Vec<_>, _>>()?;
+    Ok(Some(artist_id3(&artist)?.to_element().children(albums)))
 }
 
 /// `getAlbum` — one album (release) with its songs.
@@ -83,14 +80,14 @@ pub(crate) async fn get_album(
     params: Params,
 ) -> Result<Option<Element>, SubError> {
     let release_id = SubId::parse(params.require("id")?)?.expect_album()?.to_string();
-    let served = state
-        .services
-        .served_album(&release_id)
+    let (album, songs) = reads::album_songs(&state.store, &release_id)
         .await
         .map_err(lib_err)?
         .ok_or_else(SubError::not_found)?;
-    let album = album_id3(&served.release);
-    let songs =
-        served.tracks.iter().map(|track| track_child(track, &served.release, &album)).collect();
-    Ok(Some(album.with_songs(songs)))
+    let shown = album_id3(&album)?;
+    let songs = songs
+        .iter()
+        .map(|song| track_child(song, &album, &shown))
+        .collect::<Result<Vec<_>, _>>()?;
+    Ok(Some(shown.with_songs(songs)))
 }

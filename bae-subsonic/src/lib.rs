@@ -17,7 +17,6 @@
 
 use axum::extract::FromRef;
 use axum::Router;
-use bae_app::AppServices;
 use bae_diagnostics::Diagnostics;
 use bae_library::OpenLibrary;
 use bae_preferences::SubsonicCredential;
@@ -33,22 +32,27 @@ mod library_map;
 mod model;
 mod network;
 mod params;
+mod reads;
 mod status;
 
 pub use auth::token;
 pub use controller::SubsonicServerController;
-pub use id::{album_cover_art_id, song_id};
 pub use network::{machine_addresses, AddressChanges, NetworkAddress, NetworkLister};
 pub use status::{
     NetworkChoice, NotRunning, NotRunningTone, ServedAddress, SubsonicStatus, SubsonicView,
     SubsonicWatch,
 };
 
-/// Shared handler state: the library, the one accepted credential, and where a
-/// panic in a request or a stream is reported.
+/// Shared handler state: the library's store its reads run on, its records
+/// and files its covers are read from, the streams its tracks are served
+/// through, the one accepted credential, and where a panic in a request or a
+/// stream is reported.
 #[derive(Clone)]
 pub(crate) struct AppState {
-    services: AppServices,
+    store: bae_store::Store,
+    records: bae_records::Records,
+    files: coven::FileBudget,
+    streams: bae_track_audio::TrackStreams,
     credential: watch::Receiver<SubsonicCredential>,
     diagnostics: Diagnostics,
 }
@@ -81,7 +85,14 @@ pub fn router_following(
     credential: watch::Receiver<SubsonicCredential>,
     diagnostics: Diagnostics,
 ) -> Router {
-    let state = AppState { services: AppServices::new(library), credential, diagnostics };
+    let state = AppState {
+        store: library.store().clone(),
+        records: library.records().clone(),
+        files: library.files().clone(),
+        streams: library.track_streams().clone(),
+        credential,
+        diagnostics,
+    };
 
     Router::new()
         .nest("/rest", endpoints::mount())

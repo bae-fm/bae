@@ -94,15 +94,14 @@ async fn records_of(db: &bae_store::Store, release_id: &str) -> Vec<ReleaseRecor
     bae_records::test_fixtures::test_records(db).get_release_records(release_id).await.unwrap()
 }
 
-/// The artists the artist browse lists.
-async fn listed_people(db: &bae_store::Store) -> Vec<String> {
+/// How many artists the artist browse lists.
+async fn listed_artist_count(db: &bae_store::Store) -> u64 {
     bae_views::LibraryViews::new(db.clone())
-        .served_artists()
+        .subscribe_artist_count()
+        .next_inline()
         .await
+        .expect("the count's query stays open")
         .unwrap()
-        .into_iter()
-        .map(|served| served.artist.artist.id)
-        .collect()
 }
 
 /// The albums the album browse lists.
@@ -160,7 +159,7 @@ fn one_catalog_artist_credited_on_two_devices_is_one_artist() {
         releases_on_both(devices, &[&release_a, &release_b]).await;
         for db in [devices.a().store(), devices.b().store()] {
             assert_eq!(
-                listed_people(db).await.len(),
+                listed_artist_count(db).await,
                 1,
                 "one MusicBrainz artist is one library artist on every device"
             );

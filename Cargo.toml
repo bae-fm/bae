@@ -3,6 +3,7 @@ members = [
     "bae-app",
     "bae-app-dir",
     "bae-audio",
+    "bae-audio-http",
     "bae-automation",
     "bae-bridge",
     "bae-catalogs",
@@ -124,6 +125,7 @@ bae-playback = { path = "bae-playback" }
 bae-preferences = { path = "bae-preferences" }
 bae-subsonic = { path = "bae-subsonic" }
 bae-track-audio = { path = "bae-track-audio" }
+bae-audio-http = { path = "bae-audio-http" }
 bae-transfers = { path = "bae-transfers" }
 bae-types = { path = "bae-types" }
 bae-util = { path = "bae-util" }

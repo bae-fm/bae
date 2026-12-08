@@ -1,0 +1,368 @@
+//! A track's audio and a library image served over HTTP: a stored file's
+//! bytes with byte ranges, a track's stream converted on the way, and an
+//! image as its format. Subsonic's `stream` and `getCoverArt` and a cast
+//! session's server each call it under their own URLs and credentials.
+
+use std::sync::atomic::AtomicBool;
+use std::sync::Arc;
+
+use axum::body::Body;
+use axum::http::header::{ACCEPT_RANGES, CONTENT_LENGTH, CONTENT_RANGE, CONTENT_TYPE, RANGE};
+use axum::http::{HeaderMap, StatusCode};
+use axum::response::{IntoResponse, Response};
+use bae_audio::sparse_buffer::{BufferStop, SharedSparseBuffer};
+use bae_audio::{StreamEncodeFormat, StreamingEncoder};
+use bae_diagnostics::Diagnostics;
+use bae_records::{LibraryImage, ResolvedTrackAudio, ResolvedTrackAudioSegment};
+use bae_track_audio::TrackStreams;
+use bae_util::task_failure::caught_sync;
+use bytes::Bytes;
+use tokio::sync::mpsc;
+use tokio_stream::wrappers::ReceiverStream;
+use tokio_stream::StreamExt;
+use tracing::{debug, warn};
+
+/// How many bytes each read or encode step hands to the response body at a
+/// time.
+const STREAM_CHUNK: usize = 64 * 1024;
+
+/// The bitrates, in kbps, a converted MP3 stream is asked for: a client's
+/// maximum is brought into this range.
+const MP3_STREAM_KBPS: std::ops::RangeInclusive<u32> = 32..=320;
+/// The same for an Opus stream.
+const OPUS_STREAM_KBPS: std::ops::RangeInclusive<u32> = 32..=512;
+
+/// The form a track's stream is served in.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum StreamForm {
+    /// The file that is the track's stream, as stored, honoring a byte
+    /// range; a track no one stored file holds whole is decoded from its
+    /// own segments and served as WAV, since no stored file holds exactly
+    /// its samples.
+    Original,
+    /// The track's stream encoded as `format`, its estimated length declared
+    /// when `estimate_length` asks for it.
+    Encoded { format: StreamEncodeFormat, estimate_length: bool },
+}
+
+/// Why a track's stream was refused before its response committed to a
+/// status and length: a file it reads that this device can't read, with
+/// core's reason, or a decode that could not open.
+#[derive(Debug, thiserror::Error)]
+#[error("{0}")]
+pub struct StreamRefused(String);
+
+/// A stream bae decodes is served as uncompressed WAV: PCM at the depth the
+/// audio was stored at, `bits_per_sample` (16, 24 or 32 bits), or 16 for a
+/// lossy codec, which has no stored depth and decodes to nothing finer.
+pub fn wav_stream_format(bits_per_sample: Option<std::num::NonZeroU32>) -> StreamEncodeFormat {
+    let bits_per_sample = match bits_per_sample.map(std::num::NonZeroU32::get) {
+        Some(17..=24) => 24,
+        Some(25..) => 32,
+        Some(_) | None => 16,
+    };
+    StreamEncodeFormat::PcmWav { bits_per_sample }
+}
+
+/// MP3 at the bitrate, in kbps, a client's `max_kbps` asks for (128 when it
+/// states none), brought into the range MP3 is encoded at.
+pub fn mp3_stream_format(max_kbps: Option<i64>) -> StreamEncodeFormat {
+    StreamEncodeFormat::Mp3 {
+        bitrate_kbps: requested_kbps(max_kbps)
+            .clamp(*MP3_STREAM_KBPS.start(), *MP3_STREAM_KBPS.end()),
+    }
+}
+
+/// Opus in Ogg at the bitrate a client's `max_kbps` asks for, as
+/// [`mp3_stream_format`] reads it, brought into the range Opus is encoded
+/// at.
+pub fn opus_stream_format(max_kbps: Option<i64>) -> StreamEncodeFormat {
+    StreamEncodeFormat::OpusOgg {
+        bitrate_kbps: requested_kbps(max_kbps)
+            .clamp(*OPUS_STREAM_KBPS.start(), *OPUS_STREAM_KBPS.end()),
+    }
+}
+
+/// The bitrate, in kbps, a client's maximum asks for: its limit, or 128 when
+/// it states none (absent or zero, which reads as no limit). A limit past
+/// what a `u32` holds is a limit no encoder reaches, so it asks for the most.
+fn requested_kbps(max_kbps: Option<i64>) -> u32 {
+    max_kbps.filter(|&b| b > 0).map_or(128, |b| u32::try_from(b).unwrap_or(u32::MAX))
+}
+
+/// The response that serves `audio` in `form`, honoring the `Range` header in
+/// `headers` for a stored file. `streams` opens the track's files and decode,
+/// and a panic in the work that writes the body is reported to
+/// `diagnostics`.
+pub async fn serve_track(
+    streams: &TrackStreams,
+    diagnostics: &Diagnostics,
+    audio: &ResolvedTrackAudio,
+    form: StreamForm,
+    headers: &HeaderMap,
+) -> Result<Response, StreamRefused> {
+    match form {
+        StreamForm::Original => match audio.whole_file() {
+            Some(file) => serve_file(streams, diagnostics, file, headers).await,
+            None => {
+                let format = wav_stream_format(audio.bits_per_sample);
+                serve_encoded(streams, diagnostics, audio, format, None).await
+            }
+        },
+        StreamForm::Encoded { format, estimate_length } => {
+            let length = estimate_length.then(|| estimated_length(audio, format));
+            serve_encoded(streams, diagnostics, audio, format, length).await
+        }
+    }
+}
+
+/// The response that serves `image` as its format.
+pub fn image_response(image: LibraryImage) -> Response {
+    ([(CONTENT_TYPE, image.content_type.as_str().to_string())], image.bytes).into_response()
+}
+
+/// Serve the stored file that is the track's stream, typed by its container,
+/// honoring a byte range.
+async fn serve_file(
+    streams: &TrackStreams,
+    diagnostics: &Diagnostics,
+    segment: &ResolvedTrackAudioSegment,
+    headers: &HeaderMap,
+) -> Result<Response, StreamRefused> {
+    let total = segment.file_size;
+    let content_type = segment.container.http_mime();
+    let buffer = streams.open_release_file_stream(segment.file, total).await;
+
+    match parse_range(headers, total) {
+        Some((start, end_inclusive)) => {
+            let len = end_inclusive - start + 1;
+            let body = reader_body(diagnostics, buffer, start, len).await?;
+            Ok(Response::builder()
+                .status(StatusCode::PARTIAL_CONTENT)
+                .header(CONTENT_TYPE, content_type)
+                .header(ACCEPT_RANGES, "bytes")
+                .header(CONTENT_LENGTH, len)
+                .header(CONTENT_RANGE, format!("bytes {start}-{end_inclusive}/{total}"))
+                .body(body)
+                .expect("range response builds"))
+        }
+        None => {
+            let body = reader_body(diagnostics, buffer, 0, total).await?;
+            Ok(Response::builder()
+                .status(StatusCode::OK)
+                .header(CONTENT_TYPE, content_type)
+                .header(ACCEPT_RANGES, "bytes")
+                .header(CONTENT_LENGTH, total)
+                .body(body)
+                .expect("full response builds"))
+        }
+    }
+}
+
+/// The sending half of a streamed response body, as the blocking work that
+/// writes it holds it: each chunk, or the error that ends the body.
+type BodyChunks = mpsc::Sender<Result<Bytes, std::io::Error>>;
+
+/// Run `produce` on the blocking pool, writing a response body through the
+/// sender it is handed, and return the receiving half. A panic in `produce`
+/// is reported and fails the body with an error, so the client sees the
+/// response break instead of ending as if it were whole.
+fn produce_body(
+    diagnostics: &Diagnostics,
+    operation: &'static str,
+    produce: impl FnOnce(BodyChunks) + Send + 'static,
+) -> mpsc::Receiver<Result<Bytes, std::io::Error>> {
+    let (tx, rx) = mpsc::channel(4);
+    let diagnostics = diagnostics.clone();
+    let failing = tx.clone();
+    // Nobody waits for the work, which catches its own panic, reports it and
+    // ends the body.
+    let reporter = diagnostics.clone();
+    reporter.blocking_unawaited(operation, move || {
+        if let Err(bug) = caught_sync(operation, move || produce(tx)) {
+            let bug = diagnostics.panicked(bug);
+            end_body(&failing, std::io::Error::other(bug));
+        }
+    });
+    rx
+}
+
+/// End a body with `error`, so its response aborts instead of ending as if
+/// clean.
+fn end_body(chunks: &BodyChunks, error: std::io::Error) {
+    if let Err(unsent) = chunks.blocking_send(Err(error)) {
+        debug!("the client hung up before hearing why its stream ended: {unsent}");
+    }
+}
+
+/// Stream `len` bytes of `buffer` from `start` as an HTTP body, once the first
+/// chunk is read: a file that can't be read is refused here, before the
+/// response is built. The blocking reads run on the blocking pool; each chunk
+/// is handed to the response through a bounded channel for backpressure.
+async fn reader_body(
+    diagnostics: &Diagnostics,
+    buffer: SharedSparseBuffer,
+    start: u64,
+    len: u64,
+) -> Result<Body, StreamRefused> {
+    let mut rx = produce_body(diagnostics, "read a streamed file", move |tx| {
+        let mut reader = buffer.new_reader();
+        // A stopped buffer refuses the seek; the first read reports why.
+        reader.seek(start);
+        let mut remaining = len;
+        let mut chunk = vec![0u8; STREAM_CHUNK];
+        while remaining > 0 {
+            let want = remaining.min(chunk.len() as u64) as usize;
+            match reader.read(&mut chunk[..want]) {
+                // EOF: end the body. A short body signals the truncation to
+                // the client.
+                Ok(0) => break,
+                // The read stopped: before the first chunk the response is
+                // refused with the reason; after it, the body fails with it,
+                // so the response aborts instead of ending as if clean.
+                Err(stop) => {
+                    end_body(&tx, stop_error(stop));
+                    break;
+                }
+                Ok(n) => {
+                    remaining -= n as u64;
+                    if tx.blocking_send(Ok(Bytes::copy_from_slice(&chunk[..n]))).is_err() {
+                        break; // client hung up
+                    }
+                }
+            }
+        }
+    });
+    let first = match rx.recv().await {
+        Some(Ok(bytes)) => bytes,
+        Some(Err(error)) => return Err(StreamRefused(error.to_string())),
+        None => Bytes::new(),
+    };
+    let rest = ReceiverStream::new(rx);
+    Ok(Body::from_stream(tokio_stream::once(Ok(first)).chain(rest)))
+}
+
+/// Why a buffer stopped, as the error a failed body carries: core's reason
+/// for a file this device can't read (not uploaded from the device that
+/// imported it, the original missing, an upload still under way, …).
+fn stop_error(stop: BufferStop) -> std::io::Error {
+    match stop {
+        BufferStop::Failed(error) => std::io::Error::other(error),
+        BufferStop::Cancelled => std::io::Error::other("the audio stream was cancelled"),
+    }
+}
+
+/// Encode the track's stream as `format` and stream the bytes chunked, with
+/// `content_length` declared when the client asked for an estimate, once every
+/// file the track reads has delivered its first bytes — the encoder writes its
+/// header before the decode reads anything, so an unreadable file is refused
+/// first. The encode runs on the blocking pool, writing frame by frame into a
+/// non-seekable sink (the response channel) — a socket can't patch a header,
+/// which is why the encoder's streaming constructor is required.
+async fn serve_encoded(
+    streams: &TrackStreams,
+    diagnostics: &Diagnostics,
+    audio: &ResolvedTrackAudio,
+    format: StreamEncodeFormat,
+    content_length: Option<u64>,
+) -> Result<Response, StreamRefused> {
+    let decode = streams
+        .open_track_decode(audio)
+        .await
+        .map_err(|too_large| StreamRefused(too_large.to_string()))?;
+    let decode = diagnostics
+        .blocking("wait for a streamed track's files", move || {
+            decode.wait_readable().map(|()| decode)
+        })
+        .await
+        .map_err(|failed| StreamRefused(failed.to_string()))?
+        .map_err(|stop| StreamRefused(stop_error(stop).to_string()))?;
+
+    let cancel = Arc::new(AtomicBool::new(false));
+    let track_id = audio.track_id.clone();
+    let rx = produce_body(diagnostics, "convert a streamed track", move |tx| {
+        let sink = ChannelSink { tx: tx.clone() };
+        let mut encoder = StreamingEncoder::streaming(format, Box::new(sink), cancel.clone());
+        if let Err(error) = decode.run_to_sink(&mut encoder, cancel.clone()) {
+            warn!("converting {track_id} for a stream failed to decode: {error}");
+            end_body(&tx, std::io::Error::other(format!("decoding the track failed: {error}")));
+            return;
+        }
+        if let Err(error) = encoder.finish() {
+            warn!("converting {track_id} for a stream failed to finish: {error}");
+            end_body(&tx, std::io::Error::other(format!("finishing the encode failed: {error}")));
+        }
+    });
+
+    let mut builder = Response::builder()
+        .status(StatusCode::OK)
+        .header(CONTENT_TYPE, format.container().http_mime());
+    if let Some(bytes) = content_length {
+        builder = builder.header(CONTENT_LENGTH, bytes);
+    }
+    Ok(builder.body(Body::from_stream(ReceiverStream::new(rx))).expect("encoded response builds"))
+}
+
+/// The estimated length of the track encoded as `format`, ≈ duration ×
+/// bitrate (bytes = seconds × kbps × 1000 / 8).
+fn estimated_length(audio: &ResolvedTrackAudio, format: StreamEncodeFormat) -> u64 {
+    let duration_ms = audio.duration_ms;
+    let bitrate_kbps = match format {
+        StreamEncodeFormat::Mp3 { bitrate_kbps } | StreamEncodeFormat::OpusOgg { bitrate_kbps } => {
+            u64::from(bitrate_kbps)
+        }
+        StreamEncodeFormat::PcmWav { bits_per_sample } => {
+            u64::from(audio.sample_rate.get())
+                * u64::from(audio.channels.get())
+                * u64::from(bits_per_sample)
+                / 1000
+        }
+    };
+    duration_ms.saturating_mul(bitrate_kbps) / 8
+}
+
+/// A non-seekable `Write` sink that hands each encoded chunk to the response
+/// channel. Runs on the blocking encode task, so it uses `blocking_send`.
+struct ChannelSink {
+    tx: mpsc::Sender<Result<Bytes, std::io::Error>>,
+}
+
+impl std::io::Write for ChannelSink {
+    fn write(&mut self, buf: &[u8]) -> std::io::Result<usize> {
+        // A closed receiver (client hung up) surfaces as a broken pipe, which
+        // stops the encode rather than being silently dropped.
+        self.tx.blocking_send(Ok(Bytes::copy_from_slice(buf))).map_err(|error| {
+            std::io::Error::new(std::io::ErrorKind::BrokenPipe, error.to_string())
+        })?;
+        Ok(buf.len())
+    }
+
+    fn flush(&mut self) -> std::io::Result<()> {
+        Ok(())
+    }
+}
+
+/// Parse a single-range `Range: bytes=start-end` header against `total`. Only
+/// the first range is honored; a malformed or unsatisfiable range serves the
+/// whole file (clients send simple single ranges).
+fn parse_range(headers: &HeaderMap, total: u64) -> Option<(u64, u64)> {
+    if total == 0 {
+        return None;
+    }
+    let value = headers.get(RANGE)?.to_str().ok()?;
+    let spec = value.strip_prefix("bytes=")?;
+    let (start_raw, end_raw) = spec.split_once('-')?;
+    let start: u64 = start_raw.trim().parse().ok()?;
+    let end = match end_raw.trim() {
+        "" => total - 1,
+        raw => raw.parse::<u64>().ok()?.min(total - 1),
+    };
+    if start > end {
+        return None;
+    }
+    Some((start, end))
+}
+
+#[cfg(test)]
+#[path = "lib_tests.rs"]
+mod tests;

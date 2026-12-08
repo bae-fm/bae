@@ -44,6 +44,7 @@ crate_order = [
     "bae-sync-status",
     "bae-preferences",
     "bae-track-audio",
+    "bae-audio-http",
     "bae-identify",
     "bae-playback",
     "bae-import",
@@ -943,7 +944,6 @@ task_types = [
 "bae-cast/src/cast/discovery.rs" = ["CastBrowse::start"]
 "bae-cast/src/dlna/discovery.rs" = ["DlnaSearch::start"]
 "bae-cast/src/lib.rs" = [
-    "EphemeralServer::start",
     "CastController::ensure_server",
     "CastController::start_fetch_renderer",
 ]
@@ -957,6 +957,7 @@ task_types = [
     "BuiltinDiscovery::new",
 ]
 "bae-cast/src/renderer/published_devices.rs" = ["PublishedDevices::new"]
+"bae-cast/src/session_server.rs" = ["SessionServer::start"]
 "bae-cast/src/renderer/service_browser.rs" = ["MdnsBrowse::start"]
 "bae-catalogs/src/discogs/client.rs" = [
     "Discogs::new",

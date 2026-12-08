@@ -15,15 +15,6 @@ pub struct PlaybackTrackInfo {
 }
 
 impl PlaybackTrackInfo {
-    /// `track_id`'s facts as the library holds them now; `None` when it
-    /// holds no such track.
-    pub async fn read(
-        records: &bae_records::Records,
-        track_id: &str,
-    ) -> Result<Option<Self>, bae_store::DbError> {
-        Ok(records.track_places(&[track_id.to_string()]).await?.into_iter().next().map(Self::of))
-    }
-
     /// The facts of the two tracks `ids`, both read at once, or the first of
     /// them the library does not hold.
     pub(crate) async fn read_pair<'a>(

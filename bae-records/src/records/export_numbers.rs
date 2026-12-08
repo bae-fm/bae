@@ -1,9 +1,8 @@
-//! How a surface outside bae numbers a release's tracks: a saved file's
-//! track and disc tags and file name, and a Subsonic song. Such a surface
-//! knows discs and track numbers, not sides, so a track's number counts the
-//! tracks of its medium in playing order across the medium's sides, and its
-//! disc is its medium's position, stated only for a release of several
-//! mediums.
+//! How a saved file numbers a release's tracks in its track and disc tags
+//! and its file name. A saved file knows discs and track numbers, not sides,
+//! so a track's number counts the tracks of its medium in playing order
+//! across the medium's sides, and its disc is its medium's position, stated
+//! only for a release of several mediums.
 
 // Each track of one release, whose mediums and tracks' places the caller
 // gives, with its number among its medium's tracks in playing order and, for

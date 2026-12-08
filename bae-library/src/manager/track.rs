@@ -88,18 +88,6 @@ impl LibraryManager {
         Ok(self.records.find_audio_format_by_track_id(track_id).await?)
     }
 
-    /// What playback decides a side or disc pause with about a track: its
-    /// release and side as the library holds them now. Resolved here so
-    /// `PlaybackService` never sees a `DbTrack`.
-    pub async fn get_playback_track_info(
-        &self,
-        track_id: &str,
-    ) -> Result<bae_playback::PlaybackTrackInfo, LibraryError> {
-        bae_playback::PlaybackTrackInfo::read(&self.records, track_id)
-            .await?
-            .ok_or_else(|| LibraryError::TrackMapping(format!("Track not found: {track_id}")))
-    }
-
     /// What surfaces show of a track, as the library holds it now.
     #[cfg(any(test, feature = "test-utils"))]
     pub async fn get_track_display(

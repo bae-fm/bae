@@ -4,10 +4,6 @@ use crate::airplay_cast::airplay_pairing_failure;
 use bae_util::audio_container::AudioContainer;
 use bae_util::test_channels::HANG_GUARD;
 
-fn credential() -> SubsonicCredential {
-    SubsonicCredential { username: "castuser".to_string(), password: "castpassword".to_string() }
-}
-
 /// Whether a browse is live right now — the gate the `cast_enabled` setting
 /// exists to hold shut.
 fn browsing(controller: &CastController) -> bool {
@@ -41,11 +37,11 @@ fn start_discovery_for(
 pub(crate) fn set_casting(
     runtime: &tokio::runtime::Runtime,
     controller: &CastController,
-    services: &AppServices,
+    library: &OpenLibrary,
     enabled: bool,
 ) {
     let mut applied = controller.setting_applied.subscribe();
-    runtime.block_on(services.set_cast_enabled(enabled)).unwrap();
+    runtime.block_on(library.manager().set_cast_enabled(enabled)).unwrap();
     runtime
         .block_on(applied.wait_for(|applied| *applied == Some(enabled)))
         .expect("the setting watcher runs while the controller is alive");
@@ -56,12 +52,12 @@ pub(crate) fn set_casting(
 /// outlive the controller.
 ///
 /// Making it takes most of a cast test's 0.5 to 0.8 s: a runtime and the
-/// app's services over a library that coven creates, and the controller's
+/// app's library over a library that coven creates, and the controller's
 /// loopback server. A cast test cannot start from less than a library, since
 /// the controller reads the cast setting and the receivers from its tables.
 pub(crate) fn test_controller(
     discovery: RendererDiscovery,
-) -> (tokio::runtime::Runtime, Arc<CastController>, AppServices, bae_util::test_files::TestFolder) {
+) -> (tokio::runtime::Runtime, Arc<CastController>, OpenLibrary, bae_util::test_files::TestFolder) {
     test_controller_timing_replies_with(discovery, Arc::new(SocketTimer))
 }
 
@@ -70,11 +66,10 @@ pub(crate) fn test_controller(
 pub(crate) fn test_controller_timing_replies_with(
     discovery: RendererDiscovery,
     reply_timer: Arc<dyn ReplyTimer>,
-) -> (tokio::runtime::Runtime, Arc<CastController>, AppServices, bae_util::test_files::TestFolder) {
+) -> (tokio::runtime::Runtime, Arc<CastController>, OpenLibrary, bae_util::test_files::TestFolder) {
     let (runtime, library, tmp) = bae_library::test_libraries::runtime_with_open_library();
-    let services = AppServices::new(library.clone());
     let controller = CastController::start_serving_on(
-        library,
+        library.clone(),
         runtime.handle().clone(),
         discovery,
         ServingNetwork::Loopback,
@@ -83,7 +78,7 @@ pub(crate) fn test_controller_timing_replies_with(
         Diagnostics::noop(),
         reply_timer,
     );
-    (runtime, controller, services, tmp)
+    (runtime, controller, library, tmp)
 }
 
 /// This device's keychain for a test: in memory, under `tmp`.
@@ -142,9 +137,12 @@ fn reported_cast_service(instance: &str, id: &str, port: u16) -> ReportedRendere
 /// which holds no socket.
 #[test]
 fn discovery_and_casting_follow_the_cast_setting() {
-    let (runtime, controller, services, _tmp) = test_controller(RendererDiscovery::reported());
+    let (runtime, controller, library, _tmp) = test_controller(RendererDiscovery::reported());
 
-    assert!(!runtime.block_on(services.preferences()).unwrap().cast_enabled, "casting is opt-in");
+    assert!(
+        !runtime.block_on(bae_preferences::preferences(library.store())).unwrap().cast_enabled,
+        "casting is opt-in"
+    );
     start_discovery(&runtime, &controller);
     assert!(!browsing(&controller), "casting is off: nothing may browse");
     assert!(
@@ -155,7 +153,7 @@ fn discovery_and_casting_follow_the_cast_setting() {
         "casting is off: a session must be refused"
     );
 
-    runtime.block_on(services.set_cast_enabled(true)).unwrap();
+    runtime.block_on(library.manager().set_cast_enabled(true)).unwrap();
     start_discovery(&runtime, &controller);
     assert!(browsing(&controller), "casting is on: browsing may run");
     // No device was reported, so the request reaches the device lookup and
@@ -172,8 +170,8 @@ fn discovery_and_casting_follow_the_cast_setting() {
 /// browsing: the stop is not undone by the read that finishes after it.
 #[test]
 fn a_stop_before_the_setting_is_read_wins() {
-    let (runtime, controller, services, _tmp) = test_controller(RendererDiscovery::reported());
-    runtime.block_on(services.set_cast_enabled(true)).unwrap();
+    let (runtime, controller, library, _tmp) = test_controller(RendererDiscovery::reported());
+    runtime.block_on(library.manager().set_cast_enabled(true)).unwrap();
 
     let mut decided = controller.browsing_decided.subscribe();
     decided.mark_unchanged();
@@ -188,9 +186,9 @@ fn a_stop_before_the_setting_is_read_wins() {
 /// watcher does this, so writing the setting is all a caller has to do.
 #[test]
 fn turning_casting_off_stops_browsing() {
-    let (runtime, controller, services, _tmp) = test_controller(RendererDiscovery::reported());
+    let (runtime, controller, library, _tmp) = test_controller(RendererDiscovery::reported());
 
-    runtime.block_on(services.set_cast_enabled(true)).unwrap();
+    runtime.block_on(library.manager().set_cast_enabled(true)).unwrap();
     start_discovery(&runtime, &controller);
     assert!(browsing(&controller));
 
@@ -198,7 +196,7 @@ fn turning_casting_off_stops_browsing() {
     runtime
         .block_on(applied.wait_for(|applied| *applied == Some(true)))
         .expect("the setting watcher runs while the controller is alive");
-    runtime.block_on(services.set_cast_enabled(false)).unwrap();
+    runtime.block_on(library.manager().set_cast_enabled(false)).unwrap();
     runtime
         .block_on(applied.wait_for(|applied| *applied == Some(false)))
         .expect("the setting watcher runs while the controller is alive");
@@ -210,8 +208,8 @@ fn turning_casting_off_stops_browsing() {
 /// the last of them.
 #[test]
 fn browsing_runs_while_the_settings_page_or_the_picker_is_open() {
-    let (runtime, controller, services, _tmp) = test_controller(RendererDiscovery::reported());
-    set_casting(&runtime, &controller, &services, true);
+    let (runtime, controller, library, _tmp) = test_controller(RendererDiscovery::reported());
+    set_casting(&runtime, &controller, &library, true);
 
     start_discovery_for(&runtime, &controller, BrowsingFor::SettingsPage);
     assert!(browsing(&controller), "the page is open: bae browses");
@@ -232,8 +230,8 @@ fn browsing_runs_while_the_settings_page_or_the_picker_is_open() {
 /// one, so what the first has found stays listed.
 #[test]
 fn a_second_place_opening_keeps_what_the_browse_found() {
-    let (runtime, controller, services, _tmp) = test_controller(RendererDiscovery::reported());
-    set_casting(&runtime, &controller, &services, true);
+    let (runtime, controller, library, _tmp) = test_controller(RendererDiscovery::reported());
+    set_casting(&runtime, &controller, &library, true);
     start_discovery_for(&runtime, &controller, BrowsingFor::SettingsPage);
     controller.renderer_found(reported_cast_service("Kitchen", "cast-1", 8009));
 
@@ -247,14 +245,14 @@ fn a_second_place_opening_keeps_what_the_browse_found() {
 /// in.
 #[test]
 fn casting_turned_off_and_on_follows_the_open_page() {
-    let (runtime, controller, services, _tmp) = test_controller(RendererDiscovery::reported());
-    set_casting(&runtime, &controller, &services, true);
+    let (runtime, controller, library, _tmp) = test_controller(RendererDiscovery::reported());
+    set_casting(&runtime, &controller, &library, true);
     start_discovery_for(&runtime, &controller, BrowsingFor::SettingsPage);
 
-    set_casting(&runtime, &controller, &services, false);
+    set_casting(&runtime, &controller, &library, false);
     assert!(!browsing(&controller), "casting is off: nothing may browse");
 
-    set_casting(&runtime, &controller, &services, true);
+    set_casting(&runtime, &controller, &library, true);
     assert!(browsing(&controller), "casting is on and the page is open");
 
     controller.stop_discovery(BrowsingFor::SettingsPage);
@@ -266,7 +264,7 @@ fn casting_turned_off_and_on_follows_the_open_page() {
 /// the setting is one gate rather than one per device source.
 #[test]
 fn reported_devices_follow_the_host_browser_and_the_cast_setting() {
-    let (runtime, controller, services, _tmp) = test_controller(RendererDiscovery::reported());
+    let (runtime, controller, library, _tmp) = test_controller(RendererDiscovery::reported());
 
     let port = refusing_loopback_port();
     start_discovery(&runtime, &controller);
@@ -276,7 +274,7 @@ fn reported_devices_follow_the_host_browser_and_the_cast_setting() {
         "casting is off: nothing browses and no report is taken"
     );
 
-    runtime.block_on(services.set_cast_enabled(true)).unwrap();
+    runtime.block_on(library.manager().set_cast_enabled(true)).unwrap();
     start_discovery(&runtime, &controller);
     controller.renderer_found(reported_cast_service("Kitchen", "cast-1", port));
     controller.renderer_found(reported_cast_service("Study", "cast-2", port));
@@ -329,16 +327,16 @@ impl SilentReceiver {
 fn controller_with_silent_receiver() -> (
     tokio::runtime::Runtime,
     Arc<CastController>,
-    AppServices,
+    OpenLibrary,
     bae_util::test_files::TestFolder,
     SilentReceiver,
 ) {
-    let (runtime, controller, services, tmp) = test_controller(RendererDiscovery::reported());
-    set_casting(&runtime, &controller, &services, true);
+    let (runtime, controller, library, tmp) = test_controller(RendererDiscovery::reported());
+    set_casting(&runtime, &controller, &library, true);
     start_discovery(&runtime, &controller);
     let receiver = SilentReceiver::listen();
     controller.renderer_found(reported_cast_service("Kitchen", "cast-1", receiver.port));
-    (runtime, controller, services, tmp, receiver)
+    (runtime, controller, library, tmp, receiver)
 }
 
 /// Cast to `device_id` on the runtime, for the test to call off meanwhile.
@@ -372,7 +370,7 @@ fn ended_after_letting_go(
 /// failure.
 #[test]
 fn stopping_casting_calls_off_a_cast_still_connecting() {
-    let (runtime, controller, _services, _tmp, receiver) = controller_with_silent_receiver();
+    let (runtime, controller, _library, _tmp, receiver) = controller_with_silent_receiver();
     let call = cast_in_background(&runtime, &controller, "cast-1");
     let connection = receiver.connecting();
 
@@ -386,11 +384,11 @@ fn stopping_casting_calls_off_a_cast_still_connecting() {
 /// ends a session already playing.
 #[test]
 fn turning_casting_off_calls_off_a_cast_still_connecting() {
-    let (runtime, controller, services, _tmp, receiver) = controller_with_silent_receiver();
+    let (runtime, controller, library, _tmp, receiver) = controller_with_silent_receiver();
     let call = cast_in_background(&runtime, &controller, "cast-1");
     let connection = receiver.connecting();
 
-    set_casting(&runtime, &controller, &services, false);
+    set_casting(&runtime, &controller, &library, false);
 
     let cast = ended_after_letting_go(&runtime, call, connection);
     assert!(matches!(cast, Err(CastError::CalledOff)), "{cast:?}");
@@ -400,7 +398,7 @@ fn turning_casting_off_calls_off_a_cast_still_connecting() {
 /// the receiver picked last can take playback.
 #[test]
 fn a_newer_cast_calls_off_the_one_still_connecting() {
-    let (runtime, controller, _services, _tmp, receiver) = controller_with_silent_receiver();
+    let (runtime, controller, _library, _tmp, receiver) = controller_with_silent_receiver();
     let refusing = refusing_loopback_port();
     controller.renderer_found(reported_cast_service("Study", "cast-2", refusing));
     let first = cast_in_background(&runtime, &controller, "cast-1");
@@ -418,8 +416,8 @@ fn a_newer_cast_calls_off_the_one_still_connecting() {
 /// lost leaves it, each in a write of the whole list.
 #[test]
 fn the_picker_lists_the_devices_from_the_library() {
-    let (runtime, controller, services, _tmp) = test_controller(RendererDiscovery::reported());
-    let listed = services.subscribe_cast_receivers();
+    let (runtime, controller, library, _tmp) = test_controller(RendererDiscovery::reported());
+    let listed = library.manager().values_until_closed(library.cast_picker().subscribe());
     let until_listed = |names: &[&str]| {
         runtime.block_on(async {
             tokio::time::timeout(HANG_GUARD, async {
@@ -438,7 +436,7 @@ fn the_picker_lists_the_devices_from_the_library() {
     };
     until_listed(&[]);
 
-    runtime.block_on(services.set_cast_enabled(true)).unwrap();
+    runtime.block_on(library.manager().set_cast_enabled(true)).unwrap();
     start_discovery(&runtime, &controller);
     let port = refusing_loopback_port();
     controller.renderer_found(reported_cast_service("Study", "cast-2", port));
@@ -462,17 +460,18 @@ fn the_picker_lists_the_devices_from_the_library() {
 }
 
 #[test]
-fn ephemeral_server_start_does_not_reenter_the_owned_runtime() {
-    let (runtime, controller, _services, _tmp) = test_controller(RendererDiscovery::reported());
+fn session_server_start_does_not_reenter_the_owned_runtime() {
+    let (runtime, controller, _library, _tmp) = test_controller(RendererDiscovery::reported());
 
     runtime.block_on(async {
         controller.ensure_server().await.expect("server starts from the controller runtime");
     });
-    let base_url = controller.server.lock().unwrap().as_ref().unwrap().base_url.clone();
-    assert!(
-        base_url.starts_with("http://127.0.0.1:"),
-        "the test's server stays on loopback: {base_url}"
-    );
+    let url = controller.server.lock().unwrap().as_ref().unwrap().stream_urls()(
+        "track",
+        &bae_playback::renderer::RendererStreamFormat::Raw(AudioContainer::Flac),
+    )
+    .unwrap();
+    assert!(url.starts_with("http://127.0.0.1:"), "the test's server stays on loopback: {url}");
 }
 
 /// The id source a sink builds its sessions' ids from.
@@ -484,8 +483,8 @@ fn ids() -> coven::IdSourceRef {
 /// connection is attempted, with the setting named in the error.
 #[test]
 fn an_unreadable_airplay_advertisement_is_refused() {
-    let (runtime, controller, services, _tmp) = test_controller(RendererDiscovery::reported());
-    set_casting(&runtime, &controller, &services, true);
+    let (runtime, controller, library, _tmp) = test_controller(RendererDiscovery::reported());
+    set_casting(&runtime, &controller, &library, true);
     start_discovery(&runtime, &controller);
     // A port that refuses connections: a cast that connected would fail
     // otherwise.
@@ -521,8 +520,8 @@ fn an_airplay2_receiver_without_bit_48_and_without_flags_pairs_transiently() {
 /// bae connects anywhere.
 #[test]
 fn a_restricted_receiver_is_refused_without_connecting() {
-    let (runtime, controller, services, _tmp) = test_controller(RendererDiscovery::reported());
-    set_casting(&runtime, &controller, &services, true);
+    let (runtime, controller, library, _tmp) = test_controller(RendererDiscovery::reported());
+    set_casting(&runtime, &controller, &library, true);
     start_discovery(&runtime, &controller);
     // A port that refuses connections: a cast that connected would fail with
     // `Connect`, not with its access refusal.
@@ -571,12 +570,12 @@ fn cast_to_scripted_airplay2(
     script: airplay::fake_receiver::PairSetupScript,
     features: &str,
 ) -> (Result<(), CastError>, bae_playback::PlaybackProgressFeed, tokio::runtime::Runtime) {
-    let (runtime, controller, services, _tmp) = test_controller(RendererDiscovery::reported());
-    set_casting(&runtime, &controller, &services, true);
+    let (runtime, controller, library, _tmp) = test_controller(RendererDiscovery::reported());
+    set_casting(&runtime, &controller, &library, true);
     start_discovery(&runtime, &controller);
     let port = airplay::fake_receiver::listen_for_pair_setup(script);
     controller.renderer_found(reported_airplay2_service("AA01", port, features));
-    let progress = services.subscribe_playback_progress();
+    let progress = library.playback().subscribe_progress();
     let cast = runtime.block_on(controller.cast_to("AA01", no_code()));
     (cast, progress, runtime)
 }
@@ -681,142 +680,12 @@ fn every_pairing_refusal_has_its_own_cast_error() {
     }
 }
 
-/// A raw serve carries `format=raw`; an MP3 conversion carries
-/// `format=mp3&maxBitRate=320`, a WAV one `format=wav`. Each names the
-/// track as a `tr-` Subsonic id and carries the auth triplet.
-#[test]
-fn stream_url_encodes_format_and_track() {
-    let provider = stream_url_provider("http://10.0.0.5:9000".to_string(), credential());
-
-    let raw = provider("track-1", &RendererStreamFormat::Raw(AudioContainer::Flac)).unwrap();
-    assert!(raw.starts_with("http://10.0.0.5:9000/rest/stream?id=tr-track-1&"));
-    assert!(raw.contains("&format=raw"), "{raw}");
-    assert!(raw.contains("u=castuser"));
-    assert!(raw.contains("&t="));
-    assert!(raw.contains("&s="));
-
-    let transcoded = provider("track-2", &RendererStreamFormat::TranscodeMp3).unwrap();
-    assert!(transcoded.contains("&format=mp3&maxBitRate=320"), "{transcoded}");
-
-    let wav = provider("track-3", &RendererStreamFormat::TranscodeWav).unwrap();
-    assert!(wav.contains("id=tr-track-3&"), "{wav}");
-    assert!(wav.ends_with("&format=wav"), "{wav}");
-}
-
-/// A cover's URL names it by its Subsonic `coverArt` id, the release's album
-/// id and the cover's version, so a replaced cover has a new URL.
-#[test]
-fn cover_url_names_the_cover_by_its_cover_art_id() {
-    let provider = cover_url_provider("http://10.0.0.5:9000".to_string(), credential());
-    let url = provider(&bae_records::ImageRef {
-        id: "release-1".to_string(),
-        version: "v2".to_string(),
-        image_type: bae_records::LibraryImageType::Cover,
-    });
-    assert!(url.starts_with("http://10.0.0.5:9000/rest/getCoverArt?id=al-release-1~v2&"), "{url}");
-    assert!(!url.contains("cover="), "{url}");
-}
-
-/// The token in a minted URL is `md5(password + salt)` over the URL's own
-/// salt — the exact derivation bae-subsonic recomputes to authenticate the
-/// request.
-#[test]
-fn minted_token_matches_the_credential() {
-    let credential = credential();
-    let url = stream_url_provider("http://host:1".to_string(), credential.clone())(
-        "t",
-        &RendererStreamFormat::Raw(AudioContainer::Flac),
-    )
-    .unwrap();
-
-    let params: std::collections::HashMap<_, _> =
-        url.split_once('?').unwrap().1.split('&').filter_map(|pair| pair.split_once('=')).collect();
-    let salt = params["s"];
-    let expected = bae_subsonic::token(&credential.password, salt);
-    assert_eq!(params["t"], expected, "token must be md5(password + salt)");
-}
-
-/// Each minted URL carries a fresh salt, so the token differs between calls.
-#[test]
-fn each_url_uses_a_fresh_salt() {
-    let provider = stream_url_provider("http://host:1".to_string(), credential());
-    let a = provider("t", &RendererStreamFormat::Raw(AudioContainer::Flac)).unwrap();
-    let b = provider("t", &RendererStreamFormat::Raw(AudioContainer::Flac)).unwrap();
-    assert_ne!(a, b, "a fresh salt per call yields distinct URLs");
-}
-
-/// The ephemeral server binds a real port and authenticates the minted URLs
-/// through bae-subsonic's own auth: a request with the minted token reaches
-/// the handler (a missing track answers "not found", code 70 — not the
-/// wrong-credentials code 40), a tampered token is rejected (code 40), and
-/// stopping the server frees the port.
-#[test]
-fn ephemeral_server_authenticates_minted_urls_and_stops() {
-    let (runtime, library, _tmp) = bae_library::test_libraries::runtime_with_open_library();
-
-    runtime.block_on(async move {
-        let server =
-            EphemeralServer::start(library, ServingNetwork::Loopback, &Diagnostics::noop(), || {})
-                .await
-                .expect("the ephemeral server binds a real port");
-        assert!(
-            server.base_url.starts_with("http://127.0.0.1:"),
-            "the test's server stays on loopback: {}",
-            server.base_url
-        );
-
-        let base = server.base_url.clone();
-        let valid = stream_url_provider(base.clone(), server.credential.clone())(
-            "missing-track",
-            &RendererStreamFormat::Raw(AudioContainer::Flac),
-        )
-        .unwrap();
-
-        let body = reqwest::get(&valid)
-            .await
-            .expect("the server is reachable on its bound port")
-            .text()
-            .await
-            .unwrap();
-        assert!(
-            !body.contains("code=\"40\""),
-            "the minted token must authenticate (not a wrong-credentials error): {body}"
-        );
-        assert!(
-            body.contains("code=\"70\""),
-            "an authenticated request for a missing track answers not-found: {body}"
-        );
-
-        // Tamper with the token: auth must reject it.
-        let tampered = valid
-            .replace(&format!("&t={}", token_of(&valid)), "&t=00000000000000000000000000000000");
-        let tampered_body = reqwest::get(&tampered).await.unwrap().text().await.unwrap();
-        assert!(
-            tampered_body.contains("code=\"40\""),
-            "a tampered token must be rejected with wrong-credentials: {tampered_body}"
-        );
-
-        server.stop().await;
-
-        // The port is released: a fresh request fails to connect.
-        assert!(reqwest::get(&valid).await.is_err(), "stopping the session must release the port");
-    });
-}
-
-/// Extract the `t` (token) value from a minted URL, for the tamper test.
-fn token_of(url: &str) -> String {
-    url.split('&')
-        .find_map(|pair| pair.strip_prefix("t="))
-        .expect("the URL carries a token")
-        .to_string()
-}
-
 /// A controller no one holds is gone, and its tasks with it: none of them
 /// holds it, so dropping the last handle ends it and drops the set that
 /// aborts them.
 #[test]
 fn dropping_the_controller_ends_it_and_its_tasks() {
-    let (runtime, controller, _services, _tmp) = test_controller(RendererDiscovery::reported());
+    let (runtime, controller, _library, _tmp) = test_controller(RendererDiscovery::reported());
     let weak = Arc::downgrade(&controller);
     // The controller's own watch closes when the controller drops: a task
     // writing a list may hold it until that write ends.
@@ -847,11 +716,11 @@ async fn next_load(
 }
 
 /// A two-track release cast to a fake Chromecast, playing its first track: the
-/// runtime, the services, the receiver and the messages it was sent up to the
+/// runtime, the library, the receiver and the messages it was sent up to the
 /// first track's LOAD.
 struct CastToFake {
     runtime: tokio::runtime::Runtime,
-    services: AppServices,
+    open: OpenLibrary,
     fake: cast::fake_receiver::FakeReceiver,
     seen: Vec<String>,
     track_ids: Vec<String>,
@@ -890,9 +759,8 @@ fn cast_a_release_to_a_fake_chromecast() -> CastToFake {
     let open = runtime
         .block_on(bae_library::test_libraries::start_services(&library))
         .expect("the test library's services start");
-    let services = AppServices::new(open.clone());
     let controller = CastController::start_serving_on(
-        open,
+        open.clone(),
         runtime.handle().clone(),
         RendererDiscovery::reported(),
         ServingNetwork::Loopback,
@@ -901,7 +769,7 @@ fn cast_a_release_to_a_fake_chromecast() -> CastToFake {
         Diagnostics::noop(),
         Arc::new(SocketTimer),
     );
-    set_casting(&runtime, &controller, &services, true);
+    set_casting(&runtime, &controller, &open, true);
     start_discovery(&runtime, &controller);
     let (mut fake, port) = runtime.block_on(cast::fake_receiver::FakeReceiver::serve_tls(true));
     controller.renderer_found(reported_cast_service("Kitchen", "cast-1", port));
@@ -910,13 +778,13 @@ fn cast_a_release_to_a_fake_chromecast() -> CastToFake {
         .block_on(controller.cast_to("cast-1", no_code()))
         .expect("the receiver launches its app");
     runtime
-        .block_on(services.playback_play_release(imported.release_id.clone(), None, false))
+        .block_on(open.playback().play_release(imported.release_id.clone(), None, false))
         .expect("the release plays");
     let mut seen = Vec::new();
     let first_load = runtime.block_on(next_load(&mut fake, &mut seen));
     CastToFake {
         runtime,
-        services,
+        open,
         fake,
         seen,
         track_ids: imported.track_ids,
@@ -937,13 +805,12 @@ fn cast_a_release_to_a_fake_chromecast() -> CastToFake {
 fn a_cast_loads_the_queue_into_the_receiver_and_follows_it_to_the_next_track() {
     let mut cast = cast_a_release_to_a_fake_chromecast();
     let first_url = cast.first_load["media"]["contentId"].as_str().expect("a stream URL");
-    assert!(first_url.contains("/rest/stream?"), "{first_url}");
-    assert!(first_url.contains(&bae_subsonic::song_id(&cast.track_ids[0])), "{first_url}");
+    assert!(first_url.contains(&format!("/track/{}?", cast.track_ids[0])), "{first_url}");
 
     cast.fake.finish_track();
     let second = cast.runtime.block_on(next_load(&mut cast.fake, &mut cast.seen));
     let second_url = second["media"]["contentId"].as_str().expect("a stream URL");
-    assert!(second_url.contains(&bae_subsonic::song_id(&cast.track_ids[1])), "{second_url}");
+    assert!(second_url.contains(&format!("/track/{}?", cast.track_ids[1])), "{second_url}");
     assert!(
         !cast.seen.iter().any(|kind| kind == "GET_STATUS"),
         "the receiver was asked for its status: {:?}",
@@ -956,7 +823,7 @@ fn a_cast_loads_the_queue_into_the_receiver_and_follows_it_to_the_next_track() {
 #[test]
 fn a_pause_from_the_chromecast_shows_as_paused() {
     let mut cast = cast_a_release_to_a_fake_chromecast();
-    let mut progress = cast.services.subscribe_playback_progress();
+    let mut progress = cast.open.playback().subscribe_progress();
 
     cast.fake.another_sender_pauses();
     let paused = cast.runtime.block_on(bae_util::test_channels::next_matching(

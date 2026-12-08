@@ -4,14 +4,17 @@ version = "0.1.0"
 edition = "2021"
 license = "LicenseRef-UNLICENSED"
 publish = false
+links = "bae_subsonic_sql"
 
 [lib]
 name = "bae_subsonic"
 path = "src/lib.rs"
 
+[build-dependencies]
+# Checks Subsonic's reads against the schema and writes the Rust they include.
+bae-fragments-build = { workspace = true }
+
 [dependencies]
-# The apps' library service, which the endpoints call over the open library.
-bae-app = { workspace = true }
 # The open library the router and the controller start over.
 bae-library = { workspace = true }
 # The library's views the endpoints list and search, and the shapes they show.
@@ -27,11 +30,16 @@ bae-preferences = { workspace = true }
 bae-diagnostics = { workspace = true }
 # The catalog a release's links name.
 bae-catalogs = { workspace = true }
-# The transcode encoder and the buffer a served track streams from.
+# The formats a track's stream is converted to.
 bae-audio = { workspace = true }
+# A track's audio and a library image, served over HTTP.
+bae-audio-http = { workspace = true }
+# The streams a served track is read through.
+bae-track-audio = { workspace = true }
+# The statements Subsonic's reads compile to.
+coven = { workspace = true }
 bae-util = { workspace = true }
 axum = { workspace = true, features = ["http1", "tokio", "query"] }
-bytes = { workspace = true }
 hex = { workspace = true }
 # The networks the server can listen on, read from the machine, and the
 # notice of one gaining, losing or changing its address.
@@ -51,16 +59,12 @@ bae-identify = { workspace = true }
 # The import the server tests land their releases with, and its fixture
 # audio.
 bae-import = { workspace = true, features = ["test-utils"] }
-# The readers and read errors the streaming tests drive.
-bae-track-audio = { workspace = true }
 # The catalog fakes and releases the server tests seed.
 bae-catalogs = { workspace = true, features = ["test-utils"] }
 # A test library's services, started through the composition root's own step.
 bae-library = { workspace = true, features = ["test-utils"] }
 # The bug reporter that keeps what it is handed.
 bae-diagnostics = { workspace = true, features = ["test-utils"] }
-# The ids the credit and medium rows the server tests seed are made with.
-coven = { workspace = true }
 # The stable fixture ids the server tests name rows by.
 bae-util = { workspace = true, features = ["test-utils"] }
 # The WAV reader the transcode tests check served bytes with.

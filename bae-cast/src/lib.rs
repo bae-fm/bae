@@ -1,6 +1,6 @@
-//! Casting: the device protocols, device discovery, the ephemeral Subsonic
-//! server the receiver fetches audio from, and the URL providers that mint its
-//! media links.
+//! Casting: the device protocols, device discovery, and the cast session's
+//! server the receiver fetches audio from, with the URL providers that mint
+//! its media links.
 //!
 //! The cast *session* lives in bae-library's playback service (cast is a renderer
 //! behind the one queue), which drives a device only through the interfaces it
@@ -11,10 +11,10 @@
 //! credential, and turning a device id into a connected channel or sink that it
 //! hands the service.
 //!
-//! It is its own crate because it sits between two that must not depend on each
-//! other: bae-library, which holds the renderer session, and bae-subsonic, which
-//! serves the audio. Every host that casts — desktop and both mobile platforms —
-//! builds one [`CastController`].
+//! It is its own crate because playback must not depend on HTTP serving:
+//! bae-playback holds the renderer session, and this crate's session server
+//! serves the audio through bae-audio-http. Every host that casts — desktop
+//! and both mobile platforms — builds one [`CastController`].
 
 mod airplay;
 mod airplay_cast;
@@ -23,6 +23,7 @@ mod cast_error;
 mod code_prompt;
 mod dlna;
 pub mod renderer;
+mod session_server;
 #[cfg(test)]
 mod test_support;
 
@@ -32,23 +33,15 @@ mod test_support;
 pub(crate) const LONGEST_RECEIVER_TIME: Duration = Duration::from_secs(366 * 24 * 60 * 60);
 
 use std::collections::HashSet;
-use std::sync::atomic::{AtomicBool, Ordering};
 use std::sync::{Arc, Mutex, MutexGuard};
 use std::time::Duration;
 
-use bae_app::AppServices;
 use bae_diagnostics::{lock_or_crash, Diagnostics, ReportedTask, Unfinished};
 use bae_library::OpenLibrary;
-use bae_playback::renderer::{
-    CoverUrlProvider, MediaUrlProvider, RendererFlavor, RendererLink, RendererMediaSource,
-    RendererStreamFormat, TRANSCODE_BITRATE_KBPS,
-};
+use bae_playback::renderer::{RendererFlavor, RendererLink, RendererMediaSource};
 use bae_playback::{PlaybackProgress, RemotePlayback};
-use bae_preferences::SubsonicCredential;
 use bae_util::task_failure::{caught, caught_sync, TaskFailed};
-use rand::RngCore;
 use tokio::runtime::Handle;
-use tokio_util::sync::CancellationToken;
 use tracing::{debug, warn};
 
 use airplay::owner_wait::{ReplyTimer, SocketTimer};
@@ -61,115 +54,7 @@ use renderer::discovery::reported::ReportedRenderer;
 #[cfg(test)]
 use renderer::RendererServiceType;
 use renderer::{RendererConnection, RendererDevice, RendererDiscovery};
-
-/// Where the ephemeral server listens, and the address its URLs name.
-#[derive(Debug, Clone, Copy)]
-enum ServingNetwork {
-    /// Every interface, named by the machine's LAN address: a receiver on the
-    /// local network must reach it.
-    Lan,
-    /// This machine only, named `127.0.0.1`: a test's requests stay off the
-    /// network.
-    #[cfg(test)]
-    Loopback,
-}
-
-impl ServingNetwork {
-    /// The address to bind and the address the URLs name.
-    fn addresses(self) -> Result<(std::net::IpAddr, std::net::IpAddr), String> {
-        match self {
-            Self::Lan => {
-                let lan_ip = local_ip_address::local_ip()
-                    .map_err(|e| format!("no LAN IP address available: {e}"))?;
-                Ok((std::net::Ipv4Addr::UNSPECIFIED.into(), lan_ip))
-            }
-            #[cfg(test)]
-            Self::Loopback => {
-                let loopback = std::net::Ipv4Addr::LOCALHOST.into();
-                Ok((loopback, loopback))
-            }
-        }
-    }
-}
-
-/// The ephemeral Subsonic server the receiver fetches audio from: the
-/// bae-subsonic router bound on a random port with a per-session credential,
-/// independent of the user's Subsonic settings. Alive only while a cast session
-/// is.
-struct EphemeralServer {
-    /// `http://<ip>:<port>` — the base the receiver fetches from.
-    base_url: String,
-    credential: SubsonicCredential,
-    cancel: CancellationToken,
-    task: ReportedTask,
-    /// Set once the server panicked: it serves nothing, and the next cast
-    /// starts another.
-    panicked: Arc<AtomicBool>,
-}
-
-impl EphemeralServer {
-    /// Bind the router on `network` at an OS-assigned port, read the port back,
-    /// and serve until cancelled. The base URL names the address `network`
-    /// gives, so the receiver can reach it. A request that panics is answered
-    /// with an error document. A server that panics reads as
-    /// [`Self::panicked`], and `on_panic` runs, for its owner to end the cast
-    /// it served.
-    #[expect(
-        clippy::disallowed_methods,
-        reason = "the server runs on the runtime its caller runs on, and the EphemeralServer that holds its task cancels it"
-    )]
-    async fn start(
-        library: OpenLibrary,
-        network: ServingNetwork,
-        diagnostics: &Diagnostics,
-        on_panic: impl FnOnce() + Send + 'static,
-    ) -> Result<Self, String> {
-        let credential = SubsonicCredential { username: random_hex(8), password: random_hex(32) };
-        let (bind_ip, url_ip) = network.addresses()?;
-        let listener = tokio::net::TcpListener::bind((bind_ip, 0))
-            .await
-            .map_err(|e| format!("bind failed: {e}"))?;
-        let port = listener
-            .local_addr()
-            .map_err(|e| format!("reading the bound port failed: {e}"))?
-            .port();
-        let base_url = format!("http://{url_ip}:{port}");
-
-        let router = bae_subsonic::router(library, credential.clone(), diagnostics.clone());
-        let cancel = CancellationToken::new();
-        let server_cancel = cancel.clone();
-        let panicked = Arc::new(AtomicBool::new(false));
-        let mark_panicked = panicked.clone();
-        let task = diagnostics.spawn_reported(
-            &Handle::current(),
-            "serve audio to a cast receiver",
-            async move {
-                let served = axum::serve(listener, router)
-                    .with_graceful_shutdown(async move { server_cancel.cancelled_owned().await })
-                    .await;
-                if let Err(e) = served {
-                    warn!("ephemeral cast server stopped with error: {e}");
-                }
-            },
-            move |_| {
-                mark_panicked.store(true, Ordering::Release);
-                on_panic();
-            },
-        );
-
-        Ok(Self { base_url, credential, cancel, task, panicked })
-    }
-
-    /// Whether the server panicked and serves nothing.
-    fn panicked(&self) -> bool {
-        self.panicked.load(Ordering::Acquire)
-    }
-
-    async fn stop(self) {
-        self.cancel.cancel();
-        self.task.ended().await;
-    }
-}
+use session_server::{ServedLibrary, ServingNetwork, SessionServer};
 
 /// A place that lists the receivers bae finds, and so asks it to browse.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
@@ -180,7 +65,7 @@ pub enum BrowsingFor {
     SettingsPage,
 }
 
-/// Owns everything casting needs: device discovery and the ephemeral server
+/// Owns everything casting needs: device discovery and the session server
 /// (lazily started on the first cast, stopped when casting ends). A background
 /// task follows the playback service's remote-output status to keep the server
 /// lifecycle in step with it — including a receiver-side end the service detects
@@ -197,8 +82,10 @@ pub struct CastController {
     /// the controller aborts them; none holds the controller strongly, so
     /// nothing keeps it alive.
     tasks: Mutex<Vec<ReportedTask>>,
-    services: AppServices,
-    /// The open library the session server serves its receivers from.
+    /// The open library: its playback, which a cast moves to a receiver, its
+    /// cast picker, which lists the receivers, its preferences row, which
+    /// turns casting on, its membership, which names this device to an
+    /// AirPlay receiver, and what the session server serves from.
     library: OpenLibrary,
     /// Where the picker's devices come from: bae's own browsing, or in tests
     /// the services a test reports. The picker reads
@@ -219,8 +106,8 @@ pub struct CastController {
     /// and so calls it off. Playback is told of a cast or a stop under this
     /// channel's lock, so it hears them in the order they were asked.
     asked: tokio::sync::watch::Sender<u64>,
-    /// The ephemeral server, once a cast has started one.
-    server: Arc<Mutex<Option<EphemeralServer>>>,
+    /// The session server, once a cast has started one.
+    server: Arc<Mutex<Option<SessionServer>>>,
     /// Where that server listens.
     serving: ServingNetwork,
     /// Where an AirPlay session's ids, and the identifier bae pairs with a
@@ -282,7 +169,7 @@ impl CastController {
         )
     }
 
-    /// [`Self::start`], with the ephemeral server on `serving`.
+    /// [`Self::start`], with the session server on `serving`.
     fn start_serving_on(
         library: OpenLibrary,
         runtime: Handle,
@@ -297,7 +184,6 @@ impl CastController {
         let controller = Arc::new(Self {
             runtime: runtime.clone(),
             tasks: Mutex::new(Vec::new()),
-            services: AppServices::new(library.clone()),
             library,
             discovery: Mutex::new(discovery),
             browsing_asked: Mutex::new(HashSet::new()),
@@ -355,8 +241,7 @@ impl CastController {
                     match merged {
                         Ok(merged) => {
                             let listed = merged.iter().map(RendererDevice::receiver).collect();
-                            if let Err(error) =
-                                controller.services.show_cast_receivers(listed).await
+                            if let Err(error) = controller.library.cast_picker().show(listed).await
                             {
                                 controller
                                     .diagnostics
@@ -382,7 +267,7 @@ impl CastController {
     /// only for a place still open. A panic applying one change is reported, and
     /// the next change is applied.
     fn spawn_setting_watcher(self: &Arc<Self>) {
-        let setting = self.services.follow_preferences(|prefs| prefs.cast_enabled);
+        let setting = self.library.manager().follow_preferences(|prefs| prefs.cast_enabled);
         let controller = Arc::downgrade(self);
         self.start_task(async move {
             let mut was_enabled = None;
@@ -421,12 +306,12 @@ impl CastController {
         });
     }
 
-    /// Follow the playback service's remote-output status and stop the ephemeral
+    /// Follow the playback service's remote-output status and stop the session
     /// server once casting ends (a user stop or a receiver-side end the service
     /// surfaced on its own). A panic stopping it is reported, and the next end
     /// is followed.
     fn spawn_status_follower(&self) {
-        let mut progress = self.services.subscribe_playback_progress();
+        let mut progress = self.library.playback().subscribe_progress();
         let slot = self.server.clone();
         let diagnostics = self.diagnostics.clone();
         self.start_task(async move {
@@ -475,7 +360,10 @@ impl CastController {
     /// row on demand: the row is the one authority, so there is no copy here
     /// to fall out of step with it.
     async fn enabled(&self) -> Result<bool, CastError> {
-        Ok(self.services.preferences().await.map_err(CastError::Setting)?.cast_enabled)
+        Ok(bae_preferences::preferences(self.library.store())
+            .await
+            .map_err(CastError::Setting)?
+            .cast_enabled)
     }
 
     /// The places open that list receivers.
@@ -558,7 +446,7 @@ impl CastController {
     }
 
     /// Play to the device named by `device_id`: build its control channel from
-    /// the device's connection (Cast or UPnP), ensure the ephemeral server is
+    /// the device's connection (Cast or UPnP), ensure the session server is
     /// serving, and hand the playback service the channel plus the media source
     /// the device fetches each track through. An AirPlay receiver that wants
     /// a PIN or a password gets the code the person enters into `prompt`.
@@ -679,15 +567,12 @@ impl CastController {
         self.ensure_server().await?;
         let (stream_provider, cover_provider) = {
             let slot = self.server.lock().unwrap();
-            let server = slot.as_ref().expect("ensure_server installed the ephemeral server");
-            (
-                stream_url_provider(server.base_url.clone(), server.credential.clone()),
-                cover_url_provider(server.base_url.clone(), server.credential.clone()),
-            )
+            let server = slot.as_ref().expect("ensure_server installed the session server");
+            (server.stream_urls(), server.cover_urls())
         };
 
         self.hand_over(number, || {
-            self.services.playback_play_on(
+            self.library.playback().play_on(
                 link,
                 device.receiver(),
                 RendererMediaSource::new(stream_provider, cover_provider, flavor),
@@ -702,7 +587,7 @@ impl CastController {
     pub fn stop_casting(&self) {
         self.asked.send_modify(|count| {
             *count += 1;
-            self.services.playback_stop_remote();
+            self.library.playback().stop_remote();
         });
     }
 
@@ -720,68 +605,20 @@ impl CastController {
         }
         // A server that panics serves nothing more: end the cast it served,
         // and the next cast starts another in its place.
-        let services = self.services.clone();
-        let server = EphemeralServer::start(
-            self.library.clone(),
-            self.serving,
-            &self.diagnostics,
-            move || services.playback_stop_remote(),
-        )
+        let playback = self.library.playback().clone();
+        let served = ServedLibrary {
+            records: self.library.records().clone(),
+            files: self.library.files().clone(),
+            streams: self.library.track_streams().clone(),
+        };
+        let server = SessionServer::start(served, self.serving, &self.diagnostics, move || {
+            playback.stop_remote()
+        })
         .await
         .map_err(CastError::Serving)?;
         *self.server.lock().unwrap() = Some(server);
         Ok(())
     }
-}
-
-/// Build the stream-URL provider over a fixed base and credential. The format is
-/// decided by the playback service (it knows the track's codec) and passed in;
-/// this only renders the URL.
-fn stream_url_provider(base_url: String, credential: SubsonicCredential) -> MediaUrlProvider {
-    Arc::new(move |track_id: &str, format: &RendererStreamFormat| {
-        let mut url = format!(
-            "{base_url}/rest/stream?id={song}&{auth}&v=1.16.1&c=bae-cast",
-            song = bae_subsonic::song_id(track_id),
-            auth = auth_params(&credential),
-        );
-        match format {
-            RendererStreamFormat::Raw(_) => url.push_str("&format=raw"),
-            RendererStreamFormat::TranscodeMp3 => {
-                url.push_str(&format!("&format=mp3&maxBitRate={TRANSCODE_BITRATE_KBPS}"));
-            }
-            RendererStreamFormat::TranscodeWav => url.push_str("&format=wav"),
-        }
-        Ok(url)
-    })
-}
-
-/// Build the cover-art-URL provider. The cover is named by its `coverArt`
-/// id, which carries its version, so a replaced cover has a new URL, which a
-/// receiver that cached the old art fetches again.
-fn cover_url_provider(base_url: String, credential: SubsonicCredential) -> CoverUrlProvider {
-    Arc::new(move |cover: &bae_records::ImageRef| {
-        format!(
-            "{base_url}/rest/getCoverArt?id={cover_art}&{auth}&v=1.16.1&c=bae-cast",
-            cover_art = bae_subsonic::album_cover_art_id(&cover.id, &cover.version),
-            auth = auth_params(&credential),
-        )
-    })
-}
-
-/// The Subsonic salted-token auth query parameters for one request: `u`
-/// (username), `t = md5(password + salt)`, and a fresh `s` (salt). The salt is
-/// random per call, so no two URLs share one.
-fn auth_params(credential: &SubsonicCredential) -> String {
-    let salt = random_hex(8);
-    let token = bae_subsonic::token(&credential.password, &salt);
-    format!("u={}&t={token}&s={salt}", credential.username)
-}
-
-/// `n` random bytes as lowercase hex (a 2n-char string).
-fn random_hex(n: usize) -> String {
-    let mut bytes = vec![0u8; n];
-    rand::rng().fill_bytes(&mut bytes);
-    hex::encode(bytes)
 }
 
 #[cfg(test)]

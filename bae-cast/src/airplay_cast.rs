@@ -149,7 +149,7 @@ impl CastController {
     /// AirPlay 2 receiver holds the cast for its owner, and an AirPlay 1 receiver
     /// that asks for nothing pairs not at all. AirPlay pushes audio, so
     /// playback keeps decoding locally and hands its output to the receiver's
-    /// sink; no ephemeral server is needed.
+    /// sink; no session server is needed.
     pub(crate) async fn play_on_airplay(
         &self,
         device: CastReceiver,
@@ -171,7 +171,8 @@ impl CastController {
         }
         let shown = device.clone();
         // Every request names this device, which the receiver shows its owner.
-        let client_name = self.services.this_device_name().await.map_err(CastError::DeviceName)?;
+        let client_name =
+            self.library.membership().this_device_name().await.map_err(CastError::DeviceName)?;
         let sink: Box<dyn AirPlaySink> = match &capabilities.dialect {
             Dialect::AirPlay2 { pairing } => {
                 let target = PairingTarget { addr, port, client_name, receiver: device, prompt };
@@ -233,7 +234,7 @@ impl CastController {
             }
         };
         self.hand_over(number, || {
-            self.services.playback_play_on_airplay(sink, shown);
+            self.library.playback().play_on_airplay(sink, shown);
         })
     }
 

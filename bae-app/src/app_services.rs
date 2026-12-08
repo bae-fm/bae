@@ -370,12 +370,6 @@ impl AppServices {
     delegate_view!(find_release_detail => find_release_detail(release_id: &str) -> Option<bae_views::album_detail::ReleaseDetail>);
     delegate_view!(#[cfg(any(test, feature = "test-utils"))] get_albums => get_albums(sort: &[bae_views::AlbumSortCriterion]) -> Vec<bae_records::DbAlbum>);
 
-    delegate_lib!(records, served_album => served_album(release_id: &str) -> Option<bae_records::records::served::DbServedAlbum>);
-    delegate_lib!(records, served_song => served_song(track_id: &str) -> Option<bae_records::records::served::DbServedSong>);
-    delegate_view!(served_artists => served_artists() -> Vec<bae_views::served::DbServedArtist>);
-    delegate_view!(served_artist => served_artist(person_id: &str) -> Option<(bae_views::served::DbServedArtist, Vec<bae_records::records::served::DbServedRelease>)>);
-    delegate_view!(served_album_list => served_album_list(order: bae_views::served::ServedAlbumOrder, page: bae_store::ListPage) -> Vec<bae_records::records::served::DbServedRelease>);
-    delegate_view!(served_search => served_search(request: bae_views::served::ServedSearchRequest) -> bae_views::served::DbServedSearch);
     /// A library image's bytes, a cover's copy picked by `pixels`, the
     /// longer edge of the slot that draws it.
     pub async fn read_image_bytes(
@@ -386,30 +380,9 @@ impl AppServices {
         self.library.records().read_image_bytes(image, pixels, self.library.files()).await
     }
 
-    /// A library image by its subject id and kind, with its format.
-    pub async fn read_library_image(
-        &self,
-        id: &str,
-        image_type: &bae_records::LibraryImageType,
-    ) -> Result<Option<bae_records::LibraryImage>, bae_records::ImageReadError> {
-        self.library.records().read_library_image(id, image_type, self.library.files()).await
-    }
     delegate_async!(manager, read_gallery_bytes => read_gallery_bytes(release_id: &str, source: &bae_records::GallerySource, pixels: u32) -> Result<Vec<u8>, bae_library::LibraryError>);
     delegate_async!(#[cfg(desktop)] manager, read_release_document => read_release_document(release_id: &str, file_id: &str) -> Result<String, bae_library::LibraryError>);
-    /// The audio of the track `track_id`; `None` when the library holds no
-    /// such track.
-    pub async fn resolve_track_audio(
-        &self,
-        track_id: &str,
-    ) -> Result<Option<bae_records::ResolvedTrackAudio>, bae_library::LibraryError> {
-        match bae_records::ResolvedTrackAudio::resolve(self.library.records(), track_id).await {
-            Ok(audio) => Ok(Some(audio)),
-            Err(bae_records::TrackAudioError::TrackNotFound(_)) => Ok(None),
-            Err(error) => Err(error.into()),
-        }
-    }
     delegate_async!(manager, resolve_to_track_ids => resolve_to_track_ids(ids: &[String]) -> Result<Vec<String>, bae_library::LibraryError>);
-    delegate_async!(manager, get_playback_track_info => get_playback_track_info(track_id: &str) -> Result<bae_playback::PlaybackTrackInfo, bae_library::LibraryError>);
     delegate_async!(#[cfg(desktop)] manager, change_cover => change_cover(release_id: &str, selection: bae_library::CoverSelection) -> Result<(), bae_library::LibraryError>);
     delegate_lib!(records, set_album_primary_release => set_album_primary_release(album_id: &str, primary_release_id: &str) -> ());
     delegate_async!(transfers, unpin_releases => unpin_releases(release_ids: &[String]) -> Result<(), bae_transfers::TransferError>);
@@ -677,25 +650,6 @@ impl AppServices {
     }
 
     delegate_async!(playback, playback_save_state => save_state() -> ());
-
-    /// The coven file `file`'s bytes, `size` long, read into a buffer from the start;
-    /// see [`bae_track_audio::TrackStreams::open_release_file_stream`].
-    pub async fn open_release_file_stream(
-        &self,
-        file: coven::FileId,
-        size: u64,
-    ) -> bae_audio::sparse_buffer::SharedSparseBuffer {
-        self.library.track_streams().open_release_file_stream(file, size).await
-    }
-
-    /// `audio`'s stream, open for one decode start to finish; see
-    /// [`bae_track_audio::TrackStreams::open_track_decode`].
-    pub async fn open_track_decode(
-        &self,
-        audio: &bae_records::ResolvedTrackAudio,
-    ) -> Result<bae_track_audio::TrackDecode, coven::LeaseTooLarge> {
-        self.library.track_streams().open_track_decode(audio).await
-    }
 
     // The sync status, each value read from its tables in one go.
     delegate_values!(subscribe_sync_status => subscribe_sync_status() -> bae_sync_status::SyncStatusSnapshot);

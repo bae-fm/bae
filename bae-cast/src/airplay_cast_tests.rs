@@ -91,7 +91,7 @@ fn reported_raop_receiver(port: u16, flags: &str) -> ReportedRenderer {
 struct Casting<R> {
     runtime: tokio::runtime::Runtime,
     controller: Arc<CastController>,
-    services: bae_app::AppServices,
+    library: bae_library::OpenLibrary,
     receiver: Arc<Mutex<R>>,
     /// The receiver's id, which the cast names.
     id: &'static str,
@@ -105,11 +105,11 @@ impl<R> Casting<R> {
         (port, receiver): (u16, Arc<Mutex<R>>),
         reported: impl FnOnce(u16) -> ReportedRenderer,
     ) -> Self {
-        let (runtime, controller, services, tmp) = test_controller(RendererDiscovery::reported());
-        set_casting(&runtime, &controller, &services, true);
+        let (runtime, controller, library, tmp) = test_controller(RendererDiscovery::reported());
+        set_casting(&runtime, &controller, &library, true);
         start_discovery(&runtime, &controller);
         controller.renderer_found(reported(port));
-        Casting { runtime, controller, services, receiver, id, _tmp: tmp }
+        Casting { runtime, controller, library, receiver, id, _tmp: tmp }
     }
 
     fn cast(&self, prompt: Arc<dyn CodePrompt>) -> Result<(), CastError> {
@@ -154,7 +154,7 @@ fn first_pin(why: CodeAsked) -> CodeRequest {
 #[test]
 fn a_pin_once_receiver_asks_on_the_first_cast_only() {
     let casting = Casting::to(CodeReceiver::new(ReceiverCode::pins(&["0482"])), "0x204");
-    let mut progress = casting.services.subscribe_playback_progress();
+    let mut progress = casting.library.playback().subscribe_progress();
     let prompt = ScriptedPrompt::answering(&["0482"]);
     casting.cast(prompt.clone()).expect("the receiver took the PIN");
     assert_eq!(prompt.asked(), [first_pin(CodeAsked::FirstPairing)]);
@@ -413,9 +413,9 @@ struct HeldCast {
 impl HeldCast {
     fn start() -> Self {
         let (timer, driver) = scripted_timer();
-        let (runtime, controller, services, tmp) =
+        let (runtime, controller, library, tmp) =
             test_controller_timing_replies_with(RendererDiscovery::reported(), timer);
-        set_casting(&runtime, &controller, &services, true);
+        set_casting(&runtime, &controller, &library, true);
         start_discovery(&runtime, &controller);
         let (release, released) = std::sync::mpsc::channel();
         let port = listen_for_pair_setup(PairSetupScript::HoldFirstReply(released));
@@ -522,7 +522,8 @@ fn an_airplay1_receiver_asks_for_its_pin_on_the_first_cast_only() {
     assert_eq!(prompt.asked(), [first_pin(CodeAsked::FirstPairing)]);
     let kept = casting.kept_key().expect("the cast kept the key");
     assert_eq!(casting.receiver.lock().unwrap().paired, [public_key(&kept.seed)]);
-    let this_device = casting.runtime.block_on(casting.services.this_device_name()).unwrap();
+    let this_device =
+        casting.runtime.block_on(casting.library.membership().this_device_name()).unwrap();
     assert_eq!(
         casting.receiver.lock().unwrap().shown_beside,
         Some(this_device),

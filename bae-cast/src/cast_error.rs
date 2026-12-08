@@ -17,7 +17,7 @@ pub enum CastError {
     /// The control channel to the device couldn't be opened.
     #[error("couldn't connect to the Cast device: {0}")]
     Connect(String),
-    /// The ephemeral serving couldn't be started (bind / no LAN address).
+    /// The session server could not start (bind / no LAN address).
     #[error("couldn't start serving audio to the Cast device: {0}")]
     Serving(String),
     /// The AirPlay receiver refused to pair, for a reason it gave or a reply
