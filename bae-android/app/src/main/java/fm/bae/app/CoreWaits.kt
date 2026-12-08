@@ -4,6 +4,7 @@ import androidx.compose.runtime.staticCompositionLocalOf
 import fm.bae.screensubscription.UnansweredReads
 import uniffi.bae_bridge.AddDeviceStatusSubscription
 import uniffi.bae_bridge.AdminChangesSubscription
+import uniffi.bae_bridge.AppHandle
 import uniffi.bae_bridge.BridgeAdminChangePlace
 import uniffi.bae_bridge.BridgeException
 import uniffi.bae_bridge.BridgeLibraryClosing
@@ -29,23 +30,32 @@ import kotlin.coroutines.intrinsics.intercepted
 import kotlin.coroutines.resumeWithException
 
 /**
- * What the app waits for core to answer: the reads it asked for that have not answered, and the calls on an open
- * library's handle that have not returned. A debug build keeps one for the run ([BaeApp.coreWaits]), and an interaction
+ * What the app waits for core to answer: the reads it asked for that have not answered, the calls on an open
+ * library's handle that have not returned, and the changes of the open library's live queries that core has not
+ * delivered to the reads that pull them. A debug build keeps one for the run ([BaeApp.coreWaits]), and an interaction
  * test waits until the app waits for nothing; a release build keeps none.
  */
 class CoreWaits {
     /** The reads, which each scope that reads carries in its coroutine context. */
     val reads = UnansweredReads()
     val calls = BridgeCallsInFlight()
+    val changes = UndeliveredChanges()
 
     /** Whether the app waits for no answer from core. */
-    val isEmpty: Boolean get() = reads.count == 0 && calls.count == 0
+    val isEmpty: Boolean get() = reads.count == 0 && calls.count == 0 && changes.none
 
-    override fun toString(): String = "${reads.count} reads unanswered, calls running: ${calls.running}"
+    override fun toString(): String = "${reads.count} reads unanswered, calls: ${calls.running}, undelivered: $changes"
 }
 
 /** [handle], with its calls counted in these waits; [handle] itself when the build keeps none. */
 fun CoreWaits?.counting(handle: OpenLibraryHandle): OpenLibraryHandle = this?.calls?.counting(handle) ?: handle
+
+/**
+ * The open library [handle] as its session holds it, with its calls and its undelivered changes counted in these waits
+ * until the session closes it; with nothing counted when the build keeps none.
+ */
+fun CoreWaits?.counting(handle: AppHandle): OpenLibraryHandle =
+    this?.changes?.following(handle, calls.counting(BridgeLibraryHandle(handle))) ?: BridgeLibraryHandle(handle)
 
 /** The coroutine context that counts a scope's reads in these waits: an empty one when the build keeps none. */
 val CoreWaits?.readsContext: CoroutineContext get() = this?.reads ?: EmptyCoroutineContext
@@ -55,6 +65,40 @@ val CoreWaits?.readsContext: CoroutineContext get() = this?.reads ?: EmptyCorout
  * release build, or where no root provides one.
  */
 val LocalCoreWaits = staticCompositionLocalOf<CoreWaits?> { null }
+
+/**
+ * The changes of the open libraries' live queries that core has not delivered to the reads that pull them: a write's
+ * call returns before core runs the queries it changed, and a screen shows the change only once the run's result
+ * reaches its read. Core counts them in a debug build ([coreUndeliveredChanges]).
+ */
+class UndeliveredChanges {
+    /** Each library a session holds open, from its open until the session closes its handle. */
+    private val libraries = mutableListOf<AppHandle>()
+
+    /** Whether core has delivered every change of every open library. */
+    val none: Boolean
+        @Synchronized get() = libraries.all { coreUndeliveredChanges(it) == 0uL }
+
+    /**
+     * [counted], the handle of [library] as its session holds it, with [library]'s changes counted here until the
+     * session closes [counted]. Core can't count a closed library's changes, so the count ends before the close.
+     */
+    fun following(
+        library: AppHandle,
+        counted: OpenLibraryHandle,
+    ): OpenLibraryHandle {
+        synchronized(this) { libraries += library }
+        return object : OpenLibraryHandle by counted {
+            override fun close() {
+                synchronized(this@UndeliveredChanges) { libraries -= library }
+                counted.close()
+            }
+        }
+    }
+
+    @Synchronized
+    override fun toString(): String = libraries.map(::coreUndeliveredChanges).toString()
+}
 
 /** The calls on an open library's handle that have not returned yet. */
 class BridgeCallsInFlight {

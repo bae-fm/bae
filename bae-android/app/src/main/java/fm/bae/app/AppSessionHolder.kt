@@ -881,8 +881,8 @@ object AppSessionHolder {
     /**
      * Install [handle] as the open session in place of any other. A store whose keys this device's custody doesn't
      * hold opens them from this member's sealed copy before anything reads the library. A debug build counts the
-     * session's calls on [handle] in the app's [CoreWaits], all but a failed open's close and the wait for a copy
-     * reset, which lasts while the library is open.
+     * session's calls on [handle] and its undelivered changes in the app's [CoreWaits], until the session closes
+     * [handle]; it counts no wait for a copy reset, which lasts while the library is open.
      */
     private suspend fun installSession(
         libraryId: String,
@@ -892,7 +892,7 @@ object AppSessionHolder {
         onScreen: (AppScreen) -> Unit,
     ): OpenLibrary {
         val appContext = context.applicationContext as BaeApp
-        val counted = appContext.coreWaits.counting(BridgeLibraryHandle(handle))
+        val counted = appContext.coreWaits.counting(handle)
         val started =
             try {
                 if (counted.storeKeyState() == BridgeStoreKeyState.LOCKED) {
@@ -902,7 +902,7 @@ object AppSessionHolder {
             } catch (e: Exception) {
                 // Releasing the handle closes its library, blocking until done, so
                 // it runs off the main thread, even when the open was cancelled.
-                withContext(NonCancellable + Dispatchers.IO) { handle.close() }
+                withContext(NonCancellable + Dispatchers.IO) { counted.close() }
                 throw e
             }
         val previous = current
