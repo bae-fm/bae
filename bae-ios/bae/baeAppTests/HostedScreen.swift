@@ -34,13 +34,18 @@ final class HostedScreen {
     }
 
     /// The open library's screen, as the app shows it once the library is
-    /// open, with its full player opening at once; closed when `test` ends.
+    /// open, with its full player opening at once, once its grid shows;
+    /// closed when `test` ends.
     static func library(for test: XCTestCase) async throws -> HostedScreen {
         let service = try await HostedApp.library()
-        return shown(
+        let screen = shown(
             LibraryOpenScreen(service: service, animatesFullPlayer: false),
             for: test
         )
+        // The grid's newest tile, the playing album's, shows once the
+        // screen's reads have answered, which run its views' bodies again.
+        _ = try await screen.element(.button(starting: FixturePlaying.album))
+        return screen
     }
 
     /// The welcome, as the app shows it while no library is open; closed
