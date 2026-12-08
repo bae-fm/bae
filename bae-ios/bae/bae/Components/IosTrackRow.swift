@@ -94,6 +94,8 @@ struct IosTrackRow: View {
     static let timeColumn: CGFloat = 56
 
     var body: some View {
+        // swiftlint:disable:next redundant_discardable_let
+        let _ = countsBody
         let isOpen = presenter?.open?.row == rowId
         let row = Button {
             // The finger that opened the menu lifts over the row: not a tap.
@@ -131,7 +133,6 @@ struct IosTrackRow: View {
                 row
             }
         }
-        .countsLayout(countsBody)
     }
 
     private var content: some View {

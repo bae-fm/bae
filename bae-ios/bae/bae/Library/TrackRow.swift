@@ -91,6 +91,8 @@ struct TrackRow: View {
     private var open
 
     var body: some View {
+        // swiftlint:disable:next redundant_discardable_let
+        let _ = countsBody
         let nowPlaying = playbackStore.nowPlaying
         let isCurrent =
             switch current {
@@ -120,7 +122,6 @@ struct TrackRow: View {
             ),
             tap: run
         )
-        .countsLayout(countsBody)
     }
 
     private func run() {
