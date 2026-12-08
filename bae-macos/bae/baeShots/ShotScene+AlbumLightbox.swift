@@ -121,10 +121,14 @@ extension ShotScene {
         picture state: LightboxPicture
     ) -> ShotStage {
         let uiStore = UiStore()
+        // The open album's detail draws under the lightbox's scrim once its
+        // read answers, which nothing else the scene waits for brings.
+        let detailAnswered = AlbumDetailAnswered()
         let backing = boardLibraryBacking(
             uiStore: uiStore,
             albumCount: 4,
-            openAlbum: true
+            openAlbum: true,
+            detailAnswered: detailAnswered
         )
         let images = lightboxCoverImages(state)
         let load = LightboxImageLoad()
@@ -149,7 +153,8 @@ extension ShotScene {
                 window: AnyView(MacMainWindowContainer(lightboxLoad: load))
             ),
             isReady: {
-                guard (backing.session.albums.list?.positionCount ?? 0) > 0
+                guard (backing.session.albums.list?.positionCount ?? 0) > 0,
+                    detailAnswered.answered
                 else { return false }
                 switch state {
                 case .shown:
