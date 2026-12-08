@@ -182,10 +182,9 @@ async fn import_with_cover_art() {
     assert!(cover.is_some(), "should have cover image in DB");
 
     // Cover bytes readable through the image ref path (coven's local store while Local).
-    let cover_bytes =
-        bae_library::test_libraries::read_cover_image_bytes(f.library.manager(), &release_id)
-            .await
-            .expect("cover file should be readable");
+    let cover_bytes = bae_library::test_libraries::read_cover_image_bytes(&f.library, &release_id)
+        .await
+        .expect("cover file should be readable");
     assert!(!cover_bytes.is_empty(), "cover bytes should not be empty");
 
     assert_cover_row_describes_stored_bytes(&f, &release_id).await;
@@ -391,9 +390,7 @@ async fn import_a_cover_stores_its_first_image_as_jpeg(
     let content_type = f.library.records().cover_content_type(&release_id).await.unwrap().unwrap();
     assert_eq!(content_type, bae_util::content_type::ContentType::Jpeg);
     let stored =
-        bae_library::test_libraries::read_cover_image_bytes(f.library.manager(), &release_id)
-            .await
-            .unwrap();
+        bae_library::test_libraries::read_cover_image_bytes(&f.library, &release_id).await.unwrap();
     assert_eq!(image::guess_format(&stored).unwrap(), image::ImageFormat::Jpeg);
     let decoded = image::load_from_memory(&stored).unwrap();
     assert_eq!((decoded.width(), decoded.height()), dimensions);

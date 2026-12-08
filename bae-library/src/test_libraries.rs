@@ -213,6 +213,10 @@ impl TestLibrary {
 
     /// The release editor over this library, built as the open library
     /// builds it.
+    #[expect(
+        clippy::disallowed_methods,
+        reason = "test code: it takes the runtime the test runs on"
+    )]
     pub fn release_editor(&self) -> bae_import::ReleaseEditor {
         crate::assembly::release_editor(
             &self.store,
@@ -595,8 +599,8 @@ pub fn multi_thread_runtime() -> tokio::runtime::Runtime {
 }
 
 /// The bytes of `release_id`'s stored cover, if it has one.
-pub async fn read_cover_image_bytes(mgr: &LibraryManager, release_id: &str) -> Option<Vec<u8>> {
-    mgr.records.read_cover_image_bytes(release_id, &mgr.files).await.unwrap()
+pub async fn read_cover_image_bytes(library: &TestLibrary, release_id: &str) -> Option<Vec<u8>> {
+    library.records().read_cover_image_bytes(release_id, library.files()).await.unwrap()
 }
 
 /// What an import landed, beside the library it landed in.

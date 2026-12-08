@@ -325,10 +325,9 @@ async fn run_import_with_cover_test() {
         .expect("Cover should exist in the covers table");
     assert_eq!(content_type, ContentType::Jpeg);
     // Only the selected image is BACK_SCAN_DIMS; every other one is 1x1.
-    let stored =
-        bae_library::test_libraries::read_cover_image_bytes(library.manager(), &release_id)
-            .await
-            .expect("the cover file is readable");
+    let stored = bae_library::test_libraries::read_cover_image_bytes(&library, &release_id)
+        .await
+        .expect("the cover file is readable");
     let decoded = image::load_from_memory(&stored).expect("the stored cover decodes");
     assert_eq!(
         (decoded.width(), decoded.height()),

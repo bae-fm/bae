@@ -684,7 +684,7 @@ pub enum CoverSelection {
 pub struct LibraryManager {
     store: Store,
     preferences: bae_preferences::PreferencesRow,
-    pub(crate) records: bae_records::Records,
+    records: bae_records::Records,
     profiles: bae_members::Profiles,
     membership: bae_members::Membership,
     sync_status: SyncStatus,
@@ -696,7 +696,7 @@ pub struct LibraryManager {
     ids: IdSourceRef,
     /// The installation's budget of open files, which every read of the
     /// person's files the manager makes takes its places from.
-    pub(crate) files: coven::FileBudget,
+    files: coven::FileBudget,
     /// Typed telemetry sink, injected at bootstrap alongside the clock/id
     /// sources. The sync-failure path emits through it.
     diagnostics: Diagnostics,

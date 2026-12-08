@@ -160,9 +160,7 @@ async fn test_cover_file_stored_via_local_files_is_readable() {
 
     // No cover row yet → no bytes.
     assert!(
-        bae_library::test_libraries::read_cover_image_bytes(mgr.manager(), &release_id)
-            .await
-            .is_none(),
+        bae_library::test_libraries::read_cover_image_bytes(&mgr, &release_id).await.is_none(),
         "no cover before one is stored"
     );
 
@@ -175,7 +173,7 @@ async fn test_cover_file_stored_via_local_files_is_readable() {
         .unwrap();
 
     // read_image_bytes serves it from coven's local store, byte-for-byte.
-    let read = bae_library::test_libraries::read_cover_image_bytes(mgr.manager(), &release_id)
+    let read = bae_library::test_libraries::read_cover_image_bytes(&mgr, &release_id)
         .await
         .expect("cover resolves to bytes once stored");
     assert_eq!(read, bytes, "the stored cover reads back byte-for-byte");
