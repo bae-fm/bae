@@ -343,7 +343,7 @@ fn a_cloud_release_from_another_device_reads_its_rip_log() {
             .await
             .unwrap();
         insert_two_tracks(&records, &release_id).await;
-        devices.converge_rows(crate::test_fixtures::library_rows::release_files_stored).await;
+        devices.converge_rows(bae_records::test_fixtures::library_rows::release_files_stored).await;
         let files = bae_records::test_fixtures::test_records(devices.b())
             .get_files_for_release(&release_id)
             .await

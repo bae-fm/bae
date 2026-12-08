@@ -15,28 +15,6 @@ coven::read!(
 "#
 );
 
-// Each release file with the stored file it names and that file's hash and
-// coordinates, as this device holds them.
-#[cfg(test)]
-coven::read!(
-    ReleaseFilesStored { hash: Option<String> },
-    r#"
-    SELECT file.file_id, file.stored_file, hex(stored.hash) AS hash, stored.coordinates
-    FROM @bae_records::records::spread_fragments::ReleaseFileRow AS file
-    LEFT JOIN coven_files AS stored ON stored.id = file.stored_file
-"#
-);
-
-/// Each release file with the stored file it names and that file's hash and
-/// coordinates, compared by all four.
-#[cfg(test)]
-pub(crate) fn release_files_stored(
-) -> bae_store::test_devices::ComparedRead<ReleaseFilesStoredParams, impl std::fmt::Debug> {
-    bae_store::test_devices::ComparedRead::new(ReleaseFilesStoredParams {}, |row| {
-        (row.file_id, row.stored_file, row.hash, row.coordinates)
-    })
-}
-
 // The names of the composers of the work `:work`, joined in credit order.
 #[cfg(test)]
 coven::read!(

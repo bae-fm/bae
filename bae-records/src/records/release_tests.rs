@@ -204,10 +204,10 @@ fn a_media_edit_reaches_the_other_device() {
 async fn check_media_edit_reaches(devices: &bae_store::test_devices::TwoStores) {
     seed_person_album_release(devices.a()).await;
     set_media(devices.a(), vec![count(Medium::Cd, 1)]).await;
-    devices.converge_rows(crate::records::pressing_columns::media_rows).await;
+    devices.converge_rows(crate::test_fixtures::library_rows::every_release_media).await;
 
     set_media(devices.a(), vec![count(Medium::Vinyl, 2), count(Medium::Cd, 1)]).await;
-    devices.converge_rows(crate::records::pressing_columns::media_rows).await;
+    devices.converge_rows(crate::test_fixtures::library_rows::every_release_media).await;
 
     assert_eq!(
         media_on(&crate::test_fixtures::test_records(devices.b())).await,

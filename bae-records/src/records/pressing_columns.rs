@@ -199,22 +199,6 @@ coven::read!(
 "#
 );
 
-// Each media row: its place, medium and count.
-#[cfg(test)]
-coven::read!(
-    MediaRows,
-    "SELECT media.id, media.position, media.medium, media.count FROM release_media AS media"
-);
-
-/// Every release media row.
-#[cfg(test)]
-pub(crate) fn media_rows(
-) -> bae_store::test_devices::ComparedRead<MediaRowsParams, impl std::fmt::Debug> {
-    bae_store::test_devices::ComparedRead::new(MediaRowsParams {}, |row| {
-        (row.id, row.position, row.medium, row.count)
-    })
-}
-
 // The ids of the rows of the release `:release`'s barcodes, in the order of
 // their places.
 #[cfg(test)]
