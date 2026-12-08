@@ -29,7 +29,6 @@ import fm.bae.app.ui.library.personMergeParts
 import org.junit.Test
 import uniffi.bae_bridge.BridgeAlbumAppearance
 import uniffi.bae_bridge.BridgeArtistSearchResult
-import uniffi.bae_bridge.BridgeCreditName
 import uniffi.bae_bridge.BridgeCreditRole
 import uniffi.bae_bridge.BridgeDurationClock
 import uniffi.bae_bridge.BridgeExistingPerson
@@ -43,6 +42,7 @@ import uniffi.bae_bridge.BridgeMergePreview
 import uniffi.bae_bridge.BridgeMergeSection
 import uniffi.bae_bridge.BridgeMergedPage
 import uniffi.bae_bridge.BridgeNowPlayingDisplay
+import uniffi.bae_bridge.BridgeOtherName
 import uniffi.bae_bridge.BridgePersonBio
 import uniffi.bae_bridge.BridgePersonHead
 import uniffi.bae_bridge.BridgePersonMember
@@ -270,7 +270,7 @@ private fun head(
         personId = name,
         name = name,
         picture = PreviewData.imageRef(name),
-        alsoCreditedAs = otherNames?.map { BridgeCreditName(key = it.lowercase(), name = it) },
+        alsoKnownAs = otherNames?.map { BridgeOtherName(key = it.lowercase(), name = it) },
         linked = emptyList(),
         unlinked = listOf(BridgeLookupCatalog.MUSIC_BRAINZ, BridgeLookupCatalog.DISCOGS),
     )
@@ -467,7 +467,7 @@ private fun mergeCandidate(
                     discogsArtistId = null,
                 ),
             image = if (withPicture) PreviewData.imageRef(name) else null,
-            matchedCreditName = null,
+            matchedOtherName = null,
             says = null,
         ),
     sections = sections,

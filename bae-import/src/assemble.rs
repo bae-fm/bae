@@ -246,8 +246,8 @@ pub fn assemble_rows<Binding: TrackBinding>(
 /// it is not the resolved artist's own.
 fn printed_name(
     credit: &bae_catalogs::credits::ArtistCredit,
-) -> Option<bae_records::credits::CreditName> {
-    Some(bae_records::credits::CreditName::of(credit.printed()))
+) -> Option<bae_records::credits::OtherName> {
+    Some(bae_records::credits::OtherName::of(credit.printed()))
 }
 
 /// The artist rows one import's links name: one per credit, and one per

@@ -36,7 +36,7 @@ enum BoardPerson {
         /// lists only the first of them.
         var roleCounts: [String: Int] = [:]
         /// The names the person's credits print besides their own.
-        var alsoCreditedAs: [BridgeCreditName]?
+        var alsoKnownAs: [BridgeOtherName]?
         let roles: [(role: String, albums: [BridgeAlbumAppearance])]
     }
 
@@ -204,7 +204,7 @@ enum BoardPerson {
                 personId: BoardLibrary.id(name),
                 name: name,
                 picture: BoardArtwork.ref(name, type: .artist),
-                alsoCreditedAs: content.alsoCreditedAs,
+                alsoKnownAs: content.alsoKnownAs,
                 linked: [],
                 unlinked: []
             ),

@@ -29,7 +29,7 @@ struct PersonSeeAllVirtualizationTests {
                 personId: "composer-0",
                 name: "Composer Name",
                 picture: nil,
-                alsoCreditedAs: nil,
+                alsoKnownAs: nil,
                 linked: [],
                 unlinked: []
             ),

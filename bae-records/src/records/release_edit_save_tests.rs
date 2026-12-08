@@ -106,7 +106,7 @@ async fn save_crediting_a_gone_person(
     }];
     metadata.picked = vec![GONE_PERSON.to_string()];
     metadata.album_people = vec![DbAlbumPerson {
-        credit: credit_name.map(crate::credits::CreditName::of),
+        credit: credit_name.map(crate::credits::OtherName::of),
         ..DbAlbumPerson::new(&coven::UuidIds, ALBUM_A, GONE_PERSON, 0, now)
     }];
     records

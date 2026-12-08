@@ -200,14 +200,14 @@ fn keep_names_of_absorbed(
     survivor: &str,
     absorbed: &str,
 ) -> Result<(), DbError> {
-    let kept = super::person_credit_names::own_name_key_on(conn, survivor)?.unwrap_or_else(|| {
+    let kept = super::person_names::own_name_key_on(conn, survivor)?.unwrap_or_else(|| {
         panic!("a merge names artist {survivor}, which the write does not hold")
     });
     let shown =
         bae_store::statement_rows(conn, &PeopleShownAsParams { from: absorbed.to_owned() })?;
     for artist in shown {
-        let name = crate::credits::CreditName { key: artist.name_key, name: artist.name };
-        let linked = super::person_credit_names::settle_credit_name_beside(
+        let name = crate::credits::OtherName { key: artist.name_key, name: artist.name };
+        let linked = super::person_names::settle_other_name_beside(
             conn,
             &artist.person_id,
             &kept,

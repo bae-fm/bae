@@ -183,7 +183,7 @@ async fn a_new_artist_lands_in_the_window_its_range_holds_and_the_count_follows(
     assert_eq!(counted, 4);
 }
 
-/// A new artist the text finds, and another printed name of a found artist
+/// A new artist the text finds, and another name of a found artist
 /// that the text matches, each wake the search with what it now finds.
 #[tokio::test]
 async fn artist_search_follows_writes_to_what_it_finds() {
@@ -194,7 +194,7 @@ async fn artist_search_follows_writes_to_what_it_finds() {
     let mut count = views.subscribe_artist_search_count(query("artist name"));
     let initial = live.next_inline().await.expect("the query stays open").result.unwrap();
     assert_eq!(count.next_inline().await.expect("the query stays open").unwrap(), 3);
-    assert!(initial.rows.iter().all(|(row, _key)| row.matched_credit_name.is_none()));
+    assert!(initial.rows.iter().all(|(row, _key)| row.matched_other_name.is_none()));
 
     records.find_or_create_people(&[credit("Artist Name D")]).await.unwrap();
     let added = tokio::time::timeout(HANG_GUARD, live.next_inline())
@@ -207,7 +207,7 @@ async fn artist_search_follows_writes_to_what_it_finds() {
     assert_eq!(count.next_inline().await.expect("the query stays open").unwrap(), 4);
 
     records
-        .add_person_credit_name(FIRST, &bae_store::EnteredName::parse("Artist Name Alias").unwrap())
+        .add_person_other_name(FIRST, &bae_store::EnteredName::parse("Artist Name Alias").unwrap())
         .await
         .unwrap();
     let named = tokio::time::timeout(HANG_GUARD, live.next_inline())
@@ -222,23 +222,23 @@ async fn artist_search_follows_writes_to_what_it_finds() {
         .find(|(row, _key)| row.artist.id == FIRST)
         .expect("the artist is found")
         .0
-        .matched_credit_name
+        .matched_other_name
         .as_deref();
     assert_eq!(matched, Some("Artist Name Alias"));
 }
 
 /// A found artist carries, in its own row, its image's version and, when the
-/// text matched its other printed names, the first of them in name order.
+/// text matched its other names, the first of them in name order.
 #[tokio::test]
 async fn a_found_artist_reads_its_image_and_names_in_its_row() {
     let (db, _tmp) = seeded().await;
     let records = test_records(&db);
     records
-        .add_person_credit_name(FIRST, &bae_store::EnteredName::parse("Zed Alias").unwrap())
+        .add_person_other_name(FIRST, &bae_store::EnteredName::parse("Zed Alias").unwrap())
         .await
         .unwrap();
     records
-        .add_person_credit_name(FIRST, &bae_store::EnteredName::parse("Alpha Alias").unwrap())
+        .add_person_other_name(FIRST, &bae_store::EnteredName::parse("Alpha Alias").unwrap())
         .await
         .unwrap();
     let image = write_person_image(&records, FIRST, "artist image bytes").await;
@@ -250,7 +250,7 @@ async fn a_found_artist_reads_its_image_and_names_in_its_row() {
         .find(|(row, _key)| row.artist.id == FIRST)
         .expect("the search finds the artist");
     assert_eq!(first.image_version.as_deref(), Some(image.as_str()));
-    assert_eq!(first.matched_credit_name.as_deref(), Some("Alpha Alias"));
+    assert_eq!(first.matched_other_name.as_deref(), Some("Alpha Alias"));
 }
 
 /// The picker folds case as library search does, past ASCII: a lowercase

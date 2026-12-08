@@ -134,7 +134,7 @@ struct MacPeoplePicker: View {
         MacLibraryRowButton(
             picture: result?.image,
             title: result?.artist.name,
-            subtitle: result?.matchedCreditName
+            subtitle: result?.matchedOtherName
                 .map {
                     String(
                         localized: "Also credited as \($0)",

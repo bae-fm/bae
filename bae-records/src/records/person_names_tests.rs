@@ -1,4 +1,4 @@
-//! An artist's other printed names: refused for an artist the library no
+//! An artist's other names: refused for an artist the library no
 //! longer holds.
 
 use super::*;
@@ -12,15 +12,15 @@ async fn a_name_for_an_artist_no_longer_held_is_refused() {
     let records = crate::test_fixtures::test_records(&db);
     let name = bae_store::EnteredName::parse("Printed Name").unwrap();
 
-    let refused = records.add_person_credit_name("gone", &name).await;
+    let refused = records.add_person_other_name("gone", &name).await;
 
     assert!(
-        matches!(&refused, Err(CreditNameError::PersonMissing(artist)) if artist == "gone"),
+        matches!(&refused, Err(OtherNameError::PersonMissing(artist)) if artist == "gone"),
         "{refused:?}"
     );
     let held = records
         .store
-        .read_row(crate::records::person_credit_names::CreditNameCountParams {})
+        .read_row(crate::records::person_names::OtherNameCountParams {})
         .await
         .unwrap()
         .names;
@@ -37,7 +37,7 @@ async fn role_and_work_credits_link_the_names_they_print() {
     };
     let (db, _temp) = bae_store::test_fixtures::temp_db(crate::test_fixtures::TEST_SCHEMA).await;
     let records = crate::test_fixtures::test_records(&db);
-    let printed = CreditName::of("Printed Name");
+    let printed = OtherName::of("Printed Name");
     person_album_release()
         .artist(PERSON_COMPOSER, "Composer Name")
         .tracks(RELEASE_A, &[(TRACK_A, "Track Title")])
@@ -75,7 +75,7 @@ async fn role_and_work_credits_link_the_names_they_print() {
     let linked = || async {
         let rows = records
             .store
-            .read_rows(crate::records::person_credit_names::RoleCreditKeysParams {})
+            .read_rows(crate::records::person_names::RoleCreditKeysParams {})
             .await
             .unwrap();
         rows.into_iter().map(|row| row.credit_key).collect::<Vec<_>>()
@@ -96,7 +96,7 @@ async fn role_and_work_credits_link_the_names_they_print() {
     );
     assert_eq!(linked().await, vec![Some(printed.key.clone()); 3]);
 
-    records.remove_person_credit_name(PERSON_COMPOSER, &printed.key).await.unwrap();
+    records.remove_person_other_name(PERSON_COMPOSER, &printed.key).await.unwrap();
 
     assert_eq!(linked().await, vec![None, None, None]);
 }

@@ -407,7 +407,7 @@ async fn search_library_finds_an_artist_by_another_printed_name() {
     let records = bae_records::test_fixtures::test_records(&db);
     for (artist, name) in [(PERSON_ALBUM, "Printed Alias"), (PERSON_COMPOSER, "Composer Alias")] {
         records
-            .add_person_credit_name(artist, &bae_store::EnteredName::parse(name).unwrap())
+            .add_person_other_name(artist, &bae_store::EnteredName::parse(name).unwrap())
             .await
             .unwrap();
     }
@@ -711,8 +711,7 @@ async fn search_library_follows_the_names_credits_print() {
 
     test_records(&db)
         .save_release_metadata_for_test(SEARCHED_RELEASE, |rows| {
-            rows.album_people[0].credit =
-                Some(bae_records::credits::CreditName::of("Printed Näme"));
+            rows.album_people[0].credit = Some(bae_records::credits::OtherName::of("Printed Näme"));
         })
         .await
         .unwrap();

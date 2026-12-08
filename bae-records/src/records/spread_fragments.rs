@@ -19,10 +19,10 @@ coven::fragment!(
 );
 
 coven::fragment!(
-    PersonCreditName complete,
+    PersonNameRow complete,
     r#"
     SELECT credit.person_id, credit.name_key, credit.name
-    FROM person_credits AS credit
+    FROM person_names AS credit
 "#
 );
 

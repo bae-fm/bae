@@ -78,8 +78,8 @@ struct IosPersonPage<Sections: View>: View {
                     .foregroundStyle(Theme.textPrimary)
                     .multilineTextAlignment(.leading)
                     .accessibilityAddTraits(.isHeader)
-                if let alsoCreditedAs = head.alsoCreditedAs {
-                    Text("Also credited as \(alsoCreditedAs.map(\.name).joined(separator: " · "))")
+                if let alsoKnownAs = head.alsoKnownAs {
+                    Text("Also credited as \(alsoKnownAs.map(\.name).joined(separator: " · "))")
                         .themeText(.detail)
                         .foregroundStyle(Theme.textSecondary)
                 }

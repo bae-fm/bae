@@ -61,7 +61,7 @@ coven::fragment!(
 
 // The window of what the text finds: the artists from the window's first key
 // on, by rank, name and id, each with its key, image, what MusicBrainz says of
-// it and the other printed name the text matched, if it matched one.
+// it and the other name the text matched, if it matched one.
 // The subquery picks the window's artists, so only their rows are read.
 coven::read!(
     ArtistSearchWindow(
@@ -78,7 +78,7 @@ coven::read!(
         order_id: String,
         album_count: i64,
         sections: json<Vec<crate::person_page::SectionEntry>>,
-        matched_credit_name: Option<String>
+        matched_other_name: Option<String>
     },
     r#"
     SELECT picked.match_rank AS order_rank, picked.ranked_name_key AS order_name,
@@ -92,7 +92,7 @@ coven::read!(
                                              section.section_role_words)
             FROM @crate::person_page::PersonSectionRow AS section
             WHERE section.section_holder = picked.ranked_person_id) AS sections,
-           artist.*, image.*, description.*, matched.matched_name AS matched_credit_name
+           artist.*, image.*, description.*, matched.matched_name AS matched_other_name
     FROM (SELECT ranked.ranked_person_id, ranked.match_rank, ranked.ranked_name_key
           FROM @crate::artist_search::RankedPeople(text: :text, pattern: :pattern, excluding: :excluding) AS ranked
           WHERE (ranked.match_rank, ranked.ranked_name_key, ranked.ranked_person_id)
@@ -125,7 +125,7 @@ coven::read!(
         order_id: String,
         album_count: i64,
         sections: json<Vec<crate::person_page::SectionEntry>>,
-        matched_credit_name: Option<String>
+        matched_other_name: Option<String>
     },
     r#"
     SELECT picked.match_rank AS order_rank, picked.ranked_name_key AS order_name,
@@ -139,7 +139,7 @@ coven::read!(
                                              section.section_role_words)
             FROM @crate::person_page::PersonSectionRow AS section
             WHERE section.section_holder = picked.ranked_person_id) AS sections,
-           artist.*, image.*, description.*, matched.matched_name AS matched_credit_name
+           artist.*, image.*, description.*, matched.matched_name AS matched_other_name
     FROM (SELECT ranked.ranked_person_id, ranked.match_rank, ranked.ranked_name_key
           FROM @crate::artist_search::RankedPeople(text: :text, pattern: :pattern, excluding: :excluding) AS ranked
           ORDER BY ranked.match_rank, ranked.ranked_name_key, ranked.ranked_person_id
@@ -260,10 +260,10 @@ impl ArtistSearchRequest {
 pub struct DbArtistSearchRow {
     pub artist: DbPerson,
     pub image_version: Option<String>,
-    /// The artist's other printed name that the search text matched, which
+    /// The artist's other name that the search text matched, which
     /// explains why the picker found the artist; none when it found the artist
     /// by anything else.
-    pub matched_credit_name: Option<String>,
+    pub matched_other_name: Option<String>,
     /// What MusicBrainz says of the artist; none when it says nothing.
     pub says: Option<bae_catalogs::musicbrainz::MbArtistSays>,
     pub album_count: i64,
@@ -278,7 +278,7 @@ impl DbArtistSearchRow {
     ) -> (crate::album_detail::ArtistSearchResult, Vec<crate::person_page::PersonSectionKind>) {
         let result = crate::album_detail::ArtistSearchResult {
             image: bae_records::person_image_ref(&self.artist.id, self.image_version),
-            matched_credit_name: self.matched_credit_name,
+            matched_other_name: self.matched_other_name,
             says: self.says,
             artist: self.artist,
         };
@@ -420,7 +420,7 @@ impl LibraryViews {
 }
 
 /// One delivery of an artist search window: the artists it holds, each
-/// beside its image and its other printed names.
+/// beside its image and its other names.
 pub fn resolve_artist_search_window(read: WindowRead<DbArtistSearchRow>) -> crate::ListWindowValue {
     crate::ListWindowValue::of(read, |rows| {
         crate::ListRows::ArtistSearch(rows.into_iter().map(|row| row.into_result().0).collect())
@@ -472,7 +472,7 @@ fn artist_search_window_read(
                     row.artist,
                     row.image,
                     row.description,
-                    row.matched_credit_name,
+                    row.matched_other_name,
                     row.album_count,
                     row.sections,
                     key,
@@ -504,11 +504,11 @@ fn artist_search_window_of(
 ) -> Result<WindowRead<DbArtistSearchRow>, DbError> {
     let rows = rows
         .into_iter()
-        .map(|(artist, image, description, matched_credit_name, album_count, sections, key)| {
+        .map(|(artist, image, description, matched_other_name, album_count, sections, key)| {
             let found = DbArtistSearchRow {
                 artist: artist.into_person()?,
                 image_version: image.and_then(PersonImageVersion::into_version),
-                matched_credit_name,
+                matched_other_name,
                 says: description.map(|description| description.into_says()),
                 album_count,
                 sections: sections

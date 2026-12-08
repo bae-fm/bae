@@ -10,7 +10,7 @@ struct MacOtherNames: View {
     @CountsBody(MacOtherNames.self)
     private var countsBody
 
-    let names: [BridgeCreditName]
+    let names: [BridgeOtherName]
     @Binding
     var draft: PersonEditDraft
     @State

@@ -40,10 +40,10 @@ extension ShotScene {
             personId: page.head.personId,
             name: page.head.name,
             picture: page.head.picture,
-            alsoCreditedAs: otherNames
+            alsoKnownAs: otherNames
                 ? [
-                    BridgeCreditName(key: "j-vale", name: "J. Vale"),
-                    BridgeCreditName(key: "juno-v", name: "Juno V."),
+                    BridgeOtherName(key: "j-vale", name: "J. Vale"),
+                    BridgeOtherName(key: "juno-v", name: "Juno V."),
                 ] : nil,
             linked: [
                 BridgeLinkedRecord(
@@ -250,7 +250,7 @@ extension ShotScene {
                     discogsArtistId: nil
                 ),
                 image: picture ? BoardArtwork.ref(name, type: .artist) : nil,
-                matchedCreditName: nil,
+                matchedOtherName: nil,
                 says: nil
             ),
             sections: sections
@@ -265,7 +265,7 @@ extension ShotScene {
                 personId: BoardLibrary.id(name),
                 name: name,
                 picture: picture ? BoardArtwork.ref(name, type: .artist) : nil,
-                alsoCreditedAs: nil,
+                alsoKnownAs: nil,
                 linked: [],
                 unlinked: []
             )

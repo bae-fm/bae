@@ -1,38 +1,38 @@
-//! The credits the library holds: an artist's other printed names, and an
+//! The credits the library holds: an artist's other names, and an
 //! album's or track's credits with the line they print.
 
 use serde::{Deserialize, Serialize};
 
-/// One of an artist's other printed names (`person_credits`): the folded name
+/// One of an artist's other names (`person_names`): the folded name
 /// that keys it, and the name as printed.
 #[derive(Debug, Clone, PartialEq, Eq, Hash, Serialize, Deserialize)]
-pub struct CreditName {
+pub struct OtherName {
     pub key: String,
     pub name: String,
 }
 
-impl CreditName {
+impl OtherName {
     /// The credit name `name` prints as, keyed by its folded form.
     pub fn of(name: &str) -> Self {
         Self { key: bae_types::text_match::person_name_key(name), name: name.to_string() }
     }
 }
 
-/// One of an artist's other printed names, with the artist whose row holds
+/// One of an artist's other names, with the artist whose row holds
 /// it: the artist itself, or one merged into it.
 #[derive(Debug, Clone, PartialEq, Eq)]
-pub struct PersonCreditName {
+pub struct PersonOtherName {
     pub person_id: String,
-    pub credit: CreditName,
+    pub credit: OtherName,
 }
 
 /// One credit of an album or track as the library holds it: the artist it
-/// names (the merge survivor), the other printed name it names if any, and
+/// names (the merge survivor), the other name it names if any, and
 /// what follows it.
 #[derive(Debug, Clone, PartialEq)]
 pub struct LibraryCredit {
     pub artist: crate::DbPerson,
-    pub credit: Option<CreditName>,
+    pub credit: Option<OtherName>,
     pub join: Option<String>,
 }
 

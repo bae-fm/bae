@@ -77,7 +77,7 @@ CREATE TABLE IF NOT EXISTS import_candidate_album_person_assignment (
     sort_name             TEXT,
     musicbrainz_artist_id TEXT,
     discogs_artist_id     TEXT,
-    -- A picked artist's printed name: one of its `person_credits`, NULL for
+    -- A picked artist's printed name: one of its `person_names`, NULL for
     -- its own name.
     credit_key            TEXT,
     -- A credit's printed name, where it is not `name`.
@@ -160,7 +160,7 @@ CREATE TABLE IF NOT EXISTS import_candidate_track_person_assignment (
     sort_name             TEXT,
     musicbrainz_artist_id TEXT,
     discogs_artist_id     TEXT,
-    -- A picked artist's printed name: one of its `person_credits`, NULL for
+    -- A picked artist's printed name: one of its `person_names`, NULL for
     -- its own name.
     credit_key            TEXT,
     -- A credit's printed name, where it is not `name`.

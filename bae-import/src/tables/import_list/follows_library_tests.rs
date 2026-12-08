@@ -97,7 +97,7 @@ fn a_done_row_follows_its_library_album() {
         let album_id = records.find_release_by_id(&release_id).await.unwrap().unwrap().album_id;
         let credit = |artist: &str, position: u32, credit: Option<&str>, join: Option<&str>| {
             bae_records::DbAlbumPerson {
-                credit: credit.map(bae_records::credits::CreditName::of),
+                credit: credit.map(bae_records::credits::OtherName::of),
                 join_phrase: join.map(str::to_string),
                 ..bae_records::DbAlbumPerson::new(
                     &coven::UuidIds,
@@ -160,7 +160,7 @@ fn a_done_row_follows_its_library_album() {
         let entered = |name: &str| bae_store::EnteredName::parse(name).unwrap();
         assert_eq!(
             lib.moved_after(async {
-                records.add_person_credit_name(&person_b, &entered("Printed B")).await.unwrap()
+                records.add_person_other_name(&person_b, &entered("Printed B")).await.unwrap()
             })
             .await,
             moves([]),
@@ -177,9 +177,9 @@ fn a_done_row_follows_its_library_album() {
         assert_eq!(
             lib.moved_after(async {
                 records
-                    .rename_person_credit_name(
+                    .rename_person_other_name(
                         &person_b,
-                        &bae_records::credits::CreditName::of("Printed B").key,
+                        &bae_records::credits::OtherName::of("Printed B").key,
                         &entered("Printed Bee"),
                     )
                     .await

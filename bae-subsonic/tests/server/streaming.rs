@@ -595,7 +595,7 @@ async fn an_album_prints_its_credit_line_and_lists_every_credited_artist() {
             ..bae_records::DbAlbumPerson::new(&coven::UuidIds, &album.id, &artist_a, 0, now)
         },
         bae_records::DbAlbumPerson {
-            credit: Some(bae_records::credits::CreditName {
+            credit: Some(bae_records::credits::OtherName {
                 key: "b alias".to_string(),
                 name: "B Alias".to_string(),
             }),

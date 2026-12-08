@@ -671,7 +671,7 @@ fn insert_album_credit(
     created_at: &str,
 ) -> Result<(), DbError> {
     let credit_key =
-        settle_credit_name(conn, &credit.person_id, credit.credit.as_ref(), created_at)?;
+        settle_other_name(conn, &credit.person_id, credit.credit.as_ref(), created_at)?;
     conn.run(&InsertAlbumPersonParams {
         id: &credit.id,
         album_id: &credit.album_id,
@@ -708,7 +708,7 @@ fn insert_track_credit(
     created_at: &str,
 ) -> Result<(), DbError> {
     let credit_key =
-        settle_credit_name(conn, &credit.person_id, credit.credit.as_ref(), created_at)?;
+        settle_other_name(conn, &credit.person_id, credit.credit.as_ref(), created_at)?;
     conn.run(&InsertTrackPersonParams {
         id: &credit.id,
         track_id: &credit.track_id,

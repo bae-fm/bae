@@ -582,13 +582,13 @@ extension ShotScene {
             BridgeArtistSearchResult(
                 artist: person("Mara Quill", id: "board-artist-Mara Quill"),
                 image: artistImage("Mara Quill"),
-                matchedCreditName: "Mara Quil",
+                matchedOtherName: "Mara Quil",
                 says: nil
             ),
             BridgeArtistSearchResult(
                 artist: person("Mara Quill Quartet", id: "mara-quill-quartet"),
                 image: artistImage("Mara Quill Quartet"),
-                matchedCreditName: nil,
+                matchedOtherName: nil,
                 says: .musicBrainz(
                     disambiguation: "jazz quartet",
                     kind: .group,

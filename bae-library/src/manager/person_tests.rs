@@ -169,7 +169,7 @@ async fn credited_library_holding(discogs_artist_id: Option<&str>) -> CreditedLi
             .manager()
             .records
             .insert_album_person(&bae_records::DbAlbumPerson {
-                credit: credit.map(bae_records::credits::CreditName::of),
+                credit: credit.map(bae_records::credits::OtherName::of),
                 join_phrase: join.map(str::to_string),
                 ..bae_records::DbAlbumPerson::new(&coven::UuidIds, &album.id, artist, position, now)
             })
@@ -311,7 +311,7 @@ async fn a_printed_name_shows_in_place_of_the_artists_while_the_link_names_the_a
     assert_eq!(
         detail
             .head
-            .also_credited_as
+            .also_known_as
             .iter()
             .flatten()
             .map(|name| name.name.as_str())
@@ -423,15 +423,15 @@ async fn renaming_or_removing_a_credit_name_reaches_every_credit_printing_it() {
     manager
         .library
         .manager()
-        .rename_person_credit_name(CREDIT_PERSON_B, "b alias", "B Other")
+        .rename_person_other_name(CREDIT_PERSON_B, "b alias", "B Other")
         .await
         .unwrap();
     assert_eq!(printed_lines(&library).await.album_page, "Artist A & B Other");
 
-    manager.library.records().remove_person_credit_name(CREDIT_PERSON_B, "b other").await.unwrap();
+    manager.library.records().remove_person_other_name(CREDIT_PERSON_B, "b other").await.unwrap();
     assert_eq!(printed_lines(&library).await.album_page, "Artist A & Artist B");
     let detail = person_page(manager.library.manager(), CREDIT_PERSON_B).await;
-    assert!(detail.head.also_credited_as.is_none());
+    assert!(detail.head.also_known_as.is_none());
 }
 
 /// Giving a printed name to an artist the library no longer holds is
@@ -443,14 +443,11 @@ async fn a_printed_name_for_an_artist_gone_meanwhile_is_refused() {
         .manager
         .library
         .manager()
-        .add_person_credit_name("6d1f3a20-8b4c-4e2a-9f1d-2c3b4a5d6eff", "A Pseudonym")
+        .add_person_other_name("6d1f3a20-8b4c-4e2a-9f1d-2c3b4a5d6eff", "A Pseudonym")
         .await
         .expect_err("an artist the library doesn't hold takes no printed name");
     assert!(
-        matches!(
-            &refused,
-            LibraryError::CreditName(bae_records::CreditNameError::PersonMissing(_))
-        ),
+        matches!(&refused, LibraryError::OtherName(bae_records::OtherNameError::PersonMissing(_))),
         "{refused:?}"
     );
     assert_eq!(refused.category(), bae_diagnostics::UiErrorCategory::ChangedMeanwhile);
@@ -462,7 +459,7 @@ async fn a_printed_name_for_an_artist_gone_meanwhile_is_refused() {
 async fn a_typed_credit_matching_a_credit_name_is_a_new_artist() {
     let library = credited_library().await;
     let manager = &library.manager;
-    manager.library.manager().add_person_credit_name(CREDIT_PERSON_A, "A Pseudonym").await.unwrap();
+    manager.library.manager().add_person_other_name(CREDIT_PERSON_A, "A Pseudonym").await.unwrap();
 
     manager
         .library

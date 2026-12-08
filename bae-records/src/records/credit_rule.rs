@@ -161,7 +161,7 @@ coven::fragment!(
 );
 
 // One row for each folded name of `names` and shown artist that goes by it, as
-// its own name or as one of its other printed names; a printed name an
+// its own name or as one of its other names; a printed name an
 // absorbed artist held names the artist it shows as.
 coven::fragment!(
     PeopleNamed with names(name_key TEXT) { name_key: sql, person_id: sql },
@@ -174,7 +174,7 @@ coven::fragment!(
     UNION
     SELECT asked.name_key, shown.shown_person_id
     FROM names AS asked
-    JOIN person_credits AS printed ON printed.name_key = asked.name_key
+    JOIN person_names AS printed ON printed.name_key = asked.name_key
     JOIN person_shown_as AS shown ON shown.person_id = printed.person_id
 "#
 );

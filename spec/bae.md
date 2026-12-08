@@ -878,7 +878,7 @@ The other names a credit prints for it, a MusicBrainz credit name or a
 Discogs name variation (`anv`) that is not the artist's own (the spaces
 around either aside), on an album or track credit, a role credit (a release's
 or a track's) or a work's artist, are the
-artist's `person_credits`, keyed by the artist and the folded name: one
+artist's `person_names`, keyed by the artist and the folded name: one
 printed name of an artist is one row. A credit links one of them,
 or none to print the artist's own name; it is never text. Importing decides
 it once the artist is: a printed name that folds to the artist's own links
@@ -4636,7 +4636,7 @@ playlist twice. Each entry also has a position number that orders it: an
 append takes the next number, and a move or an insert at a place renumbers
 every entry from 0.
 Playlists list by name, and profiles list by name too. A name a person gives
-a library, a profile, a playlist or another printed name of an artist is kept
+a library, a profile, a playlist or another name of an artist is kept
 without its leading and trailing spaces, and a blank one is refused; the
 button that makes or saves the name, *Create*, or *Done* on an iOS sheet,
 stays off while the typed name is blank. A playlist made from a track holds that track from its first write, and
@@ -8030,7 +8030,7 @@ All sync.
 | Table | One row per |
 |---|---|
 | `people` | each person a release or work credits: name, the source the person picked the name from, folded name, sort name, MusicBrainz and Discogs ids |
-| `person_credits` | another name a credit prints for an artist, keyed by the artist and the folded name (§2.3) |
+| `person_names` | another name a credit prints for an artist, keyed by the artist and the folded name (§2.3) |
 | `person_merges` | artist absorbed into another (§2.3); the view `merged_person_survivors` follows each chain to the artist it shows as |
 | `labels` | record label: name, name key, MusicBrainz and Discogs ids (§2.3) |
 | `label_merges` | label absorbed into another (§2.3); the view `merged_label_survivors` follows each chain to the label it shows as, for the triggers that fill `label_shown_as` |
@@ -8091,8 +8091,8 @@ What the library lists, bae-views' part, kept by its triggers:
 | `release_listing` | release, keyed by the release: what the Storage manager (§4.2) sorts and filters it by — its album's title key and credit key, its media, when it was added, and from its `release_storage` row its files' count and size, whether they are uploaded and how many are pinned and queued — whether the download queue holds it waiting or downloading, and whether it holds it failed; whether a move of it failed; and where it sorts by storage, worked out from those: a failed download or move, uploading, pinning (a download in the queue), local, pinned, in storage only. Each way of each of the list's sorts is a column that sorts ascending and is never NULL, stored or generated from those, a descending text one in the `descending` collation, with an index that leads with it, alone and under the uploaded filter. A window of the list is a statement for its sort and filter, which reads from a row's key in that sort's index, and a window from the list's top is another, which reads from that index's first row; a searched list's window is a statement that sorts the releases the search finds and reads from a row's key, or from the first of them for a window from the top. The phones' Releases page (§4.2) reads these rows with no index of its own, in one statement for its rows and one for its count and size, each filtered by whether the row's files are all pinned here, and sorted by the album title's key, then when the release was added, then id |
 | `storage_totals` | value of a release's `release_storage` uploaded flag (local, uploaded), keyed by it: how many releases hold it and their files' total size, which the Storage manager (§4.2) reads as its count and total size under the Local and Uploaded filters, and adds up under All, when no search narrows the list |
 | `upload_batch` | release with files queued to upload since none had any, which the Activity panel's Uploading line counts (§6.4) |
-| `album_search`, `track_search`, `work_search`, `artist_search`, `artist_credit_search` | album title, track title, work title, artist name and sort name, or other printed name, lowercased, in an FTS5 trigram index library search (§2.3) matches against, beside the searched row's key |
-| `album_search_entry`, `track_search_entry`, `work_search_entry`, `artist_search_entry`, `artist_credit_search_entry` | searched row, keyed by its own key: the integer its search row is found by; a track's and a work's entry also holds its title's sort key, which bae writes with the title and again when the device's language changes, and an index in title order that library search reads its first tracks and works from, stopping at its limit |
+| `album_search`, `track_search`, `work_search`, `artist_search`, `artist_other_name_search` | album title, track title, work title, artist name and sort name, or other name, lowercased, in an FTS5 trigram index library search (§2.3) matches against, beside the searched row's key |
+| `album_search_entry`, `track_search_entry`, `work_search_entry`, `artist_search_entry`, `artist_other_name_search_entry` | searched row, keyed by its own key: the integer its search row is found by; a track's and a work's entry also holds its title's sort key, which bae writes with the title and again when the device's language changes, and an index in title order that library search reads its first tracks and works from, stopping at its limit |
 
 Local triggers write every table of bae-views' part in the same write as the
 library rows they come from, so they always match those rows. A release's
@@ -8317,7 +8317,7 @@ transfer queues (A.9), so they never sync.
 | Table | Identity | Audience | Owner | File |
 |---|---|---|---|---|
 | `people` | shared key | store | | |
-| `person_credits` | shared key (artist, folded name) | store | | |
+| `person_names` | shared key (artist, folded name) | store | | |
 | `person_merges` | shared key | store | | |
 | `albums` | shared key | store | | |
 | `album_people` | shared key | store | | |

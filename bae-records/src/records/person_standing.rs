@@ -61,7 +61,7 @@ coven::fragment!(
                     library_image.version AS image_version
                 FROM raw AS assignment
                 LEFT JOIN people AS picked ON picked.id = assignment.person_id
-                LEFT JOIN person_credits AS picked_credit ON picked_credit.person_id =
+                LEFT JOIN person_names AS picked_credit ON picked_credit.person_id =
                     assignment.person_id AND picked_credit.name_key = assignment.credit_key
                 LEFT JOIN credit_answer AS answer ON assignment.assignment_kind = 'credit' AND
                     answer.name_key = bae_person_name_key(assignment.name) AND answer.mb IS

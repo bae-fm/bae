@@ -67,7 +67,7 @@ pub fn synced_tables() -> Vec<SyncedTable> {
     vec![
         SyncedTable::new("people", RowIdentity::SharedKey),
         SyncedTable::new("person_merges", RowIdentity::SharedKey),
-        SyncedTable::new("person_credits", RowIdentity::SharedKey)
+        SyncedTable::new("person_names", RowIdentity::SharedKey)
             .key_columns(["person_id", "name_key"]),
         SyncedTable::new("albums", RowIdentity::SharedKey),
         SyncedTable::new("album_people", RowIdentity::IndependentUuid),

@@ -77,7 +77,7 @@ impl StoredAssignment {
                     discogs_artist_id: self.discogs_artist_id,
                 },
                 credit_name: match (self.credit_key, self.credit_name) {
-                    (Some(key), Some(name)) => Some(bae_records::credits::CreditName { key, name }),
+                    (Some(key), Some(name)) => Some(bae_records::credits::OtherName { key, name }),
                     (None, None) => None,
                     (key, name) => {
                         return Err(DbError::unreadable(

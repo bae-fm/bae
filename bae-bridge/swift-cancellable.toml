@@ -268,7 +268,7 @@ every_build = [
 
 [cfg]
 'desktop' = [
-    "AppHandle.add_person_credit_name",
+    "AppHandle.add_person_other_name",
     "AppHandle.add_watched_folder",
     "AppHandle.apply_release_edit_catalog",
     "AppHandle.auto_identify_release",
@@ -300,9 +300,9 @@ every_build = [
     "AppHandle.refresh_candidate_covers",
     "AppHandle.refresh_release_covers",
     "AppHandle.refresh_watched_folder",
-    "AppHandle.remove_person_credit_name",
+    "AppHandle.remove_person_other_name",
     "AppHandle.remove_watched_folder",
-    "AppHandle.rename_person_credit_name",
+    "AppHandle.rename_person_other_name",
     "AppHandle.retry_candidate_search",
     "AppHandle.revalidate_discogs_token",
     "AppHandle.save_discogs_token",

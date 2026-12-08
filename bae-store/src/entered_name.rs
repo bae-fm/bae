@@ -1,5 +1,5 @@
 //! The name a person gives what they make or rename: a library, a profile,
-//! a playlist, another printed name of an artist.
+//! a playlist, another name of an artist.
 
 /// A name as a person entered it, trimmed, and never blank. Every write that
 /// takes a name from a person takes this type, so the rule is stated once.

@@ -59,7 +59,7 @@ coven::write!(
 
 pub fn insert_work_person_row(conn: &WriteContext<'_>, link: &DbWorkPerson) -> Result<(), DbError> {
     let created_at = link.created_at.to_rfc3339();
-    let credit_key = settle_credit_name(conn, &link.person_id, link.credit.as_ref(), &created_at)?;
+    let credit_key = settle_other_name(conn, &link.person_id, link.credit.as_ref(), &created_at)?;
     let columns = link.role.columns();
     conn.run(&KeepWorkPersonParams {
         id: link.id(),
@@ -160,7 +160,7 @@ pub fn insert_release_person_role_row(
     role: &DbReleasePersonRole,
 ) -> Result<(), DbError> {
     let created_at = role.created_at.to_rfc3339();
-    let credit_key = settle_credit_name(conn, &role.person_id, role.credit.as_ref(), &created_at)?;
+    let credit_key = settle_other_name(conn, &role.person_id, role.credit.as_ref(), &created_at)?;
     let columns = role.role.columns();
     conn.run(&InsertReleasePersonRoleParams {
         id: &role.id,
@@ -206,7 +206,7 @@ pub fn insert_track_person_role_row(
     role: &DbTrackPersonRole,
 ) -> Result<(), DbError> {
     let created_at = role.created_at.to_rfc3339();
-    let credit_key = settle_credit_name(conn, &role.person_id, role.credit.as_ref(), &created_at)?;
+    let credit_key = settle_other_name(conn, &role.person_id, role.credit.as_ref(), &created_at)?;
     let columns = role.role.columns();
     conn.run(&InsertTrackPersonRoleParams {
         id: &role.id,

@@ -2,7 +2,7 @@
 //! links, in one write.
 
 use super::*;
-use crate::records::person_credit_names::OtherNamesOfPersonParams;
+use crate::records::person_names::OtherNamesOfPersonParams;
 use crate::test_fixtures::library::RecordsFixture;
 
 const PERSON: &str = "1a000000-0000-4000-8000-000000000001";
@@ -26,7 +26,7 @@ fn sourced(mut edit: LanguageTextEdit, source: PersonSource) -> LanguageTextEdit
 }
 
 fn key(name: &str) -> String {
-    CreditName::of(name).key
+    OtherName::of(name).key
 }
 
 async fn person() -> (Records, bae_util::test_files::TestFolder) {
@@ -43,7 +43,7 @@ async fn credited_person() -> (Records, bae_util::test_files::TestFolder) {
     RecordsFixture::new()
         .artist(PERSON, "Some Name")
         .album(ALBUM, "Album Title", None, &[PERSON])
-        .edit(|rows| rows.album_people[0].credit = Some(CreditName::of("Alias One")))
+        .edit(|rows| rows.album_people[0].credit = Some(OtherName::of("Alias One")))
         .write(&records)
         .await;
     (records, temp)
@@ -360,7 +360,7 @@ async fn an_edit_with_no_name_keeps_the_name() {
 #[tokio::test]
 async fn the_name_and_other_names_change_in_the_same_write() {
     let (records, _temp) = credited_person().await;
-    records.add_person_credit_name(PERSON, &entered("Alias Two")).await.unwrap();
+    records.add_person_other_name(PERSON, &entered("Alias Two")).await.unwrap();
 
     records
         .edit_person(
@@ -390,7 +390,7 @@ async fn the_name_and_other_names_change_in_the_same_write() {
 #[tokio::test]
 async fn an_added_name_the_person_goes_by_adds_nothing() {
     let (records, _temp) = person().await;
-    records.add_person_credit_name(PERSON, &entered("Alias One")).await.unwrap();
+    records.add_person_other_name(PERSON, &entered("Alias One")).await.unwrap();
 
     records
         .edit_person(PERSON, names(vec![], &["some name", "alias one", "Alias Two"]))
@@ -405,7 +405,7 @@ async fn an_added_name_the_person_goes_by_adds_nothing() {
 #[tokio::test]
 async fn two_names_trade_places() {
     let (records, _temp) = credited_person().await;
-    records.add_person_credit_name(PERSON, &entered("Alias Two")).await.unwrap();
+    records.add_person_other_name(PERSON, &entered("Alias Two")).await.unwrap();
 
     records
         .edit_person(
@@ -428,7 +428,7 @@ async fn two_names_trade_places() {
 #[tokio::test]
 async fn a_name_takes_the_place_of_one_removed_with_it() {
     let (records, _temp) = credited_person().await;
-    records.add_person_credit_name(PERSON, &entered("Alias Two")).await.unwrap();
+    records.add_person_other_name(PERSON, &entered("Alias Two")).await.unwrap();
 
     records
         .edit_person(
@@ -447,7 +447,7 @@ async fn a_name_takes_the_place_of_one_removed_with_it() {
 #[tokio::test]
 async fn a_name_renamed_to_another_joins_it() {
     let (records, _temp) = credited_person().await;
-    records.add_person_credit_name(PERSON, &entered("Alias Two")).await.unwrap();
+    records.add_person_other_name(PERSON, &entered("Alias Two")).await.unwrap();
 
     records
         .edit_person(PERSON, names(vec![("Alias One", rename("alias two"))], &[]))
@@ -512,12 +512,12 @@ async fn a_change_reaches_the_names_of_artists_merged_into_the_person() {
         .album(ALBUM, "Album Title", None, &[PERSON])
         .album(merged_album, "Merged Album", None, &[OTHER])
         .edit(|rows| {
-            rows.album_people[0].credit = Some(CreditName::of("Shared Alias"));
-            rows.album_people[1].credit = Some(CreditName::of("Shared Alias"));
+            rows.album_people[0].credit = Some(OtherName::of("Shared Alias"));
+            rows.album_people[1].credit = Some(OtherName::of("Shared Alias"));
         })
         .write(&records)
         .await;
-    records.add_person_credit_name(OTHER, &entered("Only Merged")).await.unwrap();
+    records.add_person_other_name(OTHER, &entered("Only Merged")).await.unwrap();
     records.merge_people(PERSON, OTHER, crate::KeptName::This).await.unwrap();
     assert_eq!(other_names(&records, PERSON).await, ["Merged Name", "Only Merged", "Shared Alias"]);
 

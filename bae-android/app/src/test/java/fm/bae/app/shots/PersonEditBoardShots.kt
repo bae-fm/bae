@@ -35,13 +35,13 @@ import org.junit.Test
 import uniffi.bae_bridge.BridgeCatalogArtistMatch
 import uniffi.bae_bridge.BridgeCatalogSays
 import uniffi.bae_bridge.BridgeCatalogSearchState
-import uniffi.bae_bridge.BridgeCreditName
 import uniffi.bae_bridge.BridgeEditLanguage
 import uniffi.bae_bridge.BridgeFetchedSource
 import uniffi.bae_bridge.BridgeLinkSite
 import uniffi.bae_bridge.BridgeLinkedRecord
 import uniffi.bae_bridge.BridgeLinksMenu
 import uniffi.bae_bridge.BridgeLookupCatalog
+import uniffi.bae_bridge.BridgeOtherName
 import uniffi.bae_bridge.BridgePersonBio
 import uniffi.bae_bridge.BridgePersonEditText
 import uniffi.bae_bridge.BridgePersonHead
@@ -287,7 +287,7 @@ private fun head(otherNames: List<String>) =
         personId = "juno-vale",
         name = "Juno Vale",
         picture = PreviewData.imageRef("Juno Vale 1"),
-        alsoCreditedAs = otherNames.takeIf { it.isNotEmpty() }?.map { BridgeCreditName(it, it) },
+        alsoKnownAs = otherNames.takeIf { it.isNotEmpty() }?.map { BridgeOtherName(it, it) },
         linked = listOf(BridgeLinkedRecord(BridgeLookupCatalog.DISCOGS, "284731", "https://example.test/discogs/284731")),
         unlinked = listOf(BridgeLookupCatalog.MUSIC_BRAINZ),
     )

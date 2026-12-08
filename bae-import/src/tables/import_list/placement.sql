@@ -371,7 +371,7 @@ FROM (
                     FROM album_people AS credit
                     JOIN person_shown_as AS shown_as ON shown_as.person_id = credit.person_id
                     JOIN people AS shown ON shown.id = shown_as.shown_person_id
-                    LEFT JOIN person_credits AS printed
+                    LEFT JOIN person_names AS printed
                         ON printed.person_id = credit.person_id
                        AND printed.name_key = credit.credit_key
                     WHERE credit.album_id = album.id) AS library_credits,
@@ -400,7 +400,7 @@ FROM (
                            ORDER BY a.position)
                     FROM import_candidate_album_person_assignment AS a
                     LEFT JOIN people AS artist ON artist.id = a.person_id
-                    LEFT JOIN person_credits AS credit
+                    LEFT JOIN person_names AS credit
                         ON credit.person_id = a.person_id AND credit.name_key = a.credit_key
                     WHERE a.content_hash = e.content_hash) AS draft_credits
             FROM import_list_listed AS listed

@@ -2,7 +2,7 @@
 //! picture, and a merge with another artist they say is the same one.
 
 use super::*;
-use crate::credits::CreditName;
+use crate::credits::OtherName;
 use bae_store::WriteStatements as _;
 
 /// Why a person's change to an artist was refused. Nothing of it landed.
@@ -115,7 +115,7 @@ coven::write!(
 pub(super) fn name_person_on(
     conn: &WriteContext<'_>,
     artist: &str,
-    name: &CreditName,
+    name: &OtherName,
     sort_name: Option<&str>,
     name_source: Option<&str>,
 ) -> Result<(), DbError> {
@@ -126,7 +126,7 @@ pub(super) fn name_person_on(
         sort_name,
         name_source,
     })?;
-    super::person_credit_names::drop_credit_names_of_own_name(conn, artist, &name.key)
+    super::person_names::drop_other_names_of_own_name(conn, artist, &name.key)
 }
 
 /// Rename the artist `held` to `name`, as a person's edit does: the new name
@@ -136,7 +136,7 @@ pub(super) fn name_person_on(
 pub(super) fn rename_person_on(
     conn: &WriteContext<'_>,
     held: &PersonToEditRow,
-    name: &CreditName,
+    name: &OtherName,
 ) -> Result<(), DbError> {
     let sort_name = held.sort_name.as_deref().filter(|_| held.name_key == name.key);
     // A name left as it is keeps its source; a new name has none.
@@ -201,7 +201,7 @@ impl Records {
                     KeptName::This => &this,
                     KeptName::Other => &other,
                 };
-                let name = CreditName { key: named.name_key.clone(), name: named.name.clone() };
+                let name = OtherName { key: named.name_key.clone(), name: named.name.clone() };
                 let sort_name = named.sort_name.clone();
                 let name_source = named.name_source.clone();
                 let survivor = merge_pair_on(&sql, &this.id, &other.id)?;

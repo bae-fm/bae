@@ -144,33 +144,33 @@ BEGIN
     DELETE FROM artist_search_entry WHERE person_id = OLD.id;
 END;
 
--- Artists' other printed names.
-CREATE TABLE IF NOT EXISTS artist_credit_search_entry (
+-- Artists' other names.
+CREATE TABLE IF NOT EXISTS artist_other_name_search_entry (
     entry INTEGER PRIMARY KEY,
     person_id TEXT NOT NULL,
     name_key TEXT NOT NULL,
     UNIQUE (person_id, name_key)
 ) STRICT;
 
-CREATE VIRTUAL TABLE IF NOT EXISTS artist_credit_search USING fts5(
+CREATE VIRTUAL TABLE IF NOT EXISTS artist_other_name_search USING fts5(
     name, person_id UNINDEXED, name_key UNINDEXED,
     tokenize = 'trigram case_sensitive 1'
 );
 
-CREATE TRIGGER IF NOT EXISTS artist_credit_search_added AFTER INSERT ON person_credits
+CREATE TRIGGER IF NOT EXISTS artist_other_name_search_added AFTER INSERT ON person_names
 BEGIN
-    INSERT INTO artist_credit_search_entry (person_id, name_key) VALUES (NEW.person_id, NEW.name_key);
-    INSERT INTO artist_credit_search (rowid, name, person_id, name_key)
-    VALUES ((SELECT entry FROM artist_credit_search_entry WHERE person_id = NEW.person_id AND name_key = NEW.name_key), bae_fold_case(NEW.name), NEW.person_id, NEW.name_key);
+    INSERT INTO artist_other_name_search_entry (person_id, name_key) VALUES (NEW.person_id, NEW.name_key);
+    INSERT INTO artist_other_name_search (rowid, name, person_id, name_key)
+    VALUES ((SELECT entry FROM artist_other_name_search_entry WHERE person_id = NEW.person_id AND name_key = NEW.name_key), bae_fold_case(NEW.name), NEW.person_id, NEW.name_key);
 END;
 
-CREATE TRIGGER IF NOT EXISTS artist_credit_search_changed AFTER UPDATE OF name ON person_credits
+CREATE TRIGGER IF NOT EXISTS artist_other_name_search_changed AFTER UPDATE OF name ON person_names
 BEGIN
-    UPDATE artist_credit_search SET name = bae_fold_case(NEW.name) WHERE rowid = (SELECT entry FROM artist_credit_search_entry WHERE person_id = NEW.person_id AND name_key = NEW.name_key);
+    UPDATE artist_other_name_search SET name = bae_fold_case(NEW.name) WHERE rowid = (SELECT entry FROM artist_other_name_search_entry WHERE person_id = NEW.person_id AND name_key = NEW.name_key);
 END;
 
-CREATE TRIGGER IF NOT EXISTS artist_credit_search_removed AFTER DELETE ON person_credits
+CREATE TRIGGER IF NOT EXISTS artist_other_name_search_removed AFTER DELETE ON person_names
 BEGIN
-    DELETE FROM artist_credit_search WHERE rowid = (SELECT entry FROM artist_credit_search_entry WHERE person_id = OLD.person_id AND name_key = OLD.name_key);
-    DELETE FROM artist_credit_search_entry WHERE person_id = OLD.person_id AND name_key = OLD.name_key;
+    DELETE FROM artist_other_name_search WHERE rowid = (SELECT entry FROM artist_other_name_search_entry WHERE person_id = OLD.person_id AND name_key = OLD.name_key);
+    DELETE FROM artist_other_name_search_entry WHERE person_id = OLD.person_id AND name_key = OLD.name_key;
 END;

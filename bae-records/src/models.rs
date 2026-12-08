@@ -94,7 +94,7 @@ impl DbPerson {
 /// An import or edit builds these before its credits are resolved, `credit`
 /// holding the name the credit prints; the write resolves the artist and
 /// keeps `credit` only where it is not the artist's own name, adding it to
-/// the artist's `person_credits` if it is new there.
+/// the artist's `person_names` if it is new there.
 #[derive(Debug, Clone)]
 pub struct DbAlbumPerson {
     pub id: String,
@@ -102,7 +102,7 @@ pub struct DbAlbumPerson {
     pub person_id: String,
     /// The credit's place in the list, from 0.
     pub position: u32,
-    pub credit: Option<crate::credits::CreditName>,
+    pub credit: Option<crate::credits::OtherName>,
     /// Printed after the credit when another follows; `None` prints ", ".
     pub join_phrase: Option<String>,
     pub created_at: UtcDateTime,
@@ -116,7 +116,7 @@ pub struct DbTrackPerson {
     pub person_id: String,
     /// The credit's place in the list, from 0.
     pub position: u32,
-    pub credit: Option<crate::credits::CreditName>,
+    pub credit: Option<crate::credits::OtherName>,
     pub join_phrase: Option<String>,
     pub created_at: UtcDateTime,
 }
@@ -143,9 +143,9 @@ pub struct DbWorkPerson {
     pub source: Catalog,
     /// What the artist did on the work.
     pub role: bae_types::credit_role::CreditedAs,
-    /// The other printed name of the artist's this credit prints, as
+    /// The other name of the artist's this credit prints, as
     /// [`DbAlbumPerson::credit`] is.
-    pub credit: Option<crate::credits::CreditName>,
+    pub credit: Option<crate::credits::OtherName>,
     pub created_at: UtcDateTime,
 }
 
@@ -177,9 +177,9 @@ pub struct DbReleasePersonRole {
     pub source: Catalog,
     /// What the artist did.
     pub role: bae_types::credit_role::CreditedAs,
-    /// The other printed name of the artist's this credit prints, as
+    /// The other name of the artist's this credit prints, as
     /// [`DbAlbumPerson::credit`] is.
-    pub credit: Option<crate::credits::CreditName>,
+    pub credit: Option<crate::credits::OtherName>,
     pub created_at: UtcDateTime,
 }
 
@@ -192,9 +192,9 @@ pub struct DbTrackPersonRole {
     pub source: Catalog,
     /// What the artist did.
     pub role: bae_types::credit_role::CreditedAs,
-    /// The other printed name of the artist's this credit prints, as
+    /// The other name of the artist's this credit prints, as
     /// [`DbAlbumPerson::credit`] is.
-    pub credit: Option<crate::credits::CreditName>,
+    pub credit: Option<crate::credits::OtherName>,
     pub created_at: UtcDateTime,
 }
 /// A logical album (the "master"): the metadata common to every physical release
@@ -676,7 +676,7 @@ impl DbWorkPerson {
         position: i32,
         source: Catalog,
         role: bae_types::credit_role::CreditedAs,
-        credit: Option<crate::credits::CreditName>,
+        credit: Option<crate::credits::OtherName>,
         now: UtcDateTime,
     ) -> Self {
         DbWorkPerson {
@@ -741,7 +741,7 @@ impl DbReleasePersonRole {
         position: i32,
         source: Catalog,
         role: bae_types::credit_role::CreditedAs,
-        credit: Option<crate::credits::CreditName>,
+        credit: Option<crate::credits::OtherName>,
         id: String,
         now: UtcDateTime,
     ) -> Self {
@@ -765,7 +765,7 @@ impl DbTrackPersonRole {
         position: i32,
         source: Catalog,
         role: bae_types::credit_role::CreditedAs,
-        credit: Option<crate::credits::CreditName>,
+        credit: Option<crate::credits::OtherName>,
         id: String,
         now: UtcDateTime,
     ) -> Self {

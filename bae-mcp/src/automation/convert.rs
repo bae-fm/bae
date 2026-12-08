@@ -528,7 +528,7 @@ mirror_struct! {
 }
 
 mirror_struct! {
-    AutomationCreditName = bae_records::credits::CreditName,
+    AutomationOtherName = bae_records::credits::OtherName,
     from_core: pub(crate) fn,
     into_core: pub(crate) fn,
     fields: { key, name },
@@ -539,7 +539,7 @@ mirror_enum! {
     from_core: pub(crate) fn,
     into_core: pub(crate) fn,
     variants: {
-        Picked { artist: (AutomationExistingPerson), credit_name: (opt AutomationCreditName) },
+        Picked { artist: (AutomationExistingPerson), credit_name: (opt AutomationOtherName) },
         Credit { credit: (AutomationArtistCredit) },
     },
 }

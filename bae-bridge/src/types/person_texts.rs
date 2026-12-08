@@ -180,7 +180,7 @@ impl BridgePersonShownText {
     }
 }
 
-/// A change to one of a person's other printed names.
+/// A change to one of a person's other names.
 #[derive(Debug, Clone, uniffi::Enum)]
 pub enum BridgeNameChange {
     /// The name is now `name`; its credits follow.

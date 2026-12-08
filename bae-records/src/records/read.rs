@@ -48,15 +48,15 @@ pub fn get_people_for_album_on(
     }
 }
 
-/// The other printed name a [`credit_name_join`] found, from its key and
+/// The other name a [`other_name_join`] found, from its key and
 /// its name: both, or neither when the credit prints its artist's own name.
 /// One without the other is a join no query makes, and `Err` says which.
-pub(super) fn joined_credit_name(
+pub(super) fn joined_other_name(
     key: Option<String>,
     name: Option<String>,
-) -> Result<Option<crate::credits::CreditName>, String> {
+) -> Result<Option<crate::credits::OtherName>, String> {
     match (key, name) {
-        (Some(key), Some(name)) => Ok(Some(crate::credits::CreditName { key, name })),
+        (Some(key), Some(name)) => Ok(Some(crate::credits::OtherName { key, name })),
         (None, None) => Ok(None),
         (Some(key), None) => Err(format!("credit name {key:?} has no name")),
         (None, Some(name)) => Err(format!("credit name {name:?} has no key")),
@@ -143,7 +143,7 @@ pub(super) fn credits_of(credits: Vec<CreditJson>) -> Result<Vec<LibraryCredit>,
         .map(|credit| {
             let artist = credit.artist.into_person()?;
             let credit_name =
-                joined_credit_name(credit.credit_key, credit.credit_name).map_err(|error| {
+                joined_other_name(credit.credit_key, credit.credit_name).map_err(|error| {
                     DbError::unreadable(format!("artist {} credit name", artist.id), error)
                 })?;
             Ok(LibraryCredit { artist, credit: credit_name, join: credit.join })

@@ -1,11 +1,11 @@
 package fm.bae.app.ui.library
 
 import uniffi.bae_bridge.BridgeBioEdit
-import uniffi.bae_bridge.BridgeCreditName
 import uniffi.bae_bridge.BridgeLanguageTextEdit
 import uniffi.bae_bridge.BridgeLinksEdit
 import uniffi.bae_bridge.BridgeNameChange
 import uniffi.bae_bridge.BridgeNameEdit
+import uniffi.bae_bridge.BridgeOtherName
 import uniffi.bae_bridge.BridgePersonEdit
 import uniffi.bae_bridge.BridgePersonSource
 
@@ -51,11 +51,11 @@ internal data class PersonEditDraft(
     ): PersonEditDraft = copy(links = links + (language to picked))
 
     /** The names the editor lists: [original] names the person has not removed, then the names added here. */
-    fun names(original: List<BridgeCreditName>): List<BridgeCreditName> =
+    fun names(original: List<BridgeOtherName>): List<BridgeOtherName> =
         original
             .filter { it.key !in removed }
-            .map { BridgeCreditName(it.key, renamed[it.key] ?: it.name) } +
-            added.mapIndexedNotNull { index, name -> name?.let { BridgeCreditName(ADDED_KEY + index, it) } }
+            .map { BridgeOtherName(it.key, renamed[it.key] ?: it.name) } +
+            added.mapIndexedNotNull { index, name -> name?.let { BridgeOtherName(ADDED_KEY + index, it) } }
 
     fun rename(
         key: String,
@@ -82,7 +82,7 @@ internal data class PersonEditDraft(
     fun add(): PersonEditDraft = if (adding.isBlank()) this else copy(added = added + adding.trim(), adding = "")
 
     /** Whether every listed name has words, which core needs to save it. */
-    fun savable(original: List<BridgeCreditName>): Boolean = names(original).none { it.name.isBlank() }
+    fun savable(original: List<BridgeOtherName>): Boolean = names(original).none { it.name.isBlank() }
 
     /**
      * The edit that saves the draft, or none when the person changed nothing. It names each renamed name as typed;

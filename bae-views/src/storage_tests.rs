@@ -302,8 +302,7 @@ async fn a_searched_count_and_list_find_the_same_releases() {
     // The first album's credit prints a name of its own.
     test_records(&db)
         .save_release_metadata_for_test(&bulk_library::release_id(0), |rows| {
-            rows.album_people[0].credit =
-                Some(bae_records::credits::CreditName::of("Printed Name"));
+            rows.album_people[0].credit = Some(bae_records::credits::OtherName::of("Printed Name"));
         })
         .await
         .unwrap();
@@ -400,7 +399,7 @@ async fn a_search_window_from_a_key_holds_its_rows_across_a_printed_name() {
     records
         .save_release_metadata_for_test(&bulk_library::release_id(0), |rows| {
             rows.album_people[0].credit =
-                Some(bae_records::credits::CreditName::of("Album 1 Artist"));
+                Some(bae_records::credits::OtherName::of("Album 1 Artist"));
         })
         .await
         .unwrap();

@@ -612,29 +612,29 @@ forward! {
                 .await?)
         }
 
-        /// Give an artist another printed name, which credits can then print
+        /// Give an artist another name, which credits can then print
         /// for it; a name it already goes by adds nothing.
-        fn add_person_credit_name(person_id: String, name: String) -> () {
+        fn add_person_other_name(person_id: String, name: String) -> () {
             this.services
-                .add_person_credit_name(&person_id, &name)
+                .add_person_other_name(&person_id, &name)
                 .await
                 .map_err(BridgeError::from)
         }
 
-        /// Rename one of an artist's other printed names; every credit
+        /// Rename one of an artist's other names; every credit
         /// printing it prints the new name.
-        fn rename_person_credit_name(person_id: String, key: String, name: String) -> () {
+        fn rename_person_other_name(person_id: String, key: String, name: String) -> () {
             this.services
-                .rename_person_credit_name(&person_id, &key, &name)
+                .rename_person_other_name(&person_id, &key, &name)
                 .await
                 .map_err(BridgeError::from)
         }
 
-        /// Remove one of an artist's other printed names; every credit
+        /// Remove one of an artist's other names; every credit
         /// printing it prints the artist's own name.
-        fn remove_person_credit_name(person_id: String, key: String) -> () {
+        fn remove_person_other_name(person_id: String, key: String) -> () {
             this.services
-                .remove_person_credit_name(&person_id, &key)
+                .remove_person_other_name(&person_id, &key)
                 .await
                 .map_err(BridgeError::from)
         }

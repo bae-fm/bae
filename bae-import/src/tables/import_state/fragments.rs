@@ -168,7 +168,7 @@ coven::fragment!(
             FROM import_candidate_album_person_assignment AS assignment
             LEFT JOIN @bae_records::records::spread_fragments::PersonRow AS picked ON
                 picked.person_id = assignment.person_id
-            LEFT JOIN @bae_records::records::spread_fragments::PersonCreditName AS picked_credit
+            LEFT JOIN @bae_records::records::spread_fragments::PersonNameRow AS picked_credit
                 ON picked_credit.person_id = assignment.person_id AND picked_credit.name_key =
                 assignment.credit_key
             WHERE assignment.content_hash = edit.content_hash

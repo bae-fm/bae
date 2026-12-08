@@ -61,7 +61,7 @@ pub struct PersonHead {
     /// The printed names under the person's name ("Also credited as"), each
     /// with the key an edit renames or removes it by; `None` when their
     /// credits print no other name.
-    pub also_credited_as: Option<Vec<bae_records::credits::CreditName>>,
+    pub also_known_as: Option<Vec<bae_records::credits::OtherName>>,
     /// The catalog records the person links, one in each catalog.
     pub linked: Vec<bae_records::LinkedRecord>,
     /// The catalogs the person links no record in, which the editor offers
@@ -249,7 +249,7 @@ pub struct PersonShownText {
 }
 
 // The artist `artist` shows as, and the one `also` shows as when it is given,
-// any artist the library holds, each with its other printed names and the
+// any artist the library holds, each with its other names and the
 // version of its picture; no row for an artist the library doesn't hold.
 coven::read!(
     PersonHeadRow(artist: String, also: Option<String>),
@@ -258,7 +258,7 @@ coven::read!(
     FROM @bae_records::records::browse_fragments::ShownPerson AS asked
     JOIN @bae_records::records::browse_fragments::PersonRecord AS artist
       ON artist.person_id = asked.shown_person_id
-    JOIN @bae_records::records::person_credit_names::PersonOtherNames AS names
+    JOIN @bae_records::records::person_names::PersonOtherNames AS names
       ON names.names_person_id = asked.shown_person_id
     LEFT JOIN @bae_records::records::files::PersonImageVersion AS image
            ON image.id = asked.shown_person_id
@@ -705,13 +705,13 @@ fn person_album_window_read(
 /// The head of a person as its row's parts read.
 pub(crate) fn person_head_of(
     artist: bae_records::records::browse_fragments::PersonRecord,
-    names: bae_records::records::person_credit_names::PersonOtherNames,
+    names: bae_records::records::person_names::PersonOtherNames,
     image: Option<bae_records::records::files::PersonImageVersion>,
 ) -> Result<PersonHead, DbError> {
     let (other_names, _count) = names.into_names();
     let artist = artist.into_person()?;
     let version = image.and_then(bae_records::records::files::PersonImageVersion::into_version);
-    let also_credited_as = (!other_names.is_empty())
+    let also_known_as = (!other_names.is_empty())
         .then(|| other_names.into_iter().map(|name| name.credit).collect());
     let linked = bae_records::linked_records(&artist);
     Ok(PersonHead {
@@ -722,7 +722,7 @@ pub(crate) fn person_head_of(
             .collect(),
         linked,
         artist,
-        also_credited_as,
+        also_known_as,
     })
 }
 

@@ -11,7 +11,7 @@ fn library_declarations_match_the_store_audience_and_file_contract() {
         BTreeSet::from([
             "people",
             "person_merges",
-            "person_credits",
+            "person_names",
             "albums",
             "album_people",
             "releases",
@@ -53,7 +53,7 @@ fn library_declarations_match_the_store_audience_and_file_contract() {
             table.name(),
             "people"
                 | "person_merges"
-                | "person_credits"
+                | "person_names"
                 | "albums"
                 | "release_records"
                 | "labels"
@@ -73,7 +73,7 @@ fn library_declarations_match_the_store_audience_and_file_contract() {
             if shared { &RowIdentity::SharedKey } else { &RowIdentity::IndependentUuid }
         );
         let keys: &[&str] = match table.name() {
-            "person_credits" => &["person_id", "name_key"],
+            "person_names" => &["person_id", "name_key"],
             "person_texts" => &["person_id", "language"],
             "person_members" => &["band_id", "member_id"],
             "audio_segment_scrub_points" => &["audio_format_segment_id"],

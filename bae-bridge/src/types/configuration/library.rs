@@ -195,9 +195,9 @@ pub struct BridgeArtistSummary {
 pub struct BridgeArtistSearchResult {
     pub artist: BridgeExistingPerson,
     pub image: Option<BridgeImageRef>,
-    /// The artist's other printed name that the search text matched, which
+    /// The artist's other name that the search text matched, which
     /// explains why the picker found the artist.
-    pub matched_credit_name: Option<String>,
+    pub matched_other_name: Option<String>,
     /// What the artist's MusicBrainz record says of them; none when it says
     /// nothing.
     pub says: Option<crate::types::BridgeCatalogSays>,
@@ -205,16 +205,12 @@ pub struct BridgeArtistSearchResult {
 
 impl BridgeArtistSearchResult {
     pub(crate) fn from_core(result: bae_views::album_detail::ArtistSearchResult) -> Self {
-        let bae_views::album_detail::ArtistSearchResult {
-            artist,
-            image,
-            matched_credit_name,
-            says,
-        } = result;
+        let bae_views::album_detail::ArtistSearchResult { artist, image, matched_other_name, says } =
+            result;
         Self {
             artist: BridgeExistingPerson::from_core(bae_records::ExistingPerson::from(artist)),
             image: image.map(BridgeImageRef::from_core),
-            matched_credit_name,
+            matched_other_name,
             says: says.map(crate::types::BridgeCatalogSays::of_musicbrainz),
         }
     }

@@ -9,7 +9,7 @@ use bae_types::credit_role::CreditedAs;
 use bae_types::pressing::MediaCount;
 use time::UtcDateTime;
 
-use crate::credits::CreditName;
+use crate::credits::OtherName;
 use crate::{
     DbAlbum, DbPerson, DbReleasePersonRole, DbTrack, DbTrackPersonRole, DbTrackWork, DbWork,
 };
@@ -237,7 +237,7 @@ impl WorkReleaseRow {
     }
 }
 
-// A release's catalog role credit, with the other printed name it names, if
+// A release's catalog role credit, with the other name it names, if
 // any.
 coven::fragment!(
     ReleaseRoleCredit complete {
@@ -248,10 +248,10 @@ coven::fragment!(
     r#"
     SELECT role.id AS role_id, role.release_id, role.person_id, role.position, role.source,
            role.role, role.role_words, role.qualifiers, role.created_at,
-           (SELECT printed.name_key FROM person_credits AS printed
+           (SELECT printed.name_key FROM person_names AS printed
             WHERE printed.person_id = role.person_id
               AND printed.name_key = role.credit_key) AS credit_name_key,
-           (SELECT printed.name FROM person_credits AS printed
+           (SELECT printed.name FROM person_names AS printed
             WHERE printed.person_id = role.person_id
               AND printed.name_key = role.credit_key) AS credit_name
     FROM release_person_roles AS role
@@ -285,7 +285,7 @@ impl ReleaseRoleCredit {
     }
 }
 
-// A track's catalog role credit, with the other printed name it names, if any.
+// A track's catalog role credit, with the other name it names, if any.
 coven::fragment!(
     TrackRoleCredit complete {
         position: i32,
@@ -295,10 +295,10 @@ coven::fragment!(
     r#"
     SELECT role.id AS role_id, role.track_id, role.person_id, role.position, role.source,
            role.role, role.role_words, role.qualifiers, role.created_at,
-           (SELECT printed.name_key FROM person_credits AS printed
+           (SELECT printed.name_key FROM person_names AS printed
             WHERE printed.person_id = role.person_id
               AND printed.name_key = role.credit_key) AS credit_name_key,
-           (SELECT printed.name FROM person_credits AS printed
+           (SELECT printed.name FROM person_names AS printed
             WHERE printed.person_id = role.person_id
               AND printed.name_key = role.credit_key) AS credit_name
     FROM track_person_roles AS role
@@ -348,7 +348,7 @@ struct StoredRole<'a> {
 struct ReadRole {
     source: Catalog,
     role: CreditedAs,
-    credit: Option<CreditName>,
+    credit: Option<OtherName>,
     created_at: UtcDateTime,
 }
 
@@ -357,7 +357,7 @@ impl StoredRole<'_> {
         let unreadable = |what: &str, value: String| {
             DbError::unreadable(format!("role credit {} {what}", self.id), value)
         };
-        let credit = super::read::joined_credit_name(self.credit_name_key, self.credit_name)
+        let credit = super::read::joined_other_name(self.credit_name_key, self.credit_name)
             .map_err(|error| unreadable("credit name", error))?;
         Ok(ReadRole {
             source: self

@@ -224,7 +224,7 @@ internal fun PersonEditPage(
             AndroidButton(
                 onClick = actions.onSave,
                 kind = ButtonKind.TEXT,
-                enabled = draft.savable(shown.head.alsoCreditedAs.orEmpty()),
+                enabled = draft.savable(shown.head.alsoKnownAs.orEmpty()),
             ) { Text(stringResource(R.string.save)) }
         },
         modifier = modifier.countsLayout("PersonEditPage"),
@@ -269,7 +269,7 @@ private fun PersonEditBody(
         TextFields(shown, draft, actions)
         Section(stringResource(R.string.person_edit_other_names)) {
             OtherNames(
-                names = draft.names(shown.head.alsoCreditedAs.orEmpty()),
+                names = draft.names(shown.head.alsoKnownAs.orEmpty()),
                 onRename = { key, text -> onDraft(draft.rename(key, text)) },
                 onRemove = { onDraft(draft.remove(it)) },
                 adding = draft.adding,

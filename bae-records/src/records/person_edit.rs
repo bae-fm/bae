@@ -2,12 +2,12 @@
 //! names and each library language's bio and links, in one write, and the
 //! per-language texts the page reads.
 
-use super::person_credit_names::{add_person_credit_name_on, change_person_credit_names_on};
 use super::person_edits::{
     person_to_edit_on, rename_person_on, PersonEditError, PersonEditRefusal,
 };
+use super::person_names::{add_person_other_name_on, change_person_other_names_on};
 use super::*;
-use crate::credits::CreditName;
+use crate::credits::OtherName;
 use bae_store::WriteStatements as _;
 use bae_types::person_link::PersonLink;
 use bae_util::timestamp::StoredTimestamp as _;
@@ -97,7 +97,7 @@ pub struct LanguageTextEdit {
     pub links: Option<LinksEdit>,
 }
 
-/// A change to one of the person's other printed names.
+/// A change to one of the person's other names.
 #[derive(Debug, Clone)]
 pub enum NameChange {
     /// The name is now this one; its credits follow.
@@ -543,29 +543,29 @@ impl Records {
         let artist = person_id.to_owned();
         // The source the person picked the name from, when they set a name.
         let name_picked = edit.name.as_ref().and_then(|edit| edit.source);
-        let name = edit.name.map(|edit| CreditName::of(edit.name.as_str()));
-        let name_changes: BTreeMap<String, Option<CreditName>> = edit
+        let name = edit.name.map(|edit| OtherName::of(edit.name.as_str()));
+        let name_changes: BTreeMap<String, Option<OtherName>> = edit
             .name_changes
             .into_iter()
             .map(|(key, change)| {
                 let renamed = match change {
-                    NameChange::Rename(name) => Some(CreditName::of(name.as_str())),
+                    NameChange::Rename(name) => Some(OtherName::of(name.as_str())),
                     NameChange::Remove => None,
                 };
                 (key, renamed)
             })
             .collect();
-        let added: Vec<CreditName> =
-            edit.added_names.iter().map(|name| CreditName::of(name.as_str())).collect();
+        let added: Vec<OtherName> =
+            edit.added_names.iter().map(|name| OtherName::of(name.as_str())).collect();
         let now = self.store.now_utc().to_rfc3339();
         self.store
             .write(move |sql| {
                 let held = person_to_edit_on(&sql, &artist)?;
                 let name = name.as_ref().filter(|name| name.name != held.name);
                 let own = name.map_or(held.name_key.as_str(), |name| name.key.as_str());
-                change_person_credit_names_on(&sql, &artist, own, &name_changes, &now)?;
+                change_person_other_names_on(&sql, &artist, own, &name_changes, &now)?;
                 for added in &added {
-                    add_person_credit_name_on(&sql, &artist, own, added, &now)?;
+                    add_person_other_name_on(&sql, &artist, own, added, &now)?;
                 }
                 if let Some(name) = name {
                     rename_person_on(&sql, &held, name)?;

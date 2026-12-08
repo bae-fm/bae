@@ -42,10 +42,10 @@ import fm.bae.app.ui.components.AndroidTextField
 import fm.bae.app.ui.components.ButtonKind
 import fm.bae.app.ui.components.ImageSlot
 import fm.bae.app.ui.work.countsLayout
-import uniffi.bae_bridge.BridgeCreditName
 import uniffi.bae_bridge.BridgeImageRef
 import uniffi.bae_bridge.BridgeLinkedRecord
 import uniffi.bae_bridge.BridgeLookupCatalog
+import uniffi.bae_bridge.BridgeOtherName
 import uniffi.bae_bridge.BridgePersonPicture
 
 /** The side of a kept picture's round tile in the editor. */
@@ -220,7 +220,7 @@ internal fun KeptPictures(
 /** The names the credits print besides the person's own, each in a field with Remove, then the field that adds one. */
 @Composable
 internal fun OtherNames(
-    names: List<BridgeCreditName>,
+    names: List<BridgeOtherName>,
     onRename: (String, String) -> Unit,
     onRemove: (String) -> Unit,
     adding: String,

@@ -30,10 +30,10 @@ coven::fragment!(
     },
     r#"
     SELECT shown.shown_person_id AS matched_person_id, MIN(printed.name) AS matched_name
-    FROM artist_credit_search AS matched
+    FROM artist_other_name_search AS matched
     JOIN @bae_records::records::browse_fragments::ShownPerson AS shown
       ON shown.person_id = matched.person_id
-    JOIN @bae_records::records::spread_fragments::PersonCreditName AS printed
+    JOIN @bae_records::records::spread_fragments::PersonNameRow AS printed
       ON printed.person_id = matched.person_id AND printed.name_key = matched.name_key
     WHERE matched.name GLOB :pattern
     GROUP BY shown.shown_person_id
@@ -60,7 +60,7 @@ coven::fragment!(
     WHERE matched_person.name GLOB :pattern
     UNION ALL
     SELECT credit.album_id
-    FROM artist_credit_search AS matched_credit
+    FROM artist_other_name_search AS matched_credit
     JOIN @bae_records::records::spread_fragments::AlbumPersonRow AS credit
       ON credit.person_id = matched_credit.person_id
      AND credit.credit_key = matched_credit.name_key

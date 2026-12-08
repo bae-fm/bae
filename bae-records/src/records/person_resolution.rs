@@ -199,7 +199,7 @@ impl ResolvedPeople {
         &self,
         credits: &[DbPerson],
         links: &[L],
-        parts: impl Fn(&mut L) -> (&String, &mut Option<crate::credits::CreditName>),
+        parts: impl Fn(&mut L) -> (&String, &mut Option<crate::credits::OtherName>),
     ) -> Vec<L> {
         links
             .iter()
@@ -210,7 +210,7 @@ impl ResolvedPeople {
                     let row = credits.iter().find(|credit| credit.id == *credit_id).unwrap_or_else(
                         || panic!("a link names {credit_id}, which no credit of the write is"),
                     );
-                    credit_name.get_or_insert_with(|| crate::credits::CreditName::of(&row.name));
+                    credit_name.get_or_insert_with(|| crate::credits::OtherName::of(&row.name));
                 }
                 link
             })

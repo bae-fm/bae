@@ -1,7 +1,7 @@
 //! A person's changes to an artist: its name, and a merge with another artist.
 
 use super::*;
-use crate::credits::CreditName;
+use crate::credits::OtherName;
 use crate::test_fixtures::library::RecordsFixture;
 
 /// The smaller of the two artists' ids, so the merge keeps it.
@@ -25,7 +25,7 @@ async fn two_people() -> (Records, bae_util::test_files::TestFolder) {
         .catalog_ids(SECOND, Some("discogs-2"), None)
         .album(FIRST_ALBUM, "First Album", None, &[FIRST])
         .album(SECOND_ALBUM, "Second Album", None, &[SECOND])
-        .edit(|rows| rows.album_people[1].credit = Some(CreditName::of("Printed Second")))
+        .edit(|rows| rows.album_people[1].credit = Some(OtherName::of("Printed Second")))
         .write(&records)
         .await;
     (records, temp)
@@ -71,7 +71,7 @@ async fn a_new_name_prints_on_its_credits_and_drops_the_old_names_sort_name() {
     assert_eq!(credit(&records, FIRST_ALBUM).await, (FIRST.to_string(), "Renamed".to_string()));
 }
 
-/// Renaming an artist to one of its other printed names leaves that name no
+/// Renaming an artist to one of its other names leaves that name no
 /// other name: the credits that printed it link none and print the artist's
 /// own name.
 #[tokio::test]
@@ -85,7 +85,7 @@ async fn a_new_name_that_is_a_printed_name_takes_that_names_credits() {
     assert_eq!(credits[0].printed(), "printed second");
     let names = records
         .store
-        .read_row(crate::records::person_credit_names::CreditNameCountParams {})
+        .read_row(crate::records::person_names::OtherNameCountParams {})
         .await
         .unwrap()
         .names;
@@ -120,8 +120,7 @@ async fn other_names(records: &Records, artist: &str) -> Vec<String> {
     let (names, _) = records
         .store
         .read(move |sql| {
-            let statement =
-                crate::records::person_credit_names::OtherNamesOfPersonParams { artist };
+            let statement = crate::records::person_names::OtherNamesOfPersonParams { artist };
             Ok(bae_store::statement_row(&sql, &statement)?.listed.into_names())
         })
         .await

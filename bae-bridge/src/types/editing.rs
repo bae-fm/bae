@@ -57,7 +57,7 @@ pub enum BridgePersonAssignment {
     /// names) where the person picked one, else by its own name.
     Picked {
         artist: BridgeExistingPerson,
-        credit_name: Option<BridgeCreditName>,
+        credit_name: Option<BridgeOtherName>,
     },
     Credit {
         credit: BridgeArtistCredit,
@@ -73,21 +73,21 @@ pub struct BridgeCredited {
     pub join: Option<String>,
 }
 
-/// One of an artist's other printed names. Mirror of
-/// `bae_records::credits::CreditName`: its folded key and the name as printed.
+/// One of an artist's other names. Mirror of
+/// `bae_records::credits::OtherName`: its folded key and the name as printed.
 #[derive(Debug, Clone, PartialEq, Eq, Hash, uniffi::Record)]
-pub struct BridgeCreditName {
+pub struct BridgeOtherName {
     pub key: String,
     pub name: String,
 }
 
-/// One of an artist's other printed names with the artist whose row holds
+/// One of an artist's other names with the artist whose row holds
 /// it (the artist, or one merged into it). Mirror of
-/// `bae_records::credits::PersonCreditName`.
+/// `bae_records::credits::PersonOtherName`.
 #[derive(Debug, Clone, PartialEq, Eq, uniffi::Record)]
-pub struct BridgePersonCreditName {
+pub struct BridgePersonOtherName {
     pub person_id: String,
-    pub credit: BridgeCreditName,
+    pub credit: BridgeOtherName,
 }
 
 /// One selected artist already in the library. The assignment carries the
@@ -103,7 +103,7 @@ pub struct BridgeExistingPerson {
 }
 
 mirror_struct! {
-    BridgeCreditName = bae_records::credits::CreditName,
+    BridgeOtherName = bae_records::credits::OtherName,
     from_core: pub(crate) fn,
     #[cfg(desktop)]
     into_core: pub(crate) fn,
@@ -111,9 +111,9 @@ mirror_struct! {
 }
 
 mirror_struct! {
-    BridgePersonCreditName = bae_records::credits::PersonCreditName,
+    BridgePersonOtherName = bae_records::credits::PersonOtherName,
     from_core: pub(crate) fn,
-    fields: { person_id, credit: (BridgeCreditName) },
+    fields: { person_id, credit: (BridgeOtherName) },
 }
 
 mirror_struct! {

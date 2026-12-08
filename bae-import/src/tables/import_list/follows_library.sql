@@ -50,7 +50,7 @@ BEGIN
           WHERE shown_as.shown_person_id = NEW.id);
 END;
 
-CREATE TRIGGER IF NOT EXISTS import_list_on_person_credit_added AFTER INSERT ON person_credits
+CREATE TRIGGER IF NOT EXISTS import_list_on_person_name_added AFTER INSERT ON person_names
 BEGIN
     INSERT INTO import_list_replace (key)
     SELECT c.path FROM import_candidate_album_person_assignment AS a
@@ -65,7 +65,7 @@ BEGIN
           WHERE credit.person_id = NEW.person_id AND credit.credit_key = NEW.name_key);
 END;
 
-CREATE TRIGGER IF NOT EXISTS import_list_on_person_credit_removed AFTER DELETE ON person_credits
+CREATE TRIGGER IF NOT EXISTS import_list_on_person_name_removed AFTER DELETE ON person_names
 BEGIN
     INSERT INTO import_list_replace (key)
     SELECT c.path FROM import_candidate_album_person_assignment AS a
@@ -80,8 +80,8 @@ BEGIN
           WHERE credit.person_id = OLD.person_id AND credit.credit_key = OLD.name_key);
 END;
 
-CREATE TRIGGER IF NOT EXISTS import_list_on_person_credit_changed
-AFTER UPDATE OF name ON person_credits
+CREATE TRIGGER IF NOT EXISTS import_list_on_person_name_changed
+AFTER UPDATE OF name ON person_names
 WHEN OLD.name IS NOT NEW.name
 BEGIN
     INSERT INTO import_list_replace (key)

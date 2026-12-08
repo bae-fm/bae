@@ -4,11 +4,11 @@ import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
-import uniffi.bae_bridge.BridgeCreditName
 import uniffi.bae_bridge.BridgeNameChange
+import uniffi.bae_bridge.BridgeOtherName
 
 class PersonEditDraftTest {
-    private val original = listOf(BridgeCreditName("a", "J. Vale"), BridgeCreditName("b", "Juno V."))
+    private val original = listOf(BridgeOtherName("a", "J. Vale"), BridgeOtherName("b", "Juno V."))
 
     @Test
     fun untouchedDraftSavesNothing() {

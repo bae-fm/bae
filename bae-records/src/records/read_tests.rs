@@ -303,7 +303,7 @@ fn the_schema_refuses_audio_format_values_out_of_range() {
     }
 }
 
-/// A credit's other printed name is its key and its name together: a list
+/// A credit's other name is its key and its name together: a list
 /// holding one without the other is unreadable, as a row holding it is.
 #[test]
 fn a_credit_name_key_without_its_name_is_unreadable() {
@@ -319,7 +319,7 @@ fn a_credit_name_key_without_its_name_is_unreadable() {
         .expect("a credit name with its key reads");
     assert_eq!(
         named[0].credit,
-        Some(crate::credits::CreditName { key: "alias".into(), name: "Alias".into() })
+        Some(crate::credits::OtherName { key: "alias".into(), name: "Alias".into() })
     );
     assert_eq!(
         crate::records::read::credits_from_json(&credit("null", "null")).unwrap()[0].credit,

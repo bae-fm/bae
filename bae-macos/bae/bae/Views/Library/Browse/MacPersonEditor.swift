@@ -136,7 +136,7 @@ struct MacPersonEditor: View {
             texts(head, text)
         }
         MacEditSection("Other names")
-        MacOtherNames(names: head.alsoCreditedAs ?? [], draft: $draft)
+        MacOtherNames(names: head.alsoKnownAs ?? [], draft: $draft)
         MacEditSection("Linked to")
         MacLinkedRecords(
             records: head.linked,

@@ -26,7 +26,7 @@ struct PersonPageResizeTests {
                 personId: "person-0",
                 name: "Person Name",
                 picture: nil,
-                alsoCreditedAs: nil,
+                alsoKnownAs: nil,
                 linked: [],
                 unlinked: []
             ),

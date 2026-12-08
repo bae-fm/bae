@@ -25,10 +25,10 @@ CREATE INDEX IF NOT EXISTS idx_artists_discogs_id ON people (discogs_artist_id);
 
 CREATE INDEX IF NOT EXISTS idx_artists_mb_id ON people (musicbrainz_artist_id);
 
--- An artist's other printed names: a name a credit prints for it that is not
+-- An artist's other names: a name a credit prints for it that is not
 -- its own (`people.name`). A row is keyed by the artist and the folded name,
 -- so one printed name of an artist is one row.
-CREATE TABLE IF NOT EXISTS person_credits (
+CREATE TABLE IF NOT EXISTS person_names (
     person_id TEXT NOT NULL,
     name_key TEXT NOT NULL,
     name TEXT NOT NULL CHECK (name <> ''),
@@ -234,8 +234,8 @@ CREATE TABLE IF NOT EXISTS albums (
 
 -- The album's credits, in credit order from position 0. A save replaces the
 -- album's whole list, so a list that names one artist twice keeps both
--- credits. `credit_key` names one of the artist's other printed names
--- (`person_credits`); NULL prints the artist's own name. `join_phrase` is
+-- credits. `credit_key` names one of the artist's other names
+-- (`person_names`); NULL prints the artist's own name. `join_phrase` is
 -- printed after the credit when another follows; NULL prints ", ".
 CREATE TABLE IF NOT EXISTS album_people (
     id TEXT PRIMARY KEY,
@@ -247,7 +247,7 @@ CREATE TABLE IF NOT EXISTS album_people (
     created_at TEXT NOT NULL,
     FOREIGN KEY (album_id) REFERENCES albums (id) ON DELETE CASCADE,
     FOREIGN KEY (person_id) REFERENCES people (id) ON DELETE CASCADE,
-    FOREIGN KEY (person_id, credit_key) REFERENCES person_credits (person_id, name_key),
+    FOREIGN KEY (person_id, credit_key) REFERENCES person_names (person_id, name_key),
     UNIQUE(album_id, position)
 ) STRICT;
 
@@ -282,14 +282,14 @@ CREATE TABLE IF NOT EXISTS work_people (
     role_words TEXT CHECK (role_words IS NULL OR role_words <> ''),
     -- The role's qualifiers, a JSON list (`bae_types::credit_role::RoleQualifier`).
     qualifiers TEXT NOT NULL CHECK (json_valid(qualifiers) AND json_type(qualifiers) = 'array'),
-    -- One of the artist's other printed names (`person_credits`) this credit
+    -- One of the artist's other names (`person_names`) this credit
     -- prints; NULL prints the artist's own.
     credit_key TEXT,
     created_at TEXT NOT NULL,
     CHECK (CASE role WHEN 'stated' THEN role_words IS NOT NULL WHEN 'instrument' THEN role_words IS NOT NULL WHEN 'voice' THEN role_words IS NOT NULL WHEN 'performer' THEN 1 ELSE role_words IS NULL END),
     FOREIGN KEY (work_id) REFERENCES works (id) ON DELETE CASCADE,
     FOREIGN KEY (person_id) REFERENCES people (id) ON DELETE CASCADE,
-    FOREIGN KEY (person_id, credit_key) REFERENCES person_credits (person_id, name_key),
+    FOREIGN KEY (person_id, credit_key) REFERENCES person_names (person_id, name_key),
     UNIQUE(work_id, person_id, position)
 ) STRICT;
 
@@ -774,14 +774,14 @@ CREATE TABLE IF NOT EXISTS release_person_roles (
     role TEXT NOT NULL CHECK (role IN ('writer', 'composer', 'lyricist', 'librettist', 'translator', 'reviser', 'scriptwriter', 'reconstructor', 'arranger', 'producer', 'engineer', 'mixer', 'mastering', 'performer', 'instrument', 'voice', 'stated')),
     role_words TEXT CHECK (role_words IS NULL OR role_words <> ''),
     qualifiers TEXT NOT NULL CHECK (json_valid(qualifiers) AND json_type(qualifiers) = 'array'),
-    -- One of the artist's other printed names (`person_credits`) this credit
+    -- One of the artist's other names (`person_names`) this credit
     -- prints; NULL prints the artist's own.
     credit_key TEXT,
     created_at TEXT NOT NULL,
     CHECK (CASE role WHEN 'stated' THEN role_words IS NOT NULL WHEN 'instrument' THEN role_words IS NOT NULL WHEN 'voice' THEN role_words IS NOT NULL WHEN 'performer' THEN 1 ELSE role_words IS NULL END),
     FOREIGN KEY (release_id) REFERENCES releases (id) ON DELETE CASCADE,
     FOREIGN KEY (person_id) REFERENCES people (id) ON DELETE CASCADE,
-    FOREIGN KEY (person_id, credit_key) REFERENCES person_credits (person_id, name_key),
+    FOREIGN KEY (person_id, credit_key) REFERENCES person_names (person_id, name_key),
     UNIQUE(release_id, person_id, position, source)
 ) STRICT;
 
@@ -874,7 +874,7 @@ CREATE TABLE IF NOT EXISTS track_people (
     created_at TEXT NOT NULL,
     FOREIGN KEY (track_id) REFERENCES tracks (id) ON DELETE CASCADE,
     FOREIGN KEY (person_id) REFERENCES people (id) ON DELETE CASCADE,
-    FOREIGN KEY (person_id, credit_key) REFERENCES person_credits (person_id, name_key),
+    FOREIGN KEY (person_id, credit_key) REFERENCES person_names (person_id, name_key),
     UNIQUE(track_id, position)
 ) STRICT;
 
@@ -900,14 +900,14 @@ CREATE TABLE IF NOT EXISTS track_person_roles (
     role TEXT NOT NULL CHECK (role IN ('writer', 'composer', 'lyricist', 'librettist', 'translator', 'reviser', 'scriptwriter', 'reconstructor', 'arranger', 'producer', 'engineer', 'mixer', 'mastering', 'performer', 'instrument', 'voice', 'stated')),
     role_words TEXT CHECK (role_words IS NULL OR role_words <> ''),
     qualifiers TEXT NOT NULL CHECK (json_valid(qualifiers) AND json_type(qualifiers) = 'array'),
-    -- One of the artist's other printed names (`person_credits`) this credit
+    -- One of the artist's other names (`person_names`) this credit
     -- prints; NULL prints the artist's own.
     credit_key TEXT,
     created_at TEXT NOT NULL,
     CHECK (CASE role WHEN 'stated' THEN role_words IS NOT NULL WHEN 'instrument' THEN role_words IS NOT NULL WHEN 'voice' THEN role_words IS NOT NULL WHEN 'performer' THEN 1 ELSE role_words IS NULL END),
     FOREIGN KEY (track_id) REFERENCES tracks (id) ON DELETE CASCADE,
     FOREIGN KEY (person_id) REFERENCES people (id) ON DELETE CASCADE,
-    FOREIGN KEY (person_id, credit_key) REFERENCES person_credits (person_id, name_key),
+    FOREIGN KEY (person_id, credit_key) REFERENCES person_names (person_id, name_key),
     UNIQUE(track_id, person_id, position, source)
 ) STRICT;
 

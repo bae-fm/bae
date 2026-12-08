@@ -106,7 +106,7 @@ struct ArtistAssignmentsSummaryTests {
                                         musicbrainzArtistId: nil,
                                         discogsArtistId: nil
                                     ),
-                                    creditName: BridgeCreditName(
+                                    creditName: BridgeOtherName(
                                         key: "first alias",
                                         name: "First Alias"
                                     )

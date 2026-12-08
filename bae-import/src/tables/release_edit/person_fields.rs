@@ -79,7 +79,7 @@ coven::fragment!(
         FROM form_raw AS assignment
         LEFT JOIN @bae_records::records::spread_fragments::PersonRow AS picked
                ON picked.person_id = assignment.person_id
-        LEFT JOIN @bae_records::records::spread_fragments::PersonCreditName AS printed
+        LEFT JOIN @bae_records::records::spread_fragments::PersonNameRow AS printed
                ON printed.person_id = assignment.person_id
               AND printed.name_key = assignment.credit_key
         WHERE assignment.part = 1

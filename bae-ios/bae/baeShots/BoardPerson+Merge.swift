@@ -30,7 +30,7 @@ extension BoardPerson {
             ],
             guitarCount: 15,
             producer: [BoardLibrary.album("Harbor Bells", "Ines Varga Trio", 1988)],
-            alsoCreditedAs: [BridgeCreditName(key: "mara-quil", name: "Mara Quil")]
+            alsoKnownAs: [BridgeOtherName(key: "mara-quil", name: "Mara Quil")]
         )
     )
 
@@ -38,7 +38,7 @@ extension BoardPerson {
         guitar: [BridgeAlbumAppearance],
         guitarCount: Int,
         producer: [BridgeAlbumAppearance],
-        alsoCreditedAs: [BridgeCreditName]? = nil
+        alsoKnownAs: [BridgeOtherName]? = nil
     ) -> Content {
         var roles = [("Guitar", guitar)]
         var roleCounts = ["Guitar": guitarCount]
@@ -59,7 +59,7 @@ extension BoardPerson {
             albumCount: 24,
             workCount: 31,
             roleCounts: roleCounts,
-            alsoCreditedAs: alsoCreditedAs,
+            alsoKnownAs: alsoKnownAs,
             roles: roles
         )
     }

@@ -76,7 +76,7 @@ coven::fragment!(
          JOIN people AS credited
            ON credited.id = (SELECT shown_person_id FROM person_shown_as
                              WHERE person_id = credit.person_id)
-         LEFT JOIN person_credits AS credit_name
+         LEFT JOIN person_names AS credit_name
                 ON credit_name.person_id = credit.person_id
                AND credit_name.name_key = credit.credit_key
          WHERE credit.album_id = @parent.id

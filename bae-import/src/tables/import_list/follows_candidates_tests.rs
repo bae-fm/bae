@@ -114,7 +114,7 @@ fn the_album_credits_print_as_one_line() {
                     musicbrainz_artist_id: Some(PICKED_MUSICBRAINZ.to_string()),
                     discogs_artist_id: None,
                 },
-                credit_name: Some(bae_records::credits::CreditName::of("Other Name")),
+                credit_name: Some(bae_records::credits::OtherName::of("Other Name")),
             },
             join: None,
         };
@@ -146,11 +146,11 @@ fn the_album_credits_print_as_one_line() {
             shown("First Artist, Printed Second, Renamed Artist")
         );
         let records = lib.records();
-        let other_name = bae_records::credits::CreditName::of("Other Name");
+        let other_name = bae_records::credits::OtherName::of("Other Name");
         let entered = |name: &str| bae_store::EnteredName::parse(name).unwrap();
         assert_eq!(
             lib.moved_after(async {
-                records.add_person_credit_name(&picked_id, &entered("Other Name")).await.unwrap()
+                records.add_person_other_name(&picked_id, &entered("Other Name")).await.unwrap()
             })
             .await,
             shown("First Artist, Printed Second, Other Name")
@@ -158,7 +158,7 @@ fn the_album_credits_print_as_one_line() {
         assert_eq!(
             lib.moved_after(async {
                 records
-                    .rename_person_credit_name(&picked_id, &other_name.key, &entered("Other NAME"))
+                    .rename_person_other_name(&picked_id, &other_name.key, &entered("Other NAME"))
                     .await
                     .unwrap()
             })
@@ -167,7 +167,7 @@ fn the_album_credits_print_as_one_line() {
         );
         assert_eq!(
             lib.moved_after(async {
-                records.remove_person_credit_name(&picked_id, &other_name.key).await.unwrap()
+                records.remove_person_other_name(&picked_id, &other_name.key).await.unwrap()
             })
             .await,
             shown("First Artist, Printed Second, Renamed Artist")

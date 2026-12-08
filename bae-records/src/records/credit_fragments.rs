@@ -2,7 +2,7 @@
 //! the credit lines a release's detail lists.
 
 // The track's own credits as a JSON array in list order, each the artist it
-// shows after merges, the other printed name it names and its join; no row for
+// shows after merges, the other name it names and its join; no row for
 // a track with none.
 coven::fragment!(
     TrackOwnCredits on tracks { credits: sql },
@@ -19,7 +19,7 @@ coven::fragment!(
     JOIN people AS credited
       ON credited.id = (SELECT shown_person_id FROM person_shown_as
                         WHERE person_id = credit.person_id)
-    LEFT JOIN person_credits AS credit_name
+    LEFT JOIN person_names AS credit_name
            ON credit_name.person_id = credit.person_id
           AND credit_name.name_key = credit.credit_key
     WHERE credit.track_id = @parent.id
@@ -105,7 +105,7 @@ coven::fragment!(
     JOIN people AS shown
       ON shown.id = (SELECT shown_person_id FROM person_shown_as
                      WHERE person_id = credit.person_id)
-    LEFT JOIN person_credits AS printed
+    LEFT JOIN person_names AS printed
            ON printed.person_id = credit.person_id AND printed.name_key = credit.credit_key
     UNION ALL
     SELECT track.release_id, 1, credit.track_id, track.position, 0, credit.position, 0,
@@ -117,7 +117,7 @@ coven::fragment!(
     JOIN people AS shown
       ON shown.id = (SELECT shown_person_id FROM person_shown_as
                      WHERE person_id = credit.person_id)
-    LEFT JOIN person_credits AS printed
+    LEFT JOIN person_names AS printed
            ON printed.person_id = credit.person_id AND printed.name_key = credit.credit_key
     UNION ALL
     SELECT track.release_id, 1, performed.track_id, track.position, 1, performed.position,
@@ -130,7 +130,7 @@ coven::fragment!(
     JOIN people AS shown
       ON shown.id = (SELECT shown_person_id FROM person_shown_as
                      WHERE person_id = credit.person_id)
-    LEFT JOIN person_credits AS printed
+    LEFT JOIN person_names AS printed
            ON printed.person_id = credit.person_id AND printed.name_key = credit.credit_key
     WHERE credit.role NOT IN (SELECT role FROM writing_credit_roles)
 "#

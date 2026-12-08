@@ -121,7 +121,7 @@ coven::read!(
     SELECT credit.person_id, credit.position, credit.join_phrase,
            credit_name.name_key, credit_name.name
     FROM album_people AS credit
-    LEFT JOIN person_credits AS credit_name
+    LEFT JOIN person_names AS credit_name
            ON credit_name.person_id = credit.person_id
           AND credit_name.name_key = credit.credit_key
     WHERE credit.album_id = :album
@@ -199,7 +199,7 @@ pub(super) fn set_records_on(
             let source_artists: Vec<DbAlbumPerson> = bae_store::statement_rows(tx, &statement)?
                 .into_iter()
                 .map(|row| {
-                    let credit = super::read::joined_credit_name(row.name_key, row.name)
+                    let credit = super::read::joined_other_name(row.name_key, row.name)
                         .map_err(|reason| DbError::unreadable("an album credit's name", reason))?;
                     Ok(DbAlbumPerson {
                         credit,

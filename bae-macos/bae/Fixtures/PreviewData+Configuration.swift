@@ -220,7 +220,7 @@ extension PreviewData {
     }
 
     /// Two library artists of one name for an artist field's search,
-    /// whatever is typed; the first found by another printed name.
+    /// whatever is typed; the first found by another name.
     static func artistSearch() -> BridgeListQueries<BridgeArtistSearchResult> {
         .fixed(
             [
@@ -233,7 +233,7 @@ extension PreviewData {
                         discogsArtistId: nil
                     ),
                     image: nil,
-                    matchedCreditName: "Artist Alias",
+                    matchedOtherName: "Artist Alias",
                     says: nil
                 ),
                 BridgeArtistSearchResult(
@@ -245,7 +245,7 @@ extension PreviewData {
                         discogsArtistId: nil
                     ),
                     image: nil,
-                    matchedCreditName: nil,
+                    matchedOtherName: nil,
                     says: nil
                 ),
             ],

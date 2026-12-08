@@ -145,7 +145,7 @@ coven::read!(
     SELECT credit.person_id, credit.position, credit.join_phrase,
            credit_name.name_key, credit_name.name
     FROM track_people AS credit
-    LEFT JOIN person_credits AS credit_name
+    LEFT JOIN person_names AS credit_name
            ON credit_name.person_id = credit.person_id
           AND credit_name.name_key = credit.credit_key
     WHERE credit.track_id = :track
@@ -523,10 +523,10 @@ impl Records {
 
 /// One credit as a test writes it back: the artist, its place, the other
 /// printed name it prints if any, and what follows it.
-type CreditForTest = (String, u32, Option<crate::credits::CreditName>, Option<String>);
+type CreditForTest = (String, u32, Option<crate::credits::OtherName>, Option<String>);
 
 /// One credit as a test writes it back, from the columns of a credit row
-/// and the other printed name it joins.
+/// and the other name it joins.
 fn credit_for_test(
     person_id: String,
     position: u32,
@@ -534,7 +534,7 @@ fn credit_for_test(
     name: Option<String>,
     join_phrase: Option<String>,
 ) -> Result<CreditForTest, DbError> {
-    let credit = super::read::joined_credit_name(name_key, name)
+    let credit = super::read::joined_other_name(name_key, name)
         .map_err(|reason| DbError::unreadable("a credit's name", reason))?;
     Ok((person_id, position, credit, join_phrase))
 }

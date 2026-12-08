@@ -9,7 +9,7 @@ use serde::{Deserialize, Serialize};
 /// One artist credited on an album or track.
 ///
 /// Either a library artist a person picked in the artist field, linked by its
-/// library id and, where they picked one, one of its other printed names; or
+/// library id and, where they picked one, one of its other names; or
 /// a credit: what a catalog, the files' tags, or the person's typing said. A
 /// credit claims nothing about the library. Which library artist it names, if
 /// any, is read against the library whenever the draft is shown (the import
@@ -17,7 +17,7 @@ use serde::{Deserialize, Serialize};
 /// commits it.
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
 pub enum PersonAssignment {
-    Picked { artist: ExistingPerson, credit_name: Option<bae_records::credits::CreditName> },
+    Picked { artist: ExistingPerson, credit_name: Option<bae_records::credits::OtherName> },
     Credit { credit: ArtistCredit },
 }
 
@@ -178,11 +178,11 @@ impl PersonAssignment {
     /// The credit name a write's link for this credit names, before the
     /// write resolves its artist: a picked artist's chosen one; for a credit,
     /// the name it prints, which the write keeps only where it is not the
-    /// resolved artist's own (see `bae_records::records::person_credit_names::settle_credit_name`).
-    pub fn link_credit(&self) -> Option<bae_records::credits::CreditName> {
+    /// resolved artist's own (see `bae_records::records::person_names::settle_other_name`).
+    pub fn link_credit(&self) -> Option<bae_records::credits::OtherName> {
         match self {
             Self::Picked { credit_name, .. } => credit_name.clone(),
-            Self::Credit { credit } => Some(bae_records::credits::CreditName::of(credit.printed())),
+            Self::Credit { credit } => Some(bae_records::credits::OtherName::of(credit.printed())),
         }
     }
 

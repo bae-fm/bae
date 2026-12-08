@@ -165,7 +165,7 @@ struct MacPersonPage: View {
                     .themeText(.title)
                     .lineLimit(2)
                     .padding(.bottom, ThemeSpace.inline)
-                if let names = head.alsoCreditedAs {
+                if let names = head.alsoKnownAs {
                     Text(
                         "Also credited as \(ListFormatter.localizedString(byJoining: names.map(\.name)))"
                     )

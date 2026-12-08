@@ -159,7 +159,7 @@ fn role_and_work_credits_link_the_names_their_catalogs_printed() {
 
     let rows = committed_rows(values);
 
-    let name_of = |credit: &Option<bae_records::credits::CreditName>| {
+    let name_of = |credit: &Option<bae_records::credits::OtherName>| {
         credit.as_ref().map(|credit| credit.name.clone())
     };
     assert_eq!(name_of(&rows.release_person_roles[0].credit).as_deref(), Some("Composer Printed"));

@@ -223,7 +223,7 @@ struct PersonEditSheet: View {
     // MARK: - Other names
 
     private var otherNames: some View {
-        let stored = (head.alsoCreditedAs ?? []).filter { !draft.removed.contains($0.key) }
+        let stored = (head.alsoKnownAs ?? []).filter { !draft.removed.contains($0.key) }
         let listed =
             stored.map { name in
                 IosOtherNames.Name(

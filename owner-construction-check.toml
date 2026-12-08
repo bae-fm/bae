@@ -1424,7 +1424,7 @@ homes = [
 ]
 tables = [
     "people",
-    "person_credits",
+    "person_names",
     "person_merges",
     "person_shown_as",
     "person_images",
@@ -1847,8 +1847,8 @@ tables = [
     "work_search",
     "artist_search_entry",
     "artist_search",
-    "artist_credit_search_entry",
-    "artist_credit_search",
+    "artist_other_name_search_entry",
+    "artist_other_name_search",
 ]
 
 # coreaudio-rs is `coreaudio` in source.

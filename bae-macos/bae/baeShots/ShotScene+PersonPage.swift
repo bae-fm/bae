@@ -152,7 +152,7 @@ extension ShotScene {
                 personId: name,
                 name: name,
                 picture: name == person.name ? cover(name) : nil,
-                alsoCreditedAs: nil,
+                alsoKnownAs: nil,
                 linked: [],
                 unlinked: []
             )
@@ -474,10 +474,10 @@ extension ShotScene {
                 personId: person.name,
                 name: person.name,
                 picture: person.hasPicture ? cover(person.name) : nil,
-                alsoCreditedAs: edit == .otherNames
+                alsoKnownAs: edit == .otherNames
                     ? [
-                        BridgeCreditName(key: "j-vale", name: "J. Vale"),
-                        BridgeCreditName(key: "juno-v", name: "Juno V."),
+                        BridgeOtherName(key: "j-vale", name: "J. Vale"),
+                        BridgeOtherName(key: "juno-v", name: "Juno V."),
                     ]
                     : nil,
                 linked: [
@@ -929,7 +929,7 @@ extension ShotScene {
                     discogsArtistId: nil
                 ),
                 image: picture,
-                matchedCreditName: nil,
+                matchedOtherName: nil,
                 says: nil
             ),
             sections: sections

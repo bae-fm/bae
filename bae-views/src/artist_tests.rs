@@ -303,7 +303,7 @@ async fn person_albums_order_by_year_then_title_with_unknown_years_last() {
     }
     library.write(&test_records(&db)).await;
     test_records(&db)
-        .add_person_credit_name(PERSON_A, &bae_store::EnteredName::parse("Artist Alias").unwrap())
+        .add_person_other_name(PERSON_A, &bae_store::EnteredName::parse("Artist Alias").unwrap())
         .await
         .unwrap();
 
@@ -311,7 +311,7 @@ async fn person_albums_order_by_year_then_title_with_unknown_years_last() {
     let head = page.head.expect("artist-a has album links and must resolve");
 
     assert_eq!(head.artist.id, PERSON_A);
-    assert_eq!(head.also_credited_as.expect("one other name").len(), 1);
+    assert_eq!(head.also_known_as.expect("one other name").len(), 1);
     assert_eq!(page.album_count, 5);
 
     let album_ids: Vec<&str> = page.albums.iter().map(|a| a.album.id.as_str()).collect();

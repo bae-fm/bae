@@ -54,7 +54,7 @@ pub(crate) enum AutomationPersonAssignment {
     /// names) where one is given, else by its own name.
     Picked {
         artist: AutomationExistingPerson,
-        credit_name: Option<AutomationCreditName>,
+        credit_name: Option<AutomationOtherName>,
     },
     Credit {
         credit: AutomationArtistCredit,
@@ -69,9 +69,9 @@ pub(crate) struct AutomationCredited {
     pub join: Option<String>,
 }
 
-/// One of an artist's other printed names: its folded key and the name.
+/// One of an artist's other names: its folded key and the name.
 #[derive(Debug, Clone, Serialize, Deserialize, JsonSchema)]
-pub(crate) struct AutomationCreditName {
+pub(crate) struct AutomationOtherName {
     pub key: String,
     pub name: String,
 }

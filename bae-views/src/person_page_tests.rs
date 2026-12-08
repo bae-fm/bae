@@ -120,7 +120,7 @@ async fn the_head_names_the_person_even_when_no_album_lists_them() {
     let mut live = views.subscribe_person_head(Some(PERSON.into()));
     let head = live.next_inline().await.unwrap().result.unwrap().expect("a head");
     assert_eq!(head.artist.name, "Person Name");
-    assert!(head.also_credited_as.is_none());
+    assert!(head.also_known_as.is_none());
     assert!(head.linked.is_empty());
     assert_eq!(head.unlinked, bae_catalogs::catalog::LookupCatalog::ALL);
     test_records(&db)
@@ -423,7 +423,7 @@ async fn the_head_lists_the_names_the_person_is_also_credited_as() {
     let records = test_records(&db);
     for name in ["Alias Two", "Alias One"] {
         records
-            .add_person_credit_name(PERSON, &bae_store::EnteredName::parse(name).unwrap())
+            .add_person_other_name(PERSON, &bae_store::EnteredName::parse(name).unwrap())
             .await
             .unwrap();
     }
@@ -438,7 +438,7 @@ async fn the_head_lists_the_names_the_person_is_also_credited_as() {
         .unwrap()
         .expect("a head");
 
-    let names = head.also_credited_as.expect("two other names");
+    let names = head.also_known_as.expect("two other names");
     let keyed: Vec<_> = names.iter().map(|name| (name.key.as_str(), name.name.as_str())).collect();
     assert_eq!(keyed, [("alias one", "Alias One"), ("alias two", "Alias Two")]);
 }
@@ -451,8 +451,8 @@ async fn a_name_two_merged_artists_hold_is_listed_once() {
     let (db, _tmp) = seeded().await;
     let records = test_records(&db);
     let name = bae_store::EnteredName::parse("Shared Alias").unwrap();
-    records.add_person_credit_name(PERSON, &name).await.unwrap();
-    records.add_person_credit_name(OTHER, &name).await.unwrap();
+    records.add_person_other_name(PERSON, &name).await.unwrap();
+    records.add_person_other_name(OTHER, &name).await.unwrap();
     records.merge_people(PERSON, OTHER, bae_records::KeptName::This).await.unwrap();
 
     let head = LibraryViews::new(db.clone())
@@ -464,7 +464,7 @@ async fn a_name_two_merged_artists_hold_is_listed_once() {
         .unwrap()
         .expect("a head");
 
-    let names: Vec<_> = head.also_credited_as.unwrap().into_iter().map(|name| name.name).collect();
+    let names: Vec<_> = head.also_known_as.unwrap().into_iter().map(|name| name.name).collect();
     assert_eq!(names, ["Other Name", "Shared Alias"]);
 }
 

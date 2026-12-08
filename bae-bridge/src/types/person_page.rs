@@ -14,7 +14,7 @@ pub struct BridgePersonHead {
     /// The names under the person's name ("Also credited as"), none when
     /// their credits print no other name. The editor lists them, and an edit
     /// renames or removes one by its key.
-    pub also_credited_as: Option<Vec<crate::types::BridgeCreditName>>,
+    pub also_known_as: Option<Vec<crate::types::BridgeOtherName>>,
     /// The catalog records the person links, one in each catalog, which the
     /// editor lists under *Linked to* and opens at their catalog pages.
     pub linked: Vec<BridgeLinkedRecord>,
@@ -34,19 +34,14 @@ pub struct BridgeLinkedRecord {
 
 impl BridgePersonHead {
     pub(crate) fn from_core(head: bae_views::person_page::PersonHead) -> Self {
-        let bae_views::person_page::PersonHead {
-            artist,
-            picture,
-            also_credited_as,
-            linked,
-            unlinked,
-        } = head;
+        let bae_views::person_page::PersonHead { artist, picture, also_known_as, linked, unlinked } =
+            head;
         Self {
             person_id: artist.id,
             name: artist.name,
             picture: picture.map(crate::types::BridgeImageRef::from_core),
-            also_credited_as: also_credited_as.map(|names| {
-                names.into_iter().map(crate::types::BridgeCreditName::from_core).collect()
+            also_known_as: also_known_as.map(|names| {
+                names.into_iter().map(crate::types::BridgeOtherName::from_core).collect()
             }),
             linked: linked
                 .into_iter()
