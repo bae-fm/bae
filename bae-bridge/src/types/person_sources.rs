@@ -319,6 +319,9 @@ pub enum BridgeCatalogSearchState {
     /// The artists the catalog lists, best match first.
     Found {
         matches: Vec<BridgeCatalogArtistMatch>,
+        /// The record a picker selects before the person picks one: the best
+        /// match's, and none when the catalog lists no artist.
+        selected_record_id: Option<String>,
     },
     /// The catalog is Discogs, which cannot be searched without a stored key.
     NeedsKey,
@@ -332,6 +335,7 @@ impl BridgeCatalogSearchState {
         match state {
             State::Searching => Self::Searching,
             State::Found(found) => Self::Found {
+                selected_record_id: found.first().map(|best| best.record_id.clone()),
                 matches: found.into_iter().map(BridgeCatalogArtistMatch::from_core).collect(),
             },
             State::NeedsKey => Self::NeedsKey,
@@ -339,3 +343,7 @@ impl BridgeCatalogSearchState {
         }
     }
 }
+
+#[cfg(test)]
+#[path = "person_sources_tests.rs"]
+mod tests;

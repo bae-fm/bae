@@ -219,7 +219,12 @@ extension ShotScene {
         var search = BridgeCatalogSearchState.searching
         switch modal {
         case .pictures(let shot): pictures = pictureSections(shot)
-        case .link: search = .found(matches: catalogMatches)
+        case .link:
+            // Core selects the best match, which MusicBrainz lists first.
+            search = .found(
+                matches: catalogMatches,
+                selectedRecordId: "7d1c0e52"
+            )
         default: menus = sourceMenus(modal?.editorShot ?? .plain)
         }
         return PersonSources.fixed(

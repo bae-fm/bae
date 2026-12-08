@@ -142,7 +142,15 @@ extension ShotScene {
             prepare: { library in
                 let answers = library.answers
                 library.personSources = PersonSources(
-                    searchCatalog: { _, _ in .fixed(.found(matches: matches), answers: answers) }
+                    searchCatalog: { _, _ in
+                        .fixed(
+                            .found(
+                                matches: matches,
+                                selectedRecordId: "7d1c0e52"
+                            ),
+                            answers: answers
+                        )
+                    }
                 )
             },
             isSheetDrawn: { $0.windowPresentsSheets(1) }

@@ -67,7 +67,7 @@ struct PersonLinkSheet: View {
         case .none, .searching:
             IosSpinner(Text("Searching \(catalogName)…"))
                 .padding(ThemeSpace.edge)
-        case .found(let matches):
+        case .found(let matches, _):
             IosSection {
                 IosList {
                     ForEach(matches, id: \.recordId) { match in

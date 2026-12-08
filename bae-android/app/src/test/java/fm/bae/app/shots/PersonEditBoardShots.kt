@@ -149,7 +149,7 @@ class PersonEditBoardShots : BaeBoardShot() {
                         catalog = BridgeLookupCatalog.MUSIC_BRAINZ,
                         name = "Juno Vale",
                         onNameChange = {},
-                        state = BridgeCatalogSearchState.Found(found),
+                        state = BridgeCatalogSearchState.Found(found, selectedRecordId = "1"),
                         failure = null,
                         onRetry = {},
                         onBack = {},

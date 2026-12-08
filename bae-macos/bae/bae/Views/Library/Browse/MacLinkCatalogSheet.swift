@@ -19,8 +19,9 @@ struct MacLinkCatalogSheet: View {
     private var name: String
     @State
     private var search = AsyncSubscriptionReader<BridgeCatalogSearchState>()
+    /// The match the person clicked, until the search starts again.
     @State
-    private var selectedId: String?
+    private var pickedId: String?
     @State
     private var linking: Task<Void, Never>?
 
@@ -80,8 +81,14 @@ struct MacLinkCatalogSheet: View {
         switch search.value {
         case .none, .searching:
             MacSpinner()
-        case .found(let matches):
-            MacCatalogMatches(matches: matches, selectedId: $selectedId)
+        case .found(let matches, _):
+            MacCatalogMatches(
+                matches: matches,
+                selectedId: Binding(
+                    get: { selectedId },
+                    set: { pickedId = $0 }
+                )
+            )
         case .needsKey:
             Text("Needs a key")
                 .themeText(.body)
@@ -93,8 +100,15 @@ struct MacLinkCatalogSheet: View {
         }
     }
 
+    /// The match Link links: the one the person clicked, or the one core
+    /// selects before they pick.
+    private var selectedId: String? {
+        guard case .found(_, let selected) = search.value else { return nil }
+        return pickedId ?? selected
+    }
+
     private func startSearch() {
-        selectedId = nil
+        pickedId = nil
         let (sources, catalog, name) = (sources, catalog, name)
         search.open(
             { try await sources.searchCatalog(catalog, name) },
