@@ -305,18 +305,20 @@ object AppSessionHolder {
     fun currentSession(): OpenLibrary? = current
 
     /**
-     * List [host]'s local libraries, publish the listing to [libraries], and
-     * return its libraries. When the listing fails, this function publishes
+     * List [host]'s local libraries, with the library [uiTestLaunch] creates
+     * when there are none, publish the listing to [libraries], and return its
+     * libraries. When the listing fails, this function publishes
      * the failure to [libraries] and throws it, so callers can show the error
      * instead of taking it for an empty device.
      */
     private suspend fun listLibraries(
         host: BridgeHost,
         context: Context,
+        uiTestLaunch: UiTestLaunch? = null,
     ): List<BridgeLibrary> {
         val result =
             try {
-                host.listLibraries()
+                initialLibraries(host, uiTestLaunch)
             } catch (e: BridgeException) {
                 // A cancelled listing found nothing out, so the last one stands.
                 val shown = context.displayError(e)
@@ -352,7 +354,8 @@ object AppSessionHolder {
         onScreen: (AppScreen) -> Unit,
     ) {
         onScreen(AppScreen.Loading(AppScreen.LoadingWork.FINDING_LIBRARIES))
-        val host = (context.applicationContext as BaeApp).host
+        val app = context.applicationContext as BaeApp
+        val host = app.host
         var notice: DisplayError? = null
         val remaining =
             try {
@@ -365,7 +368,7 @@ object AppSessionHolder {
                     }
                     notice = context.displayError(unfinished.error)
                 }
-                listLibraries(host, context)
+                listLibraries(host, context, app.uiTestLaunch)
             } catch (e: CancellationException) {
                 throw e
             } catch (e: BridgeException) {
@@ -423,11 +426,12 @@ object AppSessionHolder {
                         // The "Restore on launch" preference (default on): off
                         // starts with nothing in playback; the core keeps the
                         // resume row current either way.
-                        initApp(
+                        openLibraryHandle(
                             libraryId,
                             RestorePlaybackPref.load(context),
                             app.host,
                             progress.opening,
+                            app.uiTestLaunch,
                         )
                     }
                 }

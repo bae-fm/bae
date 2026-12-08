@@ -99,15 +99,27 @@ internal fun testStartSubscriptions(handle: FakeAppHandle): SessionStartSubscrip
 
 /**
  * Dispose this library as the app does, on the main thread with its looper running, and return once it has finished.
- * Disposing hands work back to the main thread (the player's close, the widget job's redraw), so a test that holds the
- * main thread in `runBlocking { dispose(null) }` can wait forever on work only that thread's looper could run.
+ * Disposing hands work back to the main thread (the player's close, the widget job's redraw).
  */
 internal fun OpenLibrary.disposeOnMain(scope: CoroutineScope) {
-    val disposing = scope.async { dispose(null) }
+    finishOnMain(scope, "dispose") { dispose(null) }
+}
+
+/**
+ * Run [work] in [scope] with the main thread's looper running, and return once it has finished, failing the test when
+ * it outlasts the hang guard. Work that hands steps back to the main thread waits forever in a test that holds the main
+ * thread in `runBlocking`, since only that thread's looper could run them; [what] names the work in the failure.
+ */
+internal fun <T> finishOnMain(
+    scope: CoroutineScope,
+    what: String,
+    work: suspend CoroutineScope.() -> T,
+): T {
+    val running = scope.async(block = work)
     val deadline = System.nanoTime() + HANG_GUARD_MS * 1_000_000
-    while (!disposing.isCompleted) {
-        check(System.nanoTime() < deadline) { "dispose did not finish within the hang guard" }
+    while (!running.isCompleted) {
+        check(System.nanoTime() < deadline) { "$what did not finish within the hang guard" }
         shadowOf(Looper.getMainLooper()).idle()
     }
-    runBlocking { disposing.await() }
+    return runBlocking { running.await() }
 }

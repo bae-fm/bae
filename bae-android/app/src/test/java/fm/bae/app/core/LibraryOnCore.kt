@@ -8,6 +8,7 @@ import fm.bae.app.counting
 import fm.bae.app.data.LibraryOpenProgress
 import fm.bae.app.disposeOnMain
 import fm.bae.app.playback.AudioFocus
+import fm.bae.app.processTemporaryTables
 import fm.bae.app.readsContext
 import fm.bae.app.testSession
 import kotlinx.coroutines.CoroutineScope
@@ -100,10 +101,3 @@ internal class LibraryOnCore(
         }
     }
 }
-
-/**
- * The folder for SQLite's temporary tables in this test process. Core names one folder for the whole process, as the
- * app names its cache folder at launch, and refuses another, so every test names this one. Test processes that run at
- * once share it: SQLite gives each temporary file a name of its own.
- */
-private fun processTemporaryTables(): File = File(System.getProperty("java.io.tmpdir"), "bae-temporary-tables").apply { mkdirs() }

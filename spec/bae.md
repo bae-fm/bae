@@ -7902,7 +7902,10 @@ A write's call returns before core runs the live queries the write changed, so
 a debug build of core counts those changes in each open library for the apps:
 each live query that a write changed, from the write until a run of the query
 returns, and each run's result from just before the run until the read that
-pulls it takes it. An interaction test counts the app settled once nothing
+pulls it takes it. An interaction test launches a debug build of the app on
+the real core, with the library's keys in memory. When the device has no
+library, the launch creates one, and the first library the launch opens holds
+the test's fixture. The test counts the app settled once nothing
 waits for core and the test's own idle wait finds nothing to compose, lay out or
 animate. A motion that repeats while it shows, such as the spinner, a looping
 drawing or a playing seek bar, never keeps the test waiting. A release build

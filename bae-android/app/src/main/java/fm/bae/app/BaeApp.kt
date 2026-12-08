@@ -9,11 +9,12 @@ import uniffi.bae_bridge.BridgeErrorCategory
 import uniffi.bae_bridge.BridgeException
 import uniffi.bae_bridge.BridgeHost
 import uniffi.bae_bridge.setTemporaryDirectory
+import java.io.File
 
 private const val TAG = "bae.BaeApp"
 private val logger = BaeLogger(TAG)
 
-class BaeApp : Application() {
+open class BaeApp : Application() {
     /**
      * The process-lifetime telemetry sink, built at startup and held for the
      * whole app run. The host and every library open require it; the open
@@ -55,6 +56,26 @@ class BaeApp : Application() {
     /** What the app waits for core to answer, for the whole run of a debug build. */
     val coreWaits: CoreWaits? = if (BuildConfig.DEBUG) CoreWaits() else null
 
+    /**
+     * The launch an interaction test makes of a debug build, which names the device it stands for and the fixture
+     * its first library opens on; null for every other launch.
+     */
+    open val uiTestLaunch: UiTestLaunch? get() = null
+
+    /**
+     * The folder SQLite keeps temporary tables in: the app's cache folder, since SQLite finds no folder of its own
+     * on Android.
+     */
+    protected open val temporaryTables: File get() = cacheDir
+
+    /**
+     * Gives core's Android code the JVM: coven's keystore, network watch, Block Store and certificate verifier reach
+     * it through the NDK context.
+     */
+    protected open fun giveCoreTheJvm() {
+        Keyring.initializeNdkContext(this)
+    }
+
     override fun onCreate() {
         super.onCreate()
         // Telemetry first, from compiled-in values only, so the sink exists for
@@ -63,21 +84,18 @@ class BaeApp : Application() {
         diagnostics = BaeDiagnostics.configure()
         BaeCrashReporting.configure(this)
         logger.info("application launched")
-        // Give the NDK context the application context before any key or
-        // network operation: coven's keystore, network watch, Block Store and
-        // certificate verifier all reach the JVM through it.
-        Keyring.initializeNdkContext(this)
+        // Before any key or network operation.
+        giveCoreTheJvm()
         // bae's directory lives under the app's private files dir: Android app
         // processes have no home directory of their own to put it under.
         // Building it creates it. The host opens the keystore every library's
         // keys live in, and fails as a keyring error when it can't; its other
         // failure is the OS refusing its onboarding runtime's worker threads.
-        // SQLite finds no folder for its temporary tables on Android, so the
-        // app's cache folder is named before any library opens. Any of these
-        // failing stops the launch at the startup error, titled by the step
-        // that failed.
+        // SQLite's folder for temporary tables is named before any library
+        // opens. Any of these failing stops the launch at the startup error,
+        // titled by the step that failed.
         try {
-            setTemporaryDirectory(cacheDir.absolutePath)
+            setTemporaryDirectory(temporaryTables.absolutePath)
             audioFocus = AudioFocus(this)
             host = BridgeHost(diagnostics, BridgeAppDir(filesDir.absolutePath), audioFocus)
         } catch (error: BridgeException) {
