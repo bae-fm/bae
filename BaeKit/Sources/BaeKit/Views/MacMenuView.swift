@@ -73,8 +73,7 @@
         /// The widest a detail line's words are, for a face at most
         /// `detailWidth` wide.
         static let detailTextWidth: CGFloat =
-            detailWidth - 2 * padding - 2 * ThemeSpace.related - markWidth
-            - ThemeSpace.compact
+            detailWidth - 3 * ThemeSpace.related - 2 * padding - markWidth
 
         /// The most lines a detail's words wrap to.
         static let detailLines = 4
@@ -413,10 +412,11 @@
             let dimmed = disabled && detail != .spinner
             let rowHeight = MacMenuMetrics.height(of: level.entries[index])
             // A line with a detail puts its mark beside its title, a line's
-            // space down, as the board's source menu does.
+            // space down, a related space from its words, as the board's
+            // source menu does.
             return HStack(
                 alignment: detail == nil ? .center : .top,
-                spacing: ThemeSpace.compact
+                spacing: detail == nil ? ThemeSpace.compact : ThemeSpace.related
             ) {
                 mark(checked, beside: detail == nil ? 0 : ThemeSpace.line)
                 if let image {
@@ -445,7 +445,13 @@
             }
             .themeText(.body)
             .padding(.leading, ThemeSpace.related)
-            .padding(.trailing, isPopUp ? ThemeSpace.edge : ThemeSpace.related)
+            // A pop-up's lines end an edge space from the face, but the
+            // board's source menu ends its two-line lines a related space
+            // from it.
+            .padding(
+                .trailing,
+                isPopUp && detail == nil ? ThemeSpace.edge : ThemeSpace.related
+            )
             .frame(
                 maxWidth: .infinity,
                 minHeight: rowHeight,
