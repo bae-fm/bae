@@ -120,7 +120,7 @@ struct LibrarySidePaneSpringTests {
             if ContinuousClock.now >= deadline {
                 throw Wait.Overdue(what: what, seconds: seconds)
             }
-            await Task.yield()
+            try await Task.sleep(for: .milliseconds(2))
         }
     }
 }
