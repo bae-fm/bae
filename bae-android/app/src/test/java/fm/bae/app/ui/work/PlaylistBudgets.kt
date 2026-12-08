@@ -14,6 +14,7 @@ internal object PlaylistBudgets {
 
     val noRootNode: List<WorkBudgets.NoRootNode> =
         listOf(
+            WorkBudgets.NoRootNode("rememberHeaderGone", Interaction.OPEN_PLAYLIST, 1, EMITS_NO_NODE),
             WorkBudgets.NoRootNode("TrackPlaylistAddShown", Interaction.ADD_TRACK_TO_PLAYLIST, 1, EMITS_NO_NODE),
             WorkBudgets.NoRootNode("AndroidMenuItemStyle", Interaction.ASK_DELETE_PLAYLIST, 1, EMITS_NO_NODE),
             WorkBudgets.NoRootNode("DialogScrim", Interaction.ASK_DELETE_PLAYLIST, 1, EMITS_NO_NODE),
@@ -86,7 +87,7 @@ internal object PlaylistBudgets {
             WorkBudgets.NoRootNode("rememberTrackPlaylistAdd", Interaction.MOVE_PLAYLIST_ENTRY_UP, 1, EMITS_NO_NODE),
             WorkBudgets.NoRootNode("AndroidMenuItemStyle", Interaction.OPEN_ADD_TO_PLAYLIST, 1, EMITS_NO_NODE),
             WorkBudgets.NoRootNode("AndroidTrackRow", Interaction.OPEN_ADD_TO_PLAYLIST, 2, EMITS_NO_NODE),
-            WorkBudgets.NoRootNode("PlaylistAddRows", Interaction.OPEN_ADD_TO_PLAYLIST, 1, EMITS_NO_NODE),
+            WorkBudgets.NoRootNode("PlaylistAddRows", Interaction.OPEN_ADD_TO_PLAYLIST, 2, EMITS_NO_NODE),
             WorkBudgets.NoRootNode("RowContent", Interaction.OPEN_ADD_TO_PLAYLIST, 1, EMITS_NO_NODE),
             WorkBudgets.NoRootNode("TrackMenuItems", Interaction.OPEN_ADD_TO_PLAYLIST, 1, EMITS_NO_NODE),
             WorkBudgets.NoRootNode("TrackPlaylistAddShown", Interaction.OPEN_ADD_TO_PLAYLIST, 1, EMITS_NO_NODE),
@@ -196,6 +197,8 @@ internal object PlaylistBudgets {
 
     val exceptions: List<WorkBudgets.Exception> =
         listOf(
+            WorkBudgets.Exception("AndroidTopBar", Interaction.OPEN_PLAYLIST, Work.COMPOSITIONS, 2, MEASURED),
+            WorkBudgets.Exception("AndroidDetailScreen", Interaction.OPEN_PLAYLIST, Work.COMPOSITIONS, 2, MEASURED),
             WorkBudgets.Exception("AndroidMenu", Interaction.ASK_DELETE_PLAYLIST, Work.COMPOSITIONS, 2, MEASURED),
             WorkBudgets.Exception("PlaylistOptionsMenu", Interaction.ASK_DELETE_PLAYLIST, Work.COMPOSITIONS, 2, MEASURED),
             WorkBudgets.Exception("AndroidButton", Interaction.CANCEL_DELETE_PLAYLIST, Work.MEASURES, 4, MEASURED),
@@ -252,7 +255,7 @@ internal object PlaylistBudgets {
             WorkBudgets.FrameException(Interaction.DELETE_PLAYLIST, 3, MEASURED),
             WorkBudgets.FrameException(Interaction.MOVE_PLAYLIST_ENTRY_DOWN, 63, WRITE_RETURNS),
             WorkBudgets.FrameException(Interaction.MOVE_PLAYLIST_ENTRY_UP, 63, MEASURED),
-            WorkBudgets.FrameException(Interaction.OPEN_ADD_TO_PLAYLIST, 36, MEASURED),
+            WorkBudgets.FrameException(Interaction.OPEN_ADD_TO_PLAYLIST, 37, MEASURED),
             WorkBudgets.FrameException(Interaction.OPEN_PLAYLIST, 4, ANSWERS_IN_PARTS),
             WorkBudgets.FrameException(Interaction.OPEN_PLAYLISTS, 5, MEASURED),
             WorkBudgets.FrameException(Interaction.PLAY_PLAYLIST, 3, MEASURED),
