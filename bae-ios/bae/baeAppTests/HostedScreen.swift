@@ -63,6 +63,13 @@ final class HostedScreen {
         )
     }
 
+    /// `root` alone, with what the app's root view installs over every
+    /// screen; closed when `test` ends.
+    static func view(_ root: some View, for test: XCTestCase) async throws -> HostedScreen {
+        _ = try await HostedApp.library()
+        return shown(root, for: test)
+    }
+
     private static func shown(_ root: some View, for test: XCTestCase) -> HostedScreen {
         let screen = HostedScreen(root)
         test.addTeardownBlock { await screen.close() }

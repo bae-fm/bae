@@ -24,9 +24,15 @@ struct LiveReadContainer<Value: Sendable, Content: View>: View {
 
     @State
     private var state = LiveReadState<Value>.reading
-    /// The read that runs while the view shows; Retry replaces it.
+    /// How many times Retry opened the read again: with the key, it names
+    /// the read the view's task opens.
     @State
-    private var reading: ScreenSubscription<PulledValues<Value>>?
+    private var retries = 0
+    /// How many reads the view's tasks have opened. Only the latest one
+    /// changes `state`: SwiftUI can begin a task for a new key, or for the
+    /// view shown again, before the task it ends has stopped its read.
+    @State
+    private var openings = 0
 
     init(
         key: AnyHashable = 0,
@@ -44,30 +50,38 @@ struct LiveReadContainer<Value: Sendable, Content: View>: View {
         // on an empty view, as a sheet draws while it reads.
         VStack(spacing: 0) {
             Color.clear.frame(height: 0)
-            content(state, read)
+            content(state) { retries += 1 }
         }
-        .task(id: key) {
-            state = .reading
-            read()
+        .task(id: Opening(key: key, retries: retries)) {
+            // Each task stops only the read it opened.
+            let reading = read()
             await Task.untilCancelled()
             reading?.stop()
-            reading = nil
         }
     }
 
-    /// Open the read, in place of the one that runs.
-    private func read() {
-        reading?.stop()
-        reading = nil
+    /// Open the read, which changes `state` until another opens; nil when
+    /// `open` throws, which fails it.
+    private func read() -> ScreenSubscription<PulledValues<Value>>? {
+        openings += 1
+        let opening = openings
+        state = .reading
         do {
-            reading = ScreenSubscription(
+            return ScreenSubscription(
                 try open(),
-                onValue: { state = .read($0) },
-                onError: { fail($0) }
+                onValue: { value in
+                    guard openings == opening else { return }
+                    state = .read(value)
+                },
+                onError: { error in
+                    guard openings == opening else { return }
+                    fail(error)
+                }
             )
         }
         catch {
             fail(error)
+            return nil
         }
     }
 
@@ -76,6 +90,12 @@ struct LiveReadContainer<Value: Sendable, Content: View>: View {
         guard let shown = DisplayError(error) else { return }
         state = .failed(shown)
     }
+}
+
+/// What the view's task reads: the key's read, opened again by each Retry.
+private struct Opening: Hashable {
+    let key: AnyHashable
+    let retries: Int
 }
 
 extension LiveReadState {
