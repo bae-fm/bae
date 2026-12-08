@@ -42,6 +42,9 @@ class AndroidTrackRowShots : BaeBoardShot() {
     fun androidComponentTrackRowPlaylist() = component("android.component.track-row.playlist") { Shown(listed()) }
 
     @Test
+    fun androidComponentTrackRowNoCover() = component("android.component.track-row.no-cover") { Shown(listed(cover = null)) }
+
+    @Test
     fun androidComponentTrackRowDragging() = component("android.component.track-row.dragging") { Shown(listed(), dragging = true) }
 
     @Test
@@ -122,13 +125,14 @@ private fun listed(
     lead: TrackLead? = null,
     mark: TrackMark = TrackMark.NONE,
     who: AvatarFace? = null,
+    cover: String? = "Northbound",
 ) = TrackRowData(
     title = "Low Tide Hours",
     line = "Mara Quill, Northbound",
     duration = "5:03",
     lead = lead,
     mark = mark,
-    listing = TrackListing(PreviewData.imageRef("Northbound"), who),
+    listing = TrackListing(cover?.let { PreviewData.imageRef(it) }, who),
 )
 
 private fun menu(withRemoval: Boolean = false) =

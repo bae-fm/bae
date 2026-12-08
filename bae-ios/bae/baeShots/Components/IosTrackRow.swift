@@ -30,6 +30,9 @@ extension ShotScene {
                 listedRow()
             }
         },
+        pictured("ios.component.track-row.no-cover") {
+            listedRow(cover: .cover(nil))
+        },
         pictured("ios.component.track-row.listed-playing") {
             listedRow(current: true)
         },
@@ -96,11 +99,12 @@ extension ShotScene {
         lead: IosTrackRowLead = .none,
         who: BridgeMemberRef? = nil,
         current: Bool = false,
-        dragging: Bool = false
+        dragging: Bool = false,
+        cover: IosLibraryRowArt = .cover(picture("Northbound"))
     ) -> IosTrackRow {
         IosTrackRow(
             lead: lead,
-            cover: .cover(picture("Northbound")),
+            cover: cover,
             title: "Low Tide Hours",
             line: "Mara Quill, Northbound",
             duration: "5:03",
