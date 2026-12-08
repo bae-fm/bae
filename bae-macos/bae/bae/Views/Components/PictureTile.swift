@@ -54,11 +54,10 @@ struct PictureTile: View {
             }
             .overlay {
                 // The board's ring lies outside the picture.
-                if selected {
-                    Circle()
-                        .inset(by: -Self.ring / 2)
-                        .stroke(Theme.accent, lineWidth: Self.ring)
-                }
+                Circle()
+                    .inset(by: -Self.ring / 2)
+                    .stroke(Theme.accent, lineWidth: Self.ring)
+                    .opacity(selected ? 1 : 0)
             }
     }
 }
