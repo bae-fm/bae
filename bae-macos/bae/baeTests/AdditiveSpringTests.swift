@@ -1,3 +1,4 @@
+import AppKit
 import QuartzCore
 import SwiftUI
 import Testing
@@ -17,8 +18,18 @@ struct AdditiveSpringTests {
     )
     func followsSpring(_ spring: Spring) throws {
         // A layer whose time stands still at its `timeOffset`, so that its
-        // presentation shows the animation at that time.
+        // presentation shows the animation at that time. Only a layer in a
+        // window's layer tree has a presentation.
+        let window = NSWindow(
+            contentRect: CGRect(x: 0, y: 0, width: 200, height: 200),
+            styleMask: [.borderless],
+            backing: .buffered,
+            defer: false
+        )
+        let content = try #require(window.contentView)
+        content.wantsLayer = true
         let layer = CALayer()
+        try #require(content.layer).addSublayer(layer)
         layer.actions = ["position": NSNull()]
         layer.speed = 0
         layer.position = .zero
