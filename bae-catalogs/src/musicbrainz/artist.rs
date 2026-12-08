@@ -45,7 +45,7 @@ pub struct MbArtist {
 /// What MusicBrainz says of an artist in its short fields, which tell two
 /// artists of one name apart: its disambiguation, type, country and life
 /// span.
-#[derive(Debug, Clone, Default, PartialEq, Eq)]
+#[derive(Debug, Clone, Default, PartialEq, Eq, serde::Serialize, serde::Deserialize)]
 pub struct MbArtistSays {
     pub disambiguation: Option<String>,
     pub kind: Option<MbArtistKind>,
@@ -63,7 +63,7 @@ impl MbArtistSays {
 }
 
 /// What kind of artist MusicBrainz says one is: its own fixed list.
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+#[derive(Debug, Clone, Copy, PartialEq, Eq, serde::Serialize, serde::Deserialize)]
 pub enum MbArtistKind {
     Person,
     Group,

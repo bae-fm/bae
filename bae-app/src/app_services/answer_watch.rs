@@ -3,7 +3,7 @@
 //! library: a pull answers once the library read has answered, then after each
 //! change of the answer or of the read.
 
-use bae_store::live_query::{LiveQueryError, LiveValues};
+use bae_store::live_query::{CancellableLiveQuery, LiveQueryError, LiveValues};
 
 /// The live read of the library that a watch pulls with an answer `S`: its
 /// next value, and a move to what the answer now says when the read depends
@@ -27,6 +27,57 @@ impl<S, L: Clone + PartialEq + Send + 'static> LibraryRead<S, L> for LiveValues<
     ) -> std::pin::Pin<Box<dyn std::future::Future<Output = Result<L, LiveQueryError>> + Send + '_>>
     {
         Box::pin(LiveValues::next(self))
+    }
+}
+
+/// A live read of the library asked about what the outside answer says: it
+/// moves to the request `request_of` makes of each new answer, and gives no
+/// value it read for a request the answer has since replaced.
+pub(super) struct AskedRead<S, R, V> {
+    query: CancellableLiveQuery<R, V>,
+    asked: R,
+    request_of: fn(&S) -> R,
+}
+
+impl<S, R, V> AskedRead<S, R, V> {
+    /// `query`, which starts asking `asked`, moved by `request_of`.
+    pub(super) fn new(
+        query: CancellableLiveQuery<R, V>,
+        asked: R,
+        request_of: fn(&S) -> R,
+    ) -> Self {
+        Self { query, asked, request_of }
+    }
+}
+
+impl<S, R, V> LibraryRead<S, V> for AskedRead<S, R, V>
+where
+    S: Send,
+    R: Clone + PartialEq + Send + Sync + 'static,
+    V: Clone + PartialEq + Send + 'static,
+{
+    fn next(
+        &mut self,
+    ) -> std::pin::Pin<Box<dyn std::future::Future<Output = Result<V, LiveQueryError>> + Send + '_>>
+    {
+        Box::pin(async move {
+            loop {
+                let event = self.query.next().await?;
+                if event.request == self.asked {
+                    return event.result.map_err(LiveQueryError::Query);
+                }
+            }
+        })
+    }
+
+    fn retarget(&mut self, answer: &S) -> Result<bool, LiveQueryError> {
+        let request = (self.request_of)(answer);
+        if request == self.asked {
+            return Ok(false);
+        }
+        self.query.set(request.clone())?;
+        self.asked = request;
+        Ok(true)
     }
 }
 

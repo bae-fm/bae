@@ -797,7 +797,6 @@ pub use person_catalogs::{
     CatalogSearchWatch, PersonCatalogError, PersonSourceMenusWatch, PersonSourcePicturesWatch,
 };
 mod answer_watch;
-mod source_pictures_kept;
 pub use answer_watch::AnswerWatch;
 mod catalog_people;
 pub use catalog_people::CatalogPeopleWatch;

@@ -357,10 +357,13 @@ async fn a_found_artist_reads_what_musicbrainz_says_of_it() {
     assert_eq!(said(SECOND), None);
 }
 
-/// The held records read answers which of the records asked about a library
-/// artist holds, and follows a write that gives an artist one of them.
+/// The unheld people read answers the people asked about whose record no
+/// library artist links, in the order asked, and follows a write that gives
+/// an artist one of the records.
 #[tokio::test]
-async fn the_held_records_read_follows_the_artists_that_hold_them() {
+async fn the_unheld_people_read_follows_the_artists_that_link_them() {
+    use bae_catalogs::artist_search::{CatalogArtistMatch, CatalogPerson, CatalogSays};
+    use bae_catalogs::catalog::LookupCatalog;
     let (db, _tmp) = temp_db(crate::TEST_SCHEMA).await;
     RecordsFixture::new()
         .artist(FIRST, "Artist Name A")
@@ -368,11 +371,21 @@ async fn the_held_records_read_follows_the_artists_that_hold_them() {
         .write(&test_records(&db))
         .await;
     let views = LibraryViews::new(db.clone());
-    let asked = super::CatalogRecords {
-        musicbrainz: vec!["mb-1".to_string(), "mb-2".to_string()],
-        discogs: vec!["d-1".to_string(), "d-9".to_string()],
+    let person = |catalog, record: &str| CatalogPerson {
+        catalog,
+        found: CatalogArtistMatch {
+            record_id: record.to_string(),
+            name: "Artist Name".to_string(),
+            says: CatalogSays::Discogs { thumbnail: None },
+        },
     };
-    let mut query = views.subscribe_held_catalog_records();
+    let asked = vec![
+        person(LookupCatalog::MusicBrainz, "mb-1"),
+        person(LookupCatalog::MusicBrainz, "mb-2"),
+        person(LookupCatalog::Discogs, "d-1"),
+        person(LookupCatalog::Discogs, "d-9"),
+    ];
+    let mut query = views.subscribe_unheld_catalog_people();
     query.requests().set(asked.clone()).unwrap();
     let mut event = query.next_inline().await.unwrap();
     while event.request != asked {
@@ -380,10 +393,7 @@ async fn the_held_records_read_follows_the_artists_that_hold_them() {
     }
     assert_eq!(
         event.result.unwrap(),
-        super::CatalogRecords {
-            musicbrainz: vec!["mb-1".to_string()],
-            discogs: vec!["d-1".to_string()]
-        }
+        [person(LookupCatalog::MusicBrainz, "mb-2"), person(LookupCatalog::Discogs, "d-9")]
     );
 
     RecordsFixture::new()
@@ -391,11 +401,11 @@ async fn the_held_records_read_follows_the_artists_that_hold_them() {
         .catalog_ids(SECOND, None, Some("mb-2"))
         .write(&test_records(&db))
         .await;
-    let held = tokio::time::timeout(HANG_GUARD, query.next_inline())
+    let unheld = tokio::time::timeout(HANG_GUARD, query.next_inline())
         .await
-        .expect("an artist holding an asked record wakes the read")
+        .expect("an artist linking an asked record wakes the read")
         .unwrap()
         .result
         .unwrap();
-    assert_eq!(held.musicbrainz, ["mb-1", "mb-2"]);
+    assert_eq!(unheld, [person(LookupCatalog::Discogs, "d-9")]);
 }

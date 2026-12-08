@@ -866,8 +866,8 @@ library people share, a *Suggested* label follows, over those people. A
 *Search* label follows, over the search field (placeholder "Find a person, or
 type a new name"). While the person searches, the library people it finds
 come next, then the people MusicBrainz and Discogs list under the typed name
-whose record no library person links (the first five of each catalog, and
-Discogs only on a device that stores a Discogs key), and last comes an
+whose record no library person links (the first five of each catalog the
+device asks, Discogs only with a stored Discogs key), and last comes an
 *Add “…” as a new person* row for the typed name. The dropdown has no heading
 for the field's kind. Every person is a library row: the person's picture,
 their name and a second line that describes them. A library person's says

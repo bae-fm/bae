@@ -9,8 +9,7 @@ use bae_catalogs::person_sources::{PersonSourcesRequest, SourcesSnapshot};
 use bae_catalogs::providers::CatalogSession;
 use bae_views::person_editor::PersonEditText;
 
-use super::answer_watch::{AnswerWatch, LibraryRead};
-use super::source_pictures_kept::{KeptFlags, KeptFollower};
+use super::answer_watch::{AnswerWatch, AskedRead, LibraryRead};
 
 /// Why a person's page could not ask the catalogs.
 #[derive(Debug, thiserror::Error)]
@@ -48,6 +47,10 @@ pub(super) type SourcesWatch<L, V> = AnswerWatch<SourcesSnapshot, L, V>;
 /// for the person copies it: pulled as the sources answer and as the person's
 /// kept pictures change, ended as the menus are.
 pub type PersonSourcePicturesWatch = SourcesWatch<KeptFlags, SourcePictureSections>;
+
+/// For each address asked, whether a picture kept for the person copies the
+/// source picture at it.
+pub(super) type KeptFlags = Vec<(String, bool)>;
 
 /// Where a search of a catalog's artists stands, pulled as it changes.
 pub type CatalogSearchWatch = crate::WatchedValues<CatalogSearchState, CatalogSearchState>;
@@ -117,10 +120,14 @@ impl AppServices {
         &self,
         person_id: &str,
     ) -> Result<PersonSourcePicturesWatch, PersonCatalogError> {
-        let kept = KeptFollower::new(
+        // The library answers for the addresses of the pictures the sources
+        // show, and the read moves to new addresses as the sources answer.
+        let kept = AskedRead::new(
             self.library
                 .manager()
                 .until_closed(self.library.views().subscribe_source_pictures_kept(person_id)),
+            Vec::new(),
+            SourcePictureSections::addresses,
         );
         self.watch_person_sources(person_id, kept, |snapshot, kept: &KeptFlags| {
             Some(SourcePictureSections::of(snapshot, kept))

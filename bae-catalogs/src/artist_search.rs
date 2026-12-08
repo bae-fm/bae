@@ -11,7 +11,7 @@ use crate::rate_limiter::CallClass;
 use crate::CatalogError;
 
 /// An artist a catalog's search found.
-#[derive(Debug, Clone, PartialEq, Eq)]
+#[derive(Debug, Clone, PartialEq, Eq, serde::Serialize, serde::Deserialize)]
 pub struct CatalogArtistMatch {
     pub record_id: String,
     pub name: String,
@@ -20,7 +20,7 @@ pub struct CatalogArtistMatch {
 
 /// What a catalog says of an artist its search found: each catalog says its
 /// own things.
-#[derive(Debug, Clone, PartialEq, Eq)]
+#[derive(Debug, Clone, PartialEq, Eq, serde::Serialize, serde::Deserialize)]
 pub enum CatalogSays {
     /// MusicBrainz says an artist's type, country, life span and
     /// disambiguation.
@@ -99,10 +99,27 @@ pub async fn search_catalog_artists(
 pub const PICKER_MATCHES_PER_CATALOG: usize = 5;
 
 /// A person a catalog found for the name typed into an artist picker.
-#[derive(Debug, Clone, PartialEq, Eq)]
+#[derive(Debug, Clone, PartialEq, Eq, serde::Serialize, serde::Deserialize)]
 pub struct CatalogPerson {
     pub catalog: LookupCatalog,
     pub found: CatalogArtistMatch,
+}
+
+impl CatalogPerson {
+    /// The credit picking the person makes: a new person by the catalog's
+    /// name for them, linked to their record.
+    pub fn credit(&self) -> crate::credits::ArtistCredit {
+        let record = Some(self.found.record_id.clone());
+        let (musicbrainz_artist_id, discogs_artist_id) = match self.catalog {
+            LookupCatalog::MusicBrainz => (record, None),
+            LookupCatalog::Discogs => (None, record),
+        };
+        crate::credits::ArtistCredit {
+            musicbrainz_artist_id,
+            discogs_artist_id,
+            ..crate::credits::ArtistCredit::named(self.found.name.clone())
+        }
+    }
 }
 
 /// Where the catalogs' search for the name typed into an artist picker
@@ -121,8 +138,7 @@ pub enum CatalogPeopleState {
 impl CatalogPeopleState {
     /// The answer that each catalog's finished search leaves: its first
     /// [`PICKER_MATCHES_PER_CATALOG`] people, or the catalog named as one
-    /// bae could not reach. Discogs refused for want of a stored key is no
-    /// catalog the picker asks, so it is neither.
+    /// bae could not reach.
     pub fn of(
         answers: impl IntoIterator<
             Item = (LookupCatalog, Result<Vec<CatalogArtistMatch>, CatalogError>),
@@ -140,7 +156,6 @@ impl CatalogPeopleState {
                         .take(PICKER_MATCHES_PER_CATALOG)
                         .map(|found| CatalogPerson { catalog, found }),
                 ),
-                Err(CatalogError::DiscogsNotConfigured) => {}
                 Err(error) => {
                     tracing::warn!("{catalog:?} could not be searched for a typed name: {error}");
                     unreachable.push(catalog);
@@ -150,33 +165,11 @@ impl CatalogPeopleState {
         Self::Answered { people, unreachable }
     }
 
-    /// The state without the people whose record `held` says a library
-    /// person holds already, since the picker lists that person among the
-    /// library's.
-    pub fn without_held(&self, held: impl Fn(LookupCatalog, &str) -> bool) -> Self {
+    /// The people the catalogs found: none while they search.
+    pub fn people(&self) -> &[CatalogPerson] {
         match self {
-            Self::Searching => Self::Searching,
-            Self::Answered { people, unreachable } => Self::Answered {
-                people: people
-                    .iter()
-                    .filter(|person| !held(person.catalog, &person.found.record_id))
-                    .cloned()
-                    .collect(),
-                unreachable: unreachable.clone(),
-            },
-        }
-    }
-
-    /// The records of the people the catalogs found, by catalog: none while
-    /// they search.
-    pub fn records(&self, catalog: LookupCatalog) -> Vec<String> {
-        match self {
-            Self::Searching => Vec::new(),
-            Self::Answered { people, .. } => people
-                .iter()
-                .filter(|person| person.catalog == catalog)
-                .map(|person| person.found.record_id.clone())
-                .collect(),
+            Self::Searching => &[],
+            Self::Answered { people, .. } => people,
         }
     }
 }

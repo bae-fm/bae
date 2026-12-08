@@ -210,47 +210,24 @@ coven::read!(
 "#
 );
 
-// Of the MusicBrainz and Discogs artist ids `musicbrainz` and `discogs` (JSON
-// arrays), each one a library artist holds, with its catalog.
+// Of the people a catalog found, `people` (a JSON array of
+// `bae_catalogs::artist_search::CatalogPerson`), each whose record no library
+// artist links, in the array's order.
 coven::read!(
-    HeldCatalogRecords(musicbrainz: String, discogs: String) {
-        held_catalog: String,
-        held_record: Option<String>
-    },
+    UnheldCatalogPeople(people: String) { person: Option<String> },
     r#"
-    SELECT 'musicbrainz' AS held_catalog, asked.value AS held_record
-    FROM json_each(:musicbrainz) AS asked
-    WHERE EXISTS (SELECT 1
-                  FROM @bae_records::records::browse_fragments::PersonRecord AS person
-                  WHERE person.musicbrainz_artist_id = asked.value)
-    UNION ALL
-    SELECT 'discogs' AS held_catalog, asked.value AS held_record
-    FROM json_each(:discogs) AS asked
-    WHERE EXISTS (SELECT 1
-                  FROM @bae_records::records::browse_fragments::PersonRecord AS person
-                  WHERE person.discogs_artist_id = asked.value)
+    SELECT found.value AS person
+    FROM json_each(:people) AS found
+    WHERE NOT EXISTS (
+              SELECT 1
+              FROM @bae_records::records::browse_fragments::PersonRecord AS held
+              WHERE (json_extract(found.value, '$.catalog') = 'MusicBrainz'
+                     AND held.musicbrainz_artist_id = json_extract(found.value, '$.found.record_id'))
+                 OR (json_extract(found.value, '$.catalog') = 'Discogs'
+                     AND held.discogs_artist_id = json_extract(found.value, '$.found.record_id')))
+    ORDER BY found.key
 "#
 );
-
-/// Catalog artist records, by catalog: what a read of the held ones asks
-/// about, and what it answers.
-#[derive(Debug, Clone, Default, PartialEq, Eq)]
-pub struct CatalogRecords {
-    pub musicbrainz: Vec<String>,
-    pub discogs: Vec<String>,
-}
-
-impl CatalogRecords {
-    /// Whether `record` of `catalog` is one of these.
-    pub fn contains(&self, catalog: bae_catalogs::catalog::LookupCatalog, record: &str) -> bool {
-        use bae_catalogs::catalog::LookupCatalog;
-        let records = match catalog {
-            LookupCatalog::MusicBrainz => &self.musicbrainz,
-            LookupCatalog::Discogs => &self.discogs,
-        };
-        records.iter().any(|held| held == record)
-    }
-}
 
 /// What an artist picker searches for: its text, and the one artist it
 /// never offers, as a merge's picker never offers the artist it merges.
@@ -388,32 +365,42 @@ impl LibraryViews {
             })
     }
 
-    /// Follow which of the catalog records the request asks about a library
-    /// artist holds, so the artist picker offers no catalog person the
-    /// library has. It starts asking about none; the caller moves it to
-    /// others through the request handle.
-    pub fn subscribe_held_catalog_records(
+    /// Follow which of the people a catalog found, the request, no library
+    /// artist links the record of, so the artist picker offers no catalog
+    /// person the library has. It starts asking about none; the caller moves
+    /// it to others through the request handle.
+    pub fn subscribe_unheld_catalog_people(
         &self,
-    ) -> coven::ReconfigurableLiveQuery<CatalogRecords, CatalogRecords, bae_store::DbError> {
+    ) -> coven::ReconfigurableLiveQuery<
+        Vec<bae_catalogs::artist_search::CatalogPerson>,
+        Vec<bae_catalogs::artist_search::CatalogPerson>,
+        bae_store::DbError,
+    > {
         self.store
-            .subscribe_reconfigurable(CatalogRecords::default(), |asked| {
-                Ok(HeldCatalogRecordsParams {
-                    musicbrainz: serde_json::json!(asked.musicbrainz).to_string(),
-                    discogs: serde_json::json!(asked.discogs).to_string(),
+            .subscribe_reconfigurable(Vec::new(), |asked| {
+                Ok(UnheldCatalogPeopleParams {
+                    people: serde_json::to_string(asked).map_err(|source| DbError::Encode {
+                        what: "the people a catalog found".to_string(),
+                        source,
+                    })?,
                 })
             })
             .process(|_, rows| {
-                let mut held = CatalogRecords::default();
-                // json_each's values carry no type, so a value of SQL null
-                // would read as none; the records asked about are texts.
-                for row in rows {
-                    let Some(record) = row.held_record else { continue };
-                    match row.held_catalog.as_str() {
-                        "musicbrainz" => held.musicbrainz.push(record),
-                        _ => held.discogs.push(record),
-                    }
-                }
-                Ok(held)
+                rows.into_iter()
+                    .map(|row| {
+                        // json_each gives each element of the array the read
+                        // was asked with, which the request's encoding wrote.
+                        let json = row.person.ok_or_else(|| DbError::Unreadable {
+                            what: "a person a catalog found".to_string(),
+                            stored: "null".to_string(),
+                        })?;
+                        serde_json::from_str(&json).map_err(|source| DbError::UnreadableJson {
+                            what: "a person a catalog found".to_string(),
+                            json,
+                            source,
+                        })
+                    })
+                    .collect()
             })
     }
 

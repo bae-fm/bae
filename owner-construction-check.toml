@@ -561,12 +561,9 @@ task_types = [
     "bae_app::watched_values::WatchedValues",
     # An outside answer's pulls, with a live read of the library to answer with.
     "bae_app::app_services::answer_watch::AnswerWatch",
-    # The live read of the library that a person's source pictures watch moves
-    # to the addresses the sources show.
-    "bae_app::app_services::source_pictures_kept::KeptFollower",
-    # The live read of the library that the catalog people watch moves to the
-    # records the catalogs found.
-    "bae_app::app_services::catalog_people::HeldRecordsFollower",
+    # The live read of the library that an answer watch moves to what the
+    # answer says.
+    "bae_app::app_services::answer_watch::AskedRead",
     "bae_bridge::screens::setup::BridgeLibrarySetup",
     "bae_bridge::screens::setup::BridgeLibraryOpening",
     "bae_bridge::screens::closing::BridgeLibraryClosing",
@@ -829,13 +826,9 @@ task_types = [
 ]
 # Starts a list view's task with the list's reads; its handle stops it.
 "bae-app/src/app_services/list_reads.rs" = ["AppServices::open_list_view"]
-# Builds an answer watch with the state its pulls keep of its two inputs.
-"bae-app/src/app_services/answer_watch.rs" = ["AnswerWatch::new"]
-# Builds the catalog people's held-records read with the records it last asked
-# about.
-"bae-app/src/app_services/catalog_people.rs" = ["HeldRecordsFollower::new"]
-# Builds the source pictures' kept read with the addresses it last asked for.
-"bae-app/src/app_services/source_pictures_kept.rs" = ["KeptFollower::new"]
+# Builds an answer watch with the state its pulls keep of its two inputs, and
+# the asked read with the request it last asked.
+"bae-app/src/app_services/answer_watch.rs" = ["AnswerWatch::new", "AskedRead::new"]
 # Starts the identification queue's task; its handle stops it.
 # The service that makes the import list's pictures starts with the import
 # handle that asks it.

@@ -462,45 +462,21 @@ async fn a_source_pictures_bytes_come_from_the_cache() {
     assert!(services.source_picture_bytes("https://img.example.test/none.jpg").await.is_err());
 }
 
-/// Catalogs whose every request is answered with `body`, a JSON document.
-async fn answering_catalogs(body: &'static str) -> bae_catalogs::fake_catalogs::FakeCatalogs {
-    use tokio::io::{AsyncReadExt, AsyncWriteExt};
-    let listener =
-        tokio::net::TcpListener::bind("127.0.0.1:0").await.expect("test listener should bind");
-    let origin = format!("http://{}", listener.local_addr().expect("the listener has an address"));
-    bae_util::test_spawn::task(async move {
-        while let Ok((mut stream, _)) = listener.accept().await {
-            bae_util::test_spawn::task(async move {
-                let mut request = Vec::new();
-                let mut chunk = [0u8; 1024];
-                while !request.windows(4).any(|end| end == b"\r\n\r\n") {
-                    match stream.read(&mut chunk).await {
-                        Ok(0) | Err(_) => return,
-                        Ok(read) => request.extend_from_slice(&chunk[..read]),
-                    }
-                }
-                let response = format!(
-                    "HTTP/1.1 200 OK\r\nContent-Type: application/json\r\nContent-Length: {}\r\nConnection: close\r\n\r\n{body}",
-                    body.len()
-                );
-                drop(stream.write_all(response.as_bytes()).await);
-            });
-        }
-    });
-    let http = bae_util::http::Http::for_test().serve_every_host(&origin);
-    bae_catalogs::fake_catalogs::FakeCatalogs::over(http)
-}
-
 /// The catalogs' people for a typed name leave out the person whose record a
 /// library person links, and Discogs, which this device keeps no key for, is
 /// neither searched nor named as out of reach.
 #[tokio::test]
 async fn catalog_people_leave_out_the_records_the_library_holds() {
     use bae_catalogs::artist_search::CatalogPeopleState;
-    let catalogs = answering_catalogs(
+    let host = bae_util::test_host::FakeHost::start().await;
+    host.route(
+        "",
+        200,
         r#"{"artists":[{"id":"mb-1","name":"Test Artist"},{"id":"mb-2","name":"Test Artist","disambiguation":"another"}]}"#,
-    )
-    .await;
+    );
+    let catalogs = bae_catalogs::fake_catalogs::FakeCatalogs::over(
+        bae_util::http::Http::for_test().serve_every_host(host.base_url()),
+    );
     let (services, _track_ids, _temp_dir) = playing_app_services_asking(1, catalogs).await;
     let artist = bae_util::test_ids::test_uuid("e36744a5-1a36-460f-891c-e7e558034edf");
     services

@@ -808,6 +808,7 @@ dependencies = [
  "bae-util",
  "bae-views",
  "coven",
+ "futures-util",
  "keyring-core",
  "serde_json",
  "thiserror 2.0.21",

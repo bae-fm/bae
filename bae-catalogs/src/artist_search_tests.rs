@@ -103,8 +103,7 @@ fn matches(prefix: &str, count: usize) -> Vec<CatalogArtistMatch> {
 }
 
 /// The picker's answer is each catalog's first few people, MusicBrainz's
-/// first whatever order the answers came in, and names a catalog that failed;
-/// Discogs refused for want of a key is left out without a word.
+/// first whatever order the answers came in, and names a catalog that failed.
 #[test]
 fn the_pickers_answer_takes_each_catalogs_best_and_names_the_failed() {
     let answered = CatalogPeopleState::of([
@@ -118,35 +117,41 @@ fn the_pickers_answer_takes_each_catalogs_best_and_names_the_failed() {
     assert_eq!(records, ["m-0", "m-1", "m-2", "m-3", "m-4", "d-0", "d-1"]);
     assert!(unreachable.is_empty());
 
-    let no_key = CatalogPeopleState::of([
+    let failed = CatalogPeopleState::of([
         (
             LookupCatalog::MusicBrainz,
             Err(CatalogError::MusicBrainz(crate::musicbrainz::MusicBrainzError::Timeout)),
         ),
-        (LookupCatalog::Discogs, Err(CatalogError::DiscogsNotConfigured)),
+        (LookupCatalog::Discogs, Ok(matches("d", 1))),
     ]);
     assert_eq!(
-        no_key,
+        failed,
         CatalogPeopleState::Answered {
-            people: Vec::new(),
+            people: vec![CatalogPerson {
+                catalog: LookupCatalog::Discogs,
+                found: matches("d", 1).remove(0)
+            }],
             unreachable: vec![LookupCatalog::MusicBrainz]
         }
     );
 }
 
-/// A person whose record the library holds leaves the answer, and the
-/// records the answer asks about are those of the people it found.
+/// Picking a catalog's person credits a new person by the catalog's name for
+/// them, linked to their record in that catalog alone.
 #[test]
-fn the_pickers_answer_leaves_out_held_records() {
-    let answered = CatalogPeopleState::of([
-        (LookupCatalog::MusicBrainz, Ok(matches("m", 2))),
-        (LookupCatalog::Discogs, Ok(matches("d", 1))),
-    ]);
-    assert_eq!(answered.records(LookupCatalog::MusicBrainz), ["m-0", "m-1"]);
-    assert_eq!(CatalogPeopleState::Searching.records(LookupCatalog::Discogs), Vec::<String>::new());
+fn a_catalog_persons_credit_links_their_record() {
+    let person = |catalog| CatalogPerson { catalog, found: matches("r", 1).remove(0) };
 
-    let kept = answered
-        .without_held(|catalog, record| catalog == LookupCatalog::MusicBrainz && record == "m-1");
-    assert_eq!(kept.records(LookupCatalog::MusicBrainz), ["m-0"]);
-    assert_eq!(kept.records(LookupCatalog::Discogs), ["d-0"]);
+    let musicbrainz = person(LookupCatalog::MusicBrainz).credit();
+    let discogs = person(LookupCatalog::Discogs).credit();
+
+    assert_eq!(musicbrainz.name, "Test Artist");
+    assert_eq!(
+        (musicbrainz.musicbrainz_artist_id.as_deref(), musicbrainz.discogs_artist_id),
+        (Some("r-0"), None)
+    );
+    assert_eq!(
+        (discogs.musicbrainz_artist_id, discogs.discogs_artist_id.as_deref()),
+        (None, Some("r-0"))
+    );
 }
