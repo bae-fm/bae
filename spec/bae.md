@@ -7987,8 +7987,8 @@ library's live queries to the reads that pull them (§11.5). The motions are the
 window's clock's motions, such as the side pane's, the Core Animation
 animations of the window's layers, such as the album grid's springs, and every
 SwiftUI animation. Animations that repeat until their view goes, such as the
-progress bar's march, the storage wait's arc and the logo, never keep the app
-from settling. BaeKit counts the unanswered reads in its read path, in debug
+progress bar's march, the storage wait's arc, the logo and the text caret's
+blink, never keep the app from settling. BaeKit counts the unanswered reads in its read path, in debug
 builds only: each screen read until its first value or failure, each item a
 detail read moves to until the value of that item arrives, each image
 until it is decoded or fails, and each answer a fixture owes. A read that

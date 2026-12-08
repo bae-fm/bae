@@ -6,8 +6,8 @@
     /// that waits for it before it reads what the interaction did: no view of
     /// the window waits to lay out, no motion with an end runs, and no read is
     /// unanswered. Animations that repeat until their view goes, such as the
-    /// progress bar's march, the storage wait's arc and the logo, never keep
-    /// the app from settling.
+    /// progress bar's march, the storage wait's arc, the logo and the text
+    /// caret's blink, never keep the app from settling.
     @MainActor
     enum Settled {
         /// What keeps the app from settling, in words a test's failure
@@ -78,6 +78,12 @@
         }
 
         private static func animating(_ layer: CALayer) -> CALayer? {
+            // AppKit's text caret blinks for as long as a field has focus,
+            // each blink a Core Animation animation with an end, so it
+            // repeats until its view goes.
+            guard !(layer.delegate is NSTextInsertionIndicator) else {
+                return nil
+            }
             let now = layer.convertTime(CACurrentMediaTime(), from: nil)
             let runs = (layer.animationKeys() ?? [])
                 .contains { key in
