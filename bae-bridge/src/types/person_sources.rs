@@ -334,16 +334,12 @@ impl BridgeCatalogSearchState {
         use bae_catalogs::artist_search::CatalogSearchState as State;
         match state {
             State::Searching => Self::Searching,
-            State::Found(found) => Self::Found {
-                selected_record_id: found.first().map(|best| best.record_id.clone()),
-                matches: found.into_iter().map(BridgeCatalogArtistMatch::from_core).collect(),
+            State::Found { matches, selected_record_id } => Self::Found {
+                matches: matches.into_iter().map(BridgeCatalogArtistMatch::from_core).collect(),
+                selected_record_id,
             },
             State::NeedsKey => Self::NeedsKey,
             State::Unreachable => Self::Unreachable,
         }
     }
 }
-
-#[cfg(test)]
-#[path = "person_sources_tests.rs"]
-mod tests;

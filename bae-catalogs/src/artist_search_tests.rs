@@ -76,10 +76,18 @@ async fn a_finished_search_is_a_state_a_screen_shows() {
     let origin = routed_server(vec![("/ws/2/artist", 200, MB_SEARCH.to_string())]).await;
     let providers = FakeCatalogs::over(http_over(&origin)).providers();
     let found = search_catalog_artists(&providers, None, LookupCatalog::MusicBrainz, "Test Artist");
-    assert!(matches!(
-        CatalogSearchState::of(found.await),
-        CatalogSearchState::Found(artists) if artists.len() == 2
-    ));
+    let CatalogSearchState::Found { matches, selected_record_id } =
+        CatalogSearchState::of(found.await)
+    else {
+        panic!("a search that answers lists what it found");
+    };
+    assert_eq!(matches.len(), 2);
+    // A picker selects the best match, which the search lists first.
+    assert_eq!(selected_record_id.as_deref(), Some(matches[0].record_id.as_str()));
+    assert_eq!(
+        CatalogSearchState::of(Ok(Vec::new())),
+        CatalogSearchState::Found { matches: Vec::new(), selected_record_id: None }
+    );
 
     let needs_key =
         search_catalog_artists(&providers, None, LookupCatalog::Discogs, "Test Artist").await;

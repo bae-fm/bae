@@ -35,7 +35,12 @@ pub enum CatalogSearchState {
     Searching,
     /// The artists the catalog lists, best match first; none when it lists
     /// none.
-    Found(Vec<CatalogArtistMatch>),
+    Found {
+        matches: Vec<CatalogArtistMatch>,
+        /// The record a picker selects before the person picks one: the best
+        /// match's, and none when the catalog lists no artist.
+        selected_record_id: Option<String>,
+    },
     /// The catalog is Discogs, which cannot be searched without a stored key.
     NeedsKey,
     /// The catalog could not be reached, or answered with an error.
@@ -47,7 +52,10 @@ impl CatalogSearchState {
     /// key, or a catalog out of reach.
     pub fn of(search: Result<Vec<CatalogArtistMatch>, CatalogError>) -> Self {
         match search {
-            Ok(found) => Self::Found(found),
+            Ok(found) => Self::Found {
+                selected_record_id: found.first().map(|best| best.record_id.clone()),
+                matches: found,
+            },
             Err(CatalogError::DiscogsNotConfigured) => Self::NeedsKey,
             Err(error) => {
                 tracing::warn!("a catalog could not be searched for a person: {error}");
