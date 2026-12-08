@@ -1,0 +1,60 @@
+name: Unused pub items
+
+# Lists the `pub` items that no code of bae or coven uses, with coven's
+# unused-pub check over both repos as one (coven's
+# tools/typed-lints/clippy.sh --unused-pub --with). The check takes coven's
+# crates from a checkout of the revision bae pins, so bae's uses of coven's
+# items count, and names each item that bae's build generates at its
+# `fragment!` or `read!` call. The step prints the list and passes whatever
+# the list holds; it fails only when a build fails. It runs on main only: its
+# two builds take too long for every pull request.
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: false
+
+env:
+  CARGO_TERM_COLOR: always
+
+jobs:
+  list:
+    name: List unused pub items
+    runs-on: macos-26
+    steps:
+    - name: Checkout code
+      uses: actions/checkout@v6
+
+    - name: Setup macOS environment
+      uses: ./.github/actions/setup-macos
+
+    - name: Setup Rust environment
+      uses: ./.github/actions/setup-rust
+
+    # Outside bae's folder: the report reads each build's records of the
+    # crates under that build's own root, so coven's root can't be inside
+    # bae's.
+    - name: Checkout the coven revision bae pins
+      run: |
+        set -euo pipefail
+        revision=$(sed -n 's/^coven = .*rev = "\([0-9a-f]*\)".*/\1/p' Cargo.toml)
+        test -n "$revision"
+        coven="$RUNNER_TEMP/coven"
+        git init --quiet "$coven"
+        git -C "$coven" fetch --quiet --depth 1 https://github.com/bae-fm/coven "$revision"
+        git -C "$coven" checkout --quiet FETCH_HEAD
+        echo "COVEN_CHECKOUT=$coven" >> "$GITHUB_ENV"
+
+    # sccache would answer a workspace crate's compile from its cache and
+    # skip the typed lints' driver, which writes the crate's record, so the
+    # check runs without it.
+    - name: List unused pub items
+      env:
+        RUSTC_WRAPPER: ''
+      run: |
+        "$COVEN_CHECKOUT/tools/typed-lints/clippy.sh" --workspace --all-targets --all-features \
+          --unused-pub --with "$GITHUB_WORKSPACE"
