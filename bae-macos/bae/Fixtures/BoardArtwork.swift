@@ -116,9 +116,11 @@ final class BoardArtwork {
             filter.inputImage = CIImage(data: picture)
             filter.saturation = 0
             filter.contrast = 1.1
+            // CSS filters work on sRGB values, where Core Image works in
+            // linear light unless told otherwise.
             guard let image = filter.outputImage,
                 let space = CGColorSpace(name: CGColorSpace.sRGB),
-                let jpeg = CIContext()
+                let jpeg = CIContext(options: [.workingColorSpace: space])
                     .jpegRepresentation(
                         of: image,
                         colorSpace: space
