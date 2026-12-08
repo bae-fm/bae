@@ -1340,7 +1340,6 @@ dependencies = [
 name = "bae-store"
 version = "0.0.0-dev"
 dependencies = [
- "bae-app-dir",
  "bae-desktop-cfg",
  "bae-fragments-build",
  "bae-schema-manifest",

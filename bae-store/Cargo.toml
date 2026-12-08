@@ -37,8 +37,6 @@ hex = { workspace = true }
 # The select and channels the sync-state follower waits on, and the runtime a
 # blocking reader of a stored file waits on.
 tokio = { workspace = true, features = ["rt", "sync"] }
-# A test store's app directory.
-bae-app-dir = { workspace = true, features = ["test-utils"], optional = true }
 # The schema checks read the triggers' `UPDATE OF` columns.
 regex = { workspace = true, optional = true }
 # KeptSeeds names the kept seeds' folder after a hash of what built them, and
@@ -47,7 +45,6 @@ sha2 = { workspace = true, optional = true }
 uuid = { workspace = true, optional = true }
 
 [dev-dependencies]
-bae-app-dir = { workspace = true, features = ["test-utils"] }
 bae-util = { workspace = true, features = ["test-utils"] }
 coven = { workspace = true, features = ["test-utils"] }
 tokio = { workspace = true, features = ["macros", "rt", "rt-multi-thread", "time"] }
@@ -70,7 +67,6 @@ oauth-providers = []
 # crate that builds on this one. Dev/test-only: a production build never
 # enables it.
 test-utils = [
-    "dep:bae-app-dir",
     "dep:regex",
     "dep:sha2",
     "dep:uuid",

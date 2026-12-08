@@ -15,16 +15,16 @@ use coven::{ClockRef, Coven, StoreId};
 
 use crate::{configure_store, Schema, Store, TestSources};
 
-/// A new store on `schema` with its folder under `app_dir`, and the keychain
+/// A new store on `schema` in the coven folder `coven_dir`, and the keychain
 /// entries it opens with saved at `keychain`. Close it before copying the
 /// folder.
 pub async fn create_kept(
     schema: Schema,
-    app_dir: &Path,
+    coven_dir: &Path,
     keychain: &Path,
     clock: ClockRef,
 ) -> Store {
-    let installation = Coven::in_memory(coven_app_dir(app_dir));
+    let installation = Coven::in_memory(coven_dir.to_path_buf());
     let sources = TestSources::on(&clock);
     let handle = crate::test_devices::create_test_store(
         sources.builder(&installation),
@@ -39,29 +39,19 @@ pub async fn create_kept(
 }
 
 /// The store `id` that `create_kept` made, in a copy of its closed folder at
-/// `app_dir`, over a copy of the keychain file saved at `keychain`.
+/// `coven_dir`, over a copy of the keychain file saved at `keychain`.
 pub async fn open_kept(
     schema: Schema,
-    app_dir: &Path,
+    coven_dir: &Path,
     keychain: &Path,
     id: StoreId,
     clock: ClockRef,
 ) -> Store {
     let sources = TestSources::on(&clock);
-    let (_, handle) = open_over_saved_keychain(
-        schema,
-        &coven_app_dir(app_dir),
-        keychain,
-        id,
-        &sources,
-        |builder| builder,
-    )
-    .await;
+    let (_, handle) =
+        open_over_saved_keychain(schema, coven_dir, keychain, id, &sources, |builder| builder)
+            .await;
     sources.store(handle)
-}
-
-fn coven_app_dir(app_dir: &Path) -> PathBuf {
-    bae_app_dir::AppDir::at(app_dir).expect("create the app directory").coven_app_dir()
 }
 
 /// Writes the rows of `start..end` into a store, with originals for the files
@@ -140,6 +130,7 @@ impl KeptSeeds {
                 }
                 std::fs::create_dir_all(&building).expect("create the seed folder");
                 let app = building.join("app");
+                std::fs::create_dir_all(&app).expect("create the coven folder");
                 let keychain = building.join("keychain");
                 let (store, from) = match &previous {
                     Some((from, before)) => {
@@ -187,7 +178,7 @@ pub(crate) async fn open_blank_copy(
     directory: &Path,
     sources: &TestSources,
 ) -> coven::CovenHandle {
-    blank_store_in(schema, &coven_app_dir(directory), sources, |builder| builder).await.1
+    blank_store_in(schema, directory, sources, |builder| builder).await.1
 }
 
 /// A copy of the blank store of `schema`, opened in a new installation at
