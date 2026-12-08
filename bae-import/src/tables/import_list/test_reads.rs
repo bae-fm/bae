@@ -127,7 +127,7 @@ coven::read!(
 // Every row of the placement as `Placement` states it, with its paths as text.
 #[cfg(test)]
 coven::read!(
-    writer EveryPlacementStated {
+    EveryPlacementStated {
         watched: String,
         key_text: String,
         placement_listed_row: Option<String>

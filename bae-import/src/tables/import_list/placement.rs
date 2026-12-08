@@ -10,7 +10,7 @@
 // releases), and, for a release or a folder that failed validation, its
 // `ListedRow` document, which `row_columns` decodes; NULL for a header.
 coven::fragment!(
-    Placement {
+    Placement complete {
         placement_key: Vec<u8>,
         placement_watched_folder: Vec<u8>,
         placement_kind: String,
