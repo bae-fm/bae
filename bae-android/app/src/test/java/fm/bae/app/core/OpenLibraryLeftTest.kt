@@ -26,10 +26,14 @@ class OpenLibraryLeftTest {
         compose.launched(compose.activity.application as BaeTestApp)
         compose.openLibraries()
 
-        val counter = compose.counting { compose.chooseRemoveOnOpenLibrary() }
+        // The app closes the library and lists the device's libraries on its own threads, which the app's waits do
+        // not count, so the interaction ends when the welcome's question shows.
+        val counter =
+            compose.counting {
+                compose.chooseRemoveOnOpenLibrary()
+                compose.waitUntilShown(REMOVE_ASK, substring = true)
+            }
 
-        compose.waitUntilShown(REMOVE_ASK, substring = true)
-        compose.waitForIdle()
         compose.requireShown("Cancel")
         assertEquals(emptyList<String>(), WorkBudgets.overBudget(Interaction.LEAVE_OPEN_LIBRARY, counter))
     }

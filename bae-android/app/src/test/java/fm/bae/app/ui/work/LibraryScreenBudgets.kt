@@ -2,11 +2,11 @@ package fm.bae.app.ui.work
 
 /**
  * The budget entries of the screens that list the device's libraries and welcome a device with none: the Libraries
- * screen and the welcome, which [WorkBudgets] adds to its own, each at the count measured today.
+ * screen and the welcome, which [WorkBudgets] adds to its own, each at the count measured in its interaction.
  */
 internal object LibraryScreenBudgets {
-    private const val EMITS_NO_NODE = "emits no node in this interaction or returns a value; measured at today's count"
-    private const val MEASURED_OVER_DEFAULT = "measured at today's count; no reason for work over the default is known"
+    private const val EMITS_NO_NODE = "emits no node in this interaction or returns a value; it runs with each run of its caller"
+    private const val MEASURED_OVER_DEFAULT = "the count measured in this interaction; no reason for work over the default is known"
 
     val noRootNode: List<WorkBudgets.NoRootNode> =
         listOf(

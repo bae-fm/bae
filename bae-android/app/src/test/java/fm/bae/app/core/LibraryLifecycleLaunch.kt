@@ -19,15 +19,12 @@ import org.junit.Assert.fail
 import uniffi.bae_bridge.BridgeLibrarySetup
 
 /**
- * Waits until the app has opened the run's library and shows [shown], which the app does on its own threads before
+ * Waits until the app has opened the run's library and shows the run's album, which the app does on its own threads before
  * the app counts any wait, then until the app settles.
  */
-internal fun ComposeTestRule.launched(
-    app: BaeTestApp,
-    shown: String = TWELVE_DISC_ALBUM,
-) {
+internal fun ComposeTestRule.launched(app: BaeTestApp) {
     registerIdlingResource(CoreAnswered(checkNotNull(app.coreWaits)))
-    waitUntilShown(shown)
+    waitUntilShown(TWELVE_DISC_ALBUM)
     waitForIdle()
 }
 
@@ -60,11 +57,8 @@ internal fun ComposeTestRule.counting(interaction: () -> Unit): WorkCounter {
 }
 
 /** Fails, with the screen's semantics tree, unless a node shows [text] in its text. */
-internal fun ComposeTestRule.requireShown(
-    text: String,
-    substring: Boolean = false,
-) {
-    if (onAllNodesWithText(text, substring = substring).fetchSemanticsNodes().isEmpty()) {
+internal fun ComposeTestRule.requireShown(text: String) {
+    if (onAllNodesWithText(text).fetchSemanticsNodes().isEmpty()) {
         fail("the screen does not show \"$text\":\n${onRoot().printToString(Int.MAX_VALUE)}")
     }
 }
