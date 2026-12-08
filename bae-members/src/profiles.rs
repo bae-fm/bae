@@ -7,6 +7,8 @@ use rusqlite::types::{FromSql, FromSqlError, FromSqlResult, ValueRef};
 use std::sync::Arc;
 use time::UtcDateTime;
 
+mod avatar;
+pub use avatar::AvatarError;
 mod collections;
 pub mod fragments;
 mod history;

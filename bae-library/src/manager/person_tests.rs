@@ -422,13 +422,13 @@ async fn renaming_or_removing_a_credit_name_reaches_every_credit_printing_it() {
 
     manager
         .library
-        .manager()
+        .records()
         .edit_person(
             CREDIT_PERSON_B,
             bae_records::PersonEdit {
                 name_changes: [(
                     "b alias".to_string(),
-                    bae_records::NameChange::Rename(credit_name("B Other").unwrap()),
+                    bae_records::NameChange::Rename(entered("B Other")),
                 )]
                 .into(),
                 ..Default::default()
@@ -440,7 +440,7 @@ async fn renaming_or_removing_a_credit_name_reaches_every_credit_printing_it() {
 
     manager
         .library
-        .manager()
+        .records()
         .edit_person(
             CREDIT_PERSON_B,
             bae_records::PersonEdit {
@@ -463,11 +463,11 @@ async fn a_typed_credit_matching_a_credit_name_is_a_new_artist() {
     let manager = &library.manager;
     manager
         .library
-        .manager()
+        .records()
         .edit_person(
             CREDIT_PERSON_A,
             bae_records::PersonEdit {
-                added_names: vec![credit_name("A Pseudonym").unwrap()],
+                added_names: vec![entered("A Pseudonym")],
                 ..Default::default()
             },
         )
@@ -516,13 +516,14 @@ async fn a_typed_credit_matching_a_credit_name_is_a_new_artist() {
 async fn a_merge_leaves_one_artist_page_under_the_kept_name() {
     let library = credited_library().await;
     let manager = library.manager.library.manager();
+    let records = library.manager.library.records();
     let (survivor, absorbed) = if CREDIT_PERSON_A < CREDIT_PERSON_B {
         (CREDIT_PERSON_A, CREDIT_PERSON_B)
     } else {
         (CREDIT_PERSON_B, CREDIT_PERSON_A)
     };
 
-    manager
+    records
         .merge_people(absorbed, survivor, bae_records::KeptName::This)
         .await
         .expect("merge the artists");
@@ -533,52 +534,16 @@ async fn a_merge_leaves_one_artist_page_under_the_kept_name() {
         manager.get_person_by_id(absorbed).await.unwrap().unwrap().name
     );
     assert_eq!(person_page(manager, absorbed).await.head.artist.id, survivor);
-    let refused = manager
-        .merge_people(absorbed, survivor, bae_records::KeptName::This)
-        .await
-        .expect_err("an artist merged away merges no more");
+    let refused = LibraryError::from(
+        records
+            .merge_people(absorbed, survivor, bae_records::KeptName::This)
+            .await
+            .expect_err("an artist merged away merges no more"),
+    );
     assert_eq!(refused.category(), bae_diagnostics::UiErrorCategory::ChangedMeanwhile);
 }
 
-/// Linking a person to a catalog record whose source can't be asked about
-/// fails with an error naming the person, and leaves the person unlinked.
-#[tokio::test]
-async fn a_link_whose_source_is_unreachable_fails_naming_the_person() {
-    let (test, _tmp) = setup_test_manager().await;
-    let manager = test.library.manager();
-    test.library
-        .catalogs()
-        .store_discogs_key("test-discogs-token", bae_preferences::DiscogsValidation::Valid)
-        .await
-        .unwrap();
-    test.fakes.seed_discogs_artist_refused("4242");
-    let person = DbPerson {
-        id: bae_util::test_ids::test_uuid("person-to-link"),
-        name: "Person To Link".to_string(),
-        sort_name: None,
-        discogs_artist_id: None,
-        musicbrainz_artist_id: None,
-        created_at: manager.clock.now().into(),
-    };
-    manager.insert_person(&person).await.unwrap();
-    let session = test.library.catalogs().session().await.unwrap();
-
-    let error = manager
-        .link_person_catalog_record(
-            &person.id,
-            bae_catalogs::catalog::LookupCatalog::Discogs,
-            "4242",
-            session,
-        )
-        .await
-        .expect_err("an unreachable source fails the link");
-
-    assert_eq!(
-        error.category(),
-        bae_diagnostics::UiErrorCategory::PersonLookupFailed {
-            person: "Person To Link".to_string()
-        }
-    );
-    let kept = manager.get_person_by_id(&person.id).await.unwrap().expect("the person stays");
-    assert_eq!(kept.discogs_artist_id, None, "the failed link linked nothing");
+/// A printed name as a person entered it.
+fn entered(name: &str) -> bae_store::EnteredName {
+    bae_store::EnteredName::parse(name).expect("a name that isn't blank")
 }

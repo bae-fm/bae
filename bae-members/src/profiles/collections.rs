@@ -153,6 +153,15 @@ impl Profiles {
         ratings.into_iter().map(EveryRatingRow::into_rating).collect()
     }
 
+    /// One fresh position id from `ids` for each track `tracks` names, the
+    /// `positions` of the writes below.
+    pub fn minted_positions(
+        ids: &coven::IdSourceRef,
+        tracks: &bae_records::TrackList,
+    ) -> Vec<uuid::Uuid> {
+        (0..tracks.track_count()).map(|_| ids.new_id()).collect()
+    }
+
     /// Writes the playlist and an entry for each of `tracks`, in the list's
     /// order at positions 0…n, with the position ids `positions` (one per
     /// track the list names), in one write, so a playlist is never seen, or

@@ -94,13 +94,6 @@ impl LibraryManager {
         Ok(self.preferences().await?.metadata_sources())
     }
 
-    /// The limits the open store runs under — what a change through the
-    /// setters above has taken effect as.
-    #[cfg(any(test, feature = "test-utils"))]
-    pub fn transfer_limits(&self) -> coven::TransferLimits {
-        self.store.transfer_limits()
-    }
-
     /// Returns the save preset with this id each time it changes, for the
     /// format editor. The value is none once no preset has the id, and the
     /// stream ends when the library closes.

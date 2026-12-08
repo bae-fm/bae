@@ -12,6 +12,8 @@ mod test_import_live_query_reruns;
 mod test_import_pane;
 mod test_import_selection;
 mod test_live_reads;
+mod test_person_link;
+mod test_resolve_track_ids;
 mod test_scan_cost;
 mod test_storage_state_machine;
 mod test_transfer;

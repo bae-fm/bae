@@ -1,57 +1,18 @@
 use super::*;
 use bae_members::collections::{CollectionError, RatingTarget, Stars};
-use bae_members::profiles::{ProfileError, Sharing};
-
-/// Setting this person's avatar failed: the picked image, or the
-/// profile's write.
-#[derive(Debug, thiserror::Error)]
-pub enum AvatarError {
-    /// The image picked for an avatar cannot be decoded or resized.
-    #[error("the avatar image failed: {detail}")]
-    Image { detail: String },
-    /// Resizing the avatar ran apart from its caller and gave no result: it
-    /// panicked, which the caller reports as a bug, or its runtime is shutting
-    /// down.
-    #[error(transparent)]
-    Unfinished(#[from] bae_util::task_failure::TaskFailed),
-    #[error(transparent)]
-    Profile(#[from] ProfileError),
-}
-
-impl AvatarError {
-    pub fn category(&self) -> bae_diagnostics::UiErrorCategory {
-        use bae_diagnostics::UiErrorCategory as C;
-        match self {
-            Self::Image { .. } => C::Config,
-            Self::Unfinished(_) => C::Internal,
-            Self::Profile(error) => error.category(),
-        }
-    }
-}
+use bae_members::profiles::Sharing;
 
 impl AppServices {
     delegate_async!(profiles, rename_profile => rename_profile(name: &str) -> Result<(), bae_members::profiles::ProfileError>);
     delegate_async!(profiles, set_history_sharing => set_history_sharing(sharing: bae_members::profiles::HistorySharing) -> Result<(), bae_members::profiles::ProfileError>);
 
-    /// Set this person's avatar to the image in `bytes`, downscaled to the
-    /// JPEG bae stores for covers and artist pictures, or clear it with `None`.
-    pub async fn set_avatar(&self, bytes: Option<Vec<u8>>) -> Result<(), AvatarError> {
-        let avatar = match bytes {
-            Some(bytes) => {
-                // Decoding and re-encoding the image is CPU work.
-                let jpeg = self
-                    .library
-                    .diagnostics()
-                    .blocking("resize an avatar", move || {
-                        bae_util::stored_image::stored_jpeg(&bytes)
-                    })
-                    .await?
-                    .map_err(|detail| AvatarError::Image { detail })?;
-                Some(jpeg)
-            }
-            None => None,
-        };
-        Ok(self.library.profiles().set_avatar(avatar).await?)
+    /// Set this person's avatar to the image in `bytes`, or clear it with
+    /// `None`.
+    pub async fn set_avatar(
+        &self,
+        bytes: Option<Vec<u8>>,
+    ) -> Result<(), bae_members::profiles::AvatarError> {
+        self.library.profiles().set_avatar_image(self.library.diagnostics(), bytes).await
     }
     delegate_async!(profiles, avatar => avatar(member: coven::MemberId) -> Result<Option<Vec<u8>>, bae_members::profiles::ProfileError>);
     /// Every playlist this device holds, now and after each change.
@@ -98,7 +59,7 @@ impl AppServices {
         tracks: bae_records::TrackList,
     ) -> Result<uuid::Uuid, CollectionError> {
         let ids = self.library.ids();
-        let positions = (0..tracks.track_count()).map(|_| ids.new_id()).collect();
+        let positions = bae_members::Profiles::minted_positions(ids, &tracks);
         let playlist = self
             .library
             .profiles()
@@ -125,7 +86,7 @@ impl AppServices {
         tracks: bae_records::TrackList,
     ) -> Result<(), CollectionError> {
         let ids = self.library.ids();
-        let positions = (0..tracks.track_count()).map(|_| ids.new_id()).collect();
+        let positions = bae_members::Profiles::minted_positions(ids, &tracks);
         self.library.profiles().append_playlist_entries(playlist, positions, tracks).await
     }
     /// Adds `tracks` at `place` in the playlist in the list's order, in one
@@ -137,7 +98,7 @@ impl AppServices {
         place: bae_members::collections::InsertPlace,
     ) -> Result<(), CollectionError> {
         let ids = self.library.ids();
-        let positions = (0..tracks.track_count()).map(|_| ids.new_id()).collect();
+        let positions = bae_members::Profiles::minted_positions(ids, &tracks);
         self.library.profiles().insert_playlist_entries(playlist, positions, tracks, place).await
     }
     delegate_async!(profiles, remove_playlist_entry => remove_playlist_entry(playlist: uuid::Uuid, position: uuid::Uuid) -> Result<(), CollectionError>);

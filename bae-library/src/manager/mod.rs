@@ -31,8 +31,6 @@ use coven::IdSourceRef;
 mod service;
 
 mod album;
-mod person;
-pub use person::credit_name;
 mod config;
 pub(crate) mod coven_files;
 mod device_storage;
@@ -40,7 +38,7 @@ mod device_storage;
 mod document;
 #[cfg(any(test, feature = "test-utils", debug_assertions))]
 mod fixture;
-mod person_fills;
+mod person;
 #[cfg(any(test, feature = "test-utils", debug_assertions))]
 pub use fixture::{
     FixtureAlbum, FixturePlaying, FixturePlayingAudio, FixturePlayingTrack, FixturePlaylist,
@@ -216,6 +214,18 @@ impl From<bae_records::TrackAudioError> for LibraryError {
         match error {
             bae_records::TrackAudioError::Database(error) => Self::Database(error),
             error => Self::TrackMapping(error.to_string()),
+        }
+    }
+}
+
+impl From<bae_records::RequestedDeletionError> for LibraryError {
+    fn from(error: bae_records::RequestedDeletionError) -> Self {
+        use bae_records::RequestedDeletionError as E;
+        match error {
+            E::AlbumMissing { album_id } => Self::AlbumMissing { album_id },
+            E::ReleaseMissing { release_id } => Self::ReleaseMissing { release_id },
+            E::Database(error) => Self::Database(error),
+            E::Deletion(error) => error.into(),
         }
     }
 }
@@ -907,3 +917,15 @@ mod pin_progress_tests;
 #[cfg(all(desktop, test))]
 #[path = "save_tests.rs"]
 mod save_tests;
+
+/// What a write's people are filled with could not be had: one person's
+/// sources could not give it, or the library could not say who the write
+/// creates.
+impl From<bae_records::FillFetchError> for LibraryError {
+    fn from(error: bae_records::FillFetchError) -> Self {
+        match error {
+            bae_records::FillFetchError::Person(failed) => Self::PersonLookup(failed),
+            bae_records::FillFetchError::Library(error) => error.into(),
+        }
+    }
+}

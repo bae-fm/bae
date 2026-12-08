@@ -11,33 +11,10 @@ impl LibraryManager {
         Ok(self.records.find_album_by_id(album_id).await?)
     }
 
-    /// Delete an album: every release it holds goes, with what each owns, in
-    /// one transaction, as [`Self::delete_release`] deletes one. Each coven
-    /// file of theirs goes with its last reference, and the album goes with
-    /// its last release. An album holding no release is not in the library,
-    /// and deleting it is refused.
+    /// Test-only: delete an album as the apps' service does.
+    #[cfg(any(test, feature = "test-utils"))]
     pub async fn delete_album(&self, album_id: &str) -> Result<(), LibraryError> {
-        let releases = self.records.get_releases_for_album(album_id).await?;
-        if releases.is_empty() {
-            return Err(LibraryError::AlbumMissing { album_id: album_id.to_string() });
-        }
-
-        // The queue's rows leave in the delete's own transaction, and the
-        // player, following the tracks it holds, moves off a deleted one.
-        let mut deletions = Vec::new();
-        for release in &releases {
-            // Each plan names the rows and coven files it was read against;
-            // the write refuses a release that changed since.
-            let deletion =
-                self.records.plan_release_deletion(&release.id).await?.ok_or_else(|| {
-                    LibraryError::ReleaseMissing { release_id: release.id.clone() }
-                })?;
-            deletions.push(deletion);
-        }
-
-        self.records.delete_album_with_cleanup(album_id, deletions).await?;
-
-        Ok(())
+        Ok(self.records.delete_requested_album(album_id).await?)
     }
 }
 

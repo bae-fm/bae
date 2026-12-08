@@ -177,7 +177,7 @@ impl TestLibrary {
         tracks: impl Into<bae_records::TrackList>,
     ) -> Result<uuid::Uuid, bae_members::collections::CollectionError> {
         let tracks = tracks.into();
-        let positions = (0..tracks.track_count()).map(|_| self.ids.new_id()).collect();
+        let positions = bae_members::Profiles::minted_positions(&self.ids, &tracks);
         let playlist = self
             .profiles
             .create_playlist(self.ids.new_id(), name, sharing, positions, tracks)
@@ -203,7 +203,7 @@ impl TestLibrary {
         tracks: impl Into<bae_records::TrackList>,
     ) -> Result<(), bae_members::collections::CollectionError> {
         let tracks = tracks.into();
-        let positions = (0..tracks.track_count()).map(|_| self.ids.new_id()).collect();
+        let positions = bae_members::Profiles::minted_positions(&self.ids, &tracks);
         self.profiles.append_playlist_entries(playlist, positions, tracks).await
     }
 
@@ -215,7 +215,7 @@ impl TestLibrary {
         place: bae_members::collections::InsertPlace,
     ) -> Result<(), bae_members::collections::CollectionError> {
         let tracks = tracks.into();
-        let positions = (0..tracks.track_count()).map(|_| self.ids.new_id()).collect();
+        let positions = bae_members::Profiles::minted_positions(&self.ids, &tracks);
         self.profiles.insert_playlist_entries(playlist, positions, tracks, place).await
     }
 

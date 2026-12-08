@@ -212,11 +212,41 @@ impl AppServices {
         record_id: &str,
     ) -> Result<(), PersonCatalogError> {
         let session = self.person_catalog_session().await?;
-        Ok(self
-            .library
-            .manager()
-            .link_person_catalog_record(person_id, catalog, record_id, session)
-            .await?)
+        let records = self.library.records();
+        let fill = match records
+            .linked_person_to_fill(person_id, catalog, record_id)
+            .await
+            .map_err(bae_library::LibraryError::from)?
+        {
+            Some(target) => {
+                let languages = self
+                    .library
+                    .profiles()
+                    .library_languages()
+                    .await
+                    .map_err(bae_library::LibraryError::from)?;
+                let fetcher = bae_catalogs::person_fill::PersonFetcher::new(
+                    session,
+                    std::sync::Arc::new(self.library.remote_images().clone()),
+                    self.library.diagnostics().clone(),
+                    languages,
+                );
+                let fills = records
+                    .fetch_people_fills(&fetcher, vec![target])
+                    .await
+                    .map_err(bae_library::LibraryError::from)?;
+                Some(bae_records::PeopleFillsWrite::new(
+                    fills,
+                    &**self.library.ids(),
+                    self.library.store().now_utc(),
+                ))
+            }
+            None => None,
+        };
+        Ok(records
+            .link_person_catalog_record(person_id, catalog, record_id, fill)
+            .await
+            .map_err(bae_library::LibraryError::from)?)
     }
 
     /// The bytes of the picture a source shows at `url`, which core fetches
@@ -233,10 +263,6 @@ impl AppServices {
         url: &str,
     ) -> Result<String, PersonCatalogError> {
         let image = self.library.remote_images().fetch_required(url).await?;
-        Ok(self
-            .library
-            .manager()
-            .keep_person_picture(person_id, image.bytes, Some(url.to_string()))
-            .await?)
+        Ok(self.keep_person_picture(person_id, image.bytes, Some(url.to_string())).await?)
     }
 }

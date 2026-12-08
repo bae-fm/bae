@@ -527,8 +527,8 @@ impl From<bae_members::profiles::ProfileError> for BridgeError {
         Self::categorized(error.category(), error)
     }
 }
-impl From<bae_app::AvatarError> for BridgeError {
-    fn from(error: bae_app::AvatarError) -> Self {
+impl From<bae_members::profiles::AvatarError> for BridgeError {
+    fn from(error: bae_members::profiles::AvatarError) -> Self {
         Self::categorized(error.category(), error)
     }
 }

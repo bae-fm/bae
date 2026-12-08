@@ -185,13 +185,14 @@ impl LibraryManager {
             self.records.insert_seeded_albums(artists, albums).await.map_err(LibraryError::from)?;
         }
         for (playlist, tracks) in playlists {
+            let tracks: bae_records::TrackList = tracks.into();
             self.profiles
                 .create_playlist(
                     self.ids.new_id(),
                     &playlist.name,
                     bae_members::profiles::Sharing::Private,
-                    tracks.iter().map(|_| self.ids.new_id()).collect(),
-                    tracks.into(),
+                    bae_members::Profiles::minted_positions(&self.ids, &tracks),
+                    tracks,
                 )
                 .await?;
         }

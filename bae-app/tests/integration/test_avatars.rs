@@ -1,5 +1,5 @@
-use bae_app::AvatarError;
 use bae_library::test_libraries::{connect_storage, own_profile, storage_library};
+use bae_members::profiles::AvatarError;
 
 /// A PNG of `width` by `height` pixels in one color.
 fn solid_png(width: u32, height: u32, color: [u8; 3]) -> Vec<u8> {

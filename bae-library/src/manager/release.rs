@@ -102,29 +102,20 @@ impl LibraryManager {
         Ok(self.records.get_files_for_release(release_id).await?)
     }
 
+    /// Test-only: the album a release is a release of, as the apps' service
+    /// reads it.
+    #[cfg(any(test, feature = "test-utils"))]
     pub async fn get_album_id_for_release(&self, release_id: &str) -> Result<String, LibraryError> {
-        let album_id =
-            self.records.find_album_id_for_release(release_id).await?.ok_or_else(|| {
-                LibraryError::ReleaseMissing { release_id: release_id.to_string() }
-            })?;
-        Ok(album_id)
+        self.records
+            .find_album_id_for_release(release_id)
+            .await?
+            .ok_or_else(|| LibraryError::ReleaseMissing { release_id: release_id.to_string() })
     }
 
-    /// Delete a release and its data. The rows go in one transaction, taking the
-    /// album with them if this was its last release. Coven owns retention of
-    /// files still referenced by committed uploads or shared history.
+    /// Test-only: delete a release as the apps' service does.
+    #[cfg(any(test, feature = "test-utils"))]
     pub async fn delete_release(&self, release_id: &str) -> Result<(), LibraryError> {
-        // The queue's rows leave in the delete's own transaction, and the
-        // player, following the tracks it holds, moves off a deleted one.
-        let deletion =
-            self.records.plan_release_deletion(release_id).await?.ok_or_else(|| {
-                LibraryError::ReleaseMissing { release_id: release_id.to_string() }
-            })?;
-        // Deletion is a local transaction. Each coven file of the release goes
-        // with its last reference, which takes its upload off the queue.
-        self.records.delete_release_with_cleanup(deletion).await?;
-
-        Ok(())
+        Ok(self.records.delete_requested_release(release_id).await?)
     }
 }
 

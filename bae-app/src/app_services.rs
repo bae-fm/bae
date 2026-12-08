@@ -21,19 +21,6 @@ macro_rules! delegate_sync {
     };
 }
 
-/// A live query of the manager's, as a surface pulls its values: the first
-/// at once, then one after each write that changes it, until the surface
-/// cancels or the library closes.
-macro_rules! delegate_values {
-    ($(#[$meta:meta])* $name:ident => $target:ident($($arg:ident: $ty:ty),* $(,)?) -> $value:ty) => {
-        $(#[$meta])*
-        pub fn $name(&self, $($arg: $ty),*) -> bae_store::live_query::LiveValues<$value> {
-            let manager = self.library.manager();
-            manager.values_until_closed(manager.$target($($arg),*))
-        }
-    };
-}
-
 /// A live query of one of the library's parts, as a surface pulls its values.
 macro_rules! delegate_values_of {
     ($(#[$meta:meta])* $field:ident, $name:ident => $target:ident($($arg:ident: $ty:ty),* $(,)?) -> $value:ty) => {
@@ -72,6 +59,15 @@ macro_rules! delegate_lib {
             Ok(self.library.$field().$target($($arg),*).await?)
         }
     };
+}
+
+/// A credit name a person entered, refused when blank.
+pub fn credit_name(name: &str) -> Result<bae_store::EnteredName, bae_library::LibraryError> {
+    bae_store::EnteredName::parse(name).map_err(|bae_store::BlankName| {
+        bae_library::LibraryError::Edit(
+            bae_types::edit_validation::EditValidationError::EmptyPersonName,
+        )
+    })
 }
 
 /// The apps' library service: the calls the apps make on the open library.
@@ -326,11 +322,32 @@ impl AppServices {
         self.library.records().set_sort_language(tag).await
     }
 
-    delegate_async!(manager, edit_person => edit_person(person_id: &str, edit: bae_records::PersonEdit) -> Result<(), bae_library::LibraryError>);
-    delegate_async!(manager, keep_person_picture => keep_person_picture(person_id: &str, bytes: Vec<u8>, origin_url: Option<String>) -> Result<String, bae_library::LibraryError>);
-    delegate_async!(manager, set_main_person_picture => set_main_person_picture(person_id: &str, picture_id: &str) -> Result<(), bae_library::LibraryError>);
-    delegate_async!(manager, remove_person_picture => remove_person_picture(person_id: &str, picture_id: &str) -> Result<(), bae_library::LibraryError>);
-    delegate_async!(manager, merge_people => merge_people(person_id: &str, other_id: &str, kept: bae_records::KeptName) -> Result<(), bae_library::LibraryError>);
+    delegate_lib!(records, edit_person => edit_person(person_id: &str, edit: bae_records::PersonEdit) -> ());
+    delegate_lib!(records, set_main_person_picture => set_main_person_picture(person_id: &str, picture_id: &str) -> ());
+    delegate_lib!(records, remove_person_picture => remove_person_picture(person_id: &str, picture_id: &str) -> ());
+    delegate_lib!(records, merge_people => merge_people(person_id: &str, other_id: &str, kept: bae_records::KeptName) -> ());
+
+    /// Keep a picture for the artist `person_id`: the image in `bytes`, in any
+    /// format bae reads, downscaled to the JPEG bae stores. `origin_url` is
+    /// the address of the source picture a Keep copied, `None` for a picked
+    /// file. Returns the picture's id.
+    pub async fn keep_person_picture(
+        &self,
+        person_id: &str,
+        bytes: Vec<u8>,
+        origin_url: Option<String>,
+    ) -> Result<String, bae_library::LibraryError> {
+        // Decoding and re-encoding the image is CPU work.
+        let jpeg = self
+            .library
+            .diagnostics()
+            .blocking("resize an artist picture", move || {
+                bae_util::stored_image::stored_jpeg(&bytes)
+            })
+            .await?
+            .map_err(|detail| bae_library::LibraryError::PictureImage { detail })?;
+        Ok(self.library.records().keep_person_picture(person_id, jpeg, origin_url).await?)
+    }
     delegate_view!(album_ids_between => album_ids_between(sort: &[bae_views::AlbumSortCriterion], group_by_artist: bool, from: bae_views::album::AlbumCard<'_>, to: bae_views::album::AlbumCard<'_>) -> Vec<String>);
     delegate_view!(albums_in_browse_order => albums_in_browse_order(sort: &[bae_views::AlbumSortCriterion], album_ids: Vec<String>, group_by_artist: bool) -> Vec<bae_views::album_detail::AlbumSummary>);
     delegate_view!(find_release_track_list => find_release_track_list(release_id: &str) -> Option<bae_views::album_detail::AlbumTrackList>);
@@ -372,11 +389,11 @@ impl AppServices {
     delegate_async!(manager, clear_cache => clear_cache() -> Result<(), bae_library::LibraryError>);
     delegate_async!(manager, set_cache_limit => set_cache_limit(limit: bae_records::CacheLimit) -> Result<(), bae_library::LibraryError>);
     delegate_async!(manager, delete_data_from_before_reset => delete_data_from_before_reset() -> Result<(), bae_library::LibraryError>);
-    delegate_values!(subscribe_device_storage => subscribe_device_storage() -> bae_library::DeviceStorage);
+    delegate_values_of!(manager, subscribe_device_storage => subscribe_device_storage() -> bae_library::DeviceStorage);
     delegate_async!(transfers, upload_releases => upload_releases(release_ids: &[String]) -> Result<bae_transfers::UploadReleasesOutcome, bae_transfers::TransferError>);
     delegate_async!(#[cfg(desktop)] transfers, move_releases_to_this_device => move_releases_to_this_device(release_ids: Vec<String>, folder: &std::path::Path) -> Result<(), bae_transfers::TransferError>);
-    delegate_async!(manager, delete_release => delete_release(release_id: &str) -> Result<(), bae_library::LibraryError>);
-    delegate_async!(manager, delete_album => delete_album(album_id: &str) -> Result<(), bae_library::LibraryError>);
+    delegate_lib!(records, delete_release => delete_requested_release(release_id: &str) -> ());
+    delegate_lib!(records, delete_album => delete_requested_album(album_id: &str) -> ());
     delegate_async!(sync_status, use_access_key => use_access_key(access_key_id: String, secret_access_key: coven::SecretText, cancel: &tokio::sync::watch::Receiver<bool>) -> bae_sync_status::AccessKeyOutcome);
     /// Set S3 up as the library's storage, telling `steps` each step coven
     /// runs.
@@ -467,7 +484,23 @@ impl AppServices {
         Ok(setup)
     }
     delegate_lib!(#[cfg(feature = "oauth-providers")] sync_status, sign_in => sign_in(provider: coven::CloudProvider) -> ());
-    delegate_lib!(#[cfg(feature = "oauth-providers")] sync_status, sign_in_again => sign_in_again(steps: bae_store::StorageSetupSteps<'_>) -> coven::StorageSetup);
+    /// Sign in again to the account the library's storage location needs, and
+    /// reconnect the location with the new sign-in.
+    #[cfg(feature = "oauth-providers")]
+    pub async fn sign_in_again(
+        &self,
+        steps: bae_store::StorageSetupSteps<'_>,
+    ) -> Result<coven::StorageSetup, bae_library::LibraryError> {
+        let provider =
+            self.library.store().storage_config().await?.map(|storage| storage.provider());
+        let setup = self.library.sync_status().sign_in_again(steps).await?;
+        if let Some(provider) = provider {
+            self.library
+                .diagnostics()
+                .event(bae_diagnostics::TelemetryEvent::CloudProviderConnected { provider });
+        }
+        Ok(setup)
+    }
     /// Set up the OAuth provider `storage` names as the library's storage.
     #[cfg(feature = "oauth-providers")]
     pub async fn setup_oauth_storage(
@@ -487,7 +520,15 @@ impl AppServices {
     delegate_lib!(#[cfg(feature = "oauth-providers")] store, create_onedrive_folder => create_onedrive_folder(parent: &coven::StorageConfig, name: &str) -> coven::StorageFolder);
     delegate_lib!(#[cfg(feature = "oauth-providers")] store, dropbox_shared_folders => dropbox_shared_folders() -> Vec<coven::StorageFolder>);
     delegate_lib!(#[cfg(feature = "oauth-providers")] store, create_dropbox_shared_folder => create_dropbox_shared_folder(name: &str) -> coven::StorageFolder);
-    delegate_async!(manager, get_album_id_for_release => get_album_id_for_release(release_id: &str) -> Result<String, bae_library::LibraryError>);
+    /// The album the release `release_id` is a release of.
+    pub async fn get_album_id_for_release(
+        &self,
+        release_id: &str,
+    ) -> Result<String, bae_library::LibraryError> {
+        self.library.records().find_album_id_for_release(release_id).await?.ok_or_else(|| {
+            bae_library::LibraryError::ReleaseMissing { release_id: release_id.to_string() }
+        })
+    }
     delegate_async!(#[cfg(desktop)] release_editor, open_release_edit => open_release_edit(release_id: &str) -> Result<bae_import::ReleaseEditForm, bae_import::ReleaseEditError>);
     delegate_async!(#[cfg(desktop)] release_editor, apply_release_edit_catalog => apply_release_edit_catalog(form: bae_import::ReleaseEditForm, link: &bae_identify::PressingLink, steps: &bae_import::CatalogApplySteps) -> Result<bae_import::ReleaseEditForm, bae_import::ReleaseEditError>);
     delegate_async!(#[cfg(desktop)] release_editor, clear_release_edit => clear_release_edit(form: bae_import::ReleaseEditForm) -> Result<bae_import::ReleaseEditForm, bae_import::ReleaseEditError>);
@@ -680,7 +721,7 @@ impl AppServices {
     delegate_async!(playback, playback_save_state => save_state() -> ());
 
     // The sync status, each value read from its tables in one go.
-    delegate_values!(subscribe_sync_status => subscribe_sync_status() -> bae_sync_status::SyncStatusSnapshot);
+    delegate_values_of!(manager, subscribe_sync_status => subscribe_sync_status() -> bae_sync_status::SyncStatusSnapshot);
 
     // What the activity indicator shows and each line of the Activity panel,
     // each its own live query.
@@ -814,7 +855,6 @@ mod storage_reads;
 mod tests;
 
 mod personal;
-pub use personal::AvatarError;
 pub use personal::PlayPlaylistError;
 
 mod removal;

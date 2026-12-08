@@ -268,7 +268,7 @@ async fn a_reordered_queue_shows_each_entry_in_its_new_place() {
 /// later remaster over the original vinyl rip), enqueueing the album must
 /// play the chosen release.
 #[tokio::test]
-async fn resolve_to_track_ids_expands_album_to_primary_release() {
+async fn track_ids_of_albums_and_tracks_expands_album_to_primary_release() {
     let (test, _temp_dir) = setup_test_manager().await;
     let manager = test.library.manager();
     let album = create_test_album();
@@ -305,7 +305,7 @@ async fn resolve_to_track_ids_expands_album_to_primary_release() {
 
     manager.records.set_album_primary_release(&album.id, &release2.id).await.unwrap();
 
-    let resolved = resolve_to_track_ids(manager, std::slice::from_ref(&album.id)).await.unwrap();
+    let resolved = resolved(manager, std::slice::from_ref(&album.id)).await;
     assert!(resolved.contains(&"cc4180bc-58f5-456f-8116-f9b2099f5b7f".to_string()));
     assert!(resolved.contains(&"cc4181bc-58f5-4722-8116-fab2099f5d32".to_string()));
     assert!(
@@ -319,7 +319,7 @@ async fn resolve_to_track_ids_expands_album_to_primary_release() {
 /// release's tracks in playing order, an album with no track as none, and a
 /// repeated id each time it is asked.
 #[tokio::test]
-async fn resolve_to_track_ids_keeps_the_ids_order() {
+async fn track_ids_of_albums_and_tracks_keeps_the_ids_order() {
     let (test, _temp_dir) = setup_test_manager().await;
     let manager = test.library.manager();
     let tracks = seed_release_tracks(manager, 3).await;
@@ -328,12 +328,9 @@ async fn resolve_to_track_ids_keeps_the_ids_order() {
     let empty = create_test_album();
     manager.records.insert_album(&empty).await.unwrap();
 
-    let resolved = resolve_to_track_ids(
-        manager,
-        &[tracks[2].clone(), empty.id.clone(), album_id, tracks[2].clone()],
-    )
-    .await
-    .unwrap();
+    let resolved =
+        resolved(manager, &[tracks[2].clone(), empty.id.clone(), album_id, tracks[2].clone()])
+            .await;
 
     assert_eq!(
         resolved,
@@ -344,17 +341,6 @@ async fn resolve_to_track_ids_keeps_the_ids_order() {
             tracks[2].clone(),
             tracks[2].clone(),
         ]
-    );
-}
-
-#[tokio::test]
-async fn resolve_to_track_ids_rejects_unknown_id() {
-    let (test, _temp_dir) = setup_test_manager().await;
-    let manager = test.library.manager();
-    let err = resolve_to_track_ids(manager, &["missing-id".to_string()]).await.unwrap_err();
-    assert!(
-        matches!(err, LibraryError::TrackMapping(message) if message.contains("missing-id")),
-        "unknown ids must fail instead of being treated as track ids"
     );
 }
 
@@ -407,15 +393,12 @@ async fn check_scrub_points_sync(devices: &mut crate::test_libraries::TwoDevices
 
 const REL_2: &str = "dcdebf05-2d41-4dfc-8823-024993c9d00f"; // was "e6cdc0f3-3a7b-458b-86aa-fd093cc5e79b"
 
-/// The tracks a mix of album and track ids names, as the apps' service
-/// resolves them.
-async fn resolve_to_track_ids(
-    manager: &LibraryManager,
-    ids: &[String],
-) -> Result<Vec<String>, LibraryError> {
-    manager.records.track_ids_of_albums_and_tracks(ids).await?.map_err(
-        |bae_records::UnknownTrackSource(id)| {
-            LibraryError::TrackMapping(format!("ID not found as album or track: {id}"))
-        },
-    )
+/// The tracks a mix of album and track ids names, all of them known.
+async fn resolved(manager: &LibraryManager, ids: &[String]) -> Vec<String> {
+    manager
+        .records
+        .track_ids_of_albums_and_tracks(ids)
+        .await
+        .unwrap()
+        .expect("every id names an album or a track")
 }
