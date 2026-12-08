@@ -1,6 +1,8 @@
 package fm.bae.app.core
 
+import androidx.compose.ui.test.assertCountEquals
 import androidx.compose.ui.test.junit4.v2.createAndroidComposeRule
+import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import fm.bae.app.BaeRobolectricTestRunner
@@ -26,15 +28,10 @@ class LibraryRemovalConfirmedTest {
         compose.launched(compose.activity.application as BaeTestApp)
         compose.openLibraries()
         compose.chooseRemoveOnOpenLibrary()
-        compose.waitUntilShown(REMOVE_ASK, substring = true)
-        compose.waitForIdle()
 
-        val counter =
-            compose.counting {
-                compose.onNodeWithText("Remove").performClick()
-                compose.waitUntilGone(LIBRARIES_LISTED)
-            }
+        val counter = compose.counting { compose.onNodeWithText("Remove").performClick() }
 
+        compose.onAllNodesWithText(LIBRARIES_LISTED).assertCountEquals(0)
         compose.requireShown("Enter code")
         assertEquals(emptyList<String>(), WorkBudgets.overBudget(Interaction.CONFIRM_LIBRARY_REMOVAL, counter))
     }

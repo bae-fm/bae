@@ -335,7 +335,8 @@ object AppSessionHolder {
 
     /** List this device's libraries again, after the last listing failed. */
     suspend fun reloadLibraries(context: Context) {
-        refreshLibraries((context.applicationContext as BaeApp).host, context)
+        val app = context.applicationContext as BaeApp
+        app.coreWaits.during("reloadLibraries") { refreshLibraries(app.host, context) }
     }
 
     /**
@@ -407,6 +408,16 @@ object AppSessionHolder {
      * prior handle.
      */
     suspend fun openLibrary(
+        context: Context,
+        libraryId: String,
+        onScreen: (AppScreen) -> Unit,
+    ) {
+        (context.applicationContext as BaeApp).coreWaits.during("openLibrary") {
+            openLibraryCounted(context, libraryId, onScreen)
+        }
+    }
+
+    private suspend fun openLibraryCounted(
         context: Context,
         libraryId: String,
         onScreen: (AppScreen) -> Unit,
@@ -776,9 +787,11 @@ object AppSessionHolder {
     ) {
         val open = checkNotNull(current) { "the libraries are offered from an open library" }
         current = null
-        closeShowing(open, context, onScreen)
-        reloadLibraries(context)
-        onScreen(AppScreen.Onboarding)
+        (context.applicationContext as BaeApp).coreWaits.during("closeForLibraries") {
+            closeShowing(open, context, onScreen)
+            reloadLibraries(context)
+            onScreen(AppScreen.Onboarding)
+        }
     }
 
     /**

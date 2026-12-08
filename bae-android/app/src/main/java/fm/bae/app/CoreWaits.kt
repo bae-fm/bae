@@ -40,12 +40,46 @@ class CoreWaits {
     val reads = UnansweredReads()
     val calls = BridgeCallsInFlight()
     val changes = UndeliveredChanges()
+    val lifecycle = LifecycleCallsInFlight()
 
     /** Whether the app waits for no answer from core. */
-    val isEmpty: Boolean get() = reads.count == 0 && calls.count == 0 && changes.none
+    val isEmpty: Boolean get() = reads.count == 0 && calls.count == 0 && changes.none && lifecycle.running.isEmpty()
 
-    override fun toString(): String = "${reads.count} reads unanswered, calls: ${calls.running}, undelivered: $changes"
+    override fun toString(): String {
+        val unanswered = "${reads.count} reads unanswered, calls: ${calls.running}"
+        return "$unanswered, undelivered: $changes, lifecycle: ${lifecycle.running}"
+    }
 }
+
+/**
+ * The app's own calls into core that list, open, close and remove libraries, which run on no open library's handle,
+ * from the call's start until it returns.
+ */
+class LifecycleCallsInFlight {
+    private val byName = ConcurrentHashMap<String, Int>()
+
+    /** The name of each call that runs now, as many times as it runs. */
+    val running: List<String>
+        get() = byName.flatMap { (name, calls) -> List(calls) { name } }.sorted()
+
+    internal suspend fun <T> whileRunning(
+        call: String,
+        run: suspend () -> T,
+    ): T {
+        byName.merge(call, 1, Int::plus)
+        try {
+            return run()
+        } finally {
+            byName.computeIfPresent(call) { _, calls -> (calls - 1).takeIf { it > 0 } }
+        }
+    }
+}
+
+/** Runs [run] counted in these waits as the app's [call] while it runs; just runs it when the build keeps none. */
+suspend fun <T> CoreWaits?.during(
+    call: String,
+    run: suspend () -> T,
+): T = if (this == null) run() else lifecycle.whileRunning(call, run)
 
 /**
  * The open library [handle] as its session holds it, with its calls and its undelivered changes counted in these waits

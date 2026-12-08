@@ -1,7 +1,9 @@
 package fm.bae.app.core
 
+import androidx.compose.ui.test.assertCountEquals
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.junit4.v2.createAndroidComposeRule
+import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
@@ -30,17 +32,10 @@ class LibrarySwitchedTest {
         compose.launched(app)
         app.addLibrary("Second Library")
         compose.openLibraries()
-        compose.waitUntilShown("Second Library")
-        compose.waitForIdle()
 
-        // The app opens the library on its own threads, which the app's waits do not count, so the interaction ends
-        // when the first library's album has left the screen.
-        val counter =
-            compose.counting {
-                compose.onNodeWithText("Second Library").performClick()
-                compose.waitUntilGone(TWELVE_DISC_ALBUM)
-            }
+        val counter = compose.counting { compose.onNodeWithText("Second Library").performClick() }
 
+        compose.onAllNodesWithText(TWELVE_DISC_ALBUM).assertCountEquals(0)
         compose.onNodeWithContentDescription("More options").assertIsDisplayed()
         assertEquals(emptyList<String>(), WorkBudgets.overBudget(Interaction.SWITCH_LIBRARY, counter))
     }

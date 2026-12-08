@@ -29,19 +29,8 @@ internal fun ComposeTestRule.launched(app: BaeTestApp) {
 }
 
 /** Waits until a node shows [text] in its text. */
-internal fun ComposeTestRule.waitUntilShown(
-    text: String,
-    substring: Boolean = false,
-) {
-    waitUntil(HANG_GUARD_MS) { onAllNodesWithText(text, substring = substring).fetchSemanticsNodes().isNotEmpty() }
-}
-
-/** Waits until no node shows [text] in its text. */
-internal fun ComposeTestRule.waitUntilGone(
-    text: String,
-    substring: Boolean = false,
-) {
-    waitUntil(HANG_GUARD_MS) { onAllNodesWithText(text, substring = substring).fetchSemanticsNodes().isEmpty() }
+internal fun ComposeTestRule.waitUntilShown(text: String) {
+    waitUntil(HANG_GUARD_MS) { onAllNodesWithText(text).fetchSemanticsNodes().isNotEmpty() }
 }
 
 /** Runs [interaction] and the wait for the app to settle, and returns the work the app did meanwhile. */
@@ -76,7 +65,6 @@ internal fun ComposeTestRule.openLibraries() {
     onNodeWithContentDescription("More options").performClick()
     waitForIdle()
     onNodeWithText("Libraries").performClick()
-    waitUntilShown("Libraries")
     waitForIdle()
 }
 
@@ -94,11 +82,8 @@ internal const val REMOVE_ASK = "from this device?"
 internal fun ComposeTestRule.reachWelcome() {
     openLibraries()
     chooseRemoveOnOpenLibrary()
-    waitUntilShown(REMOVE_ASK, substring = true)
     waitForIdle()
     onNodeWithText("Cancel").performClick()
-    waitUntilGone(REMOVE_ASK, substring = true)
-    waitUntilShown("Add library")
     waitForIdle()
 }
 

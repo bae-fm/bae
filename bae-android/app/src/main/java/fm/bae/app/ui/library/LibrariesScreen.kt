@@ -66,7 +66,7 @@ internal fun LibrariesScreen(
             val app = context.applicationContext as BaeApp
             LibraryRemovals(
                 scope,
-                LibraryRemovalsCore.live(app.host, scope, app.bugs),
+                LibraryRemovalsCore.live(app.host, scope, app.bugs, app.coreWaits),
                 errorDisplay = { context.displayError(it) },
                 onRemoved = { actions.reloadLibraries() },
                 onFilesRemain = { error ->

@@ -33,6 +33,7 @@ import fm.bae.app.R
 import fm.bae.app.data.LibraryOpenProgress
 import fm.bae.app.data.LibrarySetupStatus
 import fm.bae.app.displayError
+import fm.bae.app.during
 import fm.bae.app.ui.appearance.ThemeSpace
 import fm.bae.app.ui.appearance.ThemeText
 import fm.bae.app.ui.components.AndroidButton
@@ -119,8 +120,10 @@ internal fun OnboardingScreen(
                 WelcomeLibraries(
                     scope,
                     WelcomeLibrariesCore(
-                        listLibraries = { app.host.listLibraries().libraries },
-                        removals = LibraryRemovalsCore.live(app.host, scope, app.bugs),
+                        listLibraries = {
+                            app.coreWaits.during("listLibraries") { app.host.listLibraries().libraries }
+                        },
+                        removals = LibraryRemovalsCore.live(app.host, scope, app.bugs, app.coreWaits),
                     ),
                     errorDisplay = { context.displayError(it) },
                     onFilesRemain = { actions?.onFilesRemain?.invoke(it) },
