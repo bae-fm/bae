@@ -17,7 +17,9 @@ final class AlbumGridMoreMenu {
     var onClose: () -> Void = {}
 
     init() {
-        button.sizingOptions = []
+        // The button stands in its tile by frame; its own size is the one
+        // measure it reports.
+        button.sizingOptions = [.intrinsicContentSize]
         button.safeAreaRegions = []
     }
 
@@ -46,9 +48,7 @@ final class AlbumGridMoreMenu {
                 menu.moreItems
             }
         )
-        // A hosting view with no sizing options reports no fitting size; the
-        // button takes its own size.
-        button.setFrameSize(button.sizeThatFits(.unspecified))
+        button.setFrameSize(button.intrinsicContentSize)
         tile.optionsButton = button
         tile.props.hover = true
     }
