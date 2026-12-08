@@ -9,7 +9,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.assertIsNotDisplayed
 import androidx.compose.ui.test.junit4.v2.createComposeRule
-import androidx.compose.ui.test.onNodeWithText
+import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onRoot
 import androidx.compose.ui.test.performTouchInput
 import androidx.compose.ui.test.swipeUp
@@ -84,7 +84,7 @@ class DetailBarTitleTest {
             }
         }
         compose.mainClock.advanceTimeBy(16)
-        compose.onNodeWithText(subject.name).assertIsNotDisplayed()
+        compose.onNodeWithTag(BAR_SUBJECT_TAG).assertIsNotDisplayed()
         val composedAtTop = counter.compositions("BarSubjectTitle")
 
         compose.onRoot().performTouchInput { swipeUp(startY = height * 0.9f, endY = 0f) }
@@ -92,7 +92,7 @@ class DetailBarTitleTest {
         compose.mainClock.advanceTimeBy(500)
         compose.waitForIdle()
 
-        compose.onNodeWithText(subject.name).assertIsDisplayed()
+        compose.onNodeWithTag(BAR_SUBJECT_TAG).assertIsDisplayed()
         assertEquals(composedAtTop, counter.compositions("BarSubjectTitle"))
     }
 

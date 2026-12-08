@@ -67,7 +67,7 @@ struct AlbumPage<Notice: View>: View {
         let release = ReleaseDetail(bridge: shown)
         let album = detail.head.album
         let choices = detail.choices
-        ScrollViewReader { scroll in
+        ScrollViewReader { reader in
             LazyVStack(alignment: .leading, spacing: 0) {
                 VStack(spacing: 0) {
                     notice
@@ -130,7 +130,7 @@ struct AlbumPage<Notice: View>: View {
                 AlbumReleaseDetailsContainer(releaseId: shown.id)
             }
             .onAppear {
-                if let focus { scroll.scrollTo(focus, anchor: .center) }
+                if let focus { reader.scrollTo(focus, anchor: .center) }
             }
         }
         .sheet(

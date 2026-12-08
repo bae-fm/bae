@@ -12,6 +12,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import fm.bae.app.ui.appearance.ThemeRadius
@@ -23,6 +24,9 @@ import fm.bae.app.ui.work.countsLayout
 import uniffi.bae_bridge.BridgeImageRef
 import uniffi.bae_bridge.BridgePlaylistCover
 import uniffi.bae_bridge.BridgePlaylistSummary
+
+/** The tag the bar's title carries, which tests find it by. */
+internal const val BAR_SUBJECT_TAG = "BarSubjectTitle"
 
 /** The side of the small picture the bar shows once the header scrolls under it. */
 private val BAR_PICTURE = 28.dp
@@ -73,7 +77,11 @@ internal fun BarSubjectTitle(
     strength: State<Float>,
 ) {
     Row(
-        modifier = Modifier.graphicsLayer { alpha = strength.value }.countsLayout("BarSubjectTitle"),
+        modifier =
+            Modifier
+                .graphicsLayer { alpha = strength.value }
+                .testTag(BAR_SUBJECT_TAG)
+                .countsLayout("BarSubjectTitle"),
         horizontalArrangement = Arrangement.spacedBy(ThemeSpace.related),
         verticalAlignment = Alignment.CenterVertically,
     ) {
