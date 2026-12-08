@@ -96,6 +96,27 @@ enum class Interaction {
 
     /** The Invite row opens the invite form. */
     OPEN_INVITE,
+
+    /** The Storage row in Settings opens the Storage screen. */
+    OPEN_STORAGE,
+
+    /** The Keep up to row's dialog sets how much audio the cache keeps. */
+    SET_CACHE_LIMIT,
+
+    /** The switch turns the question before unpinning on or off. */
+    TOGGLE_ASK_BEFORE_UNPINNING,
+
+    /** The Releases row on the Storage screen opens the list of releases. */
+    OPEN_RELEASES,
+
+    /** A filter on the releases list changes which releases it lists. */
+    FILTER_RELEASES,
+
+    /** Show code on the Sync page reveals the restore code. */
+    SHOW_RESTORE_CODE,
+
+    /** Hide on the Sync page masks the restore code again. */
+    HIDE_RESTORE_CODE,
 }
 
 /**
