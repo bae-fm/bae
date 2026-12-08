@@ -112,10 +112,6 @@
     <string name="playlist_delete_message">Το bae θα διαγράψει αυτή τη λίστα αναπαραγωγής από κάθε συσκευή. Τα κομμάτια της παραμένουν στη βιβλιοθήκη.</string>
     <string name="playlist_delete_confirm">Διαγραφή</string>
     <string name="playlist_options">Επιλογές λίστας αναπαραγωγής</string>
-    <plurals name="album_count">
-        <item quantity="one">%1$d άλμπουμ</item>
-        <item quantity="other">%1$d άλμπουμ</item>
-    </plurals>
     <string name="sort_name">Όνομα</string>
     <string name="image_load_failed">Δεν ήταν δυνατή η φόρτωση της εικόνας</string>
     <string name="gallery_loading_image">Φόρτωση της εικόνας…</string>

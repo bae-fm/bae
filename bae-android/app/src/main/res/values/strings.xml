@@ -164,10 +164,6 @@
     <string name="playlist_delete_message">bae will delete this playlist from every device. Its tracks stay in the library.</string>
     <string name="playlist_delete_confirm">Delete</string>
     <string name="playlist_options">Playlist options</string>
-    <plurals name="album_count">
-        <item quantity="one">%1$d album</item>
-        <item quantity="other">%1$d albums</item>
-    </plurals>
     <string name="sort_name">Name</string>
 
     <!-- An image that exists but couldn't be read or decoded: a gallery page, or a cover tile to tap to retry. -->

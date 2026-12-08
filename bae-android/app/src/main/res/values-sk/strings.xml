@@ -114,12 +114,6 @@
     <string name="playlist_delete_message">bae odstráni tento zoznam skladieb zo všetkých zariadení. Jeho skladby zostanú v knižnici.</string>
     <string name="playlist_delete_confirm">Odstrániť</string>
     <string name="playlist_options">Možnosti zoznamu skladieb</string>
-    <plurals name="album_count">
-        <item quantity="one">%1$d album</item>
-        <item quantity="few">%1$d albumy</item>
-        <item quantity="many">%1$d albumu</item>
-        <item quantity="other">%1$d albumov</item>
-    </plurals>
     <string name="sort_name">Názov</string>
     <string name="image_load_failed">Obrázok sa nepodarilo načítať</string>
     <string name="gallery_loading_image">Načítava sa obrázok…</string>

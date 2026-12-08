@@ -48,7 +48,6 @@
 .bae-a-artisthead { grid-column: 1 / -1; display: flex; align-items: center; gap: var(--space-group); padding-top: var(--space-inline); }
 .bae-a-artisthead-pinned { grid-column: 1 / -1; display: flex; align-items: center; gap: var(--space-group); margin: 0 calc(-1 * var(--space-group)); padding: var(--space-related) var(--space-group); background: var(--background); box-shadow: inset 0 -1px 0 var(--hairline); }
 .bae-a-artisthead-name { font: var(--type-android-heading-weight) var(--type-android-heading-size)/var(--type-android-heading-line-height) var(--font-android); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-.bae-a-artisthead-count { font: var(--type-android-detail-weight) var(--type-android-detail-size)/var(--type-android-detail-line-height) var(--font-android); color: var(--text-secondary); }
 /* A track row. A long-pressed row draws the pressed state layer behind it, 8dp past its contents (`--bae-a-track-inset`: how far the row's contents are in from its edges), and its menu at the layer's trailing edge. The layer is its own shape, so the row's contents never move when it is pressed. */
 .bae-a-track { position: relative; --bae-a-track-inset: 0px; display: flex; align-items: center; padding: var(--space-edge) 0; }
 .bae-a-track-lead { width: var(--size-android-track-position); flex: none; display: flex; }

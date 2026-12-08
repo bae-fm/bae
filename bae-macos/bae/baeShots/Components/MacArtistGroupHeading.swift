@@ -36,11 +36,7 @@ extension ShotScene {
             VStack(alignment: .leading, spacing: ThemeSpace.page) {
                 MacArtistGroupHeading(
                     name: "Mara Quill",
-                    picture: picture,
-                    countLabel: BridgeCountLabel(
-                        key: "core.library.album_count",
-                        count: 2
-                    )
+                    picture: picture
                 )
                 HStack(alignment: .top, spacing: ThemeSpace.page) {
                     browseTile("Low Tide Hours", 1992)

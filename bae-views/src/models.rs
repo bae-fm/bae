@@ -80,8 +80,8 @@ pub struct DbArtistSummary {
     pub album_count: i64,
 }
 
-/// The line under an artist's name in a list, a detail, a search result or the
-/// album grid's group heading: how many albums credit the artist.
+/// The line under an artist's name in a list, a detail or a search result: how
+/// many albums credit the artist.
 pub(crate) fn album_count_line(count: u64) -> bae_types::count_label::CountLabel {
     bae_types::count_label::CountLabel { key: "core.library.album_count".to_string(), count }
 }

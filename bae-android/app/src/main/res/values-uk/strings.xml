@@ -108,12 +108,6 @@
     <string name="playlist_delete_message">bae видалить цей плейлист з усіх пристроїв. Його треки залишаться в бібліотеці.</string>
     <string name="playlist_delete_confirm">Видалити</string>
     <string name="playlist_options">Параметри плейлиста</string>
-    <plurals name="album_count">
-        <item quantity="one">%1$d альбом</item>
-        <item quantity="few">%1$d альбоми</item>
-        <item quantity="many">%1$d альбомів</item>
-        <item quantity="other">%1$d альбому</item>
-    </plurals>
     <string name="sort_name">Назва</string>
     <string name="image_load_failed">Не вдалося завантажити зображення</string>
     <string name="gallery_loading_image">Завантаження зображення…</string>

@@ -17,14 +17,12 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.layout.layout
-import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
-import fm.bae.app.R
 import fm.bae.app.ui.appearance.ThemeSize
 import fm.bae.app.ui.appearance.ThemeSpace
 import fm.bae.app.ui.appearance.ThemeText
@@ -38,7 +36,7 @@ private val PINNED_PICTURE = 32.dp
 
 /**
  * An artist's group in the album grid grouped by artist: the artist's round
- * picture, name and album count, opening the artist. Pinned at the top while
+ * picture and name, opening the artist. Pinned at the top while
  * its albums scroll by, it shows as a slim strip of picture and name across
  * the grid's width, [gridPadding] past each side of its item. The item keeps
  * the full header's height either way, so the albums under it don't move as
@@ -69,17 +67,7 @@ internal fun AndroidArtistGroupHeading(
         ) {
             ArtistPicture(section = section, size = ThemeSize.rowArtwork)
             Spacer(modifier = Modifier.width(ThemeSpace.group))
-            Column(modifier = Modifier.weight(1f)) {
-                ArtistName(section)
-                val albums = section.albumCount
-                Text(
-                    text = pluralStringResource(R.plurals.album_count, albums.toInt(), albums.toLong()),
-                    style = ThemeText.detail.style,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    maxLines = 1,
-                    overflow = TextOverflow.Ellipsis,
-                )
-            }
+            ArtistName(section, modifier = Modifier.weight(1f))
         }
         if (pinned) {
             Column(
@@ -119,13 +107,16 @@ private fun ArtistPicture(
 }
 
 @Composable
-private fun ArtistName(section: BridgeLibraryBrowseSection) {
+private fun ArtistName(
+    section: BridgeLibraryBrowseSection,
+    modifier: Modifier = Modifier,
+) {
     Text(
         text = section.title,
         style = ThemeText.heading.style,
         maxLines = 1,
         overflow = TextOverflow.Ellipsis,
-        modifier = Modifier.countsLayout("ArtistName"),
+        modifier = modifier.countsLayout("ArtistName"),
     )
 }
 

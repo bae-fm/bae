@@ -354,7 +354,7 @@ and before them descending, and albums the sort ties go by id. Grouped by
 artist, the grid lists an album under each artist its credits show, once per
 artist, the artists in order of sort name (else name) and then id, each
 artist's albums in the grid's sort. Each artist's group carries the artist's
-picture and how many albums it holds, and each album listed in it carries its
+picture and name, with no album count, and each album listed in it carries its
 other credits, those besides that artist, when there are any. The artist
 list shows each person an album's credits show who has albums of their own,
 sorted by name or album count, ties going by name and then id. A producer, a
@@ -453,7 +453,7 @@ five stars down to one with the person's own checked, then *Clear rating*.
 Under Heart the menu names who hearted the album over *Add heart* or *Remove
 heart*, and shows the person's choice until its write returns. Under None it
 offers no rating item. When the album grid groups by
-artist, each group shows the artist's picture, name and album count, and
+artist, each group shows the artist's picture and name, with no album count, and
 the group heading opens the artist. The grid keeps the current group's
 artist identifiable while the person scrolls. Each album in a group shows
 its year and, when it credits others besides the group's artist, "with"

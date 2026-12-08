@@ -112,10 +112,6 @@
     <string name="playlist_delete_message">bae poistaa tämän soittolistan jokaiselta laitteelta. Sen kappaleet säilyvät kirjastossa.</string>
     <string name="playlist_delete_confirm">Poista</string>
     <string name="playlist_options">Soittolistan valinnat</string>
-    <plurals name="album_count">
-        <item quantity="one">%1$d albumi</item>
-        <item quantity="other">%1$d albumia</item>
-    </plurals>
     <string name="sort_name">Nimi</string>
     <string name="image_load_failed">Kuvaa ei voitu ladata</string>
     <string name="gallery_loading_image">Ladataan kuvaa…</string>

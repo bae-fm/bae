@@ -108,12 +108,6 @@
     <string name="playlist_delete_message">bae smaže tento seznam skladeb ze všech zařízení. Jeho skladby zůstanou v knihovně.</string>
     <string name="playlist_delete_confirm">Smazat</string>
     <string name="playlist_options">Možnosti seznamu skladeb</string>
-    <plurals name="album_count">
-        <item quantity="one">%1$d album</item>
-        <item quantity="few">%1$d alba</item>
-        <item quantity="many">%1$d alba</item>
-        <item quantity="other">%1$d alb</item>
-    </plurals>
     <string name="sort_name">Název</string>
     <string name="image_load_failed">Nelze načíst obrázek</string>
     <string name="gallery_loading_image">Načítání obrázku…</string>

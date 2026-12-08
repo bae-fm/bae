@@ -43,7 +43,6 @@
 .bae-i-artisthead { grid-column: 1 / -1; display: flex; align-items: center; gap: var(--space-group); margin: calc(-1 * var(--space-related)) calc(-1 * var(--space-edge)); padding: var(--space-related) var(--space-edge); }
 .bae-i-artisthead-pinned { grid-column: 1 / -1; display: flex; align-items: center; gap: var(--space-group); margin: calc(-1 * var(--space-related)) calc(-1 * var(--space-edge)) 0; padding: var(--space-related) var(--space-edge); background: var(--background); box-shadow: inset 0 -1px 0 var(--hairline); }
 .bae-i-artisthead-name { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; font: var(--type-heading-ios-weight) var(--type-heading-ios-size)/var(--type-heading-ios-line-height) var(--font-sans); }
-.bae-i-artisthead-count { color: var(--text-secondary); font: var(--type-detail-ios-weight) var(--type-detail-ios-size)/var(--type-detail-ios-line-height) var(--font-sans); }
 
 /* A track row: the lead column, the title over its second line and the length, 16 points in from both edges, with no line between rows. On the album page it is 52 points tall, so the rows don't crowd. */
 .bae-i-track { position: relative; display: flex; align-items: center; gap: var(--space-related); min-height: calc(var(--size-hit-target-ios) + var(--space-related)); padding: 0 var(--space-edge); }

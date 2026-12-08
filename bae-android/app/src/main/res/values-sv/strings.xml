@@ -112,10 +112,6 @@
     <string name="playlist_delete_message">bae kommer att radera den här spellistan från alla enheter. Spåren i den finns kvar i biblioteket.</string>
     <string name="playlist_delete_confirm">Radera</string>
     <string name="playlist_options">Spellistealternativ</string>
-    <plurals name="album_count">
-        <item quantity="one">%1$d album</item>
-        <item quantity="other">%1$d album</item>
-    </plurals>
     <string name="sort_name">Namn</string>
     <string name="image_load_failed">Bilden kunde inte läsas in</string>
     <string name="gallery_loading_image">Läser in bilden…</string>

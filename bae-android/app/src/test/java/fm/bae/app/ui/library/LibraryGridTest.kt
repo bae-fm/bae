@@ -23,7 +23,6 @@ import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.annotation.Config
 import uniffi.bae_bridge.BridgeAlbumAppearance
-import uniffi.bae_bridge.BridgeCountLabel
 import uniffi.bae_bridge.BridgeLibraryBrowseSection
 
 // A phone's size, so the grid lays out two columns and composes every card.
@@ -90,7 +89,6 @@ class LibraryGridTest {
                             0uL,
                             3uL,
                             List(3) { false },
-                            BridgeCountLabel("core.library.album_count", 3uL),
                         ),
                     ),
                 ),
@@ -98,7 +96,7 @@ class LibraryGridTest {
             onSelectArtist = { opened = it },
         )
 
-        compose.onNodeWithText("3 albums").assertExists()
+        compose.onNodeWithText("3 albums").assertDoesNotExist()
         compose.onNodeWithText("1971").assertExists()
         compose.onNodeWithText("1974 · with Other Artist").assertExists()
         compose.onNodeWithText("with Other Artist").assertExists()

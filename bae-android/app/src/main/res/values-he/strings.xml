@@ -108,11 +108,6 @@
     <string name="playlist_delete_message">bae ימחק את רשימת ההשמעה הזו מכל מכשיר. הרצועות שבה נשארות בספרייה.</string>
     <string name="playlist_delete_confirm">מחק</string>
     <string name="playlist_options">אפשרויות רשימת השמעה</string>
-    <plurals name="album_count">
-        <item quantity="one">אלבום אחד</item>
-        <item quantity="two">%1$d אלבומים</item>
-        <item quantity="other">%1$d אלבומים</item>
-    </plurals>
     <string name="sort_name">שם</string>
     <string name="image_load_failed">לא ניתן לטעון את התמונה.</string>
     <string name="gallery_loading_image">טוען את התמונה…</string>

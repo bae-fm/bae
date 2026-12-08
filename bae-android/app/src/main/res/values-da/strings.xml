@@ -112,10 +112,6 @@
     <string name="playlist_delete_message">bae vil slette denne afspilningsliste fra alle enheder. Dens numre bliver i biblioteket.</string>
     <string name="playlist_delete_confirm">Slet</string>
     <string name="playlist_options">Indstillinger for afspilningsliste</string>
-    <plurals name="album_count">
-        <item quantity="one">%1$d album</item>
-        <item quantity="other">%1$d album</item>
-    </plurals>
     <string name="sort_name">Navn</string>
     <string name="image_load_failed">Billedet kunne ikke indlæses</string>
     <string name="gallery_loading_image">Indlæser billedet…</string>

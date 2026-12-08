@@ -108,10 +108,6 @@
     <string name="playlist_delete_message">bae wird diese Wiedergabeliste auf allen Geräten löschen. Ihre Titel bleiben in der Bibliothek.</string>
     <string name="playlist_delete_confirm">Löschen</string>
     <string name="playlist_options">Wiedergabelisten-Optionen</string>
-    <plurals name="album_count">
-        <item quantity="one">%1$d Album</item>
-        <item quantity="other">%1$d Alben</item>
-    </plurals>
     <string name="sort_name">Name</string>
     <string name="image_load_failed">Bild konnte nicht geladen werden</string>
     <string name="gallery_loading_image">Bild wird geladen…</string>

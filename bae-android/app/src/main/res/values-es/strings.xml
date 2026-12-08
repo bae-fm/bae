@@ -108,11 +108,6 @@
     <string name="playlist_delete_message">bae eliminará esta lista de reproducción de todos los dispositivos. Sus pistas permanecen en la biblioteca.</string>
     <string name="playlist_delete_confirm">Eliminar</string>
     <string name="playlist_options">Opciones de la lista de reproducción</string>
-    <plurals name="album_count">
-        <item quantity="one">%1$d álbum</item>
-        <item quantity="many">%1$d de álbumes</item>
-        <item quantity="other">%1$d álbumes</item>
-    </plurals>
     <string name="sort_name">Nombre</string>
     <string name="image_load_failed">No se pudo cargar la imagen</string>
     <string name="gallery_loading_image">Cargando la imagen…</string>

@@ -136,7 +136,7 @@
   function AndroidArtistGroupHeading(props) {
     if (props.pinned) return h('div', { className: 'bae-a-artisthead-pinned' }, h(Artwork, { title: props.name, size: 32, round: true, missing: props.noImage }), h('div', { className: 'bae-a-artisthead-name' }, props.name));
     return h('div', { className: 'bae-a-artisthead' }, h(Artwork, { title: props.name, size: 'size-android-row-artwork', round: true, missing: props.noImage }),
-      h('div', null, h('div', { className: 'bae-a-artisthead-name' }, props.name), h('div', { className: 'bae-a-artisthead-count' }, props.count)));
+      h('div', null, h('div', { className: 'bae-a-artisthead-name' }, props.name)));
   }
 
   // A track row's lead on Android: the track's number (`position`) or, in History, when it played (`time`); on the album page's current track Play, or the playing mark while it plays, in the accent colour. A screen reader names the playing mark Now playing and the Play mark Paused.

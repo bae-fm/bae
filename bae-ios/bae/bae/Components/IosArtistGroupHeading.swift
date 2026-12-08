@@ -1,10 +1,10 @@
 import BaeKit
 import SwiftUI
 
-/// An artist's heading across the grouped grid: the artist's round picture,
-/// name and album count, which opens the artist. While that artist's albums
+/// An artist's heading across the grouped grid: the artist's round picture
+/// and name, which opens the artist. While that artist's albums
 /// scroll under the bar, the grid pins it (`pinned`) as a slim strip of the
-/// picture and name on the screen's colour, with no count. The item keeps the
+/// picture and name on the screen's colour. The item keeps the
 /// full heading's height either way, so the albums under it don't move as it
 /// pins; the space below the strip is empty, and touches there reach the
 /// albums beneath.
@@ -13,20 +13,17 @@ struct IosArtistGroupHeading: View {
     private var countsBody
 
     private let name: String
-    private let count: String
     private let picture: ImageContent?
     private let pinned: Bool
     private let action: () -> Void
 
     init(
         name: String,
-        count: String,
         picture: ImageContent?,
         pinned: Bool,
         action: @escaping () -> Void
     ) {
         self.name = name
-        self.count = count
         self.picture = picture
         self.pinned = pinned
         self.action = action
@@ -55,14 +52,9 @@ struct IosArtistGroupHeading: View {
             HStack(spacing: ThemeSpace.group) {
                 Artwork(picture, round: true)
                     .frame(width: ThemeSize.rowArtwork, height: ThemeSize.rowArtwork)
-                VStack(alignment: .leading, spacing: 0) {
-                    nameText
-                    Text(verbatim: count)
-                        .themeText(.detail)
-                        .foregroundStyle(Theme.textSecondary)
-                }
-                .lineLimit(1)
-                .frame(maxWidth: .infinity, alignment: .leading)
+                nameText
+                    .lineLimit(1)
+                    .frame(maxWidth: .infinity, alignment: .leading)
             }
             .padding(.horizontal, ThemeSpace.edge)
             .padding(.vertical, ThemeSpace.related)

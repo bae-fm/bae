@@ -108,9 +108,6 @@
     <string name="playlist_delete_message">bae 將從所有裝置中刪除此播放列表，其中的曲目仍保留在資料庫中。</string>
     <string name="playlist_delete_confirm">刪除</string>
     <string name="playlist_options">播放列表選項</string>
-    <plurals name="album_count">
-        <item quantity="other">%1$d 張專輯</item>
-    </plurals>
     <string name="sort_name">名稱</string>
     <string name="image_load_failed">無法載入影像</string>
     <string name="gallery_loading_image">正在載入圖片…</string>

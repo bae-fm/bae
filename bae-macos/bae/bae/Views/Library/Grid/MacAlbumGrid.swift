@@ -418,8 +418,7 @@ extension MacAlbumGrid {
         case .heading(let section):
             MacArtistGroupHeading(
                 name: section.title,
-                picture: section.image,
-                countLabel: section.countLine
+                picture: section.image
             )
             .frame(maxWidth: .infinity, alignment: .leading)
         case .detail(let albumId):

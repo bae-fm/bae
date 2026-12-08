@@ -170,7 +170,6 @@ private struct GroupedSection<Tiles: View>: View {
         } header: {
             IosArtistGroupHeading(
                 name: section.title,
-                count: section.countLine.localizedLine,
                 picture: section.image.map(ImageContent.libraryImage),
                 pinned: pinned
             ) {

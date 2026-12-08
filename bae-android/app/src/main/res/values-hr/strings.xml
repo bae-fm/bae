@@ -108,11 +108,6 @@
     <string name="playlist_delete_message">bae će izbrisati ovaj popis za reprodukciju sa svakog uređaja. Njegove pjesme ostaju u fonoteci.</string>
     <string name="playlist_delete_confirm">Izbriši</string>
     <string name="playlist_options">Mogućnosti popisa za reprodukciju</string>
-    <plurals name="album_count">
-        <item quantity="one">%1$d album</item>
-        <item quantity="few">%1$d albuma</item>
-        <item quantity="other">%1$d albuma</item>
-    </plurals>
     <string name="sort_name">Naziv</string>
     <string name="image_load_failed">Nije moguće učitati sliku</string>
     <string name="gallery_loading_image">Učitavanje slike…</string>

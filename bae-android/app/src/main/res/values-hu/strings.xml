@@ -112,10 +112,6 @@
     <string name="playlist_delete_message">A bae minden eszközről törli ezt a lejátszási listát. A benne lévő számok a könyvtárban maradnak.</string>
     <string name="playlist_delete_confirm">Törlés</string>
     <string name="playlist_options">Lejátszási lista beállításai</string>
-    <plurals name="album_count">
-        <item quantity="one">%1$d album</item>
-        <item quantity="other">%1$d album</item>
-    </plurals>
     <string name="sort_name">Név</string>
     <string name="image_load_failed">A képet nem sikerült betölteni</string>
     <string name="gallery_loading_image">Kép betöltése…</string>

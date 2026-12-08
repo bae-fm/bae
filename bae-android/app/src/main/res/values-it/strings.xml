@@ -108,11 +108,6 @@
     <string name="playlist_delete_message">bae eliminerà questa playlist da ogni dispositivo. I suoi brani restano nella libreria.</string>
     <string name="playlist_delete_confirm">Elimina</string>
     <string name="playlist_options">Opzioni playlist</string>
-    <plurals name="album_count">
-        <item quantity="one">%1$d album</item>
-        <item quantity="many">%1$d di album</item>
-        <item quantity="other">%1$d album</item>
-    </plurals>
     <string name="sort_name">Nome</string>
     <string name="image_load_failed">Impossibile caricare l’immagine</string>
     <string name="gallery_loading_image">Caricamento dell’immagine…</string>

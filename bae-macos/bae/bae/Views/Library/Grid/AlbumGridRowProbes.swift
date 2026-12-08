@@ -27,11 +27,7 @@ final class AlbumGridRowProbes {
         heading.rootView = hosted.installed(
             on: MacArtistGroupHeading(
                 name: "Artist",
-                picture: nil,
-                countLabel: BridgeCountLabel(
-                    key: "core.library.album_count",
-                    count: 1
-                )
+                picture: nil
             )
         )
         heights.cardText = AlbumCardLayout.textHeight(showsArtistLine: true)

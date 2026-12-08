@@ -263,7 +263,7 @@ export declare function AndroidPlayPause(props: AndroidPlayPauseProps): React.Re
 export declare function AndroidAlbumGrid(props: { children?: React.ReactNode }): React.ReactElement;
 export interface AndroidAlbumTileProps { /** Only another device holds the album's files: its cover and words show dimmed, and the tile still opens it. */ unplayable?: boolean; title: string; line?: string; noCover?: boolean }
 export declare function AndroidAlbumTile(props: AndroidAlbumTileProps): React.ReactElement;
-export interface AndroidArtistGroupHeadingProps { name: string; count?: string; pinned?: boolean; noImage?: boolean }
+export interface AndroidArtistGroupHeadingProps { name: string; pinned?: boolean; noImage?: boolean }
 export declare function AndroidArtistGroupHeading(props: AndroidArtistGroupHeadingProps): React.ReactElement;
 export interface AndroidTrackRowProps { position?: string; time?: string; cover?: string; title: string; artist?: string; album?: string; who?: string; duration?: string; current?: boolean; playing?: boolean; dragging?: boolean; /** The row long-pressed, with its menu open: its actions as a comma list, "-" between groups. */ menu?: string; /** The menu opens over the row, for a row near the screen's foot. */ menuAbove?: boolean; }
 export declare function AndroidTrackRow(props: AndroidTrackRowProps): React.ReactElement;
@@ -294,7 +294,7 @@ export interface MacSortCriteriaProps { criteria?: string; fields?: string }
 export declare function MacSortCriteria(props: MacSortCriteriaProps): React.ReactElement;
 export interface MacCheckboxProps { label: string; on?: boolean }
 export declare function MacCheckbox(props: MacCheckboxProps): React.ReactElement;
-export declare function MacArtistGroupHeading(props: { name: string; /** How many albums the group holds, such as "3 albums". */ count?: string; /** The artist has no picture. */ noImage?: boolean }): React.ReactElement;
+export declare function MacArtistGroupHeading(props: { name: string; /** The artist has no picture. */ noImage?: boolean }): React.ReactElement;
 export interface AndroidMenuProps { top?: number; left?: number; right?: number; width?: number; children?: React.ReactNode }
 export declare function AndroidMenu(props: AndroidMenuProps): React.ReactElement;
 export interface AndroidMenuItemProps { selected?: boolean; check?: boolean; heading?: boolean; divider?: boolean; pressed?: boolean; children?: React.ReactNode }

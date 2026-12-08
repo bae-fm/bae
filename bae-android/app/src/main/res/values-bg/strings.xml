@@ -108,10 +108,6 @@
     <string name="playlist_delete_message">bae ще изтрие този плейлист от всяко устройство. Песните в него остават в библиотеката.</string>
     <string name="playlist_delete_confirm">Изтриване</string>
     <string name="playlist_options">Опции за плейлиста</string>
-    <plurals name="album_count">
-        <item quantity="one">%1$d албум</item>
-        <item quantity="other">%1$d албума</item>
-    </plurals>
     <string name="sort_name">Име</string>
     <string name="image_load_failed">Изображението не може да бъде заредено</string>
     <string name="gallery_loading_image">Зареждане на изображението…</string>

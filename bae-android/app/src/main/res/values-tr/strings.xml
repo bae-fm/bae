@@ -108,10 +108,6 @@
     <string name="playlist_delete_message">bae, bu çalma listesini her cihazdan silecek. İçindeki parçalar kitaplıkta kalır.</string>
     <string name="playlist_delete_confirm">Sil</string>
     <string name="playlist_options">Çalma listesi seçenekleri</string>
-    <plurals name="album_count">
-        <item quantity="one">%1$d albüm</item>
-        <item quantity="other">%1$d albüm</item>
-    </plurals>
     <string name="sort_name">Ad</string>
     <string name="image_load_failed">Görüntü yüklenemedi</string>
     <string name="gallery_loading_image">Görsel yükleniyor…</string>

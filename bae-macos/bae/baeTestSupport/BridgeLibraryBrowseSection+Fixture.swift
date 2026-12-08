@@ -18,11 +18,7 @@ extension BridgeLibraryBrowseSection {
             firstPosition: firstPosition,
             albumCount: albumCount,
             artistLines: artistLines
-                ?? Array(repeating: true, count: Int(albumCount)),
-            countLine: BridgeCountLabel(
-                key: "core.library.album_count",
-                count: albumCount
-            )
+                ?? Array(repeating: true, count: Int(albumCount))
         )
     }
 }

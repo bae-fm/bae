@@ -108,10 +108,6 @@
     <string name="playlist_delete_message">bae zal deze afspeellijst van elk apparaat verwijderen. De nummers erin blijven in de bibliotheek.</string>
     <string name="playlist_delete_confirm">Verwijderen</string>
     <string name="playlist_options">Afspeellijstopties</string>
-    <plurals name="album_count">
-        <item quantity="one">%1$d album</item>
-        <item quantity="other">%1$d albums</item>
-    </plurals>
     <string name="sort_name">Naam</string>
     <string name="image_load_failed">Kan afbeelding niet laden</string>
     <string name="gallery_loading_image">Afbeelding laden…</string>

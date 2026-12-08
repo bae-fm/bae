@@ -15,9 +15,6 @@ pub struct BridgeLibraryBrowseSection {
     /// shows an artist line: whether the album's credits name another artist
     /// than this one. It has one entry for each album of the group.
     pub artist_lines: Vec<bool>,
-    /// The line under the artist's name in the group's heading: how many
-    /// albums the artist has.
-    pub count_line: crate::types::BridgeCountLabel,
 }
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq, uniffi::Enum)]
@@ -29,7 +26,6 @@ pub enum BridgeLiveQueryCause {
 
 impl BridgeLibraryBrowseSection {
     pub(crate) fn from_core(section: bae_views::LibraryBrowseSection) -> Self {
-        let count_line = crate::types::BridgeCountLabel::from_core(section.count_line());
         Self {
             id: section.id,
             title: section.title,
@@ -37,7 +33,6 @@ impl BridgeLibraryBrowseSection {
             first_position: section.first_position,
             album_count: section.album_count,
             artist_lines: section.artist_lines,
-            count_line,
         }
     }
 }

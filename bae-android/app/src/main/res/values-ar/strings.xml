@@ -108,14 +108,6 @@
     <string name="playlist_delete_message">سيحذف bae قائمة التشغيل هذه من كل جهاز. تبقى مقاطعها في المكتبة.</string>
     <string name="playlist_delete_confirm">حذف</string>
     <string name="playlist_options">خيارات قائمة التشغيل</string>
-    <plurals name="album_count">
-        <item quantity="zero">%1$d ألبوم</item>
-        <item quantity="one">ألبوم واحد</item>
-        <item quantity="two">ألبومان</item>
-        <item quantity="few">%1$d ألبومات</item>
-        <item quantity="many">%1$d ألبومًا</item>
-        <item quantity="other">%1$d ألبوم</item>
-    </plurals>
     <string name="sort_name">الاسم</string>
     <string name="image_load_failed">تعذّر تحميل الصورة</string>
     <string name="gallery_loading_image">جارٍ تحميل الصورة…</string>

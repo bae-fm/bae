@@ -8,7 +8,6 @@ import fm.bae.app.ui.PreviewData
 import fm.bae.app.ui.appearance.ThemeSpace
 import fm.bae.app.ui.library.AndroidArtistGroupHeading
 import org.junit.Test
-import uniffi.bae_bridge.BridgeCountLabel
 import uniffi.bae_bridge.BridgeLibraryBrowseSection
 
 /** The component shots of `AndroidArtistGroupHeading`, one for each row of its preview. */
@@ -43,5 +42,4 @@ private val section =
         0uL,
         12uL,
         List(12) { false },
-        BridgeCountLabel("core.library.album_count", 12uL),
     )

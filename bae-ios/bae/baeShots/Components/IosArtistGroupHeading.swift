@@ -16,7 +16,6 @@ extension ShotScene {
         pictured(id) {
             IosArtistGroupHeading(
                 name: "Mara Quill",
-                count: "3 albums",
                 picture: hasPicture ? picture("Mara Quill") : nil,
                 pinned: pinned
             ) {}

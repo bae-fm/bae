@@ -56,11 +56,7 @@ extension ShotScene {
                 image: cover("The Cold Assassins"),
                 firstPosition: 0,
                 albumCount: 3,
-                artistLines: [false, false, false],
-                countLine: BridgeCountLabel(
-                    key: "core.library.album_count",
-                    count: 3
-                )
+                artistLines: [false, false, false]
             ),
             BridgeLibraryBrowseSection(
                 id: "artist-tomas-brell",
@@ -68,11 +64,7 @@ extension ShotScene {
                 image: cover("Tomas Brell"),
                 firstPosition: 3,
                 albumCount: 1,
-                artistLines: [false],
-                countLine: BridgeCountLabel(
-                    key: "core.library.album_count",
-                    count: 1
-                )
+                artistLines: [false]
             ),
         ]
         let library = Library(
