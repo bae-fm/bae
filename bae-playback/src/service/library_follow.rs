@@ -27,7 +27,9 @@ where
     /// the store is open the follow keeps running, and the next change reads
     /// again. A failure because the store closed or because its handle failed
     /// ends the query, and the follow reads nothing more. A follow that panics
-    /// is reported through `diagnostics` and reads nothing more either.
+    /// is reported through `diagnostics` and reads nothing more either. Each
+    /// run's result counts in `unreturned`, the count of the store the query
+    /// reads, until the follow takes it.
     #[expect(
         clippy::disallowed_methods,
         reason = "the follow runs on the runtime its caller runs on, and the LibraryFollow that holds its task stops it"
@@ -37,9 +39,11 @@ where
         request: Request,
         what: &'static str,
         diagnostics: &bae_diagnostics::Diagnostics,
+        unreturned: bae_store::live_results::UnreturnedResults,
     ) -> Self {
         let requests = query.requests();
-        let mut query = bae_store::live_results::LiveResults::new(query, diagnostics.bug_sink());
+        let mut query =
+            bae_store::live_results::LiveResults::new(query, diagnostics.bug_sink(), unreturned);
         let (tx, reads) = tokio::sync::mpsc::unbounded_channel();
         let bugs = diagnostics.clone();
         let operation = format!("read {what} for playback");

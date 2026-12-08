@@ -9,8 +9,9 @@
 //!
 //! In debug builds, coven counts a live query that a write changed until
 //! its run returns; from just before that run until a reader takes its
-//! result, [`unreturned_results`] counts it here, so a test that waits for
-//! both counts to read zero waits until each change has reached its reader.
+//! result, the store's [`UnreturnedResults`] counts it here, so a test that
+//! waits for both counts to read zero waits until each change has reached
+//! its reader.
 
 use coven::task::{BugSinkRef, TaskFailed};
 use std::future::Future;
@@ -91,38 +92,57 @@ struct Held<L: LiveQueryEvent> {
     unread: Option<(L::Event, Unreturned)>,
 }
 
-/// In debug builds, how many runs of live queries in this process have
-/// started and whose result no reader has taken yet, across every store.
-#[cfg(debug_assertions)]
-static UNRETURNED: AtomicUsize = AtomicUsize::new(0);
-
-/// In debug builds, how many runs of live queries in this process, of every
-/// store, have started and whose result no reader has taken yet: a run that
-/// returned nothing new counts no more once it returns. A test reads it after
-/// coven's count of the store's undelivered live queries
-/// (`Store::undelivered_live_queries`), since this count starts before that
-/// one ends.
-#[cfg(debug_assertions)]
-pub fn unreturned_results() -> usize {
-    UNRETURNED.load(Ordering::SeqCst)
+/// In debug builds, a store's count of the runs of its live queries that
+/// have started and whose result no reader has taken yet: a run that returned
+/// nothing new counts no more once it returns. The store reads it after
+/// coven's count of its undelivered live queries
+/// (`Store::undelivered_live_queries`), since a run's count starts before
+/// coven's count of its query ends. A release build counts nothing.
+#[derive(Clone)]
+pub struct UnreturnedResults {
+    #[cfg(debug_assertions)]
+    count: Arc<AtomicUsize>,
 }
 
-/// One run's part of [`unreturned_results`], from just before the run until
-/// its result reaches a reader or is dropped. A release build counts nothing.
-struct Unreturned;
-
-impl Unreturned {
-    fn start() -> Self {
-        #[cfg(debug_assertions)]
-        UNRETURNED.fetch_add(1, Ordering::SeqCst);
-        Self
+impl UnreturnedResults {
+    /// A count of no runs, for a store to own and hand to each
+    /// [`LiveResults`] over its queries.
+    #[expect(clippy::new_without_default, reason = "a store makes its count on purpose")]
+    pub fn new() -> Self {
+        Self {
+            #[cfg(debug_assertions)]
+            count: Arc::new(AtomicUsize::new(0)),
+        }
     }
+
+    /// How many runs have started whose result no reader has taken.
+    #[cfg(debug_assertions)]
+    pub fn count(&self) -> usize {
+        self.count.load(Ordering::SeqCst)
+    }
+
+    /// One run's part of the count, from now until the part drops.
+    fn start(&self) -> Unreturned {
+        #[cfg(debug_assertions)]
+        self.count.fetch_add(1, Ordering::SeqCst);
+        Unreturned {
+            #[cfg(debug_assertions)]
+            count: Arc::clone(&self.count),
+        }
+    }
+}
+
+/// One run's part of its store's [`UnreturnedResults`], from just before the
+/// run until its result reaches a reader or is dropped.
+struct Unreturned {
+    #[cfg(debug_assertions)]
+    count: Arc<AtomicUsize>,
 }
 
 impl Drop for Unreturned {
     fn drop(&mut self) {
         #[cfg(debug_assertions)]
-        UNRETURNED.fetch_sub(1, Ordering::SeqCst);
+        self.count.fetch_sub(1, Ordering::SeqCst);
     }
 }
 
@@ -134,12 +154,17 @@ pub struct LiveResults<L: LiveQueryEvent> {
     held: Arc<Mutex<Held<L>>>,
     /// Where a panic of a run no reader waits for goes.
     bugs: BugSinkRef,
+    /// The count of the store whose query this is, which each run's result
+    /// is part of until a reader takes it.
+    unreturned: UnreturnedResults,
 }
 
 impl<L: CovenLiveQuery> LiveResults<L> {
-    /// `query`'s results, reporting a panic around a run to `bugs`.
-    pub fn new(query: L, bugs: BugSinkRef) -> Self {
-        Self { held: Arc::new(Mutex::new(Held { query, unread: None })), bugs }
+    /// `query`'s results, reporting a panic around a run to `bugs`, each
+    /// run's result counted in `unreturned`, the count of the store the query
+    /// reads, until a reader takes it.
+    pub fn new(query: L, bugs: BugSinkRef, unreturned: UnreturnedResults) -> Self {
+        Self { held: Arc::new(Mutex::new(Held { query, unread: None })), bugs, unreturned }
     }
 
     /// The first result at once, then one each time a write or a new
@@ -161,6 +186,7 @@ impl<L: CovenLiveQuery> LiveResults<L> {
             };
             changed.await;
             let held = Arc::clone(&self.held);
+            let unreturned = self.unreturned.clone();
             let ran =
                 coven::task::blocking_completing("live query run", self.bugs.clone(), move || {
                     let Ok(mut held) = held.lock() else {
@@ -169,8 +195,8 @@ impl<L: CovenLiveQuery> LiveResults<L> {
                     if held.unread.is_none() {
                         // Counted before the run, so the count starts before
                         // coven's count of the query ends.
-                        let unreturned = Unreturned::start();
-                        held.unread = held.query.run_changed().map(|event| (event, unreturned));
+                        let counted = unreturned.start();
+                        held.unread = held.query.run_changed().map(|event| (event, counted));
                     }
                     Ok::<Run, coven::DbError>(Run::Ran)
                 })

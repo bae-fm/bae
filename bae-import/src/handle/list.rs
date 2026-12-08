@@ -91,6 +91,7 @@ impl ImportServiceHandle {
             query,
             self.services.closing.child_token(),
             self.bugs(),
+            self.services.store.unreturned_results(),
         )
     }
 
@@ -104,6 +105,7 @@ impl ImportServiceHandle {
             query,
             self.services.closing.child_token(),
             self.bugs(),
+            self.services.store.unreturned_results(),
         )
     }
 
@@ -234,6 +236,7 @@ impl ImportServiceHandle {
             self.services.tables.subscribe_scanning_folders(),
             self.services.closing.child_token(),
             self.bugs(),
+            self.services.store.unreturned_results(),
         )
     }
 
@@ -249,6 +252,7 @@ impl ImportServiceHandle {
             self.services.tables.subscribe_tab_counts(),
             self.services.closing.child_token(),
             self.bugs(),
+            self.services.store.unreturned_results(),
         )
     }
 
@@ -260,6 +264,7 @@ impl ImportServiceHandle {
             self.services.tables.subscribe_import_counts(),
             self.services.closing.child_token(),
             self.bugs(),
+            self.services.store.unreturned_results(),
         )
     }
 
@@ -274,6 +279,7 @@ impl ImportServiceHandle {
             self.services.tables.subscribe_candidate_runtime(key),
             self.services.closing.child_token(),
             self.bugs(),
+            self.services.store.unreturned_results(),
         )
     }
 
@@ -288,6 +294,7 @@ impl ImportServiceHandle {
             self.services.tables.subscribe_candidate_cards(key),
             self.services.closing.child_token(),
             self.bugs(),
+            self.services.store.unreturned_results(),
         )
     }
 
@@ -301,6 +308,7 @@ impl ImportServiceHandle {
             self.services.tables.subscribe_candidate_search_head(key),
             self.services.closing.child_token(),
             self.bugs(),
+            self.services.store.unreturned_results(),
         )
     }
 
@@ -316,6 +324,7 @@ impl ImportServiceHandle {
             self.services.tables.subscribe_candidate_search_sources(key),
             self.services.closing.child_token(),
             self.bugs(),
+            self.services.store.unreturned_results(),
         )
     }
 
@@ -328,6 +337,7 @@ impl ImportServiceHandle {
             self.services.tables.subscribe_candidate_search_cards(key),
             self.services.closing.child_token(),
             self.bugs(),
+            self.services.store.unreturned_results(),
         )
     }
 

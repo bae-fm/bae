@@ -115,7 +115,12 @@ mod artists {
         Request: Clone + PartialEq + Send + Sync + 'static,
         Projection: Clone + PartialEq + Send + 'static,
     {
-        CancellableLiveQuery::new(query, closing.child_token(), coven::task::HeardBugs::shared())
+        CancellableLiveQuery::new(
+            query,
+            closing.child_token(),
+            coven::task::HeardBugs::shared(),
+            bae_store::live_query::UnreturnedResults::new(),
+        )
     }
 
     /// The artist list's reads under its default sort, which cancelling

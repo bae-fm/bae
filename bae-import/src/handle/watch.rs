@@ -195,6 +195,7 @@ impl ImportServiceHandle {
         let mut scans = bae_store::live_results::LiveResults::new(
             self.services.tables.subscribe_folder_scan_progress(),
             self.services.diagnostics.bug_sink(),
+            self.services.store.unreturned_results(),
         );
         loop {
             let progress = scans

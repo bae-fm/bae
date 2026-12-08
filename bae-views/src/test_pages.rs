@@ -11,6 +11,7 @@ pub(crate) fn page_values(
         page,
         tokio_util::sync::CancellationToken::new(),
         coven::task::HeardBugs::shared(),
+        bae_store::live_query::UnreturnedResults::new(),
     )
 }
 

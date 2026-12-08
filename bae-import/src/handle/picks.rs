@@ -36,6 +36,7 @@ impl ImportServiceHandle {
             self.services.tables.subscribe_catalog_apply_step(apply),
             self.services.closing.child_token(),
             self.services.diagnostics.bug_sink(),
+            self.services.store.unreturned_results(),
         )
     }
 

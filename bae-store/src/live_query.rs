@@ -22,6 +22,8 @@ use tokio_util::sync::CancellationToken;
 
 mod read;
 mod values;
+/// The count of a store's live-query runs whose result no read has taken.
+pub use crate::live_results::UnreturnedResults;
 /// Where a live source reports a panic around a coven run.
 pub use coven::task::BugSinkRef;
 pub use read::{LiveRead, LiveRequest, ReadFor};
@@ -88,17 +90,19 @@ where
     E: From<coven::DbError> + coven::task::CarriesBug + Send + 'static,
 {
     /// `query`, ended by `cancel` or by `cancellation`, reporting a bug a
-    /// run carries to `bugs`.
+    /// run carries to `bugs`, each run's result counted in `unreturned`, the
+    /// count of the store the query reads, until a read takes it.
     pub fn new(
         query: coven::ReconfigurableLiveQuery<Request, Projection, E>,
         cancellation: CancellationToken,
         bugs: coven::task::BugSinkRef,
+        unreturned: crate::live_results::UnreturnedResults,
     ) -> Self {
         Self {
             requests: std::sync::Mutex::new(Some(query.requests())),
             #[cfg(any(test, feature = "test-utils"))]
             runs: std::sync::Mutex::new(query.runs()),
-            query: tokio::sync::Mutex::new(Some(LiveResults::new(query, bugs.clone()))),
+            query: tokio::sync::Mutex::new(Some(LiveResults::new(query, bugs.clone(), unreturned))),
             cancellation,
             bugs,
         }

@@ -7895,14 +7895,14 @@ count their reads, and the open library counts its calls, all but the wait for
 a copy reset, which lasts while the library is open.
 
 A write's call returns before core runs the live queries the write changed, so
-a debug build of core counts those changes for the apps: each live query that a
-write changed, from the write until a run of the query returns, and each run's
-result from just before the run until the read that pulls it takes it. The
-count of runs covers every open library of the process. An interaction test
-counts the app settled once nothing waits for core and the test's own idle wait
-finds nothing to compose, lay out or animate. A motion that repeats while it
-shows, such as the spinner, a looping drawing or a playing seek bar, never keeps
-the test waiting. A release build counts nothing.
+a debug build of core counts those changes in each open library for the apps:
+each live query that a write changed, from the write until a run of the query
+returns, and each run's result from just before the run until the read that
+pulls it takes it. An interaction test counts the app settled once nothing
+waits for core and the test's own idle wait finds nothing to compose, lay out or
+animate. A motion that repeats while it shows, such as the spinner, a looping
+drawing or a playing seek bar, never keeps the test waiting. A release build
+counts nothing.
 
 ---
 ## Appendix A. Schema

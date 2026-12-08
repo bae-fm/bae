@@ -2,7 +2,7 @@
 //! to reconfigure, ended by the surface or by the library closing.
 
 use super::LiveQueryError;
-use crate::live_results::LiveResults;
+use crate::live_results::{LiveResults, UnreturnedResults};
 use tokio_util::sync::CancellationToken;
 
 /// The future of a source's next value: a value, a failed read, or `None`
@@ -32,8 +32,14 @@ where
 /// What [`LiveValues`] pulls values from: a coven live query, whose results
 /// it takes through [`LiveResults`].
 pub trait IntoLiveSource<T> {
-    /// The source, reporting a panic around a coven run to `bugs`.
-    fn into_live_source(self, bugs: coven::task::BugSinkRef) -> Box<dyn LiveSource<T>>;
+    /// The source, reporting a panic around a coven run to `bugs`, and
+    /// counting each run's result in `unreturned`, the count of the store
+    /// the query reads, until a pull takes it.
+    fn into_live_source(
+        self,
+        bugs: coven::task::BugSinkRef,
+        unreturned: UnreturnedResults,
+    ) -> Box<dyn LiveSource<T>>;
 }
 
 impl<T, E> IntoLiveSource<T> for coven::LiveQuery<T, E>
@@ -41,19 +47,28 @@ where
     T: Clone + PartialEq + Send + 'static,
     E: From<coven::DbError> + coven::task::CarriesBug + Into<crate::DbError> + Send + 'static,
 {
-    fn into_live_source(self, bugs: coven::task::BugSinkRef) -> Box<dyn LiveSource<T>> {
-        Box::new(LiveResults::new(self, bugs))
+    fn into_live_source(
+        self,
+        bugs: coven::task::BugSinkRef,
+        unreturned: UnreturnedResults,
+    ) -> Box<dyn LiveSource<T>> {
+        Box::new(LiveResults::new(self, bugs, unreturned))
     }
 }
 
 /// A coven live query's results that the store already took through
-/// [`LiveResults`], which holds the bug sink its panics go to.
+/// [`LiveResults`], which holds the bug sink its panics go to and the count
+/// its runs' results are part of.
 impl<T, E> IntoLiveSource<T> for LiveResults<coven::LiveQuery<T, E>>
 where
     T: Clone + PartialEq + Send + 'static,
     E: From<coven::DbError> + coven::task::CarriesBug + Into<crate::DbError> + Send + 'static,
 {
-    fn into_live_source(self, _bugs: coven::task::BugSinkRef) -> Box<dyn LiveSource<T>> {
+    fn into_live_source(
+        self,
+        _bugs: coven::task::BugSinkRef,
+        _unreturned: UnreturnedResults,
+    ) -> Box<dyn LiveSource<T>> {
         Box::new(self)
     }
 }
@@ -71,13 +86,15 @@ pub struct LiveValues<T> {
 
 impl<T: Clone + PartialEq + Send + 'static> LiveValues<T> {
     /// `query`'s values, ended by `cancellation`, reporting a bug a failed
-    /// read carries to `bugs`.
+    /// read carries to `bugs`, each run's result counted in `unreturned`, the
+    /// count of the store the query reads, until a pull takes it.
     pub fn new(
         query: impl IntoLiveSource<T>,
         cancellation: CancellationToken,
         bugs: coven::task::BugSinkRef,
+        unreturned: UnreturnedResults,
     ) -> Self {
-        let query = query.into_live_source(bugs.clone());
+        let query = query.into_live_source(bugs.clone(), unreturned);
         Self { query: tokio::sync::Mutex::new(Some(query)), cancellation, bugs }
     }
 

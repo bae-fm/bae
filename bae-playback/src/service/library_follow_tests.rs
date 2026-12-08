@@ -19,6 +19,7 @@ async fn a_follow_ends_once_its_store_closes() {
         "the tracks' sides",
         &bae_diagnostics::Diagnostics::noop()
             .reporting_bugs_to(std::sync::Arc::new(HeardBugs(heard))),
+        db.unreturned_results(),
     );
 
     db.close().await.unwrap();
@@ -53,6 +54,7 @@ async fn an_ended_follow_takes_a_new_request() {
         Vec::new(),
         "the tracks' sides",
         &bae_diagnostics::Diagnostics::noop(),
+        db.unreturned_results(),
     );
     db.close().await.unwrap();
     follow_ends(&mut follow).await;
@@ -92,7 +94,13 @@ async fn a_failed_read_is_reported_as_a_bug() {
         let failed = bae_store::DbError::unreadable("the test's request", "no_such_table");
         Err::<coven::Maybe<(), coven::CovenRead<(), ()>>, _>(failed)
     });
-    let _follow = LibraryFollow::new(query, Vec::new(), "the missing table", &diagnostics);
+    let _follow = LibraryFollow::new(
+        query,
+        Vec::new(),
+        "the missing table",
+        &diagnostics,
+        db.unreturned_results(),
+    );
 
     let (operation, detail) = tokio::time::timeout(HANG_GUARD, reports.recv())
         .await
