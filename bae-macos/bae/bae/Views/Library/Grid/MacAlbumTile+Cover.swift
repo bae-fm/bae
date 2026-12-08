@@ -49,7 +49,9 @@ enum AlbumCardFace: Equatable {
 struct AlbumCardCoverRequest: Equatable {
     let cover: BridgeImageRef?
     let side: CGFloat
+    // periphery:ignore - tells requests apart: compared, never read.
     let scale: CGFloat
+    // periphery:ignore - tells requests apart: compared, never read.
     let attempt: Int
 }
 

@@ -194,9 +194,11 @@ final class AlbumCardElement: NSObject, NSAccessibilityElementProtocol {
         super.init()
     }
 
+    // periphery:ignore - VoiceOver calls it by name.
     @objc
     func isAccessibilityElement() -> Bool { true }
 
+    // periphery:ignore - VoiceOver calls it by name.
     @objc
     func accessibilityRole() -> NSAccessibility.Role? {
         switch kind {
@@ -205,18 +207,21 @@ final class AlbumCardElement: NSObject, NSAccessibilityElementProtocol {
         }
     }
 
+    // periphery:ignore - VoiceOver calls it by name.
     @objc
     func accessibilityValue() -> Any? {
         guard case .line(let words, _) = kind else { return nil }
         return words
     }
 
+    // periphery:ignore - VoiceOver calls it by name.
     @objc
     func accessibilityLabel() -> String? {
         guard case .button(let label, _, _) = kind else { return nil }
         return label
     }
 
+    // periphery:ignore - VoiceOver calls it by name.
     @objc
     func accessibilityHelp() -> String? {
         switch kind {
@@ -235,6 +240,7 @@ final class AlbumCardElement: NSObject, NSAccessibilityElementProtocol {
         }
     }
 
+    // periphery:ignore - VoiceOver calls it by name.
     @objc
     func accessibilityPerformPress() -> Bool {
         guard case .button(_, _, let press) = kind else { return false }
