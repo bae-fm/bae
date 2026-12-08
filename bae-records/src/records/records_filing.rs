@@ -64,9 +64,8 @@ impl Records {
     }
 
     /// The write that gives a release `new_records`: the records, and the
-    /// album they file it under (policy in [`Self::set_records`]), which
-    /// `filed` names as
-    /// [`super::fragments::FiledByRecords`] does. A new album
+    /// album they file it under, which `filed` names as
+    /// [`super::fragments::FiledByRecords`] chooses it. A new album
     /// takes the id of the group the records name, else a fresh one, and the
     /// fields of `current`, the album the release is in.
     pub fn records_change_filed(
