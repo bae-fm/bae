@@ -233,7 +233,8 @@ extension PreviewData {
                         discogsArtistId: nil
                     ),
                     image: nil,
-                    matchedCreditName: "Artist Alias"
+                    matchedCreditName: "Artist Alias",
+                    says: nil
                 ),
                 BridgeArtistSearchResult(
                     artist: BridgeExistingPerson(
@@ -244,7 +245,8 @@ extension PreviewData {
                         discogsArtistId: nil
                     ),
                     image: nil,
-                    matchedCreditName: nil
+                    matchedCreditName: nil,
+                    says: nil
                 ),
             ],
             answers: UnansweredCount()

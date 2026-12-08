@@ -1,26 +1,27 @@
-//! What a person's sources say, pulled together with a live read of the
+//! What an outside service answers, such as a person's sources or the
+//! catalogs' search for a typed name, pulled together with a live read of the
 //! library: a pull answers once the library read has answered, then after each
-//! change of the sources or of the read.
+//! change of the answer or of the read.
 
-use bae_catalogs::person_sources::SourcesSnapshot;
 use bae_store::live_query::{LiveQueryError, LiveValues};
 
-/// The live read of the library that a watch pulls with the sources: its next
-/// value, and a move to what the sources now show when the read depends on it.
-pub(super) trait LibraryRead<L>: Send {
+/// The live read of the library that a watch pulls with an answer `S`: its
+/// next value, and a move to what the answer now says when the read depends
+/// on it.
+pub(super) trait LibraryRead<S, L>: Send {
     /// The read's next value.
     fn next(
         &mut self,
     ) -> std::pin::Pin<Box<dyn std::future::Future<Output = Result<L, LiveQueryError>> + Send + '_>>;
 
-    /// Point the read at what `snapshot` shows. Returns whether the read now
+    /// Point the read at what `answer` says. Returns whether the read now
     /// answers a different question, so that its value so far is stale.
-    fn retarget(&mut self, _snapshot: &SourcesSnapshot) -> Result<bool, LiveQueryError> {
+    fn retarget(&mut self, _answer: &S) -> Result<bool, LiveQueryError> {
         Ok(false)
     }
 }
 
-impl<L: Clone + PartialEq + Send + 'static> LibraryRead<L> for LiveValues<L> {
+impl<S, L: Clone + PartialEq + Send + 'static> LibraryRead<S, L> for LiveValues<L> {
     fn next(
         &mut self,
     ) -> std::pin::Pin<Box<dyn std::future::Future<Output = Result<L, LiveQueryError>> + Send + '_>>
@@ -29,38 +30,38 @@ impl<L: Clone + PartialEq + Send + 'static> LibraryRead<L> for LiveValues<L> {
     }
 }
 
-/// How a pull turns the sources' snapshot and the library read's value into
-/// what it answers; none while they give nothing to answer with.
-type Shown<L, V> = Box<dyn Fn(&SourcesSnapshot, &L) -> Option<V> + Send + Sync>;
+/// How a pull turns the answer and the library read's value into what it
+/// answers; none while they give nothing to answer with.
+type Shown<S, L, V> = Box<dyn Fn(&S, &L) -> Option<V> + Send + Sync>;
 
-/// The pulls of the answers of the sources of a person and of a live read `L`
-/// of the library, which end when cancelled or dropped, and end the asks.
-pub struct SourcesWatch<L, V> {
-    pulls: tokio::sync::Mutex<Pull<L>>,
+/// The pulls of an outside answer `S` as it changes and of a live read `L` of
+/// the library, which end when cancelled or dropped, and end the asks.
+pub struct AnswerWatch<S, L, V> {
+    pulls: tokio::sync::Mutex<Pull<S, L>>,
     stop: bae_library::CancellationToken,
-    shown: Shown<L, V>,
+    shown: Shown<S, L, V>,
 }
 
 /// What a pull has seen of its two inputs.
-struct Pull<L> {
-    snapshots: tokio::sync::watch::Receiver<SourcesSnapshot>,
-    /// Whether every source has answered, so the snapshots change no more.
+struct Pull<S, L> {
+    snapshots: tokio::sync::watch::Receiver<S>,
+    /// Whether the answer is final, so the snapshots change no more.
     snapshots_ended: bool,
-    library: Box<dyn LibraryRead<L>>,
+    library: Box<dyn LibraryRead<S, L>>,
     /// The library read's latest value, once read.
     read: Option<L>,
     /// Whether an input changed since the last pull answered.
     changed: bool,
 }
 
-impl<L: Clone + Send + 'static, V> SourcesWatch<L, V> {
+impl<S: Clone + Send + Sync + 'static, L: Clone + Send + 'static, V> AnswerWatch<S, L, V> {
     /// The pulls of `snapshots`, which `stop` ends with the asks that publish
     /// them, and of the live `library` read, turned into answers by `shown`.
     pub(super) fn new(
-        mut snapshots: tokio::sync::watch::Receiver<SourcesSnapshot>,
+        mut snapshots: tokio::sync::watch::Receiver<S>,
         stop: bae_library::CancellationToken,
-        library: impl LibraryRead<L> + 'static,
-        shown: impl Fn(&SourcesSnapshot, &L) -> Option<V> + Send + Sync + 'static,
+        library: impl LibraryRead<S, L> + 'static,
+        shown: impl Fn(&S, &L) -> Option<V> + Send + Sync + 'static,
     ) -> Self {
         snapshots.mark_changed();
         Self {
@@ -77,15 +78,15 @@ impl<L: Clone + Send + 'static, V> SourcesWatch<L, V> {
     }
 
     /// The next answer: the first once the library read has answered, then
-    /// one after each change of the sources or of the read.
+    /// one after each change of the outside answer or of the read.
     pub async fn next(&self) -> Result<V, LiveQueryError> {
         let mut pull = self.pulls.lock().await;
         let pull = &mut *pull;
         loop {
             if pull.changed {
-                // The read answers for the sources as they are now: a read
-                // that depends on them moves first, and its value for what
-                // they showed before is dropped.
+                // The read answers for the outside answer as it is now: a
+                // read that depends on it moves first, and its value for what
+                // it said before is dropped.
                 let snapshot = pull.snapshots.borrow().clone();
                 if pull.library.retarget(&snapshot)? {
                     pull.read = None;
@@ -118,7 +119,7 @@ impl<L: Clone + Send + 'static, V> SourcesWatch<L, V> {
     }
 }
 
-impl<L, V> Drop for SourcesWatch<L, V> {
+impl<S, L, V> Drop for AnswerWatch<S, L, V> {
     fn drop(&mut self) {
         self.stop.cancel();
     }

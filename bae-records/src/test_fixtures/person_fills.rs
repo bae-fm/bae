@@ -1,5 +1,5 @@
 //! What a test of another crate reads of a person a fill stored: their text
-//! in each language and the bands they are in.
+//! in each language, what MusicBrainz says of them and the bands they are in.
 
 use crate::records::person_edit::LanguageText;
 
@@ -24,6 +24,26 @@ coven::read!(
     ORDER BY entry.entry_person
 "#
 );
+
+// What MusicBrainz says of the person `person`; no row when it says nothing.
+coven::read!(
+    FilledDescriptionOf(person: String),
+    r#"
+    SELECT description.*
+    FROM @crate::records::browse_fragments::PersonDescriptionRecord AS description
+    WHERE description.id = :person
+"#
+);
+
+/// What MusicBrainz says of the person `person`, as stored.
+pub async fn description_of(
+    store: &bae_store::Store,
+    person: &str,
+) -> Option<bae_catalogs::musicbrainz::MbArtistSays> {
+    let rows =
+        store.read_rows(FilledDescriptionOfParams { person: person.to_string() }).await.unwrap();
+    rows.into_iter().next().map(|row| row.description.into_says())
+}
 
 /// What the person `person` keeps in each language, in tag order.
 pub async fn texts_of(store: &bae_store::Store, person: &str) -> Vec<LanguageText> {

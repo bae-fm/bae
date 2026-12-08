@@ -9,8 +9,8 @@ use bae_catalogs::person_sources::{PersonSourcesRequest, SourcesSnapshot};
 use bae_catalogs::providers::CatalogSession;
 use bae_views::person_editor::PersonEditText;
 
+use super::answer_watch::{AnswerWatch, LibraryRead};
 use super::source_pictures_kept::{KeptFlags, KeptFollower};
-use super::sources_watch::{LibraryRead, SourcesWatch};
 
 /// Why a person's page could not ask the catalogs.
 #[derive(Debug, thiserror::Error)]
@@ -41,6 +41,9 @@ pub enum PersonCatalogError {
 /// the asks.
 pub type PersonSourceMenusWatch = SourcesWatch<Option<PersonEditText>, SourceMenus>;
 
+/// What a person's sources say, pulled with a live read `L` of the library.
+pub(super) type SourcesWatch<L, V> = AnswerWatch<SourcesSnapshot, L, V>;
+
 /// The pictures the sources of a person show, each with whether a picture kept
 /// for the person copies it: pulled as the sources answer and as the person's
 /// kept pictures change, ended as the menus are.
@@ -67,7 +70,9 @@ impl PersonCatalogError {
 impl AppServices {
     /// The session that asks the catalogs for a person's page: Discogs with
     /// the stored key where this device keeps one, which a phone does not.
-    async fn person_catalog_session(&self) -> Result<CatalogSession, PersonCatalogError> {
+    pub(super) async fn person_catalog_session(
+        &self,
+    ) -> Result<CatalogSession, PersonCatalogError> {
         #[cfg(desktop)]
         {
             Ok(self.library.catalogs().session().await?)
@@ -129,7 +134,7 @@ impl AppServices {
     async fn watch_person_sources<L, V>(
         &self,
         person_id: &str,
-        library: impl LibraryRead<L> + 'static,
+        library: impl LibraryRead<SourcesSnapshot, L> + 'static,
         shown: impl Fn(&SourcesSnapshot, &L) -> Option<V> + Send + Sync + 'static,
     ) -> Result<SourcesWatch<L, V>, PersonCatalogError>
     where
@@ -162,7 +167,7 @@ impl AppServices {
             async move { session.ask_person_sources(request, &sender).await },
             |_| {},
         )?;
-        Ok(SourcesWatch::new(states, stop, library, shown))
+        Ok(AnswerWatch::new(states, stop, library, shown))
     }
 
     /// Search `catalog` for the artists listed under `name`, which the

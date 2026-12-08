@@ -126,3 +126,37 @@ async fn a_person_keeps_their_own_bio_and_links() {
         ]
     );
 }
+
+fn says(disambiguation: &str) -> bae_catalogs::musicbrainz::MbArtistSays {
+    bae_catalogs::musicbrainz::MbArtistSays {
+        disambiguation: Some(disambiguation.to_string()),
+        kind: Some(bae_catalogs::musicbrainz::MbArtistKind::Group),
+        country: Some("XX".to_string()),
+        begin: Some("1990".to_string()),
+        end: None,
+    }
+}
+
+/// A person a fill gives what MusicBrainz says keeps it, and a later fill
+/// changes nothing of it.
+#[tokio::test]
+async fn a_person_keeps_what_musicbrainz_said_first() {
+    let (records, _temp) = person().await;
+    use crate::test_fixtures::person_fills::description_of;
+    assert_eq!(description_of(&records.store, PERSON).await, None);
+
+    records
+        .fill_person_for_test(
+            PERSON,
+            PersonFill { says: Some(says("the first")), ..PersonFill::default() },
+        )
+        .await;
+    records
+        .fill_person_for_test(
+            PERSON,
+            PersonFill { says: Some(says("the second")), ..PersonFill::default() },
+        )
+        .await;
+
+    assert_eq!(description_of(&records.store, PERSON).await, Some(says("the first")));
+}

@@ -13,11 +13,13 @@
 use super::person_edit::fill_text_on;
 use super::person_members::{store_memberships_on, End, MembershipCredit};
 use super::*;
+use bae_catalogs::musicbrainz::MbArtistSays;
 use bae_catalogs::person_fill::{
     FetchedPerson, FillReach, FilledText, PersonFetcher, PersonFill, PersonLookupFailed,
     PersonRecords,
 };
 use bae_catalogs::person_sources::CatalogMembership;
+use bae_store::WriteStatements as _;
 use std::collections::{BTreeMap, BTreeSet};
 
 /// A person's fill, ready for a write: what the sources give, with the ids the
@@ -29,7 +31,27 @@ pub struct PersonFillWrite {
     link_ids: Vec<String>,
     /// The person's band memberships; none for a fill that asks for none.
     memberships: Option<MembershipsWrite>,
+    /// What MusicBrainz says of the person.
+    says: Option<MbArtistSays>,
 }
+
+// What MusicBrainz says of the artist `person_id`, unless the artist keeps
+// what it said already.
+coven::write!(
+    StorePersonDescription(
+        person_id: &'p str,
+        disambiguation: Option<&'p str>,
+        kind: Option<&'p str>,
+        country: Option<&'p str>,
+        begin_date: Option<&'p str>,
+        end_date: Option<&'p str>,
+    ),
+    r#"
+    INSERT INTO person_descriptions (id, disambiguation, kind, country, begin_date, end_date)
+    VALUES (:person_id, :disambiguation, :kind, :country, :begin_date, :end_date)
+    ON CONFLICT (id) DO NOTHING
+"#
+);
 
 /// Each end of a person's band memberships that a catalog names anyone at,
 /// as credits; none at an end no catalog names anyone at.
@@ -63,18 +85,34 @@ impl PersonFillWrite {
             members: credits(memberships.members),
             bands: credits(memberships.bands),
         });
-        Self { texts: fill.texts, link_ids, memberships }
+        let says = fill.says.filter(|says| !says.is_empty());
+        Self { texts: fill.texts, link_ids, memberships, says }
     }
 
-    /// Store the fill for the artist `person_id`, an artist of its own: in each
-    /// language, the bio where it keeps no bio and the links where it keeps no
-    /// link, and the members and the bands the fill names, each in place of
+    /// Store the fill for the artist `person_id`, an artist of its own: what
+    /// MusicBrainz says of it where it keeps nothing said, in each language,
+    /// the bio where it keeps no bio and the links where it keeps no link, and
+    /// the members and the bands the fill names, each in place of
     /// the ones it had at that end. Returns the artists the memberships add.
     pub fn write_on(
         &self,
         sql: &WriteContext<'_>,
         person_id: &str,
     ) -> Result<Vec<DbPerson>, IdentityWriteError> {
+        if let Some(says) = &self.says {
+            // The store keeps no empty text: an empty field says nothing.
+            fn blank(text: &Option<String>) -> Option<&str> {
+                text.as_deref().filter(|text| !text.is_empty())
+            }
+            sql.run(&StorePersonDescriptionParams {
+                person_id,
+                disambiguation: blank(&says.disambiguation),
+                kind: says.kind.map(|kind| kind.word()),
+                country: blank(&says.country),
+                begin_date: blank(&says.begin),
+                end_date: blank(&says.end),
+            })?;
+        }
         let mut link_ids = self.link_ids.iter().cloned();
         for text in &self.texts {
             fill_text_on(sql, person_id, text, &mut link_ids)?;

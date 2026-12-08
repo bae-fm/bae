@@ -3,6 +3,7 @@ package fm.bae.app.playback
 import uniffi.bae_bridge.BridgeLookupCatalog
 import uniffi.bae_bridge.BridgePersonEdit
 import uniffi.bae_bridge.CatalogArtistSearchSubscription
+import uniffi.bae_bridge.CatalogPeopleSubscription
 import uniffi.bae_bridge.MergePreviewSubscription
 import uniffi.bae_bridge.PersonEditTextSubscription
 import uniffi.bae_bridge.PersonHeadSubscription
@@ -78,6 +79,8 @@ internal abstract class FakePersonPageHandle : SettingsFakeAppHandle() {
         catalog: BridgeLookupCatalog,
         name: String,
     ): CatalogArtistSearchSubscription = FakeCatalogArtistSearchSubscription()
+
+    override suspend fun subscribeCatalogPeople(name: String): CatalogPeopleSubscription = unfaked("subscribeCatalogPeople")
 
     override suspend fun keepPersonSourcePicture(
         personId: String,

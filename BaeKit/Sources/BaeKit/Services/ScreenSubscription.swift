@@ -194,6 +194,7 @@ extension PersonPicturesSubscription: PulledSubscription {}
 extension PersonPictureSubscription: PulledSubscription {}
 extension SourcePictureKeptSubscription: PulledSubscription {}
 extension CatalogArtistSearchSubscription: PulledSubscription {}
+extension CatalogPeopleSubscription: PulledSubscription {}
 extension MergePreviewSubscription: PulledSubscription {}
 extension WorkDetailSubscription: PulledSubscription {}
 extension StorageSelectionSubscription: PulledSubscription {}

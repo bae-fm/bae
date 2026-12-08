@@ -12,4 +12,7 @@ pub struct ArtistSearchResult {
     /// The artist's other printed name that the search text matched, which
     /// explains why the picker found the artist.
     pub matched_credit_name: Option<String>,
+    /// What MusicBrainz says of the artist, which the picker shows under the
+    /// name when the search matched no other name; none when it says nothing.
+    pub says: Option<bae_catalogs::musicbrainz::MbArtistSays>,
 }

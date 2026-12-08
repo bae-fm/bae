@@ -24,7 +24,7 @@ mod artist;
 pub mod pressing;
 mod rate;
 mod types;
-pub use artist::{MbArtist, MbArtistKind, MbArtistMatch};
+pub use artist::{MbArtist, MbArtistKind, MbArtistMatch, MbArtistSays};
 use rate::{mb_rate_answer, RATE_WINDOW, RATE_ZONE, REQUEST_INTERVAL};
 pub use types::*;
 

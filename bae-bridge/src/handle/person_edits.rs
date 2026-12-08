@@ -77,6 +77,14 @@ forward! { async this => {
         Ok(crate::screens::catalog_artist_search(watch, this.runtime.clone()))
     }
 
+    /// Search MusicBrainz and Discogs for the people listed under `name`, for
+    /// an artist picker: the search's state from searching to the people the
+    /// library doesn't hold, with the catalogs bae could not reach.
+    fn subscribe_catalog_people(name: String) -> std::sync::Arc<crate::CatalogPeopleSubscription> {
+        let watch = this.services.subscribe_catalog_people(&name).await?;
+        Ok(crate::screens::catalog_people(watch, this.runtime.clone()))
+    }
+
     /// Make the kept picture `picture_id` the main picture of the person
     /// `person_id`.
     fn set_main_person_picture(person_id: String, picture_id: String) -> () {

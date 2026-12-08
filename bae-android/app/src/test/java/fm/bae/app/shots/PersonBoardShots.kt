@@ -467,6 +467,7 @@ private fun mergeCandidate(
                 ),
             image = if (withPicture) PreviewData.imageRef(name) else null,
             matchedCreditName = null,
+            says = null,
         ),
     sections = sections,
 )

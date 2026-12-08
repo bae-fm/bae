@@ -16,7 +16,8 @@ private func artist(_ id: String) -> BridgeArtistSearchResult {
             discogsArtistId: nil
         ),
         image: nil,
-        matchedCreditName: nil
+        matchedCreditName: nil,
+        says: nil
     )
 }
 

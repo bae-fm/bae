@@ -229,23 +229,76 @@ pub struct BridgeCatalogArtistMatch {
     pub says: BridgeCatalogSays,
 }
 
+impl BridgeCatalogSays {
+    pub(crate) fn from_core(says: bae_catalogs::artist_search::CatalogSays) -> Self {
+        use bae_catalogs::artist_search::CatalogSays;
+        match says {
+            CatalogSays::MusicBrainz(says) => Self::of_musicbrainz(says),
+            CatalogSays::Discogs { thumbnail } => Self::Discogs { thumbnail },
+        }
+    }
+
+    /// What MusicBrainz says of an artist in its short fields.
+    pub(crate) fn of_musicbrainz(says: bae_catalogs::musicbrainz::MbArtistSays) -> Self {
+        let bae_catalogs::musicbrainz::MbArtistSays { disambiguation, kind, country, begin, end } =
+            says;
+        Self::MusicBrainz {
+            disambiguation,
+            kind: kind.map(BridgeMbArtistKind::from_core),
+            country,
+            begin,
+            end,
+        }
+    }
+}
+
 impl BridgeCatalogArtistMatch {
     pub(crate) fn from_core(found: bae_catalogs::artist_search::CatalogArtistMatch) -> Self {
-        use bae_catalogs::artist_search::CatalogSays;
         Self {
             record_id: found.record_id,
             name: found.name,
-            says: match found.says {
-                CatalogSays::MusicBrainz { disambiguation, kind, country, begin, end } => {
-                    BridgeCatalogSays::MusicBrainz {
-                        disambiguation,
-                        kind: kind.map(BridgeMbArtistKind::from_core),
-                        country,
-                        begin,
-                        end,
-                    }
-                }
-                CatalogSays::Discogs { thumbnail } => BridgeCatalogSays::Discogs { thumbnail },
+            says: BridgeCatalogSays::from_core(found.says),
+        }
+    }
+}
+
+/// A person a catalog found for the name typed into an artist picker.
+#[derive(Debug, Clone, PartialEq, Eq, uniffi::Record)]
+pub struct BridgeCatalogPerson {
+    pub catalog: crate::types::BridgeLookupCatalog,
+    pub found: BridgeCatalogArtistMatch,
+}
+
+/// Where the catalogs' search for the name typed into an artist picker
+/// stands.
+#[derive(Debug, Clone, PartialEq, Eq, uniffi::Enum)]
+pub enum BridgeCatalogPeopleState {
+    Searching,
+    /// The people the catalogs that answered found that the library doesn't
+    /// hold, MusicBrainz's first, and the catalogs bae could not reach.
+    Answered {
+        people: Vec<BridgeCatalogPerson>,
+        unreachable: Vec<crate::types::BridgeLookupCatalog>,
+    },
+}
+
+impl BridgeCatalogPeopleState {
+    pub(crate) fn from_core(state: bae_catalogs::artist_search::CatalogPeopleState) -> Self {
+        use bae_catalogs::artist_search::CatalogPeopleState as State;
+        match state {
+            State::Searching => Self::Searching,
+            State::Answered { people, unreachable } => Self::Answered {
+                people: people
+                    .into_iter()
+                    .map(|person| BridgeCatalogPerson {
+                        catalog: crate::types::BridgeLookupCatalog::from_core(person.catalog),
+                        found: BridgeCatalogArtistMatch::from_core(person.found),
+                    })
+                    .collect(),
+                unreachable: unreachable
+                    .into_iter()
+                    .map(crate::types::BridgeLookupCatalog::from_core)
+                    .collect(),
             },
         }
     }

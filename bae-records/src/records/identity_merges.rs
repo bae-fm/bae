@@ -60,6 +60,23 @@ coven::write!(
     "INSERT INTO person_merges (id, into_person_id) VALUES (:absorbed, :survivor)"
 );
 
+// The survivor `to` takes what MusicBrainz says of the absorbed artist `from`
+// when nothing is said of it, and the absorbed artist keeps nothing said.
+coven::write!(
+    MovePersonDescription(to: &'p str, from: &'p str),
+    r#"
+    INSERT INTO person_descriptions (id, disambiguation, kind, country, begin_date, end_date)
+    SELECT :to, disambiguation, kind, country, begin_date, end_date
+    FROM person_descriptions WHERE id = :from
+    ON CONFLICT (id) DO NOTHING
+"#
+);
+
+coven::write!(
+    DeletePersonDescription(artist: &'p str),
+    "DELETE FROM person_descriptions WHERE id = :artist"
+);
+
 // The survivor `to` gets a text row in each language the absorbed artist
 // `from` has one and it lacks.
 coven::write!(
@@ -211,7 +228,8 @@ fn keep_names_of_absorbed(
 /// Merge `merge.absorbed` into `merge.survivor` inside the caller's write.
 /// The survivor keeps the pictures of both, their rows naming the same coven
 /// files, so nothing is uploaded again; its main picture stays, and it takes
-/// the absorbed artist's when it had none. In each language the survivor
+/// the absorbed artist's when it had none, as it takes what MusicBrainz says
+/// of the absorbed artist when nothing is said of it. In each language the survivor
 /// keeps its own bio and links, and takes the absorbed artist's bio where it
 /// has no bio and the absorbed artist's links where it has no link. The
 /// name of the absorbed artist becomes one of the printed names of each artist
@@ -224,6 +242,8 @@ pub(crate) fn merge_person_on(
     conn.run(&MovePersonPicturesParams { to: merge.survivor, from: merge.absorbed })?;
     conn.run(&MoveMainPictureParams { to: merge.survivor, from: merge.absorbed })?;
     conn.run(&DeleteMainPictureParams { artist: merge.absorbed })?;
+    conn.run(&MovePersonDescriptionParams { to: merge.survivor, from: merge.absorbed })?;
+    conn.run(&DeletePersonDescriptionParams { artist: merge.absorbed })?;
     conn.run(&AddPersonTextRowsParams { to: merge.survivor, from: merge.absorbed })?;
     conn.run(&FillPersonBiosParams { to: merge.survivor, from: merge.absorbed })?;
     conn.run(&TakeLinksSourcesParams { to: merge.survivor, from: merge.absorbed })?;

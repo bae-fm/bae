@@ -328,3 +328,74 @@ async fn a_search_leaves_out_the_artist_it_excludes_and_counts_albums() {
     assert_eq!(found, [(SECOND, 1), (THIRD, 0)]);
     assert_eq!(count.unwrap(), 2);
 }
+
+/// A found artist carries what MusicBrainz says of it, which a fill stored,
+/// in its own row; an artist it says nothing of carries nothing.
+#[tokio::test]
+async fn a_found_artist_reads_what_musicbrainz_says_of_it() {
+    let (db, _tmp) = seeded().await;
+    let says = bae_catalogs::musicbrainz::MbArtistSays {
+        disambiguation: Some("the test group".to_string()),
+        country: Some("XX".to_string()),
+        ..Default::default()
+    };
+    test_records(&db)
+        .fill_person_for_test(
+            FIRST,
+            bae_catalogs::person_fill::PersonFill {
+                says: Some(says.clone()),
+                ..Default::default()
+            },
+        )
+        .await;
+
+    let found = found(&db, "artist name").await;
+    let said = |id: &str| {
+        found.rows.iter().find(|(row, _key)| row.artist.id == id).expect("found").0.says.clone()
+    };
+    assert_eq!(said(FIRST), Some(says));
+    assert_eq!(said(SECOND), None);
+}
+
+/// The held records read answers which of the records asked about a library
+/// artist holds, and follows a write that gives an artist one of them.
+#[tokio::test]
+async fn the_held_records_read_follows_the_artists_that_hold_them() {
+    let (db, _tmp) = temp_db(crate::TEST_SCHEMA).await;
+    RecordsFixture::new()
+        .artist(FIRST, "Artist Name A")
+        .catalog_ids(FIRST, Some("d-1"), Some("mb-1"))
+        .write(&test_records(&db))
+        .await;
+    let views = LibraryViews::new(db.clone());
+    let asked = super::CatalogRecords {
+        musicbrainz: vec!["mb-1".to_string(), "mb-2".to_string()],
+        discogs: vec!["d-1".to_string(), "d-9".to_string()],
+    };
+    let mut query = views.subscribe_held_catalog_records();
+    query.requests().set(asked.clone()).unwrap();
+    let mut event = query.next_inline().await.unwrap();
+    while event.request != asked {
+        event = query.next_inline().await.unwrap();
+    }
+    assert_eq!(
+        event.result.unwrap(),
+        super::CatalogRecords {
+            musicbrainz: vec!["mb-1".to_string()],
+            discogs: vec!["d-1".to_string()]
+        }
+    );
+
+    RecordsFixture::new()
+        .artist(SECOND, "Artist Name B")
+        .catalog_ids(SECOND, None, Some("mb-2"))
+        .write(&test_records(&db))
+        .await;
+    let held = tokio::time::timeout(HANG_GUARD, query.next_inline())
+        .await
+        .expect("an artist holding an asked record wakes the read")
+        .unwrap()
+        .result
+        .unwrap();
+    assert_eq!(held.musicbrainz, ["mb-1", "mb-2"]);
+}

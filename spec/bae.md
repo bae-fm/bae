@@ -762,6 +762,9 @@ existing person by one id and carries a MusicBrainz or Discogs id they
 lacked gives them that record too, as does a merge that gives the person
 who survives it an id of the person merged into them, so bae looks them up
 the same way before that write. bae
+stores what MusicBrainz says of the person in its short fields (their
+disambiguation, type, country and life span), which the artist field's
+dropdown shows under their name, unless something is stored already. bae
 fills each library language (§5.3). The bio is the Wikipedia article in
 that language, which bae finds through the Wikidata item the MusicBrainz or
 Discogs record names, else Discogs' profile, and the stored bio names its
@@ -862,13 +865,28 @@ person carries a *New* chip after its name. For a *New* credit whose name
 library people share, a *Suggested* label follows, over those people. A
 *Search* label follows, over the search field (placeholder "Find a person, or
 type a new name"). While the person searches, the library people it finds
-come next, and last comes an *Add “…” as a new person* row for the typed
-name. The dropdown has no heading for the field's kind. Every person is a
-library row: the person's picture, their name and a second line that says
-"Also credited as …" only when the search matched one of the person's other
-names, and is empty otherwise. A found or suggested person ends in ›, and a
-click anywhere on the row picks the person, prints their own name and closes
-the dropdown. Other names are not offered for picking: they only explain why a
+come next, then the people MusicBrainz and Discogs list under the typed name
+whose record no library person links (the first five of each catalog, and
+Discogs only on a device that stores a Discogs key), and last comes an
+*Add “…” as a new person* row for the typed name. The dropdown has no heading
+for the field's kind. Every person is a library row: the person's picture,
+their name and a second line that describes them. A library person's says
+"Also credited as …" when the search matched one of the person's other
+names, else what MusicBrainz says of them (its disambiguation, country and
+years, stored with the person's data), and is empty when it says nothing. A
+catalog's person is drawn as the same row, with no mark of which catalog found
+them: MusicBrainz's with no picture and its disambiguation, country and years,
+Discogs' with its thumbnail and an empty second line, since Discogs' search
+says nothing in words. The library people show at once; until the catalogs
+answer, a loading row stands where their people will be. A catalog bae cannot
+reach, because the device is offline or the catalog fails, is named in one
+line in their place ("bae cannot reach MusicBrainz or Discogs."), and the rest
+of the dropdown works as before. A found, suggested or catalog person ends in
+›, and a click anywhere on the row picks the person, prints their own name and
+closes the dropdown. Picking a catalog's person credits a new person by the
+catalog's name for them and their record, shown with *New*; the save creates
+them linked to that record and fills their data as for any person a save
+creates (§2.3, "A person's data"). Other names are not offered for picking: they only explain why a
 search found a person. The dropdown never opens a person's page. A credit that
 adds a person shows *New*, and the library people whose name matches a *New*
 credit's name show under *Suggested*; picking one credits that person instead. While the field is open,
@@ -966,7 +984,8 @@ artists are one. The person picks the other artist and the name the merged
 artist keeps. Their merge is the one a write makes: the artist with the
 smaller id survives and takes the other's catalog ids, and the
 kept pictures of both. The survivor's main picture stays its main picture, and a
-survivor with none takes the other's. In each language the survivor keeps
+survivor with none takes the other's, as a survivor of whom MusicBrainz says
+nothing takes what it says of the other. In each language the survivor keeps
 its own bio and links, and takes the other artist's bio where it has no bio in
 that language and the other artist's links where it has no link in that
 language. The dropped artist's own name becomes one of the survivor's other names,
@@ -7931,6 +7950,7 @@ All sync.
 | `label_merges` | label absorbed into another (§2.3); the view `merged_label_survivors` follows each chain to the label it shows as, for the triggers that fill `label_shown_as` |
 | `person_images` | a picture kept for an artist, any number each (§2.3), with its own id: its artist, the coven file it references (`file`), with an index by it, its type, the address of the source picture a Keep or an import copied (none for a picked file) and its place among the artist's pictures. Owned by the records domain, with the artist |
 | `person_main_pictures` | the one kept picture an artist's page shows, keyed by the artist. Owned by the records domain |
+| `person_descriptions` | what MusicBrainz says of an artist in its short fields: its disambiguation, type, country, and the dates its life span begins and ends, as MusicBrainz writes them, keyed by the artist. A row says at least one of them. Owned by the records domain |
 | `person_texts` | an artist's bio in one language: the text and its source (Wikipedia, Discogs or MusicBrainz), and the source the language's links were picked from, keyed by the artist and the language tag. A row exists only while the artist keeps a bio or a link in that language. Owned by the records domain |
 | `person_links` | an artist's links in one language, each a web address with its position. Owned by the records domain |
 | `person_members` | a membership: a band and one of its members, both artists, with what the member plays there as a JSON list of instruments, keyed by the band and the member (§2.3). Owned by the records domain |
@@ -8245,6 +8265,7 @@ transfer queues (A.9), so they never sync.
 | `release_file_previews` | shared key: the release file | store | | `file`, bound, in `release_previews`: bae's own; read on first use |
 | `person_images` | independent | store | | `file`, bound, in `person_images`: bae's own; read on first use; a merge moves the absorbed artist's pictures to the survivor, their rows naming the same files |
 | `person_main_pictures` | shared key: the artist | store | | |
+| `person_descriptions` | shared key: the artist | store | | |
 | `person_texts` | shared key: the artist and the language | store | | |
 | `person_links` | independent | store | | |
 | `person_members` | shared key: the band and the member | store | | |

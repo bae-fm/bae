@@ -211,8 +211,27 @@ fn discogs_without_a_key_gives_nothing() {
                 links: vec![],
             }],
             memberships: Some(FilledMemberships::default()),
+            says: None,
         })
     );
+}
+
+/// What MusicBrainz says of the person in its short fields goes with the
+/// fill; no other source says it.
+#[test]
+fn the_fill_takes_what_musicbrainz_says() {
+    let says = crate::musicbrainz::MbArtistSays {
+        disambiguation: Some("the test group".into()),
+        ..Default::default()
+    };
+    let answered = snapshot(vec![(
+        FetchedSource::MusicBrainz,
+        SourceState::Answered(SourceValues { says: Some(says.clone()), ..SourceValues::default() }),
+    )]);
+
+    let fill = PersonFill::of(&answered, &languages(), FillReach::WithMemberships).unwrap();
+
+    assert_eq!(fill.says, Some(says));
 }
 
 /// A source the fill reads that could not be reached fails the fill, named

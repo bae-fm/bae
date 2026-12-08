@@ -38,6 +38,28 @@ pub struct MbArtist {
     pub members: Vec<CatalogMembership>,
     /// The bands the artist is a member of, in MusicBrainz's order.
     pub bands: Vec<CatalogMembership>,
+    /// What MusicBrainz says of the artist in its short fields.
+    pub says: MbArtistSays,
+}
+
+/// What MusicBrainz says of an artist in its short fields, which tell two
+/// artists of one name apart: its disambiguation, type, country and life
+/// span.
+#[derive(Debug, Clone, Default, PartialEq, Eq)]
+pub struct MbArtistSays {
+    pub disambiguation: Option<String>,
+    pub kind: Option<MbArtistKind>,
+    pub country: Option<String>,
+    /// When the artist began or was born, as MusicBrainz writes the date.
+    pub begin: Option<String>,
+    pub end: Option<String>,
+}
+
+impl MbArtistSays {
+    /// Whether MusicBrainz says nothing in these fields.
+    pub fn is_empty(&self) -> bool {
+        *self == Self::default()
+    }
 }
 
 /// What kind of artist MusicBrainz says one is: its own fixed list.
@@ -53,7 +75,8 @@ pub enum MbArtistKind {
 }
 
 impl MbArtistKind {
-    fn of(word: &str) -> Self {
+    /// The kind MusicBrainz's word names; a word it adds later is Other.
+    pub fn of(word: &str) -> Self {
         match word {
             "Person" => Self::Person,
             "Group" => Self::Group,
@@ -63,6 +86,18 @@ impl MbArtistKind {
             _ => Self::Other,
         }
     }
+
+    /// MusicBrainz's word for the kind; Other for any word bae does not know.
+    pub fn word(self) -> &'static str {
+        match self {
+            Self::Person => "Person",
+            Self::Group => "Group",
+            Self::Orchestra => "Orchestra",
+            Self::Character => "Character",
+            Self::Choir => "Choir",
+            Self::Other => "Other",
+        }
+    }
 }
 
 /// One artist a search found, with what MusicBrainz says of it.
@@ -70,12 +105,7 @@ impl MbArtistKind {
 pub struct MbArtistMatch {
     pub id: String,
     pub name: String,
-    pub disambiguation: Option<String>,
-    pub kind: Option<MbArtistKind>,
-    pub country: Option<String>,
-    /// When the artist began or was born, as MusicBrainz writes the date.
-    pub begin: Option<String>,
-    pub end: Option<String>,
+    pub says: MbArtistSays,
 }
 
 #[derive(Deserialize)]
@@ -88,6 +118,38 @@ struct ArtistDocument {
     aliases: Vec<AliasDocument>,
     #[serde(default)]
     relations: Vec<MbRelation>,
+    #[serde(flatten)]
+    says: SaysDocument,
+}
+
+/// The short fields an artist's document and a search's match both carry.
+#[derive(Deserialize)]
+struct SaysDocument {
+    #[serde(default, deserialize_with = "crate::serde_helpers::empty_string_as_none")]
+    disambiguation: Option<String>,
+    #[serde(
+        default,
+        rename = "type",
+        deserialize_with = "crate::serde_helpers::empty_string_as_none"
+    )]
+    kind: Option<String>,
+    #[serde(default, deserialize_with = "crate::serde_helpers::empty_string_as_none")]
+    country: Option<String>,
+    #[serde(default, rename = "life-span")]
+    life_span: Option<LifeSpanDocument>,
+}
+
+impl SaysDocument {
+    fn into_says(self) -> MbArtistSays {
+        let (begin, end) = self.life_span.map_or((None, None), |span| (span.begin, span.end));
+        MbArtistSays {
+            disambiguation: self.disambiguation,
+            kind: self.kind.as_deref().map(MbArtistKind::of),
+            country: self.country,
+            begin,
+            end,
+        }
+    }
 }
 
 #[derive(Deserialize)]
@@ -145,18 +207,8 @@ struct ArtistSearchDocument {
 struct MatchDocument {
     id: String,
     name: String,
-    #[serde(default, deserialize_with = "crate::serde_helpers::empty_string_as_none")]
-    disambiguation: Option<String>,
-    #[serde(
-        default,
-        rename = "type",
-        deserialize_with = "crate::serde_helpers::empty_string_as_none"
-    )]
-    kind: Option<String>,
-    #[serde(default, deserialize_with = "crate::serde_helpers::empty_string_as_none")]
-    country: Option<String>,
-    #[serde(default, rename = "life-span")]
-    life_span: Option<LifeSpanDocument>,
+    #[serde(flatten)]
+    says: SaysDocument,
 }
 
 #[derive(Deserialize)]
@@ -206,6 +258,7 @@ impl MusicBrainz {
                     .collect(),
                 members,
                 bands,
+                says: document.says.into_says(),
             })
         })
         .await
@@ -240,18 +293,10 @@ impl MusicBrainz {
             Ok(document
                 .artists
                 .into_iter()
-                .map(|found| {
-                    let (begin, end) =
-                        found.life_span.map_or((None, None), |span| (span.begin, span.end));
-                    MbArtistMatch {
-                        id: found.id,
-                        name: found.name,
-                        disambiguation: found.disambiguation,
-                        kind: found.kind.as_deref().map(MbArtistKind::of),
-                        country: found.country,
-                        begin,
-                        end,
-                    }
+                .map(|found| MbArtistMatch {
+                    id: found.id,
+                    name: found.name,
+                    says: found.says.into_says(),
                 })
                 .collect())
         })

@@ -250,7 +250,8 @@ extension ShotScene {
                     discogsArtistId: nil
                 ),
                 image: picture ? BoardArtwork.ref(name, type: .artist) : nil,
-                matchedCreditName: nil
+                matchedCreditName: nil,
+                says: nil
             ),
             sections: sections
         )

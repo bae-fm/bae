@@ -1,10 +1,11 @@
 //! The artists a catalog lists under a name, for a person to pick the one a
 //! person's page links (§2.3, "Editing a person"), each with what the catalog
-//! says of it.
+//! says of it, and the people the catalogs find for a name typed into an
+//! artist picker.
 
 use crate::catalog::LookupCatalog;
 use crate::discogs::client::DiscogsClient;
-use crate::musicbrainz::MbArtistKind;
+use crate::musicbrainz::MbArtistSays;
 use crate::providers::Providers;
 use crate::rate_limiter::CallClass;
 use crate::CatalogError;
@@ -23,14 +24,7 @@ pub struct CatalogArtistMatch {
 pub enum CatalogSays {
     /// MusicBrainz says an artist's type, country, life span and
     /// disambiguation.
-    MusicBrainz {
-        disambiguation: Option<String>,
-        kind: Option<MbArtistKind>,
-        country: Option<String>,
-        /// When the artist began or was born, as MusicBrainz writes the date.
-        begin: Option<String>,
-        end: Option<String>,
-    },
+    MusicBrainz(MbArtistSays),
     /// Discogs says an artist's thumbnail.
     Discogs { thumbnail: Option<String> },
 }
@@ -80,13 +74,7 @@ pub async fn search_catalog_artists(
                 .map(|found| CatalogArtistMatch {
                     record_id: found.id,
                     name: found.name,
-                    says: CatalogSays::MusicBrainz {
-                        disambiguation: found.disambiguation,
-                        kind: found.kind,
-                        country: found.country,
-                        begin: found.begin,
-                        end: found.end,
-                    },
+                    says: CatalogSays::MusicBrainz(found.says),
                 })
                 .collect())
         }
@@ -101,6 +89,94 @@ pub async fn search_catalog_artists(
                     says: CatalogSays::Discogs { thumbnail: found.thumbnail },
                 })
                 .collect())
+        }
+    }
+}
+
+/// How many of each catalog's best matches the artist picker offers for a
+/// typed name: a catalog lists many more, and the ones after its best few
+/// rarely share the name.
+pub const PICKER_MATCHES_PER_CATALOG: usize = 5;
+
+/// A person a catalog found for the name typed into an artist picker.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct CatalogPerson {
+    pub catalog: LookupCatalog,
+    pub found: CatalogArtistMatch,
+}
+
+/// Where the catalogs' search for the name typed into an artist picker
+/// stands, as the picker shows it.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub enum CatalogPeopleState {
+    Searching,
+    /// The people the catalogs that answered found, MusicBrainz's first, and
+    /// the catalogs bae could not reach, in `LookupCatalog::ALL`'s order.
+    Answered {
+        people: Vec<CatalogPerson>,
+        unreachable: Vec<LookupCatalog>,
+    },
+}
+
+impl CatalogPeopleState {
+    /// The answer that each catalog's finished search leaves: its first
+    /// [`PICKER_MATCHES_PER_CATALOG`] people, or the catalog named as one
+    /// bae could not reach. Discogs refused for want of a stored key is no
+    /// catalog the picker asks, so it is neither.
+    pub fn of(
+        answers: impl IntoIterator<
+            Item = (LookupCatalog, Result<Vec<CatalogArtistMatch>, CatalogError>),
+        >,
+    ) -> Self {
+        let mut answers: Vec<_> = answers.into_iter().collect();
+        answers.sort_by_key(|(catalog, _)| *catalog);
+        let mut people = Vec::new();
+        let mut unreachable = Vec::new();
+        for (catalog, answer) in answers {
+            match answer {
+                Ok(found) => people.extend(
+                    found
+                        .into_iter()
+                        .take(PICKER_MATCHES_PER_CATALOG)
+                        .map(|found| CatalogPerson { catalog, found }),
+                ),
+                Err(CatalogError::DiscogsNotConfigured) => {}
+                Err(error) => {
+                    tracing::warn!("{catalog:?} could not be searched for a typed name: {error}");
+                    unreachable.push(catalog);
+                }
+            }
+        }
+        Self::Answered { people, unreachable }
+    }
+
+    /// The state without the people whose record `held` says a library
+    /// person holds already, since the picker lists that person among the
+    /// library's.
+    pub fn without_held(&self, held: impl Fn(LookupCatalog, &str) -> bool) -> Self {
+        match self {
+            Self::Searching => Self::Searching,
+            Self::Answered { people, unreachable } => Self::Answered {
+                people: people
+                    .iter()
+                    .filter(|person| !held(person.catalog, &person.found.record_id))
+                    .cloned()
+                    .collect(),
+                unreachable: unreachable.clone(),
+            },
+        }
+    }
+
+    /// The records of the people the catalogs found, by catalog: none while
+    /// they search.
+    pub fn records(&self, catalog: LookupCatalog) -> Vec<String> {
+        match self {
+            Self::Searching => Vec::new(),
+            Self::Answered { people, .. } => people
+                .iter()
+                .filter(|person| person.catalog == catalog)
+                .map(|person| person.found.record_id.clone())
+                .collect(),
         }
     }
 }

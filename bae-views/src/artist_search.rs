@@ -59,8 +59,8 @@ coven::fragment!(
 );
 
 // The window of what the text finds: the artists from the window's first key
-// on, by rank, name and id, each with its key, image and the other printed
-// name the text matched, if it matched one.
+// on, by rank, name and id, each with its key, image, what MusicBrainz says of
+// it and the other printed name the text matched, if it matched one.
 // The subquery picks the window's artists, so only their rows are read.
 coven::read!(
     ArtistSearchWindow(
@@ -91,7 +91,7 @@ coven::read!(
                                              section.section_role_words)
             FROM @crate::person_page::PersonSectionRow AS section
             WHERE section.section_holder = picked.ranked_person_id) AS sections,
-           artist.*, image.*, matched.matched_name AS matched_credit_name
+           artist.*, image.*, description.*, matched.matched_name AS matched_credit_name
     FROM (SELECT ranked.ranked_person_id, ranked.match_rank, ranked.ranked_name_key
           FROM @crate::artist_search::RankedPeople(text: :text, pattern: :pattern, excluding: :excluding) AS ranked
           WHERE (ranked.match_rank, ranked.ranked_name_key, ranked.ranked_person_id)
@@ -102,6 +102,8 @@ coven::read!(
             ON artist.person_id = picked.ranked_person_id
     LEFT JOIN @bae_records::records::files::PersonImageVersion AS image
            ON image.id = picked.ranked_person_id
+    LEFT JOIN @bae_records::records::browse_fragments::PersonDescriptionRecord AS description
+           ON description.id = picked.ranked_person_id
     LEFT JOIN @crate::album_search::MatchedOtherName(pattern: :pattern) AS matched
            ON matched.matched_person_id = picked.ranked_person_id
     LEFT JOIN artist_listing AS listing ON listing.person_id = picked.ranked_person_id
@@ -136,7 +138,7 @@ coven::read!(
                                              section.section_role_words)
             FROM @crate::person_page::PersonSectionRow AS section
             WHERE section.section_holder = picked.ranked_person_id) AS sections,
-           artist.*, image.*, matched.matched_name AS matched_credit_name
+           artist.*, image.*, description.*, matched.matched_name AS matched_credit_name
     FROM (SELECT ranked.ranked_person_id, ranked.match_rank, ranked.ranked_name_key
           FROM @crate::artist_search::RankedPeople(text: :text, pattern: :pattern, excluding: :excluding) AS ranked
           ORDER BY ranked.match_rank, ranked.ranked_name_key, ranked.ranked_person_id
@@ -145,6 +147,8 @@ coven::read!(
             ON artist.person_id = picked.ranked_person_id
     LEFT JOIN @bae_records::records::files::PersonImageVersion AS image
            ON image.id = picked.ranked_person_id
+    LEFT JOIN @bae_records::records::browse_fragments::PersonDescriptionRecord AS description
+           ON description.id = picked.ranked_person_id
     LEFT JOIN @crate::album_search::MatchedOtherName(pattern: :pattern) AS matched
            ON matched.matched_person_id = picked.ranked_person_id
     LEFT JOIN artist_listing AS listing ON listing.person_id = picked.ranked_person_id
@@ -206,6 +210,48 @@ coven::read!(
 "#
 );
 
+// Of the MusicBrainz and Discogs artist ids `musicbrainz` and `discogs` (JSON
+// arrays), each one a library artist holds, with its catalog.
+coven::read!(
+    HeldCatalogRecords(musicbrainz: String, discogs: String) {
+        held_catalog: String,
+        held_record: Option<String>
+    },
+    r#"
+    SELECT 'musicbrainz' AS held_catalog, asked.value AS held_record
+    FROM json_each(:musicbrainz) AS asked
+    WHERE EXISTS (SELECT 1
+                  FROM @bae_records::records::browse_fragments::PersonRecord AS person
+                  WHERE person.musicbrainz_artist_id = asked.value)
+    UNION ALL
+    SELECT 'discogs' AS held_catalog, asked.value AS held_record
+    FROM json_each(:discogs) AS asked
+    WHERE EXISTS (SELECT 1
+                  FROM @bae_records::records::browse_fragments::PersonRecord AS person
+                  WHERE person.discogs_artist_id = asked.value)
+"#
+);
+
+/// Catalog artist records, by catalog: what a read of the held ones asks
+/// about, and what it answers.
+#[derive(Debug, Clone, Default, PartialEq, Eq)]
+pub struct CatalogRecords {
+    pub musicbrainz: Vec<String>,
+    pub discogs: Vec<String>,
+}
+
+impl CatalogRecords {
+    /// Whether `record` of `catalog` is one of these.
+    pub fn contains(&self, catalog: bae_catalogs::catalog::LookupCatalog, record: &str) -> bool {
+        use bae_catalogs::catalog::LookupCatalog;
+        let records = match catalog {
+            LookupCatalog::MusicBrainz => &self.musicbrainz,
+            LookupCatalog::Discogs => &self.discogs,
+        };
+        records.iter().any(|held| held == record)
+    }
+}
+
 /// What an artist picker searches for: its text, and the one artist it
 /// never offers, as a merge's picker never offers the artist it merges.
 #[derive(Debug, Clone, PartialEq)]
@@ -240,6 +286,8 @@ pub struct DbArtistSearchRow {
     /// explains why the picker found the artist; none when it found the artist
     /// by anything else.
     pub matched_credit_name: Option<String>,
+    /// What MusicBrainz says of the artist; none when it says nothing.
+    pub says: Option<bae_catalogs::musicbrainz::MbArtistSays>,
     pub album_count: i64,
     /// The sections the artist's page has, in page order.
     pub sections: Vec<crate::person_page::PersonSectionKind>,
@@ -253,6 +301,7 @@ impl DbArtistSearchRow {
         let result = crate::album_detail::ArtistSearchResult {
             image: bae_records::person_image_ref(&self.artist.id, self.image_version),
             matched_credit_name: self.matched_credit_name,
+            says: self.says,
             artist: self.artist,
         };
         (result, self.sections)
@@ -339,6 +388,35 @@ impl LibraryViews {
             })
     }
 
+    /// Follow which of the catalog records the request asks about a library
+    /// artist holds, so the artist picker offers no catalog person the
+    /// library has. It starts asking about none; the caller moves it to
+    /// others through the request handle.
+    pub fn subscribe_held_catalog_records(
+        &self,
+    ) -> coven::ReconfigurableLiveQuery<CatalogRecords, CatalogRecords, bae_store::DbError> {
+        self.store
+            .subscribe_reconfigurable(CatalogRecords::default(), |asked| {
+                Ok(HeldCatalogRecordsParams {
+                    musicbrainz: serde_json::json!(asked.musicbrainz).to_string(),
+                    discogs: serde_json::json!(asked.discogs).to_string(),
+                })
+            })
+            .process(|_, rows| {
+                let mut held = CatalogRecords::default();
+                // json_each's values carry no type, so a value of SQL null
+                // would read as none; the records asked about are texts.
+                for row in rows {
+                    let Some(record) = row.held_record else { continue };
+                    match row.held_catalog.as_str() {
+                        "musicbrainz" => held.musicbrainz.push(record),
+                        _ => held.discogs.push(record),
+                    }
+                }
+                Ok(held)
+            })
+    }
+
     /// The key of the artist at `position` of what the search finds, or of
     /// the last one when the list ends before it; `None` when it finds none.
     pub async fn artist_search_key_at(
@@ -378,10 +456,12 @@ fn artist_search_window_on(
 }
 
 /// An artist the search finds, as a window's read returns it: the artist, its
-/// image's version, its other names and its album count, with its key.
+/// image's version, what MusicBrainz says of it, its other names and its
+/// album count, with its key.
 type FoundPerson = (
     bae_records::records::browse_fragments::PersonRecord,
     Option<PersonImageVersion>,
+    Option<bae_records::records::browse_fragments::PersonDescriptionRecord>,
     Option<String>,
     i64,
     Vec<crate::person_page::SectionEntry>,
@@ -400,7 +480,15 @@ fn artist_search_window_read(
         ($statement:expr) => {
             coven::ReadAs::new($statement, |row| {
                 let key = artist_search_key(row.order_rank, row.order_name, row.order_id);
-                (row.artist, row.image, row.matched_credit_name, row.album_count, row.sections, key)
+                (
+                    row.artist,
+                    row.image,
+                    row.description,
+                    row.matched_credit_name,
+                    row.album_count,
+                    row.sections,
+                    key,
+                )
             })
         };
     }
@@ -428,11 +516,12 @@ fn artist_search_window_of(
 ) -> Result<WindowRead<DbArtistSearchRow>, DbError> {
     let rows = rows
         .into_iter()
-        .map(|(artist, image, matched_credit_name, album_count, sections, key)| {
+        .map(|(artist, image, description, matched_credit_name, album_count, sections, key)| {
             let found = DbArtistSearchRow {
                 artist: artist.into_person()?,
                 image_version: image.and_then(PersonImageVersion::into_version),
                 matched_credit_name,
+                says: description.map(|description| description.into_says()),
                 album_count,
                 sections: sections
                     .iter()

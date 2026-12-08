@@ -8,6 +8,9 @@ const ARTIST_DOCUMENT: &str = r#"{
   "name": "Test Artist",
   "sort-name": "Artist, Test",
   "disambiguation": "the test group",
+  "type": "Group",
+  "country": "XX",
+  "life-span": { "begin": "1990", "end": null, "ended": false },
   "annotation": "A group made up for tests.",
   "aliases": [
     { "name": "Test Alias", "sort-name": "Alias, Test", "locale": null, "type": null },
@@ -32,8 +35,8 @@ const ARTIST_DOCUMENT: &str = r#"{
   ]
 }"#;
 
-/// An artist's document gives its name, annotation, other names and the
-/// addresses it links.
+/// An artist's document gives its name, annotation, other names, the
+/// addresses it links and what MusicBrainz says of it in its short fields.
 #[tokio::test]
 async fn an_artist_lookup_reads_the_name_annotation_aliases_and_links() {
     let (url, requests, paths) = recording_server(vec![(200, ARTIST_DOCUMENT.to_string())]).await;
@@ -45,6 +48,16 @@ async fn an_artist_lookup_reads_the_name_annotation_aliases_and_links() {
     assert_eq!(artist.annotation.as_deref(), Some("A group made up for tests."));
     assert_eq!(artist.aliases, ["Test Alias", "Tester"]);
     assert_eq!(artist.links, ["https://example.test/band", "https://www.wikidata.org/wiki/Q42"]);
+    assert_eq!(
+        artist.says,
+        MbArtistSays {
+            disambiguation: Some("the test group".into()),
+            kind: Some(MbArtistKind::Group),
+            country: Some("XX".into()),
+            begin: Some("1990".into()),
+            end: None,
+        }
+    );
     assert_eq!(requests.load(Ordering::SeqCst), 1);
     let path = paths.lock().unwrap()[0].clone();
     assert!(
@@ -119,20 +132,18 @@ async fn an_artist_search_lists_each_match_with_what_musicbrainz_says() {
             MbArtistMatch {
                 id: "a-1".into(),
                 name: "Test Artist".into(),
-                disambiguation: Some("the test group".into()),
-                kind: Some(MbArtistKind::Group),
-                country: Some("XX".into()),
-                begin: Some("1990-05".into()),
-                end: Some("2001".into()),
+                says: MbArtistSays {
+                    disambiguation: Some("the test group".into()),
+                    kind: Some(MbArtistKind::Group),
+                    country: Some("XX".into()),
+                    begin: Some("1990-05".into()),
+                    end: Some("2001".into()),
+                },
             },
             MbArtistMatch {
                 id: "a-2".into(),
                 name: "Test Artist".into(),
-                disambiguation: None,
-                kind: None,
-                country: None,
-                begin: None,
-                end: None,
+                says: MbArtistSays::default(),
             },
         ]
     );

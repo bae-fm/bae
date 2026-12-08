@@ -38,6 +38,29 @@ impl PersonRecord {
     }
 }
 
+// What MusicBrainz says of each artist it says anything of, by the artist.
+coven::fragment!(
+    PersonDescriptionRecord,
+    r#"
+    SELECT said.id, said.disambiguation, said.kind, said.country, said.begin_date,
+           said.end_date
+    FROM person_descriptions AS said
+"#
+);
+
+impl PersonDescriptionRecord {
+    /// What MusicBrainz says of the artist.
+    pub fn into_says(self) -> bae_catalogs::musicbrainz::MbArtistSays {
+        bae_catalogs::musicbrainz::MbArtistSays {
+            disambiguation: self.disambiguation,
+            kind: self.kind.as_deref().map(bae_catalogs::musicbrainz::MbArtistKind::of),
+            country: self.country,
+            begin: self.begin_date,
+            end: self.end_date,
+        }
+    }
+}
+
 // Each performance of a work, one for each track that performs it, with the
 // values that order the releases performing a work: by album title, compared by
 // the title's sort key in the device's language, then album id, so two albums

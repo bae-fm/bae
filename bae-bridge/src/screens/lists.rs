@@ -140,6 +140,16 @@ pulled_read! {
 }
 
 pulled_read! {
+    /// Where the catalogs' search for a name typed into an artist picker
+    /// stands, from searching to the people the library doesn't hold.
+    CatalogPeopleSubscription:
+        bae_app::CatalogPeopleWatch
+            => crate::types::BridgeCatalogPeopleState,
+    converted by crate::types::BridgeCatalogPeopleState::from_core,
+    built by catalog_people
+}
+
+pulled_read! {
     /// Read live how many rows a list has, with the values its count carries
     /// (`BridgeListCountExtra`).
     ListCountSubscription:

@@ -5,8 +5,8 @@
 use bae_catalogs::person_sources::SourcesSnapshot;
 use bae_store::live_query::{CancellableLiveQuery, LiveQueryError};
 
+use super::answer_watch::LibraryRead;
 use super::person_source_menus::SourcePictureSections;
-use super::sources_watch::LibraryRead;
 
 /// For each address asked, whether a picture kept for the person copies the
 /// source picture at it.
@@ -26,7 +26,7 @@ impl KeptFollower {
     }
 }
 
-impl LibraryRead<KeptFlags> for KeptFollower {
+impl LibraryRead<SourcesSnapshot, KeptFlags> for KeptFollower {
     fn next(
         &mut self,
     ) -> std::pin::Pin<

@@ -69,19 +69,20 @@ where
     }
 }
 
-impl<L, V> PulledRead for bae_app::SourcesWatch<L, V>
+impl<S, L, V> PulledRead for bae_app::AnswerWatch<S, L, V>
 where
+    S: Clone + Send + Sync + 'static,
     L: Clone + PartialEq + Send + Sync + 'static,
     V: Send + Sync + 'static,
 {
     type Value = V;
 
     async fn next(&self) -> Result<V, BridgeError> {
-        bae_app::SourcesWatch::next(self).await.map_err(BridgeError::from)
+        bae_app::AnswerWatch::next(self).await.map_err(BridgeError::from)
     }
 
     async fn cancel(&self) -> Result<(), BridgeError> {
-        bae_app::SourcesWatch::cancel(self);
+        bae_app::AnswerWatch::cancel(self);
         Ok(())
     }
 }

@@ -559,11 +559,14 @@ task_types = [
     "bae_bridge::screens::setup::SetupStateWriter",
     # One subscriber's pulls of what a watch channel holds.
     "bae_app::watched_values::WatchedValues",
-    # The same, with a live read of the library to answer with.
-    "bae_app::app_services::sources_watch::SourcesWatch",
+    # An outside answer's pulls, with a live read of the library to answer with.
+    "bae_app::app_services::answer_watch::AnswerWatch",
     # The live read of the library that a person's source pictures watch moves
     # to the addresses the sources show.
     "bae_app::app_services::source_pictures_kept::KeptFollower",
+    # The live read of the library that the catalog people watch moves to the
+    # records the catalogs found.
+    "bae_app::app_services::catalog_people::HeldRecordsFollower",
     "bae_bridge::screens::setup::BridgeLibrarySetup",
     "bae_bridge::screens::setup::BridgeLibraryOpening",
     "bae_bridge::screens::closing::BridgeLibraryClosing",
@@ -826,8 +829,11 @@ task_types = [
 ]
 # Starts a list view's task with the list's reads; its handle stops it.
 "bae-app/src/app_services/list_reads.rs" = ["AppServices::open_list_view"]
-# Builds a sources watch with the state its pulls keep of its two inputs.
-"bae-app/src/app_services/sources_watch.rs" = ["SourcesWatch::new"]
+# Builds an answer watch with the state its pulls keep of its two inputs.
+"bae-app/src/app_services/answer_watch.rs" = ["AnswerWatch::new"]
+# Builds the catalog people's held-records read with the records it last asked
+# about.
+"bae-app/src/app_services/catalog_people.rs" = ["HeldRecordsFollower::new"]
 # Builds the source pictures' kept read with the addresses it last asked for.
 "bae-app/src/app_services/source_pictures_kept.rs" = ["KeptFollower::new"]
 # Starts the identification queue's task; its handle stops it.
@@ -1416,6 +1422,7 @@ tables = [
     "person_shown_as",
     "person_images",
     "person_main_pictures",
+    "person_descriptions",
     "person_texts",
     "person_links",
     "person_members",

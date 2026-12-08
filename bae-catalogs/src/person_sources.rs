@@ -81,6 +81,9 @@ pub struct SourceValues {
     pub members: Vec<CatalogMembership>,
     /// The bands the source names the person a member of.
     pub bands: Vec<CatalogMembership>,
+    /// What MusicBrainz says of the person in its short fields; none from
+    /// every other source.
+    pub says: Option<crate::musicbrainz::MbArtistSays>,
 }
 
 /// Where one source's answer stands.
@@ -237,6 +240,7 @@ pub(crate) async fn ask_sources(
                     pictures: Vec::new(),
                     members: artist.members,
                     bands: artist.bands,
+                    says: Some(artist.says).filter(|says| !says.is_empty()),
                 }
             });
         Some(publish(FetchedSource::MusicBrainz, state_of("MusicBrainz", answer)))
@@ -263,6 +267,7 @@ pub(crate) async fn ask_sources(
                         pictures: artist.pictures,
                         members: artist.members,
                         bands: artist.bands,
+                        says: None,
                     }
                 });
                 state_of("Discogs", answer)

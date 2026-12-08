@@ -303,6 +303,10 @@ mod conversion_roundtrip {
     fn artist_search_result_keeps_identity_fields() {
         let core = bae_views::album_detail::ArtistSearchResult {
             matched_credit_name: Some("Printed Name".to_string()),
+            says: Some(bae_catalogs::musicbrainz::MbArtistSays {
+                country: Some("XX".to_string()),
+                ..Default::default()
+            }),
             artist: bae_records::DbPerson {
                 id: "artist-1".to_string(),
                 name: "Artist Name".to_string(),
@@ -326,6 +330,16 @@ mod conversion_roundtrip {
         assert_eq!(bridge.artist.musicbrainz_artist_id.as_deref(), Some("musicbrainz-1"));
         assert_eq!(bridge.image.map(|image| image.id), Some("artist-1".to_string()));
         assert_eq!(bridge.matched_credit_name.as_deref(), Some("Printed Name"));
+        assert_eq!(
+            bridge.says,
+            Some(BridgeCatalogSays::MusicBrainz {
+                disambiguation: None,
+                kind: None,
+                country: Some("XX".to_string()),
+                begin: None,
+                end: None,
+            })
+        );
     }
 
     #[test]

@@ -480,3 +480,34 @@ async fn a_releases_labels_do_not_rerun_for_a_write_to_another_label() {
     let moved = next_run_is_only_the_request(&mut live, 1).await;
     assert_eq!(moved.result.unwrap(), shown);
 }
+
+/// A survivor of whom MusicBrainz says nothing takes what it says of the
+/// absorbed artist, and the absorbed artist keeps nothing said.
+#[tokio::test]
+async fn a_survivor_takes_what_musicbrainz_says_of_the_absorbed() {
+    let (db, _tmp) = empty_db(crate::test_fixtures::TEST_SCHEMA).await;
+    let records = crate::test_fixtures::test_records(&db);
+    let survivor = artist("survivor", Some("discogs-1"), None);
+    let absorbed = artist("absorbed", None, Some("mb-1"));
+    records.insert_person(&survivor).await.unwrap();
+    records.insert_person(&absorbed).await.unwrap();
+    let says = bae_catalogs::musicbrainz::MbArtistSays {
+        disambiguation: Some("the test group".to_string()),
+        ..Default::default()
+    };
+    records
+        .fill_person_for_test(
+            &absorbed.id,
+            bae_catalogs::person_fill::PersonFill {
+                says: Some(says.clone()),
+                ..Default::default()
+            },
+        )
+        .await;
+
+    merge_person(&db, &survivor.id, &absorbed.id, None).await.unwrap();
+
+    use crate::test_fixtures::person_fills::description_of;
+    assert_eq!(description_of(&db, &survivor.id).await, Some(says));
+    assert_eq!(description_of(&db, &absorbed.id).await, None);
+}

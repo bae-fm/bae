@@ -156,6 +156,21 @@ CREATE TABLE IF NOT EXISTS person_main_pictures (
 -- A main picture by its picture, which a removed picture's cascade finds.
 CREATE INDEX IF NOT EXISTS idx_person_main_pictures_picture ON person_main_pictures (picture_id);
 
+-- What MusicBrainz says of an artist in its short fields, which tell two
+-- artists of one name apart: its disambiguation, type, country and life span,
+-- each as MusicBrainz writes it. `id` is the artist's id. An artist with no
+-- row has nothing said of them; a row says at least one thing.
+CREATE TABLE IF NOT EXISTS person_descriptions (
+    id TEXT PRIMARY KEY,
+    disambiguation TEXT CHECK (disambiguation <> ''),
+    kind TEXT CHECK (kind IN ('Person', 'Group', 'Orchestra', 'Character', 'Choir', 'Other')),
+    country TEXT CHECK (country <> ''),
+    begin_date TEXT CHECK (begin_date <> ''),
+    end_date TEXT CHECK (end_date <> ''),
+    CHECK (COALESCE(disambiguation, kind, country, begin_date, end_date) IS NOT NULL),
+    FOREIGN KEY (id) REFERENCES people (id) ON DELETE CASCADE
+) STRICT;
+
 -- An artist's bio in one language (§2.3, §5.3): the text, and the source it
 -- came from ('wikipedia', 'discogs' or 'musicbrainz'). A row exists for a
 -- language only while the artist keeps a bio or a link in it. `language` is a
