@@ -498,7 +498,7 @@ mirror_enum! {
     },
 }
 
-pub use bae_types::pressing::{localized, verbatim};
+use bae_types::pressing::{localized, verbatim};
 
 /// How a surface words one vocabulary value: through its string catalog, or
 /// as the term is printed — a proper name, a size, a file type — which reads

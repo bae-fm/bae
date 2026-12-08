@@ -231,7 +231,7 @@ fn a_pressing_row_crosses_with_every_record_s_values() {
         vec![
             BridgeTermsStatement {
                 terms: vec![BridgeFactTerm::Worded {
-                    label: crate::types::pressing::localized("core.pressing.country.us")
+                    label: bae_types::pressing::localized("core.pressing.country.us")
                 }],
                 catalogs: vec![BridgeLookupCatalog::MusicBrainz],
             },
