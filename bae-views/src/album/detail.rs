@@ -71,7 +71,8 @@ coven::read!(
         releases: Vec<BridgeReleaseChoice> {
             id = choice.choice_release_id,
             name: crate::album_detail::WordedReleaseName = crate::album::detail::release_choice_name(
-                choice.release_name, choice.year, choice.media, choice.release_number
+                choice.choice_release_id, choice.release_name, choice.year, choice.media,
+                choice.release_number
             )?,
         },
         shown_release_index: u32 = checked head.shown_release_index,
@@ -89,9 +90,11 @@ coven::read!(
 "#
 );
 
-/// What the release picker calls a release: the name the person gave it, else
-/// its year and media, else its number in its album, which every release has.
+/// What the release picker calls the release `release_id`: the name the person
+/// gave it, else its year and media, else its number in its album, which every
+/// release has.
 pub(crate) fn release_choice_name(
+    release_id: String,
     release_name: Option<String>,
     year: Option<i64>,
     media: Vec<bae_types::pressing::MediaCount>,
@@ -103,7 +106,7 @@ pub(crate) fn release_choice_name(
         })
         .transpose()?;
     let release_number = release_number
-        .ok_or_else(|| DbError::unreadable("a release's number in its album", "NULL"))?;
+        .ok_or_else(|| DbError::unreadable("a release's number in its album", release_id))?;
     Ok(ReleaseName::of(release_name.as_deref(), year, &media, release_number).into())
 }
 
