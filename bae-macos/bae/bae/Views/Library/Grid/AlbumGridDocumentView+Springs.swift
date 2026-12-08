@@ -313,12 +313,6 @@ extension AlbumGridDocumentView {
 
     /// Logs and reports a bug in the grid's own bookkeeping, and goes on.
     func reportBug(operation: String, detail: String) {
-        guard let bugReporter else {
-            albumGridMotionLogger.error(
-                "\(operation) failed, with no bug reporter to tell: \(detail)"
-            )
-            return
-        }
         albumGridMotionLogger.reportBug(
             operation: operation,
             detail: detail,

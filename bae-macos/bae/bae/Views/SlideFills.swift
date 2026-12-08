@@ -131,12 +131,6 @@ final class SlideFills {
 
     /// Logs and reports a bug in the fills' own bookkeeping, and goes on.
     private func reportBug(operation: String, detail: String) {
-        guard let bugReporter else {
-            slideFillsLogger.error(
-                "\(operation) failed, with no bug reporter to tell: \(detail)"
-            )
-            return
-        }
         slideFillsLogger.reportBug(
             operation: operation,
             detail: detail,
