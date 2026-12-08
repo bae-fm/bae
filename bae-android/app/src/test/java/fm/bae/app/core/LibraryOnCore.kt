@@ -103,11 +103,7 @@ internal class LibraryOnCore(
 
 /**
  * The folder for SQLite's temporary tables in this test process. Core names one folder for the whole process, as the
- * app names its cache folder at launch, and refuses another, so every test names this one, whose path the process's
- * id makes the same for each of them.
+ * app names its cache folder at launch, and refuses another, so every test names this one. Test processes that run at
+ * once share it: SQLite gives each temporary file a name of its own.
  */
-private fun processTemporaryTables(): File =
-    File(System.getProperty("java.io.tmpdir"), "bae-temporary-tables-${ProcessHandle.current().pid()}").apply {
-        mkdirs()
-        deleteOnExit()
-    }
+private fun processTemporaryTables(): File = File(System.getProperty("java.io.tmpdir"), "bae-temporary-tables").apply { mkdirs() }
