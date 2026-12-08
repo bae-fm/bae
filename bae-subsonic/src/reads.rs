@@ -213,17 +213,16 @@ coven::read!(
 );
 
 // The artists the artist list shows that library search finds for the search
-// pattern `pattern`, every one for no pattern, in name order, ties going by
-// id: the `limit` from the place `offset`, each with its place among them,
-// from 1.
+// pattern `pattern`, in name order, ties going by id: the `limit` from the
+// place `offset`, each with its place among them, from 1.
 coven::fragment!(
-    FoundArtists(pattern: Option<String>, offset: i64, limit: i64) { place: sql },
+    FoundArtists(pattern: String, offset: i64, limit: i64) { place: sql },
     r#"
     SELECT ROW_NUMBER() OVER (ORDER BY picked.name_sort_key, picked.person_id) AS place,
            artist.*
     FROM (SELECT listing.person_id, listing.name_sort_key
           FROM @bae_views::fragments::ArtistListing AS listing
-          WHERE :pattern IS NULL OR listing.person_id IN (
+          WHERE listing.person_id IN (
               SELECT matched.person_id
               FROM @bae_views::album_search::ArtistsFound(pattern: :pattern) AS matched)
           ORDER BY listing.name_sort_key, listing.person_id
@@ -233,12 +232,53 @@ coven::fragment!(
 "#
 );
 
-// The releases of the albums the album grid lists that library search finds
-// for the search pattern `pattern`, every one for no pattern, in album title
-// order, ties going by album, each album's releases in its order: the `limit`
-// from the place `offset`, each with its place among them, from 1.
+// Every artist the artist list shows, in name order, ties going by id: the
+// `limit` from the place `offset`, each with its place among them, from 1.
 coven::fragment!(
-    FoundAlbums(pattern: Option<String>, offset: i64, limit: i64) { place: sql },
+    ListedArtists(offset: i64, limit: i64) { place: sql },
+    r#"
+    SELECT ROW_NUMBER() OVER (ORDER BY picked.name_sort_key, picked.person_id) AS place,
+           artist.*
+    FROM (SELECT listing.person_id, listing.name_sort_key
+          FROM @bae_views::fragments::ArtistListing AS listing
+          ORDER BY listing.name_sort_key, listing.person_id
+          LIMIT :limit OFFSET :offset) AS picked
+    CROSS JOIN @crate::reads::SubsonicArtist AS artist
+            ON artist.artist_person_id = picked.person_id
+"#
+);
+
+// The releases of the albums that library search finds for the search pattern
+// `pattern`, in album title order, ties going by album, each album's releases
+// in its order: the `limit` from the place `offset`, each with its place among
+// them, from 1. The albums come from walking the album list's title index
+// ([`AlbumsFoundByTitle`](bae_views::album::search_albums)), so the page stops
+// at its limit instead of sorting every album the search finds.
+coven::fragment!(
+    FoundAlbums(pattern: String, offset: i64, limit: i64) { place: sql },
+    r#"
+    SELECT ROW_NUMBER() OVER (
+               ORDER BY picked.title_sort_key, picked.album_id, picked.album_order,
+                        picked.release_id) AS place,
+           album.*
+    FROM (SELECT titled.searched_title_key AS title_sort_key,
+                 titled.searched_album_id AS album_id, held.album_order, held.release_id
+          FROM @bae_views::album::search_albums::AlbumsFoundByTitle(pattern: :pattern) AS titled
+          CROSS JOIN @bae_records::records::release_fragments::Release AS held
+                  ON held.album_id = titled.searched_album_id
+          ORDER BY titled.searched_title_key, titled.searched_album_id, held.album_order,
+                   held.release_id
+          LIMIT :limit OFFSET :offset) AS picked
+    CROSS JOIN @crate::reads::SubsonicAlbum AS album
+            ON album.album_release_id = picked.release_id
+"#
+);
+
+// The releases of every album the album grid lists, in album title order,
+// ties going by album, each album's releases in its order: the `limit` from
+// the place `offset`, each with its place among them, from 1.
+coven::fragment!(
+    ListedAlbums(offset: i64, limit: i64) { place: sql },
     r#"
     SELECT ROW_NUMBER() OVER (
                ORDER BY picked.title_sort_key, picked.album_id, picked.album_order,
@@ -248,9 +288,6 @@ coven::fragment!(
           FROM @bae_views::fragments::AlbumListing AS listing
           CROSS JOIN @bae_records::records::release_fragments::Release AS held
                   ON held.album_id = listing.album_id
-          WHERE :pattern IS NULL OR listing.album_id IN (
-              SELECT matched.album_id
-              FROM @bae_views::album_search::AlbumsFound(pattern: :pattern) AS matched)
           ORDER BY listing.title_sort_key, listing.album_id, held.album_order, held.release_id
           LIMIT :limit OFFSET :offset) AS picked
     CROSS JOIN @crate::reads::SubsonicAlbum AS album
@@ -258,20 +295,37 @@ coven::fragment!(
 "#
 );
 
-// The tracks library search finds for the search pattern `pattern`, every one
-// for no pattern, in title order, ties going by id: the `limit` from the place
+// The tracks library search finds for the search pattern `pattern`, in title
+// order, ties going by id: the `limit` from the place `offset`, each with its
+// place among them, from 1, and its release as an album. The tracks come from
+// walking the search entries' title index
+// ([`TracksFoundByTitle`](bae_views::library_search)), so the page stops at
+// its limit instead of sorting every track the search finds.
+coven::fragment!(
+    FoundSongs(pattern: String, offset: i64, limit: i64) { place: sql },
+    r#"
+    SELECT ROW_NUMBER() OVER (ORDER BY picked.title_sort_key, picked.track_id) AS place,
+           song.*, album.*
+    FROM (SELECT found.track_id, found.title_sort_key
+          FROM @bae_views::library_search::TracksFoundByTitle(pattern: :pattern) AS found
+          ORDER BY found.title_sort_key, found.track_id
+          LIMIT :limit OFFSET :offset) AS picked
+    CROSS JOIN @crate::reads::SubsonicSong AS song ON song.song_track_id = picked.track_id
+    CROSS JOIN @crate::reads::SubsonicAlbum AS album
+            ON album.album_release_id = song.song_release_id
+"#
+);
+
+// Every track, in title order, ties going by id: the `limit` from the place
 // `offset`, each with its place among them, from 1, and its release as an
 // album.
 coven::fragment!(
-    FoundSongs(pattern: Option<String>, offset: i64, limit: i64) { place: sql },
+    ListedSongs(offset: i64, limit: i64) { place: sql },
     r#"
     SELECT ROW_NUMBER() OVER (ORDER BY picked.title_sort_key, picked.track_id) AS place,
            song.*, album.*
     FROM (SELECT entry.track_id, entry.title_sort_key
           FROM @bae_views::fragments::TrackTitleEntry AS entry
-          WHERE :pattern IS NULL OR entry.track_id IN (
-              SELECT found.track_id
-              FROM @bae_views::library_search::TracksFoundByTitle(pattern: :pattern) AS found)
           ORDER BY entry.title_sort_key, entry.track_id
           LIMIT :limit OFFSET :offset) AS picked
     CROSS JOIN @crate::reads::SubsonicSong AS song ON song.song_track_id = picked.track_id
@@ -280,14 +334,13 @@ coven::fragment!(
 "#
 );
 
-// What a search for the search pattern `pattern` lists, every artist, album
-// and song for no pattern, each kind its own page ([`FoundArtists`],
-// [`FoundAlbums`], [`FoundSongs`]). The places are those any kind lists, and
-// the row of each place holds each kind's row at that place, none for a kind
-// that lists fewer.
+// What a search for the search pattern `pattern` lists, each kind its own page
+// ([`FoundArtists`], [`FoundAlbums`], [`FoundSongs`]). The places are those
+// any kind lists, and the row of each place holds each kind's row at that
+// place, none for a kind that lists fewer.
 coven::read!(
     Search(
-        pattern: Option<String>,
+        pattern: String,
         artist_offset: i64,
         artist_limit: i64,
         album_offset: i64,
@@ -317,6 +370,45 @@ coven::read!(
            ON album.place = slot.place
     LEFT JOIN @crate::reads::FoundSongs(
                   pattern: :pattern, offset: :song_offset, limit: :song_limit) AS song
+           ON song.place = slot.place
+    ORDER BY slot.place
+"#
+);
+
+// What a search with no pattern lists: every artist, album and song, each
+// kind its own page ([`ListedArtists`], [`ListedAlbums`], [`ListedSongs`]),
+// in rows as [`Search`] has them.
+coven::read!(
+    SearchEverything(
+        artist_offset: i64,
+        artist_limit: i64,
+        album_offset: i64,
+        album_limit: i64,
+        song_offset: i64,
+        song_limit: i64,
+    ),
+    r#"
+    SELECT artist.*, album.*, song.*
+    FROM (SELECT listed.place
+          FROM @crate::reads::ListedArtists(offset: :artist_offset, limit: :artist_limit)
+               AS listed
+          UNION
+          SELECT listed.place
+          FROM @crate::reads::ListedAlbums(offset: :album_offset, limit: :album_limit)
+               AS listed
+          UNION
+          SELECT listed.place
+          FROM @crate::reads::ListedSongs(offset: :song_offset, limit: :song_limit)
+               AS listed)
+         AS slot
+    LEFT JOIN @crate::reads::ListedArtists(offset: :artist_offset, limit: :artist_limit)
+              AS artist
+           ON artist.place = slot.place
+    LEFT JOIN @crate::reads::ListedAlbums(offset: :album_offset, limit: :album_limit)
+              AS album
+           ON album.place = slot.place
+    LEFT JOIN @crate::reads::ListedSongs(offset: :song_offset, limit: :song_limit)
+              AS song
            ON song.place = slot.place
     ORDER BY slot.place
 "#
@@ -433,25 +525,38 @@ pub(crate) async fn search(
     pages: SearchPages,
 ) -> Result<Found, DbError> {
     let SearchPages { artists, albums, songs } = pages;
-    let statement = SearchParams {
-        pattern: query.map(|query| search_pattern(query.as_str())),
-        artist_offset: sql_bound(artists.offset),
-        artist_limit: sql_bound(artists.limit),
-        album_offset: sql_bound(albums.offset),
-        album_limit: sql_bound(albums.limit),
-        song_offset: sql_bound(songs.offset),
-        song_limit: sql_bound(songs.limit),
-    };
     let mut found = Found::default();
-    for row in store.read_rows(statement).await? {
-        if let Some(listed) = row.artist {
-            found.artists.push(listed.artist);
+    match query {
+        Some(query) => {
+            let statement = SearchParams {
+                pattern: search_pattern(query.as_str()),
+                artist_offset: sql_bound(artists.offset),
+                artist_limit: sql_bound(artists.limit),
+                album_offset: sql_bound(albums.offset),
+                album_limit: sql_bound(albums.limit),
+                song_offset: sql_bound(songs.offset),
+                song_limit: sql_bound(songs.limit),
+            };
+            for row in store.read_rows(statement).await? {
+                found.artists.extend(row.artist.map(|listed| listed.artist));
+                found.albums.extend(row.album.map(|listed| listed.album));
+                found.songs.extend(row.song.map(|listed| (listed.song, listed.album)));
+            }
         }
-        if let Some(listed) = row.album {
-            found.albums.push(listed.album);
-        }
-        if let Some(listed) = row.song {
-            found.songs.push((listed.song, listed.album));
+        None => {
+            let statement = SearchEverythingParams {
+                artist_offset: sql_bound(artists.offset),
+                artist_limit: sql_bound(artists.limit),
+                album_offset: sql_bound(albums.offset),
+                album_limit: sql_bound(albums.limit),
+                song_offset: sql_bound(songs.offset),
+                song_limit: sql_bound(songs.limit),
+            };
+            for row in store.read_rows(statement).await? {
+                found.artists.extend(row.artist.map(|listed| listed.artist));
+                found.albums.extend(row.album.map(|listed| listed.album));
+                found.songs.extend(row.song.map(|listed| (listed.song, listed.album)));
+            }
         }
     }
     Ok(found)
