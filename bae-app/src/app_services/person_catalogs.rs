@@ -9,7 +9,7 @@ use bae_catalogs::person_sources::{PersonSourcesRequest, SourcesSnapshot};
 use bae_catalogs::providers::CatalogSession;
 use bae_views::person_editor::PersonEditText;
 
-use super::answer_watch::{AnswerWatch, AskedRead, LibraryRead};
+use super::answer_watch::{ask_panics, AnswerWatch, AskedRead, LibraryRead};
 
 /// Why a person's page could not ask the catalogs.
 #[derive(Debug, thiserror::Error)]
@@ -168,13 +168,14 @@ impl AppServices {
         let session = self.person_catalog_session().await?;
         let (sender, states) = tokio::sync::watch::channel(SourcesSnapshot::asking(&request));
         let stop = bae_library::CancellationToken::new();
+        let (on_panic, panics) = ask_panics();
         self.library.manager().spawn_stoppable_task(
             "ask a person's sources",
             stop.clone(),
             async move { session.ask_person_sources(request, &sender).await },
-            |_| {},
+            on_panic,
         )?;
-        Ok(AnswerWatch::new(states, stop, library, shown))
+        Ok(AnswerWatch::new(states, stop, panics, library, shown))
     }
 
     /// Search `catalog` for the artists listed under `name`, which the

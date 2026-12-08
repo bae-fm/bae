@@ -457,6 +457,19 @@ impl From<bae_store::live_query::LiveQueryError> for BridgeError {
     }
 }
 
+/// A watch of an outside answer ends as its library read does, or with the
+/// bug its asks panicked with, which their task has reported.
+impl From<bae_app::AnswerWatchError> for BridgeError {
+    fn from(error: bae_app::AnswerWatchError) -> Self {
+        match error {
+            bae_app::AnswerWatchError::Read(error) => error.into(),
+            bae_app::AnswerWatchError::AskPanicked(bug) => {
+                Self::unfinished(bae_util::task_failure::TaskFailed::Panicked(bug))
+            }
+        }
+    }
+}
+
 /// A language tag the names cannot be ordered in is a configuration the
 /// caller built wrongly; a failed write crosses as the database's failure.
 impl From<bae_records::SortLanguageError> for BridgeError {

@@ -5,7 +5,7 @@
 
 use bae_catalogs::artist_search::{CatalogPeopleState, CatalogPerson};
 
-use super::answer_watch::{AnswerWatch, AskedRead};
+use super::answer_watch::{ask_panics, AnswerWatch, AskedRead};
 use super::*;
 
 /// Where the catalogs' search for a typed name stands, pulled as it answers
@@ -18,7 +18,7 @@ impl AppServices {
     /// stored key) for the people listed under `name`, which the watch
     /// follows from searching to the answer, with only the people whose
     /// record no library person links. A search that panics is reported as a
-    /// bug and ends the watch.
+    /// bug and ends the watch with it.
     pub async fn subscribe_catalog_people(
         &self,
         name: &str,
@@ -27,10 +27,7 @@ impl AppServices {
         let name = name.to_string();
         let (sender, states) = tokio::sync::watch::channel(CatalogPeopleState::Searching);
         let stop = bae_library::CancellationToken::new();
-        let on_panic = {
-            let stop = stop.clone();
-            move |_reported: bae_util::task_failure::Bug| stop.cancel()
-        };
+        let (on_panic, panics) = ask_panics();
         self.library.manager().spawn_stoppable_task(
             "search the catalogs for a typed name",
             stop.clone(),
@@ -54,7 +51,7 @@ impl AppServices {
             Vec::new(),
             |state: &CatalogPeopleState| state.people().to_vec(),
         );
-        Ok(AnswerWatch::new(states, stop, unheld, |state, unheld: &Vec<CatalogPerson>| {
+        Ok(AnswerWatch::new(states, stop, panics, unheld, |state, unheld: &Vec<CatalogPerson>| {
             Some(match state {
                 CatalogPeopleState::Searching => CatalogPeopleState::Searching,
                 CatalogPeopleState::Answered { unreachable, .. } => CatalogPeopleState::Answered {

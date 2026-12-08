@@ -4,6 +4,28 @@
 //! change of the answer or of the read.
 
 use bae_store::live_query::{CancellableLiveQuery, LiveQueryError, LiveValues};
+use bae_util::task_failure::Bug;
+
+/// Why a watch ended: it was cancelled or its library read failed, or the
+/// asks that publish its outside answer panicked, a bug the asks' task has
+/// reported.
+#[derive(Debug, thiserror::Error)]
+pub enum AnswerWatchError {
+    #[error(transparent)]
+    Read(#[from] LiveQueryError),
+    #[error(transparent)]
+    AskPanicked(Bug),
+}
+
+/// What the asks' task runs when it panics, and what the watch hears it on:
+/// the task's panic handler, and the receiver `AnswerWatch::new` takes.
+pub(super) fn ask_panics(
+) -> (impl FnOnce(Bug) + Send + 'static, tokio::sync::oneshot::Receiver<Bug>) {
+    let (sender, panics) = tokio::sync::oneshot::channel();
+    // A watch dropped before the panic hears nothing, which is all a send to
+    // it can fail on.
+    (move |bug| drop(sender.send(bug)), panics)
+}
 
 /// The live read of the library that a watch pulls with an answer `S`: its
 /// next value, and a move to what the answer now says when the read depends
@@ -93,6 +115,16 @@ pub struct AnswerWatch<S, L, V> {
     shown: Shown<S, L, V>,
 }
 
+/// What a watch has heard of its asks' panic.
+enum AskPanics {
+    /// The asks may still panic.
+    Running(tokio::sync::oneshot::Receiver<Bug>),
+    /// The asks ended without one.
+    Ended,
+    /// The asks panicked, which ends the watch.
+    Panicked(Bug),
+}
+
 /// What a pull has seen of its two inputs.
 struct Pull<S, L> {
     snapshots: tokio::sync::watch::Receiver<S>,
@@ -103,14 +135,18 @@ struct Pull<S, L> {
     read: Option<L>,
     /// Whether an input changed since the last pull answered.
     changed: bool,
+    /// What the pulls have heard of the asks' panic.
+    panics: AskPanics,
 }
 
 impl<S: Clone + Send + Sync + 'static, L: Clone + Send + 'static, V> AnswerWatch<S, L, V> {
     /// The pulls of `snapshots`, which `stop` ends with the asks that publish
-    /// them, and of the live `library` read, turned into answers by `shown`.
+    /// them and whose panic arrives on `panics`, and of the live `library`
+    /// read, turned into answers by `shown`.
     pub(super) fn new(
         mut snapshots: tokio::sync::watch::Receiver<S>,
         stop: bae_library::CancellationToken,
+        panics: tokio::sync::oneshot::Receiver<Bug>,
         library: impl LibraryRead<S, L> + 'static,
         shown: impl Fn(&S, &L) -> Option<V> + Send + Sync + 'static,
     ) -> Self {
@@ -122,6 +158,7 @@ impl<S: Clone + Send + Sync + 'static, L: Clone + Send + 'static, V> AnswerWatch
                 library: Box::new(library),
                 read: None,
                 changed: false,
+                panics: AskPanics::Running(panics),
             }),
             stop,
             shown: Box::new(shown),
@@ -129,8 +166,9 @@ impl<S: Clone + Send + Sync + 'static, L: Clone + Send + 'static, V> AnswerWatch
     }
 
     /// The next answer: the first once the library read has answered, then
-    /// one after each change of the outside answer or of the read.
-    pub async fn next(&self) -> Result<V, LiveQueryError> {
+    /// one after each change of the outside answer or of the read. A panic
+    /// of the asks ends the watch with the bug.
+    pub async fn next(&self) -> Result<V, AnswerWatchError> {
         let mut pull = self.pulls.lock().await;
         let pull = &mut *pull;
         loop {
@@ -151,7 +189,10 @@ impl<S: Clone + Send + Sync + 'static, L: Clone + Send + 'static, V> AnswerWatch
             }
             tokio::select! {
                 biased;
-                () = self.stop.cancelled() => return Err(LiveQueryError::Cancelled),
+                () = self.stop.cancelled() => return Err(LiveQueryError::Cancelled.into()),
+                panicked = Self::panicked(&mut pull.panics) => {
+                    return Err(AnswerWatchError::AskPanicked(panicked));
+                }
                 changed = pull.snapshots.changed(), if !pull.snapshots_ended => {
                     pull.snapshots_ended = changed.is_err();
                     pull.changed |= changed.is_ok();
@@ -164,6 +205,21 @@ impl<S: Clone + Send + Sync + 'static, L: Clone + Send + 'static, V> AnswerWatch
         }
     }
 
+    /// The bug the asks panicked with, once they do; never when they end
+    /// without one.
+    async fn panicked(panics: &mut AskPanics) -> Bug {
+        if let AskPanics::Running(receiver) = panics {
+            *panics = match receiver.await {
+                Ok(bug) => AskPanics::Panicked(bug),
+                Err(_ended) => AskPanics::Ended,
+            };
+        }
+        match panics {
+            AskPanics::Panicked(bug) => bug.clone(),
+            AskPanics::Running(_) | AskPanics::Ended => std::future::pending().await,
+        }
+    }
+
     /// End the pulls and the asks.
     pub fn cancel(&self) {
         self.stop.cancel();
@@ -173,5 +229,78 @@ impl<S: Clone + Send + Sync + 'static, L: Clone + Send + 'static, V> AnswerWatch
 impl<S, L, V> Drop for AnswerWatch<S, L, V> {
     fn drop(&mut self) {
         self.stop.cancel();
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    /// A library read that answers once, then waits.
+    struct AnsweredOnce(Option<u32>);
+
+    impl LibraryRead<u32, u32> for AnsweredOnce {
+        fn next(
+            &mut self,
+        ) -> std::pin::Pin<
+            Box<dyn std::future::Future<Output = Result<u32, LiveQueryError>> + Send + '_>,
+        > {
+            // Taken when polled, so a pull that drops the future unpolled
+            // keeps the answer, as a live read does.
+            Box::pin(async move {
+                match self.0.take() {
+                    Some(answer) => Ok(answer),
+                    None => std::future::pending().await,
+                }
+            })
+        }
+    }
+
+    fn watch() -> (
+        AnswerWatch<u32, u32, u32>,
+        tokio::sync::watch::Sender<u32>,
+        impl FnOnce(Bug) + Send + 'static,
+    ) {
+        let (sender, snapshots) = tokio::sync::watch::channel(1);
+        let (on_panic, panics) = ask_panics();
+        let watch = AnswerWatch::new(
+            snapshots,
+            bae_library::CancellationToken::new(),
+            panics,
+            AnsweredOnce(Some(10)),
+            |snapshot: &u32, read: &u32| Some(snapshot + read),
+        );
+        (watch, sender, on_panic)
+    }
+
+    const HANG_GUARD: std::time::Duration = std::time::Duration::from_secs(5);
+
+    /// Asks that panic end the watch with their bug, on this pull and every
+    /// later one, so the screen shows an error instead of waiting.
+    #[tokio::test]
+    async fn a_panic_of_the_asks_ends_the_watch_with_its_bug() {
+        let (watch, _sender, on_panic) = watch();
+        assert_eq!(tokio::time::timeout(HANG_GUARD, watch.next()).await.unwrap().unwrap(), 11);
+
+        let bug = Bug::new("ask the catalogs", "the parse panicked");
+        on_panic(bug.clone());
+
+        for _ in 0..2 {
+            let ended = tokio::time::timeout(HANG_GUARD, watch.next()).await.unwrap();
+            assert!(
+                matches!(ended, Err(AnswerWatchError::AskPanicked(panicked)) if panicked == bug)
+            );
+        }
+    }
+
+    /// Asks that end without a panic leave the watch answering.
+    #[tokio::test]
+    async fn asks_that_end_leave_the_watch_answering() {
+        let (watch, sender, on_panic) = watch();
+        drop(on_panic);
+        assert_eq!(tokio::time::timeout(HANG_GUARD, watch.next()).await.unwrap().unwrap(), 11);
+
+        sender.send_replace(2);
+        assert_eq!(tokio::time::timeout(HANG_GUARD, watch.next()).await.unwrap().unwrap(), 12);
     }
 }
