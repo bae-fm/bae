@@ -277,9 +277,12 @@ def run_once(
 
 
 def run_scenario(scenario: Scenario) -> Run:
+    # BUILDS_CARGO_HOST=local keeps the run on this Mac: builds may place a
+    # release test on another host, and the numbers are compared with, and
+    # accepted into, this machine's baseline.
     return run_once(
         [str(ROOT / "scripts" / "cargo.sh"), *scenario.cargo],
-        {**os.environ, **dict(scenario.env)},
+        {**os.environ, **dict(scenario.env), "BUILDS_CARGO_HOST": "local"},
     )
 
 
