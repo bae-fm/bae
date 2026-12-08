@@ -31,6 +31,7 @@ struct AccentPlainButtonStyleTests {
                 MacPopUpOption(verbatim: "Only me", value: "Only me")
             }
             .disabled(!enabled)
+            .environment(BugReports.recording())
         }
         func row(_ press: MacRowPress, enabled: Bool) -> some View {
             MacRow("Storage", value: "Cloud")

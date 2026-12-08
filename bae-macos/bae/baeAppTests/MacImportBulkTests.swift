@@ -115,8 +115,11 @@ struct MacImportBulkTests {
     }
 
     private static func cardSize(showsStorageChoices: Bool) -> NSSize {
-        NSHostingView(rootView: card(showsStorageChoices: showsStorageChoices))
-            .fittingSize
+        NSHostingView(
+            rootView: card(showsStorageChoices: showsStorageChoices)
+                .environment(BugReports.recording())
+        )
+        .fittingSize
     }
 
     /// The destination choice is the pop-up the hosted tree holds.

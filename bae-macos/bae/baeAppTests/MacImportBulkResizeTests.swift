@@ -28,6 +28,7 @@ struct MacImportBulkResizeTests {
             )
         )
         .environment(\.motionRecorder, recorder)
+        .environment(BugReports.recording())
         try await SnapshotTestSupport.withHostedWindow(
             view,
             size: Self.size
