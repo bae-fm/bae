@@ -24,9 +24,16 @@ struct MacKeptPictures: View {
                 PictureTile(
                     image: picture.image,
                     isMain: picture.isMain,
-                    round: true,
-                    selected: picture.isMain
+                    round: true
                 )
+                // The editor's board rings the main picture.
+                .background {
+                    PictureTile.selectionRing(
+                        picture.isMain,
+                        round: true,
+                        size: PictureTile.defaultSize
+                    )
+                }
                 .contextMenu {
                     if !picture.isMain {
                         Button("Use as main") {

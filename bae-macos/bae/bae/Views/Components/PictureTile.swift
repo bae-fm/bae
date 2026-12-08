@@ -5,14 +5,13 @@ import SwiftUI
 /// `size` says another, round when `round` and else the artwork's rounded
 /// square. `isMain` puts the Main chip on the picture the
 /// person's page shows; another `chip` says where the picture came from.
-/// `selected` rings the tile in the accent; a tile inside a button leaves it
-/// off and draws `selectionRing` behind the button.
+/// A selected tile has `selectionRing` behind it, outside any button that
+/// holds the tile, so the button's box stays the tile's.
 struct PictureTile: View {
     let image: BridgeImageRef?
     var isMain = false
     var round = false
-    var selected = false
-    var size: CGFloat = 72
+    var size = Self.defaultSize
     var chip: LocalizedStringKey?
     @Environment(\.accentChoice)
     private var accent
@@ -31,6 +30,9 @@ struct PictureTile: View {
         isMain ? "Main" : chip
     }
 
+    /// The side of a tile that names no size.
+    static let defaultSize: CGFloat = 72
+
     /// How far the selection ring reaches outside the tile.
     static let ring: CGFloat = 3
 
@@ -38,10 +40,6 @@ struct PictureTile: View {
         Artwork(imageRef: image, pointSize: size, cornerRadius: nil)
             .frame(width: size, height: size)
             .clipShape(PictureTileShape(round: round))
-            // Under the chip, as the board draws it.
-            .background {
-                Self.selectionRing(selected, round: round, size: size)
-            }
             .overlay(alignment: .bottomLeading) {
                 if let label {
                     Text(label)
@@ -66,8 +64,7 @@ struct PictureTile: View {
 extension PictureTile {
     /// The selection ring of a `size` tile of the shape `round` names: the
     /// accent, `ring` wide, just outside the tile, hidden while the tile is
-    /// not `selected`. A view a button holds draws it behind the button, as
-    /// a sibling, so the button's box stays the tile's.
+    /// not `selected`.
     static func selectionRing(
         _ selected: Bool,
         round: Bool,
