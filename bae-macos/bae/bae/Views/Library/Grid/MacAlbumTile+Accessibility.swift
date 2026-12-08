@@ -5,7 +5,7 @@ import AppKit
 /// its Album options button, which opens the card's menu. Its own press
 /// opens or closes the album. Each frame is where the rows put the card, so
 /// while the card moves VoiceOver reads the place it moves to.
-extension AlbumCardView {
+extension MacAlbumTile {
     override func isAccessibilityElement() -> Bool { true }
 
     override func accessibilityRole() -> NSAccessibility.Role? { .group }
@@ -34,22 +34,17 @@ extension AlbumCardView {
     }
 
     override func accessibilityPerformPress() -> Bool {
-        guard let actions else { return false }
         actions.tap([])
         return true
     }
 
-    /// Makes the elements of the card's content.
+    /// Makes the elements of the tile's props.
     func makeElements() {
-        guard let content else {
-            elements = nil
-            return
+        var lines: [(String, AlbumCardPart)] = [(props.title, .title)]
+        if let artist = props.artist {
+            lines.append((artist, .artistLine))
         }
-        var lines: [(String, AlbumCardPart)] = [(content.album.title, .title)]
-        if let artistLine = content.artistLine {
-            lines.append((artistLine, .artistLine))
-        }
-        if let year = content.album.year {
+        if let year = props.year {
             lines.append((String(year), .year))
         }
         let words = lines.map { words, part in
@@ -59,7 +54,7 @@ extension AlbumCardView {
                 role: .staticText,
                 value: words,
                 // The title says an unplayable album is elsewhere.
-                help: part == .title && content.isUnplayable
+                help: part == .title && props.unplayable
                     ? String(localized: "Not on this device") : nil
             )
         }
@@ -96,7 +91,6 @@ extension AlbumCardView {
     /// Opens the card's menu at its cover's top trailing corner, once the
     /// press that asks for it has returned.
     private func openMenu() {
-        guard let actions else { return }
         let menu = actions.menu().contextMenu()
         let cover = cardLayout.cover
         Task { @MainActor [weak self] in
@@ -114,7 +108,7 @@ extension AlbumCardView {
     fileprivate func screenFrame(of part: AlbumCardPart) -> NSRect {
         let layout = AlbumCardLayout(
             width: modelFrame.width,
-            showsArtistLine: content?.artistLine != nil
+            showsArtistLine: props.artist != nil
         )
         let frame: CGRect? =
             switch part {
@@ -166,7 +160,7 @@ final class AlbumCardElement: NSObject, NSAccessibilityElementProtocol {
         case menu
     }
 
-    private weak var card: AlbumCardView?
+    private weak var card: MacAlbumTile?
     private let part: AlbumCardPart
     private let role: NSAccessibility.Role
     private let value: String?
@@ -175,7 +169,7 @@ final class AlbumCardElement: NSObject, NSAccessibilityElementProtocol {
     private let action: Press?
 
     init(
-        of card: AlbumCardView,
+        of card: MacAlbumTile,
         part: AlbumCardPart,
         role: NSAccessibility.Role,
         value: String? = nil,

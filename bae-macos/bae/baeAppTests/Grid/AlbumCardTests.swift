@@ -26,7 +26,7 @@ struct AlbumCardTests {
                 selection.selectedIds == [first]
             }
             try await Wait.until("the first card to show its tint") {
-                Self.tinted(in: run.window) == [first]
+                Self.tinted(in: run.window) == [top[0].title]
             }
 
             // Core reads the albums between the two cards.
@@ -35,7 +35,8 @@ struct AlbumCardTests {
                 selection.selectedIds == [first, second, third]
             }
             try await Wait.until("the three cards to show their tint") {
-                Self.tinted(in: run.window) == [first, second, third]
+                Self.tinted(in: run.window)
+                    == [top[0].title, top[1].title, top[2].title]
             }
 
             try await run.click(card: top[1].title, modifiers: .command)
@@ -43,7 +44,7 @@ struct AlbumCardTests {
                 selection.selectedIds == [first, third]
             }
             try await Wait.until("the middle card to lose its tint") {
-                Self.tinted(in: run.window) == [first, third]
+                Self.tinted(in: run.window) == [top[0].title, top[2].title]
             }
         }
     }
@@ -55,11 +56,10 @@ struct AlbumCardTests {
         try await GridWindow.open(.landscape) { run in
             let title = try #require(run.recording.cardRows().first?.first)
                 .title
-            let card = try #require(
-                Self.cards(in: run.window)
-                    .first { $0.content?.album.title == title }
+            let tile = try #require(
+                Self.tiles(in: run.window).first { $0.props.title == title }
             )
-            let content = try #require(card.content)
+            let props = tile.props
             let tree = try AccessibilityTree.read(
                 of: run.window,
                 subject: "the grid's window"
@@ -75,27 +75,27 @@ struct AlbumCardTests {
             let read = tree.nodes.filter { $0.parent == group }
                 .map { $0.textWords ?? "\($0.role) \($0.description ?? "")" }
             let expected =
-                [content.album.title]
-                + [content.artistLine, content.album.year.map(String.init)]
+                [props.title]
+                + [props.artist, props.year.map(String.init)]
                 .compactMap { $0 }
                 + ["\(NSAccessibility.Role.button.rawValue) Album options"]
             #expect(read == expected)
         }
     }
 
-    /// The grid's cards in `window`.
-    private static func cards(in window: NSWindow) -> [AlbumCardView] {
+    /// The grid's tiles in `window`.
+    private static func tiles(in window: NSWindow) -> [MacAlbumTile] {
         guard let content = window.contentView else { return [] }
         return SnapshotTestSupport.descendants(of: content)
-            .compactMap { $0 as? AlbumCardView }
+            .compactMap { $0 as? MacAlbumTile }
     }
 
-    /// The albums whose cards show the selection's tint.
+    /// The titles of the albums whose tiles show the selection's tint.
     private static func tinted(in window: NSWindow) -> Set<String> {
         Set(
-            cards(in: window)
+            tiles(in: window)
                 .filter { $0.tint.opacity == 1 }
-                .compactMap { $0.content?.album.id }
+                .map(\.props.title)
         )
     }
 }

@@ -6,4 +6,4 @@ The options button is a `MacMoreMenu` with `overlay`, labelled Album options.
 
 `unplayable`: when only another device holds the album's files, the cover and words show dimmed at `opacity-dimmed`, and the tile still opens the album.
 
-**In the code:** macOS: `AlbumCardView` (`Views/Library/Grid/AlbumCardView.swift`), an AppKit view of layers. The grid shows one overlay `MacMoreMenu` (`AlbumGridMoreMenu`), the round ⋯ at the cover's top right of the tile under the pointer.
+**In the code:** macOS: `MacAlbumTile` (`Views/Library/Grid/MacAlbumTile.swift`), an AppKit view of layers that takes these props in `MacAlbumTile.Props`. The grid keeps one overlay `MacMoreMenu` (`AlbumGridMoreMenu`) and lends it to the tile whose `hover` it sets, which shows it as the round ⋯ at its cover's top right.

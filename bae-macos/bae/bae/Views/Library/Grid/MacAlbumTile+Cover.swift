@@ -2,7 +2,7 @@ import AppKit
 import BaeKit
 import OSLog
 
-private let logger = Logger.bae("AlbumCardView")
+private let logger = Logger.bae("MacAlbumTile")
 
 /// What a card's cover shows, as `Artwork` shows it: the missing-art tile
 /// while the cover has no image or none to load, the image once the store
@@ -53,18 +53,15 @@ struct AlbumCardCoverRequest: Equatable {
     let attempt: Int
 }
 
-extension AlbumCardView {
-    /// Shows the cover the card's content names at the card's decode side
-    /// and its window's scale: at once when the store has it decoded, and
-    /// otherwise once its load ends, until which a card keeps showing the
-    /// same cover at another size, as `Artwork` does. A card with no window
-    /// loads nothing.
+extension MacAlbumTile {
+    /// Shows the tile's cover at its decode side and its window's scale: at
+    /// once when the store has it decoded, and otherwise once its load ends,
+    /// until which a tile keeps showing the same cover at another size, as
+    /// `Artwork` does. A tile with no window loads nothing.
     func loadCover() {
-        guard let content, let scale = window?.backingScaleFactor else {
-            return
-        }
+        guard let scale = window?.backingScaleFactor else { return }
         let request = AlbumCardCoverRequest(
-            cover: content.album.cover,
+            cover: props.cover,
             side: decodeSide,
             scale: scale,
             attempt: attempt

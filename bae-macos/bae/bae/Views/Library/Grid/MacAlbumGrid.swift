@@ -448,21 +448,29 @@ extension MacAlbumGrid {
         }
     }
 
-    /// What the card of an album's `cell` shows, from the row the grid's
+    /// What the tile of an album's `cell` shows, from the row the grid's
     /// query returned at its position, and what it does with its input;
-    /// nil for any other cell, or until that row's page lands.
+    /// nil for any other cell, or until that row's page lands. The grid's
+    /// document sets `hover`.
     private func card(_ cell: AlbumGridCell)
-        -> (content: AlbumCardContent, actions: AlbumCardActions)?
+        -> (props: MacAlbumTile.Props, actions: MacAlbumTile.Actions)?
     {
         guard case .album(let position, let albumId, let sectionId) = cell,
             let appearance = list.row(at: position)
         else { return nil }
+        let album = appearance.album
         return (
-            AlbumCardContent(
-                appearance: appearance,
-                isOpen: isOpen(albumId, in: sectionId)
+            MacAlbumTile.Props(
+                title: album.title,
+                artist: appearance.displayArtistLine?.text,
+                year: album.year,
+                cover: album.cover,
+                open: isOpen(albumId, in: sectionId),
+                selected: selection.contains(albumId),
+                unplayable: appearance.primaryReleaseUnplayable,
+                hover: false
             ),
-            AlbumCardActions(
+            MacAlbumTile.Actions(
                 // A click acts on what the card shows when it comes, which
                 // a quick click before the grid draws again still reads.
                 tap: { modifiers in

@@ -17,12 +17,13 @@ struct AlbumGridInput {
     let heading: LibraryHeadingContent?
     /// Where core places the album the grid keeps on top.
     let albumPlace: (card: AlbumGridCard, place: BridgeAlbumPlace)?
-    /// What the card of an album's `cell` shows, and what it does with its
+    /// What the tile of an album's `cell` shows, but for `hover`, which the
+    /// grid sets for the tile under the pointer, and what it does with its
     /// input; nil for any other cell, or a position whose row the list does
     /// not hold.
     let card:
         (AlbumGridCell) -> (
-            content: AlbumCardContent, actions: AlbumCardActions
+            props: MacAlbumTile.Props, actions: MacAlbumTile.Actions
         )?
     /// The view that draws a heading's, a filler's or the detail's `cell`.
     let slot: (AlbumGridCell) -> AnyView
@@ -112,7 +113,6 @@ final class AlbumGridDocumentView: NSView {
     init(clock: MotionClock) {
         self.clock = clock
         super.init(frame: .zero)
-        addSubview(moreMenu.button)
         moreMenu.onClose = { [weak self] in self?.hoverWherePointerIs() }
     }
 

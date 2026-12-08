@@ -4,7 +4,7 @@ import AppKit
 /// becomes a drag of it.
 private let dragThreshold: CGFloat = 3
 
-extension AlbumCardView: NSDraggingSource {
+extension MacAlbumTile: NSDraggingSource {
     /// A click on a card in a window in the background acts on the card, as
     /// one in the front window does.
     override func acceptsFirstMouse(for _: NSEvent?) -> Bool { true }
@@ -15,7 +15,7 @@ extension AlbumCardView: NSDraggingSource {
     }
 
     override func mouseDragged(with event: NSEvent) {
-        guard let pressedAt, !dragging, let actions else { return }
+        guard let pressedAt, !dragging else { return }
         let moved = hypot(
             event.locationInWindow.x - pressedAt.x,
             event.locationInWindow.y - pressedAt.y
@@ -44,11 +44,11 @@ extension AlbumCardView: NSDraggingSource {
             retryCover()
             return
         }
-        actions?.tap(event.modifierFlags)
+        actions.tap(event.modifierFlags)
     }
 
     override func menu(for _: NSEvent) -> NSMenu? {
-        actions?.menu().contextMenu()
+        actions.menu().contextMenu()
     }
 
     func draggingSession(
@@ -61,13 +61,19 @@ extension AlbumCardView: NSDraggingSource {
     /// A picture of the card's layers at the card's size, which a drag
     /// shows under the pointer.
     private func picture() -> NSImage {
-        // The card's layers stand in its flipped geometry, which a flipped
-        // picture draws upright.
-        NSImage(size: bounds.size, flipped: true) { [weak self] _ in
-            guard let layer = self?.layer,
-                let context = NSGraphicsContext.current?.cgContext
-            else { return false }
-            layer.render(in: context)
+        // The tile's layers stand in its flipped geometry, which a flipped
+        // picture draws upright. The picture leaves out the options button.
+        let parts = [tint, ringBacking, coverShadow, cover, ring, text]
+        return NSImage(size: bounds.size, flipped: true) { _ in
+            guard let context = NSGraphicsContext.current?.cgContext else {
+                return false
+            }
+            for part in parts where !part.isHidden {
+                context.saveGState()
+                context.translateBy(x: part.frame.minX, y: part.frame.minY)
+                part.render(in: context)
+                context.restoreGState()
+            }
             return true
         }
     }
