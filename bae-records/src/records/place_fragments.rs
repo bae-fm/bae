@@ -1,8 +1,9 @@
 //! Where tracks sit on mediums, as fragments over rows the caller gives: the
-//! library's mediums and tracks, the rows a release editor's form lays out,
-//! or an import's draft. [`super::release_tracks::track_position_of`] reads a
-//! placed track's kind, ordinal and number, and
-//! [`crate::DbSheetSideColumns`] a side choice.
+//! library's mediums and tracks, one release's of them as the library's
+//! [`super::track_fragments::Medium`] and [`super::track_fragments::Track`]
+//! give them, the rows a release editor's form lays out, or an import's
+//! draft. [`super::release_tracks::track_position_of`] reads a placed track's
+//! kind, ordinal and number, and [`crate::DbSheetSideColumns`] a side choice.
 
 // The carriers played side by side, as `release_mediums.medium` holds them:
 // a record, a cassette and every other carrier
@@ -64,8 +65,9 @@ coven::fragment!(
 // number otherwise (`flat`). `side_ordinal` is the side's number among the
 // sided sides, the disc's number, or zero. `position` is the track's playing
 // order, `side` its side on its medium, counted from one, `number` its number
-// on that side, and `carrier` its medium's carrier key where the source
-// states one.
+// on that side, `carrier` its medium's carrier key where the source states
+// one, and `medium_count` how many mediums its release holds
+// ([`PlacedMediums`]).
 coven::fragment!(
     TrackPlaces complete
     with mediums(
@@ -84,7 +86,8 @@ coven::fragment!(
         medium_position: i64,
         carrier: Option<String>,
         side_kind: String,
-        side_ordinal: i64
+        side_ordinal: i64,
+        medium_count: sql
     },
     r#"
     WITH medium AS (
@@ -99,7 +102,8 @@ coven::fragment!(
                 ELSE 'flat' END AS side_kind,
            CASE WHEN m.sided THEN m.sides_before + p.side
                 WHEN m.medium_count > 1 THEN m.position
-                ELSE 0 END AS side_ordinal
+                ELSE 0 END AS side_ordinal,
+           m.medium_count
     FROM places AS p
     JOIN medium AS m ON m.medium_id = p.medium_id AND m.release_id = p.release_id
 "#

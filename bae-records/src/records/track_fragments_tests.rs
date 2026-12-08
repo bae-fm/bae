@@ -1,6 +1,7 @@
-use super::PlacedTracksOfReleaseParams;
+use super::{OnePlacedTrackParams, PlacedMediumsOfReleaseParams, PlacedTracksOfReleaseParams};
 use crate::test_fixtures::library::RecordsFixture;
 use crate::test_fixtures::{person_album_release, test_records, RELEASE_A, TRACK_A, TRACK_B};
+use bae_store::test_fixtures::query_plan::query_plan;
 use bae_types::mediums::ReleaseMedium;
 use bae_types::pressing::Medium;
 
@@ -22,14 +23,9 @@ async fn places(db: &bae_store::Store, release: &str) -> Vec<Place> {
         .collect()
 }
 
-/// A CD, then a record, a download, a cassette and a three-sided record, a
-/// track on each side: the record's and the cassette's sides are lettered
-/// across the release's sided mediums, a CD and a download are discs by their
-/// position, and every track numbers among its own medium's tracks under its
-/// medium's position.
-#[tokio::test]
-async fn a_track_states_its_side_and_its_number_on_its_medium() {
-    let (db, _temp) = bae_store::test_fixtures::temp_db(crate::test_fixtures::TEST_SCHEMA).await;
+/// Writes `RELEASE` with a CD, then a record, a download, a cassette and a
+/// three-sided record, a track on each side.
+async fn write_release_of_five_mediums(db: &bae_store::Store) {
     let carriers = [
         (Medium::Cd, 1u8),
         (Medium::Vinyl, 2),
@@ -80,8 +76,17 @@ async fn a_track_states_its_side_and_its_number_on_its_medium() {
                 track.side = std::num::NonZeroU8::new(*side).unwrap();
             }
         })
-        .write(&test_records(&db))
+        .write(&test_records(db))
         .await;
+}
+
+/// The record's and the cassette's sides are lettered across the release's
+/// sided mediums, a CD and a download are discs by their position, and every
+/// track numbers among its own medium's tracks under its medium's position.
+#[tokio::test]
+async fn a_track_states_its_side_and_its_number_on_its_medium() {
+    let (db, _temp) = bae_store::test_fixtures::temp_db(crate::test_fixtures::TEST_SCHEMA).await;
+    write_release_of_five_mediums(&db).await;
 
     let place = |kind: &str, ordinal, number, disc| (kind.to_string(), ordinal, number, Some(disc));
     assert_eq!(
@@ -121,4 +126,46 @@ async fn a_track_of_one_cd_states_only_its_number_and_its_albums_credits() {
     let shown: Vec<serde_json::Value> =
         serde_json::from_str(&track.shown_credits.unwrap().credits).unwrap();
     assert_eq!(shown[0]["id"], crate::test_fixtures::PERSON_PRIMARY);
+}
+
+#[tokio::test]
+async fn a_medium_states_its_sides_and_its_releases_mediums() {
+    let (db, _temp) = bae_store::test_fixtures::temp_db(crate::test_fixtures::TEST_SCHEMA).await;
+    write_release_of_five_mediums(&db).await;
+
+    let mediums: Vec<(bool, i64, i64)> = db
+        .read_rows(PlacedMediumsOfReleaseParams { release: RELEASE.to_string() })
+        .await
+        .unwrap()
+        .into_iter()
+        .map(|row| (row.sided, row.sides_before, row.medium_count))
+        .collect();
+    assert_eq!(mediums, [(false, 0, 5), (true, 0, 5), (false, 2, 5), (true, 2, 5), (true, 4, 5)]);
+}
+
+#[tokio::test]
+async fn one_tracks_place_reads_only_its_release() {
+    let (db, _temp) = bae_store::test_fixtures::temp_db(crate::test_fixtures::TEST_SCHEMA).await;
+    person_album_release()
+        .tracks(RELEASE_A, &[(TRACK_A, "Track Title A"), (TRACK_B, "Track Title B")])
+        .write(&test_records(&db))
+        .await;
+
+    let rows = db.read_rows(OnePlacedTrackParams { track: TRACK_B.to_string() }).await.unwrap();
+    let place: Vec<_> = rows
+        .into_iter()
+        .map(|row| (row.side_kind, row.side_ordinal, row.medium_track_number, row.disc))
+        .collect();
+    assert_eq!(place, [("flat".to_string(), 0, 2, None)]);
+    let plan = query_plan(&db, OnePlacedTrackParams { track: TRACK_A.to_string() }).await;
+    for table in ["release_medium", "release_track"] {
+        assert!(
+            plan.iter().any(|step| step.starts_with(&format!("SEARCH {table} "))),
+            "{table} is not found by an index: {plan:?}"
+        );
+        assert!(
+            !plan.iter().any(|step| step.starts_with(&format!("SCAN {table}"))),
+            "{table} is scanned: {plan:?}"
+        );
+    }
 }

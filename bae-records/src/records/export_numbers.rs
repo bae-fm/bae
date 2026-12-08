@@ -25,8 +25,7 @@ coven::fragment!(
     SELECT place.track_id, place.release_id, place.position,
            ROW_NUMBER() OVER (PARTITION BY place.medium_position ORDER BY place.position)
                AS number,
-           CASE WHEN (SELECT COUNT(*) FROM mediums) > 1 THEN place.medium_position END
-               AS disc
+           CASE WHEN place.medium_count > 1 THEN place.medium_position END AS disc
     FROM @crate::records::place_fragments::TrackPlaces(
         mediums: (SELECT * FROM mediums),
         places: (SELECT * FROM places)) AS place
