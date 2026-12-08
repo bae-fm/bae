@@ -36,7 +36,7 @@ private struct RetriedRead: View {
 
     var body: some View {
         LiveReadContainer(open: { [opened] in
-            opened.seen() ? KeyedRead.answering("Read again") : RetriedRead.failing
+            opened.seen() ? .fixed("Read again") : RetriedRead.failing
         }) { state, retry in
             switch state {
             case .reading: Text("Reading")
@@ -68,7 +68,7 @@ private struct KeyedRead: View {
     var body: some View {
         VStack {
             Button("Next key") { key += 1 }
-            LiveReadContainer(key: key, open: { [key] in KeyedRead.answering("Read \(key)") }) {
+            LiveReadContainer(key: key, open: { [key] in .fixed("Read \(key)") }) {
                 state,
                 _ in
                 switch state {
@@ -78,15 +78,6 @@ private struct KeyedRead: View {
                 }
             }
         }
-    }
-
-    /// A read that answers `value`, then waits until it ends.
-    static func answering(_ value: String) -> PulledValues<String> {
-        let pulled = Repeats()
-        return PulledValues(read: {
-            if pulled.seen() { try await Task.neverAnswers() }
-            return value
-        })
     }
 }
 
