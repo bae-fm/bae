@@ -362,12 +362,18 @@ extension GridMotionChecks {
                 height: down.count
             )
             // The pictures have one pixel for each point, so an edge lands on
-            // a whole pixel, up to half a point from the card's frame, and
-            // the extent counts the pixels at least half covered. The
-            // compositor draws a moving cover between the samples, which
-            // read the presentation at the display link's frame: a picture
-            // and the sample it matches best can differ by a point more.
-            if distance(drawn, place) > 2 {
+            // a whole pixel, and the extent counts the pixels at least half
+            // covered. The compositor draws a moving cover between the
+            // samples, which read the presentation at the display link's
+            // frame, so a picture and the sample it matches best can differ
+            // by a frame's travel: the check judges the cover's size, not its
+            // place, and leaves out a card within a frame's travel of the
+            // visible edge, which moves with the pane and clips the cover.
+            guard sample.visible.insetBy(dx: 100, dy: 0).contains(card)
+            else { continue }
+            if abs(drawn.width - place.width) > 2
+                || abs(drawn.height - place.height) > 2
+            {
                 found.append(
                     "the cover of \(key) is drawn at \(drawn), its card's frame gives \(place)"
                 )

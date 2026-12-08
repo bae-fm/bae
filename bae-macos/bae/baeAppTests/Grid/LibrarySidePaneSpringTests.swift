@@ -20,8 +20,13 @@ struct LibrarySidePaneSpringTests {
     func oneBeginTime() async throws {
         try await GridWindow.open(.landscape) { run in
             try run.press("Queue")
-            try await Wait.until("the pane's spring and the grid's") {
-                !Self.springs(in: run.window, named: "side pane").isEmpty
+            var seen = Set<String>()
+            try await Wait.until(
+                "the pane's spring and the grid's; the animations seen: \(seen.sorted())"
+            ) {
+                seen.formUnion(Self.keys(in: run.window))
+                return !Self.springs(in: run.window, named: "side pane")
+                    .isEmpty
                     && !Self.springs(in: run.window, named: "grid motion")
                         .isEmpty
             }
@@ -104,5 +109,15 @@ struct LibrarySidePaneSpringTests {
             return own + view.subviews.flatMap { animations(under: $0) }
         }
         return window.contentView.map { animations(under: $0) } ?? []
+    }
+
+    /// The keys of every animation under `window`'s content, by view class.
+    private static func keys(in window: NSWindow) -> [String] {
+        func keys(under view: NSView) -> [String] {
+            let own = (view.layer?.animationKeys() ?? [])
+                .map { "\(type(of: view)): \($0)" }
+            return own + view.subviews.flatMap { keys(under: $0) }
+        }
+        return window.contentView.map { keys(under: $0) } ?? ["no content view"]
     }
 }
