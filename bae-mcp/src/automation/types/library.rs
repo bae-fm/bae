@@ -7,7 +7,7 @@
 use super::*;
 
 #[derive(Debug, Clone, Serialize)]
-pub struct AutomationRelease {
+pub(crate) struct AutomationRelease {
     pub summary: AutomationReleaseSummary,
     pub name: AutomationReleaseName,
     pub year: Option<i32>,
@@ -25,7 +25,7 @@ pub struct AutomationRelease {
 }
 
 #[derive(Debug, Clone, Serialize)]
-pub struct AutomationReleaseSummary {
+pub(crate) struct AutomationReleaseSummary {
     pub id: String,
     pub album_id: String,
     pub media: Vec<bae_types::pressing::MediaCount>,
@@ -47,7 +47,7 @@ pub struct AutomationReleaseSummary {
 /// A release's files in this device's upload queue. Mirrors
 /// `bae_views::album_detail::ReleaseUpload`'s counts.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize)]
-pub struct AutomationReleaseUpload {
+pub(crate) struct AutomationReleaseUpload {
     pub queued: u32,
     pub uploading: u32,
 }
@@ -55,7 +55,7 @@ pub struct AutomationReleaseUpload {
 /// A release's storage state. Mirrors `bae_views::album_detail::ReleaseStorageState`.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize)]
 #[serde(rename_all = "snake_case", tag = "place")]
-pub enum AutomationReleaseStorageState {
+pub(crate) enum AutomationReleaseStorageState {
     OnOneDevice,
     InStorage { pinned: bool },
 }
@@ -73,7 +73,7 @@ impl From<ReleaseStorageState> for AutomationReleaseStorageState {
 /// `bae_types::release_storage::ReleaseStorageAction`.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize)]
 #[serde(rename_all = "snake_case")]
-pub enum AutomationReleaseStorageAction {
+pub(crate) enum AutomationReleaseStorageAction {
     Upload,
     Pin,
     Unpin,
@@ -81,13 +81,13 @@ pub enum AutomationReleaseStorageAction {
 }
 
 #[derive(Debug, Clone, Serialize)]
-pub struct AutomationImageRef {
+pub(crate) struct AutomationImageRef {
     pub id: String,
     pub version: String,
 }
 
 #[derive(Debug, Clone, Serialize)]
-pub struct AutomationTrackDetail {
+pub(crate) struct AutomationTrackDetail {
     pub id: String,
     pub title: String,
     pub duration_ms: u64,
@@ -98,28 +98,28 @@ pub struct AutomationTrackDetail {
 
 #[derive(Debug, Clone, Serialize)]
 #[serde(rename_all = "snake_case", tag = "kind")]
-pub enum AutomationTrackPosition {
+pub(crate) enum AutomationTrackPosition {
     Sided { side_letter: String, number: u32 },
     Disc { disc: u32, number: u32 },
     Flat { number: u32 },
 }
 
 #[derive(Debug, Clone, Serialize)]
-pub struct AutomationTrackGroup {
+pub(crate) struct AutomationTrackGroup {
     pub side: AutomationTrackSide,
     pub tracks: Vec<AutomationTrackDetail>,
 }
 
 #[derive(Debug, Clone, Serialize)]
 #[serde(rename_all = "snake_case", tag = "kind")]
-pub enum AutomationTrackSide {
+pub(crate) enum AutomationTrackSide {
     Sided { side_letter: String },
     Disc { disc: u32 },
     Flat,
 }
 
 #[derive(Debug, Clone, Serialize)]
-pub struct AutomationFileDetail {
+pub(crate) struct AutomationFileDetail {
     pub id: String,
     pub original_filename: String,
     pub file_size: u64,
@@ -129,7 +129,7 @@ pub struct AutomationFileDetail {
 }
 
 #[derive(Debug, Clone, Serialize)]
-pub struct AutomationAudioFormat {
+pub(crate) struct AutomationAudioFormat {
     pub codec: String,
     pub sample_rate_hz: i64,
     pub bits_per_sample: Option<i64>,
@@ -138,7 +138,7 @@ pub struct AutomationAudioFormat {
 }
 
 #[derive(Debug, Clone, Serialize)]
-pub struct AutomationGalleryItem {
+pub(crate) struct AutomationGalleryItem {
     pub id: String,
     pub label: AutomationGalleryLabel,
     pub source: AutomationGallerySource,
@@ -146,27 +146,27 @@ pub struct AutomationGalleryItem {
 
 #[derive(Debug, Clone, Serialize)]
 #[serde(rename_all = "snake_case", tag = "kind")]
-pub enum AutomationGalleryLabel {
+pub(crate) enum AutomationGalleryLabel {
     Cover,
     File { name: String },
 }
 
 #[derive(Debug, Clone, Serialize)]
 #[serde(rename_all = "snake_case", tag = "kind")]
-pub enum AutomationGallerySource {
+pub(crate) enum AutomationGallerySource {
     Cover { image: AutomationImageRef },
     ReleaseFile { file_id: String },
     EmbeddedPicture { picture_id: String },
 }
 
 #[derive(Debug, Clone, Serialize)]
-pub struct AutomationLibrarySearchResults {
+pub(crate) struct AutomationLibrarySearchResults {
     pub albums: Vec<AutomationAlbumSearchResult>,
     pub tracks: Vec<AutomationTrackSearchResult>,
 }
 
 #[derive(Debug, Clone, Serialize)]
-pub struct AutomationAlbumSearchResult {
+pub(crate) struct AutomationAlbumSearchResult {
     pub id: String,
     pub title: String,
     pub year: Option<i32>,
@@ -175,7 +175,7 @@ pub struct AutomationAlbumSearchResult {
 }
 
 #[derive(Debug, Clone, Serialize)]
-pub struct AutomationTrackSearchResult {
+pub(crate) struct AutomationTrackSearchResult {
     pub id: String,
     pub title: String,
     pub duration_ms: u64,

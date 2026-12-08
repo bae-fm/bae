@@ -7,13 +7,13 @@ mod metadata_edit;
 mod pressing;
 
 pub use error::AutomationError;
-pub use identify::*;
-pub use library::*;
-pub use metadata_edit::*;
-pub use pressing::*;
+pub(crate) use identify::*;
+pub(crate) use library::*;
+pub(crate) use metadata_edit::*;
+pub(crate) use pressing::*;
 
 #[derive(Debug, Clone, Serialize)]
-pub struct AutomationConfig {
+pub(crate) struct AutomationConfig {
     pub library_id: String,
     pub library_name: String,
     pub library_path: String,
@@ -21,7 +21,7 @@ pub struct AutomationConfig {
 }
 
 #[derive(Debug, Clone, Serialize)]
-pub struct AutomationMcpConfig {
+pub(crate) struct AutomationMcpConfig {
     pub enabled: bool,
     pub port: u16,
 }
@@ -33,7 +33,7 @@ impl From<McpConfig> for AutomationMcpConfig {
 }
 
 #[derive(Debug, Clone, Serialize)]
-pub struct AutomationWatchedFolder {
+pub(crate) struct AutomationWatchedFolder {
     /// The hex of the folder's path bytes (`coven::path_bytes`): what
     /// `watched_folder_remove` takes back, which names a folder whose name
     /// isn't UTF-8 as no text can.
@@ -45,20 +45,20 @@ pub struct AutomationWatchedFolder {
 
 #[derive(Debug, Clone, Serialize, Deserialize, JsonSchema)]
 #[serde(rename_all = "snake_case", tag = "mode")]
-pub enum ScanWait {
+pub(crate) enum ScanWait {
     NoWait,
     UntilFinished { timeout_ms: u64 },
 }
 
 #[derive(Debug, Clone, Serialize)]
-pub struct AutomationScanResult {
+pub(crate) struct AutomationScanResult {
     pub watched_folders: Vec<AutomationWatchedFolder>,
     pub candidates: Vec<AutomationCandidate>,
 }
 
 #[derive(Debug, Clone, Serialize)]
 #[serde(rename_all = "snake_case", tag = "kind")]
-pub enum AutomationCandidate {
+pub(crate) enum AutomationCandidate {
     Valid {
         #[serde(flatten)]
         common: AutomationCandidateCommon,
@@ -88,20 +88,20 @@ pub enum AutomationCandidate {
 
 #[derive(Debug, Clone, Serialize)]
 #[serde(rename_all = "snake_case")]
-pub enum AutomationSourceAudioLayout {
+pub(crate) enum AutomationSourceAudioLayout {
     File,
     Cue,
 }
 
 #[derive(Debug, Clone, Serialize)]
-pub struct AutomationSourceAudioDescriptor {
+pub(crate) struct AutomationSourceAudioDescriptor {
     pub layout: AutomationSourceAudioLayout,
     pub format: AutomationAudioFormat,
 }
 
 #[derive(Debug, Clone, Serialize)]
 #[serde(rename_all = "snake_case", tag = "kind")]
-pub enum AutomationSourceAudioSummary {
+pub(crate) enum AutomationSourceAudioSummary {
     Uniform { descriptor: AutomationSourceAudioDescriptor },
     Mixed { differences: Vec<AutomationSourceAudioDifference> },
 }
@@ -109,7 +109,7 @@ pub enum AutomationSourceAudioSummary {
 /// One fact a release's files disagree on, and its values, each once.
 #[derive(Debug, Clone, Serialize)]
 #[serde(rename_all = "snake_case", tag = "fact")]
-pub enum AutomationSourceAudioDifference {
+pub(crate) enum AutomationSourceAudioDifference {
     Layout { layouts: Vec<AutomationSourceAudioLayout> },
     Codec { codecs: Vec<String> },
     SampleRate { sample_rates_hz: Vec<i64> },
@@ -131,7 +131,7 @@ impl AutomationCandidate {
 }
 
 #[derive(Debug, Clone, Serialize)]
-pub struct AutomationCandidateCommon {
+pub(crate) struct AutomationCandidateCommon {
     /// The hex of the candidate's key's bytes, which every candidate command
     /// takes as `candidate_key`.
     pub key: String,
@@ -146,7 +146,7 @@ pub struct AutomationCandidateCommon {
 
 /// A candidate's identify state, signals and import status.
 #[derive(Debug, Clone, Serialize)]
-pub struct AutomationCandidateRuntime {
+pub(crate) struct AutomationCandidateRuntime {
     pub identify_state: AutomationIdentifyState,
     pub signals: Option<AutomationSignals>,
     pub import_status: Option<AutomationImportStatus>,
@@ -154,7 +154,7 @@ pub struct AutomationCandidateRuntime {
 
 /// A candidate's last failed import; `failed_at` is RFC 3339.
 #[derive(Debug, Clone, Serialize)]
-pub struct AutomationImportFailure {
+pub(crate) struct AutomationImportFailure {
     pub error: String,
     pub failed_at: String,
 }
@@ -162,7 +162,7 @@ pub struct AutomationImportFailure {
 /// Mirrors bae-catalogs' `LookupFailure`.
 #[derive(Debug, Clone, Serialize)]
 #[serde(rename_all = "snake_case", tag = "kind")]
-pub enum AutomationLookupFailure {
+pub(crate) enum AutomationLookupFailure {
     Network,
     Provider { status: Option<u16> },
     Timeout,
@@ -171,14 +171,14 @@ pub enum AutomationLookupFailure {
 /// Mirrors bae-catalogs' `InternalFailure`: how bae broke on its own
 /// side.
 #[derive(Debug, Clone, Serialize)]
-pub struct AutomationInternalFailure {
+pub(crate) struct AutomationInternalFailure {
     pub detail: String,
 }
 
 /// Mirrors bae-library's `identify::signals::DiscIdSignal`.
 #[derive(Debug, Clone, Serialize)]
 #[serde(rename_all = "snake_case", tag = "kind")]
-pub enum AutomationDiscIdSignal {
+pub(crate) enum AutomationDiscIdSignal {
     /// Every disc ID computed, in reading order.
     Computed {
         disc_ids: Vec<String>,
@@ -194,7 +194,7 @@ pub enum AutomationDiscIdSignal {
 /// Mirrors bae-catalogs' `CdProof`.
 #[derive(Debug, Clone, Copy, Serialize)]
 #[serde(rename_all = "snake_case")]
-pub enum AutomationCdProof {
+pub(crate) enum AutomationCdProof {
     RipLog,
     AccurateRipReport,
     RipperSheet,
@@ -203,7 +203,7 @@ pub enum AutomationCdProof {
 /// Mirrors bae-catalogs' `StoreMarker`.
 #[derive(Debug, Clone, Copy, Serialize)]
 #[serde(rename_all = "snake_case")]
-pub enum AutomationStoreMarker {
+pub(crate) enum AutomationStoreMarker {
     ITunesPurchase,
     Bandcamp,
 }
@@ -211,7 +211,7 @@ pub enum AutomationStoreMarker {
 /// Mirrors bae-catalogs' `DownloadProof`.
 #[derive(Debug, Clone, Serialize)]
 #[serde(rename_all = "snake_case", tag = "kind")]
-pub enum AutomationDownloadProof {
+pub(crate) enum AutomationDownloadProof {
     Store { marker: AutomationStoreMarker, file: String },
     DeliverySet,
 }
@@ -219,14 +219,14 @@ pub enum AutomationDownloadProof {
 /// Mirrors bae-catalogs' `AudioSource`.
 #[derive(Debug, Clone, Serialize)]
 #[serde(rename_all = "snake_case", tag = "kind")]
-pub enum AutomationAudioSource {
+pub(crate) enum AutomationAudioSource {
     CdRip { proof: AutomationCdProof, file: Option<String> },
     Download { proof: AutomationDownloadProof },
 }
 
 /// Mirrors bae-catalogs' `AudioOrigin`.
 #[derive(Debug, Clone, Serialize)]
-pub struct AutomationAudioOrigin {
+pub(crate) struct AutomationAudioOrigin {
     pub source: Option<AutomationAudioSource>,
     pub not_cd_rate: Option<u32>,
 }
@@ -234,7 +234,7 @@ pub struct AutomationAudioOrigin {
 /// Mirrors bae-library's `identify::signals::BarcodeSignal`, each code once.
 #[derive(Debug, Clone, Serialize)]
 #[serde(rename_all = "snake_case", tag = "kind")]
-pub enum AutomationBarcodeSignal {
+pub(crate) enum AutomationBarcodeSignal {
     Scanning { codes: Vec<String> },
     Settled { codes: Vec<String> },
     Failed { failure: AutomationInternalFailure },
@@ -244,7 +244,7 @@ pub enum AutomationBarcodeSignal {
 /// Mirrors bae-library's `identify::signals::TextSignal`.
 #[derive(Debug, Clone, Serialize)]
 #[serde(rename_all = "snake_case", tag = "kind")]
-pub enum AutomationTextSignal {
+pub(crate) enum AutomationTextSignal {
     Scanning { catalogs: Vec<String>, free_text: Vec<String> },
     Settled { catalogs: Vec<String>, free_text: Vec<String> },
     Failed { failure: AutomationInternalFailure },
@@ -252,7 +252,7 @@ pub enum AutomationTextSignal {
 
 /// Mirrors bae-library's `identify::signals::Signals`.
 #[derive(Debug, Clone, Serialize)]
-pub struct AutomationSignals {
+pub(crate) struct AutomationSignals {
     pub origin: AutomationAudioOrigin,
     pub disc_id: AutomationDiscIdSignal,
     pub barcode: AutomationBarcodeSignal,
@@ -263,7 +263,7 @@ pub struct AutomationSignals {
 
 #[derive(Debug, Clone, Serialize, Deserialize, JsonSchema)]
 #[serde(rename_all = "snake_case", tag = "kind")]
-pub enum AutomationSearchQuery {
+pub(crate) enum AutomationSearchQuery {
     General { artist: String, album: String, source: AutomationLookupCatalog },
     CatalogNumber { catalog_number: String, source: AutomationLookupCatalog },
     Barcode { barcode: String, source: AutomationLookupCatalog },
@@ -272,7 +272,7 @@ pub enum AutomationSearchQuery {
 /// A catalog that answers searches: the one a search is asked of.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize, JsonSchema)]
 #[serde(rename_all = "snake_case")]
-pub enum AutomationLookupCatalog {
+pub(crate) enum AutomationLookupCatalog {
     MusicBrainz,
     Discogs,
 }
@@ -280,7 +280,7 @@ pub enum AutomationLookupCatalog {
 /// A service that publishes descriptions of releases.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize, JsonSchema)]
 #[serde(rename_all = "snake_case")]
-pub enum AutomationCatalog {
+pub(crate) enum AutomationCatalog {
     MusicBrainz,
     Discogs,
     AllMusic,
@@ -333,19 +333,19 @@ impl From<Catalog> for AutomationCatalog {
 /// A known pressing or album identity, with its catalog page built by core.
 #[derive(Debug, Clone, Serialize, Deserialize, JsonSchema)]
 #[serde(rename_all = "snake_case", tag = "kind")]
-pub enum AutomationReleaseRecord {
+pub(crate) enum AutomationReleaseRecord {
     Pressing { release: AutomationMetadataRef, album_key: Option<String>, url: String },
     Album { album: AutomationMetadataRef, url: String },
 }
 
 #[derive(Debug, Clone, Serialize)]
-pub struct AutomationSearchResults {
+pub(crate) struct AutomationSearchResults {
     pub groups: Vec<AutomationReleaseGroup>,
     pub statuses: Vec<AutomationLibraryStatus>,
 }
 
 #[derive(Debug, Clone, Serialize)]
-pub struct AutomationReleaseGroup {
+pub(crate) struct AutomationReleaseGroup {
     pub id: String,
     /// The album's title as each of its records states it, each distinct
     /// title once.
@@ -367,7 +367,7 @@ pub struct AutomationReleaseGroup {
 
 /// One album's rows on a card.
 #[derive(Debug, Clone, Serialize)]
-pub struct AutomationPressingSection {
+pub(crate) struct AutomationPressingSection {
     /// The album the rows are pressings of, where the card splits its rows by
     /// album.
     pub album: Option<AutomationAlbumHeading>,
@@ -380,14 +380,14 @@ pub struct AutomationPressingSection {
 /// An album heading a card's section: its own title, and its page on its
 /// catalog.
 #[derive(Debug, Clone, Serialize)]
-pub struct AutomationAlbumHeading {
+pub(crate) struct AutomationAlbumHeading {
     pub title: String,
     pub source: AutomationReleaseGroupSource,
 }
 
 /// One source carrying a group, and its page for it.
 #[derive(Debug, Clone, Serialize)]
-pub struct AutomationReleaseGroupSource {
+pub(crate) struct AutomationReleaseGroupSource {
     pub source: AutomationCatalog,
     pub group_url: Option<String>,
     /// Whether what this album is on the other catalog could not be read.
@@ -397,13 +397,13 @@ pub struct AutomationReleaseGroupSource {
 /// One physical pressing, on every source that lists it, picked whole: `pick`
 /// can be handed straight back as a candidate's metadata provenance.
 #[derive(Debug, Clone, Serialize)]
-pub struct AutomationPressing {
+pub(crate) struct AutomationPressing {
     pub releases: Vec<AutomationMetadataResult>,
     pub pick: AutomationPressingLink,
 }
 
 #[derive(Debug, Clone, Serialize)]
-pub struct AutomationMetadataResult {
+pub(crate) struct AutomationMetadataResult {
     pub source: AutomationLookupCatalog,
     pub release_id: String,
     pub title: String,
@@ -420,7 +420,7 @@ pub struct AutomationMetadataResult {
 }
 
 #[derive(Debug, Clone, Serialize)]
-pub struct AutomationLibraryStatus {
+pub(crate) struct AutomationLibraryStatus {
     pub release_id: String,
     /// Every library album holding the release or another release of its
     /// album, those holding the release first.
@@ -429,7 +429,7 @@ pub struct AutomationLibraryStatus {
 
 /// One library album a release's records name.
 #[derive(Debug, Clone, Serialize)]
-pub struct AutomationLibraryAlbumMatch {
+pub(crate) struct AutomationLibraryAlbumMatch {
     pub album_id: String,
     pub album_title: String,
     /// It holds a copy of the release itself.
@@ -437,7 +437,7 @@ pub struct AutomationLibraryAlbumMatch {
 }
 
 #[derive(Debug, Clone, Serialize, Deserialize, JsonSchema)]
-pub struct AutomationRemoteCover {
+pub(crate) struct AutomationRemoteCover {
     pub image: AutomationRemoteImageSet,
     pub label: AutomationCoverLabel,
     pub source: AutomationCatalog,
@@ -447,7 +447,7 @@ pub struct AutomationRemoteCover {
 /// What a catalog offers a cover as.
 #[derive(Debug, Clone, Serialize, Deserialize, JsonSchema)]
 #[serde(rename_all = "snake_case", tag = "kind")]
-pub enum AutomationCoverLabel {
+pub(crate) enum AutomationCoverLabel {
     /// The catalog's lead image of one entity, or (`release_group`) the front
     /// image of the release group the album belongs to.
     Lead { release_group: bool },
@@ -458,7 +458,7 @@ pub enum AutomationCoverLabel {
 /// What an image shows, by the Cover Art Archive's vocabulary.
 #[derive(Debug, Clone, Copy, Serialize, Deserialize, JsonSchema)]
 #[serde(rename_all = "snake_case")]
-pub enum AutomationCoverImageType {
+pub(crate) enum AutomationCoverImageType {
     Front,
     Back,
     Booklet,
@@ -482,7 +482,7 @@ pub enum AutomationCoverImageType {
 /// said anything about.
 #[derive(Debug, Clone, Copy, Serialize, Deserialize, JsonSchema)]
 #[serde(rename_all = "snake_case")]
-pub enum AutomationCoverStanding {
+pub(crate) enum AutomationCoverStanding {
     Stated,
     Unstated,
 }
@@ -490,13 +490,13 @@ pub enum AutomationCoverStanding {
 /// A catalog image: the original, and the downscaled copies the catalog
 /// serves of it, each no larger than `max_edge` pixels on its longer side.
 #[derive(Debug, Clone, Serialize, Deserialize, JsonSchema)]
-pub struct AutomationRemoteImageSet {
+pub(crate) struct AutomationRemoteImageSet {
     pub url: String,
     pub downscaled: Vec<AutomationDownscaledCopy>,
 }
 
 #[derive(Debug, Clone, Serialize, Deserialize, JsonSchema)]
-pub struct AutomationDownscaledCopy {
+pub(crate) struct AutomationDownscaledCopy {
     pub url: String,
     pub max_edge: u32,
 }
@@ -504,7 +504,7 @@ pub struct AutomationDownscaledCopy {
 /// One signal that identified the picked release, and the file it was read
 /// off. It explains the pick and decides nothing.
 #[derive(Debug, Clone, Serialize, Deserialize, JsonSchema)]
-pub struct AutomationFileEvidence {
+pub(crate) struct AutomationFileEvidence {
     pub signal: AutomationEvidenceSignal,
     pub value: String,
     /// The candidate-relative path of the file.
@@ -514,14 +514,14 @@ pub struct AutomationFileEvidence {
 /// A signal that can name the file it was read off.
 #[derive(Debug, Clone, Copy, Serialize, Deserialize, JsonSchema)]
 #[serde(rename_all = "snake_case")]
-pub enum AutomationEvidenceSignal {
+pub(crate) enum AutomationEvidenceSignal {
     Barcode,
     DiscId,
 }
 
 #[derive(Debug, Clone, Serialize, Deserialize, JsonSchema)]
 #[serde(rename_all = "snake_case", tag = "kind")]
-pub enum AutomationCoverSelection {
+pub(crate) enum AutomationCoverSelection {
     Remote { image: AutomationRemoteImageSet, source: AutomationCatalog },
     Local { path: String },
 }
@@ -529,7 +529,7 @@ pub enum AutomationCoverSelection {
 /// Mirrors bae-library's `import::ImportStart`.
 #[derive(Debug, Clone, Serialize)]
 #[serde(rename_all = "snake_case", tag = "kind")]
-pub enum AutomationImportStarted {
+pub(crate) enum AutomationImportStarted {
     /// The import is queued under this id.
     Queued { import_id: String },
     /// The release the candidate's run picked is still being read; the
@@ -540,7 +540,7 @@ pub enum AutomationImportStarted {
 /// Mirrors bae-library's `import::PrepareStep`.
 #[derive(Debug, Clone, Copy, Serialize)]
 #[serde(rename_all = "snake_case")]
-pub enum AutomationPrepareStep {
+pub(crate) enum AutomationPrepareStep {
     Queued,
     ValidatingSourceFiles,
     LookingUpPeople,
@@ -549,7 +549,7 @@ pub enum AutomationPrepareStep {
 /// Mirrors bae-library's `import::ImportPhase`.
 #[derive(Debug, Clone, Copy, Serialize)]
 #[serde(rename_all = "snake_case")]
-pub enum AutomationImportPhase {
+pub(crate) enum AutomationImportPhase {
     ReadingFiles,
     MeasuringLoudness,
     Finalizing,
@@ -559,7 +559,7 @@ pub enum AutomationImportPhase {
 /// attempt's progress.
 #[derive(Debug, Clone, Serialize)]
 #[serde(rename_all = "snake_case", tag = "kind")]
-pub enum AutomationImportStatus {
+pub(crate) enum AutomationImportStatus {
     Importing {
         progress_percent: Option<u32>,
         step: Option<AutomationImportStep>,
@@ -575,7 +575,7 @@ pub enum AutomationImportStatus {
 
 /// The release this device imported from a candidate's files.
 #[derive(Debug, Clone, Serialize)]
-pub struct AutomationImportedRelease {
+pub(crate) struct AutomationImportedRelease {
     pub release_id: String,
     pub album_id: String,
 }
@@ -583,40 +583,40 @@ pub struct AutomationImportedRelease {
 /// Mirrors bae-library's `import::ImportStep`.
 #[derive(Debug, Clone, Copy, Serialize)]
 #[serde(rename_all = "snake_case", tag = "kind")]
-pub enum AutomationImportStep {
+pub(crate) enum AutomationImportStep {
     Preparing { step: AutomationPrepareStep },
     Running { phase: AutomationImportPhase },
 }
 
 #[derive(Debug, Clone, Serialize)]
-pub struct EmptyResponse {}
+pub(crate) struct EmptyResponse {}
 
 #[derive(Debug, Clone, Serialize, Deserialize, JsonSchema)]
-pub struct PathInput {
+pub(crate) struct PathInput {
     pub path: String,
 }
 
 #[derive(Debug, Clone, Serialize, Deserialize, JsonSchema)]
-pub struct WatchedFolderKeyInput {
+pub(crate) struct WatchedFolderKeyInput {
     /// A watched folder's `key`, as the watched folder list gives it.
     pub key: String,
 }
 
 #[derive(Debug, Clone, Serialize, Deserialize, JsonSchema)]
-pub struct CandidateKeyInput {
+pub(crate) struct CandidateKeyInput {
     /// A candidate's `key`, as the candidate list gives it.
     pub candidate_key: String,
 }
 
 #[derive(Debug, Clone, Serialize, Deserialize, JsonSchema)]
-pub struct CandidateSkipSetInput {
+pub(crate) struct CandidateSkipSetInput {
     pub candidate_key: String,
     pub skipped: bool,
 }
 
 /// The pressing a pick links a candidate to.
 #[derive(Debug, Clone, Serialize, Deserialize, JsonSchema)]
-pub struct AutomationPressingLink {
+pub(crate) struct AutomationPressingLink {
     /// The catalog's release the draft is read from.
     pub record: AutomationLookupRef,
     /// The other catalogs' releases the picked pressing paired with, which
@@ -626,20 +626,20 @@ pub struct AutomationPressingLink {
 
 /// A release on a catalog that answers lookups: one bae can fetch and pick.
 #[derive(Debug, Clone, Serialize, Deserialize, JsonSchema)]
-pub struct AutomationLookupRef {
+pub(crate) struct AutomationLookupRef {
     pub catalog: AutomationLookupCatalog,
     pub key: String,
 }
 
 /// One catalog's key for an entity, whose kind is stated by its containing field.
 #[derive(Debug, Clone, Serialize, Deserialize, JsonSchema)]
-pub struct AutomationMetadataRef {
+pub(crate) struct AutomationMetadataRef {
     pub catalog: AutomationCatalog,
     pub key: String,
 }
 
 #[derive(Debug, Clone, Serialize, Deserialize, JsonSchema)]
-pub struct CandidateReleaseInput {
+pub(crate) struct CandidateReleaseInput {
     pub candidate_key: String,
     pub link: AutomationPressingLink,
 }
@@ -651,7 +651,7 @@ pub struct CandidateReleaseInput {
 /// `import_candidate_pressing_fact_set`.
 #[derive(Debug, Clone, Copy, Serialize, Deserialize, JsonSchema)]
 #[serde(rename_all = "snake_case")]
-pub enum AutomationCandidateEditField {
+pub(crate) enum AutomationCandidateEditField {
     AlbumTitle,
     AlbumYear,
     PressingYear,
@@ -659,20 +659,20 @@ pub enum AutomationCandidateEditField {
 
 /// One label row of a candidate's metadata form, as typed; empty is unset.
 #[derive(Debug, Clone, Serialize, Deserialize, JsonSchema)]
-pub struct AutomationLabelRow {
+pub(crate) struct AutomationLabelRow {
     pub name: String,
     pub catalog_number: String,
 }
 
 #[derive(Debug, Clone, Serialize, Deserialize, JsonSchema)]
-pub struct CandidateLabelsInput {
+pub(crate) struct CandidateLabelsInput {
     pub candidate_key: String,
     /// Every label row, in order.
     pub labels: Vec<AutomationLabelRow>,
 }
 
 #[derive(Debug, Clone, Serialize, Deserialize, JsonSchema)]
-pub struct CandidateAlbumInput {
+pub(crate) struct CandidateAlbumInput {
     pub candidate_key: String,
     /// The library album the candidate joins, over the one its records
     /// name; absent to leave it to its records.
@@ -680,27 +680,27 @@ pub struct CandidateAlbumInput {
 }
 
 #[derive(Debug, Clone, Serialize, Deserialize, JsonSchema)]
-pub struct CandidateBarcodesInput {
+pub(crate) struct CandidateBarcodesInput {
     pub candidate_key: String,
     /// Every barcode row, in order, as typed; a blank row is unset.
     pub barcodes: Vec<String>,
 }
 
 #[derive(Debug, Clone, Serialize, Deserialize, JsonSchema)]
-pub struct CandidateEditFieldInput {
+pub(crate) struct CandidateEditFieldInput {
     pub candidate_key: String,
     pub field: AutomationCandidateEditField,
     pub value: String,
 }
 
 #[derive(Debug, Clone, Serialize, Deserialize, JsonSchema)]
-pub struct CandidateCoverInput {
+pub(crate) struct CandidateCoverInput {
     pub candidate_key: String,
     pub cover: AutomationCoverSelection,
 }
 
 #[derive(Debug, Clone, Serialize, Deserialize, JsonSchema)]
-pub struct ReleaseIdInput {
+pub(crate) struct ReleaseIdInput {
     pub release_id: String,
 }
 
@@ -708,7 +708,7 @@ pub struct ReleaseIdInput {
 /// reported transitions name them.
 #[derive(Debug, Clone, Serialize, Deserialize, JsonSchema)]
 #[serde(rename_all = "snake_case", tag = "kind")]
-pub enum AutomationStorageAction {
+pub(crate) enum AutomationStorageAction {
     /// Upload a local release's audio from this device's originals.
     Upload,
     /// Keep a cloud release offline on this device.
@@ -724,7 +724,7 @@ pub enum AutomationStorageAction {
 }
 
 #[derive(Debug, Clone, Serialize, Deserialize, JsonSchema)]
-pub struct ReleaseStorageActionInput {
+pub(crate) struct ReleaseStorageActionInput {
     pub release_id: String,
     pub action: AutomationStorageAction,
 }
@@ -732,7 +732,7 @@ pub struct ReleaseStorageActionInput {
 /// What a storage action left behind.
 #[derive(Debug, Clone, Serialize)]
 #[serde(rename_all = "snake_case", tag = "kind")]
-pub enum AutomationStorageActionOutcome {
+pub(crate) enum AutomationStorageActionOutcome {
     /// The uploads are queued; poll the release to see them land.
     UploadQueued {
         release_id: String,
@@ -755,21 +755,21 @@ pub enum AutomationStorageActionOutcome {
 }
 
 #[derive(Debug, Clone, Serialize, Deserialize, JsonSchema)]
-pub struct ReleaseExportInput {
+pub(crate) struct ReleaseExportInput {
     pub release_id: String,
     pub target_dir: String,
 }
 
 /// An export was queued; poll `output_status` for progress.
 #[derive(Debug, Clone, Serialize)]
-pub struct AutomationReleaseExport {
+pub(crate) struct AutomationReleaseExport {
     pub release_id: String,
 }
 
 /// A queued export's state, mirroring bae-library's `OutputState`.
 #[derive(Debug, Clone, Serialize)]
 #[serde(rename_all = "snake_case")]
-pub enum AutomationOutputState {
+pub(crate) enum AutomationOutputState {
     Queued,
     Active { percent: u8 },
     Failed { error: String },
@@ -778,20 +778,20 @@ pub enum AutomationOutputState {
 /// Mirrors bae-library's `OutputKind`; a save carries its preset's name.
 #[derive(Debug, Clone, Serialize)]
 #[serde(tag = "type", rename_all = "snake_case")]
-pub enum AutomationOutputKind {
+pub(crate) enum AutomationOutputKind {
     Export,
     Save { preset_name: String },
 }
 
 /// A queued release as the library holds it now.
 #[derive(Debug, Clone, Serialize)]
-pub struct AutomationQueuedRelease {
+pub(crate) struct AutomationQueuedRelease {
     pub title: String,
 }
 
 /// One queued release output in the `output_status` snapshot.
 #[derive(Debug, Clone, Serialize)]
-pub struct AutomationOutputOp {
+pub(crate) struct AutomationOutputOp {
     pub release_id: String,
     pub target_dir: String,
     /// How many files the release had when the person queued it.
@@ -808,7 +808,7 @@ pub struct AutomationOutputOp {
 
 /// Per-state counts for the export queue.
 #[derive(Debug, Clone, Default, Serialize)]
-pub struct AutomationOutputProgress {
+pub(crate) struct AutomationOutputProgress {
     pub queued: u32,
     pub active: u32,
     pub failed: u32,
@@ -816,14 +816,14 @@ pub struct AutomationOutputProgress {
 
 /// The export queue snapshot returned by `output_status`.
 #[derive(Debug, Clone, Serialize)]
-pub struct AutomationOutputSnapshot {
+pub(crate) struct AutomationOutputSnapshot {
     pub outputs: Vec<AutomationOutputOp>,
     pub total: AutomationOutputProgress,
     pub paused: bool,
 }
 
 #[derive(Debug, Clone, Serialize, Deserialize, JsonSchema)]
-pub struct ReleaseReidentifyInput {
+pub(crate) struct ReleaseReidentifyInput {
     pub release_id: String,
     /// The catalog release it is, with the other catalogs' releases the pick
     /// pairs with it.
@@ -835,25 +835,25 @@ pub struct ReleaseReidentifyInput {
 }
 
 #[derive(Debug, Clone, Serialize, Deserialize, JsonSchema)]
-pub struct ReleaseAlbumInput {
+pub(crate) struct ReleaseAlbumInput {
     pub release_id: String,
     /// The library album the release moves into.
     pub album_id: String,
 }
 
 #[derive(Debug, Clone, Serialize, Deserialize, JsonSchema)]
-pub struct ReleaseMetadataUpdateInput {
+pub(crate) struct ReleaseMetadataUpdateInput {
     pub release_id: String,
     pub edit: AutomationReleaseMetadataEdit,
 }
 
 #[derive(Debug, Clone, Serialize, Deserialize, JsonSchema)]
-pub struct ReleasePressingFactInput {
+pub(crate) struct ReleasePressingFactInput {
     pub release_id: String,
     pub fact: AutomationPressingFactEdit,
 }
 
 #[derive(Debug, Clone, Serialize, Deserialize, JsonSchema)]
-pub struct LibrarySearchInput {
+pub(crate) struct LibrarySearchInput {
     pub query: String,
 }

@@ -7773,12 +7773,8 @@ names each crate's kind. A crate whose parts are of two kinds names both.
 - **Build tool.** A build tool runs while bae builds, and no running app
   calls it.
 
-One interface may span crates: bae-mcp runs the MCP server, and
-bae-automation contains its tools, so bae-mcp's calls into bae-automation stay
-inside one interface. These crates break the interface rules: bae-automation
-takes the open library and calls the apps' library service, `AppServices` in
-bae-app, over it in place of the domains, and bae-bridge takes the Subsonic
-server's status types from bae-subsonic.
+bae-bridge breaks the interface rules: it takes the Subsonic server's status
+types from bae-subsonic.
 bae-library also does domain work for the library manager beside its
 composition root work.
 
@@ -7808,8 +7804,7 @@ composition root work.
 | bae-bridge | interface: the apps, and the composition root's entry (`BridgeHost`, `AppHandle::start`) | the uniffi exports for the apps |
 | bae-desktop | composition root: starts the MCP and Subsonic servers | the desktop services a bridge handle starts over the open library: the MCP and Subsonic servers, with their settings read and written through the library manager and their secrets through bae-preferences |
 | bae-subsonic | interface: Subsonic clients | the Subsonic server, with its own reads over the domains' fragments; its `stream` and `getCoverArt` serve through bae-audio-http |
-| bae-mcp | interface: agents | the MCP server over bae-automation |
-| bae-automation | interface: agents, with bae-mcp (MCP's tools) | the automation tools and their JSON shapes |
+| bae-mcp | interface: agents | the MCP server and its tools, with their JSON shapes |
 | bae-cast | shared (the device protocols), and interface: the session server, for fetching receivers | the AirPlay, Google Cast and UPnP protocols, receiver discovery, and the session server, which serves each track and cover through bae-audio-http under URLs of its own that carry its random key |
 | bae-mirror | shared | the macros that write field-for-field conversions |
 | bae-loc | build tool | the string catalog: checks it and writes each platform's resources |

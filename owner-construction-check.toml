@@ -52,7 +52,6 @@ crate_order = [
     "bae-views",
     "bae-library",
     "bae-app",
-    "bae-automation",
     "bae-subsonic",
     "bae-cast",
     "bae-mcp",
@@ -852,7 +851,7 @@ task_types = [
 
 # An owner's constructor builds the owner, and the parts it holds that nothing
 # else shares.
-"bae-automation/src/automation.rs" = ["Automation::new"]
+"bae-mcp/src/automation/calls.rs" = ["Automation::new"]
 "bae-diagnostics/src/owned_tasks.rs" = ["OwnedTasks::new"]
 "bae-import/src/release_editor.rs" = ["ReleaseEditor::new"]
 "bae-members/src/membership.rs" = ["Membership::new"]

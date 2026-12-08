@@ -4,7 +4,6 @@ members = [
     "bae-app-dir",
     "bae-audio",
     "bae-audio-http",
-    "bae-automation",
     "bae-bridge",
     "bae-catalogs",
     "bae-cast",
@@ -102,7 +101,6 @@ thiserror = "2"
 bae-app = { path = "bae-app" }
 bae-app-dir = { path = "bae-app-dir" }
 bae-audio = { path = "bae-audio" }
-bae-automation = { path = "bae-automation" }
 bae-cast = { path = "bae-cast" }
 bae-catalogs = { path = "bae-catalogs" }
 bae-library = { path = "bae-library" }

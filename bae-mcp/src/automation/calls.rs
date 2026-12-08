@@ -7,7 +7,7 @@ impl Automation {
         Self { services: AppServices::new(library) }
     }
 
-    pub async fn config_get(&self) -> Result<AutomationConfig, AutomationError> {
+    pub(crate) async fn config_get(&self) -> Result<AutomationConfig, AutomationError> {
         Ok(AutomationConfig {
             library_id: self.services.store_id().to_string(),
             library_name: self.services.library_name().await?,
@@ -22,7 +22,9 @@ impl Automation {
         })
     }
 
-    pub async fn watched_folders(&self) -> Result<Vec<AutomationWatchedFolder>, AutomationError> {
+    pub(crate) async fn watched_folders(
+        &self,
+    ) -> Result<Vec<AutomationWatchedFolder>, AutomationError> {
         Ok(self
             .services
             .import_watched_folders()
@@ -36,7 +38,7 @@ impl Automation {
             .collect())
     }
 
-    pub async fn add_watched_folder(
+    pub(crate) async fn add_watched_folder(
         &self,
         path: String,
     ) -> Result<Vec<AutomationWatchedFolder>, AutomationError> {
@@ -45,7 +47,7 @@ impl Automation {
     }
 
     /// Stop watching the folder the list's `key` names.
-    pub async fn remove_watched_folder(
+    pub(crate) async fn remove_watched_folder(
         &self,
         key: String,
     ) -> Result<Vec<AutomationWatchedFolder>, AutomationError> {
@@ -53,7 +55,7 @@ impl Automation {
         self.watched_folders().await
     }
 
-    pub async fn scan_watched_folders(
+    pub(crate) async fn scan_watched_folders(
         &self,
         wait: ScanWait,
     ) -> Result<AutomationScanResult, AutomationError> {
@@ -101,7 +103,9 @@ impl Automation {
 
     /// Every candidate the import list lists, in candidate-key order, read
     /// with one statement for the candidates and one for their drafts.
-    pub async fn list_candidates(&self) -> Result<Vec<AutomationCandidate>, AutomationError> {
+    pub(crate) async fn list_candidates(
+        &self,
+    ) -> Result<Vec<AutomationCandidate>, AutomationError> {
         let listed = self.services.load_listed_candidates().await?;
         let percents = self.services.import_percents();
         listed.iter().map(|listed| automation_candidate(listed, &percents)).collect()
@@ -112,7 +116,7 @@ impl Automation {
     /// key it has recorded nothing against as "the pipeline hasn't run", which
     /// is right for a scanned candidate awaiting identification and
     /// indistinguishable from a typo.
-    pub async fn get_candidate(
+    pub(crate) async fn get_candidate(
         &self,
         candidate_key: String,
     ) -> Result<AutomationCandidate, AutomationError> {
@@ -133,7 +137,7 @@ impl Automation {
         Ok(key)
     }
 
-    pub async fn set_candidate_skipped(
+    pub(crate) async fn set_candidate_skipped(
         &self,
         candidate_key: String,
         skipped: bool,
@@ -144,7 +148,7 @@ impl Automation {
         Ok(())
     }
 
-    pub async fn search_imports(
+    pub(crate) async fn search_imports(
         &self,
         query: AutomationSearchQuery,
     ) -> Result<AutomationSearchResults, AutomationError> {
@@ -154,7 +158,7 @@ impl Automation {
     }
 
     /// Link a candidate to a release and read its draft from it.
-    pub async fn select_candidate_release(
+    pub(crate) async fn select_candidate_release(
         &self,
         candidate_key: String,
         link: AutomationPressingLink,
@@ -172,7 +176,7 @@ impl Automation {
 
     /// Read a candidate's draft from its files' own tags, leaving its release
     /// link as it is.
-    pub async fn read_candidate_file_tags(
+    pub(crate) async fn read_candidate_file_tags(
         &self,
         candidate_key: String,
     ) -> Result<EmptyResponse, AutomationError> {
@@ -182,7 +186,7 @@ impl Automation {
     }
 
     /// Type one album-level metadata field over what the pick seeds.
-    pub async fn set_candidate_edit_field(
+    pub(crate) async fn set_candidate_edit_field(
         &self,
         candidate_key: String,
         field: AutomationCandidateEditField,
@@ -199,7 +203,7 @@ impl Automation {
     }
 
     /// Set the candidate's label rows.
-    pub async fn set_candidate_labels(
+    pub(crate) async fn set_candidate_labels(
         &self,
         candidate_key: String,
         labels: Vec<AutomationLabelRow>,
@@ -217,7 +221,7 @@ impl Automation {
     }
 
     /// Pick the library album the candidate joins, or leave it to its records.
-    pub async fn set_candidate_album(
+    pub(crate) async fn set_candidate_album(
         &self,
         candidate_key: String,
         album_id: Option<String>,
@@ -232,7 +236,7 @@ impl Automation {
     }
 
     /// Set the candidate's barcode rows.
-    pub async fn set_candidate_barcodes(
+    pub(crate) async fn set_candidate_barcodes(
         &self,
         candidate_key: String,
         barcodes: Vec<String>,
@@ -245,7 +249,7 @@ impl Automation {
     }
 
     /// Choose one of what the candidate's pressing is.
-    pub async fn set_candidate_pressing_fact(
+    pub(crate) async fn set_candidate_pressing_fact(
         &self,
         candidate_key: String,
         fact: AutomationPressingFactEdit,
@@ -261,7 +265,7 @@ impl Automation {
     }
 
     /// Choose the cover this candidate commits with.
-    pub async fn set_candidate_cover(
+    pub(crate) async fn set_candidate_cover(
         &self,
         candidate_key: String,
         cover: AutomationCoverSelection,
@@ -274,7 +278,7 @@ impl Automation {
     /// Start an import of a candidate from what it stores, to where the stored
     /// import destination says; while the release its run picked is read in full,
     /// it imports once that read stores the pick.
-    pub async fn start_import(
+    pub(crate) async fn start_import(
         &self,
         candidate_key: String,
     ) -> Result<AutomationImportStarted, AutomationError> {
@@ -286,7 +290,7 @@ impl Automation {
         })
     }
 
-    pub async fn release_detail(
+    pub(crate) async fn release_detail(
         &self,
         release_id: String,
     ) -> Result<AutomationRelease, AutomationError> {
@@ -306,7 +310,7 @@ impl Automation {
 
     /// Enqueue a release to export its files verbatim to `target_dir`. Returns
     /// immediately once queued; the copy runs on the background export queue.
-    pub async fn export_release(
+    pub(crate) async fn export_release(
         &self,
         release_id: String,
         target_dir: String,
@@ -325,7 +329,7 @@ impl Automation {
     /// (not syncing, already local, already pinned) without deciding anything
     /// itself. Cancel is not gated: core dispatches it to whichever transition is
     /// running and does nothing when none is.
-    pub async fn release_storage_action(
+    pub(crate) async fn release_storage_action(
         &self,
         release_id: String,
         action: AutomationStorageAction,
@@ -397,7 +401,7 @@ impl Automation {
 
     /// The current export-queue snapshot: per-release state, each release as
     /// the library holds it now, and rolled-up counts.
-    pub async fn output_status(&self) -> Result<AutomationOutputSnapshot, AutomationError> {
+    pub(crate) async fn output_status(&self) -> Result<AutomationOutputSnapshot, AutomationError> {
         Ok(automation_output_snapshot(self.services.output_snapshot().await?))
     }
 
@@ -405,7 +409,7 @@ impl Automation {
     /// names: apply it to a form of its own and save it as applied: every
     /// value, the records, and the album they name, or the library album
     /// `album_id` picked over it, in one write as the editor's save.
-    pub async fn reidentify_release(
+    pub(crate) async fn reidentify_release(
         &self,
         release_id: String,
         pressing: AutomationPressingLink,
@@ -435,7 +439,7 @@ impl Automation {
     /// Move a library release into the library album `album_id`, which keeps
     /// its own title and artists: the editor's album pick, saved with the
     /// release's values as they stand, in a form of its own.
-    pub async fn set_release_album(
+    pub(crate) async fn set_release_album(
         &self,
         release_id: String,
         album_id: String,
@@ -452,7 +456,7 @@ impl Automation {
         Ok(())
     }
 
-    pub async fn update_release_metadata(
+    pub(crate) async fn update_release_metadata(
         &self,
         release_id: String,
         edit: AutomationReleaseMetadataEdit,
@@ -462,7 +466,7 @@ impl Automation {
     }
 
     /// Choose one of what a library release's pressing is.
-    pub async fn set_release_pressing_fact(
+    pub(crate) async fn set_release_pressing_fact(
         &self,
         release_id: String,
         fact: AutomationPressingFactEdit,
@@ -471,7 +475,7 @@ impl Automation {
         Ok(())
     }
 
-    pub async fn search_library(
+    pub(crate) async fn search_library(
         &self,
         query: String,
     ) -> Result<AutomationLibrarySearchResults, AutomationError> {
@@ -615,5 +619,5 @@ fn unknown_candidate(candidate_key: &str) -> AutomationError {
 }
 
 #[cfg(test)]
-#[path = "automation_tests.rs"]
+#[path = "calls_tests.rs"]
 mod tests;

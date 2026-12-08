@@ -13,7 +13,7 @@ use bae_types::pressing::{
 /// bae's vocabulary.
 #[derive(Debug, Clone, Serialize, Deserialize, JsonSchema)]
 #[serde(rename_all = "snake_case", tag = "kind")]
-pub enum AutomationPressingFactEdit {
+pub(crate) enum AutomationPressingFactEdit {
     Area {
         #[schemars(schema_with = "area_schema")]
         area: Option<ReleaseArea>,
@@ -47,7 +47,7 @@ pub enum AutomationPressingFactEdit {
 }
 
 #[derive(Debug, Clone, Serialize, Deserialize, JsonSchema)]
-pub struct CandidatePressingFactInput {
+pub(crate) struct CandidatePressingFactInput {
     pub candidate_key: String,
     pub fact: AutomationPressingFactEdit,
 }
@@ -128,7 +128,7 @@ fn nullable_key(keys: Vec<&'static str>) -> schemars::Schema {
 /// `bae_views::album_detail::ReleaseName`.
 #[derive(Debug, Clone, Serialize)]
 #[serde(rename_all = "snake_case", tag = "kind")]
-pub enum AutomationReleaseName {
+pub(crate) enum AutomationReleaseName {
     Named { name: String },
     Described { year: Option<i32>, media: Vec<MediaCount> },
     Numbered { number: i64 },

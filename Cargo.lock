@@ -869,33 +869,6 @@ dependencies = [
 ]
 
 [[package]]
-name = "bae-automation"
-version = "0.1.0"
-dependencies = [
- "bae-app",
- "bae-catalogs",
- "bae-desktop-cfg",
- "bae-diagnostics",
- "bae-identify",
- "bae-import",
- "bae-library",
- "bae-mirror",
- "bae-preferences",
- "bae-records",
- "bae-store",
- "bae-transfers",
- "bae-types",
- "bae-util",
- "bae-views",
- "coven",
- "hex",
- "schemars",
- "serde",
- "serde_json",
- "tokio",
-]
-
-[[package]]
 name = "bae-bridge"
 version = "0.1.0"
 dependencies = [
@@ -1199,11 +1172,26 @@ name = "bae-mcp"
 version = "0.1.0"
 dependencies = [
  "axum",
- "bae-automation",
+ "bae-app",
+ "bae-catalogs",
+ "bae-desktop-cfg",
  "bae-diagnostics",
+ "bae-identify",
+ "bae-import",
+ "bae-library",
+ "bae-mirror",
  "bae-preferences",
+ "bae-records",
+ "bae-store",
+ "bae-transfers",
+ "bae-types",
  "bae-util",
+ "bae-views",
+ "coven",
+ "hex",
  "rmcp",
+ "schemars",
+ "serde",
  "serde_json",
  "tokio",
  "tracing",

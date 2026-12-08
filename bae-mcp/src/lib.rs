@@ -1,12 +1,16 @@
+#[macro_use]
+extern crate bae_mirror;
+
+mod automation;
+
+pub use automation::{Automation, AutomationError, AutomationTool};
 use axum::body::Body;
 use axum::extract::State;
 use axum::http::header::{AUTHORIZATION, WWW_AUTHENTICATE};
 use axum::http::{Request, StatusCode};
 use axum::middleware::{self, Next};
 use axum::response::{IntoResponse, Response};
-pub use bae_automation::Automation;
 
-use bae_automation::{AutomationError, AutomationTool};
 use bae_diagnostics::Diagnostics;
 use bae_util::server::{ServerController, ServerError, ServerStatus};
 use bae_util::task_failure::caught;

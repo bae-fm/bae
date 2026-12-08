@@ -1,5 +1,4 @@
-#[macro_use]
-extern crate bae_mirror;
+//! The MCP server's tools: each tool's inputs and answers, and what each calls.
 
 use bae_app::AppServices;
 use bae_catalogs::catalog::{Catalog, LookupCatalog};
@@ -32,14 +31,15 @@ use serde_json::{Map, Value};
 use std::path::{Path, PathBuf};
 use std::time::Duration;
 
-mod automation;
+mod calls;
 mod convert;
 mod tool;
 mod types;
 
 use convert::*;
 pub use tool::AutomationTool;
-pub use types::*;
+pub use types::AutomationError;
+pub(crate) use types::*;
 
 #[derive(Clone)]
 pub struct Automation {

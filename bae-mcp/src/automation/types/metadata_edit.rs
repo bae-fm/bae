@@ -4,7 +4,7 @@ use super::*;
 /// and why an import refuses the form, where it does. Mirrors
 /// `bae_import::RawReleaseEdit`.
 #[derive(Debug, Clone, Serialize)]
-pub struct AutomationCandidateEdit {
+pub(crate) struct AutomationCandidateEdit {
     pub album_title: String,
     pub album_person_assignments: Vec<AutomationCredited>,
     /// As typed; empty is unset.
@@ -20,7 +20,7 @@ pub struct AutomationCandidateEdit {
 /// at a time, through `release_pressing_fact_set`.
 #[derive(Debug, Clone, Serialize, Deserialize, JsonSchema)]
 #[serde(deny_unknown_fields)]
-pub struct AutomationReleaseMetadataEdit {
+pub(crate) struct AutomationReleaseMetadataEdit {
     pub album_title: String,
     pub album_person_assignments: Vec<AutomationCredited>,
     pub album_year: Option<i32>,
@@ -31,7 +31,7 @@ pub struct AutomationReleaseMetadataEdit {
 /// Mirrors `bae_types::pressing::TypedPressing`.
 #[derive(Debug, Clone, Serialize, Deserialize, JsonSchema)]
 #[serde(deny_unknown_fields)]
-pub struct AutomationTypedPressing {
+pub(crate) struct AutomationTypedPressing {
     pub year: Option<i32>,
     #[schemars(schema_with = "labels_schema")]
     pub labels: Vec<bae_types::pressing::ReleaseLabel>,
@@ -42,14 +42,14 @@ pub struct AutomationTypedPressing {
 /// One track's editable fields: its title and artists. Its medium, side and
 /// number are the source's and not edited.
 #[derive(Debug, Clone, Serialize, Deserialize, JsonSchema)]
-pub struct AutomationTrackUserEdit {
+pub(crate) struct AutomationTrackUserEdit {
     pub title: String,
     pub person_assignments: AutomationTrackPersonAssignments,
 }
 
 #[derive(Debug, Clone, Serialize, Deserialize, JsonSchema)]
 #[serde(rename_all = "snake_case", tag = "kind")]
-pub enum AutomationPersonAssignment {
+pub(crate) enum AutomationPersonAssignment {
     /// A library artist, printed by `credit_name` (one of its other printed
     /// names) where one is given, else by its own name.
     Picked {
@@ -64,20 +64,20 @@ pub enum AutomationPersonAssignment {
 /// One place in a credit list: who is credited, and what is printed after it
 /// when another credit follows (`None`: ", ").
 #[derive(Debug, Clone, Serialize, Deserialize, JsonSchema)]
-pub struct AutomationCredited {
+pub(crate) struct AutomationCredited {
     pub artist: AutomationPersonAssignment,
     pub join: Option<String>,
 }
 
 /// One of an artist's other printed names: its folded key and the name.
 #[derive(Debug, Clone, Serialize, Deserialize, JsonSchema)]
-pub struct AutomationCreditName {
+pub(crate) struct AutomationCreditName {
     pub key: String,
     pub name: String,
 }
 
 #[derive(Debug, Clone, Serialize, Deserialize, JsonSchema)]
-pub struct AutomationExistingPerson {
+pub(crate) struct AutomationExistingPerson {
     pub person_id: String,
     pub name: String,
     pub sort_name: Option<String>,
@@ -86,7 +86,7 @@ pub struct AutomationExistingPerson {
 }
 
 #[derive(Debug, Clone, Serialize, Deserialize, JsonSchema)]
-pub struct AutomationArtistCredit {
+pub(crate) struct AutomationArtistCredit {
     pub name: String,
     pub sort_name: Option<String>,
     pub musicbrainz_artist_id: Option<String>,
@@ -97,7 +97,7 @@ pub struct AutomationArtistCredit {
 
 #[derive(Debug, Clone, Serialize, Deserialize, JsonSchema)]
 #[serde(rename_all = "snake_case", tag = "kind")]
-pub enum AutomationTrackPersonAssignments {
+pub(crate) enum AutomationTrackPersonAssignments {
     AlbumPeople,
     Explicit { assignments: Vec<AutomationCredited> },
 }
