@@ -4065,7 +4065,8 @@ while zoomed returns the picture to the fitted size. Pinching zooms in and out,
 and the picture stays zoomed until the person zooms out or moves to another
 picture: it never snaps back. While it is zoomed, the person drags or scrolls
 across it. On the Mac, Live Text reads what is on screen at the
-current zoom.
+current zoom, and the person selects the text it finds by dragging across it;
+the viewer shows no Live Text button.
 
 Core keeps the tiles in this device's tile cache, for library and import
 pictures alike, so reopening a recently zoomed picture shows its tiles at once.

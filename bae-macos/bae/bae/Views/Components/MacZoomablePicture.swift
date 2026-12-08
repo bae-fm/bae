@@ -366,6 +366,9 @@ final class ZoomedPictureView: NSView {
         copy.autoresizingMask = [.width, .height]
         tiles.autoresizingMask = [.width, .height]
         overlay.preferredInteractionTypes = .textSelection
+        // The person selects the picture's text by dragging across it; the
+        // boards draw no Live Text button over the picture.
+        overlay.isSupplementaryInterfaceHidden = true
         addSubview(copy)
         addSubview(tiles)
         addSubview(overlay)
