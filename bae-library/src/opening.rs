@@ -682,6 +682,7 @@ fn open_library(
                 diagnostics.clone(),
                 runtime.handle().clone(),
                 tiles.clone(),
+                #[cfg(desktop)]
                 remote_images.clone(),
             ))
         })

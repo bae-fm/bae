@@ -17,7 +17,7 @@ impl LibraryManager {
         diagnostics: Diagnostics,
         runtime_handle: tokio::runtime::Handle,
         tiles: bae_local_cache::tiles::PictureTiles,
-        remote_images: bae_local_cache::images::RemoteImageCache,
+        #[cfg(desktop)] remote_images: bae_local_cache::images::RemoteImageCache,
         transfers: bae_transfers::Transfers,
         closing: tokio_util::sync::CancellationToken,
     ) -> Self {
@@ -34,6 +34,7 @@ impl LibraryManager {
             sync_status,
             app_dir,
             tiles,
+            #[cfg(desktop)]
             remote_images,
             clock,
             ids,

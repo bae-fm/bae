@@ -721,6 +721,7 @@ pub struct LibraryManager {
     tiles: bae_local_cache::tiles::PictureTiles,
     /// Session cache of provider image responses, keyed by URL. Candidate
     /// preparation and library images own their bytes independently.
+    #[cfg(desktop)]
     remote_images: bae_local_cache::images::RemoteImageCache,
 }
 

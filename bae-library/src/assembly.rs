@@ -30,7 +30,7 @@ pub async fn open_library_manager(
     diagnostics: Diagnostics,
     runtime_handle: tokio::runtime::Handle,
     tiles: bae_local_cache::tiles::PictureTiles,
-    remote_images: bae_local_cache::images::RemoteImageCache,
+    #[cfg(desktop)] remote_images: bae_local_cache::images::RemoteImageCache,
 ) -> Result<(LibraryManager, bae_transfers::Transfers), DbError> {
     let transfers = bae_transfers::Transfers::open(
         store.clone(),
@@ -57,6 +57,7 @@ pub async fn open_library_manager(
         diagnostics,
         runtime_handle,
         tiles,
+        #[cfg(desktop)]
         remote_images,
         transfers.clone(),
         closing,
