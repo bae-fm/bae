@@ -6,6 +6,9 @@ import SwiftUI
 /// opens it in the viewer, then the audio its FILE lines are bound to. Each
 /// surface gives the place and the audio as it offers them.
 struct MacImportSheetCaption<Place: View, Audio: View>: View {
+    @CountsBody(MacImportSheetCaption.self)
+    private var countsBody
+
     let name: String
     let onOpen: () -> Void
     @ViewBuilder
@@ -43,6 +46,7 @@ struct MacImportSheetCaption<Place: View, Audio: View>: View {
         // caption's padding.
         .padding(.top, ThemeSpace.hairline)
         .overlay(alignment: .top) { MacHairline() }
+        .countsLayout(countsBody)
     }
 
     /// The sheet's name opens it in the viewer. It has no layout priority, so

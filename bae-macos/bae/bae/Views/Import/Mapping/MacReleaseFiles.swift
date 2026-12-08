@@ -9,6 +9,9 @@ import SwiftUI
 ///
 /// The one way a release's files show, under its tracks.
 struct MacReleaseFiles: View {
+    @CountsBody(MacReleaseFiles.self)
+    private var countsBody
+
     let rows: [BridgeMappingFileRow]
     /// Open a document in the viewer: the file's name, then its file id.
     let onOpenDocument: (String, String) -> Void
@@ -37,6 +40,7 @@ struct MacReleaseFiles: View {
                 }
             }
         }
+        .countsLayout(countsBody)
     }
 
     @ViewBuilder

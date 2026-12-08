@@ -32,7 +32,7 @@ struct MacWelcomeResizeTests {
         )
         .environment(LibrarySetup.stub())
         .environment(PreviewData.welcomeRemovals())
-        .environment(\.motionRecorder, recorder)
+        .motionRecorder(recorder)
         // The logo holds still, so the hosted window settles.
         .environment(\.clockNow, Date(timeIntervalSinceReferenceDate: 0))
         try await SnapshotTestSupport.withHostedWindow(
@@ -40,13 +40,15 @@ struct MacWelcomeResizeTests {
             size: Self.size
         ) { window, host in
             try await SnapshotTestSupport.settle(host)
-            let before = recorder.count(of: .welcomeContent)
+            let before = try recorder.viewWork.bodies(of: "MacWelcomeHome")
             try await HostedResize.narrow(window, steps: 30, stride: 10)
             try await HostedResize.shorten(window, steps: 30, stride: 4)
             try await SnapshotTestSupport.settle(host)
+            let built =
+                try recorder.viewWork.bodies(of: "MacWelcomeHome") - before
             #expect(
-                recorder.count(of: .welcomeContent) == before,
-                "the content was built \(recorder.count(of: .welcomeContent) - before) times in 60 steps"
+                built == 0,
+                "the screen ran its body \(built) times in 60 steps"
             )
         }
     }

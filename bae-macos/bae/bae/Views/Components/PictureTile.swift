@@ -8,6 +8,9 @@ import SwiftUI
 /// A selected tile has `selectionRing` behind it, outside any button that
 /// holds the tile, so the button's box stays the tile's.
 struct PictureTile: View {
+    @CountsBody(PictureTile.self)
+    private var countsBody
+
     let image: BridgeImageRef?
     var isMain = false
     var round = false
@@ -58,6 +61,7 @@ struct PictureTile: View {
                         .padding([.leading, .bottom], ThemeSpace.compact)
                 }
             }
+            .countsLayout(countsBody)
     }
 }
 

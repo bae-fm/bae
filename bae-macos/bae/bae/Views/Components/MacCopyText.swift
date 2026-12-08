@@ -8,6 +8,9 @@ import SwiftUI
 /// Copying puts the text on the pasteboard and says nothing; the text is
 /// right there.
 struct MacCopyText: View {
+    @CountsBody(MacCopyText.self)
+    private var countsBody
+
     let text: String
     /// Words that follow the text but aren't copied, such as which network an
     /// address is on.
@@ -44,12 +47,16 @@ struct MacCopyText: View {
         // An address is one line: it never breaks at its punctuation.
         .lineLimit(1)
         .fixedSize()
+        .countsLayout(countsBody)
     }
 }
 
 /// A `MacCopyText` that follows the pointer: its copy button shows while the
 /// pointer is over it.
 struct HoverCopyText: View {
+    @CountsBody(HoverCopyText.self)
+    private var countsBody
+
     let text: String
     var after: String?
     let copy: @MainActor (String) -> Void
@@ -60,5 +67,6 @@ struct HoverCopyText: View {
     var body: some View {
         MacCopyText(text: text, after: after, hover: hovering, copy: copy)
             .onHover { hovering = $0 }
+            .countsLayout(countsBody)
     }
 }

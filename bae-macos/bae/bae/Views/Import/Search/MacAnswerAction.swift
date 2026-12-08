@@ -4,6 +4,9 @@ import SwiftUI
 /// A way to answer the folder other than picking a row: the button, and what
 /// it does beneath it. `off` while bae imports the folder.
 struct MacAnswerAction: View {
+    @CountsBody(MacAnswerAction.self)
+    private var countsBody
+
     let title: String
     let subtitle: String
     var off = false
@@ -18,5 +21,6 @@ struct MacAnswerAction: View {
                 .themeText(.detail)
                 .foregroundStyle(Theme.textTertiary)
         }
+        .countsLayout(countsBody)
     }
 }

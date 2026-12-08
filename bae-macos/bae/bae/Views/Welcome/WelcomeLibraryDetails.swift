@@ -7,6 +7,9 @@ import SwiftUI
 /// for one that isn't open reads it as this Mac last knew it without opening
 /// it. A library that never synced says so and has nothing more to show.
 struct WelcomeLibraryDetails: View {
+    @CountsBody(WelcomeLibraryDetails.self)
+    private var countsBody
+
     let library: BridgeLibrary
     /// Reads how a library stands with its storage, by its id.
     let readStanding:
@@ -38,6 +41,7 @@ struct WelcomeLibraryDetails: View {
         .frame(width: 348)
         .background(Theme.surfaceElevated)
         .task { await load() }
+        .countsLayout(countsBody)
     }
 
     @ViewBuilder

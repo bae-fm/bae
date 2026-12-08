@@ -5,6 +5,9 @@ import SwiftUI
 /// beside it when there are any. A wait whose length is known, or a step of
 /// a flow, draws a bar instead.
 public struct MacSpinner: View {
+    @CountsBody(MacSpinner.self)
+    private var countsBody
+
     private let words: Text?
     private let size: CGFloat?
 
@@ -82,6 +85,7 @@ public struct MacSpinner: View {
                     .foregroundStyle(Theme.textSecondary)
             }
         }
+        .countsLayout(countsBody)
     }
 }
 
@@ -207,8 +211,12 @@ public struct MacSpinner: View {
     }
 #else
     private struct SystemSpinner: View {
+        @CountsBody(SystemSpinner.self)
+        private var countsBody
+
         var body: some View {
             ProgressView().controlSize(.small)
+                .countsLayout(countsBody)
         }
     }
 #endif

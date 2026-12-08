@@ -12,6 +12,9 @@ struct RenameLibrarySheetState: Identifiable {
 /// Modal for renaming a local library; the caller performs the rename and
 /// writes any error back into `state`.
 struct RenameLibrarySheet: View {
+    @CountsBody(RenameLibrarySheet.self)
+    private var countsBody
+
     @Binding
     var state: RenameLibrarySheetState
     let onCancel: () -> Void
@@ -52,5 +55,6 @@ struct RenameLibrarySheet: View {
                     )
             }
         }
+        .countsLayout(countsBody)
     }
 }

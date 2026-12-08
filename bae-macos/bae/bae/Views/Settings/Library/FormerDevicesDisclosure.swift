@@ -5,6 +5,9 @@ import SwiftUI
 /// them. These devices no longer have access, so the view shows no actions
 /// for them.
 struct FormerDevicesDisclosure: View {
+    @CountsBody(FormerDevicesDisclosure.self)
+    private var countsBody
+
     let devices: [BridgeFormerDevice]
     let count: UInt32
 
@@ -12,6 +15,8 @@ struct FormerDevicesDisclosure: View {
     private var isExpanded = false
 
     var body: some View {
+        // swiftlint:disable:next redundant_discardable_let
+        let _ = countsBody
         MacDisclosure(isExpanded: $isExpanded) {
             ForEach(devices, id: \.id) { device in
                 HStack(spacing: ThemeSpace.related) {

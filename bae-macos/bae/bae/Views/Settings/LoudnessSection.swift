@@ -6,6 +6,9 @@ import SwiftUI
 /// config mirror moves the checked radio once a write lands, so a refused
 /// write leaves it where it was.
 struct LoudnessSection: View {
+    @CountsBody(LoudnessSection.self)
+    private var countsBody
+
     let configStore: ConfigStore
     let setLoudness: @Sendable (BridgeLoudness) async throws -> Void
     /// Takes the error, not a rendered line, like the other Playback
@@ -16,6 +19,8 @@ struct LoudnessSection: View {
     private var write: Task<Void, Never>?
 
     var body: some View {
+        // swiftlint:disable:next redundant_discardable_let
+        let _ = countsBody
         MacSection("Loudness") {
             ForEach(Self.choices, id: \.loudness) { choice in
                 MacRadioRow(

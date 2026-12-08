@@ -4,6 +4,9 @@ import SwiftUI
 /// A restore running: the step it is on over a bar of how much of it is
 /// done, with Cancel. It takes the whole window, as a library opening does.
 struct CodeRunningView: View {
+    @CountsBody(CodeRunningView.self)
+    private var countsBody
+
     let openSteps: LatestSource<BridgeOpenProgress>?
     let steps: LatestSource<BridgeBootstrapStep>?
     let status: BridgeBootstrapStatus?
@@ -22,5 +25,6 @@ struct CodeRunningView: View {
             MacButton("Cancel", action: onCancel)
         }
         .frame(maxWidth: .infinity, maxHeight: .infinity)
+        .countsLayout(countsBody)
     }
 }

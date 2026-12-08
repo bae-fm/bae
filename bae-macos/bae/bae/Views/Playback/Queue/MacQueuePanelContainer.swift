@@ -4,6 +4,9 @@ import SwiftUI
 /// Reads the stores for `MacQueuePanel`: the tab and what starts the pane's
 /// top come off the `UiStore`, and each tab's content reads its own.
 struct MacQueuePanelContainer: View {
+    @CountsBody(MacQueuePanelContainer.self)
+    private var countsBody
+
     @Environment(UiStore.self)
     private var uiStore
     @Environment(LibraryProjectionStore.self)
@@ -33,6 +36,7 @@ struct MacQueuePanelContainer: View {
                 }
             }
         )
+        .countsLayout(countsBody)
     }
 
     /// On Playlists, the back button to the list while a playlist is open,
@@ -61,6 +65,9 @@ struct MacQueuePanelContainer: View {
 /// Reads the stores for `QueueTabContent`: now-playing and the lanes come off
 /// the `PlaybackStore`, and every command goes to `Queue` and `Playback`.
 private struct QueueTabContainer: View {
+    @CountsBody(QueueTabContainer.self)
+    private var countsBody
+
     @Environment(Playback.self)
     private var playback
     @Environment(PlaybackStore.self)
@@ -156,5 +163,6 @@ private struct QueueTabContainer: View {
             onSetShuffle: { queue.setShuffle($0) },
         )
         .clearsPicksWhenShown()
+        .countsLayout(countsBody)
     }
 }

@@ -27,20 +27,22 @@ struct MacImportBulkResizeTests {
                 storage: PreviewData.previewStorage
             )
         )
-        .environment(\.motionRecorder, recorder)
+        .motionRecorder(recorder)
         .environment(BugReports.recording())
         try await SnapshotTestSupport.withHostedWindow(
             view,
             size: Self.size
         ) { window, host in
             try await SnapshotTestSupport.settle(host)
-            let before = recorder.count(of: .bulkCard)
+            let before = try recorder.viewWork.bodies(of: "MacImportBulk")
             try await HostedResize.narrow(window, steps: 30, stride: 10)
             try await HostedResize.shorten(window, steps: 30, stride: 4)
             try await SnapshotTestSupport.settle(host)
+            let built =
+                try recorder.viewWork.bodies(of: "MacImportBulk") - before
             #expect(
-                recorder.count(of: .bulkCard) == before,
-                "the card was built \(recorder.count(of: .bulkCard) - before) times in 60 steps"
+                built == 0,
+                "the pane ran its body \(built) times in 60 steps"
             )
         }
     }

@@ -4,6 +4,9 @@ import SwiftUI
 /// A folder group's header: its chevron and name, folding the group open or
 /// shut on a click. Its members follow as rows of their own.
 struct MacImportGroupHeader: View {
+    @CountsBody(MacImportGroupHeader.self)
+    private var countsBody
+
     let group: BridgeTriageGroup
     let expanded: Bool
     let onSetExpanded: (Bool) -> Void
@@ -40,5 +43,6 @@ struct MacImportGroupHeader: View {
                 MacMenuItem("Combine as one release", action: onCombine)
             }
         }
+        .countsLayout(countsBody)
     }
 }

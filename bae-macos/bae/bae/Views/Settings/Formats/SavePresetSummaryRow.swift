@@ -3,6 +3,9 @@ import SwiftUI
 
 /// A preset's label in the settings list: its name.
 struct SavePresetSummaryRow: View {
+    @CountsBody(SavePresetSummaryRow.self)
+    private var countsBody
+
     let preset: BridgeSavePreset
 
     var body: some View {
@@ -11,5 +14,6 @@ struct SavePresetSummaryRow: View {
                 .themeText(.body)
             Spacer()
         }
+        .countsLayout(countsBody)
     }
 }

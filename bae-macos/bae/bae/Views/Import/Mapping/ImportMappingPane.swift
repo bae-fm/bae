@@ -10,6 +10,9 @@ import SwiftUI
 /// and after a metadata source is selected — selecting one fills its BECOMES
 /// column in place.
 struct ImportMappingPane: View {
+    @CountsBody(ImportMappingPane.self)
+    private var countsBody
+
     let candidate: Candidate
     /// Whether a metadata source is being read into this candidate's draft.
     /// The store answers it: a pick outlives which candidate is on screen.
@@ -56,6 +59,7 @@ struct ImportMappingPane: View {
             .padding(.top, ThemeSpace.section)
             .padding(.bottom, ThemeSpace.page)
         }
+        .countsLayout(countsBody)
     }
 
     private var actionable: Bool {

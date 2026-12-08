@@ -100,6 +100,9 @@ extension View {
 /// Rows on the surface with a line between each and the next, as a settings
 /// form draws a section's, for a box that is not part of a form: a popover's.
 struct MacBox<Content: View>: View {
+    @CountsBody(MacBox.self)
+    private var countsBody
+
     private let empty: LocalizedStringResource?
     private let content: Content
 
@@ -124,6 +127,7 @@ struct MacBox<Content: View>: View {
             }
         }
         .settingsRowControls()
+        .countsLayout(countsBody)
     }
 }
 
@@ -140,6 +144,9 @@ extension View {
 /// A `MacBox` under its title, for a section that is not part of a form:
 /// a popover's.
 struct SettingsTitledBox<Content: View>: View {
+    @CountsBody(SettingsTitledBox.self)
+    private var countsBody
+
     let title: Text?
     @ViewBuilder
     let content: Content
@@ -154,12 +161,16 @@ struct SettingsTitledBox<Content: View>: View {
             }
             MacBox { content }
         }
+        .countsLayout(countsBody)
     }
 }
 
 /// Rows on the surface, a line between each and the next unless
 /// the next belongs to it.
 struct MacBoxRows: View {
+    @CountsBody(MacBoxRows.self)
+    private var countsBody
+
     let rows: [Subview]
 
     var body: some View {
@@ -206,6 +217,7 @@ struct MacBoxRows: View {
         }
         .frame(maxWidth: .infinity, alignment: .leading)
         .card()
+        .countsLayout(countsBody)
     }
 }
 

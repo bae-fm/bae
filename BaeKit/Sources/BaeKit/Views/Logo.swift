@@ -8,6 +8,9 @@ import SwiftUI
 /// design system's Logo component (`design/system/components/Logo`) is the
 /// source of every proportion and timing here; the colours are `Theme`'s `logoGlow…`, `logoPool…` and `logoWord…`.
 public struct Logo: View {
+    @CountsBody(Logo.self)
+    private var countsBody
+
     /// The sheep's width; the word and the glow scale with it.
     let size: CGFloat
     let bob: Bool
@@ -56,6 +59,7 @@ public struct Logo: View {
 
     public var body: some View {
         mark
+            .countsLayout(countsBody)
     }
 
     private var mark: some View {

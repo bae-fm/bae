@@ -8,6 +8,9 @@ import SwiftUI
 /// a section apart. The welcome window has no title bar text, so the headline
 /// is the only place that says where you are.
 struct MacStep<Content: View>: View {
+    @CountsBody(MacStep.self)
+    private var countsBody
+
     let title: String
     let text: String?
     private let content: Content
@@ -48,6 +51,7 @@ struct MacStep<Content: View>: View {
         .padding(.top, 56)
         .padding([.horizontal, .bottom], ThemeSpace.page)
         .frame(maxWidth: .infinity, maxHeight: .infinity)
+        .countsLayout(countsBody)
     }
 }
 
@@ -115,6 +119,9 @@ private struct BalancedText: NSViewRepresentable {
 /// A step's buttons, side by side and centred under what they act on, the
 /// default on the right: list it last.
 struct MacStepActions<Content: View>: View {
+    @CountsBody(MacStepActions.self)
+    private var countsBody
+
     private let content: Content
 
     init(@ViewBuilder content: () -> Content) {
@@ -125,5 +132,6 @@ struct MacStepActions<Content: View>: View {
         HStack(spacing: ThemeSpace.related) {
             content
         }
+        .countsLayout(countsBody)
     }
 }

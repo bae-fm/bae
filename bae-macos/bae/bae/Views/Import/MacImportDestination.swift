@@ -5,6 +5,9 @@ import SwiftUI
 /// The one stored choice, shown beside Import on the card, on the bulk pane's
 /// Import row and in Settings.
 struct MacImportDestination: View {
+    @CountsBody(MacImportDestination.self)
+    private var countsBody
+
     @Binding
     var destination: BridgeImportDestination
 
@@ -15,6 +18,7 @@ struct MacImportDestination: View {
             }
         }
         .fixedSize()
+        .countsLayout(countsBody)
     }
 }
 

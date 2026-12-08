@@ -49,82 +49,88 @@
     /// holding other files. New folder… and Look
     /// again are the sheet's, in its footer.
     struct MacFolderPicker: View {
+        @CountsBody(MacFolderPicker.self)
+        private var countsBody
+
         let browser: StorageFolderBrowser
         let listing: StorageFolderBrowser.Listing
 
         var body: some View {
-            @Bindable
-            var browser = browser
-            let words = browser.provider.words
-            VStack(
-                alignment: .leading,
-                spacing: ThemeSpace.related + ThemeSpace.line
-            ) {
-                Text(words.heading)
-                    .themeText(.body)
-                    .foregroundStyle(Theme.textSecondary)
-                    .frame(maxWidth: .infinity, alignment: .leading)
-                if browser.nests {
-                    HStack {
-                        trail
-                        Spacer()
-                        if browser.canOpenParent {
-                            MacButton("Up", kind: .borderless) {
-                                browser.openParent()
+            Group {
+                @Bindable
+                var browser = browser
+                let words = browser.provider.words
+                VStack(
+                    alignment: .leading,
+                    spacing: ThemeSpace.related + ThemeSpace.line
+                ) {
+                    Text(words.heading)
+                        .themeText(.body)
+                        .foregroundStyle(Theme.textSecondary)
+                        .frame(maxWidth: .infinity, alignment: .leading)
+                    if browser.nests {
+                        HStack {
+                            trail
+                            Spacer()
+                            if browser.canOpenParent {
+                                MacButton("Up", kind: .borderless) {
+                                    browser.openParent()
+                                }
+                                .neutral()
+                                .disabled(browser.isNaming)
                             }
-                            .neutral()
-                            .disabled(browser.isNaming)
                         }
                     }
-                }
-                MacBox(empty: words.empty) {
-                    ForEach(listing.folders, id: \.location) { folder in
-                        row(folder)
+                    MacBox(empty: words.empty) {
+                        ForEach(listing.folders, id: \.location) { folder in
+                            row(folder)
+                        }
+                        if browser.isNaming {
+                            MacFieldRow(aligningText: {
+                                BoxedField(
+                                    text: $browser.newFolderName,
+                                    focusesOnAppear: true
+                                )
+                                .accessibilityLabel(Text("Folder name"))
+                                .onSubmit { browser.createFolder() }
+                                .onExitCommand { browser.stopNaming() }
+                                MacButton("Create", kind: .fieldAction) {
+                                    browser.createFolder()
+                                }
+                                .disabled(!browser.canCreateFolder)
+                            })
+                        }
                     }
-                    if browser.isNaming {
-                        MacFieldRow(aligningText: {
-                            BoxedField(
-                                text: $browser.newFolderName,
-                                focusesOnAppear: true
-                            )
-                            .accessibilityLabel(Text("Folder name"))
-                            .onSubmit { browser.createFolder() }
-                            .onExitCommand { browser.stopNaming() }
-                            MacButton("Create", kind: .fieldAction) {
-                                browser.createFolder()
-                            }
-                            .disabled(!browser.canCreateFolder)
-                        })
+                    if browser.isNameTaken {
+                        MacNotice(
+                            title: String(
+                                localized: "That name is taken",
+                                comment:
+                                    "Dropbox and OneDrive setup, under the new folder name field, when the person named a folder that is already there: the notice's title."
+                            ),
+                            advice: String(
+                                localized: "Choose another name.",
+                                comment:
+                                    "Dropbox and OneDrive setup, under \"That name is taken\": what to do."
+                            ),
+                            error: nil,
+                            look: .quiet
+                        )
                     }
-                }
-                if browser.isNameTaken {
-                    MacNotice(
-                        title: String(
-                            localized: "That name is taken",
-                            comment:
-                                "Dropbox and OneDrive setup, under the new folder name field, when the person named a folder that is already there: the notice's title."
-                        ),
-                        advice: String(
-                            localized: "Choose another name.",
-                            comment:
-                                "Dropbox and OneDrive setup, under \"That name is taken\": what to do."
-                        ),
-                        error: nil,
-                        look: .quiet
-                    )
-                }
-                if browser.notEmpty != nil {
-                    MacNotice(
-                        title: String(
-                            localized:
-                                "This folder is not empty. Choose an empty folder, or make a new one."
-                        ),
-                        advice: nil,
-                        error: nil,
-                        look: .quiet
-                    )
+                    if browser.notEmpty != nil {
+                        MacNotice(
+                            title: String(
+                                localized:
+                                    "This folder is not empty. Choose an empty folder, or make a new one."
+                            ),
+                            advice: nil,
+                            error: nil,
+                            look: .quiet
+                        )
+                    }
                 }
             }
+            .countsLayout(countsBody)
         }
 
         /// Where the person is: the folders above in secondary text, the one

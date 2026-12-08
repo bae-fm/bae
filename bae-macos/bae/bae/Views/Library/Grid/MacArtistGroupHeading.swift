@@ -6,6 +6,9 @@ import SwiftUI
 /// wide with the artwork corner, and the missing artwork when the artist has
 /// no picture.
 struct MacArtistGroupHeading: View {
+    @CountsBody(MacArtistGroupHeading.self)
+    private var countsBody
+
     let name: String
     let picture: BridgeImageRef?
     let countLabel: BridgeCountLabel
@@ -41,5 +44,6 @@ struct MacArtistGroupHeading: View {
         .padding(.horizontal, ThemeSpace.compact)
         // The covers start `ThemeSpace.edge` closer than the grid's row gap.
         .padding(.bottom, -ThemeSpace.edge)
+        .countsLayout(countsBody)
     }
 }

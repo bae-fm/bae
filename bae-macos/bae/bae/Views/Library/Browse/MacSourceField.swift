@@ -6,6 +6,9 @@ import SwiftUI
 /// came from. Opening the pop-up asks every linked source for its value as it
 /// is now (`menu`); picking a source fills the field with its value.
 struct MacSourceField: View {
+    @CountsBody(MacSourceField.self)
+    private var countsBody
+
     let label: LocalizedStringKey
     let value: String
     /// What the open pop-up lists; `nil` while core has not answered. The
@@ -42,6 +45,7 @@ struct MacSourceField: View {
         // The board opens the menu under the whole field, its right edge on
         // the pop-up's.
         .popUpMenusOpenUnder()
+        .countsLayout(countsBody)
     }
 
     private var popUp: some View {

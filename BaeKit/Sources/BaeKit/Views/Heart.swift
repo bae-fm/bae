@@ -4,6 +4,9 @@ import SwiftUI
 /// filled in the accent when `on` (the person gave three stars or more), an
 /// outline otherwise.
 public struct Heart: View {
+    @CountsBody(Heart.self)
+    private var countsBody
+
     private let on: Bool
     private let size: CGFloat
 
@@ -21,5 +24,6 @@ public struct Heart: View {
             .accessibilityLabel(String(localized: "Hearted"))
             .accessibilityAddTraits(.isImage)
             .accessibilityHidden(!on)
+            .countsLayout(countsBody)
     }
 }

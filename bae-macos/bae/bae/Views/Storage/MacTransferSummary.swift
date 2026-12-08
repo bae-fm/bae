@@ -7,6 +7,9 @@ import SwiftUI
 /// size stored or sent and how fast they go, over a bar of the same bytes,
 /// which a native readout sets from the transfer's stream.
 struct MacTransferSummary: View {
+    @CountsBody(MacTransferSummary.self)
+    private var countsBody
+
     let kind: StorageTransferKind
     let counts: [BridgeTransferCount]
     /// Whose transfer the readout follows.
@@ -35,12 +38,16 @@ struct MacTransferSummary: View {
         .themeText(.detail)
         .padding(.horizontal, ThemeSpace.edge)
         .padding(.vertical, Self.verticalInset)
+        .countsLayout(countsBody)
     }
 }
 
 /// Reads the release's transfer stream for `MacTransferSummary`'s readout, so
 /// only the readout follows the bytes as they move.
 private struct TransferReadoutContainer: View {
+    @CountsBody(TransferReadoutContainer.self)
+    private var countsBody
+
     let kind: StorageTransferKind
     let releaseId: String
     @Environment(OutboxStore.self)
@@ -49,21 +56,24 @@ private struct TransferReadoutContainer: View {
     private var downloadStore
 
     var body: some View {
-        switch kind {
-        case .upload:
-            MacTransferReadout(
-                stream: .upload(
-                    outboxStore.uploadProgress(forRelease: releaseId)
-                ),
-                kind: .upload
-            )
-        case .pin:
-            MacTransferReadout(
-                stream: .pin(
-                    downloadStore.downloadProgress(forRelease: releaseId)
-                ),
-                kind: .pin
-            )
+        Group {
+            switch kind {
+            case .upload:
+                MacTransferReadout(
+                    stream: .upload(
+                        outboxStore.uploadProgress(forRelease: releaseId)
+                    ),
+                    kind: .upload
+                )
+            case .pin:
+                MacTransferReadout(
+                    stream: .pin(
+                        downloadStore.downloadProgress(forRelease: releaseId)
+                    ),
+                    kind: .pin
+                )
+            }
         }
+        .countsLayout(countsBody)
     }
 }

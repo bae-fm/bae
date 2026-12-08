@@ -4,6 +4,9 @@ import SwiftUI
 /// Above the pane of a release read from several folders: the folders it is
 /// made of, and the action that reads them as releases of their own.
 struct ImportCombinedSourceView: View {
+    @CountsBody(ImportCombinedSourceView.self)
+    private var countsBody
+
     let parts: [BridgeReleasePart]
     let canSeparate: Bool
     let onSeparate: () -> Void
@@ -33,5 +36,6 @@ struct ImportCombinedSourceView: View {
         }
         .padding(ThemeSpace.edge)
         .background(Theme.surfaceElevated)
+        .countsLayout(countsBody)
     }
 }

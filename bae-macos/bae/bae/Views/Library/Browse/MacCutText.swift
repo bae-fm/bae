@@ -4,6 +4,9 @@ import SwiftUI
 /// A paragraph cut at `lines` lines, with **More** under it only when the
 /// text is cut, which shows all of it.
 struct MacCutText: View {
+    @CountsBody(MacCutText.self)
+    private var countsBody
+
     let text: String
     let lines: Int
 
@@ -45,5 +48,6 @@ struct MacCutText: View {
                     .foregroundStyle(.tint)
             }
         }
+        .countsLayout(countsBody)
     }
 }

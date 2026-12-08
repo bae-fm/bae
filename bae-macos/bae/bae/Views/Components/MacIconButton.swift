@@ -3,6 +3,9 @@ import SwiftUI
 
 /// A glyph button with its label for VoiceOver and its help for the pointer.
 struct MacIconButton: View {
+    @CountsBody(MacIconButton.self)
+    private var countsBody
+
     enum Look {
         case hover(active: Bool, faint: Bool, hitSize: CGFloat)
         case boxed(small: Bool)
@@ -117,16 +120,19 @@ struct MacIconButton: View {
     }
 
     var body: some View {
-        switch press {
-        case .action(let role, let action):
-            actionButton(role: role, action: action)
-        case .menu(let items, let isOpen):
-            MacButton(kind: .plain, isOpen: isOpen, menu: items) {
-                glyph.foregroundStyle(Theme.textSecondary)
+        Group {
+            switch press {
+            case .action(let role, let action):
+                actionButton(role: role, action: action)
+            case .menu(let items, let isOpen):
+                MacButton(kind: .plain, isOpen: isOpen, menu: items) {
+                    glyph.foregroundStyle(Theme.textSecondary)
+                }
+                .help(help ?? label)
+                .accessibilityLabel(label)
             }
-            .help(help ?? label)
-            .accessibilityLabel(label)
         }
+        .countsLayout(countsBody)
     }
 
     private var glyph: some View {

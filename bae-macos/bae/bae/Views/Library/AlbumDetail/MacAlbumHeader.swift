@@ -6,6 +6,9 @@ import SwiftUI
 /// or, in the Details sheet, the release's lines in detail type and no
 /// buttons.
 struct MacAlbumHeader: View {
+    @CountsBody(MacAlbumHeader.self)
+    private var countsBody
+
     /// What stands under the title, artist and year. The page has actions and,
     /// when Detail is More, the release's edition and copy lines; the Details
     /// sheet has release lines and no actions.
@@ -113,12 +116,16 @@ struct MacAlbumHeader: View {
                 MacReleaseLines(release: release)
             }
         }
+        .countsLayout(countsBody)
     }
 }
 
 /// The album's artists as one line in heading type: each artist that has a
 /// page a link in the accent, the words between them in secondary text.
 private struct MacHeadArtists: View {
+    @CountsBody(MacHeadArtists.self)
+    private var countsBody
+
     let artists: BridgeCreditLine
     let onOpen: (BridgePersonLink) -> Void
 
@@ -135,31 +142,41 @@ private struct MacHeadArtists: View {
             oneLine: true,
             onOpen: onOpen
         )
+        .countsLayout(countsBody)
     }
 }
 
 /// The lines the page's head shows under the artist and year when Appearance's
 /// Detail setting is More, in detail type as the Details sheet shows them.
 private struct MacHeadLines: View {
+    @CountsBody(MacHeadLines.self)
+    private var countsBody
+
     let lines: [String]
 
     var body: some View {
-        if !lines.isEmpty {
-            VStack(alignment: .leading, spacing: ThemeSpace.line) {
-                ForEach(lines, id: \.self) { line in
-                    Text(verbatim: line)
-                        .themeText(.detail)
-                        .foregroundStyle(Theme.textTertiary)
-                        .lineLimit(1)
+        Group {
+            if !lines.isEmpty {
+                VStack(alignment: .leading, spacing: ThemeSpace.line) {
+                    ForEach(lines, id: \.self) { line in
+                        Text(verbatim: line)
+                            .themeText(.detail)
+                            .foregroundStyle(Theme.textTertiary)
+                            .lineLimit(1)
+                    }
                 }
             }
         }
+        .countsLayout(countsBody)
     }
 }
 
 /// The release's edition, copy and audio lines, each drawn only when the
 /// release states one of its values.
 private struct MacReleaseLines: View {
+    @CountsBody(MacReleaseLines.self)
+    private var countsBody
+
     let release: BridgeReleaseHead
 
     var body: some View {
@@ -186,6 +203,7 @@ private struct MacReleaseLines: View {
         }
         .themeText(.detail)
         .foregroundStyle(Theme.textTertiary)
+        .countsLayout(countsBody)
     }
 }
 
@@ -196,6 +214,9 @@ private struct MacReleaseLines: View {
 /// number and one star, under Heart a filled heart when the person hearted
 /// the album, and under None nothing.
 private struct MacAlbumActions: View {
+    @CountsBody(MacAlbumActions.self)
+    private var countsBody
+
     /// The album and its releases as its detail read returned them.
     let detail: AlbumDetail
     /// The release of the track playing now, which the release picker marks.
@@ -260,6 +281,7 @@ private struct MacAlbumActions: View {
             }
             .padding(.top, ThemeSpace.group)
         }
+        .countsLayout(countsBody)
     }
 
     /// The release the page shows, as its detail read chose it.
@@ -302,6 +324,9 @@ private struct MacAlbumActions: View {
 /// no view above the head redraws when the setting changes, and gives it to
 /// `header`, which builds the `MacAlbumHeader`, as a plain value.
 struct MacAlbumHeaderContainer<Header: View>: View {
+    @CountsBody(MacAlbumHeaderContainer.self)
+    private var countsBody
+
     @Environment(ConfigStore.self)
     private var configStore
 
@@ -310,5 +335,6 @@ struct MacAlbumHeaderContainer<Header: View>: View {
 
     var body: some View {
         header(configStore.config.albumHeadDetail)
+            .countsLayout(countsBody)
     }
 }

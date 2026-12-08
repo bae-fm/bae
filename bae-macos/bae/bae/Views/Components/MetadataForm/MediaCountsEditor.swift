@@ -4,6 +4,9 @@ import SwiftUI
 /// What the pressing is made of: each carrier by name with its count shown
 /// and stepped, a control removing it, and a menu adding one more carrier.
 struct MediaCountsEditor: View {
+    @CountsBody(MediaCountsEditor.self)
+    private var countsBody
+
     let media: [BridgeMediaCount]
     /// The pressing names no medium, as core says, so the control that adds
     /// one stands alone.
@@ -45,6 +48,7 @@ struct MediaCountsEditor: View {
             .fixedSize()
             .accessibilityLabel(String(localized: "Add medium"))
         }
+        .countsLayout(countsBody)
     }
 
     /// Sends the one medium's new count, with zero removing it, for core to
@@ -63,6 +67,9 @@ struct MediaCountsEditor: View {
 /// One carrier of the pressing: its name, its count with a stepper, and its
 /// own remove button, since nobody looks for removal at a count of zero.
 private struct MediumCountRow: View {
+    @CountsBody(MediumCountRow.self)
+    private var countsBody
+
     let counted: BridgeMediaCount
     let setCount: (UInt32) -> Void
     let remove: () -> Void
@@ -90,5 +97,6 @@ private struct MediumCountRow: View {
         }
         .themeText(.body)
         .fixedSize()
+        .countsLayout(countsBody)
     }
 }

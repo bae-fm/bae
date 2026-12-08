@@ -96,6 +96,9 @@ public enum NoticeLook: Sendable, Equatable {
 /// the words beside the glyph say what it means, or the caller's `name` does
 /// where the glyph stands alone.
 public struct StatusGlyph: View {
+    @CountsBody(StatusGlyph.self)
+    private var countsBody
+
     private let tone: StatusTone
     private let muted: Bool
     private let weight: Font.Weight?
@@ -119,17 +122,20 @@ public struct StatusGlyph: View {
     }
 
     public var body: some View {
-        if let symbol = tone.symbol {
-            let image = Image(systemName: symbol)
-                .fontWeight(weight)
-                .foregroundStyle(color)
-            if let name {
-                image.accessibilityLabel(name)
-            }
-            else {
-                image.accessibilityHidden(true)
+        Group {
+            if let symbol = tone.symbol {
+                let image = Image(systemName: symbol)
+                    .fontWeight(weight)
+                    .foregroundStyle(color)
+                if let name {
+                    image.accessibilityLabel(name)
+                }
+                else {
+                    image.accessibilityHidden(true)
+                }
             }
         }
+        .countsLayout(countsBody)
     }
 
     /// The glyph carries the tone in both modes: its icon colour, or the
@@ -222,6 +228,9 @@ private struct NoticeFill: ViewModifier {
 
 /// A short label on a tinted fill: a status, a count, a tag or a role.
 public struct StatusChip: View {
+    @CountsBody(StatusChip.self)
+    private var countsBody
+
     private let label: Text
     private let tone: StatusTone
     private let symbol: String?
@@ -263,6 +272,7 @@ public struct StatusChip: View {
             label
         }
         .chipLook(tone)
+        .countsLayout(countsBody)
     }
 }
 

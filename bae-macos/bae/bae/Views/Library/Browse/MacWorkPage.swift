@@ -4,6 +4,9 @@ import SwiftUI
 /// A work's page as the Library shows it opened in place: the work's read
 /// while it shows, and its detail once the read arrives.
 struct MacWorkPage: View {
+    @CountsBody(MacWorkPage.self)
+    private var countsBody
+
     let workId: String
 
     @Environment(LibraryProjectionStore.self)
@@ -32,5 +35,6 @@ struct MacWorkPage: View {
             deactivate: libraryProjections.deactivateWork
         )
 
+        .countsLayout(countsBody)
     }
 }

@@ -12,6 +12,9 @@ import Testing
 @MainActor
 @Suite("A live resize of the import track table")
 struct ImportTableResizeTests {
+    /// The name the window's counter counts a track row under.
+    static let row = "MacImportTrackRow"
+
     @Test("Resizing the table's width draws no track row again")
     func resizeDrawsNoRowAgain() async throws {
         let release = PreviewData.releaseEdit(trackCount: 3)
@@ -33,7 +36,7 @@ struct ImportTableResizeTests {
                     editingCommands: session.editingCommands
                 )
             }
-            .environment(\.motionRecorder, recorder)
+            .motionRecorder(recorder)
             .frame(
                 maxWidth: .infinity,
                 maxHeight: .infinity,
@@ -50,8 +53,8 @@ struct ImportTableResizeTests {
                     .frame.width ?? 0
             }
             let widthAtStart = width()
-            let rows = recorder.count(of: .trackRowBody)
-            #expect(rows > 0, "the table drew no row")
+            // Fails when no track row has drawn its body.
+            let rows = try recorder.viewWork.bodies(of: Self.row)
             let start = window.frame
             for step in 1...30 {
                 window.setFrame(
@@ -71,9 +74,10 @@ struct ImportTableResizeTests {
                 width() < widthAtStart,
                 "the title column kept its width of \(widthAtStart)"
             )
+            let more = try recorder.viewWork.bodies(of: Self.row) - rows
             #expect(
-                recorder.count(of: .trackRowBody) == rows,
-                "track rows drew their bodies \(recorder.count(of: .trackRowBody) - rows) times more"
+                more == 0,
+                "track rows drew their bodies \(more) times more"
             )
         }
     }

@@ -36,9 +36,13 @@ final class MainWindowController: HostingWindowController, NSMenuItemValidation
             .init(
                 content: MainWindowRoot(
                     appDelegate: appDelegate,
-                    searchFocusRequests: searchFocusRequests,
-                    motionRecorder: motionRecorder
+                    searchFocusRequests: searchFocusRequests
                 )
+                // The recorder reaches the root's own views and every
+                // layer they present.
+                .layerEnvironment { [motionRecorder] content in
+                    content.motionRecorder(motionRecorder)
+                }
                 .modalWindows(appDelegate.modalWindows),
                 contentSize: MainWindow.sizeOnMainScreen,
                 // The content sets the window's size limits: fixed while

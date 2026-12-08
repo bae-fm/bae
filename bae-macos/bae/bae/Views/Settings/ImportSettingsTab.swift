@@ -4,6 +4,9 @@ import SwiftUI
 /// Import metadata defaults and the sources Find online asks; every control
 /// writes through core and redraws from config.
 struct ImportSettingsTab: View {
+    @CountsBody(ImportSettingsTab.self)
+    private var countsBody
+
     @Environment(ConfigStore.self)
     private var configStore
     @Environment(Importer.self)
@@ -70,6 +73,7 @@ struct ImportSettingsTab: View {
                 setSource(.discogs, enabled: false)
             }
         }
+        .countsLayout(countsBody)
     }
 
     /// The source switches split after the Discogs switch, where its key rows

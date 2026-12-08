@@ -6,6 +6,9 @@ import SwiftUI
 /// (`placedInPane()`). On a page inside a pane it starts with a
 /// `MacBackButton`, in the place and type a pane's own title has.
 struct MacPageHeading: View {
+    @CountsBody(MacPageHeading.self)
+    private var countsBody
+
     /// The button back to the page before.
     struct Back {
         /// The title of the page before.
@@ -27,6 +30,7 @@ struct MacPageHeading: View {
         .lineLimit(1)
         .frame(maxWidth: .infinity, alignment: .leading)
         .padding(.bottom, ThemeSpace.edge)
+        .countsLayout(countsBody)
     }
 
     /// The heading at the pane's top left.

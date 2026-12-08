@@ -6,6 +6,9 @@ import SwiftUI
 /// and under them a bar of its batch's bytes; a line with no bar of bytes
 /// shows the moving bar.
 struct MacTransferLine: View {
+    @CountsBody(MacTransferLine.self)
+    private var countsBody
+
     /// A queue a line pauses, and whether it is paused now.
     struct Queue {
         let kind: StorageQueueKind
@@ -53,5 +56,6 @@ struct MacTransferLine: View {
         }
         .padding(.top, ThemeSpace.group)
         .padding(.bottom, ThemeSpace.group + ThemeSpace.inline)
+        .countsLayout(countsBody)
     }
 }

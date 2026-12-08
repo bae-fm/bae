@@ -6,6 +6,9 @@ import SwiftUI
 /// then the row's text, then its trailing column. Its height must not change
 /// on selection, which would shift every row below.
 struct ImportListRowLayout<Meta: View, Trailing: View>: View {
+    @CountsBody(ImportListRowLayout.self)
+    private var countsBody
+
     let coverContent: ImageContent?
     @ViewBuilder
     let meta: () -> Meta
@@ -35,6 +38,7 @@ struct ImportListRowLayout<Meta: View, Trailing: View>: View {
         }
         .padding(.vertical, ThemeSpace.compact)
         .padding(.horizontal, ImportListHierarchyLayout.rowEdgePadding)
+        .countsLayout(countsBody)
     }
 }
 
@@ -50,6 +54,9 @@ extension ImportListRowLayout where Trailing == EmptyView {
 /// A row that names its folder, as the main pane's heading does: one with no
 /// release read for it yet, with the caller's accessory after the name.
 struct ImportFolderNameLine<Accessory: View>: View {
+    @CountsBody(ImportFolderNameLine.self)
+    private var countsBody
+
     let folderName: String
     @ViewBuilder
     let accessory: () -> Accessory
@@ -70,6 +77,7 @@ struct ImportFolderNameLine<Accessory: View>: View {
             accessory()
                 .layoutPriority(1)
         }
+        .countsLayout(countsBody)
     }
 }
 
@@ -81,6 +89,9 @@ extension ImportFolderNameLine where Accessory == EmptyView {
 
 /// The text below the title and artist in an import list row.
 struct ImportRowStateText: View {
+    @CountsBody(ImportRowStateText.self)
+    private var countsBody
+
     let text: String
 
     var body: some View {
@@ -88,5 +99,6 @@ struct ImportRowStateText: View {
             .themeText(.detail)
             .foregroundStyle(Theme.textSecondary)
             .cutLine(.prose)
+            .countsLayout(countsBody)
     }
 }

@@ -5,6 +5,9 @@ import SwiftUI
 /// The docked playback strip; `MacNowPlayingBarContainer` owns the state and wires
 /// every callback.
 struct MacNowPlayingBar: View {
+    @CountsBody(MacNowPlayingBar.self)
+    private var countsBody
+
     let trackTitle: String?
     let secondaryLine: String?
     let cover: ImageContent?
@@ -81,6 +84,7 @@ struct MacNowPlayingBar: View {
             MacHairline()
         }
         .accessibilityElement(children: .contain)
+        .countsLayout(countsBody)
     }
 
     // MARK: - Left: track info

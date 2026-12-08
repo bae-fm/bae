@@ -119,7 +119,7 @@ struct LibraryModeScrollTests {
                     .environment(uiStore)
                     .environment(session)
                     .environment(projections)
-                    .environment(\.motionRecorder, recorder)
+                    .motionRecorder(recorder)
             }
         try await AppHostedView.open(view, size: Self.size) { _, host in
             try await body(uiStore, session, host)

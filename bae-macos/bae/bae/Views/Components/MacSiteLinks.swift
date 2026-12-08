@@ -15,6 +15,9 @@ struct MacSiteLink {
 /// `ThemeSpace.inline` apart. The list has no label, address or arrow, and
 /// draws nothing for no links.
 struct MacSiteLinks: View {
+    @CountsBody(MacSiteLinks.self)
+    private var countsBody
+
     let links: [MacSiteLink]
 
     var body: some View {
@@ -32,5 +35,6 @@ struct MacSiteLinks: View {
                 }
             }
         }
+        .countsLayout(countsBody)
     }
 }

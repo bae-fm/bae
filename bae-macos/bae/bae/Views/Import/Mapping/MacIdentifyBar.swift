@@ -5,6 +5,9 @@ import SwiftUI
 /// the Metadata menu where the caller offers its commands, and the caller's
 /// own trailing controls at the far end.
 struct MacIdentifyBar<Trailing: View>: View {
+    @CountsBody(MacIdentifyBar.self)
+    private var countsBody
+
     /// The space between the identify group and the trailing controls.
     let spacing: CGFloat
     /// Whether a read or save in flight disables the identify controls.
@@ -31,6 +34,7 @@ struct MacIdentifyBar<Trailing: View>: View {
                 trailing()
             }
         }
+        .countsLayout(countsBody)
     }
 
     private var identifyGroup: some View {

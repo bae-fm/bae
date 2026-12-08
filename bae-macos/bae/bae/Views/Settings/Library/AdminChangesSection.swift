@@ -10,6 +10,9 @@ private let logger = Logger.bae("AdminChangesSection")
 /// with why this Mac stopped syncing for good before it was made, until the
 /// person dismisses it. Shown only while there is one.
 struct AdminChangesSection: View {
+    @CountsBody(AdminChangesSection.self)
+    private var countsBody
+
     @Environment(MembershipStore.self)
     private var store
     let place: BridgeAdminChangePlace
@@ -22,6 +25,8 @@ struct AdminChangesSection: View {
     private var error: DisplayError?
 
     var body: some View {
+        // swiftlint:disable:next redundant_discardable_let
+        let _ = countsBody
         if let changes = store.adminChanges(at: place), changes.any {
             MacSection("Changes from this Mac") {
                 ForEach(changes.changes, id: \.operation) { change in
@@ -59,6 +64,9 @@ struct AdminChangesSection: View {
 /// One change: what it asked for, how it stands, and Dismiss once it has
 /// finished.
 private struct AdminChangeRow: View {
+    @CountsBody(AdminChangeRow.self)
+    private var countsBody
+
     let change: BridgeAdminChange
     let busy: Bool
     let onDismiss: () -> Void
@@ -90,6 +98,7 @@ private struct AdminChangeRow: View {
             }
         }
         .padding(.vertical, ThemeSpace.line)
+        .countsLayout(countsBody)
     }
 
     private var dismissButton: some View {

@@ -5,6 +5,9 @@ import SwiftUI
 /// name, the owner, the count and length, and Play with the ⋯ menu, as an
 /// album's page lays its header out.
 struct MacPlaylistHeader: View {
+    @CountsBody(MacPlaylistHeader.self)
+    private var countsBody
+
     let summary: BridgePlaylistSummary
     let onEdit: () -> Void
     let onDelete: () -> Void
@@ -45,6 +48,7 @@ struct MacPlaylistHeader: View {
                 .padding(.top, ThemeSpace.line)
             }
         }
+        .countsLayout(countsBody)
     }
 
     /// The count and length; on the person's own playlist, who sees it as a

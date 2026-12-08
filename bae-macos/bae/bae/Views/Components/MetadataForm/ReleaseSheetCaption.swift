@@ -8,6 +8,9 @@ import SwiftUI
 /// menu. The place pop-up offers *Ignored*, and each reference offers
 /// binding no audio.
 struct ReleaseSheetCaption: View {
+    @CountsBody(ReleaseSheetCaption.self)
+    private var countsBody
+
     let sheet: BridgeSheetGroup
     let actions: SheetCaptionActions
 
@@ -27,6 +30,7 @@ struct ReleaseSheetCaption: View {
             },
             audio: { audio }
         )
+        .countsLayout(countsBody)
     }
 
     private func bind(

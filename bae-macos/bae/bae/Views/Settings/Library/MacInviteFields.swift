@@ -6,6 +6,9 @@ import os.log
 /// fields with a line saying why, then the role and how long the invite lasts.
 /// `InvitePersonSheet` holds them in its sheet.
 struct MacInviteFields: View {
+    @CountsBody(MacInviteFields.self)
+    private var countsBody
+
     let storage: InviteStorage
     @Binding
     var email: String
@@ -36,6 +39,7 @@ struct MacInviteFields: View {
             }
         }
         .onAppear { focused = true }
+        .countsLayout(countsBody)
     }
 
     @ViewBuilder

@@ -5,6 +5,9 @@ import SwiftUI
 /// the source folder's images as its scan read them. It cannot change the
 /// candidate, which holds no draft once imported.
 struct ImportedReleasePane: View {
+    @CountsBody(ImportedReleasePane.self)
+    private var countsBody
+
     let candidate: Candidate
     let releaseId: String
     let albumId: String
@@ -85,6 +88,7 @@ struct ImportedReleasePane: View {
         .onDisappear {
             session?.cancelTasks()
         }
+        .countsLayout(countsBody)
     }
 
     private var importedLine: some View {
@@ -123,6 +127,9 @@ extension ImportedReleasePane {
 
 /// A candidate being imported, shown read-only while the import runs.
 struct ImportingCandidatePane: View {
+    @CountsBody(ImportingCandidatePane.self)
+    private var countsBody
+
     let candidate: Candidate
     let step: BridgeImportStep
     let coverContent: ImageContent?
@@ -172,5 +179,6 @@ struct ImportingCandidatePane: View {
             .padding(.top, ThemeSpace.section)
             .padding(.bottom, ThemeSpace.page)
         }
+        .countsLayout(countsBody)
     }
 }

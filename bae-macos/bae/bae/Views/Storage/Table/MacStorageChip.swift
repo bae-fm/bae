@@ -15,6 +15,9 @@ import SwiftUI
 /// waits on a missing original shows Queued to upload, beside the notice that
 /// names the file.
 struct MacStorageChip: View {
+    @CountsBody(MacStorageChip.self)
+    private var countsBody
+
     let releaseId: String
     /// What of the release waits in the upload queue; nil when nothing does.
     let upload: BridgeReleaseUpload?
@@ -22,57 +25,61 @@ struct MacStorageChip: View {
     var long = false
 
     var body: some View {
-        switch status {
-        case .downloadFailed(let error), .moveToThisDeviceFailed(let error):
-            StorageWord("Error", tone: .danger)
-                .help(error)
-        case .moveFailed(let fileName):
-            StorageWord("Error", tone: .danger)
-                .help(
-                    String(
-                        localized:
-                            "Could not move: \(fileName) changed after you imported it."
+        Group {
+            switch status {
+            case .downloadFailed(let error), .moveToThisDeviceFailed(let error):
+                StorageWord("Error", tone: .danger)
+                    .help(error)
+            case .moveFailed(let fileName):
+                StorageWord("Error", tone: .danger)
+                    .help(
+                        String(
+                            localized:
+                                "Could not move: \(fileName) changed after you imported it."
+                        )
                     )
+            case .uploading:
+                if let missing = upload?.missing, !long {
+                    StorageWord("Waiting", tone: .warning)
+                        .help(String(localized: "Waiting for \(missing)"))
+                }
+                else if upload?.missing == nil,
+                    upload?.progress.activity == .uploading
+                {
+                    StorageUploadingChipContainer(releaseId: releaseId)
+                }
+                else if long {
+                    StorageWord(verbatim: BridgeUploadActivity.queued.phaseText)
+                }
+                else {
+                    StorageWord("Queued")
+                }
+            case .pinning(.queued):
+                queuedDownload(.pin)
+            case .movingToThisDevice(.queued):
+                queuedDownload(.moveToThisDevice)
+            case .pinning(.running):
+                StoragePinningChipContainer(releaseId: releaseId)
+            case .movingToThisDevice(.running):
+                StorageMovingToThisDeviceChipContainer(
+                    releaseId: releaseId,
+                    label: long
+                        ? Text(
+                            verbatim: BridgeReleaseStorageAction
+                                .moveToThisDevice
+                                .transferLabel
+                        )
+                        : Text("Moving")
                 )
-        case .uploading:
-            if let missing = upload?.missing, !long {
-                StorageWord("Waiting", tone: .warning)
-                    .help(String(localized: "Waiting for \(missing)"))
+            case .onOneDevice:
+                StorageWord("Local")
+            case .pinned:
+                StorageWord("Pinned")
+            case .inStorage:
+                StorageWord("Cloud")
             }
-            else if upload?.missing == nil,
-                upload?.progress.activity == .uploading
-            {
-                StorageUploadingChipContainer(releaseId: releaseId)
-            }
-            else if long {
-                StorageWord(verbatim: BridgeUploadActivity.queued.phaseText)
-            }
-            else {
-                StorageWord("Queued")
-            }
-        case .pinning(.queued):
-            queuedDownload(.pin)
-        case .movingToThisDevice(.queued):
-            queuedDownload(.moveToThisDevice)
-        case .pinning(.running):
-            StoragePinningChipContainer(releaseId: releaseId)
-        case .movingToThisDevice(.running):
-            StorageMovingToThisDeviceChipContainer(
-                releaseId: releaseId,
-                label: long
-                    ? Text(
-                        verbatim: BridgeReleaseStorageAction.moveToThisDevice
-                            .transferLabel
-                    )
-                    : Text("Moving")
-            )
-        case .onOneDevice:
-            StorageWord("Local")
-        case .pinned:
-            StorageWord("Pinned")
-        case .inStorage:
-            StorageWord("Cloud")
         }
+        .countsLayout(countsBody)
     }
 
     @ViewBuilder
@@ -89,6 +96,9 @@ struct MacStorageChip: View {
 /// A storage state that stands still, as a word in the row's text: primary
 /// text, or a problem's tone colour, in the cell text role.
 private struct StorageWord: View {
+    @CountsBody(StorageWord.self)
+    private var countsBody
+
     let text: Text
     let tone: StatusTone?
 
@@ -107,12 +117,16 @@ private struct StorageWord: View {
             .themeText(.cell)
             .lineLimit(1)
             .foregroundStyle(tone?.color ?? Theme.textPrimary)
+            .countsLayout(countsBody)
     }
 }
 
 /// An uploading release's chip, filled as far as the release's upload has
 /// come while any file is being sent.
 struct StorageUploadingChipContainer: View {
+    @CountsBody(StorageUploadingChipContainer.self)
+    private var countsBody
+
     let releaseId: String
     @Environment(OutboxStore.self)
     private var outboxStore
@@ -122,12 +136,16 @@ struct StorageUploadingChipContainer: View {
             label: "Uploading",
             fill: .upload(outboxStore.uploadProgress(forRelease: releaseId))
         )
+        .countsLayout(countsBody)
     }
 }
 
 /// A pinning release's chip, filled as far as the release's download has
 /// come; a release still waiting its turn has moved nothing.
 struct StoragePinningChipContainer: View {
+    @CountsBody(StoragePinningChipContainer.self)
+    private var countsBody
+
     let releaseId: String
     @Environment(DownloadStore.self)
     private var downloadStore
@@ -137,12 +155,16 @@ struct StoragePinningChipContainer: View {
             label: "Pinning",
             fill: .pin(downloadStore.downloadProgress(forRelease: releaseId))
         )
+        .countsLayout(countsBody)
     }
 }
 
 /// A release moving to This Mac's chip, filled as far as its files have
 /// downloaded into the person's folder.
 struct StorageMovingToThisDeviceChipContainer: View {
+    @CountsBody(StorageMovingToThisDeviceChipContainer.self)
+    private var countsBody
+
     let releaseId: String
     let label: Text
     @Environment(DownloadStore.self)
@@ -155,5 +177,6 @@ struct StorageMovingToThisDeviceChipContainer: View {
                 downloadStore.moveToThisDeviceProgress(forRelease: releaseId)
             )
         )
+        .countsLayout(countsBody)
     }
 }

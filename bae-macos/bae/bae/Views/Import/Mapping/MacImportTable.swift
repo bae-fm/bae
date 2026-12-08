@@ -5,6 +5,9 @@ import SwiftUI
 /// release sheet alike: a heading for each side or disc, then its runs,
 /// each a track row or a CUE sheet's caption over the rows it carves.
 struct MacImportTable: View {
+    @CountsBody(MacImportTable.self)
+    private var countsBody
+
     let sides: [BridgeTrackTableSide]
     let actions: ReleaseTrackTableActions
     let editingCommands: EditingCommitCommands
@@ -40,6 +43,7 @@ struct MacImportTable: View {
             }
         }
         .scrollBounceBehavior(.basedOnSize, axes: .horizontal)
+        .countsLayout(countsBody)
     }
 
     private func sideHeader(_ text: String, index: Int) -> some View {

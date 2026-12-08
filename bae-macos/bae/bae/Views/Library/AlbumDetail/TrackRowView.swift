@@ -7,6 +7,9 @@ import SwiftUI
 /// that follows the pointer, flashes when a jump arrives at its track, plays on a double click
 /// and offers its context menu.
 struct TrackRowView: View {
+    @CountsBody(TrackRowView.self)
+    private var countsBody
+
     @Environment(UiStore.self)
     private var uiStore
     @Environment(AlbumDetailsReads.self)
@@ -106,6 +109,7 @@ struct TrackRowView: View {
                 from: .release
             )
         )
+        .countsLayout(countsBody)
     }
 
     /// The track's rating, with the heart the person just chose in place of

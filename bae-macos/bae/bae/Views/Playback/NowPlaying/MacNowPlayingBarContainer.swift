@@ -10,6 +10,9 @@ private let logger = Logger.bae("MacNowPlayingBarContainer")
 /// line never re-evaluates it: it hands the bar the store, whose line only the
 /// seek bar's view reads.
 struct MacNowPlayingBarContainer: View {
+    @CountsBody(MacNowPlayingBarContainer.self)
+    private var countsBody
+
     @Environment(Playback.self)
     var playback
     @Environment(Queue.self)
@@ -103,5 +106,6 @@ struct MacNowPlayingBarContainer: View {
                 ? AnyView(CastButton()) : AnyView(EmptyView()),
             playingTrack: np.display?.listed
         )
+        .countsLayout(countsBody)
     }
 }

@@ -4,6 +4,9 @@ import SwiftUI
 /// per pending record: what it is about over the reason, in plain words, with
 /// its diagnostic behind Details.
 public struct PendingRecordsView: View {
+    @CountsBody(PendingRecordsView.self)
+    private var countsBody
+
     public let records: [BridgePendingRecord]
 
     public init(records: [BridgePendingRecord]) {
@@ -14,11 +17,15 @@ public struct PendingRecordsView: View {
         ForEach(records, id: \.self) { record in
             PendingRecordRow(record: record)
         }
+        .countsLayout(countsBody)
     }
 }
 
 /// One row: the subject over the reason, with Details at the right.
 private struct PendingRecordRow: View {
+    @CountsBody(PendingRecordRow.self)
+    private var countsBody
+
     let record: BridgePendingRecord
 
     #if canImport(AppKit)
@@ -58,5 +65,6 @@ private struct PendingRecordRow: View {
         #if canImport(AppKit)
             .errorDetailsAlert(showErrorDetails.presented)
         #endif
+        .countsLayout(countsBody)
     }
 }

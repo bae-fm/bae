@@ -9,6 +9,9 @@ private let logger = Logger.bae("WelcomeView")
 /// its own state. A flow's `@State` starts fresh every time it appears, since
 /// every flow is entered from the chooser, so nothing leaks between flows.
 struct WelcomeView: View {
+    @CountsBody(WelcomeView.self)
+    private var countsBody
+
     /// A created, restored or joined library's open store, with the error a
     /// partly finished restore or join reported.
     let onLibraryReady: @MainActor (OpenedLibrary, BridgeError?) -> Void
@@ -90,27 +93,30 @@ struct WelcomeView: View {
     }
 
     var body: some View {
-        switch mode {
-        case .choose:
-            chooser
-                .task { await resumeUnfinished() }
-        case .create:
-            CreateNameView(
-                form: setup.createForm { onLibraryReady($0, nil) },
-                onCancel: { mode = .choose }
-            )
-        case .restoreSaved(let saved):
-            BootstrapCodeView(
-                form: codeForm(.restoreSaved(saved)),
-                onBack: { mode = .choose }
-            )
-        case .code(let scanning):
-            codeScreen(.code, scanning: scanning)
-        case .resume(let join):
-            codeScreen(.resume(join))
-        case .resumeRestore(let restore):
-            codeScreen(.resumeRestore(restore))
+        Group {
+            switch mode {
+            case .choose:
+                chooser
+                    .task { await resumeUnfinished() }
+            case .create:
+                CreateNameView(
+                    form: setup.createForm { onLibraryReady($0, nil) },
+                    onCancel: { mode = .choose }
+                )
+            case .restoreSaved(let saved):
+                BootstrapCodeView(
+                    form: codeForm(.restoreSaved(saved)),
+                    onBack: { mode = .choose }
+                )
+            case .code(let scanning):
+                codeScreen(.code, scanning: scanning)
+            case .resume(let join):
+                codeScreen(.resume(join))
+            case .resumeRestore(let restore):
+                codeScreen(.resumeRestore(restore))
+            }
         }
+        .countsLayout(countsBody)
     }
 
     private var chooser: some View {

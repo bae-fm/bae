@@ -4,6 +4,9 @@ import SwiftUI
 /// An album's Details sheet. It follows the release's own live read, whose
 /// rows core grouped, and `MacReleaseDetails` draws them.
 struct MacReleaseDetailsContainer: View {
+    @CountsBody(MacReleaseDetailsContainer.self)
+    private var countsBody
+
     @Environment(AlbumDetailsReads.self)
     private var reads
     @Environment(UiStore.self)
@@ -29,6 +32,7 @@ struct MacReleaseDetailsContainer: View {
         )
         .onAppear { show() }
         .onDisappear { reader?.close() }
+        .countsLayout(countsBody)
     }
 
     private func open(_ link: BridgePersonLink) {

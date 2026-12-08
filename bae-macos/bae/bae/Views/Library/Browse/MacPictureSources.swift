@@ -9,6 +9,9 @@ let pictureTileSize: CGFloat = 112
 /// A titled section of the pictures sheet: its name with how many pictures
 /// it lists after it, over a grid of tiles.
 struct PictureSection<Tiles: View>: View {
+    @CountsBody(PictureSection.self)
+    private var countsBody
+
     let title: Text
     var count: UInt32?
     @ViewBuilder
@@ -40,6 +43,7 @@ struct PictureSection<Tiles: View>: View {
                 spacing: ThemeSpace.section
             ) { tiles() }
         }
+        .countsLayout(countsBody)
     }
 }
 
@@ -47,6 +51,9 @@ struct PictureSection<Tiles: View>: View {
 /// over: a spinner while a source asks, its pictures once it answers, and one
 /// line that names the sources core could not reach.
 struct MacPictureSources: View {
+    @CountsBody(MacPictureSources.self)
+    private var countsBody
+
     /// The sections core answers, read here so an answer of one source
     /// redraws only the sections.
     let reader: AsyncSubscriptionReader<BridgePersonSourcePictures>
@@ -54,25 +61,28 @@ struct MacPictureSources: View {
     var pick: MacPictureGallery.Pick?
 
     var body: some View {
-        if let pictures = reader.value {
-            fetchingLine(pictures.asking)
-            ForEach(pictures.sections, id: \.source) { section in
-                self.section(section)
-            }
-            if let unreachable = pictures.unreachable {
-                Text(
-                    verbatim: String(
-                        localized:
-                            "bae cannot reach \(unreachable.named()) offline, so only kept pictures show."
+        Group {
+            if let pictures = reader.value {
+                fetchingLine(pictures.asking)
+                ForEach(pictures.sections, id: \.source) { section in
+                    self.section(section)
+                }
+                if let unreachable = pictures.unreachable {
+                    Text(
+                        verbatim: String(
+                            localized:
+                                "bae cannot reach \(unreachable.named()) offline, so only kept pictures show."
+                        )
                     )
-                )
-                .themeText(.body)
-                .foregroundStyle(Theme.textSecondary)
+                    .themeText(.body)
+                    .foregroundStyle(Theme.textSecondary)
+                }
+            }
+            else {
+                MacSpinner()
             }
         }
-        else {
-            MacSpinner()
-        }
+        .countsLayout(countsBody)
     }
 
     /// One line with a spinner naming the sources still asked.
@@ -162,6 +172,9 @@ struct MacPictureSources: View {
 
 /// A picture a source shows at an address, as core fetches it.
 struct RemotePicture: View {
+    @CountsBody(RemotePicture.self)
+    private var countsBody
+
     let address: String
 
     @Environment(PersonSources.self)
@@ -207,5 +220,6 @@ struct RemotePicture: View {
                 uiStore.showError(error)
             }
         }
+        .countsLayout(countsBody)
     }
 }

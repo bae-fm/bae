@@ -4,6 +4,9 @@ import SwiftUI
 /// A grid of album tiles on a person's page, each a `MacArtistAlbumTile`
 /// that opens the album.
 struct MacArtistAlbumGrid: View {
+    @CountsBody(MacArtistAlbumGrid.self)
+    private var countsBody
+
     let positions: Int
     /// The tile at a position, or `nil` while core's window lacks it.
     let entry: (Int) -> BridgeAlbumAppearance?
@@ -79,6 +82,7 @@ struct MacArtistAlbumGrid: View {
                 }
             }
         }
+        .countsLayout(countsBody)
     }
 
     private var gridColumns: [GridItem] {

@@ -7,6 +7,9 @@ import SwiftUI
 /// it is from and its actions: a kept picture offers Remove and Use as main, a
 /// source's picture offers Keep.
 struct MacPictureGallery: View {
+    @CountsBody(MacPictureGallery.self)
+    private var countsBody
+
     let personId: String
     /// The person's name, which the picked picture shows under it.
     let personName: String
@@ -91,6 +94,7 @@ struct MacPictureGallery: View {
             reader.close()
             writer.cancel()
         }
+        .countsLayout(countsBody)
     }
 
     private func content(_ kept: BridgePersonPictures) -> some View {

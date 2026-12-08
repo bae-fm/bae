@@ -4,6 +4,9 @@ import SwiftUI
 /// How much this Mac keeps: the total, one bar split by kind, and a line for
 /// each kind with its size. Draws what it is given and reads nothing else.
 struct MacStorageUsage: View {
+    @CountsBody(MacStorageUsage.self)
+    private var countsBody
+
     let usage: StorageUsage
 
     var body: some View {
@@ -19,6 +22,7 @@ struct MacStorageUsage: View {
             legend
         }
         .frame(maxWidth: .infinity, alignment: .leading)
+        .countsLayout(countsBody)
     }
 
     private var legend: some View {

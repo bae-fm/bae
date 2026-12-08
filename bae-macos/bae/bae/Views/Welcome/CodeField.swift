@@ -5,6 +5,9 @@ import SwiftUI
 /// tall and monospaced, showing the code in groups of four with a space
 /// between, as Settings shows a restore code.
 struct CodeField: View {
+    @CountsBody(CodeField.self)
+    private var countsBody
+
     @Bindable
     var form: BootstrapCodeForm
 
@@ -19,5 +22,6 @@ struct CodeField: View {
             multiline: true,
             focusesOnAppear: true
         )
+        .countsLayout(countsBody)
     }
 }

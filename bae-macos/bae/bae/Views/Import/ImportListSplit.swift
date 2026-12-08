@@ -37,10 +37,14 @@ struct ImportListSplit<List: View, Pane: View>: NSViewRepresentable {
 /// A part of the split, which draws its content in its own body, so that
 /// what the content reads of observed state reruns this body and no other.
 private struct SplitPart<Content: View>: View {
+    @CountsBody(SplitPart.self)
+    private var countsBody
+
     let content: () -> Content
 
     var body: some View {
         content()
+            .countsLayout(countsBody)
     }
 }
 

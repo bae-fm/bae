@@ -6,6 +6,9 @@ import SwiftUI
 /// while a problem the person hasn't dismissed is listed, nothing otherwise.
 /// Clicking it opens the Activity panel in a popover.
 struct MacActivityButton: View {
+    @CountsBody(MacActivityButton.self)
+    private var countsBody
+
     @Environment(SyncActivityStore.self)
     private var store
     @Environment(SubsonicStore.self)
@@ -109,6 +112,7 @@ struct MacActivityButton: View {
                 listShown = false
             }
         }
+        .countsLayout(countsBody)
     }
 
     private func openSubsonicSettings() {
@@ -126,6 +130,9 @@ struct MacActivityButton: View {
 /// a queue while bytes move, so the spinner and the pause never show
 /// together.
 private struct ActivityGlyph: View {
+    @CountsBody(ActivityGlyph.self)
+    private var countsBody
+
     let moving: Bool
     let held: Bool
     let needsAttention: Bool
@@ -144,12 +151,16 @@ private struct ActivityGlyph: View {
                     .themeIcon(.large)
             }
         }
+        .countsLayout(countsBody)
     }
 }
 
 /// The popover's body: the list inset as the boards draw it (4 above, 14 at
 /// the sides and below), scrolling once it is taller than the popover allows.
 private struct ActivityPanel<Content: View>: View {
+    @CountsBody(ActivityPanel.self)
+    private var countsBody
+
     @ViewBuilder
     let content: Content
 
@@ -166,5 +177,6 @@ private struct ActivityPanel<Content: View>: View {
                 .frame(width: Self.width)
         }
         .frame(width: Self.width)
+        .countsLayout(countsBody)
     }
 }

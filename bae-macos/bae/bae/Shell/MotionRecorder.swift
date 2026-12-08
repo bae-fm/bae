@@ -2,6 +2,7 @@
 // and reads what it records.
 #if DEBUG
     import AppKit
+    import BaeKit
     import CoreMedia
     import CoreVideo
     import Observation
@@ -59,9 +60,15 @@
         private var storedTitles: [String: String] = [:]
         @ObservationIgnored
         private var storedWork: [Work: Int] = [:]
+        /// The counter of the SwiftUI work of the window's views, which the
+        /// window's environment gives them with the recorder
+        /// (`motionRecorder(_:)`).
+        @ObservationIgnored
+        let viewWork = ViewWorkCounter()
 
-        /// Work in SwiftUI that a test counts, to learn that a change of the
-        /// window's size, or a scroll, reached no SwiftUI view.
+        /// Work of the window, other than a SwiftUI view's own (`viewWork`),
+        /// that a test counts: SwiftUI's input to the window's AppKit views,
+        /// and the grid's updates of its album tiles.
         enum Work: Hashable {
             /// The main window gave its hosting views new roots.
             case windowRoots
@@ -74,31 +81,9 @@
             /// An album tile of the grid entered or left the selection, which
             /// shows or hides its tint.
             case cardTint
-            /// A row of the import track table drew its body.
-            case trackRowBody
-            /// The body of the library heading's view name ran, as it does
-            /// when what it draws changes.
-            case headingBody
             /// The heading over the Library's pages got new input from
             /// SwiftUI, as it does each time the Library's body runs.
             case pageHeadingInput
-            /// The person page's body ran.
-            case personPageBody
-            /// The body of a section's See all on a person's page ran.
-            case personSeeAllBody
-            /// A playlist's list of entries ran its body.
-            case playlistListBody
-            /// A browse list's body ran.
-            case browseListBody
-            /// The body of History's list of plays ran.
-            case historyPlaysBody
-            /// A queue lane's body ran.
-            case queueSectionBody
-            /// The welcome screen's content was built again, as it is when
-            /// the screen's body runs.
-            case welcomeContent
-            /// The bulk selection pane's card was built again.
-            case bulkCard
         }
 
         /// The layout passes of the album grid so far, in order.

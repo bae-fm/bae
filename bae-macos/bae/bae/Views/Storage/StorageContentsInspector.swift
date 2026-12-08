@@ -6,6 +6,9 @@ import SwiftUI
 /// Detail observation lives here so list rows depend only on their summary
 /// projection.
 struct StorageContentsInspector: View {
+    @CountsBody(StorageContentsInspector.self)
+    private var countsBody
+
     @Environment(StorageReads.self)
     private var storageReads
 
@@ -82,6 +85,7 @@ struct StorageContentsInspector: View {
             reader?.close()
             fileReader?.close()
         }
+        .countsLayout(countsBody)
     }
 
     private func fileList(_ inspector: BridgeStorageInspector) -> some View {

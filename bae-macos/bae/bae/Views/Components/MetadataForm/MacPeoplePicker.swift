@@ -12,6 +12,9 @@ import SwiftUI
 /// people's place until they answer and one line naming a catalog bae cannot
 /// reach.
 struct MacPeoplePicker: View {
+    @CountsBody(MacPeoplePicker.self)
+    private var countsBody
+
     let field: BridgeArtistField?
     let artistSearch: ArtistSearchOpener
     let onChange: ([BridgeCredited]) -> Void
@@ -119,6 +122,7 @@ struct MacPeoplePicker: View {
             await Task.untilCancelled()
             opened.close()
         }
+        .countsLayout(countsBody)
     }
 
     /// One person the search found: their picture and name, and the other

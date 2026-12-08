@@ -12,6 +12,9 @@ private let logger = Logger.bae("MacPinField")
 /// every box is red and the error is the line under them. Disabled, the field
 /// dims and takes nothing.
 struct MacPinField: View {
+    @CountsBody(MacPinField.self)
+    private var countsBody
+
     /// How many digits the PIN has, as core states it.
     let digits: Int
     /// The digits typed so far.
@@ -62,6 +65,7 @@ struct MacPinField: View {
             }
         }
         .opacity(isEnabled ? 1 : ThemeOpacity.off)
+        .countsLayout(countsBody)
     }
 
     private func cell(_ index: Int) -> some View {

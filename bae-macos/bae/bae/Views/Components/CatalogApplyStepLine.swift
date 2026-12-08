@@ -6,6 +6,9 @@ import SwiftUI
 /// `apply`. While the apply waits on no read, the line stays in the layout
 /// with no height and draws nothing.
 struct CatalogApplyStepLine: View {
+    @CountsBody(CatalogApplyStepLine.self)
+    private var countsBody
+
     /// Where the line reads the apply's step; `nil` while no apply runs.
     let apply: (any CatalogApplySource)?
     /// The space above and below the line while it shows a step; a line with
@@ -20,6 +23,7 @@ struct CatalogApplyStepLine: View {
             // subscription's own nil says no apply waits on a read.
             content: { step in Self.line(step ?? nil, space: space) }
         )
+        .countsLayout(countsBody)
     }
 
     /// The line for `step`: its title over the bar, or nothing, with no

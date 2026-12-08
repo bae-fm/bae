@@ -3,6 +3,9 @@ import BaeKit
 import SwiftUI
 
 struct MacSearchCard: View {
+    @CountsBody(MacSearchCard.self)
+    private var countsBody
+
     /// The card's width, which the overlay reads to align it under the field.
     static let width: CGFloat = 440
 
@@ -43,6 +46,7 @@ struct MacSearchCard: View {
         // Hidden until the list is measured, so it never shows as a sliver.
         .opacity(showsEmptyState || contentHeight > 0 ? 1 : 0)
         .clearsPicksWhenShown()
+        .countsLayout(countsBody)
     }
 
     /// Whether the card shows the no-results state.
@@ -160,6 +164,9 @@ struct MacSearchCard: View {
 /// its album, cmd-click and shift-click pick it with the other tracks the
 /// search found, and its menu and drag are the track list's.
 private struct SearchTrackRow: View {
+    @CountsBody(SearchTrackRow.self)
+    private var countsBody
+
     let track: BridgeListedTrack
     /// The list of the tracks the search found, which core reads the order of
     /// the card's tracks from.
@@ -194,5 +201,6 @@ private struct SearchTrackRow: View {
         .accessibilityAction { onSelect() }
         .picksTrack(track.trackId, in: list)
         .listedTrackMenu(track, picksIn: list)
+        .countsLayout(countsBody)
     }
 }

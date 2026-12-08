@@ -4,24 +4,30 @@ import SwiftUI
 /// A playlist's picture: one cover filling the square, or four covers as a
 /// 2×2 square. A missing cover draws the missing-art tile in its place.
 struct PlaylistPicture: View {
+    @CountsBody(PlaylistPicture.self)
+    private var countsBody
+
     let cover: BridgePlaylistCover
     let size: CGFloat
 
     var body: some View {
-        switch cover {
-        case .single(let cover):
-            Artwork(imageRef: cover, pointSize: size, cornerRadius: nil)
+        Group {
+            switch cover {
+            case .single(let cover):
+                Artwork(imageRef: cover, pointSize: size, cornerRadius: nil)
+                    .frame(width: size, height: size)
+            case .grid(let covers):
+                // The board's grid splits at the exact half: a 103 pt picture
+                // has 51.5 pt of covers on each side of the split.
+                let cell = size / 2
+                VStack(spacing: 0) {
+                    row(covers, from: 0, cell: cell)
+                    row(covers, from: 2, cell: cell)
+                }
                 .frame(width: size, height: size)
-        case .grid(let covers):
-            // The board's grid splits at the exact half: a 103 pt picture
-            // has 51.5 pt of covers on each side of the split.
-            let cell = size / 2
-            VStack(spacing: 0) {
-                row(covers, from: 0, cell: cell)
-                row(covers, from: 2, cell: cell)
             }
-            .frame(width: size, height: size)
         }
+        .countsLayout(countsBody)
     }
 
     private func row(

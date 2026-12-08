@@ -4,6 +4,9 @@ import SwiftUI
 /// The transport row: shuffle, previous, play and pause, next, repeat. While
 /// core has not said the repeat mode, repeat's place stays empty.
 struct MacTransport: View {
+    @CountsBody(MacTransport.self)
+    private var countsBody
+
     /// The room one icon control takes, holding a control's place while
     /// there is nothing to show in it.
     static var controlSpace: some View {
@@ -54,6 +57,7 @@ struct MacTransport: View {
                 Self.controlSpace
             }
         }
+        .countsLayout(countsBody)
     }
 
     private func repeatButton(_ repeatMode: BridgeRepeatMode) -> some View {

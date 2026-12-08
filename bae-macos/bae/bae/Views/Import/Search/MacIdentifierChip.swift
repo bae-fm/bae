@@ -69,6 +69,9 @@ extension Color {
 
 /// One identifier in the band: its kind and its value.
 struct MacIdentifierChip<Trailing: View>: View {
+    @CountsBody(MacIdentifierChip.self)
+    private var countsBody
+
     let label: String
     var value: String?
     /// What the chip draws where it holds several values: the first, then +N.
@@ -88,27 +91,30 @@ struct MacIdentifierChip<Trailing: View>: View {
     let trailing: Trailing
 
     var body: some View {
-        if let onPress, separatesTrailing {
-            MacIdentifierChipFrame(style: style) {
-                // The label and value stay elements of their own, which a
-                // button around them would hide, so the toggle is the
-                // parts' own action.
-                HStack(spacing: ThemeSpace.compact) { parts }
-                    .contentShape(Rectangle())
-                    .onTapGesture(perform: onPress)
-                    .accessibilityElement(children: .contain)
-                    .accessibilityAction(.default, onPress)
-                trailing
-                    .fixedSize(horizontal: true, vertical: false)
+        Group {
+            if let onPress, separatesTrailing {
+                MacIdentifierChipFrame(style: style) {
+                    // The label and value stay elements of their own, which a
+                    // button around them would hide, so the toggle is the
+                    // parts' own action.
+                    HStack(spacing: ThemeSpace.compact) { parts }
+                        .contentShape(Rectangle())
+                        .onTapGesture(perform: onPress)
+                        .accessibilityElement(children: .contain)
+                        .accessibilityAction(.default, onPress)
+                    trailing
+                        .fixedSize(horizontal: true, vertical: false)
+                }
+            }
+            else if let onPress {
+                Button(action: onPress) { content }
+                    .buttonStyle(.accentPlain)
+            }
+            else {
+                content
             }
         }
-        else if let onPress {
-            Button(action: onPress) { content }
-                .buttonStyle(.accentPlain)
-        }
-        else {
-            content
-        }
+        .countsLayout(countsBody)
     }
 
     private var content: some View {
@@ -134,6 +140,9 @@ struct MacIdentifierChip<Trailing: View>: View {
 
 /// The chip's box: its look's fill or outline, and the room round its parts.
 struct MacIdentifierChipFrame<Content: View>: View {
+    @CountsBody(MacIdentifierChipFrame.self)
+    private var countsBody
+
     let style: MacIdentifierChipStyle
     /// Whether the chip's parts stay separate elements for accessibility. A
     /// chip of one part, as the dash chip's name, is that part's element.
@@ -160,6 +169,7 @@ struct MacIdentifierChipFrame<Content: View>: View {
         .contentShape(RoundedRectangle(cornerRadius: ThemeRadius.chip))
         .onHover { isHovered = $0 }
         .accessibilityChildren(containing: containsParts)
+        .countsLayout(countsBody)
     }
 
     private var fill: Color {
@@ -232,6 +242,9 @@ struct MacIdentifierChipValues: Equatable {
 
 /// A chip's value on its inset: the background at 70%, in the detail type.
 struct IdentifierValueText: View {
+    @CountsBody(IdentifierValueText.self)
+    private var countsBody
+
     let value: String
     let style: MacIdentifierChipStyle
 
@@ -241,6 +254,7 @@ struct IdentifierValueText: View {
             .foregroundStyle(style.valueColor)
             .cutLine(.prose)
             .identifierInset()
+            .countsLayout(countsBody)
     }
 }
 
@@ -272,6 +286,9 @@ extension View {
 /// The first value of a chip and, behind +N, a popover with them all. No
 /// value in it is a button.
 private struct MacIdentifierMoreValues: View {
+    @CountsBody(MacIdentifierMoreValues.self)
+    private var countsBody
+
     let list: MacIdentifierChipValues
     let style: MacIdentifierChipStyle
 
@@ -297,6 +314,7 @@ private struct MacIdentifierMoreValues: View {
                 }
             }
         }
+        .countsLayout(countsBody)
     }
 }
 
@@ -304,6 +322,9 @@ private struct MacIdentifierMoreValues: View {
 /// with a group space round it, set in the popover's 14 points at the sides
 /// and below and 4 above, as the board draws it.
 struct MacIdentifierValuesPopover: View {
+    @CountsBody(MacIdentifierValuesPopover.self)
+    private var countsBody
+
     let lines: [String]
 
     var body: some View {
@@ -319,6 +340,7 @@ struct MacIdentifierValuesPopover: View {
         .padding(.horizontal, ThemeSpace.group + ThemeSpace.line)
         .padding(.top, ThemeSpace.inline)
         .padding(.bottom, ThemeSpace.group + ThemeSpace.line)
+        .countsLayout(countsBody)
     }
 }
 
@@ -326,29 +348,35 @@ struct MacIdentifierValuesPopover: View {
 /// as core says: nothing once every lookup answered, as the chip's look shows
 /// what they found.
 struct ChipTrailing: View {
+    @CountsBody(ChipTrailing.self)
+    private var countsBody
+
     let state: BridgeChipTrailing
     let onRetry: () -> Void
 
     var body: some View {
-        switch state {
-        case .nothing:
-            EmptyView()
-        case .searching:
-            ChipWait.searching
-        case .failed(let failure):
-            HStack(spacing: ThemeSpace.compact) {
-                IdentifierWarning()
-                    .help(failure.badgeLine)
-                Button(action: onRetry) {
-                    Image(systemName: "arrow.clockwise")
-                        .themeIcon(.small)
-                        .foregroundStyle(Theme.accent)
+        Group {
+            switch state {
+            case .nothing:
+                EmptyView()
+            case .searching:
+                ChipWait.searching
+            case .failed(let failure):
+                HStack(spacing: ThemeSpace.compact) {
+                    IdentifierWarning()
+                        .help(failure.badgeLine)
+                    Button(action: onRetry) {
+                        Image(systemName: "arrow.clockwise")
+                            .themeIcon(.small)
+                            .foregroundStyle(Theme.accent)
+                    }
+                    .buttonStyle(.accentPlain)
+                    .accessibilityLabel("Retry")
+                    .help("Retry")
                 }
-                .buttonStyle(.accentPlain)
-                .accessibilityLabel("Retry")
-                .help("Retry")
             }
         }
+        .countsLayout(countsBody)
     }
 }
 
@@ -373,20 +401,28 @@ extension MacIdentifierChipStyle {
 
 /// The dash that says nothing ran here.
 struct IdentifierDash: View {
+    @CountsBody(IdentifierDash.self)
+    private var countsBody
+
     var body: some View {
         RoundedRectangle(cornerRadius: ThemeRadius.bar)
             .fill(Theme.hairlineStrong)
             .frame(width: 8, height: 1.5)
+            .countsLayout(countsBody)
     }
 }
 
 /// The mark a signal carries when reading its input failed.
 struct IdentifierWarning: View {
+    @CountsBody(IdentifierWarning.self)
+    private var countsBody
+
     var body: some View {
         Image(systemName: "exclamationmark.circle")
             .themeIcon(.small)
             .foregroundStyle(Theme.warning)
             .accessibilityLabel("Failed")
+            .countsLayout(countsBody)
     }
 }
 
@@ -394,6 +430,9 @@ struct IdentifierWarning: View {
 /// asked: what it waits on. Each initializer that takes the state a chip shows
 /// fails for a state that is not a wait.
 struct ChipWait: View {
+    @CountsBody(ChipWait.self)
+    private var countsBody
+
     let words: String
 
     /// A Disc ID still being read off the folder's rip logs and CUE sheets.
@@ -457,11 +496,15 @@ struct ChipWait: View {
             .themeText(.chip)
             .foregroundStyle(Theme.textTertiary)
             .fixedSize()
+            .countsLayout(countsBody)
     }
 }
 
 /// A chip closing the band while the artwork is still being read.
 struct ScanningChip: View {
+    @CountsBody(ScanningChip.self)
+    private var countsBody
+
     let wait: ChipWait
 
     var body: some View {
@@ -472,11 +515,15 @@ struct ScanningChip: View {
                 Theme.hover,
                 in: RoundedRectangle(cornerRadius: ThemeRadius.chip)
             )
+            .countsLayout(countsBody)
     }
 }
 
 /// The caption naming the value after it.
 struct IdentifierLabel: View {
+    @CountsBody(IdentifierLabel.self)
+    private var countsBody
+
     let text: String
     var style: MacIdentifierChipStyle = .on
 
@@ -485,5 +532,6 @@ struct IdentifierLabel: View {
             .themeText(.chip)
             .foregroundStyle(style.nameColor)
             .fixedSize()
+            .countsLayout(countsBody)
     }
 }

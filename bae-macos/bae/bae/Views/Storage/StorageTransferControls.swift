@@ -4,6 +4,9 @@ import SwiftUI
 /// The selected release's own transfers, as the inspector read them: its
 /// download, its export, its upload. Pausing a whole queue is the footer's.
 struct StorageTransferControls: View {
+    @CountsBody(StorageTransferControls.self)
+    private var countsBody
+
     @Environment(OutputStore.self)
     private var outputStore
     @Environment(Downloads.self)
@@ -28,6 +31,7 @@ struct StorageTransferControls: View {
                 transfer(item, now: now)
             }
         }
+        .countsLayout(countsBody)
     }
 
     @ViewBuilder

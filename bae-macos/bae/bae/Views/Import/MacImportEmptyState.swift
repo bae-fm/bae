@@ -4,6 +4,9 @@ import SwiftUI
 /// The Import tab with no folder watched: what to do, Import Folder, which opens
 /// the folder picker, and Add Discogs Key while Discogs can't be asked.
 struct MacImportEmptyState: View {
+    @CountsBody(MacImportEmptyState.self)
+    private var countsBody
+
     @Environment(UiStore.self)
     private var uiStore
 
@@ -21,5 +24,6 @@ struct MacImportEmptyState: View {
         }
         .padding(ThemeSpace.page)
         .frame(maxWidth: .infinity, maxHeight: .infinity)
+        .countsLayout(countsBody)
     }
 }

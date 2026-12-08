@@ -3,6 +3,9 @@ import SwiftUI
 
 /// The close control shared by docked panes and expanded detail cards.
 struct MacCloseButton: View {
+    @CountsBody(MacCloseButton.self)
+    private var countsBody
+
     let onClose: () -> Void
 
     var body: some View {
@@ -16,5 +19,6 @@ struct MacCloseButton: View {
         .buttonStyle(.accentPlain)
         .help("Close")
         .accessibilityLabel("Close")
+        .countsLayout(countsBody)
     }
 }

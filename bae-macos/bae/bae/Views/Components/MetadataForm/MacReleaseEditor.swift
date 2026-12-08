@@ -7,6 +7,9 @@ import SwiftUI
 /// with Unlink; then the release's images, its track table and its Files
 /// list. The two hosts differ only in the action row.
 struct MacReleaseEditor<Search: View>: View {
+    @CountsBody(MacReleaseEditor.self)
+    private var countsBody
+
     let actionRow: ReleaseEditorActionRow
     let commands: ReleaseEditorCommands
     let card: ReleaseEditorCard
@@ -44,49 +47,68 @@ struct MacReleaseEditor<Search: View>: View {
             FilesSection(tracks: tracks)
                 .disabled(!editable)
         }
+        .countsLayout(countsBody)
     }
 }
 
 /// The release's images. The section reads them in its own body, so a change
 /// to them redraws the section alone.
 private struct ImagesSection: View {
+    @CountsBody(ImagesSection.self)
+    private var countsBody
+
     let tracks: ReleaseEditorTracks
 
     var body: some View {
-        if let images = tracks.images() {
-            MacImportImages(images: images)
+        Group {
+            if let images = tracks.images() {
+                MacImportImages(images: images)
+            }
         }
+        .countsLayout(countsBody)
     }
 }
 
 /// The track table, which reads the sides in its own body.
 private struct TrackTableSection: View {
+    @CountsBody(TrackTableSection.self)
+    private var countsBody
+
     let tracks: ReleaseEditorTracks
     let editingCommands: EditingCommitCommands
 
     var body: some View {
-        if let sides = tracks.sides() {
-            MacImportTable(
-                sides: sides,
-                actions: tracks.actions,
-                editingCommands: editingCommands
-            )
+        Group {
+            if let sides = tracks.sides() {
+                MacImportTable(
+                    sides: sides,
+                    actions: tracks.actions,
+                    editingCommands: editingCommands
+                )
+            }
         }
+        .countsLayout(countsBody)
     }
 }
 
 /// The Files list, which reads the files in its own body.
 private struct FilesSection: View {
+    @CountsBody(FilesSection.self)
+    private var countsBody
+
     let tracks: ReleaseEditorTracks
 
     var body: some View {
-        if let files = tracks.files() {
-            MacReleaseFiles(
-                rows: files,
-                onOpenDocument: tracks.actions.sheetCaption.open,
-                sheetActions: tracks.actions.sheetCaption
-            )
+        Group {
+            if let files = tracks.files() {
+                MacReleaseFiles(
+                    rows: files,
+                    onOpenDocument: tracks.actions.sheetCaption.open,
+                    sheetActions: tracks.actions.sheetCaption
+                )
+            }
         }
+        .countsLayout(countsBody)
     }
 }
 
@@ -236,19 +258,28 @@ struct ReleaseEditorTracks {
 
 /// The catalogs' records line, which reads the records in its own body.
 private struct RecordsSection<Line: View>: View {
+    @CountsBody(RecordsSection.self)
+    private var countsBody
+
     let card: ReleaseEditorCard
     let line: ([BridgeReleaseRecord]) -> Line
 
     var body: some View {
-        if let records = card.records() {
-            line(records)
+        Group {
+            if let records = card.records() {
+                line(records)
+            }
         }
+        .countsLayout(countsBody)
     }
 }
 
 /// The editor's card: the identify bar and the action row, their notices,
 /// the header, and the records with Unlink.
 private struct ReleaseEditorCardView: View {
+    @CountsBody(ReleaseEditorCardView.self)
+    private var countsBody
+
     let actionRow: ReleaseEditorActionRow
     let commands: ReleaseEditorCommands
     let card: ReleaseEditorCard
@@ -262,48 +293,53 @@ private struct ReleaseEditorCardView: View {
     private var confirming: ReleaseMetadataCommand?
 
     var body: some View {
-        VStack(alignment: .leading, spacing: ReleaseMetadataLayout.blockSpacing)
-        {
-            MacIdentifyBar(
-                spacing: ThemeSpace.related,
-                identifyDisabled: commands.identifyDisabled,
-                onAutomatic: commands.identifyAutomatically,
-                onSearch: commands.search,
-                onMetadataCommand: { confirming = $0 },
-                trailing: { trailing }
-            )
-            .disabled(!editable)
-            notices
-            CardHeader(
-                card: card,
-                editingCommands: editingCommands,
-                artistSearch: library.artistSearch,
-                canPickAlbum: editable
-            )
-            .disabled(!editable)
-            // The catalogs that describe the release end the card, under
-            // their own divider, beside the way to unlink them.
-            RecordsSection(card: card, line: recordsLine)
+        Group {
+            VStack(
+                alignment: .leading,
+                spacing: ReleaseMetadataLayout.blockSpacing
+            ) {
+                MacIdentifyBar(
+                    spacing: ThemeSpace.related,
+                    identifyDisabled: commands.identifyDisabled,
+                    onAutomatic: commands.identifyAutomatically,
+                    onSearch: commands.search,
+                    onMetadataCommand: { confirming = $0 },
+                    trailing: { trailing }
+                )
+                .disabled(!editable)
+                notices
+                CardHeader(
+                    card: card,
+                    editingCommands: editingCommands,
+                    artistSearch: library.artistSearch,
+                    canPickAlbum: editable
+                )
+                .disabled(!editable)
+                // The catalogs that describe the release end the card, under
+                // their own divider, beside the way to unlink them.
+                RecordsSection(card: card, line: recordsLine)
+            }
+            .padding(.vertical, ThemeSpace.edge)
+            .padding(.horizontal, ThemeSpace.section)
+            .frame(maxWidth: .infinity, alignment: .leading)
+            .card()
+            .macAlert(item: $confirming) { command in
+                (
+                    MacAlertWords(
+                        Text(command.question),
+                        message: Text(command.consequence)
+                    ),
+                    [
+                        MacAlertButton(
+                            Text(command.title),
+                            role: .destructive
+                        ) { commands.metadataCommand(command) },
+                        MacAlertButton(Text("Cancel"), role: .cancel),
+                    ]
+                )
+            }
         }
-        .padding(.vertical, ThemeSpace.edge)
-        .padding(.horizontal, ThemeSpace.section)
-        .frame(maxWidth: .infinity, alignment: .leading)
-        .card()
-        .macAlert(item: $confirming) { command in
-            (
-                MacAlertWords(
-                    Text(command.question),
-                    message: Text(command.consequence)
-                ),
-                [
-                    MacAlertButton(
-                        Text(command.title),
-                        role: .destructive
-                    ) { commands.metadataCommand(command) },
-                    MacAlertButton(Text("Cancel"), role: .cancel),
-                ]
-            )
-        }
+        .countsLayout(countsBody)
     }
 
     @ViewBuilder
@@ -372,6 +408,9 @@ private struct ReleaseEditorCardView: View {
 /// The warning that the import leaves audio files out, naming each, with the
 /// way to pick another release.
 private struct LeftOutAudioNotice: View {
+    @CountsBody(LeftOutAudioNotice.self)
+    private var countsBody
+
     let leftOut: BridgeLeftOutAudio
     /// Show the typed search.
     let pickAnother: () -> Void
@@ -384,6 +423,7 @@ private struct LeftOutAudioNotice: View {
             tone: .warning,
             action: ErrorAction("Pick another release…", perform: pickAnother)
         )
+        .countsLayout(countsBody)
     }
 
     private var advice: String {
@@ -401,26 +441,36 @@ private struct LeftOutAudioNotice: View {
 
 /// A form's Cancel and Save, read in their own body.
 private struct SaveRowControls: View {
+    @CountsBody(SaveRowControls.self)
+    private var countsBody
+
     let row: ReleaseSaveRow
 
     var body: some View {
         row.controls()
+            .countsLayout(countsBody)
     }
 }
 
 /// The step of a catalog apply and the failure of the last save or check,
 /// read in their own body.
 private struct SaveRowNotices: View {
+    @CountsBody(SaveRowNotices.self)
+    private var countsBody
+
     let row: ReleaseSaveRow
 
     var body: some View {
-        if let applying = row.applying() {
-            CatalogApplyStepLine(apply: applying.apply)
+        Group {
+            if let applying = row.applying() {
+                CatalogApplyStepLine(apply: applying.apply)
+            }
+            if let notice = row.notice() {
+                MacNotice(error: notice)
+                    .frame(maxWidth: .infinity, alignment: .leading)
+            }
         }
-        if let notice = row.notice() {
-            MacNotice(error: notice)
-                .frame(maxWidth: .infinity, alignment: .leading)
-        }
+        .countsLayout(countsBody)
     }
 }
 
@@ -428,6 +478,9 @@ private struct SaveRowNotices: View {
 /// in its own body, so a change to them redraws the header alone and not the
 /// editor around it.
 private struct CardHeader: View {
+    @CountsBody(CardHeader.self)
+    private var countsBody
+
     let card: ReleaseEditorCard
     let editingCommands: EditingCommitCommands
     let artistSearch: ArtistSearchOpener
@@ -463,6 +516,7 @@ private struct CardHeader: View {
                 }
             }
         )
+        .countsLayout(countsBody)
     }
 }
 
@@ -470,6 +524,9 @@ private struct CardHeader: View {
 /// opens Change cover when there is artwork to pick from, and a folder image
 /// dropped on it becomes the cover where the host takes one.
 struct ReleaseCoverWell: View {
+    @CountsBody(ReleaseCoverWell.self)
+    private var countsBody
+
     let coverContent: ImageContent?
     /// Open Change cover; `nil` where there is no artwork to pick from.
     let onEditCover: (() -> Void)?
@@ -515,5 +572,6 @@ struct ReleaseCoverWell: View {
         } isTargeted: {
             dropTargeted = $0
         }
+        .countsLayout(countsBody)
     }
 }

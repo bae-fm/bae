@@ -3,6 +3,9 @@ import SwiftUI
 /// A heading over a box of rows, with a footer under the box: one section of
 /// a settings form.
 public struct MacSection<Header: View, Content: View, Footer: View>: View {
+    @CountsBody(MacSection.self)
+    private var countsBody
+
     private let header: Header
     private let content: Content
     private let footer: Footer
@@ -18,6 +21,8 @@ public struct MacSection<Header: View, Content: View, Footer: View>: View {
     }
 
     public var body: some View {
+        // swiftlint:disable:next redundant_discardable_let
+        let _ = countsBody
         Section {
             content
         } header: {

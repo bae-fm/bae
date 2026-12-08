@@ -8,6 +8,9 @@ import SwiftUI
 /// and the sections that apply, each with its count. A section's See all
 /// shows its whole list in the page's place.
 struct MacPersonPage: View {
+    @CountsBody(MacPersonPage.self)
+    private var countsBody
+
     let personId: String
 
     @Environment(Library.self)
@@ -29,8 +32,6 @@ struct MacPersonPage: View {
     /// resize reruns the page only when it changes this count.
     @State
     private var columns = 0
-    @Environment(\.motionRecorder)
-    private var motionRecorder
 
     private static var pictureSize: CGFloat { 120 }
     /// The sidebar's width: its links' 150-point column and the 24 points
@@ -38,11 +39,8 @@ struct MacPersonPage: View {
     private static var sidebarWidth: CGFloat { 174 }
 
     var body: some View {
-        #if DEBUG
-            motionRecorder?.did(.personPageBody)
-        #endif
         // The clear base keeps the card's size while no value has arrived.
-        return ZStack(alignment: .topLeading) {
+        ZStack(alignment: .topLeading) {
             Color.clear
             if let seeAll = session.seeAll, seeAll.personId == personId {
                 MacPersonSeeAll(seeAll: seeAll)
@@ -72,6 +70,7 @@ struct MacPersonPage: View {
         .macAlert(item: $pendingLink) { link in
             OpenLinkConfirmation.alert(for: link) { open(link) }
         }
+        .countsLayout(countsBody)
     }
 
     private struct SectionsRead: Hashable {

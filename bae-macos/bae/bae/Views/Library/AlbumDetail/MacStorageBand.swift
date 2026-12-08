@@ -30,6 +30,9 @@ struct StorageBandValues: Sendable {
 /// native views the stream hands each new progress of the release, so moving
 /// bytes run no SwiftUI update.
 struct MacStorageBand: View {
+    @CountsBody(MacStorageBand.self)
+    private var countsBody
+
     let releaseId: String
     let storage: StorageBandValues
     let onAction: (BridgeReleaseStorageAction) -> Void
@@ -67,6 +70,7 @@ struct MacStorageBand: View {
         }
         .frame(maxWidth: .infinity, alignment: .leading)
         .padding()
+        .countsLayout(countsBody)
     }
 
     /// The one change on its way: files uploading or waiting to upload, the

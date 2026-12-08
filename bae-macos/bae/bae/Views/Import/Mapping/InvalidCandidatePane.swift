@@ -7,6 +7,9 @@ import SwiftUI
 /// can't be imported — then its images and every other file it holds, each
 /// damaged one marked with why.
 struct InvalidCandidatePane: View {
+    @CountsBody(InvalidCandidatePane.self)
+    private var countsBody
+
     let detail: InvalidFolder
     let mappingActions: ImportMappingActions
     let onNavigateToPlacement: () -> Void
@@ -38,6 +41,7 @@ struct InvalidCandidatePane: View {
             .padding(.top, ThemeSpace.section)
             .padding(.bottom, ThemeSpace.page)
         }
+        .countsLayout(countsBody)
     }
 
     /// Every file that is not an image, under the heading every release's

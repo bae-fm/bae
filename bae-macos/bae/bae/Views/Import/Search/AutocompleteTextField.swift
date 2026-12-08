@@ -9,6 +9,9 @@ import SwiftUI
 /// field value as-is (the selection just deselects — the text is
 /// already there). Deleting never re-triggers completion.
 struct AutocompleteTextField: View {
+    @CountsBody(AutocompleteTextField.self)
+    private var countsBody
+
     @Binding
     var text: String
     let placeholder: String
@@ -59,6 +62,7 @@ struct AutocompleteTextField: View {
                     focus.request()
                 }
             }
+            .countsLayout(countsBody)
     }
 
     nonisolated static func completionSelectionRange(

@@ -17,6 +17,9 @@ enum EditorImages {
 /// out as the import pane lays out a folder's draft. The library's Edit…
 /// sheet and the import pane of an imported folder both show it.
 struct ReleaseEditorView: View {
+    @CountsBody(ReleaseEditorView.self)
+    private var countsBody
+
     let session: ReleaseMetadataEditSession
     /// What the catalog search names the release by.
     let displayName: String
@@ -98,6 +101,7 @@ struct ReleaseEditorView: View {
                 session.save(acceptingTrackDataLoss: true, onSuccess: onSaved)
             }
         }
+        .countsLayout(countsBody)
     }
 
     /// The images the editor draws, from the source the host chose, each

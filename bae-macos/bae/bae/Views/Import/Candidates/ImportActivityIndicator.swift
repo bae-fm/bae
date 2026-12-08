@@ -5,6 +5,9 @@ import SwiftUI
 /// started them. Its popover says how many and offers to cancel them all; an
 /// import already writing its release completes regardless.
 struct ImportActivityIndicator: View {
+    @CountsBody(ImportActivityIndicator.self)
+    private var countsBody
+
     let count: UInt32
     /// Cancel every import that has not begun writing its release.
     let onCancelAll: () -> Void
@@ -46,5 +49,6 @@ struct ImportActivityIndicator: View {
             .frame(width: 220)
             .padding(ThemeSpace.group)
         }
+        .countsLayout(countsBody)
     }
 }

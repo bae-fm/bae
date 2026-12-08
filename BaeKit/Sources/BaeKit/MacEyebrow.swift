@@ -2,6 +2,9 @@ import SwiftUI
 
 /// The small capitalised label that names a section, a group or a column.
 public struct MacEyebrow: View {
+    @CountsBody(MacEyebrow.self)
+    private var countsBody
+
     private let text: Text
 
     public init(_ text: Text) {
@@ -20,5 +23,6 @@ public struct MacEyebrow: View {
         text
             .themeText(.eyebrow)
             .foregroundStyle(Theme.textSecondary)
+            .countsLayout(countsBody)
     }
 }

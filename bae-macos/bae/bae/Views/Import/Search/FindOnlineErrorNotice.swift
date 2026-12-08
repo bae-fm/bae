@@ -4,6 +4,9 @@ import SwiftUI
 /// A run that broke on bae's side, as the board draws it: a quiet centred
 /// notice, with the error's own words behind Details and Retry beside it.
 struct FindOnlineErrorNotice: View {
+    @CountsBody(FindOnlineErrorNotice.self)
+    private var countsBody
+
     let failure: BridgeInternalFailure
     let onRetry: () -> Void
 
@@ -23,5 +26,6 @@ struct FindOnlineErrorNotice: View {
         )
         .padding(.horizontal, ThemeSpace.edge)
         .padding(.vertical, ThemeSpace.section)
+        .countsLayout(countsBody)
     }
 }

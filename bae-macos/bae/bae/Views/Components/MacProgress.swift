@@ -209,6 +209,9 @@ private struct StepProgressBar<Step: ProgressStep>: NSViewRepresentable {
 /// primary text, the bar 4pt high under it. The view draws the values its
 /// container passes it; the container reads the stream that moves the bar.
 struct MacProgress<Bar: View>: View {
+    @CountsBody(MacProgress.self)
+    private var countsBody
+
     let title: String
     let bar: Bar
 
@@ -226,6 +229,7 @@ struct MacProgress<Bar: View>: View {
                 .frame(height: ProgressTrackNSView.trackHeight)
                 .accessibilityLabel(title)
         }
+        .countsLayout(countsBody)
     }
 }
 
@@ -240,6 +244,9 @@ struct MacProgress<Bar: View>: View {
 /// runs is read from the call's stream as the line starts to follow it, and
 /// set as the native line tells a step starting or ending.
 struct MacProgressContainer<Step: ProgressStep, Idle: View>: View {
+    @CountsBody(MacProgressContainer.self)
+    private var countsBody
+
     let steps: LatestSource<Step>?
     let look: StepProgressLook
     let titled: (Step) -> String
@@ -278,6 +285,7 @@ struct MacProgressContainer<Step: ProgressStep, Idle: View>: View {
         .onChange(of: steps) { _, steps in
             stepping = steps?.holdsValue ?? false
         }
+        .countsLayout(countsBody)
     }
 }
 

@@ -5,6 +5,9 @@ import SwiftUI
 /// stored and the date, and how to use it and keep it. Never the library's name, and never the S3 key: the QR code holds
 /// the code to type, which has none.
 public struct RestoreCodePage: View {
+    @CountsBody(RestoreCodePage.self)
+    private var countsBody
+
     /// The code in groups of four.
     let code: String
     let location: String
@@ -53,6 +56,7 @@ public struct RestoreCodePage: View {
         .frame(width: Self.size.width, height: Self.size.height)
         .background(Color.white)
         .environment(\.colorScheme, .light)
+        .countsLayout(countsBody)
     }
 
     /// What the QR code holds: the code run together, which decodes as typed

@@ -5,6 +5,9 @@ import SwiftUI
 /// declined, expired or closed on the other device: one step that says so
 /// and what to do. OK returns to the first screen.
 struct PairingEndedView: View {
+    @CountsBody(PairingEndedView.self)
+    private var countsBody
+
     let onOK: () -> Void
 
     var body: some View {
@@ -19,5 +22,6 @@ struct PairingEndedView: View {
                     .keyboardShortcut(.defaultAction)
             }
         }
+        .countsLayout(countsBody)
     }
 }

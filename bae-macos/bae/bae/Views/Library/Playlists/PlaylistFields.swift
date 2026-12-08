@@ -4,6 +4,9 @@ import SwiftUI
 /// The fields a playlist sheet asks for: its name, and who sees it with what
 /// that choice means. The New playlist and Edit playlist sheets share them.
 struct PlaylistFields: View {
+    @CountsBody(PlaylistFields.self)
+    private var countsBody
+
     @Binding
     var name: String
     @Binding
@@ -31,5 +34,6 @@ struct PlaylistFields: View {
                 )
             }
         }
+        .countsLayout(countsBody)
     }
 }

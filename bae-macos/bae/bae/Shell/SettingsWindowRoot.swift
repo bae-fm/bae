@@ -1,8 +1,12 @@
+import BaeKit
 import SwiftUI
 
 /// The Settings window's content. A `View` so Observation tracks its
 /// `appService` read and it re-renders once the library opens.
 struct SettingsWindowRoot: View {
+    @CountsBody(SettingsWindowRoot.self)
+    private var countsBody
+
     let appDelegate: AppDelegate
     let checkForUpdatesViewModel: CheckForUpdatesViewModel
 
@@ -40,6 +44,7 @@ struct SettingsWindowRoot: View {
             }
         }
         .errorAlert(appDelegate.uiStore, in: .settings)
+        .countsLayout(countsBody)
     }
 }
 

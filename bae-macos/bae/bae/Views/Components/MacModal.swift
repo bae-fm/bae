@@ -6,6 +6,9 @@ import SwiftUI
 /// modal's layout asks it at each size the window takes, so a resize of the
 /// window reaches no view of the sheet.
 struct MacModal<Content: View>: View {
+    @CountsBody(MacModal.self)
+    private var countsBody
+
     let onDismiss: () -> Void
     private let size: (@Sendable (CGSize) -> CGSize)?
     private let content: () -> Content
@@ -46,6 +49,7 @@ struct MacModal<Content: View>: View {
             }
         }
         .frame(maxWidth: .infinity, maxHeight: .infinity)
+        .countsLayout(countsBody)
     }
 }
 

@@ -4,6 +4,9 @@ import SwiftUI
 /// The Storage Manager window's content. A `View` so Observation tracks its
 /// `appService` read and it re-renders once the library opens.
 struct StorageManagerWindowRoot: View {
+    @CountsBody(StorageManagerWindowRoot.self)
+    private var countsBody
+
     let appDelegate: AppDelegate
 
     var body: some View {
@@ -22,12 +25,16 @@ struct StorageManagerWindowRoot: View {
             }
         }
         .errorAlert(appDelegate.uiStore, in: .storageManager)
+        .countsLayout(countsBody)
     }
 }
 
 /// The Storage Manager window with no library open: its toolbar controls,
 /// each off, over the message that says why.
 struct StorageManagerNoLibrary: View {
+    @CountsBody(StorageManagerNoLibrary.self)
+    private var countsBody
+
     var body: some View {
         MacContentUnavailable(
             title: "No library loaded",
@@ -48,5 +55,6 @@ struct StorageManagerNoLibrary: View {
                 off: true
             )
         )
+        .countsLayout(countsBody)
     }
 }

@@ -4,6 +4,9 @@ import SwiftUI
 /// One output-queue row: album title, file count, size, the preset name for a
 /// save, a state chip, and a cancel button.
 struct OutputRow: View {
+    @CountsBody(OutputRow.self)
+    private var countsBody
+
     let op: BridgeOutputOp
     /// The moment the list words the row's queued time against.
     let now: Date
@@ -42,6 +45,7 @@ struct OutputRow: View {
         } below: {
             EmptyView()
         }
+        .countsLayout(countsBody)
     }
 
     @ViewBuilder

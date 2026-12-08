@@ -61,6 +61,9 @@ extension BridgeNamePatternError {
 /// (the reason it can't make one, while it can't), and an "Add:" row of the
 /// values it doesn't hold.
 struct MacFileNameField<Piece: SaveNamePiece>: View {
+    @CountsBody(MacFileNameField.self)
+    private var countsBody
+
     let title: LocalizedStringKey
     let pieces: [Piece]
     /// Why core says the pattern can't make a name.
@@ -116,6 +119,7 @@ struct MacFileNameField<Piece: SaveNamePiece>: View {
             }
         }
         .frame(maxWidth: .infinity, alignment: .leading)
+        .countsLayout(countsBody)
     }
 
     private var addRow: some View {

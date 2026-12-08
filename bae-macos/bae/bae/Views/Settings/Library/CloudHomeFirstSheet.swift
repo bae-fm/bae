@@ -4,6 +4,9 @@ import SwiftUI
 /// The sheet that says a device or a person joins only through a cloud
 /// home: Cancel, or Set up a cloud home…, which opens the setup.
 struct CloudHomeFirstSheet: View {
+    @CountsBody(CloudHomeFirstSheet.self)
+    private var countsBody
+
     /// What the person asked for.
     enum Reason {
         case addDevice
@@ -29,6 +32,7 @@ struct CloudHomeFirstSheet: View {
                 .keyboardShortcut(.defaultAction)
             }
         }
+        .countsLayout(countsBody)
     }
 
     private var title: LocalizedStringKey {

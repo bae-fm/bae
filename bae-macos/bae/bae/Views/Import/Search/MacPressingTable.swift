@@ -104,6 +104,9 @@ private struct PressingColumnWidths: PreferenceKey {
 /// album shares one grid, so each column starts at one x on every row. The
 /// identifier kinds' names head their columns once, above the first album.
 struct MacPressingTable<Content: View>: View {
+    @CountsBody(MacPressingTable.self)
+    private var countsBody
+
     let kinds: [PressingKind]
     @ViewBuilder
     let content: Content
@@ -140,6 +143,7 @@ struct MacPressingTable<Content: View>: View {
         }
         .environment(\.pressingTable, pressingTable)
         .onPreferenceChange(PressingColumnWidths.self) { measured = $0 }
+        .countsLayout(countsBody)
     }
 
     private var pressingTable: PressingTableColumns {
@@ -151,6 +155,9 @@ struct MacPressingTable<Content: View>: View {
 /// one column for each identifier kind, and the chevron. `cell` draws the
 /// column it is asked for.
 struct PressingTableRow<Cell: View, Details: View, Chevron: View>: View {
+    @CountsBody(PressingTableRow.self)
+    private var countsBody
+
     /// The least width of the details column.
     private static var detailsLeastWidth: CGFloat { 150 }
     /// The chevron's column: its 11 point frame and a section's space before
@@ -186,12 +193,16 @@ struct PressingTableRow<Cell: View, Details: View, Chevron: View>: View {
             chevron
                 .frame(width: Self.chevronColumnWidth, alignment: .trailing)
         }
+        .countsLayout(countsBody)
     }
 }
 
 /// One cell of a column: drawn at the column's width, and reporting the width
 /// it needs so the column takes the widest cell's.
 struct PressingCell<Content: View>: View {
+    @CountsBody(PressingCell.self)
+    private var countsBody
+
     let column: PressingColumn
     var alignment: Alignment = .leading
     @ViewBuilder
@@ -219,5 +230,6 @@ struct PressingCell<Content: View>: View {
                     .opacity(0)
                     .accessibilityHidden(true)
             }
+            .countsLayout(countsBody)
     }
 }

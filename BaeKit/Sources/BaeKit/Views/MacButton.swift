@@ -21,6 +21,9 @@ public enum MacButtonKind: Sendable {
 /// otherwise, `borderless` for words with no fill. A button with a `menu`
 /// opens bae's menu under itself instead of acting.
 public struct MacButton<Label: View>: View {
+    @CountsBody(MacButton.self)
+    private var countsBody
+
     private let kind: MacButtonKind
     private let press: Press
     private let label: Label
@@ -119,6 +122,7 @@ public struct MacButton<Label: View>: View {
             .transformEnvironment(\.colorScheme) { scheme in
                 if isOnStage { scheme = .dark }
             }
+            .countsLayout(countsBody)
     }
 
     /// A button with words keeps them whole on one line at their own width,

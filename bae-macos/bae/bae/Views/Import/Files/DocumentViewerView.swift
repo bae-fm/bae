@@ -3,6 +3,9 @@ import SwiftUI
 
 /// The document panel shared by file rows and source chips.
 struct DocumentViewerView: View {
+    @CountsBody(DocumentViewerView.self)
+    private var countsBody
+
     let name: String
     let text: String
     let onClose: () -> Void
@@ -30,5 +33,6 @@ struct DocumentViewerView: View {
         }
         .frame(width: 750, height: 600)
         .background(Theme.surface)
+        .countsLayout(countsBody)
     }
 }

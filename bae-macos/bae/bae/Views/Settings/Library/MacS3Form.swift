@@ -6,6 +6,9 @@ import SwiftUI
 /// takes the whole bucket. A failed setup leaves the fields as typed, with the
 /// reason under the field it names.
 struct MacS3Form: View {
+    @CountsBody(MacS3Form.self)
+    private var countsBody
+
     let leave: () -> Void
     let onConnected: (BridgeStorageSetup) -> Void
 
@@ -88,11 +91,12 @@ struct MacS3Form: View {
                 .fitsItsContent()
             }
         )
-        #if DEBUG
-            return step.opening(on: stagedFailure)
-        #else
-            return step
-        #endif
+        return
+            step
+            #if DEBUG
+                .opening(on: stagedFailure)
+            #endif
+            .countsLayout(countsBody)
     }
 
     /// A boxed field in a row whose label takes a 120-point column, and under

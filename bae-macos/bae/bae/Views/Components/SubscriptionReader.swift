@@ -20,6 +20,9 @@ struct SubscriptionReader<
     Source: PulledSubscription,
     Content: View
 >: View {
+    @CountsBody(SubscriptionReader.self)
+    private var countsBody
+
     let id: ID
     let subscribe: () -> Source?
     /// Whether the last value stays until the new subscription delivers.
@@ -74,5 +77,6 @@ struct SubscriptionReader<
                 onError: { error in uiStore?.showError(error) }
             )
         }
+        .countsLayout(countsBody)
     }
 }

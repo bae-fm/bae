@@ -5,6 +5,9 @@ import SwiftUI
 /// dots: the files on the move in the accent, those waiting in
 /// the line's colour, those done dimmed.
 struct StorageTransferCounts: View {
+    @CountsBody(StorageTransferCounts.self)
+    private var countsBody
+
     let counts: [BridgeTransferCount]
 
     var body: some View {
@@ -21,6 +24,7 @@ struct StorageTransferCounts: View {
                     .foregroundStyle(style(count.stage))
             }
         }
+        .countsLayout(countsBody)
     }
 
     private func style(_ stage: BridgeTransferStage) -> AnyShapeStyle {

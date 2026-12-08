@@ -5,6 +5,9 @@ import SwiftUI
 /// which their join request carries, then joins. Cancel returns to the first
 /// screen. A name core refuses shows as the step's error.
 struct JoinNameView: View {
+    @CountsBody(JoinNameView.self)
+    private var countsBody
+
     let libraryName: String
     @Binding
     var name: String
@@ -42,5 +45,6 @@ struct JoinNameView: View {
                 }
             }
         }
+        .countsLayout(countsBody)
     }
 }

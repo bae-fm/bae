@@ -4,6 +4,9 @@ import SwiftUI
 /// The release's cover beside its identity, drawn as a heading that is
 /// editable in place.
 struct MacReleaseIdentity<Cover: View, AudioFacts: View, AlbumRow: View>: View {
+    @CountsBody(MacReleaseIdentity.self)
+    private var countsBody
+
     let values: BridgeRawReleaseEdit
     let albumPeople: BridgeArtistField?
     let writer: ReleaseFieldWriter
@@ -30,6 +33,7 @@ struct MacReleaseIdentity<Cover: View, AudioFacts: View, AlbumRow: View>: View {
         }
         // The block is one group to VoiceOver (`MacReleaseFields` says why).
         .accessibilityElement(children: .contain)
+        .countsLayout(countsBody)
     }
 
     private var identity: some View {

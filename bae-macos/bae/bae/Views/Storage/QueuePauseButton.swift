@@ -12,6 +12,9 @@ enum StorageQueueKind {
 /// The button that pauses a transfer queue whole, or resumes it while it is
 /// paused, surfacing a failure in the window it sits in.
 struct QueuePauseButton: View {
+    @CountsBody(QueuePauseButton.self)
+    private var countsBody
+
     enum Placement {
         case activity, footer
     }
@@ -36,6 +39,7 @@ struct QueuePauseButton: View {
             look: placement == .activity ? .boxed(small: true) : .borderless,
             action: setPaused
         )
+        .countsLayout(countsBody)
     }
 
     private var pauseLabel: LocalizedStringKey {

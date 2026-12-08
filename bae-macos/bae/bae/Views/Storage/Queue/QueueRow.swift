@@ -5,6 +5,9 @@ import SwiftUI
 /// The layout shared by the download and export queue rows: the content with
 /// its enqueue time and optional cancel button, then what sits under the row.
 struct QueueRow<Content: View, Below: View>: View {
+    @CountsBody(QueueRow.self)
+    private var countsBody
+
     /// The cancel button's action and the tooltip naming what it abandons.
     struct CancelAction {
         let help: LocalizedStringKey
@@ -75,5 +78,6 @@ struct QueueRow<Content: View, Below: View>: View {
         }
         .padding(.horizontal)
         .padding(.vertical, ThemeSpace.related)
+        .countsLayout(countsBody)
     }
 }

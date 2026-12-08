@@ -14,6 +14,9 @@ import SwiftUI
 /// padding under the last line, and the labels, the note and the Add row
 /// start where the rows' pictures start.
 struct MacPickList<Picked: View, Suggested: View, Found: View>: View {
+    @CountsBody(MacPickList.self)
+    private var countsBody
+
     /// The dropdown's width.
     static var width: CGFloat { 360 }
     /// The tallest the found rows draw before they scroll.
@@ -68,5 +71,6 @@ struct MacPickList<Picked: View, Suggested: View, Found: View>: View {
         }
         .padding(ThemeSpace.related)
         .frame(width: Self.width, alignment: .leading)
+        .countsLayout(countsBody)
     }
 }

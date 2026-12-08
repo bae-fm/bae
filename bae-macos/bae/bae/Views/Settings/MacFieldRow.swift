@@ -5,6 +5,9 @@ import SwiftUI
 /// With `labelWidth`, the label sits on the field's first line, even when
 /// an error or note extends below the field.
 struct MacFieldRow<Content: View>: View {
+    @CountsBody(MacFieldRow.self)
+    private var countsBody
+
     private enum LabelPlacement {
         case visible(LocalizedStringKey, width: CGFloat?)
         case alignedField
@@ -37,6 +40,8 @@ struct MacFieldRow<Content: View>: View {
 
     @ViewBuilder
     var body: some View {
+        // swiftlint:disable:next redundant_discardable_let
+        let _ = countsBody
         switch label {
         case .alignedField:
             HStack(spacing: ThemeSpace.related) { content }

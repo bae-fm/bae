@@ -8,6 +8,9 @@ import SwiftUI
 /// that says where the volume is set. While core has not said the settings,
 /// the controls keep their place and show nothing.
 struct MacVolumeSlider: View {
+    @CountsBody(MacVolumeSlider.self)
+    private var countsBody
+
     /// What the volume offers.
     enum Controls: Equatable {
         /// The receiver playback is on keeps its own volume: a line names it
@@ -51,6 +54,7 @@ struct MacVolumeSlider: View {
                 Color.clear.frame(width: Self.sliderWidth, height: 1)
             }
         }
+        .countsLayout(countsBody)
     }
 
     private func muteButton(_ settings: PlaybackSettings) -> some View {
@@ -81,6 +85,9 @@ private let volumeSliderLogger = Logger.bae("MacVolumeSlider")
 /// level the gesture ends on once through `onChange` and shows that level
 /// until the call returns, and then shows `value`.
 private struct VolumeSliderTrack: View {
+    @CountsBody(VolumeSliderTrack.self)
+    private var countsBody
+
     let value: Float
     let onDrag: (Float) -> Void
     let onChange: (Float) async -> Void
@@ -164,6 +171,7 @@ private struct VolumeSliderTrack: View {
                 set: { set(Float(AccessibilityPercentage.fraction(for: $0))) }
             )
         }
+        .countsLayout(countsBody)
     }
 }
 

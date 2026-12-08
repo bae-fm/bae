@@ -5,6 +5,9 @@ import SwiftUI
 /// preset through `update`, and the name through `rename`, so Done only
 /// closes it.
 struct SavePresetEditor: View {
+    @CountsBody(SavePresetEditor.self)
+    private var countsBody
+
     let preset: BridgeSavePreset
     /// Every format, this one included, for the name a format change gives.
     let presets: [BridgeSavePreset]
@@ -53,6 +56,7 @@ struct SavePresetEditor: View {
             nameDraft = preset.name
         }
         .onDisappear { renaming?.cancel() }
+        .countsLayout(countsBody)
     }
 
     private var nameValid: Bool {

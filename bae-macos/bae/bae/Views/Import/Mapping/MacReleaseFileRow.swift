@@ -7,6 +7,9 @@ import SwiftUI
 /// button that opens the file. Given `onPlay`, an audio file's Play button
 /// sits before the size, and a Stop button replaces it while `isPlaying`.
 struct MacReleaseFileRow: View {
+    @CountsBody(MacReleaseFileRow.self)
+    private var countsBody
+
     let name: String
     let size: String
     var damage: String?
@@ -15,16 +18,19 @@ struct MacReleaseFileRow: View {
     var isPlaying = false
 
     var body: some View {
-        if let onOpen {
-            Button(action: onOpen) {
+        Group {
+            if let onOpen {
+                Button(action: onOpen) {
+                    content
+                }
+                .buttonStyle(.accentPlain)
+                .accessibilityLabel(Text(verbatim: name))
+            }
+            else {
                 content
             }
-            .buttonStyle(.accentPlain)
-            .accessibilityLabel(Text(verbatim: name))
         }
-        else {
-            content
-        }
+        .countsLayout(countsBody)
     }
 
     private var content: some View {

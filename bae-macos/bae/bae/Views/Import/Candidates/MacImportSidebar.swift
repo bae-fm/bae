@@ -7,6 +7,9 @@ import SwiftUI
 /// which the tab bar reads from `listSlot`; `MacImportSidebarContainer`
 /// reads the stores for it.
 struct MacImportSidebar<Trailing: View, Content: View>: View {
+    @CountsBody(MacImportSidebar.self)
+    private var countsBody
+
     @Binding
     var activeTab: BridgeTriageTab
     /// The list whose count holds every tab's count.
@@ -41,5 +44,6 @@ struct MacImportSidebar<Trailing: View, Content: View>: View {
         } content: {
             content()
         }
+        .countsLayout(countsBody)
     }
 }

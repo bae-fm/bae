@@ -16,6 +16,9 @@ struct NewPlaylistSheetState: Identifiable {
 /// Modal for making a playlist; the caller makes it and writes any error
 /// back into `state`.
 struct NewPlaylistSheet: View {
+    @CountsBody(NewPlaylistSheet.self)
+    private var countsBody
+
     @Binding
     var state: NewPlaylistSheetState
     let onCancel: () -> Void
@@ -41,5 +44,6 @@ struct NewPlaylistSheet: View {
                     .disabled(enteredNameIsBlank(text: state.name))
             }
         }
+        .countsLayout(countsBody)
     }
 }

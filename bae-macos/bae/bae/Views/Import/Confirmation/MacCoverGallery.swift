@@ -6,6 +6,9 @@ import SwiftUI
 /// and counts or finds nothing: the content says which picture is shown, and
 /// where it sits among the pictures.
 struct MacCoverGallery: View {
+    @CountsBody(MacCoverGallery.self)
+    private var countsBody
+
     let content: GalleryContent
     /// Show the picture `key` names: a new request on the gallery's read.
     let onFocus: (BridgeCoverKey) -> Void
@@ -174,6 +177,7 @@ struct MacCoverGallery: View {
                 focus(content.shown?.neighbors?.next)
                 return .handled
             }
+            .countsLayout(countsBody)
     }
 
     private var lightboxLayers: [MacLayer] {
@@ -261,6 +265,9 @@ extension MacCoverGallery {
 /// list on the sheet's background, with a hairline rule under it, while the
 /// section's pictures scroll under it.
 private struct MacCoverSectionHeading: View {
+    @CountsBody(MacCoverSectionHeading.self)
+    private var countsBody
+
     /// The name of the scroll view's coordinate space.
     static let space = "cover-sections"
 
@@ -292,5 +299,6 @@ private struct MacCoverSectionHeading: View {
         } action: {
             stuck = $0
         }
+        .countsLayout(countsBody)
     }
 }

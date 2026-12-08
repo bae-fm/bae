@@ -8,6 +8,9 @@ import SwiftUI
 /// notice where no picture is focused. A click on the picture opens the
 /// lightbox.
 struct MacCoverPreview: View {
+    @CountsBody(MacCoverPreview.self)
+    private var countsBody
+
     let picture: GalleryPicture?
     /// The picture's place among all pictures, from zero, and how many there
     /// are.
@@ -28,65 +31,68 @@ struct MacCoverPreview: View {
     private static let stageHeight: CGFloat = 300
 
     var body: some View {
-        if let picture {
-            VStack(spacing: ThemeSpace.compact) {
-                Button(action: onOpenLightbox) {
-                    Artwork(
-                        content: picture.image,
-                        contentMode: .fit,
-                        pointSize: 800,
-                        cornerRadius: nil,
-                        turn: .focused
-                    )
-                    .frame(maxWidth: .infinity)
-                    .frame(height: Self.stageHeight)
-                    .clipShape(
-                        RoundedRectangle(cornerRadius: ThemeRadius.artwork)
-                    )
-                    .contentShape(Rectangle())
-                }
-                .buttonStyle(.accentPlain)
-                .accessibilityLabel(Text("View in lightbox"))
-                .help("View in lightbox")
-                .keyboardShortcut(.space, modifiers: [])
-                .focusable()
-                .focusEffectDisabled()
-                .focused(previewFocused)
-                .disabled(isSaving)
-                Text(verbatim: picture.label)
-                    .themeText(.heading)
-                    .multilineTextAlignment(.center)
-                    .textSelection(.enabled)
-                    .fixedSize(horizontal: false, vertical: true)
-                Text(verbatim: picture.sourceLabel)
-                    .themeText(.detail)
-                    .foregroundStyle(Theme.textSecondary)
-                HStack(spacing: ThemeSpace.related + ThemeSpace.line) {
-                    stepButton(
-                        "chevron.backward",
-                        label: "Previous image",
-                        to: neighbors?.previous
-                    )
-                    Text("\(position + 1) of \(count)")
-                        .monospacedDigit()
+        Group {
+            if let picture {
+                VStack(spacing: ThemeSpace.compact) {
+                    Button(action: onOpenLightbox) {
+                        Artwork(
+                            content: picture.image,
+                            contentMode: .fit,
+                            pointSize: 800,
+                            cornerRadius: nil,
+                            turn: .focused
+                        )
+                        .frame(maxWidth: .infinity)
+                        .frame(height: Self.stageHeight)
+                        .clipShape(
+                            RoundedRectangle(cornerRadius: ThemeRadius.artwork)
+                        )
+                        .contentShape(Rectangle())
+                    }
+                    .buttonStyle(.accentPlain)
+                    .accessibilityLabel(Text("View in lightbox"))
+                    .help("View in lightbox")
+                    .keyboardShortcut(.space, modifiers: [])
+                    .focusable()
+                    .focusEffectDisabled()
+                    .focused(previewFocused)
+                    .disabled(isSaving)
+                    Text(verbatim: picture.label)
+                        .themeText(.heading)
+                        .multilineTextAlignment(.center)
+                        .textSelection(.enabled)
+                        .fixedSize(horizontal: false, vertical: true)
+                    Text(verbatim: picture.sourceLabel)
+                        .themeText(.detail)
                         .foregroundStyle(Theme.textSecondary)
-                    stepButton(
-                        "chevron.forward",
-                        label: "Next image",
-                        to: neighbors?.next
-                    )
+                    HStack(spacing: ThemeSpace.related + ThemeSpace.line) {
+                        stepButton(
+                            "chevron.backward",
+                            label: "Previous image",
+                            to: neighbors?.previous
+                        )
+                        Text("\(position + 1) of \(count)")
+                            .monospacedDigit()
+                            .foregroundStyle(Theme.textSecondary)
+                        stepButton(
+                            "chevron.forward",
+                            label: "Next image",
+                            to: neighbors?.next
+                        )
+                    }
+                    .buttonStyle(.accentPlain)
+                    .disabled(neighbors == nil || isSaving)
+                    .padding(.bottom, ThemeSpace.related)
+                    MacButton("Use as cover", kind: .primary, action: onUse)
+                        .keyboardShortcut(.defaultAction)
+                        .disabled(!canUse || isSaving)
                 }
-                .buttonStyle(.accentPlain)
-                .disabled(neighbors == nil || isSaving)
-                .padding(.bottom, ThemeSpace.related)
-                MacButton("Use as cover", kind: .primary, action: onUse)
-                    .keyboardShortcut(.defaultAction)
-                    .disabled(!canUse || isSaving)
+            }
+            else {
+                MacContentUnavailable(title: "No cover art available")
             }
         }
-        else {
-            MacContentUnavailable(title: "No cover art available")
-        }
+        .countsLayout(countsBody)
     }
 
     /// A step to the neighbouring picture: the board's 12 by 16 plain button.

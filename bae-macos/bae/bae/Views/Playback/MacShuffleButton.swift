@@ -3,6 +3,9 @@ import SwiftUI
 
 /// The shuffle control used in the transport and the queue heading.
 struct MacShuffleButton: View {
+    @CountsBody(MacShuffleButton.self)
+    private var countsBody
+
     /// The current shuffle mode and the command that sets it.
     struct Shuffle {
         let on: Bool
@@ -21,5 +24,6 @@ struct MacShuffleButton: View {
         ) {
             shuffle.set(!shuffle.on)
         }
+        .countsLayout(countsBody)
     }
 }

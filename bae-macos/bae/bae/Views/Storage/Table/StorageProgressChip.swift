@@ -7,6 +7,9 @@ import SwiftUI
 /// The fill is a native view that the stream hands each new progress of the
 /// release, so moving bytes run no SwiftUI update.
 struct StorageProgressChip: View {
+    @CountsBody(StorageProgressChip.self)
+    private var countsBody
+
     let label: Text
     /// The release's stream; `nil` draws no fill, as for files only waiting
     /// their turn.
@@ -44,6 +47,7 @@ struct StorageProgressChip: View {
                 }
             }
             .clipShape(RoundedRectangle(cornerRadius: ThemeRadius.chip))
+            .countsLayout(countsBody)
     }
 }
 

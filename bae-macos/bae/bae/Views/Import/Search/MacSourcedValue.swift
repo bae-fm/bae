@@ -6,6 +6,9 @@ import SwiftUI
 /// Each part is one fact's values, and the parts follow each other under the
 /// list separator.
 struct MacSourcedValue: View {
+    @CountsBody(MacSourcedValue.self)
+    private var countsBody
+
     let values: [StatedValue]
 
     init(_ values: [StatedValue]) {
@@ -14,6 +17,7 @@ struct MacSourcedValue: View {
 
     var body: some View {
         Text(attributed)
+            .countsLayout(countsBody)
     }
 
     var attributed: AttributedString {

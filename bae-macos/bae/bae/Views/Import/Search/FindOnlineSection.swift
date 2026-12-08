@@ -52,6 +52,9 @@ enum FindOnlineSectionGlyph: Equatable {
 /// A section's header: its open-or-closed chevron, name, and status glyph.
 /// Clicking a collapsed header opens that section.
 struct FindOnlineSectionHeader: View {
+    @CountsBody(FindOnlineSectionHeader.self)
+    private var countsBody
+
     let section: FindOnlineSection
     let isOpen: Bool
     let glyph: FindOnlineSectionGlyph
@@ -108,12 +111,16 @@ struct FindOnlineSectionHeader: View {
         // The sort priority orders the header and its glyph among
         // themselves only.
         .accessibilityElement(children: .contain)
+        .countsLayout(countsBody)
     }
 }
 
 /// The status glyph, at least a small glyph's square so the header holds still
 /// as it changes.
 struct FindOnlineSectionGlyphView: View {
+    @CountsBody(FindOnlineSectionGlyphView.self)
+    private var countsBody
+
     let glyph: FindOnlineSectionGlyph
 
     var body: some View {
@@ -146,5 +153,6 @@ struct FindOnlineSectionGlyphView: View {
             minWidth: ThemeIcon.small.size,
             minHeight: ThemeIcon.small.size
         )
+        .countsLayout(countsBody)
     }
 }

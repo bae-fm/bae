@@ -4,6 +4,9 @@ import SwiftUI
 /// The hover fill of a button that is only its words: it reaches past the
 /// words without moving them.
 struct HoverPlate: View {
+    @CountsBody(HoverPlate.self)
+    private var countsBody
+
     let hovering: Bool
     let cornerRadius: CGFloat
 
@@ -12,6 +15,7 @@ struct HoverPlate: View {
             .fill(hovering ? Theme.hover : Color.clear)
             .padding(.horizontal, -ThemeSpace.compact)
             .padding(.vertical, -ThemeSpace.line)
+            .countsLayout(countsBody)
     }
 }
 

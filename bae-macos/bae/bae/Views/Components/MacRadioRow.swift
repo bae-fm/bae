@@ -6,6 +6,9 @@ import SwiftUI
 /// that reads `accessibilityLabel`, is selected when `checked` and makes the
 /// choice when pressed.
 struct MacRadioRow: View {
+    @CountsBody(MacRadioRow.self)
+    private var countsBody
+
     let title: Text
     var note: Text?
     let accessibilityLabel: String
@@ -13,6 +16,8 @@ struct MacRadioRow: View {
     let choose: () -> Void
 
     var body: some View {
+        // swiftlint:disable:next redundant_discardable_let
+        let _ = countsBody
         Button {
             choose()
         } label: {

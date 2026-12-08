@@ -5,6 +5,9 @@ import SwiftUI
 /// over the first rows core says the page shows, with See all in the heading
 /// when core says it offers it.
 struct MacPersonSection: View {
+    @CountsBody(MacPersonSection.self)
+    private var countsBody
+
     let personId: String
     let personName: String
     let section: BridgePersonSection
@@ -23,6 +26,8 @@ struct MacPersonSection: View {
     /// A `Section`, so the page's lazy column pins the heading at the top
     /// of the card while the section's rows scroll under it.
     var body: some View {
+        // swiftlint:disable:next redundant_discardable_let
+        let _ = countsBody
         Section {
             rows
         } header: {

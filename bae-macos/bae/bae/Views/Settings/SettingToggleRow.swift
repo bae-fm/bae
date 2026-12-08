@@ -4,6 +4,9 @@ import SwiftUI
 /// A settings switch whose explanation is the row's second line, with room
 /// after the title for a help button.
 struct SettingToggleRow<Help: View>: View {
+    @CountsBody(SettingToggleRow.self)
+    private var countsBody
+
     let title: LocalizedStringKey
     let note: LocalizedStringKey?
     @Binding
@@ -28,6 +31,8 @@ struct SettingToggleRow<Help: View>: View {
     }
 
     var body: some View {
+        // swiftlint:disable:next redundant_discardable_let
+        let _ = countsBody
         MacRow(title) {
             MacSwitch(title, isOn: $isOn)
                 .disabled(!canChange)

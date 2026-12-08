@@ -15,6 +15,9 @@ struct IconHoverButtonStyle: ButtonStyle {
     }
 
     private struct Hovering: View {
+        @CountsBody(Hovering.self)
+        private var countsBody
+
         let configuration: Configuration
         let isOn: Bool
         let faint: Bool
@@ -47,6 +50,7 @@ struct IconHoverButtonStyle: ButtonStyle {
                         ? configuration.isPressed ? 0.6 : 1 : ThemeOpacity.off
                 )
                 .onHover { hovering = $0 }
+                .countsLayout(countsBody)
         }
     }
 }

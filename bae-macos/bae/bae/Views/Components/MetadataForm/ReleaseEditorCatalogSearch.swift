@@ -4,6 +4,9 @@ import SwiftUI
 /// The catalog search under a library release's key: picking a pressing
 /// applies it to the session at once and goes back to the draft.
 struct ReleaseEditorCatalogSearch: View {
+    @CountsBody(ReleaseEditorCatalogSearch.self)
+    private var countsBody
+
     let session: ReleaseMetadataEditSession
     /// The section the search is open on.
     let section: FindOnlineSection
@@ -22,44 +25,47 @@ struct ReleaseEditorCatalogSearch: View {
     private var settingsNavigation
 
     var body: some View {
-        if let candidate = importStore.reIdentifyCandidates[searchKey] {
-            CandidateRuntimeReader(candidate: candidate) { shown, read, _ in
-                ImportSearchFlow.buildSearchPane(
-                    services: ImportSearchFlow.ImportServices(
-                        importer: importer,
-                        importStore: importStore
-                    ),
-                    input: ImportSearchFlow.SearchPaneInput(
-                        candidate: shown,
-                        key: shown.key,
-                        read: read,
-                        openSection: section,
-                        onOpenSection: onOpenSection,
-                        // A library release has no folder draft to keep.
-                        onKeepOwnDraft: nil,
-                        // Nor a folder to link to an album.
-                        onLinkSharedAlbum: nil,
-                        // Its runs start straight away, never waiting on
-                        // the identification queue.
-                        onCancelIdentification: nil
-                    ),
-                    openSettings: {
-                        settingsNavigation.open(
-                            .importing,
-                            present: { openSettings() }
-                        )
-                    },
-                    onBack: onBack,
-                    onSelect: { pressing in
-                        onBack()
-                        session.apply(pressing.link)
-                    }
-                )
+        Group {
+            if let candidate = importStore.reIdentifyCandidates[searchKey] {
+                CandidateRuntimeReader(candidate: candidate) { shown, read, _ in
+                    ImportSearchFlow.buildSearchPane(
+                        services: ImportSearchFlow.ImportServices(
+                            importer: importer,
+                            importStore: importStore
+                        ),
+                        input: ImportSearchFlow.SearchPaneInput(
+                            candidate: shown,
+                            key: shown.key,
+                            read: read,
+                            openSection: section,
+                            onOpenSection: onOpenSection,
+                            // A library release has no folder draft to keep.
+                            onKeepOwnDraft: nil,
+                            // Nor a folder to link to an album.
+                            onLinkSharedAlbum: nil,
+                            // Its runs start straight away, never waiting on
+                            // the identification queue.
+                            onCancelIdentification: nil
+                        ),
+                        openSettings: {
+                            settingsNavigation.open(
+                                .importing,
+                                present: { openSettings() }
+                            )
+                        },
+                        onBack: onBack,
+                        onSelect: { pressing in
+                            onBack()
+                            session.apply(pressing.link)
+                        }
+                    )
+                }
+                // A search is of one release: another key starts a new pane.
+                .id(searchKey)
+                .frame(maxWidth: .infinity)
+                .card()
             }
-            // A search is of one release: another key starts a new pane.
-            .id(searchKey)
-            .frame(maxWidth: .infinity)
-            .card()
         }
+        .countsLayout(countsBody)
     }
 }

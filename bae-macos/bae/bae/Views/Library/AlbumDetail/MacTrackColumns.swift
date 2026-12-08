@@ -5,6 +5,9 @@ import SwiftUI
 /// two column slots (core says where a side splits across both), so every row
 /// gets one column's width and ends its duration at the same x.
 struct MacTrackColumns: View {
+    @CountsBody(MacTrackColumns.self)
+    private var countsBody
+
     /// The shown release's tracks by side, in playing order.
     let groups: [TrackGroup]
     let isCompilation: Bool
@@ -88,6 +91,7 @@ struct MacTrackColumns: View {
                 positionWidth = width
             }
         }
+        .countsLayout(countsBody)
     }
 
     private func trackColumn(tracks: [Track]) -> some View {

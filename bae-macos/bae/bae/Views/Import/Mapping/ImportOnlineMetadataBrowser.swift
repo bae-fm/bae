@@ -5,6 +5,9 @@ import SwiftUI
 /// write, with what is in flight for it: the run whose state it shows while
 /// one is live, and the search's answers.
 struct ImportOnlineMetadataBrowser: View {
+    @CountsBody(ImportOnlineMetadataBrowser.self)
+    private var countsBody
+
     let candidateKey: Data
     let endEditing: @MainActor () async -> Void
     /// Move the pane of the candidate with this key as the person asked.
@@ -20,58 +23,61 @@ struct ImportOnlineMetadataBrowser: View {
     private var settingsNavigation
 
     var body: some View {
-        if let candidate = importStore.candidateShown(
-            whileSelecting: candidateKey
-        ) {
-            CandidateRuntimeReader(candidate: candidate) {
-                shown,
-                read,
-                isPrevious in
-                // The previous candidate's pane stays until this one's reads
-                // have answered. The store no longer holds that candidate, so
-                // its buttons stay inert.
-                let shownKey = shown.key
-                ImportSearchFlow.buildSearchPane(
-                    services: ImportSearchFlow.ImportServices(
-                        importer: importer,
-                        importStore: importStore
-                    ),
-                    input: ImportSearchFlow.SearchPaneInput(
-                        candidate: shown,
-                        key: shownKey,
-                        read: read,
-                        openSection: shown.panePosition.findOnlineSection,
-                        onOpenSection: {
-                            onMovePane(shownKey, .openSection($0))
-                        },
-                        onKeepOwnDraft: { keepOwnDraft(shownKey) },
-                        onLinkSharedAlbum: { linkSharedAlbum(shownKey) },
-                        onCancelIdentification: {
-                            cancelIdentification(shownKey)
-                        }
-                    ),
-                    openSettings: {
-                        settingsNavigation.open(
-                            .importing,
-                            present: { openSettings() }
-                        )
-                    },
-                    onBack: { onMovePane(shownKey, .back) },
-                    onSelect: { pressing in
-                        ImportSearchFlow.applyMetadata(
+        Group {
+            if let candidate = importStore.candidateShown(
+                whileSelecting: candidateKey
+            ) {
+                CandidateRuntimeReader(candidate: candidate) {
+                    shown,
+                    read,
+                    isPrevious in
+                    // The previous candidate's pane stays until this one's reads
+                    // have answered. The store no longer holds that candidate, so
+                    // its buttons stay inert.
+                    let shownKey = shown.key
+                    ImportSearchFlow.buildSearchPane(
+                        services: ImportSearchFlow.ImportServices(
                             importer: importer,
-                            importStore: importStore,
-                            endEditing: endEditing,
+                            importStore: importStore
+                        ),
+                        input: ImportSearchFlow.SearchPaneInput(
+                            candidate: shown,
                             key: shownKey,
-                            application: .pick(pressing.link)
-                        )
-                    }
-                )
-                .disabled(isPrevious)
+                            read: read,
+                            openSection: shown.panePosition.findOnlineSection,
+                            onOpenSection: {
+                                onMovePane(shownKey, .openSection($0))
+                            },
+                            onKeepOwnDraft: { keepOwnDraft(shownKey) },
+                            onLinkSharedAlbum: { linkSharedAlbum(shownKey) },
+                            onCancelIdentification: {
+                                cancelIdentification(shownKey)
+                            }
+                        ),
+                        openSettings: {
+                            settingsNavigation.open(
+                                .importing,
+                                present: { openSettings() }
+                            )
+                        },
+                        onBack: { onMovePane(shownKey, .back) },
+                        onSelect: { pressing in
+                            ImportSearchFlow.applyMetadata(
+                                importer: importer,
+                                importStore: importStore,
+                                endEditing: endEditing,
+                                key: shownKey,
+                                application: .pick(pressing.link)
+                            )
+                        }
+                    )
+                    .disabled(isPrevious)
+                }
+                .frame(maxWidth: .infinity)
+                .card()
             }
-            .frame(maxWidth: .infinity)
-            .card()
         }
+        .countsLayout(countsBody)
     }
 
     /// Keep the candidate's own draft over what its lookup offered, and go

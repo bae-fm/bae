@@ -10,6 +10,9 @@ private let logger = Logger.bae("InvitePersonSheet")
 /// join. `onCreated` receives the new invite's id, for People to show its
 /// code.
 struct InvitePersonSheet: View {
+    @CountsBody(InvitePersonSheet.self)
+    private var countsBody
+
     let onCreated: (String) -> Void
     let onDismiss: () -> Void
 
@@ -70,6 +73,7 @@ struct InvitePersonSheet: View {
             }
         }
         .onDisappear { task?.cancel() }
+        .countsLayout(countsBody)
     }
 
     private func create() {
@@ -97,6 +101,9 @@ struct InvitePersonSheet: View {
 /// invite and, on S3, the button that switches between a key made for the
 /// invited person and this device's own.
 struct InvitePersonSheetContent: View {
+    @CountsBody(InvitePersonSheetContent.self)
+    private var countsBody
+
     let storage: InviteStorage
     @Binding
     var email: String
@@ -152,5 +159,6 @@ struct InvitePersonSheetContent: View {
                 }
             )
         }
+        .countsLayout(countsBody)
     }
 }

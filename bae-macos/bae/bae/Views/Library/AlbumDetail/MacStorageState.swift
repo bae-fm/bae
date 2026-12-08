@@ -4,6 +4,9 @@ import SwiftUI
 /// A release's storage at rest: the word Local, Pinned or In cloud,
 /// with no glyph.
 struct MacStorageState: View {
+    @CountsBody(MacStorageState.self)
+    private var countsBody
+
     let state: BridgeReleaseStorageState
 
     var body: some View {
@@ -19,5 +22,6 @@ struct MacStorageState: View {
         }
         .themeText(.body)
         .foregroundStyle(Theme.textSecondary)
+        .countsLayout(countsBody)
     }
 }

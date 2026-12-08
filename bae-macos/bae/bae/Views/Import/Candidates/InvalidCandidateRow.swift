@@ -7,6 +7,9 @@ import SwiftUI
 /// imported. Selecting it opens the pane that looks into it; it offers nothing
 /// to do.
 struct InvalidCandidateRow: View {
+    @CountsBody(InvalidCandidateRow.self)
+    private var countsBody
+
     let invalid: BridgeInvalidCandidate
     /// Read the folders a grouping took in as the releases they are again.
     let onSeparate: () -> Void
@@ -40,5 +43,6 @@ struct InvalidCandidateRow: View {
                 MacMenuItem("Keep as separate releases", action: onSeparate)
             }
         }
+        .countsLayout(countsBody)
     }
 }

@@ -16,6 +16,9 @@ enum MacThumbnailStripLayout {
 /// view. A source whose list this device has not stored shows its name with a
 /// spinner after the thumbnails it has.
 struct MacThumbnailStrip<Item: LightboxImage, Content: View>: View {
+    @CountsBody(MacThumbnailStrip.self)
+    private var countsBody
+
     let groups: [LightboxGroup<Item>]
     /// The picture shown now.
     let current: Item.ID
@@ -67,6 +70,7 @@ struct MacThumbnailStrip<Item: LightboxImage, Content: View>: View {
                 }
             }
         }
+        .countsLayout(countsBody)
     }
 
     /// Half the strip's width, empty.

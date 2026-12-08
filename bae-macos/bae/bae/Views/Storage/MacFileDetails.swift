@@ -5,6 +5,9 @@ import SwiftUI
 /// folder it sits in, what kind of file it is, its audio format and its size,
 /// with the button that closes them.
 struct MacFileDetails: View {
+    @CountsBody(MacFileDetails.self)
+    private var countsBody
+
     let file: BridgeFile
     let onClose: () -> Void
 
@@ -45,5 +48,6 @@ struct MacFileDetails: View {
         .padding(.bottom, ThemeSpace.edge)
         .frame(maxWidth: .infinity, alignment: .leading)
         .background(Theme.surfaceElevated)
+        .countsLayout(countsBody)
     }
 }

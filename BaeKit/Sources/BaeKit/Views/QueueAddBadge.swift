@@ -12,6 +12,9 @@ public struct QueueAddBadgeStyle {
 }
 
 public struct QueueAddBadge: View {
+    @CountsBody(QueueAddBadge.self)
+    private var countsBody
+
     private let events: AnyPublisher<Int, Never>
     private let scheduler: RunLoop
     private let style: QueueAddBadgeStyle
@@ -32,6 +35,8 @@ public struct QueueAddBadge: View {
     }
 
     public var body: some View {
+        // swiftlint:disable:next redundant_discardable_let
+        let _ = countsBody
         badge
             .offset(style.offset)
             .allowsHitTesting(false)

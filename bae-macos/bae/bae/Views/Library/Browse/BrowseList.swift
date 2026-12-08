@@ -6,6 +6,9 @@ import SwiftUI
 /// the row leaves the screen.
 struct BrowseList<Row: Identifiable & Sendable & Equatable, RowView: View>: View
 where Row.ID: Sendable {
+    @CountsBody(BrowseList.self)
+    private var countsBody
+
     let list: PaginatedList<Row>
     let row: (Int) -> RowView
     /// The scroll the list keeps while it is out of view, or nil for a list
@@ -17,8 +20,6 @@ where Row.ID: Sendable {
     /// The list's height and its shortest row's, which size its window.
     @State
     private var fit = ListScreenFit()
-    @Environment(\.motionRecorder)
-    private var motionRecorder
 
     init(
         list: PaginatedList<Row>,
@@ -32,13 +33,10 @@ where Row.ID: Sendable {
     }
 
     var body: some View {
-        #if DEBUG
-            motionRecorder?.did(.browseListBody)
-        #endif
         // A scroll view of a lazy stack, not a `List`: a macOS `List` insets
         // each row by about 8 points at the sides and 4 above and below, and
         // draws dividers, none of which the boards draw.
-        return ScrollView {
+        ScrollView {
             LazyVStack(alignment: .leading, spacing: 0) {
                 ForEach(0..<list.positionCount, id: \.self) { index in
                     row(index)
@@ -55,5 +53,6 @@ where Row.ID: Sendable {
         .scrollPosition($position)
         // The list sizes its window from the rows the screen fits.
         .measuresScreen(into: fit, of: list)
+        .countsLayout(countsBody)
     }
 }

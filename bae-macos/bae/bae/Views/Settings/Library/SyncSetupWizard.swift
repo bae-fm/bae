@@ -24,6 +24,9 @@ private let providerOptions: [BridgeCloudProvider] = availableCloudProviders()
 /// where setup ends for every provider. Success records the location coven
 /// connected.
 struct SyncSetupWizard: View {
+    @CountsBody(SyncSetupWizard.self)
+    private var countsBody
+
     let onDone: () -> Void
 
     #if BAE_OAUTH_PROVIDERS
@@ -98,6 +101,7 @@ struct SyncSetupWizard: View {
         .frame(maxHeight: allowedHeight)
         .background(ParentWindowHeight(height: $parentHeight))
         .environment(run)
+        .countsLayout(countsBody)
     }
 
     /// The line under the title, where the step has one.
@@ -242,6 +246,9 @@ struct SyncSetupWizard: View {
 #if BAE_CLOUDKIT
     /// Uses the Apple Account this Mac is signed in to.
     private struct CloudKitSetup: View {
+        @CountsBody(CloudKitSetup.self)
+        private var countsBody
+
         let leave: () -> Void
         let onConnected: (BridgeStorageSetup) -> Void
 
@@ -256,6 +263,7 @@ struct SyncSetupWizard: View {
                 onConnected: onConnected,
                 fields: { EmptyView() }
             )
+            .countsLayout(countsBody)
         }
     }
 #endif
@@ -265,6 +273,9 @@ struct SyncSetupWizard: View {
 /// the Mac's keychain carries it anywhere else, so setup ends here, and Done
 /// lands on the Sync page; Settings holds the code too.
 private struct RestoreCodeStep: View {
+    @CountsBody(RestoreCodeStep.self)
+    private var countsBody
+
     let onDone: () -> Void
     let reveal: RestoreCodeReveal
     /// Where setup stored the library, which the printed page names.
@@ -302,6 +313,7 @@ private struct RestoreCodeStep: View {
             }
         }
         .onDisappear { reveal.close() }
+        .countsLayout(countsBody)
     }
 }
 
@@ -338,6 +350,9 @@ extension SetupStep where Leading == EmptyView {
 /// fields, with only Cancel under it, and a cancel under way shows there in
 /// its place.
 struct SetupStep<Fields: View, Leading: View>: View {
+    @CountsBody(SetupStep.self)
+    private var countsBody
+
     let ready: Bool
     /// Set the storage up, writing each step into the setup's stream.
     let operation: (BridgeLibrarySetup) async throws -> BridgeStorageSetup
@@ -437,6 +452,7 @@ struct SetupStep<Fields: View, Leading: View>: View {
             }
         }
         .onDisappear { run.leave() }
+        .countsLayout(countsBody)
     }
 
     /// What Cancel does: stop the setup that runs, or go back. Nothing while

@@ -5,6 +5,9 @@ import SwiftUI
 /// then its Clear and shuffle toggle; or a day of History, starting at the
 /// rows' covers, the first ending in whose plays History shows.
 struct MacQueueSection: View {
+    @CountsBody(MacQueueSection.self)
+    private var countsBody
+
     /// What the heading heads, and what it offers at its end.
     enum Kind {
         case lane(Lane)
@@ -42,37 +45,40 @@ struct MacQueueSection: View {
 
     @ViewBuilder
     var body: some View {
-        switch kind {
-        case .lane(let lane):
-            if title != nil || lane.clear != nil || lane.shuffle != nil {
+        Group {
+            switch kind {
+            case .lane(let lane):
+                if title != nil || lane.clear != nil || lane.shuffle != nil {
+                    HStack(spacing: ThemeSpace.compact) {
+                        label
+                        Spacer()
+                        if let clear = lane.clear {
+                            clearButton(clear)
+                        }
+                        if let shuffle = lane.shuffle {
+                            MacShuffleButton(shuffle: shuffle, glyph: .small)
+                        }
+                    }
+                    .padding(.horizontal, Self.rowInset)
+                    .padding(.top, ThemeSpace.group)
+                    .padding(.bottom, Self.headingGap)
+                }
+            case .day(let menu):
                 HStack(spacing: ThemeSpace.compact) {
                     label
                     Spacer()
-                    if let clear = lane.clear {
-                        clearButton(clear)
-                    }
-                    if let shuffle = lane.shuffle {
-                        MacShuffleButton(shuffle: shuffle, glyph: .small)
+                    if let menu {
+                        menu
                     }
                 }
-                .padding(.horizontal, Self.rowInset)
+                // At the covers' edge of rows that hang their times in the
+                // margin, with room at the end over the rows' people.
+                .padding(.trailing, ThemeSpace.edge)
                 .padding(.top, ThemeSpace.group)
                 .padding(.bottom, Self.headingGap)
             }
-        case .day(let menu):
-            HStack(spacing: ThemeSpace.compact) {
-                label
-                Spacer()
-                if let menu {
-                    menu
-                }
-            }
-            // At the covers' edge of rows that hang their times in the
-            // margin, with room at the end over the rows' people.
-            .padding(.trailing, ThemeSpace.edge)
-            .padding(.top, ThemeSpace.group)
-            .padding(.bottom, Self.headingGap)
         }
+        .countsLayout(countsBody)
     }
 
     @ViewBuilder

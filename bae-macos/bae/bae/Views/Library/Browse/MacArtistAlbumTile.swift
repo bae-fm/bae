@@ -5,6 +5,9 @@ import SwiftUI
 /// When only another device holds the album's files, the cover and words
 /// show dimmed, and the card still opens the album.
 struct MacArtistAlbumTile: View {
+    @CountsBody(MacArtistAlbumTile.self)
+    private var countsBody
+
     let entry: BridgeAlbumAppearance
     /// The side the cover is decoded at: at least the side the tile draws
     /// it, so the cover is only ever scaled down.
@@ -53,5 +56,6 @@ struct MacArtistAlbumTile: View {
             }
         }
         .buttonStyle(.accentPlain)
+        .countsLayout(countsBody)
     }
 }

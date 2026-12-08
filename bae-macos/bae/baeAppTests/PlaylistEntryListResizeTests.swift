@@ -79,15 +79,16 @@ struct PlaylistEntryListResizeTests {
                     reorder: PlaylistReorderDrag()
                 )
             }
-            .environment(\.motionRecorder, recorder)
+            .motionRecorder(recorder)
             .frame(maxWidth: .infinity, maxHeight: .infinity),
             size: Self.size
         ) { window, host in
             try await SnapshotTestSupport.settle(host)
-            let before = recorder.count(of: .playlistListBody)
+            let before = try recorder.viewWork.bodies(of: "PlaylistEntryList")
             try await HostedResize.narrow(window, steps: 30, stride: 5)
             try await SnapshotTestSupport.settle(host)
-            let reruns = recorder.count(of: .playlistListBody) - before
+            let reruns =
+                try recorder.viewWork.bodies(of: "PlaylistEntryList") - before
             #expect(
                 reruns == 0,
                 "the list's body ran \(reruns) times for 30 steps"

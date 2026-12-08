@@ -9,6 +9,9 @@ private let sortArrowSize = CGSize(width: 8.5, height: 11)
 /// flips its direction, and an "x" that removes it. A field another pill sorts
 /// by shows disabled in the menu.
 struct MacSortPill<Criterion: SortCriterionRepresentable>: View {
+    @CountsBody(MacSortPill.self)
+    private var countsBody
+
     @Binding
     var criterion: Criterion
     /// Fields other pills in the row already sort by.
@@ -60,6 +63,7 @@ struct MacSortPill<Criterion: SortCriterionRepresentable>: View {
             Theme.control,
             in: RoundedRectangle(cornerRadius: ThemeRadius.control)
         )
+        .countsLayout(countsBody)
     }
 
     /// Every field, the current one checked; picking it again is a no-op.
@@ -110,6 +114,9 @@ struct MacSortPill<Criterion: SortCriterionRepresentable>: View {
 /// it reports no text baseline: the library's heading lines the controls up on
 /// the first one they report, which has to be the field name's.
 struct SortSymbol: View {
+    @CountsBody(SortSymbol.self)
+    private var countsBody
+
     let systemName: String
     let icon: ThemeIcon
     let size: CGSize
@@ -122,5 +129,6 @@ struct SortSymbol: View {
                     .themeIcon(icon)
                     .foregroundStyle(Theme.textSecondary)
             }
+            .countsLayout(countsBody)
     }
 }

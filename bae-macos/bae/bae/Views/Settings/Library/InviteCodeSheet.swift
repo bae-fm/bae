@@ -8,6 +8,9 @@ private let logger = Logger.bae("InviteCodeSheet")
 /// device syncs every few seconds, so the invite's request arrives soon after
 /// it is sent. It closes when the invite ends.
 struct InviteCodeSheet: View {
+    @CountsBody(InviteCodeSheet.self)
+    private var countsBody
+
     let inviteId: String
     let onDismiss: () -> Void
 
@@ -90,6 +93,7 @@ struct InviteCodeSheet: View {
             task?.cancel()
             store.hideInvite()
         }
+        .countsLayout(countsBody)
     }
 
     /// A cancelled invite's read answers none, which closes the sheet.
@@ -116,6 +120,9 @@ struct InviteCodeSheet: View {
 /// shows once it is online and the library is shared; then the code to scan or
 /// enter on their device. Cancel invite sits beside Done.
 struct InviteCodeSheetContent: View {
+    @CountsBody(InviteCodeSheetContent.self)
+    private var countsBody
+
     let invite: BridgeInvite
     /// The name of the storage provider the library is shared through.
     let providerName: String
@@ -155,6 +162,7 @@ struct InviteCodeSheetContent: View {
                     .keyboardShortcut(.defaultAction)
             }
         }
+        .countsLayout(countsBody)
     }
 
     /// Sync hasn't shared the library with the invited address, and this Mac

@@ -22,6 +22,9 @@ struct ImportCommitControls {
 /// The identify bar's trailing controls on an import's card: how many rows
 /// nobody has named, where the import goes when the library syncs, and Import.
 struct ImportCommitRow: View {
+    @CountsBody(ImportCommitRow.self)
+    private var countsBody
+
     let commit: ImportCommitControls
 
     @Environment(ConfigStore.self)
@@ -49,5 +52,6 @@ struct ImportCommitRow: View {
                 onConfirmImport: commit.actions.confirmImport
             )
         }
+        .countsLayout(countsBody)
     }
 }

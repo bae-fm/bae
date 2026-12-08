@@ -9,6 +9,9 @@ import SwiftUI
 /// A readable code has Restore; an entry bae can't read shows why and its
 /// library id. Every row ends in a ⋯ menu holding Delete….
 struct KeychainRestoreSection: View {
+    @CountsBody(KeychainRestoreSection.self)
+    private var countsBody
+
     let entries: [SavedRestoreEntry]
     let disabled: Bool
     let onRestore: (SavedRestoreCode) -> Void
@@ -48,6 +51,7 @@ struct KeychainRestoreSection: View {
         }
         .frame(maxWidth: WelcomeLayout.columnWidth)
         .disabled(disabled)
+        .countsLayout(countsBody)
     }
 }
 
@@ -55,6 +59,9 @@ struct KeychainRestoreSection: View {
 /// deleting one, which asks first, then removes the code from iCloud Keychain
 /// on all the person's Apple devices.
 struct KeychainRestoreContainer: View {
+    @CountsBody(KeychainRestoreContainer.self)
+    private var countsBody
+
     let codes: SavedRestoreCodes
     let disabled: Bool
     let onRestore: (SavedRestoreCode) -> Void
@@ -81,6 +88,7 @@ struct KeychainRestoreContainer: View {
                 Task { await codes.delete(pending, from: setup) }
             }
         }
+        .countsLayout(countsBody)
     }
 }
 
@@ -130,6 +138,9 @@ enum SavedCodeDeletion {
 /// and location, with Restore; one bae can't read says why, with its library
 /// id, and only deletes. Both end in the ⋯ menu.
 private struct SavedCodeRow: View {
+    @CountsBody(SavedCodeRow.self)
+    private var countsBody
+
     let entry: SavedRestoreEntry
     let onRestore: (SavedRestoreCode) -> Void
     let onDelete: () -> Void
@@ -163,6 +174,7 @@ private struct SavedCodeRow: View {
         .padding(.horizontal, ThemeSpace.group)
         .padding(.vertical, ThemeSpace.related + ThemeSpace.line)
         .frame(maxWidth: .infinity, alignment: .leading)
+        .countsLayout(countsBody)
     }
 
     private var title: String {

@@ -39,6 +39,9 @@ struct ImportImage: Identifiable {
 
 /// The images as a thumbnail gallery; each opens the lightbox at itself.
 struct ImportMappingGallery: View {
+    @CountsBody(ImportMappingGallery.self)
+    private var countsBody
+
     let images: [ImportImage]
 
     static let tileSize: CGFloat = 128
@@ -63,12 +66,16 @@ struct ImportMappingGallery: View {
             }
         }
         .frame(maxWidth: .infinity, alignment: .leading)
+        .countsLayout(countsBody)
     }
 }
 
 /// One gallery image, named on hover, outlined on hover; dragging it onto
 /// the cover well makes it the cover.
 struct ImportMappingGalleryTile: View {
+    @CountsBody(ImportMappingGalleryTile.self)
+    private var countsBody
+
     let image: ImportImage
 
     @State
@@ -102,5 +109,6 @@ struct ImportMappingGalleryTile: View {
         .accessibilityLabel(Text(verbatim: image.name))
         .onHover { hovering = $0 }
         .draggable(image.id)
+        .countsLayout(countsBody)
     }
 }

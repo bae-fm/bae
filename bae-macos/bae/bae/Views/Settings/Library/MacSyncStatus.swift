@@ -26,6 +26,9 @@ struct SyncFixActions {
 /// finished, each only when core sends one. Until the status is first read
 /// it shows nothing.
 struct MacSyncStatus: View {
+    @CountsBody(MacSyncStatus.self)
+    private var countsBody
+
     /// The library's storage, whose folder a fix opens.
     let location: BridgeStorageLocation?
     let actions: SyncFixActions
@@ -36,6 +39,8 @@ struct MacSyncStatus: View {
     private var now
 
     var body: some View {
+        // swiftlint:disable:next redundant_discardable_let
+        let _ = countsBody
         if status.unreadable {
             MacRow("Status") {
                 ToneDotValue(
@@ -99,18 +104,25 @@ struct MacSyncStatus: View {
 
 /// A line of a sync state's cause, in the block's quieter text.
 private struct SyncCauseText: View {
+    @CountsBody(SyncCauseText.self)
+    private var countsBody
+
     let text: String
 
     var body: some View {
         Text(text)
             .themeText(.detail)
             .foregroundStyle(Theme.textSecondary)
+            .countsLayout(countsBody)
     }
 }
 
 /// The button of a sync state's fix, and the progress or failure of what it
 /// runs. The words of a button are the Mac's own; core says only which fix.
 struct SyncFixButton: View {
+    @CountsBody(SyncFixButton.self)
+    private var countsBody
+
     let fix: BridgeSyncFix
     let location: BridgeStorageLocation?
     let actions: SyncFixActions
@@ -132,15 +144,18 @@ struct SyncFixButton: View {
     private var error: DisplayError?
 
     var body: some View {
-        MacButton(verbatim: title, kind: .primary, action: run)
-            .disabled(reconnection.isRunning)
-            .onDisappear { reconnection.cancel() }
-        if let steps = reconnection.steps {
-            MacProgressContainer(steps: steps.steps) { EmptyView() }
+        Group {
+            MacButton(verbatim: title, kind: .primary, action: run)
+                .disabled(reconnection.isRunning)
+                .onDisappear { reconnection.cancel() }
+            if let steps = reconnection.steps {
+                MacProgressContainer(steps: steps.steps) { EmptyView() }
+            }
+            if let error = error ?? reconnection.error {
+                MacNotice(error: error)
+            }
         }
-        if let error = error ?? reconnection.error {
-            MacNotice(error: error)
-        }
+        .countsLayout(countsBody)
     }
 
     private var title: String {

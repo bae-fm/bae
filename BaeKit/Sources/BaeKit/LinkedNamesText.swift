@@ -78,6 +78,9 @@ struct NameSentence {
 /// `linkColor`. On a Mac a link underlines under the pointer, and
 /// `pointerOver` names the link drawn as if the pointer were over it.
 public struct LinkedNamesText: View {
+    @CountsBody(LinkedNamesText.self)
+    private var countsBody
+
     private let sentence: NameSentence
     private let text: ThemeText
     private let linkColor: Color
@@ -148,37 +151,40 @@ public struct LinkedNamesText: View {
     }
 
     public var body: some View {
-        #if os(macOS)
-            MacNameSentenceView(
-                sentence: sentence,
-                text: text,
-                linkColor: linkColor,
-                wordColor: wordColor,
-                pointerOver: pointerOver,
-                oneLine: oneLine,
-                onOpen: onOpen
-            )
-            .alignmentGuide(.firstTextBaseline) { _ in
-                MacNameSentenceView.firstBaseline(of: text)
-            }
-        #else
-            let (attributed, pages) = linked()
-            Text(attributed)
-                .themeText(text)
-                .lineLimit(oneLine ? 1 : nil)
-                .environment(
-                    \.openURL,
-                    OpenURLAction { url in
-                        // Every link in this text is one `linked()` made, so
-                        // an address it did not make is not this view's.
-                        guard let page = pages[url] else {
-                            return .systemAction
-                        }
-                        onOpen(page)
-                        return .handled
-                    }
+        Group {
+            #if os(macOS)
+                MacNameSentenceView(
+                    sentence: sentence,
+                    text: text,
+                    linkColor: linkColor,
+                    wordColor: wordColor,
+                    pointerOver: pointerOver,
+                    oneLine: oneLine,
+                    onOpen: onOpen
                 )
-        #endif
+                .alignmentGuide(.firstTextBaseline) { _ in
+                    MacNameSentenceView.firstBaseline(of: text)
+                }
+            #else
+                let (attributed, pages) = linked()
+                Text(attributed)
+                    .themeText(text)
+                    .lineLimit(oneLine ? 1 : nil)
+                    .environment(
+                        \.openURL,
+                        OpenURLAction { url in
+                            // Every link in this text is one `linked()` made, so
+                            // an address it did not make is not this view's.
+                            guard let page = pages[url] else {
+                                return .systemAction
+                            }
+                            onOpen(page)
+                            return .handled
+                        }
+                    )
+            #endif
+        }
+        .countsLayout(countsBody)
     }
 
     #if !os(macOS)

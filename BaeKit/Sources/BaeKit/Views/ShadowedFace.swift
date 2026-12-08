@@ -5,6 +5,9 @@ import SwiftUI
 /// vertical offset of a layer shadow, so a face drawn with SwiftUI's own
 /// shadow throws it above.
 public struct ShadowedFace: View {
+    @CountsBody(ShadowedFace.self)
+    private var countsBody
+
     private let cornerRadius: CGFloat
     private let blur: CGFloat
     private let offset: CGFloat
@@ -45,5 +48,6 @@ public struct ShadowedFace: View {
             .padding(shadowRoom)
             .drawingGroup()
             .padding(-shadowRoom)
+            .countsLayout(countsBody)
     }
 }

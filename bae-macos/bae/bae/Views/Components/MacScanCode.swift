@@ -7,6 +7,9 @@ import SwiftUI
 /// the QR code. `code` is not always what the QR code holds: a QR code can
 /// carry what a person typing the text does not need to.
 struct MacScanCode: View {
+    @CountsBody(MacScanCode.self)
+    private var countsBody
+
     let instruction: LocalizedStringKey
     let qr: String
     let code: String
@@ -36,5 +39,6 @@ struct MacScanCode: View {
         }
         .padding(.vertical, ThemeSpace.related)
         .frame(maxWidth: .infinity)
+        .countsLayout(countsBody)
     }
 }

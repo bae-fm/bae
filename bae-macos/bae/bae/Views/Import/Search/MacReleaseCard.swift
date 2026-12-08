@@ -6,6 +6,9 @@ import SwiftUI
 /// title over its artist where the label column starts, and a rule under
 /// them.
 struct MacReleaseCard: View {
+    @CountsBody(MacReleaseCard.self)
+    private var countsBody
+
     private static let coverSize: CGFloat = 40
 
     let group: ReleaseGroup
@@ -60,36 +63,43 @@ struct MacReleaseCard: View {
                 .padding(.horizontal, ThemeSpace.related)
                 .padding(.bottom, ThemeSpace.line)
         }
+        .countsLayout(countsBody)
     }
 }
 
 /// One source's name, opening its editorial page for the album. A source that
 /// returned the release ungrouped has no page, so its name is text.
 struct AlbumSourceLink: View {
+    @CountsBody(AlbumSourceLink.self)
+    private var countsBody
+
     let source: BridgeReleaseGroupSource
 
     var body: some View {
-        let name = bridgeCatalogName(catalog: source.source)
-        if let url = source.groupUrl {
-            Button {
-                NSWorkspace.shared.open(url)
-            } label: {
-                HStack(spacing: ThemeSpace.inline) {
-                    Text(name)
-                    Image(systemName: "arrow.up.right")
-                        .themeIcon(.small)
-                        .foregroundStyle(Theme.textTertiary)
+        Group {
+            let name = bridgeCatalogName(catalog: source.source)
+            if let url = source.groupUrl {
+                Button {
+                    NSWorkspace.shared.open(url)
+                } label: {
+                    HStack(spacing: ThemeSpace.inline) {
+                        Text(name)
+                        Image(systemName: "arrow.up.right")
+                            .themeIcon(.small)
+                            .foregroundStyle(Theme.textTertiary)
+                    }
+                    .themeText(.chip)
+                    .foregroundStyle(Theme.textSecondary)
                 }
-                .themeText(.chip)
-                .foregroundStyle(Theme.textSecondary)
+                .buttonStyle(.accentPlain)
+                .help(String(localized: "Open this album on \(name)"))
             }
-            .buttonStyle(.accentPlain)
-            .help(String(localized: "Open this album on \(name)"))
+            else {
+                Text(name)
+                    .themeText(.chip)
+                    .foregroundStyle(Theme.textSecondary)
+            }
         }
-        else {
-            Text(name)
-                .themeText(.chip)
-                .foregroundStyle(Theme.textSecondary)
-        }
+        .countsLayout(countsBody)
     }
 }

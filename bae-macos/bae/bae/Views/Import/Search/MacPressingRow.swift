@@ -5,6 +5,9 @@ import SwiftUI
 /// fact in a column of its own, a dot in the column of each identifier kind
 /// that names it; one already in the library is dimmed.
 struct MacPressingRow: View {
+    @CountsBody(MacPressingRow.self)
+    private var countsBody
+
     /// The inset from the row's box to its text.
     static let horizontalPadding = ThemeSpace.related
     /// How far a line under the cells starts into their row's bottom padding:
@@ -56,6 +59,7 @@ struct MacPressingRow: View {
             failureLine
         }
         .background(rowBackground)
+        .countsLayout(countsBody)
     }
 
     private var resultButton: some View {

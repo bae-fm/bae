@@ -2,6 +2,9 @@ import BaeKit
 import SwiftUI
 
 struct PreviewProgressView: View {
+    @CountsBody(PreviewProgressView.self)
+    private var countsBody
+
     @Environment(PlaybackStore.self)
     private var playbackStore
     let onSeek: (Double) -> Void
@@ -13,5 +16,6 @@ struct PreviewProgressView: View {
             onSeek: onSeek,
             onToggleRemainingTime: nil
         )
+        .countsLayout(countsBody)
     }
 }

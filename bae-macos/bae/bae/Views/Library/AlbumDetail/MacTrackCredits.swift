@@ -9,6 +9,9 @@ import SwiftUI
 /// A popover is hosted in a window of its own, so the view takes its read and
 /// its navigation as values, not from the environment.
 struct MacTrackCredits: View {
+    @CountsBody(MacTrackCredits.self)
+    private var countsBody
+
     nonisolated static let width: CGFloat = 420
 
     let reads: AlbumDetailsReads
@@ -40,6 +43,7 @@ struct MacTrackCredits: View {
         .frame(width: Self.width, alignment: .leading)
         .onAppear { show() }
         .onDisappear { reader?.close() }
+        .countsLayout(countsBody)
     }
 
     private func content(_ credits: BridgeTrackCredits) -> some View {

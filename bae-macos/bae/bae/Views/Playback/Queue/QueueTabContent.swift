@@ -57,6 +57,9 @@ struct QueueNowPlaying {
 /// coordinator, drawn from the values it is given. `MacQueuePanelContainer`
 /// reads the stores for it.
 struct QueueTabContent: View {
+    @CountsBody(QueueTabContent.self)
+    private var countsBody
+
     let rowHover: QueueRowHover
     /// The manual "Up next" lane, played first and always loaded in full.
     let manual: [BridgeQueueEntry]
@@ -217,6 +220,7 @@ struct QueueTabContent: View {
         ) {
             await onShowUpcoming()
         }
+        .countsLayout(countsBody)
     }
 
     /// The context section's title: "Playing from", plus the album title when
@@ -330,10 +334,14 @@ struct QueueTabContent: View {
 /// The card's strip, which reads the track's line here so that a new line
 /// re-evaluates the strip alone.
 private struct NowPlayingStrip: View {
+    @CountsBody(NowPlayingStrip.self)
+    private var countsBody
+
     let playbackStore: PlaybackStore
 
     var body: some View {
         ProgressStripRepresentable(line: playbackStore.trackLine)
+            .countsLayout(countsBody)
     }
 }
 

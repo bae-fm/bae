@@ -8,6 +8,9 @@ private let logger = Logger.bae("QRScanner")
 /// A live camera QR-code scanner that calls `onScan` with the first decoded
 /// code, or explains why the camera isn't available.
 struct MacQRScanner: View {
+    @CountsBody(MacQRScanner.self)
+    private var countsBody
+
     /// What the scanner shows: the camera's picture, or why there is none.
     enum CameraState {
         case requesting
@@ -65,6 +68,7 @@ struct MacQRScanner: View {
             if held == nil { await start() }
         }
         .onDisappear { stop() }
+        .countsLayout(countsBody)
     }
 
     private func placeholder(_ message: String) -> some View {
@@ -187,6 +191,9 @@ final class CameraCapture: @unchecked Sendable {
 /// A sheet hosting `MacQRScanner` over a screen whose paste field stays the
 /// fallback.
 struct CodeScannerSheet: View {
+    @CountsBody(CodeScannerSheet.self)
+    private var countsBody
+
     let onScan: (String) -> Void
     let onDismiss: () -> Void
     /// A state to hold instead of asking for the camera, for a shot.
@@ -203,6 +210,7 @@ struct CodeScannerSheet: View {
                     .keyboardShortcut(.cancelAction)
             }
         }
+        .countsLayout(countsBody)
     }
 }
 

@@ -1,3 +1,4 @@
+import BaeKit
 import SwiftUI
 
 /// How the side pane springs in beside the active section and out again.
@@ -29,6 +30,9 @@ struct MacMainWindow<
     QueuePanel: View,
     NowPlayingBar: View
 >: View {
+    @CountsBody(MacMainWindow.self)
+    private var countsBody
+
     /// Whether the side pane is docked beside the content.
     let showSidePane: Bool
     @ViewBuilder
@@ -58,5 +62,6 @@ struct MacMainWindow<
         // The board draws the lights 6 pt right and 7 pt down from AppKit's
         // place, beside the title bar's controls.
         .modifier(TrafficLightOffset(xOffset: 6, yOffset: 7))
+        .countsLayout(countsBody)
     }
 }

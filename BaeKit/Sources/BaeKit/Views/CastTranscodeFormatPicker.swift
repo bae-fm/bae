@@ -7,6 +7,9 @@ import SwiftUI
 /// nothing is converted for a device.
 @MainActor
 public struct CastTranscodeFormatPicker: View {
+    @CountsBody(CastTranscodeFormatPicker.self)
+    private var countsBody
+
     private let configStore: ConfigStore
     private let setFormat:
         @Sendable (BridgeCastTranscodeFormat) async throws -> Void
@@ -30,6 +33,8 @@ public struct CastTranscodeFormatPicker: View {
     }
 
     public var body: some View {
+        // swiftlint:disable:next redundant_discardable_let
+        let _ = countsBody
         if Self.isShown(for: configStore.config) {
             #if os(macOS)
                 MacRow("Convert to") {

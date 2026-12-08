@@ -4,6 +4,9 @@ import SwiftUI
 /// before the countdown's moment passes. The timer is this view's own: core
 /// owns the moment and acts at it, and the view only counts down to it.
 public struct CountdownTimeline<Content: View>: View {
+    @CountsBody(CountdownTimeline.self)
+    private var countsBody
+
     @Environment(\.clockNow)
     private var fixedNow
     private let countdown: BridgeCountdown
@@ -21,6 +24,7 @@ public struct CountdownTimeline<Content: View>: View {
         TimelineView(.periodic(from: tickAnchor, by: 1)) { context in
             content(countdown.line(at: fixedNow ?? context.date))
         }
+        .countsLayout(countsBody)
     }
 
     /// A day before the moment, so ticks land on whole seconds before it and

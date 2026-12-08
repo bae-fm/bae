@@ -6,6 +6,9 @@ import SwiftUI
 /// track, and the person picks tracks together, drags them out and opens the
 /// track menu on it as in every track list.
 struct PageTrackRow: View {
+    @CountsBody(PageTrackRow.self)
+    private var countsBody
+
     let track: BridgeListedTrack
     /// The list the row is in, which core reads the order of the page's
     /// tracks from.
@@ -31,5 +34,6 @@ struct PageTrackRow: View {
         .opensAlbumOnDoubleClick(track)
         .picksTrack(track.trackId, in: list)
         .listedTrackMenu(track, picksIn: list)
+        .countsLayout(countsBody)
     }
 }

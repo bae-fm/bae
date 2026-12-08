@@ -6,6 +6,9 @@
     /// screen opens, then choose the empty folder the library lives in, or make
     /// one, in the one folder picker both providers share.
     struct OAuthFolderSetup: View {
+        @CountsBody(OAuthFolderSetup.self)
+        private var countsBody
+
         let leave: () -> Void
         let onConnected: (BridgeStorageSetup) -> Void
 
@@ -38,6 +41,7 @@
                 }
             }
             .onDisappear { browser.cancel() }
+            .countsLayout(countsBody)
         }
 
         /// A provider call runs: its name over a bar, with only Cancel under
@@ -127,6 +131,9 @@
     /// The provider call folder choice is running, named over a bar: the
     /// person signing in, the provider listing folders, or a folder being made.
     struct FolderBrowserWorkLine: View {
+        @CountsBody(FolderBrowserWorkLine.self)
+        private var countsBody
+
         let work: StorageFolderBrowser.Work
         let provider: StorageFolderBrowser.Provider
 
@@ -136,6 +143,7 @@
                 bar: ProgressTrackBar(progress: nil)
             )
             .frame(maxWidth: .infinity, alignment: .leading)
+            .countsLayout(countsBody)
         }
 
         /// The words over the bar, by the call running.

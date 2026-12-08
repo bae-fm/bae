@@ -10,6 +10,9 @@ import SwiftUI
 /// `importStore`, so a count moving or a scan stepping re-renders the trigger
 /// alone and reaches the menu, open or not.
 struct CandidateListMenu: View {
+    @CountsBody(CandidateListMenu.self)
+    private var countsBody
+
     /// Roots with a refresh in flight; their Refresh entry is disabled.
     let refreshingFolders: Set<Data>
     /// Whether the queue has folder groups; without any, Expand all and
@@ -77,6 +80,7 @@ struct CandidateListMenu: View {
                     appearance: HostedAppearance(tone: tone, accent: accent)
                 )
             }
+            .countsLayout(countsBody)
     }
 }
 

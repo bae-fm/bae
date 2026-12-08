@@ -5,6 +5,9 @@ import SwiftUI
 /// saved in iCloud Keychain, create one, or scan or enter a code that joins
 /// someone's library or adds this Mac to one of the person's own.
 struct MacWelcomeHome<RestoreCodes: View>: View {
+    @CountsBody(MacWelcomeHome.self)
+    private var countsBody
+
     /// A failed step the app ran for a library, shown as a callout under
     /// the tagline, titled by the step that failed, with Retry when it
     /// offers one.
@@ -40,10 +43,6 @@ struct MacWelcomeHome<RestoreCodes: View>: View {
     private var setup
     @Environment(LibraryRemovals.self)
     private var removals
-    #if DEBUG
-        @Environment(\.motionRecorder)
-        private var motionRecorder
-    #endif
 
     /// Libraries on this Mac and the restore codes saved for others, read on
     /// appear.
@@ -94,7 +93,7 @@ struct MacWelcomeHome<RestoreCodes: View>: View {
         ScrollView {
             ZStack {
                 Color.clear.containerRelativeFrame(.vertical)
-                counted(content)
+                content
                     .frame(maxWidth: .infinity)
             }
         }
@@ -102,6 +101,7 @@ struct MacWelcomeHome<RestoreCodes: View>: View {
         .task { await listings.load(from: setup) }
         .onDisappear { listingRetry?.cancel() }
         .presentsAlerts(of: asker)
+        .countsLayout(countsBody)
     }
 
     /// Read this device's libraries again after a failed read, in place of a
@@ -177,14 +177,6 @@ struct MacWelcomeHome<RestoreCodes: View>: View {
             discoveredLibraries.contains(where: { $0.id == libraryId })
         else { return nil }
         return loadError
-    }
-
-    /// `view`, noting for a test that the screen's content was built.
-    private func counted<Built: View>(_ view: Built) -> Built {
-        #if DEBUG
-            motionRecorder?.did(.welcomeContent)
-        #endif
-        return view
     }
 
     private var content: some View {
@@ -333,6 +325,9 @@ enum WelcomeLayout {
 /// Mac already removed the library from its storage, so the notice does not
 /// offer Reset from cloud….
 private struct UnfinishedRemovalNotice: View {
+    @CountsBody(UnfinishedRemovalNotice.self)
+    private var countsBody
+
     let error: DisplayError
     let removals: LibraryRemovals
 
@@ -355,5 +350,6 @@ private struct UnfinishedRemovalNotice: View {
             }
         }
         .frame(maxWidth: WelcomeLayout.columnWidth, alignment: .leading)
+        .countsLayout(countsBody)
     }
 }

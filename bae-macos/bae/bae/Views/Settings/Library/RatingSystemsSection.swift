@@ -7,10 +7,15 @@ import SwiftUI
 /// plain value. The tab follows the systems while it shows, and the section
 /// draws nothing until the first value arrives.
 struct RatingSystemsSection: View {
+    @CountsBody(RatingSystemsSection.self)
+    private var countsBody
+
     @Environment(RatingSystemsStore.self)
     private var store
 
     var body: some View {
+        // swiftlint:disable:next redundant_discardable_let
+        let _ = countsBody
         if store.systems != nil {
             MacSection {
                 RatingSystemRow(
@@ -35,6 +40,9 @@ struct RatingSystemsSection: View {
 /// someone who cannot. The pop-up shows the person's pick until its write
 /// returns.
 private struct RatingSystemRow: View {
+    @CountsBody(RatingSystemRow.self)
+    private var countsBody
+
     let title: LocalizedStringKey
     let items: BridgeRatedItems
 
@@ -42,12 +50,15 @@ private struct RatingSystemRow: View {
     private var store
 
     var body: some View {
-        if let systems = store.systems {
-            row(
-                current: items == .albums ? systems.albums : systems.tracks,
-                canChange: systems.canChange
-            )
+        Group {
+            if let systems = store.systems {
+                row(
+                    current: items == .albums ? systems.albums : systems.tracks,
+                    canChange: systems.canChange
+                )
+            }
         }
+        .countsLayout(countsBody)
     }
 
     @ViewBuilder

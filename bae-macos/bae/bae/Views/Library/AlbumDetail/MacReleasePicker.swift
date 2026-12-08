@@ -4,6 +4,9 @@ import SwiftUI
 /// The choice of an album's release in its header: one segment per release,
 /// with a speaker on the release that is playing.
 struct MacReleasePicker: View {
+    @CountsBody(MacReleasePicker.self)
+    private var countsBody
+
     /// The album and its releases as its detail read returned them.
     let detail: AlbumDetail
     /// The release of the track playing now, which gets the speaker.
@@ -28,5 +31,6 @@ struct MacReleasePicker: View {
                 )
             },
         )
+        .countsLayout(countsBody)
     }
 }

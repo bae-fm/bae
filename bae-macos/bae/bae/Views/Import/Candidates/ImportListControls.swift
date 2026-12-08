@@ -6,6 +6,9 @@ import SwiftUI
 /// folders once bae knows whether it watches any. `onChange` runs before a
 /// change of the list the person makes.
 struct ImportListControls: View {
+    @CountsBody(ImportListControls.self)
+    private var countsBody
+
     let importStore: ImportStore
     let listSlot: ImportListSlot
     let onGoToUnidentified: () -> Void
@@ -26,44 +29,47 @@ struct ImportListControls: View {
     }
 
     var body: some View {
-        IdentificationProgressSlot(
-            importStore: importStore,
-            onGoToUnidentified: onGoToUnidentified,
-            onCancelAll: onCancelAllIdentification
-        )
-        ImportActivitySlot(
-            importStore: importStore,
-            onCancelAll: onCancelAllImports
-        )
-        FolderScanActivitySlot(importStore: importStore)
-        if importStore.hasWatchedFolders != nil {
-            CandidateListMenu(
-                refreshingFolders: uiStore.refreshingWatchedFolders,
-                hasGroups: summary?.hasGroups ?? false,
-                sortOrder: listSlot.sortOrder,
-                pendingFilter: uiStore
-                    .importCandidatePendingFilter,
+        Group {
+            IdentificationProgressSlot(
                 importStore: importStore,
-                pendingFilterApplies: uiStore
-                    .importCandidateTab == .pending,
-                actions: CandidateListMenuActions(
-                    onSetSortOrder: { order in
-                        onChange()
-                        listSlot.setSortOrder(order)
-                    },
-                    onSetPendingFilter: { filter in
-                        onChange()
-                        listSlot.setPendingFilter(filter)
-                    },
-                    onAddFolder: onAddFolder,
-                    onSetAllGroupsExpanded: { expanded in
-                        onChange()
-                        listSlot.setAllGroupsExpanded(expanded)
-                    },
-                    onRefreshFolder: onRefreshFolder,
-                    onRemoveFolder: onRemoveFolder
-                )
+                onGoToUnidentified: onGoToUnidentified,
+                onCancelAll: onCancelAllIdentification
             )
+            ImportActivitySlot(
+                importStore: importStore,
+                onCancelAll: onCancelAllImports
+            )
+            FolderScanActivitySlot(importStore: importStore)
+            if importStore.hasWatchedFolders != nil {
+                CandidateListMenu(
+                    refreshingFolders: uiStore.refreshingWatchedFolders,
+                    hasGroups: summary?.hasGroups ?? false,
+                    sortOrder: listSlot.sortOrder,
+                    pendingFilter: uiStore
+                        .importCandidatePendingFilter,
+                    importStore: importStore,
+                    pendingFilterApplies: uiStore
+                        .importCandidateTab == .pending,
+                    actions: CandidateListMenuActions(
+                        onSetSortOrder: { order in
+                            onChange()
+                            listSlot.setSortOrder(order)
+                        },
+                        onSetPendingFilter: { filter in
+                            onChange()
+                            listSlot.setPendingFilter(filter)
+                        },
+                        onAddFolder: onAddFolder,
+                        onSetAllGroupsExpanded: { expanded in
+                            onChange()
+                            listSlot.setAllGroupsExpanded(expanded)
+                        },
+                        onRefreshFolder: onRefreshFolder,
+                        onRemoveFolder: onRemoveFolder
+                    )
+                )
+            }
         }
+        .countsLayout(countsBody)
     }
 }

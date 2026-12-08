@@ -3,6 +3,9 @@ import SwiftUI
 
 /// The selected release's files and their live transfer activity.
 struct StorageInspector: View {
+    @CountsBody(StorageInspector.self)
+    private var countsBody
+
     /// The file whose details open with the first release shown.
     let initialSelectedFileId: String?
 
@@ -32,5 +35,6 @@ struct StorageInspector: View {
             maxHeight: .infinity,
             alignment: .top
         )
+        .countsLayout(countsBody)
     }
 }

@@ -4,6 +4,9 @@ import SwiftUI
 /// A section of an album's Details or of a track's Credits: its heading over
 /// its rows.
 struct MacCreditSection<Rows: View>: View {
+    @CountsBody(MacCreditSection.self)
+    private var countsBody
+
     let title: LocalizedStringKey
     @ViewBuilder
     let rows: () -> Rows
@@ -16,6 +19,7 @@ struct MacCreditSection<Rows: View>: View {
             rows()
         }
         .accessibilityElement(children: .contain)
+        .countsLayout(countsBody)
     }
 }
 
@@ -33,6 +37,9 @@ extension BridgeCreditsSection {
 
 /// A credit row of Details or of a track's Credits.
 struct MacDetailsCreditRow: View {
+    @CountsBody(MacDetailsCreditRow.self)
+    private var countsBody
+
     let credit: BridgeDetailsCredit
     var narrow = false
     let onOpen: (BridgePersonLink) -> Void
@@ -43,11 +50,15 @@ struct MacDetailsCreditRow: View {
         } role: {
             Text(verbatim: credit.role.text)
         }
+        .countsLayout(countsBody)
     }
 }
 
 /// The credit and work sections core gave, each under its heading.
 struct MacCreditSections: View {
+    @CountsBody(MacCreditSections.self)
+    private var countsBody
+
     let sections: [BridgeCreditsSection]
     var narrow = false
     let onOpen: (BridgePersonLink) -> Void
@@ -75,6 +86,7 @@ struct MacCreditSections: View {
                 }
             }
         }
+        .countsLayout(countsBody)
     }
 
     private func workRow(_ work: BridgeDetailsWork) -> some View {

@@ -6,33 +6,40 @@ import SwiftUI
 /// on. No Cancel, since the request may be sent. Until the request is sent,
 /// the progress of connecting.
 struct PairingWaitingView: View {
+    @CountsBody(PairingWaitingView.self)
+    private var countsBody
+
     let status: BridgeBootstrapStatus?
     let steps: LatestSource<BridgeBootstrapStep>?
     let onCancel: () -> Void
 
     var body: some View {
-        if case .waitingForApproval(let confirmation) = status {
-            MacStep(
-                String(
-                    localized: "Check that your other device shows this code"
-                ),
-                text: String(localized: "Then add this device there.")
-            ) {
-                MacMatchCode(
-                    code: confirmation,
-                    waiting: String(
-                        localized: "Waiting for your other device…"
+        Group {
+            if case .waitingForApproval(let confirmation) = status {
+                MacStep(
+                    String(
+                        localized:
+                            "Check that your other device shows this code"
+                    ),
+                    text: String(localized: "Then add this device there.")
+                ) {
+                    MacMatchCode(
+                        code: confirmation,
+                        waiting: String(
+                            localized: "Waiting for your other device…"
+                        )
                     )
+                }
+            }
+            else {
+                CodeRunningView(
+                    openSteps: nil,
+                    steps: steps,
+                    status: status,
+                    onCancel: onCancel
                 )
             }
         }
-        else {
-            CodeRunningView(
-                openSteps: nil,
-                steps: steps,
-                status: status,
-                onCancel: onCancel
-            )
-        }
+        .countsLayout(countsBody)
     }
 }

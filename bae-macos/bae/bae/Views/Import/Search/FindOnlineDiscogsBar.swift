@@ -4,6 +4,9 @@ import SwiftUI
 /// The notice that Discogs is not among the sources Find online can ask,
 /// shown above both sections because it holds for each of them.
 struct FindOnlineDiscogsBar: View {
+    @CountsBody(FindOnlineDiscogsBar.self)
+    private var countsBody
+
     /// Open settings on the Discogs page.
     let onOpenSettings: () -> Void
     /// Put the bar away for the rest of this run of the app.
@@ -28,5 +31,6 @@ struct FindOnlineDiscogsBar: View {
         // The pane's other rows never take the room the notice's words need.
         .fixedSize(horizontal: false, vertical: true)
         .padding(ThemeSpace.group)
+        .countsLayout(countsBody)
     }
 }

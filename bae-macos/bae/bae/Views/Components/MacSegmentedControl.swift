@@ -6,6 +6,9 @@ import SwiftUI
 /// track 28 high, the chosen option on a raised fill. `off` dims the whole
 /// control while none of its options can be chosen.
 struct MacSegmentedControl: View {
+    @CountsBody(MacSegmentedControl.self)
+    private var countsBody
+
     struct Segment {
         let label: String
         let systemImage: String?
@@ -119,6 +122,7 @@ struct MacSegmentedControl: View {
         .fixedSize(horizontal: !fillsWidth, vertical: true)
         .allowsHitTesting(!off)
         .opacity(off ? ThemeOpacity.off : 1)
+        .countsLayout(countsBody)
     }
 
     private static let space = "segmented-control"

@@ -6,6 +6,9 @@ import SwiftUI
 /// pointing forward and turning down when open. The label and the rows it shows
 /// start on that column's edge, as `MacItem`'s text does.
 struct MacDisclosure<Label: View, Content: View>: View {
+    @CountsBody(MacDisclosure.self)
+    private var countsBody
+
     @Binding
     var isExpanded: Bool
     @ViewBuilder
@@ -14,6 +17,8 @@ struct MacDisclosure<Label: View, Content: View>: View {
     let label: Label
 
     var body: some View {
+        // swiftlint:disable:next redundant_discardable_let
+        let _ = countsBody
         Section {
             Button {
                 isExpanded.toggle()

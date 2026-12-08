@@ -6,6 +6,9 @@ import SwiftUI
 /// layer shows it only as far down as the row has opened, so that the detail
 /// opens with its row on the detail's spring.
 struct AlbumExpansionSlot<ExpansionContent: View>: View {
+    @CountsBody(AlbumExpansionSlot.self)
+    private var countsBody
+
     let albumId: String
     let expansionContent: (String) -> ExpansionContent
     /// Takes the detail's height each time it lays out once it has what it
@@ -70,6 +73,7 @@ struct AlbumExpansionSlot<ExpansionContent: View>: View {
             // (`AlbumGridShadowView`).
             .accessibilityElement(children: .contain)
             .accessibilityIdentifier("album-detail")
+            .countsLayout(countsBody)
     }
 }
 

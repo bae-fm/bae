@@ -4,6 +4,9 @@ import SwiftUI
 /// `MacCloudHome` draws under its heading, and what Welcome's library
 /// details show alone.
 public struct CloudProviderConnectedSection: View {
+    @CountsBody(CloudProviderConnectedSection.self)
+    private var countsBody
+
     public let location: BridgeStorageLocation
 
     public init(location: BridgeStorageLocation) {
@@ -11,6 +14,8 @@ public struct CloudProviderConnectedSection: View {
     }
 
     public var body: some View {
+        // swiftlint:disable:next redundant_discardable_let
+        let _ = countsBody
         MacRow("Provider", value: location.displayName)
         switch location {
         case .s3(let bucket, let region, let endpoint, _):
@@ -35,6 +40,9 @@ public struct CloudProviderConnectedSection: View {
 /// Open in browser, which opens a Dropbox shared folder's or a OneDrive
 /// folder's page at the provider.
 public struct OpenFolderInBrowserRow: View {
+    @CountsBody(OpenFolderInBrowserRow.self)
+    private var countsBody
+
     public let folder: BridgeFolderLabel
 
     public init(folder: BridgeFolderLabel) {
@@ -50,6 +58,8 @@ public struct OpenFolderInBrowserRow: View {
     private var openFailure: DisplayError?
 
     public var body: some View {
+        // swiftlint:disable:next redundant_discardable_let
+        let _ = countsBody
         MacRow(
             content: { MacButton("Open in browser", action: open) },
             label: { EmptyView() }

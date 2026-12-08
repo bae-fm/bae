@@ -5,6 +5,9 @@ import SwiftUI
 /// `IdentificationProgressIndicator`'s popover; tapping it goes to the first
 /// candidate still being identified.
 struct IdentificationProgressView: View {
+    @CountsBody(IdentificationProgressView.self)
+    private var countsBody
+
     let identified: UInt32
     let total: UInt32
     /// Go to the first candidate the count is still waiting on.
@@ -40,12 +43,16 @@ struct IdentificationProgressView: View {
                     "Stop identifying every candidate still waiting or running"
                 )
         }
+        .countsLayout(countsBody)
     }
 }
 
 /// The filter row's identification progress ring; clicking it opens
 /// `IdentificationProgressView`.
 struct IdentificationProgressIndicator: View {
+    @CountsBody(IdentificationProgressIndicator.self)
+    private var countsBody
+
     let identified: UInt32
     let total: UInt32
     let onGoToUnidentified: () -> Void
@@ -82,6 +89,7 @@ struct IdentificationProgressIndicator: View {
             .frame(width: 220)
             .padding(ThemeSpace.group)
         }
+        .countsLayout(countsBody)
     }
 
     private var ring: some View {
@@ -107,21 +115,27 @@ struct IdentificationProgressIndicator: View {
 /// batch is identifying. It reads the batch's progress itself, so each
 /// identification that ends redraws this alone, not the list beside it.
 struct IdentificationProgressSlot: View {
+    @CountsBody(IdentificationProgressSlot.self)
+    private var countsBody
+
     let importStore: ImportStore
     let onGoToUnidentified: () -> Void
     let onCancelAll: () -> Void
 
     var body: some View {
-        if let progress = importStore.identificationProgress,
-            progress.total > 0
-        {
-            IdentificationProgressIndicator(
-                identified: progress.identified,
-                total: progress.total,
-                onGoToUnidentified: onGoToUnidentified,
-                onCancelAll: onCancelAll
-            )
+        Group {
+            if let progress = importStore.identificationProgress,
+                progress.total > 0
+            {
+                IdentificationProgressIndicator(
+                    identified: progress.identified,
+                    total: progress.total,
+                    onGoToUnidentified: onGoToUnidentified,
+                    onCancelAll: onCancelAll
+                )
+            }
         }
+        .countsLayout(countsBody)
     }
 }
 
@@ -129,16 +143,22 @@ struct IdentificationProgressSlot: View {
 /// run. It reads their count itself, so an import that starts or ends
 /// redraws this alone.
 struct ImportActivitySlot: View {
+    @CountsBody(ImportActivitySlot.self)
+    private var countsBody
+
     let importStore: ImportStore
     let onCancelAll: () -> Void
 
     var body: some View {
-        if importStore.importsInFlight > 0 {
-            ImportActivityIndicator(
-                count: importStore.importsInFlight,
-                onCancelAll: onCancelAll
-            )
+        Group {
+            if importStore.importsInFlight > 0 {
+                ImportActivityIndicator(
+                    count: importStore.importsInFlight,
+                    onCancelAll: onCancelAll
+                )
+            }
         }
+        .countsLayout(countsBody)
     }
 }
 
@@ -146,18 +166,27 @@ struct ImportActivitySlot: View {
 /// scanning. The slot reads the folder scans itself, so a scan that starts or
 /// ends redraws the slot alone and nothing around it.
 struct FolderScanActivitySlot: View {
+    @CountsBody(FolderScanActivitySlot.self)
+    private var countsBody
+
     let importStore: ImportStore
 
     var body: some View {
-        if importStore.folderScans?.scanning == true {
-            FolderScanProgressIndicator(importStore: importStore)
+        Group {
+            if importStore.folderScans?.scanning == true {
+                FolderScanProgressIndicator(importStore: importStore)
+            }
         }
+        .countsLayout(countsBody)
     }
 }
 
 /// The filter row's watched-folder scan indicator. A click on it lists each
 /// folder bae is scanning, with its found count.
 struct FolderScanProgressIndicator: View {
+    @CountsBody(FolderScanProgressIndicator.self)
+    private var countsBody
+
     let importStore: ImportStore
 
     @State
@@ -184,6 +213,7 @@ struct FolderScanProgressIndicator: View {
                 .frame(width: 240)
                 .padding(ThemeSpace.group)
         }
+        .countsLayout(countsBody)
     }
 }
 
@@ -192,6 +222,9 @@ struct FolderScanProgressIndicator: View {
 /// folder a scan stores redraws the list alone, and only while the popover is
 /// open.
 private struct ScanningFoldersList: View {
+    @CountsBody(ScanningFoldersList.self)
+    private var countsBody
+
     let importStore: ImportStore
 
     var body: some View {
@@ -212,5 +245,6 @@ private struct ScanningFoldersList: View {
                 }
             }
         }
+        .countsLayout(countsBody)
     }
 }

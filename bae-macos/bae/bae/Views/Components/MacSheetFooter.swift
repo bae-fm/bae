@@ -6,6 +6,9 @@ import SwiftUI
 /// beside the flow rather than a step of it ("New folder…", "Use my key
 /// instead", Close beside Decline and Approve).
 struct MacSheetFooter<Lead: View, Trailing: View>: View {
+    @CountsBody(MacSheetFooter.self)
+    private var countsBody
+
     private let lead: Lead
     private let trailing: Trailing
 
@@ -18,6 +21,8 @@ struct MacSheetFooter<Lead: View, Trailing: View>: View {
     }
 
     var body: some View {
+        // swiftlint:disable:next redundant_discardable_let
+        let _ = countsBody
         HStack(spacing: ThemeSpace.related) {
             lead
             Spacer()

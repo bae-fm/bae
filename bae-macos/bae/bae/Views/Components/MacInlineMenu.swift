@@ -6,6 +6,9 @@ import SwiftUI
 /// at the end of its first day's heading. `action` sets it in body text, as
 /// an empty list's action under its line.
 struct MacInlineMenu: View {
+    @CountsBody(MacInlineMenu.self)
+    private var countsBody
+
     let value: String
     var action = false
     let items: () -> [MacMenuEntry]
@@ -32,5 +35,6 @@ struct MacInlineMenu: View {
             .contentShape(Rectangle())
         }
         .fixedSize()
+        .countsLayout(countsBody)
     }
 }

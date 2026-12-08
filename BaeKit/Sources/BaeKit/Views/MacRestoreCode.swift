@@ -8,6 +8,9 @@ import SwiftUI
 /// opens and closes it when the screen goes away: the section itself can't
 /// tell the screen closing from its own view leaving and returning.
 public struct MacRestoreCode<Header: View>: View {
+    @CountsBody(MacRestoreCode.self)
+    private var countsBody
+
     let reveal: RestoreCodeReveal
     /// Prints the code, given in groups of four.
     let onPrint: (String) -> Void
@@ -39,6 +42,8 @@ public struct MacRestoreCode<Header: View>: View {
     }
 
     public var body: some View {
+        // swiftlint:disable:next redundant_discardable_let
+        let _ = countsBody
         MacSection {
             switch reveal.state {
             case .closed:

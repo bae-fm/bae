@@ -4,6 +4,9 @@ import SwiftUI
 /// The welcome window's actions: Create new library… as the default action,
 /// then Scan code and Enter code side by side.
 struct MacWelcomeActions: View {
+    @CountsBody(MacWelcomeActions.self)
+    private var countsBody
+
     let disabled: Bool
     let onCreate: () -> Void
     let onScanCode: () -> Void
@@ -35,5 +38,6 @@ struct MacWelcomeActions: View {
         }
         .controlSize(.large)
         .frame(width: Self.width)
+        .countsLayout(countsBody)
     }
 }

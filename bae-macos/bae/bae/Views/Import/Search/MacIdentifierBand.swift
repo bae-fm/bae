@@ -5,6 +5,9 @@ import SwiftUI
 /// the title search, then the catalog numbers nothing confirmed folded behind
 /// their count — each in the look of what its lookups found.
 struct MacIdentifierBand: View {
+    @CountsBody(MacIdentifierBand.self)
+    private var countsBody
+
     let run: BridgeIdentifyRun
     /// Leave an identifier out of the run, or ask about it again.
     let onToggleLookup: (BridgeLookupChoiceEdit) -> Void
@@ -34,6 +37,7 @@ struct MacIdentifierBand: View {
                 ScanningChip(wait: wait)
             }
         }
+        .countsLayout(countsBody)
     }
 
     // MARK: - Disc ID
@@ -308,6 +312,9 @@ extension MacIdentifierBand {
 /// artist's field, Title and the title's field. Leaving a changed field
 /// commits both.
 struct TitleSearchChip<Trailing: View>: View {
+    @CountsBody(TitleSearchChip.self)
+    private var countsBody
+
     let album: String
     let artist: String
     /// The chip's look: found where the search found releases.
@@ -371,6 +378,7 @@ struct TitleSearchChip<Trailing: View>: View {
         .onChange(of: focused) { was, now in
             if was != nil, was != now { commit() }
         }
+        .countsLayout(countsBody)
     }
 
     /// A field with no placeholder; `name` is what accessibility reads.

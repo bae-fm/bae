@@ -6,11 +6,15 @@ import SwiftUI
 /// clicks.
 /// The list places it over the gap, so it takes no room and no row moves.
 struct MacQueueInsertLine: View {
+    @CountsBody(MacQueueInsertLine.self)
+    private var countsBody
+
     var body: some View {
         Rectangle()
             .fill(Theme.accent)
             .frame(height: 2)
             .padding(.horizontal, ThemeSpace.related)
             .allowsHitTesting(false)
+            .countsLayout(countsBody)
     }
 }

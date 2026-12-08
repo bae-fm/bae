@@ -4,6 +4,9 @@ import SwiftUI
 /// One catalog that a typed search still waits on, set in from the results'
 /// edge: a spinner while it searches, a warning with its Retry once it failed.
 struct MacSearchSourceLine: View {
+    @CountsBody(MacSearchSourceLine.self)
+    private var countsBody
+
     enum Status {
         case searching
         /// The catalog did not answer; `reason` shows on hover.
@@ -41,5 +44,6 @@ struct MacSearchSourceLine: View {
         .themeText(.detail)
         .foregroundStyle(Theme.textSecondary)
         .padding(.leading, ThemeSpace.group)
+        .countsLayout(countsBody)
     }
 }

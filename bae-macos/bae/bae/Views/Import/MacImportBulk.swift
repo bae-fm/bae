@@ -4,14 +4,13 @@ import SwiftUI
 /// What a selection of several folders can be told to do: one card, centered in
 /// the pane, whose rows are the actions the selection offers.
 struct MacImportBulk: View {
+    @CountsBody(MacImportBulk.self)
+    private var countsBody
+
     @Environment(ImportSelection.self)
     private var selection
     @Environment(ConfigStore.self)
     private var configStore
-    #if DEBUG
-        @Environment(\.motionRecorder)
-        private var motionRecorder
-    #endif
     @Binding
     var importDestination: BridgeImportDestination
     /// Run one of the selection's actions; the caller confirms any that
@@ -34,13 +33,11 @@ struct MacImportBulk: View {
         // The pane's own top inset, which the board's pane keeps above the
         // card it centers.
         .padding(.top, ThemeSpace.section)
+        .countsLayout(countsBody)
     }
 
     private var column: some View {
-        #if DEBUG
-            motionRecorder?.did(.bulkCard)
-        #endif
-        return VStack(spacing: ThemeSpace.group) {
+        VStack(spacing: ThemeSpace.group) {
             ImportCandidateBulkSelectionCard(
                 selectedCount: Int(selection.summary.count),
                 offers: ImportCandidateActionOffer.selection(
@@ -75,6 +72,9 @@ struct MacImportBulk: View {
 /// The selection's actions as one card: the selected count, then the actions
 /// in groups, each with how many selected folders it applies to.
 struct ImportCandidateBulkSelectionCard: View {
+    @CountsBody(ImportCandidateBulkSelectionCard.self)
+    private var countsBody
+
     /// The width the pane centers the card at.
     static let width: CGFloat = 440
     /// The inset from the card's edge to its content.
@@ -104,6 +104,7 @@ struct ImportCandidateBulkSelectionCard: View {
         .padding(Self.padding)
         .frame(width: Self.width)
         .card()
+        .countsLayout(countsBody)
     }
 
     private var groupedList: some View {

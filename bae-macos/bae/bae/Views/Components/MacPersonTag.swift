@@ -5,6 +5,9 @@ import SwiftUI
 /// ends in whose play it was. `strong` is a playlist header's owner line: the
 /// name in semibold at the size of the text around it.
 struct MacPersonTag: View {
+    @CountsBody(MacPersonTag.self)
+    private var countsBody
+
     let person: BridgeMemberRef
     var strong = false
 
@@ -20,5 +23,6 @@ struct MacPersonTag: View {
                 .lineLimit(1)
         }
         .foregroundStyle(Theme.textSecondary)
+        .countsLayout(countsBody)
     }
 }

@@ -5,6 +5,9 @@ import SwiftUI
 /// link: each as its name over what the catalog says of it, with the
 /// catalog's id at the end.
 struct MacCatalogMatches: View {
+    @CountsBody(MacCatalogMatches.self)
+    private var countsBody
+
     let matches: [BridgeCatalogArtistMatch]
     @Binding
     var selectedId: String?
@@ -19,6 +22,7 @@ struct MacCatalogMatches: View {
         // gap above the footer.
         .padding(.top, ThemeSpace.fieldInset)
         .padding(.bottom, ThemeSpace.inline)
+        .countsLayout(countsBody)
     }
 
     private func row(_ match: BridgeCatalogArtistMatch) -> some View {

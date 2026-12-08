@@ -6,6 +6,9 @@ import SwiftUI
 /// leaving the field, and takes what is wrong with it from its row, which says
 /// so on its second line.
 struct MacPortField: View {
+    @CountsBody(MacPortField.self)
+    private var countsBody
+
     /// The port as stored.
     let value: String
     /// The server can't use this port: the field's edge turns red.
@@ -39,5 +42,6 @@ struct MacPortField: View {
         )
         .frame(width: Self.width)
         .accessibilityLabel(Text("Port"))
+        .countsLayout(countsBody)
     }
 }

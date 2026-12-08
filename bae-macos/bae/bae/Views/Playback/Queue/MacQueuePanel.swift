@@ -10,6 +10,9 @@ enum MacSidePaneLayout {
 /// and Close at its end, with `lead` at its start; the tab's content fills the
 /// rest. `MacQueuePanelContainer` reads the stores for each tab.
 struct MacQueuePanel<Content: View>: View {
+    @CountsBody(MacQueuePanel.self)
+    private var countsBody
+
     let tab: SidePaneTab
     let onSelectTab: (SidePaneTab) -> Void
     var lead: SidePaneLead = .none
@@ -40,5 +43,6 @@ struct MacQueuePanel<Content: View>: View {
         .overlay(alignment: .leading) {
             MacHairline(axis: .vertical)
         }
+        .countsLayout(countsBody)
     }
 }

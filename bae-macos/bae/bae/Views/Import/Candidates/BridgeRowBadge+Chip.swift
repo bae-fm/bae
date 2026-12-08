@@ -28,9 +28,13 @@ extension BridgeBadgeTone {
 
 /// The badge core gave a Found row waiting on the person.
 struct RowBadgeChip: View {
+    @CountsBody(RowBadgeChip.self)
+    private var countsBody
+
     let badge: BridgeRowBadge
 
     var body: some View {
         StatusChip(verbatim: badge.says.label, tone: badge.tone.statusTone)
+            .countsLayout(countsBody)
     }
 }

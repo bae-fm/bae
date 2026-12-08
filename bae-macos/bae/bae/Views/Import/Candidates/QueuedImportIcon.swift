@@ -4,6 +4,9 @@ import SwiftUI
 /// A row's trailing mark for an import waiting for the worker, which has no
 /// progress to draw yet.
 struct QueuedImportIcon: View {
+    @CountsBody(QueuedImportIcon.self)
+    private var countsBody
+
     /// The square the board draws the clock in.
     static let box: CGFloat = 12
 
@@ -15,5 +18,6 @@ struct QueuedImportIcon: View {
             .foregroundStyle(Theme.textSecondary)
             .help(waiting)
             .accessibilityLabel(waiting)
+            .countsLayout(countsBody)
     }
 }

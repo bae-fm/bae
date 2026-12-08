@@ -8,6 +8,9 @@ import SwiftUI
 /// section is a titled box on the surface colour, as the settings panes draw
 /// theirs.
 struct MacActivity: View {
+    @CountsBody(MacActivity.self)
+    private var countsBody
+
     let problems: ActivityProblems
     /// The app's own problems, which `problems` lists by kind.
     let app: [AppProblem]
@@ -64,6 +67,7 @@ struct MacActivity: View {
                 .padding(.top, Self.sectionGap)
             }
         }
+        .countsLayout(countsBody)
     }
 
     /// The space above each section and above the button under the last.
@@ -160,47 +164,53 @@ extension SyncActivityStore {
 /// what holds its queue back in the count's place, with a bar of its batch's
 /// bytes. Each queue's line ends in the button that pauses it.
 private struct TransferRows: View {
+    @CountsBody(TransferRows.self)
+    private var countsBody
+
     /// Each line's own read, and the bar of its batch's bytes.
     let store: SyncActivityStore
 
     var body: some View {
-        if store.syncing {
-            MacTransferLine(
-                title: localizedCoreString("core.activity.syncing"),
-                count: nil,
-                queue: nil,
-                bar: nil
-            )
+        Group {
+            if store.syncing {
+                MacTransferLine(
+                    title: localizedCoreString("core.activity.syncing"),
+                    count: nil,
+                    queue: nil,
+                    bar: nil
+                )
+            }
+            if let uploads = store.uploads {
+                MacTransferLine(
+                    title: localizedCoreString("core.activity.uploading"),
+                    count: uploads.wait?.text ?? uploads.batch.text,
+                    queue: .init(
+                        .uploads,
+                        paused: uploads.wait == .paused(by: .person)
+                    ),
+                    bar: store.bar(.uploads)
+                )
+            }
+            if let pins = store.pins {
+                MacTransferLine(
+                    title: localizedCoreString("core.activity.pinning"),
+                    count: pins.wait?.text ?? pins.batch.text,
+                    queue: .init(.downloads, paused: pins.paused),
+                    bar: store.bar(.pins)
+                )
+            }
+            if let movingToThisDevice = store.movingToThisDevice {
+                MacTransferLine(
+                    title: localizedCoreString(
+                        "core.activity.moving_to_this_device"
+                    ),
+                    count: movingToThisDevice.wait?.text
+                        ?? movingToThisDevice.batch.text,
+                    queue: .init(.downloads, paused: movingToThisDevice.paused),
+                    bar: store.bar(.movingToThisDevice)
+                )
+            }
         }
-        if let uploads = store.uploads {
-            MacTransferLine(
-                title: localizedCoreString("core.activity.uploading"),
-                count: uploads.wait?.text ?? uploads.batch.text,
-                queue: .init(
-                    .uploads,
-                    paused: uploads.wait == .paused(by: .person)
-                ),
-                bar: store.bar(.uploads)
-            )
-        }
-        if let pins = store.pins {
-            MacTransferLine(
-                title: localizedCoreString("core.activity.pinning"),
-                count: pins.wait?.text ?? pins.batch.text,
-                queue: .init(.downloads, paused: pins.paused),
-                bar: store.bar(.pins)
-            )
-        }
-        if let movingToThisDevice = store.movingToThisDevice {
-            MacTransferLine(
-                title: localizedCoreString(
-                    "core.activity.moving_to_this_device"
-                ),
-                count: movingToThisDevice.wait?.text
-                    ?? movingToThisDevice.batch.text,
-                queue: .init(.downloads, paused: movingToThisDevice.paused),
-                bar: store.bar(.movingToThisDevice)
-            )
-        }
+        .countsLayout(countsBody)
     }
 }

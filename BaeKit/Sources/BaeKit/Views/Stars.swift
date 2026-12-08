@@ -2,6 +2,9 @@ import SwiftUI
 
 /// A row of five stars or a read-only rating as its number and one filled star.
 public struct Stars: View {
+    @CountsBody(Stars.self)
+    private var countsBody
+
     private enum Form {
         case row(Int)
         case number(BridgeStars)
@@ -23,12 +26,15 @@ public struct Stars: View {
     }
 
     public var body: some View {
-        switch form {
-        case .row(let value):
-            row(value: value)
-        case .number(let rating):
-            number(rating)
+        Group {
+            switch form {
+            case .row(let value):
+                row(value: value)
+            case .number(let rating):
+                number(rating)
+            }
         }
+        .countsLayout(countsBody)
     }
 
     private func number(_ rating: BridgeStars) -> some View {

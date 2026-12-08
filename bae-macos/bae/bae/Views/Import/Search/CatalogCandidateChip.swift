@@ -5,6 +5,9 @@ import SwiftUI
 /// number, as an off chip. Pressing it puts the number into the run and every
 /// provider looks it up.
 struct CatalogCandidateChip: View {
+    @CountsBody(CatalogCandidateChip.self)
+    private var countsBody
+
     let value: String
     let onActivate: () -> Void
 
@@ -18,12 +21,16 @@ struct CatalogCandidateChip: View {
             EmptyView()
         }
         .help("Look this catalog number up")
+        .countsLayout(countsBody)
     }
 }
 
 /// The button that lists the catalog numbers nothing confirmed, or folds
 /// them again.
 struct CatalogCandidatesDisclosure: View {
+    @CountsBody(CatalogCandidatesDisclosure.self)
+    private var countsBody
+
     let title: String
     @Binding
     var isExpanded: Bool
@@ -41,5 +48,6 @@ struct CatalogCandidatesDisclosure: View {
         .help(
             "Catalog numbers found in the folder that no release confirms"
         )
+        .countsLayout(countsBody)
     }
 }

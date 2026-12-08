@@ -9,6 +9,9 @@ import SwiftUI
 /// picture, so the menu stays reachable. The button draws nothing until the
 /// sync state has been read, because the menu's first items come from it.
 struct MacAvatarButton: View {
+    @CountsBody(MacAvatarButton.self)
+    private var countsBody
+
     @Environment(MembershipStore.self)
     private var membership
     @Environment(SyncStatusStore.self)
@@ -22,22 +25,27 @@ struct MacAvatarButton: View {
     private var sheet: PersonMenuSheet?
 
     var body: some View {
-        if let hasCloudHome = syncStatus.snapshot?.hasCloudHome {
-            MacButton(kind: .plain, menu: { items(hasCloudHome: hasCloudHome) })
-            {
-                picture
-                    .frame(
-                        width: ThemeSize.hitTarget,
-                        height: ThemeSize.hitTarget
-                    )
-                    .contentShape(Rectangle())
-            }
-            .help("Your menu")
-            .accessibilityLabel("Your menu")
-            .sheet(item: $sheet) { shown in
-                sheetContent(shown)
+        Group {
+            if let hasCloudHome = syncStatus.snapshot?.hasCloudHome {
+                MacButton(
+                    kind: .plain,
+                    menu: { items(hasCloudHome: hasCloudHome) }
+                ) {
+                    picture
+                        .frame(
+                            width: ThemeSize.hitTarget,
+                            height: ThemeSize.hitTarget
+                        )
+                        .contentShape(Rectangle())
+                }
+                .help("Your menu")
+                .accessibilityLabel("Your menu")
+                .sheet(item: $sheet) { shown in
+                    sheetContent(shown)
+                }
             }
         }
+        .countsLayout(countsBody)
     }
 
     /// The person's picture, or a plain tile while they have no profile.

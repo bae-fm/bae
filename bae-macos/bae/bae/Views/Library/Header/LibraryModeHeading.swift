@@ -6,18 +6,16 @@ import SwiftUI
 /// its own layout pass (`LibraryHeadingNSView`); the button fills the frame
 /// the heading gives it.
 struct LibraryModeHeading: View {
+    @CountsBody(LibraryModeHeading.self)
+    private var countsBody
+
     let words: LibraryModeTitleWords
 
     @Environment(UiStore.self)
     private var uiStore
-    @Environment(\.motionRecorder)
-    private var motionRecorder
 
     var body: some View {
-        #if DEBUG
-            motionRecorder?.did(.headingBody)
-        #endif
-        return MacButton(
+        MacButton(
             kind: .plain,
             menu: {
                 LibraryModeButtons(selected: uiStore.libraryBrowserMode) {
@@ -32,5 +30,6 @@ struct LibraryModeHeading: View {
             )
         }
         .accessibilityLabel(uiStore.libraryBrowserMode.displayName)
+        .countsLayout(countsBody)
     }
 }

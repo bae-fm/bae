@@ -3,6 +3,9 @@ import SwiftUI
 
 /// Where the pressing was released: no answer, a country, or a region.
 struct ReleaseAreaPicker: View {
+    @CountsBody(ReleaseAreaPicker.self)
+    private var countsBody
+
     let area: BridgeReleaseArea?
     let write: @MainActor (BridgePressingFactEdit) async -> Void
 
@@ -51,6 +54,7 @@ struct ReleaseAreaPicker: View {
         }
         .fixedSize()
         .accessibilityValue(Text(verbatim: FactMenuLabel.shown(area?.text)))
+        .countsLayout(countsBody)
     }
 
     private func choose(_ area: BridgeReleaseArea?) {

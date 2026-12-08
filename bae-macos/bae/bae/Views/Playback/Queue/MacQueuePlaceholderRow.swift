@@ -3,6 +3,9 @@ import SwiftUI
 
 /// A skeleton row shown while its queue entry loads.
 struct MacQueuePlaceholderRow: View {
+    @CountsBody(MacQueuePlaceholderRow.self)
+    private var countsBody
+
     /// The height of a detail line's bar.
     private static let detailBarHeight: CGFloat = 10
 
@@ -21,5 +24,6 @@ struct MacQueuePlaceholderRow: View {
         }
         .padding(.horizontal, MacTrackRow.inset)
         .frame(height: MacTrackRow.listedHeight)
+        .countsLayout(countsBody)
     }
 }

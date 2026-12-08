@@ -26,6 +26,9 @@
         }
 
         private struct Row: View {
+            @CountsBody(Row.self)
+            private var countsBody
+
             let configuration: ToggleStyleConfiguration
             let accent: AccentChoice
 
@@ -52,10 +55,14 @@
                 .accessibilityRepresentation {
                     Toggle(configuration).toggleStyle(.checkbox)
                 }
+                .countsLayout(countsBody)
             }
         }
 
         private struct Box: View {
+            @CountsBody(Box.self)
+            private var countsBody
+
             let isOn: Bool
             let focused: Bool
             let accent: AccentChoice
@@ -91,6 +98,7 @@
                     .alignmentGuide(AccentCheckboxStyle.boxBottomAlignment) {
                         $0[.bottom]
                     }
+                    .countsLayout(countsBody)
             }
         }
     }

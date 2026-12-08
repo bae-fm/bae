@@ -60,6 +60,9 @@ enum SiteMarkKind: String, CaseIterable {
 /// in a 16 by 16 grid. Each is a template image of the asset catalog's
 /// `SiteMarks`, except Rate Your Music's, whose stripes cut through its disc.
 struct SiteMark: View {
+    @CountsBody(SiteMark.self)
+    private var countsBody
+
     let kind: SiteMarkKind
     private static let size: CGFloat = 14
 
@@ -68,6 +71,7 @@ struct SiteMark: View {
             .frame(width: Self.size, height: Self.size)
             .foregroundStyle(Theme.textSecondary)
             .accessibilityHidden(true)
+            .countsLayout(countsBody)
     }
 
     @ViewBuilder
@@ -87,6 +91,9 @@ struct SiteMark: View {
 /// Rate Your Music's disc with two stripes and a dot cut out of it, drawn in a
 /// 24 by 24 grid that sits scaled in the mark's 16 by 16 one.
 private struct RateYourMusicMark: View {
+    @CountsBody(RateYourMusicMark.self)
+    private var countsBody
+
     var body: some View {
         Canvas { context, size in
             let unit = size.width / 16 * 0.6364
@@ -138,5 +145,6 @@ private struct RateYourMusicMark: View {
                 with: .foreground
             )
         }
+        .countsLayout(countsBody)
     }
 }

@@ -34,6 +34,12 @@ extension View {
     }
 #else
     private struct PanelFill: View {
-        var body: some View { Color.clear.accessibilityElement() }
+        @CountsBody(PanelFill.self)
+        private var countsBody
+
+        var body: some View {
+            Color.clear.accessibilityElement()
+                .countsLayout(countsBody)
+        }
     }
 #endif

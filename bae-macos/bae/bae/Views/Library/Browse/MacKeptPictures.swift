@@ -6,6 +6,9 @@ import SwiftUI
 /// ring, then Add picture…, which opens the system's file picker. A kept
 /// picture offers Use as main and Remove. A release's pictures never change.
 struct MacKeptPictures: View {
+    @CountsBody(MacKeptPictures.self)
+    private var countsBody
+
     let personId: String
     let pictures: [BridgePersonPicture]
     /// Opens the sheet that browses the linked sources' pictures.
@@ -59,6 +62,7 @@ struct MacKeptPictures: View {
         }
         .frame(maxWidth: .infinity, alignment: .leading)
         .onDisappear { writer.cancel() }
+        .countsLayout(countsBody)
     }
 
     private func write(

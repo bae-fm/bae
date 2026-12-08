@@ -2,6 +2,9 @@ import SwiftUI
 
 /// A line saying something failed.
 public struct MacErrorLine: View {
+    @CountsBody(MacErrorLine.self)
+    private var countsBody
+
     private let text: Text
 
     /// A message already in the person's language; a literal takes the
@@ -19,5 +22,6 @@ public struct MacErrorLine: View {
         text
             .themeText(.detail)
             .foregroundStyle(Theme.danger)
+            .countsLayout(countsBody)
     }
 }

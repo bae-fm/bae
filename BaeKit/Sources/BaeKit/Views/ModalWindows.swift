@@ -93,6 +93,9 @@
     }
 
     private struct LayerRoot: View {
+        @CountsBody(LayerRoot.self)
+        private var countsBody
+
         let model: LayerModel
         let modals: ModalWindows
 
@@ -107,6 +110,7 @@
                 .hostedAppearance(model.look.appearance)
                 .environment(\.colorScheme, model.look.scheme)
                 .opacity(model.shown ? 1 : 0)
+                .countsLayout(countsBody)
         }
     }
 

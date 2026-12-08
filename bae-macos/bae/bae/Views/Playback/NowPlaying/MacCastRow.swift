@@ -5,6 +5,9 @@ import SwiftUI
 /// cast to first, then the rest, the receiver of the cast `connecting` saying
 /// so on its row.
 struct MacCastRows: View {
+    @CountsBody(MacCastRows.self)
+    private var countsBody
+
     let place: MacCastRow.Place
     let receivers: [BridgeListedCastReceiver]
     let connecting: CastStart.Connecting?
@@ -22,6 +25,7 @@ struct MacCastRows: View {
                 wait: wait(on: listed.receiver)
             )
         }
+        .countsLayout(countsBody)
     }
 
     /// What the row of `receiver` waits on, when the cast connecting is to
@@ -43,6 +47,9 @@ struct MacCastRows: View {
 /// says what it waits on in italic in place of its kind, with a spinner at
 /// its end.
 struct MacCastRow: View {
+    @CountsBody(MacCastRow.self)
+    private var countsBody
+
     /// Where receivers are listed, which decides how a row ends.
     enum Place {
         /// The Play on popover, opened to pick a receiver or stop.
@@ -77,28 +84,31 @@ struct MacCastRow: View {
     private var showsDetails = false
 
     var body: some View {
-        switch role {
-        case .casting:
-            ownOrder(item)
-        case .found(let onCast):
-            switch place {
-            case .picker:
-                Button(action: onCast) {
-                    item.contentShape(Rectangle())
-                }
-                .buttonStyle(.accentPlain)
-                // Named as macOS names a row button: its name and its second
-                // line, without the spinner of a wait.
-                .accessibilityLabel(buttonName)
-            case .page:
-                // The row holds the ⋯ menu, which a button around the row
-                // would take in as part of its own label.
+        Group {
+            switch role {
+            case .casting:
                 ownOrder(item)
-                    .contentShape(Rectangle())
-                    .onTapGesture(perform: onCast)
-                    .accessibilityAction(named: Text("Play on"), onCast)
+            case .found(let onCast):
+                switch place {
+                case .picker:
+                    Button(action: onCast) {
+                        item.contentShape(Rectangle())
+                    }
+                    .buttonStyle(.accentPlain)
+                    // Named as macOS names a row button: its name and its second
+                    // line, without the spinner of a wait.
+                    .accessibilityLabel(buttonName)
+                case .page:
+                    // The row holds the ⋯ menu, which a button around the row
+                    // would take in as part of its own label.
+                    ownOrder(item)
+                        .contentShape(Rectangle())
+                        .onTapGesture(perform: onCast)
+                        .accessibilityAction(named: Text("Play on"), onCast)
+                }
             }
         }
+        .countsLayout(countsBody)
     }
 
     /// Whether the row's elements are read on their own, and not as a

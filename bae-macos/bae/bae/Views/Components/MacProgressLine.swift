@@ -5,6 +5,9 @@ import SwiftUI
 /// optional count ("112 / 130"), in the surrounding font. The bar is a fill
 /// the line is given, or one set straight from a fast stream.
 struct MacProgressLine<Label: View, Bar: View>: View {
+    @CountsBody(MacProgressLine.self)
+    private var countsBody
+
     let bar: Bar
     /// The count after the bar. Nil when the line has only a phase to name.
     let detail: String?
@@ -35,6 +38,7 @@ struct MacProgressLine<Label: View, Bar: View>: View {
             line(detail: nil, phase: .whole)
             line(detail: nil, phase: .cut)
         }
+        .countsLayout(countsBody)
     }
 
     private enum Phase {

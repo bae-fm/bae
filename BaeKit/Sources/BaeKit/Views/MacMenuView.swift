@@ -259,6 +259,9 @@
     /// A menu's face: bae's raised colour with a hairline edge, the
     /// highlighted line in the accent the person chose.
     struct MacMenuFace: View {
+        @CountsBody(MacMenuFace.self)
+        private var countsBody
+
         let level: MacMenuLevel
         let kind: MacMenuKind
         /// Whether VoiceOver reads the face's lines: a menu's panel gives
@@ -271,14 +274,17 @@
         private var accent
 
         var body: some View {
-            // Hidden only in a panel: an explicit `accessibilityHidden(false)`
-            // would show the marks each line hides too.
-            if readsLines {
-                face.accessibilityElement(children: .contain)
+            Group {
+                // Hidden only in a panel: an explicit `accessibilityHidden(false)`
+                // would show the marks each line hides too.
+                if readsLines {
+                    face.accessibilityElement(children: .contain)
+                }
+                else {
+                    face.accessibilityHidden(true)
+                }
             }
-            else {
-                face.accessibilityHidden(true)
-            }
+            .countsLayout(countsBody)
         }
 
         private var lines: some View {
@@ -568,6 +574,9 @@
     /// The face in its panel, drawn in the tone, accent and appearance of
     /// the window it opened from.
     struct MacMenuPanelContent: View {
+        @CountsBody(MacMenuPanelContent.self)
+        private var countsBody
+
         let level: MacMenuLevel
         let kind: MacMenuKind
         let appearance: HostedAppearance
@@ -586,6 +595,7 @@
             .padding(MacMenuMetrics.shadowRoom)
             .hostedAppearance(appearance)
             .environment(\.colorScheme, colorScheme)
+            .countsLayout(countsBody)
         }
     }
 #endif
@@ -594,6 +604,9 @@
     /// A menu's face drawn in place, as it is when open, for captures and
     /// shots; the app's menus draw it in a panel.
     public struct MacMenuInPlace: View {
+        @CountsBody(MacMenuInPlace.self)
+        private var countsBody
+
         let entries: [MacMenuEntry]
         let highlighted: Int?
         let kind: MacMenuKind
@@ -620,6 +633,7 @@
             // after the window it opens over, and after a sheet or popover
             // there (which a shot reads at -1).
             .accessibilitySortPriority(-2)
+            .countsLayout(countsBody)
         }
     }
 #endif

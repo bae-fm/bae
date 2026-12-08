@@ -3,6 +3,9 @@ import SwiftUI
 
 /// Confirmation for moving a local release to cloud storage.
 struct MoveToCloudConfirmSheet: View {
+    @CountsBody(MoveToCloudConfirmSheet.self)
+    private var countsBody
+
     let onConfirm: () -> Void
     let onCancel: () -> Void
 
@@ -21,5 +24,6 @@ struct MoveToCloudConfirmSheet: View {
         .padding(.top, ThemeSpace.group)
         .padding(.bottom, ThemeSpace.edge)
         .background(Theme.surfaceElevated)
+        .countsLayout(countsBody)
     }
 }

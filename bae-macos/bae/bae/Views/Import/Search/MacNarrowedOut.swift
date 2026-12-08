@@ -5,6 +5,9 @@ import SwiftUI
 /// them; open, every one of them is on its album's card above it, and it
 /// offers to put them away again.
 struct MacNarrowedOut: View {
+    @CountsBody(MacNarrowedOut.self)
+    private var countsBody
+
     let count: UInt32
     @Binding
     var isExpanded: Bool
@@ -24,6 +27,7 @@ struct MacNarrowedOut: View {
         }
         .buttonStyle(.accentPlain)
         .frame(maxWidth: .infinity, alignment: .leading)
+        .countsLayout(countsBody)
     }
 
     /// The line's words: how many rows were set aside while they are put

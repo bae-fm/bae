@@ -4,6 +4,9 @@ import SwiftUI
 /// One row of a `FieldColumn`: the label, then the field, with the note
 /// under it that starts where the field's text starts.
 struct MacTextField<Field: View>: View {
+    @CountsBody(MacTextField.self)
+    private var countsBody
+
     let label: LocalizedStringKey
     let note: LocalizedStringKey?
     /// What is wrong with the field, shown as given, which replaces the note.
@@ -35,6 +38,8 @@ struct MacTextField<Field: View>: View {
     }
 
     var body: some View {
+        // swiftlint:disable:next redundant_discardable_let
+        let _ = countsBody
         GridRow(alignment: .fieldLine) {
             if !labelHidden {
                 Text(label)

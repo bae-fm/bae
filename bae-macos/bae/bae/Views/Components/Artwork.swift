@@ -6,6 +6,9 @@ import SwiftUI
 private let logger = Logger.bae("Artwork")
 
 struct Artwork: View {
+    @CountsBody(Artwork.self)
+    private var countsBody
+
     enum Shadow {
         case tile
         case bar
@@ -91,6 +94,7 @@ struct Artwork: View {
             .onChange(of: turn) { _, turn in
                 imageTurn.set(turn)
             }
+            .countsLayout(countsBody)
     }
 
     /// The art at its side: as wide as its parent makes it when it fills
@@ -288,12 +292,22 @@ enum PlaceholderReason {
 }
 
 struct ImagePlaceholderView: View {
+    @CountsBody(ImagePlaceholderView.self)
+    private var countsBody
+
     let reason: PlaceholderReason
     let pointSize: CGFloat
     /// Asks for a failed load again.
     let retry: () -> Void
 
     var body: some View {
+        placeholder
+            .countsLayout(countsBody)
+    }
+
+    /// The empty art, or the failed load's retry.
+    @ViewBuilder
+    private var placeholder: some View {
         switch reason {
         case .empty:
             Rectangle().fill(Theme.missingArt)

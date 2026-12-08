@@ -5,6 +5,9 @@ import SwiftUI
 /// optional note under it, all on the form's one left edge. A text field
 /// inside it runs the form's width; any other control keeps its own width.
 struct MacFormField<Control: View>: View {
+    @CountsBody(MacFormField.self)
+    private var countsBody
+
     let label: LocalizedStringKey
     let note: Text?
     private let control: Control
@@ -34,5 +37,6 @@ struct MacFormField<Control: View>: View {
             }
         }
         .frame(maxWidth: .infinity, alignment: .leading)
+        .countsLayout(countsBody)
     }
 }

@@ -4,6 +4,9 @@ import SwiftUI
 /// Every catalog that describes a release, as a wrapped row of links to each
 /// catalog's page, in the order core lists them.
 struct MacRecordLinks: View {
+    @CountsBody(MacRecordLinks.self)
+    private var countsBody
+
     let records: [BridgeReleaseRecord]
 
     var body: some View {
@@ -13,11 +16,15 @@ struct MacRecordLinks: View {
             }
         }
         .accessibilityIdentifier("release-records")
+        .countsLayout(countsBody)
     }
 }
 
 /// One catalog's name and the way to its page for this release.
 private struct ReleaseRecordLink: View {
+    @CountsBody(ReleaseRecordLink.self)
+    private var countsBody
+
     let record: BridgeReleaseRecord
 
     var body: some View {
@@ -25,6 +32,7 @@ private struct ReleaseRecordLink: View {
             name
         }
         .buttonStyle(.accentPlain)
+        .countsLayout(countsBody)
     }
 
     private var name: some View {

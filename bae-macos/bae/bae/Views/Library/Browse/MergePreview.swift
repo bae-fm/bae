@@ -7,6 +7,9 @@ import SwiftUI
 /// the one page they become, outlined in the accent, with every section of
 /// both under the name the person keeps.
 struct MergePreview: View {
+    @CountsBody(MergePreview.self)
+    private var countsBody
+
     let preview: BridgeMergePreview
     /// The name the merged page keeps.
     let keptName: String
@@ -30,6 +33,7 @@ struct MergePreview: View {
             )
         }
         .frame(maxWidth: .infinity)
+        .countsLayout(countsBody)
     }
 
     private func sign(_ text: String) -> some View {

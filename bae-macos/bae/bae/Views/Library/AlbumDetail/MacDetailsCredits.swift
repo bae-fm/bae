@@ -6,6 +6,9 @@ import SwiftUI
 /// heading, in the order core gave them. A name, work or writer that opens a
 /// page draws in the accent; roles, instruments and tracks are grey.
 struct MacDetailsCredits: View {
+    @CountsBody(MacDetailsCredits.self)
+    private var countsBody
+
     let sections: [BridgeCreditsSection]
     let onOpen: (BridgePersonLink) -> Void
     let onOpenWork: (String) -> Void
@@ -28,6 +31,7 @@ struct MacDetailsCredits: View {
             .frame(maxWidth: .infinity, alignment: .leading)
             .accessibilityLabel(section.heading)
         }
+        .countsLayout(countsBody)
     }
 
     /// A tile for each musician: a round picture, the name, what they played

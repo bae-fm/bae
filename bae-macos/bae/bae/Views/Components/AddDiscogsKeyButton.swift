@@ -11,6 +11,9 @@ import SwiftUI
 /// rejected — the same condition the Find online bar shows on. Saving a key
 /// changes the config core sends, so the button goes as soon as it is saved.
 struct AddDiscogsKeyButton: View {
+    @CountsBody(AddDiscogsKeyButton.self)
+    private var countsBody
+
     @Environment(ConfigStore.self)
     private var configStore
     @Environment(SettingsNavigation.self)
@@ -19,16 +22,19 @@ struct AddDiscogsKeyButton: View {
     private var openSettings
 
     var body: some View {
-        if !configStore.config.discogsUsable {
-            MacButton(
-                "Add \(bridgeCatalogName(catalog: .discogs)) key…"
-            ) {
-                Self.openKeySettings(
-                    navigation: settingsNavigation,
-                    openSettings: openSettings
-                )
+        Group {
+            if !configStore.config.discogsUsable {
+                MacButton(
+                    "Add \(bridgeCatalogName(catalog: .discogs)) key…"
+                ) {
+                    Self.openKeySettings(
+                        navigation: settingsNavigation,
+                        openSettings: openSettings
+                    )
+                }
             }
         }
+        .countsLayout(countsBody)
     }
 
     /// What pressing the button does: open Settings on the Import pane,

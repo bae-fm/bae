@@ -5,6 +5,9 @@ import SwiftUI
 /// width, inset and on the background colour, with no rule beside it, and the
 /// detail pane filling the rest as a `MacLibraryPage`.
 struct MacBrowseSplit<ListPane: View, Detail: View>: View {
+    @CountsBody(MacBrowseSplit.self)
+    private var countsBody
+
     private static var listWidth: CGFloat { 320 }
 
     @ViewBuilder
@@ -23,5 +26,6 @@ struct MacBrowseSplit<ListPane: View, Detail: View>: View {
                 .background(Theme.background)
             MacLibraryPage { detail }
         }
+        .countsLayout(countsBody)
     }
 }

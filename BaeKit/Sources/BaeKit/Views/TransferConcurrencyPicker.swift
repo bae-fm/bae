@@ -9,6 +9,9 @@ import SwiftUI
 /// successful write, so a rejected change snaps back on its own.
 @MainActor
 public struct TransferConcurrencyPicker: View {
+    @CountsBody(TransferConcurrencyPicker.self)
+    private var countsBody
+
     public let title: LocalizedStringKey
     public let value: UInt32
     /// The most core accepts (`BridgeConfig.maxConcurrentTransfers`).
@@ -33,6 +36,8 @@ public struct TransferConcurrencyPicker: View {
     }
 
     public var body: some View {
+        // swiftlint:disable:next redundant_discardable_let
+        let _ = countsBody
         #if os(macOS)
             MacRow(title) {
                 MacPopUpButton(title, selection: binding) {

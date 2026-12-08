@@ -6,6 +6,9 @@ import SwiftUI
 /// what holds the queue back, and the button that pauses it, or resumes it
 /// while paused.
 struct MacQueueRate<Progress: View>: View {
+    @CountsBody(MacQueueRate.self)
+    private var countsBody
+
     let queue: StorageQueueKind
     let paused: Bool
     /// What holds the queue back, in words.
@@ -37,6 +40,7 @@ struct MacQueueRate<Progress: View>: View {
         // A narrow table keeps each queue's rate whole on one line; the
         // release count and total give way instead.
         .fixedSize()
+        .countsLayout(countsBody)
     }
 
     @ViewBuilder

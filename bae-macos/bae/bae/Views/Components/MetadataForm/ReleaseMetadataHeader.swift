@@ -60,6 +60,9 @@ struct ReleaseMetadataHeader<
     AudioFacts: View,
     AlbumRow: View
 >: View {
+    @CountsBody(ReleaseMetadataHeader.self)
+    private var countsBody
+
     let values: BridgeRawReleaseEdit
     /// The media and details the pressing's Add menus offer, as core's read
     /// hands them beside `values`.
@@ -83,26 +86,31 @@ struct ReleaseMetadataHeader<
     let albumRow: () -> AlbumRow
 
     var body: some View {
-        VStack(alignment: .leading, spacing: ReleaseMetadataLayout.blockSpacing)
-        {
-            MacReleaseIdentity(
-                values: values,
-                albumPeople: albumPeople,
-                writer: writer,
-                editingCommands: editingCommands,
-                artistSearch: artistSearch,
-                cover: cover,
-                audioFacts: audioFacts,
-                albumRow: albumRow
-            )
-            MacReleaseFields(
-                values: values,
-                pressingOffers: pressingOffers,
-                writer: writer,
-                editingCommands: editingCommands
-            )
+        Group {
+            VStack(
+                alignment: .leading,
+                spacing: ReleaseMetadataLayout.blockSpacing
+            ) {
+                MacReleaseIdentity(
+                    values: values,
+                    albumPeople: albumPeople,
+                    writer: writer,
+                    editingCommands: editingCommands,
+                    artistSearch: artistSearch,
+                    cover: cover,
+                    audioFacts: audioFacts,
+                    albumRow: albumRow
+                )
+                MacReleaseFields(
+                    values: values,
+                    pressingOffers: pressingOffers,
+                    writer: writer,
+                    editingCommands: editingCommands
+                )
+            }
+            .frame(maxWidth: .infinity, alignment: .leading)
         }
-        .frame(maxWidth: .infinity, alignment: .leading)
+        .countsLayout(countsBody)
     }
 }
 

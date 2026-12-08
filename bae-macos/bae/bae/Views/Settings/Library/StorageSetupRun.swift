@@ -128,35 +128,42 @@ final class StorageSetupRun {
 /// over its bar, or the person's cancel under way. Where the setup checks a
 /// folder the person chose, the check says so.
 struct StorageSetupRunLine: View {
+    @CountsBody(StorageSetupRunLine.self)
+    private var countsBody
+
     let run: StorageSetupRun
     var checkedFolder: String?
 
     var body: some View {
-        switch run.state {
-        case .idle:
-            EmptyView()
-        case .running(let following):
-            MacProgressContainer(
-                steps: following.steps,
-                titled: { progress in
-                    if let checkedFolder, case .checkingLocation = progress.step
-                    {
-                        String(
-                            localized:
-                                "Checking the folder \(checkedFolder)…",
-                            comment:
-                                "Dropbox or OneDrive setup, while bae checks the folder the person chose holds nothing else; the argument is the name of that folder."
-                        )
-                    }
-                    else {
-                        progress.title
-                    }
-                },
-                idle: { EmptyView() }
-            )
-        case .cancelling:
-            MacSpinner("Cancelling…")
-                .frame(maxWidth: .infinity, alignment: .leading)
+        Group {
+            switch run.state {
+            case .idle:
+                EmptyView()
+            case .running(let following):
+                MacProgressContainer(
+                    steps: following.steps,
+                    titled: { progress in
+                        if let checkedFolder,
+                            case .checkingLocation = progress.step
+                        {
+                            String(
+                                localized:
+                                    "Checking the folder \(checkedFolder)…",
+                                comment:
+                                    "Dropbox or OneDrive setup, while bae checks the folder the person chose holds nothing else; the argument is the name of that folder."
+                            )
+                        }
+                        else {
+                            progress.title
+                        }
+                    },
+                    idle: { EmptyView() }
+                )
+            case .cancelling:
+                MacSpinner("Cancelling…")
+                    .frame(maxWidth: .infinity, alignment: .leading)
+            }
         }
+        .countsLayout(countsBody)
     }
 }

@@ -7,6 +7,9 @@ import SwiftUI
 /// when the section lists more than it shows, which puts See all at the
 /// heading's end.
 struct MacSectionHeader: View {
+    @CountsBody(MacSectionHeader.self)
+    private var countsBody
+
     let title: String
     var count: UInt64?
     var onSeeAll: (() -> Void)?
@@ -30,5 +33,6 @@ struct MacSectionHeader: View {
             }
         }
         .padding(.top, ThemeSpace.inline)
+        .countsLayout(countsBody)
     }
 }

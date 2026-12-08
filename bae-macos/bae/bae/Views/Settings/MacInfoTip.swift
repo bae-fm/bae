@@ -4,6 +4,9 @@ import SwiftUI
 /// An ⓘ after a row's title that opens a popover explaining the row when it
 /// is clicked, as macOS Settings does beside a setting that needs explaining.
 struct MacInfoTip<Content: View>: View {
+    @CountsBody(MacInfoTip.self)
+    private var countsBody
+
     let label: LocalizedStringKey
     @ViewBuilder
     let content: Content
@@ -29,11 +32,15 @@ struct MacInfoTip<Content: View>: View {
             .frame(width: 280, alignment: .leading)
             .padding(ThemeSpace.edge)
         }
+        .countsLayout(countsBody)
     }
 }
 
 /// What Search MusicBrainz's ⓘ says.
 struct MusicBrainzInfoTip: View {
+    @CountsBody(MusicBrainzInfoTip.self)
+    private var countsBody
+
     var body: some View {
         MacInfoTip(label: "About MusicBrainz") {
             Text(
@@ -41,11 +48,15 @@ struct MusicBrainzInfoTip: View {
             )
             Text("It needs no account or key.")
         }
+        .countsLayout(countsBody)
     }
 }
 
 /// What Search Discogs's ⓘ says.
 struct DiscogsInfoTip: View {
+    @CountsBody(DiscogsInfoTip.self)
+    private var countsBody
+
     var body: some View {
         MacInfoTip(label: "About Discogs") {
             Text(
@@ -58,5 +69,6 @@ struct DiscogsInfoTip: View {
                 Text("Your key is kept in this Mac’s keychain.")
             }
         }
+        .countsLayout(countsBody)
     }
 }

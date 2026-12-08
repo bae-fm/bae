@@ -8,6 +8,9 @@ import SwiftUI
 /// to upload. Its height must not change on selection, which would shift
 /// every row below.
 struct MacImportRow: View {
+    @CountsBody(MacImportRow.self)
+    private var countsBody
+
     /// The cover's edge in points; the sidebar preloads Pending's covers at
     /// this size, so it must match for the cached image to be used.
     static let coverPointSize = ThemeSize.rowArtwork
@@ -61,6 +64,7 @@ struct MacImportRow: View {
                     onPerform: onPerform
                 )
             }
+            .countsLayout(countsBody)
     }
 
     /// The matched release's cover, or a placeholder so every row's text
@@ -126,6 +130,9 @@ struct MacImportRow: View {
 /// A Done row's bar while files of its release upload. Only this leaf
 /// reads the release's upload stream.
 private struct DoneRowUploadLineContainer: View {
+    @CountsBody(DoneRowUploadLineContainer.self)
+    private var countsBody
+
     let releaseId: String
     @Environment(OutboxStore.self)
     private var outboxStore
@@ -139,6 +146,7 @@ private struct DoneRowUploadLineContainer: View {
                 )
             )
         )
+        .countsLayout(countsBody)
     }
 }
 

@@ -4,6 +4,9 @@ import SwiftUI
 /// The status banners above the confirm form: already in the library, the
 /// import's failure, and the commit-time error, each only when it applies.
 struct ImportConfirmationBanners: View {
+    @CountsBody(ImportConfirmationBanners.self)
+    private var countsBody
+
     let libraryStatus: BridgeLibraryStatus?
     let importStatus: BridgeCandidateImportStatus?
     /// The error written to the candidate when committing the edit failed.
@@ -16,39 +19,42 @@ struct ImportConfirmationBanners: View {
     let onViewInLibrary: (String) -> Void
 
     var body: some View {
-        if let libStatus = libraryStatus {
-            if libStatus.releaseInLibrary {
-                MacNotice(
-                    title: String(
-                        localized: "This release is already in your library"
-                    ),
-                    advice: nil,
-                    error: nil,
-                    tone: .warning,
-                    action: viewInLibrary(
-                        libStatus.albums.filter(\.holdsRelease)
+        Group {
+            if let libStatus = libraryStatus {
+                if libStatus.releaseInLibrary {
+                    MacNotice(
+                        title: String(
+                            localized: "This release is already in your library"
+                        ),
+                        advice: nil,
+                        error: nil,
+                        tone: .warning,
+                        action: viewInLibrary(
+                            libStatus.albums.filter(\.holdsRelease)
+                        )
                     )
-                )
+                }
+                else if libStatus.albumInLibrary {
+                    MacNotice(
+                        title: String(
+                            localized:
+                                "Another release of this album is in your library"
+                        ),
+                        advice: nil,
+                        error: nil,
+                        tone: .info,
+                        action: viewInLibrary(libStatus.albums)
+                    )
+                }
             }
-            else if libStatus.albumInLibrary {
-                MacNotice(
-                    title: String(
-                        localized:
-                            "Another release of this album is in your library"
-                    ),
-                    advice: nil,
-                    error: nil,
-                    tone: .info,
-                    action: viewInLibrary(libStatus.albums)
-                )
+
+            importFailureBanner
+
+            if let error {
+                MacNotice(error: DisplayError(line: error))
             }
         }
-
-        importFailureBanner
-
-        if let error {
-            MacNotice(error: DisplayError(line: error))
-        }
+        .countsLayout(countsBody)
     }
 
     /// The way to the library album the release is in: a button for one

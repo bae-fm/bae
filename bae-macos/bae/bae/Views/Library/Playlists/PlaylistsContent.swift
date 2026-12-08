@@ -4,6 +4,9 @@ import SwiftUI
 /// The side pane's Playlists tab: every playlist this device holds, each a
 /// place to drop tracks, or the open playlist's page.
 struct PlaylistsContent: View {
+    @CountsBody(PlaylistsContent.self)
+    private var countsBody
+
     @Environment(LibraryProjectionStore.self)
     private var libraryProjections
     @Environment(UiStore.self)
@@ -39,6 +42,7 @@ struct PlaylistsContent: View {
             activate: libraryProjections.activatePlaylist,
             deactivate: libraryProjections.deactivatePlaylist
         )
+        .countsLayout(countsBody)
     }
 
     /// The open playlist's head as the read last delivered it, once the read
@@ -52,6 +56,9 @@ struct PlaylistsContent: View {
 /// The playlists by name, each opening its page in the pane and taking the
 /// tracks dropped on it.
 struct PlaylistList: View {
+    @CountsBody(PlaylistList.self)
+    private var countsBody
+
     let list: BridgePlaylistList
 
     @Environment(LibraryProjectionStore.self)
@@ -67,20 +74,23 @@ struct PlaylistList: View {
     private var dropTarget: String?
 
     var body: some View {
-        if list.count == 0 {
-            emptyList
-        }
-        else {
-            ScrollView {
-                LazyVStack(spacing: ThemeSpace.hairline) {
-                    ForEach(list.playlists, id: \.id) { playlist in
-                        row(playlist)
-                    }
-                }
-                .padding(.horizontal, ThemeSpace.related)
+        Group {
+            if list.count == 0 {
+                emptyList
             }
-            .scrollIndicators(.never)
+            else {
+                ScrollView {
+                    LazyVStack(spacing: ThemeSpace.hairline) {
+                        ForEach(list.playlists, id: \.id) { playlist in
+                            row(playlist)
+                        }
+                    }
+                    .padding(.horizontal, ThemeSpace.related)
+                }
+                .scrollIndicators(.never)
+            }
         }
+        .countsLayout(countsBody)
     }
 
     /// What the empty list says, which depends on whether the person can make

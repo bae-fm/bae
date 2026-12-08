@@ -4,6 +4,9 @@ import SwiftUI
 /// text colour, or while chosen a disc in the chosen accent with a 5-point
 /// dot in the colour made for that fill.
 public struct MacRadioMark: View {
+    @CountsBody(MacRadioMark.self)
+    private var countsBody
+
     private let checked: Bool
 
     @Environment(\.accentChoice)
@@ -37,5 +40,6 @@ public struct MacRadioMark: View {
             }
         }
         .frame(width: Self.side, height: Self.side)
+        .countsLayout(countsBody)
     }
 }

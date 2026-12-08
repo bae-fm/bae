@@ -5,6 +5,9 @@ import SwiftUI
 /// Keychain. The code is typed, pasted or scanned, or is the saved one; it
 /// is read when the person chooses Restore. coven runs any provider sign-in in the browser.
 struct BootstrapCodeView: View {
+    @CountsBody(BootstrapCodeView.self)
+    private var countsBody
+
     let onBack: () -> Void
 
     @State
@@ -43,6 +46,7 @@ struct BootstrapCodeView: View {
             .onAppear { form.begin() }
             // Leaving stops a restore.
             .onDisappear { form.leave() }
+            .countsLayout(countsBody)
     }
 
     private var codeForm: some View {
@@ -162,6 +166,9 @@ struct BootstrapCodeView: View {
 /// What the code says, and the S3 key a restore needs when none came with
 /// the code.
 private struct AttemptDetailsSection: View {
+    @CountsBody(AttemptDetailsSection.self)
+    private var countsBody
+
     let attempt: BootstrapAttempt
     @Binding
     var accessKey: String
@@ -169,6 +176,8 @@ private struct AttemptDetailsSection: View {
     var secretKey: String
 
     var body: some View {
+        // swiftlint:disable:next redundant_discardable_let
+        let _ = countsBody
         MacSection {
             switch attempt {
             case .restoreSaved:

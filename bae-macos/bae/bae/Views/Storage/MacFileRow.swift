@@ -10,6 +10,9 @@ import SwiftUI
 /// move failed, a danger mark. A file waiting on a reason says why in its
 /// tooltip.
 struct MacFileRow: View {
+    @CountsBody(MacFileRow.self)
+    private var countsBody
+
     let row: BridgeStorageInspectorFile
 
     var body: some View {
@@ -31,6 +34,7 @@ struct MacFileRow: View {
         .help(help)
         .accessibilityElement(children: .contain)
         .accessibilityIdentifier("file:\(row.id)")
+        .countsLayout(countsBody)
     }
 
     /// Where the file's bytes are going, without how far: a moving file's
@@ -107,6 +111,9 @@ struct MacFileRow: View {
 /// A file being sent's ring, which glides to each share the stream hands it;
 /// SwiftUI hands it only the stream.
 private struct StorageSendingFileMark: View {
+    @CountsBody(StorageSendingFileMark.self)
+    private var countsBody
+
     let fileId: String
     @Environment(OutboxStore.self)
     private var outboxStore
@@ -118,11 +125,15 @@ private struct StorageSendingFileMark: View {
                 outboxStore.fileShare(forFile: fileId)
             )
         )
+        .countsLayout(countsBody)
     }
 }
 
 /// A downloading file's ring follows the file's stream for that operation.
 private struct StorageDownloadingFileMark: View {
+    @CountsBody(StorageDownloadingFileMark.self)
+    private var countsBody
+
     let kind: BridgeDownloadKind
     let fileId: String
     @Environment(DownloadStore.self)
@@ -136,6 +147,7 @@ private struct StorageDownloadingFileMark: View {
                 downloadStore.moveFileShares.source(for: fileId)
             }
         StorageFileMark(state: .moving(kind.movingFileLabel, source))
+            .countsLayout(countsBody)
     }
 }
 
@@ -144,6 +156,9 @@ private struct StorageDownloadingFileMark: View {
 /// changed, a ring filling as far as its transfer has come, which
 /// the ring's own view sets from the file's stream.
 private struct StorageFileMark: View {
+    @CountsBody(StorageFileMark.self)
+    private var countsBody
+
     enum State {
         case stored
         case stopped(BridgeFileProblem)
@@ -154,30 +169,33 @@ private struct StorageFileMark: View {
     let state: State
 
     var body: some View {
-        switch state {
-        case .stored:
-            Color.clear.accessibilityHidden(true)
-        case .stopped(let problem):
-            StatusGlyph(problem.tone, name: Text(verbatim: problem.words))
-        case .queued(let label):
-            Circle()
-                .inset(by: TransferRingNSView.lineWidth)
-                .stroke(
-                    Theme.textSecondary,
-                    style: StrokeStyle(
-                        lineWidth: TransferRingNSView.lineWidth,
-                        dash: [2, 2]
+        Group {
+            switch state {
+            case .stored:
+                Color.clear.accessibilityHidden(true)
+            case .stopped(let problem):
+                StatusGlyph(problem.tone, name: Text(verbatim: problem.words))
+            case .queued(let label):
+                Circle()
+                    .inset(by: TransferRingNSView.lineWidth)
+                    .stroke(
+                        Theme.textSecondary,
+                        style: StrokeStyle(
+                            lineWidth: TransferRingNSView.lineWidth,
+                            dash: [2, 2]
+                        )
                     )
-                )
-                .accessibilityElement()
-                .accessibilityAddTraits(.isImage)
-                .accessibilityLabel(label)
-        case .moving(let label, let source):
-            MacProgressRing(source: source)
-                .accessibilityElement()
-                .accessibilityAddTraits(.isImage)
-                .accessibilityLabel(label)
+                    .accessibilityElement()
+                    .accessibilityAddTraits(.isImage)
+                    .accessibilityLabel(label)
+            case .moving(let label, let source):
+                MacProgressRing(source: source)
+                    .accessibilityElement()
+                    .accessibilityAddTraits(.isImage)
+                    .accessibilityLabel(label)
+            }
         }
+        .countsLayout(countsBody)
     }
 
 }

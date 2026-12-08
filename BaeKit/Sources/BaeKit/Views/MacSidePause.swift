@@ -28,6 +28,9 @@ public struct MacSidePauseContainer: ViewModifier {
 /// only appears while the setting is on, and the setting is written only when
 /// the prompt is answered.
 private struct SidePausePromptCard: View {
+    @CountsBody(SidePausePromptCard.self)
+    private var countsBody
+
     let prompt: BridgeSidePausePrompt
     let showError: @MainActor (any Error) -> Void
 
@@ -45,6 +48,7 @@ private struct SidePausePromptCard: View {
             keepPausing: $keepPausing,
             onAnswer: answer
         )
+        .countsLayout(countsBody)
     }
 
     private func answer(play: Bool) {
@@ -67,6 +71,9 @@ private struct SidePausePromptCard: View {
 /// The prompt as drawn: the card over the scrim, with the box's state and the
 /// answer given to it.
 public struct MacSidePause: View {
+    @CountsBody(MacSidePause.self)
+    private var countsBody
+
     private static let width: CGFloat = 500
 
     let prompt: BridgeSidePausePrompt
@@ -99,6 +106,7 @@ public struct MacSidePause: View {
             card
         }
         .accessibilityAddTraits(.isModal)
+        .countsLayout(countsBody)
     }
 
     private var card: some View {
@@ -152,6 +160,9 @@ public struct MacSidePause: View {
 /// The countdown line, redrawn as each second before core's deadline runs out;
 /// core, not this view, starts the next side or disc.
 private struct SidePauseCountdownLine: View {
+    @CountsBody(SidePauseCountdownLine.self)
+    private var countsBody
+
     let countdown: BridgeCountdown
 
     var body: some View {
@@ -162,6 +173,7 @@ private struct SidePauseCountdownLine: View {
                 .fixedSize(horizontal: false, vertical: true)
                 .accessibilityAddTraits(.updatesFrequently)
         }
+        .countsLayout(countsBody)
     }
 }
 

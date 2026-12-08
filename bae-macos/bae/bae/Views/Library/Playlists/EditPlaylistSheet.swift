@@ -20,6 +20,9 @@ struct EditPlaylistSheetState: Identifiable {
 /// A sheet that changes a playlist's name and who sees it. The caller saves
 /// the changes and writes any error back into `state`.
 struct EditPlaylistSheet: View {
+    @CountsBody(EditPlaylistSheet.self)
+    private var countsBody
+
     @Binding
     var state: EditPlaylistSheetState
     let onCancel: () -> Void
@@ -45,5 +48,6 @@ struct EditPlaylistSheet: View {
                     .disabled(enteredNameIsBlank(text: state.name))
             }
         }
+        .countsLayout(countsBody)
     }
 }

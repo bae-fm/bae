@@ -4,6 +4,9 @@ import SwiftUI
 /// A receiver in a popover off its row in Playback settings, titled with its
 /// name: its type, its model when it states one, and its address.
 struct CastReceiverDetails: View {
+    @CountsBody(CastReceiverDetails.self)
+    private var countsBody
+
     let receiver: BridgeCastReceiver
 
     private let popoverInset: CGFloat = 14
@@ -24,5 +27,6 @@ struct CastReceiverDetails: View {
         .padding(.top, popoverInset + ThemeSpace.inline)
         .padding(.bottom, popoverInset)
         .frame(width: contentWidth + 2 * popoverInset)
+        .countsLayout(countsBody)
     }
 }

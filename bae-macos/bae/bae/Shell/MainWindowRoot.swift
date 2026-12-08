@@ -5,11 +5,12 @@ import SwiftUI
 /// The primary window's content. It changes content and content-driven size
 /// as the library opens and closes; the window itself is never replaced.
 struct MainWindowRoot: View {
+    @CountsBody(MainWindowRoot.self)
+    private var countsBody
+
     let appDelegate: AppDelegate
     /// View ▸ Search, for the title bar's search field.
     let searchFocusRequests: PassthroughSubject<Void, Never>
-    /// The recorder of the window's motion, when a test made one.
-    var motionRecorder: MotionRecorderHandle?
 
     private var applicationServices: ApplicationServices {
         appDelegate.requiredApplicationServices
@@ -56,9 +57,7 @@ struct MainWindowRoot: View {
                 searchFocusRequests: searchFocusRequests
             )
         }
-        .layerEnvironment { [motionRecorder] content in
-            content.environment(\.motionRecorder, motionRecorder)
-        }
+        .countsLayout(countsBody)
     }
 
     /// The welcome flow in the mode a menu item asked for, showing

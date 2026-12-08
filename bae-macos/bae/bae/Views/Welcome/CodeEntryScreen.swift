@@ -10,6 +10,9 @@ import SwiftUI
 /// without letting this device in takes it with one step that says so. A restore or join that stops, or a code that doesn't read, brings the sheet back with why.
 /// Cancel on the sheet, or leaving the scanner, closes the screen.
 struct CodeEntryScreen<Background: View>: View {
+    @CountsBody(CodeEntryScreen.self)
+    private var countsBody
+
     @State
     private var form: BootstrapCodeForm
     /// Whether the scanner shows in place of Enter code, as it does until a
@@ -78,6 +81,7 @@ struct CodeEntryScreen<Background: View>: View {
         // Leaving stops a restore; a join's call is dropped and the join
         // resumes at bae's next start.
         .onDisappear { form.leave() }
+        .countsLayout(countsBody)
     }
 
     @ViewBuilder

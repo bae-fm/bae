@@ -5,6 +5,9 @@ import SwiftUI
 /// recordings. Child works and releases open on tap; a recording is a track
 /// row, which opens its album at the track on a double-click.
 struct MacWorkDetail: View {
+    @CountsBody(MacWorkDetail.self)
+    private var countsBody
+
     let detail: BridgeWorkDetail
     let openWork: (String) -> Void
     let openAlbum: (String, String) -> Void
@@ -59,6 +62,7 @@ struct MacWorkDetail: View {
             }
         }
         .clearsPicksWhenShown()
+        .countsLayout(countsBody)
     }
 
     private func workReleaseMetadata(

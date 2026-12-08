@@ -7,6 +7,9 @@ enum StableOptionalTextForeground {
 }
 
 struct StableOptionalText: View {
+    @CountsBody(StableOptionalText.self)
+    private var countsBody
+
     let text: String?
     let role: ThemeText
     let foreground: StableOptionalTextForeground
@@ -38,6 +41,7 @@ struct StableOptionalText: View {
                 .allowsHitTesting(hasText)
                 .accessibilityHidden(!hasText)
         }
+        .countsLayout(countsBody)
     }
 
     @ViewBuilder

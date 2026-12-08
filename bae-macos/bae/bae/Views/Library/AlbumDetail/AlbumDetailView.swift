@@ -6,6 +6,9 @@ import SwiftUI
 // MARK: - AlbumDetailView (wiring view)
 
 struct AlbumDetailView: View {
+    @CountsBody(AlbumDetailView.self)
+    private var countsBody
+
     let albumId: String
     @Environment(Playback.self)
     var playback
@@ -221,6 +224,7 @@ struct AlbumDetailView: View {
                 }
             }
         }
+        .countsLayout(countsBody)
     }
 
     // MARK: - Data helpers

@@ -5,6 +5,9 @@ import SwiftUI
 /// each source in a section of its own, and the catalog lookup whose pictures
 /// core stores.
 struct CoverSheetView: View {
+    @CountsBody(CoverSheetView.self)
+    private var countsBody
+
     /// The cover the owner has now, which the sheet can't pick again; `nil`
     /// where the gallery shows the saved cover itself.
     let selectedCover: BridgeCoverSelection?
@@ -73,5 +76,6 @@ struct CoverSheetView: View {
             state.cancel()
             covers.cancel()
         }
+        .countsLayout(countsBody)
     }
 }

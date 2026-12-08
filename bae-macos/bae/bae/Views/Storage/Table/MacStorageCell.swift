@@ -7,6 +7,9 @@ import SwiftUI
 /// as the board's table cell does. Needs `DownloadStore`, `OutboxStore` and `ImageStore` in the
 /// environment.
 struct MacStorageCell: View {
+    @CountsBody(MacStorageCell.self)
+    private var countsBody
+
     let release: ReleaseSummary
     let album: BridgeAlbum
     let status: BridgeStorageRowStatus
@@ -43,5 +46,6 @@ struct MacStorageCell: View {
             }
         }
         .frame(maxWidth: .infinity, alignment: cellAlignment(column))
+        .countsLayout(countsBody)
     }
 }

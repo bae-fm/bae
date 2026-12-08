@@ -6,6 +6,9 @@ import SwiftUI
 /// follows its own live read, so a storage action's result shows while the
 /// sheet is open.
 struct ReleaseStorageSheet: View {
+    @CountsBody(ReleaseStorageSheet.self)
+    private var countsBody
+
     @Environment(StorageReads.self)
     private var storageReads
 
@@ -111,6 +114,7 @@ struct ReleaseStorageSheet: View {
                 onUnpinConfirmed(dontShowAgain)
             }
         }
+        .countsLayout(countsBody)
     }
 
     /// A storage action from the band: Unpin asks first while the setting

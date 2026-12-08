@@ -3,6 +3,9 @@ import BaeKit
 import SwiftUI
 
 private struct ErrorAlert: View {
+    @CountsBody(ErrorAlert.self)
+    private var countsBody
+
     let uiStore: UiStore
     let window: ErrorAlertWindow
 
@@ -26,6 +29,7 @@ private struct ErrorAlert: View {
                     for: NSWindow.didBecomeKeyNotification
                 )
             ) { _ in uiStore.placePendingError() }
+            .countsLayout(countsBody)
     }
 }
 
@@ -33,6 +37,9 @@ private struct ErrorAlert: View {
 /// is built, so this view builds it, and a failure runs this body again and
 /// not the one of the view the alert is on.
 private struct PlaybackFailureAlert: View {
+    @CountsBody(PlaybackFailureAlert.self)
+    private var countsBody
+
     let playbackStore: PlaybackStore
     let pairAgain: @MainActor (BridgeCastReceiver) -> Void
     let dismiss: @MainActor () -> Void
@@ -63,12 +70,16 @@ private struct PlaybackFailureAlert: View {
                     error: error
                 )
             }
+            .countsLayout(countsBody)
     }
 }
 
 /// `castRefusalAlert`'s host, which reads the refusal in its own body as
 /// `PlaybackFailureAlert` reads the failure.
 private struct CastRefusalAlert: View {
+    @CountsBody(CastRefusalAlert.self)
+    private var countsBody
+
     let castStart: CastStart
 
     var body: some View {
@@ -85,6 +96,7 @@ private struct CastRefusalAlert: View {
                     error: refusal.error
                 )
             }
+            .countsLayout(countsBody)
     }
 }
 

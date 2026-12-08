@@ -4,6 +4,9 @@ import SwiftUI
 /// The title bar's Library and Import tabs: pills in a well, with the
 /// selected section raised in it.
 struct MacSectionTabs: View {
+    @CountsBody(MacSectionTabs.self)
+    private var countsBody
+
     let selection: MainSection
     let onSelect: (MainSection) -> Void
 
@@ -20,11 +23,15 @@ struct MacSectionTabs: View {
         ) { model in
             SectionPills(model: model)
         }
+        .countsLayout(countsBody)
     }
 }
 
 /// The pills' drawing: a well with the selected section raised in it.
 private struct SectionPills: View {
+    @CountsBody(SectionPills.self)
+    private var countsBody
+
     let model: TabStripModel<MainSection>
 
     var body: some View {
@@ -38,6 +45,7 @@ private struct SectionPills: View {
             RoundedRectangle(cornerRadius: ThemeRadius.control)
                 .fill(Theme.well)
         )
+        .countsLayout(countsBody)
     }
 
     private func pill(_ title: String, section: MainSection) -> some View {

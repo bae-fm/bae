@@ -2,6 +2,9 @@ import BaeKit
 import SwiftUI
 
 struct PlaybackProgressView: View {
+    @CountsBody(PlaybackProgressView.self)
+    private var countsBody
+
     /// The store whose track line the bar follows, read here so that a new
     /// line re-evaluates this view alone.
     let playbackStore: PlaybackStore
@@ -21,5 +24,6 @@ struct PlaybackProgressView: View {
             onSeek: onSeek,
             onToggleRemainingTime: onToggleRemainingTime
         )
+        .countsLayout(countsBody)
     }
 }

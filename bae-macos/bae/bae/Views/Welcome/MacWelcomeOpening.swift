@@ -13,6 +13,9 @@ struct MacWelcomeOpeningReset {
 /// step runs. `leading` is the call that came first (a close, a setup call),
 /// then the library's open, then a device reset with where it stands.
 struct MacWelcomeOpening<Leading: ProgressStep>: View {
+    @CountsBody(MacWelcomeOpening.self)
+    private var countsBody
+
     let title: LocalizedStringResource
     let leading: LatestSource<Leading>?
     let opening: LatestSource<BridgeOpenProgress>?
@@ -32,5 +35,6 @@ struct MacWelcomeOpening<Leading: ProgressStep>: View {
             }
         }
         .frame(maxWidth: StepProgressLayout.width)
+        .countsLayout(countsBody)
     }
 }

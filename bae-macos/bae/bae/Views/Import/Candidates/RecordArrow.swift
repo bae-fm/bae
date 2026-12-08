@@ -9,6 +9,9 @@ import SwiftUI
 /// reaches VoiceOver. It states a fact and answers nothing, so it takes no
 /// hits and opens nothing.
 struct RecordArrow: View {
+    @CountsBody(RecordArrow.self)
+    private var countsBody
+
     let readFromRecord: Bool
 
     /// The icon's square, the width the title line keeps with no arrow.
@@ -32,6 +35,7 @@ struct RecordArrow: View {
         .frame(width: Self.width, height: Self.width)
         .allowsHitTesting(false)
         .fixedSize()
+        .countsLayout(countsBody)
     }
 }
 

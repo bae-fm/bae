@@ -3,6 +3,9 @@ import SwiftUI
 /// A checkbox and its label, for an on/off choice in a row of controls. On the
 /// Mac it is drawn in the accent the person chose.
 public struct MacCheckbox<Label: View>: View {
+    @CountsBody(MacCheckbox.self)
+    private var countsBody
+
     @Binding
     private var isOn: Bool
     private let label: Label
@@ -26,6 +29,7 @@ public struct MacCheckbox<Label: View>: View {
             #if os(macOS)
                 .toggleStyle(.accentCheckbox)
             #endif
+            .countsLayout(countsBody)
     }
 }
 

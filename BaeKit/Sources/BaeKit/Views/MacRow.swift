@@ -30,6 +30,9 @@ private struct MacRowOptions {
 /// secondary text and its controls at the right, a group's space apart.
 /// Inside a settings box the row is one line of the box.
 public struct MacRow<Lead: View, Label: View, Content: View, Info: View>: View {
+    @CountsBody(MacRow.self)
+    private var countsBody
+
     /// What pressing the row does, which also says how it reads.
     public typealias Press = MacRowPress
 
@@ -138,6 +141,8 @@ public struct MacRow<Lead: View, Label: View, Content: View, Info: View>: View {
 
     @ViewBuilder
     public var body: some View {
+        // swiftlint:disable:next redundant_discardable_let
+        let _ = countsBody
         if options.isNested {
             rowControl
                 .opacity(isEnabled ? 1 : 0.45)

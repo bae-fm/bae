@@ -38,6 +38,9 @@ enum PausedTransfers {
 /// Pausing the transfers this device makes, and how many files move to and
 /// from cloud storage at once, set per device.
 struct TransfersSettingsTab: View {
+    @CountsBody(TransfersSettingsTab.self)
+    private var countsBody
+
     @Environment(ConfigStore.self)
     private var configStore
     @Environment(Downloads.self)
@@ -100,6 +103,7 @@ struct TransfersSettingsTab: View {
             }
             .formStyle(.settings)
         }
+        .countsLayout(countsBody)
     }
 
     /// A switch showing `paused` that asks for the pause it is turned to.

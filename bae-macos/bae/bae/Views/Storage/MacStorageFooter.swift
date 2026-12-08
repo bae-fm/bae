@@ -6,6 +6,9 @@ import SwiftUI
 /// total size on the left; on the right, each transfer queue holding work,
 /// with how fast it goes and the control that pauses or resumes it whole.
 struct MacStorageFooter: View {
+    @CountsBody(MacStorageFooter.self)
+    private var countsBody
+
     let list: StorageList
     /// The size of every row the current filter matches; nil, and not shown,
     /// until fetched.
@@ -77,6 +80,7 @@ struct MacStorageFooter: View {
         .themeText(.body)
         .padding(.horizontal)
         .padding(.vertical, ThemeSpace.related)
+        .countsLayout(countsBody)
     }
 }
 
@@ -84,6 +88,9 @@ struct MacStorageFooter: View {
 /// size and each queue's value. Only this view reads them, so a change to one
 /// redraws the footer and not the window around it.
 struct MacStorageFooterContainer: View {
+    @CountsBody(MacStorageFooterContainer.self)
+    private var countsBody
+
     let list: StorageList
     let store: StorageManagerStore
 
@@ -95,23 +102,31 @@ struct MacStorageFooterContainer: View {
             downloadQueue: store.downloadQueue,
             outputQueue: store.outputQueue
         )
+        .countsLayout(countsBody)
     }
 }
 
 /// How fast every file being sent goes together, which the stream hands a
 /// native label with each new total. A zero reading shows nothing.
 private struct StorageUploadRate: View {
+    @CountsBody(StorageUploadRate.self)
+    private var countsBody
+
     @Environment(OutboxStore.self)
     private var outboxStore
 
     var body: some View {
         StreamLabel(stream: .uploadRate(outboxStore.totalProgress))
+            .countsLayout(countsBody)
     }
 }
 
 /// How fast the pin queue's running release has downloaded, which the stream
 /// hands a native label with each new progress of the release.
 private struct StoragePinRate: View {
+    @CountsBody(StoragePinRate.self)
+    private var countsBody
+
     let releaseId: String
     @Environment(DownloadStore.self)
     private var downloadStore
@@ -122,12 +137,16 @@ private struct StoragePinRate: View {
                 downloadStore.downloadProgress(forRelease: releaseId)
             )
         )
+        .countsLayout(countsBody)
     }
 }
 
 /// How far the output queue's running release has been written, which the
 /// stream hands a native label with each new percent of the release.
 private struct StorageOutputPercent: View {
+    @CountsBody(StorageOutputPercent.self)
+    private var countsBody
+
     let releaseId: String
     @Environment(OutputStore.self)
     private var outputStore
@@ -138,5 +157,6 @@ private struct StorageOutputPercent: View {
                 outputStore.exportProgress(forRelease: releaseId)
             )
         )
+        .countsLayout(countsBody)
     }
 }

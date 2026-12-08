@@ -12,6 +12,9 @@ private let titleBarLeadingPadding: CGFloat = 80
 private let titleBarTrailingPadding = ThemeSpace.edge
 
 struct MacTitleBar: View {
+    @CountsBody(MacTitleBar.self)
+    private var countsBody
+
     /// The bar's height, which the search card below it is hung from.
     static let height: CGFloat = 56
 
@@ -150,5 +153,6 @@ struct MacTitleBar: View {
                 uiStore.showSearchPopover = true
             }
         }
+        .countsLayout(countsBody)
     }
 }

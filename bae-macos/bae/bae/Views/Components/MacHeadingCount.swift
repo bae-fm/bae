@@ -6,6 +6,9 @@ import SwiftUI
 /// sections. Each board settles the gap between them (`spacing`) and the
 /// count's colour (`countTone`).
 struct MacHeadingCount: View {
+    @CountsBody(MacHeadingCount.self)
+    private var countsBody
+
     enum CountTone {
         case secondaryText, tertiaryText
     }
@@ -32,5 +35,6 @@ struct MacHeadingCount: View {
                     )
             }
         }
+        .countsLayout(countsBody)
     }
 }

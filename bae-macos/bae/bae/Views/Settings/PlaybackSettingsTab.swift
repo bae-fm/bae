@@ -6,6 +6,9 @@ import SwiftUI
 /// it is on, the receivers bae finds and what a track a receiver can't play
 /// directly is converted to.
 struct PlaybackSettingsTab: View {
+    @CountsBody(PlaybackSettingsTab.self)
+    private var countsBody
+
     @Environment(Playback.self)
     private var playback
     @Environment(Cast.self)
@@ -107,6 +110,7 @@ struct PlaybackSettingsTab: View {
                 ]
             )
         }
+        .countsLayout(countsBody)
     }
 
     /// Reads the persisted setting; the config subscription moves the switch,
@@ -144,6 +148,9 @@ struct PlaybackSettingsTab: View {
 /// It reads the receivers and the connection itself, so a receiver found
 /// redraws this section and not the pane around it.
 private struct CastReceiversSection: View {
+    @CountsBody(CastReceiversSection.self)
+    private var countsBody
+
     @Environment(Cast.self)
     private var cast
     @Environment(CastStore.self)
@@ -152,6 +159,8 @@ private struct CastReceiversSection: View {
     private var start
 
     var body: some View {
+        // swiftlint:disable:next redundant_discardable_let
+        let _ = countsBody
         MacSection {
             if castStore.listsNothing {
                 MacSpinner("Looking for receivers…")

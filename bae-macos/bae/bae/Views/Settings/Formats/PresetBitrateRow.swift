@@ -4,12 +4,17 @@ import SwiftUI
 /// The bitrate row for lossy presets: a pop-up of the bitrates the format's
 /// encoder writes, as core lists them.
 struct PresetBitrateRow: View {
+    @CountsBody(PresetBitrateRow.self)
+    private var countsBody
+
     let preset: BridgeSavePreset
     let bitrate: UInt32
     let accepted: [UInt32]
     let update: (BridgeSavePreset) -> Void
 
     var body: some View {
+        // swiftlint:disable:next redundant_discardable_let
+        let _ = countsBody
         MacRow("Bitrate") {
             MacPopUpButton(
                 "Bitrate",

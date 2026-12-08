@@ -24,6 +24,9 @@ private struct QueueRowSlot: Identifiable {
 /// row, which shows a placeholder; each row the lazy stack draws asks the
 /// lane's list, through `holdRow`, to read the window around its index.
 struct QueueSection: View {
+    @CountsBody(QueueSection.self)
+    private var countsBody
+
     /// A row's inset from the lane's edges, and the gap under it.
     private static let rowInset = ThemeSpace.related
     private static let rowGap = ThemeSpace.hairline
@@ -74,8 +77,6 @@ struct QueueSection: View {
     private var playbackStore
     @Environment(\.listedTrackActions)
     private var listedTrackActions
-    @Environment(\.motionRecorder)
-    private var motionRecorder
 
     @State
     private var dropInsertIndex: Int?
@@ -104,10 +105,7 @@ struct QueueSection: View {
     }
 
     var body: some View {
-        #if DEBUG
-            motionRecorder?.did(.queueSectionBody)
-        #endif
-        return VStack(spacing: 0) {
+        VStack(spacing: 0) {
             sectionHeader
 
             // Lazy because the context lane can span the whole library; rows
@@ -207,6 +205,7 @@ struct QueueSection: View {
                 rowHover.clear()
             }
         }
+        .countsLayout(countsBody)
     }
 }
 

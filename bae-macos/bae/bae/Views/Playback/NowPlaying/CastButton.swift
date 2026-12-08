@@ -4,6 +4,9 @@ import SwiftUI
 /// The playback bar's Play on control: a speaker glyph, accent while playing on a
 /// receiver, that opens the receiver picker.
 struct CastButton: View {
+    @CountsBody(CastButton.self)
+    private var countsBody
+
     @Environment(Cast.self)
     private var cast
     @Environment(CastStore.self)
@@ -52,6 +55,7 @@ struct CastButton: View {
         .onDisappear {
             cast.stopDiscovery(.picker)
         }
+        .countsLayout(countsBody)
     }
 
     /// The receiver bae is connecting to, and what to do on it while its
@@ -76,6 +80,9 @@ struct CastButton: View {
 /// Disconnect, the one the app's cast start is connecting to saying so on
 /// its row.
 struct MacCastPopover: View {
+    @CountsBody(MacCastPopover.self)
+    private var countsBody
+
     let receivers: [BridgeListedCastReceiver]
     /// Whether the picker lists nothing, as its own read says.
     let listsNothing: Bool
@@ -126,5 +133,6 @@ struct MacCastPopover: View {
                 dismiss()
             }
         }
+        .countsLayout(countsBody)
     }
 }

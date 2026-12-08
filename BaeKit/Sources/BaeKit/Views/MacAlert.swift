@@ -79,6 +79,9 @@
     /// stack with the default on top. Each button runs its action, then
     /// `finish`.
     public struct MacAlert: View {
+        @CountsBody(MacAlert.self)
+        private var countsBody
+
         public static let width: CGFloat = 260
 
         let words: MacAlertWords
@@ -151,6 +154,7 @@
             .onExitCommand {
                 if buttons.count == 1 { choose(buttons[0]) }
             }
+            .countsLayout(countsBody)
         }
 
         @ViewBuilder
@@ -241,6 +245,9 @@
 
     /// A button filling its row at an alert's button height.
     private struct MacAlertButtonView: View {
+        @CountsBody(MacAlertButtonView.self)
+        private var countsBody
+
         let button: MacAlertButton
         let isDefault: Bool
         /// Labels the button takes the width of, hidden, so that buttons
@@ -279,6 +286,7 @@
             }
             .controlSize(.large)
             .keyboardShortcut(shortcut)
+            .countsLayout(countsBody)
         }
 
         /// Return presses the default button and Escape the cancel button.
@@ -291,6 +299,9 @@
     /// The alert's face, 36 points below the top of the parent window, with
     /// room around it for its shadow, drawn in the parent's look.
     struct AlertPanelContent: View {
+        @CountsBody(AlertPanelContent.self)
+        private var countsBody
+
         static let hangs: CGFloat = 36
         static let shadowRoom = SheetFaceMetrics.shadowRoom
 
@@ -299,14 +310,17 @@
         let look: PanelLook
 
         var body: some View {
-            if let built = build() {
-                MacAlert(built.0, buttons: built.1, finish: finish)
-                    .sheetFace()
-                    .padding(.top, Self.hangs)
-                    .padding([.horizontal, .bottom], Self.shadowRoom)
-                    .hostedAppearance(look.appearance)
-                    .environment(\.colorScheme, look.scheme)
+            Group {
+                if let built = build() {
+                    MacAlert(built.0, buttons: built.1, finish: finish)
+                        .sheetFace()
+                        .padding(.top, Self.hangs)
+                        .padding([.horizontal, .bottom], Self.shadowRoom)
+                        .hostedAppearance(look.appearance)
+                        .environment(\.colorScheme, look.scheme)
+                }
             }
+            .countsLayout(countsBody)
         }
     }
 

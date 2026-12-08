@@ -65,7 +65,7 @@ struct ReorderDragStepTests {
                 Self.lane(items, coordinator)
             }
             .coordinateSpace(name: "queuePane")
-            .environment(\.motionRecorder, recorder),
+            .motionRecorder(recorder),
             size: Self.size
         ) { window, host in
             try await SnapshotTestSupport.settle(host)
@@ -80,7 +80,7 @@ struct ReorderDragStepTests {
                 location: grab
             )
             try await SnapshotTestSupport.settle(host)
-            let before = recorder.count(of: .queueSectionBody)
+            let before = try recorder.viewWork.bodies(of: "QueueSection")
             // Twenty points down keep the row over its own slot, so the drop
             // gap stays where it is.
             for step in 1...Self.steps {
@@ -89,7 +89,8 @@ struct ReorderDragStepTests {
                 )
                 try await HostedResize.rest(window)
             }
-            let reruns = recorder.count(of: .queueSectionBody) - before
+            let reruns =
+                try recorder.viewWork.bodies(of: "QueueSection") - before
             #expect(
                 reruns == 0,
                 "the lane's body ran \(reruns) times for \(Self.steps) steps"
@@ -128,7 +129,7 @@ struct ReorderDragStepTests {
                     reorder: reorder
                 )
             }
-            .environment(\.motionRecorder, recorder)
+            .motionRecorder(recorder)
             .frame(maxWidth: .infinity, maxHeight: .infinity),
             size: Self.size
         ) { window, host in
@@ -140,7 +141,7 @@ struct ReorderDragStepTests {
             let grab = MacTrackRow.listedHeight * 1.5
             reorder.move(entries[1], from: grab, to: grab + 10)
             try await SnapshotTestSupport.settle(host)
-            let before = recorder.count(of: .playlistListBody)
+            let before = try recorder.viewWork.bodies(of: "PlaylistEntryList")
             for step in 1...Self.steps {
                 reorder.move(
                     entries[1],
@@ -149,7 +150,8 @@ struct ReorderDragStepTests {
                 )
                 try await HostedResize.rest(window)
             }
-            let reruns = recorder.count(of: .playlistListBody) - before
+            let reruns =
+                try recorder.viewWork.bodies(of: "PlaylistEntryList") - before
             #expect(
                 reruns == 0,
                 "the list's body ran \(reruns) times for \(Self.steps) steps"

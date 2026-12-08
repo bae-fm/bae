@@ -5,38 +5,48 @@ import SwiftUI
 /// and what its tags call the release, or the folder's name when they call
 /// it nothing.
 struct MacInvalidCandidateCard: View {
+    @CountsBody(MacInvalidCandidateCard.self)
+    private var countsBody
+
     let invalid: BridgeInvalidCandidate
 
     var body: some View {
-        VStack(alignment: .leading, spacing: ReleaseMetadataLayout.blockSpacing)
-        {
-            MacNotice(
-                title: invalid.reason.localizedText,
-                advice: nil,
-                error: nil,
-                tone: .warning
-            )
-            HStack(alignment: .top, spacing: ThemeSpace.group) {
-                ReleaseCoverWell(
-                    coverContent: invalid.cover.map(ImageContent.init(bridge:)),
-                    onEditCover: nil,
-                    onDropImage: nil
+        Group {
+            VStack(
+                alignment: .leading,
+                spacing: ReleaseMetadataLayout.blockSpacing
+            ) {
+                MacNotice(
+                    title: invalid.reason.localizedText,
+                    advice: nil,
+                    error: nil,
+                    tone: .warning
                 )
-                if let tags = invalid.tags {
-                    MacImportReleaseSummary(
-                        summary: ImportReleaseSummary(tags: tags),
-                        style: .card
+                HStack(alignment: .top, spacing: ThemeSpace.group) {
+                    ReleaseCoverWell(
+                        coverContent: invalid.cover.map(
+                            ImageContent.init(bridge:)
+                        ),
+                        onEditCover: nil,
+                        onDropImage: nil
                     )
-                }
-                else {
-                    Text(invalid.sourceFolderName)
-                        .themeText(.mono)
-                        .textSelection(.enabled)
+                    if let tags = invalid.tags {
+                        MacImportReleaseSummary(
+                            summary: ImportReleaseSummary(tags: tags),
+                            style: .card
+                        )
+                    }
+                    else {
+                        Text(invalid.sourceFolderName)
+                            .themeText(.mono)
+                            .textSelection(.enabled)
+                    }
                 }
             }
+            .padding(.vertical, ThemeSpace.edge)
+            .padding(.horizontal, ThemeSpace.section)
+            .card()
         }
-        .padding(.vertical, ThemeSpace.edge)
-        .padding(.horizontal, ThemeSpace.section)
-        .card()
+        .countsLayout(countsBody)
     }
 }

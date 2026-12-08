@@ -61,15 +61,16 @@ struct PersonPageResizeTests {
         try await HostedInApp.hosting(
             MacPersonPage(personId: "person-0")
                 .environment(Library(personReads: Self.reads()))
-                .environment(\.motionRecorder, recorder)
+                .motionRecorder(recorder)
                 .frame(maxWidth: .infinity, maxHeight: .infinity),
             size: Self.size
         ) { window, host in
             try await SnapshotTestSupport.settle(host)
-            let before = recorder.count(of: .personPageBody)
+            let before = try recorder.viewWork.bodies(of: "MacPersonPage")
             try await HostedResize.narrow(window, steps: Self.steps, stride: 1)
             try await SnapshotTestSupport.settle(host)
-            let reruns = recorder.count(of: .personPageBody) - before
+            let reruns =
+                try recorder.viewWork.bodies(of: "MacPersonPage") - before
             #expect(
                 reruns < Self.rerunsAtACrossing,
                 "the page's body ran \(reruns) times for \(Self.steps) steps"
@@ -89,15 +90,16 @@ struct PersonPageResizeTests {
                 )
             )
             .environment(Library(personReads: Self.reads()))
-            .environment(\.motionRecorder, recorder)
+            .motionRecorder(recorder)
             .frame(maxWidth: .infinity, maxHeight: .infinity),
             size: Self.size
         ) { window, host in
             try await SnapshotTestSupport.settle(host)
-            let before = recorder.count(of: .personSeeAllBody)
+            let before = try recorder.viewWork.bodies(of: "MacPersonSeeAll")
             try await HostedResize.narrow(window, steps: Self.steps, stride: 1)
             try await SnapshotTestSupport.settle(host)
-            let reruns = recorder.count(of: .personSeeAllBody) - before
+            let reruns =
+                try recorder.viewWork.bodies(of: "MacPersonSeeAll") - before
             #expect(
                 reruns < Self.rerunsAtACrossing,
                 "See all's body ran \(reruns) times for \(Self.steps) steps"

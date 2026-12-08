@@ -15,6 +15,9 @@ private let logger = Logger.bae("QRCode")
 /// never gives a side, because a side chosen for one payload is too small for
 /// a larger one.
 public struct QRCode: View {
+    @CountsBody(QRCode.self)
+    private var countsBody
+
     let text: String
 
     public init(text: String) {
@@ -30,52 +33,56 @@ public struct QRCode: View {
     private var displayScale
 
     public var body: some View {
-        if let modules = Self.modules(for: text) {
-            // Each module is a rectangle on the device's pixel grid, so its
-            // edges stay sharp however a screenshot or the display resamples
-            // an image.
-            let side = CGFloat(modules.side)
-            Canvas { context, _ in
-                context.fill(
-                    Path(
-                        CGRect(
-                            x: 0,
-                            y: 0,
-                            width: side * Self.minimumModuleSide,
-                            height: side * Self.minimumModuleSide
-                        )
-                    ),
-                    with: .color(.white)
-                )
-                let scale = displayScale
-                func edge(_ index: Int) -> CGFloat {
-                    (CGFloat(index) * Self.minimumModuleSide * scale).rounded()
-                        / scale
-                }
-                var path = Path()
-                for row in 0..<modules.side {
-                    for column in 0..<modules.side
-                    where modules.isDark[row * modules.side + column] {
-                        path.addRect(
+        Group {
+            if let modules = Self.modules(for: text) {
+                // Each module is a rectangle on the device's pixel grid, so its
+                // edges stay sharp however a screenshot or the display resamples
+                // an image.
+                let side = CGFloat(modules.side)
+                Canvas { context, _ in
+                    context.fill(
+                        Path(
                             CGRect(
-                                x: edge(column),
-                                y: edge(row),
-                                width: edge(column + 1) - edge(column),
-                                height: edge(row + 1) - edge(row)
+                                x: 0,
+                                y: 0,
+                                width: side * Self.minimumModuleSide,
+                                height: side * Self.minimumModuleSide
                             )
-                        )
+                        ),
+                        with: .color(.white)
+                    )
+                    let scale = displayScale
+                    func edge(_ index: Int) -> CGFloat {
+                        (CGFloat(index) * Self.minimumModuleSide * scale)
+                            .rounded()
+                            / scale
                     }
+                    var path = Path()
+                    for row in 0..<modules.side {
+                        for column in 0..<modules.side
+                        where modules.isDark[row * modules.side + column] {
+                            path.addRect(
+                                CGRect(
+                                    x: edge(column),
+                                    y: edge(row),
+                                    width: edge(column + 1) - edge(column),
+                                    height: edge(row + 1) - edge(row)
+                                )
+                            )
+                        }
+                    }
+                    context.fill(path, with: .color(.black))
                 }
-                context.fill(path, with: .color(.black))
+                .frame(
+                    width: side * Self.minimumModuleSide,
+                    height: side * Self.minimumModuleSide
+                )
+                // Assistive technology reads the drawn code as one image.
+                .accessibilityElement()
+                .accessibilityAddTraits(.isImage)
             }
-            .frame(
-                width: side * Self.minimumModuleSide,
-                height: side * Self.minimumModuleSide
-            )
-            // Assistive technology reads the drawn code as one image.
-            .accessibilityElement()
-            .accessibilityAddTraits(.isImage)
         }
+        .countsLayout(countsBody)
     }
 
     private static let context = CIContext()

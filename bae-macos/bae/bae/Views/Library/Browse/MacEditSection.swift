@@ -5,6 +5,9 @@ import SwiftUI
 /// a `language` control it holds the control that switches the fields under
 /// it.
 struct MacEditSection<Control: View>: View {
+    @CountsBody(MacEditSection.self)
+    private var countsBody
+
     let title: LocalizedStringKey?
     @ViewBuilder
     let control: () -> Control
@@ -23,6 +26,7 @@ struct MacEditSection<Control: View>: View {
         // control `group`.
         .padding(.top, title == nil ? ThemeSpace.group : ThemeSpace.compact)
         .accessibilityAddTraits(title == nil ? [] : .isHeader)
+        .countsLayout(countsBody)
     }
 }
 

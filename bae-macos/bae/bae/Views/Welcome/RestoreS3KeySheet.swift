@@ -4,6 +4,9 @@ import SwiftUI
 /// The sheet that asks for the S3 key a restore needs when its code holds
 /// none. Cancel returns to the code; Add starts the restore.
 struct RestoreS3KeySheet: View {
+    @CountsBody(RestoreS3KeySheet.self)
+    private var countsBody
+
     @Bindable
     var form: BootstrapCodeForm
 
@@ -30,5 +33,6 @@ struct RestoreS3KeySheet: View {
                     .disabled(!form.ready)
             }
         }
+        .countsLayout(countsBody)
     }
 }

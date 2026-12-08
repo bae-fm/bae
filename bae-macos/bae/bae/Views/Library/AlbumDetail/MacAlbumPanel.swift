@@ -4,6 +4,9 @@ import SwiftUI
 /// The expanded album-detail card; `AlbumDetailView` owns the state and
 /// supplies every callback.
 struct MacAlbumPanel: View {
+    @CountsBody(MacAlbumPanel.self)
+    private var countsBody
+
     /// The album page as its four reads returned it; the release picker
     /// names each release from here.
     let detail: AlbumDetail
@@ -140,6 +143,7 @@ struct MacAlbumPanel: View {
                 .accessibilitySortPriority(1)
         }
         .accessibilityElement(children: .contain)
+        .countsLayout(countsBody)
     }
 
     private var albumMenuItems: AlbumMenu {

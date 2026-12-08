@@ -66,6 +66,9 @@ struct MacStorageToolbar: ViewModifier {
 /// The Filter field in the toolbar; while the window is off it is dimmed
 /// and takes no text.
 private struct StorageFilterField: View {
+    @CountsBody(StorageFilterField.self)
+    private var countsBody
+
     @Binding
     var text: String
     @FocusState
@@ -79,6 +82,7 @@ private struct StorageFilterField: View {
             focused: $focused,
             onEscape: { focused = false }
         )
+        .countsLayout(countsBody)
     }
 }
 

@@ -3,6 +3,9 @@ import SwiftUI
 
 /// A section header: the section's name over a full-width hairline.
 struct MacFormHeading: View {
+    @CountsBody(MacFormHeading.self)
+    private var countsBody
+
     let title: String
 
     var body: some View {
@@ -16,5 +19,6 @@ struct MacFormHeading: View {
                 .padding(.bottom, ThemeSpace.inline)
             MacHairline()
         }
+        .countsLayout(countsBody)
     }
 }

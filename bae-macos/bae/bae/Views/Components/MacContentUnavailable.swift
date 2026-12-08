@@ -5,6 +5,9 @@ import SwiftUI
 /// there is something to add, and `actions` under that where the person can
 /// act on it, centred in the space the pane has.
 struct MacContentUnavailable<Actions: View>: View {
+    @CountsBody(MacContentUnavailable.self)
+    private var countsBody
+
     let title: Text
     let description: Text?
     @ViewBuilder
@@ -32,23 +35,26 @@ struct MacContentUnavailable<Actions: View>: View {
     }
 
     var body: some View {
-        if let description {
-            ContentUnavailableView {
-                title.themeText(.contentTitle)
-            } description: {
-                description.themeText(.body)
-                    .foregroundStyle(Theme.textSecondary)
-            } actions: {
-                actions()
+        Group {
+            if let description {
+                ContentUnavailableView {
+                    title.themeText(.contentTitle)
+                } description: {
+                    description.themeText(.body)
+                        .foregroundStyle(Theme.textSecondary)
+                } actions: {
+                    actions()
+                }
+            }
+            else {
+                ContentUnavailableView {
+                    title.themeText(.contentTitle)
+                } actions: {
+                    actions()
+                }
             }
         }
-        else {
-            ContentUnavailableView {
-                title.themeText(.contentTitle)
-            } actions: {
-                actions()
-            }
-        }
+        .countsLayout(countsBody)
     }
 }
 

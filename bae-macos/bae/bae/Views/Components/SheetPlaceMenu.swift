@@ -5,6 +5,9 @@ import SwiftUI
 /// and discs the sheet's tracks are on, each named by its heading, or
 /// Ignored.
 struct SheetPlaceMenu: View {
+    @CountsBody(SheetPlaceMenu.self)
+    private var countsBody
+
     /// The sides and discs the pop-up offers, in order.
     let choices: [BridgeSheetSideChoice]
     /// The side or disc the sheet is on, with its heading; `nil` where the
@@ -56,6 +59,7 @@ struct SheetPlaceMenu: View {
         .help(localizedCoreString("ui.import.sheet.place_help"))
         .accessibilityLabel(String(localized: "Side or disc"))
         .accessibilityValue(Text(verbatim: assignmentText))
+        .countsLayout(countsBody)
     }
 
     /// The heading of the side or disc the sheet is on, or *Ignored*.

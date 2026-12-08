@@ -9,6 +9,9 @@ import SwiftUI
 /// while the list has the keyboard focus, and VoiceOver reads the chosen row
 /// as selected.
 struct AccentSelectionList<Row, ID: Hashable, Content: View>: View {
+    @CountsBody(AccentSelectionList.self)
+    private var countsBody
+
     let rows: [Row]
     let id: KeyPath<Row, ID>
     @Binding
@@ -34,6 +37,7 @@ struct AccentSelectionList<Row, ID: Hashable, Content: View>: View {
             .onKeyPress(.upArrow) { move(by: -1, proxy) }
             .onKeyPress(.downArrow) { move(by: 1, proxy) }
         }
+        .countsLayout(countsBody)
     }
 
     private func line(_ row: Row) -> some View {

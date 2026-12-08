@@ -5,6 +5,9 @@ import SwiftUI
 /// the row: the row drawn as it is, with its remove button's place, which
 /// plays, picks, removes and opens no menu.
 struct MacQueueRowCopy: View {
+    @CountsBody(MacQueueRowCopy.self)
+    private var countsBody
+
     let item: BridgeQueueEntry
 
     @Environment(\.listedTrackActions)
@@ -20,5 +23,6 @@ struct MacQueueRowCopy: View {
             picked: actions.picks.contains(item.track.trackId),
             onRemove: {}
         )
+        .countsLayout(countsBody)
     }
 }

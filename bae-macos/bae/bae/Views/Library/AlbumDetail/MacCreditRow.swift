@@ -11,6 +11,9 @@ enum MacCreditColumns {
 /// One row under a hairline: the name, the role beside it, and at the end
 /// the tracks the credit covers.
 struct MacCreditRow<Name: View, Role: View>: View {
+    @CountsBody(MacCreditRow.self)
+    private var countsBody
+
     var narrow = false
     /// How many works the row's work is a part of: a part stands in from the
     /// work it belongs to.
@@ -46,5 +49,6 @@ struct MacCreditRow<Name: View, Role: View>: View {
             .padding(.vertical, ThemeSpace.compact)
         }
         .accessibilityElement(children: .contain)
+        .countsLayout(countsBody)
     }
 }

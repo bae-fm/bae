@@ -18,6 +18,9 @@ import SwiftUI
 /// `centerTrail` together), and `wide` starts the content
 /// `ThemeSpace.group - ThemeSpace.line` after the leading column.
 public struct MacItem<Lead: View, Content: View, Trail: View>: View {
+    @CountsBody(MacItem.self)
+    private var countsBody
+
     private let centered: Bool
     private let wide: Bool
     private let startLead: Bool
@@ -65,6 +68,7 @@ public struct MacItem<Lead: View, Content: View, Trail: View>: View {
                     .foregroundStyle(Theme.textSecondary)
             }
         }
+        .countsLayout(countsBody)
     }
 }
 

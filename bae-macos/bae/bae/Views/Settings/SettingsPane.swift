@@ -4,6 +4,9 @@ import SwiftUI
 /// One pane of the settings window: its bold title at the top left, the
 /// pane's content under it.
 struct SettingsPane<Content: View>: View {
+    @CountsBody(SettingsPane.self)
+    private var countsBody
+
     let tab: SettingsTab
     @ViewBuilder
     let content: Content
@@ -24,6 +27,7 @@ struct SettingsPane<Content: View>: View {
                     alignment: .top
                 )
         }
+        .countsLayout(countsBody)
     }
 }
 

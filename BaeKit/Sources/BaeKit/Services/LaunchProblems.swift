@@ -35,6 +35,9 @@ public struct LaunchProblems: Equatable, Sendable {
 /// Each launch problem as a danger notice: what failed and what to do next,
 /// with the error behind its Details.
 public struct LaunchProblemNotices: View {
+    @CountsBody(LaunchProblemNotices.self)
+    private var countsBody
+
     private let problems: LaunchProblems
 
     public init(_ problems: LaunchProblems) {
@@ -49,6 +52,7 @@ public struct LaunchProblemNotices: View {
                 error: problem.error
             )
         }
+        .countsLayout(countsBody)
     }
 }
 

@@ -2,6 +2,9 @@ import SwiftUI
 
 /// The appearance controls in settings.
 public struct AppearanceControls: View {
+    @CountsBody(AppearanceControls.self)
+    private var countsBody
+
     private var preferences = AppearancePreferences()
 
     public init() {}
@@ -15,6 +18,8 @@ public struct AppearanceControls: View {
     }
 
     public var body: some View {
+        // swiftlint:disable:next redundant_discardable_let
+        let _ = countsBody
         #if os(macOS)
             MacRow {
                 MacPopUpButton(
@@ -75,6 +80,9 @@ public struct AppearanceControls: View {
 /// The end of the Accent row: the chosen accent's name in secondary text, then
 /// a disc of each colour, the chosen one ringed.
 public struct MacAccentPicker: View {
+    @CountsBody(MacAccentPicker.self)
+    private var countsBody
+
     let selected: AccentChoice
     let onSelect: (AccentChoice) -> Void
 
@@ -123,6 +131,7 @@ public struct MacAccentPicker: View {
                 )
             }
         #endif
+        .countsLayout(countsBody)
     }
 
     /// One accent's disc, ringed while it is the chosen one.

@@ -6,6 +6,9 @@ import SwiftUI
 /// dimmed and does nothing.
 @MainActor
 public struct SidePauseCountdownPicker: View {
+    @CountsBody(SidePauseCountdownPicker.self)
+    private var countsBody
+
     private let configStore: ConfigStore
     private let setCountdown:
         @Sendable (BridgeSidePauseCountdown) async throws -> Void
@@ -30,6 +33,8 @@ public struct SidePauseCountdownPicker: View {
     }
 
     public var body: some View {
+        // swiftlint:disable:next redundant_discardable_let
+        let _ = countsBody
         #if os(macOS)
             MacRow("Resume automatically") {
                 MacPopUpButton("Resume automatically", selection: binding) {

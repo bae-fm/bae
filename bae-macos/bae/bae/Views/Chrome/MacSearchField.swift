@@ -15,6 +15,9 @@ enum MacSearchFieldKind {
 /// A search or filter field: the magnifier, then the text. A search field
 /// rings itself in the accent while it has focus. A disabled field is dimmed.
 struct MacSearchField: View {
+    @CountsBody(MacSearchField.self)
+    private var countsBody
+
     var kind: MacSearchFieldKind = .search
     @Binding
     var text: String
@@ -55,6 +58,7 @@ struct MacSearchField: View {
         }
         .modifier(MacSearchFieldBox(kind: kind, focused: focused.wrappedValue))
         .opacity(isEnabled ? 1 : ThemeOpacity.off)
+        .countsLayout(countsBody)
     }
 
     /// The magnifier, drawn in the box of its kind's icon role: a search

@@ -13,6 +13,9 @@ enum SidePaneLead {
 /// The side pane's head: the tabs centred, Close at the end, and `lead` at the
 /// start.
 struct MacSidePaneHeader: View {
+    @CountsBody(MacSidePaneHeader.self)
+    private var countsBody
+
     let tab: SidePaneTab
     let onSelectTab: (SidePaneTab) -> Void
     let lead: SidePaneLead
@@ -49,6 +52,7 @@ struct MacSidePaneHeader: View {
         .padding(.horizontal, ThemeSpace.edge)
         .padding(.top, ThemeSpace.edge)
         .padding(.bottom, ThemeSpace.group)
+        .countsLayout(countsBody)
     }
 
     @ViewBuilder

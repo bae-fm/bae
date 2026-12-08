@@ -2,6 +2,9 @@ import BaeKit
 import SwiftUI
 
 struct LibraryView: View {
+    @CountsBody(LibraryView.self)
+    private var countsBody
+
     @Environment(Playback.self)
     var playback
     @Environment(Queue.self)
@@ -82,6 +85,7 @@ struct LibraryView: View {
                 session.albumSelection.clear()
             }
         }
+        .countsLayout(countsBody)
     }
 }
 

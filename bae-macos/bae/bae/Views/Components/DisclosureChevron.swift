@@ -1,8 +1,12 @@
+import BaeKit
 import SwiftUI
 
 /// A disclosure chevron that points toward the reading direction when closed
 /// and turns a quarter to point down when open, in either layout direction.
 struct DisclosureChevron: View {
+    @CountsBody(DisclosureChevron.self)
+    private var countsBody
+
     let isExpanded: Bool
 
     @Environment(\.layoutDirection)
@@ -11,6 +15,7 @@ struct DisclosureChevron: View {
     var body: some View {
         Image(systemName: "chevron.forward")
             .rotationEffect(.degrees(angle))
+            .countsLayout(countsBody)
     }
 
     /// `chevron.forward` points left in a right-to-left layout, so its

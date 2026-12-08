@@ -8,6 +8,9 @@ import SwiftUI
 /// reads the options as one radio group named `label`, one radio button for
 /// each option, with the chosen one selected.
 struct MacPictureChoice<Value: Hashable, Picture: View>: View {
+    @CountsBody(MacPictureChoice.self)
+    private var countsBody
+
     /// The group's name, which VoiceOver reads.
     let label: String
     /// The options, in the order they are drawn.
@@ -49,6 +52,7 @@ struct MacPictureChoice<Value: Hashable, Picture: View>: View {
                 select: { onSelect(values[$0]) }
             )
         }
+        .countsLayout(countsBody)
     }
 
     /// The chosen option's place among the options.

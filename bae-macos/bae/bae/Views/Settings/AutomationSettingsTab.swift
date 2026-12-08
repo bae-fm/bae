@@ -5,6 +5,9 @@ import os.log
 private let logger = Logger.bae("AutomationSettingsTab")
 
 struct AutomationSettingsTab: View {
+    @CountsBody(AutomationSettingsTab.self)
+    private var countsBody
+
     @Environment(Automation.self)
     var automation
     @Environment(ConfigStore.self)
@@ -25,12 +28,16 @@ struct AutomationSettingsTab: View {
             configStore: configStore,
             copyToPasteboard: copyToPasteboard
         )
+        .countsLayout(countsBody)
     }
 }
 
 // MARK: - AutomationSettingsContent
 
 struct AutomationSettingsContent: View {
+    @CountsBody(AutomationSettingsContent.self)
+    private var countsBody
+
     let automation: Automation
     let configStore: ConfigStore
     let copyToPasteboard: @MainActor (String) -> Void
@@ -91,6 +98,7 @@ struct AutomationSettingsContent: View {
             }
         }
         .onDisappear { mutationTask?.cancel() }
+        .countsLayout(countsBody)
     }
 
     private var form: some View {

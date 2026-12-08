@@ -8,6 +8,9 @@ private let logger = Logger.bae("RestoreFileSheet")
 /// `heading` says which file and what happened to it; `detail` is the error
 /// behind it, when one is kept.
 struct RestoreFileSheet: View {
+    @CountsBody(RestoreFileSheet.self)
+    private var countsBody
+
     let heading: String
     let detail: String?
     let onDismiss: () -> Void
@@ -48,6 +51,7 @@ struct RestoreFileSheet: View {
         .padding()
         .frame(width: 440)
         .onDisappear { task?.cancel() }
+        .countsLayout(countsBody)
     }
 
     private func retry() {

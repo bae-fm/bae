@@ -5,6 +5,9 @@ import SwiftUI
 /// while the pointer is over it or it has focus; it commits like
 /// `CommittedTextField`.
 struct MacInlineField: View {
+    @CountsBody(MacInlineField.self)
+    private var countsBody
+
     let placeholder: String
     /// The stored value, which the field shows while it is not focused.
     let value: String
@@ -34,6 +37,7 @@ struct MacInlineField: View {
         field
             .padding(.leading, -FieldChrome.inlineHorizontalPadding)
             .opacity(isEnabled ? 1 : ThemeOpacity.off)
+            .countsLayout(countsBody)
     }
 
     private var field: some View {

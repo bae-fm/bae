@@ -76,6 +76,9 @@ struct ImportReleaseSummary {
 /// An import release summary, scaled for the sidebar or the card, with the
 /// caller's accessory after the title.
 struct MacImportReleaseSummary<TitleAccessory: View>: View {
+    @CountsBody(MacImportReleaseSummary.self)
+    private var countsBody
+
     enum Style {
         case sidebar
         case card
@@ -100,6 +103,7 @@ struct MacImportReleaseSummary<TitleAccessory: View>: View {
             }
         }
         .frame(maxWidth: .infinity, alignment: .leading)
+        .countsLayout(countsBody)
     }
 
     /// The title and the caller's accessory; the title truncates first.
@@ -177,6 +181,9 @@ extension MacImportReleaseSummary.Style {
 /// The audio the scan read, as one line: the format, or the facts the files
 /// disagree on.
 struct SourceAudioLine: View {
+    @CountsBody(SourceAudioLine.self)
+    private var countsBody
+
     let sourceAudio: BridgeSourceAudioSummary
 
     var body: some View {
@@ -188,5 +195,6 @@ struct SourceAudioLine: View {
             .frame(maxWidth: .infinity, alignment: .leading)
             .accessibilityLabel(localizedCoreString("core.audio.label"))
             .accessibilityValue(sourceAudio.spokenText)
+            .countsLayout(countsBody)
     }
 }

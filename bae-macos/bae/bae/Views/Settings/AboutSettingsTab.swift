@@ -2,6 +2,9 @@ import BaeKit
 import SwiftUI
 
 struct AboutSettingsTab: View {
+    @CountsBody(AboutSettingsTab.self)
+    private var countsBody
+
     let canCheckForUpdates: Bool
     let onCheckForUpdates: () -> Void
 
@@ -9,6 +12,7 @@ struct AboutSettingsTab: View {
         SettingsPane(.about) {
             content
         }
+        .countsLayout(countsBody)
     }
 
     private var content: some View {

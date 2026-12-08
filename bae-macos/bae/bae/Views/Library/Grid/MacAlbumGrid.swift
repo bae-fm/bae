@@ -6,6 +6,9 @@ import os.log
 private let albumGridLogger = Logger.bae("MacAlbumGrid")
 
 struct MacAlbumGrid<ExpansionContent: View>: View {
+    @CountsBody(MacAlbumGrid.self)
+    private var countsBody
+
     @Environment(UiStore.self)
     private var uiStore
     @Environment(Library.self)
@@ -286,6 +289,7 @@ struct MacAlbumGrid<ExpansionContent: View>: View {
             guard let target = revealTarget else { return }
             await show(target.reveal, at: target.place)
         }
+        .countsLayout(countsBody)
     }
 }
 

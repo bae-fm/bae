@@ -7,6 +7,9 @@ import SwiftUI
 /// page, and under the box the line after the last key call. With `bare`, the
 /// provider's rows alone, for a box that holds other rows too.
 struct MacCloudHome: View {
+    @CountsBody(MacCloudHome.self)
+    private var countsBody
+
     /// What a full cloud home adds to the provider's rows on S3.
     struct Key {
         /// The access key ID this Mac uses.
@@ -30,6 +33,8 @@ struct MacCloudHome: View {
     var shown = Shown.section(key: nil)
 
     var body: some View {
+        // swiftlint:disable:next redundant_discardable_let
+        let _ = countsBody
         switch shown {
         case .bare:
             CloudProviderConnectedSection(location: location)
@@ -63,6 +68,9 @@ struct MacCloudHome: View {
 /// holds. A view of its own, so the page does not redraw when the line
 /// after a key call changes.
 struct MacCloudHomeContainer: View {
+    @CountsBody(MacCloudHomeContainer.self)
+    private var countsBody
+
     let location: BridgeStorageLocation
     let keyReplacement: S3KeyReplacement
 
@@ -74,6 +82,7 @@ struct MacCloudHomeContainer: View {
             location: location,
             shown: .section(key: key)
         )
+        .countsLayout(countsBody)
     }
 
     /// The S3 access key this Mac uses, when the library is on S3 and this
@@ -95,31 +104,37 @@ struct MacCloudHomeContainer: View {
 /// saved key, with the old key to delete in the provider's console when the
 /// library recorded one, or why using the key failed after its sheet closed.
 private struct S3KeyLineNotice: View {
+    @CountsBody(S3KeyLineNotice.self)
+    private var countsBody
+
     let line: S3KeyReplacement.Line
     let onDismiss: () -> Void
 
     var body: some View {
-        switch line {
-        case .saved(let oldKey):
-            MacNotice(
-                title: String(localized: "Saved the new S3 key."),
-                advice: oldKey.map { oldKey in
-                    String(
-                        localized:
-                            "Delete the old key, \(oldKey), in your S3 provider’s console."
-                    )
-                },
-                error: nil,
-                tone: .info,
-                onDismiss: onDismiss
-            )
-        case .failed(let error):
-            MacNotice(
-                title: String(localized: "Could not use this key"),
-                advice: error.line,
-                error: error,
-                onDismiss: onDismiss
-            )
+        Group {
+            switch line {
+            case .saved(let oldKey):
+                MacNotice(
+                    title: String(localized: "Saved the new S3 key."),
+                    advice: oldKey.map { oldKey in
+                        String(
+                            localized:
+                                "Delete the old key, \(oldKey), in your S3 provider’s console."
+                        )
+                    },
+                    error: nil,
+                    tone: .info,
+                    onDismiss: onDismiss
+                )
+            case .failed(let error):
+                MacNotice(
+                    title: String(localized: "Could not use this key"),
+                    advice: error.line,
+                    error: error,
+                    onDismiss: onDismiss
+                )
+            }
         }
+        .countsLayout(countsBody)
     }
 }

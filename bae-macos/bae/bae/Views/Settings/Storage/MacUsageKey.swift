@@ -3,6 +3,9 @@ import SwiftUI
 
 /// One kind in a storage legend: its colour's dot, its name and its size.
 struct MacUsageKey: View {
+    @CountsBody(MacUsageKey.self)
+    private var countsBody
+
     let color: Color
     let title: String
     let size: String
@@ -19,5 +22,6 @@ struct MacUsageKey: View {
         }
         .themeText(.detail)
         .fixedSize()
+        .countsLayout(countsBody)
     }
 }

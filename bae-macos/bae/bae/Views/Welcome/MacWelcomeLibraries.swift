@@ -7,6 +7,9 @@ import SwiftUI
 /// then Remove, or Delete for one that never synced. Under the box, Add library… creates one, or opens the
 /// code screen to scan a code or enter one.
 struct MacWelcomeLibraries: View {
+    @CountsBody(MacWelcomeLibraries.self)
+    private var countsBody
+
     let libraries: [BridgeLibrary]
     let disabled: Bool
     let canDeleteActiveLibrary: Bool
@@ -102,6 +105,7 @@ struct MacWelcomeLibraries: View {
             }
         }
         .frame(maxWidth: WelcomeLayout.columnWidth)
+        .countsLayout(countsBody)
     }
 }
 
@@ -109,6 +113,9 @@ struct MacWelcomeLibraries: View {
 /// the name of what it is, with Discard… to delete it. It can't open or
 /// resume, so nothing else is offered.
 private struct UnreadableInstallationRow: View {
+    @CountsBody(UnreadableInstallationRow.self)
+    private var countsBody
+
     let libraryId: String
     let disabled: Bool
     let onDiscard: (String) -> Void
@@ -133,6 +140,7 @@ private struct UnreadableInstallationRow: View {
         .padding(.vertical, ThemeSpace.related + ThemeSpace.line)
         .frame(maxWidth: .infinity, alignment: .leading)
         .disabled(disabled)
+        .countsLayout(countsBody)
     }
 }
 
@@ -142,6 +150,9 @@ private struct UnreadableInstallationRow: View {
 /// this Mac's copy of its data, and the library has storage), what is wrong
 /// and Reset from cloud….
 private struct OpenFailureNotice: View {
+    @CountsBody(OpenFailureNotice.self)
+    private var countsBody
+
     let failure: LoadError
     let onResetFromCloud: () -> Void
 
@@ -169,6 +180,7 @@ private struct OpenFailureNotice: View {
         )
         .padding(.horizontal, ThemeSpace.group)
         .padding(.bottom, ThemeSpace.group)
+        .countsLayout(countsBody)
     }
 }
 
@@ -184,6 +196,9 @@ private struct OpenFailureNotice: View {
 /// alone. A library whose name can't be read has Remove… at the row's end in
 /// place of the ⋯.
 private struct LibraryRow: View {
+    @CountsBody(LibraryRow.self)
+    private var countsBody
+
     let library: BridgeLibrary
     let disabled: Bool
     let deleteDisabled: Bool
@@ -234,6 +249,7 @@ private struct LibraryRow: View {
         .frame(maxWidth: .infinity, alignment: .leading)
         .macContextMenu { menuItems }
         .disabled(disabled)
+        .countsLayout(countsBody)
     }
 
     /// The name and what's under it; the whole of it, empty space too, opens a

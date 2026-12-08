@@ -4,6 +4,9 @@ import SwiftUI
 /// What Discogs says about the pressing that no other field holds: each
 /// detail removable on its own, and a menu adding one more.
 struct DiscogsDetailsEditor: View {
+    @CountsBody(DiscogsDetailsEditor.self)
+    private var countsBody
+
     let details: [BridgeDiscogsDetail]
     /// The pressing holds no detail, as core says, so the control that adds
     /// one stands alone.
@@ -47,6 +50,7 @@ struct DiscogsDetailsEditor: View {
             .fixedSize()
             .accessibilityLabel(String(localized: "Add detail"))
         }
+        .countsLayout(countsBody)
     }
 
     /// Sends the one detail added or removed, for core to apply to the

@@ -5,6 +5,9 @@ import SwiftUI
 /// where a box's row labels start, with the 2pt the design system gives it
 /// above its text (the section's 6pt gap makes 8).
 struct MacNote: View {
+    @CountsBody(MacNote.self)
+    private var countsBody
+
     private let text: LocalizedStringKey
 
     init(_ text: LocalizedStringKey) {
@@ -14,6 +17,7 @@ struct MacNote: View {
     var body: some View {
         Text(text)
             .noteText(above: ThemeSpace.line)
+            .countsLayout(countsBody)
     }
 }
 

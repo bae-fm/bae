@@ -36,6 +36,9 @@ final class EditingCommitCommands {
 /// A text field for a value stored elsewhere, whose draft exists only while
 /// focused and commits on blur, Return, or a pause in typing.
 struct CommittedTextField: View {
+    @CountsBody(CommittedTextField.self)
+    private var countsBody
+
     /// What the placeholder is for.
     enum PlaceholderRole {
         /// Says what goes here, and stays while the empty field is focused.
@@ -92,22 +95,25 @@ struct CommittedTextField: View {
 
     @ViewBuilder
     var body: some View {
-        if let editingCommands {
-            configuredField
-                .onReceive(editingCommands.requests) { request in
-                    guard focused else { return }
-                    let text = draft
-                    pending?.cancel()
-                    pending = nil
-                    suppressNextBlurCommit = true
-                    focused = false
-                    guard text != value else { return }
-                    request.append { await onCommit(text) }
-                }
+        Group {
+            if let editingCommands {
+                configuredField
+                    .onReceive(editingCommands.requests) { request in
+                        guard focused else { return }
+                        let text = draft
+                        pending?.cancel()
+                        pending = nil
+                        suppressNextBlurCommit = true
+                        focused = false
+                        guard text != value else { return }
+                        request.append { await onCommit(text) }
+                    }
+            }
+            else {
+                configuredField
+            }
         }
-        else {
-            configuredField
-        }
+        .countsLayout(countsBody)
     }
 
     private var configuredField: some View {

@@ -4,6 +4,9 @@ import SwiftUI
 /// The list row for a queued track, with its playback and removal actions and
 /// the track menu.
 struct MacQueueRow: View {
+    @CountsBody(MacQueueRow.self)
+    private var countsBody
+
     let item: BridgeQueueEntry
     let isHovered: () -> Bool
     let onHoverChanged: (Bool) -> Void
@@ -39,5 +42,6 @@ struct MacQueueRow: View {
             removal: .fromQueue { onRemove(item.id) },
             picksIn: list
         )
+        .countsLayout(countsBody)
     }
 }

@@ -7,6 +7,9 @@ import SwiftUI
 /// every credit that prints it. The changes go into `draft`, which Save
 /// writes.
 struct MacOtherNames: View {
+    @CountsBody(MacOtherNames.self)
+    private var countsBody
+
     let names: [BridgeCreditName]
     @Binding
     var draft: PersonEditDraft
@@ -38,6 +41,7 @@ struct MacOtherNames: View {
                     .disabled(trimmed.isEmpty)
             }
         }
+        .countsLayout(countsBody)
     }
 
     private var trimmed: String {

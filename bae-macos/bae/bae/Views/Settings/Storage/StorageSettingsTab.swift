@@ -8,6 +8,9 @@ private let logger = Logger.bae("StorageSettings")
 /// how much is cached and for how long it stays, whether Unpin asks first,
 /// and the data a reset left behind.
 struct StorageSettingsTab: View {
+    @CountsBody(StorageSettingsTab.self)
+    private var countsBody
+
     @Environment(DeviceStorageStore.self)
     private var store
     @Environment(ConfigStore.self)
@@ -43,6 +46,7 @@ struct StorageSettingsTab: View {
         )
         .presentsAlerts(of: asker)
         .task { await store.follow() }
+        .countsLayout(countsBody)
     }
 
     private var askBinding: Binding<Bool> {
@@ -66,6 +70,9 @@ struct StorageSettingsTab: View {
 /// The Storage pane drawn from values: it reads no app state and does
 /// nothing itself, so the pane's states can be previewed and shot.
 struct StorageSettingsForm: View {
+    @CountsBody(StorageSettingsForm.self)
+    private var countsBody
+
     /// What the device keeps, or why it could not be read; before core's
     /// first value only the Unpin switch shows.
     let measurement: SectionLoad<BridgeDeviceStorage>
@@ -82,6 +89,7 @@ struct StorageSettingsForm: View {
         SettingsPane(.storage) {
             form
         }
+        .countsLayout(countsBody)
     }
 
     private var storage: BridgeDeviceStorage? { measurement.value }

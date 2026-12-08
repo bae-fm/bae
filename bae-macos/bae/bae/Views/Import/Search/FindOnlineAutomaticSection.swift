@@ -10,6 +10,9 @@ import SwiftUI
 /// so the whole of it lives here rather than in the pane that stacks the two
 /// section headers.
 struct FindOnlineAutomaticSection: View {
+    @CountsBody(FindOnlineAutomaticSection.self)
+    private var countsBody
+
     let state: ImportSearchState
     /// Open settings on the Discogs page — offered when no source is on.
     let onOpenSettings: () -> Void
@@ -64,90 +67,93 @@ struct FindOnlineAutomaticSection: View {
     }
 
     var body: some View {
-        switch area {
-        case .unread:
-            EmptyView()
-        case .notStarted:
-            FindOnlineEmptyZone {
-                if configStore.config.hasSourceToSearch {
-                    // Nothing has run for this candidate. Starting one is the
-                    // card's own action, so what is left here is the other way
-                    // to a release: asking for it by name.
-                    SearchManuallyButton(action: onSearchManually)
-                }
-                else {
-                    Text("No source to search")
-                        .foregroundStyle(Theme.textSecondary)
-                    MacButton(
-                        "Open settings",
-                        kind: .primary,
-                        action: onOpenSettings
-                    )
-                    .controlSize(.small)
-                }
-            }
-        case .queued:
-            FindOnlineEmptyZone {
-                Text("Queued to be identified")
-                    .foregroundStyle(Theme.textSecondary)
-                if let onCancelIdentification {
-                    MacButton("Cancel", action: onCancelIdentification)
+        Group {
+            switch area {
+            case .unread:
+                EmptyView()
+            case .notStarted:
+                FindOnlineEmptyZone {
+                    if configStore.config.hasSourceToSearch {
+                        // Nothing has run for this candidate. Starting one is the
+                        // card's own action, so what is left here is the other way
+                        // to a release: asking for it by name.
+                        SearchManuallyButton(action: onSearchManually)
+                    }
+                    else {
+                        Text("No source to search")
+                            .foregroundStyle(Theme.textSecondary)
+                        MacButton(
+                            "Open settings",
+                            kind: .primary,
+                            action: onOpenSettings
+                        )
                         .controlSize(.small)
+                    }
                 }
-            }
-        case .noSignals:
-            FindOnlineEmptyZone {
-                if let needsYou = state.needsYou {
-                    Text(verbatim: needsYou.sentence)
-                        .multilineTextAlignment(.center)
-                }
-                else {
-                    Text("No Disc ID, barcode, or catalog number found")
+            case .queued:
+                FindOnlineEmptyZone {
+                    Text("Queued to be identified")
                         .foregroundStyle(Theme.textSecondary)
-                }
-                SearchManuallyButton(action: onSearchManually)
-                keepOwnDraft
-            }
-        case .error(let failure):
-            FindOnlineErrorNotice(failure: failure, onRetry: onRetryFailed)
-        case .identifying, .groups, .nothingFound, .awaitingCatalog,
-            .failureLines:
-            ScrollView {
-                VStack(alignment: .leading, spacing: 0) {
-                    if let sentence = headerSentence {
-                        NeedsYouSentence(text: sentence)
-                        Divider()
-                            .padding(.horizontal, ThemeSpace.group)
+                    if let onCancelIdentification {
+                        MacButton("Cancel", action: onCancelIdentification)
+                            .controlSize(.small)
                     }
-                    if let run = state.run {
-                        MacIdentifierBand(
-                            run: run,
-                            onToggleLookup: onToggleLookup,
-                            onToggleCatalogAgreement:
-                                onToggleCatalogAgreement,
-                            onRetryFailed: onRetryFailed,
-                            onEditTitleSearch: onEditTitleSearch,
-                            listsCatalogCandidates: $catalogCandidatesListed
-                        )
-                        // The section's own space round the band, as the
-                        // board's section body sets it: the first child of
-                        // the body sits an inline space down, and a child
-                        // after the sentence's rule a group space.
-                        .padding(
-                            .top,
-                            headerSentence == nil
-                                ? ThemeSpace.inline : ThemeSpace.group
-                        )
-                        .padding(.bottom, ThemeSpace.group)
-                        .padding(.horizontal, ThemeSpace.group)
-                        Divider()
-                            .padding(.horizontal, ThemeSpace.group)
-                    }
-                    belowBand
                 }
-                .frame(maxWidth: .infinity, alignment: .leading)
+            case .noSignals:
+                FindOnlineEmptyZone {
+                    if let needsYou = state.needsYou {
+                        Text(verbatim: needsYou.sentence)
+                            .multilineTextAlignment(.center)
+                    }
+                    else {
+                        Text("No Disc ID, barcode, or catalog number found")
+                            .foregroundStyle(Theme.textSecondary)
+                    }
+                    SearchManuallyButton(action: onSearchManually)
+                    keepOwnDraft
+                }
+            case .error(let failure):
+                FindOnlineErrorNotice(failure: failure, onRetry: onRetryFailed)
+            case .identifying, .groups, .nothingFound, .awaitingCatalog,
+                .failureLines:
+                ScrollView {
+                    VStack(alignment: .leading, spacing: 0) {
+                        if let sentence = headerSentence {
+                            NeedsYouSentence(text: sentence)
+                            Divider()
+                                .padding(.horizontal, ThemeSpace.group)
+                        }
+                        if let run = state.run {
+                            MacIdentifierBand(
+                                run: run,
+                                onToggleLookup: onToggleLookup,
+                                onToggleCatalogAgreement:
+                                    onToggleCatalogAgreement,
+                                onRetryFailed: onRetryFailed,
+                                onEditTitleSearch: onEditTitleSearch,
+                                listsCatalogCandidates: $catalogCandidatesListed
+                            )
+                            // The section's own space round the band, as the
+                            // board's section body sets it: the first child of
+                            // the body sits an inline space down, and a child
+                            // after the sentence's rule a group space.
+                            .padding(
+                                .top,
+                                headerSentence == nil
+                                    ? ThemeSpace.inline : ThemeSpace.group
+                            )
+                            .padding(.bottom, ThemeSpace.group)
+                            .padding(.horizontal, ThemeSpace.group)
+                            Divider()
+                                .padding(.horizontal, ThemeSpace.group)
+                        }
+                        belowBand
+                    }
+                    .frame(maxWidth: .infinity, alignment: .leading)
+                }
             }
         }
+        .countsLayout(countsBody)
     }
 
     @ViewBuilder
@@ -332,6 +338,9 @@ struct FindOnlineAutomaticSection: View {
 /// What happened to a folder that waits on the person, in one plain sentence
 /// over everything the page lists.
 private struct NeedsYouSentence: View {
+    @CountsBody(NeedsYouSentence.self)
+    private var countsBody
+
     let text: String
 
     var body: some View {
@@ -343,5 +352,6 @@ private struct NeedsYouSentence: View {
             // child sits an inline space down, and a group space follows it.
             .padding(.top, ThemeSpace.inline)
             .padding(.bottom, ThemeSpace.group)
+            .countsLayout(countsBody)
     }
 }

@@ -8,6 +8,9 @@ import SwiftUI
 /// `labelWidth`, the labels' column is that wide, as a board that sets it
 /// draws it.
 struct FieldColumn<Rows: View>: View {
+    @CountsBody(FieldColumn.self)
+    private var countsBody
+
     let labelWidth: CGFloat?
     let rowSpacing: CGFloat
     private let rows: Rows
@@ -31,6 +34,7 @@ struct FieldColumn<Rows: View>: View {
             rows
         }
         .environment(\.fieldLabelWidth, labelWidth)
+        .countsLayout(countsBody)
     }
 }
 

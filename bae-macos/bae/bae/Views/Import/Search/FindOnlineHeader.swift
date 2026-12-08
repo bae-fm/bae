@@ -3,6 +3,9 @@ import SwiftUI
 
 /// The Identify title row: the way back, and the page's name centered.
 struct FindOnlineHeader: View {
+    @CountsBody(FindOnlineHeader.self)
+    private var countsBody
+
     /// Leave the pane; `nil` for a surface with its own way out.
     let onBack: (() -> Void)?
 
@@ -30,5 +33,6 @@ struct FindOnlineHeader: View {
         }
         .padding(.horizontal, ThemeSpace.group)
         .frame(height: 42)
+        .countsLayout(countsBody)
     }
 }

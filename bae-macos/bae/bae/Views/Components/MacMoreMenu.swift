@@ -7,6 +7,9 @@ import SwiftUI
 /// push button's fill, beside a page's Play. `label` names it to screen
 /// readers.
 struct MacMoreMenu: View {
+    @CountsBody(MacMoreMenu.self)
+    private var countsBody
+
     /// How the button looks.
     enum Look {
         case plain
@@ -59,6 +62,7 @@ struct MacMoreMenu: View {
         .fixedSize()
         .onHover { isHovered = $0 }
         .accessibilityLabel(label)
+        .countsLayout(countsBody)
     }
 
     /// The dots on the push button's boxed face, as the design draws a boxed

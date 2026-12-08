@@ -5,6 +5,9 @@ import SwiftUI
 /// name with a line under it that says what it is. The group's button around
 /// it makes the choice.
 struct MacRadio: View {
+    @CountsBody(MacRadio.self)
+    private var countsBody
+
     let title: Text
     var note: Text?
     let checked: Bool
@@ -27,5 +30,6 @@ struct MacRadio: View {
             Spacer()
         }
         .contentShape(Rectangle())
+        .countsLayout(countsBody)
     }
 }

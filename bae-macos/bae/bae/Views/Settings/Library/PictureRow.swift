@@ -9,6 +9,9 @@ import UniformTypeIdentifiers
 /// go to bae, which makes the avatar from them; the row keeps drawing the
 /// current picture until the write returns.
 struct PictureRow: View {
+    @CountsBody(PictureRow.self)
+    private var countsBody
+
     let profile: BridgeProfile
     /// Whether another change of the page is still running.
     let busy: Bool
@@ -19,6 +22,8 @@ struct PictureRow: View {
     private var sync
 
     var body: some View {
+        // swiftlint:disable:next redundant_discardable_let
+        let _ = countsBody
         MacRow("Picture") {
             HStack(spacing: ThemeSpace.related) {
                 if profile.avatarVersion != nil {

@@ -4,6 +4,9 @@ import SwiftUI
 /// A fact of the pressing chosen from a menu of the vocabulary's values, or
 /// left not stated: the release's status, or what it is sold in.
 struct OptionalFactPicker<Value: Equatable>: View {
+    @CountsBody(OptionalFactPicker.self)
+    private var countsBody
+
     let value: Value?
     /// The vocabulary's values, in the order the menu lists them.
     let options: [Value]
@@ -33,6 +36,7 @@ struct OptionalFactPicker<Value: Equatable>: View {
         .accessibilityValue(
             Text(verbatim: FactMenuLabel.shown(value.map(text)))
         )
+        .countsLayout(countsBody)
     }
 
     private func choose(_ value: Value?) {

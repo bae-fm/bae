@@ -3,6 +3,9 @@ import SwiftUI
 
 /// The editable release facts under a ruled Release header.
 struct MacReleaseFields: View {
+    @CountsBody(MacReleaseFields.self)
+    private var countsBody
+
     let values: BridgeRawReleaseEdit
     /// The media and details the pressing's Add menus offer, as core's read
     /// hands them beside `values`.
@@ -98,6 +101,7 @@ struct MacReleaseFields: View {
         // lines, and the card's notices, a row's controls can read out of
         // order.
         .accessibilityElement(children: .contain)
+        .countsLayout(countsBody)
     }
 
     /// One row per label, name beside number, each with its remove button

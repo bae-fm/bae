@@ -5,6 +5,9 @@ import SwiftUI
 /// its name, owner and facts over Play and its ⋯ menu, then its tracks in
 /// order.
 struct MacPlaylistPage: View {
+    @CountsBody(MacPlaylistPage.self)
+    private var countsBody
+
     /// The playlist's head as its read last delivered it; nil until the read
     /// of the open playlist delivers it.
     let head: BridgePlaylistHead?
@@ -84,6 +87,7 @@ struct MacPlaylistPage: View {
                 delete(playlist)
             }
         }
+        .countsLayout(countsBody)
     }
 
     /// Save the name and who sees `sheet`'s playlist in one write; when the
@@ -186,6 +190,9 @@ struct MacPlaylistPage: View {
 /// change to an entry redraws them and not the page's head. Nothing shows
 /// until the entries' read delivers them.
 private struct PlaylistEntriesSection: View {
+    @CountsBody(PlaylistEntriesSection.self)
+    private var countsBody
+
     let head: BridgePlaylistHead
     let play: (BridgePlaylistEntryRow) -> Void
     let remove: (BridgePlaylistEntryRow) -> Void
@@ -196,24 +203,27 @@ private struct PlaylistEntriesSection: View {
     private var libraryProjections
 
     var body: some View {
-        if let error = libraryProjections.playlistEntries.error {
-            MacNotice(
-                title: String(localized: "Could not read your library"),
-                advice: nil,
-                error: error,
-                look: .centered,
-                action: nil
-            )
+        Group {
+            if let error = libraryProjections.playlistEntries.error {
+                MacNotice(
+                    title: String(localized: "Could not read your library"),
+                    advice: nil,
+                    error: error,
+                    look: .centered,
+                    action: nil
+                )
+            }
+            else if let entries = libraryProjections.playlistEntries.value {
+                PlaylistEntryList(
+                    head: head,
+                    entries: entries.rows,
+                    play: play,
+                    remove: remove,
+                    move: move,
+                    insert: insert
+                )
+            }
         }
-        else if let entries = libraryProjections.playlistEntries.value {
-            PlaylistEntryList(
-                head: head,
-                entries: entries.rows,
-                play: play,
-                remove: remove,
-                move: move,
-                insert: insert
-            )
-        }
+        .countsLayout(countsBody)
     }
 }

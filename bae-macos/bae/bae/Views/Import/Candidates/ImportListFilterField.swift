@@ -4,6 +4,9 @@ import SwiftUI
 /// The list's filter field: the typed text, and while the text or the filter
 /// entry narrows the list, how many of the tab's rows it shows.
 struct ImportListFilterField: View {
+    @CountsBody(ImportListFilterField.self)
+    private var countsBody
+
     @Binding
     var text: String
     var focused: FocusState<Bool>.Binding
@@ -40,6 +43,7 @@ struct ImportListFilterField: View {
                 .accessibilityLabel("Clear filter")
             }
         }
+        .countsLayout(countsBody)
     }
 
     private func narrowedText(shown: String, total: String) -> some View {

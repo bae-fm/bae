@@ -85,6 +85,9 @@ public enum NoticeDetailsOpening {
 /// the right of the title's line: Details first, then the secondary button,
 /// such as Cancel, then the action.
 public struct MacNotice: View {
+    @CountsBody(MacNotice.self)
+    private var countsBody
+
     private enum Heading {
         case line(DisplayError)
         /// `listed` is what the advice is about, such as file names, one a
@@ -193,11 +196,14 @@ public struct MacNotice: View {
     }
 
     public var body: some View {
-        #if canImport(AppKit)
-            laidOut.errorDetailsAlert(showErrorDetails.presented)
-        #else
-            laidOut
-        #endif
+        Group {
+            #if canImport(AppKit)
+                laidOut.errorDetailsAlert(showErrorDetails.presented)
+            #else
+                laidOut
+            #endif
+        }
+        .countsLayout(countsBody)
     }
 
     @ViewBuilder

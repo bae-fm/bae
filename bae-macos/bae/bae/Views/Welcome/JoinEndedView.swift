@@ -6,6 +6,9 @@ import SwiftUI
 /// step that says so and whom to ask for a new one. OK returns to the first
 /// screen.
 struct JoinEndedView: View {
+    @CountsBody(JoinEndedView.self)
+    private var countsBody
+
     let inviter: String
     let onOK: () -> Void
 
@@ -19,5 +22,6 @@ struct JoinEndedView: View {
                     .keyboardShortcut(.defaultAction)
             }
         }
+        .countsLayout(countsBody)
     }
 }

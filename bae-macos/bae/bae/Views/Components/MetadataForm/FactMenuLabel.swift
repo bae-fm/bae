@@ -3,6 +3,9 @@ import SwiftUI
 
 /// A picker's face: the chosen value, or the form's empty mark.
 struct FactMenuLabel: View {
+    @CountsBody(FactMenuLabel.self)
+    private var countsBody
+
     let text: String?
 
     /// The form's mark for a field with no value. A symbol, not a sentence,
@@ -20,5 +23,6 @@ struct FactMenuLabel: View {
             .foregroundStyle(
                 text == nil ? Theme.textTertiary : Theme.textPrimary
             )
+            .countsLayout(countsBody)
     }
 }

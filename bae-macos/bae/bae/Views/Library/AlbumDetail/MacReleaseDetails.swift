@@ -5,6 +5,9 @@ import SwiftUI
 /// at the left, the album's head with the release's lines over the credits at
 /// the right, and Done in the top right corner. The sheet lists no files.
 struct MacReleaseDetails: View {
+    @CountsBody(MacReleaseDetails.self)
+    private var countsBody
+
     @Environment(\.openURL)
     private var openURL
 
@@ -33,6 +36,7 @@ struct MacReleaseDetails: View {
                 .accessibilitySortPriority(-1)
         }
         .accessibilityElement(children: .contain)
+        .countsLayout(countsBody)
     }
 
     private func content(_ details: BridgeReleaseDetails) -> some View {

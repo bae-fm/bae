@@ -4,6 +4,9 @@ import SwiftUI
 /// The system's stepper beside a count it changes, from 1 to 99, with its
 /// label hidden and named by what it counts (`label`).
 struct MacStepper: View {
+    @CountsBody(MacStepper.self)
+    private var countsBody
+
     let label: String
     @Binding
     var value: Int
@@ -22,5 +25,6 @@ struct MacStepper: View {
         .disabled(off)
         .opacity(off ? ThemeOpacity.off : 1)
         .accessibilityLabel(label)
+        .countsLayout(countsBody)
     }
 }

@@ -3,6 +3,9 @@ import SwiftUI
 
 /// The Release column's cell: a cover and the album's title.
 struct MacReleaseCell: View {
+    @CountsBody(MacReleaseCell.self)
+    private var countsBody
+
     let release: ReleaseSummary
     let album: BridgeAlbum
 
@@ -21,5 +24,6 @@ struct MacReleaseCell: View {
             )
             Text(album.title).lineLimit(1)
         }
+        .countsLayout(countsBody)
     }
 }

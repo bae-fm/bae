@@ -4,6 +4,9 @@ import SwiftUI
 /// A box of labelled field rows on the sheet: the design's box, with a
 /// `FieldBoxDivider` between rows.
 struct FieldBox<Rows: View>: View {
+    @CountsBody(FieldBox.self)
+    private var countsBody
+
     @ViewBuilder
     let rows: Rows
 
@@ -12,21 +15,29 @@ struct FieldBox<Rows: View>: View {
             rows
         }
         .card()
+        .countsLayout(countsBody)
     }
 }
 
 /// The line between two rows of a `FieldBox`, inset to the rows' text.
 struct FieldBoxDivider: View {
+    @CountsBody(FieldBoxDivider.self)
+    private var countsBody
+
     var body: some View {
         Divider()
             .padding(.horizontal, ThemeSpace.group)
             .opacity(0.6)
+            .countsLayout(countsBody)
     }
 }
 
 /// One row of a `FieldBox`: its label in a column `labelWidth` wide with the
 /// text at its leading edge, then the field and, under the field, the note.
 struct FieldBoxRow<Field: View>: View {
+    @CountsBody(FieldBoxRow.self)
+    private var countsBody
+
     let label: LocalizedStringKey
     let labelWidth: CGFloat
     let note: LocalizedStringKey?
@@ -60,6 +71,7 @@ struct FieldBoxRow<Field: View>: View {
         .padding(.horizontal, ThemeSpace.group)
         .padding(.vertical, ThemeSpace.compact)
         .frame(minHeight: 40, alignment: .top)
+        .countsLayout(countsBody)
     }
 }
 
@@ -67,6 +79,9 @@ struct FieldBoxRow<Field: View>: View {
 /// between secondary and tertiary text, starting where the field's text does.
 /// An error line says what is wrong with the field, in the danger colour.
 struct FieldNote: View {
+    @CountsBody(FieldNote.self)
+    private var countsBody
+
     private let text: Text
     private let isError: Bool
 
@@ -86,6 +101,7 @@ struct FieldNote: View {
         line
             .padding(.leading, ThemeSpace.fieldInset)
             .fixedSize(horizontal: false, vertical: true)
+            .countsLayout(countsBody)
     }
 
     @ViewBuilder

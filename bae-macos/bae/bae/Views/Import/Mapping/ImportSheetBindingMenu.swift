@@ -6,6 +6,9 @@ import SwiftUI
 /// reference, a submenu per reference for several. Only an import's sheet has
 /// such references, so each also offers binding none.
 struct ImportSheetUnboundMenu: View {
+    @CountsBody(ImportSheetUnboundMenu.self)
+    private var countsBody
+
     let references: [BridgeSheetReferenceOptions]
     let onBind: (BridgeSheetReferenceOptions, String?) -> Void
 
@@ -45,6 +48,7 @@ struct ImportSheetUnboundMenu: View {
         .accessibilityValue(
             Text(localizedCoreString("ui.import.sheet.choose_audio"))
         )
+        .countsLayout(countsBody)
     }
 }
 

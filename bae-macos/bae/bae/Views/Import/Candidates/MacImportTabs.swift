@@ -6,6 +6,9 @@ import SwiftUI
 /// The bar reads the counts from `listSlot` itself, so a count that changes
 /// redraws the bar alone.
 struct MacImportTabs: View {
+    @CountsBody(MacImportTabs.self)
+    private var countsBody
+
     @Binding
     var activeTab: BridgeTriageTab
     let listSlot: ImportListSlot
@@ -37,6 +40,7 @@ struct MacImportTabs: View {
                 }
             }
         }
+        .countsLayout(countsBody)
     }
 
     private func select(_ tab: BridgeTriageTab) {

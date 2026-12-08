@@ -88,6 +88,9 @@ enum CutOffAlerts {
 /// remove anyone's. An invite's request opens a sheet to approve or decline
 /// it.
 struct PeopleAndDevicesPage: View {
+    @CountsBody(PeopleAndDevicesPage.self)
+    private var countsBody
+
     /// Back to the Library page.
     let onBack: () -> Void
 
@@ -298,6 +301,7 @@ struct PeopleAndDevicesPage: View {
         .macAlert(item: $cutOffRetry) { retry in
             CutOffAlerts.retry(retry.reason) { confirmCutOff(retry.device) }
         }
+        .countsLayout(countsBody)
     }
 
     // MARK: - Pages
@@ -673,6 +677,9 @@ extension PeopleAndDevicesPage {
 /// A row that names a page, or a person: a title, what it holds, and a
 /// chevron when it opens something.
 private struct PageLinkRow: View {
+    @CountsBody(PageLinkRow.self)
+    private var countsBody
+
     let title: LocalizedStringKey?
     let verbatimTitle: String?
     /// The person's picture or initials before the title, when the row is a
@@ -716,6 +723,8 @@ private struct PageLinkRow: View {
     }
 
     var body: some View {
+        // swiftlint:disable:next redundant_discardable_let
+        let _ = countsBody
         MacRow {
         } label: {
             if let title {
@@ -741,6 +750,9 @@ private struct PageLinkRow: View {
 /// Renames this device's person's profile, which everyone in the library
 /// sees. A failure stays in the sheet with the name as typed.
 private struct RenameProfileSheet: View {
+    @CountsBody(RenameProfileSheet.self)
+    private var countsBody
+
     let currentName: String
     let onDismiss: () -> Void
 
@@ -794,6 +806,7 @@ private struct RenameProfileSheet: View {
             }
         }
         .onDisappear { task?.cancel() }
+        .countsLayout(countsBody)
     }
 
     private func save() {
@@ -822,10 +835,15 @@ private struct RenameProfileSheet: View {
 /// to share with, why the provider refused and what to fix, and Dismiss,
 /// which removes the notice for good.
 private struct RefusedInviteRow: View {
+    @CountsBody(RefusedInviteRow.self)
+    private var countsBody
+
     let refused: BridgeRefusedInvite
     let onDismiss: () -> Void
 
     var body: some View {
+        // swiftlint:disable:next redundant_discardable_let
+        let _ = countsBody
         MacRow {
             MacButton("Dismiss", kind: .borderless, action: onDismiss)
         } label: {
@@ -849,11 +867,16 @@ private struct RefusedInviteRow: View {
 /// name, marked joining, with the address beside it, and opens nothing:
 /// nothing is left to decide or cancel.
 private struct InviteRow: View {
+    @CountsBody(InviteRow.self)
+    private var countsBody
+
     let invite: BridgeInvite
     let offline: Bool
     let onOpen: () -> Void
 
     var body: some View {
+        // swiftlint:disable:next redundant_discardable_let
+        let _ = countsBody
         if case .code(_, .joining(let name, let initials)) = invite.shown {
             PageLinkRow(
                 title: name,
@@ -892,6 +915,9 @@ private struct InviteRow: View {
 /// device shows, which Approve is for when it matches. Closing it keeps the request; the
 /// invite's row opens it again.
 struct JoinRequestSheet: View {
+    @CountsBody(JoinRequestSheet.self)
+    private var countsBody
+
     let name: String
     let confirmation: String
     let busy: Bool
@@ -926,5 +952,6 @@ struct JoinRequestSheet: View {
                 }
             )
         }
+        .countsLayout(countsBody)
     }
 }

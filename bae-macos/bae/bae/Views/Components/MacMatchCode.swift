@@ -4,6 +4,9 @@ import SwiftUI
 /// The six digits two devices both show while one lets the other in, large
 /// and centred so the person can read them aloud and check they match.
 struct MacMatchCode: View {
+    @CountsBody(MacMatchCode.self)
+    private var countsBody
+
     let code: String
     /// Inside a sheet, set a little further from the line above it, so the code
     /// stands apart from the words that ask to check it.
@@ -29,5 +32,6 @@ struct MacMatchCode: View {
         }
         .frame(maxWidth: .infinity)
         .padding(.top, dialog ? ThemeSpace.related : 0)
+        .countsLayout(countsBody)
     }
 }

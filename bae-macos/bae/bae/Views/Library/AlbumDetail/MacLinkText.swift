@@ -11,6 +11,9 @@ extension EnvironmentValues {
 /// Text that opens a page or a file: in the colour of the text around it, or
 /// in `tint`, and underlined under the pointer.
 struct MacLinkText: View {
+    @CountsBody(MacLinkText.self)
+    private var countsBody
+
     let text: String
     var tint: Color?
     let action: () -> Void
@@ -32,5 +35,6 @@ struct MacLinkText: View {
         .accessibilityAddTraits(.isLink)
         .accessibilityRemoveTraits(.isButton)
         .onHover { isHovering = $0 }
+        .countsLayout(countsBody)
     }
 }

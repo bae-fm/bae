@@ -4,6 +4,9 @@ import SwiftUI
 /// The amber Paused chip beside Transfers in the sidebar, with the arrows for
 /// which transfers are paused.
 private struct PausedBadge: View {
+    @CountsBody(PausedBadge.self)
+    private var countsBody
+
     let paused: PausedTransfers
 
     var body: some View {
@@ -14,26 +17,35 @@ private struct PausedBadge: View {
         .chipLook(.warning)
         .accessibilityElement(children: .ignore)
         .accessibilityLabel(paused.accessibilityLabel)
+        .countsLayout(countsBody)
     }
 }
 
 /// The sync state beside Library in the sidebar as a chip, in core's short
 /// words and the tone it gives them, shown only while the state is amber or red.
 private struct SyncBadge: View {
+    @CountsBody(SyncBadge.self)
+    private var countsBody
+
     let shown: BridgeSyncShown
 
     var body: some View {
         StatusChip(verbatim: shown.shortStatusLine, tone: shown.statusTone)
+            .countsLayout(countsBody)
     }
 }
 
 /// Offline beside Subsonic in the sidebar, while the server is switched on and
 /// not running: a warning, or danger when it could not start.
 private struct SubsonicBadge: View {
+    @CountsBody(SubsonicBadge.self)
+    private var countsBody
+
     let tone: StatusTone
 
     var body: some View {
         StatusChip("Offline", tone: tone)
+            .countsLayout(countsBody)
     }
 }
 
@@ -44,6 +56,9 @@ private struct SubsonicBadge: View {
 /// `List`'s selection: macOS draws that in its own accent, which the app can
 /// declare once (the AccentColor asset) and cannot change while it runs.
 struct MacSettingsSidebar: View {
+    @CountsBody(MacSettingsSidebar.self)
+    private var countsBody
+
     let navigation: SettingsNavigation
 
     @Environment(DownloadStore.self)
@@ -89,6 +104,7 @@ struct MacSettingsSidebar: View {
         )
         .padding(.leading, ThemeSpace.related)
         .padding(.vertical, ThemeSpace.related)
+        .countsLayout(countsBody)
     }
 
     private func row(_ tab: SettingsTab) -> some View {

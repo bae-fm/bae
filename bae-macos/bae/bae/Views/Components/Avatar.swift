@@ -4,6 +4,9 @@ import SwiftUI
 /// A person's picture: their avatar once the profile has one, else their
 /// initials in the accent on the strong accent tint. Round.
 struct Avatar: View {
+    @CountsBody(Avatar.self)
+    private var countsBody
+
     /// The letters drawn while there is no picture.
     let initials: String
     /// The person and the version of their avatar, when they have one.
@@ -33,6 +36,7 @@ struct Avatar: View {
         .frame(width: size, height: size)
         .clipShape(Circle())
         .accessibilityHidden(isDecorative)
+        .countsLayout(countsBody)
     }
 }
 

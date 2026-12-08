@@ -5,6 +5,9 @@ import SwiftUI
 /// the selected folders it applies to. The Import row also holds where the
 /// import goes, before its count.
 struct MacBulkActionRow: View {
+    @CountsBody(MacBulkActionRow.self)
+    private var countsBody
+
     let offer: ImportCandidateActionOffer
     let importDestination: Binding<BridgeImportDestination>?
     let action: () -> Void
@@ -12,41 +15,44 @@ struct MacBulkActionRow: View {
     private var isConstructive: Bool { offer.isConstructive }
 
     var body: some View {
-        if let importDestination {
-            // The row's button imports and the destination menu beside it
-            // picks where, as two controls: a menu inside a button would
-            // make the whole row read as a pop-up.
-            HStack(spacing: ImportBulkActionRowMetrics.spacing) {
-                Button(action: action) {
-                    name(takesRowWidth: false)
-                }
-                .buttonStyle(.accentPlain)
-                .modifier(
-                    NamedByLabelAndCount(
-                        offer: offer,
-                        destination: importDestination.wrappedValue.title
-                    )
-                )
-                // The board's button holds only the name, and a spacer of its own
-                // pushes the destination menu and the count to the right.
-                Spacer(minLength: 0)
-                MacImportDestination(destination: importDestination)
-                count
-            }
-            .modifier(BulkRowSurface(isPressed: false))
-        }
-        else {
-            Button(action: action) {
+        Group {
+            if let importDestination {
+                // The row's button imports and the destination menu beside it
+                // picks where, as two controls: a menu inside a button would
+                // make the whole row read as a pop-up.
                 HStack(spacing: ImportBulkActionRowMetrics.spacing) {
-                    name(takesRowWidth: true)
+                    Button(action: action) {
+                        name(takesRowWidth: false)
+                    }
+                    .buttonStyle(.accentPlain)
+                    .modifier(
+                        NamedByLabelAndCount(
+                            offer: offer,
+                            destination: importDestination.wrappedValue.title
+                        )
+                    )
+                    // The board's button holds only the name, and a spacer of its own
+                    // pushes the destination menu and the count to the right.
+                    Spacer(minLength: 0)
+                    MacImportDestination(destination: importDestination)
                     count
                 }
+                .modifier(BulkRowSurface(isPressed: false))
             }
-            .buttonStyle(MacBulkActionRowButtonStyle().accentFocus())
-            .modifier(
-                NamedByLabelAndCount(offer: offer, destination: nil)
-            )
+            else {
+                Button(action: action) {
+                    HStack(spacing: ImportBulkActionRowMetrics.spacing) {
+                        name(takesRowWidth: true)
+                        count
+                    }
+                }
+                .buttonStyle(MacBulkActionRowButtonStyle().accentFocus())
+                .modifier(
+                    NamedByLabelAndCount(offer: offer, destination: nil)
+                )
+            }
         }
+        .countsLayout(countsBody)
     }
 
     /// The action's name. In a row that is one button, the name takes the
@@ -105,11 +111,15 @@ struct MacBulkActionRowButtonStyle: ButtonStyle {
     }
 
     private struct Row: View {
+        @CountsBody(Row.self)
+        private var countsBody
+
         let configuration: Configuration
 
         var body: some View {
             configuration.label
                 .modifier(BulkRowSurface(isPressed: configuration.isPressed))
+                .countsLayout(countsBody)
         }
     }
 }

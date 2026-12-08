@@ -1,3 +1,4 @@
+import BaeKit
 import SwiftUI
 
 /// A scroll view as tall as its content, up to `maxHeight`, where it
@@ -5,6 +6,9 @@ import SwiftUI
 /// container proposes; `onMeasure` hears each height measured, for a caller
 /// that hides the view until then.
 struct ContentSizedScrollView<Content: View>: View {
+    @CountsBody(ContentSizedScrollView.self)
+    private var countsBody
+
     let maxHeight: CGFloat
     var onMeasure: (CGFloat) -> Void = { _ in }
     @ViewBuilder
@@ -23,5 +27,6 @@ struct ContentSizedScrollView<Content: View>: View {
         }
         .scrollBounceBehavior(.basedOnSize)
         .frame(height: contentHeight.map { min($0, maxHeight) })
+        .countsLayout(countsBody)
     }
 }

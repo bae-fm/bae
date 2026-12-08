@@ -6,6 +6,9 @@ import SwiftUI
 /// under the control in place of the system's tag, which a shot cannot
 /// capture.
 struct MacHelpTag<Content: View>: View {
+    @CountsBody(MacHelpTag.self)
+    private var countsBody
+
     let text: String
     var showing = false
     @ViewBuilder
@@ -17,16 +20,19 @@ struct MacHelpTag<Content: View>: View {
     private static var gap: CGFloat { 6 }
 
     var body: some View {
-        if showing {
-            // VoiceOver reads the system's tag with its control. The drawn
-            // tag hangs below the row, so left alone it reads by position,
-            // after whatever sits beside the control. One container reads
-            // the control and then its tag.
-            tagged.accessibilityElement(children: .contain)
+        Group {
+            if showing {
+                // VoiceOver reads the system's tag with its control. The drawn
+                // tag hangs below the row, so left alone it reads by position,
+                // after whatever sits beside the control. One container reads
+                // the control and then its tag.
+                tagged.accessibilityElement(children: .contain)
+            }
+            else {
+                tagged
+            }
         }
-        else {
-            tagged
-        }
+        .countsLayout(countsBody)
     }
 
     private var tagged: some View {

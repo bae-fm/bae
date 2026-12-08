@@ -19,6 +19,9 @@ import SwiftUI
 /// would go into it when let go (a playlist in the side pane), and `loading`
 /// is the row before it has arrived.
 struct MacLibraryRow: View {
+    @CountsBody(MacLibraryRow.self)
+    private var countsBody
+
     /// A ✕ button's removal: the name of what it removes, which the button's
     /// accessibility label reads, and what it does.
     struct Removal {
@@ -66,6 +69,7 @@ struct MacLibraryRow: View {
             .contentShape(RoundedRectangle(cornerRadius: ThemeRadius.control))
             .padding(.leading, -reach.leading)
             .padding(.trailing, -reach.trailing)
+            .countsLayout(countsBody)
     }
 
     private var reach: (leading: CGFloat, trailing: CGFloat) {
@@ -218,6 +222,9 @@ struct MacLibraryRow: View {
 /// A `MacLibraryRow` that opens something, and so fills under the pointer.
 /// A loading row cannot be pressed.
 struct MacLibraryRowButton: View {
+    @CountsBody(MacLibraryRowButton.self)
+    private var countsBody
+
     var picture: BridgeImageRef?
     var playlistCover: BridgePlaylistCover?
     var remotePicture: String?
@@ -262,5 +269,6 @@ struct MacLibraryRowButton: View {
         .accessibilityBox(leading: reach.leading, trailing: reach.trailing)
         .disabled(loading)
         .onHover { hovering = $0 }
+        .countsLayout(countsBody)
     }
 }

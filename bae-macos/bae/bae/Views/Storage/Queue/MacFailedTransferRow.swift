@@ -11,6 +11,9 @@ import SwiftUI
 /// cloud that failed because a file's original changed names the file and
 /// offers Details and Cancel upload, which ends the move.
 struct MacFailedTransferRow: View {
+    @CountsBody(MacFailedTransferRow.self)
+    private var countsBody
+
     /// What the row shows.
     enum Entry {
         /// A pin or a move to This Mac that failed; core retries the
@@ -51,6 +54,7 @@ struct MacFailedTransferRow: View {
             // The line the preview's row draws under itself.
             MacHairline()
         }
+        .countsLayout(countsBody)
     }
 
     private var row: some View {

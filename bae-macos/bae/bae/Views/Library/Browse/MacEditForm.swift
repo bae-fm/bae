@@ -4,6 +4,9 @@ import SwiftUI
 /// The person editor's form, inside a modal: a column of fields and section
 /// labels, `ThemeSpace.fieldInset` apart.
 struct MacEditForm<Content: View>: View {
+    @CountsBody(MacEditForm.self)
+    private var countsBody
+
     @ViewBuilder
     let content: () -> Content
 
@@ -15,5 +18,6 @@ struct MacEditForm<Content: View>: View {
         .padding(.horizontal, ThemeSpace.section)
         .padding(.bottom, ThemeSpace.edge)
         .frame(maxWidth: .infinity, alignment: .leading)
+        .countsLayout(countsBody)
     }
 }

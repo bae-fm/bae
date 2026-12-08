@@ -12,6 +12,9 @@ import SwiftUI
 /// and, where the list lets the person pick tracks, the picked fill.
 /// `TrackRowView` and the lists own what moves them.
 struct MacTrackRow: View {
+    @CountsBody(MacTrackRow.self)
+    private var countsBody
+
     /// What leads the row.
     enum Lead {
         /// The track's position, Play under the pointer (Pause on the
@@ -135,18 +138,21 @@ struct MacTrackRow: View {
     }
 
     var body: some View {
-        // VoiceOver reads a row's pieces in the board's order: number, title,
-        // artists, length. Read loose, they sort by position, and the title,
-        // which sits higher than the centred number, comes before it. A sort priority orders only the elements of its
-        // container, so priorities on the pieces inside one container per row
-        // order the pieces and leave the order of rows alone.
-        if showsCover {
-            row
-                .accessibilityElement(children: .contain)
+        Group {
+            // VoiceOver reads a row's pieces in the board's order: number, title,
+            // artists, length. Read loose, they sort by position, and the title,
+            // which sits higher than the centred number, comes before it. A sort priority orders only the elements of its
+            // container, so priorities on the pieces inside one container per row
+            // order the pieces and leave the order of rows alone.
+            if showsCover {
+                row
+                    .accessibilityElement(children: .contain)
+            }
+            else {
+                ratedRow.accessibilityElement(children: .contain)
+            }
         }
-        else {
-            ratedRow.accessibilityElement(children: .contain)
-        }
+        .countsLayout(countsBody)
     }
 
     /// The album page's row, with the slot for the stars beside it, outside

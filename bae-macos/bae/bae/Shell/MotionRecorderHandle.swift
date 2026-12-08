@@ -1,3 +1,4 @@
+import BaeKit
 import SwiftUI
 
 #if DEBUG
@@ -13,4 +14,17 @@ extension EnvironmentValues {
     /// The recorder of the window's motion, nil in a window the person uses.
     @Entry
     var motionRecorder: MotionRecorderHandle?
+}
+
+extension View {
+    /// Gives these views `recorder`, which records their window's motion and,
+    /// in a debug build, counts their SwiftUI work (`viewWorkCounter`).
+    func motionRecorder(_ recorder: MotionRecorderHandle?) -> some View {
+        #if DEBUG
+            environment(\.motionRecorder, recorder)
+                .environment(\.viewWorkCounter, recorder?.viewWork)
+        #else
+            environment(\.motionRecorder, recorder)
+        #endif
+    }
 }

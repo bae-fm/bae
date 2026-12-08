@@ -2,6 +2,9 @@ import BaeKit
 import SwiftUI
 
 struct LibrarySettingsTab: View {
+    @CountsBody(LibrarySettingsTab.self)
+    private var countsBody
+
     /// Shows the screen that offers resetting this device for the active
     /// library.
     let onResetDevice: () -> Void
@@ -131,6 +134,7 @@ struct LibrarySettingsTab: View {
                 path = [.sync]
             })
         }
+        .countsLayout(countsBody)
     }
 
     /// Whether a storage setup runs that bae finishes on its own, such as one
@@ -184,6 +188,9 @@ struct LibrarySettingsTab: View {
 /// last finished, then where the library is stored and its restore code. On an
 /// S3 library the page replaces the library's key.
 private struct SyncSettingsPage: View {
+    @CountsBody(SyncSettingsPage.self)
+    private var countsBody
+
     let restoreCode: RestoreCodeReveal
     let onResetDevice: () -> Void
     let onRestoreFromCode: () -> Void
@@ -236,6 +243,7 @@ private struct SyncSettingsPage: View {
         ) {
             S3KeySheet(replacement: keyReplacement)
         }
+        .countsLayout(countsBody)
     }
 
     private var form: some View {
@@ -292,22 +300,31 @@ private struct SyncSettingsPage: View {
 #endif
 
 private struct PeopleAndDevicesDestination: View {
+    @CountsBody(PeopleAndDevicesDestination.self)
+    private var countsBody
+
     @Environment(\.dismiss)
     private var dismiss
 
     var body: some View {
         PeopleAndDevicesPage(onBack: { dismiss() })
             .navigationBarBackButtonHidden(true)
+            .countsLayout(countsBody)
     }
 }
 
 /// The restore code section as Library settings shows it, on the Sync page:
 /// printing names where the library is stored.
 private struct LibraryRestoreCodeSection: View {
+    @CountsBody(LibraryRestoreCodeSection.self)
+    private var countsBody
+
     let reveal: RestoreCodeReveal
     let location: BridgeStorageLocation
 
     var body: some View {
+        // swiftlint:disable:next redundant_discardable_let
+        let _ = countsBody
         MacRestoreCode(
             reveal: reveal,
             onPrint: { code in

@@ -5,6 +5,9 @@ import SwiftUI
 /// person's name, the artists the catalog lists under it, and Link, which
 /// links the person to the one picked.
 struct MacLinkCatalogSheet: View {
+    @CountsBody(MacLinkCatalogSheet.self)
+    private var countsBody
+
     let personId: String
     let catalog: BridgeLookupCatalog
     let onClose: () -> Void
@@ -72,6 +75,7 @@ struct MacLinkCatalogSheet: View {
             search.close()
             linking?.cancel()
         }
+        .countsLayout(countsBody)
     }
 
     /// The list's place: a spinner while the catalog searches, the artists it

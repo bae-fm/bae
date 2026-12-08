@@ -8,6 +8,9 @@ private let logger = Logger.bae("DiscogsKey")
 /// The Discogs key under the Search Discogs switch in Import settings: the
 /// field that takes it, and what Discogs said of the key saved.
 struct DiscogsKeySection: View {
+    @CountsBody(DiscogsKeySection.self)
+    private var countsBody
+
     @Environment(Discogs.self)
     var discogs
     @Environment(ConfigStore.self)
@@ -35,29 +38,32 @@ struct DiscogsKeySection: View {
     private var readError: DisplayError?
 
     var body: some View {
-        let content = DiscogsSettingsContent(
-            draft: $draft,
-            status: configStore.config.discogsTokenStatus,
-            isEnabled: isEnabled,
-            isValidating: saveTask != nil,
-            wasRejected: wasRejected,
-            saveError: saveError,
-            readError: readError,
-            onSave: { saveToken() },
-            onRecheck: { revalidate() },
-        )
-        // The lifecycle hangs on the content: a settings box holds the section
-        // as rows, and a section with nothing to show has no row to hang it on.
-        if !content.isBlank {
-            content
-                .task {
-                    await seedDraftFromStoredKey()
-                    // Core does nothing unless the stored key is unvalidated.
-                    revalidate()
-                }
-                .onChange(of: draft) { wasRejected = false }
-                .onDisappear { saveTask?.cancel() }
+        Group {
+            let content = DiscogsSettingsContent(
+                draft: $draft,
+                status: configStore.config.discogsTokenStatus,
+                isEnabled: isEnabled,
+                isValidating: saveTask != nil,
+                wasRejected: wasRejected,
+                saveError: saveError,
+                readError: readError,
+                onSave: { saveToken() },
+                onRecheck: { revalidate() },
+            )
+            // The lifecycle hangs on the content: a settings box holds the section
+            // as rows, and a section with nothing to show has no row to hang it on.
+            if !content.isBlank {
+                content
+                    .task {
+                        await seedDraftFromStoredKey()
+                        // Core does nothing unless the stored key is unvalidated.
+                        revalidate()
+                    }
+                    .onChange(of: draft) { wasRejected = false }
+                    .onDisappear { saveTask?.cancel() }
+            }
         }
+        .countsLayout(countsBody)
     }
 
     /// Fills the draft with the stored key when one is configured.
@@ -149,6 +155,9 @@ struct DiscogsKeySection: View {
 /// said of the saved key, the check with Discogs while it runs, and any error
 /// from the last action.
 struct DiscogsSettingsContent: View {
+    @CountsBody(DiscogsSettingsContent.self)
+    private var countsBody
+
     @Binding
     var draft: String
     let status: BridgeDiscogsTokenStatus
@@ -221,6 +230,7 @@ struct DiscogsSettingsContent: View {
             }
         }
         .frame(maxWidth: .infinity, alignment: .leading)
+        .countsLayout(countsBody)
     }
 
     /// Key field and Save. The field takes the keyboard as it shows, and as
@@ -241,6 +251,9 @@ struct DiscogsSettingsContent: View {
 
 /// The key's field in the chrome every boxed field has.
 private struct KeyField: View {
+    @CountsBody(KeyField.self)
+    private var countsBody
+
     @Binding
     var text: String
     let label: String
@@ -257,6 +270,7 @@ private struct KeyField: View {
             prompt: prompt
         )
         .modifier(FieldChrome(focused: focused, style: .boxed))
+        .countsLayout(countsBody)
     }
 }
 

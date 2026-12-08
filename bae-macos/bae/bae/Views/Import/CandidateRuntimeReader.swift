@@ -241,6 +241,9 @@ final class HeldValue<Value> {
 /// previous candidate with its values, so the pane never empties and its
 /// buttons act on the candidate it shows.
 struct CandidateRuntimeReader<Content: View>: View {
+    @CountsBody(CandidateRuntimeReader.self)
+    private var countsBody
+
     let candidate: Candidate
     /// What to draw: the candidate whose values these are, its values (`nil`
     /// before the first key's reads have answered), and whether they are the
@@ -264,30 +267,33 @@ struct CandidateRuntimeReader<Content: View>: View {
     private var key: Data { candidate.key }
 
     var body: some View {
-        if let held {
-            content(candidate, held[key], false)
-        }
-        else {
-            let pane = drawn.drawn(
-                own: candidate,
-                key: key,
-                shownKey: follower.shownKey
-            )
-            VStack(spacing: 0) {
-                content(
-                    pane.value,
-                    follower.shownKey == pane.key ? follower.shown : nil,
-                    pane.key != key
-                )
+        Group {
+            if let held {
+                content(candidate, held[key], false)
             }
-            .task(id: key) {
-                follower.follow(
+            else {
+                let pane = drawn.drawn(
+                    own: candidate,
                     key: key,
-                    opening: .through(importer),
-                    onError: { error in uiStore?.showError(error) }
+                    shownKey: follower.shownKey
                 )
+                VStack(spacing: 0) {
+                    content(
+                        pane.value,
+                        follower.shownKey == pane.key ? follower.shown : nil,
+                        pane.key != key
+                    )
+                }
+                .task(id: key) {
+                    follower.follow(
+                        key: key,
+                        opening: .through(importer),
+                        onError: { error in uiStore?.showError(error) }
+                    )
+                }
             }
         }
+        .countsLayout(countsBody)
     }
 }
 

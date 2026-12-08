@@ -11,6 +11,9 @@ import SwiftUI
 /// percent, up to four a second, and the bar glides to it with no SwiftUI
 /// update.
 struct ImportProgressLineContainer: View {
+    @CountsBody(ImportProgressLineContainer.self)
+    private var countsBody
+
     let key: Data
     let step: BridgeImportStep
     @Environment(\.importPercents)
@@ -21,6 +24,7 @@ struct ImportProgressLineContainer: View {
             step.localizedText,
             bar: ImportPercentBar(percent: percents?.source(for: key))
         )
+        .countsLayout(countsBody)
     }
 }
 
@@ -28,6 +32,9 @@ struct ImportProgressLineContainer: View {
 /// pane: reads the import's percent stream by its key and draws `MacProgress`
 /// with a bar that follows it.
 struct ImportProgressContainer: View {
+    @CountsBody(ImportProgressContainer.self)
+    private var countsBody
+
     let key: Data
     let step: BridgeImportStep
     @Environment(\.importPercents)
@@ -38,6 +45,7 @@ struct ImportProgressContainer: View {
             title: step.localizedText,
             bar: ImportPercentBar(percent: percents?.source(for: key))
         )
+        .countsLayout(countsBody)
     }
 }
 

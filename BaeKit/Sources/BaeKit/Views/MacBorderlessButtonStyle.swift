@@ -28,6 +28,9 @@ public struct MacBorderlessButtonStyle: ButtonStyle {
     }
 
     private struct Face: View {
+        @CountsBody(Face.self)
+        private var countsBody
+
         let configuration: ButtonStyleConfiguration
         let height: CGFloat
         let padding: CGFloat
@@ -48,6 +51,7 @@ public struct MacBorderlessButtonStyle: ButtonStyle {
                 )
                 .contentShape(shape)
                 .opacity(enabled ? 1 : ThemeOpacity.off)
+                .countsLayout(countsBody)
         }
     }
 }

@@ -6,6 +6,9 @@ import SwiftUI
 /// `MacFact` rows. `wide` draws a 140-point label column and body-sized text,
 /// as an album's credits do.
 struct MacFactsGrid<Facts: View>: View {
+    @CountsBody(MacFactsGrid.self)
+    private var countsBody
+
     let wide: Bool
     let facts: () -> Facts
 
@@ -24,6 +27,7 @@ struct MacFactsGrid<Facts: View>: View {
         }
         .themeText(wide ? .body : .detail)
         .environment(\.factsGridWide, wide)
+        .countsLayout(countsBody)
     }
 }
 
@@ -37,6 +41,9 @@ extension EnvironmentValues {
 
 /// One label and value pair of a `MacFactsGrid`.
 struct MacFact<Value: View>: View {
+    @CountsBody(MacFact.self)
+    private var countsBody
+
     let label: Text
     let value: () -> Value
 
@@ -64,6 +71,8 @@ struct MacFact<Value: View>: View {
     private var labelWidth: CGFloat { wide ? 140 : 84 }
 
     var body: some View {
+        // swiftlint:disable:next redundant_discardable_let
+        let _ = countsBody
         GridRow {
             label
                 .foregroundStyle(Theme.textSecondary)

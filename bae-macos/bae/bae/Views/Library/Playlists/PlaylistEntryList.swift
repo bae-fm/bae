@@ -9,6 +9,9 @@ import UniformTypeIdentifiers
 /// same line, and letting go of them writes them in at that place; with no
 /// entries, the list takes them at its top.
 struct PlaylistEntryList: View {
+    @CountsBody(PlaylistEntryList.self)
+    private var countsBody
+
     let head: BridgePlaylistHead
     let entries: [BridgePlaylistEntryRow]
     let play: (BridgePlaylistEntryRow) -> Void
@@ -52,16 +55,10 @@ struct PlaylistEntryList: View {
     /// The height of the place a list with no entries takes dropped tracks.
     private static let emptyDropHeight = ThemeSpace.page
 
-    @Environment(\.motionRecorder)
-    private var motionRecorder
-
     private var canChange: Bool { head.summary.yours }
 
     var body: some View {
-        #if DEBUG
-            motionRecorder?.did(.playlistListBody)
-        #endif
-        return LazyVStack(spacing: 0) {
+        LazyVStack(spacing: 0) {
             ForEach(shown, id: \.positionId) { entry in
                 // While a move's write runs, the numbers core gave the rows
                 // no longer match the order drawn, so the rows draw none.
@@ -123,6 +120,7 @@ struct PlaylistEntryList: View {
             )
             floatingLayer
         }
+        .countsLayout(countsBody)
     }
 
     /// Write what `dropped` names in at `target`, marking the place until the
@@ -303,6 +301,9 @@ private struct PlaylistEntrySpansKey: PreferenceKey {
 /// when `remove` is given. The person picks entries together, and, where the
 /// playlist is not theirs to move, drags them out.
 private struct PlaylistEntryRow: View {
+    @CountsBody(PlaylistEntryRow.self)
+    private var countsBody
+
     let entry: BridgePlaylistEntryRow
     /// The entry's number in the playlist, or nil to draw none.
     let number: UInt64?
@@ -345,6 +346,7 @@ private struct PlaylistEntryRow: View {
             removal: remove.map { .fromPlaylist($0) },
             picksIn: list
         )
+        .countsLayout(countsBody)
     }
 }
 
@@ -352,6 +354,9 @@ private struct PlaylistEntryRow: View {
 /// the entry: the row drawn as dragged, which plays, picks, drags and opens
 /// no menu.
 private struct PlaylistEntryCopy: View {
+    @CountsBody(PlaylistEntryCopy.self)
+    private var countsBody
+
     let entry: BridgePlaylistEntryRow
 
     @Environment(\.listedTrackActions)
@@ -371,5 +376,6 @@ private struct PlaylistEntryCopy: View {
             picked: actions.picks.contains(entry.track.trackId),
             lift: .dragging
         )
+        .countsLayout(countsBody)
     }
 }

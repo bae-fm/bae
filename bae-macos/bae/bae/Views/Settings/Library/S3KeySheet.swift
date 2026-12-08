@@ -5,6 +5,9 @@ import SwiftUI
 /// checks with the storage before it uses it. The typed key stays while
 /// bae checks it, so a refused key shows the fields again as typed.
 struct S3KeySheet: View {
+    @CountsBody(S3KeySheet.self)
+    private var countsBody
+
     let replacement: S3KeyReplacement
 
     @Environment(Sync.self)
@@ -70,6 +73,7 @@ struct S3KeySheet: View {
                 }
             }
         }
+        .countsLayout(countsBody)
     }
 
     private func failureNotice(_ failure: S3KeyReplacement.Failure) -> MacNotice

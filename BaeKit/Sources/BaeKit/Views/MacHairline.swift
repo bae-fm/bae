@@ -4,6 +4,9 @@ import SwiftUI
 /// pane or, with `axis` vertical, down its edge. `faint` draws it at 60
 /// percent, for a divider between rows inside a card.
 public struct MacHairline: View {
+    @CountsBody(MacHairline.self)
+    private var countsBody
+
     private let axis: Axis
     private let faint: Bool
 
@@ -19,5 +22,6 @@ public struct MacHairline: View {
                 width: axis == .vertical ? ThemeSpace.hairline : nil,
                 height: axis == .horizontal ? ThemeSpace.hairline : nil
             )
+            .countsLayout(countsBody)
     }
 }

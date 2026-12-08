@@ -72,6 +72,9 @@ private final class ImportCandidateRevealOperation {
 /// Reads the stores for `MacImportSidebar`: one paged list over the tab the
 /// slot is showing, with items, order and grouping decided by core.
 struct MacImportSidebarContainer: View {
+    @CountsBody(MacImportSidebarContainer.self)
+    private var countsBody
+
     /// The loaded entries and the summary the chrome around them reads.
     let importStore: ImportStore
     /// The paged list, the view it is showing and the person's place in it.
@@ -166,6 +169,7 @@ struct MacImportSidebarContainer: View {
             // the list arrives.
             reveal(candidateKey)
         }
+        .countsLayout(countsBody)
     }
 
     @ViewBuilder
@@ -282,29 +286,36 @@ extension MacImportSidebarContainer {
 /// A view of its own so that the list's count and the summary are read here
 /// and not by the list's chrome.
 private struct ImportCandidateListSwitch<Table: View>: View {
+    @CountsBody(ImportCandidateListSwitch.self)
+    private var countsBody
+
     let listSlot: ImportListSlot
     let importStore: ImportStore
     @ViewBuilder
     let table: () -> Table
 
     var body: some View {
-        if let list = listSlot.list, importStore.summary != nil {
-            if let count = list.count, count.rows > 0 {
-                table()
-            }
-            else if list.count != nil {
-                MacContentUnavailable(
-                    title: list.isNarrowed ? "No matches" : "Nothing here yet"
-                )
-                .frame(maxWidth: .infinity, maxHeight: .infinity)
-                .background(Theme.surface)
+        Group {
+            if let list = listSlot.list, importStore.summary != nil {
+                if let count = list.count, count.rows > 0 {
+                    table()
+                }
+                else if list.count != nil {
+                    MacContentUnavailable(
+                        title: list.isNarrowed
+                            ? "No matches" : "Nothing here yet"
+                    )
+                    .frame(maxWidth: .infinity, maxHeight: .infinity)
+                    .background(Theme.surface)
+                }
+                else {
+                    Rectangle().fill(Theme.surface)
+                }
             }
             else {
                 Rectangle().fill(Theme.surface)
             }
         }
-        else {
-            Rectangle().fill(Theme.surface)
-        }
+        .countsLayout(countsBody)
     }
 }

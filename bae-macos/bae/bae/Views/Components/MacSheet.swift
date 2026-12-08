@@ -20,6 +20,9 @@ private struct SheetName: ViewModifier {
 /// secondary text, then its content and its footer. The line is what the
 /// sheet asks for or reports, as an alert's message is.
 struct MacSheet<Content: View, Footer: View>: View {
+    @CountsBody(MacSheet.self)
+    private var countsBody
+
     private struct Header {
         let title: Text
         let message: Text?
@@ -156,5 +159,6 @@ struct MacSheet<Content: View, Footer: View>: View {
         .modifier(SheetName(title: header?.title))
         .background(Theme.surfaceElevated)
         .presentationBackground(.clear)
+        .countsLayout(countsBody)
     }
 }

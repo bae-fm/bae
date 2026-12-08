@@ -51,6 +51,9 @@ final class SettingsNavigation {
 /// it. The settings window and the screenshots of it both draw this, so a
 /// shot shows the window the app opens.
 struct SettingsWindowLayout<Pane: View>: View {
+    @CountsBody(SettingsWindowLayout.self)
+    private var countsBody
+
     let navigation: SettingsNavigation
     let pane: Pane
 
@@ -79,6 +82,7 @@ struct SettingsWindowLayout<Pane: View>: View {
         .windowBackground()
         .settingsWindowButtonsInSidebar()
         .ignoresSafeArea(.container, edges: .top)
+        .countsLayout(countsBody)
     }
 }
 
@@ -93,6 +97,9 @@ struct SettingsWindowLayout<Pane: View>: View {
 /// somewhere else. A list has no edge to run past: it scrolls, and every pane
 /// stays reachable in every language however many there come to be.
 struct MacSettingsWindow: View {
+    @CountsBody(MacSettingsWindow.self)
+    private var countsBody
+
     let checkForUpdatesViewModel: CheckForUpdatesViewModel
     let onResetDevice: () -> Void
     let onRestoreFromCode: () -> Void
@@ -107,6 +114,7 @@ struct MacSettingsWindow: View {
             pane(for: navigation.selectedTab)
         }
         .frame(width: 690, height: 600)
+        .countsLayout(countsBody)
     }
 
     @ViewBuilder

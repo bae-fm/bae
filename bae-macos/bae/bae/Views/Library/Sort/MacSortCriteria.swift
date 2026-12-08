@@ -25,6 +25,9 @@ extension BridgeArtistSortCriterion: SortCriterionRepresentable {}
 /// One library mode's sort criteria as pills, with a "+" menu that appends an
 /// unused field; precedence is the order the pills were added.
 struct MacSortCriteria<Criterion: SortCriterionRepresentable>: View {
+    @CountsBody(MacSortCriteria.self)
+    private var countsBody
+
     @Binding
     var criteria: [Criterion]
 
@@ -80,6 +83,7 @@ struct MacSortCriteria<Criterion: SortCriterionRepresentable>: View {
                 .accessibilityLabel(label)
             }
         }
+        .countsLayout(countsBody)
     }
 
     private var usedFields: Set<Criterion.Field> {

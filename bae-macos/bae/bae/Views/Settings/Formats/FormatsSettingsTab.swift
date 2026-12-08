@@ -4,6 +4,9 @@ import SwiftUI
 /// The Save as pane: the formats, the names and the extras, each written through
 /// `Outputs` and read back from config.
 struct FormatsSettingsTab: View {
+    @CountsBody(FormatsSettingsTab.self)
+    private var countsBody
+
     @Environment(ConfigStore.self)
     private var configStore
     @Environment(Outputs.self)
@@ -37,6 +40,7 @@ struct FormatsSettingsTab: View {
                 onEnded: { editingPreset = nil }
             )
         }
+        .countsLayout(countsBody)
     }
 
     /// The extension, dot included, of the files the next save writes: those
@@ -185,6 +189,9 @@ private struct SavePresetNameTaken: LocalizedError {
 /// The edit sheet of the preset `presetId`, drawn from the preset's own live
 /// read. The sheet closes when the read returns no preset for the id.
 private struct SavePresetSheet: View {
+    @CountsBody(SavePresetSheet.self)
+    private var countsBody
+
     let presetId: String
     /// Every format, this one included, which the editor uses to pick the
     /// name a codec change gives this format.
@@ -227,6 +234,7 @@ private struct SavePresetSheet: View {
         .onChange(of: read.state) { _, state in
             if state == .ended { onEnded() }
         }
+        .countsLayout(countsBody)
     }
 }
 
@@ -271,6 +279,9 @@ private final class SavePresetRead {
 /// and the ⋯ menu, which offers Edit… and Delete…. A click on the row opens
 /// the edit sheet too.
 private struct PresetRow: View {
+    @CountsBody(PresetRow.self)
+    private var countsBody
+
     let preset: BridgeSavePreset
     /// Core's answer for the list: the only format left can't be deleted.
     let canDelete: Bool
@@ -297,6 +308,7 @@ private struct PresetRow: View {
                 DeleteFormatConfirmation.alert(named: preset.name) { delete() }
             }
         }
+        .countsLayout(countsBody)
     }
 }
 

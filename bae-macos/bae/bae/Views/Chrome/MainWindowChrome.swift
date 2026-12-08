@@ -47,6 +47,9 @@ enum WelcomeWindow {
 /// The main window's chrome around the shell: its size limits and the
 /// themed background.
 struct MainWindowChrome<Content: View>: View {
+    @CountsBody(MainWindowChrome.self)
+    private var countsBody
+
     @ViewBuilder
     let content: Content
 
@@ -55,6 +58,7 @@ struct MainWindowChrome<Content: View>: View {
             content
         }
         .windowBackground()
+        .countsLayout(countsBody)
     }
 }
 
@@ -100,6 +104,9 @@ private struct MainWindowFrame: Layout {
 
 /// Fixes the primary window to the setup size while bootstrap shows.
 struct MacWelcomeWindow<Content: View>: View {
+    @CountsBody(MacWelcomeWindow.self)
+    private var countsBody
+
     var size = WelcomeWindow.size
     @ViewBuilder
     let content: Content
@@ -114,5 +121,6 @@ struct MacWelcomeWindow<Content: View>: View {
             // The boards draw the lights 5 pt right and 5 pt down from
             // AppKit's place.
             .modifier(TrafficLightOffset(xOffset: 5, yOffset: 5))
+            .countsLayout(countsBody)
     }
 }

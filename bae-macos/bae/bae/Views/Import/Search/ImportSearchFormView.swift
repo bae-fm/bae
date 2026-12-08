@@ -7,6 +7,9 @@ import SwiftUI
 /// What is typed is stored with the candidate, committed when a field is left,
 /// the query kind changes, or Search is pressed.
 struct ImportSearchFormView: View {
+    @CountsBody(ImportSearchFormView.self)
+    private var countsBody
+
     /// The form as the candidate stores it; the fields follow it while nothing
     /// is being typed.
     let form: CandidateSearchState
@@ -153,6 +156,7 @@ struct ImportSearchFormView: View {
         // Clicking another candidate does not end the field edit first, so
         // what was typed goes with the candidate as the pane leaves it.
         .onDisappear(perform: commit)
+        .countsLayout(countsBody)
     }
 
     /// The line under the fields while core still reads the artwork, which

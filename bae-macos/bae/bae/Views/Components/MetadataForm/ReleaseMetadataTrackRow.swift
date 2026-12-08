@@ -5,6 +5,9 @@ import SwiftUI
 /// cell; the row around it supplies the source and the actions, and
 /// `TrackColumnsLayout` sets each cell's width.
 struct ReleaseMetadataTrackRow: View {
+    @CountsBody(ReleaseMetadataTrackRow.self)
+    private var countsBody
+
     let track: BridgeRawTrackEdit
     let artist: BridgeTrackArtistDisplay
     /// The length the track's audio measures, and the length its source lists
@@ -20,31 +23,34 @@ struct ReleaseMetadataTrackRow: View {
 
     @ViewBuilder
     var body: some View {
-        Text(verbatim: position)
-            .themeText(.body)
-            .monospacedDigit()
-            .frame(
-                width: ReleaseMetadataTrackColumns.track,
-                alignment: .leading
+        Group {
+            Text(verbatim: position)
+                .themeText(.body)
+                .monospacedDigit()
+                .frame(
+                    width: ReleaseMetadataTrackColumns.track,
+                    alignment: .leading
+                )
+            MacInlineField(
+                placeholder: localizedCoreString("ui.import.slots.untitled"),
+                value: track.title,
+                name: localizedCoreString("ui.import.mapping.column.title"),
+                editingCommands: editingCommands,
+                onCommit: { value in
+                    var edited = track
+                    edited.title = value
+                    await onChange(edited)
+                },
             )
-        MacInlineField(
-            placeholder: localizedCoreString("ui.import.slots.untitled"),
-            value: track.title,
-            name: localizedCoreString("ui.import.mapping.column.title"),
-            editingCommands: editingCommands,
-            onCommit: { value in
-                var edited = track
-                edited.title = value
-                await onChange(edited)
-            },
-        )
-        .frame(maxWidth: .infinity)
-        artistField
-        TrackLengthText(length: length, listedLength: listedLength)
-            .frame(
-                width: ReleaseMetadataTrackColumns.length,
-                alignment: .trailing
-            )
+            .frame(maxWidth: .infinity)
+            artistField
+            TrackLengthText(length: length, listedLength: listedLength)
+                .frame(
+                    width: ReleaseMetadataTrackColumns.length,
+                    alignment: .trailing
+                )
+        }
+        .countsLayout(countsBody)
     }
 
     private var artistField: some View {
@@ -128,6 +134,9 @@ struct ReleaseMetadataTrackColumns {
 /// Where a track a CUE sheet carves starts in its image ("10:22"), in the
 /// source cell under the caption that names the image.
 struct TrackStartText: View {
+    @CountsBody(TrackStartText.self)
+    private var countsBody
+
     let start: BridgeDurationClock
 
     var body: some View {
@@ -135,12 +144,16 @@ struct TrackStartText: View {
             .themeText(.body)
             .monospacedDigit()
             .foregroundStyle(Theme.textSecondary)
+            .countsLayout(countsBody)
     }
 }
 
 /// A track's length: the one its audio measures, then the one its source lists
 /// in the warning colour when core found them more than three seconds apart.
 struct TrackLengthText: View {
+    @CountsBody(TrackLengthText.self)
+    private var countsBody
+
     let length: BridgeDurationClock
     let listedLength: BridgeDurationClock?
 
@@ -157,6 +170,7 @@ struct TrackLengthText: View {
         }
         .themeText(.body)
         .monospacedDigit()
+        .countsLayout(countsBody)
     }
 }
 

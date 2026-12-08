@@ -2,6 +2,9 @@ import BaeKit
 import SwiftUI
 
 struct AppearanceSettingsTab: View {
+    @CountsBody(AppearanceSettingsTab.self)
+    private var countsBody
+
     @Environment(ConfigStore.self)
     private var configStore
     @Environment(Library.self)
@@ -30,6 +33,7 @@ struct AppearanceSettingsTab: View {
             }
             .formStyle(.settings)
         }
+        .countsLayout(countsBody)
     }
 
     private func setDetail(_ detail: BridgeAlbumHeadDetail) {

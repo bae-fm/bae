@@ -5,6 +5,9 @@ import SwiftUI
 /// everyone bae knows, then, once one is picked, both people and the page
 /// they become, and which of the two names the page keeps.
 struct MacPersonMerge: View {
+    @CountsBody(MacPersonMerge.self)
+    private var countsBody
+
     let personId: String
     let personName: String
     let onClose: () -> Void
@@ -59,6 +62,7 @@ struct MacPersonMerge: View {
             }
         }
         .onDisappear { merging?.cancel() }
+        .countsLayout(countsBody)
     }
 
     // MARK: - Finding the other person

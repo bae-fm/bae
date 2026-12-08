@@ -6,6 +6,9 @@ import SwiftUI
 /// and the catalog records they link to. Save writes the other names the
 /// person changed in one write; pictures write as the person makes them.
 struct MacPersonEditor: View {
+    @CountsBody(MacPersonEditor.self)
+    private var countsBody
+
     let personId: String
     let onClose: () -> Void
     /// The library language the fields start in; the library's first when
@@ -118,6 +121,7 @@ struct MacPersonEditor: View {
                 )
             }
         }
+        .countsLayout(countsBody)
     }
 
     /// The form's rows above its buttons, once the person's head is read.
@@ -271,6 +275,9 @@ private struct MenuAsk: Hashable {
 
 /// The kept pictures of one person, read live.
 private struct PersonPicturesReader: View {
+    @CountsBody(PersonPicturesReader.self)
+    private var countsBody
+
     let personId: String
     let onBrowse: () -> Void
     @Environment(PersonEditorReads.self)
@@ -290,19 +297,26 @@ private struct PersonPicturesReader: View {
                 }
             }
         )
+        .countsLayout(countsBody)
     }
 }
 
 /// The edit text of the library language the fields show, read here so a new
 /// text redraws only the fields it fills.
 private struct EditTextsReader<Content: View>: View {
+    @CountsBody(EditTextsReader.self)
+    private var countsBody
+
     let reader: PersonEditReader
     @ViewBuilder
     let content: (BridgePersonEditText) -> Content
 
     var body: some View {
-        if let text = reader.text {
-            content(text)
+        Group {
+            if let text = reader.text {
+                content(text)
+            }
         }
+        .countsLayout(countsBody)
     }
 }

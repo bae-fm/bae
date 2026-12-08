@@ -7,6 +7,9 @@ import SwiftUI
 /// the sheet says about the key it was given, such as why S3 storage refused
 /// it.
 struct MacS3KeyFields<Above: View>: View {
+    @CountsBody(MacS3KeyFields.self)
+    private var countsBody
+
     @Binding
     var accessKey: String
     @Binding
@@ -59,5 +62,6 @@ struct MacS3KeyFields<Above: View>: View {
             }
         }
         .onAppear { focused = accessKey.isEmpty ? .accessKey : .secretKey }
+        .countsLayout(countsBody)
     }
 }

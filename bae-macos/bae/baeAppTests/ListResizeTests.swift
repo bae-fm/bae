@@ -42,15 +42,15 @@ struct ListResizeTests {
                 Text("Row \(index)").frame(height: 30)
             }
             .environment(BugReports.recording())
-            .environment(\.motionRecorder, recorder)
+            .motionRecorder(recorder)
             .frame(maxWidth: .infinity, maxHeight: .infinity),
             size: Self.size
         ) { window, host in
             try await SnapshotTestSupport.settle(host)
-            let before = recorder.count(of: .browseListBody)
+            let before = try recorder.viewWork.bodies(of: "BrowseList")
             try await HostedResize.shorten(window, steps: 30, stride: 5)
             try await SnapshotTestSupport.settle(host)
-            let reruns = recorder.count(of: .browseListBody) - before
+            let reruns = try recorder.viewWork.bodies(of: "BrowseList") - before
             #expect(
                 reruns == 0,
                 "the list's body ran \(reruns) times for 30 steps"
@@ -103,16 +103,17 @@ struct ListResizeTests {
         try await HostedInApp.hosting(
             HistoryContent()
                 .environment(history)
-                .environment(\.motionRecorder, recorder)
+                .motionRecorder(recorder)
                 .frame(maxWidth: .infinity, maxHeight: .infinity),
             size: Self.size
         ) { window, host in
             try await Wait.until { history.list?.count != nil }
             try await SnapshotTestSupport.settle(host)
-            let before = recorder.count(of: .historyPlaysBody)
+            let before = try recorder.viewWork.bodies(of: "HistoryPlays")
             try await HostedResize.shorten(window, steps: 30, stride: 5)
             try await SnapshotTestSupport.settle(host)
-            let reruns = recorder.count(of: .historyPlaysBody) - before
+            let reruns =
+                try recorder.viewWork.bodies(of: "HistoryPlays") - before
             #expect(
                 reruns == 0,
                 "the plays' body ran \(reruns) times for 30 steps"

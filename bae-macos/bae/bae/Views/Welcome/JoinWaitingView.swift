@@ -7,6 +7,9 @@ import SwiftUI
 /// other state the library's name over what the join is doing, with Cancel
 /// until the request may have been sent.
 struct JoinWaitingView: View {
+    @CountsBody(JoinWaitingView.self)
+    private var countsBody
+
     let invite: BridgeInviteInfo
     let status: BridgeBootstrapStatus?
     let steps: LatestSource<BridgeBootstrapStep>?
@@ -15,35 +18,38 @@ struct JoinWaitingView: View {
     let onCancel: () -> Void
 
     var body: some View {
-        if case .waitingForApproval(let confirmation) = status {
-            MacStep(String(localized: "Tell \(invite.inviter) this code")) {
-                MacMatchCode(
-                    code: confirmation,
-                    waiting: String(
-                        localized:
-                            "Waiting for \(invite.inviter) to let you in…"
+        Group {
+            if case .waitingForApproval(let confirmation) = status {
+                MacStep(String(localized: "Tell \(invite.inviter) this code")) {
+                    MacMatchCode(
+                        code: confirmation,
+                        waiting: String(
+                            localized:
+                                "Waiting for \(invite.inviter) to let you in…"
+                        )
                     )
-                )
+                }
             }
-        }
-        else {
-            MacStep(invite.libraryName) {
-                VStack(spacing: ThemeSpace.section) {
-                    if let status {
-                        MacProgressContainer(steps: steps) {
-                            BootstrapStatusView(status: status)
+            else {
+                MacStep(invite.libraryName) {
+                    VStack(spacing: ThemeSpace.section) {
+                        if let status {
+                            MacProgressContainer(steps: steps) {
+                                BootstrapStatusView(status: status)
+                            }
                         }
-                    }
-                    if let error {
-                        MacNotice(error: error)
-                    }
-                    if cancellable {
-                        MacStepActions {
-                            MacButton("Cancel", action: onCancel)
+                        if let error {
+                            MacNotice(error: error)
+                        }
+                        if cancellable {
+                            MacStepActions {
+                                MacButton("Cancel", action: onCancel)
+                            }
                         }
                     }
                 }
             }
         }
+        .countsLayout(countsBody)
     }
 }

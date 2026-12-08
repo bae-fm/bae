@@ -13,6 +13,9 @@ enum MacCoverTileLayout {
 /// number of audio files that hold it under the name. A click shows it in the
 /// preview and a double click opens it in the lightbox.
 struct MacCoverTile: View {
+    @CountsBody(MacCoverTile.self)
+    private var countsBody
+
     let picture: GalleryPicture
     let selected: Bool
     let onFocus: () -> Void
@@ -73,5 +76,6 @@ struct MacCoverTile: View {
                     onOpenLightbox()
                 }
         )
+        .countsLayout(countsBody)
     }
 }

@@ -5,6 +5,9 @@ import SwiftUI
 /// asked, which updates while the pane is open, and whether the person put the
 /// bar away for the session. The caller builds the pane from the two values.
 struct MacFindOnlineContainer: View {
+    @CountsBody(MacFindOnlineContainer.self)
+    private var countsBody
+
     @Environment(ConfigStore.self)
     private var configStore
     @Environment(UiStore.self)
@@ -22,5 +25,6 @@ struct MacFindOnlineContainer: View {
             ),
             { uiStore.dismissDiscogsNotice() }
         )
+        .countsLayout(countsBody)
     }
 }

@@ -6,12 +6,16 @@ import SwiftUI
 /// lands. It reads the list itself, so it follows the row as the query
 /// answers again.
 struct StorageListCell: View {
+    @CountsBody(StorageListCell.self)
+    private var countsBody
+
     let list: StorageList
     let position: Int
     let column: StorageTableColumn
 
     var body: some View {
         content
+            .countsLayout(countsBody)
     }
 
     @ViewBuilder

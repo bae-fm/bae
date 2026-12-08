@@ -5,6 +5,9 @@ import SwiftUI
 /// becomes their profile, then creates the library and goes on with the
 /// steps the create runs. Cancel returns to the first screen.
 struct CreateNameView: View {
+    @CountsBody(CreateNameView.self)
+    private var countsBody
+
     @State
     private var form: CreateLibraryForm
     let onCancel: () -> Void
@@ -53,5 +56,6 @@ struct CreateNameView: View {
             }
         }
         .onDisappear { form.cancel() }
+        .countsLayout(countsBody)
     }
 }

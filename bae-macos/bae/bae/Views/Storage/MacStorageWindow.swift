@@ -13,6 +13,9 @@ enum StorageManagerWindowSize {
 /// The Storage Manager window: the release list, and beside it, while the
 /// inspector is shown, the `Inspector` it hosts.
 struct MacStorageWindow<Inspector: View>: View {
+    @CountsBody(MacStorageWindow.self)
+    private var countsBody
+
     @Environment(StorageManagerStore.self)
     private var storageManagerStore
     @Environment(ReleaseEditor.self)
@@ -151,6 +154,7 @@ struct MacStorageWindow<Inspector: View>: View {
         .onDisappear {
             storageManagerStore.cancel()
         }
+        .countsLayout(countsBody)
     }
 
     private var releaseList: some View {

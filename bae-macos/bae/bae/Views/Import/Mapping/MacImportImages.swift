@@ -3,6 +3,9 @@ import SwiftUI
 
 /// The folder's images under their own ruled heading.
 struct MacImportImages: View {
+    @CountsBody(MacImportImages.self)
+    private var countsBody
+
     let images: [ImportImage]
 
     var body: some View {
@@ -10,5 +13,6 @@ struct MacImportImages: View {
             MacFormHeading(title: String(localized: "Images"))
             ImportMappingGallery(images: images)
         }
+        .countsLayout(countsBody)
     }
 }

@@ -5,6 +5,9 @@ import SwiftUI
 /// it where the modal has one, and `buttons` at the trailing edge, with a
 /// divider under them.
 struct MacModalHeader<Buttons: View>: View {
+    @CountsBody(MacModalHeader.self)
+    private var countsBody
+
     let title: Text
     var subtitle: String?
     var large = false
@@ -42,6 +45,7 @@ struct MacModalHeader<Buttons: View>: View {
             content
             MacHairline()
         }
+        .countsLayout(countsBody)
     }
 
     private var content: some View {

@@ -5,6 +5,9 @@ import SwiftUI
 /// product, each source's album cards so far, then a line for each source
 /// still searching or failed.
 struct FindOnlineSearchResults: View {
+    @CountsBody(FindOnlineSearchResults.self)
+    private var countsBody
+
     let search: TypedSearch
     let isImporting: Bool
     let loadingPick: LoadingPick?
@@ -36,6 +39,7 @@ struct FindOnlineSearchResults: View {
             }
             results
         }
+        .countsLayout(countsBody)
     }
 
     private var results: some View {

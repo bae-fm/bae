@@ -2,6 +2,9 @@ import SwiftUI
 
 @MainActor
 public struct PauseBetweenSidesToggle: View {
+    @CountsBody(PauseBetweenSidesToggle.self)
+    private var countsBody
+
     private let configStore: ConfigStore
     private let setEnabled: @Sendable (Bool) async throws -> Void
     /// Takes the error, not a rendered line: whether a failure is worth showing
@@ -19,6 +22,8 @@ public struct PauseBetweenSidesToggle: View {
     }
 
     public var body: some View {
+        // swiftlint:disable:next redundant_discardable_let
+        let _ = countsBody
         MacRow("Pause between sides and discs") {
             MacSwitch("Pause between sides and discs", isOn: binding)
         }

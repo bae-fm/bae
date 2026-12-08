@@ -2,6 +2,9 @@ import BaeKit
 import SwiftUI
 
 struct PreviewOverlay: View {
+    @CountsBody(PreviewOverlay.self)
+    private var countsBody
+
     @Environment(PreviewAudio.self)
     var previewAudio
     /// The previewed file's name, as core shows it.
@@ -52,5 +55,6 @@ struct PreviewOverlay: View {
                 .background(Theme.surface)
             },
         )
+        .countsLayout(countsBody)
     }
 }

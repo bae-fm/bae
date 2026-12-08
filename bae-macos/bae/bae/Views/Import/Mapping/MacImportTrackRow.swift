@@ -4,6 +4,9 @@ import SwiftUI
 /// One row of the release editor's track table: what plays the track, its
 /// place, and its title and artists, which edit in place.
 struct MacImportTrackRow: View {
+    @CountsBody(MacImportTrackRow.self)
+    private var countsBody
+
     let row: BridgeTrackTableRow
     let editingCommands: EditingCommitCommands
     let actions: ReleaseTrackTableActions
@@ -11,16 +14,10 @@ struct MacImportTrackRow: View {
     /// open.
     let artistSearch: ArtistSearchOpener
 
-    @Environment(\.motionRecorder)
-    private var motionRecorder
-
     var body: some View {
-        #if DEBUG
-            motionRecorder?.did(.trackRowBody)
-        #endif
         // The columns' widths come from the row's own width in the layout's
         // pass, so the cells land under the header's.
-        return TrackColumnsLayout {
+        TrackColumnsLayout {
             sourceCell
             ReleaseMetadataTrackRow(
                 track: row.track,
@@ -41,6 +38,7 @@ struct MacImportTrackRow: View {
                 ? Theme.accentSoft : .clear
         )
         .overlay(alignment: .top) { MacHairline() }
+        .countsLayout(countsBody)
     }
 
     /// The file or CUE slice that supplies this track's audio.

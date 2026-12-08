@@ -5,6 +5,9 @@ import SwiftUI
 /// the section's name and the person's name over the same rows the section
 /// shows. The list's count and rows come from core's reads of the section.
 struct MacPersonSeeAll: View {
+    @CountsBody(MacPersonSeeAll.self)
+    private var countsBody
+
     let seeAll: PersonSeeAll
 
     @Environment(Library.self)
@@ -18,14 +21,9 @@ struct MacPersonSeeAll: View {
     /// changes this count.
     @State
     private var columns: Int?
-    @Environment(\.motionRecorder)
-    private var motionRecorder
 
     var body: some View {
-        #if DEBUG
-            motionRecorder?.did(.personSeeAllBody)
-        #endif
-        return ScrollView {
+        ScrollView {
             LazyVStack(alignment: .leading, spacing: ThemeSpace.section) {
                 VStack(alignment: .leading, spacing: ThemeSpace.inline) {
                     Text(seeAll.section.title)
@@ -60,5 +58,6 @@ struct MacPersonSeeAll: View {
             reads: library.personReads,
             onError: { [uiStore] in uiStore.showError($0) }
         )
+        .countsLayout(countsBody)
     }
 }

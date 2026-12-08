@@ -77,6 +77,9 @@ struct SettingsFormStyle: FormStyle {
 /// One section: its heading, its rows in a box, and under it its footer: a
 /// note, or a row of buttons (`MacSheetFooter`).
 private struct SettingsFormSection: View {
+    @CountsBody(SettingsFormSection.self)
+    private var countsBody
+
     let section: SectionConfiguration
 
     var body: some View {
@@ -113,5 +116,6 @@ private struct SettingsFormSection: View {
                 }
             }
         }
+        .countsLayout(countsBody)
     }
 }

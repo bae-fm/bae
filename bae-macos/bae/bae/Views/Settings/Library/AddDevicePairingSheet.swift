@@ -8,6 +8,9 @@ import SwiftUI
 /// number to compare, and once the device is in the sheet says so. Closing
 /// it ends the pairing.
 struct AddDevicePairingSheet: View {
+    @CountsBody(AddDevicePairingSheet.self)
+    private var countsBody
+
     @Environment(MembershipStore.self)
     private var store
     @Environment(Sync.self)
@@ -36,6 +39,7 @@ struct AddDevicePairingSheet: View {
         .onChange(of: pairing.face(in: store)) { _, face in
             if face == .declined { onDismiss() }
         }
+        .countsLayout(countsBody)
     }
 }
 
@@ -44,6 +48,9 @@ struct AddDevicePairingSheet: View {
 /// added; or until then the code to scan or type, a spinner while it starts,
 /// or why it couldn't.
 struct AddDeviceSheetContent: View {
+    @CountsBody(AddDeviceSheetContent.self)
+    private var countsBody
+
     let phase: AddDevicePairing.Phase
     let face: AddDeviceFace
     let busy: Bool
@@ -53,38 +60,41 @@ struct AddDeviceSheetContent: View {
     let onDismiss: () -> Void
 
     var body: some View {
-        if case .request(let deviceName, let confirmation) = face {
-            MacSheet(
-                "\(deviceName) wants to join",
-                message: "Add it if its screen shows this code:",
-                width: 440
-            ) {
-                VStack(alignment: .leading, spacing: ThemeSpace.group) {
-                    MacMatchCode(code: confirmation, dialog: true)
-                    if let error {
-                        MacNotice(error: error)
+        Group {
+            if case .request(let deviceName, let confirmation) = face {
+                MacSheet(
+                    "\(deviceName) wants to join",
+                    message: "Add it if its screen shows this code:",
+                    width: 440
+                ) {
+                    VStack(alignment: .leading, spacing: ThemeSpace.group) {
+                        MacMatchCode(code: confirmation, dialog: true)
+                        if let error {
+                            MacNotice(error: error)
+                        }
+                    }
+                } footer: {
+                    MacSheetFooter {
+                        MacButton("Decline", action: onDecline)
+                            .disabled(busy)
+                        MacButton("Add", kind: .primary, action: onApprove)
+                            .keyboardShortcut(.defaultAction)
+                            .disabled(busy)
                     }
                 }
-            } footer: {
-                MacSheetFooter {
-                    MacButton("Decline", action: onDecline)
-                        .disabled(busy)
-                    MacButton("Add", kind: .primary, action: onApprove)
-                        .keyboardShortcut(.defaultAction)
-                        .disabled(busy)
+            }
+            else {
+                MacSheet("Add a device", width: 440) {
+                    content
+                } footer: {
+                    MacSheetFooter {
+                        MacButton("Done", kind: .primary, action: onDismiss)
+                            .keyboardShortcut(.defaultAction)
+                    }
                 }
             }
         }
-        else {
-            MacSheet("Add a device", width: 440) {
-                content
-            } footer: {
-                MacSheetFooter {
-                    MacButton("Done", kind: .primary, action: onDismiss)
-                        .keyboardShortcut(.defaultAction)
-                }
-            }
-        }
+        .countsLayout(countsBody)
     }
 
     @ViewBuilder

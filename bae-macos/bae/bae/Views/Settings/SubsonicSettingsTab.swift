@@ -2,6 +2,9 @@ import BaeKit
 import SwiftUI
 
 struct SubsonicSettingsTab: View {
+    @CountsBody(SubsonicSettingsTab.self)
+    private var countsBody
+
     @Environment(SubsonicServer.self)
     private var subsonic
     @Environment(SubsonicStore.self)
@@ -26,6 +29,7 @@ struct SubsonicSettingsTab: View {
         .task(id: store.view.networks) {
             names = NetworkNames.current()
         }
+        .countsLayout(countsBody)
     }
 }
 
@@ -35,6 +39,9 @@ struct SubsonicSettingsTab: View {
 /// is what the server is doing, and why it is not running is shown where it
 /// is fixed. Every field saves on Return or on leaving it.
 struct SubsonicSettingsContent: View {
+    @CountsBody(SubsonicSettingsContent.self)
+    private var countsBody
+
     let subsonic: SubsonicServer
     /// What the server is doing, the networks to choose from and whether a
     /// password is saved.
@@ -60,6 +67,7 @@ struct SubsonicSettingsContent: View {
         SettingsPane(.subsonic) {
             form
         }
+        .countsLayout(countsBody)
     }
 
     private var form: some View {
@@ -342,6 +350,9 @@ extension SubsonicSettingsContent {
 /// A settings row with a second line under its title, and a control at the
 /// trailing edge.
 struct SubsonicFieldRow<Second: View, Control: View>: View {
+    @CountsBody(SubsonicFieldRow.self)
+    private var countsBody
+
     let title: LocalizedStringKey
     @ViewBuilder
     let second: Second
@@ -365,11 +376,15 @@ struct SubsonicFieldRow<Second: View, Control: View>: View {
             Spacer(minLength: 0)
             control
         }
+        .countsLayout(countsBody)
     }
 }
 
 /// A row's second line when something is wrong at that row.
 struct DangerNote: View {
+    @CountsBody(DangerNote.self)
+    private var countsBody
+
     let text: LocalizedStringKey
 
     init(_ text: LocalizedStringKey) {
@@ -380,5 +395,6 @@ struct DangerNote: View {
         Text(text)
             .themeText(.detail)
             .foregroundStyle(Theme.danger)
+            .countsLayout(countsBody)
     }
 }

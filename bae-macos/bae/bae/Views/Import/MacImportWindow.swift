@@ -2,6 +2,9 @@ import BaeKit
 import SwiftUI
 
 struct MacImportWindow: View {
+    @CountsBody(MacImportWindow.self)
+    private var countsBody
+
     /// End the window's active field edit before a metadata source replaces
     /// the candidate draft.
     let endEditing: () -> Void
@@ -129,6 +132,7 @@ struct MacImportWindow: View {
                 ]
             )
         }
+        .countsLayout(countsBody)
     }
 
     /// Stop watching `path`. Its candidates leave the selection in the same

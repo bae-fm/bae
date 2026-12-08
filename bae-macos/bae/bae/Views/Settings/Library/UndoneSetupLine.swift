@@ -7,6 +7,9 @@ private let logger = Logger.bae("UndoneSetupLine")
 /// A storage setup that ended undone with no setup screen there to hear it,
 /// such as one bae was stopped partway through: why, and Dismiss.
 struct UndoneSetupLine: View {
+    @CountsBody(UndoneSetupLine.self)
+    private var countsBody
+
     @Environment(SyncStatusStore.self)
     private var status
     @Environment(Sync.self)
@@ -19,6 +22,8 @@ struct UndoneSetupLine: View {
     private var dismissTask: Task<Void, Never>?
 
     var body: some View {
+        // swiftlint:disable:next redundant_discardable_let
+        let _ = countsBody
         if let undone = status.snapshot?.undoneSetup,
             let error = DisplayError(undone.error)
         {

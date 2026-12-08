@@ -5,6 +5,9 @@ import SwiftUI
 /// and is named for it. It reads the title of the place it goes back to
 /// itself, so the Library's body doesn't redraw as that title changes.
 struct MacLibraryBack: View {
+    @CountsBody(MacLibraryBack.self)
+    private var countsBody
+
     @Environment(LibraryBrowseSession.self)
     private var session
     @Environment(UiStore.self)
@@ -36,6 +39,7 @@ struct MacLibraryBack: View {
             }
         }
         .onDisappear { reader.close() }
+        .countsLayout(countsBody)
     }
 
     /// The name of `target`: the view's or the person's, known already, or the

@@ -7,6 +7,9 @@ import SwiftUI
 /// was wrong. Once the person presses Pair, the field and Pair turn off and
 /// the sheet shows Pairing… until core asks again or the cast ends.
 struct CastCodeSheet: View {
+    @CountsBody(CastCodeSheet.self)
+    private var countsBody
+
     let sheet: CastStart.CodeSheet
     let onPair: (String) -> Void
     let onCancel: () -> Void
@@ -62,6 +65,7 @@ struct CastCodeSheet: View {
         // Core asks again once the code it was sent fails.
         .onChange(of: sheet.pairing) { editedSinceAsked = false }
         .onChange(of: code) { editedSinceAsked = true }
+        .countsLayout(countsBody)
     }
 
     @ViewBuilder

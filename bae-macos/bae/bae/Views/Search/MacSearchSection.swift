@@ -4,6 +4,9 @@ import SwiftUI
 /// The label that heads a section of search results, such as Albums or
 /// Tracks.
 struct MacSearchSection: View {
+    @CountsBody(MacSearchSection.self)
+    private var countsBody
+
     let title: LocalizedStringKey
 
     init(_ title: LocalizedStringKey) {
@@ -16,5 +19,6 @@ struct MacSearchSection: View {
             .padding(.horizontal, ThemeSpace.related)
             .padding(.top, ThemeSpace.group)
             .padding(.bottom, ThemeSpace.related)
+            .countsLayout(countsBody)
     }
 }

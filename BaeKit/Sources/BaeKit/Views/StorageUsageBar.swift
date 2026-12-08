@@ -5,6 +5,9 @@ import SwiftUI
 /// with `gap` between neighbours. VoiceOver reads it as one image, labelled
 /// with each kind and its size.
 public struct StorageUsageBar: View {
+    @CountsBody(StorageUsageBar.self)
+    private var countsBody
+
     private let usage: StorageUsage
 
     /// The space between two neighbouring segments.
@@ -34,6 +37,7 @@ public struct StorageUsageBar: View {
                     .joined(separator: ", ")
             )
         )
+        .countsLayout(countsBody)
     }
 }
 

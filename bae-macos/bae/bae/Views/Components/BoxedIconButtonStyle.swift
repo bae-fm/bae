@@ -49,6 +49,9 @@ struct BoxedIconButtonStyle: ButtonStyle {
 /// The face of a boxed icon button around `label`: what the style draws, for
 /// a button that is a menu's label and has no button style of its own.
 struct BoxedIconFace<Label: View>: View {
+    @CountsBody(BoxedIconFace.self)
+    private var countsBody
+
     let size: BoxedIconButtonStyle.Size
     let isPressed: Bool
     @ViewBuilder
@@ -87,5 +90,6 @@ struct BoxedIconFace<Label: View>: View {
             .opacity(isPressed ? 0.6 : 1)
             .contentShape(Rectangle())
             .onHover { hovering = $0 }
+            .countsLayout(countsBody)
     }
 }

@@ -4,6 +4,9 @@ import SwiftUI
 /// The words every list of the release editor adds an entry with: a plus and
 /// the words, in the accent.
 struct AddEntryLabel: View {
+    @CountsBody(AddEntryLabel.self)
+    private var countsBody
+
     let words: String
 
     var body: some View {
@@ -14,5 +17,6 @@ struct AddEntryLabel: View {
                 .themeText(.body)
         }
         .foregroundStyle(Theme.accent)
+        .countsLayout(countsBody)
     }
 }

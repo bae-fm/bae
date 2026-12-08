@@ -2,6 +2,9 @@ import BaeKit
 import SwiftUI
 
 struct MacAlbumArtistField: View {
+    @CountsBody(MacAlbumArtistField.self)
+    private var countsBody
+
     /// How wide the closed field draws: its value's width on a header line, the
     /// full column in a table.
     enum Width {
@@ -58,6 +61,7 @@ struct MacAlbumArtistField: View {
             )
         }
         .padding(.leading, -FieldChrome.inlineHorizontalPadding)
+        .countsLayout(countsBody)
     }
 
     /// What assistive technology calls the field: the words it shows, its

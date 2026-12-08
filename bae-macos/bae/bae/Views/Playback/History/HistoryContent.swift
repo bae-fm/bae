@@ -7,6 +7,9 @@ import SwiftUI
 /// which the list's count carries; with no plays, the choice sits under the
 /// line that says so.
 struct HistoryContent: View {
+    @CountsBody(HistoryContent.self)
+    private var countsBody
+
     @Environment(HistoryStore.self)
     private var store
     @Environment(UiStore.self)
@@ -63,6 +66,7 @@ struct HistoryContent: View {
             retryRead.cancel()
             store.cancel()
         }
+        .countsLayout(countsBody)
     }
 }
 
@@ -120,6 +124,9 @@ struct HistoryMenu {
 /// with the choice of whose plays under it, which `choose` takes as the
 /// person's member id, or `nil` for everyone's.
 struct HistoryEmpty: View {
+    @CountsBody(HistoryEmpty.self)
+    private var countsBody
+
     let menu: HistoryMenu
     let choose: (String?) -> Void
 
@@ -128,12 +135,16 @@ struct HistoryEmpty: View {
             menu.inlineMenu(action: true, choose: choose)
         }
         .frame(maxHeight: .infinity)
+        .countsLayout(countsBody)
     }
 }
 
 /// History's plays as rows under their days' headings, each row on screen
 /// keeping the list loading it.
 private struct HistoryPlays: View {
+    @CountsBody(HistoryPlays.self)
+    private var countsBody
+
     let list: HistoryList
     /// The list the plays' tracks are picked in: History under its filter.
     let tracks: BridgeTrackList
@@ -145,19 +156,14 @@ private struct HistoryPlays: View {
 
     @State
     private var fit = ListScreenFit()
-    @Environment(\.motionRecorder)
-    private var motionRecorder
     @Environment(\.currentMoment)
     private var currentMoment
 
     var body: some View {
-        #if DEBUG
-            motionRecorder?.did(.historyPlaysBody)
-        #endif
         // Read once, so every day heading words Today and Yesterday against
         // the same moment.
         let now = currentMoment
-        return ScrollView {
+        ScrollView {
             LazyVStack(alignment: .leading, spacing: ThemeSpace.hairline) {
                 ForEach(0..<list.positionCount, id: \.self) { index in
                     row(at: index, now: now)
@@ -181,6 +187,7 @@ private struct HistoryPlays: View {
         .scrollIndicators(.never)
         .measuresScreen(into: fit, of: list)
         .clearsPicksWhenShown()
+        .countsLayout(countsBody)
     }
 
     @ViewBuilder
@@ -213,6 +220,9 @@ private struct HistoryPlays: View {
 /// track's length and rating. The person picks plays together and drags the
 /// tracks out; a double-click opens the track's album at the track.
 private struct HistoryPlayRow: View {
+    @CountsBody(HistoryPlayRow.self)
+    private var countsBody
+
     let play: BridgeHistoryPlay
     /// The width of the column the play's time hangs in.
     let timeWidth: CGFloat
@@ -242,5 +252,6 @@ private struct HistoryPlayRow: View {
         .opensAlbumOnDoubleClick(play.track)
         .picksTrack(play.track.trackId, in: tracks)
         .listedTrackMenu(play.track, picksIn: tracks)
+        .countsLayout(countsBody)
     }
 }

@@ -5,6 +5,9 @@ import SwiftUI
 /// identify run and its matches, and Search, the typed-search form and its
 /// results. Collapsing Automatic does not cancel its run.
 struct MacFindOnline: View {
+    @CountsBody(MacFindOnline.self)
+    private var countsBody
+
     let state: ImportSearchState
     /// Leave the pane. `nil` for a surface that owns its own way out.
     let onBack: (() -> Void)?
@@ -160,6 +163,7 @@ struct MacFindOnline: View {
                     )
             }
         }
+        .countsLayout(countsBody)
     }
 
     /// Above both sections, since neither asked Discogs; once dismissed it

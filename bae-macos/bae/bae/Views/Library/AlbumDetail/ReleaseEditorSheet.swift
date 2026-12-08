@@ -4,6 +4,9 @@ import SwiftUI
 /// The library's presentation of the one release editor, opened by the album
 /// detail's Edit… item.
 struct ReleaseEditorSheet: View {
+    @CountsBody(ReleaseEditorSheet.self)
+    private var countsBody
+
     let displayName: String
     let onClose: @MainActor @Sendable () -> Void
     /// The save landed; receives the album the release is on after it.
@@ -70,6 +73,7 @@ struct ReleaseEditorSheet: View {
         // However the sheet goes, its work stops; what it did not save goes
         // with its session.
         .onDisappear { session.cancelTasks() }
+        .countsLayout(countsBody)
     }
 
     /// Play the release from `trackId`, as a row of its album does.

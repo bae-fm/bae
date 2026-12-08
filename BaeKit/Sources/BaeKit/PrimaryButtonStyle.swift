@@ -42,6 +42,9 @@ public struct PrimaryButtonStyle: ButtonStyle {
     }
 
     private struct Face: View {
+        @CountsBody(Face.self)
+        private var countsBody
+
         let configuration: ButtonStyleConfiguration
         let fill: Color
         let height: CGFloat
@@ -65,6 +68,7 @@ public struct PrimaryButtonStyle: ButtonStyle {
                 .contentShape(shape)
                 .compositingGroup()
                 .opacity(enabled ? 1 : ThemeOpacity.off)
+                .countsLayout(countsBody)
         }
     }
 }

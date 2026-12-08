@@ -7,9 +7,13 @@ import SwiftUI
 /// `ScrimWindow`. A system sheet (`MacSheet`) draws none: macOS dims the
 /// window it hangs from.
 public struct MacScrim: View {
+    @CountsBody(MacScrim.self)
+    private var countsBody
+
     public init() {}
 
     public var body: some View {
         Theme.scrim.ignoresSafeArea()
+            .countsLayout(countsBody)
     }
 }

@@ -5,6 +5,9 @@ import SwiftUI
 /// inside the scroll so it scrolls with the results. A typed search's table
 /// has no identifier columns.
 struct ReleaseGroupListView<Trailing: View>: View {
+    @CountsBody(ReleaseGroupListView.self)
+    private var countsBody
+
     let groups: [ReleaseGroup]
     let isImporting: Bool
     /// What the candidate's own text agrees with about each release, keyed by
@@ -29,12 +32,16 @@ struct ReleaseGroupListView<Trailing: View>: View {
                 trailing: trailing,
             )
         }
+        .countsLayout(countsBody)
     }
 }
 
 /// The list itself, for a scroll that holds more than the list — the ledger
 /// above it in the AUTOMATIC section.
 struct ReleaseGroupListContent<Trailing: View>: View {
+    @CountsBody(ReleaseGroupListContent.self)
+    private var countsBody
+
     let groups: [ReleaseGroup]
     /// Whether the rows a run's agreement set aside show on their cards.
     var showsNarrowedOut = false
@@ -74,12 +81,16 @@ struct ReleaseGroupListContent<Trailing: View>: View {
         }
         .padding(ThemeSpace.group)
         .frame(maxWidth: .infinity, alignment: .leading)
+        .countsLayout(countsBody)
     }
 }
 
 /// The album a section of a card's rows are pressings of: its own title, and
 /// its catalog's name opening its page there.
 struct AlbumSectionHeading: View {
+    @CountsBody(AlbumSectionHeading.self)
+    private var countsBody
+
     let album: BridgeAlbumHeading
 
     var body: some View {
@@ -92,12 +103,16 @@ struct AlbumSectionHeading: View {
         .padding(.top, ThemeSpace.related)
         .padding(.bottom, ThemeSpace.line)
         .padding(.leading, ThemeSpace.related)
+        .countsLayout(countsBody)
     }
 }
 
 /// A line of words under a found pressing's row, set in to where the row's
 /// text starts: why the release was not picked, or what a source left out.
 struct MacPressingNote: View {
+    @CountsBody(MacPressingNote.self)
+    private var countsBody
+
     let text: String
     /// Whether the note says why the release found was not picked, in the
     /// warning colour; without it the note is tertiary.
@@ -108,12 +123,16 @@ struct MacPressingNote: View {
             .themeText(.detail)
             .foregroundStyle(warning ? Theme.warning : Theme.textTertiary)
             .padding(.leading, MacReleaseGroup.rowTextInset)
+            .countsLayout(countsBody)
     }
 }
 
 /// One release group: its card with the pressing rows beneath, on the table's
 /// grid.
 struct MacReleaseGroup: View {
+    @CountsBody(MacReleaseGroup.self)
+    private var countsBody
+
     /// Where a pressing row's text starts, from the group's leading edge.
     static let rowTextInset = MacPressingRow.horizontalPadding
 
@@ -146,13 +165,16 @@ struct MacReleaseGroup: View {
 
     /// A card all of whose rows were set aside shows only while they do.
     var body: some View {
-        let sections = shownSections
-        if sections.contains(where: { !$0.rows.isEmpty }) {
-            VStack(alignment: .leading, spacing: ThemeSpace.line) {
-                MacReleaseCard(group: group)
-                pressings(sections)
+        Group {
+            let sections = shownSections
+            if sections.contains(where: { !$0.rows.isEmpty }) {
+                VStack(alignment: .leading, spacing: ThemeSpace.line) {
+                    MacReleaseCard(group: group)
+                    pressings(sections)
+                }
             }
         }
+        .countsLayout(countsBody)
     }
 
     /// The group's pressing rows under the card, album by album, with the

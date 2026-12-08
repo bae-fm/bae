@@ -77,6 +77,9 @@
     /// with Copy details in its corner, shown under the pointer or keyboard
     /// focus.
     public struct MacErrorDetails: View {
+        @CountsBody(MacErrorDetails.self)
+        private var countsBody
+
         let detail: String
         let excerpt: String
         /// Whether the pointer is over the panel, which shows Copy details.
@@ -125,11 +128,15 @@
                 // The board's panel has 2 points of margin above it, on top of
                 // the alert's spacing.
                 .padding(.top, ThemeSpace.line)
+                .countsLayout(countsBody)
         }
     }
 
     /// A `MacErrorDetails` that follows the pointer.
     struct HoverErrorDetails: View {
+        @CountsBody(HoverErrorDetails.self)
+        private var countsBody
+
         let detail: String
         let excerpt: String
         @State
@@ -138,6 +145,7 @@
         var body: some View {
             MacErrorDetails(detail: detail, excerpt: excerpt, hover: hovering)
                 .onHover { hovering = $0 }
+                .countsLayout(countsBody)
         }
     }
 #endif

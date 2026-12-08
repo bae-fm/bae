@@ -6,6 +6,9 @@ import SwiftUI
 /// Retry reads the list again, and is offered unless core says making the
 /// same call again cannot get past the failure.
 struct ImportListFailedView: View {
+    @CountsBody(ImportListFailedView.self)
+    private var countsBody
+
     let failure: DisplayError
     let onRetry: () -> Void
 
@@ -17,5 +20,6 @@ struct ImportListFailedView: View {
             look: .centered,
             action: failure.retryAction(perform: onRetry)
         )
+        .countsLayout(countsBody)
     }
 }

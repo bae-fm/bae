@@ -98,6 +98,9 @@
     /// What a `MacButton` with a menu draws: the button of its kind, and bae's
     /// menu opening under it.
     struct MacMenuOpener<Label: View>: View {
+        @CountsBody(MacMenuOpener.self)
+        private var countsBody
+
         let kind: MacButtonKind
         let tinted: Bool
         let content: () -> [MacMenuEntry]
@@ -146,6 +149,7 @@
                     .accessibilityHidden(false)
                     .accessibilityAction(.default, open)
                 }
+                .countsLayout(countsBody)
         }
 
         private func open() {
@@ -170,6 +174,9 @@
     /// control fill holding the up-and-down chevron. It opens a menu over
     /// itself with the chosen option on its line and checked.
     public struct MacPopUpButton<Value: Hashable>: View {
+        @CountsBody(MacPopUpButton.self)
+        private var countsBody
+
         let label: Text
         @Binding
         var selection: Value
@@ -241,7 +248,7 @@
         public var body: some View {
             // An open menu shows the options this view has now.
             session?.update(menu.entries)
-            return button
+            return button.countsLayout(countsBody)
         }
 
         private var menu: MacMenu<Value> {

@@ -6,6 +6,9 @@ import SwiftUI
 /// starts, or asks for the S3 key first. A code that doesn't read, or a
 /// restore or join that failed, says so under the field.
 struct EnterCodeSheet: View {
+    @CountsBody(EnterCodeSheet.self)
+    private var countsBody
+
     @Bindable
     var form: BootstrapCodeForm
     let onCancel: () -> Void
@@ -58,5 +61,6 @@ struct EnterCodeSheet: View {
                 }
             }
         }
+        .countsLayout(countsBody)
     }
 }

@@ -4,6 +4,9 @@ import SwiftUI
 /// Details and Retry, which opens the read again. Shown under the context
 /// lane, whose rows the list has not read stay placeholders until it does.
 public struct UpcomingFailureRow: View {
+    @CountsBody(UpcomingFailureRow.self)
+    private var countsBody
+
     private let failure: DisplayError
     private let onRetry: () -> Void
 
@@ -22,5 +25,6 @@ public struct UpcomingFailureRow: View {
         )
         .padding(.vertical, ThemeSpace.group)
         .padding(.horizontal, ThemeSpace.inline)
+        .countsLayout(countsBody)
     }
 }

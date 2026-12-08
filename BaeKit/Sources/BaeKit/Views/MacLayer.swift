@@ -102,10 +102,15 @@
     /// A window's host type takes one (`HostingWindowController`), so no
     /// window of the app lacks a stack.
     public struct ModalHosted<Content: View>: View {
+        @CountsBody(ModalHosted.self)
+        private var countsBody
+
         let stack: ModalWindows
         let content: Content
 
         public var body: some View {
+            // swiftlint:disable:next redundant_discardable_let
+            let _ = countsBody
             content.environment(\.modalWindows, stack)
         }
     }

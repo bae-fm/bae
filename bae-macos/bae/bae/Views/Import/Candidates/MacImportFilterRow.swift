@@ -5,6 +5,9 @@ import SwiftUI
 /// the caller puts at its end. A click anywhere on the row puts the caret in
 /// the field.
 struct MacImportFilterRow<Trailing: View>: View {
+    @CountsBody(MacImportFilterRow.self)
+    private var countsBody
+
     @Binding
     var filterText: String
     /// Reads the count for the filter the field holds now; `nil` while
@@ -32,5 +35,6 @@ struct MacImportFilterRow<Trailing: View>: View {
         // The controls at the end keep their own clicks.
         .contentShape(Rectangle())
         .onTapGesture { filterFocused = true }
+        .countsLayout(countsBody)
     }
 }

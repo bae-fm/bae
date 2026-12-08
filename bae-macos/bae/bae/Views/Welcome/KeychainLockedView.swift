@@ -4,6 +4,9 @@ import SwiftUI
 /// Shown while the keychain refuses the library's key because the Mac is
 /// locked; `AppDelegate` retries on unlock, and the button retries by hand.
 struct KeychainLockedView: View {
+    @CountsBody(KeychainLockedView.self)
+    private var countsBody
+
     let onRetry: () -> Void
 
     var body: some View {
@@ -17,5 +20,6 @@ struct KeychainLockedView: View {
                     .keyboardShortcut(.defaultAction)
             }
         }
+        .countsLayout(countsBody)
     }
 }

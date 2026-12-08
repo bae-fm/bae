@@ -46,6 +46,9 @@ struct ImportListEntry {
 /// One row of the import list as a table cell hosts it: a folder group's
 /// header, a candidate's row, or a broken folder's row.
 struct ImportListEntryView: View {
+    @CountsBody(ImportListEntryView.self)
+    private var countsBody
+
     let entry: ImportListEntry
 
     var body: some View {
@@ -56,6 +59,7 @@ struct ImportListEntryView: View {
             .environment(\.importPercents, entry.environment.importPercents)
             .environment(entry.environment.outboxStore)
             .hostedAppearance(entry.environment.appearance)
+            .countsLayout(countsBody)
     }
 
     @ViewBuilder

@@ -3,11 +3,16 @@ import SwiftUI
 
 /// The bit-depth row for lossless presets: the source's depth, or 16-bit.
 struct PresetBitDepthRow: View {
+    @CountsBody(PresetBitDepthRow.self)
+    private var countsBody
+
     let preset: BridgeSavePreset
     let bitDepth: BridgeSaveBitDepth
     let update: (BridgeSavePreset) -> Void
 
     var body: some View {
+        // swiftlint:disable:next redundant_discardable_let
+        let _ = countsBody
         MacRow("Bit depth") {
             MacPopUpButton(
                 "Bit depth",

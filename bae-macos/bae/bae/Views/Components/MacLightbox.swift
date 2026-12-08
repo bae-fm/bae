@@ -83,6 +83,9 @@ private let lightboxStageTopInset =
     lightboxCloseButtonDiameter + 2 * ThemeSpace.group
 
 struct MacLightbox<Item: LightboxImage>: View {
+    @CountsBody(MacLightbox.self)
+    private var countsBody
+
     let place: LightboxPlace<Item>
     /// The current item's image as it loads, owned by whoever shows the
     /// lightbox.
@@ -202,6 +205,7 @@ struct MacLightbox<Item: LightboxImage>: View {
         }
         .onAppear { focused = true }
         .onDisappear { load.close() }
+        .countsLayout(countsBody)
     }
 
     /// The load of the current image, at this time of asking.

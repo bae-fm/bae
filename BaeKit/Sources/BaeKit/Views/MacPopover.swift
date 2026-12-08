@@ -94,6 +94,9 @@
     /// A popover's face: bae's raised colour with a hairline edge and an
     /// arrow, around the content.
     struct MacPopoverFace: View {
+        @CountsBody(MacPopoverFace.self)
+        private var countsBody
+
         let model: MacPopoverModel
 
         var body: some View {
@@ -126,6 +129,7 @@
                     }
                 }
                 .padding(MacPopoverMetrics.shadowRoom)
+                .countsLayout(countsBody)
         }
 
         private var arrowEdges: Edge.Set {
@@ -143,6 +147,9 @@
     /// A popover's face drawn in place, for captures and shots; the app's
     /// popovers draw it in a panel.
     public struct MacPopoverInPlace<Content: View>: View {
+        @CountsBody(MacPopoverInPlace.self)
+        private var countsBody
+
         let arrowSide: Edge
         let arrowOffset: CGFloat
         let content: Content
@@ -163,7 +170,7 @@
                 content: AnyView(content)
             )
             model.arrowOffset = arrowOffset
-            return MacPopoverFace(model: model)
+            return MacPopoverFace(model: model).countsLayout(countsBody)
         }
     }
 

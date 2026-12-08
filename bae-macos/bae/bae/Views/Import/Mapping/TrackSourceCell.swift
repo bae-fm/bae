@@ -5,6 +5,9 @@ import SwiftUI
 /// what the track plays from, a file whole or where its CUE sheet's slice
 /// starts in the file the sheet's caption names.
 struct TrackSourceCell: View {
+    @CountsBody(TrackSourceCell.self)
+    private var countsBody
+
     let source: BridgeTrackSource
     let audition: BridgeTrackAudition
     /// The track the row edits, which a library release's row plays from.
@@ -28,6 +31,7 @@ struct TrackSourceCell: View {
             }
             Spacer(minLength: 0)
         }
+        .countsLayout(countsBody)
     }
 
     @ViewBuilder

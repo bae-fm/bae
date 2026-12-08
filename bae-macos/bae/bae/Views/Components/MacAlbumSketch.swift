@@ -7,6 +7,9 @@ import SwiftUI
 /// shapes. It is the board's sketch: the head drawn at its own size, then
 /// shrunk into a box of 112 by 52 points.
 struct MacAlbumSketch: View {
+    @CountsBody(MacAlbumSketch.self)
+    private var countsBody
+
     let level: BridgeAlbumHeadDetail
 
     @Environment(\.accentChoice)
@@ -65,6 +68,7 @@ struct MacAlbumSketch: View {
         )
         .clipShape(RoundedRectangle(cornerRadius: ThemeRadius.control))
         .accessibilityHidden(true)
+        .countsLayout(countsBody)
     }
 
     private func bar(width: CGFloat, height: CGFloat, fill: some ShapeStyle)

@@ -12,6 +12,9 @@ enum SearchOverlaySpace {
 /// Reads the stores for `MacMainWindow` and holds what surrounds it: the
 /// layers over it, the search dropdown, the file importer and the alerts.
 struct MacMainWindowContainer: View {
+    @CountsBody(MacMainWindowContainer.self)
+    private var countsBody
+
     @Environment(Queue.self)
     var queue
     @Environment(Library.self)
@@ -266,6 +269,7 @@ struct MacMainWindowContainer: View {
         .sidePausePromptAlert(showError: { uiStore.showError($0) })
         // An import-audio shot ends with the library session, not a tab.
         .onDisappear { previewAudio.previewStop() }
+        .countsLayout(countsBody)
     }
 
     private func endEditing() {
@@ -282,31 +286,37 @@ struct MacMainWindowContainer: View {
 /// The window's lightbox once core's read says where it stands. It reads that
 /// itself, so a step through the images redraws only the lightbox's layer.
 private struct LightboxLayer: View {
+    @CountsBody(LightboxLayer.self)
+    private var countsBody
+
     let lightbox: PresentedLightbox
     let load: LightboxImageLoad
     let onDismiss: () -> Void
 
     var body: some View {
-        switch lightbox {
-        case .folder(let lightbox):
-            if let place = lightbox.place {
-                MacLightbox(
-                    place: place,
-                    load: load,
-                    onSelect: { lightbox.focus($0) },
-                    onDismiss: onDismiss
-                )
-            }
-        case .release(let gallery):
-            if let place = gallery.content.place {
-                MacLightbox(
-                    place: place,
-                    load: load,
-                    onSelect: { gallery.focus($0) },
-                    onDismiss: onDismiss
-                )
+        Group {
+            switch lightbox {
+            case .folder(let lightbox):
+                if let place = lightbox.place {
+                    MacLightbox(
+                        place: place,
+                        load: load,
+                        onSelect: { lightbox.focus($0) },
+                        onDismiss: onDismiss
+                    )
+                }
+            case .release(let gallery):
+                if let place = gallery.content.place {
+                    MacLightbox(
+                        place: place,
+                        load: load,
+                        onSelect: { gallery.focus($0) },
+                        onDismiss: onDismiss
+                    )
+                }
             }
         }
+        .countsLayout(countsBody)
     }
 }
 

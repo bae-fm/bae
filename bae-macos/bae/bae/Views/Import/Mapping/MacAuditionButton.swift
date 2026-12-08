@@ -4,6 +4,9 @@ import SwiftUI
 /// The Play button of a source in the import, and the Stop button that
 /// replaces it while the second player plays that source.
 struct MacAuditionButton: View {
+    @CountsBody(MacAuditionButton.self)
+    private var countsBody
+
     let isPlaying: Bool
     var height: CGFloat?
     let action: () -> Void
@@ -26,5 +29,6 @@ struct MacAuditionButton: View {
         .buttonStyle(.accentPlain)
         .help(label)
         .accessibilityLabel(label)
+        .countsLayout(countsBody)
     }
 }

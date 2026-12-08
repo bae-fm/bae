@@ -8,6 +8,9 @@ import SwiftUI
 /// label names it; its label names it to assistive technology.
 /// `multiline` is for a field of several lines; `invalid` turns its edge red.
 struct BoxedField<Focus: Hashable>: View {
+    @CountsBody(BoxedField.self)
+    private var countsBody
+
     /// Who owns the field's focus: the field itself, or a caller that moves
     /// the focus between its fields. Either way one value says whether the
     /// field is focused, and the ring draws from it.
@@ -34,24 +37,27 @@ struct BoxedField<Focus: Hashable>: View {
     private static var multilineMinHeight: CGFloat { 3 * 20 }
 
     var body: some View {
-        let chrome = FieldChrome(
-            focused: isFocused,
-            style: multiline ? .boxedMultiline : .boxed,
-            invalid: invalid
-        )
-        let box =
-            focusedField
-            .frame(
-                minHeight: multiline ? Self.multilineMinHeight : nil,
-                alignment: .topLeading
+        Group {
+            let chrome = FieldChrome(
+                focused: isFocused,
+                style: multiline ? .boxedMultiline : .boxed,
+                invalid: invalid
             )
-            .modifier(chrome)
-        if let placeholder {
-            box.accessibilityLabel(Text(placeholder))
+            let box =
+                focusedField
+                .frame(
+                    minHeight: multiline ? Self.multilineMinHeight : nil,
+                    alignment: .topLeading
+                )
+                .modifier(chrome)
+            if let placeholder {
+                box.accessibilityLabel(Text(placeholder))
+            }
+            else {
+                box
+            }
         }
-        else {
-            box
-        }
+        .countsLayout(countsBody)
     }
 
     private var isFocused: Bool {
