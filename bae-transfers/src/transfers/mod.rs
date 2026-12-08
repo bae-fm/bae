@@ -176,31 +176,6 @@ impl Transfers {
         self.tasks.close().await;
     }
 
-    /// A file operation owns its rollback even when its caller disappears. A
-    /// panic in it is reported as a bug and fails it as something that went
-    /// wrong; an operation whose rollback must run on a panic catches it
-    /// before the rollback, as a pin does. `operation` starts the work,
-    /// handed a token of its own that closing the transfers cancels.
-    async fn run_file_operation<T, Fut>(
-        &self,
-        name: &'static str,
-        operation: impl FnOnce(CancellationToken) -> Fut,
-    ) -> Result<T, TransferError>
-    where
-        T: Send + 'static,
-        Fut: Future<Output = Result<T, TransferError>> + Send + 'static,
-    {
-        self.tasks
-            .run_tracked(name, operation, move |caught| {
-                let result = caught.unwrap_or_else(|bug| Err(bug.into()));
-                if let Err(error) = &result {
-                    tracing::error!(operation = name, %error, "file operation failed");
-                }
-                result
-            })
-            .await?
-    }
-
     /// Run `task` on the runtime and hand how it ended, its value or its
     /// panic, reported first, to `end` ([`Diagnostics::spawn_ending`]). The
     /// running operation a cancel aborts, whose outcome is what `end`
@@ -377,5 +352,23 @@ impl Transfers {
         feed: pin_transfer::TransferProgressFeed,
     ) -> Result<(), TransferError> {
         self.drive_pin(release_id, feed).await
+    }
+}
+
+/// How a file operation the task set ran ends for its caller: its result,
+/// or a panic in it as something that went wrong. A file operation owns its
+/// rollback even when its caller disappears, so it runs on the task set
+/// ([`OwnedTasks::run_tracked`]), handed a token of its own that closing the
+/// transfers cancels; an operation whose rollback must run on a panic
+/// catches it before the rollback, as a pin does. bae logs a failed one.
+fn file_operation_end<T>(
+    name: &'static str,
+) -> impl FnOnce(Result<Result<T, TransferError>, Bug>) -> Result<T, TransferError> {
+    move |caught| {
+        let result = caught.unwrap_or_else(|bug| Err(bug.into()));
+        if let Err(error) = &result {
+            tracing::error!(operation = name, %error, "file operation failed");
+        }
+        result
     }
 }

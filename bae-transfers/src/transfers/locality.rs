@@ -166,10 +166,15 @@ impl Transfers {
         let store = self.store.clone();
         let selection = release_ids.to_vec();
         let unpinned = self
-            .run_file_operation("unpin releases", move |_closing| async move {
-                Ok(crate::storage_moves::unpin_releases(&store, selection).await?)
-            })
-            .await?;
+            .tasks
+            .run_tracked(
+                "unpin releases",
+                move |_closing| async move {
+                    Ok(crate::storage_moves::unpin_releases(&store, selection).await?)
+                },
+                file_operation_end("unpin releases"),
+            )
+            .await??;
         for (release_id, file_count) in unpinned.unpinned {
             tracing::info!(%release_id, "release unpinned");
             self.record_telemetry(TelemetryEvent::StorageTransferCompleted {

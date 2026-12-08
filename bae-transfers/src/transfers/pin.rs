@@ -144,7 +144,7 @@ impl Transfers {
         let owner = self.clone();
         let release = release.to_string();
         let (progress_tx, mut progress_rx) = tokio::sync::mpsc::unbounded_channel();
-        let task = self.run_file_operation("pin release", move |closing| async move {
+        let task = self.tasks.run_tracked("pin release", move |closing| async move {
             // Which of the release's files this device keeps, as each is
             // kept. Its runs can lag the download watch: a file whose
             // download finished counts whole from the watch's word, so the
@@ -209,7 +209,7 @@ impl Transfers {
             count.read(owner.records.release_files_kept(&release).await?);
             report(&count)?;
             Ok(finished)
-        });
+        }, file_operation_end("pin release"));
         tokio::pin!(task);
         let result = loop {
             tokio::select! {
@@ -226,7 +226,7 @@ impl Transfers {
             }
         };
         cancel_on_drop.disarm();
-        result
+        result?
     }
 }
 

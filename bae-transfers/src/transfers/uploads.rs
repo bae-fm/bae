@@ -99,21 +99,26 @@ impl Transfers {
         const OPERATION: &str = "move releases to the cloud";
         let store = self.store.clone();
         let release_ids = release_ids.to_vec();
-        self.run_file_operation(OPERATION, move |closing| async move {
-            let mut moves = Vec::with_capacity(release_ids.len());
-            for release_id in release_ids {
-                let moved = if closing.is_cancelled() {
-                    Err(bae_diagnostics::TasksClosed(OPERATION).into())
-                } else {
-                    crate::storage_moves::move_release_to_cloud(&store, release_id.clone())
-                        .await
-                        .map_err(TransferError::from)
-                };
-                moves.push((release_id, moved));
-            }
-            Ok(moves)
-        })
-        .await
+        self.tasks
+            .run_tracked(
+                OPERATION,
+                move |closing| async move {
+                    let mut moves = Vec::with_capacity(release_ids.len());
+                    for release_id in release_ids {
+                        let moved = if closing.is_cancelled() {
+                            Err(bae_diagnostics::TasksClosed(OPERATION).into())
+                        } else {
+                            crate::storage_moves::move_release_to_cloud(&store, release_id.clone())
+                                .await
+                                .map_err(TransferError::from)
+                        };
+                        moves.push((release_id, moved));
+                    }
+                    Ok(moves)
+                },
+                file_operation_end(OPERATION),
+            )
+            .await?
     }
 
     /// Move one release's files to the cloud, as a selection of one, for a
@@ -169,10 +174,13 @@ impl Transfers {
 
     async fn cancel_release_uploads(&self, releases: Vec<String>) -> Result<(), TransferError> {
         let records = self.records.clone();
-        self.run_file_operation("cancel release uploads", move |_closing| async move {
-            Ok(records.cancel_release_uploads(releases).await?)
-        })
-        .await
+        self.tasks
+            .run_tracked(
+                "cancel release uploads",
+                move |_closing| async move { Ok(records.cancel_release_uploads(releases).await?) },
+                file_operation_end("cancel release uploads"),
+            )
+            .await?
     }
 
     /// Resume seeded uploads for one drain, then restore the fixture's pause
