@@ -60,11 +60,14 @@ pub use uploads::{UploadBatchFailure, UploadReceipt, UploadReleasesOutcome};
 #[derive(Clone)]
 pub struct Transfers {
     store: Store,
+    /// The preferences an export or a save records its last preset in.
+    #[cfg(desktop)]
     preferences: bae_preferences::PreferencesRow,
     records: bae_records::Records,
     clock: ClockRef,
     /// The installation's budget of open files, which every read of the
     /// person's files an export or a save makes takes its places from.
+    #[cfg(desktop)]
     files: coven::FileBudget,
     diagnostics: Diagnostics,
     runtime: tokio::runtime::Handle,
@@ -103,10 +106,10 @@ impl Transfers {
     /// cancelled, and [`Self::close`] waits for them.
     pub async fn open(
         store: Store,
-        preferences: bae_preferences::PreferencesRow,
+        #[cfg(desktop)] preferences: bae_preferences::PreferencesRow,
         records: bae_records::Records,
         clock: ClockRef,
-        files: coven::FileBudget,
+        #[cfg(desktop)] files: coven::FileBudget,
         diagnostics: Diagnostics,
         runtime: tokio::runtime::Handle,
         closing: CancellationToken,
@@ -124,9 +127,11 @@ impl Transfers {
             outputs: Outputs::new(store.clone()),
             tasks: OwnedTasks::new(diagnostics.clone(), runtime.clone(), closing),
             store,
+            #[cfg(desktop)]
             preferences,
             records,
             clock,
+            #[cfg(desktop)]
             files,
             diagnostics,
             runtime,

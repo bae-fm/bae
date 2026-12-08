@@ -35,9 +35,11 @@ pub async fn open_library_manager(
 ) -> Result<(LibraryManager, bae_transfers::Transfers), DbError> {
     let transfers = bae_transfers::Transfers::open(
         store.clone(),
+        #[cfg(desktop)]
         preferences.clone(),
         records.clone(),
         clock.clone(),
+        #[cfg(desktop)]
         files.clone(),
         diagnostics.clone(),
         runtime_handle.clone(),

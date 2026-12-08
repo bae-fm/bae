@@ -12,11 +12,11 @@ use std::future::Future;
 #[cfg(desktop)]
 use std::path::Path;
 use std::path::PathBuf;
+#[cfg(test)]
 use std::sync::Arc;
 
 use thiserror::Error;
 
-#[cfg(desktop)]
 use crate::sync::S3ConfigData;
 use bae_diagnostics::{Diagnostics, SyncOperation, TelemetryEvent};
 use bae_records::GallerySource;

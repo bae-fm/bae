@@ -5,6 +5,7 @@
 use super::*;
 use bae_import::{CueAnalyzedAudioFile, CueFlacAnalysis, TrackAudio, TrackFile};
 use bae_records::{NewReleaseFile, SeededAudio};
+use std::sync::Arc;
 
 impl LibraryManager {
     /// `playing` as the album its write inserts, its tracks laid over the
