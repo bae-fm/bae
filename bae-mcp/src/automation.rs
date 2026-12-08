@@ -15,7 +15,6 @@ use bae_import::{
 };
 use bae_library::LibraryError;
 use bae_preferences::McpConfig;
-use bae_records::GallerySource;
 use bae_records::ImageRef;
 use bae_records::LibraryStatus;
 use bae_types::audio_format::AudioFormat;
