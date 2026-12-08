@@ -7774,8 +7774,9 @@ names each crate's kind. A crate whose parts are of two kinds names both.
   calls it.
 
 bae-bridge breaks the interface rules: it takes the Subsonic server's status
-types from bae-subsonic. `deny.toml` bans every dependency on bae-mcp,
-bae-subsonic, bae-app, bae-desktop and bae-cast except these, and a commit
+types from bae-subsonic. `deny.toml` bans every dependency on the interface
+crates (bae-mcp, bae-subsonic, bae-app, bae-cast) and on bae-desktop, the
+composition root's server starter, except these, and a commit
 that adds another fails the hook's `cargo deny check`: bae-desktop depends on
 bae-mcp and bae-subsonic, and bae-bridge depends on bae-subsonic, bae-app,
 bae-desktop and bae-cast.
