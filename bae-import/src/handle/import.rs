@@ -305,7 +305,7 @@ impl ImportServiceHandle {
 
     /// Store `command`'s folder as a scanned candidate carrying the command's
     /// metadata and cover, then queue its import and return the import ID.
-    #[cfg(all(any(test, feature = "test-utils"), desktop))]
+    #[cfg(any(test, feature = "test-utils"))]
     pub async fn send_command(
         &self,
         mut command: ImportCommand,

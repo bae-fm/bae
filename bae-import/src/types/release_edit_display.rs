@@ -37,7 +37,6 @@ pub struct ReleaseEditTrackContext {
 /// the library's facts about the track, and the track's own artists, each
 /// with how it stands to the library (`None` when it takes its album's or
 /// names none).
-#[cfg(desktop)]
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub(crate) struct ReleaseEditTrackRow {
     pub edit: crate::RawTrackEdit,
@@ -48,7 +47,6 @@ pub(crate) struct ReleaseEditTrackRow {
     pub artists: Option<crate::ArtistField>,
 }
 
-#[cfg(desktop)]
 impl ReleaseEditTrackRow {
     /// The table's row of this track, naming `source` in its source cell,
     /// which plays the library's release from it.
@@ -71,7 +69,6 @@ impl ReleaseEditTrackRow {
 
 /// One entry of the editor's track table in release order: a track, or a
 /// side or disc no track sits on, which keeps its heading until Save.
-#[cfg(desktop)]
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub(crate) enum ReleaseEditTableRow {
     Track(ReleaseEditTrackRow),
@@ -83,7 +80,6 @@ pub(crate) enum ReleaseEditTableRow {
 /// run per CUE sheet that carves consecutive tracks there, under the
 /// sheet's caption. Each other track is a run of its own. A side no track
 /// sits on has no run.
-#[cfg(desktop)]
 pub(crate) fn lay_out_tracks(
     entries: Vec<ReleaseEditTableRow>,
     has_album_people: bool,
@@ -137,7 +133,6 @@ pub(crate) fn lay_out_tracks(
 
 /// The audio files a `FILE` line can play from, as the caption's Audio file
 /// pop-up offers them.
-#[cfg(desktop)]
 fn reference_options(
     file_reference: String,
     bound: Option<crate::MappingContainer>,
@@ -160,7 +155,6 @@ fn reference_options(
 /// lines that play none are `unbound`: a sheet with a line that plays none
 /// names what it requests, as a sheet whose binding the person cleared does;
 /// otherwise the one file, or how many files, `line_count` of them.
-#[cfg(desktop)]
 fn bound_lines(
     line_count: u32,
     mut lines: Vec<(crate::folder_scanner::SheetReferenceOptions, crate::MappingContainer)>,
@@ -193,7 +187,6 @@ fn bound_lines(
 /// A file whose codec bae can't carve tracks out of is refused naming the
 /// codec, and one shorter than the line's tracks is refused for its timing,
 /// as the import pane refuses them.
-#[cfg(desktop)]
 fn sheet_captions(rows: &[&ReleaseEditTrackRow]) -> Vec<crate::SheetGroup> {
     use crate::folder_scanner::SheetReferenceOptions;
     /// A sheet and its `FILE` lines so far, each with the file it plays
@@ -243,7 +236,6 @@ fn sheet_captions(rows: &[&ReleaseEditTrackRow]) -> Vec<crate::SheetGroup> {
 /// The lines of a sheet that play no audio, each with the audio files it
 /// can play from, as the caption's amber menus offer them; `None` where every
 /// line plays audio.
-#[cfg(desktop)]
 fn unbound_references(
     lines: Option<&[bae_records::records::sheet_files::DbSheetLine]>,
 ) -> Option<Vec<crate::folder_scanner::SheetReferenceOptions>> {
@@ -258,7 +250,6 @@ fn unbound_references(
 /// The Files list's row of a CUE sheet none of whose tracks stay: the sheet's
 /// caption with the form's bindings, on the original side if the form
 /// still places the sheet.
-#[cfg(desktop)]
 pub(crate) fn sheet_without_tracks_group(
     sheet: bae_records::records::sheet_files::DbSheetWithoutTracks,
 ) -> Result<crate::SheetGroup, String> {
@@ -293,7 +284,6 @@ pub(crate) fn sheet_without_tracks_group(
 /// What the library holds about a release beside its form: the summary of
 /// its audio, its tracks' audio and places, and the files no track plays
 /// from.
-#[cfg(desktop)]
 #[derive(Debug, Clone, PartialEq, Eq, serde::Serialize, serde::Deserialize)]
 pub struct ReleaseEditDisplayContext {
     pub source_audio: Option<SourceAudioSummary>,
@@ -322,7 +312,6 @@ pub enum ReleaseEditLoadError {
     MissingFormRow { track_id: String },
 }
 
-#[cfg(desktop)]
 impl ReleaseEditTrackContext {
     /// The library's facts about the track `entry`, from the audio it
     /// records.
@@ -364,7 +353,6 @@ impl ReleaseEditTrackContext {
     }
 }
 
-#[cfg(desktop)]
 impl ReleaseEditDisplayContext {
     /// The editor's display of a release with the files `files`, from the
     /// audio each entry of `tracks` records, in release order.
@@ -391,7 +379,6 @@ impl ReleaseEditDisplayContext {
 
 /// A file of the release no track plays from, as its Files section lists it.
 /// It shows no length and no audition: the release's tracks are what play.
-#[cfg(desktop)]
 pub(crate) fn carried_file(file: &bae_records::DbFile) -> crate::MappingFile {
     use crate::MappingRole;
     use bae_records::ReleaseFileRole;

@@ -47,7 +47,6 @@ fn a_name_that_is_not_utf8_keeps_its_bytes() {
 
 /// The range of paths below a folder holds what is inside it and nothing
 /// beside it whose name merely starts the same.
-#[cfg(desktop)]
 #[test]
 fn the_paths_below_a_folder_are_one_byte_range() {
     let folder = host_root("/music/Album");

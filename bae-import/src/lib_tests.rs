@@ -106,7 +106,6 @@ pub(crate) mod gate {
     }
 }
 
-#[cfg(desktop)]
 pub(crate) mod import {
     //! The import service a unit test starts over a bare library store, from the
     //! parts the app's composition root would hand it: the catalog sessions, the

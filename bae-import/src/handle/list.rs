@@ -504,7 +504,6 @@ impl ImportServiceHandle {
 
     /// The live read of the images the lightbox of a candidate's folder
     /// shows; see `ImportTables::subscribe_folder_images`.
-    #[cfg(desktop)]
     pub fn subscribe_folder_images(
         &self,
         initial: Option<crate::FolderImagesRequest>,

@@ -178,7 +178,6 @@ pub enum AlbumPick {
 /// The cover is not among them: the cover picker writes it at once, outside
 /// any form, so it never makes an editor's values stale. A save refuses a
 /// release whose values are no longer these.
-#[cfg(desktop)]
 #[derive(Debug, Clone, PartialEq, Eq, serde::Serialize, serde::Deserialize)]
 pub struct ReleaseEditSeed {
     pub edit: RawReleaseEdit,
@@ -191,7 +190,6 @@ pub struct ReleaseEditSeed {
 /// What applying a catalog release in a release editor read: every value,
 /// which the apply lays onto the release's tracks in order, and the records
 /// the pick names, the applied one first, which link the release to it.
-#[cfg(desktop)]
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct AppliedCatalog {
     pub draft: crate::LibraryDraft,
@@ -203,7 +201,6 @@ pub struct AppliedCatalog {
 /// the person made, the values the person applied, the records a save
 /// links the release to and the album they picked. Each change makes a new
 /// form; nothing in core keeps one.
-#[cfg(desktop)]
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct ReleaseEditForm {
     pub release_id: String,
@@ -236,7 +233,6 @@ pub struct ReleaseEditForm {
     pub added_titles: std::collections::BTreeMap<String, String>,
 }
 
-#[cfg(desktop)]
 impl ReleaseEditForm {
     /// The form an editor opens with on `release_id` as `seed` holds it:
     /// nothing edited, applied or picked.
@@ -380,7 +376,6 @@ impl ReleaseEditForm {
 
 /// One image bae can show among a library release's files, as the editor's
 /// Images section lists it.
-#[cfg(desktop)]
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct ReleaseImage {
     /// The id the library reads the file by: its release file's id.
@@ -397,7 +392,6 @@ pub struct ReleaseImage {
 /// form: the release's cover as it is now, the summary of its audio files as
 /// the form lays them out, and the catalogs that describe the release the form
 /// holds.
-#[cfg(desktop)]
 #[derive(Debug, Clone, PartialEq)]
 pub struct ReleaseEditHead {
     pub cover: Option<bae_records::ImageRef>,

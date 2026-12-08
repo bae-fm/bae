@@ -11,18 +11,15 @@
 #[derive(Debug, thiserror::Error)]
 pub enum ImportError {
     /// Walking the candidate folder failed (I/O during the tree walk).
-    #[cfg(desktop)]
     #[error("folder scan failed: {0}")]
     Scan(#[from] crate::folder_scanner::FolderScanError),
 
     /// The folder is structurally unimportable (damaged audio, no valid
     /// audio). Typed reason reused from the scanner.
-    #[cfg(desktop)]
     #[error("folder cannot be imported: {0}")]
     InvalidFolder(#[from] crate::folder_scanner::InvalidReason),
 
     /// A track sheet is bound to audio that holds nothing bae can read.
-    #[cfg(desktop)]
     #[error("folder cannot be imported: {0}")]
     UnreadableAudio(#[from] crate::folder_scanner::UnreadableAudio),
 
@@ -34,7 +31,6 @@ pub enum ImportError {
     /// identification, the shared album and a library re-identify raise this
     /// for any other number than the audio holds, and a person's pick for a
     /// folder only for more.
-    #[cfg(desktop)]
     #[error("{folder_tracks} tracks in the folder, {release_tracks} on the release")]
     MetadataTrackCount { folder_tracks: u32, release_tracks: u32 },
 
@@ -43,40 +39,34 @@ pub enum ImportError {
     /// which of them the folder is a rip of is not known. `sides` names
     /// every side and disc of those sets by its heading on the release, in
     /// release order.
-    #[cfg(desktop)]
     #[error("the release's {sides:?} fit the folder's audio equally")]
     TiedMediums { sides: Vec<bae_types::mediums::SideHeading> },
 
     /// Local file-tag evidence can't seed a file-metadata import (no audio files,
     /// a file failed to open / parse, embedded-cover read failure).
-    #[cfg(desktop)]
     #[error("file tags cannot be read: {detail}")]
     FileTags { detail: String },
 
     /// A release editor reads the files' tags from the release's audio on
     /// this device, and this device holds no original of the file `name`.
-    #[cfg(desktop)]
     #[error("{name} is not on this device, so bae can't read its tags")]
     FileNotOnThisDevice { name: String },
 
     /// A file the import must read cannot be used: audio that will not decode,
     /// a codec bae can't play, bytes that could not be hashed, or audio a track
     /// named that is no longer in the folder.
-    #[cfg(desktop)]
     #[error("{detail}")]
     UnusableFile { detail: String },
 
     /// A document of the folder could not be read, to show the person or to
     /// read what it says about the release: it left the folder, or the disk
     /// refused it.
-    #[cfg(desktop)]
     #[error("{file} could not be read: {error}")]
     DocumentRead { file: String, error: std::io::Error },
 
     /// A person the import creates could not be looked up: a source they
     /// link could not be reached, or Discogs' picture of them could not be
     /// had. The import wrote nothing.
-    #[cfg(desktop)]
     #[error(transparent)]
     PersonLookup(bae_catalogs::person_fill::PersonLookupFailed),
 
@@ -85,12 +75,10 @@ pub enum ImportError {
     CoverArt { detail: String },
 
     /// The selected local cover disappeared or could not be read.
-    #[cfg(desktop)]
     #[error("cover art failed: {detail}")]
     LocalCover { detail: String },
 
     /// The import's decode found tracks that would import but not play.
-    #[cfg(desktop)]
     #[error("decode verification failed for {} track(s): {}", broken.len(), broken.join("; "))]
     DecodeVerification { broken: Vec<String> },
 
@@ -99,19 +87,16 @@ pub enum ImportError {
     /// file, a full disk, a dropped network volume — and says nothing about
     /// the audio, unlike `DecodeVerification`: importing again once the source
     /// is readable is the remedy.
-    #[cfg(desktop)]
     #[error("the source audio for {track} could not be read: {error}")]
     SourceRead { track: String, error: bae_audio::sparse_buffer::SourceReadError },
 
     /// A track's audio is in more files than the app's budget of open files
     /// holds, so the import cannot read the track. The import commits
     /// nothing.
-    #[cfg(desktop)]
     #[error("the audio of one track is in more files than bae may open at once: {0}")]
     TooManyFilesAtOnce(coven::LeaseTooLarge),
 
     /// Candidate preparation is immutable from the moment import owns it.
-    #[cfg(desktop)]
     #[error("This release is being imported and can no longer be edited")]
     CandidateImportInProgress,
 
@@ -119,14 +104,12 @@ pub enum ImportError {
     /// run is queued for it, running, or writing what it found. The import
     /// would cancel the run and commit what the run is about to replace, so
     /// the candidate is left for the person to import once it is settled.
-    #[cfg(desktop)]
     #[error("This release is still being identified; import it once identification finishes")]
     CandidateBeingIdentified,
 
     /// A typed search was started while the library's settings ask no
     /// catalog: each is switched off or lacks its key. A library left so is
     /// in an invalid state, so the search fails and bae stores none.
-    #[cfg(desktop)]
     #[error("the library asks no catalog, so a search has nothing to ask")]
     NoCatalogAsked,
 
@@ -134,7 +117,6 @@ pub enum ImportError {
     /// hash is one release on a device (`local_release_origin`). Refused when
     /// the import is asked for, and by the commit when another import of the
     /// same files landed first.
-    #[cfg(desktop)]
     #[error("this device already imported these files, as release {release_id}")]
     FilesAlreadyImported { release_id: String },
 
@@ -142,13 +124,11 @@ pub enum ImportError {
     /// import was prepared, such as when a later write emptied it of its last
     /// release. Nothing was written; the person picks another album, or New
     /// album.
-    #[cfg(desktop)]
     #[error("the album this import files under was deleted: pick another album or New album")]
     AlbumGone { album_id: String },
 
     /// A cancel reached an import that is already writing its release, which
     /// is one transaction and completes.
-    #[cfg(desktop)]
     #[error("This release is already being written to the library and can no longer be cancelled")]
     ImportWriting,
 
@@ -156,82 +136,67 @@ pub enum ImportError {
     /// or cannot be made: one of its folders changed or is gone, or the files
     /// of the folder they sit in go with another release or are still
     /// downloading.
-    #[cfg(desktop)]
     #[error("{reason}")]
     GroupingBlocked { reason: crate::grouping::GroupingBlock },
 
     /// A save of a candidate's whole state was refused.
-    #[cfg(desktop)]
     #[error(transparent)]
     Preparation(#[from] crate::tables::PreparationRefusal),
 
     /// A change to the watched folders, or a write about a folder under one,
     /// was refused.
-    #[cfg(desktop)]
     #[error(transparent)]
     WatchedFolders(#[from] crate::tables::WatchedFolderRefusal),
 
     /// Storing a folder's reading was refused.
-    #[cfg(desktop)]
     #[error(transparent)]
     FolderReading(#[from] crate::tables::FolderReadingRefusal),
 
     /// Reading one folder of a watched folder again was refused.
-    #[cfg(desktop)]
     #[error(transparent)]
     FolderReread(#[from] crate::tables::FolderRereadRefusal),
 
     /// A scan's write was refused: an entry it was to keep as it stood
     /// changed after it was read.
-    #[cfg(desktop)]
     #[error(transparent)]
     ScanEntryMoved(#[from] crate::tables::ScanEntryMoved),
 
     /// A release of folders picked together could not be read apart again.
-    #[cfg(desktop)]
     #[error(transparent)]
     Separation(#[from] crate::tables::SeparationRefusal),
 
     /// A write about a candidate's state, or the read its run starts from,
     /// was refused.
-    #[cfg(desktop)]
     #[error(transparent)]
     CandidateState(#[from] crate::tables::CandidateStateRefusal),
 
     /// Releases picked to be read as one could not be combined.
-    #[cfg(desktop)]
     #[error(transparent)]
     Combine(#[from] crate::grouping::CombineRefusal),
 
     /// The cover chosen names a file or tag artwork the candidate's scan did
     /// not store.
-    #[cfg(desktop)]
     #[error(transparent)]
     Cover(#[from] crate::CoverRefusal),
 
     /// The draft or edit does not shape into a savable one (the editor's
     /// typed error).
-    #[cfg(desktop)]
     #[error(transparent)]
     Edit(#[from] crate::EditValidationError),
 
     /// A candidate's document could not be opened to read.
-    #[cfg(desktop)]
     #[error(transparent)]
     Document(#[from] crate::DocumentRefusal),
 
     /// A picture of the import list could not be read.
-    #[cfg(desktop)]
     #[error(transparent)]
     Picture(std::sync::Arc<crate::PictureError>),
 
     /// A pane's edit of a draft's tracks named what the draft doesn't hold.
-    #[cfg(desktop)]
     #[error(transparent)]
     TrackEdit(#[from] crate::preparations::TrackEditRefusal),
 
     /// The release's credits cannot be written as the library stands.
-    #[cfg(desktop)]
     #[error(transparent)]
     Identity(bae_records::IdentityRefusal),
 
@@ -239,21 +204,18 @@ pub enum ImportError {
     /// and committing it, in a way that makes what was prepared wrong.
     /// Nothing was written; importing again prepares against the library as
     /// it now stands.
-    #[cfg(desktop)]
     #[error("the library's artists changed while this import was being written; import it again")]
     LibraryChanged,
 
     /// The candidate changed, or left, between preparing the import and
     /// committing it. Nothing was written; importing again prepares from the
     /// candidate as it now stands.
-    #[cfg(desktop)]
     #[error(transparent)]
     CandidateMoved(crate::service::CandidateMoved),
 
     /// A candidate's preparation contradicts itself: its draft's author
     /// could not have read it from where it says. No writer here builds one,
     /// so the save that met it wrote nothing.
-    #[cfg(desktop)]
     #[error("candidate {content_hash}: {contradiction}")]
     Provenance {
         content_hash: String,
@@ -266,31 +228,26 @@ pub enum ImportError {
     /// offerable set that crosses to a UI is already filtered to what the sheet
     /// can use, so this is a folder that changed under the choice rather than a
     /// UI that offered something it should not have.
-    #[cfg(desktop)]
     #[error("that audio can no longer back this sheet: {detail}")]
     SheetBinding { detail: String },
 
     /// A watched root or a candidate path under one is spelled in a way the
     /// store refuses to key by: relative, climbing out of itself, or not the
     /// one canonical spelling.
-    #[cfg(desktop)]
     #[error(transparent)]
     WatchedFolder(crate::WatchedPathError),
 
     /// A folder's OS-level filesystem watch could not be installed or
     /// removed (missing path, permissions). An OS/user condition, not a
     /// broken invariant.
-    #[cfg(desktop)]
     #[error("folder watch failed: {detail}")]
     Watch { detail: String },
 
     /// The library's store failed a read or a write import asked of it.
-    #[cfg(desktop)]
     #[error(transparent)]
     Database(#[from] bae_store::DbError),
 
     /// An import's write failed, and rolling it back failed too.
-    #[cfg(desktop)]
     #[error("{operation}; rollback failed: {rollback}")]
     Rollback {
         operation: Box<ImportError>,
@@ -300,31 +257,26 @@ pub enum ImportError {
 
     /// An import's write failed, and removing the bytes it staged failed
     /// too, each failure kept.
-    #[cfg(desktop)]
     #[error("file cleanup failed: {failures:?}; write: {write}")]
     FileCleanup { write: Box<ImportError>, failures: Vec<coven::DbError> },
 
     /// Where the library syncs to could not be read, which decides where an
     /// import's files go.
-    #[cfg(desktop)]
     #[error(transparent)]
     Sync(#[from] coven::SyncError),
 
     /// The session a catalog is asked with could not be had: the library's
     /// preferences or its keyring could not be read.
-    #[cfg(desktop)]
     #[error(transparent)]
     CatalogSession(#[from] crate::CatalogSessionError),
 
     /// The Discogs key, or what Discogs said of it, could not be written.
-    #[cfg(desktop)]
     #[error(transparent)]
     DiscogsKey(Box<crate::DiscogsKeyError>),
 
     /// The import service stopped, as it does when the library closes,
     /// before the import could be queued: nothing is wrong with the
     /// candidate, and nothing was claimed for it.
-    #[cfg(desktop)]
     #[error("the import service has stopped")]
     Stopped,
 
@@ -332,7 +284,6 @@ pub enum ImportError {
     /// coordinator — ended on this bug, reported as it happened, before the
     /// command could reach it: the service ended with it. Nothing was
     /// claimed for the candidate.
-    #[cfg(desktop)]
     #[error("the import service ended on a bug")]
     WorkerFailed(#[source] coven::task::Bug),
 
@@ -344,21 +295,18 @@ pub enum ImportError {
 }
 
 /// A catalog client's or the image cache's failure is a catalog's failure.
-#[cfg(desktop)]
 impl From<bae_catalogs::musicbrainz::MusicBrainzError> for ImportError {
     fn from(error: bae_catalogs::musicbrainz::MusicBrainzError) -> Self {
         Self::Catalog(error.into())
     }
 }
 
-#[cfg(desktop)]
 impl From<bae_catalogs::wikidata::WikidataError> for ImportError {
     fn from(error: bae_catalogs::wikidata::WikidataError) -> Self {
         Self::Catalog(error.into())
     }
 }
 
-#[cfg(desktop)]
 impl From<bae_catalogs::discogs::client::DiscogsError> for ImportError {
     fn from(error: bae_catalogs::discogs::client::DiscogsError) -> Self {
         Self::Catalog(error.into())
@@ -373,7 +321,6 @@ impl From<bae_catalogs::remote_image::RemoteImageError> for ImportError {
 
 /// A person's data that could not be fetched: their sources could not give
 /// it, or the library read that named them failed.
-#[cfg(desktop)]
 impl From<bae_records::FillFetchError> for ImportError {
     fn from(error: bae_records::FillFetchError) -> Self {
         match error {
@@ -383,7 +330,6 @@ impl From<bae_records::FillFetchError> for ImportError {
     }
 }
 
-#[cfg(desktop)]
 impl From<crate::DiscogsKeyError> for ImportError {
     fn from(error: crate::DiscogsKeyError) -> Self {
         Self::DiscogsKey(Box::new(error))
@@ -392,14 +338,12 @@ impl From<crate::DiscogsKeyError> for ImportError {
 
 /// Work run apart from its caller gave no result: it panicked (a bug the
 /// caller has reported), or its runtime is shutting down under it.
-#[cfg(desktop)]
 impl From<bae_util::task_failure::TaskFailed> for ImportError {
     fn from(failed: bae_util::task_failure::TaskFailed) -> Self {
         Self::Internal { detail: failed.to_string() }
     }
 }
 
-#[cfg(desktop)]
 impl ImportError {
     /// The failure a catalog answered with, which is a lookup that failed, or
     /// `None` for an error bae met on its own side — a request it could not
@@ -449,7 +393,6 @@ impl ImportError {
 
 /// An import's write to the library's records failed: credits or labels
 /// that cannot be written, or the store.
-#[cfg(desktop)]
 impl From<bae_records::IdentityWriteError> for ImportError {
     fn from(error: bae_records::IdentityWriteError) -> Self {
         use bae_store::WriteError as E;
@@ -468,7 +411,6 @@ impl From<bae_records::IdentityWriteError> for ImportError {
 
 /// An import's commit failed: its write failed, the library's artists changed
 /// under it, or another import of the same files landed first.
-#[cfg(desktop)]
 impl From<crate::tables::ImportCommitError> for ImportError {
     fn from(error: crate::tables::ImportCommitError) -> Self {
         use crate::tables::ImportCommitRefusal as R;
@@ -494,7 +436,6 @@ impl From<crate::tables::ImportCommitError> for ImportError {
 
 /// A scan's write failed: an entry it was to keep changed after it was read,
 /// or the store failed.
-#[cfg(desktop)]
 impl From<crate::tables::ScanWriteError> for ImportError {
     fn from(error: crate::tables::ScanWriteError) -> Self {
         use bae_store::WriteError as E;
@@ -517,18 +458,13 @@ impl From<crate::tables::ScanWriteError> for ImportError {
 impl bae_util::task_failure::ReportedBug for ImportError {
     fn reported_bug(&self) -> Option<&coven::task::Bug> {
         match self {
-            #[cfg(desktop)]
             Self::Database(error)
             | Self::CatalogSession(crate::CatalogSessionError::Preferences(error)) => {
                 error.reported_bug()
             }
-            #[cfg(desktop)]
             Self::Sync(error) => error.reported_bug(),
-            #[cfg(desktop)]
             Self::WorkerFailed(bug) => Some(bug),
-            #[cfg(desktop)]
             Self::Rollback { operation, .. } => operation.reported_bug(),
-            #[cfg(desktop)]
             Self::FileCleanup { write, failures } => write.reported_bug().or_else(|| {
                 failures.iter().find_map(bae_util::task_failure::ReportedBug::reported_bug)
             }),
@@ -540,7 +476,6 @@ impl bae_util::task_failure::ReportedBug for ImportError {
 /// A worker of the service that ended before a command reached it: one
 /// that returned was stopped as the library closed, and one that panicked
 /// ended the service on its bug.
-#[cfg(desktop)]
 impl From<bae_util::worker_thread::WorkerEnd> for ImportError {
     fn from(end: bae_util::worker_thread::WorkerEnd) -> Self {
         match end {
@@ -552,14 +487,12 @@ impl From<bae_util::worker_thread::WorkerEnd> for ImportError {
 
 /// A store failure an import's read or write met is the library's store
 /// failure.
-#[cfg(desktop)]
 impl From<coven::DbError> for ImportError {
     fn from(error: coven::DbError) -> Self {
         Self::Database(error.into())
     }
 }
 
-#[cfg(desktop)]
 impl From<rusqlite::Error> for ImportError {
     fn from(error: rusqlite::Error) -> Self {
         Self::Database(error.into())
@@ -568,7 +501,6 @@ impl From<rusqlite::Error> for ImportError {
 
 /// A bug a coven call import made carries back: the store's, through the
 /// failure that holds it.
-#[cfg(desktop)]
 impl coven::task::CarriesBug for ImportError {
     fn bug(&self) -> Option<&coven::task::Bug> {
         use coven::task::CarriesBug;
@@ -587,7 +519,6 @@ impl coven::task::CarriesBug for ImportError {
 
 /// A failed rollback or byte removal is kept beside the failure it followed:
 /// a store failure keeps it in its own, any other failure stays what it is.
-#[cfg(desktop)]
 impl coven::WriteFailure for ImportError {
     fn with_rollback(self, rollback: rusqlite::Error) -> Self {
         match self {
@@ -623,13 +554,10 @@ impl ImportError {
     pub fn category(&self) -> bae_diagnostics::UiErrorCategory {
         use bae_diagnostics::UiErrorCategory as C;
         match self {
-            #[cfg(desktop)]
             Self::GroupingBlocked { reason } => reason.category(),
-            #[cfg(desktop)]
             Self::LibraryChanged | Self::CandidateMoved(_) => C::Import,
             // What the person opened left, or the pane offered what it holds
             // no such thing of, which is bae's own fault.
-            #[cfg(desktop)]
             Self::Document(refusal) => match refusal {
                 crate::DocumentRefusal::CandidateGone(_)
                 | crate::DocumentRefusal::FileGone { .. } => C::ChangedMeanwhile,
@@ -637,7 +565,6 @@ impl ImportError {
             },
             // The picture's file or candidate left after the screen asked; a
             // failed read or decode is the file's own.
-            #[cfg(desktop)]
             Self::Picture(error) => match **error {
                 crate::PictureError::NotInImport(_)
                 | crate::PictureError::ChangedSinceScan(_)
@@ -647,65 +574,45 @@ impl ImportError {
                 | crate::PictureError::Pictures(_) => C::Import,
                 crate::PictureError::Task(_) | crate::PictureError::Db(_) => C::Internal,
             },
-            #[cfg(desktop)]
             Self::TrackEdit(_) => C::Internal,
-            #[cfg(desktop)]
             Self::Edit(reason) => C::InvalidEdit(*reason),
             // Each names what the folder held when it was offered and no
             // longer holds.
-            #[cfg(desktop)]
             Self::Cover(_) | Self::SheetBinding { .. } => C::ChangedMeanwhile,
-            #[cfg(desktop)]
             Self::Identity(bae_records::IdentityRefusal::PersonGone(_)) => C::ChangedMeanwhile,
-            #[cfg(desktop)]
             Self::Database(error) => bae_diagnostics::database_category(error),
-            #[cfg(desktop)]
             Self::CatalogSession(crate::CatalogSessionError::Preferences(error)) => {
                 bae_diagnostics::database_category(error)
             }
-            #[cfg(desktop)]
             Self::CatalogSession(crate::CatalogSessionError::Keyring(error)) => {
                 bae_diagnostics::key_category(error)
             }
-            #[cfg(desktop)]
             Self::Sync(error) => bae_diagnostics::sync_category(error),
             // What failed first is what the person can act on; the failed
             // rollback or byte removal rides in the detail.
-            #[cfg(desktop)]
             Self::Rollback { operation: failed, .. } | Self::FileCleanup { write: failed, .. } => {
                 failed.category()
             }
             // A cancel that came too late: the import moved on from it.
-            #[cfg(desktop)]
             Self::ImportWriting => C::ChangedMeanwhile,
-            #[cfg(desktop)]
             Self::CandidateImportInProgress => C::CandidateImportInProgress,
-            #[cfg(desktop)]
             Self::CandidateBeingIdentified => C::CandidateBeingIdentified,
-            #[cfg(desktop)]
             Self::NoCatalogAsked => C::Internal,
-            #[cfg(desktop)]
             Self::FilesAlreadyImported { .. } => C::FilesAlreadyImported,
-            #[cfg(desktop)]
             Self::AlbumGone { .. } => C::AlbumGone,
-            #[cfg(desktop)]
             Self::MetadataTrackCount { folder_tracks, release_tracks } => C::MetadataTrackCount {
                 folder_tracks: *folder_tracks,
                 release_tracks: *release_tracks,
             },
-            #[cfg(desktop)]
             Self::TiedMediums { sides } => C::TiedMediums { sides: sides.clone() },
             Self::CoverArt { .. } => C::ImportData,
-            #[cfg(desktop)]
             Self::PersonLookup(failed) => failed.category(),
             Self::Catalog(error) => error.category(),
             Self::Internal { .. } => C::Internal,
-            #[cfg(desktop)]
             Self::Stopped | Self::WorkerFailed(_) | Self::Provenance { .. } => C::Internal,
             // A candidate that left, was imported, or changed under the
             // save is the person's to work on as it now stands; a save
             // handed what no caller builds is bae's own fault.
-            #[cfg(desktop)]
             Self::Preparation(refusal) => match refusal {
                 crate::tables::PreparationRefusal::NoState(_)
                 | crate::tables::PreparationRefusal::Imported(_)
@@ -718,7 +625,6 @@ impl ImportError {
             // The watched folders changed under the request; a folder that
             // overlaps one has its own line; a removal naming no folder is
             // bae's own fault.
-            #[cfg(desktop)]
             Self::WatchedFolders(refusal) => match refusal {
                 crate::tables::WatchedFolderRefusal::NoneToRemove => C::Internal,
                 crate::tables::WatchedFolderRefusal::Overlap { .. }
@@ -732,7 +638,6 @@ impl ImportError {
             // The watched folders or the folder's grouping changed after the
             // reading was taken; a reading of another watched folder's
             // folder is bae's own fault.
-            #[cfg(desktop)]
             Self::FolderReading(refusal) => match refusal {
                 crate::tables::FolderReadingRefusal::WatchedElsewhere { .. }
                 | crate::tables::FolderReadingRefusal::GroupedElsewhere { .. } => {
@@ -743,7 +648,6 @@ impl ImportError {
             // The watched folder was removed, or read again, under the
             // reading; a reading the walk could not have handed over is
             // bae's own fault.
-            #[cfg(desktop)]
             Self::FolderReread(refusal) => match refusal {
                 crate::tables::FolderRereadRefusal::NeverRead(_)
                 | crate::tables::FolderRereadRefusal::RootMoved(_) => C::ChangedMeanwhile,
@@ -754,13 +658,11 @@ impl ImportError {
             // A pass's write that found an entry changed under it is read
             // again by the pass; one that reaches the person changed
             // meanwhile.
-            #[cfg(desktop)]
             Self::ScanEntryMoved(_) => C::ChangedMeanwhile,
             // The import pane combines only what it lists, at least two, so
             // a short pick or one that made nothing is bae's own fault; a
             // release that moved or was taken meanwhile is the person's to
             // pick again.
-            #[cfg(desktop)]
             Self::Combine(refusal) => match refusal {
                 crate::grouping::CombineRefusal::TooFewFolders
                 | crate::grouping::CombineRefusal::BuiltNothing(_) => C::Internal,
@@ -769,11 +671,9 @@ impl ImportError {
                 | crate::grouping::CombineRefusal::MemberTaken(_) => C::ChangedMeanwhile,
             },
             // The release was read apart meanwhile.
-            #[cfg(desktop)]
             Self::Separation(crate::tables::SeparationRefusal::NotPicked(_)) => C::ChangedMeanwhile,
             // The candidate left, was imported or changed under the request,
             // or the import asking ended meanwhile.
-            #[cfg(desktop)]
             Self::CandidateState(
                 crate::tables::CandidateStateRefusal::NoState(_)
                 | crate::tables::CandidateStateRefusal::FilesChanged { .. }
@@ -784,7 +684,6 @@ impl ImportError {
                 | crate::tables::CandidateStateRefusal::NotOwner { .. }
                 | crate::tables::CandidateStateRefusal::NoDraft(_),
             ) => C::ChangedMeanwhile,
-            #[cfg(desktop)]
             Self::DiscogsKey(error) => match **error {
                 crate::DiscogsKeyError::Keyring(_) | crate::DiscogsKeyError::Preferences(_) => {
                     C::Config
@@ -792,7 +691,6 @@ impl ImportError {
                 crate::DiscogsKeyError::Task(_) | crate::DiscogsKeyError::Missing => C::Internal,
                 crate::DiscogsKeyError::NoVerdict(ref error) => error.category(),
             },
-            #[cfg(desktop)]
             Self::Scan(_)
             | Self::InvalidFolder(_)
             | Self::UnreadableAudio(_)
@@ -810,6 +708,6 @@ impl ImportError {
     }
 }
 
-#[cfg(all(test, desktop))]
+#[cfg(test)]
 #[path = "error_tests.rs"]
 mod tests;

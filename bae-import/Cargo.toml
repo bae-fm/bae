@@ -15,8 +15,6 @@ path = "src/lib.rs"
 [build-dependencies]
 # Checks the crate's read fragments against the schema and writes the Rust they include.
 bae-fragments-build = { workspace = true }
-# Sets the `desktop` cfg for the crate's desktop-only code.
-bae-desktop-cfg = { workspace = true }
 # Writes the schema this crate declares from its `schema.toml`.
 bae-schema-manifest = { workspace = true }
 
@@ -68,11 +66,6 @@ regex = { workspace = true }
 # A watched folder's volume and file times on macOS and Linux
 # (src/volume.rs, src/folder_scanner/folder_times/).
 libc = { workspace = true }
-
-# The import pipeline's dependencies. The predicate is the pipeline's own, the
-# `desktop` cfg's (bae-desktop-cfg): a mobile build compiles only import's
-# error, session and release-edit types, and none of this.
-[target.'cfg(not(any(target_os = "ios", target_os = "android", bae_phone)))'.dependencies]
 # The copies of a candidate's pictures, made at the sizes a screen asks for.
 bae-pictures = { workspace = true }
 # The preview the pane's rows are marked by, read from playback's row.
@@ -98,6 +91,8 @@ ebur128 = { workspace = true }
 windows-sys = { workspace = true, features = ["Win32_Storage_FileSystem", "Win32_System_WindowsProgramming"] }
 
 [dev-dependencies]
+# Encodes the non-UTF-8 tags the tests read back.
+encoding_rs = { workspace = true }
 # The test codec helpers, and the instrumentation the tests read: probe
 # counts, buffer ranges and reads.
 bae-audio = { workspace = true, features = ["test-utils", "test-instrumentation"] }
@@ -126,10 +121,6 @@ coven = { workspace = true, features = ["test-utils"] }
 tokio = { workspace = true, features = ["test-util"] }
 # Builds the covers and pictures the tests serve and import.
 image = { workspace = true, features = ["jpeg", "png", "gif", "webp"] }
-
-# Encodes the non-UTF-8 tags the tests read back.
-[target.'cfg(not(any(target_os = "ios", target_os = "android", bae_phone)))'.dev-dependencies]
-encoding_rs = { workspace = true }
 
 [features]
 default = []

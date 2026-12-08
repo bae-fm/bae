@@ -1074,7 +1074,6 @@ dependencies = [
  "bae-app-dir",
  "bae-audio",
  "bae-catalogs",
- "bae-desktop-cfg",
  "bae-diagnostics",
  "bae-fragments-build",
  "bae-identify",

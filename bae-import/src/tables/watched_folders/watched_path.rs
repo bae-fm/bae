@@ -177,7 +177,6 @@ pub(crate) fn folder_relative_sql(
 /// The range of paths below `folder`, as stored bytes: from its path and a
 /// separator up to, not including, its path and the byte after the
 /// separator.
-#[cfg(desktop)]
 pub fn paths_below(folder: &Path) -> (Vec<u8>, Vec<u8>) {
     let separator = std::path::MAIN_SEPARATOR as u8;
     let mut first = coven::path_bytes(folder);
@@ -189,7 +188,6 @@ pub fn paths_below(folder: &Path) -> (Vec<u8>, Vec<u8>) {
     (first, past)
 }
 
-#[cfg(desktop)]
 /// The one spelling of `path` this device stores for the folder it names.
 ///
 /// Stored roots and folders are compared by their bytes, so each folder needs
@@ -219,7 +217,6 @@ pub fn canonical_absolute_root(path: &Path) -> Result<PathBuf, WatchedPathError>
     Ok(canonical)
 }
 
-#[cfg(desktop)]
 /// Refuse a stored path that is not in canonical form: rows are keyed by its
 /// bytes, so it is corrupt, and rewriting it would orphan them. Compares the
 /// spellings, not the components, which `Path`'s equality compares: it calls
@@ -236,13 +233,11 @@ fn validate_canonical(path: &Path, what: &str) -> Result<(), WatchedPathError> {
     Ok(())
 }
 
-#[cfg(desktop)]
 /// Refuse a stored root that is not in canonical form.
 pub fn validate_absolute_root(path: &Path) -> Result<(), WatchedPathError> {
     validate_canonical(path, "watched folder")
 }
 
-#[cfg(desktop)]
 /// The folder `candidate_path` is below the watched folder at
 /// `watched_folder_path`.
 pub fn candidate_relative_path(
@@ -259,7 +254,6 @@ pub fn candidate_relative_path(
     RelativeFolder::of(relative)
 }
 
-#[cfg(desktop)]
 /// Refuse a stored folder path that is not in canonical form: folder
 /// decisions are keyed by the canonical path, so it is corrupt.
 pub fn validate_stored_folder(path: &Path) -> Result<(), WatchedPathError> {

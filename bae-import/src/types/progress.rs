@@ -16,7 +16,6 @@
 //! then uploads to the cloud in the background.
 
 /// Progress updates during import
-#[cfg(desktop)]
 #[derive(Debug, Clone)]
 pub enum ImportProgress {
     /// A preparation step, before the running phases begin.
@@ -54,7 +53,6 @@ pub enum ImportProgress {
     },
 }
 
-#[cfg(desktop)]
 impl ImportProgress {
     /// The import this reports on.
     pub fn import_id(&self) -> &str {
@@ -73,7 +71,6 @@ impl ImportProgress {
 /// transition begins so the UI can name the work in progress. Every import is
 /// local-in-place: the source files are read and hashed where they sit, then
 /// each track is decoded to measure loudness, then the rows are written.
-#[cfg(desktop)]
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum ImportPhase {
     /// Reading and hashing each source file before it is registered. Per-file
@@ -88,7 +85,6 @@ pub enum ImportPhase {
 
 /// Preparation steps, emitted by the import worker before the running phases
 /// ([`ImportPhase`]) begin, in this order.
-#[cfg(desktop)]
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum PrepareStep {
     /// Claimed, waiting for the worker.
@@ -103,7 +99,6 @@ pub enum PrepareStep {
 
 /// Which step of an import is in progress, for the candidate progress UI. The
 /// UI localizes each step; bae-library no longer renders display text for it.
-#[cfg(desktop)]
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum ImportStep {
     Preparing(PrepareStep),

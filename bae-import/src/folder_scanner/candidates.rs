@@ -215,7 +215,6 @@ impl InvalidCandidate {
     }
 }
 
-#[cfg(desktop)]
 impl InvalidCandidate {
     /// The key this row is stored and addressed under.
     pub fn key(&self) -> CandidateKey {
@@ -306,7 +305,6 @@ pub enum SidecarFiles {
 
 /// Only the durable folder-scan tables key items this way, and those are
 /// desktop-only.
-#[cfg(desktop)]
 impl ScanItem {
     /// The key this entry is stored and addressed under.
     pub(crate) fn key(&self) -> CandidateKey {
@@ -342,7 +340,6 @@ impl ScanItem {
     }
 }
 
-#[cfg(desktop)]
 impl FolderSidecar {
     /// The folder whose files it holds, and nothing below it: what a reading
     /// of one folder checks it stays inside. Which release holds a file is

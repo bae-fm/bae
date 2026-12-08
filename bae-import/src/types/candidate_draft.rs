@@ -9,7 +9,6 @@
 //! source, so nothing reads it again.
 
 use super::*;
-#[cfg(desktop)]
 use crate::cover_art::PreparedCover;
 use bae_catalogs::credits::CreditedRole;
 use bae_catalogs::works::WorkGraph;
@@ -161,7 +160,6 @@ pub enum MetadataProvenance {
 /// One candidate's editable metadata, independent of the source that last
 /// populated it. The selected cover belongs to the draft, with the bytes a
 /// remote one was fetched with; candidate files and mapping decisions do not.
-#[cfg(desktop)]
 #[derive(Debug, Clone, PartialEq)]
 pub struct CandidateMetadataDraft {
     /// Ordered included tracks, each with audio and a required number.
