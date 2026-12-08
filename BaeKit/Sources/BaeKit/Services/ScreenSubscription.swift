@@ -40,7 +40,8 @@ public final class ScreenSubscription<Source: PulledSubscription>: Sendable {
 
     /// Read `source`, which answers only when its value changes, so it
     /// owes no value now: a stream of fast values, which holds nothing
-    /// until something moves.
+    /// until something moves, or a setup's states, which answer once the
+    /// setup reports a step.
     public convenience init(
         changesOf source: Source,
         onValue: @escaping @MainActor @Sendable (Source.Value) -> Void,

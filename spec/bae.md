@@ -7991,8 +7991,10 @@ progress bar's march, the storage wait's arc and the logo, never keep the app
 from settling. BaeKit counts the unanswered reads in its read path, in debug
 builds only: each screen read until its first value or failure, each item a
 detail read moves to until the value of that item arrives, each image
-until it is decoded or fails, and each answer a fixture owes. A stream of fast
-values (§11.5) owes no value until something moves, so BaeKit counts none. Each SwiftUI
+until it is decoded or fails, and each answer a fixture owes. A read that
+answers only when its value changes owes no value, so BaeKit counts none: a
+stream of fast values, and a setup's states, which answer once the setup reports
+a step. Each SwiftUI
 animation of the Mac app and BaeKit starts through one helper, or one modifier,
 which a debug build counts until SwiftUI removes the animation, and a commit
 hook refuses an animation that starts any other way. A hosted test performs an

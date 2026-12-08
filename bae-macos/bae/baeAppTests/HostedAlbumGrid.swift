@@ -13,8 +13,6 @@ struct HostedAlbumGrid {
     let window: NSWindow
     let host: NSView
     let uiStore: UiStore
-    /// The grid's page reads not yet answered.
-    let answers: UnansweredCount
     /// The open library's service when the grid reads the app's list, nil
     /// when it reads fixtures.
     var core: AppService?
@@ -120,7 +118,7 @@ struct HostedAlbumGrid {
             uiStore: uiStore,
             library: library
         )
-        let hosted = Self.show(view, uiStore: uiStore, answers: answers)
+        let hosted = Self.show(view, uiStore: uiStore)
         try await hosted.settle()
         return hosted
     }
@@ -128,8 +126,7 @@ struct HostedAlbumGrid {
     /// `view` in a 1180 by 720 window, on screen.
     static func show(
         _ view: AnyView,
-        uiStore: UiStore,
-        answers: UnansweredCount
+        uiStore: UiStore
     ) -> HostedAlbumGrid {
         let frame = NSRect(x: 0, y: 0, width: 1180, height: 720)
         let host = NSHostingView(rootView: view)
@@ -147,8 +144,7 @@ struct HostedAlbumGrid {
         return HostedAlbumGrid(
             window: window,
             host: host,
-            uiStore: uiStore,
-            answers: answers
+            uiStore: uiStore
         )
     }
 

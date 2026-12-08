@@ -35,7 +35,7 @@ public final class BootstrapFollowing {
         feed = stream.feed(from: setup, bugReporter: bugReporter)
         steps = stream.only
         states = ScreenSubscription(
-            setup.subscribeStates(),
+            changesOf: setup.subscribeStates(),
             onValue: { [weak self] state in self?.state = state },
             onError: { error in
                 // The states end only when the setup does; any other failure

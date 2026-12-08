@@ -50,13 +50,7 @@ extension HostedAlbumGrid {
             grid(source, session.albumGrid)
                 .layerEnvironment { app.installEnvironment($0) }
         )
-        var hosted = show(
-            view,
-            uiStore: target.uiStore,
-            // The real list's reads count where every screen read does
-            // (`ScreenReads`), which `settle` waits for.
-            answers: UnansweredCount()
-        )
+        var hosted = show(view, uiStore: target.uiStore)
         hosted.core = app
         try await hosted.settle()
         return hosted

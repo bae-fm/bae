@@ -50,7 +50,7 @@ public final class StorageSetupFollowing {
         feed = stream.feed(from: setup, bugReporter: bugReporter)
         steps = stream.only
         finishingPulls = ScreenSubscription(
-            setup.subscribeStorageFinishing(),
+            changesOf: setup.subscribeStorageFinishing(),
             onValue: { [weak self] finishing in self?.finishing = finishing },
             onError: { error in
                 // The pulls end only when the setup does; any other failure
