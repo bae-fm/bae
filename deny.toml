@@ -91,6 +91,19 @@ deny = [
     { crate = "rustls-native-certs", wrappers = ["rustls-platform-verifier"], reason = "openssl-probe finds no native root list on Android; trust comes from rustls-platform-verifier" },
     { crate = "webpki-roots", reason = "a bundled root list is not the platform's trust; use rustls-platform-verifier" },
     { crate = "webpki-root-certs", wrappers = ["rustls-platform-verifier"], reason = "a bundled root list is not the platform's trust; use rustls-platform-verifier" },
+    # An interface serves one kind of caller and goes through no other
+    # interface (spec/bae.md §11.1). Only the composition root starts an
+    # interface, so each interface crate names, in `wrappers`, the crates that
+    # may depend on it: bae-desktop starts MCP and Subsonic, and bae-bridge
+    # (the composition root's entry and the apps' interface) starts bae-desktop,
+    # bae-cast and bae-app. bae-bridge also reads the Subsonic server's status
+    # types, which the Settings screen shows. A crate that starts calling
+    # another interface fails this check at its commit.
+    { crate = "bae-mcp", wrappers = ["bae-desktop"], reason = "MCP is an interface; only the composition root's bae-desktop starts it" },
+    { crate = "bae-subsonic", wrappers = ["bae-desktop", "bae-bridge"], reason = "Subsonic is an interface; bae-desktop starts it and bae-bridge shows its server's status" },
+    { crate = "bae-app", wrappers = ["bae-bridge"], reason = "the apps' library service is an interface; only bae-bridge's exports call it" },
+    { crate = "bae-desktop", wrappers = ["bae-bridge"], reason = "bae-desktop runs the servers; only bae-bridge's host and handle start it" },
+    { crate = "bae-cast", wrappers = ["bae-bridge"], reason = "bae-cast's session server is an interface; only bae-bridge's host and handle start it" },
 ]
 
 [sources]

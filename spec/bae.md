@@ -7774,7 +7774,11 @@ names each crate's kind. A crate whose parts are of two kinds names both.
   calls it.
 
 bae-bridge breaks the interface rules: it takes the Subsonic server's status
-types from bae-subsonic.
+types from bae-subsonic. `deny.toml` bans every other dependency on an
+interface crate, and a commit that adds one fails the hook's `cargo deny
+check`: only bae-desktop depends on bae-mcp, only bae-desktop and bae-bridge
+depend on bae-subsonic, and only bae-bridge depends on bae-app, bae-desktop
+and bae-cast.
 bae-library also does domain work for the library manager beside its
 composition root work.
 
