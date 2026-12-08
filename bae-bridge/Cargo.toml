@@ -70,7 +70,6 @@ libsqlite3-sys = { workspace = true, features = ["session", "bundled"] }
 [target.'cfg(not(any(target_os = "ios", target_os = "android", bae_phone)))'.dependencies]
 bae-desktop = { workspace = true }
 # The Subsonic server's state the bridge mirrors.
-bae-subsonic = { workspace = true }
 bae-identify = { workspace = true }
 bae-import = { workspace = true }
 

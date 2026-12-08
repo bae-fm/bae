@@ -891,7 +891,6 @@ dependencies = [
  "bae-preferences",
  "bae-records",
  "bae-store",
- "bae-subsonic",
  "bae-sync-status",
  "bae-track-audio",
  "bae-transfers",

@@ -9,8 +9,11 @@ use bae_diagnostics::Diagnostics;
 use bae_library::{LibraryManager, OpenLibrary};
 use bae_mcp::{Automation, McpServerController};
 use bae_preferences::{McpConfig, PreferencesError, SubsonicNetwork};
-use bae_subsonic::{AddressChanges, SubsonicServerController, SubsonicView};
+use bae_subsonic::{AddressChanges, SubsonicServerController};
 pub use bae_util::server::{ServerError, ServerStatus};
+pub use bae_util::subsonic_status::{
+    NetworkChoice, NotRunning, NotRunningTone, ServedAddress, SubsonicStatus, SubsonicView,
+};
 use bae_util::task_failure::caught;
 use tokio::runtime::Handle;
 

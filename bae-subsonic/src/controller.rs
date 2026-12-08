@@ -21,9 +21,8 @@ use bae_util::server::{ServerController, ServerError, ServerStatus};
 use tokio::sync::{watch, Mutex};
 
 use crate::network::{NetworkAddress, NetworkLister};
-use crate::status::{
-    NetworkChoice, NotRunning, Plan, Reach, Serving, Stage, SubsonicView, SubsonicWatch,
-};
+use crate::status::{Plan, Reach, Serving, Stage, SubsonicWatch};
+use bae_util::subsonic_status::{NetworkChoice, NotRunning, SubsonicView};
 
 /// Reads the Subsonic password from the keyring. `Ok(None)` means no password is
 /// stored (an unconfigured server); `Err` is a real keyring failure.

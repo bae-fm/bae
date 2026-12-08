@@ -38,10 +38,7 @@ mod status;
 pub use auth::token;
 pub use controller::SubsonicServerController;
 pub use network::{machine_addresses, AddressChanges, NetworkAddress, NetworkLister};
-pub use status::{
-    NetworkChoice, NotRunning, NotRunningTone, ServedAddress, SubsonicStatus, SubsonicView,
-    SubsonicWatch,
-};
+pub use status::SubsonicWatch;
 
 /// Shared handler state: the library's store its reads run on, its records
 /// and files its covers are read from, the streams its tracks are served

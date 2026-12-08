@@ -7798,13 +7798,13 @@ names each crate's kind. A crate whose parts are of two kinds names both.
 - **Build tool.** A build tool runs while bae builds, and no running app
   calls it.
 
-bae-bridge breaks the interface rules: it takes the Subsonic server's status
-types from bae-subsonic. `deny.toml` bans every dependency on the interface
-crates (bae-mcp, bae-subsonic, bae-app, bae-cast) and on bae-desktop, the
-composition root's server starter, except these, and a commit
-that adds another fails the hook's `cargo deny check`: bae-desktop depends on
-bae-mcp and bae-subsonic, and bae-bridge depends on bae-subsonic, bae-app,
-bae-desktop and bae-cast.
+`deny.toml` bans every dependency on the interface crates (bae-mcp,
+bae-subsonic, bae-app, bae-cast) and on bae-desktop, the composition root's
+server starter, except these, and a commit that adds another fails the hook's
+`cargo deny check`: bae-desktop depends on bae-mcp and bae-subsonic, and
+bae-bridge depends on bae-app, bae-desktop and bae-cast. The apps' Settings
+screen reads the servers' status through bae-desktop, which hands bae-bridge
+the status types of bae-util.
 bae-library also does domain work for the library manager beside its
 composition root work.
 
@@ -7830,7 +7830,7 @@ composition root work.
 | bae-audio | shared | the audio codec over FFmpeg (decode, encode, probe, resample), the sparse buffer a decode reads a file's bytes from, the stream a decoded track plays from, and the art an audio file's tags carry |
 | bae-pictures | domain | pictures through libvips: copies at fixed sizes, and the tiles a viewer zooms a picture from, each made from one read of the original in chunks a job stops between, with orientation and colour applied; the job that requests for one picture share; the tile cache, with its table `cached_tiles`; and how many reads a volume takes at once, and which waits first |
 | bae-types | shared | the domain values the catalogs, identification and the library share: what a pressing is, how two pieces of written text name one thing, and how a barcode is read |
-| bae-util | shared | what the other crates build on, with no library vocabulary and nothing else in bae beneath it: content types, duration labels, outbound HTTP and its retries, error text, the natural order of names and the folding library search compares text by, stored images, text encodings, the embedded-server lifecycle, the log subscriber every app installs |
+| bae-util | shared | what the other crates build on, with no library vocabulary and nothing else in bae beneath it: content types, duration labels, outbound HTTP and its retries, error text, the natural order of names and the folding library search compares text by, stored images, text encodings, the embedded-server lifecycle and the Subsonic server's status values, the log subscriber every app installs |
 | bae-bridge | interface: the apps, and the composition root's entry (`BridgeHost`, `AppHandle::start`) | the uniffi exports for the apps |
 | bae-desktop | composition root: starts the MCP and Subsonic servers | the desktop services a bridge handle starts over the open library: the MCP and Subsonic servers, with their settings read and written through the library manager and their secrets through bae-preferences |
 | bae-subsonic | interface: Subsonic clients | the Subsonic server, with its own reads over the domains' fragments; its `stream` and `getCoverArt` serve through bae-audio-http |

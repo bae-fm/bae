@@ -1,6 +1,6 @@
 use super::*;
 
-use bae_subsonic::{NotRunning, SubsonicStatus};
+use crate::{NotRunning, SubsonicStatus};
 
 #[test]
 #[expect(clippy::disallowed_methods, reason = "test code: it takes the runtime the test runs on")]

@@ -26,6 +26,7 @@ pub mod server;
 pub mod session_cache;
 pub mod stall;
 pub mod stored_image;
+pub mod subsonic_status;
 pub mod task_failure;
 #[cfg(any(test, feature = "test-utils"))]
 pub mod test_channels;

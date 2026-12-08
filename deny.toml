@@ -97,11 +97,10 @@ deny = [
     # bae-app, bae-cast) or the composition root's server starter
     # (bae-desktop), and `wrappers` names the only crates that may depend on
     # it: bae-desktop starts MCP and Subsonic, and bae-bridge starts
-    # bae-desktop, bae-cast and bae-app and shows the Subsonic server's status
-    # types in Settings. A crate that starts calling another interface fails
-    # this check at its commit.
+    # bae-desktop, bae-cast and bae-app. A crate that starts calling another
+    # interface fails this check at its commit.
     { crate = "bae-mcp", wrappers = ["bae-desktop"], reason = "MCP is an interface; only the composition root's bae-desktop starts it" },
-    { crate = "bae-subsonic", wrappers = ["bae-desktop", "bae-bridge"], reason = "Subsonic is an interface; bae-desktop starts it and bae-bridge shows its server's status" },
+    { crate = "bae-subsonic", wrappers = ["bae-desktop"], reason = "Subsonic is an interface; only the composition root's bae-desktop starts it" },
     { crate = "bae-app", wrappers = ["bae-bridge"], reason = "the apps' library service is an interface; only bae-bridge's exports call it" },
     { crate = "bae-desktop", wrappers = ["bae-bridge"], reason = "bae-desktop runs the servers; only bae-bridge's host and handle start it" },
     { crate = "bae-cast", wrappers = ["bae-bridge"], reason = "bae-cast's session server is an interface; only bae-bridge's host and handle start it" },
