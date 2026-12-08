@@ -27,6 +27,12 @@ use crate::{Downloads, RunningOp};
 
 mod downloads;
 mod error;
+/// Exporting and saving are desktop-only, with the export queue and the save
+/// encoder. An output writes a directory tree next to the person's chosen
+/// folder (a hidden staging sibling, a marker file, a rename into place),
+/// which a sandboxed iOS or Android document URL does not offer. Compiling the
+/// producers out with the worker makes a mobile export call a compile error
+/// rather than a release that sits `Queued` with nothing to run it.
 #[cfg(desktop)]
 mod export;
 mod locality;

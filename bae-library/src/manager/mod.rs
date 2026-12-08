@@ -57,13 +57,6 @@ pub use fixture::{
     FixtureCandidate, FixtureCandidateState, FixtureWatchedFolder, FIXTURE_IMPORT_FAILURE,
     FIXTURE_LOOKUP_FAILURE,
 };
-/// Desktop-only, under the same predicate as the rest of the export surface (the
-/// queue field below, and `crate::save`). Exporting writes a directory tree
-/// next to the user's chosen folder — a hidden staging sibling, a marker file, a
-/// rename into place — which a sandboxed iOS/Android document URL does not offer,
-/// and the preset half of it needs the desktop-only encoder in `crate::save`.
-/// Compiling the producers out with the worker is what makes a mobile export call
-/// a compile error rather than a release that sits `Queued` with nothing to run it.
 mod image;
 mod lifecycle;
 mod members;
@@ -508,9 +501,6 @@ impl From<bae_records::DeletionError> for LibraryError {
     }
 }
 
-/// The class a surface words a refused move of a release's files in. No
-/// refusal has a line of its own, so each shows the internal one, and the
-/// error's detail says why the release did not move.
 /// The class a surface words a refused dismissal of an undone storage setup
 /// in: the sync status offers only the setup that ended undone, so another
 /// is bae's own fault.
@@ -667,7 +657,6 @@ impl From<bae_records::PersonEditError> for LibraryError {
     }
 }
 
-/// A pin's byte counts that make no progress are the store's to explain.
 impl From<TaskFailed> for LibraryError {
     fn from(failed: TaskFailed) -> Self {
         Self::Internal(failed.to_string())

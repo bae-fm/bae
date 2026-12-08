@@ -171,7 +171,6 @@ impl TestLibrary {
         &self.store
     }
 
-    /// The library's records.
     /// The streams a client outside playback reads a track's stored audio
     /// through, as the open library builds them.
     pub fn track_streams(&self) -> bae_track_audio::TrackStreams {
@@ -182,6 +181,7 @@ impl TestLibrary {
         )
     }
 
+    /// The library's records.
     pub fn records(&self) -> &bae_records::Records {
         &self.records
     }
@@ -211,8 +211,6 @@ impl TestLibrary {
         &self.catalogs
     }
 
-    /// Import's tables over the library's store, which the import service
-    /// started on it holds.
     /// The release editor over this library, built as the open library
     /// builds it.
     pub fn release_editor(&self) -> bae_import::ReleaseEditor {
@@ -232,6 +230,8 @@ impl TestLibrary {
         )
     }
 
+    /// Import's tables over the library's store, which the import service
+    /// started on it holds.
     pub fn import_tables(&self) -> &bae_import::tables::ImportTables {
         &self.import_tables
     }
