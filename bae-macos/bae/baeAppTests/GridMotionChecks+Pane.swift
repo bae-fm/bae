@@ -53,7 +53,7 @@ extension GridMotionChecks {
     }
 
     /// The frame `share` of the way from `from` to `to`.
-    private static func between(_ from: CGRect, _ to: CGRect, _ share: CGFloat)
+    static func between(_ from: CGRect, _ to: CGRect, _ share: CGFloat)
         -> CGRect
     {
         CGRect(

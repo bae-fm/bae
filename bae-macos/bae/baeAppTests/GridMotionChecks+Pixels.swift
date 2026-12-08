@@ -509,7 +509,7 @@ extension GridMotionChecks {
         guard let before = change.before, let after = change.passes.last,
             let from = before.detail, let to = after.detail
         else { return 0 }
-        let at = AlbumGridMotion.between
+        let at = Self.between
         return cards(after)
             .count { key, end in
                 guard let start = before.slots[key] else { return false }
