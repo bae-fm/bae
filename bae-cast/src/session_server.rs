@@ -23,7 +23,7 @@ use bae_playback::renderer::{
     CoverUrlProvider, MediaUrlProvider, RendererFlavor, RendererMediaSource, RendererStreamFormat,
     TRANSCODE_BITRATE_KBPS,
 };
-use bae_records::{LibraryImageType, Records, ResolvedTrackAudio, TrackAudioError};
+use bae_records::{ImageReadError, LibraryImageType, Records, ResolvedTrackAudio, TrackAudioError};
 use bae_track_audio::TrackStreams;
 use rand::RngCore;
 use tokio::runtime::Handle;
@@ -234,6 +234,8 @@ struct TrackQuery {
 /// Serve the track `track_id` in the form its URL asks for, honoring a byte
 /// range for a stored file. A track the library doesn't hold answers 404,
 /// and one whose files this device can't read answers 503 with the reason.
+/// Audio the library can't resolve for a track it holds is a bug, reported
+/// to `diagnostics` and answered 500.
 async fn track(
     State(serving): State<Serving>,
     Path(track_id): Path<String>,
@@ -243,8 +245,13 @@ async fn track(
     let audio = match ResolvedTrackAudio::resolve(&serving.records, &track_id).await {
         Ok(audio) => audio,
         Err(TrackAudioError::TrackNotFound(_)) => return StatusCode::NOT_FOUND.into_response(),
-        Err(error) => {
-            return (StatusCode::INTERNAL_SERVER_ERROR, error.to_string()).into_response()
+        Err(TrackAudioError::Database(error)) => {
+            serving.diagnostics.report_failure("read a cast track's audio", &error);
+            return (StatusCode::INTERNAL_SERVER_ERROR, error.to_string()).into_response();
+        }
+        Err(broken) => {
+            serving.diagnostics.report_bug("read a cast track's audio", &broken);
+            return (StatusCode::INTERNAL_SERVER_ERROR, broken.to_string()).into_response();
         }
     };
     let form = match query.form {
@@ -258,31 +265,38 @@ async fn track(
             estimate_length: false,
         },
     };
-    match bae_audio_http::serve_track(
-        &serving.streams,
-        &serving.diagnostics,
-        &audio,
-        form,
-        &headers,
-    )
-    .await
-    {
+    let served =
+        bae_audio_http::serve_track(&serving.streams, &serving.diagnostics, &audio, form, &headers)
+            .await;
+    match served {
         Ok(response) => response,
-        Err(refused) => (StatusCode::SERVICE_UNAVAILABLE, refused.to_string()).into_response(),
+        Err(refused) => {
+            warn!("a cast receiver's track {track_id} can't be served: {refused}");
+            (StatusCode::SERVICE_UNAVAILABLE, refused.to_string()).into_response()
+        }
     }
 }
 
 /// Serve the cover of the release `release_id`. A release with no cover
-/// answers 404.
+/// answers 404, and a cover whose file coven can't read, such as over the
+/// network, answers 503 with the reason. A cover row the library can't read
+/// is a bug, reported to `diagnostics` and answered 500.
 async fn cover(State(serving): State<Serving>, Path(release_id): Path<String>) -> Response {
-    match serving
+    let read = serving
         .records
         .read_library_image(&release_id, &LibraryImageType::Cover, &serving.files)
-        .await
-    {
+        .await;
+    match read {
         Ok(Some(image)) => bae_audio_http::image_response(image),
         Ok(None) => StatusCode::NOT_FOUND.into_response(),
-        Err(error) => (StatusCode::INTERNAL_SERVER_ERROR, error.to_string()).into_response(),
+        Err(ImageReadError::Database(error)) => {
+            serving.diagnostics.report_failure("read a cast cover", &error);
+            (StatusCode::INTERNAL_SERVER_ERROR, error.to_string()).into_response()
+        }
+        Err(unread @ ImageReadError::FileRead { .. }) => {
+            warn!("a cast receiver's cover of {release_id} can't be read: {unread}");
+            (StatusCode::SERVICE_UNAVAILABLE, unread.to_string()).into_response()
+        }
     }
 }
 
