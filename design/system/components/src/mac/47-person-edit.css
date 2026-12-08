@@ -34,3 +34,6 @@
 .bae-m-match b { font-weight: var(--type-row-title-weight); color: var(--text-primary); }
 .bae-m-match span { color: var(--text-secondary); }
 .bae-m-match i { font-style: normal; color: var(--text-tertiary); }
+/* The selected match is the chosen row of a picker, so its text is on-fill (tokens.json, accent-selection). */
+.bae-m-match-on b { color: var(--on-fill); }
+.bae-m-match-on span, .bae-m-match-on i { color: var(--on-fill-secondary); }

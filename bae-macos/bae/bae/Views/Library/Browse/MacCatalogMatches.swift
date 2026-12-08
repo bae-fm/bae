@@ -22,7 +22,10 @@ struct MacCatalogMatches: View {
     }
 
     private func row(_ match: BridgeCatalogArtistMatch) -> some View {
-        Button {
+        // The selected match is the chosen row of a picker, so its text is
+        // on-fill on the accent fill, as accent-selection's usage says.
+        let selected = selectedId == match.recordId
+        return Button {
             selectedId = match.recordId
         } label: {
             HStack {
@@ -32,17 +35,25 @@ struct MacCatalogMatches: View {
                     Text(verbatim: match.name)
                         .themeText(.detail)
                         .fontWeight(ThemeText.rowTitle.weight)
-                        .foregroundStyle(Theme.textPrimary)
+                        .foregroundStyle(
+                            selected ? Theme.onFill : Theme.textPrimary
+                        )
                     if let says = match.says.line {
                         Text(verbatim: says)
                             .themeText(.detail)
-                            .foregroundStyle(Theme.textSecondary)
+                            .foregroundStyle(
+                                selected
+                                    ? Theme.onFillSecondary
+                                    : Theme.textSecondary
+                            )
                     }
                 }
                 Spacer(minLength: ThemeSpace.related)
                 Text(verbatim: match.recordId)
                     .themeText(.detail)
-                    .foregroundStyle(Theme.textTertiary)
+                    .foregroundStyle(
+                        selected ? Theme.onFillSecondary : Theme.textTertiary
+                    )
             }
             .padding(.horizontal, ThemeSpace.fieldInset)
             .padding(.vertical, ThemeSpace.related)
@@ -50,7 +61,7 @@ struct MacCatalogMatches: View {
             // The board fills the selected match with the accent, as a
             // selected row.
             .macSelection(
-                selectedId == match.recordId,
+                selected,
                 in: RoundedRectangle(cornerRadius: ThemeRadius.control)
             )
             .contentShape(Rectangle())
