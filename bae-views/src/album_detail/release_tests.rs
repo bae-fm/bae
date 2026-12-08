@@ -1,5 +1,5 @@
 use super::*;
-use bae_records::GallerySource;
+use bae_records::GalleryItemSource;
 
 /// What the album page shows of a release of `release_year`, in an album of
 /// `album_year`, that plays as `playability` says.
@@ -139,7 +139,7 @@ fn a_cover_with_a_picture_of_its_own_is_a_gallery_slot_before_the_image_files() 
             GalleryLabel::File { name: "front.jpg".to_string() },
         ]
     );
-    assert!(matches!(detail.gallery_items[0].source, GallerySource::Cover(_)));
+    assert!(matches!(detail.gallery_items[0].source, GalleryItemSource::Cover(_)));
     assert_eq!(count, 3);
 }
 
@@ -160,7 +160,7 @@ fn a_cover_made_from_an_image_file_shows_once_as_that_files_slot() {
     );
     assert_eq!(
         detail.gallery_items[0].source,
-        GallerySource::ReleaseFile { file_id: "front".to_string() }
+        GalleryItemSource::ReleaseFile { file_id: "front".to_string() }
     );
     assert_eq!(count, 2);
 }

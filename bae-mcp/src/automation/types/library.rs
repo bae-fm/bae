@@ -152,14 +152,11 @@ impl AutomationGalleryItem {
                 bae_records::GalleryLabel::File { name } => AutomationGalleryLabel::File { name },
             },
             source: match item.source {
-                bae_records::GallerySource::Cover(image) => {
+                bae_records::GalleryItemSource::Cover(image) => {
                     AutomationGallerySource::Cover { image: AutomationImageRef::from_core(image) }
                 }
-                bae_records::GallerySource::ReleaseFile { file_id } => {
+                bae_records::GalleryItemSource::ReleaseFile { file_id } => {
                     AutomationGallerySource::ReleaseFile { file_id }
-                }
-                bae_records::GallerySource::EmbeddedPicture { picture_id } => {
-                    AutomationGallerySource::EmbeddedPicture { picture_id }
                 }
             },
         }
@@ -178,7 +175,6 @@ pub(crate) enum AutomationGalleryLabel {
 pub(crate) enum AutomationGallerySource {
     Cover { image: AutomationImageRef },
     ReleaseFile { file_id: String },
-    EmbeddedPicture { picture_id: String },
 }
 
 #[derive(Debug, Clone, Serialize)]

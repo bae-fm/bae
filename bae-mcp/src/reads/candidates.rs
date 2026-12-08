@@ -23,20 +23,15 @@ use bae_store::{DbError, Store};
 coven::fragment!(
     ListedFolderRows with keys(candidate_key BLOB) {
         folder_key: bae_import::CandidateKey,
-        audio_track_count: Option<i64>,
-        audio_summary: Option<String>,
         file_evidence: Option<String>,
         stored_library_statuses: Option<String>,
-        run_library_statuses: Option<String>,
-        failure_error: Option<String>,
-        failed_at: Option<String>
+        run_library_statuses: Option<String>
     },
     r#"
-    SELECT keys.candidate_key AS folder_key, scan.*, grouping.*, audio.audio_track_count,
-           audio.audio_summary, standing.*, imported.*, state.*, evidence.file_evidence,
+    SELECT keys.candidate_key AS folder_key, scan.*, grouping.*, audio.*, standing.*, imported.*, state.*, evidence.file_evidence,
            runtime.*, stored_statuses.library_statuses AS stored_library_statuses,
            run_statuses.library_statuses AS run_library_statuses, draft.*,
-           failure.failure_error, failure.failed_at, tracks.*
+           failure.*, tracks.*
     FROM keys
     LEFT JOIN @bae_import::tables::folder_scans::fragments::ScanItems(keys: (SELECT * FROM keys))
         AS scan ON scan.path = keys.candidate_key
@@ -276,37 +271,6 @@ impl VerdictStatuses {
     }
 }
 
-/// The `FolderAudio` row of a read's columns, which are NULL together when the
-/// read found no row: its track count and its summary, which is NULL of its
-/// own for a folder with no audio.
-fn folder_audio_of(
-    track_count: Option<i64>,
-    summary: Option<String>,
-) -> Result<Option<(i64, Option<String>)>, DbError> {
-    match (track_count, summary) {
-        (Some(track_count), summary) => Ok(Some((track_count, summary))),
-        (None, None) => Ok(None),
-        (None, Some(summary)) => {
-            Err(DbError::unreadable("the audio summary of a folder with no track count", summary))
-        }
-    }
-}
-
-/// The `Failure` row of a read's columns, which are NULL together when the
-/// read found no row: its error and the time it failed at.
-fn failure_row_of(
-    error: Option<String>,
-    failed_at: Option<String>,
-) -> Result<Option<(String, String)>, DbError> {
-    match (error, failed_at) {
-        (Some(error), Some(failed_at)) => Ok(Some((error, failed_at))),
-        (None, None) => Ok(None),
-        (error, failed_at) => {
-            Err(DbError::unreadable("a failure with one of its error and time", (error, failed_at)))
-        }
-    }
-}
-
 /// The draft's tracks that `ListedTracks` returned.
 fn draft_tracks_of(json: String) -> Result<Vec<bae_import::RawTrackEdit>, DbError> {
     let stored: Vec<import_state::StoredTrack> = serde_json::from_str(&json)
@@ -331,9 +295,8 @@ fn folder_of(
         rows.imported,
     )?
     .ok_or_else(|| unreadable("the scan_candidate rows"))?;
-    let (audio_track_count, audio_summary) =
-        folder_audio_of(rows.audio_track_count, rows.audio_summary)?
-            .ok_or_else(|| unreadable("the files"))?;
+    let (audio_track_count, source_audio) =
+        rows.audio.ok_or_else(|| unreadable("the files"))?.decoded()?;
     let current = rows.state.map(import_state::current_state_of).transpose()?;
     let stored_verdict = import_state::stored_verdict_view(current.as_ref(), verdicts.stored);
     let (release_link, signals) = match current {
@@ -352,9 +315,7 @@ fn folder_of(
                     .map(|tracks| tracks.draft_tracks)
                     .ok_or_else(|| unreadable("the draft's tracks"))?,
             )?;
-            let failure = failure_row_of(rows.failure_error, rows.failed_at)?
-                .map(|(error, failed_at)| import_state::failure_of(error, &failed_at))
-                .transpose()?;
+            let failure = rows.failure.map(|failure| failure.decoded()).transpose()?;
             Ok((import_state::draft_of(&draft)?, tracks, failure))
         }
     };
@@ -389,8 +350,7 @@ fn folder_of(
         track_count: u32::try_from(audio_track_count).map_err(|error| {
             DbError::unreadable("the track count of a listed folder", error.to_string())
         })?,
-        source_audio: SourceAudioSummary::of_nullable_stored_json(audio_summary.as_deref())
-            .map_err(|error| DbError::unreadable("the audio summary of a listed folder", error))?,
+        source_audio,
         resumed_identify_state: stored_verdict.unwrap_or(IdentifyStateView::Idle),
         signals,
         import_status,

@@ -1,7 +1,7 @@
 //! What a release is called, where its files are and what its gallery holds:
 //! the facts of a release that each surface words and draws its own way.
 
-use super::{CoverSource, GallerySource, ImageRef};
+use super::{CoverSource, ImageRef};
 
 /// What a release is called where a list of an album's releases names it.
 /// Each surface words it in the reader's language.
@@ -69,7 +69,15 @@ pub struct GalleryItem {
     /// *fetch* lives in `source`.
     pub id: String,
     pub label: GalleryLabel,
-    pub source: GallerySource,
+    pub source: GalleryItemSource,
+}
+
+/// Where a gallery slot's bytes come from: the release's cover, read by its
+/// [`ImageRef`], or one of its image files, read by its file id.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub enum GalleryItemSource {
+    Cover(ImageRef),
+    ReleaseFile { file_id: String },
 }
 
 /// What a gallery slot is called. The surface words the cover; a file is
@@ -104,7 +112,7 @@ pub fn release_gallery<'a>(
             gallery.push(GalleryItem {
                 id: "cover".to_string(),
                 label: GalleryLabel::Cover,
-                source: GallerySource::Cover(cover.clone()),
+                source: GalleryItemSource::Cover(cover.clone()),
             });
             None
         }
@@ -112,7 +120,7 @@ pub fn release_gallery<'a>(
             gallery.push(GalleryItem {
                 id: file_id.clone(),
                 label: GalleryLabel::Cover,
-                source: GallerySource::ReleaseFile { file_id: file_id.clone() },
+                source: GalleryItemSource::ReleaseFile { file_id: file_id.clone() },
             });
             Some(file_id.as_str())
         }
@@ -125,7 +133,7 @@ pub fn release_gallery<'a>(
         gallery.push(GalleryItem {
             id: id.to_string(),
             label: GalleryLabel::File { name: original_filename.to_string() },
-            source: GallerySource::ReleaseFile { file_id: id.to_string() },
+            source: GalleryItemSource::ReleaseFile { file_id: id.to_string() },
         });
     }
     gallery

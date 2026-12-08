@@ -250,6 +250,13 @@ coven::fragment!(
     JOIN import_candidate_failure AS failure ON failure.content_hash = scan.content_hash
 "#);
 
+impl Failure {
+    /// The failure of the candidate's last import.
+    pub fn decoded(self) -> Result<crate::ImportFailure, bae_store::DbError> {
+        super::failure_of(self.failure_error, &self.failed_at)
+    }
+}
+
 coven::fragment!(
     PaneFailure with keys(candidate_key BLOB) {
         pane_failure_key: sql,

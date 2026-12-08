@@ -180,6 +180,23 @@ coven::fragment!(
     FROM keys
 "#);
 
+impl FolderAudio {
+    /// The folder's track count and its audio summary; `None` for a folder
+    /// with no audio.
+    pub fn decoded(
+        self,
+    ) -> Result<(i64, Option<bae_records::source_audio::SourceAudioSummary>), bae_store::DbError>
+    {
+        let summary = bae_records::source_audio::SourceAudioSummary::of_nullable_stored_json(
+            self.audio_summary.as_deref(),
+        )
+        .map_err(|error| {
+            bae_store::DbError::unreadable("the audio summary of a listed folder", error)
+        })?;
+        Ok((self.audio_track_count, summary))
+    }
+}
+
 // What was read from the tags of each file of a stored file-tag snapshot, in
 // the files' order, each with the path of its file, as a JSON array.
 coven::fragment!(
