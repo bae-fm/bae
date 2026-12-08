@@ -238,7 +238,7 @@ impl Store {
     pub fn subscribe_row<Q>(&self, statement: Q) -> coven::LiveQuery<Q::Row, DbError>
     where
         Q: coven::Read + Send + Sync + 'static,
-        Q::Row: Clone + PartialEq + Send + 'static,
+        Q::Row: Clone + Send + 'static,
     {
         self.subscribe(statement).process(exactly_one::<Q, _>)
     }
@@ -248,7 +248,7 @@ impl Store {
     pub fn subscribe_optional<Q>(&self, statement: Q) -> coven::LiveQuery<Option<Q::Row>, DbError>
     where
         Q: coven::Read + Send + Sync + 'static,
-        Q::Row: Clone + PartialEq + Send + 'static,
+        Q::Row: Clone + Send + 'static,
     {
         self.subscribe(statement).process(at_most_one::<Q, _>)
     }

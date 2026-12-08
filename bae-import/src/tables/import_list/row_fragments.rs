@@ -172,7 +172,8 @@ coven::fragment!(
 // and its folder in hex, as the placement holds them.
 coven::fragment!(
     NamedGroups(folded: String) {
-        named_root: Option<Vec<u8>>, named_folder: Option<Vec<u8>>
+        named_root: sql,
+        named_folder: sql
     },
     r#"
     SELECT unhex(json_extract(named.value, '$[0]')) AS named_root,
@@ -186,7 +187,7 @@ coven::fragment!(
 // its folder in hex, or, when `folds_only` is false, `folded` names the groups
 // left open and the group is none of them.
 coven::fragment!(
-    Folded(folds_only: bool, folded: String) on import_list_placement { folded: bool },
+    Folded(folds_only: bool, folded: String) on import_list_placement { folded: sql },
     r#"
     SELECT ((@parent.watched_folder_path, @parent.group_folder) IN (
                 SELECT named.named_root, named.named_folder
@@ -199,7 +200,11 @@ coven::fragment!(
 // narrows to one, and the shown text matching the pattern of `filter_text`,
 // when the list searches.
 coven::fragment!(
-    KeptReleases(filter: Option<String>, filter_text: Option<String>),
+    KeptReleases(filter: Option<String>, filter_text: Option<String>) {
+        kept_entry: sql,
+        kept_group: sql,
+        kept_root: sql
+    },
     r#"
     SELECT kept.entry AS kept_entry, kept.watched_folder_path AS kept_root,
         kept.group_folder AS kept_group
@@ -217,7 +222,7 @@ coven::fragment!(
 // nothing narrowing the list, every row.
 coven::fragment!(
     Kept(filter: Option<String>, filter_text: Option<String>)
-        on import_list_placement { kept: bool },
+        on import_list_placement { kept: sql },
     r#"
     SELECT CASE
         WHEN :filter IS NULL AND :filter_text IS NULL THEN 1

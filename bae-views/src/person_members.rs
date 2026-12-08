@@ -253,7 +253,7 @@ fn person_member_window_read(
 }
 
 /// The parts a row of a membership section reads.
-#[derive(Debug, Clone, PartialEq)]
+#[derive(Debug, Clone)]
 struct PersonMemberParts {
     entry: PersonMembershipEntry,
     artist: PersonRecord,

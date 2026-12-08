@@ -7,7 +7,7 @@
 // cannot be worked on, and whether it is skipped.
 coven::fragment!(
     GroupingOfCandidate with keys(candidate_key BLOB) {
-        grouping_of_key: crate::CandidateKey,
+        grouping_of_key: sql,
         taken_in: bool,
         skipped: Option<bool>
     },

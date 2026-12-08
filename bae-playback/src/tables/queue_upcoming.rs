@@ -16,7 +16,7 @@ use bae_store::{ListWindow, WindowRead};
 // placed past that order's cursor. When no track is playing, the cursor is
 // NULL and the fragment gives no rows.
 coven::fragment!(
-    UpcomingOrdered,
+    UpcomingOrdered { place: sql },
     r#"
     SELECT lane.entry, lane.ordered AS place
     FROM playback_context AS lane
@@ -28,7 +28,7 @@ coven::fragment!(
 // placed past that order's cursor. When no track is playing, the cursor is
 // NULL and the fragment gives no rows.
 coven::fragment!(
-    UpcomingShuffled,
+    UpcomingShuffled { place: sql },
     r#"
     SELECT lane.entry, lane.shuffled AS place
     FROM playback_context AS lane

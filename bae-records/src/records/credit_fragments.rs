@@ -5,7 +5,7 @@
 // shows after merges, the other printed name it names and its join; no row for
 // a track with none.
 coven::fragment!(
-    TrackOwnCredits on tracks { credits: String },
+    TrackOwnCredits on tracks { credits: sql },
     r#"
     SELECT json_group_array(json_object(
                'id', credited.id, 'name', credited.name, 'sort_name', credited.sort_name,
@@ -39,17 +39,6 @@ coven::fragment!(
          FROM releases AS release
          JOIN albums AS album ON album.id = release.album_id
          WHERE release.id = @parent.release_id)) AS credits
-"#
-);
-
-// The credits each track shows ([`TrackCredits`]),
-// for a read that joins them to its tracks.
-coven::fragment!(
-    ShownTrackCredits,
-    r#"
-    SELECT credited.id AS track_id,
-           @crate::records::credit_fragments::TrackCredits(parent: credited) AS credits
-    FROM tracks AS credited
 "#
 );
 
@@ -91,19 +80,19 @@ coven::fragment!(
     ReleaseCreditLines
     with of_releases(id TEXT)
     {
-        release_id: String,
-        part: i64,
-        track_id: Option<String>,
-        track_position: i64,
-        kind: i64,
-        first_position: i64,
-        second_position: i64,
-        credit_id: String,
-        person_id: String,
-        printed: String,
-        role: String,
-        role_words: Option<String>,
-        qualifiers: String
+        release_id: sql,
+        part: sql,
+        track_id: sql,
+        track_position: sql,
+        kind: sql,
+        first_position: sql,
+        second_position: sql,
+        credit_id: sql,
+        person_id: sql,
+        printed: sql,
+        role: sql,
+        role_words: sql,
+        qualifiers: sql
     },
     r#"
     SELECT credit.release_id AS release_id, 0 AS part, NULL AS track_id,
@@ -167,7 +156,7 @@ coven::fragment!(
     ), placed(
         id TEXT, position INTEGER, number INTEGER, side_kind TEXT, side_ordinal INTEGER
     ), pages(person_id TEXT, page TEXT, picture TEXT)
-    { credit_rows: String },
+    { credit_rows: sql },
     r#"
     WITH ordered AS (
         SELECT lines.*,
@@ -220,7 +209,7 @@ coven::fragment!(
 // ([`ReleaseCreditLines`]). The pages of the artists are `pages`'.
 coven::fragment!(
     ReleaseCredits(release: String) with pages(person_id TEXT, page TEXT, picture TEXT)
-    { credit_rows: String },
+    { credit_rows: sql },
     r#"
     WITH own_mediums AS (
         SELECT medium.id, medium.release_id, medium.position, medium.medium, medium.side_count

@@ -22,7 +22,7 @@ pub enum SortLanguageError {
 // The language this device orders names in, as the one `name_sort` row holds
 // it.
 coven::fragment!(
-    NameSortLanguage,
+    NameSortLanguage complete,
     r#"
     SELECT sort.language
     FROM name_sort AS sort
@@ -33,7 +33,7 @@ coven::fragment!(
 // with, which other domains' tests compare their keys' version to.
 #[cfg(any(test, feature = "test-utils"))]
 coven::fragment!(
-    NameSortDataVersion,
+    NameSortDataVersion complete,
     r#"
     SELECT sort.data_version
     FROM name_sort AS sort

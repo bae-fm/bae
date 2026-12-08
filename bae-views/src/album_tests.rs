@@ -90,7 +90,7 @@ fn album_window_follows_the_primary_releases_audio_location() {
 
         import_file(a, &folder, RELEASE_EARLY, "track.flac", Flac).await;
         devices.converge_rows(library_rows::every_release_file).await;
-        devices.converge_rows(|| crate::album::EveryCovenFileParams {}).await;
+        devices.converge_rows(crate::album::every_coven_file).await;
 
         let updated = tokio::time::timeout(HANG_GUARD, remote.next_inline())
             .await

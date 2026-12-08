@@ -10,7 +10,7 @@ use crate::LibraryStatus;
 use bae_store::DbError;
 
 coven::fragment!(
-    ReleaseAlbum,
+    ReleaseAlbum complete,
     r#"
     SELECT release.id AS release_id, release.album_id
     FROM releases AS release
@@ -30,7 +30,7 @@ impl ReleaseAlbum {
 // 'pressing' when a catalog's record names its pressing, 'album' when the
 // records name only its album, and NULL when no catalog describes it.
 coven::fragment!(
-    ReleaseRecords {
+    ReleaseRecords complete {
         records: String,
         records_kind: Option<String>,
     },
@@ -86,7 +86,7 @@ coven::fragment!(
 
 // Each release's media.
 coven::fragment!(
-    MediaOfRelease,
+    MediaOfRelease complete,
     r#"
     SELECT release.id AS media_release_id,
            @crate::records::pressing_columns::ReleaseMedia(parent: release) AS media
@@ -105,7 +105,7 @@ impl MediaOfRelease {
 // by the album: its credits ([`AlbumCredits`]), and whether it has more than
 // one release to choose among.
 coven::fragment!(
-    DetailedAlbum { has_release_choices: bool },
+    DetailedAlbum complete { has_release_choices: bool },
     r#"
     SELECT album.id AS detailed_album_id,
            @crate::records::fragments::AlbumCredits(parent: album) AS album_credits,
@@ -136,7 +136,7 @@ impl DetailedAlbum {
 // The ids of the album's releases in album order (the primary release first),
 // as a JSON array.
 coven::fragment!(
-    AlbumReleaseIds on albums { release_ids: String },
+    AlbumReleaseIds on albums { release_ids: sql },
     r#"
     SELECT json_group_array(held.id ORDER BY held.album_order, held.id) AS release_ids
     FROM releases AS held
@@ -150,7 +150,7 @@ coven::fragment!(
 // album, so that a cover written for one album marks only the reads that show
 // that album.
 coven::fragment!(
-    AlbumSummary { is_compilation: bool, cover_version: Option<String> },
+    AlbumSummary complete { is_compilation: bool, cover_version: Option<String> },
     r#"
     SELECT album.id AS summary_album_id, album.title, album.year, album.is_compilation,
            @crate::records::fragments::AlbumPrimaryRelease(parent: album) AS primary_release,
@@ -203,7 +203,7 @@ impl AlbumSummary {
 // than that one, as a JSON array in list order, NULL for none: what the row of
 // the album under that artist names beside it, in a list grouped by artist.
 coven::fragment!(
-    AlbumCreditsBeside { credits: Option<String> },
+    AlbumCreditsBeside complete { credits: Option<String> },
     r#"
     SELECT album.id AS beside_album_id, grouping.id AS beside_person_id,
         (SELECT json_group_array(json(other.value) ORDER BY other.key)
@@ -224,7 +224,7 @@ impl AlbumCreditsBeside {
 
 // Each album's row.
 coven::fragment!(
-    AlbumRow { is_compilation: bool },
+    AlbumRow complete { is_compilation: bool },
     r#"
     SELECT album.id AS row_album_id, album.title, album.year, album.is_compilation,
            album.created_at
@@ -249,7 +249,7 @@ impl AlbumRow {
 }
 
 coven::fragment!(
-    LibraryStatusRows with checks(position INTEGER, release_id TEXT, catalog TEXT, group_id TEXT)
+    LibraryStatusRows complete with checks(position INTEGER, release_id TEXT, catalog TEXT, group_id TEXT)
         { position: i64, release_id: String, albums: String },
     r#"
     WITH matches(position, album_id, holds_release) AS (
@@ -331,7 +331,7 @@ coven::fragment!(
 // [`AlbumRecordsName`] for each owner of `records`: the album that owner's
 // records name, one row for each owner whose records name one.
 coven::fragment!(
-    AlbumRecordsNames with records(
+    AlbumRecordsNames complete with records(
         owner BLOB, position INTEGER, catalog TEXT, kind TEXT, key TEXT, album_key TEXT
     ), excluding(release_id TEXT) { owner: Option<Vec<u8>>, album_id: String },
     r#"
@@ -389,7 +389,7 @@ coven::fragment!(
 // Each album's primary release ([`AlbumPrimaryRelease`]) by the album, as a
 // row a read joins to; no row for an album that holds no release.
 coven::fragment!(
-    PrimaryReleaseOfAlbum,
+    PrimaryReleaseOfAlbum complete,
     r#"
     SELECT album.id AS primary_of_album_id, release.id AS primary_release_id
     FROM albums AS album
@@ -416,7 +416,7 @@ coven::fragment!(
 // 5. Else the group's album, new when the library does not hold it, or a new
 //    album when the records name no group.
 coven::fragment!(
-    FiledByRecords(release: String) with records(
+    FiledByRecords complete(release: String) with records(
         position INTEGER, catalog TEXT, kind TEXT, key TEXT, album_key TEXT
     ) { current_album_id: String, target_album_id: Option<String> },
     r#"
@@ -466,7 +466,7 @@ coven::fragment!(
 );
 
 coven::fragment!(
-    AlbumTitle,
+    AlbumTitle complete,
     r#"
     SELECT titled.id AS album_id, titled.title
     FROM albums AS titled
@@ -481,7 +481,7 @@ impl AlbumTitle {
 }
 
 coven::fragment!(
-    LibraryAlbum,
+    LibraryAlbum complete,
     r#"
     SELECT album.id AS album_id, album.title,
            @crate::records::fragments::AlbumCredits(parent: album) AS credits

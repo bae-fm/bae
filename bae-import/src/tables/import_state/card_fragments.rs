@@ -110,7 +110,7 @@ coven::fragment!(
 // owner's row.
 coven::fragment!(
     VerdictCardRows with owner(content_hash TEXT, identify_run INTEGER) {
-        card_owner_row: String
+        card_owner_row: sql
     },
     r#"
     SELECT of_list.owner_row AS card_owner_row, rows.*
@@ -168,7 +168,7 @@ coven::fragment!(
 // of one album. No row for an owner with no running, found or failed verdict.
 coven::fragment!(
     VerdictFacts with owner(content_hash TEXT, identify_run INTEGER) {
-        facts_row: String,
+        facts_row: sql,
         decision_present: bool,
         decision_unattended_pick: Option<String>,
         decision_declined: Option<String>,
@@ -274,7 +274,7 @@ coven::fragment!(
 // none. No row for an owner with no running, found or failed verdict.
 coven::fragment!(
     KeyOwnerCards with keys(candidate_key BLOB) {
-        cards_key: crate::CandidateKey,
+        cards_key: sql,
         owner_kind: String
     },
     r#"
@@ -308,7 +308,7 @@ coven::fragment!(
 // [`LibraryStatusRows`]: bae_records::records::fragments::LibraryStatusRows
 coven::fragment!(
     VerdictLibraryStatuses with owner(content_hash TEXT, identify_run INTEGER) {
-        statuses_row: String,
+        statuses_row: sql,
         library_statuses: String
     },
     r#"

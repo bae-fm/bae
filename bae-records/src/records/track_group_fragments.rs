@@ -3,7 +3,7 @@
 // No ratings: the `given` relation of a read that shows none, which gives
 // each track the rating a row of *None* shows.
 coven::fragment!(
-    NoTrackRatings { track_id: String, shown: String },
+    NoTrackRatings { track_id: sql, shown: sql },
     r#"
     SELECT track.id AS track_id, json_quote('Hidden') AS shown
     FROM tracks AS track

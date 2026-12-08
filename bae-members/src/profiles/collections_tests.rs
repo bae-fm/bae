@@ -17,7 +17,7 @@ async fn a_playlists_entries_read_in_order_without_a_sort() {
 }
 
 /// SQLite finds the album's ratings through the album's index, without
-/// scanning every rating.
+/// scanning every rating, and an album nobody rated shows no raters.
 #[tokio::test]
 async fn ratings_are_found_by_index() {
     let (db, _temp) = bae_store::test_fixtures::temp_db(crate::test_fixtures::TEST_SCHEMA).await;
@@ -26,4 +26,9 @@ async fn ratings_are_found_by_index() {
         album.iter().any(|step| step.contains("ratings_album")),
         "the album's ratings are not read along ratings_album: {album:?}"
     );
+    // An album nobody rated shows no raters.
+    for row in db.read_rows(AlbumRatingsReadParams { album: "id".into() }).await.unwrap() {
+        let (_, ratings) = row.ratings.into_ratings().unwrap();
+        assert!(!ratings.has_raters, "an album nobody rated shows raters");
+    }
 }

@@ -3,7 +3,7 @@
 
 coven::fragment!(
     LinkedAlbumGroup on import_candidate_release_link {
-        source_group_id: Option<String>
+        source_group_id: sql
     },
     r#"
     SELECT release.source_group_id
@@ -13,7 +13,7 @@ coven::fragment!(
 
 coven::fragment!(
     MatchAlbumFirstYear on import_candidate_match {
-        album_first_year: Option<i32>
+        album_first_year: sql
     },
     r#"
     SELECT release.album_first_year
@@ -26,12 +26,12 @@ coven::fragment!(
 // its records name, in their catalogs' order.
 coven::fragment!(
     OwnAlbums with listed(at INTEGER, catalog TEXT, release_id TEXT) {
-        at: i64,
-        catalog: String,
-        release_id: String,
-        ord: i64,
-        album_catalog: String,
-        album_key: String
+        at: sql,
+        catalog: sql,
+        release_id: sql,
+        ord: sql,
+        album_catalog: sql,
+        album_key: sql
     },
     r#"
     SELECT listed.at, release.catalog, release.release_id, 0 AS ord,

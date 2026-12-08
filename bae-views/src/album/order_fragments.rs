@@ -12,10 +12,23 @@
 // NULL compares as neither before nor after another.
 coven::fragment!(
     FlatAlbumOrder(first: String, second: String, third: String, fourth: String) {
-        first: bae_store::list_windows::SortValue, first_back: bae_store::list_windows::SortValue,
-        second: bae_store::list_windows::SortValue, second_back: bae_store::list_windows::SortValue,
-        third: bae_store::list_windows::SortValue, third_back: bae_store::list_windows::SortValue,
-        fourth: bae_store::list_windows::SortValue, fourth_back: bae_store::list_windows::SortValue
+        first: sql,
+        first_back: sql,
+        second: sql,
+        second_back: sql,
+        third: sql,
+        third_back: sql,
+        fourth: sql,
+        fourth_back: sql,
+        album_id: sql,
+        title_sort_key: sql,
+        sort_title_back: sql,
+        sort_artist: sql,
+        sort_artist_back: sql,
+        sort_year: sql,
+        sort_year_back: sql,
+        created_at: sql,
+        sort_added_back: sql
     },
     r#"
     SELECT sorted.album_id, sorted.title_sort_key, sorted.sort_title_back,
@@ -83,10 +96,24 @@ coven::fragment!(
 // NULL compares as neither before nor after another.
 coven::fragment!(
     GroupedAlbumOrder(first: String, second: String, third: String, fourth: String) {
-        first: bae_store::list_windows::SortValue, first_back: bae_store::list_windows::SortValue,
-        second: bae_store::list_windows::SortValue, second_back: bae_store::list_windows::SortValue,
-        third: bae_store::list_windows::SortValue, third_back: bae_store::list_windows::SortValue,
-        fourth: bae_store::list_windows::SortValue, fourth_back: bae_store::list_windows::SortValue
+        first: sql,
+        first_back: sql,
+        second: sql,
+        second_back: sql,
+        third: sql,
+        third_back: sql,
+        fourth: sql,
+        fourth_back: sql,
+        person_id: sql,
+        album_id: sql,
+        title_sort_key: sql,
+        sort_title_back: sql,
+        sort_artist: sql,
+        sort_artist_back: sql,
+        sort_year: sql,
+        sort_year_back: sql,
+        created_at: sql,
+        sort_added_back: sql
     },
     r#"
     SELECT sorted.person_id, sorted.album_id, sorted.title_sort_key, sorted.sort_title_back,
@@ -149,7 +176,9 @@ coven::fragment!(
 // grid's order.
 coven::fragment!(
     FlatAlbumCards(first: String, second: String, third: String, fourth: String) {
-        section_id: Option<String>, position: u64
+        section_id: sql,
+        position: sql,
+        album_id: sql
     },
     r#"
     SELECT entry.album_id, NULL AS section_id,
@@ -167,7 +196,9 @@ coven::fragment!(
 // grid's order.
 coven::fragment!(
     GroupedAlbumCards(first: String, second: String, third: String, fourth: String) {
-        position: u64
+        position: sql,
+        album_id: sql,
+        section_id: sql
     },
     r#"
     SELECT entry.album_id, entry.person_id AS section_id,

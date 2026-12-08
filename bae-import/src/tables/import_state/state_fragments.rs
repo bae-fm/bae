@@ -209,7 +209,7 @@ coven::fragment!(
 
 coven::fragment!(
     SignalTextPool with owner(content_hash TEXT, identify_run INTEGER) {
-        owner_row: String,
+        owner_row: sql,
         signals_text_pool: String
     },
     r#"
@@ -226,7 +226,7 @@ coven::fragment!(
 
 coven::fragment!(
     Signals with owner(content_hash TEXT, identify_run INTEGER) {
-        owner_row: String,
+        owner_row: sql,
         signals_not_cd_rate: Option<u32>,
         signals_discs: String,
         signals_barcodes: String,
@@ -283,8 +283,8 @@ coven::fragment!(
 // pane places a candidate by; no row while the owner has no signals.
 coven::fragment!(
     NotCdRate with owner(content_hash TEXT, identify_run INTEGER) {
-        rate_owner_row: String,
-        head_not_cd_rate: Option<u32>
+        rate_owner_row: sql,
+        head_not_cd_rate: sql
     },
     r#"
     SELECT COALESCE(owner.content_hash, 'run ' || owner.identify_run) AS rate_owner_row,
@@ -296,7 +296,7 @@ coven::fragment!(
 
 coven::fragment!(
     StateRow with owner(content_hash TEXT, identify_run INTEGER) {
-        owner_row: String,
+        owner_row: sql,
         candidate_key: crate::CandidateKey,
         draft_author: Option<String>
     },

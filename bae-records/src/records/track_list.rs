@@ -6,7 +6,7 @@ use std::collections::BTreeSet;
 // The tracks of the JSON array `tracks` that the library holds, each with its
 // `place` in the order a given list puts them: the array's.
 coven::fragment!(
-    GivenTracks(tracks: String) { place: i64 },
+    GivenTracks complete(tracks: String) { place: i64 },
     r#"
     SELECT track.id AS track_id, row_number() OVER (ORDER BY given.key) AS place
     FROM json_each(:tracks) AS given
@@ -17,7 +17,7 @@ coven::fragment!(
 // [`GivenTracks`] in the order a picked list puts them: the order their
 // releases list them, by release, then stored position.
 coven::fragment!(
-    PickedTracks(tracks: String) { place: i64 },
+    PickedTracks complete(tracks: String) { place: i64 },
     r#"
     SELECT track.id AS track_id,
            row_number() OVER (ORDER BY track.release_id, track.position, track.id) AS place
@@ -32,7 +32,7 @@ coven::fragment!(
 // each track once at its first row in the range, with that row's `place`. With
 // no row of `anchor`, the target alone; with no row of `target`, none.
 coven::fragment!(
-    TrackRangeIn(anchor: String, target: String)
+    TrackRangeIn complete(anchor: String, target: String)
         with ordered(track_id TEXT, place INTEGER) { track_id: String, place: i64 },
     r#"
     SELECT shown.track_id, MIN(shown.place) AS place
@@ -58,7 +58,7 @@ coven::fragment!(
 // those, so a write that adds the tracks refuses it as it refuses any track
 // the library lacks.
 coven::fragment!(
-    PickedTracksIn(picked: String)
+    PickedTracksIn complete(picked: String)
         with ordered(track_id TEXT, place INTEGER) { track_id: String, place: i64 },
     r#"
     SELECT CAST(wanted.value AS TEXT) AS track_id,

@@ -7,11 +7,8 @@
 
 use crate::records::pressing_columns::{
     BarcodeRowsOfReleaseParams, DiscogsDetailRowsOfReleaseParams, MediaRowsOfReleaseParams,
-    MediaRowsParams,
 };
-use crate::records::track::{
-    MoveTracksBetweenMediumsParams, TracksAndMediumsParams, TracksOnMissingMediumsParams,
-};
+use crate::records::track::{MoveTracksBetweenMediumsParams, TracksOnMissingMediumsParams};
 use crate::test_fixtures::*;
 use bae_store::test_fixtures::*;
 use bae_store::WriteStatements as _;
@@ -112,14 +109,14 @@ fn concurrent_medium_removal_and_track_write_leave_no_track_on_a_missing_medium(
 
 async fn check_concurrent_medium_removal(devices: &bae_store::test_devices::TwoStores) {
     let [disc_one, disc_two] = seed_two_discs(devices.a()).await;
-    devices.converge_rows(|| TracksAndMediumsParams {}).await;
+    devices.converge_rows(crate::records::track::tracks_and_mediums).await;
 
     devices.pause().await;
     let (kept, removed) = (disc_one, disc_two.clone());
     devices.a().call(move |conn| empty_and_remove_medium(conn, &removed, &kept)).await.unwrap();
     devices.b().call(move |conn| insert_track(conn, STRAY_TRACK, 2, &disc_two)).await.unwrap();
     devices.resume().await;
-    devices.converge_rows(|| TracksAndMediumsParams {}).await;
+    devices.converge_rows(crate::records::track::tracks_and_mediums).await;
 
     for device in [devices.a(), devices.b()] {
         assert_eq!(tracks_on_missing_mediums(device).await, Vec::<String>::new());
@@ -207,10 +204,10 @@ fn a_media_edit_reaches_the_other_device() {
 async fn check_media_edit_reaches(devices: &bae_store::test_devices::TwoStores) {
     seed_person_album_release(devices.a()).await;
     set_media(devices.a(), vec![count(Medium::Cd, 1)]).await;
-    devices.converge_rows(|| MediaRowsParams {}).await;
+    devices.converge_rows(crate::records::pressing_columns::media_rows).await;
 
     set_media(devices.a(), vec![count(Medium::Vinyl, 2), count(Medium::Cd, 1)]).await;
-    devices.converge_rows(|| MediaRowsParams {}).await;
+    devices.converge_rows(crate::records::pressing_columns::media_rows).await;
 
     assert_eq!(
         media_on(&crate::test_fixtures::test_records(devices.b())).await,

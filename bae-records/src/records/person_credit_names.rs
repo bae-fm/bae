@@ -382,7 +382,7 @@ coven::fragment!(
 // Each artist's other printed names ([`OtherNames`]) and how many they are, as
 // the artist's page lists them.
 coven::fragment!(
-    PersonOtherNames { name_count: u64 },
+    PersonOtherNames complete { name_count: u64 },
     r#"
     SELECT artist.id AS names_person_id,
            @crate::records::person_credit_names::OtherNames(parent: artist) AS other_names,
@@ -524,7 +524,7 @@ coven::read!(
 // The printed name each work, release role and track role credit names.
 #[cfg(test)]
 coven::read!(
-    RoleCreditKeys { place: i64, credit_key: Option<String> },
+    RoleCreditKeys { place: sql, credit_key: Option<String> },
     r#"
     SELECT 1 AS place, credit.credit_key FROM work_people AS credit
     UNION ALL

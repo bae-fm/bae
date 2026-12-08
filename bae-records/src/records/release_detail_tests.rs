@@ -40,7 +40,7 @@ fn the_other_device_follows_its_registration_and_its_person() {
 fn a_read_names_the_device_coven_registers_under_its_id() {
     use crate::test_fixtures::*;
     bae_store::test_devices::run_two_store_test(TEST_SCHEMA, async |devices| {
-        devices.converge_rows(|| crate::records::release_detail::RegisteredDevicesParams {}).await;
+        devices.converge_rows(crate::records::release_detail::registered_devices).await;
         let b = devices.b();
         let device = |is_self: bool| async move {
             let row = b
@@ -362,7 +362,7 @@ fn a_release_names_the_device_that_holds_one_of_its_audio_files_only() {
             .release(ALBUM_A, TWO_ELSEWHERE)
             .write(&test_records(a))
             .await;
-        devices.converge_rows(|| crate::test_fixtures::library_rows::EveryReleaseParams {}).await;
+        devices.converge_rows(crate::test_fixtures::library_rows::every_release).await;
 
         storage_listing::import_file(b, &dir, PLAYS_HERE, "here.flac", Flac).await;
         storage_listing::import_file(a, &dir, ONE_ELSEWHERE, "one.flac", Flac).await;
@@ -370,10 +370,8 @@ fn a_release_names_the_device_that_holds_one_of_its_audio_files_only() {
         storage_listing::import_file(a, &dir, ARTWORK_ELSEWHERE, "front.jpg", Jpeg).await;
         storage_listing::import_file(a, &dir, TWO_ELSEWHERE, "b-second.flac", Flac).await;
         storage_listing::import_file(a, &dir, TWO_ELSEWHERE, "a-first.flac", Flac).await;
-        devices
-            .converge_rows(|| crate::test_fixtures::library_rows::EveryReleaseFileParams {})
-            .await;
-        devices.converge_rows(|| crate::records::files::CovenFileIdsParams {}).await;
+        devices.converge_rows(crate::test_fixtures::library_rows::every_release_file).await;
+        devices.converge_rows(crate::records::files::coven_file_ids).await;
 
         let other = crate::records::release_detail::DeviceWhereSelfParams { is_self: false };
         let name_of_a = b.read_row(other).await.unwrap().name;

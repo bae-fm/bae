@@ -11,7 +11,7 @@ use time::UtcDateTime;
 // when it was added, its album's title and credits, how many tracks it has and
 // how long they play, its cover's version, and its catalog records.
 coven::fragment!(
-    ServedRelease {
+    ServedRelease complete {
         album_order: f64,
         shown_year: Option<i64>,
         song_count: i64,
@@ -78,6 +78,7 @@ coven::fragment!(
         bits_per_sample: Option<std::num::NonZeroU32>,
         channels: std::num::NonZeroU32,
         generated_pregap_samples: Option<u64>,
+        served_audio_track_id: sql
     },
     r#"
     SELECT format.track_id AS served_audio_track_id, format.sample_rate,
@@ -91,7 +92,7 @@ coven::fragment!(
 // when it was added, the credits it shows (its own, else its album's), and
 // its audio as a song states it, none for a track that stores no audio.
 coven::fragment!(
-    ServedTrack { duration_ms: u64 },
+    ServedTrack complete { duration_ms: u64 },
     r#"
     SELECT track.id AS served_track_id, track.release_id, track.title, track.duration_ms,
            track.created_at AS added_at,

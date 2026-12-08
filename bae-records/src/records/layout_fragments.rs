@@ -7,9 +7,9 @@
 // sides}`.
 coven::fragment!(
     GivenMediums(mediums: String) {
-        position: Option<i64>,
-        carrier: Option<String>,
-        sides: Option<i64>
+        position: sql,
+        carrier: sql,
+        sides: sql
     },
     r#"
     SELECT given.value ->> 'position' AS position, given.value ->> 'carrier' AS carrier,
@@ -24,9 +24,9 @@ coven::fragment!(
 // sits on stays at its position.
 coven::fragment!(
     BaseMediums(release: String, applied: bool, mediums: String) {
-        position: Option<i64>,
-        carrier: Option<String>,
-        sides: Option<i64>
+        position: sql,
+        carrier: sql,
+        sides: sql
     },
     r#"
     WITH given_mediums AS (
@@ -71,12 +71,12 @@ coven::fragment!(
          dropped(track_id TEXT),
          added(file_id TEXT, sheet_file_id TEXT, first_position INTEGER)
     {
-        track_id: String,
-        medium: i64,
-        side: i64,
-        number: i64,
-        stated_length_ms: Option<i64>,
-        position: i64
+        track_id: sql,
+        medium: sql,
+        side: sql,
+        number: sql,
+        stated_length_ms: sql,
+        position: sql
     },
     r#"
     WITH sheet_tracks (sheet_file_id, track_id, medium, side, position, first_position) AS (
@@ -151,7 +151,14 @@ coven::fragment!(
         places: String,
         moves: String,
         edits: String,
-    ),
+    ) {
+        track_id: sql,
+        medium: sql,
+        side: sql,
+        number: sql,
+        stated_length_ms: sql,
+        position: sql
+    },
     r#"
     WITH starting AS (
         SELECT base.*
@@ -165,7 +172,8 @@ coven::fragment!(
         SELECT fresh.*
         FROM @crate::records::sheet_fragments::SheetAddedFiles(
             release: :release, edits: :edits) AS fresh)
-    SELECT laid.*
+    SELECT laid.track_id, laid.medium, laid.side, laid.number, laid.stated_length_ms,
+           laid.position
     FROM @crate::records::layout_fragments::LaidPlaces(
         base_mediums: (SELECT starting.position, starting.carrier, starting.sides
                        FROM starting),

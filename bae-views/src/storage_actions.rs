@@ -57,7 +57,8 @@ coven::fragment!(
         can_unpin: bool,
         can_move_to_this_device: bool,
         transitioning: bool,
-        cancel_only: bool
+        cancel_only: bool,
+        actions_release_id: sql
     },
     r#"
     WITH offered AS (

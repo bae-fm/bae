@@ -8,8 +8,13 @@
 // value of the order's terms compares.
 coven::fragment!(
     StorageOrder(sort: String) {
-        lead: bae_store::list_windows::SortValue,
-        lead_back: bae_store::list_windows::SortValue
+        lead: sql,
+        lead_back: sql,
+        release_id: sql,
+        album_id: sql,
+        stored: sql,
+        album_title_sort_key: sql,
+        created_at: sql
     },
     r#"
     SELECT sorted.release_id, sorted.album_id, sorted.stored, sorted.album_title_sort_key,

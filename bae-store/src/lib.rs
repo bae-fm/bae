@@ -41,7 +41,7 @@ include!(concat!(env!("OUT_DIR"), "/schema.rs"));
 mod store;
 pub use store::{unsent_to_storage, utc_now, StorageSetupSteps, Store};
 mod store_read;
-pub mod upload_flags;
+mod upload_flags;
 pub use store_read::StoreRead;
 mod write_statement;
 pub use write_statement::WriteStatements;

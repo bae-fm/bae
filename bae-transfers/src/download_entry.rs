@@ -56,7 +56,7 @@ pub enum DownloadStep {
 
 // Each release's entry in the download queue, by the release.
 coven::fragment!(
-    QueuedDownloadEntry,
+    QueuedDownloadEntry complete,
     r#"
     SELECT queued.release_id, queued.kind, queued.state, queued.error
     FROM download_queue AS queued

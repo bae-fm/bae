@@ -85,7 +85,7 @@ pub(crate) fn find_release_detail_rows_on(
 }
 
 /// One release's [`ViewedRelease`] row.
-#[derive(Clone, PartialEq)]
+#[derive(Clone)]
 pub(crate) struct ReleaseDetailRows(pub(crate) ViewedRelease);
 
 impl ReleaseDetailRows {

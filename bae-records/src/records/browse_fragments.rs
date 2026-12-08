@@ -15,7 +15,7 @@ use crate::{
 };
 
 coven::fragment!(
-    PersonRecord,
+    PersonRecord complete,
     r#"
     SELECT artist.id AS person_id, artist.name, artist.sort_name, artist.discogs_artist_id,
            artist.musicbrainz_artist_id, artist.created_at
@@ -69,7 +69,7 @@ impl PersonDescriptionRecord {
 // a `DISTINCT` here would keep SQLite from reading one work's rows through
 // that work where a read names it by a row's column.
 coven::fragment!(
-    WorkPerformances { title_key: Vec<u8> },
+    WorkPerformances complete { title_key: Vec<u8> },
     r#"
     SELECT performed.id AS link_id, performed.work_id, release.id AS release_id,
            bae_name_key(album.title, (
@@ -89,7 +89,7 @@ coven::fragment!(
 // primary release when it performs the work, otherwise its first release in
 // album order that does.
 coven::fragment!(
-    WorkSummary {
+    WorkSummary complete {
         representative_release_id: Option<String>,
     },
     r#"
@@ -141,7 +141,7 @@ impl WorkSummary {
 // [`WorkPerformances`]. Titles compare by their sort keys in the
 // device's language. `item_id` is the part's work or the release.
 coven::fragment!(
-    WorkChildren(work: String) {
+    WorkChildren complete(work: String) {
         section: i64,
         place: Option<i64>,
         title_key: Vec<u8>,
@@ -180,7 +180,7 @@ impl WorkChildren {
 // Each release as the list of a work's releases shows it: its album, its name,
 // year and media, and its place among its album's releases.
 coven::fragment!(
-    WorkReleaseRow {
+    WorkReleaseRow complete {
         album_title: Option<String>,
         release_number: Option<i64>,
     },
@@ -240,7 +240,7 @@ impl WorkReleaseRow {
 // A release's catalog role credit, with the other printed name it names, if
 // any.
 coven::fragment!(
-    ReleaseRoleCredit {
+    ReleaseRoleCredit complete {
         position: i32,
         credit_name_key: Option<String>,
         credit_name: Option<String>,
@@ -287,7 +287,7 @@ impl ReleaseRoleCredit {
 
 // A track's catalog role credit, with the other printed name it names, if any.
 coven::fragment!(
-    TrackRoleCredit {
+    TrackRoleCredit complete {
         position: i32,
         credit_name_key: Option<String>,
         credit_name: Option<String>,
@@ -373,7 +373,7 @@ impl StoredRole<'_> {
 }
 
 coven::fragment!(
-    TrackRecord {
+    TrackRecord complete {
         side: std::num::NonZeroU8,
         track_number: std::num::NonZeroU32,
         duration_ms: u64,
@@ -405,7 +405,7 @@ impl TrackRecord {
 }
 
 coven::fragment!(
-    AlbumRecord { year: Option<i32>, is_compilation: bool },
+    AlbumRecord complete { year: Option<i32>, is_compilation: bool },
     r#"
     SELECT album.id AS album_id, album.title, album.year, album.is_compilation,
            album.created_at
@@ -429,7 +429,7 @@ impl AlbumRecord {
 
 // The artist each artist shows as after merges, itself unless it was merged.
 coven::fragment!(
-    ShownPerson,
+    ShownPerson complete,
     r#"
     SELECT shown.person_id, shown.shown_person_id
     FROM person_shown_as AS shown
@@ -439,7 +439,7 @@ coven::fragment!(
 // Each track's link to a work it performs, with the track's place in its
 // release's playing order.
 coven::fragment!(
-    TrackWorkLink { position: i32 },
+    TrackWorkLink complete { position: i32 },
     r#"
     SELECT link.id AS link_id, link.track_id, link.work_id, link.position, link.source,
            link.created_at, track.position AS track_position

@@ -32,11 +32,7 @@ coven::fragment!(
 // sheet and slice. The place is NULL where the folder has no such unit, which
 // the reads refuse.
 coven::fragment!(
-    DraftUnits {
-        candidate_key: crate::CandidateKey,
-        draft_track_id: String,
-        draft_unit_position: Option<i64>
-    },
+    DraftUnits { candidate_key: sql, draft_track_id: String, draft_unit_position: sql },
     r#"
     SELECT t.candidate_key, t.track_id AS draft_track_id, u.position AS draft_unit_position
     FROM @crate::tables::import_state::row_fragments::DraftTrackRows AS t
@@ -44,7 +40,8 @@ coven::fragment!(
         ON u.candidate_key = t.candidate_key AND u.file_kind IS t.file_kind
         AND u.file_id IS t.file_id AND u.sheet_id IS t.sheet_id
         AND u.slice_index IS t.slice_index
-"#);
+"#
+);
 
 // Each candidate's audio files that no draft track reads, under its key, which
 // an import of the draft leaves out: of the files the folder's units read,
@@ -52,7 +49,7 @@ coven::fragment!(
 // from, and a CUE track also the file its pregap is in. The pane names these
 // files and the import writes none of them.
 coven::fragment!(
-    LeftOutAudio { candidate_key: crate::CandidateKey, relative_path: String, position: i64 },
+    LeftOutAudio { candidate_key: sql, relative_path: String, position: sql },
     r#"
     WITH unit_reads(candidate_key, position, file_id) AS (
     SELECT whole.candidate_key, whole.position, whole.file_id
@@ -84,8 +81,8 @@ coven::fragment!(
 // its credits stand.
 coven::fragment!(
     DraftPersonFields with keys(candidate_key BLOB) {
-        part: i64,
-        track_id: Option<String>,
+        part: sql,
+        track_id: sql,
         field: String
     },
     r#"

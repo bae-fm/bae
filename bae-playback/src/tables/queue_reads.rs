@@ -29,8 +29,7 @@ impl QueueRepeat {
 coven::fragment!(
     QueueHead { shuffled: bool },
     r#"
-    SELECT queue.shuffled, queue.source_kind, queue.source_release_id,
-           source_release.*, source_album.*
+    SELECT queue.shuffled, queue.source_kind, queue.source_release_id, source_album.*
     FROM playback_queue AS queue
     LEFT JOIN @bae_records::records::fragments::ReleaseAlbum AS source_release
            ON source_release.release_id = queue.source_release_id
@@ -106,7 +105,7 @@ coven::fragment!(
 coven::fragment!(
     QueueItems
     with lane_rows(entry TEXT, track_id TEXT, position INTEGER)
-    { entry: String, position: i64 },
+    { entry: String, position: sql },
     r#"
     SELECT queued.entry, queued.position, queued_track.*
     FROM lane_rows AS queued
@@ -132,7 +131,7 @@ pub(super) fn queue_item(
 // context part for each order, and each reads its cursor from the queue row
 // only while the queue reads in that order, so the other part reads no rows.
 coven::fragment!(
-    SessionUpNext(limit: i64) { entry: String, track_id: String, position: i64 },
+    SessionUpNext(limit: i64) { entry: sql, track_id: String, position: sql },
     r#"
     SELECT merged.entry, merged.track_id,
            ROW_NUMBER() OVER (ORDER BY merged.part, merged.place) AS position
@@ -219,7 +218,7 @@ coven::read!(
 
 // The rows of Up Next numbered from 1 in the order it plays them.
 coven::fragment!(
-    UpNextOrdered { track_id: String, place: i64 },
+    UpNextOrdered { track_id: sql, place: sql },
     r#"
     SELECT manual.track_id, ROW_NUMBER() OVER (ORDER BY manual.position) AS place
     FROM playback_manual AS manual
@@ -230,7 +229,7 @@ coven::fragment!(
 // current order: the lane's own, or its shuffled order while shuffle is on.
 // With no playing track the cursor is NULL and the fragment gives no rows.
 coven::fragment!(
-    UpcomingTracksOrdered { track_id: String, place: i64 },
+    UpcomingTracksOrdered { track_id: sql, place: sql },
     r#"
     SELECT lane.track_id,
            ROW_NUMBER() OVER (ORDER BY CASE queue.shuffled

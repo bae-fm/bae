@@ -70,7 +70,7 @@ pub fn resolve_artist_window(read: WindowRead<DbArtistSummary>) -> crate::ListWi
 // version. A track's credits (`track_people`) list no artist. Various Artists
 // is an `people` row like any other and lists like one.
 coven::fragment!(
-    ListedArtist,
+    ListedArtist { listed_id: sql },
     r#"
     SELECT listing.person_id AS listed_id, listing.album_count, artist.*, image.*
     FROM artist_listing AS listing
@@ -96,7 +96,7 @@ impl ListedArtist {
 // order, ties going by id, each with its place in that order, from 1, how many
 // artists these are, and the artist as the artist list shows it.
 coven::fragment!(
-    FoundArtists(pattern: Option<String>, limit: i64) { place: i64, listed: i64 },
+    FoundArtists(pattern: Option<String>, limit: i64) { place: sql, listed: i64 },
     r#"
     SELECT ROW_NUMBER() OVER (ORDER BY picked.name_sort_key, picked.person_id) AS place,
            COUNT(*) OVER () AS listed, shown.*

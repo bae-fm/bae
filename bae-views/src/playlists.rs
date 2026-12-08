@@ -106,7 +106,7 @@ coven::read!(
 // The rows of the playlist `playlist`'s entries numbered from 1 in its order:
 // the tracks its page lists, a track once for each entry it is in.
 coven::fragment!(
-    PlaylistOrdered(playlist: Option<String>) { track_id: String, place: i64 },
+    PlaylistOrdered(playlist: Option<String>) { track_id: sql, place: sql },
     r#"
     SELECT entry.track_id, ROW_NUMBER() OVER (ORDER BY entry.position) AS place
     FROM @bae_members::profiles::playlist_fragments::PlaylistEntryTracks(playlist: :playlist) AS entry

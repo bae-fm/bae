@@ -27,6 +27,16 @@ coven::read!(
 "#
 );
 
+/// Each release file with the stored file it names and that file's hash and
+/// coordinates, compared by all four.
+#[cfg(test)]
+pub(crate) fn release_files_stored(
+) -> bae_store::test_devices::ComparedRead<ReleaseFilesStoredParams, impl std::fmt::Debug> {
+    bae_store::test_devices::ComparedRead::new(ReleaseFilesStoredParams {}, |row| {
+        (row.file_id, row.stored_file, row.hash, row.coordinates)
+    })
+}
+
 // The names of the composers of the work `:work`, joined in credit order.
 #[cfg(test)]
 coven::read!(
@@ -82,7 +92,8 @@ coven::read!(
         release_files: i64,
         artists: i64,
         person_images: i64
-    },
+    }
+    record Option<LibraryTotals> { albums, releases, release_files, artists, person_images },
     r#"
     SELECT (SELECT COUNT(*) FROM @bae_records::records::browse_fragments::AlbumRecord AS album)
             AS albums,
@@ -100,6 +111,7 @@ coven::read!(
 /// How many albums, releases, release files, artists and artist images the
 /// library in `db` holds.
 #[cfg(test)]
-pub(crate) async fn library_counts(db: &bae_store::Store) -> LibraryCountsRow {
-    db.read(|sql| bae_store::statement_row(&sql, &LibraryCountsParams {})).await.unwrap()
+pub(crate) async fn library_counts(db: &bae_store::Store) -> LibraryTotals {
+    let rows = db.read_rows(LibraryCountsParams {}).await.unwrap();
+    LibraryCountsRow::records(rows).unwrap().expect("the counts read returns one row")
 }

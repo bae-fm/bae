@@ -198,12 +198,12 @@ pub(super) fn device_cut_off(
     }
 }
 
-// The kinds of the operations coven lists of the kind `kind`.
+// How many operations of the kind `kind` coven lists.
 #[cfg(test)]
 coven::read!(
-    OperationsOfKind(kind: String),
+    OperationCountOfKind(kind: String) { listed: i64 },
     r#"
-    SELECT operation.kind
+    SELECT COUNT(*) AS listed
     FROM coven_operations AS operation
     WHERE operation.kind = :kind
 "#

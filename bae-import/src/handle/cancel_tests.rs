@@ -163,10 +163,10 @@ async fn nothing_importing_is_nothing_to_cancel() {
 /// the database's own.
 #[derive(Debug, PartialEq)]
 struct StoreState {
-    library: crate::test_fixtures::library_rows::LibraryCountsRow,
-    failures: Vec<crate::tables::import_state::test_reads::EveryImportFailureRow>,
-    placements: Vec<crate::tables::import_list::test_reads::EveryPlacementStandingRow>,
-    counts: Vec<crate::tables::import_list::test_reads::StoredCountsRow>,
+    library: crate::test_fixtures::library_rows::LibraryTotals,
+    failures: Vec<crate::tables::import_state::test_reads::RecordedImportFailure>,
+    placements: Vec<crate::tables::import_list::test_reads::PlacementStanding>,
+    counts: Vec<crate::tables::import_list::test_reads::PlacementCount>,
     files: Vec<PathBuf>,
 }
 
@@ -342,7 +342,7 @@ async fn a_failed_import_leaves_only_its_failure_and_starts_over() {
     let expected = std::mem::take(&mut before.placements)
         .into_iter()
         .map(|placed| match placed.key.as_slice() == key.as_bytes() && placed.item == "candidate" {
-            true => crate::tables::import_list::test_reads::EveryPlacementStandingRow {
+            true => crate::tables::import_list::test_reads::PlacementStanding {
                 pending_state: Some("import_error".to_string()),
                 pending_entry: Some("needs_you".to_string()),
                 import_failed: Some(1),

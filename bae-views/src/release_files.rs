@@ -49,7 +49,7 @@ pub struct ReleaseFilesSnapshot {
 coven::read!(
     ReleaseFilesByName(release: String),
     r#"
-    SELECT held.*, file.*
+    SELECT file.*
     FROM @bae_records::records::fragments::ReleaseAlbum AS held
     LEFT JOIN @bae_records::records::file_fragments::ReleaseFileRecord AS file
            ON file.release_id = :release
@@ -61,7 +61,7 @@ coven::read!(
 coven::read!(
     ReleaseFilesByNameBackward(release: String),
     r#"
-    SELECT held.*, file.*
+    SELECT file.*
     FROM @bae_records::records::fragments::ReleaseAlbum AS held
     LEFT JOIN @bae_records::records::file_fragments::ReleaseFileRecord AS file
            ON file.release_id = :release
@@ -73,7 +73,7 @@ coven::read!(
 coven::read!(
     ReleaseFilesBySize(release: String),
     r#"
-    SELECT held.*, file.*
+    SELECT file.*
     FROM @bae_records::records::fragments::ReleaseAlbum AS held
     LEFT JOIN @bae_records::records::file_fragments::ReleaseFileRecord AS file
            ON file.release_id = :release
@@ -85,7 +85,7 @@ coven::read!(
 coven::read!(
     ReleaseFilesBySizeBackward(release: String),
     r#"
-    SELECT held.*, file.*
+    SELECT file.*
     FROM @bae_records::records::fragments::ReleaseAlbum AS held
     LEFT JOIN @bae_records::records::file_fragments::ReleaseFileRecord AS file
            ON file.release_id = :release
@@ -97,7 +97,7 @@ coven::read!(
 coven::read!(
     ReleaseFilesByKind(release: String),
     r#"
-    SELECT held.*, file.*
+    SELECT file.*
     FROM @bae_records::records::fragments::ReleaseAlbum AS held
     LEFT JOIN @bae_records::records::file_fragments::ReleaseFileRecord AS file
            ON file.release_id = :release
@@ -109,7 +109,7 @@ coven::read!(
 coven::read!(
     ReleaseFilesByKindBackward(release: String),
     r#"
-    SELECT held.*, file.*
+    SELECT file.*
     FROM @bae_records::records::fragments::ReleaseAlbum AS held
     LEFT JOIN @bae_records::records::file_fragments::ReleaseFileRecord AS file
            ON file.release_id = :release

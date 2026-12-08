@@ -7,9 +7,9 @@
 
 coven::fragment!(
     CurrentOwner with keys(candidate_key BLOB) {
-        owner_key: crate::CandidateKey,
-        content_hash: Option<String>,
-        identify_run: Option<i64>
+        owner_key: sql,
+        content_hash: sql,
+        identify_run: sql
     },
     r#"
     SELECT scanned.candidate_key AS owner_key, state.content_hash AS content_hash,

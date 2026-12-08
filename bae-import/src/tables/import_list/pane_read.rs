@@ -18,7 +18,7 @@
 // check.
 coven::fragment!(
     PaneStated with keys(candidate_key BLOB) {
-        stated_key: crate::CandidateKey,
+        stated_key: sql,
         stated_medium_conflict: Option<String>,
         placed_check: Option<String>,
         finds_online: bool
@@ -53,10 +53,16 @@ coven::fragment!(
 // The pane's head of each candidate of `keys` the list lists as one: no row
 // for a key it lists as no candidate.
 coven::fragment!(
-    PaneHeadRows with keys(candidate_key BLOB),
+    PaneHeadRows with keys(candidate_key BLOB) { head_not_cd_rate: Option<u32> },
     r#"
-    SELECT listed.*, scan.*, grouping.*, standing.*, imported.*, rate.*, stated.*,
-           failure.*, pane_failure.*
+    SELECT listed.*, scan.*, grouping.*, standing.*, imported.*,
+           (SELECT rate.head_not_cd_rate
+            FROM @crate::tables::import_state::state_fragments::NotCdRate(
+                owner: (SELECT current.content_hash, current.identify_run
+                    FROM @crate::tables::import_state::current_owner::CurrentOwner(
+                        keys: (SELECT * FROM keys)) AS current)) AS rate
+            WHERE rate.rate_owner_row = owner.content_hash) AS head_not_cd_rate,
+           stated.*, failure.*, pane_failure.*
     FROM keys
     JOIN @crate::tables::import_list::fragments::Listed(keys: (SELECT * FROM keys)) AS listed
         ON listed.listed_key = keys.candidate_key
@@ -70,11 +76,6 @@ coven::fragment!(
         keys: (SELECT * FROM keys)) AS imported ON imported.imported_key = keys.candidate_key
     LEFT JOIN @crate::tables::import_state::current_owner::CurrentOwner(
         keys: (SELECT * FROM keys)) AS owner ON owner.owner_key = keys.candidate_key
-    LEFT JOIN @crate::tables::import_state::state_fragments::NotCdRate(
-        owner: (SELECT owner.content_hash, owner.identify_run
-            FROM @crate::tables::import_state::current_owner::CurrentOwner(
-                keys: (SELECT * FROM keys)) AS owner))
-        AS rate ON rate.rate_owner_row = owner.content_hash
     LEFT JOIN @crate::tables::import_list::pane_read::PaneStated(keys: (SELECT * FROM keys))
         AS stated ON stated.stated_key = keys.candidate_key
     LEFT JOIN @crate::tables::import_state::fragments::Failure(keys: (SELECT * FROM keys))

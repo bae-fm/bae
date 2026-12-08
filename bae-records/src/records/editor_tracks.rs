@@ -37,8 +37,8 @@ coven::fragment!(
         stated_length_ms INTEGER, position INTEGER
     ) {
         row_id: String,
-        placed_medium: Option<i64>,
-        placed_position: Option<i64>,
+        placed_medium: sql,
+        placed_position: sql,
         empty_side: bool,
         side_kind: String,
         side_ordinal: i64,
@@ -184,7 +184,7 @@ coven::fragment!(
 // ([`BaseMediums`](super::layout_fragments::BaseMediums)), which number the
 // track table's headings and the choices of a CUE sheet's side.
 coven::fragment!(
-    DraftEditorTrackRows(
+    DraftEditorTrackRows complete(
         release: String,
         applied: bool,
         mediums: String,

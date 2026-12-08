@@ -256,7 +256,6 @@ coven::read!(
         relative_path: String,
         absolute_path: Vec<u8>,
         size: i64,
-        modified_at_ns: i64,
         role: String,
         audio_damage: Option<String>,
         audio_bits: Option<i64>,
@@ -264,8 +263,8 @@ coven::read!(
         previewing: bool
     },
     r#"
-    SELECT f.relative_path, f.absolute_path, f.size, f.modified_at_ns, f.role, f.audio_damage,
-           f.audio_bits, f.document_kind,
+    SELECT f.relative_path, f.absolute_path, f.size, f.role, f.audio_damage, f.audio_bits,
+           f.document_kind,
            previewed.previewed_state IS NOT NULL AS previewing
     FROM scan_candidate AS c
     JOIN scan_skipped_file AS f

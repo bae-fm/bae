@@ -2,7 +2,7 @@
 //! them.
 
 coven::fragment!(
-    SkippedFolder,
+    SkippedFolder { candidate_path: sql },
     r#"
     SELECT skipped.candidate_path
     FROM skipped_import_candidates AS skipped

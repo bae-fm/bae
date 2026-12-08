@@ -56,9 +56,8 @@ coven::fragment!(
     ) AS shown
 "#);
 
-// The identify state of each key of `keys`: which owner it shows, the
-// owner's current state, signals and verdict facts, where the key's import
-// stands and its typed search.
+// The identify state of each key of `keys`: which owner it shows, and the
+// owner's current state, signals and verdict facts.
 coven::fragment!(
     IdentifyStateRows with keys(candidate_key TEXT) {
         state_key: crate::CandidateKey,
@@ -73,11 +72,9 @@ coven::fragment!(
         FROM shown
         WHERE shown.shown IN ('run', 'stored')
     )
-    SELECT keys.candidate_key AS state_key, shown.shown, standing.*, state.*, facts.*
+    SELECT keys.candidate_key AS state_key, shown.shown, state.*, facts.*
     FROM keys
     JOIN shown ON shown.shown_key = keys.candidate_key
-    LEFT JOIN @crate::tables::import_state::fragments::Standing(keys: (SELECT * FROM keys))
-        AS standing ON standing.standing_key = keys.candidate_key
     LEFT JOIN @crate::tables::import_state::state_fragments::CurrentState(
         owner: (SELECT * FROM owners),
         cell_cards_of: (SELECT NULL AS content_hash, NULL AS identify_run WHERE 0)) AS state ON state.owner_row =

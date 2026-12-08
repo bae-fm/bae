@@ -113,7 +113,6 @@ fn follow<Q, Part>(
 ) -> EditorPartRead<Part>
 where
     Q: coven::LiveReads,
-    Q::Rows: Clone + PartialEq,
     Part: Clone + PartialEq + Send + 'static,
 {
     store
@@ -219,7 +218,7 @@ fn files_of(
     let release_id = &form.release_id;
     let files = rows
         .iter()
-        .map(|row| match bae_records::records::carried_file_of(&row.entry)? {
+        .map(|row| match row.carried_file()? {
             bae_records::DbCarriedFile::File(file) => {
                 Ok(MappingFileRow::File(crate::types::carried_file(&file)))
             }
@@ -250,7 +249,7 @@ fn images_of(
     let images = rows
         .iter()
         .map(|row| {
-            let image = bae_records::records::image_file_of(&row.image)?;
+            let image = row.image_file()?;
             Ok(ReleaseImage {
                 file_id: image.id.clone(),
                 name: crate::mapping::file_name(&image.original_filename).to_string(),

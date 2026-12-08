@@ -2,7 +2,7 @@
 //! each file it keeps.
 
 coven::fragment!(
-    CachedImageBytes,
+    CachedImageBytes complete,
     r#"
     SELECT image.bytes
     FROM cached_image AS image

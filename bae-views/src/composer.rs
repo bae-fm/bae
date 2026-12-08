@@ -304,7 +304,7 @@ fn work_detail_rows_of(
 // Each artist the composer list shows (`composer_listing`), with how many
 // works it is credited on, and its image's version.
 coven::fragment!(
-    ListedComposer,
+    ListedComposer { listed_id: sql },
     r#"
     SELECT listing.person_id AS listed_id, listing.work_count, artist.*, image.*
     FROM composer_listing AS listing
@@ -355,7 +355,7 @@ coven::read!(
 // order, ties going by id, each with its place in that order, from 1, how many
 // composers these are, and the composer as the composer list shows it.
 coven::fragment!(
-    FoundComposers(pattern: Option<String>, limit: i64) { place: i64, listed: i64 },
+    FoundComposers(pattern: Option<String>, limit: i64) { place: sql, listed: i64 },
     r#"
     SELECT ROW_NUMBER() OVER (ORDER BY picked.name_sort_key, picked.person_id) AS place,
            COUNT(*) OVER () AS listed, shown.*
@@ -385,13 +385,13 @@ coven::read!(
 // Each track that performs a work, as a list shows it, with its link to the
 // work and its place in its work's page, numbered from 1.
 coven::fragment!(
-    WorkPerformedTrack { performed_work_id: String, page_place: i64 },
+    WorkPerformedTrack { performed_work_id: sql, page_place: sql, track_id: sql },
     r#"
     SELECT shown.work_id AS performed_work_id,
            ROW_NUMBER() OVER (PARTITION BY shown.work_id
                               ORDER BY shown.title_key, shown.album_id, shown.album_order,
                                        shown.release_id, link.track_position, link.position) AS page_place,
-           link.*, performed_track.*
+           link.track_id, performed_track.*
     FROM @bae_records::records::browse_fragments::WorkPerformances AS shown
     JOIN @bae_records::records::browse_fragments::TrackWorkLink AS link
       ON link.link_id = shown.link_id
@@ -423,7 +423,7 @@ coven::read!(
 // The tracks that perform the work `work` numbered from 1 in the order its page
 // lists them.
 coven::fragment!(
-    WorkTracksOrdered(work: String) { track_id: String, place: i64 },
+    WorkTracksOrdered(work: String) { track_id: sql, place: sql },
     r#"
     SELECT performed.track_id, performed.page_place AS place
     FROM @crate::composer::WorkPerformedTrack AS performed

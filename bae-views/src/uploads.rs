@@ -2,17 +2,16 @@
 //! uploads, and whether files move only on unmetered networks.
 
 use super::*;
-use bae_store::upload_flags::{UnmeteredOnlyParams, UploadsPausedParams};
 
 impl LibraryViews {
     /// Whether the person paused uploads, live, whether or not anything is
     /// queued.
     pub fn subscribe_uploads_paused(&self) -> coven::LiveQuery<bool, bae_store::DbError> {
-        self.store.subscribe_row(UploadsPausedParams {}).process(|row| Ok(row.paused))
+        self.store.subscribe_uploads_paused()
     }
 
     /// Whether files move only on unmetered networks, live.
     pub fn subscribe_unmetered_only(&self) -> coven::LiveQuery<bool, bae_store::DbError> {
-        self.store.subscribe_row(UnmeteredOnlyParams {}).process(|row| Ok(row.unmetered_only))
+        self.store.subscribe_unmetered_only()
     }
 }

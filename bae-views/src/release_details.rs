@@ -9,7 +9,7 @@ use crate::album_detail::{ReleaseDetails, TrackCredits};
 // artist list shows, else the composer's for one the composer list shows. A
 // name in neither list opens the artist's page.
 coven::fragment!(
-    PersonPages { person_id: String, page: String, picture: Option<String> },
+    PersonPages { person_id: sql, page: sql, picture: sql },
     r#"
     SELECT listing.person_id AS person_id, 'artist' AS page, image.version AS picture
     FROM artist_listing AS listing

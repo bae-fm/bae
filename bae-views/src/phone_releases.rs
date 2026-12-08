@@ -73,7 +73,7 @@ pub struct PhoneReleaseCounts {
 // the files are stored. A pin that failed leaves the release where its files
 // are.
 coven::fragment!(
-    PhoneListing { place: i64 },
+    PhoneListing { place: i64, phone_added: sql, phone_album_id: sql, phone_title_key: sql },
     r#"
     SELECT kept.release_id AS phone_release_id, kept.album_id AS phone_album_id,
            kept.total_size AS phone_total_size,

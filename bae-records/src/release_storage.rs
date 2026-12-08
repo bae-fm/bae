@@ -19,7 +19,7 @@
 //   name, its state, whether a member removed its person from the library and
 //   whether it is this device, or `null` when coven registers no such device.
 coven::fragment!(
-    ReleaseStorage {
+    ReleaseStorage complete {
         pinned: bool,
         waiting_files: i64,
         sending_files: i64,
@@ -63,7 +63,7 @@ coven::fragment!(
 // whether it is in storage and pinned, its files in the upload queue and the
 // other device its audio is on (see [`ReleaseStorage`]).
 coven::fragment!(
-    ReleaseBandStorage {
+    ReleaseBandStorage complete {
         pinned: bool,
         waiting_files: i64,
         sending_files: i64,
@@ -82,7 +82,7 @@ coven::fragment!(
 // first file's place in the queue.
 #[cfg(any(test, feature = "test-utils"))]
 coven::fragment!(
-    QueuedReleases,
+    QueuedReleases { first_queued_position: sql, release_id: sql },
     r#"
     SELECT storage.release_id, storage.first_queued_position
     FROM release_storage AS storage
@@ -213,7 +213,7 @@ pub(crate) fn plant_audio_elsewhere_device_for_test(
 // domains' tests compare to what they probe from the files themselves.
 #[cfg(any(test, feature = "test-utils"))]
 coven::fragment!(
-    ReleaseStorageCounts,
+    ReleaseStorageCounts complete,
     r#"
     SELECT kept.release_id, kept.file_count, kept.total_size, kept.stored,
            kept.pinned_count, kept.queued_count, kept.first_queued_position,

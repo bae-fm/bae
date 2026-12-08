@@ -7,7 +7,7 @@
 // through several credits of one album is one row. `held_rank` orders the
 // sections: musicians first, then production, then the rest.
 coven::fragment!(
-    PersonRoleCredit {
+    PersonRoleCredit complete {
         holder_id: String,
         held_album: String,
         held_role: String,

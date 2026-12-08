@@ -76,7 +76,7 @@ coven::read!(
         role: Option<String>,
         role_words: Option<String>,
         entries: i64,
-        rank: i64
+        rank: sql
     },
     r#"
     SELECT section.section_holder AS holder, section.section_kind AS kind,

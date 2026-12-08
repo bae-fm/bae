@@ -331,6 +331,15 @@ coven::read!(
 "#
 );
 
+/// Every coven file with its place.
+#[cfg(test)]
+pub(crate) fn every_coven_file(
+) -> bae_store::test_devices::ComparedRead<EveryCovenFileParams, impl std::fmt::Debug> {
+    bae_store::test_devices::ComparedRead::new(EveryCovenFileParams {}, |row| {
+        (row.id, row.coordinates)
+    })
+}
+
 #[cfg(test)]
 #[path = "album_tests.rs"]
 mod tests;

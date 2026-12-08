@@ -2,7 +2,7 @@
 
 coven::fragment!(
     Standing with keys(candidate_key TEXT) {
-        standing_key: crate::CandidateKey,
+        standing_key: sql,
         identification: Option<String>,
         standing_content_hash: Option<String>,
         standing_file_edit_revision: Option<i64>,
@@ -27,7 +27,7 @@ coven::fragment!(
 // the file they came from: its disc IDs, then its barcodes.
 coven::fragment!(
     FileEvidence with keys(candidate_key BLOB) {
-        file_evidence_key: crate::CandidateKey,
+        file_evidence_key: sql,
         file_evidence: String
     },
     r#"
@@ -57,7 +57,7 @@ coven::fragment!(
 // Each link is checked once, numbered by its row.
 coven::fragment!(
     PickedLibraryStatus with keys(candidate_key BLOB) {
-        picked_status_key: crate::CandidateKey,
+        picked_status_key: sql,
         picked_status_release_id: Option<String>,
         picked_status_albums: Option<String>
     },
@@ -120,7 +120,7 @@ coven::fragment!(
 
 coven::fragment!(
     DraftRows with candidate(content_hash TEXT) {
-        draft_hash: String,
+        draft_hash: sql,
         album_title: String,
         album_year: String,
         year: String,
@@ -225,12 +225,11 @@ coven::fragment!(
 
 coven::fragment!(
     DraftFlags with keys(candidate_key BLOB) {
-        draft_flags_key: crate::CandidateKey,
-        draft_blank: bool,
-        draft_valid: bool
+        draft_flags_key: sql,
+        draft_blank: bool
     },
     r#"
-    SELECT scan.candidate_key AS draft_flags_key, edit.draft_blank, edit.draft_valid
+    SELECT scan.candidate_key AS draft_flags_key, edit.draft_blank
     FROM keys
     JOIN @crate::tables::folder_scans::row_fragments::ScanContent AS scan
         ON scan.candidate_key = keys.candidate_key
@@ -239,7 +238,7 @@ coven::fragment!(
 
 coven::fragment!(
     Failure with keys(candidate_key BLOB) {
-        failure_key: crate::CandidateKey,
+        failure_key: sql,
         failure_error: String,
         failed_at: String
     },
@@ -253,7 +252,7 @@ coven::fragment!(
 
 coven::fragment!(
     PaneFailure with keys(candidate_key BLOB) {
-        pane_failure_key: crate::CandidateKey,
+        pane_failure_key: sql,
         pane_failure_command: String,
         pane_failure_category: String,
         pane_failure_detail: String
@@ -269,8 +268,7 @@ coven::fragment!(
 
 coven::fragment!(
     CoverChoice with keys(candidate_key BLOB) {
-        cover_choice_key: crate::CandidateKey,
-        cover_row: String,
+        cover_choice_key: sql,
         cover_kind: String,
         cover_file_id: Option<String>,
         cover_embedded_hash: Option<String>,
@@ -291,8 +289,7 @@ coven::fragment!(
             WHERE c.candidate_key = keys.candidate_key
             LIMIT 1)
         FROM keys)
-    SELECT chosen.candidate_key AS cover_choice_key, cover.content_hash AS cover_row,
-        cover.kind AS cover_kind, cover.file_id AS cover_file_id,
+    SELECT chosen.candidate_key AS cover_choice_key, cover.kind AS cover_kind, cover.file_id AS cover_file_id,
         cover.embedded_hash AS cover_embedded_hash, cover.url AS cover_url,
         cover.source AS cover_source, (
             SELECT json_group_array(json_object('url', copy.url, 'max_edge', copy.max_edge)

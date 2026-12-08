@@ -30,16 +30,16 @@ coven::fragment!(
 // the folder has none of the unit's columns.
 coven::fragment!(
     PaneTrackRows with keys(candidate_key BLOB) {
-        row_key: crate::CandidateKey,
-        row_position: i64,
+        row_key: sql,
+        row_position: sql,
         row_track_id: String,
-        row_title: String,
+        row_title: sql,
         row_track: String,
         row_side_kind: Option<String>,
         row_side_ordinal: Option<i64>,
         row_number: Option<i64>,
-        row_medium_position: Option<i64>,
-        row_medium_side: Option<i64>,
+        row_medium_position: sql,
+        row_medium_side: sql,
         row_sheet_id: Option<String>,
         row_listed_ms: Option<i64>,
         row_unit_position: Option<i64>,
@@ -218,15 +218,14 @@ coven::fragment!(
 // carves no track of the draft, with the sheet's caption as a JSON object.
 coven::fragment!(
     PaneFileRows with keys(candidate_key BLOB) {
-        unplayed_key: crate::CandidateKey,
-        unplayed_position: i64,
+        unplayed_position: sql,
         unplayed_file: String,
         unplayed_size: i64,
         unplayed_role: String,
         unplayed_sheet: Option<String>
     },
     r#"
-    SELECT f.candidate_key AS unplayed_key, f.position AS unplayed_position,
+    SELECT f.position AS unplayed_position,
            f.relative_path AS unplayed_file, f.size AS unplayed_size, f.role AS unplayed_role,
            sheet.sheet_json AS unplayed_sheet
     FROM keys

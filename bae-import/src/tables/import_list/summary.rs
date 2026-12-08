@@ -120,7 +120,7 @@ coven::read!(
 // `filter_text`, every tab's, as the index finds them: what a search's counts
 // read instead of testing every row of the tab.
 coven::fragment!(
-    SearchFound(filter_text: String) { found_entry: i64 },
+    SearchFound(filter_text: String) { found_entry: sql },
     r#"
     SELECT s.rowid AS found_entry
     FROM import_list_search AS s

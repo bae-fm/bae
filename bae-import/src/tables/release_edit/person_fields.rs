@@ -17,10 +17,10 @@
 // credit name while the library holds that one.
 coven::fragment!(
     FormPersonFields(album_people: String, track_people: String) {
-        part: i64,
-        track_id: Option<String>,
+        part: sql,
+        track_id: sql,
         field: String,
-        assignments: Option<String>
+        assignments: sql
     },
     r#"
     WITH form_credits(part, json) AS (

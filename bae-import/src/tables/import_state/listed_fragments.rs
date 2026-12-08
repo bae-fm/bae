@@ -6,7 +6,7 @@
 // Each content hash whose state is stored, at the file edit revision the
 // state describes.
 coven::fragment!(
-    ListedState,
+    ListedState { state_hash: sql, state_revision: sql },
     r#"
     SELECT state.content_hash AS state_hash, state.edit_revision AS state_revision
     FROM import_candidate_state AS state
@@ -15,7 +15,7 @@ coven::fragment!(
 
 // The failure each content's last import left.
 coven::fragment!(
-    ListedFailure,
+    ListedFailure { failed_error: sql, failed_hash: sql },
     r#"
     SELECT failure.content_hash AS failed_hash, failure.error AS failed_error
     FROM import_candidate_failure AS failure
@@ -24,7 +24,13 @@ coven::fragment!(
 
 // What is running for each candidate.
 coven::fragment!(
-    ListedStanding,
+    ListedStanding {
+        identification: sql,
+        import_asked: sql,
+        import_step: sql,
+        save_failure_error: sql,
+        standing_candidate: sql
+    },
     r#"
     SELECT standing.candidate_key AS standing_candidate, standing.identification,
         standing.import_asked, standing.save_failure_error, standing.import_step
@@ -34,7 +40,7 @@ coven::fragment!(
 
 // Each draft's provenance.
 coven::fragment!(
-    ListedProvenance,
+    ListedProvenance { provenance_hash: sql },
     r#"
     SELECT provenance.content_hash AS provenance_hash, provenance.kind AS provenance_kind,
         provenance.source AS provenance_source,
@@ -70,7 +76,15 @@ coven::fragment!(
 // Each candidate's chosen cover, with the copies the catalog serves of a
 // remote one as a JSON array.
 coven::fragment!(
-    ListedCover { cover_copies: String },
+    ListedCover {
+        cover_copies: sql,
+        cover_hash: sql,
+        cover_kind: sql,
+        cover_file_id: sql,
+        cover_embedded_hash: sql,
+        cover_url: sql,
+        cover_source: sql
+    },
     r#"
     SELECT cover.content_hash AS cover_hash, cover.kind AS cover_kind,
         cover.file_id AS cover_file_id, cover.embedded_hash AS cover_embedded_hash,

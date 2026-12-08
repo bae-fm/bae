@@ -375,7 +375,7 @@ async fn files_for_edits(db: &Store, edits: SheetEdits) -> Vec<DbCarriedFile> {
     db.read(move |sql| Ok(sql.reads(&statement)?))
         .process(|rows| {
             rows.iter()
-                .map(|row| crate::records::carried_file_of(&row.entry))
+                .map(crate::records::EditorFileRowsRow::carried_file)
                 .collect::<Result<Vec<_>, _>>()
         })
         .await

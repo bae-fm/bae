@@ -277,9 +277,9 @@ impl ImportTables {
 // which tests read.
 #[cfg(test)]
 coven::read!(
-    OfferedCoversOf(content_hash: String),
+    OfferedCoversOf(content_hash: String) { cover: String },
     r#"
-    SELECT offered.*
+    SELECT offered.cover
     FROM @crate::tables::import_state::row_fragments::OfferedCovers AS offered
     WHERE offered.offered_hash = :content_hash
     ORDER BY offered.position

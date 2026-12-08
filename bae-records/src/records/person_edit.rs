@@ -131,7 +131,7 @@ pub struct LanguageText {
 // What the artist each artist shows as keeps in each language: the bio with
 // its source, and the links in the order given.
 coven::fragment!(
-    ShownPersonText {
+    ShownPersonText complete {
         text_asked_person: String,
         text_language: String,
         text_bio: Option<String>,
@@ -155,7 +155,7 @@ coven::fragment!(
 // The source the person picked the name of each artist from, as the artist it
 // shows as has it.
 coven::fragment!(
-    ShownPersonNameSource {
+    ShownPersonNameSource complete {
         name_asked_person: String,
         name_source: Option<String>
     },

@@ -97,7 +97,7 @@ pub(crate) fn audio_codec(
 // no file states a duration). Otherwise the summary lists each fact the files
 // disagree on, with its values in the order the files first show them.
 coven::fragment!(
-    AudioSummary
+    AudioSummary complete
     with counted(
         position INTEGER, layout TEXT, content_type TEXT, sample_rate_hz INTEGER,
         bits_per_sample INTEGER, bitrate_kbps INTEGER, channels INTEGER,

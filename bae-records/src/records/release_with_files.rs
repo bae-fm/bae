@@ -53,6 +53,13 @@ coven::read!(
 "#
 );
 
+impl ReleaseFileByIdRow {
+    /// The release file the row describes.
+    pub fn into_file(self) -> Result<DbFile, DbError> {
+        self.record.into_file()
+    }
+}
+
 impl super::file_fragments::ReleaseFileRecord {
     /// The release file the row describes.
     pub fn into_file(self) -> Result<DbFile, DbError> {

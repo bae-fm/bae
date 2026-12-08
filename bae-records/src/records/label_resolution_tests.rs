@@ -334,8 +334,8 @@ async fn check_two_devices_give_one_label_id(devices: &bae_store::test_devices::
     let first = add_label(devices.a(), "Label Name A", None, None).await;
     let second = add_label(devices.a(), "Label Name B", None, None).await;
     let converge = || async {
-        devices.converge_rows(|| crate::records::label_resolution::LabelIdsParams {}).await;
-        devices.converge_rows(|| crate::test_fixtures::library_rows::EveryReleaseParams {}).await;
+        devices.converge_rows(crate::records::label_resolution::label_ids).await;
+        devices.converge_rows(crate::test_fixtures::library_rows::every_release).await;
     };
     converge().await;
 
@@ -359,8 +359,8 @@ async fn check_two_devices_give_one_label_id(devices: &bae_store::test_devices::
     )
     .await
     .unwrap();
-    devices.converge_rows(|| crate::records::identity_merges::LabelMergeRowsParams {}).await;
-    devices.converge_rows(|| crate::records::label_resolution::PlacedLabelsParams {}).await;
+    devices.converge_rows(crate::records::identity_merges::label_merge_rows).await;
+    devices.converge_rows(crate::records::label_resolution::placed_labels).await;
 
     for device in [devices.a(), devices.b()] {
         let placed = placed(device).await;

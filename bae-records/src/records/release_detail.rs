@@ -12,7 +12,7 @@ use super::*;
 // records, storage row, cover and number in its album. Its tracks are
 // [`ReleaseTrackList`]'s.
 coven::fragment!(
-    ReleaseDetail {
+    ReleaseDetail complete {
         release_number: Option<i64>
     },
     r#"
@@ -104,7 +104,7 @@ impl ReleaseDetail {
 // release: its row's columns, how long its tracks play, the audio of its
 // files, its records and its cover.
 coven::fragment!(
-    ReleasePressing { audio_summary: Option<String> },
+    ReleasePressing complete { audio_summary: Option<String> },
     r#"
     SELECT rel.id AS pressing_release_id, held.*,
            @crate::records::track_group_fragments::TotalDuration(parent: rel)
@@ -167,7 +167,7 @@ impl ReleasePressing {
 // many of its files are images bae can show, and its cover. Where its audio
 // is comes from its storage.
 coven::fragment!(
-    AlbumPageRelease { release_number: Option<i64>, image_count: i64 },
+    AlbumPageRelease complete { release_number: Option<i64>, image_count: i64 },
     r#"
     SELECT rel.id AS page_release_id, held.*,
            @crate::records::track_group_fragments::TotalDuration(parent: rel)
@@ -228,7 +228,7 @@ impl AlbumPageRelease {
 // One release's tracks in playing order, grouped by side or disc, each with
 // the rating it shows (see `TrackGroups`): a row for each release.
 coven::fragment!(
-    ReleaseTrackList
+    ReleaseTrackList complete
     with given(track_id TEXT, shown TEXT) {},
     r#"
     SELECT rel.id AS track_list_release_id,
@@ -249,7 +249,7 @@ impl ReleaseTrackList {
 // it, its year, its media and its number in its album, which name it where it
 // has no name.
 coven::fragment!(
-    ReleaseChoice {
+    ReleaseChoice complete {
         release_name: Option<String>,
         year: Option<i64>,
         release_number: Option<i64>,
@@ -301,7 +301,7 @@ impl ReleaseChoice {
 // Whether the album `album` has more than one release, so its page offers a
 // choice between them.
 coven::fragment!(
-    AlbumReleaseCount(album: String) { shows_release_choices: bool },
+    AlbumReleaseCount complete(album: String) { shows_release_choices: bool },
     r#"
     SELECT (SELECT COUNT(*) FROM releases AS held WHERE held.album_id = owner.id) > 1
            AS shows_release_choices
@@ -320,7 +320,7 @@ impl AlbumReleaseCount {
 // The title of the album a release is in, with its year, its credits and
 // whether it is a compilation.
 coven::fragment!(
-    ReleaseAlbumFacts { year: Option<i64>, is_compilation: bool, album_created_at: String },
+    ReleaseAlbumFacts complete { year: Option<i64>, is_compilation: bool, album_created_at: String },
     r#"
     SELECT album.id AS album_id, album.year, album.is_compilation,
            album.created_at AS album_created_at
@@ -332,7 +332,7 @@ coven::fragment!(
 // in it, counted from 0. The order is [`AlbumReleaseIds`]'s, the one place
 // that writes it, so every read of an album's releases agrees on it.
 coven::fragment!(
-    AlbumReleaseOrder(album: String) { ordered_id: String, ordered_index: i64 },
+    AlbumReleaseOrder complete(album: String) { ordered_id: String, ordered_index: i64 },
     r#"
     SELECT CAST(listed.value AS TEXT) AS ordered_id, CAST(listed.key AS INTEGER) AS ordered_index
     FROM albums AS owner,
@@ -347,7 +347,7 @@ coven::fragment!(
 // album's first release. `track` and `chosen` name nothing when empty. No row for
 // an album with no releases.
 coven::fragment!(
-    ShownReleaseOfAlbum(album: String, chosen: String, track: String) {
+    ShownReleaseOfAlbum complete(album: String, chosen: String, track: String) {
         shown_release_index: i64,
     },
     r#"
@@ -393,28 +393,32 @@ impl ReleaseAlbumFacts {
     }
 }
 
-/// The entry of the release editor's Files list that one row of its files
-/// is: a file, or a CUE sheet none of whose tracks stay, with its place and
-/// the choices among its lines.
 #[cfg(desktop)]
-pub fn carried_file_of(
-    listed: &super::file_fragments::ListedReleaseFiles,
-) -> Result<DbCarriedFile, DbError> {
-    const DOCUMENT: &str = "a release's files";
-    match &listed.sheet_without_tracks {
-        Some(sheet) => serde_json::from_str::<super::sheet_files::SheetWithoutTracksColumns>(sheet)
-            .map_err(|error| DbError::unreadable_json(DOCUMENT, sheet, error))?
-            .decoded()
-            .map(DbCarriedFile::Sheet)
-            .map_err(|reason| DbError::unreadable(DOCUMENT, reason)),
-        None => file_of_json(&listed.file_json).map(DbCarriedFile::File),
+impl super::editor_files::EditorFileRowsRow {
+    /// The entry of the release editor's Files list that this row is: a
+    /// file, or a CUE sheet none of whose tracks stay, with its place and the
+    /// choices among its lines.
+    pub fn carried_file(&self) -> Result<DbCarriedFile, DbError> {
+        const DOCUMENT: &str = "a release's files";
+        match &self.entry.sheet_without_tracks {
+            Some(sheet) => {
+                serde_json::from_str::<super::sheet_files::SheetWithoutTracksColumns>(sheet)
+                    .map_err(|error| DbError::unreadable_json(DOCUMENT, sheet, error))?
+                    .decoded()
+                    .map(DbCarriedFile::Sheet)
+                    .map_err(|reason| DbError::unreadable(DOCUMENT, reason))
+            }
+            None => file_of_json(&self.entry.file_json).map(DbCarriedFile::File),
+        }
     }
 }
 
-/// The release file that one row of the release editor's images is.
 #[cfg(desktop)]
-pub fn image_file_of(image: &super::file_fragments::FileDocuments) -> Result<DbFile, DbError> {
-    file_of_json(&image.file_json)
+impl super::editor_files::EditorImageRowsRow {
+    /// The release file that this row of the release editor's images is.
+    pub fn image_file(&self) -> Result<DbFile, DbError> {
+        file_of_json(&self.image.file_json)
+    }
 }
 
 #[cfg(desktop)]
@@ -556,6 +560,15 @@ coven::read!(
     RegisteredDevices { device: coven::DeviceId, state: coven::DeviceState },
     "SELECT registered.device, registered.name, registered.state FROM coven_devices AS registered"
 );
+
+/// Every device coven registers, with its name and state.
+#[cfg(test)]
+pub(crate) fn registered_devices(
+) -> bae_store::test_devices::ComparedRead<RegisteredDevicesParams, impl std::fmt::Debug> {
+    bae_store::test_devices::ComparedRead::new(RegisteredDevicesParams {}, |row| {
+        (row.device, row.name, row.state)
+    })
+}
 
 // The device coven registers as this one when `:is_self`, else the other,
 // with its name.

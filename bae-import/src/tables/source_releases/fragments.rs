@@ -301,7 +301,9 @@ coven::fragment!(
         album_first_year: Option<i32>,
         year: Option<i32>,
         discogs_details: json<Vec<bae_types::pressing::DiscogsDetail>>,
-        notes: json<Vec<String>>
+        notes: json<Vec<String>>,
+        catalog: sql,
+        release_id: sql
     },
     r#"
     SELECT release.catalog, release.release_id, release.source_group_id, release.album_title,

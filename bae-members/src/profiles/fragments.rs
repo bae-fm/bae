@@ -11,7 +11,7 @@ use bae_store::DbError;
 // avatar's reference always names a record in `coven_files`, which coven
 // deletes only with the last reference (coven 17.2).
 coven::fragment!(
-    ProfileRow {
+    ProfileRow complete {
         id: coven::MemberId,
         private_circle: coven::CircleId,
         history_sharing: crate::profiles::HistorySharing
@@ -28,7 +28,7 @@ coven::fragment!(
 // under the library's rating system for tracks. The `given` relation of a
 // read of track rows.
 coven::fragment!(
-    OwnTrackRatings { track_id: String, shown: String },
+    OwnTrackRatings complete { track_id: String, shown: String },
     r#"
     SELECT track.track_id,
            bae_track_rating_shown(
@@ -48,7 +48,7 @@ coven::fragment!(
 // `has_raters` whether either shows one. SQLite finds the album's ratings
 // through `ratings_album`.
 coven::fragment!(
-    AlbumRatingsShown(album: String) {
+    AlbumRatingsShown complete(album: String) {
         struct ShownRating { name: String, stars: i64 }
         mine: Option<i64>,
         others: json<Vec<ShownRating>>,
@@ -128,7 +128,7 @@ impl ProfileRow {
 // id), and whose it is. `history_order` and `history_profile_order` index that
 // order over everyone's plays and over one person's.
 coven::fragment!(
-    PlayPlace,
+    PlayPlace complete,
     r#"
     SELECT play.started_at, play.id, play.profile_id
     FROM history AS play
@@ -138,7 +138,7 @@ coven::fragment!(
 // Each play as History of everyone's plays lists it. `opens_day`: it is the
 // newest play of its day, which `history_day` finds.
 coven::fragment!(
-    ListedPlay { opens_day: bool },
+    ListedPlay complete { opens_day: bool },
     r#"
     SELECT play.started_at, play.id, play.profile_id, play.track_id, play.played_on,
            play.id = (SELECT newest.id FROM history AS newest
@@ -152,7 +152,7 @@ coven::fragment!(
 // Each play as History of one person's plays lists it. `opens_day`: it is that
 // person's newest play of its day, which `history_profile_day` finds.
 coven::fragment!(
-    ListedMemberPlay { opens_day: bool },
+    ListedMemberPlay complete { opens_day: bool },
     r#"
     SELECT play.started_at, play.id, play.profile_id, play.track_id, play.played_on,
            play.id = (SELECT newest.id FROM history AS newest
@@ -167,7 +167,7 @@ coven::fragment!(
 // Whether any of the tracks `asked` has what a person keeps of it: a rating,
 // a play in the history or a playlist entry. Deleting the track deletes them.
 coven::fragment!(
-    TracksHaveKeptData with asked(track_id TEXT) { kept: bool },
+    TracksHaveKeptData complete with asked(track_id TEXT) { kept: bool },
     r#"
     SELECT EXISTS (SELECT 1 FROM asked
                    JOIN ratings AS rated ON rated.track_id = asked.track_id)

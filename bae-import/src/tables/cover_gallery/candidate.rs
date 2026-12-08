@@ -13,7 +13,7 @@ use bae_store::{statement_optional, WriteStatements};
 // candidate's covers stores it beside them, and the picker shows them while
 // the candidate's link is still that value.
 coven::fragment!(
-    CandidateCoverLink { cover_link: String },
+    CandidateCoverLink { cover_link: String, linked_hash: sql },
     r#"
     WITH listed AS (
         SELECT link.*

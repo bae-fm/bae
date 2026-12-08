@@ -96,7 +96,7 @@ coven::fragment!(
         asked(at INTEGER, ord INTEGER, catalog TEXT, key TEXT)
     {
         struct StoredGroupAlbum { release_group: String, catalog: String, key: String }
-        at: i64,
+        at: sql,
         albums: json<Vec<StoredGroupAlbum>>
     },
     r#"

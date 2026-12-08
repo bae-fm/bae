@@ -76,7 +76,7 @@ coven::write!(
 // one a merge makes of an artist with itself is none. Two memberships of one
 // pair of survivors are two rows.
 coven::fragment!(
-    ShownMembership { shown_band: String, shown_member: String, shown_instruments: String },
+    ShownMembership complete { shown_band: String, shown_member: String, shown_instruments: String },
     r#"
     SELECT band_shown.shown_person_id AS shown_band,
            member_shown.shown_person_id AS shown_member,
@@ -94,7 +94,7 @@ coven::fragment!(
 // artists hold one: with `as_band`, the members of the band, else the bands
 // of the member.
 coven::fragment!(
-    PersonMembershipEntry(artist: String, as_band: bool) {
+    PersonMembershipEntry complete(artist: String, as_band: bool) {
         entry_person: String,
         entry_sort_key: Vec<u8>,
         entry_instruments: String

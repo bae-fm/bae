@@ -108,11 +108,13 @@ pub async fn playback_level(store: &Store) -> Result<(crate::Volume, bool), DbEr
 
 coven::fragment!(
     Casting {
-        cast_receiver_id: Option<String>,
-        cast_receiver_name: Option<String>,
-        cast_receiver_kind: Option<crate::renderer::RendererKind>,
-        cast_receiver_address: Option<String>,
-        cast_receiver_takes_volume: Option<bool>
+        cast_receiver_id: sql,
+        cast_receiver_name: sql,
+        cast_receiver_kind: sql,
+        cast_receiver_address: sql,
+        cast_receiver_takes_volume: sql,
+        remote: sql,
+        cast_receiver_model: sql
     },
     r#"
     SELECT now.remote, now.cast_receiver_id, now.cast_receiver_name, now.cast_receiver_kind,
@@ -136,7 +138,7 @@ pub(crate) fn picker_receiver(
 }
 
 coven::fragment!(
-    PreviewedWindow {
+    PreviewedWindow complete {
         previewed_state: String,
         previewed_path: Option<Vec<u8>>,
         previewed_start_sample: Option<u64>,

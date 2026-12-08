@@ -553,9 +553,25 @@ fn name_instead(rows: &mut [(Option<String>, Option<&str>)], from: &str, to: &st
 #[cfg(test)]
 coven::read!(LabelIds, "SELECT label.id, label.discogs_label_id FROM labels AS label");
 
+/// Every label's id and Discogs id.
+#[cfg(test)]
+pub(crate) fn label_ids(
+) -> bae_store::test_devices::ComparedRead<LabelIdsParams, impl std::fmt::Debug> {
+    bae_store::test_devices::ComparedRead::new(LabelIdsParams {}, |row| {
+        (row.id, row.discogs_label_id)
+    })
+}
+
 // The label each release label row places, if any.
 #[cfg(test)]
 coven::read!(PlacedLabels, "SELECT placed.id, placed.label_id FROM release_labels AS placed");
+
+/// Each release label row and the label it places.
+#[cfg(test)]
+pub(crate) fn placed_labels(
+) -> bae_store::test_devices::ComparedRead<PlacedLabelsParams, impl std::fmt::Debug> {
+    bae_store::test_devices::ComparedRead::new(PlacedLabelsParams {}, |row| (row.id, row.label_id))
+}
 
 // The label the release `:release`'s label row names.
 #[cfg(any(test, feature = "test-utils"))]

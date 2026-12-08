@@ -33,7 +33,7 @@ use bae_store::list_windows::{OrderKey, SortValue};
 // `opened`, which a reveal shows open whatever the folds say.
 coven::fragment!(
     Shut(folds_only: bool, folded: String, opened: Option<crate::CandidateKey>)
-        on import_list_placement { shut: bool },
+        on import_list_placement { shut: sql },
     r#"
     SELECT @crate::tables::import_list::row_fragments::Folded(
                folds_only: :folds_only, folded: :folded, parent: unit)
@@ -56,7 +56,24 @@ coven::fragment!(
         folds_only: bool,
         folded: String,
         opened: Option<crate::CandidateKey>,
-    ),
+    ) {
+        order_key_0: sql,
+        order_key_1: sql,
+        order_key_2: sql,
+        order_key_3: sql,
+        order_key_4: sql,
+        order_key_5: sql,
+        order_key_6: sql,
+        order_key_7: sql,
+        order_key_8: sql,
+        order_key_9: sql,
+        order_key_10: sql,
+        order_key_11: sql,
+        order_key_12: sql,
+        order_key_13: sql,
+        item_kind: sql,
+        item_key: sql
+    },
     r#"
     SELECT u.sort_queued AS order_key_0, u.sort_queue AS order_key_1,
         u.sort_undated AS order_key_2, u.sort_newest AS order_key_3,
@@ -64,7 +81,7 @@ coven::fragment!(
         u.path_text AS order_key_6, u.entry AS order_key_7,
         w.sort_member AS order_key_8, w.sort_undated AS order_key_9,
         w.sort_newest AS order_key_10, w.path_text AS order_key_11,
-        w.key AS order_key_12, w.entry AS order_key_13, w.entry AS item_entry,
+        w.key AS order_key_12, w.entry AS order_key_13,
         w.item AS item_kind, w.key AS item_key
     FROM import_list_placement AS u
     CROSS JOIN import_list_placement AS w
@@ -90,7 +107,24 @@ coven::fragment!(
         folds_only: bool,
         folded: String,
         opened: Option<crate::CandidateKey>,
-    ),
+    ) {
+        order_key_0: sql,
+        order_key_1: sql,
+        order_key_2: sql,
+        order_key_3: sql,
+        order_key_4: sql,
+        order_key_5: sql,
+        order_key_6: sql,
+        order_key_7: sql,
+        order_key_8: sql,
+        order_key_9: sql,
+        order_key_10: sql,
+        order_key_11: sql,
+        order_key_12: sql,
+        order_key_13: sql,
+        item_kind: sql,
+        item_key: sql
+    },
     r#"
     SELECT u.sort_queued AS order_key_0, u.sort_queue AS order_key_1,
         u.sort_undated AS order_key_2, u.sort_oldest AS order_key_3,
@@ -98,7 +132,7 @@ coven::fragment!(
         u.path_text AS order_key_6, u.entry AS order_key_7,
         w.sort_member AS order_key_8, w.sort_undated AS order_key_9,
         w.sort_oldest AS order_key_10, w.path_text AS order_key_11,
-        w.key AS order_key_12, w.entry AS order_key_13, w.entry AS item_entry,
+        w.key AS order_key_12, w.entry AS order_key_13,
         w.item AS item_kind, w.key AS item_key
     FROM import_list_placement AS u
     CROSS JOIN import_list_placement AS w
@@ -124,13 +158,26 @@ coven::fragment!(
         folds_only: bool,
         folded: String,
         opened: Option<crate::CandidateKey>,
-    ),
+    ) {
+        order_key_0: sql,
+        order_key_1: sql,
+        order_key_2: sql,
+        order_key_3: sql,
+        order_key_4: sql,
+        order_key_5: sql,
+        order_key_6: sql,
+        order_key_7: sql,
+        order_key_8: sql,
+        order_key_9: sql,
+        item_kind: sql,
+        item_key: sql
+    },
     r#"
     SELECT u.sort_queued AS order_key_0, u.sort_queue AS order_key_1,
         u.root_position AS order_key_2, u.watched_folder_path AS order_key_3,
         u.path_text AS order_key_4, u.entry AS order_key_5,
         w.sort_member AS order_key_6, w.path_text AS order_key_7, w.key AS order_key_8,
-        w.entry AS order_key_9, w.entry AS item_entry, w.item AS item_kind,
+        w.entry AS order_key_9, w.item AS item_kind,
         w.key AS item_key
     FROM import_list_placement AS u
     CROSS JOIN import_list_placement AS w
@@ -156,13 +203,26 @@ coven::fragment!(
         folds_only: bool,
         folded: String,
         opened: Option<crate::CandidateKey>,
-    ),
+    ) {
+        order_key_0: sql,
+        order_key_1: sql,
+        order_key_2: sql,
+        order_key_3: sql,
+        order_key_4: sql,
+        order_key_5: sql,
+        order_key_6: sql,
+        order_key_7: sql,
+        order_key_8: sql,
+        order_key_9: sql,
+        item_kind: sql,
+        item_key: sql
+    },
     r#"
     SELECT u.sort_queued_back AS order_key_0, u.sort_queue_back AS order_key_1,
         u.root_position AS order_key_2, u.watched_folder_path AS order_key_3,
         u.path_text AS order_key_4, u.entry AS order_key_5,
         w.sort_header AS order_key_6, w.path_text AS order_key_7, w.key AS order_key_8,
-        w.entry AS order_key_9, w.entry AS item_entry, w.item AS item_kind,
+        w.entry AS order_key_9, w.item AS item_kind,
         w.key AS item_key
     FROM import_list_placement AS u
     CROSS JOIN import_list_placement AS w
@@ -187,7 +247,7 @@ coven::fragment!(
         list_order: String, tab: Option<String>, filter: Option<String>,
         filter_text: Option<String>, folds_only: bool, folded: String,
         opened: Option<crate::CandidateKey>
-    ) { release_key: Vec<u8>, release_position: i64 },
+    ) { release_key: sql, release_position: sql },
     r#"
     WITH numbered(item_kind, item_key, position) AS (
         SELECT i.item_kind, i.item_key,

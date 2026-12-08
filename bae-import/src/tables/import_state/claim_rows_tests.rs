@@ -251,7 +251,7 @@ async fn offered_covers(db: &Store, content_hash: &str) -> Vec<RemoteCover> {
         })
         .await
         .unwrap();
-    rows.iter().map(|row| serde_json::from_str(&row.offered.cover).unwrap()).collect()
+    rows.iter().map(|row| serde_json::from_str(&row.cover).unwrap()).collect()
 }
 
 async fn offered(db: &Store, content_hash: &str) -> Vec<(String, CoverStanding)> {

@@ -725,7 +725,7 @@ fn standings_of(
 ) -> Result<HashMap<CandidateKey, StoredStanding>, DbError> {
     rows.into_iter()
         .map(|row| {
-            let key = row.standing.standing_key.clone();
+            let key = row.key;
             let standing = StandingColumns::of(row.standing).standing(&key)?;
             Ok((key, standing))
         })

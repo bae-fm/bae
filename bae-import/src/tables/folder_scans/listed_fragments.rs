@@ -7,7 +7,9 @@
 // `listed_invalid_cover` is the image it leads with (`LeadingImage`).
 coven::fragment!(
     ListedScan {
-        listed_invalid_tags: Option<String>
+        listed_invalid_tags: Option<String>,
+        listed_content_hash: sql,
+        listed_revision: sql
     },
     r#"
     SELECT scan.watched_folder_path AS listed_root, scan.path AS listed_key,
@@ -29,7 +31,14 @@ coven::fragment!(
 
 // Each of a release's files as the scan read it.
 coven::fragment!(
-    ListedFile,
+    ListedFile {
+        file_candidate: sql,
+        file_modified: sql,
+        file_name: sql,
+        file_path: sql,
+        file_root: sql,
+        file_size: sql
+    },
     r#"
     SELECT file.watched_folder_path AS file_root, file.candidate_path AS file_candidate,
         file.relative_path AS file_name, file.absolute_path AS file_path,
@@ -40,7 +49,7 @@ coven::fragment!(
 
 // The embedded pictures each release's file-tag snapshot holds, by hash.
 coven::fragment!(
-    ListedEmbeddedPicture,
+    ListedEmbeddedPicture { picture_candidate: sql, picture_hash: sql, picture_root: sql },
     r#"
     SELECT picture.watched_folder_path AS picture_root,
         picture.candidate_path AS picture_candidate, picture.hash AS picture_hash

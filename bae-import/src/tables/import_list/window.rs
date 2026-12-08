@@ -98,7 +98,7 @@ pub(super) fn read_window(
 pub(super) type WindowItems = coven::ReadAs<WindowItemRow>;
 
 /// One row of a window's read, as its order's statement returned it.
-#[derive(Clone, PartialEq)]
+#[derive(Clone)]
 pub(super) enum WindowItemRow {
     NewestFirstTop(NewestFirstTopRow),
     OldestFirstTop(OldestFirstTopRow),

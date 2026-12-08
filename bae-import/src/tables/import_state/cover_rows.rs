@@ -220,7 +220,8 @@ coven::fragment!(
     ChosenCover {
         prepared_copies: String,
         prepared_content_type: Option<String>,
-        prepared_bytes: Option<Vec<u8>>
+        prepared_bytes: Option<Vec<u8>>,
+        prepared_hash: sql
     },
     r#"
     SELECT cover.content_hash AS prepared_hash, cover.kind AS prepared_kind,

@@ -4,7 +4,7 @@ use bae_util::timestamp::StoredTimestamp as _;
 
 // The `album_order` that puts a release last among those of the album `album`.
 coven::fragment!(
-    NextAlbumOrder(album: String) { next: i64 },
+    NextAlbumOrder(album: String) { next: sql },
     r#"
     SELECT COALESCE(MAX(r.album_order) + 1, 0) AS next
     FROM releases AS r

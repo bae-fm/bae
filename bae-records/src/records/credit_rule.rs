@@ -7,7 +7,7 @@
 //! which the artist field suggests and the rule never names.
 
 coven::fragment!(
-    CreditAnswers with credits(name_key TEXT, musicbrainz_artist_id TEXT, discogs_artist_id TEXT)
+    CreditAnswers complete with credits(name_key TEXT, musicbrainz_artist_id TEXT, discogs_artist_id TEXT)
         {
             name_key: Option<String>,
             musicbrainz_artist_id: Option<String>,
@@ -139,7 +139,7 @@ impl CreditAnswers {
 // it shows as.
 coven::fragment!(
     PeopleHoldingIds with ids(catalog TEXT, catalog_id TEXT)
-        { catalog: String, catalog_id: String, person_id: String },
+        { catalog: sql, catalog_id: sql, person_id: sql },
     r#"
     SELECT DISTINCT held.catalog, held.catalog_id, shown.shown_person_id AS person_id
     FROM (SELECT asked.catalog, asked.catalog_id, named.id AS named_id
@@ -164,7 +164,7 @@ coven::fragment!(
 // its own name or as one of its other printed names; a printed name an
 // absorbed artist held names the artist it shows as.
 coven::fragment!(
-    PeopleNamed with names(name_key TEXT) { name_key: String, person_id: String },
+    PeopleNamed with names(name_key TEXT) { name_key: sql, person_id: sql },
     r#"
     SELECT asked.name_key, shown.person_id
     FROM names AS asked

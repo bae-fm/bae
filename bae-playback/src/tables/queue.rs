@@ -785,7 +785,7 @@ coven::read!(
 // deleted track's trigger finds.
 #[cfg(test)]
 coven::read!(
-    ContextRowsOfTrack(track: String),
+    ContextRowsOfTrack(track: String) { track_id: sql },
     r#"
     SELECT lane.track_id
     FROM playback_context AS lane
@@ -795,7 +795,7 @@ coven::read!(
 
 #[cfg(test)]
 coven::read!(
-    ManualRowsOfTrack(track: String),
+    ManualRowsOfTrack(track: String) { track_id: sql },
     r#"
     SELECT manual.track_id
     FROM playback_manual AS manual

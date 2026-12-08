@@ -24,7 +24,7 @@ use crate::{
 
 // The size of each picture's tiles that the cache keeps.
 coven::fragment!(
-    CachedTileBytes,
+    CachedTileBytes complete,
     r#"
     SELECT tiles.bytes
     FROM cached_tiles AS tiles

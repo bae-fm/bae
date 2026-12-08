@@ -308,42 +308,53 @@ pub async fn settle<F, Fut>(
     }
 }
 
-/// A generated read whose rows two devices compare and print for the
-/// comparison. Every such read is one, so a domain's test fixtures hand out a
-/// read of the domain's rows as one, for another crate's tests to converge on.
-pub trait ComparedRead:
-    coven::Read<Row: std::fmt::Debug + Send + 'static> + Send + 'static
-{
+/// A generated read whose rows two devices can compare.
+pub trait ComparedStatement: coven::Read<Row: Send + 'static> + Send + 'static {}
+
+impl<Q> ComparedStatement for Q where Q: coven::Read<Row: Send + 'static> + Send + 'static {}
+
+/// A generated read whose rows two devices compare, with the value of each
+/// row that they compare and print. A domain's test fixtures hand out a read
+/// of the domain's rows as one, for another crate's tests to converge on.
+pub struct ComparedRead<Q: coven::Read, V> {
+    read: Q,
+    value: fn(Q::Row) -> V,
 }
 
-impl<Q> ComparedRead for Q where
-    Q: coven::Read<Row: std::fmt::Debug + Send + 'static> + Send + 'static
-{
+impl<Q: coven::Read, V> ComparedRead<Q, V> {
+    /// The rows of `read`, compared by the `value` of each.
+    pub fn new(read: Q, value: fn(Q::Row) -> V) -> Self {
+        Self { read, value }
+    }
 }
 
-/// Run sync on both devices until the generated read each `statement()`
-/// makes returns the same rows on both, in any order, and neither holds
-/// anything back: each has pulled what the other wrote.
-pub async fn converge_rows<Q>(
+/// Run sync on both devices until the read each `compared()` makes returns
+/// the same values on both, in any order, and neither holds anything back:
+/// each has pulled what the other wrote.
+pub async fn converge_rows<Q, V>(
     a: (&Store, &SyncCycles),
     b: (&Store, &SyncCycles),
-    statement: impl Fn() -> Q,
+    compared: impl Fn() -> ComparedRead<Q, V>,
 ) where
-    Q: ComparedRead,
+    Q: ComparedStatement,
+    V: std::fmt::Debug,
 {
     settle(a, b, &format!("the rows of {}", std::any::type_name::<Q>()), || async {
-        row_texts(a.0, statement()).await == row_texts(b.0, statement()).await
+        row_texts(a.0, compared()).await == row_texts(b.0, compared()).await
     })
     .await;
 }
 
-/// The rows `statement` returns on `store`, each as its debug text, sorted.
-async fn row_texts<Q>(store: &Store, statement: Q) -> Vec<String>
+/// The values of the rows `compared` reads on `store`, each as its debug
+/// text, sorted.
+async fn row_texts<Q, V>(store: &Store, compared: ComparedRead<Q, V>) -> Vec<String>
 where
-    Q: ComparedRead,
+    Q: ComparedStatement,
+    V: std::fmt::Debug,
 {
-    let rows = store.read_rows(statement).await.expect("read the compared rows");
-    let mut texts: Vec<String> = rows.iter().map(|row| format!("{row:?}")).collect();
+    let rows = store.read_rows(compared.read).await.expect("read the compared rows");
+    let mut texts: Vec<String> =
+        rows.into_iter().map(|row| format!("{:?}", (compared.value)(row))).collect();
     texts.sort();
     texts
 }
@@ -474,14 +485,15 @@ impl TwoStores {
         }
     }
 
-    /// Run sync on both until the generated read each `statement()` makes
-    /// returns the same rows on both.
-    pub async fn converge_rows<Q>(&self, statement: impl Fn() -> Q)
+    /// Run sync on both until the read each `compared()` makes returns the
+    /// same values on both.
+    pub async fn converge_rows<Q, V>(&self, compared: impl Fn() -> ComparedRead<Q, V>)
     where
-        Q: ComparedRead,
+        Q: ComparedStatement,
+        V: std::fmt::Debug,
     {
         let (a, b) = ((&self.a.store, &self.a.cycles), (&self.b.store, &self.b.cycles));
-        converge_rows(a, b, statement).await;
+        converge_rows(a, b, compared).await;
     }
 
     /// Run sync on both until `settled` holds on each, named by its letter,

@@ -2,7 +2,12 @@
 //! them.
 
 coven::fragment!(
-    StoredCreditAnswers { artist: Option<String> },
+    StoredCreditAnswers {
+        artist: sql,
+        discogs_artist_id: sql,
+        musicbrainz_artist_id: sql,
+        name_key: sql
+    },
     r#"
     SELECT resolution.name_key, resolution.musicbrainz_artist_id, resolution.discogs_artist_id,(
         SELECT json_object('person_id', named.person_id, 'name', named.name,

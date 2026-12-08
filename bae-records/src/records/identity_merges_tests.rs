@@ -286,13 +286,13 @@ async fn check_synced_person_merge_chain(devices: &bae_store::test_devices::TwoS
         crate::test_fixtures::test_records(devices.a()).insert_person(artist).await.unwrap();
     }
     let [smallest, middle, largest] = ordered(artists.map(|artist| artist.id));
-    devices.converge_rows(|| crate::records::person::PersonIdsParams {}).await;
+    devices.converge_rows(crate::records::person::person_ids).await;
 
     devices.pause().await;
     merge_person(devices.a(), &smallest, &middle, None).await.unwrap();
     merge_person(devices.b(), &middle, &largest, None).await.unwrap();
     devices.resume().await;
-    devices.converge_rows(|| crate::test_fixtures::library_rows::EveryPersonMergeParams {}).await;
+    devices.converge_rows(crate::test_fixtures::library_rows::every_person_merge).await;
 
     for device in [devices.a(), devices.b()] {
         assert_eq!(
@@ -318,13 +318,13 @@ async fn check_synced_label_merge_chain(devices: &bae_store::test_devices::TwoSt
         added.push(add_label(devices.a(), name, None, None).await);
     }
     let [smallest, middle, largest] = ordered(added.try_into().unwrap());
-    devices.converge_rows(|| crate::records::label_resolution::LabelIdsParams {}).await;
+    devices.converge_rows(crate::records::label_resolution::label_ids).await;
 
     devices.pause().await;
     merge_label(devices.a(), &smallest, &middle).await.unwrap();
     merge_label(devices.b(), &middle, &largest).await.unwrap();
     devices.resume().await;
-    devices.converge_rows(|| crate::records::identity_merges::LabelMergeRowsParams {}).await;
+    devices.converge_rows(crate::records::identity_merges::label_merge_rows).await;
 
     for device in [devices.a(), devices.b()] {
         assert_eq!(

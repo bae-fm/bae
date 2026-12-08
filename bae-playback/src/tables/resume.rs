@@ -17,7 +17,7 @@ pub struct PlaybackResumeRow {
 
 // The `playback_state` row.
 coven::fragment!(
-    SavedResume { position_ms: Option<u64> },
+    SavedResume { position_ms: Option<u64>, id: sql },
     r#"
     SELECT saved.id, saved.current_entry, saved.current_track_id, saved.position_ms
     FROM playback_state AS saved
@@ -41,11 +41,20 @@ impl SavedResume {
     }
 }
 
+#[cfg(any(test, feature = "test-utils"))]
 coven::read!(
     StoredResume,
     r#"
     SELECT saved.*
     FROM @crate::tables::resume::SavedResume AS saved
+"#
+);
+
+// Whether a resume row is stored.
+coven::read!(
+    ResumeStored { stored: bool },
+    r#"
+    SELECT EXISTS(SELECT 1 FROM @crate::tables::resume::SavedResume AS saved) AS stored
 "#
 );
 
@@ -122,7 +131,7 @@ pub(super) fn save_resume_on(
 
 /// Whether a resume row is stored.
 pub(super) fn resume_stored_on(sql: &impl bae_store::ReadStatements) -> Result<bool, DbError> {
-    Ok(statement_optional(sql, &StoredResumeParams {})?.is_some())
+    Ok(bae_store::statement_row(sql, &ResumeStoredParams {})?.stored)
 }
 
 /// Read the device-local `playback_state` row, `None` when none is stored.

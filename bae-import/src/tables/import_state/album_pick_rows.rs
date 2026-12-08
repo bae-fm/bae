@@ -8,7 +8,7 @@ use bae_store::WriteStatements as _;
 // What the person picked for the album of each candidate they picked one for:
 // the library album `picked_album_id`, or a new album when it is NULL.
 coven::fragment!(
-    AlbumPickRow {},
+    AlbumPickRow { pick_hash: sql },
     r#"
     SELECT pick.content_hash AS pick_hash, pick.album_id AS picked_album_id
     FROM import_candidate_album_pick AS pick

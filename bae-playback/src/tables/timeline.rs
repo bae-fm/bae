@@ -120,7 +120,8 @@ coven::fragment!(
         duration_ms: Option<u64>,
         moving: bool,
         at_ms: i64,
-        seeks: u64
+        seeks: u64,
+        library_singleton: sql
     },
     r#"
     SELECT line.singleton AS library_singleton, line.track_id, line.position_ms,
@@ -141,7 +142,8 @@ coven::fragment!(
         preview_duration_ms: u64,
         preview_moving: bool,
         preview_at_ms: i64,
-        preview_seeks: u64
+        preview_seeks: u64,
+        preview_singleton: sql
     },
     r#"
     SELECT line.singleton AS preview_singleton, line.preview_path, line.preview_start_sample,

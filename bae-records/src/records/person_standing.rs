@@ -9,7 +9,7 @@
 //! that add one for a field of several, and *library* when none does.
 
 coven::fragment!(
-    ArtistFieldStanding with raw(part INTEGER, track_id TEXT, position INTEGER, assignment_kind TEXT,
+    ArtistFieldStanding complete with raw(part INTEGER, track_id TEXT, position INTEGER, assignment_kind TEXT,
         person_id TEXT, name TEXT, sort_name TEXT, musicbrainz_artist_id TEXT,
         discogs_artist_id TEXT, credit_key TEXT, credited_as TEXT, join_phrase TEXT),
         credit_answer(name_key TEXT, mb TEXT, dg TEXT, artist TEXT)

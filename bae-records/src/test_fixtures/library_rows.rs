@@ -199,24 +199,34 @@ pub async fn coven_files_of_releases(store: &Store, releases: &[&str]) -> Vec<St
 }
 
 /// The rows a deletion of releases or albums removes from the records: the
-/// releases, albums and tracks, the release files and the covers.
+/// releases, albums and tracks, the release files and the covers, each as its
+/// ids and the ids it names.
 #[derive(Debug, PartialEq)]
 pub struct DeletableRows {
-    pub releases: Vec<EveryReleaseRow>,
-    pub albums: Vec<EveryAlbumRow>,
-    pub tracks: Vec<EveryTrackRow>,
-    pub release_files: Vec<EveryReleaseFileRow>,
-    pub covers: Vec<CoverBrowseFilesRow>,
+    pub releases: Vec<String>,
+    pub albums: Vec<String>,
+    /// Each track and its release.
+    pub tracks: Vec<(String, String)>,
+    /// Each release file, its release and its coven file.
+    pub release_files: Vec<(String, String, String)>,
+    /// Each cover and its browse copy's coven file.
+    pub covers: Vec<(String, String)>,
 }
 
 /// The rows a deletion of releases or albums would remove from `store`.
 pub async fn deletable_rows(store: &Store) -> DeletableRows {
+    let tracks = store.read_rows(EveryTrackParams {}).await.unwrap();
+    let release_files = store.read_rows(EveryReleaseFileParams {}).await.unwrap();
+    let covers = store.read_rows(CoverBrowseFilesParams {}).await.unwrap();
     DeletableRows {
-        releases: store.read_rows(EveryReleaseParams {}).await.unwrap(),
-        albums: store.read_rows(EveryAlbumParams {}).await.unwrap(),
-        tracks: store.read_rows(EveryTrackParams {}).await.unwrap(),
-        release_files: store.read_rows(EveryReleaseFileParams {}).await.unwrap(),
-        covers: store.read_rows(CoverBrowseFilesParams {}).await.unwrap(),
+        releases: release_ids(store).await,
+        albums: album_ids(store).await,
+        tracks: tracks.into_iter().map(|row| (row.id, row.release_id)).collect(),
+        release_files: release_files
+            .into_iter()
+            .map(|row| (row.id, row.release_id, row.file))
+            .collect(),
+        covers: covers.into_iter().map(|row| (row.id, row.browse_file)).collect(),
     }
 }
 
@@ -237,63 +247,73 @@ pub async fn track_links(store: &Store, track: &str) -> (i64, i64) {
 }
 
 /// Every release's id.
-pub fn every_release() -> impl ComparedRead {
-    EveryReleaseParams {}
+pub fn every_release() -> ComparedRead<EveryReleaseParams, impl std::fmt::Debug> {
+    ComparedRead::new(EveryReleaseParams {}, |row| row.id)
 }
 
 /// Every album's id.
-pub fn every_album() -> impl ComparedRead {
-    EveryAlbumParams {}
+pub fn every_album() -> ComparedRead<EveryAlbumParams, impl std::fmt::Debug> {
+    ComparedRead::new(EveryAlbumParams {}, |row| row.id)
 }
 
 /// The album `album`'s releases and their places among its releases.
-pub fn album_release_orders(album: &str) -> impl ComparedRead {
-    AlbumReleaseOrdersParams { album: album.to_string() }
+pub fn album_release_orders(
+    album: &str,
+) -> ComparedRead<AlbumReleaseOrdersParams, impl std::fmt::Debug> {
+    ComparedRead::new(AlbumReleaseOrdersParams { album: album.to_string() }, |row| {
+        (row.id, row.album_order)
+    })
 }
 
 /// Every release file with its release and the coven file it names.
-pub fn every_release_file() -> impl ComparedRead {
-    EveryReleaseFileParams {}
+pub fn every_release_file() -> ComparedRead<EveryReleaseFileParams, impl std::fmt::Debug> {
+    ComparedRead::new(EveryReleaseFileParams {}, |row| (row.id, row.release_id, row.file))
 }
 
 /// Each release file's coven file, and the hash and place coven records for
 /// it.
-pub fn release_files_stored() -> impl ComparedRead {
-    ReleaseFilesStoredParams {}
+pub fn release_files_stored() -> ComparedRead<ReleaseFilesStoredParams, impl std::fmt::Debug> {
+    ComparedRead::new(ReleaseFilesStoredParams {}, |row| {
+        (row.id, row.file, row.hash, row.coordinates)
+    })
 }
 
 /// Each release file that coven records, with its coven file and its place.
-pub fn release_files_placed() -> impl ComparedRead {
-    ReleaseFilesPlacedParams {}
+pub fn release_files_placed() -> ComparedRead<ReleaseFilesPlacedParams, impl std::fmt::Debug> {
+    ComparedRead::new(ReleaseFilesPlacedParams {}, |row| (row.id, row.file, row.coordinates))
 }
 
 /// Each release's cover's browse copy.
-pub fn cover_browse_files() -> impl ComparedRead {
-    CoverBrowseFilesParams {}
+pub fn cover_browse_files() -> ComparedRead<CoverBrowseFilesParams, impl std::fmt::Debug> {
+    ComparedRead::new(CoverBrowseFilesParams {}, |row| (row.id, row.browse_file))
 }
 
 /// Each release's cover's browse copy, and the hash and place coven records
 /// for it.
-pub fn cover_browse_copies() -> impl ComparedRead {
-    CoverBrowseCopiesParams {}
+pub fn cover_browse_copies() -> ComparedRead<CoverBrowseCopiesParams, impl std::fmt::Debug> {
+    ComparedRead::new(CoverBrowseCopiesParams {}, |row| {
+        (row.id, row.browse_file, row.hash, row.coordinates)
+    })
 }
 
 /// Each release's media rows.
-pub fn every_release_media() -> impl ComparedRead {
-    EveryReleaseMediaParams {}
+pub fn every_release_media() -> ComparedRead<EveryReleaseMediaParams, impl std::fmt::Debug> {
+    ComparedRead::new(EveryReleaseMediaParams {}, |row| {
+        (row.id, row.release_id, row.position, row.medium, row.count)
+    })
 }
 
 /// Each release's catalog records.
-pub fn every_catalog_record() -> impl ComparedRead {
-    EveryCatalogRecordParams {}
+pub fn every_catalog_record() -> ComparedRead<EveryCatalogRecordParams, impl std::fmt::Debug> {
+    ComparedRead::new(EveryCatalogRecordParams {}, |row| (row.id, row.release_id, row.catalog))
 }
 
 /// Each artist merge.
-pub fn every_person_merge() -> impl ComparedRead {
-    EveryPersonMergeParams {}
+pub fn every_person_merge() -> ComparedRead<EveryPersonMergeParams, impl std::fmt::Debug> {
+    ComparedRead::new(EveryPersonMergeParams {}, |row| (row.id, row.into_person_id))
 }
 
 /// Each audio segment's scrub points.
-pub fn every_scrub_points() -> impl ComparedRead {
-    EveryScrubPointsParams {}
+pub fn every_scrub_points() -> ComparedRead<EveryScrubPointsParams, impl std::fmt::Debug> {
+    ComparedRead::new(EveryScrubPointsParams {}, |row| (row.audio_format_segment_id, row.points))
 }

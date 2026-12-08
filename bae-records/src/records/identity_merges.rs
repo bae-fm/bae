@@ -324,6 +324,15 @@ coven::read!(
     "SELECT merge.id, merge.into_label_id FROM label_merges AS merge ORDER BY merge.id"
 );
 
+/// Each label merge and the label it merged into.
+#[cfg(test)]
+pub(crate) fn label_merge_rows(
+) -> bae_store::test_devices::ComparedRead<LabelMergeRowsParams, impl std::fmt::Debug> {
+    bae_store::test_devices::ComparedRead::new(LabelMergeRowsParams {}, |row| {
+        (row.id, row.into_label_id)
+    })
+}
+
 // Each merged artist and the survivor of its merges, by merged id.
 #[cfg(test)]
 coven::read!(

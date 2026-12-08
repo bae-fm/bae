@@ -17,7 +17,7 @@ use super::*;
 // ([`StoredEditorTrack`]), which no sheet edit changes: `unedited` is
 // [`UNEDITED`]. No row for a release the library does not hold.
 coven::fragment!(
-    EditorRelease(release: String, unedited: String) { editor_tracks: String },
+    EditorRelease complete(release: String, unedited: String) { editor_tracks: String },
     r#"
     SELECT detail.*, track_list.*, facts.*, album.*,
            (SELECT json_group_array(json_object(
@@ -140,7 +140,7 @@ coven::fragment!(
 // the form's edits do to its CUE sheets' tracks; its tracks' audio; and its
 // files, as `FileDocuments` writes them.
 coven::fragment!(
-    ReleaseSaveRows(release: String, relinked: bool, records: String, edits: String) {
+    ReleaseSaveRows complete(release: String, relinked: bool, records: String, edits: String) {
         files: String
     },
     r#"

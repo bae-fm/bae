@@ -53,6 +53,7 @@ coven::fragment!(
     StoredAudioFormat {
         pregap_samples: Option<u64>,
         generated_pregap_samples: Option<u64>,
+        format_track_id: sql
     },
     r#"
     SELECT format.track_id AS format_track_id, format.content_type, format.pregap_samples,
@@ -68,7 +69,7 @@ coven::fragment!(
 // none. `first_of_release` says whether no track of its release plays before
 // it.
 coven::fragment!(
-    TrackAudio { duration_ms: u64, first_of_release: bool },
+    TrackAudio { duration_ms: u64, first_of_release: bool, position: sql },
     r#"
     SELECT track.id AS audio_track_id, track.release_id, track.position, track.duration_ms,
            NOT EXISTS (SELECT 1 FROM tracks AS earlier

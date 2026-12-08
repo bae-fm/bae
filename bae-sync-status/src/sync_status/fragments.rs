@@ -48,7 +48,7 @@ coven::fragment!(
 // storage setup. `coven_sync_state` is a live query's own: coven runs a query
 // that reads it again as a file starts or ends a transfer.
 coven::fragment!(
-    CurrentSyncStatus {
+    CurrentSyncStatus complete {
         state: coven::SyncState,
         last_synced: Option<i64>,
         effect: String,

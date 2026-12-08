@@ -6,7 +6,7 @@ use crate::release_queue::{QueueWait, ReleaseQueueCounts, ReleaseQueueProgress};
 
 // Whether the person paused each queue.
 coven::fragment!(
-    QueuePause { paused: bool },
+    QueuePause { paused: bool, queue: sql },
     r#"
     SELECT kept.queue, kept.paused
     FROM release_queues AS kept
@@ -45,7 +45,7 @@ coven::fragment!(
 // What the download queue is doing: whether it holds an entry waiting or
 // running, the release it runs, and what holds it back.
 coven::fragment!(
-    DownloadQueueWork { download_working: bool },
+    DownloadQueueWork complete { download_working: bool },
     r#"
     SELECT EXISTS (SELECT 1 FROM download_queue AS held
                    WHERE held.state IN ('queued', 'active')) AS download_working,
@@ -66,7 +66,7 @@ impl DownloadQueueWork {
 // What the export and save queue is doing, as [`DownloadQueueWork`] reads the
 // download queue; it needs no network.
 coven::fragment!(
-    OutputQueueWork { output_working: bool, output_paused: bool },
+    OutputQueueWork complete { output_working: bool, output_paused: bool },
     r#"
     SELECT EXISTS (SELECT 1 FROM output_queue AS held
                    WHERE held.state IN ('queued', 'active')) AS output_working,
@@ -120,7 +120,7 @@ impl StoredDownloadCounts {
 // no usable network; NULL when nothing holds the queue, or no network state
 // tells.
 coven::fragment!(
-    DownloadQueueHold { download_moving: bool, download_wait: Option<String> },
+    DownloadQueueHold complete { download_moving: bool, download_wait: Option<String> },
     r#"
     SELECT EXISTS (SELECT 1 FROM download_queue AS running
                    WHERE running.state = 'active') AS download_moving,

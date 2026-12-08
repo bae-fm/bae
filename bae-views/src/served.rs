@@ -86,7 +86,7 @@ coven::read!(
 // id: the `limit` from the place `offset`, each with its place among them,
 // from 1.
 coven::fragment!(
-    FoundServedArtists(pattern: Option<String>, offset: i64, limit: i64) { place: i64 },
+    FoundServedArtists(pattern: Option<String>, offset: i64, limit: i64) { place: sql },
     r#"
     SELECT ROW_NUMBER() OVER (ORDER BY picked.name_sort_key, picked.person_id) AS place,
            served.*
@@ -106,7 +106,7 @@ coven::fragment!(
 // order, ties going by album, each album's releases in its order: the `limit`
 // from the place `offset`, each with its place among them, from 1.
 coven::fragment!(
-    FoundServedAlbums(pattern: Option<String>, offset: i64, limit: i64) { place: i64 },
+    FoundServedAlbums(pattern: Option<String>, offset: i64, limit: i64) { place: sql },
     r#"
     SELECT ROW_NUMBER() OVER (
                ORDER BY picked.title_sort_key, picked.album_id, picked.album_order,
@@ -133,7 +133,7 @@ coven::fragment!(
 // `offset`, each with its place among them, from 1, and its release as an
 // album.
 coven::fragment!(
-    FoundServedSongs(pattern: Option<String>, offset: i64, limit: i64) { place: i64 },
+    FoundServedSongs(pattern: Option<String>, offset: i64, limit: i64) { place: sql },
     r#"
     SELECT ROW_NUMBER() OVER (ORDER BY picked.title_sort_key, picked.track_id) AS place,
            song.*, release.*

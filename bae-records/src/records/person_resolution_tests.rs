@@ -925,7 +925,7 @@ async fn check_two_devices_give_one_artist_id(devices: &bae_store::test_devices:
             .await
             .unwrap();
     }
-    devices.converge_rows(|| crate::records::person::PersonIdsParams {}).await;
+    devices.converge_rows(crate::records::person::person_ids).await;
 
     crate::test_fixtures::people_apart::merge_apart(
         devices,

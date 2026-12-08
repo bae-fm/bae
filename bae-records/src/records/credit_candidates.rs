@@ -18,7 +18,7 @@ coven::fragment!(
         musicbrainz_artist_id TEXT, discogs_artist_id TEXT,
         various_musicbrainz_artist_id TEXT, various_discogs_artist_id TEXT
     ) {
-        position: i64,
+        position: sql,
         picked_held: bool,
         by_musicbrainz: json<Vec<crate::records::read::PersonJson>>,
         by_discogs: json<Vec<crate::records::read::PersonJson>>,

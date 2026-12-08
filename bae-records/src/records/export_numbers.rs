@@ -16,11 +16,14 @@ coven::fragment!(
         id TEXT, release_id TEXT, medium_id TEXT, side INTEGER, track_number INTEGER,
         stated_length_ms INTEGER, position INTEGER
     ) {
+        track_id: sql,
+        release_id: sql,
+        position: sql,
         number: u32,
         disc: Option<u32>
     },
     r#"
-    SELECT place.*,
+    SELECT place.track_id, place.release_id, place.position,
            ROW_NUMBER() OVER (PARTITION BY place.medium_position ORDER BY place.position)
                AS number,
            CASE WHEN (SELECT COUNT(*) FROM mediums) > 1 THEN place.medium_position END

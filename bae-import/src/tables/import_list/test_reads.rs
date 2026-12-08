@@ -17,7 +17,7 @@ coven::read!(
 // The counts kept beside the placement, in order.
 #[cfg(test)]
 coven::read!(
-    StoredCounts,
+    StoredCounts record Vec<PlacementCount> { tab, item, pending_entry, count },
     r#"
     SELECT kept.tab, kept.item, kept.pending_entry, kept.count
     FROM import_list_count AS kept
@@ -146,7 +146,27 @@ coven::write!(
 // by its number.
 #[cfg(test)]
 coven::read!(
-    EveryPlacementStanding { key: Vec<u8> },
+    EveryPlacementStanding { key: Vec<u8> }
+    record Vec<PlacementStanding> {
+        entry,
+        item,
+        key,
+        tab,
+        pending_state,
+        pending_entry,
+        needs_you_reason,
+        error_detail,
+        own_date,
+        group_date,
+        upload_position,
+        shown_title,
+        shown_people,
+        actionable,
+        import_failed,
+        draft_valid,
+        lookup,
+        separable,
+    },
     r#"
     SELECT placed.entry, placed.item, placed.key, placed.tab, placed.pending_state,
         placed.pending_entry, placed.needs_you_reason, placed.error_detail, placed.own_date,
@@ -160,16 +180,15 @@ coven::read!(
 
 /// Where every row of the list in `db` stands, by its number.
 #[cfg(test)]
-pub(crate) async fn every_placement_standing(
-    db: &bae_store::Store,
-) -> Vec<EveryPlacementStandingRow> {
-    db.read_rows(EveryPlacementStandingParams {}).await.unwrap()
+pub(crate) async fn every_placement_standing(db: &bae_store::Store) -> Vec<PlacementStanding> {
+    EveryPlacementStandingRow::records(db.read_rows(EveryPlacementStandingParams {}).await.unwrap())
+        .unwrap()
 }
 
 /// The counts kept beside the placement in `db`, in order.
 #[cfg(test)]
-pub(crate) async fn stored_counts(db: &bae_store::Store) -> Vec<StoredCountsRow> {
-    db.read_rows(StoredCountsParams {}).await.unwrap()
+pub(crate) async fn stored_counts(db: &bae_store::Store) -> Vec<PlacementCount> {
+    StoredCountsRow::records(db.read_rows(StoredCountsParams {}).await.unwrap()).unwrap()
 }
 
 // The row `PlantPlacement` planted for `key`.

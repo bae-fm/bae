@@ -10,9 +10,9 @@
 // with a NULL `audio_file_id`.
 coven::fragment!(
     PickedSheetLines(edits: String) {
-        sheet_file_id: Option<String>,
-        file_reference: Option<String>,
-        audio_file_id: Option<String>
+        sheet_file_id: sql,
+        file_reference: sql,
+        audio_file_id: sql
     },
     r#"
     SELECT picked.value ->> 'sheet_file_id' AS sheet_file_id,
@@ -24,7 +24,7 @@ coven::fragment!(
 
 // The sheets the edits ignore.
 coven::fragment!(
-    IgnoredSheets(edits: String) { sheet_file_id: Option<String> },
+    IgnoredSheets(edits: String) { sheet_file_id: sql },
     r#"
     SELECT ignored.value AS sheet_file_id
     FROM json_each(json_extract(:edits, '$.ignored')) AS ignored
@@ -34,7 +34,7 @@ coven::fragment!(
 // Each `FILE` line of the release's sheets with the file its tracks' bodies
 // play from now.
 coven::fragment!(
-    SheetLineFiles(release: String),
+    SheetLineFiles(release: String) { file_id: sql, file_reference: sql, sheet_file_id: sql },
     r#"
     SELECT DISTINCT cut.sheet_file_id, cut.file_reference, played.file_id
     FROM carved_tracks AS cut
@@ -49,7 +49,12 @@ coven::fragment!(
 // The lines the edits pick, outside the sheets they ignore, onto a file the
 // lines do not play from now.
 coven::fragment!(
-    MovedSheetLines(release: String, edits: String) { to_file_id: Option<String> },
+    MovedSheetLines(release: String, edits: String) {
+        to_file_id: sql,
+        file_reference: sql,
+        from_file_id: sql,
+        sheet_file_id: sql
+    },
     r#"
     WITH lines AS (
         SELECT line.*
@@ -74,7 +79,7 @@ coven::fragment!(
 // Each track the save deletes, under an ignored sheet or a line that plays no
 // audio, with its sheet and its place in the release's playing order.
 coven::fragment!(
-    DroppedSheetTracks(release: String, edits: String),
+    DroppedSheetTracks complete(release: String, edits: String),
     r#"
     WITH picks AS (
         SELECT picked.*
@@ -99,8 +104,9 @@ coven::fragment!(
 // place in the release of the first deleted track that played it.
 coven::fragment!(
     SheetAddedFiles(release: String, edits: String) {
-        sheet_file_id: String,
-        first_position: i64
+        sheet_file_id: sql,
+        first_position: sql,
+        file_id: sql
     },
     r#"
     WITH gone AS MATERIALIZED (
@@ -138,15 +144,15 @@ coven::fragment!(
 // file's.
 coven::fragment!(
     LaidSegments(release: String, edits: String) {
-        track_id: String,
-        segment_index: i64,
-        role: String,
-        file_id: String,
-        start_sample: i64,
-        end_sample: Option<i64>,
-        sample_rate: i64,
-        moved: bool,
-        added: bool
+        track_id: sql,
+        segment_index: sql,
+        role: sql,
+        file_id: sql,
+        start_sample: sql,
+        end_sample: sql,
+        sample_rate: sql,
+        moved: sql,
+        added: sql
     },
     r#"
     WITH gone AS MATERIALIZED (
@@ -185,7 +191,24 @@ coven::fragment!(
 // whole-file track and each file a line moved off that no segment then reads
 // as one no track plays from.
 coven::fragment!(
-    LaidFiles(release: String, edits: String) { source_audio_layout: Option<String> },
+    LaidFiles(release: String, edits: String) {
+        source_audio_layout: sql,
+        id: sql,
+        release_id: sql,
+        original_filename: sql,
+        content_type: sql,
+        created_at: sql,
+        file: sql,
+        role: sql,
+        document_kind: sql,
+        source_audio_content_type: sql,
+        source_audio_container: sql,
+        source_audio_duration_ms: sql,
+        source_audio_sample_rate_hz: sql,
+        source_audio_bits_per_sample: sql,
+        source_audio_bitrate_kbps: sql,
+        source_audio_channels: sql
+    },
     r#"
     WITH moved AS MATERIALIZED (
         SELECT lines.from_file_id, lines.to_file_id
@@ -221,10 +244,10 @@ coven::fragment!(
 // options when the edits drop the tracks it carves.
 coven::fragment!(
     SheetLineCaptions(release: String, edits: String) {
-        sheet_file_id: String,
-        bound_count: i64,
-        bound: String,
-        unbound: Option<String>
+        sheet_file_id: sql,
+        bound_count: sql,
+        bound: sql,
+        unbound: sql
     },
     r#"
     WITH lines AS (

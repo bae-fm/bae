@@ -19,7 +19,8 @@ coven::fragment!(
         choices_disc_id_excluded: bool,
         choices_chosen_catalogs: String,
         choices_discounted_catalogs: String,
-        choices_excluded_barcodes: String
+        choices_excluded_barcodes: String,
+        choices_hash: sql
     },
     r#"
     SELECT choices.content_hash AS choices_hash,

@@ -183,8 +183,8 @@ coven::fragment!(
              WHERE first.person_id = listing.person_id AND first.section = listing.section
              ORDER BY first.section, first.group_title_sort_key, first.sort_group_album, first.sort_group_order, first.group_id, first.sort_place, first.sort_title, first.sort_position, first.item_id
              LIMIT 1) = listing.entry) AS opens_heading,
-           work.*, work_cover.*, release_credit.*, track_credit.*, release.*,
-           album.*, composer.*, credited_track.*
+           work.*, work_cover.*, release_credit.*, track_credit.*, album.*, composer.*,
+           credited_track.*
     FROM composer_detail_row AS listing
     LEFT JOIN @bae_records::records::browse_fragments::WorkSummary AS work
            ON listing.section = 0 AND work.work_id = listing.item_id
@@ -252,7 +252,7 @@ coven::read!(
 // The track credits of the composer `artist`'s page numbered from 1 in its
 // order: the tracks of its unlinked track credits, one row for each credit.
 coven::fragment!(
-    ComposerCreditsOrdered(artist: String) { track_id: String, place: i64 },
+    ComposerCreditsOrdered(artist: String) { track_id: sql, place: sql },
     r#"
     SELECT track_credit.track_id,
            ROW_NUMBER() OVER (ORDER BY listing.group_title_sort_key, listing.sort_group_album,
@@ -560,7 +560,6 @@ pub(crate) fn row_of_entry(entry: ComposerPageEntry) -> Result<DbComposerDetailR
         release_credit,
         track_credit,
         credited_track,
-        release: _,
         album,
         composer,
     } = entry;

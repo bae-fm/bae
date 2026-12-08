@@ -31,7 +31,7 @@ coven::fragment!(
         path: crate::CandidateKey,
         generation: i64,
         kind: String,
-        source_kind: String,
+        source_kind: sql,
         name: String,
         relative_folder: crate::RelativeFolder,
         folder: Vec<u8>,
@@ -142,7 +142,7 @@ coven::fragment!(
 // for a candidate with no audio.
 coven::fragment!(
     FolderAudio with keys(candidate_key BLOB) {
-        audio_key: crate::CandidateKey,
+        audio_key: sql,
         audio_track_count: i64,
         audio_summary: Option<String>
     },
@@ -158,7 +158,8 @@ coven::fragment!(
             JOIN @crate::tables::folder_scans::row_fragments::CandidateFiles AS sheet
                 ON sheet.candidate_key = bound.candidate_key
                 AND sheet.relative_path = bound.sheet_relative_path
-            JOIN @crate::tables::folder_scans::row_fragments::SheetTrackCounts AS sheet_tracks
+            JOIN @crate::tables::folder_scans::row_fragments::SheetsWithAudioTracks
+                AS sheet_tracks
                 ON sheet_tracks.candidate_key = sheet.candidate_key
                 AND sheet_tracks.sheet_relative_path = sheet.relative_path
             WHERE bound.candidate_key = keys.candidate_key
@@ -217,7 +218,7 @@ coven::fragment!(
 // Each picture is a JSON object with its bytes in hex.
 coven::fragment!(
     TagSnapshot with wanted(at INTEGER, candidate_key BLOB, found TEXT) {
-        snapshot_at: i64,
+        snapshot_at: sql,
         scan_generation: i64,
         tag_file_edit_revision: i64,
         tag_pictures: String
@@ -302,7 +303,7 @@ coven::fragment!(
         at INTEGER, root BLOB, folder BLOB, above TEXT, below_first BLOB, below_past BLOB,
         besides BLOB
     ) {
-        reader_at: i64,
+        reader_at: sql,
         reader_key: crate::CandidateKey
     },
     r#"

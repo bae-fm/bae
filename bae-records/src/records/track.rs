@@ -264,6 +264,15 @@ coven::read!(
 "#
 );
 
+/// Every track with its medium, and every medium row.
+#[cfg(test)]
+pub(crate) fn tracks_and_mediums(
+) -> bae_store::test_devices::ComparedRead<TracksAndMediumsParams, impl std::fmt::Debug> {
+    bae_store::test_devices::ComparedRead::new(TracksAndMediumsParams {}, |row| {
+        (row.id, row.medium_id, row.medium)
+    })
+}
+
 // The tracks that sit on no medium row the library holds.
 #[cfg(test)]
 coven::read!(

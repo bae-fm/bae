@@ -15,7 +15,7 @@ use bae_store::{statement_row, DbError};
 
 // Each entry of the download queue, with its place in the order queued.
 coven::fragment!(
-    DownloadQueueRow { file_count: u64, total_size: u64, kind: crate::DownloadKind },
+    DownloadQueueRow complete { file_count: u64, total_size: u64, kind: crate::DownloadKind },
     r#"
     SELECT kept.position, kept.release_id, kept.created_at, kept.file_count, kept.total_size,
            kept.state, kept.error, kept.kind, kept.target_dir
@@ -25,7 +25,7 @@ coven::fragment!(
 
 // Each entry of the export and save queue, with its place in the order queued.
 coven::fragment!(
-    OutputQueueRow { file_count: u64, total_size: u64 },
+    OutputQueueRow complete { file_count: u64, total_size: u64 },
     r#"
     SELECT kept.position, kept.release_id, kept.created_at, kept.file_count, kept.total_size,
            kept.state, kept.error, kept.target_dir, kept.kind, kept.preset,

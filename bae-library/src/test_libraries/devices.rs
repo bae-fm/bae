@@ -282,14 +282,15 @@ impl TwoDevices {
         .await;
     }
 
-    /// Run cycles until the generated read each `statement()` makes returns
-    /// the same rows on both devices and neither holds anything back: each
-    /// has pulled what the other wrote.
-    pub async fn converge_rows<Q>(&self, statement: impl Fn() -> Q)
+    /// Run cycles until the read each `compared()` makes returns the same
+    /// values on both devices and neither holds anything back: each has
+    /// pulled what the other wrote.
+    pub async fn converge_rows<Q, V>(&self, compared: impl Fn() -> stores::ComparedRead<Q, V>)
     where
-        Q: stores::ComparedRead,
+        Q: stores::ComparedStatement,
+        V: std::fmt::Debug,
     {
-        stores::converge_rows(synced(self.a()), synced(&self.b), statement).await;
+        stores::converge_rows(synced(self.a()), synced(&self.b), compared).await;
     }
 }
 

@@ -5,44 +5,42 @@
 // of a fragment of one table as a read of that table, and runs a union of the
 // two as a compound subquery.
 coven::fragment!(
-    AlbumCreditNames {
-        name_key: Option<String>
-    },
+    AlbumCreditNames { name_key: sql, discogs_artist_id: sql, musicbrainz_artist_id: sql },
     r#"
     SELECT held.name_key, held.musicbrainz_artist_id,
         held.discogs_artist_id
     FROM import_candidate_album_person_assignment AS held
     WHERE held.assignment_kind = 'credit'
-"#);
+"#
+);
 
 coven::fragment!(
-    TrackCreditNames {
-        name_key: Option<String>
-    },
+    TrackCreditNames { name_key: sql, discogs_artist_id: sql, musicbrainz_artist_id: sql },
     r#"
     SELECT held.name_key, held.musicbrainz_artist_id,
         held.discogs_artist_id
     FROM import_candidate_track_person_assignment AS held
     WHERE held.assignment_kind = 'credit'
-"#);
+"#
+);
 
 // The artist credits of each scanned candidate's draft, under its key: the
 // album's, then each track's that names its own.
 coven::fragment!(
     DraftCreditRows {
-        candidate_key: crate::CandidateKey,
-        part: i64,
-        track_id: Option<String>,
-        position: i64,
-        assignment_kind: String,
-        person_id: Option<String>,
-        name: Option<String>,
-        sort_name: Option<String>,
-        musicbrainz_artist_id: Option<String>,
-        discogs_artist_id: Option<String>,
-        credit_key: Option<String>,
-        credited_as: Option<String>,
-        join_phrase: Option<String>
+        candidate_key: sql,
+        part: sql,
+        track_id: sql,
+        position: sql,
+        assignment_kind: sql,
+        person_id: sql,
+        name: sql,
+        sort_name: sql,
+        musicbrainz_artist_id: sql,
+        discogs_artist_id: sql,
+        credit_key: sql,
+        credited_as: sql,
+        join_phrase: sql
     },
     r#"
     SELECT scan.candidate_key, 0 AS part, NULL AS track_id, a.position AS position,
@@ -58,12 +56,11 @@ coven::fragment!(
     JOIN import_candidate_track AS t ON t.content_hash = a.content_hash AND t.track_id =
         a.track_id
     WHERE t.person_assignment_kind = 'explicit'
-"#);
+"#
+);
 
 coven::fragment!(
-    DraftTrackRecord on import_candidate_track {
-        record: String
-    },
+    DraftTrackRecord on import_candidate_track { record: sql },
     r#"
     SELECT json_object('track_id', @parent.track_id, 'title',
                     @parent.title, 'assignment_kind', @parent.person_assignment_kind, 'medium',
@@ -111,7 +108,22 @@ coven::fragment!(
 
 // The tracks of each scanned candidate's draft, under its key.
 coven::fragment!(
-    DraftTrackRows,
+    DraftTrackRows {
+        candidate_key: sql,
+        content_hash: sql,
+        track_id: sql,
+        position: sql,
+        title: sql,
+        medium: sql,
+        side: sql,
+        track_number: sql,
+        stated_length_ms: sql,
+        file_kind: sql,
+        file_id: sql,
+        sheet_id: sql,
+        slice_index: sql,
+        track_json: sql
+    },
     r#"
     SELECT scan.candidate_key, track.content_hash, track.track_id, track.position,
         track.title, track.medium, track.side, track.track_number, track.stated_length_ms,
@@ -124,7 +136,13 @@ coven::fragment!(
 
 // The mediums of each scanned candidate's draft, under its key.
 coven::fragment!(
-    DraftMediumRows,
+    DraftMediumRows {
+        candidate_key: sql,
+        content_hash: sql,
+        medium: sql,
+        position: sql,
+        side_count: sql
+    },
     r#"
     SELECT scan.candidate_key, medium.position, medium.content_hash, medium.medium,
         medium.side_count
@@ -137,7 +155,7 @@ coven::fragment!(
 // candidate's content hash, each cover as `RemoteCover` JSON. A candidate has
 // them only while its draft is the one bae read from that pressing.
 coven::fragment!(
-    OfferedCovers,
+    OfferedCovers { cover: sql, offered_hash: sql, position: sql, source: sql },
     r#"
     SELECT offered.content_hash AS offered_hash, offered.position, offered.source, offered.cover
     FROM import_candidate_offered_cover AS offered
@@ -156,7 +174,7 @@ coven::fragment!(
 // draft was made from, its link, or a partner of its link. A release that two
 // rows name is here twice.
 coven::fragment!(
-    NamedReleases { source: Option<String>, release_id: Option<String> },
+    NamedReleases { source: sql, release_id: sql },
     r#"
     SELECT found.source, found.release_id FROM import_candidate_match AS found
     UNION ALL

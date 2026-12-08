@@ -81,8 +81,8 @@ coven::fragment!(
 // the draft's order, as one JSON array.
 coven::fragment!(
     ListedTracks with keys(candidate_key BLOB) {
-        tracks_key: crate::CandidateKey,
-        draft_tracks: Option<String>
+        tracks_key: sql,
+        draft_tracks: String
     },
     r#"
     SELECT keys.candidate_key AS tracks_key, (
@@ -313,7 +313,7 @@ fn folder_of(
             let draft = rows.draft.ok_or_else(|| unreadable("the draft"))?;
             let tracks = draft_tracks_of(
                 rows.tracks
-                    .and_then(|tracks| tracks.draft_tracks)
+                    .map(|tracks| tracks.draft_tracks)
                     .ok_or_else(|| unreadable("the draft's tracks"))?,
             )?;
             let failure = rows

@@ -383,7 +383,7 @@ fn storage_ids_on(sql: &ReadContext<'_>, scope: &StorageScope) -> Result<Vec<Str
 // which other domains' tests compare to that row.
 #[cfg(any(test, feature = "test-utils"))]
 coven::fragment!(
-    ListedStorageCounts,
+    ListedStorageCounts complete,
     r#"
     SELECT listing.release_id, listing.file_count, listing.pinned_count, listing.queued_count
     FROM release_listing AS listing

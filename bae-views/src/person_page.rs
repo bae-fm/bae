@@ -274,12 +274,12 @@ coven::read!(
 // credits is one item.
 coven::fragment!(
     PersonSectionItem {
-        item_holder: String,
-        item_kind: String,
-        item_role: Option<String>,
-        item_role_words: Option<String>,
-        item_rank: i64,
-        item_id: String
+        item_holder: sql,
+        item_kind: sql,
+        item_role: sql,
+        item_role_words: sql,
+        item_rank: sql,
+        item_id: sql
     },
     r#"
     SELECT link.person_id AS item_holder, 'albums' AS item_kind, NULL AS item_role,
@@ -310,7 +310,7 @@ coven::fragment!(
 // before production before the rest). A section with nothing is no row.
 coven::fragment!(
     PersonSectionRow {
-        section_holder: String,
+        section_holder: sql,
         section_kind: String,
         section_role: Option<String>,
         section_role_words: Option<String>,

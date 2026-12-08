@@ -434,7 +434,7 @@ coven::read!(
 // `original_catalog` and `original_url` the catalog image it keeps, NULL for a
 // cover that keeps none.
 coven::fragment!(
-    CoverVersion { version: Option<String> },
+    CoverVersion complete { version: Option<String> },
     r#"
     SELECT cover.id, cover.source_file, cover.embedded_picture,
            cover.original_catalog, cover.original_url,
@@ -455,7 +455,7 @@ impl CoverVersion {
 // Each embedded picture of each release, with the number of the release's
 // audio files whose tags hold it.
 coven::fragment!(
-    EmbeddedPictureEntry { picture_file_count: u32 },
+    EmbeddedPictureEntry complete { picture_file_count: u32 },
     r#"
     SELECT picture.id AS picture_id, picture.release_id AS picture_release,
            picture.hash AS picture_hash, picture.position AS picture_position,
@@ -469,7 +469,7 @@ coven::fragment!(
 
 // Each artist's main picture's version, by the artist it is the picture of.
 coven::fragment!(
-    PersonImageVersion { version: Option<String> },
+    PersonImageVersion complete { version: Option<String> },
     r#"
     SELECT main.id,
            (SELECT stored.version
@@ -669,6 +669,13 @@ impl Records {
 // Each coven file this device knows.
 #[cfg(test)]
 coven::read!(CovenFileIds, "SELECT stored.id FROM coven_files AS stored");
+
+/// Every coven file's id.
+#[cfg(test)]
+pub(crate) fn coven_file_ids(
+) -> bae_store::test_devices::ComparedRead<CovenFileIdsParams, impl std::fmt::Debug> {
+    bae_store::test_devices::ComparedRead::new(CovenFileIdsParams {}, |row| row.id)
+}
 
 /// The coven files of one embedded picture.
 #[derive(Debug, Clone)]

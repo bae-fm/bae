@@ -5,13 +5,14 @@
 use super::person_edits::{person_to_edit_on, PersonEditError, PersonEditRefusal};
 use super::*;
 
-// The picture `picture` when the artist `artist` keeps it; no row otherwise.
+// Whether the artist `artist` keeps the picture `picture`.
 coven::read!(
-    KeptPictureOfPerson(artist: String, picture: String) { id: String },
+    KeptPictureOfPerson(artist: String, picture: String) { kept: bool },
     r#"
-    SELECT image.id
-    FROM person_images AS image
-    WHERE image.id = :picture AND image.person_id = :artist
+    SELECT EXISTS (
+        SELECT 1 FROM person_images AS image
+        WHERE image.id = :picture AND image.person_id = :artist
+    ) AS kept
 "#
 );
 
@@ -23,19 +24,19 @@ fn kept_picture_on(
 ) -> Result<(), PersonEditError> {
     let statement =
         KeptPictureOfPersonParams { artist: person_id.to_owned(), picture: picture_id.to_owned() };
-    match bae_store::statement_optional(conn, &statement)? {
-        Some(_) => Ok(()),
-        None => Err(WriteError::Refused(PersonEditRefusal::PictureMissing {
-            artist: person_id.to_owned(),
-            picture: picture_id.to_owned(),
-        })),
+    if bae_store::statement_row(conn, &statement)?.kept {
+        return Ok(());
     }
+    Err(WriteError::Refused(PersonEditRefusal::PictureMissing {
+        artist: person_id.to_owned(),
+        picture: picture_id.to_owned(),
+    }))
 }
 
 // Each picture kept for an artist, with its file's version and whether it is
 // the artist's main picture.
 coven::fragment!(
-    KeptPersonPicture { picture_version: Option<String>, picture_is_main: bool },
+    KeptPersonPicture complete { picture_version: Option<String>, picture_is_main: bool },
     r#"
     SELECT image.id AS picture_id, image.person_id AS picture_person,
            image.origin_url AS picture_origin_url, image.position AS picture_position,

@@ -299,8 +299,7 @@ fn record_json(record: Option<MatchRecord>, owner: &str) -> Result<String, DbErr
 coven::read!(
     SearchRunMatches(run: i64),
     r#"
-    SELECT part.position, found.position AS found_position,
-        @crate::tables::import_state::match_record::MatchRecord(parent: found) AS record
+    SELECT @crate::tables::import_state::match_record::MatchRecord(parent: found) AS record
     FROM import_candidate_match AS found
     JOIN import_candidate_search_source AS part
         ON part.search_run = found.search_run AND part.catalog = found.source

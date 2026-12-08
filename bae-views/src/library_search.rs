@@ -176,7 +176,7 @@ coven::fragment!(
 // order, ties going by id, each with its place in that order, from 1, how many
 // tracks these are, and the track as a list shows it.
 coven::fragment!(
-    FoundTracks(pattern: Option<String>, limit: i64) { place: i64, listed: i64 },
+    FoundTracks(pattern: Option<String>, limit: i64) { place: sql, listed: i64 },
     r#"
     SELECT ROW_NUMBER() OVER (ORDER BY picked.title_sort_key, picked.track_id) AS place,
            COUNT(*) OVER () AS listed,
@@ -242,7 +242,7 @@ coven::fragment!(
 // title order, ties going by id, each with its place in that order, from 1, how
 // many works these are, and the work as its rows show it, with its cover.
 coven::fragment!(
-    FoundWorks(pattern: Option<String>, limit: i64) { place: i64, listed: i64 },
+    FoundWorks(pattern: Option<String>, limit: i64) { place: sql, listed: i64 },
     r#"
     SELECT ROW_NUMBER() OVER (ORDER BY picked.title_sort_key, picked.work_id) AS place,
            COUNT(*) OVER () AS listed, work.*, cover.*

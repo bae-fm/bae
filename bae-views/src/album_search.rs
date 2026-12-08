@@ -7,7 +7,7 @@
 // printed name holding it shows as. Each part reads its search table's index;
 // the artist picker finds by these too.
 coven::fragment!(
-    ArtistsFound(pattern: Option<String>) { person_id: Option<String> },
+    ArtistsFound(pattern: Option<String>) { person_id: sql },
     r#"
     SELECT named.person_id FROM artist_search AS named WHERE named.name GLOB :pattern
     UNION
@@ -25,8 +25,8 @@ coven::fragment!(
 // so the picker's "Also credited as" names the match that found it.
 coven::fragment!(
     MatchedOtherName(pattern: Option<String>) {
-        matched_person_id: String,
-        matched_name: String
+        matched_person_id: sql,
+        matched_name: sql
     },
     r#"
     SELECT shown.shown_person_id AS matched_person_id, MIN(printed.name) AS matched_name
@@ -47,7 +47,7 @@ coven::fragment!(
 // table's index, so the read costs what the search finds. An album two parts
 // find is listed twice, so the list is only read through `IN` or `DISTINCT`.
 coven::fragment!(
-    AlbumsFound(pattern: Option<String>) { album_id: Option<String> },
+    AlbumsFound(pattern: Option<String>) { album_id: sql },
     r#"
     SELECT titled.album_id FROM album_search AS titled WHERE titled.title GLOB :pattern
     UNION ALL

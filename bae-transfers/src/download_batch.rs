@@ -5,7 +5,7 @@
 
 // Each release of each kind's batch.
 coven::fragment!(
-    DownloadBatchMember,
+    DownloadBatchMember complete,
     r#"
     SELECT member.release_id, member.kind
     FROM download_batch AS member

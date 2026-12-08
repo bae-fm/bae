@@ -10,7 +10,7 @@ use bae_types::count_label::CountLabel;
 
 // The person using this device, as the member whose playlists are their own.
 coven::fragment!(
-    SelfMember { own_member: String },
+    SelfMember { own_member: sql },
     r#"
     SELECT own.member AS own_member
     FROM coven_members AS own
@@ -22,7 +22,7 @@ coven::fragment!(
 // it, how many entries it has, how long their tracks play, and the covers of
 // the first four different releases its entries are on, in entry order.
 coven::fragment!(
-    ListedPlaylist {
+    ListedPlaylist complete {
         audience: coven::Audience,
         yours: bool,
         track_count: u64,
@@ -65,7 +65,7 @@ coven::fragment!(
 // and whether an entry comes before it and after it.
 // `playlist_entries_position` serves the lookup and the numbering's order.
 coven::fragment!(
-    PagedEntries(playlist: Option<String>) {
+    PagedEntries complete(playlist: Option<String>) {
         position_id: String,
         number: u64,
         can_move_up: bool,
@@ -89,7 +89,7 @@ coven::fragment!(
 
 // How many playlists the library holds.
 coven::fragment!(
-    PlaylistCount { total: u64 },
+    PlaylistCount complete { total: u64 },
     r#"
     SELECT COUNT(*) AS total FROM playlists AS counted
 "#
@@ -98,7 +98,7 @@ coven::fragment!(
 // How many of the playlists the library holds the person using this device
 // made.
 coven::fragment!(
-    OwnPlaylistCount { total: u64 },
+    OwnPlaylistCount complete { total: u64 },
     r#"
     SELECT COUNT(*) AS total
     FROM playlists AS counted
@@ -125,7 +125,7 @@ impl OwnPlaylistCount {
 // in the playlist. A track in two entries is in two rows.
 // `playlist_entries_position` serves the lookup and the order.
 coven::fragment!(
-    PlaylistEntryTracks(playlist: Option<String>) { track_id: String, position: i64 },
+    PlaylistEntryTracks complete(playlist: Option<String>) { track_id: String, position: i64 },
     r#"
     SELECT entry.track_id, entry.position
     FROM playlist_entries AS entry
@@ -136,7 +136,7 @@ coven::fragment!(
 // Whether the person using this device has a profile, which a playlist needs
 // to have an owner.
 coven::fragment!(
-    OwnProfileExists { has_profile: bool },
+    OwnProfileExists complete { has_profile: bool },
     r#"
     SELECT COUNT(*) > 0 AS has_profile
     FROM coven_members AS viewing

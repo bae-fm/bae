@@ -94,8 +94,6 @@ pub use editor_files::{
     EditorImageRowsParams, EditorImageRowsRow,
 };
 pub use release_detail::OtherDeviceError;
-#[cfg(desktop)]
-pub use release_detail::{carried_file_of, image_file_of};
 pub mod export_numbers;
 mod release_file;
 mod release_locality;

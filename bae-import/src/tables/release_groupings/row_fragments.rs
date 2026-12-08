@@ -5,7 +5,7 @@
 // paths run from `below_first` to `below_past`.
 coven::fragment!(
     AnchoredGroupingKeys(root: Vec<u8>, below_first: Vec<u8>, below_past: Vec<u8>) {
-        grouping_key: crate::CandidateKey
+        grouping_key: sql
     },
     r#"
     SELECT stored.key AS grouping_key
@@ -17,7 +17,7 @@ coven::fragment!(
 
 // Why each grouping cannot be worked on, if anything holds it.
 coven::fragment!(
-    ListedBlock,
+    ListedBlock { block_key: sql, blocked: sql, blocked_holder: sql, blocked_subject: sql },
     r#"
     SELECT block.key AS block_key, block.blocked, block.blocked_subject, block.blocked_holder
     FROM release_grouping AS block

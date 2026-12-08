@@ -15,9 +15,9 @@ coven::fragment!(
             named_note TEXT, chosen INTEGER, pick_being_read INTEGER),
         records(list INTEGER, ord INTEGER, record TEXT)
     {
-        card_list: i64,
+        card_list: sql,
         card_number: i64,
-        card_order: i64,
+        card_order: sql,
         card_id: String,
         card_titles: String,
         card_artists: String,
@@ -29,7 +29,7 @@ coven::fragment!(
         card_year_max: Option<i32>,
         section_number: i64,
         row_kind: String,
-        row_order: i64,
+        row_order: sql,
         pressing_row: String
     },
     r#"
@@ -125,7 +125,7 @@ coven::fragment!(
             named_note TEXT, chosen INTEGER, pick_being_read INTEGER),
         records(list INTEGER, ord INTEGER, record TEXT)
     {
-        cards: Option<String>
+        cards: sql
     },
     r#"
     WITH laid AS (

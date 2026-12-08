@@ -42,7 +42,7 @@ coven::read!(
 // Each release with files this process is sending now, and how many. One row
 // per upload in flight is read, each release file found by its file.
 coven::fragment!(
-    ReleaseSending { files: i64 },
+    ReleaseSending { files: sql, release_id: sql },
     r#"
     SELECT f.release_id, COUNT(*) AS files
     FROM coven_sending AS sending
@@ -61,7 +61,7 @@ coven::fragment!(
 // unmetered network; `retrying` while a file waits for its retry or a
 // provider's cooldown to end. NULL when nothing holds the queue.
 coven::fragment!(
-    UploadQueueHeld { upload_wait: Option<String>, upload_wait_at: Option<i64> },
+    UploadQueueHeld complete { upload_wait: Option<String>, upload_wait_at: Option<i64> },
     r#"
     SELECT CASE
                WHEN pause.paused THEN 'paused'

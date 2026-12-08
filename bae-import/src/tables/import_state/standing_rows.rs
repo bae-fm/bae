@@ -794,9 +794,9 @@ impl ImportTables {
 // Where every candidate something is running for stands.
 #[cfg(test)]
 coven::read!(
-    EveryStanding,
+    EveryStanding { key: crate::CandidateKey },
     r#"
-    SELECT standing.*
+    SELECT standing.standing_key AS key, standing.*
     FROM @crate::tables::import_state::fragments::Standing(
         keys: (SELECT every.candidate_key FROM import_candidate_standing AS every)) AS standing
 "#

@@ -35,7 +35,7 @@ coven::read!(
 coven::read!(
     AlbumReleaseChoicesOf(album: String, chosen: String, track: String),
     r#"
-    SELECT ordered.*, choice.*, shown.*, counted.*
+    SELECT choice.*, shown.*, counted.*
     FROM @bae_records::records::release_detail::AlbumReleaseOrder(album: :album) AS ordered
     JOIN @bae_records::records::release_detail::ReleaseChoice AS choice
       ON choice.choice_release_id = ordered.ordered_id

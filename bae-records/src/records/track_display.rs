@@ -104,7 +104,7 @@ pub struct ListedTrackDocument {
 // [`DisplayedTrack`], it reads `tracks` alone, so that SQLite flattens it where
 // a read puts it on the right of a LEFT JOIN.
 coven::fragment!(
-    ListedTracks with given(track_id TEXT, shown TEXT) {
+    ListedTracks complete with given(track_id TEXT, shown TEXT) {
         listed: json<ListedTrackDocument>
     },
     r#"
@@ -126,7 +126,7 @@ coven::fragment!(
 // puts it on the right of a LEFT JOIN: a subquery that is itself a join would
 // be built there for every track in the library.
 coven::fragment!(
-    DisplayedTrack,
+    DisplayedTrack complete,
     r#"
     SELECT track.id AS display_track_id, track.title, track.release_id,
            track.position AS playing_position,

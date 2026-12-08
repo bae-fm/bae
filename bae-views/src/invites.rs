@@ -57,8 +57,8 @@ impl InviteEntry {
 // or for a member getting access again the name of their profile.
 coven::fragment!(
     OpenInviteRows {
-        invite_id: String,
-        stage: String,
+        invite_id: sql,
+        stage: sql,
         has_request: bool,
         requester: Option<String>,
         record: Option<Vec<u8>>,

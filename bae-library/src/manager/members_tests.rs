@@ -201,12 +201,13 @@ fn a_rename_is_listed_waiting_then_done_until_dismissed() {
         .await;
         let listed = laptop
             .store()
-            .read_rows(crate::manager::members::OperationsOfKindParams {
+            .read_row(crate::manager::members::OperationCountOfKindParams {
                 kind: "RenameStore".into(),
             })
             .await
-            .unwrap();
-        assert!(listed.is_empty(), "{listed:?}");
+            .unwrap()
+            .listed;
+        assert_eq!(listed, 0, "coven still lists the rename");
         let again = manager.membership.acknowledge_admin_change(operation).await;
         assert!(
             matches!(

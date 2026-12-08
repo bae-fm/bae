@@ -24,7 +24,8 @@ coven::fragment!(
         detail: Option<String>,
         unwatched_directory: Option<Vec<u8>>,
         unwatched_cause: Option<String>,
-        volume: Option<String>
+        volume: Option<String>,
+        position: sql
     },
     r#"
     SELECT folder.position, folder.watched_folder_path, folder.status, folder.detail,

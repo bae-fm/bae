@@ -134,7 +134,7 @@ coven::read!(
 // The content hash of every candidate a decision was made for: those that
 // hold one, and those whose revision moved past zero though none stands now.
 coven::fragment!(
-    DecidedFileHashes,
+    DecidedFileHashes { content_hash: sql },
     r#"
     SELECT state.content_hash
     FROM import_candidate_state AS state

@@ -14,7 +14,7 @@ coven::fragment!(
 );
 
 coven::fragment!(
-    Member {
+    Member complete {
         member_id: coven::MemberId,
         removed: bool,
         role: coven::MemberRole,

@@ -13,14 +13,14 @@ coven::fragment!(
     with mediums(
         id TEXT, release_id TEXT, position INTEGER, medium TEXT, side_count INTEGER
     ) {
-        medium_id: String,
-        release_id: String,
-        position: i64,
-        medium: Option<String>,
-        side_count: i64,
-        sided: bool,
-        sides_before: i64,
-        medium_count: i64
+        medium_id: sql,
+        release_id: sql,
+        position: sql,
+        medium: sql,
+        side_count: sql,
+        sided: sql,
+        sides_before: sql,
+        medium_count: sql
     },
     r#"
     SELECT m.id AS medium_id, m.release_id, m.position, m.medium, m.side_count,
@@ -48,7 +48,7 @@ coven::fragment!(
 // on that side, and `carrier` its medium's carrier key where the source
 // states one.
 coven::fragment!(
-    TrackPlaces
+    TrackPlaces complete
     with mediums(
         id TEXT, release_id TEXT, position INTEGER, medium TEXT, side_count INTEGER
     ), places(
@@ -95,7 +95,7 @@ coven::fragment!(
 // sides: a recursive count would hide from coven which rows a statement
 // reads.
 coven::fragment!(
-    SheetSideChoices
+    SheetSideChoices complete
     with mediums(
         id TEXT, release_id TEXT, position INTEGER, medium TEXT, side_count INTEGER
     ) {
@@ -130,19 +130,19 @@ coven::fragment!(
         track_id TEXT, position INTEGER, medium_position INTEGER, side INTEGER, number INTEGER,
         side_kind TEXT, side_ordinal INTEGER, stated_length_ms INTEGER
     ) {
-        track_id: String,
-        position: i64,
-        medium_position: i64,
-        side: i64,
-        number: i64,
-        side_kind: String,
-        side_ordinal: i64,
-        stated_length_ms: Option<i64>,
-        sheet_file_id: Option<String>,
-        sheet_medium: Option<i64>,
-        sheet_side: Option<i64>,
-        sheet_kind: Option<String>,
-        sheet_ordinal: Option<i64>
+        track_id: sql,
+        position: sql,
+        medium_position: sql,
+        side: sql,
+        number: sql,
+        side_kind: sql,
+        side_ordinal: sql,
+        stated_length_ms: sql,
+        sheet_file_id: sql,
+        sheet_medium: sql,
+        sheet_side: sql,
+        sheet_kind: sql,
+        sheet_ordinal: sql
     },
     r#"
     SELECT place.track_id, place.position, place.medium_position, place.side, place.number,
@@ -166,7 +166,7 @@ coven::fragment!(
     SheetSideChoicesJson
     with mediums(
         id TEXT, release_id TEXT, position INTEGER, medium TEXT, side_count INTEGER
-    ) { choices: String },
+    ) { choices: sql },
     r#"
     SELECT json_group_array(json_object(
                'medium', choice.medium, 'side', choice.side, 'kind', choice.kind,
@@ -196,11 +196,11 @@ coven::fragment!(
         id TEXT, position INTEGER, number INTEGER, side_kind TEXT, side_ordinal INTEGER
     ), covered(grouping TEXT, id TEXT, covered_order INTEGER)
     {
-        grouping: String,
-        places: String,
-        covers_all: bool,
-        names_none: bool,
-        first_order: Option<i64>
+        grouping: sql,
+        places: sql,
+        covers_all: sql,
+        names_none: sql,
+        first_order: sql
     },
     r#"
     WITH ranked AS (

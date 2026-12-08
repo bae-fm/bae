@@ -15,7 +15,7 @@ use bae_records::records::fragments::AlbumSummary;
 // the albums the search finds by id and sorts them all. Every album holds a
 // release (§2.1), so every album has a listing row.
 coven::fragment!(
-    AlbumsFoundByTitle(pattern: Option<String>),
+    AlbumsFoundByTitle(pattern: Option<String>) { searched_album_id: sql, searched_title_key: sql },
     r#"
     SELECT entry.album_id AS searched_album_id, entry.title_sort_key AS searched_title_key
     FROM album_listing AS entry INDEXED BY idx_album_listing_title
@@ -28,9 +28,12 @@ coven::fragment!(
 // The albums a search for `pattern` lists: the first `cap` albums that hold
 // it ([`AlbumsFoundByTitle`]), in title order, ties going by id.
 coven::fragment!(
-    SearchedAlbums(pattern: Option<String>, cap: i64),
+    SearchedAlbums(pattern: Option<String>, cap: i64) {
+        searched_album_id: sql,
+        searched_title_key: sql
+    },
     r#"
-    SELECT titled.*
+    SELECT titled.searched_album_id, titled.searched_title_key
     FROM @crate::album::search_albums::AlbumsFoundByTitle(pattern: :pattern) AS titled
     ORDER BY titled.searched_title_key, titled.searched_album_id
     LIMIT :cap
@@ -59,7 +62,7 @@ coven::read!(
 // place in their order, from 1, how many albums these are, and what a list
 // shows of it.
 coven::fragment!(
-    FoundAlbums(pattern: Option<String>, limit: i64) { place: i64, listed: i64 },
+    FoundAlbums(pattern: Option<String>, limit: i64) { place: sql, listed: i64 },
     r#"
     SELECT ROW_NUMBER() OVER (
                ORDER BY picked.searched_title_key, picked.searched_album_id) AS place,

@@ -6,7 +6,7 @@
 // and a release's Files list leaves them out, so each image of a release is in
 // exactly one of them.
 coven::fragment!(
-    ShowableImageTypes { content_type: String },
+    ShowableImageTypes complete { content_type: String },
     r#"
     SELECT 'image/jpeg' AS content_type
     UNION ALL SELECT 'image/png'
@@ -27,7 +27,7 @@ coven::fragment!(
 // SQLite can look each file up by an index, rather than build a union of both
 // again for each file.
 coven::fragment!(
-    UnplayedFiles
+    UnplayedFiles complete
     with listed(file_id TEXT, showable_image INTEGER),
          audio_reads(file_id TEXT),
          carving_sheets(file_id TEXT)
@@ -46,7 +46,7 @@ coven::fragment!(
 // Each release file's row, with the columns of `release_files` that
 // [`FileDocuments`] and [`ReleaseFiles`] take as their `files`.
 coven::fragment!(
-    ReleaseFileColumns {
+    ReleaseFileColumns complete {
         file: coven::FileId,
         source_audio_duration_ms: Option<u64>,
     },
@@ -66,7 +66,7 @@ coven::fragment!(
 // from coven a subquery, so a read can join it on the right of a LEFT JOIN
 // and still walk the index of `release_files` its order names.
 coven::fragment!(
-    ReleaseFileRecord { file_size: Option<u64>, stored: Option<bool> },
+    ReleaseFileRecord complete { file_size: Option<u64>, stored: Option<bool> },
     r#"
     SELECT listed.*,
            (SELECT coven.size FROM coven_files AS coven WHERE coven.id = listed.file)
@@ -81,7 +81,7 @@ coven::fragment!(
 // what a row of a file list shows and follows its transfers by. Like
 // [`ReleaseFileRecord`], the row is one table's.
 coven::fragment!(
-    ReleaseFileName { file: coven::FileId, file_size: Option<u64> },
+    ReleaseFileName complete { file: coven::FileId, file_size: Option<u64> },
     r#"
     SELECT listed.id, listed.release_id, listed.original_filename, listed.file,
            (SELECT coven.size FROM coven_files AS coven WHERE coven.id = listed.file)
@@ -104,11 +104,11 @@ coven::fragment!(
         source_audio_channels INTEGER
     )
     {
-        document_file_id: String,
-        original_filename: String,
-        content_type: String,
-        file_size: u64,
-        file_json: String,
+        document_file_id: sql,
+        original_filename: sql,
+        content_type: sql,
+        file_size: sql,
+        file_json: String
     },
     r#"
     SELECT f.id AS document_file_id, f.original_filename, f.content_type,
@@ -155,13 +155,13 @@ coven::fragment!(
         source_audio_channels INTEGER
     ), segments(file_id TEXT), carved(sheet_file_id TEXT), sheets(file_id TEXT, sheet TEXT)
     {
-        listed_file_id: String,
-        listed_name: String,
-        showable: bool,
-        in_files: bool,
-        listed_size: u64,
+        listed_file_id: sql,
+        listed_name: sql,
+        showable: sql,
+        in_files: sql,
+        listed_size: sql,
         file_json: String,
-        sheet_without_tracks: Option<String>,
+        sheet_without_tracks: Option<String>
     },
     r#"
     WITH unplayed AS (
@@ -197,7 +197,7 @@ coven::fragment!(
         source_audio_content_type TEXT, source_audio_duration_ms INTEGER,
         source_audio_sample_rate_hz INTEGER, source_audio_bits_per_sample INTEGER,
         source_audio_bitrate_kbps INTEGER, source_audio_channels INTEGER
-    ) { files_audio: Option<String> },
+    ) { files_audio: sql },
     r#"
     SELECT summed.summary AS files_audio
     FROM @crate::source_audio::AudioSummary(

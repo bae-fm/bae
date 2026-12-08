@@ -517,7 +517,7 @@ impl Records {
 // replaced the release's with `relinked`, else the release's), and whether the
 // form shows any; no row when the library holds no such release.
 coven::fragment!(
-    EditedHead(release: String, relinked: bool, records: String, edits: String) {
+    EditedHead complete(release: String, relinked: bool, records: String, edits: String) {
         shows_records: bool,
         shown_records: String,
         source_audio: Option<String>
@@ -553,7 +553,7 @@ coven::fragment!(
 
 // Whether the release `release` has a track.
 coven::fragment!(
-    ReleaseHasTracks(release: String) { has_tracks: bool },
+    ReleaseHasTracks complete(release: String) { has_tracks: bool },
     r#"
     SELECT EXISTS (SELECT 1 FROM tracks AS held WHERE held.release_id = :release) AS has_tracks
 "#

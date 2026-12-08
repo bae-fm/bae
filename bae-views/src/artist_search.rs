@@ -17,8 +17,9 @@ use bae_store::{exactly_one, statement_optional};
 // the artist `excluding` names.
 coven::fragment!(
     RankedPeople(text: String, pattern: String, excluding: Option<String>) {
-        match_rank: i64,
-        ranked_name_key: Vec<u8>
+        match_rank: sql,
+        ranked_name_key: sql,
+        ranked_person_id: sql
     },
     r#"
     SELECT artist.person_id AS ranked_person_id,

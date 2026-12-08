@@ -2,7 +2,7 @@
 
 // The release this device imported from each folder hash it imported.
 coven::fragment!(
-    ReleaseOrigin {},
+    ReleaseOrigin { origin_hash: sql },
     r#"
     SELECT origin.content_hash AS origin_hash, origin.release_id AS origin_release_id
     FROM local_release_origin AS origin
@@ -11,7 +11,7 @@ coven::fragment!(
 
 // The release this device imported from each candidate of `keys` it imported.
 coven::fragment!(
-    ImportedRelease with keys(candidate_key BLOB) { imported_key: crate::CandidateKey },
+    ImportedRelease with keys(candidate_key BLOB) { imported_key: sql },
     r#"
     SELECT scan.candidate_key AS imported_key, release.*
     FROM @crate::tables::folder_scans::row_fragments::ScanContent AS scan

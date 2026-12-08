@@ -54,7 +54,7 @@ pub const NO_SHEET_EDITS: &str = "{}";
 // The names of the files the picks of `edits` move lines of the release
 // `release`'s sheets onto, one row each; no row when the picks move no line.
 coven::fragment!(
-    SheetFilesToRead(release: String, edits: String) { file_to_read: String },
+    SheetFilesToRead complete(release: String, edits: String) { file_to_read: String },
     r#"
     SELECT DISTINCT f.original_filename AS file_to_read
     FROM @crate::records::sheet_fragments::MovedSheetLines(

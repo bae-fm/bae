@@ -219,7 +219,7 @@ coven::read!(
 // The plays of History numbered from 1 in its order, everyone's: the tracks it
 // lists, a track once for each play of it.
 coven::fragment!(
-    HistoryOrdered { track_id: String, place: i64 },
+    HistoryOrdered { track_id: sql, place: sql },
     r#"
     SELECT play.track_id,
            ROW_NUMBER() OVER (ORDER BY play.started_at DESC, play.id DESC) AS place
@@ -229,7 +229,7 @@ coven::fragment!(
 
 // [`HistoryOrdered`] among the plays of the person `person`.
 coven::fragment!(
-    MemberHistoryOrdered(member: coven::MemberId) { track_id: String, place: i64 },
+    MemberHistoryOrdered(member: coven::MemberId) { track_id: sql, place: sql },
     r#"
     SELECT play.track_id,
            ROW_NUMBER() OVER (ORDER BY play.started_at DESC, play.id DESC) AS place
@@ -297,7 +297,7 @@ fn place_of(key: &OrderKey) -> Result<(String, String), DbError> {
 }
 
 /// A play's own columns, as both windows select them.
-#[derive(Clone, PartialEq)]
+#[derive(Clone)]
 struct PlayColumns {
     started_at: String,
     id: String,
@@ -307,7 +307,7 @@ struct PlayColumns {
 
 /// A row of either window as read: the play, its track and the person who
 /// played it.
-#[derive(Clone, PartialEq)]
+#[derive(Clone)]
 struct ListedPlay {
     play: PlayColumns,
     listed_track: bae_records::records::track_display::ListedTracks,

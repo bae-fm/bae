@@ -33,7 +33,7 @@ impl ImportCandidateHead {
             grouping,
             standing,
             imported,
-            rate,
+            head_not_cd_rate,
             stated,
             failure,
             pane_failure,
@@ -112,7 +112,7 @@ impl ImportCandidateHead {
             placement,
             live: CandidateLiveState::of(listed.actions, entry.runtime, listed.standing),
             import_status,
-            not_cd_rate: rate.and_then(|rate| rate.head_not_cd_rate),
+            not_cd_rate: head_not_cd_rate,
             stage,
         })
     }
@@ -448,7 +448,6 @@ fn follow_candidate<Q, Part>(
 ) -> CandidatePartRead<Part>
 where
     Q: coven::LiveReads + for<'k> From<&'k Option<crate::CandidateKey>>,
-    Q::Rows: Clone + PartialEq,
     Part: Clone + PartialEq + Send + 'static,
 {
     store

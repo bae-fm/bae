@@ -8,9 +8,9 @@
 // once the release is no longer stored in the cloud. A release the library no
 // longer holds has no storage row, so it counts no bytes and is never done.
 coven::fragment!(
-    DownloadBatchRelease { bytes: i64, held: bool, done: bool },
+    DownloadBatchRelease { release_id: sql, kind: sql, bytes: sql, held: sql, done: sql },
     r#"
-    SELECT member.*,
+    SELECT member.release_id, member.kind,
            COALESCE(storage.total_size, 0) AS bytes,
            storage.release_id IS NOT NULL AS held,
            COALESCE(CASE member.kind WHEN 'pin' THEN storage.pinned

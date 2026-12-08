@@ -86,3 +86,10 @@ impl Records {
 // The id of each artist.
 #[cfg(test)]
 coven::read!(PersonIds, "SELECT artist.id FROM people AS artist");
+
+/// Every person's id.
+#[cfg(test)]
+pub(crate) fn person_ids(
+) -> bae_store::test_devices::ComparedRead<PersonIdsParams, impl std::fmt::Debug> {
+    bae_store::test_devices::ComparedRead::new(PersonIdsParams {}, |row| row.id)
+}

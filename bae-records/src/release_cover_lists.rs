@@ -25,7 +25,7 @@ const KEPT_COVER_LISTS: i64 = 100;
 
 // Each release this device fetched a list for: whether a catalog links it.
 coven::fragment!(
-    ReleaseCoverFetch,
+    ReleaseCoverFetch complete,
     r#"
     SELECT fetched.release_id, fetched.linked
     FROM release_cover_fetch AS fetched
@@ -35,7 +35,7 @@ coven::fragment!(
 // Each picture a fetch stored for a release: its place in the order offered,
 // its catalog and the stored `RemoteCover` as JSON.
 coven::fragment!(
-    ReleaseCoverEntry,
+    ReleaseCoverEntry complete,
     r#"
     SELECT entry.release_id, entry.position, entry.source, entry.cover
     FROM release_cover_entry AS entry
@@ -45,7 +45,7 @@ coven::fragment!(
 // The catalogs whose pictures a list can hold: the catalogs that answer
 // lookups, as the entries' `source` column allows.
 coven::fragment!(
-    CoverListCatalogs { catalog: String },
+    CoverListCatalogs complete { catalog: String },
     r#"
     SELECT 'musicbrainz' AS catalog
     UNION ALL SELECT 'discogs'

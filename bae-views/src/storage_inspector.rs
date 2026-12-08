@@ -225,7 +225,12 @@ impl rusqlite::types::FromSql for DownloadPhase {
 // A move checks the copies coven has placed and the one it is downloading into
 // the chosen folder.
 coven::fragment!(
-    ReleaseFileDownload { download_kind: DownloadKind, download_state: DownloadPhase },
+    ReleaseFileDownload {
+        download_kind: DownloadKind,
+        download_state: DownloadPhase,
+        download_file_id: sql,
+        download_release_id: sql
+    },
     r#"
     SELECT file.file_id AS download_file_id, file.release_id AS download_release_id,
            queued.kind AS download_kind,
@@ -273,6 +278,8 @@ coven::fragment!(
     KeptPending {
         record: coven::PendingRecord,
         cause: Option<String>,
+        file: sql,
+        position: sql
     },
     r#"
     SELECT kept.position, kept.file, kept.record, kept.cause
@@ -469,7 +476,7 @@ impl LibraryViews {
                 else {
                     return Ok(None);
                 };
-                Ok(Some(FileDetail::from_raw(row.record.into_file()?)))
+                Ok(Some(FileDetail::from_raw(row.into_file()?)))
             })
     }
 }
