@@ -133,15 +133,14 @@ struct MacPictureGallery: View {
     // MARK: - Tiles
 
     private func keptTile(_ picture: BridgePersonPicture) -> some View {
-        // The ring is drawn on a stack around the button, so the button's
-        // box stays the tile's.
         ZStack {
+            PictureTile.selectionRing(
+                pick == Pick.kept(pictureId: picture.pictureId),
+                round: false,
+                size: pictureTileSize
+            )
             keptTileButton(picture)
         }
-        .pictureTileRing(
-            pick == Pick.kept(pictureId: picture.pictureId),
-            round: false
-        )
     }
 
     private func keptTileButton(_ picture: BridgePersonPicture) -> some View {
@@ -151,7 +150,7 @@ struct MacPictureGallery: View {
             PictureTile(
                 image: picture.image,
                 isMain: picture.isMain,
-                size: 112,
+                size: pictureTileSize,
                 chip: keptChip(picture)
             )
         }

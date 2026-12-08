@@ -6,8 +6,7 @@ import SwiftUI
 /// square. `isMain` puts the Main chip on the picture the
 /// person's page shows; another `chip` says where the picture came from.
 /// `selected` rings the tile in the accent; a tile inside a button leaves it
-/// off and a stack around the button takes `pictureTileRing`, so the
-/// button's box stays the tile's.
+/// off and draws `selectionRing` behind the button.
 struct PictureTile: View {
     let image: BridgeImageRef?
     var isMain = false
@@ -39,7 +38,10 @@ struct PictureTile: View {
         Artwork(imageRef: image, pointSize: size, cornerRadius: nil)
             .frame(width: size, height: size)
             .clipShape(PictureTileShape(round: round))
-            .pictureTileRing(selected, round: round)
+            // Under the chip, as the board draws it.
+            .background {
+                Self.selectionRing(selected, round: round, size: size)
+            }
             .overlay(alignment: .bottomLeading) {
                 if let label {
                     Text(label)
@@ -61,18 +63,22 @@ struct PictureTile: View {
     }
 }
 
-extension View {
-    /// The selection ring of a picture tile of the shape `round` names: the
-    /// accent, `PictureTile.ring` wide, just outside the tile and under what
-    /// the tile draws, hidden while the tile is not `selected`.
-    func pictureTileRing(_ selected: Bool, round: Bool) -> some View {
-        background {
-            PictureTileShape(round: round)
-                .inset(by: -PictureTile.ring / 2)
-                .stroke(Theme.accent, lineWidth: PictureTile.ring)
-                .opacity(selected ? 1 : 0)
-                .accessibilityHidden(true)
-        }
+extension PictureTile {
+    /// The selection ring of a `size` tile of the shape `round` names: the
+    /// accent, `ring` wide, just outside the tile, hidden while the tile is
+    /// not `selected`. A view a button holds draws it behind the button, as
+    /// a sibling, so the button's box stays the tile's.
+    static func selectionRing(
+        _ selected: Bool,
+        round: Bool,
+        size: CGFloat
+    ) -> some View {
+        PictureTileShape(round: round)
+            .inset(by: -ring / 2)
+            .stroke(Theme.accent, lineWidth: ring)
+            .frame(width: size, height: size)
+            .opacity(selected ? 1 : 0)
+            .accessibilityHidden(true)
     }
 }
 
