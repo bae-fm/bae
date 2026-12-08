@@ -98,3 +98,7 @@ macos bae-playback bae-import bae-util bae-bridge bae-audio
 # rust-toolchain.toml names it.
 installed typed-lints rust-toolchain.toml
 tool typed-lints tools/typed-lints/tool.sh tools/typed-lints/built
+# The workspace's check of columns for SQL alone, which the commit hook runs.
+# builds keeps one build per key on each machine and points
+# tools/sql-only-columns/built at it (tools/sql-only-columns/tool.sh).
+tool sql-only-columns tools/sql-only-columns/tool.sh tools/sql-only-columns/built

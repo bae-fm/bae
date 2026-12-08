@@ -21,6 +21,10 @@ check whole-file-marks *.rs python3 scripts/check-whole-file-marks.py {files}
 whole whole-file-marks-all scripts/check-whole-file-marks.py,scripts/source_tokens.py python3 scripts/check-whole-file-marks.py
 check rust-files-compiled *.rs,Cargo.toml scripts/check-rust-files-compiled.py {crates}
 whole rust-files-compiled-all scripts/check-rust-files-compiled.py,scripts/rust_modules.py,scripts/source_tokens.py python3 scripts/check-rust-files-compiled.py
+# The columns fragments declare for SQL alone that no statement of any crate
+# names: coven's check over every crate's fragments, after compiling each
+# crate's SQL as its build does (bae-fragments-build's sql-only-columns).
+whole sql-only-columns *.rs,*.sql,Cargo.toml,Cargo.lock,bae-library/schema.toml,tools/sql-only-columns/* tools/sql-only-columns/run.sh
 whole ownership *.rs,*.sql,Cargo.toml,Cargo.lock,owner-construction-check.toml,scripts/owner-construction-check.sh scripts/owner-construction-check.sh
 check machete *.rs,Cargo.toml cargo machete
 check deny Cargo.toml,Cargo.lock,deny.toml cargo deny check

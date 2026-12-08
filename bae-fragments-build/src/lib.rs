@@ -12,6 +12,9 @@
 
 mod domains;
 mod fingerprints;
+mod workspace_check;
+
+pub use workspace_check::unnamed_sql_columns;
 
 use bae_schema_manifest::{members, migration, ManifestError, Migration};
 use fingerprints::Compiled;

@@ -10,6 +10,10 @@ publish = false
 name = "bae_fragments_build"
 path = "src/lib.rs"
 
+[[bin]]
+name = "sql-only-columns"
+path = "src/bin/sql_only_columns.rs"
+
 [dependencies]
 # The rule that says which targets are phones.
 bae-desktop-cfg = { workspace = true }

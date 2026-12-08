@@ -20,6 +20,8 @@ target-iso/
 **/*.rs.bk
 # The typed lints' driver, a link builds points (tools/typed-lints/driver.sh).
 /tools/typed-lints/built
+# The check of columns for SQL alone, a link builds points (tools/sql-only-columns/run.sh).
+/tools/sql-only-columns/built
 
 # IDE specific files
 .idea/
