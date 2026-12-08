@@ -156,6 +156,22 @@ class ScreenSubscriptionTest {
         }
 
     @Test
+    fun aSubscriptionOfChangesWaitsForNoAnswer() =
+        runTest(main) {
+            val reads = UnansweredReads()
+            val source = Pulls<String>()
+            val values = mutableListOf<String>()
+            ScreenSubscription.ofChanges(source, screenScope() + reads, values::add, {})
+            runCurrent()
+            assertEquals("a source that answers only on a change owes no value", 0, reads.count)
+
+            source.deliver("changed")
+            runCurrent()
+            assertEquals(listOf("changed"), values)
+            assertEquals(0, reads.count)
+        }
+
+    @Test
     fun startCountsTheReadUntilItsFirstValue() =
         runTest(main) {
             val reads = UnansweredReads()

@@ -89,31 +89,54 @@ suspend fun <Value> PulledSubscription<Value>.pullEach(
 /**
  * The one way a screen reads a subscription: [pullEach] on the main thread, handing each value to
  * the screen there, until [stop] or until the subscription ends. The [UnansweredReads] of [scope]
- * counts the subscription until its first value or failure, or until it ends.
+ * counts a subscription that owes its first value ([first]) until that value or a failure, or
+ * until it ends, and counts nothing for one that answers only when its value changes.
  */
-class ScreenSubscription<Value>(
+class ScreenSubscription<Value> private constructor(
     private val source: PulledSubscription<Value>,
     private val scope: CoroutineScope,
     onValue: (Value) -> Unit,
     onError: (BridgeException) -> Unit,
+    private val first: ReadAnswerWait?,
 ) {
-    private val first = ReadAnswerWait(scope.coroutineContext[UnansweredReads]).apply { ask() }
+    /** Read [source], which owes its first value: core answers its first pull at once. */
+    constructor(
+        source: PulledSubscription<Value>,
+        scope: CoroutineScope,
+        onValue: (Value) -> Unit,
+        onError: (BridgeException) -> Unit,
+    ) : this(source, scope, onValue, onError, ReadAnswerWait(scope.coroutineContext[UnansweredReads]).apply { ask() })
+
     private val pulls: Job =
         scope
             .launch(Dispatchers.Main.immediate) {
                 source.pullEach(
                     onValue = { value ->
-                        first.answer()
+                        first?.answer()
                         onValue(value)
                     },
                     onError = { error ->
-                        first.answer()
+                        first?.answer()
                         onError(error)
                     },
                 )
             }
             // A job that ends, or that a closed scope never started, leaves no wait behind.
-            .also { job -> job.invokeOnCompletion { first.answer() } }
+            .also { job -> job.invokeOnCompletion { first?.answer() } }
+
+    companion object {
+        /**
+         * Read [source], which answers only when its value changes, so it owes no value now: the
+         * rest of a [StartedSubscription], whose first value the caller took, or a stream of fast
+         * values, which holds nothing until something moves.
+         */
+        fun <Value> ofChanges(
+            source: PulledSubscription<Value>,
+            scope: CoroutineScope,
+            onValue: (Value) -> Unit,
+            onError: (BridgeException) -> Unit,
+        ): ScreenSubscription<Value> = ScreenSubscription(source, scope, onValue, onError, first = null)
+    }
 
     /** Stop pulling and end the subscription. */
     fun stop() {

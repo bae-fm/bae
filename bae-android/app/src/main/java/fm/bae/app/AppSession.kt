@@ -184,14 +184,14 @@ class OpenLibrary internal constructor(
         started: SessionStartSubscriptions,
     ) {
         screenSubscriptions +=
-            ScreenSubscription(
+            ScreenSubscription.ofChanges(
                 started.config.rest,
                 scope,
                 onValue = stores.config::setConfig,
                 onError = { error -> messages.show(subscriptionFailed("settings", error)) },
             )
         screenSubscriptions +=
-            ScreenSubscription(
+            ScreenSubscription.ofChanges(
                 started.recordedStorage.rest,
                 scope,
                 onValue = stores.config::setRecordedStorage,
@@ -271,7 +271,7 @@ class OpenLibrary internal constructor(
         started: SessionStartSubscriptions,
     ) {
         screenSubscriptions +=
-            ScreenSubscription(
+            ScreenSubscription.ofChanges(
                 started.downloadCounts.rest,
                 scope,
                 onValue = stores.downloads::setCounts,
@@ -281,7 +281,7 @@ class OpenLibrary internal constructor(
             stores.downloads.releaseProgress
                 .feed(appHandle, scope) { bugs.report("read the download transfers", it) }
         screenSubscriptions +=
-            ScreenSubscription(
+            ScreenSubscription.ofChanges(
                 started.unmeteredOnly.rest,
                 scope,
                 onValue = stores.downloads::setUnmeteredOnly,
