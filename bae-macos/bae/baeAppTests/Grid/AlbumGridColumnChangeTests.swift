@@ -280,15 +280,16 @@ struct AlbumGridColumnChangeTests {
             }
             try await run.recording.samplesCatchUp()
             let samples = run.recording.samples().filter { $0.time >= began }
-            let passes = run.recording.passes().filter { $0.time > second }
-            var found = Self.springRuns(passes)
+            let recorded = run.recording.passes()
+            let passesBefore = recorded.filter { $0.time < second }
+            var found = Self.springRuns(recorded.filter { $0.time > second })
             found += GridMotionChecks.scroll(samples)
             #expect(
                 found.isEmpty,
                 "\(place): \(found.count) problems: \(found.prefix(8).joined(separator: " / "))"
             )
             Self.expectNoJumps(
-                Self.jumps(samples, at: second),
+                Self.jumps(passes: passesBefore, samples, at: second),
                 at: place,
                 in: size
             )
@@ -327,26 +328,28 @@ extension AlbumGridColumnChangeTests {
 
     /// A change that comes at `time` starts from where the cards stand: in
     /// the first sample after it, no card moves more than 40 points past
-    /// three times as far as its speed between the last two samples before
-    /// it carries it in the time to that sample. A main thread that lays out
-    /// the change for several display frames shows no sample in that time,
-    /// so the next sample shows the cards that much farther. A card that
-    /// had not moved yet may start moving from its place with the speed the
-    /// change carries, which the first sample after the change does not
-    /// show.
+    /// three times as far as its speed between the last two passes before
+    /// it carries it in the time to that sample. The cards stand where the
+    /// last pass put them, which a sample shows a frame later, so the
+    /// passes give where they stood and how fast they moved. A main thread
+    /// that lays out the change for several display frames shows no sample
+    /// in that time, so the next sample shows the cards that much farther. A
+    /// card that had not moved yet may start moving from its place with the
+    /// speed the change carries, which the first sample after the change
+    /// does not show.
     fileprivate static func jumps(
+        passes earlier: [MotionRecording.Pass],
         _ samples: [MotionRecording.Sample],
         at time: CFTimeInterval
     ) -> [String] {
-        let earlier = samples.filter { $0.time < time }
         guard let last = earlier.last, earlier.count > 1 else {
-            return ["no two samples before the second change"]
+            return ["no two passes before the second change"]
         }
         let before = earlier[earlier.count - 2]
         guard let next = samples.first(where: { $0.time >= time }) else {
             return ["no sample after the second change"]
         }
-        // How many of the gaps between the last two samples before the
+        // How many of the gaps between the last two passes before the
         // change the gap to the first sample after it spans.
         let gaps = max(1, (next.time - last.time) / (last.time - before.time))
         return GridMotionChecks.cards(next).keys
@@ -360,7 +363,7 @@ extension AlbumGridColumnChangeTests {
                     ?? 0
                 let moved = GridMotionChecks.distance(was, now)
                 return moved > 3 * carried * gaps + 40
-                    ? "\(GridMotionChecks.at(next)): \(key) jumped from \(was) to \(now), after moving \(Int(carried)) in the \(Int((last.time - before.time) * 1000)) ms before, and \(Int((next.time - last.time) * 1000)) ms from the last sample before the change"
+                    ? "\(GridMotionChecks.at(next)): \(key) jumped from \(was) to \(now), after moving \(Int(carried)) in the \(Int((last.time - before.time) * 1000)) ms before, and \(Int((next.time - last.time) * 1000)) ms from the last pass before the change"
                     : nil
             }
     }
