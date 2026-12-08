@@ -126,7 +126,7 @@ extension GridMotionChecks {
         var shown = 0
         var judged = 0
         var skipped: [SkippedPicture] = []
-        let samples = change.shownSamples
+        let samples = refined(change.shownSamples)
         for frame in change.frames {
             let time = String(format: "%.3f", frame.time)
             guard let pixels = frame.pixels() else {
@@ -134,9 +134,12 @@ extension GridMotionChecks {
                 continue
             }
             guard
+                // The window draws a picture up to two display frames after
+                // the sample that read its layers, ten of `refined`'s steps.
                 let around = RecordedChange.indices(
                     around: frame.time,
-                    in: samples
+                    in: samples,
+                    after: 10
                 )
             else {
                 found.append("\(time): no sample of the grid came before it")
@@ -180,6 +183,66 @@ extension GridMotionChecks {
                 samples: samples,
                 problems
             )
+    }
+
+    /// `samples` with four more between each two, each as far along a
+    /// straight line from one to the next as its time is. The compositor
+    /// draws a moving card between two display frames, and a picture shows
+    /// the frame it was drawn at, up to two frames after the sample that read
+    /// the layers, so a picture matches one of these samples, with every
+    /// card on the line at one time, and a card drawn at another place than
+    /// the others match no sample.
+    static func refined(_ samples: [MotionRecording.Sample])
+        -> [MotionRecording.Sample]
+    {
+        var all: [MotionRecording.Sample] = []
+        for (index, sample) in samples.enumerated() {
+            all.append(sample)
+            guard index + 1 < samples.count else { continue }
+            let next = samples[index + 1]
+            for step in 1...4 {
+                all.append(between(sample, next, Double(step) / 5))
+            }
+        }
+        return all
+    }
+
+    private static func between(
+        _ a: MotionRecording.Sample,
+        _ b: MotionRecording.Sample,
+        _ share: Double
+    ) -> MotionRecording.Sample {
+        func rect(_ x: CGRect, _ y: CGRect) -> CGRect {
+            CGRect(
+                x: x.minX + (y.minX - x.minX) * share,
+                y: x.minY + (y.minY - x.minY) * share,
+                width: x.width + (y.width - x.width) * share,
+                height: x.height + (y.height - x.height) * share
+            )
+        }
+        let near = share < 0.5 ? a : b
+        return MotionRecording.Sample(
+            time: a.time + (b.time - a.time) * share,
+            offset: a.offset + (b.offset - a.offset) * share,
+            motion: a.motion || b.motion,
+            visible: rect(a.visible, b.visible),
+            content: a.content + (b.content - a.content) * share,
+            heading: a.heading.flatMap { x in
+                b.heading.map { rect(x, $0) }
+            },
+            slots: near.slots.merging(
+                a.slots.filter { b.slots[$0.key] != nil }
+                    .reduce(into: [:]) { lines, slot in
+                        lines[slot.key] = b.slots[slot.key]
+                            .map {
+                                rect(slot.value, $0)
+                            }
+                    },
+                uniquingKeysWith: { _, line in line }
+            ),
+            opacities: near.opacities,
+            stack: near.stack
+        )
     }
 
     /// A picture `pictureProblems` skipped, and the samples it may show.
@@ -362,18 +425,12 @@ extension GridMotionChecks {
                 height: down.count
             )
             // The pictures have one pixel for each point, so an edge lands on
-            // a whole pixel, and the extent counts the pixels at least half
-            // covered. The compositor draws a moving cover between the
-            // samples, which read the presentation at the display link's
-            // frame, so a picture and the sample it matches best can differ
-            // by a frame's travel: the check judges the cover's size, not its
-            // place, and leaves out a card within a frame's travel of the
-            // visible edge, which moves with the pane and clips the cover.
-            guard sample.visible.insetBy(dx: 100, dy: 0).contains(card)
-            else { continue }
-            if abs(drawn.width - place.width) > 2
-                || abs(drawn.height - place.height) > 2
-            {
+            // a whole pixel, up to half a point from the card's frame, and
+            // the extent counts the pixels at least half covered. The
+            // samples between which a picture falls are drawn by
+            // `refined`, whose straight lines between two samples stand up
+            // to 2 points from a spring's curve.
+            if distance(drawn, place) > 2 {
                 found.append(
                     "the cover of \(key) is drawn at \(drawn), its card's frame gives \(place)"
                 )
