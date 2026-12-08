@@ -90,6 +90,8 @@ pub use queue::{NextEntry, PlaybackQueue, PreviousAction, QueueEntry, QueueEntry
 pub use queue_values::ResolvedQueueSnapshot;
 pub use queue_values::{QueueItem, QueueStatus, ResolvedContext};
 pub use repeat_mode::RepeatMode;
+#[cfg(any(test, feature = "test-utils"))]
+pub use replay_gain::loudness_gain_linear_for_test;
 pub use replay_gain::{loudness_gain_db, ReplayGainModeCell, TrackLoudness};
 pub use service::{
     LoadingTrack, PlayError, PlayOutcome, PlaybackHandle, PlaybackPauseReason, PlaybackService,

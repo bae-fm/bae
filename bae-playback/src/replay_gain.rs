@@ -20,6 +20,13 @@ pub(crate) fn loudness_gain_linear(loudness_lufs: f64) -> f64 {
     10f64.powf(loudness_gain_db(loudness_lufs) / 20.0)
 }
 
+/// [`loudness_gain_linear`], for a test of another crate that checks the gain
+/// playback applies.
+#[cfg(any(test, feature = "test-utils"))]
+pub fn loudness_gain_linear_for_test(loudness_lufs: f64) -> f64 {
+    loudness_gain_linear(loudness_lufs)
+}
+
 /// What was measured of one track and of its release: each level's
 /// `(loudness in LUFS, true peak, linear)`, or `None` where nothing usable was
 /// measured (NULL measurements, or a near-silent track).
