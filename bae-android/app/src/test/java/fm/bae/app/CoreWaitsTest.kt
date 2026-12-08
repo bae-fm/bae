@@ -1,0 +1,120 @@
+package fm.bae.app
+
+import fm.bae.app.playback.FakeAppHandle
+import kotlinx.coroutines.CompletableDeferred
+import kotlinx.coroutines.CoroutineStart
+import kotlinx.coroutines.async
+import kotlinx.coroutines.cancelAndJoin
+import kotlinx.coroutines.runBlocking
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertThrows
+import org.junit.Test
+import uniffi.bae_bridge.AppHandle
+import uniffi.bae_bridge.BridgeErrorCategory
+import uniffi.bae_bridge.BridgeException
+import uniffi.bae_bridge.BridgeLibraryClosing
+import uniffi.bae_bridge.BridgePlayOutcome
+import kotlin.coroutines.Continuation
+
+/** The counted handle counts each call from its start until it returns to its caller, however it returns. */
+class CoreWaitsTest {
+    private val waits = CoreWaits()
+    private val handle = WaitingHandle()
+    private val counted = waits.calls.counting(handle)
+
+    @Test
+    fun aSuspendedCallCountsUntilItResumesItsCaller() =
+        runBlocking {
+            val playing = async(start = CoroutineStart.UNDISPATCHED) { counted.playPlaylist("playlist-1", null, false) }
+            assertEquals(listOf("playPlaylist"), waits.calls.running)
+            assertEquals(false, waits.isEmpty)
+
+            handle.outcome.complete(BridgePlayOutcome.Playing)
+
+            assertEquals(BridgePlayOutcome.Playing, playing.await())
+            assertEquals(0, waits.calls.count)
+        }
+
+    @Test
+    fun aCallThatFailsEndsItsCountAndThrowsItsOwnError() {
+        val error = assertThrows(BridgeException::class.java) { runBlocking { counted.deletePlaylist("playlist-1") } }
+
+        assertEquals(handle.failure, error)
+        assertEquals(0, waits.calls.count)
+    }
+
+    @Test
+    fun aCallThatThrowsBeforeItReturnsPassesItsErrorOn() {
+        val error = assertThrows(BridgeException::class.java) { counted.closeLibrary(null) }
+
+        assertEquals(handle.failure, error)
+        assertEquals(0, waits.calls.count)
+    }
+
+    /**
+     * A proxy rethrows only the errors its interface declares, and the bindings' interface declares none, so the counted
+     * handle runs each call that throws before it returns itself.
+     */
+    @Test
+    fun theCountedHandleRunsEachCallThatThrowsBeforeItReturns() {
+        val throwing =
+            AppHandle::class.java.declaredMethods
+                .filter { it.exceptionTypes.isNotEmpty() && it.parameterTypes.lastOrNull() != Continuation::class.java }
+                .map { it.name }
+                .toSet()
+
+        assertEquals(
+            "each call the counted handle runs itself",
+            setOf(
+                "closeLibrary",
+                "followAddDevice",
+                "previewPlay",
+                "storeKeyState",
+                "subscribeAdminChanges",
+                "subscribeInvite",
+                "subscribeListCount",
+                // The bindings' name of subscribeListView, whose ULong arguments the JVM mangles.
+                "subscribeListView-ZFynlJw",
+                "subscribeMember",
+                "subscribePersonShownText",
+                "subscribeWaitingJoinRequest",
+            ),
+            throwing,
+        )
+    }
+
+    @Test
+    fun aCallThatReturnsAtOnceEndsItsCount() {
+        counted.pause()
+        runBlocking { counted.savePlaybackState() }
+
+        assertEquals(1, handle.pauseCount)
+        assertEquals(0, waits.calls.count)
+    }
+
+    @Test
+    fun aCancelledCallEndsItsCount() =
+        runBlocking {
+            val playing = async(start = CoroutineStart.UNDISPATCHED) { counted.playPlaylist("playlist-1", null, false) }
+
+            playing.cancelAndJoin()
+
+            assertEquals(0, waits.calls.count)
+        }
+
+    /** Plays once a test completes [outcome], and fails each deletion with [failure]. */
+    private class WaitingHandle : FakeAppHandle() {
+        val outcome = CompletableDeferred<BridgePlayOutcome>()
+        val failure = BridgeException.Diagnostic(BridgeErrorCategory.Database, "delete failed")
+
+        override suspend fun playPlaylist(
+            playlistId: String,
+            startPositionId: String?,
+            shuffle: Boolean,
+        ): BridgePlayOutcome = outcome.await()
+
+        override suspend fun deletePlaylist(id: String): Unit = throw failure
+
+        override fun closeLibrary(closing: BridgeLibraryClosing?): Unit = throw failure
+    }
+}

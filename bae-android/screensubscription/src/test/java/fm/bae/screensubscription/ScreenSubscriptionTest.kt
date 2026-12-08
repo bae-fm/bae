@@ -4,7 +4,9 @@ import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.SupervisorJob
+import kotlinx.coroutines.async
 import kotlinx.coroutines.channels.Channel
+import kotlinx.coroutines.plus
 import kotlinx.coroutines.test.StandardTestDispatcher
 import kotlinx.coroutines.test.resetMain
 import kotlinx.coroutines.test.runCurrent
@@ -107,6 +109,65 @@ class ScreenSubscriptionTest {
 
             assertTrue(source.cancelled)
             assertTrue("no value reaches the screen after stop", values.isEmpty())
+        }
+
+    @Test
+    fun theScopesReadsCountASubscriptionUntilItsFirstValue() =
+        runTest(main) {
+            val reads = UnansweredReads()
+            val source = Pulls<String>()
+            ScreenSubscription(source, screenScope() + reads, {}, {})
+            runCurrent()
+            assertEquals("the subscription waits for its first value", 1, reads.count)
+
+            source.deliver("first")
+            runCurrent()
+            assertEquals("the first value answers it", 0, reads.count)
+
+            source.deliver("second")
+            runCurrent()
+            assertEquals(0, reads.count)
+        }
+
+    @Test
+    fun aFailedFirstReadAnswersTheSubscription() =
+        runTest(main) {
+            val reads = UnansweredReads()
+            val source = Pulls<String>()
+            ScreenSubscription(source, screenScope() + reads, {}, {})
+
+            source.fail(readFailure())
+            runCurrent()
+
+            assertEquals(0, reads.count)
+        }
+
+    @Test
+    fun aStoppedSubscriptionWaitsForNoAnswer() =
+        runTest(main) {
+            val reads = UnansweredReads()
+            val subscription = ScreenSubscription(Pulls<String>(), screenScope() + reads, {}, {})
+            runCurrent()
+
+            subscription.stop()
+            runCurrent()
+
+            assertEquals(0, reads.count)
+        }
+
+    @Test
+    fun startCountsTheReadUntilItsFirstValue() =
+        runTest(main) {
+            val reads = UnansweredReads()
+            val source = Pulls<String>()
+            val started = async(reads) { source.start() }
+            runCurrent()
+            assertEquals("the start waits for its first value", 1, reads.count)
+
+            source.deliver("first")
+
+            assertEquals("first", started.await().first)
+            assertEquals(0, reads.count)
         }
 
     private fun screenScope() = CoroutineScope(SupervisorJob() + main)

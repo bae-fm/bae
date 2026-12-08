@@ -24,16 +24,18 @@ import uniffi.bae_bridge.BridgeDiagnosticsInterface
 
 /**
  * A library opened over [handle] with fresh stores, as a Robolectric test reads it; [syncStatus] and [syncActivity] are its
- * sync stores.
+ * sync stores. With [waits], the session counts its reads and its calls there, as a debug build's session counts them
+ * in the app's.
  */
 internal fun openTestLibrary(
     handle: FakeAppHandle,
     syncStatus: SyncStatusStore = SyncStatusStore(),
     syncActivity: SyncActivityStore = SyncActivityStore(),
+    waits: CoreWaits? = null,
 ): OpenLibrary =
     testSession(
         libraryId = "lib-1",
-        appHandle = handle,
+        appHandle = waits.counting(handle),
         diagnostics = FakeDiagnostics(),
         stores =
             OpenLibraryStores(
@@ -43,7 +45,7 @@ internal fun openTestLibrary(
                 downloads = DownloadStore(BridgeFixtures.downloadCounts(), initialUnmeteredOnly = false),
                 cast = CastStore(),
             ),
-        scope = CoroutineScope(SupervisorJob() + Dispatchers.Main.immediate),
+        scope = CoroutineScope(SupervisorJob() + Dispatchers.Main.immediate + waits.readsContext),
     )
 
 /**

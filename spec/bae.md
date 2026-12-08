@@ -7856,6 +7856,19 @@ counts its composition runs alone. A commit hook refuses a composable, a View
 class or a position callback of the Android app that does not count its work,
 and a release build counts nothing.
 
+### 11.5 What the Android app waits for
+
+A debug build of the Android app counts what it waits for core to answer: each
+live read until its first value or failure, each item a detail page's read moves
+to until the value of that item arrives, and each call on the open library's
+handle until it returns. The app's scopes and screens count their reads, and the
+open library counts its calls, all but the wait for a copy reset, which lasts
+while the library is open. An interaction test counts the app settled once
+nothing waits for core and the test's own idle wait finds nothing to compose,
+lay out or animate. A motion that repeats while it shows, such as the spinner, a
+looping drawing or a playing seek bar, never keeps the test waiting. A release
+build counts nothing.
+
 ---
 ## Appendix A. Schema
 

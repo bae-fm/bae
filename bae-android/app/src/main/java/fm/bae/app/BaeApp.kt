@@ -52,6 +52,9 @@ class BaeApp : Application() {
     /** Bugs reported without crashing, for the whole run; the app's snackbar tells the person. */
     val bugs = BugReports()
 
+    /** What the app waits for core to answer, for the whole run of a debug build. */
+    val coreWaits: CoreWaits? = if (BuildConfig.DEBUG) CoreWaits() else null
+
     override fun onCreate() {
         super.onCreate()
         // Telemetry first, from compiled-in values only, so the sink exists for

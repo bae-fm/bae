@@ -2,11 +2,13 @@ package fm.bae.app.data
 
 import fm.bae.app.BridgeFixtures
 import fm.bae.app.playback.FakeAppHandle
+import fm.bae.screensubscription.UnansweredReads
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.cancel
+import kotlinx.coroutines.channels.Channel
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.runBlocking
 import kotlinx.coroutines.test.resetMain
@@ -136,6 +138,57 @@ class LibraryLiveFlowTest {
             )
             scope.cancel()
         }
+
+    /**
+     * In a debug build's scope, a detail read waits for an answer from each request until the value of the request it
+     * shows now arrives: a value of the request it showed before answers nothing.
+     */
+    @Test
+    fun a_moved_read_waits_for_the_value_of_the_request_it_shows() =
+        runBlocking {
+            val reads = UnansweredReads()
+            val scope = CoroutineScope(SupervisorJob() + Dispatchers.Unconfined + reads)
+            val read = HeldDetailRead()
+            val store = DetailQueryStore(scope, { read }) { a, b -> a.substringBefore('/') == b.substringBefore('/') }
+
+            store.activate("album-1/release-1")
+            assertEquals("the new read waits for its first value and for its request", 2, reads.count)
+            read.answer("album-1/release-1")
+            assertEquals(0, reads.count)
+
+            store.activate("album-1/release-2")
+            assertEquals("the moved read waits for its new request", 1, reads.count)
+            read.answer("album-1/release-1")
+            assertEquals("the last request's value answers nothing", 1, reads.count)
+            read.answer("album-1/release-2")
+            assertEquals(0, reads.count)
+
+            store.activate("album-1/release-3")
+            store.deactivate("album-1/release-3")
+            assertEquals("an ended read waits for nothing", 0, reads.count)
+            scope.cancel()
+        }
+
+    /** A detail read whose each value the test sends. */
+    private class HeldDetailRead : DetailRead<String, String> {
+        private val values = Channel<DetailDelivery<String, String>>(Channel.UNLIMITED)
+
+        fun answer(id: String) {
+            values.trySend(DetailDelivery(id, "detail of $id"))
+        }
+
+        override fun setId(id: String) = Unit
+
+        override suspend fun next(): DetailDelivery<String, String> = values.receive()
+
+        override suspend fun cancel() {
+            values.close(BridgeException.Cancelled())
+        }
+
+        override fun release() {
+            values.close(BridgeException.Cancelled())
+        }
+    }
 
     private fun request(
         albumId: String,

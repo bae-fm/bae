@@ -879,9 +879,10 @@ object AppSessionHolder {
     }
 
     /**
-     * Install [handle] as the open session in place of any other. A store
-     * whose keys this device's custody doesn't hold opens them from this
-     * member's sealed copy before anything reads the library.
+     * Install [handle] as the open session in place of any other. A store whose keys this device's custody doesn't
+     * hold opens them from this member's sealed copy before anything reads the library. A debug build counts the
+     * session's calls on [handle] in the app's [CoreWaits], all but a failed open's close and the wait for a copy
+     * reset, which lasts while the library is open.
      */
     private suspend fun installSession(
         libraryId: String,
@@ -890,12 +891,14 @@ object AppSessionHolder {
         context: Context,
         onScreen: (AppScreen) -> Unit,
     ): OpenLibrary {
+        val appContext = context.applicationContext as BaeApp
+        val counted = appContext.coreWaits.counting(BridgeLibraryHandle(handle))
         val started =
             try {
-                if (handle.storeKeyState() == BridgeStoreKeyState.LOCKED) {
-                    handle.unlockStoreKey()
+                if (counted.storeKeyState() == BridgeStoreKeyState.LOCKED) {
+                    counted.unlockStoreKey()
                 }
-                SessionStartSubscriptions.start(handle)
+                SessionStartSubscriptions.start(counted)
             } catch (e: Exception) {
                 // Releasing the handle closes its library, blocking until done, so
                 // it runs off the main thread, even when the open was cancelled.
@@ -905,17 +908,15 @@ object AppSessionHolder {
         val previous = current
         current = null
         previous?.let { closeShowing(it, context, onScreen) }
-        val appContext = context.applicationContext
-        val bugs = (appContext as BaeApp).bugs
-        // The session's coroutines report a failure nothing caught as a bug.
-        val sessionScope =
-            CoroutineScope(appScope.coroutineContext + SupervisorJob(appScope.coroutineContext.job) + bugs.handler)
+        // The session's coroutines report a failure nothing caught as a bug, and count their reads in a debug build.
+        val sessionContext = appScope.coroutineContext + appContext.bugs.handler + appContext.coreWaits.readsContext
+        val sessionScope = CoroutineScope(sessionContext + SupervisorJob(appScope.coroutineContext.job))
         val errors = LocaleErrorDisplays(appContext)
         val messages = SessionMessages(sessionScope, errors)
         val session =
             OpenLibrary(
                 libraryId = libraryId,
-                appHandle = BridgeLibraryHandle(handle),
+                appHandle = counted,
                 diagnostics = diagnostics,
                 stores = started.stores(),
                 runtime =
@@ -923,11 +924,11 @@ object AppSessionHolder {
                         playback =
                             BaeCorePlayer(
                                 applicationLooper = Looper.getMainLooper(),
-                                appHandle = handle,
+                                appHandle = counted,
                                 system =
                                     PlaybackSystem(
                                         appContext,
-                                        (appContext as BaeApp).audioFocus,
+                                        appContext.audioFocus,
                                         isAppForeground = {
                                             ProcessLifecycleOwner
                                                 .get()
@@ -940,7 +941,7 @@ object AppSessionHolder {
                             ),
                         scope = sessionScope,
                         messages = messages,
-                        bugs = bugs,
+                        bugs = appContext.bugs,
                         errors = errors,
                     ),
                 appContext = appContext,

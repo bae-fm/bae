@@ -1,0 +1,207 @@
+package fm.bae.app
+
+import androidx.compose.runtime.staticCompositionLocalOf
+import fm.bae.screensubscription.UnansweredReads
+import uniffi.bae_bridge.AddDeviceStatusSubscription
+import uniffi.bae_bridge.AdminChangesSubscription
+import uniffi.bae_bridge.BridgeAdminChangePlace
+import uniffi.bae_bridge.BridgeException
+import uniffi.bae_bridge.BridgeLibraryClosing
+import uniffi.bae_bridge.BridgeList
+import uniffi.bae_bridge.BridgePreviewTarget
+import uniffi.bae_bridge.BridgeStoreKeyState
+import uniffi.bae_bridge.ListCountSubscription
+import uniffi.bae_bridge.ListViewSubscription
+import uniffi.bae_bridge.MemberSubscription
+import uniffi.bae_bridge.OpenInviteSubscription
+import uniffi.bae_bridge.PersonShownTextSubscription
+import java.lang.reflect.InvocationHandler
+import java.lang.reflect.InvocationTargetException
+import java.lang.reflect.Method
+import java.lang.reflect.Proxy
+import java.util.concurrent.ConcurrentHashMap
+import java.util.concurrent.atomic.AtomicInteger
+import kotlin.coroutines.Continuation
+import kotlin.coroutines.CoroutineContext
+import kotlin.coroutines.EmptyCoroutineContext
+import kotlin.coroutines.intrinsics.COROUTINE_SUSPENDED
+import kotlin.coroutines.intrinsics.intercepted
+import kotlin.coroutines.resumeWithException
+
+/**
+ * What the app waits for core to answer: the reads it asked for that have not answered, and the calls on an open
+ * library's handle that have not returned. A debug build keeps one for the run ([BaeApp.coreWaits]), and an interaction
+ * test waits until the app waits for nothing; a release build keeps none.
+ */
+class CoreWaits {
+    /** The reads, which each scope that reads carries in its coroutine context. */
+    val reads = UnansweredReads()
+    val calls = BridgeCallsInFlight()
+
+    /** Whether the app waits for no answer from core. */
+    val isEmpty: Boolean get() = reads.count == 0 && calls.count == 0
+
+    override fun toString(): String = "${reads.count} reads unanswered, calls running: ${calls.running}"
+}
+
+/** [handle], with its calls counted in these waits; [handle] itself when the build keeps none. */
+fun CoreWaits?.counting(handle: OpenLibraryHandle): OpenLibraryHandle = this?.calls?.counting(handle) ?: handle
+
+/** The coroutine context that counts a scope's reads in these waits: an empty one when the build keeps none. */
+val CoreWaits?.readsContext: CoroutineContext get() = this?.reads ?: EmptyCoroutineContext
+
+/**
+ * The app's [CoreWaits], provided at the app root in a debug build: each screen scope carries its reads. None in a
+ * release build, or where no root provides one.
+ */
+val LocalCoreWaits = staticCompositionLocalOf<CoreWaits?> { null }
+
+/** The calls on an open library's handle that have not returned yet. */
+class BridgeCallsInFlight {
+    private val total = AtomicInteger()
+    private val byName = ConcurrentHashMap<String, Int>()
+
+    /** How many calls run now. */
+    val count: Int get() = total.get()
+
+    /** The name of each call that runs now, as many times as it runs, for a test to say what it waited on. */
+    val running: List<String>
+        get() = byName.flatMap { (name, calls) -> List(calls) { name } }.sorted()
+
+    /**
+     * [handle], with each call on it counted while it runs: a suspending call until it resumes its caller, any other
+     * until it returns.
+     */
+    fun counting(handle: OpenLibraryHandle): OpenLibraryHandle =
+        CountedHandle(
+            handle,
+            Proxy.newProxyInstance(
+                OpenLibraryHandle::class.java.classLoader,
+                arrayOf(OpenLibraryHandle::class.java),
+                CountingCalls(handle),
+            ) as OpenLibraryHandle,
+        )
+
+    /**
+     * The proxy's calls, and the calls that throw a [BridgeException] before they return, which run here: a proxy
+     * rethrows only what its interface declares, and the bindings' interface declares nothing.
+     */
+    private inner class CountedHandle(
+        private val handle: OpenLibraryHandle,
+        proxy: OpenLibraryHandle,
+    ) : OpenLibraryHandle by proxy {
+        override fun closeLibrary(closing: BridgeLibraryClosing?) {
+            whileRunning("closeLibrary") { handle.closeLibrary(closing) }
+        }
+
+        override fun previewPlay(target: BridgePreviewTarget) {
+            whileRunning("previewPlay") { handle.previewPlay(target) }
+        }
+
+        override fun storeKeyState(): BridgeStoreKeyState = whileRunning("storeKeyState") { handle.storeKeyState() }
+
+        override fun subscribeListView(
+            list: BridgeList,
+            first: ULong,
+            last: ULong,
+        ): ListViewSubscription = whileRunning("subscribeListView") { handle.subscribeListView(list, first, last) }
+
+        override fun subscribeListCount(list: BridgeList): ListCountSubscription =
+            whileRunning("subscribeListCount") { handle.subscribeListCount(list) }
+
+        override fun subscribePersonShownText(
+            personId: String,
+            deviceLanguage: String,
+        ): PersonShownTextSubscription =
+            whileRunning("subscribePersonShownText") { handle.subscribePersonShownText(personId, deviceLanguage) }
+
+        override fun followAddDevice(pairing: String): AddDeviceStatusSubscription =
+            whileRunning("followAddDevice") { handle.followAddDevice(pairing) }
+
+        override fun subscribeAdminChanges(place: BridgeAdminChangePlace): AdminChangesSubscription =
+            whileRunning("subscribeAdminChanges") { handle.subscribeAdminChanges(place) }
+
+        override fun subscribeInvite(invite: String): OpenInviteSubscription =
+            whileRunning("subscribeInvite") { handle.subscribeInvite(invite) }
+
+        override fun subscribeWaitingJoinRequest(closed: List<String>): OpenInviteSubscription =
+            whileRunning("subscribeWaitingJoinRequest") { handle.subscribeWaitingJoinRequest(closed) }
+
+        override fun subscribeMember(member: String): MemberSubscription =
+            whileRunning("subscribeMember") { handle.subscribeMember(member) }
+
+        private inline fun <T> whileRunning(
+            call: String,
+            run: () -> T,
+        ): T {
+            started(call)
+            try {
+                return run()
+            } finally {
+                ended(call)
+            }
+        }
+    }
+
+    private fun started(call: String) {
+        total.incrementAndGet()
+        byName.merge(call, 1, Int::plus)
+    }
+
+    private fun ended(call: String) {
+        byName.computeIfPresent(call) { _, calls -> (calls - 1).takeIf { it > 0 } }
+        check(total.decrementAndGet() >= 0) { "a bridge call ended that never started" }
+    }
+
+    /**
+     * Runs each call on [handle] between [started] and [ended]. A suspending function's last argument is its caller's
+     * continuation; the handler hands [handle] one that ends the count before it resumes the caller.
+     */
+    private inner class CountingCalls(
+        private val handle: OpenLibraryHandle,
+    ) : InvocationHandler {
+        override fun invoke(
+            proxy: Any,
+            method: Method,
+            args: Array<Any?>?,
+        ): Any? {
+            val call = method.name
+            val arguments = args ?: emptyArray()
+
+            @Suppress("UNCHECKED_CAST")
+            val caller =
+                (arguments.lastOrNull() as? Continuation<Any?>)
+                    ?.takeIf { method.parameterTypes.last() == Continuation::class.java }
+            if (caller != null) arguments[arguments.lastIndex] = EndingContinuation(caller, call)
+            started(call)
+            val result =
+                try {
+                    // Method.invoke takes its arguments as varargs; only a debug build makes the spread's copy.
+                    @Suppress("SpreadOperator")
+                    method.invoke(handle, *arguments)
+                } catch (e: InvocationTargetException) {
+                    ended(call)
+                    // A proxy would wrap the bridge's error, which its interface doesn't declare, so a suspending
+                    // call's error reaches its caller through the caller's continuation.
+                    if (caller == null) throw e.targetException
+                    caller.intercepted().resumeWithException(e.targetException)
+                    return COROUTINE_SUSPENDED
+                }
+            // A suspending call that returned at once never resumes the continuation it was handed.
+            if (caller == null || result !== COROUTINE_SUSPENDED) ended(call)
+            return result
+        }
+    }
+
+    private inner class EndingContinuation(
+        private val caller: Continuation<Any?>,
+        private val call: String,
+    ) : Continuation<Any?> {
+        override val context: CoroutineContext get() = caller.context
+
+        override fun resumeWith(result: Result<Any?>) {
+            ended(call)
+            caller.resumeWith(result)
+        }
+    }
+}

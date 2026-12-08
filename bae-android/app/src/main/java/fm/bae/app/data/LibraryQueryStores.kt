@@ -1,7 +1,9 @@
 package fm.bae.app.data
 
 import fm.bae.app.BaeLogger
+import fm.bae.screensubscription.ReadAnswerWait
 import fm.bae.screensubscription.ScreenSubscription
+import fm.bae.screensubscription.UnansweredReads
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.delay
@@ -58,6 +60,8 @@ internal val <Value> LiveQueryState<Value>.answer: Value?
  * the request the pane shows, [deactivate] ends it when the pane stops showing that item, and only a
  * value answering the request shown now reaches [state]. Two requests name the same item when
  * [sameItem] says so; moving between them keeps the last value until the new request's arrives.
+ * The [UnansweredReads] of [scope] counts each request until its value or a failure arrives, or
+ * the read ends.
  */
 internal class DetailQueryStore<Id, Value>(
     private val scope: CoroutineScope,
@@ -71,6 +75,7 @@ internal class DetailQueryStore<Id, Value>(
     private var parameter: Id? = null
     private var read: DetailRead<Id, Value>? = null
     private var deliveries: ScreenSubscription<DetailDelivery<Id, Value>>? = null
+    private val answer = ReadAnswerWait(scope.coroutineContext[UnansweredReads])
 
     fun activate(value: Id) {
         val shown = parameter
@@ -104,9 +109,11 @@ internal class DetailQueryStore<Id, Value>(
 
     private fun request(value: Id) {
         val current = read ?: openRead()
+        answer.ask()
         try {
             current.setId(value)
         } catch (error: BridgeException) {
+            answer.answer()
             mutableState.value = LiveQueryState.Failed(error)
         }
     }
@@ -122,12 +129,14 @@ internal class DetailQueryStore<Id, Value>(
     private fun deliver(delivery: DetailDelivery<Id, Value>) {
         val shown = parameter
         if (shown != null && delivery.id == shown) {
+            answer.answer()
             mutableState.value = LiveQueryState.Answered(delivery.value)
         }
     }
 
     private fun report(error: BridgeException) {
         if (parameter != null) {
+            answer.answer()
             mutableState.value = LiveQueryState.Failed(error)
         } else {
             // Nothing is shown to report it on; the read goes on.
@@ -136,6 +145,7 @@ internal class DetailQueryStore<Id, Value>(
     }
 
     private fun closeRead() {
+        answer.answer()
         deliveries?.stop()
         deliveries = null
         read = null
