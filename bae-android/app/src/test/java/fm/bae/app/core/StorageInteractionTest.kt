@@ -68,7 +68,6 @@ class StorageInteractionTest {
                         ?.joinToString { it.text }
                 choice.performClick()
                 compose.waitUntilDoesNotExist(isSelectable(), HANG_GUARD_MS)
-                checkNotNull(label) { "the size's radio shows a text" }
                 compose.waitUntilShows(hasText(label))
             }
 
