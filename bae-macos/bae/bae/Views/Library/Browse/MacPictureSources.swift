@@ -22,11 +22,14 @@ struct PictureSection<Tiles: View>: View {
             alignment: .leading,
             spacing: ThemeSpace.related + ThemeSpace.inline
         ) {
-            HStack(spacing: ThemeSpace.inline) {
-                title.themeText(.rowTitle)
+            // The board's heading: the title in the heading type and the
+            // count after it at the body's weight.
+            HStack(alignment: .firstTextBaseline, spacing: ThemeSpace.compact) {
+                title.themeText(.heading)
                 if let count {
                     Text(verbatim: count.formatted())
-                        .themeText(.detail)
+                        .themeText(.heading)
+                        .fontWeight(ThemeText.body.weight)
                         .foregroundStyle(Theme.textSecondary)
                 }
             }
