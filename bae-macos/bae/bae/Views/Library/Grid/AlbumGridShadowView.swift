@@ -3,65 +3,44 @@ import BaeKit
 import SwiftUI
 
 /// The shadow of the open album's detail panel (0 18px 28px on the board),
-/// drawn over the cards and headings and under the detail's slot, at that
-/// slot's frame. A slot's hosted
-/// view draws nothing outside its frame, so the grid draws the shadow beside
-/// the slot, where it follows the row's height on every frame while the
-/// slot's content stays clipped to the row.
+/// drawn over the cards and headings and under the detail's slot, around
+/// that slot's frame. A slot's hosted view draws nothing outside its frame,
+/// so the grid draws the shadow beside the slot. The view's layer shows the
+/// panel's stretchable shadow (`StretchableShadow.panel`), so the shadow
+/// follows the slot's frame on every frame of the slot's animation.
 final class AlbumGridShadowView: NSView {
-    /// The panel's shadow, on a sublayer: AppKit manages the shadow of a
-    /// layer-backed view's own layer (`NSView.shadow`) and resets what is
-    /// set on it.
-    private let face: CALayer = StillLayer.make()
-    /// Holds `face` and masks away the part of its shadow under the panel. A
-    /// detail that leaves fades its slot and this view each on its own, and
-    /// a shadow under the panel would show through the fading panel.
-    private let outside: CALayer = StillLayer.make()
-    private let cutout: CAShapeLayer = StillLayer.make()
-
     override init(frame: NSRect) {
         super.init(frame: frame)
         wantsLayer = true
-        face.shadowColor = NSColor(Theme.shadow).cgColor
-        face.shadowOpacity = 1
-        // A CSS blur of B is a Gaussian of deviation B / 2, which is the
-        // radius of a layer's shadow (`ShadowedFace` does the same).
-        face.shadowRadius = ThemeShadow.panelBlur / 2
-        face.shadowOffset = CGSize(width: 0, height: -ThemeShadow.panelOffset)
-        cutout.fillRule = .evenOdd
-        outside.mask = cutout
-        outside.addSublayer(face)
-        layer?.addSublayer(outside)
+        layerContentsRedrawPolicy = .onSetNeedsDisplay
     }
-
-    /// How far the shadow reaches past the panel: its offset, and three
-    /// deviations of its blur, past which a Gaussian draws nothing a pixel
-    /// shows.
-    private static let reach =
-        ThemeShadow.panelOffset + 3 * ThemeShadow.panelBlur / 2
 
     @available(*, unavailable)
     required init?(coder: NSCoder) { nil }
 
-    override func layout() {
-        super.layout()
-        // The shadow follows the slot's frame on the frame it changes, not on
-        // the layer's own animation.
-        let panel = CGPath(
-            roundedRect: bounds,
-            cornerWidth: ThemeRadius.panel,
-            cornerHeight: ThemeRadius.panel,
-            transform: nil
+    override var wantsUpdateLayer: Bool { true }
+
+    override func updateLayer() {
+        guard let layer, let scale = window?.backingScaleFactor else { return }
+        let color = NSColor(Theme.shadow).cgColor
+        let picture = StretchableShadow.panel.picture(
+            page: color,
+            color: color,
+            scale: scale
         )
-        outside.frame = bounds.insetBy(dx: -Self.reach, dy: -Self.reach)
-        face.frame = outside.bounds
-        var toPanel = CGAffineTransform(translationX: Self.reach, y: Self.reach)
-        face.shadowPath = panel.copy(using: &toPanel)
-        let area = CGMutablePath()
-        area.addRect(outside.bounds)
-        area.addPath(panel, transform: toPanel)
-        cutout.frame = outside.bounds
-        cutout.path = area
+        layer.contents = picture.image
+        layer.contentsScale = scale
+        layer.contentsCenter = picture.center
+    }
+
+    override func viewDidChangeBackingProperties() {
+        super.viewDidChangeBackingProperties()
+        needsDisplay = true
+    }
+
+    override func viewDidChangeEffectiveAppearance() {
+        super.viewDidChangeEffectiveAppearance()
+        needsDisplay = true
     }
 
     override func hitTest(_ point: NSPoint) -> NSView? { nil }
@@ -79,18 +58,24 @@ extension AlbumGridDocumentView {
             panelShadows[id] = nil
         }
         for (id, detail) in slots.compactMapValues(\.hosted) where id.isDetail {
-            let shadow = panelShadows[id] ?? AlbumGridShadowView()
-            if shadow.superview == nil {
-                addSubview(shadow)
-            }
-            panelShadows[id] = shadow
-            shadow.frame = detail.frame
+            let shadow = panelShadow(of: id)
+            shadow.frame = StretchableShadow.panel.frame(around: detail.frame)
             shadow.alphaValue = detail.alphaValue
             // A detail built again draws no panel until it has read its
             // album, and its shadow comes with the panel.
             shadow.isHidden = detail.reveal?.frame == nil
         }
         stackLayers()
+    }
+
+    /// The shadow of the detail slot `id`'s panel, made when the grid had
+    /// none.
+    func panelShadow(of id: AlbumGridCell.Identity) -> AlbumGridShadowView {
+        if let shadow = panelShadows[id] { return shadow }
+        let shadow = AlbumGridShadowView()
+        addSubview(shadow)
+        panelShadows[id] = shadow
+        return shadow
     }
 
     /// Stacks the document's views, from the bottom: the cards and headings,

@@ -282,13 +282,12 @@ extension MacAlbumTile {
         scale: CGFloat,
         hidden: Bool
     ) {
-        let picture = AlbumCardShadow.picture(
+        let picture = StretchableShadow.tile.picture(
             page: colors.page,
-            shadow: colors.shadow,
+            color: colors.shadow,
             scale: scale
         )
-        let room = AlbumCardShadow.room
-        coverShadow.frame = layout.cover.insetBy(dx: -room, dy: -room)
+        coverShadow.frame = StretchableShadow.tile.frame(around: layout.cover)
         coverShadow.contents = picture.image
         coverShadow.contentsScale = scale
         coverShadow.contentsCenter = picture.center
