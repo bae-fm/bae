@@ -124,6 +124,9 @@ private struct AlbumScreen: View {
     private var storage = DetailReadState<BridgeReleaseStorageBand>.reading
     @State
     private var storageReader: KeyedDetailReader<BridgeReleaseStorageBand, String>?
+    /// How far the page has scrolled, which only the bar's title reads.
+    @State
+    private var scroll = IosPageScroll()
 
     /// What the reads have answered, or why one failed.
     private var state: DetailReadState<AlbumPageValue> {
@@ -134,7 +137,7 @@ private struct AlbumScreen: View {
     }
 
     var body: some View {
-        IosDetailScreen(back: back) {
+        IosDetailScreen(back: back, subject: barSubject) {
             if case .read(let detail) = state {
                 AlbumOptionsMenu(
                     detail: detail,
@@ -172,6 +175,7 @@ private struct AlbumScreen: View {
                     detail: detail,
                     rating: shownRating(detail.head.rating),
                     storage: storage,
+                    scroll: scroll,
                     retryStorage: { storageReader?.retry() },
                     onPickRelease: onPickRelease,
                     focus: focus?.trackId,
@@ -220,6 +224,16 @@ private struct AlbumScreen: View {
             )
         }
         .countsLayout(countsBody)
+    }
+
+    /// The album in the bar, once the page has read it.
+    private var barSubject: IosBarSubject? {
+        guard case .read(let detail) = state else { return nil }
+        return IosBarSubject(
+            name: detail.head.album.title,
+            picture: .cover(detail.release.cover.map(ImageContent.libraryImage)),
+            scroll: scroll
+        )
     }
 
     /// The album's rating, with a heart the person chose in place of the

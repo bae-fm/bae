@@ -5,6 +5,8 @@ import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.RowScope
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.lazy.LazyListState
+import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import fm.bae.app.ui.components.AndroidTopBar
@@ -12,8 +14,10 @@ import fm.bae.app.ui.work.countsLayout
 
 /**
  * An album's, work's, person's or playlist's page: the back arrow in its bar, named [backLabel], with the page's own
- * [actions] at the end and, when it has them, its [titleContent] and a [tinted] bar, over [content], which fills the
- * height between them and carries its own padding, then the [nowPlayingBar].
+ * [actions] at the end and, when it has a [barSubject], its subject's picture and name in the bar as the header, the
+ * first item of the list that [listState] scrolls, goes under it. The bar takes a tint once the list has scrolled.
+ * The [content] fills the height between the bar and the [nowPlayingBar] and carries its own padding; it scrolls
+ * with the [listState] it is given.
  */
 @Composable
 internal fun AndroidDetailScreen(
@@ -21,20 +25,27 @@ internal fun AndroidDetailScreen(
     backLabel: String,
     nowPlayingBar: @Composable () -> Unit,
     modifier: Modifier = Modifier.fillMaxSize(),
-    titleContent: (@Composable () -> Unit)? = null,
-    tinted: () -> Boolean = { false },
+    barSubject: BarSubject? = null,
+    listState: LazyListState = rememberLazyListState(),
     actions: @Composable RowScope.() -> Unit = {},
-    content: @Composable ColumnScope.() -> Unit,
+    content: @Composable ColumnScope.(LazyListState) -> Unit,
 ) {
     Column(modifier = modifier.countsLayout("AndroidDetailScreen")) {
         AndroidTopBar(
             onBack = onBack,
             backLabel = backLabel,
-            titleContent = titleContent,
-            tinted = tinted,
+            titleContent =
+                if (barSubject != null &&
+                    listState != null
+                ) {
+                    ({ BarSubjectTitle(barSubject, rememberHeaderGone(listState)) })
+                } else {
+                    null
+                },
+            tinted = { listState.canScrollBackward },
             actions = actions,
         )
-        Column(modifier = Modifier.weight(1f).fillMaxWidth(), content = content)
+        Column(modifier = Modifier.weight(1f).fillMaxWidth()) { content(listState) }
         nowPlayingBar()
     }
 }

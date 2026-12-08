@@ -17,6 +17,8 @@ struct AlbumPage: View {
     let rating: BridgeAlbumRating
     /// The shown release's storage, which the transfer lines follow.
     let storage: DetailReadState<BridgeReleaseStorageBand>
+    /// Tells the bar's title how tall the head is.
+    let scroll: IosPageScroll
     /// Read the storage again after its read failed.
     let retryStorage: () -> Void
     /// Show the release `releaseId` names.
@@ -61,6 +63,7 @@ struct AlbumPage: View {
                         playback.playRelease(shown.id, nil, false)
                     }
                 }
+                .iosPageHeader(scroll)
                 switch storage {
                 case .read(let storage) where storage.showsTransferLines:
                     ReleaseTransferLines(releaseId: shown.id, storage: storage)

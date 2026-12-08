@@ -5,35 +5,35 @@ import SwiftUI
 /// button, named by the screen it goes back to (`back`), and the page's
 /// actions (`trailing`), such as More; the page's content, which scrolls; and
 /// the mini player over the foot (`nowPlaying`). Content that fills the
-/// page, such as a notice centred in it, takes `iosFillsScreen()`. A person's
-/// page names the person (`person`) to show in the bar, whose scroll object
+/// page, such as a notice centred in it, takes `iosFillsScreen()`. A page
+/// about one thing names it (`subject`) to show in the bar, whose scroll object
 /// this screen keeps up to date with how far the content has scrolled.
 struct IosDetailScreen<Trailing: View, Content: View, NowPlaying: View>: View {
     @CountsBody(IosDetailScreen.self)
     private var countsBody
 
     private let back: Text
-    private let person: IosBarPerson?
+    private let subject: IosBarSubject?
     private let trailing: Trailing
     private let content: Content
     private let nowPlaying: NowPlaying
 
     init(
         back: Text,
-        person: IosBarPerson? = nil,
+        subject: IosBarSubject? = nil,
         @ViewBuilder trailing: () -> Trailing,
         @ViewBuilder content: () -> Content,
         @ViewBuilder nowPlaying: () -> NowPlaying
     ) {
         self.back = back
-        self.person = person
+        self.subject = subject
         self.trailing = trailing()
         self.content = content()
         self.nowPlaying = nowPlaying()
     }
 
     var body: some View {
-        IosScreen(back: back, person: person) {
+        IosScreen(back: back, subject: subject) {
             trailing
         } content: {
             GeometryReader { page in
@@ -42,8 +42,8 @@ struct IosDetailScreen<Trailing: View, Content: View, NowPlaying: View>: View {
                         .frame(maxWidth: .infinity, alignment: .top)
                         .environment(\.iosScreenRemainingHeight, page.size.height)
                         .background {
-                            if let person {
-                                IosPersonScrollAnchor(scroll: person.scroll)
+                            if let subject {
+                                IosPageScrollAnchor(scroll: subject.scroll)
                             }
                         }
                 }

@@ -1,32 +1,21 @@
 package fm.bae.app.ui.library
 
 import android.content.Context
-import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.LazyListState
-import androidx.compose.foundation.lazy.rememberLazyListState
-import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
-import androidx.compose.runtime.State
 import androidx.compose.runtime.collectAsState
-import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
-import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalResources
 import androidx.compose.ui.platform.LocalUriHandler
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.text.style.TextOverflow
-import androidx.compose.ui.unit.dp
 import fm.bae.app.OpenLibrary
 import fm.bae.app.R
 import fm.bae.app.creditRoleText
@@ -35,8 +24,6 @@ import fm.bae.app.data.ListPageState
 import fm.bae.app.data.LiveValue
 import fm.bae.app.data.PersonSectionRequest
 import fm.bae.app.data.answer
-import fm.bae.app.ui.appearance.ThemeSpace
-import fm.bae.app.ui.appearance.ThemeText
 import fm.bae.app.ui.components.AndroidDialog
 import fm.bae.app.ui.components.DialogAction
 import fm.bae.app.ui.components.DialogParts
@@ -50,9 +37,6 @@ import uniffi.bae_bridge.BridgePersonHead
 import uniffi.bae_bridge.BridgePersonSection
 import uniffi.bae_bridge.BridgePersonSectionKind
 import uniffi.bae_bridge.BridgeWebLink
-
-/** The side of the small picture the bar shows once the header scrolls under it. */
-private val BAR_PICTURE = 28.dp
 
 /** A section whose whole list the person opened with See all, with the words that title the screen. */
 internal data class PersonSeeAll(
@@ -80,7 +64,6 @@ internal fun PersonScreen(
         session.libraryQueries.person.activate(personId)
         onDispose { session.libraryQueries.person.deactivate(personId) }
     }
-    val listState = rememberLazyListState()
     val head = query.answer
     var task by remember(personId) { mutableStateOf<ArtistTask>(ArtistTask.None) }
     if (head != null && task == ArtistTask.Editing) {
@@ -107,8 +90,7 @@ internal fun PersonScreen(
         onBack = onBack,
         backLabel = backLabel,
         nowPlayingBar = { AndroidNowPlayingBarContainer(session = session) },
-        titleContent = head?.let { shown -> { PersonBarTitle(shown, rememberHeaderGone(listState)) } },
-        tinted = { listState.canScrollBackward },
+        barSubject = head?.let { BarSubject(it.name, BarPicture.Round(it.picture)) },
         actions = {
             if (head != null) {
                 ArtistOptionsMenu(
@@ -117,7 +99,7 @@ internal fun PersonScreen(
                 )
             }
         },
-    ) {
+    ) { listState ->
         if (head != null) PersonTaskDialogs(session, head, task, onDone = { task = ArtistTask.None })
         DetailAnswer(
             query = query,
@@ -279,44 +261,6 @@ private fun rememberSectionShown(
     val failure = (store.state as? ListPageState.Failed)?.error
     return PersonSectionShown(section, title, failure, store::rowAt)
 }
-
-/**
- * The person's small picture and name in the bar, at a strength in step with how much of the header is gone: none
- * while the header shows whole, full once the header's picture and name are wholly gone.
- */
-@Composable
-internal fun PersonBarTitle(
-    head: BridgePersonHead,
-    strength: State<Float>,
-) {
-    Row(
-        modifier = Modifier.graphicsLayer { alpha = strength.value }.countsLayout("PersonBarTitle"),
-        horizontalArrangement = Arrangement.spacedBy(ThemeSpace.related),
-        verticalAlignment = Alignment.CenterVertically,
-    ) {
-        PersonPicture(picture = head.picture, size = BAR_PICTURE, modifier = Modifier.size(BAR_PICTURE))
-        Text(
-            text = head.name,
-            style = ThemeText.androidBarTitle.style,
-            maxLines = 1,
-            overflow = TextOverflow.Ellipsis,
-        )
-    }
-}
-
-/** How much of the page's header, its first item, has scrolled out of view: 0 whole, 1 wholly gone. */
-@Composable
-internal fun rememberHeaderGone(listState: LazyListState): State<Float> =
-    remember(listState) {
-        derivedStateOf {
-            val header = listState.layoutInfo.visibleItemsInfo.firstOrNull()
-            when {
-                listState.firstVisibleItemIndex > 0 -> 1f
-                header == null || header.size <= 0 -> 0f
-                else -> (listState.firstVisibleItemScrollOffset.toFloat() / header.size).coerceIn(0f, 1f)
-            }
-        }
-    }
 
 /** What the question a link to another site asks first says and offers: where the link goes, with Cancel and Open. */
 @Composable

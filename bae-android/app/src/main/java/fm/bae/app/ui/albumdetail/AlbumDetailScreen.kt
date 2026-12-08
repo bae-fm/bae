@@ -26,6 +26,8 @@ import fm.bae.app.ui.components.PageDeletionShown
 import fm.bae.app.ui.components.rememberPageDeletion
 import fm.bae.app.ui.components.rememberPositionColumnWidth
 import fm.bae.app.ui.library.AndroidDetailScreen
+import fm.bae.app.ui.library.BarPicture
+import fm.bae.app.ui.library.BarSubject
 import fm.bae.app.ui.library.TrackActions
 import fm.bae.app.ui.library.rememberTrackActions
 import fm.bae.app.ui.playback.AndroidNowPlayingBarContainer
@@ -67,6 +69,17 @@ private class KeptPage {
     var page: AlbumPage? = null
 }
 
+/** The page the album shows: the last page the reads answered while they answer another release. */
+@Composable
+private fun rememberShownPage(
+    albumId: String,
+    query: LiveQueryState<AlbumPage?>,
+): AlbumPage? {
+    val kept = remember(albumId) { KeptPage() }
+    if (query is LiveQueryState.Answered) kept.page = query.value
+    return if (query is LiveQueryState.Waiting) kept.page else query.answer
+}
+
 /**
  * Album detail: the head, with a menu of the releases when the album has several, the selected release's transfer
  * lines and tracks grouped by side, and under the last track the release's details, whose names and works
@@ -94,10 +107,7 @@ internal fun AlbumDetailScreen(
     val request =
         BridgeAlbumDetailRequest(albumId = albumId, chosenReleaseId = selectedReleaseId, trackId = requestedTrackId)
     val query = albumPageState(request, head, choices, release, trackList)
-    // Picking another release keeps the last page until the new release's reads answer.
-    val kept = remember(albumId) { KeptPage() }
-    if (query is LiveQueryState.Answered) kept.page = query.value
-    val detail = if (query is LiveQueryState.Waiting) kept.page else query.answer
+    val detail = rememberShownPage(albumId, query)
     val heart = rememberAlbumHeart(session, albumId)
     val deletion =
         rememberPageDeletion<BridgeAlbum>(session, "delete album $albumId", rememberScreenScope(), onBack) {
@@ -121,6 +131,7 @@ internal fun AlbumDetailScreen(
         onBack = onBack,
         backLabel = backLabel,
         nowPlayingBar = { AndroidNowPlayingBarContainer(session = session) },
+        barSubject = detail?.let { BarSubject(it.album.title, BarPicture.Cover(it.shownRelease.cover)) },
         actions = {
             if (loaded != null) {
                 AlbumBarActions(
@@ -136,12 +147,12 @@ internal fun AlbumDetailScreen(
                 )
             }
         },
-    ) {
+    ) { listState ->
         AlbumPageOverlays(deletion, unpin)
         if (rating && stars != null && loaded != null) {
             AlbumRatingSheet(rating = stars, onRate = loaded.callbacks.onRateAlbum, onDismiss = { rating = false })
         }
-        AlbumPageBody(session, loaded, reads, detailsOpens, albumDetailPlaceholder(query, loadError))
+        AlbumPageBody(session, loaded, reads, detailsOpens, listState, albumDetailPlaceholder(query, loadError))
     }
 }
 
@@ -166,13 +177,14 @@ private fun ColumnScope.AlbumPageBody(
     loaded: LoadedAlbum?,
     reads: ReleaseReads,
     detailsOpens: DetailsOpens,
+    listState: LazyListState,
     placeholder: AlbumDetailPlaceholder,
 ) {
     Box(modifier = Modifier.weight(1f).fillMaxWidth().countsLayout("AlbumPageBody")) {
         if (loaded == null) {
             AlbumDetailPlaceholderBox(placeholder = placeholder, onRetry = session.libraryQueries::retryAlbumPage)
         } else {
-            AlbumLoaded(session, loaded, reads, detailsOpens)
+            AlbumLoaded(session, loaded, reads, detailsOpens, listState)
         }
     }
 }
@@ -190,6 +202,7 @@ private fun AlbumLoaded(
     loaded: LoadedAlbum,
     reads: ReleaseReads,
     detailsOpens: DetailsOpens,
+    listState: LazyListState,
 ) {
     val nowPlaying by session.playback.nowPlaying.collectAsState()
     val isPlaying by session.playback.isPlaying.collectAsState()
@@ -207,6 +220,7 @@ private fun AlbumLoaded(
         details = reads.details,
         detailsOpens = detailsOpens,
         modifier = Modifier.countsLayout("AlbumLoaded"),
+        state = listState,
     )
 }
 

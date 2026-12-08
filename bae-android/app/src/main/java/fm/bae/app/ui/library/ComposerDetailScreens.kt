@@ -2,6 +2,7 @@ package fm.bae.app.ui.library
 
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.LazyListState
 import androidx.compose.foundation.lazy.items
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
@@ -12,6 +13,7 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import fm.bae.app.OpenLibrary
 import fm.bae.app.R
+import fm.bae.app.data.answer
 import fm.bae.app.metadataText
 import fm.bae.app.ui.components.AndroidLibraryRow
 import fm.bae.app.ui.components.AndroidTrackRow
@@ -44,6 +46,8 @@ internal fun WorkDetailScreen(
         onBack = onBack,
         backLabel = backLabel,
         nowPlayingBar = { AndroidNowPlayingBarContainer(session = session) },
+        barSubject = query.answer?.let { BarSubject(it.work.title, BarPicture.Cover(it.work.representativeCover)) },
+        listState = listState,
         modifier = modifier.countsLayout("WorkDetailScreen"),
     ) {
         DetailAnswer(
@@ -54,6 +58,7 @@ internal fun WorkDetailScreen(
         ) { detail ->
             WorkDetailContent(
                 detail = detail,
+                listState = listState,
                 track = track,
                 currentTrackId = { nowPlaying.value?.trackId },
                 onSelectWork = onSelectWork,
@@ -64,15 +69,16 @@ internal fun WorkDetailScreen(
 }
 
 @Composable
-private fun WorkDetailContent(
+internal fun WorkDetailContent(
     detail: BridgeWorkDetail,
+    listState: LazyListState,
     track: TrackActions,
     currentTrackId: () -> String?,
     onSelectWork: (String) -> Unit,
     onSelectAlbum: (String, String) -> Unit,
 ) {
     val context = LocalContext.current
-    LazyColumn(modifier = Modifier.fillMaxSize().countsLayout("WorkDetailContent")) {
+    LazyColumn(state = listState, modifier = Modifier.fillMaxSize().countsLayout("WorkDetailContent")) {
         item {
             AndroidLibraryRow(
                 title = detail.work.title,

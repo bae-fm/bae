@@ -430,6 +430,18 @@ direction, and for albums *Group by artist*), then *Shuffle library* and
 person's menu follows these controls. Screen readers name the back button
 of an album, artist, composer or playlist page opened from the library
 *Back to library*, and *Back* when the person opened the page elsewhere.
+On Android and iOS, the page of an album, a work, a person (an artist or a
+composer) or a playlist shows its subject in the bar as the page's header
+scrolls under it: the subject's small picture and its name, at a strength in
+step with how much of the header is gone, none while the header shows whole
+and full once the header's picture and name are wholly gone. The picture takes
+the shape the page's header draws it in: round for a person, the cover's
+rounded square for an album or a work, and the playlist's picture, one cover
+or four, for a playlist. A playlist with no cover has no picture, and its bar
+shows its name alone. A name too long for the bar ends in an ellipsis. On iOS
+the bar's title reads the page's scroll position itself, in UIKit, so no frame
+of the scroll runs a SwiftUI body. On Android the bar reads the scroll outside
+composition and takes the tint Material gives a bar once content is under it.
 On iOS, the system opens a bar's menu over its button, as a pull-down menu with a divider
 between groups and an item's icon before its words. The library's menu offers
 the same items as on Android, with no *Sort by* heading. On iOS, VoiceOver reads a page's bar from its leading edge: the back button,
@@ -949,10 +961,8 @@ mark of their own. An address of any other site also draws the globe.
 Wikipedia, Wikidata, Discogs and MusicBrainz links open at once; a link to any other site first asks "Open
 link?" and says "The link goes to" the address, with **Cancel** and **Open**. The
 page's menu (⋯ on a Mac and on iOS, ⋮ on Android) offers **Edit…** and
-**Merge…**. On iOS the bar shows the person's small picture and name as the
-header scrolls under it, at a strength in step with how much of the header is
-gone, full once the picture and the name are wholly gone; the bar's title reads the page's scroll position itself, in UIKit, so no frame of the scroll runs a SwiftUI body. On Android the bar
-does the same, with the tint Material gives a bar once content is under it.
+**Merge…**. On Android and iOS the bar shows the person's small round picture and
+name as the header scrolls under it (§2.1, *Browsing*).
 
 **Band membership.** A band's members and a person's bands are rows between
 two artists, each with what the member plays in the band (`person_members`).

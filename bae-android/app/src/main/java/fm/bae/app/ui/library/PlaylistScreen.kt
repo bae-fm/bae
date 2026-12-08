@@ -8,6 +8,7 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.LazyListState
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
@@ -77,7 +78,6 @@ internal fun PlaylistScreen(
         listOf(headQuery, entriesQuery)
             .firstNotNullOfOrNull { (it as? LiveQueryState.Failed)?.error }
             ?.let(context::displayError)
-    val retry = session.libraryQueries::retryPlaylist
     val scope = rememberScreenScope()
     val deletion =
         rememberPageDeletion<BridgePlaylistSummary>(session, "delete playlist $playlistId", scope, onBack) {
@@ -88,9 +88,10 @@ internal fun PlaylistScreen(
         onBack = onBack,
         backLabel = backLabel,
         nowPlayingBar = { AndroidNowPlayingBarContainer(session = session) },
+        barSubject = head?.summary?.barSubject(),
         actions = { if (head != null) PlaylistBarMenu(session, head.summary, deletion) { editing = true } },
         modifier = modifier.countsLayout("PlaylistScreen"),
-    ) {
+    ) { listState ->
         PageDeletionShown(deletion) { playlist, onConfirm, onDismiss ->
             DeletePlaylistDialog(name = playlist.name, onConfirm = onConfirm, onDismiss = onDismiss)
         }
@@ -100,14 +101,14 @@ internal fun PlaylistScreen(
         Box(modifier = Modifier.weight(1f).fillMaxWidth()) {
             when {
                 head != null && entries != null -> {
-                    PlaylistPage(session = session, head = head, entries = entries)
+                    PlaylistPage(session = session, head = head, entries = entries, listState = listState)
                 }
 
                 loadError != null -> {
                     AndroidNotice(
                         error = loadError,
                         look = NoticeLook.CENTERED,
-                        action = loadError.retryAction(onClick = retry),
+                        action = loadError.retryAction(onClick = session.libraryQueries::retryPlaylist),
                     )
                 }
 
@@ -158,12 +159,14 @@ internal fun PlaylistPage(
     session: OpenLibrary,
     head: BridgePlaylistHead,
     entries: BridgePlaylistEntries,
+    listState: LazyListState,
 ) {
     val playlistId = head.summary.id
     val nowPlaying = session.playback.nowPlaying.collectAsState()
     PlaylistContent(
         head = head,
         entries = entries,
+        listState = listState,
         actions =
             PlaylistEntryActions(
                 onPlay = { startPositionId -> session.playPlaylist(playlistId, startPositionId, shuffle = false) },
@@ -198,12 +201,12 @@ internal fun PlaylistContent(
     entries: BridgePlaylistEntries,
     actions: PlaylistEntryActions,
     modifier: Modifier = Modifier,
+    listState: LazyListState = rememberLazyListState(),
     currentTrackId: () -> String?,
 ) {
     val summary = head.summary
     val reorder = rememberPlaylistReorder(entries, actions.onMove)
     val latestReorder by rememberUpdatedState(reorder)
-    val listState = rememberLazyListState()
     val reorderState =
         rememberReorderableLazyListState(listState) { from, to ->
             // A step of the drag moves the rows on screen only; letting go writes the one move.

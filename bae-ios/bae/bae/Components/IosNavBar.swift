@@ -10,9 +10,10 @@ import UIKit
 /// no navigation stack pushed. `IosScreen` draws it when the screen has a
 /// title or a back button.
 ///
-/// A person's page shows the person (`person`) in the bar in the title's
-/// place: their small round picture and name, at the strength the person's
-/// `strength` gives, as the header scrolls under the bar.
+/// A page about one thing shows its subject (`subject`) in the bar in the
+/// title's place: its small picture, in the shape the page's header draws it,
+/// and its name, at the strength the page's scroll gives, as the header
+/// scrolls under the bar.
 ///
 /// bae draws its own because the system's bar draws the back button as a
 /// glyph alone on glass, where the design system's names where it goes.
@@ -23,7 +24,7 @@ struct IosNavBar<Trailing: View>: View {
     private let title: Text?
     private let isLarge: Bool
     private let back: Text?
-    private let person: IosBarPerson?
+    private let subject: IosBarSubject?
     private let trailing: Trailing
 
     @Environment(\.dismiss)
@@ -40,11 +41,11 @@ struct IosNavBar<Trailing: View>: View {
         _ title: Text?,
         large: Bool = false,
         back: Text? = nil,
-        person: IosBarPerson? = nil,
+        subject: IosBarSubject? = nil,
         @ViewBuilder trailing: () -> Trailing
     ) {
         self.title = title
-        self.person = person
+        self.subject = subject
         self.isLarge = large
         self.back = back
         self.trailing = trailing()
@@ -98,8 +99,8 @@ struct IosNavBar<Trailing: View>: View {
         .padding(.horizontal, ThemeSpace.related)
         .frame(height: Self.height)
         .overlay {
-            if let person {
-                IosBarPersonTitle(person: person)
+            if let subject {
+                IosBarSubjectTitle(subject: subject)
                     .accessibilitySortPriority(1)
                     .containerRelativeFrame(.horizontal) { width, _ in
                         width * Self.titleShare
@@ -124,15 +125,18 @@ struct IosNavBar<Trailing: View>: View {
     }
 }
 
-/// How far a person's page has scrolled and how tall its header is, which
-/// the bar's person title reads in UIKit: the title watches the page's scroll
-/// view and sets its own strength as the view scrolls, so no frame of the
-/// scroll reaches a SwiftUI view. The page's header writes its height, and
-/// the page's scroll view anchor writes the scroll view.
+/// How far a page about one thing has scrolled and how tall its header is,
+/// which the bar's subject title reads in UIKit: the title watches the page's
+/// scroll view and sets its own strength as the view scrolls, so no frame of
+/// the scroll reaches a SwiftUI view. The page's header writes its height
+/// (`iosPageHeader`), and the page's scroll view anchor writes the scroll
+/// view.
 @MainActor
-final class IosPersonScroll {
-    /// The page's scroll view, once the page has put it here.
-    var scrollView: UIScrollView? {
+final class IosPageScroll {
+    /// The page's scroll view, once the page has put it here. The scroll
+    /// view stays until it goes, though the anchor that named it leaves the
+    /// window with the row of a list that has scrolled away.
+    weak var scrollView: UIScrollView? {
         didSet {
             offsetObservation = scrollView?
                 .observe(\.contentOffset) { [weak self] _, _ in
@@ -161,28 +165,51 @@ final class IosPersonScroll {
     }
 }
 
-/// The person a person's page shows in its bar.
-struct IosBarPerson {
-    let name: String
-    let picture: ImageContent?
-    let scroll: IosPersonScroll
+extension View {
+    /// Tells the page's `scroll` how tall this header is.
+    func iosPageHeader(_ scroll: IosPageScroll) -> some View {
+        onGeometryChange(for: CGFloat.self) {
+            $0.size.height
+        } action: {
+            scroll.headerHeight = $0
+        }
+    }
 }
 
-/// The person's small picture and name, centred, at the strength of how much
+/// The picture a page's bar draws for its subject, in the shape the page's
+/// header draws it.
+enum IosBarPicture {
+    /// A person's round picture, an empty round tile for a person with none.
+    case round(ImageContent?)
+    /// An album's or a work's cover, a rounded square.
+    case cover(ImageContent?)
+    /// A playlist's picture: its one cover or the four covers as a square.
+    case playlist(BridgePlaylistCover)
+}
+
+/// What a page shows in its bar: the subject's name and, where it has one,
+/// its picture. A subject with no picture shows its name alone.
+struct IosBarSubject {
+    let name: String
+    let picture: IosBarPicture?
+    let scroll: IosPageScroll
+}
+
+/// The subject's small picture and name, centred, at the strength of how much
 /// of the page's header has scrolled away. The title's view controller sets
 /// its view's strength from the page's scroll, in UIKit, and its content is
 /// drawn once.
-private struct IosBarPersonTitle: UIViewControllerRepresentable {
-    let person: IosBarPerson
+private struct IosBarSubjectTitle: UIViewControllerRepresentable {
+    let subject: IosBarSubject
 
-    func makeUIViewController(context: Context) -> IosBarPersonTitleController {
-        let controller = IosBarPersonTitleController(scroll: person.scroll)
+    func makeUIViewController(context: Context) -> IosBarSubjectTitleController {
+        let controller = IosBarSubjectTitleController(scroll: subject.scroll)
         update(controller, context: context)
         return controller
     }
 
     func updateUIViewController(
-        _ controller: IosBarPersonTitleController,
+        _ controller: IosBarSubjectTitleController,
         context: Context
     ) {
         update(controller, context: context)
@@ -190,7 +217,7 @@ private struct IosBarPersonTitle: UIViewControllerRepresentable {
 
     func sizeThatFits(
         _ proposal: ProposedViewSize,
-        uiViewController controller: IosBarPersonTitleController,
+        uiViewController controller: IosBarSubjectTitleController,
         context _: Context
     ) -> CGSize? {
         controller.host.sizeThatFits(
@@ -201,44 +228,62 @@ private struct IosBarPersonTitle: UIViewControllerRepresentable {
         )
     }
 
-    private func update(_ controller: IosBarPersonTitleController, context: Context) {
-        controller.titleView.accessibilityLabel = person.name
+    private func update(_ controller: IosBarSubjectTitleController, context: Context) {
+        controller.titleView.accessibilityLabel = subject.name
+        controller.titleView.pictureWidth =
+            subject.picture == nil ? 0 : IosBarSubjectTitleContent.picture + ThemeSpace.related
         controller.host.show(
-            IosBarPersonTitleContent(person: person),
+            IosBarSubjectTitleContent(subject: subject),
             environment: context.environment
         )
     }
 }
 
-private struct IosBarPersonTitleContent: View {
-    @CountsBody(IosBarPersonTitleContent.self)
+private struct IosBarSubjectTitleContent: View {
+    @CountsBody(IosBarSubjectTitleContent.self)
     private var countsBody
 
-    let person: IosBarPerson
+    let subject: IosBarSubject
 
-    /// The side of the person's picture in the bar.
+    /// The side of the subject's picture in the bar.
     static var picture: CGFloat { 24 }
 
     var body: some View {
         // swiftlint:disable:next redundant_discardable_let
         let _ = countsBody
         HStack(spacing: ThemeSpace.related) {
-            Artwork(person.picture, round: true)
-                .frame(width: Self.picture, height: Self.picture)
-            Text(verbatim: person.name)
+            pictureView
+            Text(verbatim: subject.name)
                 .themeText(.heading)
                 .foregroundStyle(Theme.textPrimary)
                 .lineLimit(1)
         }
     }
+
+    @ViewBuilder
+    private var pictureView: some View {
+        switch subject.picture {
+        case .round(let picture):
+            Artwork(picture, round: true)
+                .frame(width: Self.picture, height: Self.picture)
+        case .cover(let cover):
+            Artwork(cover)
+                .frame(width: Self.picture, height: Self.picture)
+        case .playlist(let cover):
+            PlaylistPicture(cover)
+                .frame(width: Self.picture, height: Self.picture)
+        case nil:
+            EmptyView()
+        }
+    }
 }
 
-final class IosBarPersonTitleController: UIViewController {
+final class IosBarSubjectTitleController: UIViewController {
     let host = IosHostedContent()
-    let titleView = IosBarPersonTitleView()
-    private let scroll: IosPersonScroll
+    let titleView = IosBarSubjectTitleView()
+    private let scroll: IosPageScroll
 
-    init(scroll: IosPersonScroll) {
+    init(scroll: IosPageScroll) {
         self.scroll = scroll
         super.init(nibName: nil, bundle: nil)
     }
@@ -269,9 +314,12 @@ final class IosBarPersonTitleController: UIViewController {
     }
 }
 
-/// The title's view, which VoiceOver reads as one heading: the person's name,
+/// The title's view, which VoiceOver reads as one heading: the subject's name,
 /// framed where the name is drawn, beside the picture.
-final class IosBarPersonTitleView: UIView {
+final class IosBarSubjectTitleView: UIView {
+    /// The width the picture and the gap after it take, 0 for a name alone.
+    var pictureWidth: CGFloat = 0
+
     override init(frame: CGRect) {
         super.init(frame: frame)
         isUserInteractionEnabled = false
@@ -285,11 +333,10 @@ final class IosBarPersonTitleView: UIView {
 
     override var accessibilityFrame: CGRect {
         get {
-            let picture = IosBarPersonTitleContent.picture + ThemeSpace.related
             var name = bounds
-            name.size.width = max(0, bounds.width - picture)
+            name.size.width = max(0, bounds.width - pictureWidth)
             if effectiveUserInterfaceLayoutDirection == .leftToRight {
-                name.origin.x += picture
+                name.origin.x += pictureWidth
             }
             return UIAccessibility.convertToScreenCoordinates(name, in: self)
         }
@@ -297,10 +344,10 @@ final class IosBarPersonTitleView: UIView {
     }
 }
 
-/// A view in the page's scroll content that tells the page's `IosPersonScroll`
+/// A view in the page's scroll content that tells the page's `IosPageScroll`
 /// which scroll view the content is in.
-struct IosPersonScrollAnchor: UIViewRepresentable {
-    let scroll: IosPersonScroll
+struct IosPageScrollAnchor: UIViewRepresentable {
+    let scroll: IosPageScroll
 
     func makeUIView(context _: Context) -> Anchor {
         let anchor = Anchor()
@@ -313,20 +360,17 @@ struct IosPersonScrollAnchor: UIViewRepresentable {
     }
 
     final class Anchor: UIView {
-        var scroll: IosPersonScroll?
+        var scroll: IosPageScroll?
 
         override func didMoveToWindow() {
             super.didMoveToWindow()
-            guard window != nil else {
-                scroll?.scrollView = nil
-                return
-            }
+            guard window != nil else { return }
             var ancestor = superview
             while let view = ancestor, !(view is UIScrollView) {
                 ancestor = view.superview
             }
             guard let scrollView = ancestor as? UIScrollView else {
-                preconditionFailure("the person page's anchor is in the page's scroll view")
+                preconditionFailure("the page's anchor is in the page's scroll view")
             }
             scroll?.scrollView = scrollView
         }

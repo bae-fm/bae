@@ -98,21 +98,62 @@ final class ScrollAndDragTests: XCTestCase {
         // The page lists its first two albums, and grows as its reads land:
         // the drag starts once the second row shows.
         _ = try await screen.element(.button("Album 10"))
-        let before = try await screen.settledBodies(of: "IosBarPersonTitleContent")
+        let before = try await screen.settledBodies(of: "IosBarSubjectTitleContent")
 
         // The page is shorter than the screen, so the drag stretches it, and
         // it springs back once the finger lets go: the bar names the person
         // while the finger holds the header out of sight, its title drawn
         // whole and read by VoiceOver. The title is read as the drag leaves
         // it, before a layout that no finger holds springs the page back.
-        let title = try XCTUnwrap(screen.views(of: IosBarPersonTitleView.self).first)
+        let title = try XCTUnwrap(screen.views(of: IosBarSubjectTitleView.self).first)
         try await screen.scroll(drag(screen))
         try await screen.scroll(drag(screen))
         XCTAssertEqual(title.alpha, 1, "the bar shows the person's name")
         XCTAssertTrue(title.isAccessibilityElement, "VoiceOver reads the bar's title")
         XCTAssertEqual(title.accessibilityLabel, "Mara Quill")
 
-        let after = try await screen.settledBodies(of: "IosBarPersonTitleContent")
+        let after = try await screen.settledBodies(of: "IosBarSubjectTitleContent")
         XCTAssertEqual(after, before)
+    }
+
+    /// Scrolls the page under the bar, whose title shows `name` once the
+    /// header has gone and nothing before: the bar names the page's subject
+    /// at the end of the drags, drawn whole and read by VoiceOver.
+    @MainActor
+    private func assertBarShowsSubjectOnceHeaderIsGone(
+        _ screen: HostedScreen,
+        name: String
+    ) async throws {
+        let title = try XCTUnwrap(screen.views(of: IosBarSubjectTitleView.self).first)
+        XCTAssertEqual(title.alpha, 0, "the bar shows nothing while the header shows")
+        XCTAssertFalse(title.isAccessibilityElement)
+        for _ in 0..<4 {
+            try await screen.scroll(drag(screen))
+        }
+        XCTAssertEqual(title.alpha, 1, "the bar shows the subject once the header is gone")
+        XCTAssertTrue(title.isAccessibilityElement, "VoiceOver reads the bar's title")
+        XCTAssertEqual(title.accessibilityLabel, name)
+    }
+
+    /// An album's page shows the album in the bar once its header has
+    /// scrolled away, and nothing at the top.
+    @MainActor
+    func testAnAlbumPageShowsTheAlbumInTheBarOnceItsHeaderIsGone() async throws {
+        let screen = try await HostedScreen.library(for: self)
+        try await screen.tap(.button("Low Tide Hours, Mara Quill"))
+        _ = try await screen.element(.button(containing: "Harbor Lights"))
+        try await assertBarShowsSubjectOnceHeaderIsGone(screen, name: "Low Tide Hours")
+    }
+
+    /// A playlist's page shows the playlist in the bar once its header has
+    /// scrolled away, and nothing at the top.
+    @MainActor
+    func testAPlaylistPageShowsThePlaylistInTheBarOnceItsHeaderIsGone() async throws {
+        let screen = try await HostedScreen.library(for: self)
+        try await screen.tap(.button("Your menu"))
+        try await screen.tap(.button("Playlists"))
+        try await screen.tap(.button(starting: "Night Drive"))
+        _ = try await screen.element(.button("Playlist options"))
+        try await assertBarShowsSubjectOnceHeaderIsGone(screen, name: "Night Drive")
     }
 }

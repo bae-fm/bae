@@ -7,7 +7,7 @@ import SwiftUI
 /// and its source, then the page's `sections`, each a `Section` whose header
 /// is a pinned `IosListHeading`, and last the person's links as rows. `shown`
 /// is the text core says the page shows, nil until it has answered. The page
-/// writes its header's height to `scroll`, which the bar's person title
+/// writes its header's height to `scroll`, which the bar's subject title
 /// compares with how far the page has scrolled.
 struct IosPersonPage<Sections: View>: View {
     @CountsBody(IosPersonPage.self)
@@ -15,7 +15,7 @@ struct IosPersonPage<Sections: View>: View {
 
     private let head: BridgePersonHead
     private let shown: BridgePersonShownText?
-    private let scroll: IosPersonScroll
+    private let scroll: IosPageScroll
     private let openLink: (BridgeWebLink) -> Void
     private let sections: Sections
 
@@ -25,7 +25,7 @@ struct IosPersonPage<Sections: View>: View {
     init(
         head: BridgePersonHead,
         shown: BridgePersonShownText?,
-        scroll: IosPersonScroll,
+        scroll: IosPageScroll,
         openLink: @escaping (BridgeWebLink) -> Void,
         @ViewBuilder sections: () -> Sections
     ) {
@@ -83,11 +83,7 @@ struct IosPersonPage<Sections: View>: View {
         }
         .padding(.top, ThemeSpace.related)
         .padding(.horizontal, ThemeSpace.edge)
-        .onGeometryChange(for: CGFloat.self) {
-            $0.size.height
-        } action: {
-            scroll.headerHeight = $0
-        }
+        .iosPageHeader(scroll)
     }
 
     private func linkRow(_ link: BridgeWebLink) -> some View {

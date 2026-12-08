@@ -65,6 +65,9 @@ private struct PlaylistScreen: View {
     private var messages
     @Environment(\.dismiss)
     private var dismiss
+    /// How far the page has scrolled, which only the bar's title reads.
+    @State
+    private var scroll = IosPageScroll()
     @State
     private var editing = false
     @State
@@ -74,7 +77,7 @@ private struct PlaylistScreen: View {
     private var deleteFailure: DisplayError?
 
     var body: some View {
-        IosScreen(back: back) {
+        IosScreen(back: back, subject: barSubject) {
             if case .read(let head) = head {
                 menu(head.summary)
             }
@@ -134,6 +137,18 @@ private struct PlaylistScreen: View {
         .countsLayout(countsBody)
     }
 
+    /// The playlist in the bar, once the page has read it: with no picture
+    /// where the playlist has no cover.
+    private var barSubject: IosBarSubject? {
+        guard case .read(let head) = head else { return nil }
+        let picture: IosBarPicture? =
+            switch head.summary.cover {
+            case .single(nil): nil
+            case .single, .grid: .playlist(head.summary.cover)
+            }
+        return IosBarSubject(name: head.summary.name, picture: picture, scroll: scroll)
+    }
+
     private var deleteTitle: Text {
         if case .read(let head) = head {
             return Text("Delete \(head.summary.name)?")
@@ -156,7 +171,7 @@ private struct PlaylistScreen: View {
                 )
             }
         case .read(let entries):
-            PlaylistEntries(head: head, entries: entries, opener: opener) {
+            PlaylistEntries(head: head, entries: entries, opener: opener, scroll: scroll) {
                 deleteFailureNotice
             }
         }

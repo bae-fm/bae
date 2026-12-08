@@ -77,7 +77,7 @@ BODY_ONLY = {
         "its badge comes and goes with a transition of its own"
     ),
     f"{IOS}Components/IosFullPlayer.swift:IosFullPlayer": HOSTED_ROOT,
-    f"{IOS}Components/IosNavBar.swift:IosBarPersonTitleContent": HOSTED_ROOT,
+    f"{IOS}Components/IosNavBar.swift:IosBarSubjectTitleContent": HOSTED_ROOT,
     f"{IOS}Components/IosTrackMore.swift:IosTrackMenuItems": MENU_ITEMS,
     f"{IOS}Library/IosLibraryScreenContainer.swift:LibraryMoreMenu": MENU_ITEMS,
     f"{IOS}Library/TrackRow.swift:TrackRow": MOVING_ROW,

@@ -47,7 +47,7 @@ private struct PersonPage: View {
 
     /// How far the page has scrolled, which only the bar's title reads.
     @State
-    private var scroll = IosPersonScroll()
+    private var scroll = IosPageScroll()
     /// The link whose "Open link?" question waits for an answer.
     @State
     private var asked: BridgeWebLink?
@@ -65,7 +65,7 @@ private struct PersonPage: View {
     var body: some View {
         IosDetailScreen(
             back: back,
-            person: barPerson
+            subject: barSubject
         ) {
             if case .read = state {
                 IosMoreMenu {
@@ -115,11 +115,11 @@ private struct PersonPage: View {
     }
 
     /// The person in the bar, once the page has read its header.
-    private var barPerson: IosBarPerson? {
+    private var barSubject: IosBarSubject? {
         guard case .read(let head) = state else { return nil }
-        return IosBarPerson(
+        return IosBarSubject(
             name: head.name,
-            picture: head.picture.map(ImageContent.libraryImage),
+            picture: .round(head.picture.map(ImageContent.libraryImage)),
             scroll: scroll
         )
     }
@@ -189,7 +189,7 @@ private struct PersonPageReads: View {
     private var countsBody
 
     let head: BridgePersonHead
-    let scroll: IosPersonScroll
+    let scroll: IosPageScroll
     let openLink: (BridgeWebLink) -> Void
 
     @Environment(Library.self)

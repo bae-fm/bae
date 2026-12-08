@@ -18,6 +18,9 @@ struct PlaylistEntries<Notice: View>: View {
     let head: BridgePlaylistHead
     let entries: BridgePlaylistEntries
     let opener: TrackMenuOpener
+    /// Tells the bar's title how tall the head is, and which scroll view the
+    /// page is in.
+    let scroll: IosPageScroll
     let notice: Notice
 
     @Environment(Library.self)
@@ -34,11 +37,13 @@ struct PlaylistEntries<Notice: View>: View {
         head: BridgePlaylistHead,
         entries: BridgePlaylistEntries,
         opener: TrackMenuOpener,
+        scroll: IosPageScroll,
         @ViewBuilder notice: () -> Notice
     ) {
         self.head = head
         self.entries = entries
         self.opener = opener
+        self.scroll = scroll
         self.notice = notice()
     }
 
@@ -77,6 +82,8 @@ struct PlaylistEntries<Notice: View>: View {
             ) {
                 playback.playPlaylist(summary.id, nil, false)
             }
+            .iosPageHeader(scroll)
+            .background { IosPageScrollAnchor(scroll: scroll) }
         }
     }
 
