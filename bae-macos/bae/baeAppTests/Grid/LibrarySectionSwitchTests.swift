@@ -45,11 +45,15 @@ struct LibrarySectionSwitchTests {
             ) {
                 try run.press("Import", as: .tab)
             }
-            // The library is built again: its grid shows its first rows.
+            // The library is built again: its grid shows the open detail.
+            let openId = try run.albumId(of: first.title)
             let back = try await run.change(
                 settling:
-                    "the grid to show its first rows; the last of \(run.recording.passes().count) passes shows \(run.recording.cardRows().count) rows",
-                until: { run.recording.cardRows().count >= 2 }
+                    "the library to show the open detail; \(run.detailState())",
+                until: {
+                    run.target.uiStore.activeSection == .library
+                        && run.showsDetail(of: openId)
+                }
             ) {
                 try run.press("Library", as: .tab)
             }

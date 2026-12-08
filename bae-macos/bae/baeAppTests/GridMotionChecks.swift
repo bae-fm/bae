@@ -155,12 +155,19 @@ extension GridMotionChecks {
         )
         let placed = passes[first].slots
         return passes[(first + 1)..<rest]
-            .filter { pass in
-                pass.slots.contains { key, frame in
-                    placed[key].map { distance($0, frame) > 0.5 } ?? false
-                }
+            .compactMap { pass in
+                let moved = pass.slots
+                    .compactMap { key, frame -> String? in
+                        guard let from = placed[key],
+                            distance(from, frame) > 0.5
+                        else { return nil }
+                        return "\(key) \(from) to \(frame)"
+                    }
+                    .sorted()
+                guard !moved.isEmpty else { return nil }
+                return
+                    "\(step): a pass at \(at(pass)), \(Int((pass.time - began) * 1000)) ms in, moved \(moved.count) slots in the motion: \(moved.prefix(3).joined(separator: ", "))"
             }
-            .map { "\(step): a pass at \(at($0)) moved slots in the motion" }
             + ticks.filter { $0.began > began && $0.began < ended }
             .map {
                 "\(step): the clock ticked at \(String(format: "%.3f", $0.began)) in the motion"
