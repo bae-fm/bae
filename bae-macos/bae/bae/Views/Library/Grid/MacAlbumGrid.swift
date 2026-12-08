@@ -640,6 +640,9 @@ extension MacAlbumGrid {
             viewport.endRevealScroll()
             endReveal(of: reveal.albumId)
             uiStore.flashTrack(row.trackId)
+            #if DEBUG
+                UiTestEvent.trackRevealed.emit(to: motionRecorder)
+            #endif
             return
         }
         albumGridLogger.debug(

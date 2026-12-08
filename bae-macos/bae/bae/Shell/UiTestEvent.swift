@@ -15,6 +15,7 @@
     /// | `sidePaneClosed`   | the side pane came to rest closed             |
     /// | `sectionShown`     | a section of the main window showed           |
     /// | `scrollRested`     | a scroll of the grid came to rest             |
+    /// | `trackRevealed`    | a revealed track's row showed in full view    |
     enum UiTestEvent: Equatable, Sendable {
         case gridReady
         case detailOpened(albumId: String)
@@ -24,6 +25,7 @@
         case sidePaneClosed
         case sectionShown(section: String)
         case scrollRested
+        case trackRevealed
 
         /// Announces the event once the main loop has finished the pass that
         /// is running, so a test that wakes on it finds the pass the change
