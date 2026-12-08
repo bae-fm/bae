@@ -297,8 +297,21 @@
             }
         }
 
+        /// Whether the face lists sources, whose lines have details: the
+        /// board's source menu draws its face with a field's corners and no
+        /// edge.
+        private var listsSources: Bool {
+            level.entries.contains { entry in
+                guard case .item(let item) = entry else { return false }
+                return item.detail != nil
+            }
+        }
+
         private var face: some View {
-            scrolledLines
+            let corner =
+                listsSources ? ThemeRadius.field : MacMenuMetrics.cornerRadius
+            return
+                scrolledLines
                 .padding(MacMenuMetrics.padding)
                 .fixedSize()
                 // The shadow belongs to the face's shape alone: on the whole
@@ -306,14 +319,17 @@
                 // lines around it.
                 .background(
                     ShadowedFace(
-                        cornerRadius: MacMenuMetrics.cornerRadius,
+                        cornerRadius: corner,
                         blur: MacMenuMetrics.shadowBlur,
                         offset: MacMenuMetrics.shadowOffset
                     )
                 )
                 .overlay(
-                    RoundedRectangle(cornerRadius: MacMenuMetrics.cornerRadius)
-                        .strokeBorder(Theme.hairlineStrong, lineWidth: 1)
+                    RoundedRectangle(cornerRadius: corner)
+                        .strokeBorder(
+                            listsSources ? Color.clear : Theme.hairlineStrong,
+                            lineWidth: 1
+                        )
                 )
         }
 
