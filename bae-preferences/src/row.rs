@@ -395,12 +395,19 @@ pub fn subscribe_save_choice(
 /// edit at a time.
 #[derive(Clone)]
 pub struct PreferencesRow {
-    pub(crate) store: Store,
+    store: Store,
 }
 
 impl PreferencesRow {
     pub fn new(store: Store) -> Self {
         Self { store }
+    }
+
+    /// Hand the stored transfer limits to the open store, as opening it
+    /// does; this is what a change after open does.
+    pub(crate) async fn apply_transfer_limits(&self) -> Result<(), PreferencesError> {
+        self.store.set_transfer_limits(crate::preferences(&self.store).await?.transfer_limits());
+        Ok(())
     }
 
     /// Edit the preferences in one write. `edit` is handed the stored

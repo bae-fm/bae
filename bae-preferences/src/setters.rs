@@ -172,13 +172,6 @@ impl PreferencesRow {
         self.apply_transfer_limits().await
     }
 
-    /// Hand the stored transfer limits to the open store, as opening it
-    /// does; this is what a change after open does.
-    async fn apply_transfer_limits(&self) -> Result<(), PreferencesError> {
-        self.store.set_transfer_limits(crate::preferences(&self.store).await?.transfer_limits());
-        Ok(())
-    }
-
     /// Add `preset` after the other save presets, as
     /// [`crate::SaveSettings::add_save_preset`] allows.
     pub async fn add_save_preset(&self, preset: SavePreset) -> Result<(), PreferencesError> {
