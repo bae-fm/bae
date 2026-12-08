@@ -6,8 +6,10 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.lazy.LazyListState
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.semantics.SemanticsProperties
+import androidx.compose.ui.test.SemanticsMatcher
+import androidx.compose.ui.test.assert
 import androidx.compose.ui.test.assertIsDisplayed
-import androidx.compose.ui.test.assertIsNotDisplayed
 import androidx.compose.ui.test.junit4.v2.createComposeRule
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onRoot
@@ -49,6 +51,9 @@ class DetailBarTitleTest {
 
     private lateinit var counter: WorkCounter
 
+    /** The bar's title while the header shows: a screen reader skips it. */
+    private val readByNoOne = SemanticsMatcher.keyIsDefined(SemanticsProperties.InvisibleToUser)
+
     @Before
     fun startCounting() {
         counter = WorkCounter.start { compose.mainClock.currentTime }
@@ -84,7 +89,7 @@ class DetailBarTitleTest {
             }
         }
         compose.mainClock.advanceTimeBy(16)
-        compose.onNodeWithTag(BAR_SUBJECT_TAG).assertIsNotDisplayed()
+        compose.onNodeWithTag(BAR_SUBJECT_TAG).assert(readByNoOne)
         val composedAtTop = counter.compositions("BarSubjectTitle")
 
         compose.onRoot().performTouchInput { swipeUp(startY = height * 0.9f, endY = 0f) }
@@ -92,7 +97,7 @@ class DetailBarTitleTest {
         compose.mainClock.advanceTimeBy(500)
         compose.waitForIdle()
 
-        compose.onNodeWithTag(BAR_SUBJECT_TAG).assertIsDisplayed()
+        compose.onNodeWithTag(BAR_SUBJECT_TAG).assertIsDisplayed().assert(!readByNoOne)
         assertEquals(composedAtTop, counter.compositions("BarSubjectTitle"))
     }
 

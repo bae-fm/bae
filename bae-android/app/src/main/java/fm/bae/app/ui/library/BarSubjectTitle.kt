@@ -10,9 +10,12 @@ import androidx.compose.runtime.State
 import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
+import androidx.compose.ui.ExperimentalComposeUiApi
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.semantics.invisibleToUser
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import fm.bae.app.ui.appearance.ThemeRadius
@@ -71,6 +74,7 @@ internal fun BridgePlaylistSummary.barSubject(): BarSubject =
  * while the header shows whole, full once the header's picture and name are wholly gone. A subject with no picture
  * shows its name alone.
  */
+@OptIn(ExperimentalComposeUiApi::class)
 @Composable
 internal fun BarSubjectTitle(
     subject: BarSubject,
@@ -81,6 +85,8 @@ internal fun BarSubjectTitle(
             Modifier
                 .graphicsLayer { alpha = strength.value }
                 .testTag(BAR_SUBJECT_TAG)
+                // A screen reader reads the title only once the header has wholly gone, as on iOS.
+                .semantics { if (strength.value < 1f) invisibleToUser() }
                 .countsLayout("BarSubjectTitle"),
         horizontalArrangement = Arrangement.spacedBy(ThemeSpace.related),
         verticalAlignment = Alignment.CenterVertically,
