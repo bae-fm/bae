@@ -10,52 +10,26 @@ import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performTouchInput
 import fm.bae.app.BaeRobolectricTestRunner
-import fm.bae.app.BugReports
 import fm.bae.app.CoreAnswered
 import fm.bae.app.CoreWaits
 import fm.bae.app.LibraryListing
 import fm.bae.app.LocalBugReports
 import fm.bae.app.LocalCoreWaits
-import fm.bae.app.OpenLibrary
-import fm.bae.app.SessionStartSubscriptions
-import fm.bae.app.counting
 import fm.bae.app.data.ImageStore
-import fm.bae.app.data.LibraryOpenProgress
 import fm.bae.app.data.LocalImageStore
-import fm.bae.app.disposeOnMain
-import fm.bae.app.playback.AudioFocus
-import fm.bae.app.readsContext
-import fm.bae.app.testSession
 import fm.bae.app.ui.SessionActions
 import fm.bae.app.ui.TestTheme
 import fm.bae.app.ui.library.LibraryDestination
 import fm.bae.app.ui.library.LibraryDestinationScreen
 import fm.bae.app.ui.library.LibraryNavigator
-import kotlinx.coroutines.CoroutineScope
-import kotlinx.coroutines.Dispatchers
-import kotlinx.coroutines.SupervisorJob
-import kotlinx.coroutines.cancel
 import kotlinx.coroutines.flow.MutableStateFlow
-import kotlinx.coroutines.runBlocking
 import org.junit.After
-import org.junit.Assert.assertEquals
 import org.junit.Before
 import org.junit.Rule
 import org.junit.Test
 import org.junit.rules.TemporaryFolder
 import org.junit.runner.RunWith
-import org.robolectric.RuntimeEnvironment
 import org.robolectric.annotation.Config
-import uniffi.bae_bridge.BridgeAppDir
-import uniffi.bae_bridge.BridgeBugReporter
-import uniffi.bae_bridge.BridgeDiagnostics
-import uniffi.bae_bridge.BridgeDiagnosticsConfig
-import uniffi.bae_bridge.BridgeHost
-import uniffi.bae_bridge.BridgeLibrarySetup
-import uniffi.bae_bridge.configureDiagnostics
-import uniffi.bae_bridge.initAppOnFixture
-import uniffi.bae_bridge.setTemporaryDirectory
-import java.io.File
 
 /**
  * A playlist entry the person removes through its menu is gone from the playlist once the app settles, over a library
@@ -71,54 +45,18 @@ class PlaylistEntryRemovedOnCoreTest {
     @get:Rule
     val folder = TemporaryFolder()
 
-    /** The bugs core reported, which a test that passes has none of. */
-    private val coreBugs = mutableListOf<String>()
     private val waits = CoreWaits()
-    private lateinit var diagnostics: BridgeDiagnostics
-    private lateinit var host: BridgeHost
-    private lateinit var scope: CoroutineScope
-    private lateinit var session: OpenLibrary
+    private lateinit var library: LibraryOnCore
+    private val session get() = library.session
 
     @Before
     fun openTheLibrary() {
-        val context = RuntimeEnvironment.getApplication()
-        diagnostics = configureDiagnostics(BridgeDiagnosticsConfig.Disabled, RecordingBugReporter(coreBugs))
-        setTemporaryDirectory(folder.newFolder("cache").absolutePath)
-        host = BridgeHost(diagnostics, BridgeAppDir(folder.newFolder("home").absolutePath), AudioFocus(context))
-        val libraryId =
-            runBlocking {
-                host.createLibrary(null, "Test Person", "Test Phone", BridgeLibrarySetup(host)).use { it.libraryId() }
-            }
-        val fixture = File(folder.root, "library.json").apply { writeText(FIXTURE) }
-        scope = CoroutineScope(SupervisorJob() + Dispatchers.Main.immediate + waits.readsContext)
-        val bugs = BugReports()
-        val handle =
-            LibraryOpenProgress(host, scope, bugs).use { progress ->
-                initAppOnFixture(libraryId, false, fixture.absolutePath, host, progress.opening)
-            }
-        val counted = waits.counting(handle)
-        val started = runBlocking { SessionStartSubscriptions.start(counted) }
-        session =
-            testSession(
-                libraryId = libraryId,
-                appHandle = counted,
-                diagnostics = diagnostics,
-                stores = started.stores(),
-                scope = scope,
-                bugs = bugs,
-            )
-        session.wireUp(scope, started)
+        library = LibraryOnCore(folder, FIXTURE, waits)
         compose.registerIdlingResource(CoreAnswered(waits))
     }
 
     @After
-    fun closeTheLibrary() {
-        session.disposeOnMain(scope)
-        scope.cancel()
-        host.close()
-        diagnostics.close()
-        assertEquals(emptyList<String>(), coreBugs)
-    }
+    fun closeTheLibrary() = library.close()
 
     @Test
     fun aRemovedEntryIsGoneOnceTheAppSettles() {
@@ -159,18 +97,6 @@ class PlaylistEntryRemovedOnCoreTest {
             }
         }
         compose.waitForIdle()
-    }
-
-    /** Keeps each bug core reports in [bugs]. */
-    private class RecordingBugReporter(
-        private val bugs: MutableList<String>,
-    ) : BridgeBugReporter {
-        override fun report(
-            operation: String,
-            detail: String,
-        ) {
-            synchronized(bugs) { bugs += "$operation: $detail" }
-        }
     }
 
     private val noActions =
