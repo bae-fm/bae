@@ -375,6 +375,27 @@ enum class Interaction {
 
     /** Go to album in a play's menu opens the album of its track. */
     OPEN_PLAY_ALBUM_FROM_MENU,
+
+    /** A tap on Next plays the next track. */
+    NEXT_TRACK,
+
+    /** A tap on Previous, soon after a track began, plays the track before it. */
+    PREVIOUS_TRACK,
+
+    /** A tap on the playing track in the bar opens the full player. */
+    OPEN_FULL_PLAYER,
+
+    /** A tap on Collapse closes the full player. */
+    COLLAPSE_FULL_PLAYER,
+
+    /** A tap on Queue in the bar opens the queue. */
+    OPEN_QUEUE,
+
+    /** A tap on a queued track plays it and closes the queue. */
+    SKIP_TO_QUEUE_ENTRY,
+
+    /** Remove from queue in a queued track's menu takes the track out of the queue. */
+    REMOVE_FROM_QUEUE,
 }
 
 /**
