@@ -3,6 +3,8 @@ import BaeKit
 import SwiftUI
 import os.log
 
+let albumGridMotionLogger = Logger.bae("AlbumGridMotion")
+
 /// The change that a layout pass starts: where the slots stood, and the
 /// springs the pass adds as it places each slot where the change ends.
 struct AlbumGridSpringStart {
@@ -247,10 +249,18 @@ extension AlbumGridDocumentView {
     ) {
         // The side pane's toggle begins its springs with the pane's, which
         // the window sets once everything it moves has been laid out.
-        let begin =
-            start.old.kind == .pane
-            ? sidePane?.beginTime() ?? CACurrentMediaTime()
-            : CACurrentMediaTime()
+        let begin: CFTimeInterval
+        switch start.old.kind {
+        case .own:
+            begin = CACurrentMediaTime()
+        case .pane:
+            guard let sidePane else {
+                preconditionFailure(
+                    "the grid began a side pane motion with no side pane"
+                )
+            }
+            begin = sidePane.beginTime()
+        }
         let motion = AlbumGridSpringMotion(
             id: nextSpringId,
             spring: start.old.kind.spring,

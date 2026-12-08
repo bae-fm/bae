@@ -40,6 +40,11 @@ final class MacMainWindowLayoutView: NSView {
     private var laidOutShown: Bool?
     /// How many of the pane's springs have not ended.
     private var paneSprings = 0
+    /// Whether the section follows the pane's layer frame by frame in the
+    /// slide that runs: decided when the slide starts, by whether the content
+    /// area has a view that moves on the compositor, so a section that
+    /// mounts mid-slide does not change how the slide runs.
+    private var slideFollows = false
     /// The display link that sets the section's width on each frame of the
     /// slide, while a section that is not on the compositor needs it.
     private var follower: (link: CADisplayLink, target: LinkTarget)?
@@ -106,6 +111,7 @@ final class MacMainWindowLayoutView: NSView {
         if toggled {
             motion.toggled()
             paneSprings += 1
+            slideFollows = !motion.contentMovesOnCompositor
         }
         applyRoots(parts)
         let width = bounds.width
@@ -119,7 +125,7 @@ final class MacMainWindowLayoutView: NSView {
         // The window lays out for where the pane ends. A section that is not
         // on the compositor follows the pane's layer frame by frame.
         let paneX = sidePaneShown ? width - MacSidePaneLayout.width : width
-        let follows = paneSprings > 0 && !motion.contentMovesOnCompositor
+        let follows = paneSprings > 0 && slideFollows
         let contentWidth = follows ? min(width, shownPaneX) : paneX
         let wasPaneX = queuePanel.frame.minX
 
@@ -174,6 +180,10 @@ final class MacMainWindowLayoutView: NSView {
                 key: "side pane \(motion.serial)"
             )
         CATransaction.commit()
+        #if DEBUG
+            recorder?.paneBegan(at: begin)
+            UiTestEvent.sidePaneMoved.emit(to: recorder)
+        #endif
     }
 
     /// One of the pane's springs has ended; once none is left the pane is at

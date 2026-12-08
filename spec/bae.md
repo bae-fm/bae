@@ -590,17 +590,18 @@ every frame.
 **The side pane's slide.** When the person opens or closes the side pane, the
 window lays itself out once, for where the pane ends, and the pane's motion is a
 spring that begins at one time for the pane and for every part of the content
-area that moves with it on the compositor, so that no frame of the slide lays
-the window out. The album grid's cards, heading and scroll view are such parts.
-Every other screen in the content area (Import, the artists and composers lists,
-a person's page, the other sections) follows the slide with no jump. A part of
-such a screen that moves, or that changes size and is a plain layer that Core
-Animation draws itself, such as a fill, divider, border or box, moves on the
-pane's spring on the compositor, its size as a layer size. A part that SwiftUI
-draws and that cannot be a plain layer, and text whose line breaks or
-truncation change with the width, lays out on the main thread on each frame of
-the slide. The page's background shows in the space the pane has still to cover
-while it opens.
+area that moves with it on the compositor. The album grid's cards, heading and
+scroll view are such parts, and no frame of the slide lays the window out while
+the grid is the section. Every other screen in the content area (Import, the
+artists and composers lists, a person's page, the other sections) follows the
+slide with no jump: SwiftUI draws its parts, and no part of them is a plain
+layer that Core Animation draws itself, so the window gives such a section its
+width on each frame of the slide, from where the pane stands, and SwiftUI lays
+the section out on the main thread on each of those frames. A plain layer on
+such a screen that moves or changes size, such as a fill, divider, border or
+box, moves on the pane's spring on the compositor, its size as a layer size.
+The page's background shows in the space the pane has still to cover while it
+opens.
 
 The album grid keeps an open album's detail associated with the entry the person
 opened. When the grid groups by artist, the association uses that artist's

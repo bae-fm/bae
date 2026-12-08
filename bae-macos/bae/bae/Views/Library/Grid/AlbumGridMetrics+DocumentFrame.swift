@@ -1,9 +1,4 @@
-import AppKit
-import BaeKit
-import SwiftUI
-import os.log
-
-let albumGridMotionLogger = Logger.bae("AlbumGridMotion")
+import CoreGraphics
 
 extension AlbumGridMetrics {
     /// Where the rows' `frame` stands in the grid's document.

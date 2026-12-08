@@ -53,6 +53,8 @@
         @ObservationIgnored
         private var storedTicks: [Tick] = []
         @ObservationIgnored
+        private var storedPaneBegins: [CFTimeInterval] = []
+        @ObservationIgnored
         private var storedEvents: [Announcement] = []
         @ObservationIgnored
         private var storedFrames: [Frame] = []
@@ -97,6 +99,13 @@
         var samples: [Sample] {
             access(keyPath: \.samples)
             return storedSamples
+        }
+
+        /// When each of the side pane's springs began, on
+        /// `CACurrentMediaTime`'s clock.
+        var paneBegins: [CFTimeInterval] {
+            access(keyPath: \.paneBegins)
+            return storedPaneBegins
         }
 
         /// The ticks of the window's clock so far, one for each callback of
@@ -254,6 +263,13 @@
                 frame: frame
             )
             withMutation(keyPath: \.ticks) { storedTicks.append(tick) }
+        }
+
+        /// Records that a side pane spring began at `time`.
+        func paneBegan(at time: CFTimeInterval) {
+            withMutation(keyPath: \.paneBegins) {
+                storedPaneBegins.append(time)
+            }
         }
 
         /// Records which title an album's cards show.

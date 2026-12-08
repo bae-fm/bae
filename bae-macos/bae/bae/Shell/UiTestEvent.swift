@@ -11,6 +11,7 @@
     /// | `detailOpened`     | a detail opened under its card                |
     /// | `detailClosed`     | a detail closed                               |
     /// | `detailSwitched`   | the open detail now shows this album          |
+    /// | `sidePaneMoved`    | the side pane's spring began, which the recorder times |
     /// | `sidePaneOpened`   | the side pane came to rest open               |
     /// | `sidePaneClosed`   | the side pane came to rest closed             |
     /// | `sectionShown`     | a section of the main window showed           |
@@ -21,6 +22,7 @@
         case detailOpened(albumId: String)
         case detailClosed(albumId: String)
         case detailSwitched(albumId: String)
+        case sidePaneMoved
         case sidePaneOpened
         case sidePaneClosed
         case sectionShown(section: String)

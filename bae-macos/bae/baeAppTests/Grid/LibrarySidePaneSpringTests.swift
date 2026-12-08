@@ -19,29 +19,25 @@ struct LibrarySidePaneSpringTests {
     @Test("A toggle begins the pane's and the grid's springs together")
     func oneBeginTime() async throws {
         try await GridWindow.open(.landscape) { run in
-            try run.press("Queue")
-            try await Self.until("the pane's spring and the grid's") {
-                !Self.springs(in: run.window, named: "side pane")
-                    .isEmpty
-                    && !Self.springs(in: run.window, named: "grid motion")
-                        .isEmpty
+            let recording = run.recording
+            let mark = recording.mark()
+            let change = try await run.change(expecting: .sidePaneOpened) {
+                try run.press("Queue")
             }
-            let pane = Self.springs(in: run.window, named: "side pane")
-            let grid = Self.springs(in: run.window, named: "grid motion")
-            let begin = try #require(pane.first).beginTime
-            let apart = (pane + grid)
-                .filter { abs($0.beginTime - begin) > 1e-6 }
-            #expect(
-                apart.isEmpty,
-                "\(apart.count) of \(pane.count + grid.count) springs begin at another time than the pane's"
+            try await recording.waitFor(.sidePaneMoved, since: mark)
+            let pane = try #require(run.recorder.paneBegins.last)
+            let grid = try #require(
+                change.passes.compactMap(\.spring).first,
+                "the grid's pass started no spring"
             )
             #expect(
-                run.recording.ticks().isEmpty,
+                grid.start == pane,
+                "the grid's springs begin at \(grid.start), the pane's at \(pane)"
+            )
+            #expect(
+                recording.ticks().isEmpty,
                 "the window ticked a clock while the pane moved"
             )
-            try await Self.until("the pane to rest") {
-                Self.springs(in: run.window, named: "side pane").isEmpty
-            }
         }
     }
 
@@ -51,17 +47,15 @@ struct LibrarySidePaneSpringTests {
     )
     func turnsFromWhereItStands(size: GridWindowSize) async throws {
         try await GridWindow.open(size) { run in
+            let recording = run.recording
+            let mark = recording.mark()
             try run.press("Queue")
-            try await Self.until("the pane's spring") {
-                !Self.springs(in: run.window, named: "side pane").isEmpty
-            }
-            let begin = try #require(
-                Self.springs(in: run.window, named: "side pane").first
-            )
-            .beginTime
-            // Partway: the spring has run for a fifth of its time.
-            try await Self.until("the pane to be partway") {
-                CACurrentMediaTime() > begin + 0.05
+            try await recording.waitFor(.sidePaneMoved, since: mark)
+            let begin = try #require(run.recorder.paneBegins.last)
+            // Partway: the spring has run for a fifth of its time, which the
+            // grid's samples show.
+            try await Wait.until("a sample partway through the spring") {
+                recording.samples().contains { $0.time > begin + 0.05 }
             }
             let change = try await run.change(expecting: .sidePaneClosed) {
                 try run.press("Queue")
@@ -92,36 +86,5 @@ struct LibrarySidePaneSpringTests {
                             : nil
                     }
             }
-    }
-
-    /// The animations of the layers of the views under `window`'s content
-    /// whose key starts with `name`.
-    private static func springs(in window: NSWindow, named name: String)
-        -> [CAAnimation]
-    {
-        func animations(under view: NSView) -> [CAAnimation] {
-            let own = (view.layer?.animationKeys() ?? [])
-                .filter { $0.hasPrefix(name) }
-                .compactMap { view.layer?.animation(forKey: $0) }
-            return own + view.subviews.flatMap { animations(under: $0) }
-        }
-        return window.contentView.map { animations(under: $0) } ?? []
-    }
-
-    /// Returns once `condition` holds, read on every turn of the run loop:
-    /// the compositor's animations post no notice that a wait could listen
-    /// for. Throws when `seconds` pass first.
-    private static func until(
-        _ what: String,
-        within seconds: Double = 5,
-        _ condition: @MainActor () -> Bool
-    ) async throws {
-        let deadline = ContinuousClock.now.advanced(by: .seconds(seconds))
-        while !condition() {
-            if ContinuousClock.now >= deadline {
-                throw Wait.Overdue(what: what, seconds: seconds)
-            }
-            try await Task.sleep(for: .milliseconds(2))
-        }
     }
 }
