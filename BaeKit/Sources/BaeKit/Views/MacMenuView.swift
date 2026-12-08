@@ -397,66 +397,6 @@
             }
         }
 
-        /// A line's title, with its detail under it when it has one. A
-        /// line with a detail sets both in detail type, its title at a row
-        /// title's weight, as the board's source menu does.
-        @ViewBuilder
-        private func words(
-            _ title: String,
-            _ detail: MacMenuDetail?,
-            detailColor: Color
-        ) -> some View {
-            if let detail {
-                VStack(alignment: .leading, spacing: ThemeSpace.line) {
-                    Text(verbatim: title)
-                        .lineLimit(1)
-                        .themeText(.detail)
-                        .fontWeight(ThemeText.rowTitle.weight)
-                    detailLine(detail)
-                        .themeText(.detail, line: .body)
-                        .foregroundStyle(detailColor)
-                }
-            }
-            else {
-                Text(verbatim: title)
-                    .lineLimit(1)
-            }
-        }
-
-        @ViewBuilder
-        private func detailLine(_ detail: MacMenuDetail) -> some View {
-            switch detail {
-            case .text(let words):
-                // A value wraps within the board's menu width and ends in an
-                // ellipsis after four lines.
-                Text(verbatim: words)
-                    .lineLimit(MacMenuMetrics.detailLines)
-                    .frame(
-                        maxWidth: MacMenuMetrics.detailTextWidth,
-                        alignment: .leading
-                    )
-            case .spinner:
-                MacSpinner()
-                    .padding(.vertical, ThemeSpace.inline)
-            }
-        }
-
-        /// The check of a checked line, `down` from the line's top; an
-        /// unchecked line keeps its room. A stack, which keeps its width with
-        /// no mark in it: an empty view drawn with a frame takes no room, and
-        /// the words of unchecked lines would sit left of the checked line's.
-        private func mark(_ checked: Bool, beside down: CGFloat) -> some View {
-            ZStack {
-                if checked {
-                    Image(systemName: "checkmark")
-                        .themeIcon(.chip)
-                }
-            }
-            .frame(width: MacMenuMetrics.markWidth)
-            .padding(.top, down)
-            .accessibilityHidden(true)
-        }
-
         private func row(
             _ index: Int,
             title: String,
@@ -533,6 +473,69 @@
                 .onTapGesture { if !disabled { pick(index) } }
                 .accessibilityHidden(true)
             }
+        }
+    }
+
+    /// The parts of a line that read nothing of the face's state.
+    extension MacMenuFace {
+        /// A line's title, with its detail under it when it has one. A
+        /// line with a detail sets both in detail type, its title at a row
+        /// title's weight, as the board's source menu does.
+        @ViewBuilder
+        private func words(
+            _ title: String,
+            _ detail: MacMenuDetail?,
+            detailColor: Color
+        ) -> some View {
+            if let detail {
+                VStack(alignment: .leading, spacing: ThemeSpace.line) {
+                    Text(verbatim: title)
+                        .lineLimit(1)
+                        .themeText(.detail)
+                        .fontWeight(ThemeText.rowTitle.weight)
+                    detailLine(detail)
+                        .themeText(.detail, line: .body)
+                        .foregroundStyle(detailColor)
+                }
+            }
+            else {
+                Text(verbatim: title)
+                    .lineLimit(1)
+            }
+        }
+
+        @ViewBuilder
+        private func detailLine(_ detail: MacMenuDetail) -> some View {
+            switch detail {
+            case .text(let words):
+                // A value wraps within the board's menu width and ends in an
+                // ellipsis after four lines.
+                Text(verbatim: words)
+                    .lineLimit(MacMenuMetrics.detailLines)
+                    .frame(
+                        maxWidth: MacMenuMetrics.detailTextWidth,
+                        alignment: .leading
+                    )
+            case .spinner:
+                MacSpinner()
+                    .padding(.vertical, ThemeSpace.inline)
+            }
+        }
+
+        /// The check of a checked line, `down` from the line's top; an
+        /// unchecked line keeps its room. A stack, which keeps its width with
+        /// no mark in it: an empty view drawn with a frame takes no room, and
+        /// the words of unchecked lines would sit left of the checked line's.
+        private func mark(_ checked: Bool, beside down: CGFloat) -> some View {
+            ZStack {
+                if checked {
+                    Image(systemName: "checkmark")
+                        .themeIcon(.chip)
+                }
+            }
+            .frame(width: MacMenuMetrics.markWidth)
+            .padding(.top, down)
+            .accessibilityHidden(true)
         }
     }
 
