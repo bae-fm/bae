@@ -183,6 +183,7 @@ impl ReleaseEditor {
                 part,
                 self.closing.child_token(),
                 self.diagnostics.bug_sink(),
+                self.store.unreturned_results(),
             ),
             |_read, part| part,
         )
