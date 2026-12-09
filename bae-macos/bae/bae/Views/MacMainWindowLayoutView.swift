@@ -56,6 +56,9 @@ final class MacMainWindowLayoutView: NSView {
     /// last.
     private var rootsApplied = false
     private var appliedPaneMounted: Bool?
+    /// Whether the pane, which opens from closed, waits for the slide's
+    /// first frame to mount its content.
+    private var paneMountWaits = false
 
     override init(frame: NSRect) {
         super.init(frame: frame)
@@ -80,14 +83,13 @@ final class MacMainWindowLayoutView: NSView {
     required init?(coder: NSCoder) { nil }
 
     /// Takes the parts, what reads whether the side pane is open, and the
-    /// page's colour, which shows in the space the pane has still to cover
-    /// while it opens. The window reads the pane's state in its own layout,
+    /// colours the window draws itself. The window reads the pane's state in its own layout,
     /// so that a toggle gives no hosting view a new root: a change of the
     /// pane starts its motion in the next layout.
     func take(
         _ parts: MacMainWindowParts,
         showSidePane: @escaping () -> Bool,
-        pageColor: CGColor,
+        colors: MacMainWindowColors,
         hosted: HostedEnvironment,
         recorder: MotionRecorderHandle?
     ) {
@@ -96,7 +98,8 @@ final class MacMainWindowLayoutView: NSView {
         self.recorder = recorder
         showsSidePane = showSidePane
         followsSidePane = false
-        layer?.backgroundColor = pageColor
+        layer?.backgroundColor = colors.page
+        queuePanel.layer?.backgroundColor = colors.pane
         rootsApplied = false
         appliedPaneMounted = nil
         needsLayout = true
@@ -136,7 +139,7 @@ final class MacMainWindowLayoutView: NSView {
             paneSprings += 1
             slideFollows = !motion.contentMovesOnCompositor
         }
-        applyRoots(parts)
+        applyRoots(parts, opening: toggled && sidePaneShown)
         let width = bounds.width
         let titleHeight = titleHeight ?? titleBar.fittingSize.height
         self.titleHeight = titleHeight
@@ -172,10 +175,9 @@ final class MacMainWindowLayoutView: NSView {
             height: barHeight
         )
         // The hosting views lay their SwiftUI roots out at their new sizes
-        // before the next commit. The pane, whose first layout mounts its
-        // root, and the bars come before the section, so that the section's
-        // layout, which the begin time follows, is the last that can run
-        // long.
+        // before the next commit. The pane and the bars come before the
+        // section, so that the section's layout, which the begin time
+        // follows, is the last that can run long.
         for part in [queuePanel, titleBar, nowPlayingBar, content] {
             part.layoutSubtreeIfNeeded()
         }
@@ -219,9 +221,12 @@ final class MacMainWindowLayoutView: NSView {
     }
 
     /// Gives each hosting view its root once the window takes new parts,
-    /// and the pane's while it is open or moving. No root takes the window's
-    /// size: each part lays out at the frame the window gives it.
-    private func applyRoots(_ parts: MacMainWindowParts) {
+    /// and the pane's while it is open or moving. A pane that starts
+    /// `opening` from closed mounts its content after the slide's first
+    /// frame, so that the first frame waits for no mount: it slides in as its
+    /// surface until then. No root takes the window's size: each part lays
+    /// out at the frame the window gives it.
+    private func applyRoots(_ parts: MacMainWindowParts, opening: Bool) {
         if !rootsApplied {
             rootsApplied = true
             #if DEBUG
@@ -237,13 +242,23 @@ final class MacMainWindowLayoutView: NSView {
             titleHeight = nil
             nowPlayingHeight = nil
         }
-        let paneMounted = sidePaneShown || paneSprings > 0
+        let paneShows = sidePaneShown || paneSprings > 0
+        if opening, appliedPaneMounted != true {
+            paneMountWaits = true
+            // The main queue runs this after the run loop's display pass,
+            // which lays the window out and commits the slide's first frame.
+            DispatchQueue.main.async { [weak self] in
+                self?.paneMountWaits = false
+                self?.needsLayout = true
+            }
+        }
+        let paneMounted = paneShows && !paneMountWaits
         if appliedPaneMounted != paneMounted {
             appliedPaneMounted = paneMounted
             queuePanel.rootView =
                 paneMounted ? root(parts.queuePanel) : AnyView(EmptyView())
         }
-        queuePanel.isHidden = !paneMounted
+        queuePanel.isHidden = !paneShows
     }
 
     private func root(_ view: some View) -> AnyView {
@@ -294,6 +309,16 @@ final class MacMainWindowLayoutView: NSView {
     }
 }
 
+/// The colours the main window draws itself, under its parts.
+struct MacMainWindowColors {
+    /// The page's colour, which shows in the space the side pane has still
+    /// to cover while it opens.
+    let page: CGColor
+    /// The side pane's surface, which the pane shows before its content
+    /// mounts.
+    let pane: CGColor
+}
+
 /// The views of the main window's four parts.
 struct MacMainWindowParts {
     let titleBar: AnyView
@@ -320,8 +345,12 @@ struct MacMainWindowLayout: NSViewRepresentable {
         view.take(
             parts,
             showSidePane: showSidePane,
-            pageColor: Theme.background.resolve(in: context.environment)
-                .resolve(in: context.environment).cgColor,
+            colors: MacMainWindowColors(
+                page: Theme.background.resolve(in: context.environment)
+                    .resolve(in: context.environment).cgColor,
+                pane: Theme.surface.resolve(in: context.environment)
+                    .resolve(in: context.environment).cgColor
+            ),
             hosted: context.environment.hostedEnvironment,
             recorder: context.environment.motionRecorder
         )

@@ -601,7 +601,9 @@ the section out on the main thread on each of those frames. A plain layer on
 such a screen that moves or changes size, such as a fill, divider, border or
 box, moves on the pane's spring on the compositor, its size as a layer size.
 The page's background shows in the space the pane has still to cover while it
-opens.
+opens. A pane that opens from closed builds its content once the window has
+drawn the slide's first frame, so that the first frame waits for no part of the
+pane: until then the pane slides in as its plain surface.
 
 The album grid keeps an open album's detail associated with the entry the person
 opened. When the grid groups by artist, the association uses that artist's
