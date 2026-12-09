@@ -92,7 +92,6 @@ struct LibraryFrameTimeTests {
         for (step, opening) in [
             ("side pane opens", true), ("side pane closes", false),
         ] {
-            let roots = run.recorder.count(of: .windowRoots)
             let steps = run.recorder.paneSteps.count
             let change = try await run.toggleSidePane(opening: opening)
             found += GridMotionChecks.laysOutOnce(
@@ -104,10 +103,9 @@ struct LibraryFrameTimeTests {
             GridMotionChecks.printFirstFrame(step, change)
             // The toggle reaches the window's layout alone, and no part of
             // the window is built again.
-            let given = run.recorder.count(of: .windowRoots) - roots
-            if given > 0 {
+            if change.windowRoots > 0 {
                 found.append(
-                    "\(step): the window gave its hosting views new roots \(given) times"
+                    "\(step): the window gave its hosting views new roots \(change.windowRoots) times"
                 )
             }
             // The pane that opens mounts its content once the slide's first

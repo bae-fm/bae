@@ -63,6 +63,15 @@ extension GridWindow {
     /// Clicks the middle of the control of `role` that the accessibility tree
     /// names `name`: the first, in the tree's order, when several are.
     func press(_ name: String, as role: Role = .button) throws {
+        try click(centerOf: control(name, as: role))
+    }
+
+    /// The control of `role` that the accessibility tree names `name`: the
+    /// first, in the tree's order, when several are. Reading the tree runs
+    /// the app's pending SwiftUI updates.
+    func control(_ name: String, as role: Role = .button) throws
+        -> AccessibilityTree.Node
+    {
         let tree = try AccessibilityTree.read(
             of: window,
             subject: "the grid's window"
@@ -79,7 +88,7 @@ extension GridWindow {
                 }
             throw ControlMissing(name: name, role: role, named: named)
         }
-        try click(centerOf: node)
+        return node
     }
 
     /// Clicks the middle of `node`.

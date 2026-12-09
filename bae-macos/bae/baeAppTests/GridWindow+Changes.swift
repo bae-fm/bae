@@ -24,11 +24,12 @@ extension GridWindow {
         until shows: @MainActor () throws -> Bool = { true },
         _ change: () throws -> Void
     ) async throws -> RecordedChange {
+        let roots = recorder.count(of: .windowRoots)
         let time = CACurrentMediaTime()
         try change()
         try await settled(what(), shows)
         if pictures { try await recording.picturesCatchUp() }
-        return try await recorded(since: time)
+        return try await recorded(since: time, roots: roots)
     }
 
     /// Runs `change`, which closes the open album, and waits until the app
@@ -52,23 +53,28 @@ extension GridWindow {
         until done: (MotionRecording.Pass) -> Bool,
         perform change: () throws -> Void
     ) async throws -> RecordedChange {
+        let roots = recorder.count(of: .windowRoots)
         let time = CACurrentMediaTime()
         try change()
         try await Wait.until("the grid to show the change") {
             guard let pass = recording.passes().last else { return false }
             return pass.time > time && !pass.motion && done(pass)
         }
-        return try await recorded(since: time)
+        return try await recorded(since: time, roots: roots)
     }
 
     /// What the app recorded from `time` on, once the samples show the
-    /// grid's last pass.
-    func recorded(since time: CFTimeInterval) async throws -> RecordedChange {
+    /// grid's last pass, when the window had given its hosting views new
+    /// roots `roots` times before it.
+    func recorded(since time: CFTimeInterval, roots: Int) async throws
+        -> RecordedChange
+    {
         try await recording.samplesCatchUp()
         let passes = recording.passes()
         let samples = recording.samples()
         return RecordedChange(
             input: time,
+            windowRoots: recorder.count(of: .windowRoots) - roots,
             before: passes.last { $0.time < time },
             sampleBefore: samples.last { $0.time < time },
             frames: recording.frames().filter { $0.time >= time },
@@ -92,6 +98,7 @@ extension GridWindow {
         then end: DetailEnd,
         pictures: Bool = false
     ) async throws -> RecordedChange {
+        let roots = recorder.count(of: .windowRoots)
         let time = CACurrentMediaTime()
         try await click(card: title)
         let id = try albumId(of: title)
@@ -103,7 +110,7 @@ extension GridWindow {
             showsDetail(of: end == .open ? id : nil)
         }
         if pictures { try await recording.picturesCatchUp() }
-        return try await recorded(since: time)
+        return try await recorded(since: time, roots: roots)
     }
 
     /// Whether the album `albumId` is the open one, with one detail drawn
@@ -139,6 +146,9 @@ extension GridWindow {
 struct RecordedChange {
     /// When the test sent the input that starts the change.
     let input: Double
+    /// How many times the window gave its hosting views new roots from the
+    /// input on.
+    let windowRoots: Int
     let before: MotionRecording.Pass?
     let sampleBefore: MotionRecording.Sample?
     let frames: [MotionRecording.Frame]
@@ -303,18 +313,20 @@ extension GridWindow {
         }
     }
 
-    /// Opens the side pane or closes it with its button in the title bar, and
-    /// waits until the app has settled with the pane at rest.
+    /// Opens the side pane or closes it with its button in the now playing
+    /// bar, and waits until the app has settled with the pane at rest. The
+    /// change starts at the click: the window finds the button before it.
     func toggleSidePane(
         opening: Bool,
         pictures: Bool = false
     ) async throws -> RecordedChange {
-        try await change(
+        let queue = try control("Queue")
+        return try await change(
             settling: opening
                 ? "the side pane to open" : "the side pane to close",
             pictures: pictures
         ) {
-            try press("Queue")
+            try click(centerOf: queue)
         }
     }
 }
