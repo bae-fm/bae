@@ -13,8 +13,8 @@ mod records;
 mod storage;
 
 #[cfg(test)]
-pub(crate) use devices::{run_first_device_test, run_library_test};
-pub use devices::{run_two_device_test, TestDevice, TwoDevices};
+pub(crate) use devices::run_first_device_test;
+pub use devices::{run_library_test, run_two_device_test, TestDevice, TwoDevices};
 pub use open::{runtime_with_open_library, start_services, start_services_on};
 pub use playback::{
     start_capture_playback, start_manual_playback, start_manual_playback_with_clock,

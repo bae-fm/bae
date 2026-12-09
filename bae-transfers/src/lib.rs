@@ -63,6 +63,7 @@ pub use transfers::saved_credits;
 pub use transfers::{
     TransferError, Transfers, UploadBatchFailure, UploadReceipt, UploadReleasesOutcome,
 };
+pub use upload_progress::UploadBar;
 
 include!(concat!(env!("OUT_DIR"), "/schema.rs"));
 

@@ -95,7 +95,7 @@ impl TestDevice {
 
 /// A library on S3 memory storage, created and connected by its first device,
 /// which has synced. More of the person's devices restore from its code.
-pub(crate) struct DeviceLibrary {
+pub struct DeviceLibrary {
     first: TestDevice,
     storage: Arc<coven::MemoryStorage>,
     sources: super::TestSources,
@@ -112,8 +112,7 @@ pub struct TwoDevices {
 /// closing a library in the bridge does: a device still syncing as its runtime
 /// shuts down has its next database call cancelled, which coven reports as a
 /// panic. The test closes each device it restores the same way.
-#[cfg(test)]
-pub(crate) fn run_library_test<F>(test: F)
+pub fn run_library_test<F>(test: F)
 where
     F: AsyncFnOnce(&DeviceLibrary) + Send + 'static,
 {
@@ -161,8 +160,7 @@ impl DeviceLibrary {
     /// the first device showed, as the app pairs one, and syncing. It
     /// returns once the first device approved the request; `None` when the
     /// pairing ended first.
-    #[cfg(test)]
-    pub(crate) async fn pair(
+    pub async fn pair(
         &self,
         code: &str,
         credentials: Option<coven::S3Credentials>,
@@ -225,8 +223,7 @@ impl DeviceLibrary {
     }
 
     /// The device that created the library.
-    #[cfg(test)]
-    pub(crate) fn first(&self) -> &TestDevice {
+    pub fn first(&self) -> &TestDevice {
         &self.first
     }
 
