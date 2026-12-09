@@ -5,6 +5,10 @@ import Foundation
 /// What a picture of the grid may show between the grid's samples
 /// (`GridMotionChecks`).
 extension GridMotionChecks {
+    /// How many samples `refined` puts between each two: a cover moves up to
+    /// a point and a half between two of its steps.
+    static let refinedSteps = 9
+
     /// `samples` with `steps` more between each two, each as far along each
     /// card's curve through the samples as its time is. The compositor draws
     /// a moving card between two display frames, and a picture shows the
@@ -18,8 +22,7 @@ extension GridMotionChecks {
     /// two samples.
     static func refined(
         _ samples: [MotionRecording.Sample],
-        between steps: Int = 4,
-        everywhere: Bool = false
+        between steps: Int = refinedSteps
     ) -> [MotionRecording.Sample] {
         var all: [MotionRecording.Sample] = []
         for (index, sample) in samples.enumerated() {
@@ -30,8 +33,7 @@ extension GridMotionChecks {
                     interpolated(
                         samples,
                         after: index,
-                        Double(step) / Double(steps + 1),
-                        everywhere: everywhere
+                        Double(step) / Double(steps + 1)
                     )
                 )
             }
@@ -104,8 +106,7 @@ extension GridMotionChecks {
     private static func interpolated(
         _ samples: [MotionRecording.Sample],
         after index: Int,
-        _ share: Double,
-        everywhere: Bool
+        _ share: Double
     ) -> MotionRecording.Sample {
         let a = samples[index]
         let b = samples[index + 1]
@@ -128,11 +129,11 @@ extension GridMotionChecks {
                     beyond: fix(beyond, key),
                     at: time
                 )
-            case (nil, let to?) where everywhere || share >= 0.5:
+            case (nil, let to?) where share >= 0.5:
                 // Backwards along the line of its first two samples.
                 return fix(beyond, key).map { along(to, $0, at: time) }
                     ?? to.rect
-            case (let from?, nil) where everywhere || share < 0.5:
+            case (let from?, nil) where share < 0.5:
                 return fix(before, key).map { along($0, from, at: time) }
                     ?? from.rect
             default:

@@ -135,11 +135,11 @@ extension GridMotionChecks {
             }
             guard
                 // The window draws a picture up to two display frames after
-                // the sample that read its layers, ten of `refined`'s steps.
+                // the sample that read its layers: two samples of `refined`.
                 let around = RecordedChange.indices(
                     around: frame.time,
                     in: samples,
-                    after: 10
+                    after: 2 * (refinedSteps + 1)
                 )
             else {
                 found.append("\(time): no sample of the grid came before it")
@@ -299,20 +299,12 @@ extension GridMotionChecks {
         titles: [String: String],
         sizes: Bool
     ) -> [String] {
-        // A cover moves up to 10 points between two of `refined`'s steps, so
-        // the places a card may stand at come from a finer line of steps.
-        let trail = refined(
-            change.shownSamples,
-            between: 19,
-            everywhere: true
-        )
         return pictureProblems(change) { sample, pixels in
             coverProblems(
                 of: sample,
                 in: pixels,
                 titles: titles,
-                sizes: sizes,
-                trail: trail
+                sizes: sizes
             )
         }
     }
@@ -323,8 +315,7 @@ extension GridMotionChecks {
         of sample: MotionRecording.Sample,
         in pixels: MotionRecording.Pixels,
         titles: [String: String],
-        sizes: Bool,
-        trail: [MotionRecording.Sample]
+        sizes: Bool
     ) -> [String] {
         var found: [String] = []
         let all = cards(sample)
@@ -344,19 +335,12 @@ extension GridMotionChecks {
             }) {
                 continue
             }
-            // The window draws each card as its own layer commits, so one
-            // picture shows two cards up to two display frames apart: a
-            // card is where the samples near this one put it, and no
-            // sample puts it anywhere else.
-            let stands = places(of: key, near: sample, in: trail)
-            let shown = stands.filter {
-                let seen = pixels.colour(x: Int($0.midX), y: Int($0.midY))
-                let page = pixels.colour(x: 8, y: Int($0.midY))
-                return MotionRecording.Pixels.similar(seen, colour)
+            let seen = pixels.colour(x: Int(place.midX), y: Int(place.midY))
+            let page = pixels.colour(x: 8, y: Int(place.midY))
+            guard
+                MotionRecording.Pixels.similar(seen, colour)
                     || fades(seen, from: page, to: colour)
-            }
-            guard !shown.isEmpty else {
-                let seen = pixels.colour(x: Int(place.midX), y: Int(place.midY))
+            else {
                 found.append(
                     "the cover of \(key) shows \(seen), not its colour \(colour), at \(place)"
                 )
@@ -365,54 +349,14 @@ extension GridMotionChecks {
             guard sizes,
                 !others.contains(where: { $0.intersects(card) })
             else { continue }
-            // Every place that shows the cover's colour at its middle lies
-            // in the cover the picture draws.
-            guard
-                let drawn = drawnCover(in: pixels, at: shown[0], colour: colour)
+            guard let drawn = drawnCover(in: pixels, at: place, colour: colour)
             else { continue }
-            guard
-                let closest = stands.min(by: {
-                    misfit(drawn, $0) < misfit(drawn, $1)
-                })
-            else { continue }
-            let off = misfit(drawn, closest)
-            // A cover's edge pixels blend with the page, so the extent that
-            // counts the pixels at least half covered stands up to 1.5
-            // points inside the frame on each edge, and the frame's own
-            // fraction adds half a point: covers on their frames have
-            // measured up to 2.8 points off.
-            if off > 3 {
+            let off = misfit(drawn, place)
+            if off > 2 {
                 found.append(
-                    "the cover of \(key) is drawn at \(drawn), its card's frame gives \(closest), off \(off), at the nearest of the \(stands.count) places within two display frames of this sample"
+                    "the cover of \(key) is drawn at \(drawn), its card's frame gives \(place)"
                 )
             }
-        }
-        return found
-    }
-
-    /// The covers' places of the card `key` in the samples within two
-    /// display frames of `sample`, `sample`'s own included.
-    private static func places(
-        of key: String,
-        near sample: MotionRecording.Sample,
-        in trail: [MotionRecording.Sample]
-    ) -> [CGRect] {
-        // `trail` stands in time order: find where the window begins.
-        var low = 0
-        var high = trail.count
-        while low < high {
-            let middle = (low + high) / 2
-            if trail[middle].time < sample.time - 0.035 {
-                low = middle + 1
-            }
-            else {
-                high = middle
-            }
-        }
-        var found = [sample.slots[key].map(coverRect(in:))].compactMap { $0 }
-        for other in trail[low...] {
-            if other.time > sample.time + 0.035 { break }
-            if let card = other.slots[key] { found.append(coverRect(in: card)) }
         }
         return found
     }
