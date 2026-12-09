@@ -76,7 +76,8 @@ fun AndroidReleaseDetails(
         }
         val linksLabel = stringResource(R.string.person_links)
         Column(
-            modifier = Modifier.padding(top = ThemeSpace.section).semantics { contentDescription = linksLabel },
+            // The space above the links is inside the group, as the boards draw it.
+            modifier = Modifier.semantics { contentDescription = linksLabel }.padding(top = ThemeSpace.section),
         ) {
             details.head.catalogs.forEach { record ->
                 SiteLinkRow(
