@@ -52,6 +52,7 @@ struct StretchableShadow: Hashable {
     }
 
     private struct Key: Hashable {
+        // periphery:ignore - read by the synthesized Hashable conformance
         let shadow: StretchableShadow
         let page: CGColor
         let color: CGColor

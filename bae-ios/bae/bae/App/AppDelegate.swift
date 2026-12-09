@@ -8,6 +8,7 @@ final class AppDelegate: NSObject, UIApplicationDelegate {
     let holder = BaeApp.makeHolder()
 
     #if DEBUG
+    // periphery:ignore - called by baeAppTests, which periphery doesn't scan
     /// `holder`, for the app's hosted tests (baeAppTests): the application's
     /// delegate is SwiftUI's, which passes this message on to this one.
     @objc
