@@ -63,8 +63,12 @@
         )
             -> Bool
         {
+            // An animation of no end, such as UIKit's match-bounds, which a
+            // layer keeps for as long as its view stands, repeats until its
+            // view goes.
             guard animation.repeatCount != .infinity,
-                animation.repeatDuration != .infinity
+                animation.repeatDuration != .infinity,
+                animation.duration.isFinite
             else { return false }
             guard !animation.isRemovedOnCompletion else { return true }
             let repeats = Double(max(animation.repeatCount, 1))
