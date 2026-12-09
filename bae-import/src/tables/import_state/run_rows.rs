@@ -1,12 +1,12 @@
 //! Each identify run in flight (`import_identify_run`), stored in the shape
 //! of the verdict it may end on: how it stands is a verdict row, its matches
 //! and its ledger rows, and what extraction read for it is a signals row,
-//! each owned by the run (see [`Owner::Run`]).
+//! each owned by the run (see `Owner::Run`).
 //!
 //! A folder candidate's run has its rows only while the candidate's standing
 //! names the run. Its first state is written in the write that starts it
-//! ([`ImportTables::start_candidate_run`]), a later one only while the standing
-//! still names it ([`ImportTables::publish_candidate_run`]), and the run table's
+//! (`ImportTables::start_candidate_run`), a later one only while the standing
+//! still names it (`ImportTables::publish_candidate_run`), and the run table's
 //! triggers delete it in whatever write moves the standing off it. A library
 //! release's re-identify run has no standing: its rows stay until the run
 //! ends or the release's sheet closes. So every key's runs with no
