@@ -85,9 +85,11 @@ struct LibraryFrameTimeTests {
         for (step, opening) in [
             ("side pane opens", true), ("side pane closes", false),
         ] {
+            let change = try await run.toggleSidePane(opening: opening)
             found += GridMotionChecks.laysOutOnce(
                 step,
-                try await run.toggleSidePane(opening: opening).passes,
+                change.passes,
+                before: change.before,
                 ticks: run.recording.ticks()
             )
         }
