@@ -23,7 +23,7 @@ fn owned_folder(cache: &RemoteImageCache) -> &bae_util::test_files::TestFolder {
 
 /// How many rows the cache holds of the image kind, and the sum of their bytes.
 async fn held(store: &Store) -> (u64, u64) {
-    entries::held(store, Kind::Image).await
+    crate::entries::held(store, Kind::Image).await
 }
 
 fn image(byte: u8) -> DiskImageEntry {
@@ -170,7 +170,7 @@ async fn the_cache_keeps_a_row_for_each_file_and_a_clear_deletes_both() {
 
     cache.clear().await.unwrap();
     assert_eq!(held(&store).await, (0, 0));
-    assert!(!owned_folder(&cache).exists(&cache.disk.entries.dir), "the clear removes the folder");
+    assert!(!owned_folder(&cache).exists(cache.disk.entries.dir()), "the clear removes the folder");
 
     cache.put_for_test("https://host/b", &[0x22; 100]).await;
     assert_eq!(held(&store).await.0, 1, "the cache takes writes after a clear");
@@ -200,7 +200,7 @@ async fn a_file_no_row_names_is_fetched_again_and_recorded() {
     let url = host.serve_image("/cover.png", cover_png());
     let (store, _store_dir) = test_store().await;
     let cache = cache_of(&host, store.clone());
-    let path = cache.disk.entries.dir.join(file_for(&url));
+    let path = cache.disk.entries.dir().join(file_for(&url));
     owned_folder(&cache).write(&path, b"none\n");
 
     assert_eq!(cache.fetch_required(&url).await.unwrap().bytes, cover_png());
@@ -218,7 +218,7 @@ async fn a_row_whose_file_is_gone_is_deleted_and_the_image_fetched_again() {
     let (store, _store_dir) = test_store().await;
     let cache = cache_of(&host, store.clone());
     cache.fetch_required(&url).await.unwrap();
-    owned_folder(&cache).remove(cache.disk.entries.dir.join(file_for(&url)));
+    owned_folder(&cache).remove(cache.disk.entries.dir().join(file_for(&url)));
 
     assert!(cache.disk.get(&url).await.unwrap().is_none());
     assert_eq!(held(&store).await, (0, 0));

@@ -17,7 +17,7 @@ use bae_pictures::{
 use bae_store::{DbError, Store};
 use tracing::debug;
 
-use crate::entries::{self, Entries, Kept, Kind};
+use crate::entries::{Entries, Kept, Kind};
 
 /// The bytes of tiles the cache keeps on a device.
 const TILE_CACHE_BUDGET: u64 = 512 * 1024 * 1024;
@@ -216,13 +216,7 @@ impl TileDisk {
     /// The pyramid the cache keeps in `folder`, marked as the most recently
     /// used when `mark` says so; none when it keeps none.
     async fn kept(&self, folder: &str, mark: Mark) -> Result<Option<Pyramid>, TilesError> {
-        let folder = folder.to_string();
-        let store = &self.entries.store;
-        let kept = match mark {
-            Mark::Used => store.call(move |sql| mark_used(sql, &folder)).await?,
-            Mark::Unused => store.read(move |sql| entries::tile_pyramid(&sql, folder)).await?,
-        };
-        Ok(kept)
+        Ok(self.entries.tile_pyramid(folder, matches!(mark, Mark::Used)).await?)
     }
 
     /// Cut `origin` into a folder of its own, keep it as `folder`, then
@@ -237,37 +231,29 @@ impl TileDisk {
         origin: Box<dyn PictureOrigin>,
         cancelled: IsCancelled,
     ) -> Result<Pyramid, TilesError> {
-        let dir = self.entries.dir.clone();
         let (spool, pyramid, bytes) = self
             .entries
-            .diagnostics
-            .blocking("cut a picture's tiles", move || cut_into_spool(&dir, origin, cancelled))
+            .on_disk("cut a picture's tiles", move |dir| cut_into_spool(dir, origin, cancelled))
             .await??;
         let _changing = self.entries.changing().await;
         if let Some(kept) = self.kept(folder, Mark::Unused).await? {
             return Ok(kept);
         }
-        let path = self.entries.dir.join(folder);
         // No row names this folder, so one that is there is a crash's
         // leftover, which the cut replaces.
+        let name = folder.to_string();
         let kept = self
             .entries
-            .diagnostics
-            .blocking("keep a picture's tiles", move || match std::fs::remove_dir_all(&path) {
-                Err(error) if error.kind() != std::io::ErrorKind::NotFound => Err(error),
-                _ => std::fs::rename(spool.path().join("tiles"), &path),
+            .on_disk("keep a picture's tiles", move |dir| {
+                let path = dir.join(name);
+                match std::fs::remove_dir_all(&path) {
+                    Err(error) if error.kind() != std::io::ErrorKind::NotFound => Err(error),
+                    _ => std::fs::rename(spool.path().join("tiles"), &path),
+                }
             })
             .await?;
         kept.map_err(|error| TilesError::Pictures(PicturesError::Write(error)))?;
-        let evicted = {
-            let folder = folder.to_string();
-            let budget = self.entries.budget();
-            let kept = Kept::Tiles(pyramid);
-            self.entries
-                .store
-                .call(move |sql| entries::keep(sql, budget, &folder, bytes, &kept))
-                .await?
-        };
+        let evicted = self.entries.keep(folder, bytes, Kept::Tiles(pyramid)).await?;
         if !evicted.is_empty() {
             debug!(
                 removed = evicted.len(),
@@ -288,9 +274,10 @@ impl TileDisk {
         x: u32,
         y: u32,
     ) -> Result<Vec<u8>, TilesError> {
-        let path = tile_path(&self.entries.dir.join(folder), format, level, x, y);
-        let read =
-            self.entries.diagnostics.blocking("read a picture's tile", move || std::fs::read(path));
+        let folder = folder.to_string();
+        let read = self.entries.on_disk("read a picture's tile", move |dir| {
+            std::fs::read(tile_path(&dir.join(folder), format, level, x, y))
+        });
         read.await?.map_err(|error| TilesError::Pictures(PicturesError::Read(error)))
     }
 }
@@ -335,13 +322,6 @@ fn folder_bytes(folder: &Path) -> std::io::Result<u64> {
 /// names.
 fn folder_for(identity: &str) -> String {
     bae_util::fs::hash_bytes(identity.as_bytes())
-}
-
-/// Mark `folder`'s row as the most recently used, and return the pyramid it
-/// describes; none when there is no row.
-fn mark_used(sql: &bae_store::WriteContext<'_>, folder: &str) -> Result<Option<Pyramid>, DbError> {
-    entries::mark_used(sql, Kind::Tiles, folder)?;
-    entries::tile_pyramid(sql, folder.to_string())
 }
 
 // iOS builds no libvips, so a cut fails there, and no test runs on a phone.

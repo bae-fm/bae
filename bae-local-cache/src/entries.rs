@@ -2,7 +2,7 @@
 //! two kinds share. A kind's own files, and what its rows say beyond a name,
 //! a size and a place in the order, are in `tiles.rs` and `images.rs`.
 
-use std::path::PathBuf;
+use std::path::{Path, PathBuf};
 
 use bae_diagnostics::Diagnostics;
 use bae_pictures::tiles::Pyramid;
@@ -44,12 +44,12 @@ impl Kind {
 /// space, no read finds it, and a later write of its name or Clear cache
 /// replaces or removes it.
 pub(crate) struct Entries {
-    pub(crate) dir: PathBuf,
+    dir: PathBuf,
     kind: Kind,
     budget: u64,
-    pub(crate) store: Store,
+    store: Store,
     /// Where a panic in the cache's file work is reported.
-    pub(crate) diagnostics: Diagnostics,
+    diagnostics: Diagnostics,
     /// Held by each change to the files and their rows (a keep, a discard, a
     /// clear) from its first step to its last, so no change runs between
     /// another's file step and its row step.
@@ -123,10 +123,7 @@ coven::read!(
 
 /// The pyramid the tile folder `name`'s row states, read in `sql`; none when
 /// there is no row.
-pub(crate) fn tile_pyramid(
-    sql: &impl ReadStatements,
-    name: String,
-) -> Result<Option<Pyramid>, DbError> {
+fn tile_pyramid(sql: &impl ReadStatements, name: String) -> Result<Option<Pyramid>, DbError> {
     bae_store::statement_optional(sql, &TilePyramidParams { name })?
         .map(|row| match (row.width, row.height, row.format) {
             (Some(width), Some(height), Some(format)) => {
@@ -161,14 +158,14 @@ impl Kept {
 
 /// Mark the row of `kind`'s `name` as the most recently used; whether there
 /// is one.
-pub(crate) fn mark_used(sql: &WriteContext<'_>, kind: Kind, name: &str) -> Result<bool, DbError> {
+fn mark_used(sql: &WriteContext<'_>, kind: Kind, name: &str) -> Result<bool, DbError> {
     Ok(sql.run(&MarkEntryUsedParams { kind: kind.stored_name(), name })? > 0)
 }
 
 /// Record `kept`, named `name` and of `bytes`, as the most recently used of
 /// its kind, then delete the kind's least recently used rows until the rest
 /// fit its `budget`, and return the names whose rows it deleted.
-pub(crate) fn keep(
+fn keep(
     sql: &WriteContext<'_>,
     budget: u64,
     name: &str,
@@ -200,7 +197,7 @@ pub(crate) fn keep(
 }
 
 /// Delete the row of `kind`'s `name`.
-pub(crate) fn forget(sql: &WriteContext<'_>, kind: Kind, name: &str) -> Result<(), DbError> {
+fn forget(sql: &WriteContext<'_>, kind: Kind, name: &str) -> Result<(), DbError> {
     sql.run(&DeleteEntryParams { kind: kind.stored_name(), name })?;
     Ok(())
 }
@@ -218,6 +215,70 @@ impl Entries {
 
     pub(crate) const fn budget(&self) -> u64 {
         self.budget
+    }
+
+    /// The kind's folder, for a test to look in.
+    #[cfg(test)]
+    pub(crate) fn dir(&self) -> &Path {
+        &self.dir
+    }
+
+    /// Run `work` over the kind's folder on the blocking pool, and report a
+    /// panic in it as a failure of `operation`.
+    pub(crate) async fn on_disk<T: Send + 'static>(
+        &self,
+        operation: &'static str,
+        work: impl FnOnce(&Path) -> T + Send + 'static,
+    ) -> Result<T, coven::task::TaskFailed> {
+        let dir = self.dir.clone();
+        self.diagnostics.blocking(operation, move || work(&dir)).await
+    }
+
+    /// Mark the row of `name` as the most recently used; whether there is
+    /// one.
+    pub(crate) async fn mark_used(&self, name: &str) -> Result<bool, DbError> {
+        let (kind, name) = (self.kind, name.to_string());
+        self.store.call(move |sql| mark_used(sql, kind, &name)).await
+    }
+
+    /// The pyramid the tile folder `name`'s row states, marked as the most
+    /// recently used when `mark` says so; none when there is no row.
+    pub(crate) async fn tile_pyramid(
+        &self,
+        name: &str,
+        mark: bool,
+    ) -> Result<Option<Pyramid>, DbError> {
+        let name = name.to_string();
+        if mark {
+            self.store
+                .call(move |sql| {
+                    mark_used(sql, Kind::Tiles, &name)?;
+                    tile_pyramid(sql, name)
+                })
+                .await
+        } else {
+            self.store.read(move |sql| tile_pyramid(&sql, name)).await
+        }
+    }
+
+    /// Record `kept`, named `name` and of `bytes`, as the most recently used
+    /// of its kind, then delete the kind's least recently used rows until the
+    /// rest fit the budget, and return the names whose rows it deleted.
+    pub(crate) async fn keep(
+        &self,
+        name: &str,
+        bytes: u64,
+        kept: Kept,
+    ) -> Result<Vec<String>, DbError> {
+        debug_assert_eq!(kept.kind(), self.kind, "an entry kept as another kind");
+        let (budget, name) = (self.budget, name.to_string());
+        self.store.call(move |sql| keep(sql, budget, &name, bytes, &kept)).await
+    }
+
+    /// Delete the row of `name`.
+    pub(crate) async fn forget(&self, name: &str) -> Result<(), DbError> {
+        let (kind, name) = (self.kind, name.to_string());
+        self.store.call(move |sql| forget(sql, kind, &name)).await
     }
 
     /// Wait for the other changes of this kind to end, and hold the others off

@@ -876,10 +876,15 @@ task_types = [
 "bae-pictures/src/flights.rs" = ["Flights::new", "Flights::join"]
 "bae-pictures/src/gate.rs" = ["Volumes::new"]
 
+# The local cache's entries of one kind: the owner of the kind's folder and
+# rows, which each kind's cache builds for itself.
+"bae-local-cache/src/entries.rs" = ["Entries::new"]
 # The tile cache's constructors build the cache and the parts it holds that
-# nothing else shares: its folders' and rows' owner, and the flights of its
-# cuts.
+# nothing else shares: its entries, and the flights of its cuts.
 "bae-local-cache/src/tiles.rs" = ["PictureTiles::new", "PictureTiles::in_dir"]
+# The constructor of the catalog image cache's files builds their entries,
+# which nothing else shares.
+"bae-local-cache/src/images.rs" = ["DiskImageCache::new"]
 
 # The outcome of starting libvips, which one start per process makes and which
 # every picture job reads: the process is its scope.

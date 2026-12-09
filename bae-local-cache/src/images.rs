@@ -3,7 +3,7 @@
 //! per file in `cached_entry`, and one download shared by every caller asking
 //! for an address at once.
 
-use crate::entries::{self, Entries, Kept, Kind};
+use crate::entries::{Entries, Kept, Kind};
 use bae_catalogs::person_fill::PictureImages;
 use bae_catalogs::remote_image::{
     send_image_request, ImageResponse, RemoteImage, RemoteImageError,
@@ -93,24 +93,16 @@ impl DiskImageCache {
     )]
     async fn get(&self, url: &str) -> Result<Option<DiskImageEntry>, ImageCacheError> {
         let file = file_for(url);
-        let kept = {
-            let file = file.clone();
-            self.entries
-                .store
-                .call(move |sql| entries::mark_used(sql, Kind::Image, &file))
-                .await
-                .map_err(ImageCacheError::Store)?
-        };
-        if !kept {
+        if !self.entries.mark_used(&file).await.map_err(ImageCacheError::Store)? {
             return Ok(None);
         }
-        let path = self.entries.dir.join(&file);
-        let read = self
-            .entries
-            .diagnostics
-            .blocking("read the remote image cache", move || std::fs::read(&path))
-            .await
-            .map_err(ImageCacheError::Task)?;
+        let read = {
+            let file = file.clone();
+            self.entries
+                .on_disk("read the remote image cache", move |dir| std::fs::read(dir.join(file)))
+                .await
+                .map_err(ImageCacheError::Task)?
+        };
         let raw = match read {
             Ok(raw) => raw,
             // A removal that deleted the row after this read found it removed
@@ -141,11 +133,11 @@ impl DiskImageCache {
         let _changing = self.entries.changing().await;
         let file = file_for(url);
         let written = {
-            let dir = self.entries.dir.clone();
-            let path = self.entries.dir.join(&file);
+            let file = file.clone();
             self.entries
-                .diagnostics
-                .blocking("write the remote image cache", move || write_file(&dir, &path, &entry))
+                .on_disk("write the remote image cache", move |dir| {
+                    write_file(dir, &dir.join(file), &entry)
+                })
                 .await
                 .map_err(ImageCacheError::Task)?
         };
@@ -156,15 +148,7 @@ impl DiskImageCache {
                 return Ok(());
             }
         };
-        let kept = {
-            let file = file.clone();
-            let budget = self.entries.budget();
-            self.entries
-                .store
-                .call(move |sql| entries::keep(sql, budget, &file, bytes, &Kept::Image))
-                .await
-        };
-        let evicted = match kept {
+        let evicted = match self.entries.keep(&file, bytes, Kept::Image).await {
             Ok(evicted) => evicted,
             Err(error) => {
                 warn!("Could not record the cached image answer from {url}: {error}");
@@ -173,7 +157,6 @@ impl DiskImageCache {
         };
         if !evicted.is_empty() {
             debug!(
-                directory = %self.entries.dir.display(),
                 removed = evicted.len(),
                 budget = self.entries.budget(),
                 "Evicted remote image cache entries"
@@ -189,14 +172,7 @@ impl DiskImageCache {
     async fn discard(&self, file: &str, reason: &str) -> Result<(), ImageCacheError> {
         warn!("Discarding the cached image {file}: {reason}");
         let _changing = self.entries.changing().await;
-        {
-            let file = file.to_string();
-            self.entries
-                .store
-                .call(move |sql| entries::forget(sql, Kind::Image, &file))
-                .await
-                .map_err(ImageCacheError::Store)?;
-        }
+        self.entries.forget(file).await.map_err(ImageCacheError::Store)?;
         self.remove_files(vec![file.to_string()]).await
     }
 

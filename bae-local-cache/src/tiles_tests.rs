@@ -48,7 +48,7 @@ fn opener(
 
 /// How many rows the cache holds of the tiles kind, and the sum of their bytes.
 async fn held(store: &Store) -> (u64, u64) {
-    entries::held(store, Kind::Tiles).await
+    crate::entries::held(store, Kind::Tiles).await
 }
 
 #[tokio::test(flavor = "multi_thread")]
