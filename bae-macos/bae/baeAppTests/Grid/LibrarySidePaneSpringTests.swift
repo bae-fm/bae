@@ -61,10 +61,19 @@ struct LibrarySidePaneSpringTests {
                 "the pictures of the toggle show a cover off its card"
             )
             let middle = change.samples[change.samples.count / 2]
+            // A card whose cover another card does not overlap once it is
+            // moved, which the check judges by size and place.
+            let all = GridMotionChecks.cards(middle)
             let key = try #require(
-                GridMotionChecks.cards(middle)
-                    .filter { middle.visible.contains($0.value) }.keys.sorted()
-                    .first
+                all.filter { card in
+                    let moved = card.value.offsetBy(dx: 24, dy: 0)
+                    return middle.visible.contains(moved)
+                        && !all.contains {
+                            $0.key != card.key && $0.value.intersects(moved)
+                        }
+                }
+                .keys.sorted().first,
+                "no card of the middle sample can move 24 points clear of the rest"
             )
             let moved = RecordedChange(
                 before: change.before,

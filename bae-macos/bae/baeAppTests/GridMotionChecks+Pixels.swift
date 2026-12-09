@@ -198,7 +198,8 @@ extension GridMotionChecks {
     /// two samples.
     static func refined(
         _ samples: [MotionRecording.Sample],
-        between steps: Int = 4
+        between steps: Int = 4,
+        everywhere: Bool = false
     ) -> [MotionRecording.Sample] {
         var all: [MotionRecording.Sample] = []
         for (index, sample) in samples.enumerated() {
@@ -209,7 +210,8 @@ extension GridMotionChecks {
                     interpolated(
                         samples,
                         after: index,
-                        Double(step) / Double(steps + 1)
+                        Double(step) / Double(steps + 1),
+                        everywhere: everywhere
                     )
                 )
             }
@@ -280,11 +282,25 @@ extension GridMotionChecks {
         )
     }
 
+    /// The frame at `time`, after `from`, of a card that continues along the
+    /// line from `before` to `from`; where it stands at `from` when it has
+    /// no `before`.
+    private static func forwards(from: Fix, before: Fix?, at time: Double)
+        -> CGRect
+    {
+        guard let before else { return from.rect }
+        let end = parts(from.rect)
+        let start = parts(before.rect)
+        let ahead = (time - from.time) / (from.time - before.time)
+        return rect(end.indices.map { end[$0] + (end[$0] - start[$0]) * ahead })
+    }
+
     /// The sample `share` of the way from `samples[index]` to the next.
     private static func interpolated(
         _ samples: [MotionRecording.Sample],
         after index: Int,
-        _ share: Double
+        _ share: Double,
+        everywhere: Bool
     ) -> MotionRecording.Sample {
         let a = samples[index]
         let b = samples[index + 1]
@@ -315,10 +331,14 @@ extension GridMotionChecks {
                     beyond: fix(beyond, key),
                     at: time
                 )
-            case (nil, let to?) where share >= 0.5:
+            case (nil, let to?) where everywhere || share >= 0.5:
                 return backwards(to: to, next: fix(beyond, key), at: time)
-            case (let from?, nil) where share < 0.5:
-                return from.rect
+            case (let from?, nil) where everywhere || share < 0.5:
+                return forwards(
+                    from: from,
+                    before: fix(before, key),
+                    at: time
+                )
             default:
                 return nil
             }
@@ -459,7 +479,11 @@ extension GridMotionChecks {
     ) -> [String] {
         // A cover moves up to 10 points between two of `refined`'s steps, so
         // the places a card may stand at come from a finer line of steps.
-        let trail = refined(change.shownSamples, between: 19)
+        let trail = refined(
+            change.shownSamples,
+            between: 19,
+            everywhere: true
+        )
         return pictureProblems(change) { sample, pixels in
             coverProblems(
                 of: sample,
@@ -542,10 +566,24 @@ extension GridMotionChecks {
         near sample: MotionRecording.Sample,
         in trail: [MotionRecording.Sample]
     ) -> [CGRect] {
-        let near =
-            trail.filter { abs($0.time - sample.time) <= 0.035 }
-            + [sample]
-        return near.compactMap { cards($0)[key].map(coverRect(in:)) }
+        // `trail` stands in time order: find where the window begins.
+        var low = 0
+        var high = trail.count
+        while low < high {
+            let middle = (low + high) / 2
+            if trail[middle].time < sample.time - 0.035 {
+                low = middle + 1
+            }
+            else {
+                high = middle
+            }
+        }
+        var found = [sample.slots[key].map(coverRect(in:))].compactMap { $0 }
+        for other in trail[low...] {
+            if other.time > sample.time + 0.035 { break }
+            if let card = other.slots[key] { found.append(coverRect(in: card)) }
+        }
+        return found
     }
 
     /// How far the cover drawn at `drawn` stands from `place`, in points,
