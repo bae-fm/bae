@@ -123,7 +123,10 @@ struct LibrarySidePaneSpringTests {
             }
             let mark = run.recording.mark()
             try run.press("Queue")
-            try await run.recording.waitFor(.sidePaneOpened, since: mark)
+            try await run.recording.waitFor(.sidePaneMoved, since: mark)
+            try await Wait.until("the slide to end and settle the fills") {
+                !run.recorder.fillSettles.isEmpty
+            }
             let slide = try #require(
                 run.recorder.fillSlides.last,
                 "no fill slid with the pane"
