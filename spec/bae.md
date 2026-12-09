@@ -7984,9 +7984,8 @@ A debug build of the Mac app tells a hosted test when the app has settled after
 an interaction: no view of the test's window waits to lay out, no motion with an
 end runs, no read is unanswered, and core has delivered every change of the
 library's live queries to the reads that pull them (§11.5). The motions are the
-window's clock's motions, such as the side pane's, the Core Animation
-animations of the window's layers, such as the album grid's springs, and every
-SwiftUI animation. Animations that repeat until their view goes, such as the
+Core Animation animations of the window's layers, such as the side pane's and
+the album grid's springs, and every SwiftUI animation. Animations that repeat until their view goes, such as the
 progress bar's march, the storage wait's arc, the logo and the text caret's
 blink, never keep the app from settling. BaeKit counts the unanswered reads in its read path, in debug
 builds only: each screen read until its first value or failure, each item a
