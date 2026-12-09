@@ -340,6 +340,19 @@ extension GridMotionChecks {
             "the picture shows sample \(best.index) of \(samples.count) (at \(times(best.index))) best, with \(best.count) problems; it may show samples \(may.lowerBound) to \(may.upperBound) (at \(times(may.lowerBound)) to \(times(may.upperBound))), with \(mays)"
     }
 
+    /// The keys of the cards in view before the change, which the cover check
+    /// judges by place: a card that comes into view during the change moves
+    /// from where the old rows put it, off screen, and is judged by its size
+    /// alone. Nil when the recording holds no sample before the change.
+    static func cardsJudgedByPlace(_ change: RecordedChange) -> Set<String>? {
+        change.sampleBefore.map { before in
+            Set(
+                cards(before)
+                    .filter { before.visible.intersects($0.value) }.keys
+            )
+        }
+    }
+
     /// What the pictures of a change show of the covers, by the grid's
     /// samples, read as `pictureProblems` reads them: a picture that shows
     /// none of the samples it may show, such as a cover drawn at a size or a
@@ -359,18 +372,11 @@ extension GridMotionChecks {
         titles: [String: String],
         sizes: Bool
     ) -> [String] {
-        // The cards in view before the change: a card that comes into view
-        // during it moves from where the old rows put it, off screen, and
-        // is judged by its size alone.
-        guard let sampleBefore = change.sampleBefore else {
+        guard let stood = cardsJudgedByPlace(change) else {
             return [
                 "the recording holds no sample before the change, so no card's place can be judged"
             ]
         }
-        let stood = Set(
-            cards(sampleBefore)
-                .filter { sampleBefore.visible.intersects($0.value) }.keys
-        )
         return pictureProblems(change) { sample, pixels in
             coverProblems(
                 of: sample,
