@@ -51,23 +51,7 @@ struct LibrarySidePaneSpringTests {
                 pictures: true
             )
             let middle = change.samples[change.samples.count / 2]
-            // The pictures of the middle of the slide, where the cards move
-            // fastest: the check judges each picture against every sample
-            // it may show, so all of the toggle's pictures take long.
-            let frames = change.frames.filter {
-                abs($0.time - middle.time) < 0.04
-            }
-            try #require(
-                !frames.isEmpty,
-                "no picture of the middle of the slide"
-            )
-            let slide = RecordedChange(
-                before: change.before,
-                sampleBefore: change.sampleBefore,
-                frames: frames,
-                passes: change.passes,
-                samples: change.samples
-            )
+            let slide = try Self.middle(of: change, at: middle.time)
             #expect(
                 GridMotionChecks.coverProblems(
                     slide,
@@ -92,13 +76,13 @@ struct LibrarySidePaneSpringTests {
                 "no card of the middle sample can move 24 points clear of the rest"
             )
             let moved = RecordedChange(
-                before: change.before,
-                sampleBefore: change.sampleBefore.map {
+                before: slide.before,
+                sampleBefore: slide.sampleBefore.map {
                     Self.moving(key, in: $0, by: 24)
                 },
-                frames: frames,
-                passes: change.passes,
-                samples: change.samples.map { Self.moving(key, in: $0, by: 24) }
+                frames: slide.frames,
+                passes: slide.passes,
+                samples: slide.samples.map { Self.moving(key, in: $0, by: 24) }
             )
             #expect(
                 !GridMotionChecks.coverProblems(
@@ -139,6 +123,28 @@ struct LibrarySidePaneSpringTests {
             )
             _ = try await run.toggleSidePane(opening: false)
         }
+    }
+
+    /// The pictures of the middle of the slide, where the cards move
+    /// fastest, and the samples from just before the first of them: the
+    /// check judges each picture against every sample it may show, so all of
+    /// the toggle's pictures take long.
+    private static func middle(of change: RecordedChange, at time: Double)
+        throws -> RecordedChange
+    {
+        let frames = change.frames.filter { abs($0.time - time) < 0.04 }
+        let first = try #require(
+            frames.first,
+            "no picture of the middle of the slide"
+        )
+        let cut = first.time - 0.05
+        return RecordedChange(
+            before: change.before,
+            sampleBefore: change.samples.last { $0.time < cut },
+            frames: frames,
+            passes: change.passes,
+            samples: change.samples.filter { $0.time >= cut }
+        )
     }
 
     /// `sample` with the card `key` `distance` points right of its place.
