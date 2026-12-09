@@ -7998,10 +7998,11 @@ animation of the Mac app and BaeKit starts through one helper, or one modifier,
 which a debug build counts until SwiftUI removes the animation, and a commit
 hook refuses an animation that starts any other way. A hosted test performs an
 interaction, waits until the app has settled, and then reads what the
-interaction did. The app announces an event only where the settled signal
+interaction did. The app announces an event of a change's end only where the settled signal
 cannot see the end: AppKit ends a scroll of the person's wheel on its own
 schedule, and a track's reveal ends as its row's flash begins, which the signal
-waits out. A release build counts nothing.
+waits out. The app also announces the start of the side pane's spring, which the
+test's recorder times against the grid's springs. A release build counts nothing.
 
 ---
 ## Appendix A. Schema
