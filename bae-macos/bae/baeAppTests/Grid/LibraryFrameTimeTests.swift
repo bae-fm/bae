@@ -9,15 +9,19 @@ import Testing
 /// closes, and the side pane that opens and closes, lay the grid out once, and
 /// Core Animation plays their motion: no pass moves a slot and no tick of the
 /// window's clock runs until it rests (`GridMotionChecks.laysOutOnce`). A
-/// toggle of the side pane gives the window's hosting views no new roots. The
-/// test prints each motion's numbers, with how long after the click its first
-/// frame showed (`GridMotionChecks.printFirstFrame`). A regroup lands in one
-/// pass with no motion, so its passes give the check nothing to judge.
+/// toggle of the side pane gives the window's hosting views no new roots, and
+/// the pane that opens mounts its content only on a display frame after the
+/// slide's first. The test prints each motion's numbers, with how long after
+/// the click its first frame showed (`GridMotionChecks.printFirstFrame`). A
+/// regroup lands in one pass with no motion, so its passes give the check
+/// nothing to judge.
 ///
 /// Spec, §2.1, *How the album grid moves*: "A change of the grid's own then
 /// runs with no layout of the grid on any frame" and "The side pane's motion
 /// lays the grid out once, where the pane ends, and runs with no layout of the
-/// grid on any frame".
+/// grid on any frame"; *The side pane's slide*: "A pane that opens from closed
+/// builds its content once the window has sent the slide's first frame to the
+/// screen".
 @MainActor
 @Suite("Frame times of every motion")
 struct LibraryFrameTimeTests {
@@ -89,6 +93,7 @@ struct LibraryFrameTimeTests {
             ("side pane opens", true), ("side pane closes", false),
         ] {
             let roots = run.recorder.count(of: .windowRoots)
+            let steps = run.recorder.paneSteps.count
             let change = try await run.toggleSidePane(opening: opening)
             found += GridMotionChecks.laysOutOnce(
                 step,
@@ -103,6 +108,16 @@ struct LibraryFrameTimeTests {
             if given > 0 {
                 found.append(
                     "\(step): the window gave its hosting views new roots \(given) times"
+                )
+            }
+            // The pane that opens mounts its content once the slide's first
+            // frame has gone to the screen.
+            let paneSteps = Array(run.recorder.paneSteps.dropFirst(steps))
+            let expected: [MotionRecorder.PaneStep] =
+                opening ? [.slideShown, .contentMounted] : []
+            if paneSteps != expected {
+                found.append(
+                    "\(step): the pane's steps were \(paneSteps), not \(expected)"
                 )
             }
         }

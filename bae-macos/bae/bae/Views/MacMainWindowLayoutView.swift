@@ -56,9 +56,9 @@ final class MacMainWindowLayoutView: NSView {
     /// last.
     private var rootsApplied = false
     private var appliedPaneMounted: Bool?
-    /// Whether the pane, which opens from closed, waits for the slide's
-    /// first frame to mount its content.
-    private var paneMountWaits = false
+    /// The display link whose first frame mounts the content of the pane
+    /// that opens from closed, while the pane waits for it.
+    private var paneMountWait: (link: CADisplayLink, target: LinkTarget)?
 
     override init(frame: NSRect) {
         super.init(frame: frame)
@@ -222,10 +222,11 @@ final class MacMainWindowLayoutView: NSView {
 
     /// Gives each hosting view its root once the window takes new parts,
     /// and the pane's while it is open or moving. A pane that starts
-    /// `opening` from closed mounts its content after the slide's first
-    /// frame, so that the first frame waits for no mount: it slides in as its
-    /// surface until then. No root takes the window's size: each part lays
-    /// out at the frame the window gives it.
+    /// `opening` from closed mounts its content on the display's first frame
+    /// after the layout that starts the slide, which the window has sent to
+    /// the screen by then, so that the slide's first frame waits for no
+    /// mount: the pane slides in as its surface until then. No root takes the
+    /// window's size: each part lays out at the frame the window gives it.
     private func applyRoots(_ parts: MacMainWindowParts, opening: Bool) {
         if !rootsApplied {
             rootsApplied = true
@@ -243,22 +244,38 @@ final class MacMainWindowLayoutView: NSView {
             nowPlayingHeight = nil
         }
         let paneShows = sidePaneShown || paneSprings > 0
-        if opening, appliedPaneMounted != true {
-            paneMountWaits = true
-            // The main queue runs this after the run loop's display pass,
-            // which lays the window out and commits the slide's first frame.
-            DispatchQueue.main.async { [weak self] in
-                self?.paneMountWaits = false
-                self?.needsLayout = true
-            }
+        if opening, appliedPaneMounted != true, paneMountWait == nil {
+            // The run loop commits this layout before it waits, and calls the
+            // link only after it waits.
+            let target = LinkTarget { [weak self] _ in self?.slideShown() }
+            let link = displayLink(
+                target: target,
+                selector: #selector(LinkTarget.tick)
+            )
+            link.add(to: .main, forMode: .common)
+            paneMountWait = (link, target)
         }
-        let paneMounted = paneShows && !paneMountWaits
+        let paneMounted = paneShows && paneMountWait == nil
         if appliedPaneMounted != paneMounted {
             appliedPaneMounted = paneMounted
             queuePanel.rootView =
                 paneMounted ? root(parts.queuePanel) : AnyView(EmptyView())
+            #if DEBUG
+                if paneMounted { recorder?.pane(.contentMounted) }
+            #endif
         }
         queuePanel.isHidden = !paneShows
+    }
+
+    /// The display has come to the frame after the one that starts the
+    /// pane's slide: the pane's content mounts in the next layout.
+    private func slideShown() {
+        paneMountWait?.link.invalidate()
+        paneMountWait = nil
+        #if DEBUG
+            recorder?.pane(.slideShown)
+        #endif
+        needsLayout = true
     }
 
     private func root(_ view: some View) -> AnyView {
@@ -271,7 +288,9 @@ final class MacMainWindowLayoutView: NSView {
     /// `follows`, and stops it otherwise.
     private func follow(_ follows: Bool) {
         if follows, follower == nil {
-            let target = LinkTarget(self)
+            let target = LinkTarget { [weak self] link in
+                self?.tick(frame: link.targetTimestamp - link.timestamp)
+            }
             let link = displayLink(
                 target: target,
                 selector: #selector(LinkTarget.tick)
@@ -294,17 +313,19 @@ final class MacMainWindowLayoutView: NSView {
         layoutSubtreeIfNeeded()
     }
 
+    /// The target of one of the window's display links, which runs
+    /// `action` on each of the link's frames.
     @MainActor
     private final class LinkTarget: NSObject {
-        weak var window: MacMainWindowLayoutView?
+        let action: (CADisplayLink) -> Void
 
-        init(_ window: MacMainWindowLayoutView) {
-            self.window = window
+        init(_ action: @escaping (CADisplayLink) -> Void) {
+            self.action = action
         }
 
         @objc
         func tick(_ link: CADisplayLink) {
-            window?.tick(frame: link.targetTimestamp - link.timestamp)
+            action(link)
         }
     }
 }

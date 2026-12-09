@@ -30,6 +30,15 @@
     }
 
     extension MotionRecorder {
+        /// A step of the side pane as it opens.
+        enum PaneStep: Sendable, Equatable {
+            /// The display came to the frame after the one that starts the
+            /// slide.
+            case slideShown
+            /// The pane's content mounted.
+            case contentMounted
+        }
+
         /// The spring of the motion that runs at a pass.
         struct PassSpring: Sendable {
             /// When the spring began, on `CACurrentMediaTime`'s clock.

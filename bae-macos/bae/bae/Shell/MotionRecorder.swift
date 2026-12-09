@@ -55,6 +55,8 @@
         @ObservationIgnored
         private var storedPaneBegins: [CFTimeInterval] = []
         @ObservationIgnored
+        private var storedPaneSteps: [PaneStep] = []
+        @ObservationIgnored
         private var storedEvents: [Announcement] = []
         @ObservationIgnored
         private var storedFrames: [Frame] = []
@@ -106,6 +108,12 @@
         var paneBegins: [CFTimeInterval] {
             access(keyPath: \.paneBegins)
             return storedPaneBegins
+        }
+
+        /// What the side pane has done so far as it opened, in order.
+        var paneSteps: [PaneStep] {
+            access(keyPath: \.paneSteps)
+            return storedPaneSteps
         }
 
         /// The ticks of the window's clock so far, one for each callback of
@@ -270,6 +278,11 @@
             withMutation(keyPath: \.paneBegins) {
                 storedPaneBegins.append(time)
             }
+        }
+
+        /// Records that the side pane did `step`.
+        func pane(_ step: PaneStep) {
+            withMutation(keyPath: \.paneSteps) { storedPaneSteps.append(step) }
         }
 
         /// Records which title an album's cards show.
