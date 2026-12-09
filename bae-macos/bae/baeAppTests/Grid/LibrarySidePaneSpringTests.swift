@@ -132,7 +132,7 @@ struct LibrarySidePaneSpringTests {
     private static func middle(of change: RecordedChange, at time: Double)
         throws -> RecordedChange
     {
-        let frames = change.frames.filter { abs($0.time - time) < 0.04 }
+        let frames = change.frames.filter { abs($0.time - time) < 0.025 }
         let first = try #require(
             frames.first,
             "no picture of the middle of the slide"
