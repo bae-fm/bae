@@ -26,9 +26,8 @@
 #                   app, which loads the newest bundle there. With baeShots in
 #                   its own copy of bae.app, the unsigned tree's app holds
 #                   baeTests alone.
-# Swift packages resolve once per checkout into macos-packages, which every
-# xcodebuild of the app shares: each tree would otherwise unpack its own copy of
-# Sentry's binary frameworks, 2.8 GB.
+# Each app's Swift packages go in one folder of their own, outside its trees,
+# which every xcodebuild of the app names (the packages section below).
 #
 # The builds tool ages each tree on its own (an Xcode tree nothing built into
 # for three days is deleted), so a tree added here is aged with no other edit.
@@ -57,14 +56,54 @@ _xcode_trees_real() {
 XCODE_MACOS_RUN_TREE="${BAE_MACOS_RUN_TREE:-$(_xcode_trees_real "$_xcode_trees_repo/bae-macos/bae/.build" runApp)}"
 XCODE_MACOS_UNSIGNED_TREE="$(_xcode_trees_real "$_xcode_trees_repo/bae-macos/bae/.build" unsigned)"
 XCODE_MACOS_SHOTS_TREE="$(_xcode_trees_real "$_xcode_trees_repo/bae-macos/bae/.build" shots)"
-XCODE_MACOS_PACKAGES="$(_xcode_trees_real "$_xcode_trees_repo/bae-macos/bae/.build" SourcePackages)"
 XCODE_IOS_TREE="$(_xcode_trees_real "$_xcode_trees_repo/bae-ios/bae/.build" derivedData)"
 
 XCODE_MACOS_RUN_ARGS=(-derivedDataPath "$XCODE_MACOS_RUN_TREE")
 XCODE_MACOS_UNSIGNED_ARGS=(-derivedDataPath "$XCODE_MACOS_UNSIGNED_TREE")
 XCODE_MACOS_SHOTS_ARGS=(-derivedDataPath "$XCODE_MACOS_SHOTS_TREE")
-XCODE_MACOS_PACKAGES_ARGS=(-clonedSourcePackagesDirPath "$XCODE_MACOS_PACKAGES")
 XCODE_IOS_ARGS=(-derivedDataPath "$XCODE_IOS_TREE")
+
+# The Swift packages. Each app resolves the versions that the Package.resolved
+# beside its project.yml pins (project.yml's postGenCommand copies it into the
+# generated project), into a packages folder that every xcodebuild of the app
+# names with the same flags, so no build resolves other versions or fetches
+# updates. A tree that resolved into a folder of its own would unpack its own
+# copy of Sentry's binary frameworks, 2.9 GB.
+#
+# In a step of the builds tool, BUILDS_SWIFT_PACKAGES names the Mac's shared
+# packages folder, and the app's folder is the one in it named for its lock
+# file's hash: every checkout on the Mac whose lock file has the same bytes
+# resolves into it, so unzip writes Sentry's frameworks once per Mac and lock
+# file instead of once per tree. Elsewhere (CI, a run by hand) the folder is the
+# checkout's own, beside the app's trees.
+_xcode_packages() {
+    local app="$1" hash
+    if [[ -n "${BUILDS_SWIFT_PACKAGES:-}" ]]; then
+        hash="$(shasum -a 256 "$_xcode_trees_repo/$app/bae/Package.resolved")" || return 1
+        printf '%s/%s\n' "$BUILDS_SWIFT_PACKAGES" "${hash:0:16}"
+    else
+        _xcode_trees_real "$_xcode_trees_repo/$app/bae/.build" SourcePackages
+    fi
+}
+XCODE_MACOS_PACKAGES="$(_xcode_packages bae-macos)"
+XCODE_IOS_PACKAGES="$(_xcode_packages bae-ios)"
+XCODE_PACKAGE_FLAGS=(-scmProvider system -disablePackageRepositoryCache -skipPackageUpdates -disableAutomaticPackageResolution)
+XCODE_MACOS_PACKAGES_ARGS=(-clonedSourcePackagesDirPath "$XCODE_MACOS_PACKAGES" "${XCODE_PACKAGE_FLAGS[@]}")
+XCODE_IOS_PACKAGES_ARGS=(-clonedSourcePackagesDirPath "$XCODE_IOS_PACKAGES" "${XCODE_PACKAGE_FLAGS[@]}")
+
+# Resolves the packages of the project <project> into <folder>, one of the
+# folders above, before a script's first xcodebuild that builds. Two
+# resolutions into one empty folder at once fail ("Couldn't check out
+# revision", on Xcode 27.2), so the resolution holds an exclusive lock on
+# <folder>.lock. A resolution that finds the folder resolved unpacks nothing
+# and writes only the folder's workspace-state.json, and so do the builds that
+# follow it, which may run at the same time as other checkouts' builds.
+xcode_resolve_packages() {
+    local project="$1" folder="$2"
+    mkdir -p "$(dirname "$folder")"
+    lockf -k "$folder.lock" xcodebuild -resolvePackageDependencies -project "$project" \
+        -clonedSourcePackagesDirPath "$folder" "${XCODE_PACKAGE_FLAGS[@]}"
+}
 
 # The iOS tree's products: the built apps and tests, and beside them the test
 # plan (`.xctestrun`) that a build for testing writes for each scheme. A run
@@ -120,9 +159,10 @@ if [[ "${BASH_SOURCE[0]}" == "$0" ]]; then
         macos-run) printf '%s\n' "$XCODE_MACOS_RUN_TREE" ;;
         macos-unsigned) printf '%s\n' "$XCODE_MACOS_UNSIGNED_TREE" ;;
         macos-packages) printf '%s\n' "$XCODE_MACOS_PACKAGES" ;;
+        ios-packages) printf '%s\n' "$XCODE_IOS_PACKAGES" ;;
         ios) printf '%s\n' "$XCODE_IOS_TREE" ;;
         *)
-            echo "usage: $0 macos-run|macos-unsigned|macos-packages|ios" >&2
+            echo "usage: $0 macos-run|macos-unsigned|macos-packages|ios|ios-packages" >&2
             exit 1
             ;;
     esac

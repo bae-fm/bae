@@ -177,8 +177,7 @@ xcodebuild_tests() {
     xcodebuild -project bae-macos/bae/bae.xcodeproj -scheme "$scheme" -configuration Debug \
         CODE_SIGNING_ALLOWED=NO CODE_SIGNING_REQUIRED=NO \
         "${tree[@]}" "${XCODE_MACOS_PACKAGES_ARGS[@]}" ${XCODE_JOBS_ARGS[@]+"${XCODE_JOBS_ARGS[@]}"} ${index[@]+"${index[@]}"} \
-        -scmProvider system -disablePackageRepositoryCache -skipPackageUpdates \
-        -disableAutomaticPackageResolution BAE_SKIP_RUST_BRIDGE=YES "$@"
+        BAE_SKIP_RUST_BRIDGE=YES "$@"
 }
 
 # Xcode makes the UI tests' runner by copying its own XCTRunner app, which Apple
@@ -198,6 +197,7 @@ UI_TEST_RUNNER="$XCODE_MACOS_UNSIGNED_TREE/Build/Products/Debug/baeUITests-Runne
 
 status=0
 if [[ "$ACTION" != test-without-building ]]; then
+    xcode_resolve_packages bae-macos/bae/bae.xcodeproj "$XCODE_MACOS_PACKAGES"
     if [[ "$BUNDLE_NAME" == baeShots ]]; then
         xcodebuild_tests baeShots build-for-testing
     elif [[ "$BUNDLE_NAME" == baeApp*Tests ]]; then

@@ -24,8 +24,10 @@
 #
 # Caps are about twice a fresh build of each: host 9.8G, macOS bridge 7.4G,
 # Android 6.4G, iOS 12G; the macOS app's .build holds three Xcode build trees
-# (scripts/xcode-trees.sh: runApp, unsigned and shots) of 2.2G each fresh and the
-# Swift packages they all resolve into, 3.0G; the tool also deletes a tree on its own once
+# (scripts/xcode-trees.sh: runApp, unsigned and shots) of 2.2G each fresh and,
+# in a build the builds tool does not run, the Swift packages they all resolve
+# into, 3.0G (a builds step resolves them into the Mac's shared packages
+# folder instead, as it does the iOS app's); the tool also deletes a tree on its own once
 # no build has used it for three days; BaeKit's `swift build` 4.4G; BaeKit/Frameworks, the
 # xcframework whose macOS and iOS slices build-macos.sh and build-ios.sh
 # write, 1.4G and 1.9G; the others,

@@ -1,10 +1,9 @@
 #!/usr/bin/env bash
 # post-checkout: fires after `git checkout` and `git worktree add`.
 # On new-worktree creation, run per-worktree setup: build output links, the
-# project instruction symlinks, the git merge drivers, xcconfigs, Android
-# local.properties and the macOS app's resolved SwiftPM versions. It builds
-# nothing: the first build in the worktree fills its build folders. Skip on
-# normal branch checkouts.
+# project instruction symlinks, the git merge drivers, xcconfigs and Android
+# local.properties. It builds nothing: the first build in the worktree fills
+# its build folders. Skip on normal branch checkouts.
 
 set -euo pipefail
 
@@ -53,21 +52,6 @@ if [ -f "$main_checkout/bae-android/local.properties" ] \
     && [ ! -e bae-android/local.properties ]; then
     ln -s "$main_checkout/bae-android/local.properties" bae-android/local.properties
     echo "Linked bae-android/local.properties -> $main_checkout"
-fi
-
-# The macOS app builds in bae-macos/test.sh run with
-# -disableAutomaticPackageResolution, which requires a Package.resolved. It lives
-# inside the gitignored generated xcodeproj, so a new worktree never inherits
-# one. Seed it from the main checkout (which keeps building the app), so an app
-# build here resolves the same dependency versions as main from cache; xcodegen
-# keeps a Package.resolved that is already in place when it generates the
-# project.
-resolved="bae-macos/bae/bae.xcodeproj/project.xcworkspace/xcshareddata/swiftpm/Package.resolved"
-if [ "$main_checkout" != "$worktree_root" ] \
-    && [ -f "$main_checkout/$resolved" ] && [ ! -e "$resolved" ]; then
-    mkdir -p "$(dirname "$resolved")"
-    cp "$main_checkout/$resolved" "$resolved"
-    echo "Seeded Package.resolved from $main_checkout"
 fi
 
 echo

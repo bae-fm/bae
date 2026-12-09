@@ -20,6 +20,5 @@ cd bae-macos/bae
 xcodebuild -project bae.xcodeproj -scheme baeShots -configuration Debug \
     CODE_SIGNING_ALLOWED=NO CODE_SIGNING_REQUIRED=NO \
     "${XCODE_MACOS_SHOTS_ARGS[@]}" "${XCODE_MACOS_PACKAGES_ARGS[@]}" ${XCODE_JOBS_ARGS[@]+"${XCODE_JOBS_ARGS[@]}"} \
-    -scmProvider system -disablePackageRepositoryCache -skipPackageUpdates \
-    -disableAutomaticPackageResolution BAE_SKIP_RUST_BRIDGE=YES \
+    BAE_SKIP_RUST_BRIDGE=YES \
     -only-testing:baeShots/CaptureSceneTests test-without-building

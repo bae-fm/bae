@@ -7,6 +7,13 @@ options:
     # iPhone that iOS 17 runs on.
     iOS: "18.0"
   xcodeVersion: "26.0"
+  # The packages' versions are the ones the Package.resolved beside this file
+  # pins, which the generated project reads from its workspace: every build
+  # passes -disableAutomaticPackageResolution (scripts/xcode-trees.sh), so a
+  # change to a package's version changes that file in the same commit.
+  postGenCommand: >-
+    mkdir -p bae.xcodeproj/project.xcworkspace/xcshareddata/swiftpm &&
+    cp Package.resolved bae.xcodeproj/project.xcworkspace/xcshareddata/swiftpm/Package.resolved
 packages:
   # The shared layer, the bridge bindings and the BaeBridgeFFI xcframework.
   BaeKit:

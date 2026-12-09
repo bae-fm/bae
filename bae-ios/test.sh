@@ -100,7 +100,8 @@ export BAE_IOS_SIMULATOR_ONLY=YES
 xcodebuild_tests() {
     xcodebuild -project bae-ios/bae/bae.xcodeproj -scheme "$SCHEME" -configuration Debug \
         CODE_SIGNING_ALLOWED=NO CODE_SIGNING_REQUIRED=NO \
-        "${XCODE_IOS_ARGS[@]}" "${XCODE_INDEXED_ARGS[@]}" ${XCODE_JOBS_ARGS[@]+"${XCODE_JOBS_ARGS[@]}"} "$@"
+        "${XCODE_IOS_ARGS[@]}" "${XCODE_IOS_PACKAGES_ARGS[@]}" "${XCODE_INDEXED_ARGS[@]}" \
+        ${XCODE_JOBS_ARGS[@]+"${XCODE_JOBS_ARGS[@]}"} "$@"
 }
 
 status=0
@@ -115,6 +116,7 @@ if [[ "$ACTION" != test-without-building ]]; then
     fi
     builds shots harness ios --into bae-ios/bae/shots-harness
     (cd bae-ios/bae && token xcodegen)
+    xcode_resolve_packages bae-ios/bae/bae.xcodeproj "$XCODE_IOS_PACKAGES"
     # The xcframework's simulator slice is arm64 only (build-ios.sh), and a
     # generic destination builds every simulator architecture.
     xcodebuild_tests -destination 'generic/platform=iOS Simulator' ARCHS=arm64 build-for-testing

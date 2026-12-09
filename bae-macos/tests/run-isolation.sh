@@ -158,9 +158,12 @@ chmod +x \
     "$rust_fixture/bae-bridge/build-macos.sh" \
     "$rust_fixture/bae-bridge/install-swift-bindings.sh"
 
+# The stub runs the scheme's pre-action for each build. run.sh's package
+# resolution (xcode_resolve_packages) builds nothing and runs no pre-action.
 printf '%s\n' \
     '#!/usr/bin/env bash' \
     'set -euo pipefail' \
+    '[[ "${1:-}" == -resolvePackageDependencies ]] && exit 0' \
     "printf 'xcodebuild\\n' >> '$event_log'" \
     'configuration=Debug' \
     'skip_rust=NO' \

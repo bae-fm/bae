@@ -83,7 +83,8 @@ source scripts/token.sh
 # its own bundle id and plist, so a build into one tree would replace the
 # other's app bundle.
 source scripts/xcode-trees.sh
-mkdir -p "$XCODE_MACOS_RUN_TREE" "$XCODE_MACOS_PACKAGES"
+mkdir -p "$XCODE_MACOS_RUN_TREE"
+xcode_resolve_packages bae-macos/bae/bae.xcodeproj "$XCODE_MACOS_PACKAGES"
 
 # Pass app inputs under private names. The app target maps these to Xcode build
 # settings; package targets do not, so their resource bundles keep their own
@@ -96,10 +97,6 @@ XCODEBUILD_ARGUMENTS=(
     "${XCODE_MACOS_PACKAGES_ARGS[@]}"
     ${XCODE_JOBS_ARGS[@]+"${XCODE_JOBS_ARGS[@]}"}
     ${XCODE_INDEX_ARGS[@]+"${XCODE_INDEX_ARGS[@]}"}
-    # The packages are resolved already (test.sh passes the same two flags), so
-    # xcodebuild neither checks them for updates nor resolves them again.
-    -skipPackageUpdates
-    -disableAutomaticPackageResolution
     BAE_APP_GENERATE_INFOPLIST_FILE=NO
     BAE_APP_INFOPLIST_FILE=bae/Info.plist
     BAE_APP_BUNDLE_IDENTIFIER="$BUNDLE_ID"
