@@ -554,12 +554,12 @@ extension GridMotionChecks {
                 })
             else { continue }
             let off = misfit(drawn, closest)
-            // The drawn cover's top and left edges stand up to a point and
-            // a half inside the frame (an edge pixel that blends with the
-            // page counts as page), and the frame's fraction and the extent
-            // count add up to a point more, so a cover on its frame has
-            // measured up to 2.3 points off.
-            if off > 2.5 {
+            // A cover's edge pixels blend with the page, so the extent that
+            // counts the pixels at least half covered stands up to 1.5
+            // points inside the frame on each edge, and the frame's own
+            // fraction adds half a point: covers on their frames have
+            // measured up to 2.8 points off.
+            if off > 3 {
                 found.append(
                     "the cover of \(key) is drawn at \(drawn), its card's frame gives \(closest), off \(off), at the nearest of the \(stands.count) places within two display frames of this sample"
                 )
