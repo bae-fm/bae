@@ -21,9 +21,9 @@ use bae_util::server::{ServerController, ServerError, ServerStatus};
 use tokio::sync::{watch, Mutex};
 
 use crate::network::{NetworkAddress, NetworkLister};
-use crate::status::{
-    NetworkChoice, NotRunning, Plan, Reach, Serving, Stage, SubsonicView, SubsonicWatch,
-};
+#[cfg(test)]
+use crate::status::SubsonicView;
+use crate::status::{NetworkChoice, NotRunning, Plan, Reach, Serving, Stage, SubsonicWatch};
 
 /// Reads the Subsonic password from the keyring. `Ok(None)` means no password is
 /// stored (an unconfigured server); `Err` is a real keyring failure.
@@ -148,6 +148,7 @@ impl SubsonicServerController {
     }
 
     /// The server as Settings shows it, once it has settled.
+    #[cfg(test)]
     pub async fn view(&self) -> SubsonicView {
         self.watch().next().await.expect("the controller outlives its own view")
     }

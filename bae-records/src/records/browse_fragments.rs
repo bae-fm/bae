@@ -10,9 +10,7 @@ use bae_types::pressing::MediaCount;
 use time::UtcDateTime;
 
 use crate::credits::OtherName;
-use crate::{
-    DbAlbum, DbPerson, DbReleasePersonRole, DbTrack, DbTrackPersonRole, DbTrackWork, DbWork,
-};
+use crate::{DbAlbum, DbPerson, DbReleasePersonRole, DbTrack, DbTrackPersonRole, DbWork};
 
 coven::fragment!(
     PersonRecord complete,
@@ -447,24 +445,6 @@ coven::fragment!(
     JOIN tracks AS track ON track.id = link.track_id
 "#
 );
-
-impl TrackWorkLink {
-    /// The link.
-    pub fn into_link(self) -> Result<DbTrackWork, DbError> {
-        let source = self.source.parse().map_err(|_error| {
-            DbError::unreadable(format!("track work link {} source", self.link_id), &self.source)
-        })?;
-        let created_at = timestamp("a track work link's created_at", &self.created_at)?;
-        Ok(DbTrackWork {
-            id: self.link_id,
-            track_id: self.track_id,
-            work_id: self.work_id,
-            position: self.position,
-            source,
-            created_at,
-        })
-    }
-}
 
 /// The time the text `value` of the column `column` names.
 fn timestamp(column: &'static str, value: &str) -> Result<UtcDateTime, DbError> {

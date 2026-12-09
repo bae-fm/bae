@@ -81,15 +81,6 @@ pub struct BridgeOtherName {
     pub name: String,
 }
 
-/// One of an artist's other names with the artist whose row holds
-/// it (the artist, or one merged into it). Mirror of
-/// `bae_records::credits::PersonOtherName`.
-#[derive(Debug, Clone, PartialEq, Eq, uniffi::Record)]
-pub struct BridgePersonOtherName {
-    pub person_id: String,
-    pub credit: BridgeOtherName,
-}
-
 /// One selected artist already in the library. The assignment carries the
 /// fields the editor renders; candidate storage keeps only `person_id` and
 /// resolves these fields again when it is read.
@@ -108,12 +99,6 @@ mirror_struct! {
     #[cfg(desktop)]
     into_core: pub(crate) fn,
     fields: { key, name },
-}
-
-mirror_struct! {
-    BridgePersonOtherName = bae_records::credits::PersonOtherName,
-    from_core: pub(crate) fn,
-    fields: { person_id, credit: (BridgeOtherName) },
 }
 
 mirror_struct! {
