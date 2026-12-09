@@ -48,6 +48,9 @@ bae-records = { workspace = true, features = ["test-utils"] }
 bae-members = { workspace = true, features = ["test-utils"] }
 coven = { workspace = true, features = ["test-utils"] }
 bae-util = { workspace = true, features = ["test-utils"] }
+# The sign-in tests' recording presenter and the authorization URL they parse.
+async-trait = { workspace = true }
+reqwest = { workspace = true }
 uuid = { workspace = true }
 tokio = { workspace = true, features = ["macros", "rt", "rt-multi-thread", "time", "sync"] }
 

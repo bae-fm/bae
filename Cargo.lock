@@ -1422,6 +1422,7 @@ dependencies = [
 name = "bae-sync-status"
 version = "0.0.0-dev"
 dependencies = [
+ "async-trait",
  "bae-diagnostics",
  "bae-fragments-build",
  "bae-members",
@@ -1431,6 +1432,7 @@ dependencies = [
  "bae-types",
  "bae-util",
  "coven",
+ "reqwest",
  "rusqlite",
  "thiserror 2.0.21",
  "tokio",
