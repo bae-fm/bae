@@ -50,8 +50,7 @@ pub use records::{DbTrackTags, ReleaseWithFiles, TrackForSave, TrackSaveRead, Un
 pub use records::{
     Deleted, DeletionError, DeletionRefusal, EmbeddedPictureFileRefs, IdentityRefusal,
     IdentityWriteError, ImageReadError, ImageWriteError, ImageWriteRefusal, KeptImageError,
-    LibraryImage, OtherDeviceError, PressingParts, PrimaryReleaseError, Records, ReleaseDeletion,
-    RequestedDeletionError,
+    PressingParts, PrimaryReleaseError, Records, ReleaseDeletion, RequestedDeletionError,
 };
 #[cfg(desktop)]
 pub use records::{GonePicked, PersonCredits};
