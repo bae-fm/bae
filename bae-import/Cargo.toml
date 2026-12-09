@@ -132,7 +132,7 @@ default = []
 # bae-catalogs' and bae-util's the catalog fakes, the stand-in image host and
 # the test transport the runs ask. Dev/test-only: a production build never
 # enables it.
-test-utils = ["coven/test-utils", "bae-store/test-utils", "bae-records/test-utils", "bae-catalogs/test-utils", "bae-util/test-utils"]
+test-utils = ["coven/test-utils", "bae-store/test-utils", "bae-records/test-utils", "bae-catalogs/test-utils", "bae-util/test-utils", "bae-identify/test-utils"]
 
 [lints]
 workspace = true
