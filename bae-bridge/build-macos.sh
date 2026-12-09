@@ -3,6 +3,7 @@ set -euo pipefail
 
 cd "$(dirname "$0")/.."
 ./scripts/build-layout.sh
+source scripts/token.sh
 
 # Every cargo build here goes in target-macos, the checkout's own folder for
 # the macOS bridge (.build-dirs), where this script reads the libraries back
@@ -208,7 +209,7 @@ if [[ "$NEEDS_GENERATION" -eq 1 ]]; then
     # prints the formatted file to stdout and leaves the file on disk as it
     # was. The generator discards that output, so formatting changes nothing
     # and only costs time.
-    "$BINDGEN" generate \
+    token "$BINDGEN" generate \
         --library "$STATIC_LIB" \
         --language swift \
         --config "$CANCELLABLE_CONFIG" \
@@ -232,7 +233,7 @@ if [[ "$NEEDS_GENERATION" -eq 1 ]]; then
     ./bae-bridge/install-swift-bindings.sh macos
 
     # The iOS slices build-ios.sh wrote stay in the xcframework.
-    "$PYTHON" "$XCFRAMEWORK_TOOL" write macos "$XCFRAMEWORK" \
+    token "$PYTHON" "$XCFRAMEWORK_TOOL" write macos "$XCFRAMEWORK" \
         -library "$STATIC_LIB" \
         -headers "$SWIFT_BINDINGS_DIR/headers"
 
@@ -246,7 +247,7 @@ fi
 
 # The fields screen reads answer, from the library the bindings come from, which
 # scripts/check-screen-fields.sh reads.
-"$MACOS_TARGET_DIR/$CARGO_PROFILE/screen-fields" "$STATIC_LIB" >"$SWIFT_BINDINGS_DIR/screen-fields.json"
+token "$MACOS_TARGET_DIR/$CARGO_PROFILE/screen-fields" "$STATIC_LIB" >"$SWIFT_BINDINGS_DIR/screen-fields.json"
 
 echo "Generating localization String Catalog (Apple)..."
 ./scripts/cargo.sh run -q $CARGO_FLAGS --target-dir "$MACOS_TARGET_DIR" -p bae-loc --bin loc-gen -- \

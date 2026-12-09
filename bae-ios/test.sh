@@ -82,6 +82,7 @@ fi
 cd "$(dirname "$0")/.."
 ./scripts/build-layout.sh
 source scripts/xcode-trees.sh
+source scripts/token.sh
 
 ONLY_TESTING=()
 for name in "$@"; do
@@ -113,7 +114,7 @@ if [[ "$ACTION" != test-without-building ]]; then
         ./bae-bridge/build-ios.sh --simulator-only
     fi
     builds shots harness ios --into bae-ios/bae/shots-harness
-    (cd bae-ios/bae && xcodegen)
+    (cd bae-ios/bae && token xcodegen)
     # The xcframework's simulator slice is arm64 only (build-ios.sh), and a
     # generic destination builds every simulator architecture.
     xcodebuild_tests -destination 'generic/platform=iOS Simulator' ARCHS=arm64 build-for-testing
@@ -217,7 +218,7 @@ fi
 
 # A build that failed before testing leaves no bundle; its own status says so.
 if [[ "$ACTION" != build-for-testing && -d "$BUNDLE" ]]; then
-    xcrun xcresulttool get test-results tests --path "$BUNDLE" > "$RESULTS/tests.json"
+    token xcrun xcresulttool get test-results tests --path "$BUNDLE" > "$RESULTS/tests.json"
     python3 scripts/xcresult-tests-ran.py "$RESULTS/tests.json" --bundle "$BUNDLE_NAME" "$@" || status=1
 fi
 exit "$status"
