@@ -25,11 +25,11 @@
                 return "\(RunningAnimations.count) SwiftUI animations run"
             }
             let time = CACurrentMediaTime()
-            if let layer = windows.lazy
+            if let running = windows.lazy
                 .compactMap({ animating(in: $0, at: time) })
                 .first
             {
-                return "a Core Animation animation of \(layer) runs"
+                return "a Core Animation animation of \(running) runs"
             }
             if UnansweredCount.unanswered > 0 {
                 return "\(UnansweredCount.unanswered) reads wait for an answer"
@@ -69,8 +69,8 @@
             return nil
         }
 
-        /// The delegate or class of the first layer of `window` that runs a
-        /// Core Animation animation with an end.
+        /// The first animation of `window`'s layers, in words, that runs a Core
+        /// Animation animation with an end.
         private static func animating(
             in window: NSWindow,
             at time: CFTimeInterval
@@ -86,7 +86,7 @@
                     at: time,
                     ignoring: { $0.delegate is NSTextInsertionIndicator }
                 )
-                .map(LayerAnimations.name(of:))
+                .map(String.init(describing:))
         }
     }
 #endif

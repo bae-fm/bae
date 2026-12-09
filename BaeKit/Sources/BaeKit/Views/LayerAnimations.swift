@@ -4,23 +4,43 @@
     /// The Core Animation animations with an end that run in a layer tree,
     /// which a test that waits for the app to settle reads.
     public enum LayerAnimations {
-        /// The first layer under `layer`, itself included, that runs a Core
-        /// Animation animation with an end at `time`, in the time of
+        /// An animation that runs, with the layer and key it runs under.
+        public struct Running: CustomStringConvertible {
+            let layer: CALayer
+            let key: String
+            let animation: CAAnimation
+
+            /// The layer's delegate or class, the animation's key, and the
+            /// timing that decides how long it runs.
+            public var description: String {
+                let owner =
+                    layer.delegate.map { String(describing: type(of: $0)) }
+                    ?? String(describing: type(of: layer))
+                return "\(owner) '\(key)' (\(animation.duration) s from "
+                    + "\(animation.beginTime), repeat \(animation.repeatCount), "
+                    + "speed \(animation.speed), removed on completion: "
+                    + "\(animation.isRemovedOnCompletion))"
+            }
+        }
+
+        /// The first animation under `layer`, itself included, that runs a
+        /// Core Animation animation with an end at `time`, in the time of
         /// `CACurrentMediaTime`. A layer that `repeats` says repeats until
         /// its view goes, and the layers under it, are left out.
         public static func running(
             in layer: CALayer,
             at time: CFTimeInterval,
             ignoring repeats: (CALayer) -> Bool = { _ in false }
-        ) -> CALayer? {
+        ) -> Running? {
             guard !repeats(layer) else { return nil }
             let now = layer.convertTime(time, from: nil)
-            let runs = (layer.animationKeys() ?? [])
-                .contains { key in
-                    layer.animation(forKey: key).map { runs($0, at: now) }
-                        ?? false
+            for key in layer.animationKeys() ?? [] {
+                if let animation = layer.animation(forKey: key),
+                    runs(animation, at: now)
+                {
+                    return Running(layer: layer, key: key, animation: animation)
                 }
-            if runs { return layer }
+            }
             for sublayer in layer.sublayers ?? [] {
                 if let found = running(
                     in: sublayer,
@@ -31,12 +51,6 @@
                 }
             }
             return nil
-        }
-
-        /// The delegate or class of `layer`, in words a test's failure shows.
-        public static func name(of layer: CALayer) -> String {
-            layer.delegate.map { String(describing: type(of: $0)) }
-                ?? String(describing: type(of: layer))
         }
 
         /// Whether `animation` has an end and has not reached it at `now`,

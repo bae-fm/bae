@@ -21,12 +21,11 @@ enum Settled {
             return "\(RunningAnimations.count) SwiftUI animations run"
         }
         let time = CACurrentMediaTime()
-        if let layer = windows.lazy
+        if let running = windows.lazy
             .compactMap({ LayerAnimations.running(in: $0.layer, at: time) })
             .first
         {
-            return "a Core Animation animation of "
-                + "\(LayerAnimations.name(of: layer)) runs"
+            return "a Core Animation animation of \(running) runs"
         }
         if UnansweredCount.unanswered > 0 {
             return "\(UnansweredCount.unanswered) reads wait for an answer"
