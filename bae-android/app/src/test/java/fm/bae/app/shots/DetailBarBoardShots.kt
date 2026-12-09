@@ -42,13 +42,16 @@ import uniffi.bae_bridge_shared.BridgeTrackRating
  * the bar. The playlist whose tracks have no cover has no picture, so its bar shows its name alone.
  */
 class DetailBarBoardShots : BaeBoardShot() {
-    /** An album page with [scrolled] points of it gone, as the boards draw it. */
+    /**
+     * An album page with [scrolled] points of it gone, as the boards draw it. The boards' header is 8 points shorter
+     * than the page's, so the page scrolls 8 points less to put the tracks where the boards draw them.
+     */
     @Composable
     private fun Album(
         detail: fm.bae.app.ui.albumdetail.AlbumPage,
         scrolled: Int,
     ) {
-        val offset = with(LocalDensity.current) { scrolled.dp.roundToPx() }
+        val offset = with(LocalDensity.current) { (scrolled - 8).dp.roundToPx() }
         val state = rememberLazyListState(initialFirstVisibleItemIndex = 0, initialFirstVisibleItemScrollOffset = offset)
         val bar = playingOn(detail)
         ScreenScene {
@@ -57,6 +60,8 @@ class DetailBarBoardShots : BaeBoardShot() {
                 bar = bar,
                 playback = AlbumPlaybackState(currentTrackId = bar.track.trackId, isPlaying = true),
                 state = state,
+                // The release's details under the tracks make the page long enough to scroll as far as the boards draw.
+                details = releaseDetails(),
                 barSubject = BarSubject(detail.album.title, BarPicture.Cover(detail.shownRelease.cover)),
             ) { AlbumOptionsMenu(boardMenu) }
         }
