@@ -1,8 +1,8 @@
 #!/usr/bin/env bash
 # Checks one app's build against screen-fields.toml (check-screen-fields.py),
 # after the build that wrote what this reads: the field list the bridge build
-# writes beside the app's bindings, and the app's index store or compiled
-# classes.
+# writes beside the app's bindings, and the dependency files of the app's Swift
+# sources or its compiled classes.
 #
 #   scripts/check-screen-fields.sh mac      after bae-macos/test.sh --build-only
 #   scripts/check-screen-fields.sh ios      after bae-ios/test.sh --build-only
@@ -19,16 +19,16 @@ mac)
     source scripts/xcode-trees.sh
     token "$PYTHON" scripts/check-screen-fields.py mac \
         --fields bae-bridge/swift-bindings-macos/screen-fields.json \
-        --index "$XCODE_MACOS_UNSIGNED_INDEX" \
-        --bindings BaeKit/Sources/BaeBridge/bae_bridge_macos.swift \
+        --tree "$XCODE_MACOS_UNSIGNED_TREE" \
+        --bindings-module BaeBridge \
         --sources bae-macos/bae/bae BaeKit/Sources/BaeKit
     ;;
 ios)
     source scripts/xcode-trees.sh
     token "$PYTHON" scripts/check-screen-fields.py ios \
         --fields bae-bridge/swift-bindings-ios/screen-fields.json \
-        --index "$XCODE_IOS_INDEX" \
-        --bindings BaeKit/Sources/BaeBridge/bae_bridge_ios.swift \
+        --tree "$XCODE_IOS_TREE" \
+        --bindings-module BaeBridge \
         --sources bae-ios/bae/bae BaeKit/Sources/BaeKit
     ;;
 android)

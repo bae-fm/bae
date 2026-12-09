@@ -88,7 +88,7 @@ test system-text-colours-test scripts/check-system-text-colours.py,scripts/sourc
 test no-ide-previews-test scripts/check-no-previews.py,scripts/source_tokens.py,scripts/tests/check-no-previews-test.py python3 scripts/tests/check-no-previews-test.py
 test composables-count-work-test scripts/check-composables-count-work.py,scripts/source_tokens.py,scripts/tests/check-composables-count-work-test.py python3 scripts/tests/check-composables-count-work-test.py
 test views-count-work-test scripts/check-views-count-work.py,scripts/source_tokens.py,scripts/tests/check-views-count-work-test.py python3 scripts/tests/check-views-count-work-test.py
-test screen-fields-test scripts/check-screen-fields.py,scripts/swift_index.py,scripts/source_tokens.py,scripts/tests/check-screen-fields-test.py python3 scripts/tests/check-screen-fields-test.py
+test screen-fields-test scripts/check-screen-fields.py,scripts/swift_deps.py,scripts/source_tokens.py,scripts/tests/check-screen-fields-test.py python3 scripts/tests/check-screen-fields-test.py
 test loc-words-test scripts/loc-words.py,scripts/tests/loc-words-test.py python3 scripts/tests/loc-words-test.py
 test bundled-libraries-test scripts/check-bundled-libraries.py,scripts/tests/check-bundled-libraries-test.py python3 scripts/tests/check-bundled-libraries-test.py
 test xcresult-tests-ran-test scripts/xcresult-tests-ran.py,scripts/tests/xcresult-tests-ran-test.py python3 scripts/tests/xcresult-tests-ran-test.py

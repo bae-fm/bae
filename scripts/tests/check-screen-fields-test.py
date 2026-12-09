@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """Exercise the screen field check: its verdicts, its Swift reader over the
-index store of a compiled module, and its Kotlin reader over a class file."""
+dependency file of a compiled source, and its Kotlin reader over a class file."""
 
 from __future__ import annotations
 
@@ -145,18 +145,27 @@ class SwiftReadTests(unittest.TestCase):
             for path, text in ((bindings, BINDINGS), (app, APP)):
                 path.parent.mkdir()
                 path.write_text(text)
-            index = root / "index"
-            # As builds' Xcode builds record a checkout's sources.
-            mapped = ["-file-prefix-map", f"{root}=/^checkout"]
-            for arguments in (
-                ["-emit-module", "-emit-library", "-module-name", "Bindings", str(bindings)],
-                ["-c", "-I", str(root), "-module-name", "App", str(app)],
-            ):
-                subprocess.run(
-                    ["xcrun", "swiftc", *mapped, "-index-store-path", str(index), *arguments],
-                    cwd=root,
-                    check=True,
-                )
+            deps = root / "App.swiftdeps"
+            subprocess.run(
+                ["xcrun", "swiftc", "-emit-module", "-module-name", "Bindings", str(bindings)],
+                cwd=root,
+                check=True,
+            )
+            # As Xcode compiles each source: one frontend job per file, which
+            # writes the file's dependency file beside its object.
+            sdk = subprocess.run(
+                ["xcrun", "--show-sdk-path"], check=True, capture_output=True, text=True
+            ).stdout.strip()
+            subprocess.run(
+                [
+                    "xcrun", "swift-frontend", "-c", "-primary-file", str(app),
+                    "-emit-reference-dependencies-path", str(deps),
+                    "-sdk", sdk, "-I", str(root), "-module-name", "App",
+                    "-o", str(root / "App.o"),
+                ],
+                cwd=root,
+                check=True,
+            )
             fields = [
                 field("Row", name)
                 for name in ("id", "title", "unread", "keyPath", "written")
@@ -167,7 +176,7 @@ class SwiftReadTests(unittest.TestCase):
                 field("Place", "name", "Bucket", 0),
                 field("Place", "host", "Share", 0),
             ]
-            read = CHECK.swift_reads(fields, index, bindings, [app.parent], root)
+            read = CHECK.swift_reads(fields, {app: deps}, "Bindings", [app.parent])
         self.assertEqual(
             read, {"Row.id", "Row.title", "Row.keyPath", "Place::Drive.folderId"}
         )

@@ -41,7 +41,7 @@ on bae-uniffi-bindgen/ macos-bridge macos-tests macos-screen-fields ios-bridge i
 on screen-fields.toml macos-bridge macos-tests macos-screen-fields ios-bridge ios-tests ios-screen-fields android-bridge android android-screen-fields
 on scripts/check-screen-fields.py macos-bridge macos-tests macos-screen-fields ios-bridge ios-tests ios-screen-fields android-bridge android android-screen-fields
 on scripts/check-screen-fields.sh macos-bridge macos-tests macos-screen-fields ios-bridge ios-tests ios-screen-fields android-bridge android android-screen-fields
-on scripts/swift_index.py macos-bridge macos-tests macos-screen-fields ios-bridge ios-tests ios-screen-fields
+on scripts/swift_deps.py macos-bridge macos-tests macos-screen-fields ios-bridge ios-tests ios-screen-fields
 # The shot scenes' scheme compiles the app again in its own tree, so a build
 # that compiled both schemes would take twice as long as one that compiles the
 # app's. An app build compiles the scenes only for a change to them.

@@ -4,8 +4,8 @@
 Each app's build runs this over its own code, with the fields of its own bridge
 (bae-uniffi-bindgen's `screen-fields`):
 
-    check-screen-fields.py mac|ios --fields <json> --index <index store>
-        --bindings <generated Swift> --sources <folder>...
+    check-screen-fields.py mac|ios --fields <json> --tree <Xcode build tree>
+        --bindings-module BaeBridge --sources <folder>...
     check-screen-fields.py android --fields <json> --classes <folder>...
 
 and the commit hook runs
@@ -20,9 +20,12 @@ names fields that no app reads yet, and every build fails on one its app reads.
 So a field that no app reads fails a build unless `unread` names it, and
 `kept` refuses an `unread` name that the last commit lacks.
 
-A Swift read is a read of the field's property that the build's index store
-records, a protocol conformance the field answers, or, for an enum case's
-value, a pattern that binds it. A Kotlin read is a call of the field's getter
+A Swift read is a lookup of the field's property in its type that the
+compiler records in a source's dependency file, other than one the source only
+assigns to, such as a read, a key path or a protocol conformance the field
+answers; or, for an enum case's value, a pattern that binds it. Xcode's
+compilation cache keeps the dependency files, so a build that the cache
+answered whole has them. A Kotlin read is a call of the field's getter
 or of its destructuring function in the app's compiled classes. Reads in the
 generated bindings, tests and shots do not count.
 """
@@ -136,37 +139,46 @@ def check_kept() -> None:
 # Swift
 
 
+def xcode_dependency_files(tree: Path) -> dict[Path, Path]:
+    """Each Swift source an Xcode build into `tree` compiled, and the
+    dependency file it wrote for it, from each target's output file map."""
+    found = {}
+    for output_map in sorted((tree / "Build" / "Intermediates.noindex").rglob("*-OutputFileMap.json")):
+        for source, outputs in json.loads(output_map.read_text()).items():
+            if source and "swift-dependencies" in outputs:
+                found[Path(os.path.realpath(source))] = Path(outputs["swift-dependencies"])
+    return found
+
+
 def swift_reads(
-    fields: list[dict], index: Path, bindings: Path, sources: list[Path], checkout: Path = REPO
+    fields: list[dict], dependencies: dict[Path, Path], module: str, sources: list[Path]
 ) -> set[str]:
-    import swift_index
+    """The fields of the bindings' module `module` that the Swift files under
+    `sources` read, from the dependency file of each source (`dependencies`).
+
+    A file's dependency file names each member it looks up and the type it
+    looks it up in, whether it reads the member, writes it, makes a key path of
+    it or conforms to a protocol it answers. The file's own tokens then tell a
+    read from a write: a member every mention of which in the file is assigned
+    to is not read there. An enum case's value is read where a pattern of the
+    case binds or compares it."""
+    import swift_deps
 
     roots = [os.path.realpath(folder) + os.sep for folder in sources]
-    bindings_path = os.path.realpath(bindings)
-    store = swift_index.IndexStore(str(index), checkout)
-    records = store.records(
-        lambda path: os.path.realpath(path) == bindings_path
-        or os.path.realpath(path).startswith(tuple(roots))
-    )
+    app_files = {
+        source: deps for source, deps in dependencies.items() if str(source).startswith(tuple(roots))
+    }
+    if not app_files:
+        raise SystemExit(f"the build compiled no source under {', '.join(roots)}.")
 
-    declared = {}
-    app_records = {}
-    for path, names in records.items():
-        if os.path.realpath(path) != bindings_path:
-            app_records[path] = names
-            continue
-        for name in names:
-            for found in store.occurrences(name):
-                if found.roles & swift_index.DEFINITION and found.parent:
-                    if found.symbol.kind == swift_index.INSTANCE_PROPERTY:
-                        declared[found.symbol.usr] = (found.parent.name, found.symbol.name)
-                    elif found.symbol.kind == swift_index.ENUM_CONSTANT:
-                        case = found.symbol.name.partition("(")[0]
-                        declared[found.symbol.usr] = (found.parent.name, case)
-    if not declared:
-        raise SystemExit(f"{index}: it records nothing of {bindings}.")
-    if not app_records:
-        raise SystemExit(f"{index}: it records no source under {', '.join(roots)}.")
+    uses = {}
+    for source, deps in app_files.items():
+        if not deps.is_file():
+            raise SystemExit(f"{deps}: missing, the dependency file of {source}. Build the app first.")
+        uses[source] = swift_deps.uses(deps)
+    contexts = {use.context.partition("@")[0] for found in uses.values() for use in found}
+    types = swift_deps.demangled(contexts)
+    prefix = module + "."
 
     properties = {
         (field["type"], field["property"]): field["id"]
@@ -179,38 +191,47 @@ def swift_reads(
             cases.setdefault((field["type"], field["swift_variant"]), []).append(field["id"])
 
     read = set()
-    matched: dict[str, set[tuple[int, str, str]]] = {}
-    for path, names in app_records.items():
-        for name in names:
-            for found in store.occurrences(name):
-                member = declared.get(found.symbol.usr)
-                if member is None:
-                    continue
-                if found.symbol.kind == swift_index.ENUM_CONSTANT:
-                    matched.setdefault(path, set()).add((found.line, *member))
-                elif member in properties:
-                    witness = swift_index.IMPLICIT | swift_index.OVERRIDE_OF
-                    if found.roles & swift_index.READ or found.roles & witness == witness:
-                        read.add(properties[member])
-
-    for path, uses in matched.items():
-        tokens = tokenize(Path(path).read_text(), "swift")
+    for source, found in uses.items():
+        members = set()
+        for use in found:
+            shown = types[use.context.partition("@")[0]]
+            if shown.startswith(prefix):
+                members.add((shown[len(prefix) :], use.name))
+        if not members:
+            continue
+        tokens = tokenize(source.read_text(), "swift")
         pairs = bracket_pairs(tokens)
-        for line, type_name, case in uses:
-            values = cases.get((type_name, case))
-            if not values:
-                continue
-            for position in bound_positions(tokens, pairs, line, case, len(values)):
-                read.add(values[position])
+        for member in members:
+            if member in properties and not only_written(tokens, member[1]):
+                read.add(properties[member])
+            values = cases.get(member)
+            if values:
+                for position in bound_positions(tokens, pairs, member[1], len(values)):
+                    read.add(values[position])
     return read
 
 
-def bound_positions(tokens, pairs, line: int, case: str, count: int) -> set[int]:
-    """The positions of the values that the patterns of `case` on `line` bind
-    or compare, of the case's `count` values."""
+def only_written(tokens, name: str) -> bool:
+    """Whether the file mentions `name` and each mention, other than as an
+    argument's label, is the target of an assignment."""
+    mentions = [
+        at
+        for at, token in enumerate(tokens)
+        if token.kind == "id"
+        and token.text == name
+        and not (at + 1 < len(tokens) and tokens[at + 1].text == ":")
+    ]
+    return bool(mentions) and all(
+        at + 1 < len(tokens) and tokens[at + 1].text == "=" for at in mentions
+    )
+
+
+def bound_positions(tokens, pairs, case: str, count: int) -> set[int]:
+    """The positions of the values that the file's patterns of `case` bind or
+    compare, of the case's `count` values."""
     positions = set()
     for at, token in enumerate(tokens):
-        if token.line != line or token.text != case or token.kind != "id":
+        if token.text != case or token.kind != "id":
             continue
         opening = at + 1
         if at == 0 or tokens[at - 1].text != "." or opening >= len(tokens):
@@ -242,6 +263,10 @@ def bound_positions(tokens, pairs, line: int, case: str, count: int) -> set[int]
             # One name for the whole tuple of values.
             if texts[0] != ["_"]:
                 positions.update(range(count))
+            continue
+        if len(texts) != count:
+            # A case of the same name with another count of values: another
+            # type's.
             continue
         positions.update(position for position, text in enumerate(texts) if text != ["_"])
     return positions
@@ -334,8 +359,8 @@ def main() -> None:
     parser = argparse.ArgumentParser()
     parser.add_argument("app", choices=sorted(APPS))
     parser.add_argument("--fields", type=Path, required=True)
-    parser.add_argument("--index", type=Path)
-    parser.add_argument("--bindings", type=Path)
+    parser.add_argument("--tree", type=Path)
+    parser.add_argument("--bindings-module")
     parser.add_argument("--sources", type=Path, nargs="+")
     parser.add_argument("--classes", type=Path, nargs="+")
     arguments = parser.parse_args()
@@ -348,9 +373,14 @@ def main() -> None:
             parser.error("android takes --classes")
         read = kotlin_reads(fields, arguments.classes)
     else:
-        if not (arguments.index and arguments.bindings and arguments.sources):
-            parser.error(f"{arguments.app} takes --index, --bindings and --sources")
-        read = swift_reads(fields, arguments.index, arguments.bindings, arguments.sources)
+        if not (arguments.tree and arguments.bindings_module and arguments.sources):
+            parser.error(f"{arguments.app} takes --tree, --bindings-module and --sources")
+        read = swift_reads(
+            fields,
+            xcode_dependency_files(arguments.tree),
+            arguments.bindings_module,
+            arguments.sources,
+        )
 
     found = problems(arguments.app, fields, read, read_lists(LISTS))
     for problem in found:

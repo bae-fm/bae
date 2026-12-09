@@ -103,15 +103,15 @@ if [[ -n "${BUILDS_CORES:-}" ]]; then
     XCODE_INDEX_ARGS=(COMPILER_INDEX_STORE_ENABLE=NO)
 fi
 
-# The macOS unsigned tree and the iOS tree write the index that
-# scripts/check-screen-fields.sh reads. Xcode's default leaves it out of a build
-# for a generic destination. A Swift compile served from the compilation cache
-# writes no index, so the index would keep what the file read before, or nothing:
-# these trees compile their Swift without that cache.
-XCODE_INDEXED_ARGS=(COMPILER_INDEX_STORE_ENABLE=YES SWIFT_ENABLE_COMPILE_CACHE=NO)
+# The macOS unsigned tree and the iOS tree write the index that CI's periphery
+# and environment audit read. Xcode's default leaves it out of a build for a
+# generic destination. A compile that Xcode's compilation cache answers writes
+# no index, so only a build with that cache off, as CI's are, has a whole one;
+# nothing reads the index of a build on the builds tool's Macs.
+XCODE_INDEXED_ARGS=(COMPILER_INDEX_STORE_ENABLE=YES)
 
-# Where the build index of each tree lives, for periphery, the environment
-# audit and the screen field check.
+# Where the build index of each tree lives, for periphery and the environment
+# audit.
 XCODE_MACOS_UNSIGNED_INDEX="$XCODE_MACOS_UNSIGNED_TREE/Index.noindex/DataStore"
 XCODE_IOS_INDEX="$XCODE_IOS_TREE/Index.noindex/DataStore"
 
