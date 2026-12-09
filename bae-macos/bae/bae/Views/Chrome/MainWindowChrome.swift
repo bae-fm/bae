@@ -64,15 +64,29 @@ struct MainWindowChrome<Content: View>: View {
 
 /// The library window's size limits: never under `MainWindow.minSize`, and
 /// as large as the person makes it. The limits never depend on the content,
-/// so the window hosting the shell, which measures its content's minimum,
-/// maximum and ideal sizes whenever the content changes, measures only this
-/// layout and never the shell, whatever in the shell changed: during
-/// playback, the position it shows changes several times a second.
+/// so the window hosting the shell, which measures its content's minimum and
+/// maximum sizes whenever the content changes, measures only this layout and
+/// never the shell, whatever in the shell changed: during playback, the
+/// position it shows changes several times a second.
+///
+/// SwiftUI places the layout at the answer to the window's minimum-size
+/// measurement too. That placement gives the shell the size it was last
+/// placed at, so the shell, which nothing shows at the minimum, is sized once
+/// per change and not a second time at the minimum.
 private struct MainWindowFrame: Layout {
+    /// The size the shell was last placed at on screen.
+    final class Shown {
+        var size: CGSize?
+    }
+
+    func makeCache(subviews _: Subviews) -> Shown {
+        Shown()
+    }
+
     func sizeThatFits(
         proposal: ProposedViewSize,
         subviews _: Subviews,
-        cache _: inout Void
+        cache _: inout Shown
     ) -> CGSize {
         CGSize(
             width: max(
@@ -88,15 +102,21 @@ private struct MainWindowFrame: Layout {
 
     func placeSubviews(
         in bounds: CGRect,
-        proposal _: ProposedViewSize,
+        proposal: ProposedViewSize,
         subviews: Subviews,
-        cache _: inout Void
+        cache shown: inout Shown
     ) {
+        // The window measures its minimum size by proposing zero.
+        let size =
+            proposal == .zero ? shown.size ?? bounds.size : bounds.size
+        if proposal != .zero {
+            shown.size = size
+        }
         for subview in subviews {
             subview.place(
                 at: CGPoint(x: bounds.midX, y: bounds.midY),
                 anchor: .center,
-                proposal: ProposedViewSize(bounds.size)
+                proposal: ProposedViewSize(size)
             )
         }
     }
