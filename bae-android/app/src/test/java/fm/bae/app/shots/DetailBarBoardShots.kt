@@ -44,6 +44,14 @@ import uniffi.bae_bridge.BridgeWorkDetail
  * the bar. The playlist whose tracks have no cover has no picture, so its bar shows its name alone.
  */
 class DetailBarBoardShots : BaeBoardShot() {
+    /** A recording of a part of the suite, by [artist] on [album], [seconds] long. */
+    private data class Recording(
+        val part: String,
+        val artist: String,
+        val album: String,
+        val seconds: Int,
+    )
+
     /** An album page with [scrolled] points of it gone, as the boards draw it. */
     @Composable
     private fun Album(
@@ -97,26 +105,33 @@ class DetailBarBoardShots : BaeBoardShot() {
                             cover = PreviewData.imageRef(album),
                         )
                     },
+                // The page has more recordings than the screen shows, so the list can scroll as far as the boards draw.
                 tracks =
-                    listOf("I. Ebb" to 432, "II. Slack Water" to 408, "III. Flood" to 482).map { (part, seconds) ->
+                    listOf(
+                        Recording("I. Ebb", "Northlight String Quartet", "Blue Room Sessions", 432),
+                        Recording("II. Slack Water", "Northlight String Quartet", "Blue Room Sessions", 408),
+                        Recording("III. Flood", "Northlight String Quartet", "Blue Room Sessions", 482),
+                        Recording("I. Ebb", "Harbor Bells Ensemble", "Glass Harbor", 425),
+                        Recording("II. Slack Water", "Harbor Bells Ensemble", "Glass Harbor", 411),
+                    ).map { recording ->
                         BridgeListedTrack(
-                            trackId = "suite $part",
+                            trackId = "${recording.artist} ${recording.part}",
                             display =
                                 BridgeTrackDisplay(
-                                    title = "Low Tide Suite: $part",
-                                    artistLine = creditLineNamed("Northlight String Quartet"),
-                                    albumId = "Blue Room Sessions",
-                                    releaseId = "Blue Room Sessions release",
-                                    albumTitle = "Blue Room Sessions",
-                                    coverImage = cover,
+                                    title = "Low Tide Suite: ${recording.part}",
+                                    artistLine = creditLineNamed(recording.artist),
+                                    albumId = recording.album,
+                                    releaseId = "${recording.album} release",
+                                    albumTitle = recording.album,
+                                    coverImage = PreviewData.imageRef(recording.album),
                                 ),
-                            durationClock = PreviewData.durationClock(seconds.toULong() * 1_000uL),
+                            durationClock = PreviewData.durationClock(recording.seconds.toULong() * 1_000uL),
                             rating = BridgeTrackRating.Hidden,
                         )
                     },
                 childWorkCount = 3uL,
                 releaseCount = 2uL,
-                trackCount = 3uL,
+                trackCount = 5uL,
             )
         Covers {
             ScreenScene {
