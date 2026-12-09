@@ -9,8 +9,9 @@ import Testing
 /// closes, and the side pane that opens and closes, lay the grid out once, and
 /// Core Animation plays their motion: no pass moves a slot and no tick of the
 /// window's clock runs until it rests (`GridMotionChecks.laysOutOnce`). The
-/// test prints each motion's numbers. A regroup lands in one pass with no
-/// motion, so its passes give the check nothing to judge.
+/// test prints each motion's numbers, with how long after the click its first
+/// frame showed (`GridMotionChecks.printFirstFrame`). A regroup lands in one
+/// pass with no motion, so its passes give the check nothing to judge.
 ///
 /// Spec, §2.1, *How the album grid moves*: "A change of the grid's own then
 /// runs with no layout of the grid on any frame" and "The side pane's motion
@@ -72,6 +73,7 @@ struct LibraryFrameTimeTests {
                 before: change.before,
                 ticks: run.recording.ticks()
             )
+            GridMotionChecks.printFirstFrame(step, change)
         }
         return found
     }
@@ -92,6 +94,7 @@ struct LibraryFrameTimeTests {
                 before: change.before,
                 ticks: run.recording.ticks()
             )
+            GridMotionChecks.printFirstFrame(step, change)
         }
         let before = try #require(run.recording.passes().last)
         let grouped = try await run.change(

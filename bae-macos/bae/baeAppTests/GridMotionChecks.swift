@@ -176,6 +176,31 @@ extension GridMotionChecks {
                 "\(step): the clock ticked at \(String(format: "%.3f", $0.began)) in the motion"
             }
     }
+
+    /// Prints how long after its input a change's motion began: when the
+    /// motion's first pass ran, and when the first sample after that pass
+    /// showed the grid moved from the last sample before it. The test judges
+    /// no time: a loaded host delays every frame of every app. A change that
+    /// moves no slot has no motion to time.
+    static func printFirstFrame(_ step: String, _ change: RecordedChange) {
+        guard let pass = change.passes.first(where: \.motion) else {
+            print("FIRST FRAME \(step): no pass of a motion")
+            return
+        }
+        let shown = change.shownSamples
+        func ms(_ seconds: Double) -> String {
+            "\(Int((seconds * 1000).rounded())) ms"
+        }
+        let still = shown.last { $0.time <= pass.time }
+        let first = still.flatMap { still in
+            shown.first {
+                $0.time > pass.time && $0.looksDifferent(from: still)
+            }
+        }
+        print(
+            "FIRST FRAME \(step): the motion's first pass \(ms(pass.time - change.input)) after the input, its first frame \(first.map { ms($0.time - change.input) } ?? "in no sample")"
+        )
+    }
 }
 
 extension GridMotionChecks {

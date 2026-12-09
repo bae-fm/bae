@@ -68,6 +68,7 @@ extension GridWindow {
         let passes = recording.passes()
         let samples = recording.samples()
         return RecordedChange(
+            input: time,
             before: passes.last { $0.time < time },
             sampleBefore: samples.last { $0.time < time },
             frames: recording.frames().filter { $0.time >= time },
@@ -136,6 +137,8 @@ extension GridWindow {
 /// change on, and the last pass and the last sample before it. The first
 /// pictures can still show the grid as it stood before the change.
 struct RecordedChange {
+    /// When the test sent the input that starts the change.
+    let input: Double
     let before: MotionRecording.Pass?
     let sampleBefore: MotionRecording.Sample?
     let frames: [MotionRecording.Frame]
