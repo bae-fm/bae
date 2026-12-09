@@ -80,9 +80,7 @@ async fn test_local_import() {
             track.title
         );
         let _af = audio_format.unwrap();
-        let resolved = bae_records::ResolvedTrackAudio::resolve(library.records(), &track.id)
-            .await
-            .expect("resolve track audio");
+        let resolved = library.records().track_audio(&track.id).await.expect("resolve track audio");
         assert!(
             resolved.segments.iter().any(|segment| !segment.file_id.is_empty()),
             "Track '{}' should have a segment file_id",
@@ -306,9 +304,8 @@ async fn run_import_with_cover_test() {
             .expect("Failed to get audio format")
             .expect("Audio format should exist for track");
         assert_eq!(audio_format.content_type, ContentType::Flac, "Should be FLAC format");
-        let resolved = bae_records::ResolvedTrackAudio::resolve(library.records(), &track.id)
-            .await
-            .expect("Failed to resolve track audio");
+        let resolved =
+            library.records().track_audio(&track.id).await.expect("Failed to resolve track audio");
         assert!(
             resolved.segments.iter().any(|segment| !segment.file_id.is_empty()),
             "Track '{}' should have a segment file_id",

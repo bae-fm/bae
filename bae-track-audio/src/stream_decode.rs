@@ -16,7 +16,8 @@
 
 use crate::{SegmentDecodeParams, SegmentStart, StreamDecodeParams};
 use bae_audio::sparse_buffer::SharedSparseBuffer;
-use bae_records::{DbAudioSegmentRole, ResolvedTrackAudio, ScrubPoints};
+use bae_types::resolved_track_audio::ResolvedTrackAudio;
+use bae_types::track_audio::{DbAudioSegmentRole, ScrubPoints};
 use bae_util::content_type::ContentType;
 use tracing::warn;
 
@@ -27,7 +28,9 @@ use tracing::warn;
 /// the buffer `buffer_of` gives it.
 pub fn track_stream_decode(
     resolved: &ResolvedTrackAudio,
-    mut buffer_of: impl FnMut(&bae_records::ResolvedTrackAudioSegment) -> SharedSparseBuffer,
+    mut buffer_of: impl FnMut(
+        &bae_types::resolved_track_audio::ResolvedTrackAudioSegment,
+    ) -> SharedSparseBuffer,
 ) -> StreamDecodeParams {
     let segments: Vec<PreparedAudioSegment> = resolved
         .segments
@@ -88,9 +91,9 @@ pub struct PreparedAudioSegment {
     pub file_id: String,
     buffer: SharedSparseBuffer,
     /// Where this segment sits inside its backing file, in samples and bytes.
-    pub span: bae_records::SegmentSpan,
+    pub span: bae_types::track_audio::SegmentSpan,
     /// The frames a decode inside this segment starts at.
-    pub scrub_points: bae_records::ScrubPoints,
+    pub scrub_points: bae_types::track_audio::ScrubPoints,
 }
 
 impl PreparedAudioSegment {
@@ -100,8 +103,8 @@ impl PreparedAudioSegment {
         role: DbAudioSegmentRole,
         file_id: String,
         buffer: SharedSparseBuffer,
-        span: bae_records::SegmentSpan,
-        scrub_points: bae_records::ScrubPoints,
+        span: bae_types::track_audio::SegmentSpan,
+        scrub_points: bae_types::track_audio::ScrubPoints,
     ) -> Self {
         Self { role, file_id, buffer, span, scrub_points }
     }
@@ -113,7 +116,7 @@ impl PreparedAudioSegment {
 
     /// `segment`, its bytes read through `buffer`.
     pub fn of(
-        segment: &bae_records::ResolvedTrackAudioSegment,
+        segment: &bae_types::resolved_track_audio::ResolvedTrackAudioSegment,
         buffer: SharedSparseBuffer,
     ) -> Self {
         Self::new(

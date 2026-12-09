@@ -16,7 +16,7 @@ use std::sync::Arc;
 use super::{RendererFlavor, RendererStreamFormat};
 use bae_preferences::CastTranscodeFormat;
 use bae_records::ImageRef;
-use bae_records::ResolvedTrackAudio;
+use bae_types::resolved_track_audio::ResolvedTrackAudio;
 
 /// Mints the HTTP URL the renderer fetches a track's audio from, given the track
 /// id and the stream format to serve it in; the error is a human-readable

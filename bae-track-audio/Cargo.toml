@@ -17,9 +17,10 @@ bae-desktop-cfg = { workspace = true }
 [dependencies]
 # The sparse buffers the readers fill, and the decode they feed.
 bae-audio = { workspace = true }
-# The stored files a track's audio is read from, and what was resolved of it.
+# The stored files a track's audio is read from.
 bae-store = { workspace = true }
-bae-records = { workspace = true }
+# What a track's audio resolved to and where its segments sit in their files.
+bae-types = { workspace = true }
 # The bugs a failed fill reports.
 bae-diagnostics = { workspace = true }
 # Work whose panic comes back as a value.

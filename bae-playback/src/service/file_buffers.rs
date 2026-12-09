@@ -203,7 +203,7 @@ pub(super) async fn prepare_track_for_playback(
     file_buffers: &mut FileBuffers,
     command_tx: &OwnCommands,
 ) -> Result<(PlaybackPreparedTrack, StreamDecodeParams), PlaybackError> {
-    let resolved = ResolvedTrackAudio::resolve(records, track_id).await?;
+    let resolved = records.track_audio(track_id).await?;
     // The incoming track's files are known: release the outgoing tracks'
     // buffers now, before this track's fills open files, keeping any file the
     // new track also plays. Playback then holds the files of the playing
@@ -240,7 +240,7 @@ pub(super) async fn prepare_track_for_playback(
     let is_ape = resolved.content_type == bae_util::content_type::ContentType::Ape;
     for (file, buffer) in fresh {
         let reader = Box::new(bae_track_audio::data_source::CovenFileReader::for_playback(
-            records.clone(),
+            records.release_files(),
             file,
             file_buffers.arbiter.clone(),
             decode.first_read_byte(buffer.id()),

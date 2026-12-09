@@ -497,7 +497,7 @@ fn playing_a_file_on_another_device_names_the_device() {
         let reason = playback_error_reason_for_file(manager, file).await;
         assert_eq!(
             reason,
-            PlaybackErrorReason::OnOtherDevice(bae_records::OtherDevice::Active {
+            PlaybackErrorReason::OnOtherDevice(bae_store::OtherDevice::Active {
                 name: "Test Device".to_string()
             })
         );

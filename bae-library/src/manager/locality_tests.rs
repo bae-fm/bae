@@ -4,8 +4,8 @@
 
 use crate::manager::tests::*;
 use bae_records::test_fixtures::library_rows;
-use bae_records::OtherDevice;
 use bae_store::FormerDeviceState;
+use bae_store::OtherDevice;
 use bae_types::release_storage::ReleaseStorageAction;
 use bae_util::test_files::TestFolder;
 use bae_views::album_detail::ReleasePlayability;

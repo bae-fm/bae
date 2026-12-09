@@ -13,10 +13,13 @@ pub async fn store_audio(
     pregap: bool,
 ) -> (Vec<String>, Vec<String>) {
     let now = time::UtcDateTime::now();
-    let roles: &[crate::DbAudioSegmentRole] = if pregap {
-        &[crate::DbAudioSegmentRole::AudioPregap, crate::DbAudioSegmentRole::Main]
+    let roles: &[bae_types::track_audio::DbAudioSegmentRole] = if pregap {
+        &[
+            bae_types::track_audio::DbAudioSegmentRole::AudioPregap,
+            bae_types::track_audio::DbAudioSegmentRole::Main,
+        ]
     } else {
-        &[crate::DbAudioSegmentRole::Main]
+        &[bae_types::track_audio::DbAudioSegmentRole::Main]
     };
     let format = crate::DbAudioFormat {
         id: bae_util::test_ids::test_uuid(&format!("format-{track_id}")),

@@ -20,8 +20,8 @@ async fn a_tracks_audio_reads_its_segments_with_their_files() {
     let (_db, temp, records) = two_tracks().await;
     let (files, segments) = store_audio(&records, &temp, RELEASE_A, TRACK_A, true).await;
     let points = [
-        crate::ScrubPoint { sample: 0, byte: 8, exact_from: 0 },
-        crate::ScrubPoint { sample: 40, byte: 90, exact_from: 41 },
+        bae_types::track_audio::ScrubPoint { sample: 0, byte: 8, exact_from: 0 },
+        bae_types::track_audio::ScrubPoint { sample: 40, byte: 90, exact_from: 41 },
     ];
     records
         .insert_scrub_points_for_test(&DbScrubPoints {

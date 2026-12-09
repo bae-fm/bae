@@ -585,8 +585,7 @@ async fn a_fixtures_playing_album_lays_its_tracks_over_the_disc_image() {
         tracks.iter().map(|track| (track.title.as_str(), track.duration_ms)).collect::<Vec<_>>(),
         [("Opening Track", 3_000), ("Pregap Track", 5_000)]
     );
-    let pregap =
-        bae_records::ResolvedTrackAudio::resolve(&manager.records, &tracks[1].id).await.unwrap();
+    let pregap = manager.records.track_audio(&tracks[1].id).await.unwrap();
     assert_eq!(pregap.pregap(), std::time::Duration::from_secs(2));
     assert_eq!(
         pregap
@@ -599,8 +598,8 @@ async fn a_fixtures_playing_album_lays_its_tracks_over_the_disc_image() {
             ))
             .collect::<Vec<_>>(),
         [
-            (bae_records::DbAudioSegmentRole::AudioPregap, 132_300, Some(220_500)),
-            (bae_records::DbAudioSegmentRole::Main, 220_500, None),
+            (bae_types::track_audio::DbAudioSegmentRole::AudioPregap, 132_300, Some(220_500)),
+            (bae_types::track_audio::DbAudioSegmentRole::Main, 220_500, None),
         ]
     );
     let files = manager.get_files_for_release(&release_id).await.unwrap();
@@ -710,8 +709,7 @@ async fn a_fixtures_playing_album_plays_each_track_file_whole() {
     );
     let files = manager.get_files_for_release(&release_id).await.unwrap();
     for (track, name) in tracks.iter().zip(["01.wav", "02.wav", "03.wav"]) {
-        let audio =
-            bae_records::ResolvedTrackAudio::resolve(&manager.records, &track.id).await.unwrap();
+        let audio = manager.records.track_audio(&track.id).await.unwrap();
         assert_eq!(audio.pregap(), std::time::Duration::ZERO);
         let segment = audio.whole_file().expect("the track plays its file whole");
         let file = files

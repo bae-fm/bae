@@ -1,6 +1,6 @@
 use super::*;
-use bae_records::ResolvedTrackAudioSegment;
-use bae_records::{DbAudioSegmentRole, SegmentSpan};
+use bae_types::resolved_track_audio::ResolvedTrackAudioSegment;
+use bae_types::track_audio::{DbAudioSegmentRole, SegmentSpan};
 
 /// A track stored as `content_type` in a file in `container`, as that whole
 /// file when `whole_file`, else as a window of a CUE image.
@@ -29,7 +29,7 @@ fn track(
             file_size: 1_000_000,
             container,
             span,
-            scrub_points: bae_records::ScrubPoints::new(Vec::new()),
+            scrub_points: bae_types::track_audio::ScrubPoints::new(Vec::new()),
         }],
         duration_ms: 10_000,
         pregap_samples: None,

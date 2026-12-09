@@ -19,19 +19,18 @@ mod images;
 mod person_identity;
 mod query;
 mod release_shown;
-mod scrub_points;
 // Only an import and an edit applying a catalog's release write a release
 // whole, and the mobile builds do neither.
 #[cfg(desktop)]
 mod release_rows;
 
+use bae_types::track_audio::{DbAudioSegmentRole, ScrubPoint, ScrubPoints, SegmentSpan};
 pub use images::*;
 pub use person_identity::ExistingPerson;
 pub use query::*;
 #[cfg(desktop)]
 pub use release_rows::{ReleaseRows, TrackRow, WorkGraphRows};
 pub use release_shown::*;
-pub use scrub_points::ScrubPoints;
 
 /// Whether two statements of one catalog id agree: an absent id makes no
 /// claim; two present ids must be equal.
@@ -492,53 +491,6 @@ pub struct DbAudioFormat {
     pub created_at: UtcDateTime,
 }
 
-#[derive(Debug, Clone, PartialEq, Eq)]
-pub enum DbAudioSegmentRole {
-    AudioPregap,
-    Main,
-}
-
-impl DbAudioSegmentRole {
-    pub fn as_str(&self) -> &'static str {
-        match self {
-            Self::AudioPregap => "audio_pregap",
-            Self::Main => "main",
-        }
-    }
-
-    pub fn from_db_value(value: &str) -> Option<Self> {
-        match value {
-            "audio_pregap" => Some(Self::AudioPregap),
-            "main" => Some(Self::Main),
-            _ => None,
-        }
-    }
-}
-
-/// Where a segment begins and ends inside its backing file, in samples and in
-/// bytes — the one declaration of the window every layer above the row carries
-/// (resolved, prepared-for-playback, decode params). `end_sample`/`end_byte`
-/// `None` = to end of file; `start_byte` `None` = byte 0 / no recorded landing.
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
-pub struct SegmentSpan {
-    /// First sample of the segment within its backing file.
-    pub start_sample: u64,
-    /// One past the segment's last sample within its backing file.
-    pub end_sample: Option<u64>,
-    /// Byte the segment begins at within its backing file (the demuxer's
-    /// recorded seek landing).
-    pub start_byte: Option<u64>,
-    /// One past the segment's last byte within its backing file.
-    pub end_byte: Option<u64>,
-}
-
-impl SegmentSpan {
-    /// The whole backing file: start at sample 0, run to EOF.
-    pub fn whole_file() -> Self {
-        Self { start_sample: 0, end_sample: None, start_byte: None, end_byte: None }
-    }
-}
-
 /// One ordered file-backed window that supplies samples for an audio format.
 /// The schema keeps every position non-negative, and the row reader refuses a
 /// negative one, so the positions are unsigned here.
@@ -595,20 +547,6 @@ impl DbAudioSegment {
             end_byte: self.end_byte,
         }
     }
-}
-
-/// A frame in a segment's file that a scrub can start its decode at: the
-/// frame's first sample and the byte the frame begins at, both within the
-/// file, and the first sample a decode from it plays as a decode from the
-/// stream's start does. A FLAC frame stands alone, so that is its own first
-/// sample. An MP3 frame's audio depends on the frames before it (the bit
-/// reservoir, and the overlap with the frame before), so a decode from it
-/// plays exactly only some frames on.
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
-pub struct ScrubPoint {
-    pub sample: u64,
-    pub byte: u64,
-    pub exact_from: u64,
 }
 
 /// One segment's stored scrub points, in sample order: one row.

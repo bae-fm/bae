@@ -206,7 +206,7 @@ impl LoudnessProgressSink {
 
     /// Each decoded segment's scrub points, in decode order: `None` for a
     /// segment whose file needs none.
-    fn take_scrub_points(&mut self) -> Vec<Option<Vec<bae_records::ScrubPoint>>> {
+    fn take_scrub_points(&mut self) -> Vec<Option<Vec<bae_types::track_audio::ScrubPoint>>> {
         std::mem::take(&mut self.scrub_point_takers)
             .into_iter()
             .map(|taker| taker.map(bae_track_audio::scrub_points::ScrubPointTaker::finish))
@@ -753,7 +753,7 @@ pub(crate) async fn measure_library_tracks(
         |file_id: String, lease: coven::FileLease| {
             let file = by_id[file_id.as_str()];
             let stream = SourceStream::of_release_file(
-                records.clone(),
+                records.release_files(),
                 file.file,
                 file.file_size,
                 diagnostics.clone(),

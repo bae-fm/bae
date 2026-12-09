@@ -6,13 +6,13 @@ use crate::data_source::{AudioDataReader, CovenFileReader};
 use crate::TrackDecode;
 use bae_audio::sparse_buffer::SharedSparseBuffer;
 use bae_diagnostics::Diagnostics;
-use bae_records::{Records, ResolvedTrackAudio};
+use bae_types::resolved_track_audio::ResolvedTrackAudio;
 
 /// Opens the streams a client outside playback reads a track's stored audio
 /// through, each in places of the installation's budget of open files.
 #[derive(Clone)]
 pub struct TrackStreams {
-    records: Records,
+    release_files: bae_store::ReleaseFiles,
     /// The installation's budget of open files, which each stream takes its
     /// places from.
     files: coven::FileBudget,
@@ -21,8 +21,12 @@ pub struct TrackStreams {
 }
 
 impl TrackStreams {
-    pub fn new(records: Records, files: coven::FileBudget, diagnostics: Diagnostics) -> Self {
-        Self { records, files, diagnostics }
+    pub fn new(
+        release_files: bae_store::ReleaseFiles,
+        files: coven::FileBudget,
+        diagnostics: Diagnostics,
+    ) -> Self {
+        Self { release_files, files, diagnostics }
     }
 
     /// The coven file `file`'s bytes, `size` long, read into a buffer from the
@@ -46,7 +50,7 @@ impl TrackStreams {
     ) -> SharedSparseBuffer {
         let buffer = bae_audio::sparse_buffer::create_sparse_buffer(size);
         let reader: Box<dyn AudioDataReader> = Box::new(CovenFileReader::new(
-            self.records.clone(),
+            self.release_files.clone(),
             file,
             self.diagnostics.clone(),
             lease,

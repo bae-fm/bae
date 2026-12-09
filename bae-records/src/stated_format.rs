@@ -3,8 +3,9 @@
 //! none for lossy audio and else 1 to [`MAX_BIT_DEPTH`] bits. One rule serves
 //! every write of a format row and every read of one.
 
-use crate::{DbAudioFormat, DbAudioSegment, DbAudioSegmentRole, SegmentSpan};
+use crate::{DbAudioFormat, DbAudioSegment};
 use bae_types::audio_format::AudioFormat;
+use bae_types::track_audio::{DbAudioSegmentRole, SegmentSpan};
 use bae_util::content_type::ContentType;
 use std::num::NonZeroU32;
 

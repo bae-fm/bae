@@ -23,8 +23,9 @@ use bae_playback::renderer::{
     CoverUrlProvider, MediaUrlProvider, RendererFlavor, RendererMediaSource, RendererStreamFormat,
     TRANSCODE_BITRATE_KBPS,
 };
-use bae_records::{ImageReadError, LibraryImageType, Records, ResolvedTrackAudio, TrackAudioError};
+use bae_records::{ImageReadError, LibraryImageType, Records, TrackAudioError};
 use bae_track_audio::TrackStreams;
+use bae_types::resolved_track_audio::ResolvedTrackAudio;
 use rand::RngCore;
 use tokio::runtime::Handle;
 use tokio_util::sync::CancellationToken;
@@ -242,7 +243,7 @@ async fn track(
     Query(query): Query<TrackQuery>,
     headers: HeaderMap,
 ) -> Response {
-    let audio = match ResolvedTrackAudio::resolve(&serving.records, &track_id).await {
+    let audio = match serving.records.track_audio(&track_id).await {
         Ok(audio) => audio,
         Err(TrackAudioError::TrackNotFound(_)) => return StatusCode::NOT_FOUND.into_response(),
         Err(TrackAudioError::Database(error)) => {

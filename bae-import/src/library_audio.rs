@@ -81,7 +81,7 @@ impl CueImageOpener for LibraryImages {
         })?;
         // The stream keeps the lease's one place until it drops, and both
         // openings of the search read through it.
-        let stream = self.runtime.block_on(self.records.open_release_file(file, &self.lease))?;
+        let stream = self.runtime.block_on(self.records.release_files().open(file, &self.lease))?;
         let stream = Arc::new(stream);
         Ok([
             Box::new(StreamFile::new(&stream, self.runtime.clone())),

@@ -11,7 +11,7 @@ use std::ops::Range;
 use tokio::sync::watch;
 
 use bae_audio::sparse_buffer::HeldRangesWatch;
-use bae_records::{ScrubPoint, SegmentSpan};
+use bae_types::track_audio::{ScrubPoint, SegmentSpan};
 
 /// A stretch of a track, as fractions of its length from INDEX 01: the unit
 /// of a position's `progress`.

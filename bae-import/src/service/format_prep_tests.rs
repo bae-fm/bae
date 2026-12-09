@@ -60,7 +60,7 @@ fn build_audio_formats_uses_stored_standalone_facts() {
 
     assert_eq!(built.audio_segments.len(), 1);
     let segment = &built.audio_segments[0];
-    assert_eq!(segment.role, bae_records::DbAudioSegmentRole::Main);
+    assert_eq!(segment.role, bae_types::track_audio::DbAudioSegmentRole::Main);
     assert_eq!(segment.segment_index, 0);
     assert_eq!(segment.file_id, "file-0");
     assert_eq!(segment.start_sample, 0);

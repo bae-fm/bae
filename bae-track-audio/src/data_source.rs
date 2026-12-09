@@ -267,11 +267,11 @@ fn report_fill_failure(on_error: FillErrorHandler, error: Arc<TrackReadError>) {
 }
 
 /// Preserve the actionable storage failure when opening or reading the coven
-/// file `file` through `records`: when the file is only on another device,
+/// file `file` through `release_files`: when the file is only on another device,
 /// report the device that coven's read error names, with its name and state
 /// from coven's registration of it.
 async fn read_error_for_file_read(
-    records: &bae_records::Records,
+    release_files: &bae_store::ReleaseFiles,
     file: coven::FileId,
     error: bae_store::DbError,
 ) -> TrackReadError {
@@ -283,7 +283,7 @@ async fn read_error_for_file_read(
         // Audio another device holds: a release nobody uploaded is on the
         // device that imported it, or made it local again.
         coven::FileReadError::DeviceOnly { device, .. } => {
-            match records.other_device(device).await {
+            match release_files.other_device(device).await {
                 Ok(device) => TrackReadError::OnOtherDevice(device),
                 Err(error) => TrackReadError::internal(format!(
                     "coven file {file} is on device {device:?} only, which bae couldn't name: {error}"
@@ -301,7 +301,7 @@ async fn read_error_for_file_read(
 /// identity when the stream opens, so no reader branches on locality and every
 /// window after that costs only its own bytes.
 pub struct CovenFileReader {
-    records: bae_records::Records,
+    release_files: bae_store::ReleaseFiles,
     /// The coven file the release file's row references.
     file: coven::FileId,
     /// How playback reads the file, for a reader playback started; `None`
@@ -337,12 +337,12 @@ impl CovenFileReader {
     /// while it reads — a save, a transcode, a decode for import. The fill
     /// opens the file's stream in one place of `lease`.
     pub fn new(
-        records: bae_records::Records,
+        release_files: bae_store::ReleaseFiles,
         file: coven::FileId,
         diagnostics: Diagnostics,
         lease: FileLease,
     ) -> Self {
-        Self { records, file, playback: None, diagnostics, lease }
+        Self { release_files, file, playback: None, diagnostics, lease }
     }
 
     /// A reader of `file` for playback: its fetches gated by `arbiter`,
@@ -350,7 +350,7 @@ impl CovenFileReader {
     /// file's last window fetched up front. The fill opens the file's stream
     /// in one place of `lease`.
     pub fn for_playback(
-        records: bae_records::Records,
+        release_files: bae_store::ReleaseFiles,
         file: coven::FileId,
         arbiter: Arc<FetchArbiter>,
         prefetch_byte: Option<u64>,
@@ -359,7 +359,7 @@ impl CovenFileReader {
         lease: FileLease,
     ) -> Self {
         let playback = PlaybackRead { arbiter, prefetch_byte, prefetch_file_end };
-        Self { records, file, playback: Some(playback), diagnostics, lease }
+        Self { release_files, file, playback: Some(playback), diagnostics, lease }
     }
 }
 
@@ -392,7 +392,7 @@ impl AudioDataReader for CovenFileReader {
         buffer: SharedSparseBuffer,
         on_error: FillErrorHandler,
     ) -> FillTask {
-        let CovenFileReader { records, file, playback, diagnostics, lease } = *self;
+        let CovenFileReader { release_files, file, playback, diagnostics, lease } = *self;
         let buffer_id = buffer.id();
         let fill_buffer = buffer.clone();
         // Playback fetches the window its arbiter names; a read nobody waits to
@@ -404,11 +404,11 @@ impl AudioDataReader for CovenFileReader {
 
         spawn_fill(diagnostics, &buffer, on_error, async move {
             let buffer = fill_buffer;
-            let stream = match records.open_release_file(file, &lease).await {
+            let stream = match release_files.open(file, &lease).await {
                 Ok(stream) => Arc::new(stream),
                 Err(error) => {
                     return Err(FillFailure::Open(
-                        read_error_for_file_read(&records, file, error).await,
+                        read_error_for_file_read(&release_files, file, error).await,
                     ))
                 }
             };
@@ -454,7 +454,7 @@ impl AudioDataReader for CovenFileReader {
                     let stream = &stream;
                     let playback = playback.as_ref();
                     let fetched = &fetched;
-                    let records = &records;
+                    let release_files = &release_files;
                     async move {
                         debug!(
                             "fetch start buffer={buffer_id} off={src_off} len={len} {}ms",
@@ -470,7 +470,7 @@ impl AudioDataReader for CovenFileReader {
                                     "fetch failed buffer={buffer_id} {kind} off={src_off} len={len} waited={}ms error={e}",
                                     fetch_started.elapsed().as_millis(),
                                 );
-                                return Err(read_error_for_file_read(records, file, e.into()).await);
+                                return Err(read_error_for_file_read(release_files, file, e.into()).await);
                             }
                         };
                         let total = fetched.fetch_add(data.len() as u64, Ordering::Relaxed)

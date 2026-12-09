@@ -391,8 +391,8 @@ pub(super) fn test_prepared_track_with_file(
             DbAudioSegmentRole::Main,
             file_id.to_string(),
             buffer,
-            bae_records::SegmentSpan::whole_file(),
-            bae_records::ScrubPoints::new(Vec::new()),
+            bae_types::track_audio::SegmentSpan::whole_file(),
+            bae_types::track_audio::ScrubPoints::new(Vec::new()),
         )],
         sample_rate: 44_100,
         channels: 2,
@@ -594,7 +594,8 @@ async fn seed_track(
     (start_sample, end_sample, generated_pregap_samples): (u64, Option<u64>, Option<u64>),
 ) {
     use bae_records::source_audio::{SourceAudioFile, SourceAudioLayout};
-    use bae_records::{DbAudioFormat, DbAudioSegment, DbAudioSegmentRole, NewReleaseFile};
+    use bae_records::{DbAudioFormat, DbAudioSegment, NewReleaseFile};
+    use bae_types::track_audio::DbAudioSegmentRole;
     let now = time::UtcDateTime::now();
     let lossless = content_type.is_lossless_audio();
     let file_id = bae_util::test_ids::test_uuid(&format!("{track_id}-file"));
@@ -931,25 +932,25 @@ fn prepared_track_with_pregap_segments(
             DbAudioSegmentRole::AudioPregap,
             "pregap-file".to_string(),
             pregap_buffer.clone(),
-            bae_records::SegmentSpan {
+            bae_types::track_audio::SegmentSpan {
                 start_sample: 1_000,
                 end_sample: None,
                 start_byte: Some(100),
                 end_byte: None,
             },
-            bae_records::ScrubPoints::new(Vec::new()),
+            bae_types::track_audio::ScrubPoints::new(Vec::new()),
         ),
         PreparedAudioSegment::new(
             DbAudioSegmentRole::Main,
             "main-file".to_string(),
             main_buffer.clone(),
-            bae_records::SegmentSpan {
+            bae_types::track_audio::SegmentSpan {
                 start_sample: 44_100,
                 end_sample: Some(88_200),
                 start_byte: Some(2_000),
                 end_byte: Some(4_000),
             },
-            bae_records::ScrubPoints::new(Vec::new()),
+            bae_types::track_audio::ScrubPoints::new(Vec::new()),
         ),
     ];
     (prepared, pregap_buffer, main_buffer)

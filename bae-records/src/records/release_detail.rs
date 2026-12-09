@@ -6,6 +6,7 @@
 
 use super::read::*;
 use super::*;
+use bae_store::OtherDevice;
 
 // One release's detail, a row for each release: its row's columns, then its
 // labels, barcodes, media, Discogs details, total length, credits, files,
@@ -493,65 +494,7 @@ pub(crate) fn elsewhere_of_json(json: &str) -> Result<Option<OtherDevice>, DbErr
         )));
     }
     let state = state.parse().map_err(|error| fail(format!("{error}")))?;
-    Ok(Some(other_device(name, state, member_removed != 0)))
-}
-
-/// Why bae could not name the device that a failed read of a release file
-/// said holds the file.
-#[derive(Debug, thiserror::Error)]
-pub enum OtherDeviceError {
-    /// The read named this device as the only one that holds the file. coven
-    /// keeps the bytes of this device's files here while their record exists
-    /// (coven 17.3), so a read that names this device is a bug in coven.
-    #[error("the read named this device, {0:?}, as the only one that holds the file")]
-    ThisDevice(coven::DeviceId),
-    #[error(transparent)]
-    Database(#[from] DbError),
-}
-
-// The device `device` as coven registers it: its name, its state, whether a
-// member removed its person from the library, and whether it is this device.
-coven::read!(
-    OtherDeviceRegistration(device: coven::DeviceId) {
-        state: coven::DeviceState,
-        removed: bool,
-        is_self: bool,
-    },
-    r#"
-    SELECT registered.name, registered.state, member.removed, registered.is_self
-    FROM coven_devices AS registered
-    JOIN coven_members AS member ON member.member = registered.member
-    WHERE registered.device = :device
-"#
-);
-
-impl Records {
-    /// The device `device` that a read of a release file named as the only
-    /// one that holds the file (`coven::FileReadError::DeviceOnly`), with its
-    /// name and state from coven's registration of it in `coven_devices`.
-    pub async fn other_device(
-        &self,
-        device: coven::DeviceId,
-    ) -> Result<OtherDevice, OtherDeviceError> {
-        let OtherDeviceRegistrationRow { name, state, removed: member_removed, is_self } =
-            self.store.read_row(OtherDeviceRegistrationParams { device }).await?;
-        if is_self {
-            return Err(OtherDeviceError::ThisDevice(device));
-        }
-        Ok(other_device(name, state, member_removed))
-    }
-}
-
-/// Another device named `name`, as coven's registration `state` of it reads:
-/// removed when its registration says so or its person was removed from the
-/// library (`member_removed`), replaced when it was reset.
-fn other_device(name: String, state: coven::DeviceState, member_removed: bool) -> OtherDevice {
-    match OtherDevice::of(name, state) {
-        OtherDevice::Active { name } if member_removed => {
-            OtherDevice::Former { name, state: bae_store::FormerDeviceState::Removed }
-        }
-        device => device,
-    }
+    Ok(Some(OtherDevice::registered(name, state, member_removed != 0)))
 }
 
 // Each device coven registers, with its name and state.

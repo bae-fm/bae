@@ -128,7 +128,7 @@ async fn check_playability(
 
     assert_eq!(
         playability(elsewhere.id.clone()).await,
-        ReleasePlayability::OnOtherDevice(bae_records::OtherDevice::Active {
+        ReleasePlayability::OnOtherDevice(bae_store::OtherDevice::Active {
             name: "Test Device".to_string()
         })
     );

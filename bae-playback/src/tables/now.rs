@@ -582,8 +582,8 @@ impl<'a> FailureColumns<'a> {
             PlaybackErrorReason::SyncDisconnected => columns("sync_disconnected"),
             PlaybackErrorReason::OnOtherDevice(device) => {
                 let name = match device {
-                    bae_records::OtherDevice::Active { name }
-                    | bae_records::OtherDevice::Former { name, .. } => name,
+                    bae_store::OtherDevice::Active { name }
+                    | bae_store::OtherDevice::Former { name, .. } => name,
                 };
                 Self {
                     device: Some(name),
@@ -813,7 +813,7 @@ impl PlayingNowRows {
         };
         let reason = match failure {
             "sync_disconnected" => PlaybackErrorReason::SyncDisconnected,
-            "on_other_device" => PlaybackErrorReason::OnOtherDevice(bae_records::OtherDevice::of(
+            "on_other_device" => PlaybackErrorReason::OnOtherDevice(bae_store::OtherDevice::of(
                 required(self.failure_device.clone(), "failure_device")?,
                 required(self.failure_device_state, "failure_device_state")?,
             )),

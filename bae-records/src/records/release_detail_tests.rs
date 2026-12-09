@@ -1,37 +1,5 @@
 use super::*;
-use bae_store::FormerDeviceState;
-
-/// The line naming the device a release's audio is on follows coven's
-/// registration of that device: active, removed, replaced when it was reset,
-/// and removed when its person was removed from the library, whatever its own
-/// registration still says.
-#[test]
-fn the_other_device_follows_its_registration_and_its_person() {
-    use coven::DeviceState;
-    let name = || "Device B".to_string();
-    assert_eq!(
-        other_device(name(), DeviceState::Active, false),
-        OtherDevice::Active { name: name() }
-    );
-    assert_eq!(
-        other_device(name(), DeviceState::Removed, false),
-        OtherDevice::Former { name: name(), state: FormerDeviceState::Removed }
-    );
-    assert_eq!(
-        other_device(name(), DeviceState::Replaced, false),
-        OtherDevice::Former { name: name(), state: FormerDeviceState::Replaced }
-    );
-    assert_eq!(
-        other_device(name(), DeviceState::Active, true),
-        OtherDevice::Former { name: name(), state: FormerDeviceState::Removed },
-        "a removed person's devices are removed with them"
-    );
-    assert_eq!(
-        other_device(name(), DeviceState::Replaced, true),
-        OtherDevice::Former { name: name(), state: FormerDeviceState::Replaced },
-        "a replaced device stays replaced when its person is removed"
-    );
-}
+use bae_store::{OtherDevice, OtherDeviceError};
 
 /// A read that names another device as the only one that holds a file names
 /// that device as coven registers it, and a read that names this device is a
@@ -51,10 +19,12 @@ fn a_read_names_the_device_coven_registers_under_its_id() {
         };
         let (a, name_of_a) = device(false).await;
         let (this, _) = device(true).await;
-        let records = test_records(b);
 
-        assert_eq!(records.other_device(a).await.unwrap(), OtherDevice::Active { name: name_of_a });
-        let refused = records.other_device(this).await;
+        assert_eq!(
+            b.release_files().other_device(a).await.unwrap(),
+            OtherDevice::Active { name: name_of_a }
+        );
+        let refused = b.release_files().other_device(this).await;
         assert!(
             matches!(&refused, Err(OtherDeviceError::ThisDevice(device)) if *device == this),
             "{refused:?}"

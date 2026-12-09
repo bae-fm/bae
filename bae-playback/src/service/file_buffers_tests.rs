@@ -21,8 +21,8 @@ async fn every_file_the_playing_track_reads_fetches_as_the_playing_one() {
             DbAudioSegmentRole::AudioPregap,
             "pregap-file".to_string(),
             pregap.clone(),
-            bae_records::SegmentSpan::whole_file(),
-            bae_records::ScrubPoints::new(Vec::new()),
+            bae_types::track_audio::SegmentSpan::whole_file(),
+            bae_types::track_audio::ScrubPoints::new(Vec::new()),
         ),
     );
 

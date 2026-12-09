@@ -189,7 +189,7 @@ async fn a_cue_sheet_moves_to_another_audio_file_of_its_release() {
         audio
             .segments
             .iter()
-            .filter(|s| s.role == bae_records::DbAudioSegmentRole::AudioPregap)
+            .filter(|s| s.role == bae_types::track_audio::DbAudioSegmentRole::AudioPregap)
             .count(),
         1,
         "track 2's pregap moved with it"

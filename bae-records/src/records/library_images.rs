@@ -2,13 +2,7 @@
 //! image and a kept picture of a person, each read through coven from
 //! wherever coven has it, in one place of the budget of open files.
 use super::*;
-
-/// A library image as a client outside the app takes it.
-pub struct LibraryImage {
-    /// The format the bytes are in.
-    pub content_type: ContentType,
-    pub bytes: Vec<u8>,
-}
+use bae_types::library_image::LibraryImage;
 
 /// Why a library image's bytes could not be read: its row could not be read,
 /// or coven could not read its file.

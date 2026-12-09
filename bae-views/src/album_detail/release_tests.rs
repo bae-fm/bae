@@ -76,7 +76,7 @@ fn a_release_names_its_year_only_when_it_differs_from_its_albums() {
 /// The page offers playback exactly for a release this device can play.
 #[test]
 fn a_release_on_another_device_offers_no_playback() {
-    let device = bae_records::OtherDevice::Active { name: "Device A".to_string() };
+    let device = bae_store::OtherDevice::Active { name: "Device A".to_string() };
 
     assert!(shown_in_years(None, None, ReleasePlayability::Playable).offers_playback);
     let elsewhere = ReleasePlayability::OnOtherDevice(device);

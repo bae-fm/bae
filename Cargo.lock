@@ -858,8 +858,8 @@ dependencies = [
  "axum",
  "bae-audio",
  "bae-diagnostics",
- "bae-records",
  "bae-track-audio",
+ "bae-types",
  "bae-util",
  "bytes",
  "thiserror 2.0.21",
@@ -1436,8 +1436,8 @@ dependencies = [
  "bae-audio",
  "bae-desktop-cfg",
  "bae-diagnostics",
- "bae-records",
  "bae-store",
+ "bae-types",
  "bae-util",
  "coven",
  "thiserror 2.0.21",
@@ -1477,6 +1477,8 @@ dependencies = [
 name = "bae-types"
 version = "0.0.0-dev"
 dependencies = [
+ "bae-util",
+ "coven",
  "regex",
  "serde",
  "serde_json",
@@ -1625,7 +1627,7 @@ dependencies = [
  "regex",
  "rustc-hash",
  "shlex 2.0.1",
- "syn 3.0.3",
+ "syn 2.0.117",
 ]
 
 [[package]]

@@ -27,7 +27,7 @@ fn a_track_decode_whose_read_panics_fails_with_its_bug() {
         crate::StreamDecodeParams::new(
             vec![crate::SegmentDecodeParams::new(
                 buffer,
-                bae_records::SegmentSpan::whole_file(),
+                bae_types::track_audio::SegmentSpan::whole_file(),
                 0,
             )],
             true,

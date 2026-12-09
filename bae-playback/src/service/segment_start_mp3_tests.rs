@@ -9,9 +9,9 @@
 
 use super::*;
 use bae_audio::{encode_i32, EncodeFormat};
-use bae_records::ScrubPoints;
-use bae_records::{ScrubPoint, SegmentSpan};
 use bae_track_audio::{SegmentDecodeParams, SegmentStart, StreamDecodeParams};
+use bae_types::track_audio::ScrubPoints;
+use bae_types::track_audio::{ScrubPoint, SegmentSpan};
 use bae_util::content_type::ContentType;
 
 /// A stream's sample rate and channel count.

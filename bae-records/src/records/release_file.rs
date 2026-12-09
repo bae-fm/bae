@@ -3,15 +3,10 @@
 use super::*;
 
 impl Records {
-    /// The stream of the release file whose row references the coven file
-    /// `file`, which holds one place of `lease` until it drops.
-    pub async fn open_release_file(
-        &self,
-        file: coven::FileId,
-        lease: &coven::FileLease,
-    ) -> Result<bae_store::FileStream, DbError> {
-        let file = self.store.file_ref(file).await?;
-        Ok(self.store.open_file_stream(&file, lease).await?)
+    /// The library's release files, which a reader of their bytes opens
+    /// streams of and asks which other device holds one.
+    pub fn release_files(&self) -> bae_store::ReleaseFiles {
+        self.store.release_files()
     }
 
     /// The bytes of the release file whose row references the coven file
@@ -21,7 +16,7 @@ impl Records {
         file: coven::FileId,
         lease: &coven::FileLease,
     ) -> Result<Vec<u8>, DbError> {
-        let stream = self.open_release_file(file, lease).await?;
+        let stream = self.release_files().open(file, lease).await?;
         Ok(stream.read_at(0, stream.plaintext_size()).await?)
     }
 }

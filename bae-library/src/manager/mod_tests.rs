@@ -447,7 +447,7 @@ pub(super) async fn playback_error_reason_for_file(
     let buffer = create_sparse_buffer(file.file_size);
     let reader: Box<dyn bae_track_audio::data_source::AudioDataReader> =
         Box::new(bae_track_audio::data_source::CovenFileReader::new(
-            manager.records.clone(),
+            manager.records.release_files(),
             file.file,
             manager.diagnostics.clone(),
             bae_util::test_files::lease(),
@@ -887,9 +887,9 @@ pub(super) async fn add_track_audio_sources(
             audio_format_id: audio_format.id.clone(),
             segment_index: i64::try_from(index).unwrap(),
             role: if index + 1 == files.len() {
-                bae_records::DbAudioSegmentRole::Main
+                bae_types::track_audio::DbAudioSegmentRole::Main
             } else {
-                bae_records::DbAudioSegmentRole::AudioPregap
+                bae_types::track_audio::DbAudioSegmentRole::AudioPregap
             },
             file_id: file.id.clone(),
             start_sample: 0,

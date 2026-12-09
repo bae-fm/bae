@@ -6,7 +6,8 @@ use super::{cue_audio_file, cue_track_by_playable_index, ensure_probe_audio_form
 use crate::types::CueFlacAnalysis;
 use crate::ImportError;
 use bae_audio::ProbeResult;
-use bae_records::{DbAudioSegment, DbAudioSegmentRole, SegmentSpan};
+use bae_records::DbAudioSegment;
+use bae_types::track_audio::{DbAudioSegmentRole, SegmentSpan};
 use std::collections::HashMap;
 use std::path::{Path, PathBuf};
 

@@ -2,7 +2,7 @@
 //! measured at.
 
 use bae_preferences::ReplayGainMode;
-use bae_records::ResolvedTrackAudio;
+use bae_types::resolved_track_audio::ResolvedTrackAudio;
 
 /// Target playback loudness the replay gain aims each track/album at, in LUFS.
 /// -18 LUFS is a common reference for quiet-listening normalization.

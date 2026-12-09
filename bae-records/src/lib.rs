@@ -49,8 +49,8 @@ pub use records::ReleaseMetadataRows;
 pub use records::{DbTrackTags, ReleaseWithFiles, TrackForSave, TrackSaveRead, UnknownTrackSource};
 pub use records::{
     Deleted, DeletionError, DeletionRefusal, EmbeddedPictureFileRefs, IdentityRefusal,
-    IdentityWriteError, ImageReadError, ImageWriteError, ImageWriteRefusal, LibraryImage,
-    OtherDeviceError, PressingParts, PrimaryReleaseError, Records, ReleaseDeletion,
+    IdentityWriteError, ImageReadError, ImageWriteError, ImageWriteRefusal, PressingParts,
+    PrimaryReleaseError, Records, ReleaseDeletion,
 };
 #[cfg(desktop)]
 pub use records::{GonePicked, PersonCredits};
@@ -60,9 +60,7 @@ pub use records::{
 };
 #[cfg(any(test, feature = "test-utils", debug_assertions))]
 pub use records::{SeededAlbum, SeededAudio};
-pub use resolved_track_audio::{
-    whole_file_segment, ResolvedTrackAudio, ResolvedTrackAudioSegment, TrackAudioError,
-};
+pub use resolved_track_audio::TrackAudioError;
 pub use upload_progress::{UploadActivity, UploadProgress};
 
 include!(concat!(env!("OUT_DIR"), "/schema.rs"));

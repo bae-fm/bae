@@ -7,7 +7,8 @@ use axum::extract::{Query, State};
 use axum::http::HeaderMap;
 use axum::response::Response;
 use bae_audio_http::{StreamForm, StreamRefused};
-use bae_records::{LibraryImageType, ResolvedTrackAudio, TrackAudioError};
+use bae_records::{LibraryImageType, TrackAudioError};
+use bae_types::resolved_track_audio::ResolvedTrackAudio;
 use tracing::debug;
 
 use crate::envelope::Element;
@@ -46,7 +47,7 @@ async fn stream_inner(
     headers: &HeaderMap,
 ) -> Result<Response, SubError> {
     let track_id = SubId::parse(params.require("id")?)?.expect_track()?.to_string();
-    let audio = match ResolvedTrackAudio::resolve(&state.records, &track_id).await {
+    let audio = match state.records.track_audio(&track_id).await {
         Ok(audio) => audio,
         Err(TrackAudioError::TrackNotFound(_)) => return Err(SubError::not_found()),
         Err(error) => return Err(lib_err(error)),

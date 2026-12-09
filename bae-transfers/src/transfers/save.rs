@@ -5,9 +5,10 @@
 
 use super::output::output_percent;
 use super::*;
-use bae_records::{ResolvedTrackAudio, TrackForSave};
+use bae_records::TrackForSave;
 use bae_track_audio::track_sources::SourceStream;
 use bae_track_audio::{SegmentDecodeParams, StreamDecodeParams};
+use bae_types::resolved_track_audio::ResolvedTrackAudio;
 use std::collections::HashMap;
 use std::num::NonZeroUsize;
 use std::sync::Arc;
@@ -142,7 +143,7 @@ impl Transfers {
         lease: &coven::FileLease,
     ) -> SourceStream {
         SourceStream::of_release_file(
-            self.records.clone(),
+            self.records.release_files(),
             file,
             size,
             self.diagnostics.clone(),
@@ -327,7 +328,7 @@ struct SaveWindow {
 /// The segments a saved track file decodes, in order, and the silence around
 /// them.
 struct SaveSegments<'a> {
-    segments: Vec<&'a bae_records::ResolvedTrackAudioSegment>,
+    segments: Vec<&'a bae_types::resolved_track_audio::ResolvedTrackAudioSegment>,
     leading_silence_frames: u64,
     trailing_silence_frames: u64,
 }
@@ -343,7 +344,8 @@ impl SaveTrackPlan {
             .segments
             .iter()
             .filter(|segment| {
-                include_own_pregap || segment.role == bae_records::DbAudioSegmentRole::Main
+                include_own_pregap
+                    || segment.role == bae_types::track_audio::DbAudioSegmentRole::Main
             })
             .collect();
         let leading_silence_frames =
@@ -352,7 +354,7 @@ impl SaveTrackPlan {
         if let Some(next) = next {
             if pregap_frames(next.pregap_samples) > 0 {
                 segments.extend(next.segments.iter().filter(|segment| {
-                    segment.role == bae_records::DbAudioSegmentRole::AudioPregap
+                    segment.role == bae_types::track_audio::DbAudioSegmentRole::AudioPregap
                 }));
             }
             trailing_silence_frames = pregap_frames(next.generated_pregap_samples);
@@ -378,7 +380,7 @@ impl SaveTrackPlan {
         };
         if window.leading_silence_frames != 0
             || window.trailing_silence_frames != 0
-            || segment.span != bae_records::SegmentSpan::whole_file()
+            || segment.span != bae_types::track_audio::SegmentSpan::whole_file()
         {
             return None;
         }

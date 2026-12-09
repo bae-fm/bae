@@ -9,7 +9,7 @@
 //! is independent of storage configuration).
 use bae_audio::test_samples::{assert_captured_matches_reference, samples_as_f32};
 use bae_catalogs::discogs::models::DiscogsRelease;
-use bae_records::DbAudioSegmentRole;
+use bae_types::track_audio::DbAudioSegmentRole;
 use bae_util::content_type::ContentType;
 use bae_util::test_files::TestFolder;
 use std::path::Path;
@@ -39,9 +39,7 @@ async fn test_cue_flac_records_track_positions() {
             });
         assert_eq!(audio_format.content_type, ContentType::Flac);
         // Track 1 starts at sample 0; later tracks start further into the file.
-        let resolved = bae_records::ResolvedTrackAudio::resolve(library.records(), &track.id)
-            .await
-            .expect("resolve track audio");
+        let resolved = library.records().track_audio(&track.id).await.expect("resolve track audio");
         let segment = resolved
             .segments
             .iter()
@@ -114,10 +112,11 @@ async fn test_cue_flac_records_track_positions() {
             );
         }
         if i > 0 {
-            let prev_resolved =
-                bae_records::ResolvedTrackAudio::resolve(library.records(), &tracks[i - 1].id)
-                    .await
-                    .expect("resolve previous track audio");
+            let prev_resolved = library
+                .records()
+                .track_audio(&tracks[i - 1].id)
+                .await
+                .expect("resolve previous track audio");
             let prev_segment = prev_resolved
                 .segments
                 .iter()
@@ -582,9 +581,8 @@ async fn test_served_decode_starts_with_the_generated_pregap() {
     )
     .await
     .expect("import the PREGAP album");
-    let audio = bae_records::ResolvedTrackAudio::resolve(library.records(), &imported.track_ids[1])
-        .await
-        .expect("resolve track 2");
+    let audio =
+        library.records().track_audio(&imported.track_ids[1]).await.expect("resolve track 2");
     let decode = library.track_streams().open_track_decode(&audio).await.unwrap();
 
     let decoded = bae_util::test_spawn::on_blocking_pool(move || {

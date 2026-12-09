@@ -94,12 +94,11 @@ pub use editor_files::{
     EditorFileRows, EditorFileRowsParams, EditorFileRowsRow, EditorImageRows,
     EditorImageRowsParams, EditorImageRowsRow,
 };
-pub use release_detail::OtherDeviceError;
 pub mod export_numbers;
 mod library_images;
 #[cfg(desktop)]
 mod records_filing;
-pub use library_images::{ImageReadError, LibraryImage};
+pub use library_images::ImageReadError;
 mod release_file;
 mod release_locality;
 mod release_tracks;

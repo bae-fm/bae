@@ -15,7 +15,7 @@ path = "src/lib.rs"
 # file is read through.
 bae-audio = { workspace = true }
 # What a track's audio resolved to, and a library image's bytes.
-bae-records = { workspace = true }
+bae-types = { workspace = true }
 # A track's file stream and its decode.
 bae-track-audio = { workspace = true }
 # Where a panic in a body's work is reported.

@@ -13,7 +13,8 @@ use std::path::PathBuf;
 use std::sync::Arc;
 
 use bae_records::records::sheet_files::{DbReleaseAudio, NewTrack, ReboundAudio, SheetFilePick};
-use bae_records::{DbAudioSegmentRole, DbFile};
+use bae_records::DbFile;
+use bae_types::track_audio::DbAudioSegmentRole;
 
 use crate::extraction::release::{library_file, scanned_audio};
 use crate::folder_scanner::{SheetBinding, UserSheetBinding};

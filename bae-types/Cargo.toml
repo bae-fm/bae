@@ -15,6 +15,10 @@ path = "src/lib.rs"
 serde = { workspace = true, features = ["derive"] }
 # A credit's qualifiers are stored as a JSON list.
 serde_json = { workspace = true }
+# A resolved track's segments name the coven files they read.
+coven = { workspace = true }
+# A resolved track's container, content type and sample times.
+bae-util = { workspace = true }
 # The refusals this crate names.
 thiserror = { workspace = true }
 # A person's link is parsed as a web address (src/person_link.rs).

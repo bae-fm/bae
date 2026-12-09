@@ -481,10 +481,12 @@ async fn seek_over_remote_cloud_costs_chunks_not_the_whole_file() {
 async fn a_resume_at_a_position_reads_from_there_not_the_track_start() {
     with_fixture(RemoteMultiWindowPlayback::new("remote-resume-start"), async |playback| {
         let last_track = playback.track_ids[2].clone();
-        let resolved =
-            bae_records::ResolvedTrackAudio::resolve(playback.library.records(), &last_track)
-                .await
-                .expect("the last track's audio");
+        let resolved = playback
+            .library
+            .records()
+            .track_audio(&last_track)
+            .await
+            .expect("the last track's audio");
         let track_start = resolved.segments[0].span.start_byte.expect("a CUE track's start byte");
         playback.play_and_wait(&last_track).await;
         playback.playback_handle.seek(TrackTime::from_duration(Duration::from_secs(50)));

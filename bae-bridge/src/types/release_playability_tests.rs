@@ -1,6 +1,6 @@
 use super::*;
-use bae_records::OtherDevice;
 use bae_store::FormerDeviceState;
+use bae_store::OtherDevice;
 use bae_views::album_detail::ReleasePlayability;
 
 /// The line core gives a release with `playability`.

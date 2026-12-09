@@ -114,9 +114,7 @@ async fn import_standalone_alac_m4a() {
     assert_eq!(af.channels.get(), 2);
     assert_eq!(af.bits_per_sample.map(|bits| bits.get()), Some(16));
 
-    let resolved = bae_records::ResolvedTrackAudio::resolve(library.records(), &track.id)
-        .await
-        .expect("resolve track audio");
+    let resolved = library.records().track_audio(&track.id).await.expect("resolve track audio");
     assert_eq!(resolved.segments.len(), 1);
     let segment = &resolved.segments[0];
 
@@ -147,9 +145,7 @@ async fn import_standalone_aac_m4a() {
     assert_eq!(af.sample_rate.get(), 44100);
     assert_eq!(af.channels.get(), 2);
 
-    let resolved = bae_records::ResolvedTrackAudio::resolve(library.records(), &track.id)
-        .await
-        .expect("resolve track audio");
+    let resolved = library.records().track_audio(&track.id).await.expect("resolve track audio");
 
     assert_eq!(resolved.segments.len(), 1);
     assert_eq!(resolved.segments[0].span.start_sample, 0);
@@ -256,9 +252,7 @@ async fn import_cue_alac_pair() {
 
         assert_eq!(af.content_type, ContentType::Alac, "track {} content type", i + 1);
 
-        let resolved = bae_records::ResolvedTrackAudio::resolve(library.records(), &track.id)
-            .await
-            .expect("resolve track audio");
+        let resolved = library.records().track_audio(&track.id).await.expect("resolve track audio");
         assert_eq!(resolved.segments.len(), 1);
         let segment = &resolved.segments[0];
 

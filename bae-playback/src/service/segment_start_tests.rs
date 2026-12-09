@@ -27,9 +27,9 @@ impl bae_audio::DecodedSink for TakesScrubPoints {
 /// `content_type` file holding `bytes`, which must be one that gets them.
 fn import_scrub_points(
     bytes: &[u8],
-    span: bae_records::SegmentSpan,
+    span: bae_types::track_audio::SegmentSpan,
     content_type: &bae_util::content_type::ContentType,
-) -> Vec<bae_records::ScrubPoint> {
+) -> Vec<bae_types::track_audio::ScrubPoint> {
     use bae_track_audio::{SegmentDecodeParams, StreamDecodeParams};
     let decode = StreamDecodeParams::new(
         vec![SegmentDecodeParams::new(filled_sparse_buffer(bytes), span, 0)],
@@ -52,10 +52,10 @@ mod scrub_points {
 
     use super::*;
     use bae_audio::{encode_i32, EncodeFormat, AVIO_BUFFER_SIZE};
-    use bae_records::ScrubPoints;
-    use bae_records::{ScrubPoint, SegmentSpan};
     use bae_track_audio::data_source::FILL_WINDOW_SIZE;
     use bae_track_audio::{SegmentDecodeParams, StreamDecodeParams};
+    use bae_types::track_audio::ScrubPoints;
+    use bae_types::track_audio::{ScrubPoint, SegmentSpan};
     use bae_util::content_type::ContentType;
 
     const SAMPLE_RATE: u32 = 96_000;
@@ -337,8 +337,8 @@ mod image_track_starts {
 
     use super::*;
     use bae_audio::EncodeFormat;
-    use bae_records::SegmentSpan;
     use bae_track_audio::{SegmentDecodeParams, StreamDecodeParams};
+    use bae_types::track_audio::SegmentSpan;
     use bae_util::content_type::ContentType;
 
     /// The sample a CUE sheet's track 2 starts at in the images these tests

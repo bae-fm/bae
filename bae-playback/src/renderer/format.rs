@@ -14,7 +14,7 @@
 //! URL and the declared content type never disagree.
 
 use bae_preferences::CastTranscodeFormat;
-use bae_records::ResolvedTrackAudio;
+use bae_types::resolved_track_audio::ResolvedTrackAudio;
 use bae_util::audio_container::AudioContainer;
 use bae_util::content_type::ContentType;
 

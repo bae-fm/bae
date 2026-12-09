@@ -150,9 +150,7 @@ async fn test_cue_ape_records_track_timing() {
 
         assert_eq!(af.content_type, ContentType::Ape, "Track {} should be APE", i + 1);
 
-        let resolved = bae_records::ResolvedTrackAudio::resolve(library.records(), &track.id)
-            .await
-            .expect("resolve track audio");
+        let resolved = library.records().track_audio(&track.id).await.expect("resolve track audio");
         assert_eq!(resolved.segments.len(), 1);
         let segment = &resolved.segments[0];
 

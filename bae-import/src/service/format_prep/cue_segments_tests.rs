@@ -721,7 +721,7 @@ fn build_audio_formats_gives_ape_cue_tracks_real_end_bytes() {
     let main_segments: Vec<_> = built
         .audio_segments
         .iter()
-        .filter(|segment| segment.role == bae_records::DbAudioSegmentRole::Main)
+        .filter(|segment| segment.role == bae_types::track_audio::DbAudioSegmentRole::Main)
         .collect();
     let ends: Vec<Option<u64>> = main_segments.iter().map(|segment| segment.end_byte).collect();
     // Non-last tracks carry a real, ascending, in-file end byte.

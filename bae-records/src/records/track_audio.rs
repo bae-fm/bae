@@ -3,7 +3,9 @@
 //! release.
 
 use super::*;
-use crate::resolved_track_audio::{ResolvedTrackAudio, ResolvedTrackAudioSegment, TrackAudioError};
+use crate::resolved_track_audio::TrackAudioError;
+use bae_types::resolved_track_audio::{ResolvedTrackAudio, ResolvedTrackAudioSegment};
+use bae_types::track_audio::DbAudioSegmentRole;
 
 // The segments of the audio format, in segment order, as a JSON array: each
 // with the coven file, size, container and name of the release file it names
@@ -238,10 +240,7 @@ pub struct TrackSaveRead {
 
 impl Records {
     /// `track_id`'s audio as the library holds it now.
-    pub(crate) async fn track_audio(
-        &self,
-        track_id: &str,
-    ) -> Result<ResolvedTrackAudio, TrackAudioError> {
+    pub async fn track_audio(&self, track_id: &str) -> Result<ResolvedTrackAudio, TrackAudioError> {
         let statement = OneTrackAudioParams { track: track_id.to_owned() };
         let row =
             self.store.read(move |sql| bae_store::statement_optional(&sql, &statement)).await?;
@@ -332,13 +331,13 @@ impl TrackAudio {
                     file: release_file.file,
                     file_size: release_file.size,
                     container,
-                    span: crate::SegmentSpan {
+                    span: bae_types::track_audio::SegmentSpan {
                         start_sample: segment.start_sample,
                         end_sample: segment.end_sample,
                         start_byte: segment.start_byte,
                         end_byte: segment.end_byte,
                     },
-                    scrub_points: crate::ScrubPoints::new(scrub_points),
+                    scrub_points: bae_types::track_audio::ScrubPoints::new(scrub_points),
                 })
             })
             .collect::<Result<Vec<_>, TrackAudioError>>()?;

@@ -526,7 +526,7 @@ struct Level {
 }
 
 impl ReplayGainTags {
-    pub(crate) fn of(audio: &bae_records::ResolvedTrackAudio) -> Self {
+    pub(crate) fn of(audio: &bae_types::resolved_track_audio::ResolvedTrackAudio) -> Self {
         let level = |loudness: Option<f64>, peak: Option<f64>| {
             loudness.zip(peak).map(|(loudness, peak_linear)| Level {
                 gain_db: bae_playback::loudness_gain_db(loudness),

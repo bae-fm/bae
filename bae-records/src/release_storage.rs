@@ -107,7 +107,7 @@ coven::read!(
 pub(crate) async fn shown_other_device_for_test(
     store: &bae_store::Store,
     release: &str,
-) -> Result<Option<crate::OtherDevice>, bae_store::DbError> {
+) -> Result<Option<bae_store::OtherDevice>, bae_store::DbError> {
     let statement = ShownStorageParams { release: release.to_string() };
     store
         .read(move |sql| Ok(sql.reads(&statement)?))
@@ -176,7 +176,7 @@ impl ReleaseBandStorage {
 
     /// The other device the release's audio is on; `None` when no other
     /// device alone holds an audio file of it.
-    pub fn other_device(&self) -> Result<Option<crate::OtherDevice>, bae_store::DbError> {
+    pub fn other_device(&self) -> Result<Option<bae_store::OtherDevice>, bae_store::DbError> {
         crate::records::release_detail::elsewhere_of_json(&self.elsewhere)
     }
 }

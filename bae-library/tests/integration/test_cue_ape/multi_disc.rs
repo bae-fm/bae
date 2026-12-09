@@ -225,13 +225,11 @@ async fn assert_multi_disc_cue_ape_per_disc_mapping(destination: ImportDestinati
     let mediums = library.records().get_release_mediums(&release_id).await.expect("mediums");
     let [disc_one, disc_two] = [&mediums[0].id, &mediums[1].id];
     for track in &tracks {
-        let resolved = bae_records::ResolvedTrackAudio::resolve(library.records(), &track.id)
-            .await
-            .expect("resolve track audio");
+        let resolved = library.records().track_audio(&track.id).await.expect("resolve track audio");
         let segment = resolved
             .segments
             .iter()
-            .find(|segment| segment.role == bae_records::DbAudioSegmentRole::Main)
+            .find(|segment| segment.role == bae_types::track_audio::DbAudioSegmentRole::Main)
             .unwrap_or_else(|| panic!("track {} has no main audio segment", track.title));
         let filename = filename_by_id
             .get(&segment.file_id)

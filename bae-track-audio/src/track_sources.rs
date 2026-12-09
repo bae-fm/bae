@@ -67,14 +67,15 @@ impl SourceStream {
     /// file shorter than `size`, fails the stream's readers, and bae logs it
     /// naming `work` and the file.
     pub fn of_release_file(
-        records: bae_records::Records,
+        release_files: bae_store::ReleaseFiles,
         file: coven::FileId,
         size: u64,
         diagnostics: bae_diagnostics::Diagnostics,
         lease: FileLease,
         work: &'static str,
     ) -> Self {
-        let reader = crate::data_source::CovenFileReader::new(records, file, diagnostics, lease);
+        let reader =
+            crate::data_source::CovenFileReader::new(release_files, file, diagnostics, lease);
         Self::start(
             Box::new(reader),
             size,

@@ -10,6 +10,7 @@ use super::read::{file_of, rows_of, FileColumns};
 use super::release_records::RecordsTargetAlbum;
 use super::sheet_files::{DbCarvedTrack, DbReleaseAudio};
 use super::*;
+use bae_types::track_audio::DbAudioSegmentRole;
 
 // A release as its editor opens on it: its detail, with no person's stars,
 // beside its album's title, year, credits and creation time, and the JSON

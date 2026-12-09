@@ -56,7 +56,7 @@ async fn read_whole(
 ) -> Result<Vec<u8>, LibraryDocumentError> {
     let name = &file.original_filename;
     let coven = |error: DbError| LibraryDocumentError::Coven { name: name.clone(), error };
-    let stream = records.open_release_file(file.file, lease).await.map_err(coven)?;
+    let stream = records.release_files().open(file.file, lease).await.map_err(coven)?;
     let size = stream.plaintext_size();
     check_document_size(name, size)
         .map_err(|error| LibraryDocumentError::Refused { name: name.clone(), error })?;

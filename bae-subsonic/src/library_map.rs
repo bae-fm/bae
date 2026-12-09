@@ -8,7 +8,7 @@
 use bae_catalogs::catalog::Catalog;
 use bae_records::credits::LibraryCredit;
 use bae_records::records::read::{credits_from_json, records_of_json};
-use bae_records::DbAudioSegmentRole;
+use bae_types::track_audio::DbAudioSegmentRole;
 use bae_util::audio_container::AudioContainer;
 use bae_util::timestamp::StoredTimestamp as _;
 
@@ -109,7 +109,7 @@ fn served_file(
         })
         .collect::<Result<Vec<_>, _>>()?;
     let parts: Vec<_> = audio.segments.iter().zip(roles).collect();
-    let whole = bae_records::whole_file_segment(
+    let whole = bae_types::resolved_track_audio::whole_file_segment(
         &parts,
         audio.generated_pregap_samples,
         |(segment, role)| (role, segment.start_sample, segment.end_sample),

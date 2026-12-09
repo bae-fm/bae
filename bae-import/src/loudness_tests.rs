@@ -201,7 +201,7 @@ fn whole_file_main_segment(format_id: &str, file_id: &str) -> bae_records::DbAud
         id: format!("seg-{format_id}"),
         audio_format_id: format_id.to_string(),
         segment_index: 0,
-        role: bae_records::DbAudioSegmentRole::Main,
+        role: bae_types::track_audio::DbAudioSegmentRole::Main,
         file_id: file_id.to_string(),
         start_sample: 0,
         end_sample: None,
@@ -720,7 +720,7 @@ async fn measure_loudness_of_a_track_reading_two_files_needs_two_places() {
         HashMap::from([(before.clone(), "before".to_string()), (main.clone(), "main".to_string())]);
     let mut pregap = whole_file_main_segment("af-0", "before");
     pregap.id = "seg-pregap".to_string();
-    pregap.role = bae_records::DbAudioSegmentRole::AudioPregap;
+    pregap.role = bae_types::track_audio::DbAudioSegmentRole::AudioPregap;
     pregap.start_sample = 0;
     pregap.end_sample = Some(22_050);
     let mut body = whole_file_main_segment("af-0", "main");
@@ -827,7 +827,7 @@ async fn measure_loudness_accepts_complete_audio_with_an_invalid_terminal_packet
         id: "segment-id".to_string(),
         audio_format_id: "format-id".to_string(),
         segment_index: 0,
-        role: bae_records::DbAudioSegmentRole::Main,
+        role: bae_types::track_audio::DbAudioSegmentRole::Main,
         file_id: "file-id".to_string(),
         start_sample: 0,
         end_sample: None,

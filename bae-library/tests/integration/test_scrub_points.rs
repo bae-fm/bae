@@ -9,8 +9,8 @@
 //! on, an earlier frame a decode can start at and play it exactly.
 
 use bae_catalogs::discogs::models::DiscogsRelease;
-use bae_records::ResolvedTrackAudio;
-use bae_records::ScrubPoint;
+use bae_types::resolved_track_audio::ResolvedTrackAudio;
+use bae_types::track_audio::ScrubPoint;
 use bae_util::test_files::TestFolder;
 use std::path::Path;
 
@@ -207,11 +207,7 @@ fn assert_points_every_ten_seconds(
 async fn tracks(records: &bae_records::Records, release_id: &str) -> Vec<ResolvedTrackAudio> {
     let mut resolved = Vec::new();
     for track in records.get_tracks_for_release(release_id).await.expect("the release's tracks") {
-        resolved.push(
-            ResolvedTrackAudio::resolve(records, &track.id)
-                .await
-                .expect("resolve the track's audio"),
-        );
+        resolved.push(records.track_audio(&track.id).await.expect("resolve the track's audio"));
     }
     resolved
 }

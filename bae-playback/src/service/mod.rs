@@ -46,9 +46,9 @@ use bae_diagnostics::{
     AnomalyKind, Diagnostics, LocalId, PlaybackCommandKind, PlaybackOperation, PlaybackStartSource,
     ReportedThread, TelemetryEvent, TrackTransition,
 };
-use bae_records::DbAudioSegmentRole;
-use bae_records::ResolvedTrackAudio;
 use bae_track_audio::data_source::FetchArbiter;
+use bae_types::resolved_track_audio::ResolvedTrackAudio;
+use bae_types::track_audio::DbAudioSegmentRole;
 // Imported by path so the sample feed reads `source::PlaybackSource`, apart
 // from the queue's `ContextSource`.
 use crate::source;
