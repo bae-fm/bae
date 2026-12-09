@@ -55,8 +55,7 @@ if [[ "$SKIP_RUST" == false ]]; then
     ./bae-bridge/build-android.sh --abi "$ABI"
 fi
 
-cd bae-android
 # The full edition for local dev (OAuth on). build-android.sh's default
 # BAE_BRIDGE_FEATURES=oauth-providers writes the full bindings this consumes.
-./gradlew ${BUILDS_CORES:+--max-workers="$BUILDS_CORES"} "$TASK" -Pbae.abi="$ABI"
-echo "APK: $PWD/app/build/outputs/apk/full/debug/app-full-debug.apk"
+./bae-android/gradle.sh "$TASK" -Pbae.abi="$ABI"
+echo "APK: $PWD/bae-android/app/build/outputs/apk/full/debug/app-full-debug.apk"
