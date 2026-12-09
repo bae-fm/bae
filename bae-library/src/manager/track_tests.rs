@@ -393,12 +393,7 @@ async fn check_scrub_points_sync(devices: &mut crate::test_libraries::TwoDevices
         .unwrap();
 
     devices.converge_rows(library_rows::every_scrub_points).await;
-    let resolved = bae_types::resolved_track_audio::ResolvedTrackAudio::resolve(
-        devices.b().records(),
-        &track.id,
-    )
-    .await
-    .unwrap();
+    let resolved = devices.b().records().track_audio(&track.id).await.unwrap();
     assert_eq!(resolved.segments[0].scrub_points.as_slice(), points);
 }
 
