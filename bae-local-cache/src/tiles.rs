@@ -17,7 +17,7 @@ use bae_pictures::{
 use bae_store::{DbError, Store};
 use tracing::debug;
 
-use crate::entries::{Entries, Kept, Kind};
+use crate::entries::{Entries, Kept, Kind, Mark};
 
 /// The bytes of tiles the cache keeps on a device.
 const TILE_CACHE_BUDGET: u64 = 512 * 1024 * 1024;
@@ -196,13 +196,6 @@ impl PictureTiles {
     }
 }
 
-/// Whether a lookup of a kept picture marks it as the most recently used.
-#[derive(Clone, Copy)]
-enum Mark {
-    Used,
-    Unused,
-}
-
 /// The cache's folders and rows (`Entries` says how they stay in step).
 struct TileDisk {
     entries: Entries,
@@ -216,7 +209,7 @@ impl TileDisk {
     /// The pyramid the cache keeps in `folder`, marked as the most recently
     /// used when `mark` says so; none when it keeps none.
     async fn kept(&self, folder: &str, mark: Mark) -> Result<Option<Pyramid>, TilesError> {
-        Ok(self.entries.tile_pyramid(folder, matches!(mark, Mark::Used)).await?)
+        Ok(self.entries.tile_pyramid(folder, mark).await?)
     }
 
     /// Cut `origin` into a folder of its own, keep it as `folder`, then

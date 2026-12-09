@@ -137,6 +137,13 @@ fn tile_pyramid(sql: &impl ReadStatements, name: String) -> Result<Option<Pyrami
         .transpose()
 }
 
+/// Whether a lookup of a kept entry marks it as the most recently used.
+#[derive(Clone, Copy)]
+pub(crate) enum Mark {
+    Used,
+    Unused,
+}
+
 /// An entry the cache keeps, with what its row states beyond its name, size
 /// and place in its kind's order.
 pub(crate) enum Kept {
@@ -246,18 +253,19 @@ impl Entries {
     pub(crate) async fn tile_pyramid(
         &self,
         name: &str,
-        mark: bool,
+        mark: Mark,
     ) -> Result<Option<Pyramid>, DbError> {
         let name = name.to_string();
-        if mark {
-            self.store
-                .call(move |sql| {
-                    mark_used(sql, Kind::Tiles, &name)?;
-                    tile_pyramid(sql, name)
-                })
-                .await
-        } else {
-            self.store.read(move |sql| tile_pyramid(&sql, name)).await
+        match mark {
+            Mark::Used => {
+                self.store
+                    .call(move |sql| {
+                        mark_used(sql, Kind::Tiles, &name)?;
+                        tile_pyramid(sql, name)
+                    })
+                    .await
+            }
+            Mark::Unused => self.store.read(move |sql| tile_pyramid(&sql, name)).await,
         }
     }
 
