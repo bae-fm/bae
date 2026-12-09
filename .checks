@@ -45,7 +45,7 @@ check composables-count-work bae-android/app/src/main/**/*.kt python3 scripts/ch
 whole composables-count-work-all scripts/check-composables-count-work.py,scripts/source_tokens.py python3 scripts/check-composables-count-work.py
 check views-count-work BaeKit/Sources/**/*.swift,bae-macos/bae/bae/**/*.swift,bae-ios/bae/bae/**/*.swift python3 scripts/check-views-count-work.py {files}
 whole views-count-work-all scripts/check-views-count-work.py,scripts/source_tokens.py python3 scripts/check-views-count-work.py
-check counted-animations BaeKit/Sources/**/*.swift,bae-macos/bae/bae/**/*.swift python3 scripts/check-counted-animations.py {files}
+check counted-animations BaeKit/Sources/**/*.swift,bae-macos/bae/bae/**/*.swift,bae-ios/bae/bae/**/*.swift python3 scripts/check-counted-animations.py {files}
 whole counted-animations-all scripts/check-counted-animations.py,scripts/source_tokens.py python3 scripts/check-counted-animations.py
 check xcode-trees * python3 scripts/check-xcode-trees.py {files}
 whole xcode-trees-all scripts/check-xcode-trees.py,scripts/xcode-trees.sh python3 scripts/check-xcode-trees.py

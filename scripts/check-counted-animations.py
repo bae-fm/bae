@@ -1,11 +1,12 @@
 #!/usr/bin/env python3
-"""Refuse a SwiftUI animation of the Mac app or BaeKit that no debug count
-sees.
+"""Refuse a SwiftUI animation of the Mac app, the iOS app or BaeKit that no
+debug count sees.
 
-Every SwiftUI animation in the Mac app's sources (bae-macos/bae/bae) and
-BaeKit's (BaeKit/Sources) starts through `withCountedAnimation` or
-`.countedAnimation(_:value:)`, which in debug builds count it until SwiftUI
-removes it, so a test that waits for the app to settle knows when the views
+Every SwiftUI animation in the Mac app's sources (bae-macos/bae/bae), the
+iOS app's (bae-ios/bae/bae) and BaeKit's (BaeKit/Sources) starts through
+`withCountedAnimation` or `.countedAnimation(_:value:)`, which in debug builds
+count it until SwiftUI removes it (an animation that repeats until its view
+goes starts through `withRepeatingAnimation`, which no count sees), so a test that waits for the app to settle knows when the views
 it moves stand still. The check refuses a call of `withAnimation` and a call
 of `.animation(_:value:)` whose animation is not `nil`, which turns animation
 off and starts none. Core Animation's calls, whose first argument has a
@@ -21,7 +22,7 @@ from pathlib import Path
 
 from source_tokens import Token, bracket_pairs, listed_files, tokenize
 
-SOURCES = ("bae-macos/bae/bae/", "BaeKit/Sources/")
+SOURCES = ("bae-macos/bae/bae/", "bae-ios/bae/bae/", "BaeKit/Sources/")
 
 
 def is_call(tokens: list[Token], index: int) -> bool:

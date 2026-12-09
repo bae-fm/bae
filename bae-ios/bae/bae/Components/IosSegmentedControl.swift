@@ -53,7 +53,7 @@ struct IosSegmentedControl<Option: Hashable>: View {
         .frame(height: Self.height)
         .background(Theme.tile, in: .rect(cornerRadius: ThemeRadius.field))
         .fixedSize(horizontal: !isWide, vertical: false)
-        .animation(.snappy, value: selection)
+        .countedAnimation(.snappy, value: selection)
         .accessibilityRepresentation {
             Picker(selection: $selection) {
                 ForEach(options, id: \.self) { option in

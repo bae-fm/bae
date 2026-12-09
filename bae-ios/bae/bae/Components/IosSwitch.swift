@@ -23,7 +23,7 @@ struct IosSwitch: View {
         Toggle(isOn: $isOn) { label }
             .labelsHidden()
             .toggleStyle(SwitchStyle(Self.metrics))
-            .animation(.snappy, value: isOn)
+            .countedAnimation(.snappy, value: isOn)
             .disabled(isOff)
             .countsLayout(countsBody)
     }

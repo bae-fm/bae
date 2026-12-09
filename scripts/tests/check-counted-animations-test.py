@@ -46,6 +46,14 @@ class CountedAnimationsTests(unittest.TestCase):
         self.assertIn(f"{VIEW}:2:", found[0])
         self.assertIn("withCountedAnimation", found[0])
 
+    def test_refuses_with_animation_in_the_ios_app(self) -> None:
+        found = self.violations(
+            "func open() {\n    withAnimation(.easeIn) { shown = true }\n}\n",
+            "bae-ios/bae/bae/Components/Row.swift",
+        )
+        self.assertEqual(len(found), 1)
+        self.assertIn("withCountedAnimation", found[0])
+
     def test_refuses_an_animation_modifier_with_a_value(self) -> None:
         found = self.violations(
             "let row = Text(\"\")\n"
@@ -86,15 +94,6 @@ class CountedAnimationsTests(unittest.TestCase):
             self.violations(
                 "/// Unlike `withAnimation(.easeIn)`, counts.\n"
                 "let words = \"withAnimation(.easeIn)\"\n"
-            ),
-            [],
-        )
-
-    def test_reads_only_the_mac_app_and_baekit(self) -> None:
-        self.assertEqual(
-            self.violations(
-                "withAnimation(.easeIn) { shown = true }\n",
-                "bae-ios/bae/bae/Row.swift",
             ),
             [],
         )

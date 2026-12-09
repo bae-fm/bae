@@ -37,7 +37,7 @@ struct LibraryOpenScreen: View {
                         .transition(.move(edge: .bottom))
                 }
             }
-            .animation(
+            .countedAnimation(
                 animatesFullPlayer ? .snappy : nil,
                 value: playbackScreens.isFullPlayerOpen
             )

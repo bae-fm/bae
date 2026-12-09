@@ -25,6 +25,16 @@ public func withCountedAnimation<Result>(
     return try withTransaction(transaction, body)
 }
 
+/// Runs `body` with `animation`, which repeats until its view goes, such as a
+/// placeholder's pulse. No count sees it, so it never keeps a test from
+/// seeing the app settled.
+public func withRepeatingAnimation<Result>(
+    _ animation: Animation,
+    _ body: () throws -> Result
+) rethrows -> Result {
+    try withTransaction(Transaction(animation: animation), body)
+}
+
 extension View {
     /// Animates the changes of this view with `animation` when `value`
     /// changes, as `animation(_:value:)` does. A debug build counts each

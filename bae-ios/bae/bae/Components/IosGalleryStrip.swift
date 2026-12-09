@@ -74,7 +74,7 @@ struct IosGalleryStrip: View {
                 width = $0
             }
             .onChange(of: shown, initial: true) { _, shown in
-                withAnimation { reader.scrollTo(shown, anchor: .center) }
+                withCountedAnimation { reader.scrollTo(shown, anchor: .center) }
             }
         }
         .countsLayout(countsBody)
@@ -150,7 +150,9 @@ private struct IosGalleryThumbnailButton: View {
                 .opacity(dimmed ? 0.45 : 1)
                 .onAppear {
                     guard !reduceMotion else { return }
-                    withAnimation(.easeInOut(duration: 0.65).repeatForever(autoreverses: true)) {
+                    withRepeatingAnimation(
+                        .easeInOut(duration: 0.65).repeatForever(autoreverses: true)
+                    ) {
                         dimmed = true
                     }
                 }
