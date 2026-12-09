@@ -163,6 +163,17 @@ step android android-screen-fields ./scripts/check-screen-fields.sh android
 # step, whose command is the `android build` line's.
 # No `on` or `needs` line names it: it installs the app on a connected phone.
 step android android-app ./bae-android/run.sh
+# The build tool each step, test line and shots line runs. A step waits only
+# for what its tool uses: only a Gradle step holds its Mac's Gradle daemons,
+# so the bridges, which run cargo, may run on a Mac whose daemons another
+# build holds. A step that no runs line names runs a script.
+runs cargo macos-bridge ios-bridge android-bridge android-host-bridge
+runs xcodebuild macos macos-tests macos-shots-tests macos-app-tests macos-tests-run macos-tests-all shots:mac
+runs xcodebuild test:mac test:mac:shots test:mac:app test:mac:grid test:mac:events test:mac:app-playing test:mac:app-closing test:mac:app-short test:mac:app-library-change test:mac:ui
+runs xcodebuild ios-tests ios-shots-tests ios-tests-all shots:ios test:ios test:ios:kit test:ios:app test:ios:shots
+runs gradle android android-tests android-app shots:android test:android test:android:core
+runs script macos-screen-fields ios-screen-fields android-screen-fields
+
 # Only CI runs these steps, which run whole test suites.
 # builds app-build refuses them: an app build runs only the test classes of
 # the screens a change touches.
