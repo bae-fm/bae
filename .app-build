@@ -160,7 +160,7 @@ step android android-host-bridge ./bae-bridge/build-android-host.sh
 step android android-tests ./bae-android/test-unit.sh
 step android android-screen-fields ./scripts/check-screen-fields.sh android
 # The dashboard's Build of the Android app (`builds build-app`) runs as this
-# step, whose command is the `android build` line's, with its cores and memory.
+# step, whose command is the `android build` line's.
 # No `on` or `needs` line names it: it installs the app on a connected phone.
 step android android-app ./bae-android/run.sh
 # Only CI runs these steps, which run whole test suites.
@@ -265,60 +265,3 @@ test-time ios:app 6s
 # A view test of BaeKit launches no app: it puts a view in a window and reads
 # its layers, with no wait.
 test-time ios:kit 5s 3s
-
-# The cores each kind of job books (builds help, CORES): 1, 2 or 4. A step that
-# compiles books 4, a test run 2, and shots 1 for each device, except iOS shots, 2 for each
-# simulator device. Measured on this Mac: a full iOS shots run on 3 devices
-# booked 3 cores and its processes used about 6.8 (the simulators 5.8,
-# baeShotsHost 0.9, simctl 0.4). The Android and Mac shots numbers are not
-# measured yet.
-cores step macos 4
-cores step macos-bridge 4
-cores step macos-tests 4
-cores step macos-screen-fields 1
-cores step macos-shots-tests 4
-cores step macos-app-tests 4
-cores step macos-tests-all 4
-cores step ios-bridge 4
-cores step ios-tests 4
-cores step ios-screen-fields 1
-cores step ios-shots-tests 4
-cores step ios-tests-all 4
-cores step android-bridge 4
-cores step android-host-bridge 4
-cores step android 4
-cores step android-screen-fields 1
-cores step android-tests 4
-cores step android-app 4
-cores step macos-tests-run 2
-cores test mac 2
-cores test mac:shots 2
-cores test mac:app 2
-cores test mac:grid 2
-cores test mac:events 2
-cores test mac:app-playing 2
-cores test mac:app-closing 2
-cores test mac:app-short 2
-cores test mac:app-library-change 2
-cores test mac:ui 2
-cores test ios 2
-cores test ios:kit 2
-cores test ios:app 2
-cores test ios:shots 2
-cores test android 2
-cores test android:core 2
-cores shots mac 1
-cores shots android 1
-cores shots ios 2
-cores cargo build 4
-cores cargo check 4
-cores cargo clippy 4
-cores cargo doc 4
-cores cargo rustc 4
-cores cargo rustdoc 4
-cores cargo test 4
-cores cargo bench 4
-cores cargo run 4
-cores cargo install 4
-cores cargo nextest 4
-cores cargo mutants 4
