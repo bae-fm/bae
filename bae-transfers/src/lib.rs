@@ -30,12 +30,12 @@ pub use download_snapshot::{
 };
 #[cfg(any(test, feature = "test-utils"))]
 pub use download_snapshot::{DownloadSnapshot, QueuedPin};
-#[cfg(any(test, feature = "test-utils"))]
-pub use output_snapshot::OutputPhaseSnapshot;
 pub use file_transfers::{FileTransferChange, FileTransfersWatch};
 pub use outbox_watch::{
     OutboxTransfers, OutboxTransfersWatch, ReleaseUploadTransfer, UploadTransfer,
 };
+#[cfg(any(test, feature = "test-utils"))]
+pub use output_snapshot::OutputPhaseSnapshot;
 pub use output_snapshot::{
     OutputEntry, OutputKind, OutputPhase, OutputPhaseRow, OutputRequest, OutputSnapshot,
     OutputState,
