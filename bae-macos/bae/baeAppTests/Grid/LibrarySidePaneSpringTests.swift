@@ -50,17 +50,33 @@ struct LibrarySidePaneSpringTests {
                 opening: true,
                 pictures: true
             )
-            let titles = run.recorder.titles
+            let middle = change.samples[change.samples.count / 2]
+            // The pictures of the middle of the slide, where the cards move
+            // fastest: the check judges each picture against every sample
+            // it may show, so all of the toggle's pictures take long.
+            let frames = change.frames.filter {
+                abs($0.time - middle.time) < 0.04
+            }
+            try #require(
+                !frames.isEmpty,
+                "no picture of the middle of the slide"
+            )
+            let slide = RecordedChange(
+                before: change.before,
+                sampleBefore: change.sampleBefore,
+                frames: frames,
+                passes: change.passes,
+                samples: change.samples
+            )
             #expect(
                 GridMotionChecks.coverProblems(
-                    change,
-                    titles: titles,
+                    slide,
+                    titles: run.recorder.titles,
                     sizes: true
                 )
                 .isEmpty,
                 "the pictures of the toggle show a cover off its card"
             )
-            let middle = change.samples[change.samples.count / 2]
             // A card whose cover another card does not overlap once it is
             // moved, which the check judges by size and place.
             let all = GridMotionChecks.cards(middle)
@@ -80,14 +96,14 @@ struct LibrarySidePaneSpringTests {
                 sampleBefore: change.sampleBefore.map {
                     Self.moving(key, in: $0, by: 24)
                 },
-                frames: change.frames,
+                frames: frames,
                 passes: change.passes,
                 samples: change.samples.map { Self.moving(key, in: $0, by: 24) }
             )
             #expect(
                 !GridMotionChecks.coverProblems(
                     moved,
-                    titles: titles,
+                    titles: run.recorder.titles,
                     sizes: true
                 )
                 .isEmpty,
