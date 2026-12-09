@@ -240,7 +240,7 @@ pub(super) async fn prepare_track_for_playback(
     let is_ape = resolved.content_type == bae_util::content_type::ContentType::Ape;
     for (file, buffer) in fresh {
         let reader = Box::new(bae_track_audio::data_source::CovenFileReader::for_playback(
-            records.release_files(),
+            std::sync::Arc::new(records.clone()),
             file,
             file_buffers.arbiter.clone(),
             decode.first_read_byte(buffer.id()),

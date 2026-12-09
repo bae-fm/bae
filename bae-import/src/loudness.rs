@@ -753,7 +753,7 @@ pub(crate) async fn measure_library_tracks(
         |file_id: String, lease: coven::FileLease| {
             let file = by_id[file_id.as_str()];
             let stream = SourceStream::of_release_file(
-                records.release_files(),
+                std::sync::Arc::new(records.clone()),
                 file.file,
                 file.file_size,
                 diagnostics.clone(),

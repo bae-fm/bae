@@ -271,7 +271,7 @@ fn report_fill_failure(on_error: FillErrorHandler, error: Arc<TrackReadError>) {
 /// report the device that coven's read error names, with its name and state
 /// from coven's registration of it.
 async fn read_error_for_file_read(
-    release_files: &bae_store::ReleaseFiles,
+    release_files: &Arc<dyn bae_store::ReleaseFileSource>,
     file: coven::FileId,
     error: bae_store::DbError,
 ) -> TrackReadError {
@@ -301,7 +301,7 @@ async fn read_error_for_file_read(
 /// identity when the stream opens, so no reader branches on locality and every
 /// window after that costs only its own bytes.
 pub struct CovenFileReader {
-    release_files: bae_store::ReleaseFiles,
+    release_files: Arc<dyn bae_store::ReleaseFileSource>,
     /// The coven file the release file's row references.
     file: coven::FileId,
     /// How playback reads the file, for a reader playback started; `None`
@@ -337,7 +337,7 @@ impl CovenFileReader {
     /// while it reads — a save, a transcode, a decode for import. The fill
     /// opens the file's stream in one place of `lease`.
     pub fn new(
-        release_files: bae_store::ReleaseFiles,
+        release_files: Arc<dyn bae_store::ReleaseFileSource>,
         file: coven::FileId,
         diagnostics: Diagnostics,
         lease: FileLease,
@@ -350,7 +350,7 @@ impl CovenFileReader {
     /// file's last window fetched up front. The fill opens the file's stream
     /// in one place of `lease`.
     pub fn for_playback(
-        release_files: bae_store::ReleaseFiles,
+        release_files: Arc<dyn bae_store::ReleaseFileSource>,
         file: coven::FileId,
         arbiter: Arc<FetchArbiter>,
         prefetch_byte: Option<u64>,

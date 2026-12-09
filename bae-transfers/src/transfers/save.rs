@@ -143,7 +143,7 @@ impl Transfers {
         lease: &coven::FileLease,
     ) -> SourceStream {
         SourceStream::of_release_file(
-            self.records.release_files(),
+            std::sync::Arc::new(self.records.clone()),
             file,
             size,
             self.diagnostics.clone(),

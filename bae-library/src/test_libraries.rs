@@ -176,7 +176,7 @@ impl TestLibrary {
     /// through, as the open library builds them.
     pub fn track_streams(&self) -> bae_track_audio::TrackStreams {
         bae_track_audio::TrackStreams::new(
-            self.records.release_files(),
+            std::sync::Arc::new(self.records.clone()),
             self.store.test_sources().files().clone(),
             self.diagnostics.clone(),
         )

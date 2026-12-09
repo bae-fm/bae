@@ -2,13 +2,29 @@
 //! through coven from wherever coven has it.
 use super::*;
 
-impl Records {
-    /// The library's release files, which a reader of their bytes opens
-    /// streams of and asks which other device holds one.
-    pub fn release_files(&self) -> bae_store::ReleaseFiles {
-        self.store.release_files()
+/// The release files' streams and the device that holds a file this device
+/// can't read, for the readers of a track's bytes, which hold this and never
+/// the records or the store.
+#[async_trait::async_trait]
+impl bae_store::ReleaseFileSource for Records {
+    async fn open(
+        &self,
+        file: coven::FileId,
+        lease: &coven::FileLease,
+    ) -> Result<bae_store::FileStream, DbError> {
+        let file = self.store.file_ref(file).await?;
+        Ok(self.store.open_file_stream(&file, lease).await?)
     }
 
+    async fn other_device(
+        &self,
+        device: coven::DeviceId,
+    ) -> Result<bae_store::OtherDevice, bae_store::OtherDeviceError> {
+        self.store.registered_other_device(device).await
+    }
+}
+
+impl Records {
     /// The bytes of the release file whose row references the coven file
     /// `file`, read in one place of `lease`.
     pub async fn read_release_file(
@@ -16,7 +32,7 @@ impl Records {
         file: coven::FileId,
         lease: &coven::FileLease,
     ) -> Result<Vec<u8>, DbError> {
-        let stream = self.release_files().open(file, lease).await?;
+        let stream = bae_store::ReleaseFileSource::open(self, file, lease).await?;
         Ok(stream.read_at(0, stream.plaintext_size()).await?)
     }
 }

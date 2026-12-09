@@ -21,10 +21,10 @@ fn a_read_names_the_device_coven_registers_under_its_id() {
         let (this, _) = device(true).await;
 
         assert_eq!(
-            b.release_files().other_device(a).await.unwrap(),
+            b.registered_other_device(a).await.unwrap(),
             OtherDevice::Active { name: name_of_a }
         );
-        let refused = b.release_files().other_device(this).await;
+        let refused = b.registered_other_device(this).await;
         assert!(
             matches!(&refused, Err(OtherDeviceError::ThisDevice(device)) if *device == this),
             "{refused:?}"

@@ -74,47 +74,40 @@ coven::read!(
 "#
 );
 
-/// What a reader of a library's release files asks of the library: a file's
-/// stream, and the name of the device that alone holds a file this device
-/// can't read.
-#[derive(Clone)]
-pub struct ReleaseFiles {
-    store: Store,
-}
-
 impl Store {
-    /// The library's release files, for a reader of their bytes.
-    pub fn release_files(&self) -> ReleaseFiles {
-        ReleaseFiles { store: self.clone() }
-    }
-}
-
-impl ReleaseFiles {
-    /// The stream of the release file whose row references the coven file
-    /// `file`, which holds one place of `lease` until it drops.
-    pub async fn open(
-        &self,
-        file: coven::FileId,
-        lease: &coven::FileLease,
-    ) -> Result<FileStream, DbError> {
-        let file = self.store.file_ref(file).await?;
-        Ok(self.store.open_file_stream(&file, lease).await?)
-    }
-
     /// The device `device` that a read of a release file named as the only
     /// one that holds the file (`coven::FileReadError::DeviceOnly`), with its
     /// name and state from coven's registration of it in `coven_devices`.
-    pub async fn other_device(
+    pub async fn registered_other_device(
         &self,
         device: coven::DeviceId,
     ) -> Result<OtherDevice, OtherDeviceError> {
         let OtherDeviceRegistrationRow { name, state, removed: member_removed, is_self } =
-            self.store.read_row(OtherDeviceRegistrationParams { device }).await?;
+            self.read_row(OtherDeviceRegistrationParams { device }).await?;
         if is_self {
             return Err(OtherDeviceError::ThisDevice(device));
         }
         Ok(OtherDevice::registered(name, state, member_removed))
     }
+}
+
+/// What a reader of a library's release files asks of the library that owns
+/// them: a file's stream, and the name of the device that alone holds a file
+/// this device can't read. The library's records implement it, and a reader
+/// holds only this, never the store.
+#[async_trait::async_trait]
+pub trait ReleaseFileSource: Send + Sync {
+    /// The stream of the release file whose row references the coven file
+    /// `file`, which holds one place of `lease` until it drops.
+    async fn open(
+        &self,
+        file: coven::FileId,
+        lease: &coven::FileLease,
+    ) -> Result<FileStream, DbError>;
+
+    /// The device `device` that a read of a release file named as the only
+    /// one that holds the file.
+    async fn other_device(&self, device: coven::DeviceId) -> Result<OtherDevice, OtherDeviceError>;
 }
 
 #[cfg(test)]

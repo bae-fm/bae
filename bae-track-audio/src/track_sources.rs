@@ -19,6 +19,7 @@ use std::collections::HashMap;
 use std::future::Future;
 use std::hash::Hash;
 use std::num::NonZeroUsize;
+use std::sync::Arc;
 
 use crate::data_source::{AudioDataReader, FillErrorHandler, FillTask};
 use bae_audio::sparse_buffer::create_sparse_buffer;
@@ -67,7 +68,7 @@ impl SourceStream {
     /// file shorter than `size`, fails the stream's readers, and bae logs it
     /// naming `work` and the file.
     pub fn of_release_file(
-        release_files: bae_store::ReleaseFiles,
+        release_files: Arc<dyn bae_store::ReleaseFileSource>,
         file: coven::FileId,
         size: u64,
         diagnostics: bae_diagnostics::Diagnostics,

@@ -7,12 +7,13 @@ use crate::TrackDecode;
 use bae_audio::sparse_buffer::SharedSparseBuffer;
 use bae_diagnostics::Diagnostics;
 use bae_types::resolved_track_audio::ResolvedTrackAudio;
+use std::sync::Arc;
 
 /// Opens the streams a client outside playback reads a track's stored audio
 /// through, each in places of the installation's budget of open files.
 #[derive(Clone)]
 pub struct TrackStreams {
-    release_files: bae_store::ReleaseFiles,
+    release_files: Arc<dyn bae_store::ReleaseFileSource>,
     /// The installation's budget of open files, which each stream takes its
     /// places from.
     files: coven::FileBudget,
@@ -22,7 +23,7 @@ pub struct TrackStreams {
 
 impl TrackStreams {
     pub fn new(
-        release_files: bae_store::ReleaseFiles,
+        release_files: Arc<dyn bae_store::ReleaseFileSource>,
         files: coven::FileBudget,
         diagnostics: Diagnostics,
     ) -> Self {

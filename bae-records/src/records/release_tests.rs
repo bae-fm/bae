@@ -380,7 +380,8 @@ async fn a_label_save_replaces_the_list() {
 #[cfg(desktop)]
 #[tokio::test]
 async fn the_editor_reads_which_file_holds_a_track_s_body_and_where_it_starts() {
-    use crate::{DbAudioSegmentRole, NewReleaseFile};
+    use crate::NewReleaseFile;
+    use bae_types::track_audio::DbAudioSegmentRole;
     const TRACK_A: &str = "0482872e-d4bf-4080-8426-441a0a3e71fc";
     let (db, tmp) = aggregate_ordering::release_detail_db(crate::test_fixtures::TEST_SCHEMA).await;
     let records = crate::test_fixtures::test_records(&db);

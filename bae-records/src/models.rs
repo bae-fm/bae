@@ -24,7 +24,7 @@ mod release_shown;
 #[cfg(desktop)]
 mod release_rows;
 
-use bae_types::track_audio::{DbAudioSegmentRole, ScrubPoint, ScrubPoints, SegmentSpan};
+use bae_types::track_audio::{DbAudioSegmentRole, ScrubPoint, SegmentSpan};
 pub use images::*;
 pub use person_identity::ExistingPerson;
 pub use query::*;

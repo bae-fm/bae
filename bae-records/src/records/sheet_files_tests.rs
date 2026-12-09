@@ -6,6 +6,7 @@ use super::*;
 use crate::test_fixtures::{ALBUM_A, RELEASE_A};
 use crate::ReleaseFileRole;
 use bae_store::Store;
+use bae_types::track_audio::DbAudioSegmentRole;
 use bae_util::content_type::ContentType;
 use std::num::{NonZeroU16, NonZeroU32, NonZeroU8};
 

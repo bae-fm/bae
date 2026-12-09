@@ -15,7 +15,7 @@ pub use contexts::{
 mod device_state;
 pub use device_state::FormerDeviceState;
 mod release_files;
-pub use release_files::{OtherDevice, OtherDeviceError, ReleaseFiles};
+pub use release_files::{OtherDevice, OtherDeviceError, ReleaseFileSource};
 mod entered_name;
 pub use entered_name::{BlankName, EnteredName};
 mod error;

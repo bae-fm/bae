@@ -60,7 +60,7 @@ impl Transfers {
         lease: &coven::FileLease,
     ) -> Result<(), TransferError> {
         let relative = bae_records::stored_name::file_path(&file.original_filename).local_path();
-        let stream = self.records.release_files().open(file.file, lease).await?;
+        let stream = bae_store::ReleaseFileSource::open(&self.records, file.file, lease).await?;
         let size = stream.plaintext_size();
 
         let file_path = staging_dir.join(&relative);

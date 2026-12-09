@@ -114,7 +114,7 @@ pub async fn start_library_services(
     let secrets = bae_preferences::ServerSecrets::new(store.clone(), diagnostics.clone());
     let opened_files = files.clone();
     let track_streams = bae_track_audio::TrackStreams::new(
-        records.release_files(),
+        std::sync::Arc::new(records.clone()),
         files.clone(),
         diagnostics.clone(),
     );
