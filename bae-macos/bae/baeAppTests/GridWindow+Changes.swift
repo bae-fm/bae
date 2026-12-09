@@ -315,12 +315,16 @@ extension GridWindow {
 
     /// Opens the side pane or closes it with its button in the now playing
     /// bar, and waits until the app has settled with the pane at rest. The
-    /// change starts at the click: the window finds the button before it.
+    /// change starts at the click: the test finds the button before it.
     func toggleSidePane(
         opening: Bool,
         pictures: Bool = false
     ) async throws -> RecordedChange {
         let queue = try control("Queue")
+        // The tree's read turns on accessibility in SwiftUI's environment,
+        // which gives the window new parts: the window lays them out before
+        // the click, so that the toggle's own layout applies none of them.
+        window.layoutIfNeeded()
         return try await change(
             settling: opening
                 ? "the side pane to open" : "the side pane to close",
