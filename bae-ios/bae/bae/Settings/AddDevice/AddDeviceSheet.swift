@@ -23,7 +23,7 @@ private struct AddDeviceSheetModifier: ViewModifier {
     func body(content: Content) -> some View {
         let face = pairing.face(in: store)
         content
-            .sheet(
+            .environmentSheet(
                 isPresented: Binding(
                     get: { pairing.isOpen && !face.isRequest },
                     set: { shown in

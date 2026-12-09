@@ -75,10 +75,10 @@ private struct IosFullPlayerScreen: View {
         .onChange(of: isShown, initial: true) { _, shown in
             if !shown { screens.closeFullPlayer() }
         }
-        .sheet(isPresented: $isQueueOpen) {
+        .environmentSheet(isPresented: $isQueueOpen) {
             IosPlaybackQueue()
         }
-        .sheet(
+        .environmentSheet(
             isPresented: Binding(
                 get: { screens.isCastPickerOpen },
                 set: { screens.setCastPickerOpen($0) }

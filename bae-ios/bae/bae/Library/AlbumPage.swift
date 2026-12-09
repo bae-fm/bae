@@ -133,7 +133,7 @@ struct AlbumPage<Notice: View>: View {
                 if let focus { reader.scrollTo(focus, anchor: .center) }
             }
         }
-        .sheet(
+        .environmentSheet(
             item: Binding(
                 get: { showsWhere ? release.unplayableLine.map(UnplayableSheet.init) : nil },
                 set: { showsWhere = $0 != nil }

@@ -97,7 +97,7 @@ struct LibrariesScreenContainer: View {
             )
         }
         .failureAlert($filesRemain)
-        .sheet(item: $details) { library in
+        .environmentSheet(item: $details) { library in
             LibraryDetailsSheet(library: library, readStanding: setup.libraryStanding)
         }
         .task { await list() }

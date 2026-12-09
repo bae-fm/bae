@@ -25,7 +25,7 @@ struct IosActivityButtonContainer: View {
         IosActivityButton(state(problems)) {
             isSheetShown = true
         }
-        .sheet(isPresented: $isSheetShown) {
+        .environmentSheet(isPresented: $isSheetShown) {
             IosSheet(
                 Text(verbatim: localizedCoreString("core.activity.title")),
                 end: .done,

@@ -90,7 +90,7 @@ struct PersonEditSheet: View {
             }
         }
         .onDisappear { menus.close() }
-        .sheet(item: $presented) { sheet in
+        .environmentSheet(item: $presented) { sheet in
             switch sheet {
             case .pictures:
                 PersonPicturesSheet(personId: head.personId)

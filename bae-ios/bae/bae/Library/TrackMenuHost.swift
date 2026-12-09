@@ -50,10 +50,10 @@ struct TrackMenuHost<Content: View>: View {
                     addToPlaylist: canCreate.offersAddToPlaylist ? { adding = $0 } : nil
                 )
             )
-            .sheet(item: $credits) { track in
+            .environmentSheet(item: $credits) { track in
                 TrackCreditsContainer(trackId: track.id)
             }
-            .sheet(
+            .environmentSheet(
                 item: Binding(
                     get: {
                         adding.map {

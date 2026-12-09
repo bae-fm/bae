@@ -81,7 +81,7 @@ struct CodeEntryScreen<Background: View>: View {
                 )
             }
             else if showsSheet {
-                background.sheet(
+                background.environmentSheet(
                     isPresented: Binding(
                         get: { true },
                         set: { if !$0 { onClose() } }
@@ -262,7 +262,7 @@ struct RestoreOverScreen: View {
                     }
                 }
                 .environment(\.iosBack, onBack)
-                .sheet(
+                .environmentSheet(
                     isPresented: Binding(
                         get: { form.attempt?.needsS3Key == true },
                         set: { if !$0 { form.clearReading() } }

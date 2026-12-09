@@ -89,12 +89,12 @@ private struct PersonPage: View {
         } nowPlaying: {
             IosNowPlayingBarContainer()
         }
-        .sheet(isPresented: isShown(.editing)) {
+        .environmentSheet(isPresented: isShown(.editing)) {
             if case .read(let head) = state {
                 PersonEditSheet(head: head)
             }
         }
-        .sheet(isPresented: isShown(.merging)) {
+        .environmentSheet(isPresented: isShown(.merging)) {
             if case .read(let head) = state {
                 PersonMergeSheet(personId: head.personId, name: head.name)
             }

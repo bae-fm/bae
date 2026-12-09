@@ -86,7 +86,7 @@ struct SyncScreen: View {
             }
         }
         .onDisappear { reveal.close() }
-        .sheet(
+        .environmentSheet(
             isPresented: Binding(
                 get: { keyReplacement.isOpen },
                 set: { if !$0 { keyReplacement.cancel() } }

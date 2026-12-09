@@ -59,7 +59,7 @@ struct PeopleScreen: View {
                 }
             }
         }
-        .sheet(item: $sheet) { sheet in
+        .environmentSheet(item: $sheet) { sheet in
             switch sheet {
             case .name(let current):
                 YourNameSheet(current: current)

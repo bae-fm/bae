@@ -69,10 +69,10 @@ struct WelcomeHome: View {
             )
         }
         .failureAlert($shownError)
-        .sheet(item: $details) { library in
+        .environmentSheet(item: $details) { library in
             LibraryDetailsSheet(library: library, readStanding: setup.libraryStanding)
         }
-        .sheet(isPresented: $addingLibrary) {
+        .environmentSheet(isPresented: $addingLibrary) {
             IosSheet(
                 Text("Add library"),
                 end: .cancel,

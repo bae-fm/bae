@@ -54,9 +54,7 @@ struct ContentView: View {
     private func services(@ViewBuilder _ content: () -> some View) -> some View {
         if let ready = holder.ready {
             content()
-                .environment(ready.setup)
-                .environment(ready.removals)
-                .environment(holder.bugReports)
+                .launchEnvironment(.init(ready: ready, bugReports: holder.bugReports))
         }
         else {
             content()

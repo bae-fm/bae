@@ -142,7 +142,7 @@ private struct CastCodeSheetModifier: ViewModifier {
     private var castStart
 
     func body(content: Content) -> some View {
-        content.sheet(
+        content.environmentSheet(
             item: Binding(
                 get: { isShown ? castStart.codeSheet : nil },
                 set: { if $0 == nil { castStart.cancelCode() } }

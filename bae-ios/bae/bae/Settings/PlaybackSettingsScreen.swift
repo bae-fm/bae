@@ -295,7 +295,7 @@ private struct PlaybackReceiverRows: View {
                 )
             }
         }
-        .sheet(item: $details) { shown in
+        .environmentSheet(item: $details) { shown in
             ReceiverDetailsSheet(receiver: shown.receiver)
         }
         .countsLayout(countsBody)

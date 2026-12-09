@@ -50,7 +50,7 @@ struct AddToPlaylistSheet: View, Identifiable {
                 }
             }
         }
-        .sheet(isPresented: $creating) {
+        .environmentSheet(isPresented: $creating) {
             let writes = library.playlistWrites
             let trackId = trackId
             PlaylistSheet(title: Text("New playlist")) { name, sharing in

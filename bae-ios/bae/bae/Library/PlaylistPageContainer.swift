@@ -112,7 +112,7 @@ private struct PlaylistScreen: View {
                 IosNowPlayingBarContainer().iosMiniPlayerPlacement()
             }
         }
-        .sheet(isPresented: $editing) {
+        .environmentSheet(isPresented: $editing) {
             if case .read(let head) = head {
                 let writes = library.playlistWrites
                 let id = head.summary.id

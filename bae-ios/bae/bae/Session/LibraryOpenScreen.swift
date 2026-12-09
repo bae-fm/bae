@@ -19,6 +19,8 @@ struct LibraryOpenScreen: View {
     private var browse = LibraryBrowse()
     @State
     private var playbackScreens = PlaybackScreens()
+    @Environment(\.sheetEnvironment)
+    private var sheetEnvironment
 
     var body: some View {
         service.installEnvironment(
@@ -48,6 +50,10 @@ struct LibraryOpenScreen: View {
                 SessionAlertContainer()
             }
             .environment(playbackScreens)
+            .environment(
+                \.sheetEnvironment,
+                sheetEnvironment.libraryOpen(service: service, playbackScreens: playbackScreens)
+            )
             .environment(\.openLibraryRoute, { path.append($0) })
         )
         .countsLayout(countsBody)

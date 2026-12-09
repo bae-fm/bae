@@ -45,9 +45,7 @@ enum HostedApp {
         }
         return
             view
-            .environment(ready.setup)
-            .environment(ready.removals)
-            .environment(holder.bugReports)
+            .launchEnvironment(.init(ready: ready, bugReports: holder.bugReports))
             .environment(\.launchProblems, holder.launchProblems)
             .appAppearance()
     }
