@@ -21,7 +21,9 @@ struct LibrarySidePaneSpringTests {
         try await GridWindow.open(.landscape) { run in
             let recording = run.recording
             let mark = recording.mark()
-            let change = try await run.change(settling: "the side pane to open") {
+            let change = try await run.change(
+                settling: "the side pane to open"
+            ) {
                 try run.press("Queue")
             }
             try await recording.waitFor(.sidePaneMoved, since: mark)
@@ -57,7 +59,9 @@ struct LibrarySidePaneSpringTests {
             try await Wait.until("a sample partway through the spring") {
                 recording.samples().contains { $0.time > begin + 0.05 }
             }
-            let change = try await run.change(settling: "the side pane to close") {
+            let change = try await run.change(
+                settling: "the side pane to close"
+            ) {
                 try run.press("Queue")
             }
             #expect(
