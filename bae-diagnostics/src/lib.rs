@@ -42,7 +42,7 @@ pub use error_category::{
 pub use owned_tasks::{OwnedTasks, TasksClosed, TrackedRunError};
 pub use panic_reports::report_panics;
 pub use telemetry::*;
-pub use ui_error::{GroupingBlockReason, UiError, UiErrorCategory, UiErrorClass};
+pub use ui_error::{CategorizedError, GroupingBlockReason, UiError, UiErrorCategory, UiErrorClass};
 
 use std::{collections::VecDeque, fmt, sync::Arc, time::Duration};
 

@@ -37,7 +37,7 @@ async fn cache(
 fn opener(
     png: Vec<u8>,
     opens: &Arc<AtomicUsize>,
-) -> impl FnOnce() -> std::future::Ready<Result<Box<dyn PictureOrigin>, OpenError>> + Send + 'static
+) -> impl FnOnce() -> std::future::Ready<Result<Box<dyn PictureOrigin>, CategorizedError>> + Send + 'static
 {
     let opens = opens.clone();
     move || {

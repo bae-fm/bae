@@ -8,7 +8,7 @@ use std::future::Future;
 use std::path::{Path, PathBuf};
 use std::sync::Arc;
 
-use bae_diagnostics::Diagnostics;
+use bae_diagnostics::{CategorizedError, Diagnostics};
 use bae_pictures::tiles::{cut_tiles, tile_path, Pyramid};
 use bae_pictures::{
     AskedTurn, CopyFormat, FlightError, Flights, IsCancelled, PictureOrigin, PictureTurn,
@@ -22,40 +22,12 @@ use crate::entries::{self, Entries, Kept, Kind};
 /// The bytes of tiles the cache keeps on a device.
 const TILE_CACHE_BUDGET: u64 = 512 * 1024 * 1024;
 
-/// Why an origin could not be opened for a cut: the caller's own error, with
-/// the category a surface words it in.
-#[derive(Debug)]
-pub struct OpenError {
-    pub category: bae_diagnostics::UiErrorCategory,
-    source: Box<dyn std::error::Error + Send + Sync>,
-}
-
-impl OpenError {
-    pub fn new(
-        category: bae_diagnostics::UiErrorCategory,
-        source: impl std::error::Error + Send + Sync + 'static,
-    ) -> Self {
-        Self { category, source: Box::new(source) }
-    }
-}
-
-impl std::fmt::Display for OpenError {
-    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
-        self.source.fmt(f)
-    }
-}
-
-impl std::error::Error for OpenError {
-    fn source(&self) -> Option<&(dyn std::error::Error + 'static)> {
-        Some(self.source.as_ref())
-    }
-}
-
 /// Why a picture's tiles could not be read.
 #[derive(Debug, thiserror::Error)]
 pub enum TilesError {
+    /// The caller could not open the picture's original for a cut.
     #[error("opening the picture failed: {0}")]
-    Open(OpenError),
+    Open(CategorizedError),
     #[error(transparent)]
     Pictures(#[from] PicturesError),
     #[error(transparent)]
@@ -140,7 +112,7 @@ impl PictureTiles {
     pub async fn pyramid<F, Fut>(&self, identity: &str, open: F) -> Result<Pyramid, TilesError>
     where
         F: FnOnce() -> Fut + Send + 'static,
-        Fut: Future<Output = Result<Box<dyn PictureOrigin>, OpenError>> + Send + 'static,
+        Fut: Future<Output = Result<Box<dyn PictureOrigin>, CategorizedError>> + Send + 'static,
     {
         let folder = folder_for(identity);
         if let Some(pyramid) = self.disk.kept(&folder, Mark::Used).await? {
@@ -162,7 +134,7 @@ impl PictureTiles {
     ) -> Result<Vec<u8>, TilesError>
     where
         F: FnOnce() -> Fut + Send + 'static,
-        Fut: Future<Output = Result<Box<dyn PictureOrigin>, OpenError>> + Send + 'static,
+        Fut: Future<Output = Result<Box<dyn PictureOrigin>, CategorizedError>> + Send + 'static,
     {
         let folder = folder_for(identity);
         let (pyramid, open) = match self.disk.kept(&folder, Mark::Unused).await? {
@@ -204,7 +176,7 @@ impl PictureTiles {
     async fn cut<F, Fut>(&self, folder: String, open: F) -> Result<Pyramid, TilesError>
     where
         F: FnOnce() -> Fut + Send + 'static,
-        Fut: Future<Output = Result<Box<dyn PictureOrigin>, OpenError>> + Send + 'static,
+        Fut: Future<Output = Result<Box<dyn PictureOrigin>, CategorizedError>> + Send + 'static,
     {
         let disk = self.disk.clone();
         let job = {

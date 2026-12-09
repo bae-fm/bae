@@ -284,3 +284,34 @@ impl UiError {
         Self::diagnostic(UiErrorCategory::Import, detail)
     }
 }
+
+/// A caller's own error, with the category a surface words it in: what a
+/// crate gets back from code it calls through a function or trait whose error
+/// type it cannot name, such as the opening of a picture's original for a
+/// tile cut, or the fetch of a person's picture.
+#[derive(Debug)]
+pub struct CategorizedError {
+    pub category: UiErrorCategory,
+    source: Box<dyn std::error::Error + Send + Sync>,
+}
+
+impl CategorizedError {
+    pub fn new(
+        category: UiErrorCategory,
+        source: impl std::error::Error + Send + Sync + 'static,
+    ) -> Self {
+        Self { category, source: Box::new(source) }
+    }
+}
+
+impl std::fmt::Display for CategorizedError {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        self.source.fmt(f)
+    }
+}
+
+impl std::error::Error for CategorizedError {
+    fn source(&self) -> Option<&(dyn std::error::Error + 'static)> {
+        Some(self.source.as_ref())
+    }
+}

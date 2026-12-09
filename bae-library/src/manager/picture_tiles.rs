@@ -4,15 +4,16 @@
 
 use std::future::Future;
 
-use bae_local_cache::tiles::OpenError;
+use bae_diagnostics::CategorizedError;
 use bae_pictures::tiles::Pyramid;
 use bae_pictures::PictureOrigin;
 
 use super::*;
 
 /// The open of a picture for a cut, as it runs.
-type OpeningPicture =
-    std::pin::Pin<Box<dyn Future<Output = Result<Box<dyn PictureOrigin>, OpenError>> + Send>>;
+type OpeningPicture = std::pin::Pin<
+    Box<dyn Future<Output = Result<Box<dyn PictureOrigin>, CategorizedError>> + Send>,
+>;
 
 impl LibraryManager {
     /// The tiles of the gallery slot `source` of release `release_id`, cut
@@ -53,7 +54,7 @@ impl LibraryManager {
                 manager
                     .open_gallery_picture(&release_id, &source)
                     .await
-                    .map_err(|error| OpenError::new(error.category(), error))
+                    .map_err(|error| CategorizedError::new(error.category(), error))
             })
         }
     }

@@ -4,7 +4,7 @@
 //! for an address at once.
 
 use crate::entries::{self, Entries, Kept, Kind};
-use bae_catalogs::person_fill::{ImageFailure, PictureImages};
+use bae_catalogs::person_fill::PictureImages;
 use bae_catalogs::remote_image::{
     send_image_request, ImageResponse, RemoteImage, RemoteImageError,
 };
@@ -380,10 +380,13 @@ impl RemoteImageCache {
 /// What a person's picture is fetched through, in the catalogs' words.
 #[async_trait::async_trait]
 impl PictureImages for RemoteImageCache {
-    async fn fetch(&self, url: &str) -> Result<Option<RemoteImage>, ImageFailure> {
+    async fn fetch(
+        &self,
+        url: &str,
+    ) -> Result<Option<RemoteImage>, bae_diagnostics::CategorizedError> {
         RemoteImageCache::fetch(self, url)
             .await
-            .map_err(|error| ImageFailure::new(error.category(), error))
+            .map_err(|error| bae_diagnostics::CategorizedError::new(error.category(), error))
     }
 }
 

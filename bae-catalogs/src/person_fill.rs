@@ -282,40 +282,11 @@ pub enum PictureFetchError {
     #[error(transparent)]
     Catalog(#[from] crate::CatalogError),
     #[error(transparent)]
-    Image(#[from] ImageFailure),
+    Image(#[from] bae_diagnostics::CategorizedError),
     #[error("a person's picture could not be read: {0}")]
     Unreadable(String),
     #[error(transparent)]
     Task(#[from] bae_util::task_failure::TaskFailed),
-}
-
-/// Why the images a person's picture is fetched through gave none: the
-/// caller's own error, with the category a surface words it in.
-#[derive(Debug)]
-pub struct ImageFailure {
-    pub category: bae_diagnostics::UiErrorCategory,
-    source: Box<dyn std::error::Error + Send + Sync>,
-}
-
-impl ImageFailure {
-    pub fn new(
-        category: bae_diagnostics::UiErrorCategory,
-        source: impl std::error::Error + Send + Sync + 'static,
-    ) -> Self {
-        Self { category, source: Box::new(source) }
-    }
-}
-
-impl std::fmt::Display for ImageFailure {
-    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
-        self.source.fmt(f)
-    }
-}
-
-impl std::error::Error for ImageFailure {
-    fn source(&self) -> Option<&(dyn std::error::Error + 'static)> {
-        Some(self.source.as_ref())
-    }
 }
 
 /// Where a person's picture comes from: the images of an address, kept by
@@ -323,7 +294,10 @@ impl std::error::Error for ImageFailure {
 #[async_trait::async_trait]
 pub trait PictureImages: Send + Sync {
     /// The image at `url`; none when its host serves none.
-    async fn fetch(&self, url: &str) -> Result<Option<RemoteImage>, ImageFailure>;
+    async fn fetch(
+        &self,
+        url: &str,
+    ) -> Result<Option<RemoteImage>, bae_diagnostics::CategorizedError>;
 }
 
 /// Fetches what bae stores of a person: what the sources give in the

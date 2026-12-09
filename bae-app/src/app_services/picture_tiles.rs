@@ -4,7 +4,7 @@
 //! keeps them all; each kind opens its own original for a cut.
 
 #[cfg(desktop)]
-use bae_local_cache::tiles::OpenError;
+use bae_diagnostics::CategorizedError;
 use bae_pictures::tiles::Pyramid;
 #[cfg(desktop)]
 use bae_pictures::PictureOrigin;
@@ -37,7 +37,10 @@ pub enum OutsidePicture {
 #[cfg(desktop)]
 type Opener = Box<
     dyn FnOnce() -> std::pin::Pin<
-            Box<dyn std::future::Future<Output = Result<Box<dyn PictureOrigin>, OpenError>> + Send>,
+            Box<
+                dyn std::future::Future<Output = Result<Box<dyn PictureOrigin>, CategorizedError>>
+                    + Send,
+            >,
         > + Send,
 >;
 
@@ -99,9 +102,9 @@ impl AppServices {
                         let original = import
                             .fetch_remote_image_bytes(image, None)
                             .await
-                            .map_err(|error| OpenError::new(error.category(), error))?
+                            .map_err(|error| CategorizedError::new(error.category(), error))?
                             .ok_or_else(|| {
-                                OpenError::new(
+                                CategorizedError::new(
                                     bae_diagnostics::UiErrorCategory::Import,
                                     std::io::Error::other(format!("{url} serves no image")),
                                 )
@@ -117,7 +120,7 @@ impl AppServices {
                         import
                             .open_picture_original(picture)
                             .await
-                            .map_err(|error| OpenError::new(error.category(), error))
+                            .map_err(|error| CategorizedError::new(error.category(), error))
                     })
                 }),
             ),

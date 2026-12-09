@@ -280,13 +280,15 @@ fn a_failed_lookup_names_the_person_only_when_trying_again_can_pass() {
         named
     );
     assert_eq!(
-        failed(PersonFetchError::Picture(PictureFetchError::Image(ImageFailure::new(
-            C::Import,
-            crate::remote_image::RemoteImageError::Status {
-                status: 503,
-                detail: "unavailable".to_string()
-            }
-        ))))
+        failed(PersonFetchError::Picture(PictureFetchError::Image(
+            bae_diagnostics::CategorizedError::new(
+                C::Import,
+                crate::remote_image::RemoteImageError::Status {
+                    status: 503,
+                    detail: "unavailable".to_string()
+                }
+            )
+        )))
         .category(),
         named
     );
