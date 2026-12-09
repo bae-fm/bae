@@ -23,7 +23,7 @@ struct LibraryOpenScreen: View {
     private var sheetEnvironment
 
     var body: some View {
-        service.installEnvironment(
+        sheetEnvironment.libraryOpen(service: service, playbackScreens: playbackScreens).install(
             NavigationStack(path: $path) {
                 IosLibraryScreenContainer(browse: browse)
                     .navigationDestination(for: LibraryRoute.self) { route in
@@ -49,11 +49,6 @@ struct LibraryOpenScreen: View {
                 PlayFailureAlertContainer()
                 SessionAlertContainer()
             }
-            .environment(playbackScreens)
-            .environment(
-                \.sheetEnvironment,
-                sheetEnvironment.libraryOpen(service: service, playbackScreens: playbackScreens)
-            )
             .environment(\.openLibraryRoute, { path.append($0) })
         )
         .countsLayout(countsBody)

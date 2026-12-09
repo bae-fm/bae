@@ -32,10 +32,11 @@ enum SheetEnvironment {
     }
 
     /// `content` with every object of the environment, and the environment
-    /// for the sheets it presents.
+    /// for the sheets it presents: what a sheet installs over its content,
+    /// and what the open library's screen installs over the screens it shows.
     @MainActor
     @ViewBuilder
-    fileprivate func install(_ content: some View) -> some View {
+    func install(_ content: some View) -> some View {
         let carried = content.environment(\.sheetEnvironment, self)
         switch self {
         case .empty:
