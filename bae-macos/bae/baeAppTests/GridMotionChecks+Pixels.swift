@@ -185,7 +185,7 @@ extension GridMotionChecks {
             )
     }
 
-    /// `samples` with four more between each two, each as far along each
+    /// `samples` with `steps` more between each two, each as far along each
     /// card's curve through the samples as its time is. The compositor draws
     /// a moving card between two display frames, and a picture shows the
     /// frame it was drawn at, up to two frames after the sample that read
@@ -196,16 +196,21 @@ extension GridMotionChecks {
     /// give; a card that the earlier sample lacks, because the window had not
     /// committed it yet, continues backwards along the slope of its first
     /// two samples.
-    static func refined(_ samples: [MotionRecording.Sample])
-        -> [MotionRecording.Sample]
-    {
+    static func refined(
+        _ samples: [MotionRecording.Sample],
+        between steps: Int = 4
+    ) -> [MotionRecording.Sample] {
         var all: [MotionRecording.Sample] = []
         for (index, sample) in samples.enumerated() {
             all.append(sample)
             guard index + 1 < samples.count else { continue }
-            for step in 1...4 {
+            for step in 1...steps {
                 all.append(
-                    interpolated(samples, after: index, Double(step) / 5)
+                    interpolated(
+                        samples,
+                        after: index,
+                        Double(step) / Double(steps + 1)
+                    )
                 )
             }
         }
@@ -452,12 +457,16 @@ extension GridMotionChecks {
         titles: [String: String],
         sizes: Bool
     ) -> [String] {
+        // A cover moves up to 10 points between two of `refined`'s steps, so
+        // the places a card may stand at come from a finer line of steps.
+        let trail = refined(change.shownSamples, between: 19)
         return pictureProblems(change) { sample, pixels in
             coverProblems(
                 of: sample,
                 in: pixels,
                 titles: titles,
-                sizes: sizes
+                sizes: sizes,
+                trail: trail
             )
         }
     }
@@ -468,7 +477,8 @@ extension GridMotionChecks {
         of sample: MotionRecording.Sample,
         in pixels: MotionRecording.Pixels,
         titles: [String: String],
-        sizes: Bool
+        sizes: Bool,
+        trail: [MotionRecording.Sample]
     ) -> [String] {
         var found: [String] = []
         let all = cards(sample)
@@ -483,14 +493,24 @@ extension GridMotionChecks {
             // under another card, and the size of a cover that another card
             // overlaps, show that card.
             let others = all.filter { $0.key != key }.map(\.value)
-            let middle = CGPoint(x: place.midX, y: place.midY)
-            if others.contains(where: { $0.contains(middle) }) { continue }
-            let seen = pixels.colour(x: Int(middle.x), y: Int(middle.y))
-            let page = pixels.colour(x: 8, y: Int(middle.y))
-            guard
-                MotionRecording.Pixels.similar(seen, colour)
+            if others.contains(where: {
+                $0.contains(CGPoint(x: place.midX, y: place.midY))
+            }) {
+                continue
+            }
+            // The window draws each card as its own layer commits, so one
+            // picture shows two cards up to two display frames apart: a
+            // card is where the samples near this one put it, and no
+            // sample puts it anywhere else.
+            let stands = places(of: key, near: sample, in: trail)
+            let shown = stands.filter {
+                let seen = pixels.colour(x: Int($0.midX), y: Int($0.midY))
+                let page = pixels.colour(x: 8, y: Int($0.midY))
+                return MotionRecording.Pixels.similar(seen, colour)
                     || fades(seen, from: page, to: colour)
-            else {
+            }
+            guard !shown.isEmpty else {
+                let seen = pixels.colour(x: Int(place.midX), y: Int(place.midY))
                 found.append(
                     "the cover of \(key) shows \(seen), not its colour \(colour), at \(place)"
                 )
@@ -499,21 +519,60 @@ extension GridMotionChecks {
             guard sizes,
                 !others.contains(where: { $0.intersects(card) })
             else { continue }
-            guard let drawn = drawnCover(in: pixels, at: place, colour: colour)
-            else { continue }
-            // The pictures have one pixel for each point, so an edge lands on
-            // a whole pixel, up to half a point from the card's frame, and
-            // the extent counts the pixels at least half covered. The
-            // samples between which a picture falls are drawn by
-            // `refined`, whose curves between two samples follow a spring's.
-            let off = distance(drawn, place)
-            if off > 2 {
+            let drawn = shown.compactMap { stand in
+                drawnCover(in: pixels, at: stand, colour: colour)
+                    .map { (rect: $0, off: misfit($0, stand), stand: stand) }
+            }
+            guard let closest = drawn.min(by: { $0.off < $1.off }) else {
+                continue
+            }
+            if closest.off > 2 {
                 found.append(
-                    "the cover of \(key) is drawn at \(drawn), its card's frame gives \(place)"
+                    "the cover of \(key) is drawn at \(closest.rect), its card's frame gives \(closest.stand), off \(closest.off), at the nearest of the \(stands.count) places within two display frames of this sample"
                 )
             }
         }
         return found
+    }
+
+    /// The covers' places of the card `key` in the samples within two
+    /// display frames of `sample`, `sample`'s own included.
+    private static func places(
+        of key: String,
+        near sample: MotionRecording.Sample,
+        in trail: [MotionRecording.Sample]
+    ) -> [CGRect] {
+        let near =
+            trail.filter { abs($0.time - sample.time) <= 0.035 }
+            + [sample]
+        return near.compactMap { cards($0)[key].map(coverRect(in:)) }
+    }
+
+    /// How far the cover drawn at `drawn` stands from `place`, in points,
+    /// edge by edge. The pictures have one pixel for each point, so an edge
+    /// lands on a whole pixel, up to half a point from the card's frame, and
+    /// the extent counts the pixels at least half covered. A cover that
+    /// another card overlaps is drawn narrower or lower than its place, and
+    /// keeps the edges the other card leaves: along each axis the two edges
+    /// of a full cover must stand in place, and the nearer edge of a cover
+    /// that is cut short. The samples between which a picture falls are drawn
+    /// by `refined`, whose curves between two samples follow a spring's.
+    private static func misfit(_ drawn: CGRect, _ place: CGRect) -> Double {
+        func off(
+            _ low: Double,
+            _ high: Double,
+            _ placeLow: Double,
+            _ placeHigh: Double
+        ) -> Double {
+            let first = abs(low - placeLow)
+            let last = abs(high - placeHigh)
+            return (high - low) < (placeHigh - placeLow) - 2
+                ? min(first, last) : max(first, last)
+        }
+        return max(
+            off(drawn.minX, drawn.maxX, place.minX, place.maxX),
+            off(drawn.minY, drawn.maxY, place.minY, place.maxY)
+        )
     }
 
     /// Where the picture draws the cover of colour `colour` that stands in
