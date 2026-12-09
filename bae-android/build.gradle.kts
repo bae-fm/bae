@@ -48,41 +48,57 @@ subprojects {
             dependsOn(writeRuntimes)
             systemProperty("robolectric-deps.properties", runtimesFile.get().asFile.absolutePath)
         }
-        val started = java.util.concurrent.ConcurrentHashMap<String, Long>()
-        val watchdog = java.util.concurrent.Executors.newSingleThreadScheduledExecutor { r ->
-            Thread(r, "test-timeout-watchdog").apply { isDaemon = true }
-        }
+        // The configuration cache stores the task with its listeners, and it can store
+        // neither an executor nor a reference to this script: the listener copies the
+        // limit, and makes its watchdog when the run starts.
+        val limitSeconds = testTimeoutSeconds
         addTestListener(
             object : TestListener {
-                override fun beforeSuite(suite: TestDescriptor) = Unit
-                override fun afterSuite(suite: TestDescriptor, result: TestResult) = Unit
+                val started = java.util.concurrent.ConcurrentHashMap<String, Long>()
+
+                @Transient
+                var watchdog: java.util.concurrent.ScheduledExecutorService? = null
+
+                override fun beforeSuite(suite: TestDescriptor) {
+                    if (suite.parent != null) return
+                    watchdog = java.util.concurrent.Executors.newSingleThreadScheduledExecutor { r ->
+                        Thread(r, "test-timeout-watchdog").apply { isDaemon = true }
+                    }.apply {
+                        scheduleWithFixedDelay(
+                            { killHungTest() },
+                            5, 5, java.util.concurrent.TimeUnit.SECONDS,
+                        )
+                    }
+                }
+
+                override fun afterSuite(suite: TestDescriptor, result: TestResult) {
+                    if (suite.parent != null) return
+                    watchdog?.shutdownNow()
+                    watchdog = null
+                }
+
                 override fun beforeTest(testDescriptor: TestDescriptor) {
                     started["${testDescriptor.className}.${testDescriptor.name}"] = System.nanoTime()
                 }
+
                 override fun afterTest(testDescriptor: TestDescriptor, result: TestResult) {
                     started.remove("${testDescriptor.className}.${testDescriptor.name}")
                 }
+
+                fun killHungTest() {
+                    val limit = java.util.concurrent.TimeUnit.SECONDS.toNanos(limitSeconds)
+                    val hung = started.entries.firstOrNull { System.nanoTime() - it.value > limit } ?: return
+                    org.gradle.api.logging.Logging.getLogger("test-timeout-watchdog")
+                        .error("TEST TIMEOUT: ${hung.key} ran longer than ${limitSeconds}s; killing the test JVM")
+                    val workers = ProcessHandle.current().descendants()
+                        .filter { it.info().commandLine().orElse("").contains("Gradle Test Executor") }
+                        .toList()
+                    workers.forEach { ProcessBuilder("kill", "-QUIT", it.pid().toString()).start().waitFor() }
+                    Thread.sleep(3_000)
+                    workers.forEach { it.destroyForcibly() }
+                    started.clear()
+                }
             },
         )
-        doFirst {
-            watchdog.scheduleWithFixedDelay(
-                {
-                    val limit = java.util.concurrent.TimeUnit.SECONDS.toNanos(testTimeoutSeconds)
-                    val hung = started.entries.firstOrNull { System.nanoTime() - it.value > limit }
-                    if (hung != null) {
-                        logger.error("TEST TIMEOUT: ${hung.key} ran longer than ${testTimeoutSeconds}s; killing the test JVM")
-                        val workers = ProcessHandle.current().descendants()
-                            .filter { it.info().commandLine().orElse("").contains("Gradle Test Executor") }
-                            .toList()
-                        workers.forEach { ProcessBuilder("kill", "-QUIT", it.pid().toString()).start().waitFor() }
-                        Thread.sleep(3_000)
-                        workers.forEach { it.destroyForcibly() }
-                        started.clear()
-                    }
-                },
-                5, 5, java.util.concurrent.TimeUnit.SECONDS,
-            )
-        }
-        doLast { watchdog.shutdownNow() }
     }
 }
