@@ -29,8 +29,17 @@
 # declared under bae-ios/bae/baeShots through `--run-only` (`.app-build`'s
 # `test ios:shots` line). The `bae` scheme never builds either.
 #
-# Usage: bae-ios/test.sh [--build-only | --run-only] [--bundle baeAppTests|baeUITests|baeKitTests|baeShots] [<Type>[/<test>] ...]
+# Usage: bae-ios/test.sh [--bridge-built] [--build-only | --run-only] [--bundle baeAppTests|baeUITests|baeKitTests|baeShots] [<Type>[/<test>] ...]
 set -euo pipefail
+
+# --bridge-built: the app build's bridge step built the bridge already
+# (`.app-build`'s macos-bridge and ios-bridge steps), so this run builds no
+# bridge of its own.
+BRIDGE_BUILT=false
+if [[ "${1:-}" == "--bridge-built" ]]; then
+    BRIDGE_BUILT=true
+    shift
+fi
 
 ACTION=test
 if [[ "${1:-}" == "--build-only" ]]; then
@@ -100,7 +109,9 @@ if [[ "$ACTION" != test-without-building ]]; then
     # last generated, so generate it from project.yml now: a test file added
     # since would not be built and would never run. The shots' targets
     # compile builds' shots harness, so write it first.
-    ./bae-bridge/build-ios.sh --simulator-only
+    if [[ "$BRIDGE_BUILT" == false ]]; then
+        ./bae-bridge/build-ios.sh --simulator-only
+    fi
     builds shots harness ios --into bae-ios/bae/shots-harness
     (cd bae-ios/bae && xcodegen)
     # The xcframework's simulator slice is arm64 only (build-ios.sh), and a

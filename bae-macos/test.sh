@@ -60,8 +60,17 @@
 # bae-macos/bae/baeUITests through it (`.app-build`'s `test mac:ui` line), on a
 # build host only, since the UI tests open the app's windows.
 #
-# Usage: bae-macos/test.sh [--build-only | --run-only] [--bundle baeTests|baeAppTests|baeAppPlayingTests|baeAppClosingTests|baeAppShortLibraryTests|baeAppLibraryChangeTests|baeUITests|baeShots] [<Type>[/<test>] ...]
+# Usage: bae-macos/test.sh [--bridge-built] [--build-only | --run-only] [--bundle baeTests|baeAppTests|baeAppPlayingTests|baeAppClosingTests|baeAppShortLibraryTests|baeAppLibraryChangeTests|baeUITests|baeShots] [<Type>[/<test>] ...]
 set -euo pipefail
+
+# --bridge-built: the app build's bridge step built the bridge already
+# (`.app-build`'s macos-bridge and ios-bridge steps), so this run builds no
+# bridge of its own.
+BRIDGE_BUILT=false
+if [[ "${1:-}" == "--bridge-built" ]]; then
+    BRIDGE_BUILT=true
+    shift
+fi
 
 ACTION=test
 if [[ "${1:-}" == "--build-only" ]]; then
@@ -144,7 +153,7 @@ BUNDLE="$RESULTS/$BUNDLE_NAME.xcresult"
 # builds, the generators, the staticlib copy), so build it once here and tell
 # both xcodebuilds to skip their pre-action. A run that only runs tests builds
 # nothing.
-if [[ "$ACTION" != test-without-building ]]; then
+if [[ "$ACTION" != test-without-building && "$BRIDGE_BUILT" == false ]]; then
     CONFIGURATION=Debug ./bae-macos/prepare-build.sh
 fi
 

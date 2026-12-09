@@ -32,31 +32,31 @@ android build ./bae-android/run.sh
 # Each app's screen field check reads what the build before it wrote
 # (scripts/check-screen-fields.sh). A change to the lists or to the check runs
 # every app's, since one app's list is checked only by its own build.
-on bae-macos/ macos-tests macos-screen-fields
-on bae-ios/ ios-tests ios-screen-fields
-on BaeKit/ macos-tests macos-screen-fields ios-tests ios-screen-fields
+on bae-macos/ macos-bridge macos-tests macos-screen-fields
+on bae-ios/ ios-bridge ios-tests ios-screen-fields
+on BaeKit/ macos-bridge macos-tests macos-screen-fields ios-bridge ios-tests ios-screen-fields
 on bae-android/ android-bridge android android-screen-fields
-on bae-bridge/ macos-tests macos-screen-fields ios-tests ios-screen-fields android-bridge android android-screen-fields
-on bae-uniffi-bindgen/ macos-tests macos-screen-fields ios-tests ios-screen-fields android-bridge android android-screen-fields
-on screen-fields.toml macos-tests macos-screen-fields ios-tests ios-screen-fields android-bridge android android-screen-fields
-on scripts/check-screen-fields.py macos-tests macos-screen-fields ios-tests ios-screen-fields android-bridge android android-screen-fields
-on scripts/check-screen-fields.sh macos-tests macos-screen-fields ios-tests ios-screen-fields android-bridge android android-screen-fields
-on scripts/swift_index.py macos-tests macos-screen-fields ios-tests ios-screen-fields
+on bae-bridge/ macos-bridge macos-tests macos-screen-fields ios-bridge ios-tests ios-screen-fields android-bridge android android-screen-fields
+on bae-uniffi-bindgen/ macos-bridge macos-tests macos-screen-fields ios-bridge ios-tests ios-screen-fields android-bridge android android-screen-fields
+on screen-fields.toml macos-bridge macos-tests macos-screen-fields ios-bridge ios-tests ios-screen-fields android-bridge android android-screen-fields
+on scripts/check-screen-fields.py macos-bridge macos-tests macos-screen-fields ios-bridge ios-tests ios-screen-fields android-bridge android android-screen-fields
+on scripts/check-screen-fields.sh macos-bridge macos-tests macos-screen-fields ios-bridge ios-tests ios-screen-fields android-bridge android android-screen-fields
+on scripts/swift_index.py macos-bridge macos-tests macos-screen-fields ios-bridge ios-tests ios-screen-fields
 # The shot scenes' scheme compiles the app again in its own tree, so a build
 # that compiled both schemes would take twice as long as one that compiles the
 # app's. An app build compiles the scenes only for a change to them.
 # bae-macos/shots-capture.sh compiles them for a --shots run, and the
 # `macos-shots-tests` step for a --test run of a scenes' class (the `needs
 # mac:shots` line).
-on bae-macos/bae/baeShots/ macos-shots-tests
-on bae-ios/bae/baeShots/ ios-shots-tests
-on bae-macos/bae/baeAppTests/ macos-app-tests
-on bae-macos/bae/baeAppPlayingTests/ macos-app-tests
-on bae-macos/bae/baeAppClosingTests/ macos-app-tests
-on bae-macos/bae/baeAppShortLibraryTests/ macos-app-tests
-on bae-macos/bae/baeAppLibraryChangeTests/ macos-app-tests
+on bae-macos/bae/baeShots/ macos-bridge macos-shots-tests
+on bae-ios/bae/baeShots/ ios-bridge ios-shots-tests
+on bae-macos/bae/baeAppTests/ macos-bridge macos-app-tests
+on bae-macos/bae/baeAppPlayingTests/ macos-bridge macos-app-tests
+on bae-macos/bae/baeAppClosingTests/ macos-bridge macos-app-tests
+on bae-macos/bae/baeAppShortLibraryTests/ macos-bridge macos-app-tests
+on bae-macos/bae/baeAppLibraryChangeTests/ macos-bridge macos-app-tests
 # Both capture lanes read the same sample covers.
-on design/system/assets/Artwork/ macos-shots-tests android-bridge android
+on design/system/assets/Artwork/ macos-bridge macos-shots-tests android-bridge android
 # The test classes a change under a path needs: an app build runs them whenever
 # the branch changes such a path, and land refuses the branch unless one
 # passing app build of it ran them. The album grid's motion tests run inside
@@ -66,19 +66,19 @@ needs-tests bae-macos/bae/bae/Views/Library/Grid/ AlbumCardTests AlbumGridAnchor
 # What each test line runs, which a --test run builds first: a test line
 # with no needs line of its own runs what its lane's line builds. A --shots
 # run builds its lane's line when the branch changes nothing its lane builds.
-needs mac macos-tests
-needs mac:shots macos-shots-tests
-needs mac:app macos-app-tests
-needs mac:grid macos-app-tests
-needs mac:events macos-app-tests
-needs mac:app-playing macos-app-tests
-needs mac:app-closing macos-app-tests
-needs mac:app-short macos-app-tests
-needs mac:app-library-change macos-app-tests
-needs ios ios-tests
-needs ios:kit ios-tests
-needs ios:app ios-tests
-needs ios:shots ios-shots-tests
+needs mac macos-bridge macos-tests
+needs mac:shots macos-bridge macos-shots-tests
+needs mac:app macos-bridge macos-app-tests
+needs mac:grid macos-bridge macos-app-tests
+needs mac:events macos-bridge macos-app-tests
+needs mac:app-playing macos-bridge macos-app-tests
+needs mac:app-closing macos-bridge macos-app-tests
+needs mac:app-short macos-bridge macos-app-tests
+needs mac:app-library-change macos-bridge macos-app-tests
+needs ios ios-bridge ios-tests
+needs ios:kit ios-bridge ios-tests
+needs ios:app ios-bridge ios-tests
+needs ios:shots ios-bridge ios-shots-tests
 needs android android-bridge android
 # The tests that drive the app over the real core load the bridge built for
 # this machine as the phones' build, which the android-host-bridge step builds
@@ -118,14 +118,30 @@ sources android:core bae-android/app/src/test/java/fm/bae/app/core
 sources android bae-android
 
 step mac macos ./bae-macos/run.sh --no-open
-step mac macos-tests ./bae-macos/test.sh --build-only
-step mac macos-shots-tests ./bae-macos/test.sh --build-only --bundle baeShots
-step mac macos-app-tests ./bae-macos/test.sh --build-only --bundle baeAppTests
+# The Mac bridge is a step of its own, which builds keeps by its inputs on
+# each host: a checkout whose Rust and scripts another checkout on the host
+# already built takes the kept outputs and runs no cargo. The test steps after
+# it skip the bridge (--bridge-built). Its deps lines have builds fail the step
+# when cargo read a file of the checkout that the inputs leave out.
+step mac macos-bridge ./bae-macos/prepare-build.sh
+stored macos-bridge inputs Cargo.toml Cargo.lock rust-toolchain.toml .cargo owner-construction-check.toml scripts design/theme.toml design/system/tokens.json bae-app bae-app-dir bae-audio bae-audio-http bae-bridge bae-catalogs bae-cast bae-library bae-members bae-pictures bae-sync-status bae-records bae-store bae-desktop bae-desktop-cfg bae-fragments-build bae-schema-manifest bae-diagnostics bae-identify bae-import bae-loc bae-mcp bae-mirror bae-playback bae-preferences bae-subsonic bae-theme bae-track-audio bae-transfers bae-types bae-uniffi-bindgen bae-util bae-views bae-macos/prepare-build.sh bae-macos/bae/project.yml
+stored macos-bridge outputs bae-macos/bae/Features.xcconfig bae-bridge/swift-bindings-macos BaeKit/Sources/BaeBridge/bae_bridge_macos.swift BaeKit/Sources/BaeKit/Generated BaeKit/Sources/BaeKit/Resources/Core.xcstrings BaeKit/Frameworks/BaeBridgeFFI.xcframework
+stored macos-bridge env BAE_BRIDGE_FEATURES BAE_RELEASE_BUILD MACOSX_DEPLOYMENT_TARGET DEVELOPER_DIR
+stored macos-bridge deps target-macos/debug/libbae_bridge.d target-macos/debug/loc-gen.d target-macos/debug/theme-gen.d target-macos/debug/uniffi-bindgen.d target-macos/debug/screen-fields.d
+step mac macos-tests ./bae-macos/test.sh --bridge-built --build-only
+step mac macos-shots-tests ./bae-macos/test.sh --bridge-built --build-only --bundle baeShots
+step mac macos-app-tests ./bae-macos/test.sh --bridge-built --build-only --bundle baeAppTests
 step mac macos-tests-run ./bae-macos/test.sh --run-only
 step mac macos-tests-all ./bae-macos/test.sh
 step mac macos-screen-fields ./scripts/check-screen-fields.sh mac
-step ios ios-tests ./bae-ios/test.sh --build-only
-step ios ios-shots-tests ./bae-ios/test.sh --build-only --bundle baeShots
+# The iOS bridge, as the Mac bridge above.
+step ios ios-bridge ./bae-bridge/build-ios.sh --simulator-only
+stored ios-bridge inputs Cargo.toml Cargo.lock rust-toolchain.toml .cargo owner-construction-check.toml scripts design/theme.toml design/system/tokens.json bae-app bae-app-dir bae-audio bae-audio-http bae-bridge bae-catalogs bae-cast bae-library bae-members bae-pictures bae-sync-status bae-records bae-store bae-desktop bae-desktop-cfg bae-fragments-build bae-schema-manifest bae-diagnostics bae-identify bae-import bae-loc bae-mcp bae-mirror bae-playback bae-preferences bae-subsonic bae-theme bae-track-audio bae-transfers bae-types bae-uniffi-bindgen bae-util bae-views bae-ios/bae/project.yml
+stored ios-bridge outputs bae-ios/bae/Features.xcconfig bae-bridge/swift-bindings-ios BaeKit/Sources/BaeBridge/bae_bridge_ios.swift BaeKit/Sources/BaeKit/Generated BaeKit/Sources/BaeKit/Resources/Core.xcstrings BaeKit/Frameworks/BaeBridgeFFI.xcframework
+stored ios-bridge env BAE_BRIDGE_FEATURES BAE_RELEASE_BUILD IPHONEOS_DEPLOYMENT_TARGET DEVELOPER_DIR
+stored ios-bridge deps target-ios/aarch64-apple-ios-sim/debug/libbae_bridge.d target-ios/debug/loc-gen.d target-ios/debug/theme-gen.d target-ios/debug/uniffi-bindgen.d target-ios/debug/screen-fields.d
+step ios ios-tests ./bae-ios/test.sh --bridge-built --build-only
+step ios ios-shots-tests ./bae-ios/test.sh --bridge-built --build-only --bundle baeShots
 step ios ios-tests-all ./bae-ios/test.sh
 step ios ios-screen-fields ./scripts/check-screen-fields.sh ios
 step android android-bridge ./bae-bridge/build-android.sh --abi arm64-v8a
@@ -257,11 +273,13 @@ test-time ios:kit 5s 3s
 # baeShotsHost 0.9, simctl 0.4). The Android and Mac shots numbers are not
 # measured yet.
 cores step macos 4
+cores step macos-bridge 4
 cores step macos-tests 4
 cores step macos-screen-fields 1
 cores step macos-shots-tests 4
 cores step macos-app-tests 4
 cores step macos-tests-all 4
+cores step ios-bridge 4
 cores step ios-tests 4
 cores step ios-screen-fields 1
 cores step ios-shots-tests 4
