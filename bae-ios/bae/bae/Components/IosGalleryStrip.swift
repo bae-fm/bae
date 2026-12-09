@@ -74,7 +74,7 @@ struct IosGalleryStrip: View {
                 width = $0
             }
             .onChange(of: shown, initial: true) { _, shown in
-                withCountedAnimation { reader.scrollTo(shown, anchor: .center) }
+                withCountedAnimation(.default) { reader.scrollTo(shown, anchor: .center) }
             }
         }
         .countsLayout(countsBody)
