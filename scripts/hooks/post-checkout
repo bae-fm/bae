@@ -2,11 +2,9 @@
 # post-checkout: fires after `git checkout` and `git worktree add`.
 # On new-worktree creation, run per-worktree setup: build output links, the
 # project instruction symlinks, the git merge drivers, xcconfigs, Android
-# local.properties and the macOS app's resolved SwiftPM versions. It builds nothing: a side worktree
-# builds host Rust only, and app builds stay warm in the app checkouts (one per
-# lane) and main
-# (projects/bae.md, "Worktrees and build output"). Skip on normal branch
-# checkouts.
+# local.properties and the macOS app's resolved SwiftPM versions. It builds
+# nothing: the first build in the worktree fills its build folders. Skip on
+# normal branch checkouts.
 
 set -euo pipefail
 

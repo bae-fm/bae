@@ -7,13 +7,13 @@
 # scripts/cargo.sh, which records each build copy cargo uses, rebuilt or up to
 # date.
 #
-# The app checkouts (one per lane: mac, ios and android) build without incremental
-# compilation (the builds tool passes --config build.incremental=false there),
-# and an `app <cap>` field is their cap. A `lane <lane>[,<lane>...]` field says that
-# only those lanes' app checkouts build into the folder: it stays warm and takes
-# the app cap there, and is an ordinary side worktree's folder in the other
-# lanes' checkouts.
-# A folder with no lane (host `target`) is every app checkout's. Measured there on 2026-11-06 under load: a full macOS bridge
+# App builds run in side worktrees and in the builds tool's job worktrees, which
+# build without incremental compilation (the builds tool passes --config
+# build.incremental=false there). A `lane <lane>[,<lane>...]` field names the
+# apps whose builds write the folder, and two apps that one folder names take
+# turns in a worktree. A folder with no lane (host `target`) is cargo's, whose
+# own lock orders the builds that share it. Measured on 2026-11-06 under load
+# in a checkout that built without incremental compilation: a full macOS bridge
 # build is 5.1G without incremental output against 8.0G with it (10.0G after
 # one switch to another branch), the Android bridge 5.2G against 6.9G (8.1G);
 # its host target held 7.5G with no incremental folders; its macOS .build holds
@@ -37,7 +37,7 @@
 # and proc macros there with `cargo check --workspace`; main's target held
 # about 5G of check metadata and build-script output, older copies included.
 #
-# target-macos's app cap leaves room for what a Mac app build reuses plus what
+# target-macos's cap leaves room for what a Mac app build reuses plus what
 # it adds. Before each app build, builds deletes the copies no build used for
 # longest until the folder and the build's booked growth fit the cap. Measured
 # in the mac lane's app checkouts on 2026-12-07: a build reuses about 7G of
@@ -47,31 +47,31 @@
 # the cap is 20G. At 10G builds deleted what the next build reuses, and Mac app
 # builds recompiled every crate.
 #
-# target-android and target-android-host's app caps follow the same rule.
+# target-android and target-android-host's caps follow the same rule.
 # Measured in the android lane's app checkouts on 2026-12-08: a built bridge
 # folder holds 9.9G (the host one 9.5G) and a build grows it by up to 6.5G.
 # That is 16.4G, so the cap is 17G. At 10G builds deleted 6.4G of the copies
 # the next build reuses before every build, and every Android bridge build
 # recompiled all 454 crates (135-263 s, 400-540 s of CPU).
 #
-# bae-ios/bae/.build's app cap follows the same rule. Measured in builds-ios-1
+# bae-ios/bae/.build's cap follows the same rule. Measured in builds-ios-1
 # on 2026-12-08: the iOS Xcode tree (derivedData) reached 6.3G and one build
-# grew it by 5.8G. That is 12.1G, so the app cap is 13G. At 10G builds emptied
+# grew it by 5.8G. That is 12.1G, so the cap is 13G. At 10G builds emptied
 # the tree before the next build, and the refill took 110 s against 28 s warm.
 #
-# path                                cap  [app cap]  [lane]
-target                                30G  app 15G
+# path                                cap  [lane]
+target                                30G
 target-ra                             10G
-target-macos                          20G  app 20G  lane mac
+target-macos                          20G  lane mac
 target-ios                            24G  lane ios
-target-android                        17G  app 17G  lane android
-target-android-host                   17G  app 17G  lane android
+target-android                        17G  lane android
+target-android-host                   17G  lane android
 shots                                 1G
-bae-macos/bae/.build                  20G  app 19G  lane mac
-# The app the person launches (main) and tests (the mac lane's app checkout) is
-# built here; builds never ages it out in those two checkouts.
+bae-macos/bae/.build                  20G  lane mac
+# The app the person launches from main is built here; builds never ages it
+# out in main.
 keep bae-macos/bae/.build/runApp
-bae-ios/bae/.build                    10G  app 13G  lane ios
+bae-ios/bae/.build                    13G  lane ios
 BaeKit/.build                         9G   lane mac
 BaeKit/Frameworks                     7G   lane mac,ios
 bae-android/.gradle                   1G   lane android
