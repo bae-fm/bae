@@ -7,12 +7,12 @@ use std::path::PathBuf;
 /// The CUE/FLAC album's folder: `Test Album.flac` and `Test Album.cue`, and
 /// two of its tracks as files of their own.
 pub fn cue_flac_dir() -> PathBuf {
-    PathBuf::from(concat!(env!("CARGO_MANIFEST_DIR"), "/tests/fixtures/cue_flac"))
+    bae_util::test_files::repo_root().join("bae-audio/tests/fixtures/cue_flac")
 }
 
 /// The folder of placeholder files, one per format.
 pub fn audio_format_dir() -> PathBuf {
-    PathBuf::from(concat!(env!("CARGO_MANIFEST_DIR"), "/test-fixtures/audio-format"))
+    bae_util::test_files::repo_root().join("bae-audio/test-fixtures/audio-format")
 }
 
 /// The placeholder MP3's bytes.

@@ -99,7 +99,7 @@ impl KeptSeeds {
             key.update(line);
         }
         let key: String = key.finalize().iter().take(8).map(|byte| format!("{byte:02x}")).collect();
-        Path::new(env!("CARGO_MANIFEST_DIR")).join("../target/bench-seed").join(key)
+        bae_util::test_files::repo_root().join("target/bench-seed").join(key)
     }
 
     /// The kept seed of size `n`, a folder holding the closed store's folder

@@ -59,6 +59,21 @@ pub async fn open_async_in(
     place.open_async(path).await
 }
 
+/// The repo's top folder, from the `CARGO_MANIFEST_DIR` that cargo and
+/// nextest set for each test and bench they run: the running crate's folder,
+/// which is a top folder of the repo, as every crate of the workspace is. Read
+/// at run time, not compiled in with `env!`, so a crate compiled in one
+/// checkout holds no checkout's path and the compile cache shares it between
+/// checkouts. Panics when cargo did not start the test.
+pub fn repo_root() -> PathBuf {
+    let crate_folder = std::env::var_os("CARGO_MANIFEST_DIR")
+        .expect("cargo sets CARGO_MANIFEST_DIR for the tests and benches it runs");
+    PathBuf::from(crate_folder)
+        .parent()
+        .expect("a crate's folder is in the repo's top folder")
+        .to_path_buf()
+}
+
 /// The resolved path of `path`, a file or folder committed to the repo. Panics
 /// naming the path, and how to get it back, when the checkout lacks it, and
 /// panics when `path` is outside the repo.
@@ -67,8 +82,7 @@ pub async fn open_async_in(
     reason = "file system: a test reads the fixture files committed to the repo, which no library holds"
 )]
 fn committed_path(path: &Path) -> PathBuf {
-    let repo = std::fs::canonicalize(concat!(env!("CARGO_MANIFEST_DIR"), "/.."))
-        .expect("the repo's folder resolves");
+    let repo = std::fs::canonicalize(repo_root()).expect("the repo's folder resolves");
     let resolved = std::fs::canonicalize(path).unwrap_or_else(|error| {
         panic!(
             "test fixture {} could not be found ({error}); it is committed, so \
