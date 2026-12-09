@@ -16,9 +16,10 @@ fi
 # fingerprint between the workflow's direct bridge build and this pre-action,
 # forcing a rebuild in an environment that can no longer find the headers.
 #
-# BUILDS_TOKENS survives too: it names the build's core token pipe, which the
-# bridge's helper programs (scripts/token.sh) take tokens from. It is not a
-# cargo fingerprint input, so keeping it forces no rebuild.
+# BUILDS_TOKENS survives too: it names the build's core token pipe, by which
+# the bridge's helper programs (scripts/token.sh) ask the token pool for tokens
+# of the build's job. It is not a cargo fingerprint input, so keeping it forces
+# no rebuild.
 #
 # BAE_RELEASE_BUILD survives so a pre-action build of the release workflow
 # stays a release build (bae-bridge/build-macos.sh).
