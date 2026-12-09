@@ -18,8 +18,10 @@ fi
 #
 # BUILDS_TOKENS survives too: it names the build's core token pipe, by which
 # the bridge's helper programs (scripts/token.sh) ask the token pool for tokens
-# of the build's job. It is not a cargo fingerprint input, so keeping it forces
-# no rebuild.
+# of the build's job. BUILDS_TOKEN_LENDER survives with it: it names the
+# request of the `builds token` that runs the build, when one does, whose tokens
+# those helper programs borrow first. Neither is a cargo fingerprint input, so
+# keeping them forces no rebuild.
 #
 # BAE_RELEASE_BUILD survives so a pre-action build of the release workflow
 # stays a release build (bae-bridge/build-macos.sh).
@@ -38,7 +40,7 @@ if [ "${BAE_MACOS_PREPARE_CLEAN_ENV:-0}" != 1 ]; then
     BAE_MACOS_PREPARE_CLEAN_ENV=1
   for var in MACOSX_DEPLOYMENT_TARGET FFMPEG_DIR PKG_CONFIG_PATH LIBRARY_PATH \
     DYLD_LIBRARY_PATH BINDGEN_EXTRA_CLANG_ARGS C_INCLUDE_PATH TERM BUILDS_TOKENS \
-    BAE_RELEASE_BUILD; do
+    BUILDS_TOKEN_LENDER BAE_RELEASE_BUILD; do
     eval "val=\${$var:-}"
     if [ -n "$val" ]; then
       set -- "$@" "$var=$val"
