@@ -28,11 +28,11 @@ extension HostedScreen {
     /// find nothing running, and `condition` is read then.
     func untilSettled(
         _ what: @autoclosure () -> String = "the app to settle",
-        within seconds: Double = 5,
         file: StaticString = #filePath,
         line: UInt = #line,
         _ condition: @MainActor () throws -> Bool = { true }
     ) async throws {
+        let seconds = 5.0
         let end = ContinuousClock.now.advanced(by: .seconds(seconds))
         var calm = 0
         var busy = "the app had not been read"
@@ -84,21 +84,19 @@ extension HostedScreen {
 /// A display link that resumes one continuation at its first frame.
 @MainActor
 private final class FrameTick {
-    private var link: CADisplayLink?
-    private var continuation: CheckedContinuation<Void, Never>?
+    private var pending: (link: CADisplayLink, continuation: CheckedContinuation<Void, Never>)?
 
     func start(_ continuation: CheckedContinuation<Void, Never>) {
-        self.continuation = continuation
         let link = CADisplayLink(target: self, selector: #selector(frame))
         link.add(to: .main, forMode: .common)
-        self.link = link
+        pending = (link, continuation)
     }
 
     @objc
     private func frame() {
-        link?.invalidate()
-        link = nil
-        continuation?.resume()
-        continuation = nil
+        guard let (link, continuation) = pending else { return }
+        link.invalidate()
+        pending = nil
+        continuation.resume()
     }
 }

@@ -7996,7 +7996,9 @@ stream of fast values, and a setup's states, which answer once the setup reports
 a step. Each SwiftUI
 animation of the Mac app, the iOS app and BaeKit starts through one helper, or one modifier,
 which a debug build counts until SwiftUI removes the animation, and a commit
-hook refuses an animation that starts any other way. A hosted test performs an
+hook refuses an animation that starts any other way, except one that repeats
+until its view goes, which starts through `withRepeatingAnimation`, which no
+count sees. A hosted test performs an
 interaction, waits until the app has settled, and then reads what the
 interaction did. The app announces an event of a change's end only where the settled signal
 cannot see the end: AppKit ends a scroll of the person's wheel on its own
@@ -8008,9 +8010,7 @@ A debug build of the iOS app tells a hosted test the same way: no view of the
 test's windows waits to lay out (no view's layer needs layout), no motion with
 an end runs (the Core Animation animations of the windows' layers, which
 include UIKit's, and every SwiftUI animation), no read is unanswered, and core
-has delivered every change of the library's live queries. An animation that
-repeats until its view goes, such as a placeholder's pulse, starts through
-`withRepeatingAnimation`, which no count sees. A hosted test performs an
+has delivered every change of the library's live queries. A hosted test performs an
 interaction and waits for the app to settle, and then reads what it did. A
 release build counts nothing.
 

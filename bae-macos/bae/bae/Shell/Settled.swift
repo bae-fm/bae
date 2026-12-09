@@ -24,7 +24,11 @@
             if RunningAnimations.count > 0 {
                 return "\(RunningAnimations.count) SwiftUI animations run"
             }
-            if let layer = windows.lazy.compactMap(animating).first {
+            let time = CACurrentMediaTime()
+            if let layer = windows.lazy
+                .compactMap({ animating(in: $0, at: time) })
+                .first
+            {
                 return "a Core Animation animation of \(layer) runs"
             }
             if UnansweredCount.unanswered > 0 {
@@ -67,55 +71,22 @@
 
         /// The delegate or class of the first layer of `window` that runs a
         /// Core Animation animation with an end.
-        private static func animating(in window: NSWindow) -> String? {
+        private static func animating(
+            in window: NSWindow,
+            at time: CFTimeInterval
+        ) -> String? {
             let root = window.contentView?.superview ?? window.contentView
             guard let layer = root?.layer else { return nil }
-            return animating(layer)
-                .map { layer in
-                    layer.delegate.map { String(describing: type(of: $0)) }
-                        ?? String(describing: type(of: layer))
-                }
-        }
-
-        private static func animating(_ layer: CALayer) -> CALayer? {
             // AppKit's text caret blinks for as long as a field has focus,
             // each blink a Core Animation animation with an end, so it
             // repeats until its view goes.
-            guard !(layer.delegate is NSTextInsertionIndicator) else {
-                return nil
-            }
-            let now = layer.convertTime(CACurrentMediaTime(), from: nil)
-            let runs = (layer.animationKeys() ?? [])
-                .contains { key in
-                    layer.animation(forKey: key).map { runs($0, at: now) }
-                        ?? false
-                }
-            if runs { return layer }
-            for sublayer in layer.sublayers ?? [] {
-                if let found = animating(sublayer) { return found }
-            }
-            return nil
-        }
-
-        /// Whether `animation` has an end and has not reached it at `now`,
-        /// in its layer's time. Core Animation removes an animation at its
-        /// end unless the animation says to keep it, as one that holds its
-        /// last value does.
-        private static func runs(
-            _ animation: CAAnimation,
-            at now: CFTimeInterval
-        )
-            -> Bool
-        {
-            guard animation.repeatCount != .infinity,
-                animation.repeatDuration != .infinity
-            else { return false }
-            guard !animation.isRemovedOnCompletion else { return true }
-            let repeats = Double(max(animation.repeatCount, 1))
-            let once = animation.duration * (animation.autoreverses ? 2 : 1)
-            let length = max(once * repeats, animation.repeatDuration)
-            let speed = Double(animation.speed == 0 ? 1 : animation.speed)
-            return now < animation.beginTime + length / speed
+            return
+                LayerAnimations.running(
+                    in: layer,
+                    at: time,
+                    ignoring: { $0.delegate is NSTextInsertionIndicator }
+                )
+                .map(LayerAnimations.name(of:))
         }
     }
 #endif
