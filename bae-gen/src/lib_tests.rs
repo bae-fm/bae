@@ -1,5 +1,9 @@
 use super::*;
 
+#[expect(
+    clippy::disallowed_methods,
+    reason = "file system: this test checks a dev tool's write of files in a temporary folder, never a library's; bae-gen sits above bae-util, so it cannot use TestFolder"
+)]
 #[test]
 fn writing_makes_the_folder_and_an_unchanged_file_keeps_its_timestamp() {
     let folder = tempfile::tempdir().unwrap();
@@ -15,6 +19,10 @@ fn writing_makes_the_folder_and_an_unchanged_file_keeps_its_timestamp() {
     assert_eq!(std::fs::read_to_string(&path).unwrap(), "two");
 }
 
+#[expect(
+    clippy::disallowed_methods,
+    reason = "file system: this test checks a dev tool's write of files in a temporary folder, never a library's; bae-gen sits above bae-util, so it cannot use TestFolder"
+)]
 #[test]
 fn a_failed_write_names_the_path() {
     let folder = tempfile::tempdir().unwrap();
