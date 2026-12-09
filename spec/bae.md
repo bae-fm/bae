@@ -8045,7 +8045,9 @@ that their bundle carries. The library names its audio files by paths relative
 to its own folder, and the app's bundle holds the tests' bundle, so the app
 reads the library inside its sandbox wherever it runs. The app logs the tests'
 run to a file in its own temporary folder, which it can write inside its
-sandbox.
+sandbox. The tests show the welcome with no camera, as the simulator has none,
+so that Scan code finds none wherever the app runs: a Mac's camera asks for a
+permission that no test answers.
 
 ---
 ## Appendix A. Schema

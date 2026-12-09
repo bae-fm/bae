@@ -21,6 +21,9 @@ struct WelcomeScreen: View {
     let onLibraryReady: @MainActor (OpenedLibrary, BridgeError?) -> Void
     let onOpen: (BridgeLibrary) -> Void
     let onFilesRemain: (DisplayError?) -> Void
+    /// The camera Scan code reads from, or nil when there is none, as on the
+    /// simulator.
+    let findCamera: () -> AVCaptureDevice?
 
     private enum Mode {
         case home
@@ -103,10 +106,10 @@ struct WelcomeScreen: View {
     }
 
     /// Open the scanner once bae may use the camera, asking the person
-    /// first. An iPhone with no camera, such as the simulator, opens it at
-    /// once and shows its black picture. A refused camera says so.
+    /// first. With no camera, as on the simulator, it opens at once and
+    /// shows its black picture. A refused camera says so.
     private func scan() {
-        guard let camera = AVCaptureDevice.default(for: .video) else {
+        guard let camera = findCamera() else {
             mode = .code(scanner: ScannerCamera.none)
             return
         }

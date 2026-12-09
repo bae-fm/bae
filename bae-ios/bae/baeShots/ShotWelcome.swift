@@ -86,7 +86,8 @@ final class ShotWelcome {
                 },
                 onLibraryReady: { _, _ in },
                 onOpen: { _ in },
-                onFilesRemain: { _ in }
+                onFilesRemain: { _ in },
+                findCamera: { nil }
             ),
             reads: firstScreenReads + (removalRequest == nil ? 0 : 1)
         )

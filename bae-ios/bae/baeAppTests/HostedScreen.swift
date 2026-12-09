@@ -49,8 +49,9 @@ final class HostedScreen {
         return screen
     }
 
-    /// The welcome, as the app shows it while no library is open; closed
-    /// when `test` ends.
+    /// The welcome, as the app shows it while no library is open, with no
+    /// camera for Scan code, since a Mac's camera asks for a permission that
+    /// no test answers; closed when `test` ends.
     static func welcome(for test: XCTestCase) async throws -> HostedScreen {
         _ = try await HostedApp.library()
         return shown(
@@ -58,7 +59,8 @@ final class HostedScreen {
                 takeRemovalRequest: { nil },
                 onLibraryReady: { _, _ in },
                 onOpen: { _ in },
-                onFilesRemain: { _ in }
+                onFilesRemain: { _ in },
+                findCamera: { nil }
             ),
             for: test
         )

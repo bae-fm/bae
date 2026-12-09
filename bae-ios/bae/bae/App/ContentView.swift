@@ -1,3 +1,4 @@
+import AVFoundation
 import BaeKit
 import SwiftUI
 
@@ -82,7 +83,8 @@ struct ContentView: View {
                     holder.openBootstrapped(library, warning: warning, notice: nil)
                 },
                 onOpen: { holder.openListed($0) },
-                onFilesRemain: { holder.showRemovalIncomplete($0) }
+                onFilesRemain: { holder.showRemovalIncomplete($0) },
+                findCamera: { AVCaptureDevice.default(for: .video) }
             )
         case .libraryOpen(let service):
             LibraryOpenScreen(
