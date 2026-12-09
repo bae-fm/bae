@@ -220,7 +220,7 @@ impl TileDisk {
         let store = &self.entries.store;
         let kept = match mark {
             Mark::Used => store.call(move |sql| mark_used(sql, &folder)).await?,
-            Mark::Unused => store.read(move |sql| pyramid_on(&sql, folder)).await?,
+            Mark::Unused => store.read(move |sql| entries::tile_pyramid(&sql, folder)).await?,
         };
         Ok(kept)
     }
@@ -262,11 +262,7 @@ impl TileDisk {
         let evicted = {
             let folder = folder.to_string();
             let budget = self.entries.budget();
-            let kept = Kept::Tiles {
-                width: pyramid.width,
-                height: pyramid.height,
-                format: pyramid.format.stored_name(),
-            };
+            let kept = Kept::Tiles(pyramid);
             self.entries
                 .store
                 .call(move |sql| entries::keep(sql, budget, &folder, bytes, &kept))
@@ -341,26 +337,11 @@ fn folder_for(identity: &str) -> String {
     bae_util::fs::hash_bytes(identity.as_bytes())
 }
 
-/// The pyramid `folder`'s row describes, read in `sql`; none when there is no
-/// row.
-fn pyramid_on(
-    sql: &impl bae_store::ReadStatements,
-    folder: String,
-) -> Result<Option<Pyramid>, DbError> {
-    entries::tile_shape(sql, folder)?
-        .map(|row| {
-            let format = CopyFormat::from_stored_name(&row.format)
-                .ok_or_else(|| DbError::unreadable("a tile format", &row.format))?;
-            Ok(Pyramid { width: row.width, height: row.height, format })
-        })
-        .transpose()
-}
-
 /// Mark `folder`'s row as the most recently used, and return the pyramid it
 /// describes; none when there is no row.
 fn mark_used(sql: &bae_store::WriteContext<'_>, folder: &str) -> Result<Option<Pyramid>, DbError> {
     entries::mark_used(sql, Kind::Tiles, folder)?;
-    pyramid_on(sql, folder.to_string())
+    entries::tile_pyramid(sql, folder.to_string())
 }
 
 // iOS builds no libvips, so a cut fails there, and no test runs on a phone.

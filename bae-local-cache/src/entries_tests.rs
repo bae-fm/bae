@@ -1,6 +1,7 @@
 use super::*;
 
-const TILES: Kept = Kept::Tiles { width: 700, height: 300, format: "jpeg" };
+const PYRAMID: Pyramid = Pyramid { width: 700, height: 300, format: CopyFormat::Jpeg };
+const TILES: Kept = Kept::Tiles(PYRAMID);
 
 /// A test store of the local cache's part, which the returned folder holds.
 async fn test_store() -> (Store, bae_util::test_files::TestFolder) {
@@ -30,8 +31,8 @@ async fn a_tile_folder_and_an_image_share_a_name() {
 
     assert_eq!(held(&store, Kind::Tiles).await, (1, 80));
     assert_eq!(held(&store, Kind::Image).await, (1, 30));
-    let shape = store.read(|sql| tile_shape(&sql, "same".to_string())).await.unwrap().unwrap();
-    assert_eq!((shape.width, shape.height, shape.format.as_str()), (700, 300, "jpeg"));
+    let pyramid = store.read(|sql| tile_pyramid(&sql, "same".to_string())).await.unwrap();
+    assert_eq!(pyramid, Some(PYRAMID));
 }
 
 /// An image's keep over its budget evicts the oldest image, and leaves the

@@ -5,6 +5,8 @@
 use std::path::PathBuf;
 
 use bae_diagnostics::Diagnostics;
+use bae_pictures::tiles::Pyramid;
+use bae_pictures::CopyFormat;
 use bae_store::query::to_i64;
 use bae_store::WriteContext;
 use bae_store::{DbError, ReadStatements, Store, WriteStatements};
@@ -109,9 +111,9 @@ coven::write!(
     r#"DELETE FROM cached_entry WHERE kind = :kind"#
 );
 
-// The shape of a tile folder's picture, from its row.
+// The pyramid of a tile folder's picture, from its row.
 coven::read!(
-    TileShape(name: String) { width: Option<u32>, height: Option<u32>, format: Option<String> },
+    TilePyramid(name: String) { width: Option<u32>, height: Option<u32>, format: Option<String> },
     r#"
     SELECT entry.width, entry.height, entry.format
     FROM cached_entry AS entry
@@ -119,23 +121,18 @@ coven::read!(
 "#
 );
 
-/// A tile folder's picture as its row states it.
-pub(crate) struct StoredTileShape {
-    pub(crate) width: u32,
-    pub(crate) height: u32,
-    pub(crate) format: String,
-}
-
-/// The shape the tile folder `name`'s row states, read in `sql`; none when
+/// The pyramid the tile folder `name`'s row states, read in `sql`; none when
 /// there is no row.
-pub(crate) fn tile_shape(
+pub(crate) fn tile_pyramid(
     sql: &impl ReadStatements,
     name: String,
-) -> Result<Option<StoredTileShape>, DbError> {
-    bae_store::statement_optional(sql, &TileShapeParams { name })?
+) -> Result<Option<Pyramid>, DbError> {
+    bae_store::statement_optional(sql, &TilePyramidParams { name })?
         .map(|row| match (row.width, row.height, row.format) {
             (Some(width), Some(height), Some(format)) => {
-                Ok(StoredTileShape { width, height, format })
+                let format = CopyFormat::from_stored_name(&format)
+                    .ok_or_else(|| DbError::unreadable("a tile format", &format))?;
+                Ok(Pyramid { width, height, format })
             }
             // The table's CHECK refuses a tiles row without them.
             _ => Err(DbError::unreadable("a tile folder's shape", "a row without one")),
@@ -146,9 +143,9 @@ pub(crate) fn tile_shape(
 /// An entry the cache keeps, with what its row states beyond its name, size
 /// and place in its kind's order.
 pub(crate) enum Kept {
-    /// A tile folder: its picture's size upright and how its tiles are
-    /// encoded.
-    Tiles { width: u32, height: u32, format: &'static str },
+    /// A tile folder, with its picture's pyramid: the picture's size upright
+    /// and how its tiles are encoded.
+    Tiles(Pyramid),
     /// A catalog image's file, whose row states nothing more.
     Image,
 }
@@ -156,7 +153,7 @@ pub(crate) enum Kept {
 impl Kept {
     const fn kind(&self) -> Kind {
         match self {
-            Self::Tiles { .. } => Kind::Tiles,
+            Self::Tiles(_) => Kind::Tiles,
             Self::Image => Kind::Image,
         }
     }
@@ -180,7 +177,9 @@ pub(crate) fn keep(
 ) -> Result<Vec<String>, DbError> {
     let kind = kept.kind();
     let (width, height, format) = match *kept {
-        Kept::Tiles { width, height, format } => (Some(width), Some(height), Some(format)),
+        Kept::Tiles(pyramid) => {
+            (Some(pyramid.width), Some(pyramid.height), Some(pyramid.format.stored_name()))
+        }
         Kept::Image => (None, None, None),
     };
     sql.run(&KeepEntryParams {
