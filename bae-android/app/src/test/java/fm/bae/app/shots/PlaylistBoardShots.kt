@@ -3,6 +3,7 @@ package fm.bae.app.shots
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
@@ -77,6 +78,7 @@ class PlaylistBoardShots : BaeBoardShot() {
                 onBack = {},
                 backLabel = stringResource(R.string.back_to_library),
                 nowPlayingBar = { Bar(playingLowTideHours) },
+                barSubject = rememberUpdatedState(null),
                 actions = { PlaylistOptionsMenu(onShuffle = {}, owner = PlaylistOwnerActions(onEdit = {}, onDelete = {})) },
             ) { listState ->
                 Box(modifier = Modifier.weight(1f).fillMaxWidth()) {

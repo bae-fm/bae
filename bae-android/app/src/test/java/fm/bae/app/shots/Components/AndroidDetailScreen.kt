@@ -3,6 +3,7 @@ package fm.bae.app.shots
 import androidx.compose.foundation.layout.RowScope
 import androidx.compose.foundation.layout.height
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
@@ -54,6 +55,7 @@ private fun DetailBack(back: Int) =
             onBack = {},
             backLabel = stringResource(back),
             nowPlayingBar = { Bar(playing) },
+            barSubject = rememberUpdatedState(null),
             modifier = Modifier.height(520.dp),
         ) {
             PreviewSlot("The page", style = ThemeText.body.style)
@@ -68,6 +70,7 @@ private fun Detail(actions: @Composable RowScope.() -> Unit) =
             onBack = {},
             backLabel = stringResource(R.string.back_to_library),
             nowPlayingBar = { Bar(playing) },
+            barSubject = rememberUpdatedState(null),
             modifier = Modifier.height(520.dp),
             actions = actions,
         ) {

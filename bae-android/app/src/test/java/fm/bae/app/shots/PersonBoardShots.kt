@@ -192,6 +192,7 @@ class PersonBoardShots : BaeBoardShot() {
                     onBack = {},
                     backLabel = stringResource(R.string.back_to_artists),
                     nowPlayingBar = { Bar(playingGlassWeather) },
+                    barSubject = rememberUpdatedState(null),
                 ) {
                     val error = DisplayError("Could not load this person", "SqliteFailure(DatabaseBusy)")
                     AndroidNotice(
