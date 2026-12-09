@@ -10,6 +10,9 @@ extension SnapshotTestSupport {
     /// held are let go; a window a press was sent into is hidden and kept
     /// with its tree for the rest of the run.
     ///
+    /// `sizing` is what the window takes from its content, as AppKit's
+    /// default where nil.
+    ///
     /// The window never becomes key. Whether a window is key follows whether
     /// the test host is the active app, which is whatever the person at the
     /// machine last clicked; a window that is never key lays out the same
@@ -19,6 +22,7 @@ extension SnapshotTestSupport {
     static func withHostedWindow<V: View, Value>(
         _ view: V,
         size: NSSize,
+        sizing: NSHostingSizingOptions? = nil,
         file: StaticString = #filePath,
         line: UInt = #line,
         _ body: (NSWindow, NSHostingView<V>) async throws -> Value
@@ -30,7 +34,7 @@ extension SnapshotTestSupport {
         let result: Value
         do {
             let (window, host) = autoreleasepool {
-                openWindow(hosting: view, size: size)
+                openWindow(hosting: view, size: size, sizing: sizing)
             }
             released = window
             result = try await body(window, host)
@@ -162,9 +166,11 @@ extension SnapshotTestSupport {
     @MainActor
     private static func openWindow<V: View>(
         hosting view: V,
-        size: NSSize
+        size: NSSize,
+        sizing: NSHostingSizingOptions?
     ) -> (window: NSWindow, host: NSHostingView<V>) {
         let host = NSHostingView(rootView: view)
+        if let sizing { host.sizingOptions = sizing }
         host.frame = NSRect(origin: .zero, size: size)
         let window = SnapshotTestWindow(
             contentRect: NSRect(origin: offscreenOrigin, size: size),

@@ -47,7 +47,7 @@ final class MainWindowController: HostingWindowController, NSMenuItemValidation
                 contentSize: MainWindow.sizeOnMainScreen,
                 // The content sets the window's size limits: fixed while
                 // bootstrap shows, the library's minimum once it opens.
-                sizing: [.minSize, .maxSize],
+                sizing: MainWindow.sizing,
                 bridging: [],
                 onClose: onClose
             )

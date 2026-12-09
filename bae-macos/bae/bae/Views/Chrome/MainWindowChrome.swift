@@ -7,6 +7,10 @@ enum MainWindow {
     static let minSize = CGSize(width: 900, height: 600)
     /// The size a library opens at on a display with room for it.
     static let defaultSize = CGSize(width: 1350, height: 850)
+    /// What the window takes from its content: the size limits, never the
+    /// content's ideal size, which would size the content once more at each
+    /// change.
+    static let sizing: NSHostingSizingOptions = [.minSize, .maxSize]
 
     /// The size a library opens at on a display whose area beside the menu
     /// bar and Dock is `visibleArea`: `defaultSize`, cut down so the window

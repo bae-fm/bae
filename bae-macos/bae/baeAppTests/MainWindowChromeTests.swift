@@ -16,7 +16,8 @@ struct MainWindowChromeTests {
         let sizings = ContentSizings()
         try await SnapshotTestSupport.withHostedWindow(
             MeasuredContentHarness(shown: shown, sizings: sizings),
-            size: Self.windowSize
+            size: Self.windowSize,
+            sizing: MainWindow.sizing
         ) { window, host in
             host.layoutSubtreeIfNeeded()
             // AppKit gives the window its content's limits on a later pass of
@@ -38,7 +39,8 @@ struct MainWindowChromeTests {
         let sizings = ContentSizings()
         try await SnapshotTestSupport.withHostedWindow(
             MeasuredContentHarness(shown: shown, sizings: sizings),
-            size: Self.windowSize
+            size: Self.windowSize,
+            sizing: MainWindow.sizing
         ) { window, host in
             host.layoutSubtreeIfNeeded()
             // AppKit measures the content for the window's limits on a later
@@ -58,7 +60,8 @@ struct MainWindowChromeTests {
             #expect(
                 sizings.proposals.allSatisfy {
                     $0 == ProposedViewSize(Self.windowSize)
-                }
+                },
+                "proposals: \(sizings.proposals)"
             )
         }
     }
