@@ -12,7 +12,7 @@ use crate::person_sources::{
     SourcesSnapshot,
 };
 use crate::providers::CatalogSession;
-use crate::remote_image::RemoteImageCache;
+use crate::remote_image::RemoteImage;
 
 /// The source a filled bio comes from.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -264,7 +264,7 @@ impl PersonLookupFailed {
         let cause = match &self.failure {
             PersonFetchError::Unreachable(_) => C::Import,
             PersonFetchError::Picture(PictureFetchError::Catalog(error)) => error.category(),
-            PersonFetchError::Picture(PictureFetchError::Image(error)) => error.category(),
+            PersonFetchError::Picture(PictureFetchError::Image(error)) => error.category.clone(),
             PersonFetchError::Picture(PictureFetchError::Unreadable(_)) => C::ImportData,
             PersonFetchError::Picture(PictureFetchError::Task(_)) => C::Internal,
         };
@@ -282,19 +282,56 @@ pub enum PictureFetchError {
     #[error(transparent)]
     Catalog(#[from] crate::CatalogError),
     #[error(transparent)]
-    Image(#[from] crate::remote_image::RemoteImageError),
+    Image(#[from] ImageFailure),
     #[error("a person's picture could not be read: {0}")]
     Unreadable(String),
     #[error(transparent)]
     Task(#[from] bae_util::task_failure::TaskFailed),
 }
 
+/// Why the images a person's picture is fetched through gave none: the
+/// caller's own error, with the category a surface words it in.
+#[derive(Debug)]
+pub struct ImageFailure {
+    pub category: bae_diagnostics::UiErrorCategory,
+    source: Box<dyn std::error::Error + Send + Sync>,
+}
+
+impl ImageFailure {
+    pub fn new(
+        category: bae_diagnostics::UiErrorCategory,
+        source: impl std::error::Error + Send + Sync + 'static,
+    ) -> Self {
+        Self { category, source: Box::new(source) }
+    }
+}
+
+impl std::fmt::Display for ImageFailure {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        self.source.fmt(f)
+    }
+}
+
+impl std::error::Error for ImageFailure {
+    fn source(&self) -> Option<&(dyn std::error::Error + 'static)> {
+        Some(self.source.as_ref())
+    }
+}
+
+/// Where a person's picture comes from: the images of an address, kept by
+/// the caller, which this crate does not own.
+#[async_trait::async_trait]
+pub trait PictureImages: Send + Sync {
+    /// The image at `url`; none when its host serves none.
+    async fn fetch(&self, url: &str) -> Result<Option<RemoteImage>, ImageFailure>;
+}
+
 /// Fetches what bae stores of a person: what the sources give in the
 /// library's languages, through one catalog session, and Discogs' picture,
-/// through the image cache.
+/// through the images its caller gives it.
 pub struct PersonFetcher {
     session: CatalogSession,
-    images: RemoteImageCache,
+    images: std::sync::Arc<dyn PictureImages>,
     diagnostics: bae_diagnostics::Diagnostics,
     /// The library's languages, canonical tags in the library's order.
     languages: Vec<String>,
@@ -303,7 +340,7 @@ pub struct PersonFetcher {
 impl PersonFetcher {
     pub fn new(
         session: CatalogSession,
-        images: RemoteImageCache,
+        images: std::sync::Arc<dyn PictureImages>,
         diagnostics: bae_diagnostics::Diagnostics,
         languages: Vec<String>,
     ) -> Self {

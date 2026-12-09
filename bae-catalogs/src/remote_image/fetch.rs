@@ -15,14 +15,14 @@ const RETRY: RetryPolicy =
 
 /// What one image request returned. A 404 is an ordinary answer because cover
 /// addresses are derived without knowing whether their host has bytes there.
-pub(super) enum ImageResponse {
+pub enum ImageResponse {
     Body { bytes: Vec<u8>, content_type: ContentType },
     Nothing,
 }
 
 /// GET an image URL, repeating transient failures (network errors, 5xx) as
 /// [`RETRY`] says.
-pub(super) async fn send_image_request(
+pub async fn send_image_request(
     http: &Http,
     image_url: &str,
     operation: &str,

@@ -17,7 +17,7 @@ impl LibraryManager {
         let languages = self.profiles.library_languages().await?;
         let fetcher = PersonFetcher::new(
             session,
-            self.remote_images.clone(),
+            std::sync::Arc::new(self.remote_images.clone()),
             self.diagnostics.clone(),
             languages,
         );

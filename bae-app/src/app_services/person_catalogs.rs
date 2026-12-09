@@ -27,7 +27,7 @@ pub enum PersonCatalogError {
     Session(#[from] bae_import::CatalogSessionError),
     /// A source's picture could not be fetched.
     #[error(transparent)]
-    Image(#[from] bae_catalogs::remote_image::RemoteImageError),
+    Image(#[from] bae_local_cache::images::ImageCacheError),
     #[error(transparent)]
     Library(#[from] bae_library::LibraryError),
     /// The language is no language tag.

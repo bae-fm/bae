@@ -1,16 +1,16 @@
 //! The catalogs bae asks about releases — MusicBrainz, Discogs, Wikidata —
 //! and what their answers are made of: the catalogs bae knows and the pages
-//! they publish, the covers they offer and the cache those images are read
-//! through, and the rate every request to them is admitted at. Then what the
-//! catalogs say about releases, in bae's terms, and the asking of them:
-//! searches and lookups, the documents a release is read from and what they
-//! state, the mapping of each catalog's release onto bae's values, and why a
-//! lookup failed.
+//! they publish, the covers they offer and the download of those images, and
+//! the rate every request to them is admitted at. Then what the catalogs say
+//! about releases, in bae's terms, and the asking of them: searches and
+//! lookups, the documents a release is read from and what they state, the
+//! mapping of each catalog's release onto bae's values, and why a lookup
+//! failed.
 //!
 //! The clients serve the import pipeline, so a mobile build compiles only
 //! what a library on any device names: the catalogs, the covers and their
-//! cache, the admission a call is made with, the records a library stores of
-//! a catalog's release, and why a lookup failed.
+//! download, the admission a call is made with, the records a library stores
+//! of a catalog's release, and why a lookup failed.
 
 pub mod catalog;
 pub mod credits;
@@ -21,12 +21,6 @@ pub mod records;
 pub mod remote_image;
 pub mod track_lengths;
 pub mod works;
-
-include!(concat!(env!("OUT_DIR"), "/schema.rs"));
-
-/// The schema this crate's tests open their stores on: the catalogs' part.
-#[cfg(test)]
-const TEST_SCHEMA: bae_store::Schema = bae_store::Schema::new(&[SCHEMA_PARTS]);
 
 pub mod album_links;
 pub mod artist_search;

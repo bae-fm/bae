@@ -1,0 +1,303 @@
+//! The cache's rows and the folder each kind keeps its entries in: what the
+//! two kinds share. A kind's own files, and what its rows say beyond a name,
+//! a size and a place in the order, are in `tiles.rs` and `images.rs`.
+
+use std::path::PathBuf;
+
+use bae_diagnostics::Diagnostics;
+use bae_store::query::to_i64;
+use bae_store::WriteContext;
+use bae_store::{DbError, ReadStatements, Store, WriteStatements};
+use tracing::warn;
+
+/// A kind of entry in the cache.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub(crate) enum Kind {
+    /// The tiles of one picture, in a folder.
+    Tiles,
+    /// The answer for one catalog image address, in a file.
+    Image,
+}
+
+impl Kind {
+    /// The name the rows state the kind as.
+    pub(crate) const fn stored_name(self) -> &'static str {
+        match self {
+            Self::Tiles => "tiles",
+            Self::Image => "image",
+        }
+    }
+
+    /// Whether the budget keeps the most recently used entry even when it
+    /// alone is past the budget: the picture a viewer opened last stays.
+    const fn keeps_newest(self) -> bool {
+        matches!(self, Self::Tiles)
+    }
+}
+
+/// The entries of one kind in one folder on this device, with the kind's
+/// budget. The cache writes a file or folder before its row, and deletes a
+/// row before its file or folder, so every row names a file or folder that is
+/// there. A crash between the two steps leaves one that no row names: it takes
+/// space, no read finds it, and a later write of its name or Clear cache
+/// replaces or removes it.
+pub(crate) struct Entries {
+    pub(crate) dir: PathBuf,
+    kind: Kind,
+    budget: u64,
+    pub(crate) store: Store,
+    /// Where a panic in the cache's file work is reported.
+    pub(crate) diagnostics: Diagnostics,
+    /// Held by each change to the files and their rows (a keep, a discard, a
+    /// clear) from its first step to its last, so no change runs between
+    /// another's file step and its row step.
+    changing: tokio::sync::Mutex<()>,
+}
+
+coven::write!(
+    MarkEntryUsed(kind: &'static str, name: &'p str),
+    r#"
+    UPDATE cached_entry
+    SET used = (SELECT MAX(entry.used) + 1 FROM cached_entry AS entry WHERE entry.kind = :kind)
+    WHERE kind = :kind AND name = :name
+"#
+);
+
+coven::write!(
+    KeepEntry(
+        kind: &'static str,
+        name: &'p str,
+        bytes: i64,
+        width: Option<u32>,
+        height: Option<u32>,
+        format: Option<&'static str>,
+    ),
+    r#"
+    INSERT INTO cached_entry (kind, name, bytes, used, width, height, format)
+    VALUES (:kind, :name, :bytes,
+        (SELECT COALESCE(MAX(entry.used), 0) + 1 FROM cached_entry AS entry
+         WHERE entry.kind = :kind),
+        :width, :height, :format)
+    ON CONFLICT (kind, name) DO UPDATE SET bytes = excluded.bytes, used = excluded.used,
+        width = excluded.width, height = excluded.height, format = excluded.format
+"#
+);
+
+// The least recently used rows of `kind` that don't fit `budget` with the more
+// recently used ones, never the most recently used row when `keeps_newest`.
+coven::write!(
+    DeleteEntriesOverBudget(kind: &'static str, budget: i64, keeps_newest: bool),
+    r#"
+    DELETE FROM cached_entry WHERE kind = :kind AND name IN (
+        SELECT name FROM (
+            SELECT entry.name, SUM(entry.bytes) OVER (ORDER BY entry.used DESC) AS held
+            FROM cached_entry AS entry WHERE entry.kind = :kind
+        ) WHERE held > :budget
+    ) AND (NOT :keeps_newest OR used < (
+        SELECT MAX(entry.used) FROM cached_entry AS entry WHERE entry.kind = :kind))
+    RETURNING name
+"#
+);
+
+coven::write!(
+    DeleteEntry(kind: &'static str, name: &'p str),
+    r#"DELETE FROM cached_entry WHERE kind = :kind AND name = :name"#
+);
+
+coven::write!(
+    DeleteEntriesOfKind(kind: &'static str),
+    r#"DELETE FROM cached_entry WHERE kind = :kind"#
+);
+
+// The shape of a tile folder's picture, from its row.
+coven::read!(
+    TileShape(name: String) { width: Option<u32>, height: Option<u32>, format: Option<String> },
+    r#"
+    SELECT entry.width, entry.height, entry.format
+    FROM cached_entry AS entry
+    WHERE entry.kind = 'tiles' AND entry.name = :name
+"#
+);
+
+/// A tile folder's picture as its row states it.
+pub(crate) struct StoredTileShape {
+    pub(crate) width: u32,
+    pub(crate) height: u32,
+    pub(crate) format: String,
+}
+
+/// The shape the tile folder `name`'s row states, read in `sql`; none when
+/// there is no row.
+pub(crate) fn tile_shape(
+    sql: &impl ReadStatements,
+    name: String,
+) -> Result<Option<StoredTileShape>, DbError> {
+    bae_store::statement_optional(sql, &TileShapeParams { name })?
+        .map(|row| match (row.width, row.height, row.format) {
+            (Some(width), Some(height), Some(format)) => {
+                Ok(StoredTileShape { width, height, format })
+            }
+            // The table's CHECK refuses a tiles row without them.
+            _ => Err(DbError::unreadable("a tile folder's shape", "a row without one")),
+        })
+        .transpose()
+}
+
+/// An entry the cache keeps, with what its row states beyond its name, size
+/// and place in its kind's order.
+pub(crate) enum Kept {
+    /// A tile folder: its picture's size upright and how its tiles are
+    /// encoded.
+    Tiles { width: u32, height: u32, format: &'static str },
+    /// A catalog image's file, whose row states nothing more.
+    Image,
+}
+
+impl Kept {
+    const fn kind(&self) -> Kind {
+        match self {
+            Self::Tiles { .. } => Kind::Tiles,
+            Self::Image => Kind::Image,
+        }
+    }
+}
+
+/// Mark the row of `kind`'s `name` as the most recently used; whether there
+/// is one.
+pub(crate) fn mark_used(sql: &WriteContext<'_>, kind: Kind, name: &str) -> Result<bool, DbError> {
+    Ok(sql.run(&MarkEntryUsedParams { kind: kind.stored_name(), name })? > 0)
+}
+
+/// Record `kept`, named `name` and of `bytes`, as the most recently used of
+/// its kind, then delete the kind's least recently used rows until the rest
+/// fit its `budget`, and return the names whose rows it deleted.
+pub(crate) fn keep(
+    sql: &WriteContext<'_>,
+    budget: u64,
+    name: &str,
+    bytes: u64,
+    kept: &Kept,
+) -> Result<Vec<String>, DbError> {
+    let kind = kept.kind();
+    let (width, height, format) = match *kept {
+        Kept::Tiles { width, height, format } => (Some(width), Some(height), Some(format)),
+        Kept::Image => (None, None, None),
+    };
+    sql.run(&KeepEntryParams {
+        kind: kind.stored_name(),
+        name,
+        bytes: to_i64(bytes, "a cached entry's size")?,
+        width,
+        height,
+        format,
+    })?;
+    let budget = to_i64(budget, "the local cache's budget")?;
+    let deleted = sql.returning(&DeleteEntriesOverBudgetParams {
+        kind: kind.stored_name(),
+        budget,
+        keeps_newest: kind.keeps_newest(),
+    })?;
+    Ok(deleted.into_iter().map(|row| row.name).collect())
+}
+
+/// Delete the row of `kind`'s `name`.
+pub(crate) fn forget(sql: &WriteContext<'_>, kind: Kind, name: &str) -> Result<(), DbError> {
+    sql.run(&DeleteEntryParams { kind: kind.stored_name(), name })?;
+    Ok(())
+}
+
+impl Entries {
+    pub(crate) fn new(
+        dir: PathBuf,
+        kind: Kind,
+        budget: u64,
+        store: Store,
+        diagnostics: Diagnostics,
+    ) -> Self {
+        Self { dir, kind, budget, store, diagnostics, changing: tokio::sync::Mutex::new(()) }
+    }
+
+    pub(crate) const fn budget(&self) -> u64 {
+        self.budget
+    }
+
+    /// Wait for the other changes of this kind to end, and hold the others off
+    /// until the guard drops.
+    pub(crate) async fn changing(&self) -> tokio::sync::MutexGuard<'_, ()> {
+        self.changing.lock().await
+    }
+
+    /// Delete every row of the kind, then the folder with every entry in it,
+    /// those no row names among them.
+    #[expect(
+        clippy::disallowed_methods,
+        reason = "file system: the local cache's own folders, files bae keeps itself, which coven does not own"
+    )]
+    pub(crate) async fn clear(&self) -> Result<(), DbError> {
+        let _changing = self.changing().await;
+        let kind = self.kind.stored_name();
+        self.store
+            .call(move |sql| {
+                sql.run(&DeleteEntriesOfKindParams { kind })?;
+                Ok(())
+            })
+            .await?;
+        let dir = self.dir.clone();
+        self.diagnostics
+            .blocking("clear the local cache", move || match std::fs::remove_dir_all(&dir) {
+                Err(error) if error.kind() == std::io::ErrorKind::NotFound => Ok(()),
+                removed => removed,
+            })
+            .await
+            .map_err(std::io::Error::other)??;
+        Ok(())
+    }
+
+    /// Remove the files or folders of `names`, whose rows are gone. One that
+    /// stays only takes space, so the failure is logged.
+    #[expect(
+        clippy::disallowed_methods,
+        reason = "file system: the local cache's own folders, files bae keeps itself, which coven does not own"
+    )]
+    pub(crate) async fn remove(&self, names: Vec<String>) -> Result<(), coven::task::TaskFailed> {
+        let dir = self.dir.clone();
+        let kind = self.kind;
+        self.diagnostics
+            .blocking("remove the local cache's entries", move || {
+                for name in names {
+                    let path = dir.join(&name);
+                    let removed = match kind {
+                        Kind::Tiles => std::fs::remove_dir_all(&path),
+                        Kind::Image => std::fs::remove_file(&path),
+                    };
+                    match removed {
+                        Ok(()) => {}
+                        Err(error) if error.kind() == std::io::ErrorKind::NotFound => {}
+                        Err(error) => warn!("Could not remove the cached {name}: {error}"),
+                    }
+                }
+            })
+            .await
+    }
+}
+
+// How many rows the cache holds of `kind`, and the sum of their bytes.
+#[cfg(test)]
+coven::read!(
+    HeldEntries(kind: &'static str) { rows: u64, bytes: u64 },
+    r#"
+    SELECT COUNT(*) AS rows, COALESCE(SUM(entry.bytes), 0) AS bytes
+    FROM cached_entry AS entry WHERE entry.kind = :kind
+"#
+);
+
+/// How many rows the cache holds of `kind`, and the sum of their bytes.
+#[cfg(test)]
+pub(crate) async fn held(store: &Store, kind: Kind) -> (u64, u64) {
+    let held = store.read_row(HeldEntriesParams { kind: kind.stored_name() }).await.unwrap();
+    (held.rows, held.bytes)
+}
+
+#[cfg(test)]
+#[path = "entries_tests.rs"]
+mod tests;

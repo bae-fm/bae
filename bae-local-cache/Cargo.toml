@@ -1,0 +1,59 @@
+[package]
+name = "bae-local-cache"
+version = "0.0.0-dev"
+authors = ["dima"]
+edition = "2021"
+license = "LicenseRef-UNLICENSED"
+publish = false
+# The crates that depend on this one receive its fragments through this key.
+links = "bae_local_cache_sql"
+
+[lib]
+name = "bae_local_cache"
+path = "src/lib.rs"
+
+[build-dependencies]
+# Checks the crate's read fragments against the schema and writes the Rust they include.
+bae-fragments-build = { workspace = true }
+# Writes the schema this crate declares from its `schema.toml`.
+bae-schema-manifest = { workspace = true }
+
+[dependencies]
+# Where the cache reports a panic in its disk work.
+bae-diagnostics = { workspace = true }
+# The tile cutting and the copy formats the tile cache keeps.
+bae-pictures = { workspace = true }
+# The clients' image download, which the image cache keeps the answers of.
+bae-catalogs = { workspace = true }
+# The library's database, which holds the cache's row for each entry.
+bae-store = { workspace = true }
+coven = { workspace = true }
+# The names of the entries and the shared transport.
+bae-util = { workspace = true }
+# The spool a cut or a download is written to before the cache keeps it.
+tempfile = { workspace = true }
+# What a cut shares its result through, and the blocking pool the disk work
+# runs on.
+tokio = { workspace = true, features = ["macros", "rt", "sync"] }
+thiserror = { workspace = true }
+async-trait = { workspace = true }
+tracing = { workspace = true }
+
+[dev-dependencies]
+# The test stores the cache's rows are kept in.
+bae-store = { workspace = true, features = ["test-utils"] }
+# The test folders and transport.
+bae-util = { workspace = true, features = ["test-utils"] }
+# The stand-in image host the image tests download from.
+bae-catalogs = { workspace = true, features = ["test-utils"] }
+# The tile tests cut on a runtime with worker threads.
+tokio = { workspace = true, features = ["macros", "rt-multi-thread"] }
+# Encodes the pictures the tile tests cut.
+png = { workspace = true }
+
+[features]
+# The caches over a temporary folder, for the tests of crates that hold them.
+test-utils = ["bae-util/test-utils"]
+
+[lints]
+workspace = true

@@ -4048,7 +4048,15 @@ pushes the covers out:
 | Release image previews (384 pixels) | 1 GiB |
 | Artist images | 256 MiB |
 | Avatars | 64 MiB |
+
+The viewer's tiles and the catalog images found while importing, which this
+device makes or downloads and never syncs, have a cache of their own, the
+local cache, with a budget for each of the two kinds (§4.7):
+
+| Kind | Budget |
+|---|---|
 | Picture tiles (the viewer's zoom) | 512 MiB |
+| Catalog images (found while importing, on a desktop) | 128 MiB |
 
 A browse copy is about 100 KB, so its 1 GiB holds the copies of 10,000 albums,
 twice a library of 5,000. A device downloads a large copy (about 400 KB) only
@@ -4101,14 +4109,15 @@ across it. On the Mac, Live Text reads what is on screen at the
 current zoom, and the person selects the text it finds by dragging across it;
 the viewer shows no Live Text button.
 
-Core keeps the tiles in this device's tile cache, for library and import
+Core keeps the tiles in this device's local cache, for library and import
 pictures alike, so reopening a recently zoomed picture shows its tiles at once.
-Each picture's tiles are a folder in the library's cache folder, with a row in
-the device-local table `cached_tiles` that holds the folder's size and when a
-viewer last opened it (Appendix A.13). Every row names a folder that is there.
+Each picture's tiles are a folder in the library's cache folder, with a row of
+kind `tiles` in the device-local table `cached_entry` that holds the folder's
+size, the picture's size upright and its tiles' format, and when a viewer last
+opened it (Appendix A.12). Every row names a folder that is there.
 A folder that no row names, which a crash can leave, bae neither reads nor
-counts, and Clear cache removes it. When the rows' sizes add up to more than
-512 MiB, bae deletes the rows of
+counts, and Clear cache removes it. When the sizes of the `tiles` rows add up
+to more than 512 MiB, bae deletes the rows of
 the pictures opened longest ago, and their folders, until the rest fit; the
 picture opened last stays, even when its tiles alone are over 512 MiB. The
 tiles never sync.
@@ -4378,18 +4387,21 @@ appears. The categories appear in this order.
 Releases imported as local stay in their folders, and bae does not count them.
 
 On a desktop, bae keeps each catalog image it downloads, or the answer that
-an address serves no image, as a file in the library's cache folder, with a
-row in the device-local table `cached_image` that holds the file's size and
+an address serves no image, in the same local cache as the tiles (§4.3), as a
+file in the library's cache folder, with a row of kind `image` in the
+device-local table `cached_entry` that holds the file's size and
 when bae last read or wrote it (Appendix A.12). Every row names a file that is
 there. A file that no row names, which a crash can leave, bae neither reads nor
-counts, and Clear cache removes it. When the rows'
-sizes add up to more than 128 MiB, bae deletes the rows of the files it read
-or wrote longest ago, and those files, until the rest fit.
+counts, and Clear cache removes it. When the sizes of the `image` rows add up
+to more than 128 MiB, bae deletes the rows of the files it read
+or wrote longest ago, and those files, until the rest fit. A catalog image and a
+picture's tiles can have the same name, and each kind's budget evicts only its
+own kind.
 
 **Clear cache** removes every unpinned file and chunk in every kind of file the
-library keeps, deletes every `cached_tiles` row and then the tiles' folder, and
-on a desktop deletes every `cached_image` row and then the catalog images'
-folder. Pinned releases and pins on
+library keeps, deletes every `cached_entry` row of kind `tiles` and then the
+tiles' folder, and on a desktop deletes every row of kind `image` and then the
+catalog images' folder. Pinned releases and pins on
 the way stay. It asks nothing, and is off while the cache is empty. The
 stores are cleared one after the other; a failure of one is reported, what
 was cleared stays cleared since it was all cache, and clearing again finishes.
@@ -7835,9 +7847,10 @@ composition root work.
 | bae-sync-status | domain | the sync status as the Sync page and the Activity panel show it: coven's sync state, the release file its failure is about, what a retry would do, why this device's last start failed and where its storage setup stands, with the `SyncStatus` owner |
 | bae-app-dir | domain | bae's own directory and what it holds before any library opens: the libraries registered on this device and the one last opened, the installation id, the keyring namespace, and the transfer limits a library runs under before its preferences can be read |
 | bae-diagnostics | shared | how a failure is told: the closed catalog of telemetry events and their upload, the bugs core hands the platform's crash reporter, the panic hook that reports each panic once, the tasks and threads that end what a panicking one served, the set of tasks an owner runs until it closes, which closing ends and waits for, and the error categories a person is shown |
-| bae-catalogs | domain (the catalog image cache), with the catalog clients | the MusicBrainz, Discogs and Wikidata clients and the rate their requests are admitted at, the catalogs bae knows and the pages they publish, and the covers they offer with the cache their images are read through, which reports a panic in its own disk work; what the catalogs say about a release in bae's terms: searches and lookups, the documents a release is read from and what they state, each catalog's release mapped onto bae's values, and why a lookup failed |
+| bae-catalogs | shared | the MusicBrainz, Discogs and Wikidata clients and the rate their requests are admitted at, the catalogs bae knows and the pages they publish, the covers they offer and the download of their images, and the source a person's picture is fetched through (which bae-local-cache gives); what the catalogs say about a release in bae's terms: searches and lookups, the documents a release is read from and what they state, each catalog's release mapped onto bae's values, and why a lookup failed |
 | bae-audio | shared | the audio codec over FFmpeg (decode, encode, probe, resample), the sparse buffer a decode reads a file's bytes from, the stream a decoded track plays from, and the art an audio file's tags carry |
-| bae-pictures | domain | pictures through libvips: copies at fixed sizes, and the tiles a viewer zooms a picture from, each made from one read of the original in chunks a job stops between, with orientation and colour applied; the job that requests for one picture share; the tile cache, with its table `cached_tiles`; and how many reads a volume takes at once, and which waits first |
+| bae-pictures | shared | pictures through libvips: copies at fixed sizes, and the tiles a viewer zooms a picture from, each made from one read of the original in chunks a job stops between, with orientation and colour applied; the job that requests for one picture share; and how many reads a volume takes at once, and which waits first |
+| bae-local-cache | domain | the local cache: the viewer's tiles and the catalog images found while importing, which this device makes or downloads and never syncs, in one table, `cached_entry`, with a budget for each kind: the tile cache, which cuts a picture's tiles once with bae-pictures and keeps them, and the catalog image cache, which downloads an image once with bae-catalogs and keeps the answer |
 | bae-util | shared | what the other crates build on, with no library vocabulary and nothing else in bae beneath it: content types, duration labels, outbound HTTP and its retries, error text, the natural order of names and the folding library search compares text by, stored images, text encodings, the embedded-server lifecycle, the log subscriber every app installs |
 | bae-types | shared | the domain values the catalogs, identification and the library share: what a pressing is, how two pieces of written text name one thing, how a barcode is read, what a track's stored audio resolves to (its segments, where each sits in its file, and the frames a scrub starts at), and a library image as a client takes it |
 | bae-bridge | interface: the apps, and the composition root's entry (`BridgeHost`, `AppHandle::start`) | the uniffi exports for the apps |
@@ -8039,8 +8052,8 @@ coven reruns a read only for a write to a row it reads (§3.2); coven's own
 tables are coven's to key. "Syncs" means coven
 syncs its rows (Appendix B); every other table stays on the device.
 A phone's library holds no import tables: they never sync (§6.1), and a phone
-imports nothing (§1.1). A phone's library holds the catalog image cache's
-table, which stays empty there (§4.7).
+imports nothing (§1.1). A phone's library holds the local cache's
+table, whose `image` rows stay empty there (§4.7).
 
 A list is stored as rows, one per item, when its items have an identity of
 their own, when a query filters, sorts, joins, counts or indexes them, or when
@@ -8326,21 +8339,13 @@ row in this process's memory, no migration makes it, and no trigger follows it.
 |---|---|
 | `sync_start_failure` | why this device's last attempt to start sync failed, while it stands, at most one row: the failure's class and, for a storage failure, coven's reason with what it names; deleted as each attempt to start sync begins (§6.4) |
 
-### A.12 Catalog image cache (bae-catalogs)
-
-Never synced (§4.7).
-
-| Table | One row per |
-|---|---|
-| `cached_image` | file in the catalog image cache's folder, keyed by its name (the SHA-256 of the image's address): its size in bytes, and its place in the order of the cache's reads and writes, one past the highest each time bae writes or reads the file, which eviction removes the lowest of first |
-
-### A.13 Tile cache (bae-pictures)
+### A.12 Local cache (bae-local-cache)
 
 Never synced (§4.3, §4.7).
 
 | Table | One row per |
 |---|---|
-| `cached_tiles` | folder in the tile cache's folder, keyed by its name (the SHA-256 of what names the picture's bytes: a release file's id, an embedded picture's id, a cover's version, a catalog image's address, or an import picture's file and version or embedded hash): the picture's width and height upright, the format of its tiles (JPEG, or PNG for a picture with transparency), the folder's size in bytes, and its place in the order of the cache's cuts and of viewers opening it, which eviction removes the lowest of first |
+| `cached_entry` | file or folder in the local cache's folders, keyed by its kind and its name: kind `tiles`, a folder in the tile cache's folder, named by the SHA-256 of what names the picture's bytes (a release file's id, an embedded picture's id, a cover's version, a catalog image's address, or an import picture's file and version or embedded hash), with the picture's width and height upright and the format of its tiles (JPEG, or PNG for a picture with transparency); kind `image`, a file in the catalog image cache's folder, named by the SHA-256 of the image's address, with none of those three. Each row has its size in bytes and its place in the order of its kind: for `tiles`, the cache's cuts and viewers opening the folder; for `image`, the cache's reads and writes, one past the highest each time bae writes or reads the file. Each kind's eviction removes the lowest of its own kind first |
 
 ---
 

@@ -5,18 +5,10 @@ authors = ["dima"]
 edition = "2021"
 license = "LicenseRef-UNLICENSED"
 publish = false
-# The crates that depend on this one receive its fragments through this key.
-links = "bae_catalogs_sql"
 
 [lib]
 name = "bae_catalogs"
 path = "src/lib.rs"
-
-[build-dependencies]
-# Checks the crate's read fragments against the schema and writes the Rust they include.
-bae-fragments-build = { workspace = true }
-# Writes the schema this crate declares from its `schema.toml`.
-bae-schema-manifest = { workspace = true }
 
 [dependencies]
 # The pressing values the catalog clients read releases into and whose words
@@ -25,10 +17,8 @@ bae-types = { workspace = true }
 # The shared transport, its retries and response cache, and the error text a
 # request failure prints.
 bae-util = { workspace = true }
-# Where the image cache reports a panic in its disk work.
+# The category a surface words a failure in.
 bae-diagnostics = { workspace = true }
-# The library's database, which holds the image cache's row for each file.
-bae-store = { workspace = true }
 # Every catalog request is an HTTPS GET with a query string.
 reqwest = { workspace = true, features = ["query", "rustls"] }
 serde = { workspace = true, features = ["derive"] }
@@ -37,16 +27,14 @@ serde = { workspace = true, features = ["derive"] }
 serde_json = { workspace = true, features = ["raw_value"] }
 # The clock the rate limiter stamps admissions on and waits out its spacing on.
 coven = { workspace = true }
-# The rate limiter's wakeups and the image cache's disk work, which runs on the
-# blocking pool.
+# The rate limiter's wakeups.
 tokio = { workspace = true, features = ["macros", "rt", "sync"] }
 thiserror = { workspace = true }
 # A catalog page address, parsed where its key enters bae.
 url = { workspace = true }
 tracing = { workspace = true }
-# The remote-image cache spools a download to a temporary file before an
-# atomic persist.
-tempfile = { workspace = true }
+# The person fetcher's source of pictures, which its caller implements.
+async-trait = { workspace = true }
 # The local stand-in image host (src/test_image_host.rs), under test-utils.
 axum = { workspace = true, features = ["http1", "tokio"], optional = true }
 # The PNG the stand-in image host serves, under test-utils.
@@ -55,8 +43,6 @@ image = { workspace = true, features = ["png"], optional = true }
 rand = { workspace = true, optional = true }
 
 [dev-dependencies]
-# The test stores the image cache tests keep its rows in.
-bae-store = { workspace = true, features = ["test-utils"] }
 # The test transport, whose waits between requests pass as they are armed.
 bae-util = { workspace = true, features = ["test-utils"] }
 # The clocks the tests' transports wait on.
@@ -65,7 +51,7 @@ bae-types = { workspace = true, features = ["test-utils"] }
 tokio = { workspace = true, features = ["macros", "net", "io-util", "rt-multi-thread", "test-util"] }
 # The local HTTP servers tests stand in for catalogs and cover archives with.
 axum = { workspace = true, features = ["http1", "tokio", "json", "form"] }
-# The images the cache tests serve.
+# The images the download tests serve.
 image = { workspace = true, features = ["png"] }
 # The rate limiter's load model draws its request times.
 rand = { workspace = true }
@@ -75,12 +61,11 @@ time = { workspace = true, features = ["formatting"] }
 
 [features]
 default = []
-# The clients' `for_test` constructors, the image cache over a temporary
-# directory, the fakes a test's providers ask and the documents they answer
-# with, a local stand-in for the hosts provider images come from, and the
-# rate limiter's load model a provider's window is tested under, for the
-# tests of every crate that builds on this one. Dev/test-only: a production
-# build never enables it.
+# The clients' `for_test` constructors, the fakes a test's providers ask and
+# the documents they answer with, a local stand-in for the hosts provider
+# images come from, and the rate limiter's load model a provider's window is
+# tested under, for the tests of every crate that builds on this one.
+# Dev/test-only: a production build never enables it.
 test-utils = ["bae-util/test-utils", "dep:axum", "dep:image", "dep:rand", "tokio/net", "tokio/time"]
 # What bae-library's own unit tests read back: the MusicBrainz requests waiting
 # for a slot and the order the rate limiter admitted them in. It records as it

@@ -111,7 +111,7 @@ pub(crate) struct ImportServices {
     catalogs: CatalogSessions,
     /// The provider images candidates' covers and new artists' pictures are
     /// fetched through.
-    remote_images: bae_catalogs::remote_image::RemoteImageCache,
+    remote_images: bae_local_cache::images::RemoteImageCache,
     /// The library's profiles, whose languages an import looks up its new
     /// people in.
     profiles: bae_members::Profiles,
@@ -147,7 +147,7 @@ impl ImportServices {
         records: bae_records::Records,
         cover_lists: bae_records::ReleaseCoverLists,
         catalogs: CatalogSessions,
-        remote_images: bae_catalogs::remote_image::RemoteImageCache,
+        remote_images: bae_local_cache::images::RemoteImageCache,
         profiles: bae_members::Profiles,
         tables: tables::ImportTables,
         clock: coven::ClockRef,
@@ -265,13 +265,13 @@ pub use tables::{
     GalleryLabel,
 };
 
-/// The schema this crate's tests open their stores on: the catalogs' part,
-/// records' and release storage's parts, people's and membership's,
+/// The schema this crate's tests open their stores on: the local cache's
+/// part, records' and release storage's parts, people's and membership's,
 /// preferences', playback's and import's.
 #[cfg(any(test, feature = "test-utils"))]
 pub const TEST_SCHEMA: bae_store::Schema = bae_store::Schema::new(&[
     bae_store::SCHEMA_PARTS,
-    bae_catalogs::SCHEMA_PARTS,
+    bae_local_cache::SCHEMA_PARTS,
     bae_records::SCHEMA_PARTS,
     bae_members::SCHEMA_PARTS,
     bae_preferences::SCHEMA_PARTS,

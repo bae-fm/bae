@@ -1,35 +1,23 @@
-//! The tile cache: the tiles of each picture a viewer zoomed, for library and
-//! import pictures alike, one folder per picture in the library's cache
-//! folder on this device and one row per folder in `cached_tiles`, with a
-//! 512 MiB budget. A picture is cut once, by one job that every request for
-//! it shares, and reopening it reads the kept tiles.
-//!
-//! Its table is `tile_cache.sql`.
+//! The tile kind of the local cache: the tiles of each picture a viewer
+//! zoomed, for library and import pictures alike, one folder per picture in
+//! the library's cache folder on this device and one row per folder in
+//! `cached_entry`, with a 512 MiB budget. A picture is cut once, by one job
+//! that every request for it shares, and reopening it reads the kept tiles.
 
 use std::future::Future;
 use std::path::{Path, PathBuf};
 use std::sync::Arc;
 
 use bae_diagnostics::Diagnostics;
-use bae_store::query::to_i64;
-use bae_store::WriteContext;
-use bae_store::{statement_optional, DbError, ReadStatements, Store, WriteStatements};
-use tracing::{debug, warn};
-
-use crate::tiles::{cut_tiles, tile_path, Pyramid};
-use crate::{
+use bae_pictures::tiles::{cut_tiles, tile_path, Pyramid};
+use bae_pictures::{
     AskedTurn, CopyFormat, FlightError, Flights, IsCancelled, PictureOrigin, PictureTurn,
     PicturesError,
 };
+use bae_store::{DbError, Store};
+use tracing::debug;
 
-// The size of each picture's tiles that the cache keeps.
-coven::fragment!(
-    CachedTileBytes complete,
-    r#"
-    SELECT tiles.bytes
-    FROM cached_tiles AS tiles
-"#
-);
+use crate::entries::{self, Entries, Kept, Kind};
 
 /// The bytes of tiles the cache keeps on a device.
 const TILE_CACHE_BUDGET: u64 = 512 * 1024 * 1024;
@@ -138,11 +126,7 @@ impl PictureTiles {
         Self {
             cuts: Flights::new(diagnostics.clone(), runtime),
             disk: Arc::new(TileDisk {
-                dir,
-                budget,
-                store,
-                diagnostics,
-                changing: tokio::sync::Mutex::new(()),
+                entries: Entries::new(dir, Kind::Tiles, budget, store, diagnostics),
             }),
             #[cfg(any(test, feature = "test-utils"))]
             _owned_dir: None,
@@ -214,7 +198,7 @@ impl PictureTiles {
 
     /// Remove every row and the folder with every tile in it.
     pub async fn clear(&self) -> Result<(), DbError> {
-        self.disk.clear().await
+        self.disk.entries.clear().await
     }
 
     async fn cut<F, Fut>(&self, folder: String, open: F) -> Result<Pyramid, TilesError>
@@ -247,20 +231,9 @@ enum Mark {
     Unused,
 }
 
-/// The cache's folders and rows. The cache writes a folder before its row,
-/// and deletes a row before its folder, so every row names a folder that is
-/// there. A crash between the two steps leaves a folder that no row names: it
-/// takes space, no read finds it, and a later cut of its picture or Clear
-/// cache replaces or removes it.
+/// The cache's folders and rows (`Entries` says how they stay in step).
 struct TileDisk {
-    dir: PathBuf,
-    budget: u64,
-    store: Store,
-    diagnostics: Diagnostics,
-    /// Held by each change to the folders and their rows (a keep, a clear)
-    /// from its first step to its last, so no change runs between another's
-    /// folder step and its row step.
-    changing: tokio::sync::Mutex<()>,
+    entries: Entries,
 }
 
 #[expect(
@@ -272,9 +245,10 @@ impl TileDisk {
     /// used when `mark` says so; none when it keeps none.
     async fn kept(&self, folder: &str, mark: Mark) -> Result<Option<Pyramid>, TilesError> {
         let folder = folder.to_string();
+        let store = &self.entries.store;
         let kept = match mark {
-            Mark::Used => self.store.call(move |sql| mark_used(sql, &folder)).await?,
-            Mark::Unused => self.store.read(move |sql| pyramid_on(&sql, folder)).await?,
+            Mark::Used => store.call(move |sql| mark_used(sql, &folder)).await?,
+            Mark::Unused => store.read(move |sql| pyramid_on(&sql, folder)).await?,
         };
         Ok(kept)
     }
@@ -291,19 +265,21 @@ impl TileDisk {
         origin: Box<dyn PictureOrigin>,
         cancelled: IsCancelled,
     ) -> Result<Pyramid, TilesError> {
-        let dir = self.dir.clone();
+        let dir = self.entries.dir.clone();
         let (spool, pyramid, bytes) = self
+            .entries
             .diagnostics
             .blocking("cut a picture's tiles", move || cut_into_spool(&dir, origin, cancelled))
             .await??;
-        let _changing = self.changing.lock().await;
+        let _changing = self.entries.changing().await;
         if let Some(kept) = self.kept(folder, Mark::Unused).await? {
             return Ok(kept);
         }
-        let path = self.dir.join(folder);
+        let path = self.entries.dir.join(folder);
         // No row names this folder, so one that is there is a crash's
         // leftover, which the cut replaces.
         let kept = self
+            .entries
             .diagnostics
             .blocking("keep a picture's tiles", move || match std::fs::remove_dir_all(&path) {
                 Err(error) if error.kind() != std::io::ErrorKind::NotFound => Err(error),
@@ -311,14 +287,26 @@ impl TileDisk {
             })
             .await?;
         kept.map_err(|error| TilesError::Pictures(PicturesError::Write(error)))?;
-        let budget = self.budget;
         let evicted = {
             let folder = folder.to_string();
-            self.store.call(move |sql| keep(sql, &folder, pyramid, bytes, budget)).await?
+            let budget = self.entries.budget();
+            let kept = Kept::Tiles {
+                width: pyramid.width,
+                height: pyramid.height,
+                format: pyramid.format.stored_name(),
+            };
+            self.entries
+                .store
+                .call(move |sql| entries::keep(sql, budget, &folder, bytes, &kept))
+                .await?
         };
         if !evicted.is_empty() {
-            debug!(removed = evicted.len(), budget = self.budget, "Evicted pictures' tiles");
-            self.remove_folders(evicted).await?;
+            debug!(
+                removed = evicted.len(),
+                budget = self.entries.budget(),
+                "Evicted pictures' tiles"
+            );
+            self.entries.remove(evicted).await?;
         }
         Ok(pyramid)
     }
@@ -332,43 +320,10 @@ impl TileDisk {
         x: u32,
         y: u32,
     ) -> Result<Vec<u8>, TilesError> {
-        let path = tile_path(&self.dir.join(folder), format, level, x, y);
-        let read = self.diagnostics.blocking("read a picture's tile", move || std::fs::read(path));
+        let path = tile_path(&self.entries.dir.join(folder), format, level, x, y);
+        let read =
+            self.entries.diagnostics.blocking("read a picture's tile", move || std::fs::read(path));
         read.await?.map_err(|error| TilesError::Pictures(PicturesError::Read(error)))
-    }
-
-    /// Delete every row, then the folder with every picture's tiles in it,
-    /// those no row names among them.
-    async fn clear(&self) -> Result<(), DbError> {
-        let _changing = self.changing.lock().await;
-        self.store.call(forget_all).await?;
-        let dir = self.dir.clone();
-        self.diagnostics
-            .blocking("clear the tile cache", move || match std::fs::remove_dir_all(&dir) {
-                Err(error) if error.kind() == std::io::ErrorKind::NotFound => Ok(()),
-                removed => removed,
-            })
-            .await
-            .map_err(std::io::Error::other)??;
-        Ok(())
-    }
-
-    /// Remove `folders`, whose rows are gone. A folder that stays only takes
-    /// space, so the failure is logged.
-    async fn remove_folders(&self, folders: Vec<String>) -> Result<(), TilesError> {
-        let dir = self.dir.clone();
-        self.diagnostics
-            .blocking("remove pictures' tiles", move || {
-                for folder in folders {
-                    match std::fs::remove_dir_all(dir.join(&folder)) {
-                        Ok(()) => {}
-                        Err(error) if error.kind() == std::io::ErrorKind::NotFound => {}
-                        Err(error) => warn!("Could not remove the tiles in {folder}: {error}"),
-                    }
-                }
-            })
-            .await?;
-        Ok(())
     }
 }
 
@@ -414,20 +369,13 @@ fn folder_for(identity: &str) -> String {
     bae_util::fs::hash_bytes(identity.as_bytes())
 }
 
-// The pyramid a folder's row describes.
-coven::read!(
-    KeptPyramid(folder: String) { width: u32, height: u32 },
-    r#"
-    SELECT tiles.width, tiles.height, tiles.format
-    FROM cached_tiles AS tiles
-    WHERE tiles.folder = :folder
-"#
-);
-
 /// The pyramid `folder`'s row describes, read in `sql`; none when there is no
 /// row.
-fn pyramid_on(sql: &impl ReadStatements, folder: String) -> Result<Option<Pyramid>, DbError> {
-    statement_optional(sql, &KeptPyramidParams { folder })?
+fn pyramid_on(
+    sql: &impl bae_store::ReadStatements,
+    folder: String,
+) -> Result<Option<Pyramid>, DbError> {
+    entries::tile_shape(sql, folder)?
         .map(|row| {
             let format = CopyFormat::from_stored_name(&row.format)
                 .ok_or_else(|| DbError::unreadable("a tile format", &row.format))?;
@@ -436,84 +384,14 @@ fn pyramid_on(sql: &impl ReadStatements, folder: String) -> Result<Option<Pyrami
         .transpose()
 }
 
-coven::write!(
-    MarkTilesUsed(folder: &'p str),
-    r#"
-    UPDATE cached_tiles SET used = (SELECT MAX(used) + 1 FROM cached_tiles)
-    WHERE folder = :folder
-"#
-);
-
-coven::write!(
-    KeepTiles(folder: &'p str, width: u32, height: u32, format: &'static str, bytes: i64),
-    r#"
-    INSERT INTO cached_tiles (folder, width, height, format, bytes, used)
-    VALUES (:folder, :width, :height, :format, :bytes,
-        (SELECT COALESCE(MAX(used), 0) + 1 FROM cached_tiles))
-"#
-);
-
-// The least recently used rows that don't fit `budget` with the more recently
-// used ones, never the most recently used row.
-coven::write!(
-    DeleteTilesOverBudget(budget: i64),
-    r#"
-    DELETE FROM cached_tiles WHERE folder IN (
-        SELECT folder FROM (
-            SELECT folder, SUM(bytes) OVER (ORDER BY used DESC) AS held FROM cached_tiles
-        ) WHERE held > :budget
-    ) AND used < (SELECT MAX(used) FROM cached_tiles)
-    RETURNING folder
-"#
-);
-
-coven::write!(DeleteAllTiles, r#"DELETE FROM cached_tiles"#);
-
 /// Mark `folder`'s row as the most recently used, and return the pyramid it
 /// describes; none when there is no row.
-fn mark_used(sql: &WriteContext<'_>, folder: &str) -> Result<Option<Pyramid>, DbError> {
-    sql.run(&MarkTilesUsedParams { folder })?;
+fn mark_used(sql: &bae_store::WriteContext<'_>, folder: &str) -> Result<Option<Pyramid>, DbError> {
+    entries::mark_used(sql, Kind::Tiles, folder)?;
     pyramid_on(sql, folder.to_string())
 }
 
-/// Record `folder`, holding `pyramid` in `bytes`, as the most recently used,
-/// then delete the least recently used rows until the rest fit `budget`, and
-/// return the folders whose rows it deleted.
-fn keep(
-    sql: &WriteContext<'_>,
-    folder: &str,
-    pyramid: Pyramid,
-    bytes: u64,
-    budget: u64,
-) -> Result<Vec<String>, DbError> {
-    sql.run(&KeepTilesParams {
-        folder,
-        width: pyramid.width,
-        height: pyramid.height,
-        format: pyramid.format.stored_name(),
-        bytes: to_i64(bytes, "a picture's tiles' size")?,
-    })?;
-    let budget = to_i64(budget, "the tile cache's budget")?;
-    let deleted = sql.returning(&DeleteTilesOverBudgetParams { budget })?;
-    Ok(deleted.into_iter().map(|row| row.folder).collect())
-}
-
-/// Delete every row.
-fn forget_all(sql: &WriteContext<'_>) -> Result<(), DbError> {
-    sql.run(&DeleteAllTilesParams {})?;
-    Ok(())
-}
-
-// How many folders' rows the cache holds, and the sum of their bytes.
-#[cfg(all(test, libvips))]
-coven::read!(
-    HeldTiles { rows: u64, bytes: u64 },
-    r#"
-    SELECT COUNT(*) AS rows, COALESCE(SUM(tiles.bytes), 0) AS bytes
-    FROM cached_tiles AS tiles
-"#
-);
-
-#[cfg(all(test, libvips))]
-#[path = "tile_cache_tests.rs"]
+// iOS builds no libvips, so a cut fails there, and no test runs on a phone.
+#[cfg(all(test, not(target_os = "ios")))]
+#[path = "tiles_tests.rs"]
 mod tests;

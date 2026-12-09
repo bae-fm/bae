@@ -4,7 +4,7 @@
 //! keeps them all; each kind opens its own original for a cut.
 
 #[cfg(desktop)]
-use bae_pictures::tile_cache::OpenError;
+use bae_local_cache::tiles::OpenError;
 use bae_pictures::tiles::Pyramid;
 #[cfg(desktop)]
 use bae_pictures::PictureOrigin;

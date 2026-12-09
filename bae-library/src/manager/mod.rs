@@ -114,7 +114,7 @@ pub enum LibraryError {
     Storage(String),
     /// A picture's tiles could not be cut or read.
     #[error(transparent)]
-    Tiles(#[from] bae_pictures::tile_cache::TilesError),
+    Tiles(#[from] bae_local_cache::tiles::TilesError),
     /// Reading, pinning, or unpinning a file's bytes through coven failed.
     #[error("{operation}: {error}")]
     FileRead {
@@ -378,10 +378,8 @@ impl From<bae_import::CatalogSessionError> for LibraryError {
 /// The class a surface words a picture's tile failure in: the opener's own
 /// when the original could not be opened, the store's when the cache's rows
 /// failed, coven's own when reading the original failed, and otherwise a bug.
-fn tiles_category(
-    error: &bae_pictures::tile_cache::TilesError,
-) -> bae_diagnostics::UiErrorCategory {
-    use bae_pictures::tile_cache::TilesError;
+fn tiles_category(error: &bae_local_cache::tiles::TilesError) -> bae_diagnostics::UiErrorCategory {
+    use bae_local_cache::tiles::TilesError;
     match error {
         TilesError::Open(open) => open.category.clone(),
         TilesError::Shared(error) => tiles_category(error),
@@ -682,10 +680,10 @@ pub struct LibraryManager {
     /// read, and which [`LibraryManager::close`] closes before the store.
     transfers: bae_transfers::Transfers,
     /// The tiles of the pictures viewers zoomed, which Clear cache empties.
-    tiles: bae_pictures::tile_cache::PictureTiles,
+    tiles: bae_local_cache::tiles::PictureTiles,
     /// Session cache of provider image responses, keyed by URL. Candidate
     /// preparation and library images own their bytes independently.
-    remote_images: bae_catalogs::remote_image::RemoteImageCache,
+    remote_images: bae_local_cache::images::RemoteImageCache,
 }
 
 impl std::fmt::Debug for LibraryManager {

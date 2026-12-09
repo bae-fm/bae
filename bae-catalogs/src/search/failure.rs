@@ -81,17 +81,14 @@ pub fn provider_failure(error: &CatalogError) -> Option<LookupFailure> {
 /// The failure an artwork host answered with, or `None` for an answer that
 /// is no failure of the host (no image where the caller needed one) or for
 /// one bae met on its own side: a request it could not build, bytes that are
-/// not an image, a cache task that did not finish, the cache's table failing.
+/// not an image.
 pub fn remote_image_failure(error: &RemoteImageError) -> Option<LookupFailure> {
     match error {
         RemoteImageError::Transport { error, .. } => transport_failure(error),
         RemoteImageError::Status { status, .. } => {
             Some(LookupFailure::Provider { status: Some(*status) })
         }
-        RemoteImageError::Unusable { .. }
-        | RemoteImageError::NoImage { .. }
-        | RemoteImageError::CacheTask(_)
-        | RemoteImageError::CacheStore(_) => None,
+        RemoteImageError::Unusable { .. } | RemoteImageError::NoImage { .. } => None,
     }
 }
 

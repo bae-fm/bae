@@ -41,6 +41,7 @@ crate_order = [
     "bae-store",
     "bae-pictures",
     "bae-catalogs",
+    "bae-local-cache",
     "bae-records",
     "bae-members",
     "bae-sync-status",
@@ -93,7 +94,7 @@ capability_types = [
     "bae_diagnostics::DiagnosticsTransport",
     "bae_catalogs::discogs::client::DiscogsClient",
     "bae_catalogs::discogs::client::DiscogsValidationObserver",
-    "bae_catalogs::remote_image::cache::DiskImageCache",
+    "bae_local_cache::images::DiskImageCache",
     "bae_track_audio::data_source::FetchArbiter",
     "bae_store::file_stream::FileStream",
     "bae_store::file_stream::BlockingFileReader",
@@ -112,7 +113,7 @@ capability_types = [
     "bae_playback::airplay_output::PcmSource",
     "bae_playback::queue::PlaybackQueue",
     "bae_playback::service::PlaybackService",
-    "bae_catalogs::remote_image::cache::RemoteImageCache",
+    "bae_local_cache::images::RemoteImageCache",
     "bae_playback::service::renderer::Renderer",
     "bae_playback::renderer::channel::RendererChannel",
     "bae_import::watching::root_removal::RootRemovalBackend",
@@ -878,7 +879,7 @@ task_types = [
 # The tile cache's constructors build the cache and the parts it holds that
 # nothing else shares: its folders' and rows' owner, and the flights of its
 # cuts.
-"bae-pictures/src/tile_cache.rs" = ["PictureTiles::new", "PictureTiles::in_dir"]
+"bae-local-cache/src/tiles.rs" = ["PictureTiles::new", "PictureTiles::in_dir"]
 
 # The outcome of starting libvips, which one start per process makes and which
 # every picture job reads: the process is its scope.
@@ -1393,20 +1394,14 @@ counters = [
 ]
 
 [[database.domains]]
-name = "picture tile cache"
-owner = "bae_pictures::tile_cache::TileDisk"
-homes = ["bae-pictures/src/tile_cache.rs", "bae-pictures/src/tile_cache.sql"]
-tables = ["cached_tiles"]
-
-[[database.domains]]
-name = "catalog image cache"
-owner = "bae_catalogs::remote_image::cache::DiskImageCache"
+name = "local cache"
+owner = "bae_local_cache::entries::Entries"
 homes = [
-    "bae-catalogs/src/remote_image/cache.rs",
-    "bae-catalogs/src/remote_image/cache.sql",
-    "bae-catalogs/src/remote_image/cached_rows.rs",
+    "bae-local-cache/src/entries.rs",
+    "bae-local-cache/src/cache.sql",
+    "bae-local-cache/src/cached_bytes.rs",
 ]
-tables = ["cached_image"]
+tables = ["cached_entry"]
 
 [[database.domains]]
 name = "records"

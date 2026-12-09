@@ -1,8 +1,8 @@
 //! What this device keeps for the open library, in bytes on disk: its pinned
 //! releases, its cache, the library itself and what a reset left behind. The
-//! read is one live query that sums coven's byte tables and the tables of the
-//! catalog image cache and the tile cache; the commands clear the cache, set how much audio it keeps,
-//! and delete what a reset kept.
+//! read is one live query that sums coven's byte tables and the local cache's
+//! table; the commands clear the cache, set how much audio it keeps, and
+//! delete what a reset kept.
 
 use super::*;
 use bae_records::CacheLimit;
@@ -48,13 +48,12 @@ pub enum StorageKind {
     BeforeReset,
 }
 
-// The sums Settings → Storage shows, in bytes, from coven's byte tables, the
-// catalog image cache's files and the tile cache's: the audio cache's budget,
-// of the namespace `:audio`, NULL when coven has no row for it; the pinned
-// whole copies with the partial downloads that stopped pins left; the cached
-// chunks and headers with the two caches' files; the library's own files; the
-// archives that resets kept, NULL while there is none; and every part's bytes
-// together.
+// The sums Settings → Storage shows, in bytes, from coven's byte tables and
+// the local cache's files: the audio cache's budget, of the namespace
+// `:audio`, NULL when coven has no row for it; the pinned whole copies with
+// the partial downloads that stopped pins left; the cached chunks and headers
+// with the local cache's files; the library's own files; the archives that
+// resets kept, NULL while there is none; and every part's bytes together.
 coven::read!(
     DeviceStorageSums(audio: &'static str) {
         audio_budget: Option<u64>,
@@ -72,10 +71,8 @@ coven::read!(
             (SELECT COALESCE(SUM(counted.pinned + counted.pinning), 0)
              FROM coven_cache_bytes AS counted) AS pinned,
             (SELECT COALESCE(SUM(counted.cached), 0) FROM coven_cache_bytes AS counted)
-                + (SELECT COALESCE(SUM(images.bytes), 0)
-                   FROM @bae_catalogs::remote_image::cached_rows::CachedImageBytes AS images)
-                + (SELECT COALESCE(SUM(tiles.bytes), 0)
-                   FROM @bae_pictures::tile_cache::CachedTileBytes AS tiles) AS cache,
+                + (SELECT COALESCE(SUM(entry.bytes), 0)
+                   FROM @bae_local_cache::cached_bytes::CachedEntryBytes AS entry) AS cache,
             (SELECT COALESCE(SUM(stored.bytes), 0)
              FROM coven_library_bytes AS stored) AS library,
             (SELECT SUM(archived.bytes)
@@ -178,13 +175,14 @@ impl LibraryManager {
     }
 }
 
-// The bytes of the catalog image cache's rows.
+// The bytes of the local cache's catalog image rows.
 #[cfg(all(test, desktop))]
 coven::read!(
     CachedImageTotal { bytes: u64 },
     r#"
     SELECT COALESCE(SUM(image.bytes), 0) AS bytes
-    FROM @bae_catalogs::remote_image::cached_rows::CachedImageBytes AS image
+    FROM @bae_local_cache::cached_bytes::CachedEntryBytes AS image
+    WHERE image.kind = 'image'
 "#
 );
 

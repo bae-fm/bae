@@ -187,7 +187,7 @@ async fn actual_artwork_data_failure_reaches_the_bridge_with_its_detail() {
     });
     let (store, _store_dir) = bae_store::test_fixtures::temp_db(bae_library::SCHEMA).await;
     let error = ImportError::from(
-        bae_catalogs::remote_image::RemoteImageCache::for_test(
+        bae_local_cache::images::RemoteImageCache::for_test(
             bae_util::http::Http::for_test().serve("images.example", &origin),
             store,
             bae_diagnostics::Diagnostics::noop(),

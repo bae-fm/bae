@@ -259,7 +259,14 @@ async fn lead_metadata(
             });
         }
         Err(crate::handle::CoverFetchFailure::Fetch { source, error }) => {
-            let Some(lookup) = bae_catalogs::search::remote_image_failure(&error) else {
+            let lookup = match &error {
+                bae_local_cache::images::ImageCacheError::Image(error) => {
+                    bae_catalogs::search::remote_image_failure(error)
+                }
+                bae_local_cache::images::ImageCacheError::Task(_)
+                | bae_local_cache::images::ImageCacheError::Store(_) => None,
+            };
+            let Some(lookup) = lookup else {
                 return Err(Settled::Unwritable {
                     error: format!(
                         "could not fetch the {} cover of {}: {}",

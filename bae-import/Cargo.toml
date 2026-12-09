@@ -66,6 +66,8 @@ regex = { workspace = true }
 # A watched folder's volume and file times on macOS and Linux
 # (src/volume.rs, src/folder_scanner/folder_times/).
 libc = { workspace = true }
+# The catalog image cache the import's covers and pictures are read through.
+bae-local-cache = { workspace = true }
 # The copies of a candidate's pictures, made at the sizes a screen asks for.
 bae-pictures = { workspace = true }
 # The preview the pane's rows are marked by, read from playback's row.
@@ -132,7 +134,7 @@ default = []
 # bae-catalogs' and bae-util's the catalog fakes, the stand-in image host and
 # the test transport the runs ask. Dev/test-only: a production build never
 # enables it.
-test-utils = ["coven/test-utils", "bae-store/test-utils", "bae-records/test-utils", "bae-catalogs/test-utils", "bae-util/test-utils", "bae-identify/test-utils"]
+test-utils = ["coven/test-utils", "bae-store/test-utils", "bae-records/test-utils", "bae-catalogs/test-utils", "bae-util/test-utils", "bae-identify/test-utils", "bae-local-cache/test-utils"]
 
 [lints]
 workspace = true

@@ -113,8 +113,8 @@ pub(crate) mod import {
     //! ends it with the library.
 
     use crate::{CatalogSessions, ImportServiceHandle};
-    use bae_catalogs::remote_image::RemoteImageCache;
     use bae_diagnostics::Diagnostics;
+    use bae_local_cache::images::RemoteImageCache;
     use bae_store::Store;
     use coven::{ClockRef, IdSourceRef};
     use tokio_util::sync::CancellationToken;

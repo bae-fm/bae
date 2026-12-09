@@ -319,6 +319,17 @@ impl From<bae_catalogs::remote_image::RemoteImageError> for ImportError {
     }
 }
 
+impl From<bae_local_cache::images::ImageCacheError> for ImportError {
+    fn from(error: bae_local_cache::images::ImageCacheError) -> Self {
+        use bae_local_cache::images::ImageCacheError;
+        match error {
+            ImageCacheError::Image(error) => error.into(),
+            ImageCacheError::Task(failed) => failed.into(),
+            ImageCacheError::Store(error) => error.into(),
+        }
+    }
+}
+
 /// A person's data that could not be fetched: their sources could not give
 /// it, or the library read that named them failed.
 impl From<bae_records::FillFetchError> for ImportError {

@@ -1,15 +1,15 @@
-//! The bounded cache every surface reads catalog images through: one answer
-//! per address in a file on disk, one row per file in `cached_image`, and one
-//! download shared by every caller asking for an address at once.
-//!
-//! Its table is `cache.sql`.
+//! The image kind of the local cache: the bounded cache every surface reads
+//! catalog images through, one answer per address in a file on disk, one row
+//! per file in `cached_entry`, and one download shared by every caller asking
+//! for an address at once.
 
-use super::fetch::{send_image_request, ImageResponse};
-use super::RemoteImageError;
+use crate::entries::{self, Entries, Kept, Kind};
+use bae_catalogs::person_fill::{ImageFailure, PictureImages};
+use bae_catalogs::remote_image::{
+    send_image_request, ImageResponse, RemoteImage, RemoteImageError,
+};
 use bae_diagnostics::Diagnostics;
-use bae_store::query::to_i64;
-use bae_store::WriteContext;
-use bae_store::{DbError, Store, WriteStatements};
+use bae_store::{DbError, Store};
 use bae_util::content_type::ContentType;
 use bae_util::http::Http;
 use std::collections::HashMap;
@@ -20,11 +20,39 @@ use tracing::{debug, warn};
 /// Encoded provider images retained across launches.
 const REMOTE_IMAGE_DISK_BUDGET: u64 = 128 * 1024 * 1024;
 
-/// One decoded provider image's original bytes and detected content type.
-#[derive(Debug, Clone, PartialEq)]
-pub struct RemoteImage {
-    pub bytes: Vec<u8>,
-    pub content_type: ContentType,
+/// Why the cache could not give a catalog image: the host's answer, or the
+/// cache's own disk or table.
+#[derive(thiserror::Error)]
+pub enum ImageCacheError {
+    #[error(transparent)]
+    Image(#[from] RemoteImageError),
+
+    /// The blocking task that reads or writes the disk cache did not report
+    /// back: it panicked, a bug the cache has already reported, or the
+    /// runtime is shutting down under it.
+    #[error("{0}")]
+    Task(coven::task::TaskFailed),
+
+    /// The library's database failed to read or write the cache's row for
+    /// an address.
+    #[error("the image cache's table failed: {0}")]
+    Store(DbError),
+}
+
+impl std::fmt::Debug for ImageCacheError {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        bae_util::error_text::debug_as_text(f, "ImageCacheError", self)
+    }
+}
+
+impl ImageCacheError {
+    /// The class a surface words a catalog's image that could not be had in.
+    pub fn category(&self) -> bae_diagnostics::UiErrorCategory {
+        match self {
+            Self::Image(error) => error.category(),
+            Self::Task(_) | Self::Store(_) => bae_diagnostics::UiErrorCategory::Internal,
+        }
+    }
 }
 
 /// The durable answer for one provider URL.
@@ -34,8 +62,8 @@ enum DiskImageEntry {
     Nothing,
 }
 
-/// A bounded disk cache for provider images, with a row in `cached_image`
-/// for each file.
+/// A bounded disk cache for provider images, with a row of the image kind in
+/// `cached_entry` for each file.
 ///
 /// The SHA-256 filename turns an arbitrary URL into one safe path. The file's
 /// first line records either an image's content type or that the URL serves no
@@ -49,20 +77,12 @@ enum DiskImageEntry {
 /// or Clear Cache replaces or removes it. No row names a file the cache
 /// hasn't written or has removed.
 struct DiskImageCache {
-    dir: PathBuf,
-    budget: u64,
-    store: Store,
-    /// Where a panic in the cache's file work is reported.
-    diagnostics: Diagnostics,
-    /// Held by each change to the files and their rows (a write, a discard, a
-    /// clear) from its first step to its last, so no change runs between
-    /// another's file step and its row step.
-    changing: tokio::sync::Mutex<()>,
+    entries: Entries,
 }
 
 impl DiskImageCache {
     fn new(dir: PathBuf, budget: u64, store: Store, diagnostics: Diagnostics) -> Self {
-        Self { dir, budget, store, diagnostics, changing: tokio::sync::Mutex::new(()) }
+        Self { entries: Entries::new(dir, Kind::Image, budget, store, diagnostics) }
     }
 
     /// The answer the cache keeps for `url`, marked as the most recently
@@ -71,24 +91,26 @@ impl DiskImageCache {
         clippy::disallowed_methods,
         reason = "file system: the catalog image cache, files bae keeps itself, which coven does not own"
     )]
-    async fn get(&self, url: &str) -> Result<Option<DiskImageEntry>, RemoteImageError> {
+    async fn get(&self, url: &str) -> Result<Option<DiskImageEntry>, ImageCacheError> {
         let file = file_for(url);
         let kept = {
             let file = file.clone();
-            self.store
-                .call(move |sql| mark_used(sql, &file))
+            self.entries
+                .store
+                .call(move |sql| entries::mark_used(sql, Kind::Image, &file))
                 .await
-                .map_err(RemoteImageError::CacheStore)?
+                .map_err(ImageCacheError::Store)?
         };
         if !kept {
             return Ok(None);
         }
-        let path = self.dir.join(&file);
+        let path = self.entries.dir.join(&file);
         let read = self
+            .entries
             .diagnostics
             .blocking("read the remote image cache", move || std::fs::read(&path))
             .await
-            .map_err(RemoteImageError::CacheTask)?;
+            .map_err(ImageCacheError::Task)?;
         let raw = match read {
             Ok(raw) => raw,
             // A removal that deleted the row after this read found it removed
@@ -115,16 +137,17 @@ impl DiskImageCache {
     /// used answers until the rows' bytes fit the budget. A file or row the
     /// cache can't write only means it doesn't keep the answer, so the
     /// failure is logged; a panic in the file work fails the caller.
-    async fn put(&self, url: &str, entry: DiskImageEntry) -> Result<(), RemoteImageError> {
-        let _changing = self.changing.lock().await;
+    async fn put(&self, url: &str, entry: DiskImageEntry) -> Result<(), ImageCacheError> {
+        let _changing = self.entries.changing().await;
         let file = file_for(url);
         let written = {
-            let dir = self.dir.clone();
-            let path = self.dir.join(&file);
-            self.diagnostics
+            let dir = self.entries.dir.clone();
+            let path = self.entries.dir.join(&file);
+            self.entries
+                .diagnostics
                 .blocking("write the remote image cache", move || write_file(&dir, &path, &entry))
                 .await
-                .map_err(RemoteImageError::CacheTask)?
+                .map_err(ImageCacheError::Task)?
         };
         let bytes = match written {
             Ok(bytes) => bytes,
@@ -133,10 +156,13 @@ impl DiskImageCache {
                 return Ok(());
             }
         };
-        let budget = self.budget;
         let kept = {
             let file = file.clone();
-            self.store.call(move |sql| keep(sql, &file, bytes, budget)).await
+            let budget = self.entries.budget();
+            self.entries
+                .store
+                .call(move |sql| entries::keep(sql, budget, &file, bytes, &Kept::Image))
+                .await
         };
         let evicted = match kept {
             Ok(evicted) => evicted,
@@ -147,9 +173,9 @@ impl DiskImageCache {
         };
         if !evicted.is_empty() {
             debug!(
-                directory = %self.dir.display(),
+                directory = %self.entries.dir.display(),
                 removed = evicted.len(),
-                budget = self.budget,
+                budget = self.entries.budget(),
                 "Evicted remote image cache entries"
             );
             self.remove_files(evicted).await?;
@@ -157,62 +183,26 @@ impl DiskImageCache {
         Ok(())
     }
 
-    /// Delete every row, then the folder with every file in it, those no row
-    /// names among them.
-    #[expect(
-        clippy::disallowed_methods,
-        reason = "file system: the catalog image cache, files bae keeps itself, which coven does not own"
-    )]
-    async fn clear(&self) -> Result<(), DbError> {
-        let _changing = self.changing.lock().await;
-        self.store.call(forget_all).await?;
-        let dir = self.dir.clone();
-        self.diagnostics
-            .blocking("clear the remote image cache", move || match std::fs::remove_dir_all(&dir) {
-                Err(error) if error.kind() == std::io::ErrorKind::NotFound => Ok(()),
-                removed => removed,
-            })
-            .await
-            .map_err(std::io::Error::other)??;
-        Ok(())
-    }
-
     /// Delete the row of a cache file that cannot be read back as an entry,
     /// then the file; the caller then has nothing cached and fetches the
     /// image again.
-    async fn discard(&self, file: &str, reason: &str) -> Result<(), RemoteImageError> {
+    async fn discard(&self, file: &str, reason: &str) -> Result<(), ImageCacheError> {
         warn!("Discarding the cached image {file}: {reason}");
-        let _changing = self.changing.lock().await;
+        let _changing = self.entries.changing().await;
         {
             let file = file.to_string();
-            self.store
-                .call(move |sql| forget(sql, &file))
+            self.entries
+                .store
+                .call(move |sql| entries::forget(sql, Kind::Image, &file))
                 .await
-                .map_err(RemoteImageError::CacheStore)?;
+                .map_err(ImageCacheError::Store)?;
         }
         self.remove_files(vec![file.to_string()]).await
     }
 
-    /// Remove `files`, whose rows are gone. A file that stays only takes
-    /// space, so the failure is logged.
-    #[expect(
-        clippy::disallowed_methods,
-        reason = "file system: the catalog image cache, files bae keeps itself, which coven does not own"
-    )]
-    async fn remove_files(&self, files: Vec<String>) -> Result<(), RemoteImageError> {
-        let dir = self.dir.clone();
-        self.diagnostics
-            .blocking("remove remote image cache files", move || {
-                for file in files {
-                    match std::fs::remove_file(dir.join(&file)) {
-                        Ok(()) => {}
-                        Err(error) if error.kind() == std::io::ErrorKind::NotFound => {}
-                        Err(error) => warn!("Could not remove the cached image {file}: {error}"),
-                    }
-                }
-            })
-            .await
-            .map_err(RemoteImageError::CacheTask)
+    /// Remove `files`, whose rows are gone.
+    async fn remove_files(&self, files: Vec<String>) -> Result<(), ImageCacheError> {
+        self.entries.remove(files).await.map_err(ImageCacheError::Task)
     }
 }
 
@@ -248,73 +238,6 @@ fn write_file(dir: &Path, path: &Path, entry: &DiskImageEntry) -> std::io::Resul
     let bytes = spool.as_file().metadata()?.len();
     spool.persist(path).map_err(|error| error.error)?;
     Ok(bytes)
-}
-
-coven::write!(
-    MarkImageUsed(file: &'p str),
-    r#"
-    UPDATE cached_image SET used = (SELECT MAX(used) + 1 FROM cached_image)
-    WHERE file = :file
-"#
-);
-
-coven::write!(
-    KeepImage(file: &'p str, bytes: i64),
-    r#"
-    INSERT INTO cached_image (file, bytes, used)
-    VALUES (:file, :bytes, (SELECT COALESCE(MAX(used), 0) + 1 FROM cached_image))
-    ON CONFLICT (file) DO UPDATE SET bytes = excluded.bytes, used = excluded.used
-"#
-);
-
-// The least recently used rows that don't fit `budget` with the more recently
-// used ones.
-coven::write!(
-    DeleteImagesOverBudget(budget: i64),
-    r#"
-    DELETE FROM cached_image WHERE file IN (
-        SELECT file FROM (
-            SELECT file, SUM(bytes) OVER (ORDER BY used DESC) AS held FROM cached_image
-        ) WHERE held > :budget
-    )
-    RETURNING file
-"#
-);
-
-coven::write!(DeleteImage(file: &'p str), r#"DELETE FROM cached_image WHERE file = :file"#);
-
-coven::write!(DeleteAllImages, r#"DELETE FROM cached_image"#);
-
-/// Mark `file`'s row as the most recently used; whether there is one.
-fn mark_used(sql: &WriteContext<'_>, file: &str) -> Result<bool, DbError> {
-    Ok(sql.run(&MarkImageUsedParams { file })? > 0)
-}
-
-/// Record `file`, of `bytes`, as the most recently used, then delete the
-/// least recently used rows until the rest fit `budget`, and return the
-/// files whose rows it deleted.
-fn keep(
-    sql: &WriteContext<'_>,
-    file: &str,
-    bytes: u64,
-    budget: u64,
-) -> Result<Vec<String>, DbError> {
-    sql.run(&KeepImageParams { file, bytes: to_i64(bytes, "a cached image's size")? })?;
-    let budget = to_i64(budget, "the image cache's budget")?;
-    let deleted = sql.returning(&DeleteImagesOverBudgetParams { budget })?;
-    Ok(deleted.into_iter().map(|row| row.file).collect())
-}
-
-/// Delete `file`'s row.
-fn forget(sql: &WriteContext<'_>, file: &str) -> Result<(), DbError> {
-    sql.run(&DeleteImageParams { file })?;
-    Ok(())
-}
-
-/// Delete every row.
-fn forget_all(sql: &WriteContext<'_>) -> Result<(), DbError> {
-    sql.run(&DeleteAllImagesParams {})?;
-    Ok(())
 }
 
 type InFlightImages = HashMap<String, Arc<tokio::sync::OnceCell<Option<RemoteImage>>>>;
@@ -383,7 +306,7 @@ impl RemoteImageCache {
     }
 
     /// Fetch a provider URL from the bounded disk cache or its host.
-    pub async fn fetch(&self, url: &str) -> Result<Option<RemoteImage>, RemoteImageError> {
+    pub async fn fetch(&self, url: &str) -> Result<Option<RemoteImage>, ImageCacheError> {
         if let Some(entry) = self.disk.get(url).await? {
             return Ok(entry.into_image());
         }
@@ -403,7 +326,7 @@ impl RemoteImageCache {
         let result = active
             .get_or_try_init(|| async {
                 if let Some(entry) = disk.get(&owned_url).await? {
-                    return Ok::<Option<RemoteImage>, RemoteImageError>(entry.into_image());
+                    return Ok::<Option<RemoteImage>, ImageCacheError>(entry.into_image());
                 }
 
                 debug!("Downloading remote image from {owned_url}");
@@ -434,7 +357,7 @@ impl RemoteImageCache {
     /// Remove every file the cache holds and every row. A write that waits
     /// meanwhile keeps its answer after the clear.
     pub async fn clear(&self) -> Result<(), DbError> {
-        self.disk.clear().await
+        self.disk.entries.clear().await
     }
 
     /// Cache `bytes` as the image at `url`, for a test that needs the cache
@@ -447,8 +370,20 @@ impl RemoteImageCache {
 
     /// The image at `url`, which the caller needs: [`RemoteImageError::NoImage`]
     /// where its host serves none.
-    pub async fn fetch_required(&self, url: &str) -> Result<RemoteImage, RemoteImageError> {
-        self.fetch(url).await?.ok_or_else(|| RemoteImageError::NoImage { url: url.to_string() })
+    pub async fn fetch_required(&self, url: &str) -> Result<RemoteImage, ImageCacheError> {
+        self.fetch(url)
+            .await?
+            .ok_or_else(|| RemoteImageError::NoImage { url: url.to_string() }.into())
+    }
+}
+
+/// What a person's picture is fetched through, in the catalogs' words.
+#[async_trait::async_trait]
+impl PictureImages for RemoteImageCache {
+    async fn fetch(&self, url: &str) -> Result<Option<RemoteImage>, ImageFailure> {
+        RemoteImageCache::fetch(self, url)
+            .await
+            .map_err(|error| ImageFailure::new(error.category(), error))
     }
 }
 
@@ -480,16 +415,6 @@ impl DiskImageEntry {
     }
 }
 
-// How many rows `cached_image` holds, and the sum of their bytes.
 #[cfg(test)]
-coven::read!(
-    CachedImageTotals { rows: u64, bytes: u64 },
-    r#"
-    SELECT COUNT(*) AS rows, COALESCE(SUM(image.bytes), 0) AS bytes
-    FROM cached_image AS image
-"#
-);
-
-#[cfg(test)]
-#[path = "cache_tests.rs"]
+#[path = "images_tests.rs"]
 mod tests;

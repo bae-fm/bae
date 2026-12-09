@@ -1,2 +1,0 @@
-[[part]]
-sql = ["src/remote_image/cache.sql"]

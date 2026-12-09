@@ -161,9 +161,9 @@ async fn the_parts_hold_what_coven_and_the_image_cache_measure() {
     assert!(storage.can_clear_cache);
 }
 
-/// Clear Cache empties Cache, catalog images with it, and leaves Pinned; the
-/// subscription delivers the change.
-#[tokio::test]
+/// Clear Cache empties Cache, the local cache's tiles and catalog images with
+/// it, and leaves Pinned; the subscription delivers the change.
+#[tokio::test(flavor = "multi_thread")]
 async fn clear_cache_empties_the_cache_and_leaves_the_pinned_releases() {
     let (test, temp_dir) = setup_test_manager().await;
     let manager = test.library.manager();
@@ -187,6 +187,17 @@ async fn clear_cache_empties_the_cache_and_leaves_the_pinned_releases() {
         .remote_images()
         .put_for_test("https://example.test/cover.jpg", b"image-bytes")
         .await;
+    let mut png = std::io::Cursor::new(Vec::new());
+    ::image::DynamicImage::new_rgb8(300, 200)
+        .write_to(&mut png, ::image::ImageFormat::Png)
+        .unwrap();
+    test.library
+        .tiles()
+        .pyramid("scan", move || {
+            std::future::ready(Ok(Box::new(png) as Box<dyn bae_pictures::PictureOrigin>))
+        })
+        .await
+        .unwrap();
 
     let mut live = manager.subscribe_device_storage();
     let before = next_until(&mut live, |storage| storage.can_clear_cache).await;

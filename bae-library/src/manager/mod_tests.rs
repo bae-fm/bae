@@ -604,7 +604,7 @@ pub(super) fn an_import_error_keeps_its_kind_through_a_library_error() {
 /// failure and one that no coven failure caused is a bug.
 #[test]
 pub(super) fn a_failed_read_of_a_pictures_original_keeps_its_category_through_a_tile_error() {
-    use bae_pictures::tile_cache::TilesError;
+    use bae_local_cache::tiles::TilesError;
     use bae_pictures::PicturesError;
 
     let read_of = |cause: std::io::Error| {

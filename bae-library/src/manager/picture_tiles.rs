@@ -4,7 +4,7 @@
 
 use std::future::Future;
 
-use bae_pictures::tile_cache::OpenError;
+use bae_local_cache::tiles::OpenError;
 use bae_pictures::tiles::Pyramid;
 use bae_pictures::PictureOrigin;
 

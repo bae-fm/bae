@@ -34,7 +34,7 @@ pub(crate) async fn fetch_people_fills<E>(
     catalogs: &crate::CatalogSessions,
     records: &bae_records::Records,
     profiles: &bae_members::Profiles,
-    remote_images: &bae_catalogs::remote_image::RemoteImageCache,
+    remote_images: &bae_local_cache::images::RemoteImageCache,
     diagnostics: &bae_diagnostics::Diagnostics,
     targets: Vec<bae_records::FillTarget>,
 ) -> Result<bae_records::PeopleFills, E>
@@ -48,7 +48,7 @@ where
     }
     let fetcher = bae_catalogs::person_fill::PersonFetcher::new(
         catalogs.session().await?,
-        remote_images.clone(),
+        std::sync::Arc::new(remote_images.clone()),
         diagnostics.clone(),
         profiles.library_languages().await?,
     );

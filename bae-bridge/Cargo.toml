@@ -106,6 +106,9 @@ bae-import = { workspace = true, features = ["test-utils"] }
 bae-identify = { workspace = true, features = ["test-utils"] }
 # The tests read a library's albums through the views' test reads.
 bae-views = { workspace = true, features = ["test-utils"] }
+# The test that an image the host cannot decode reaches the person reads the
+# image cache's own failure.
+bae-local-cache = { workspace = true, features = ["test-utils"] }
 # The bug reporter that keeps what it is handed, and whether a diagnostics
 # setting sends events.
 bae-diagnostics = { workspace = true, features = ["test-utils"] }

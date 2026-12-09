@@ -206,7 +206,7 @@ pub struct ImportService {
     /// Where an import reads the releases its candidate is linked to.
     release_reads: crate::ReleaseReads,
     /// Where those pictures are fetched through.
-    remote_images: bae_catalogs::remote_image::RemoteImageCache,
+    remote_images: bae_local_cache::images::RemoteImageCache,
     /// The library's profiles, whose languages an import looks up its new
     /// people in.
     profiles: bae_members::Profiles,

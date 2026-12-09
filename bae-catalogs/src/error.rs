@@ -108,7 +108,6 @@ impl crate::remote_image::RemoteImageError {
                 C::Internal
             }
             Self::Transport { .. } | Self::Status { .. } | Self::NoImage { .. } => C::Import,
-            Self::CacheTask(_) | Self::CacheStore(_) => C::Internal,
         }
     }
 }

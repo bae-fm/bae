@@ -137,7 +137,7 @@ pub(crate) async fn setup_import_service() -> TestService {
             release_reads: crate::ReleaseReads::new(tables.clone(), catalogs.clone()),
             tables,
             catalogs,
-            remote_images: bae_catalogs::remote_image::RemoteImageCache::for_test(
+            remote_images: bae_local_cache::images::RemoteImageCache::for_test(
                 bae_util::http::Http::for_test(),
                 db.clone(),
                 bae_diagnostics::Diagnostics::noop(),

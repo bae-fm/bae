@@ -32,9 +32,9 @@ pub use storage::{
 };
 
 use crate::{CancellationToken, LibraryManager};
-use bae_catalogs::remote_image::RemoteImageCache;
 use bae_diagnostics::Diagnostics;
 use bae_import::{CatalogSessions, ImportServiceHandle};
+use bae_local_cache::images::RemoteImageCache;
 use bae_store::Store;
 use bae_sync_status::SyncStatus;
 use bae_util::test_files::TestFolder;
@@ -62,7 +62,7 @@ pub struct TestLibrary {
     ids: IdSourceRef,
     diagnostics: Diagnostics,
     remote_images: RemoteImageCache,
-    tiles: bae_pictures::tile_cache::PictureTiles,
+    tiles: bae_local_cache::tiles::PictureTiles,
 }
 
 impl TestLibrary {
@@ -113,7 +113,7 @@ impl TestLibrary {
         );
         let import_tables = bae_import::tables::ImportTables::new(store.clone());
         let closing = CancellationToken::new();
-        let tiles = bae_pictures::tile_cache::PictureTiles::for_test(
+        let tiles = bae_local_cache::tiles::PictureTiles::for_test(
             store.clone(),
             diagnostics.clone(),
             tokio::runtime::Handle::current(),
@@ -283,7 +283,7 @@ impl TestLibrary {
     }
 
     /// The tile cache the library's viewer zooms pictures from.
-    pub fn tiles(&self) -> &bae_pictures::tile_cache::PictureTiles {
+    pub fn tiles(&self) -> &bae_local_cache::tiles::PictureTiles {
         &self.tiles
     }
 

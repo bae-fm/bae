@@ -15,9 +15,12 @@ path = "src/lib.rs"
 bae-desktop-cfg = { workspace = true }
 
 [dependencies]
-# The catalogs a library asks, and the image cache their covers come through.
+# The catalogs a library asks.
 bae-catalogs = { workspace = true }
-# The tile cache the open library's viewer zooms pictures from.
+# The local cache: the tiles the open library's viewer zooms pictures from,
+# and the catalog images a person's sources are fetched through.
+bae-local-cache = { workspace = true }
+# The pictures the tile cache cuts tiles of.
 bae-pictures = { workspace = true }
 # The open library the services call: its manager, views, transfers and what
 # they show.

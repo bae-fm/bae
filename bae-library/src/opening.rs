@@ -639,13 +639,13 @@ fn open_library(
     let profiles = bae_members::Profiles::new(store.clone(), files.clone());
     let membership = bae_members::Membership::new(store.clone());
     let sync_status = bae_sync_status::SyncStatus::new(store.clone());
-    let tiles = bae_pictures::tile_cache::PictureTiles::new(
+    let tiles = bae_local_cache::tiles::PictureTiles::new(
         &app_dir.registered_library(library_id),
         store.clone(),
         diagnostics.clone(),
         runtime.handle().clone(),
     );
-    let remote_images = bae_catalogs::remote_image::RemoteImageCache::new(
+    let remote_images = bae_local_cache::images::RemoteImageCache::new(
         &app_dir.registered_library(library_id),
         http,
         store.clone(),

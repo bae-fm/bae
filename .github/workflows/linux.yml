@@ -100,6 +100,7 @@ jobs:
         tools/typed-lints/clippy.sh -p bae-audio --tests --features test-utils,test-instrumentation -- -D warnings
         tools/typed-lints/clippy.sh -p bae-types --tests --features bae-types/test-utils -- -D warnings
         tools/typed-lints/clippy.sh -p bae-catalogs --tests --features test-utils,test-instrumentation -- -D warnings
+        tools/typed-lints/clippy.sh -p bae-local-cache --tests --features bae-local-cache/test-utils -- -D warnings
         tools/typed-lints/clippy.sh -p bae-diagnostics --tests --features bae-diagnostics/test-utils -- -D warnings
         tools/typed-lints/clippy.sh -p bae-app-dir --tests --features bae-app-dir/test-utils -- -D warnings
         tools/typed-lints/clippy.sh -p bae-store --tests --features bae-store/test-utils -- -D warnings
@@ -141,6 +142,7 @@ jobs:
         cargo rustc -p bae-audio --lib --profile check -- -D warnings
         cargo rustc -p bae-types --lib --profile check -- -D warnings
         cargo rustc -p bae-catalogs --lib --profile check -- -D warnings
+        cargo rustc -p bae-local-cache --lib --profile check -- -D warnings
         cargo rustc -p bae-diagnostics --lib --profile check -- -D warnings
         cargo rustc -p bae-app-dir --lib --profile check -- -D warnings
         cargo rustc -p bae-store --lib --profile check -- -D warnings
@@ -181,7 +183,7 @@ jobs:
         # run per crate rebuilt coven and the crates below each one for each
         # crate's own features. The clippy steps above build each crate's tests
         # with only the features it declares.
-        cargo nextest run --no-fail-fast -p bae-util -p bae-audio -p bae-types -p bae-catalogs \
+        cargo nextest run --no-fail-fast -p bae-util -p bae-audio -p bae-types -p bae-catalogs -p bae-local-cache \
           -p bae-diagnostics -p bae-app-dir -p bae-store -p bae-records -p bae-members \
           -p bae-sync-status -p bae-preferences -p bae-track-audio -p bae-transfers -p bae-views \
           -p bae-identify -p bae-playback -p bae-import -p bae-app -p bae-loc -p bae-theme \

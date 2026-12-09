@@ -794,6 +794,7 @@ dependencies = [
  "bae-identify",
  "bae-import",
  "bae-library",
+ "bae-local-cache",
  "bae-members",
  "bae-pictures",
  "bae-playback",
@@ -884,6 +885,7 @@ dependencies = [
  "bae-import",
  "bae-library",
  "bae-loc",
+ "bae-local-cache",
  "bae-members",
  "bae-mirror",
  "bae-pictures",
@@ -971,11 +973,9 @@ dependencies = [
 name = "bae-catalogs"
 version = "0.0.0-dev"
 dependencies = [
+ "async-trait",
  "axum",
  "bae-diagnostics",
- "bae-fragments-build",
- "bae-schema-manifest",
- "bae-store",
  "bae-types",
  "bae-util",
  "coven",
@@ -984,7 +984,6 @@ dependencies = [
  "reqwest",
  "serde",
  "serde_json",
- "tempfile",
  "thiserror 2.0.21",
  "time",
  "tokio",
@@ -1074,6 +1073,7 @@ dependencies = [
  "bae-diagnostics",
  "bae-fragments-build",
  "bae-identify",
+ "bae-local-cache",
  "bae-members",
  "bae-pictures",
  "bae-playback",
@@ -1126,6 +1126,7 @@ dependencies = [
  "bae-fragments-build",
  "bae-identify",
  "bae-import",
+ "bae-local-cache",
  "bae-members",
  "bae-pictures",
  "bae-playback",
@@ -1172,6 +1173,26 @@ dependencies = [
  "serde",
  "serde_json",
  "toml",
+]
+
+[[package]]
+name = "bae-local-cache"
+version = "0.0.0-dev"
+dependencies = [
+ "async-trait",
+ "bae-catalogs",
+ "bae-diagnostics",
+ "bae-fragments-build",
+ "bae-pictures",
+ "bae-schema-manifest",
+ "bae-store",
+ "bae-util",
+ "coven",
+ "png",
+ "tempfile",
+ "thiserror 2.0.21",
+ "tokio",
+ "tracing",
 ]
 
 [[package]]
@@ -1235,17 +1256,12 @@ name = "bae-pictures"
 version = "0.0.0-dev"
 dependencies = [
  "bae-diagnostics",
- "bae-fragments-build",
- "bae-schema-manifest",
- "bae-store",
  "bae-types",
  "bae-util",
- "coven",
  "image",
  "jpeg-decoder",
  "libc",
  "png",
- "tempfile",
  "thiserror 2.0.21",
  "tokio",
  "tokio-util",

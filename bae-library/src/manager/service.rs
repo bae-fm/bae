@@ -18,8 +18,8 @@ impl LibraryManager {
         files: coven::FileBudget,
         diagnostics: Diagnostics,
         runtime_handle: tokio::runtime::Handle,
-        tiles: bae_pictures::tile_cache::PictureTiles,
-        remote_images: bae_catalogs::remote_image::RemoteImageCache,
+        tiles: bae_local_cache::tiles::PictureTiles,
+        remote_images: bae_local_cache::images::RemoteImageCache,
         transfers: bae_transfers::Transfers,
         closing: tokio_util::sync::CancellationToken,
     ) -> Self {

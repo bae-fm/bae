@@ -10,6 +10,7 @@ use bae_catalogs::CatalogError;
 async fn a_failed_remote_image_fetch_shows_as_whose_failure_it_is() {
     use bae_catalogs::remote_image::RemoteImageError;
     use bae_diagnostics::UiErrorCategory;
+    use bae_local_cache::images::ImageCacheError;
     let category = |error: RemoteImageError| ImportError::from(error).category();
     let transport = |error: reqwest::Error| RemoteImageError::Transport {
         context: "Failed to fetch image",
@@ -32,10 +33,10 @@ async fn a_failed_remote_image_fetch_shows_as_whose_failure_it_is() {
     let unusable =
         RemoteImageError::Unusable { detail: "Downloaded file is not a valid image".to_string() };
     assert_eq!(category(unusable), UiErrorCategory::ImportData);
-    let unfinished = RemoteImageError::CacheTask(bae_util::task_failure::TaskFailed::Panicked(
+    let unfinished = ImageCacheError::Task(bae_util::task_failure::TaskFailed::Panicked(
         bae_util::task_failure::Bug::new("read the remote image cache", "the cache task fails"),
     ));
-    assert_eq!(category(unfinished), UiErrorCategory::Internal);
+    assert_eq!(ImportError::from(unfinished).category(), UiErrorCategory::Internal);
 }
 
 /// A MusicBrainz timeout raised with `?` arrives at the terminal consumer as

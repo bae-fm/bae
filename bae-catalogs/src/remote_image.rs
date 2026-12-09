@@ -1,22 +1,27 @@
 //! The images catalogs serve: the covers they offer a release, the image sets
-//! behind each cover with its downscaled copies, and the bounded cache every
-//! surface reads those images through.
+//! behind each cover with its downscaled copies, and the download of an image
+//! from its host.
 
-use bae_util::task_failure::TaskFailed;
+use bae_util::content_type::ContentType;
 
 mod archive;
-mod cache;
-pub mod cached_rows;
 mod covers;
 mod fetch;
 
 pub use archive::{musicbrainz_gallery, musicbrainz_group_gallery};
-pub use cache::{RemoteImage, RemoteImageCache};
 pub use covers::{musicbrainz_album_cover, musicbrainz_release_cover, push_unique_cover};
 pub use covers::{
     offered_covers, preferred_cover, CoverImageType, CoverLabel, CoverStanding, DownscaledCopy,
     RemoteCover, RemoteImageSet, ARCHIVE,
 };
+pub use fetch::{send_image_request, ImageResponse};
+
+/// One decoded provider image's original bytes and detected content type.
+#[derive(Debug, Clone, PartialEq)]
+pub struct RemoteImage {
+    pub bytes: Vec<u8>,
+    pub content_type: ContentType,
+}
 
 /// Why a catalog's image or an archive gallery could not be read.
 #[derive(thiserror::Error)]
@@ -48,17 +53,6 @@ pub enum RemoteImageError {
     /// person picked an address nothing had said holds an image.
     #[error("no image is served at {url}")]
     NoImage { url: String },
-
-    /// The blocking task that reads or writes the disk cache did not report
-    /// back: it panicked, a bug the cache has already reported, or the
-    /// runtime is shutting down under it.
-    #[error("{0}")]
-    CacheTask(TaskFailed),
-
-    /// The library's database failed to read or write the cache's row for
-    /// an address.
-    #[error("the image cache's table failed: {0}")]
-    CacheStore(bae_store::DbError),
 }
 
 impl std::fmt::Debug for RemoteImageError {

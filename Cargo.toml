@@ -8,6 +8,7 @@ members = [
     "bae-catalogs",
     "bae-cast",
     "bae-library",
+    "bae-local-cache",
     "bae-members",
     "bae-pictures",
     "bae-sync-status",
@@ -105,6 +106,7 @@ bae-audio = { path = "bae-audio" }
 bae-cast = { path = "bae-cast" }
 bae-catalogs = { path = "bae-catalogs" }
 bae-library = { path = "bae-library" }
+bae-local-cache = { path = "bae-local-cache" }
 bae-members = { path = "bae-members" }
 bae-pictures = { path = "bae-pictures" }
 bae-sync-status = { path = "bae-sync-status" }

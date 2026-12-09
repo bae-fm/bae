@@ -13,7 +13,6 @@ mod orientation;
 mod origin;
 #[cfg(libvips)]
 mod source;
-pub mod tile_cache;
 pub mod tiles;
 mod turn;
 #[cfg(libvips)]
@@ -26,11 +25,6 @@ pub use flights::{FlightError, Flights};
 pub use gate::Volumes;
 pub use origin::{HeldOrigin, PictureOrigin};
 pub use turn::AskedTurn;
-
-include!(concat!(env!("OUT_DIR"), "/schema.rs"));
-
-#[cfg(all(test, libvips))]
-const TEST_SCHEMA: bae_store::Schema = bae_store::Schema::new(&[SCHEMA_PARTS]);
 
 /// Asks whether the job that holds it should stop: what a reader checks before
 /// each read of the original.

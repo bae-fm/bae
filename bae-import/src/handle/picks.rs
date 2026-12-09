@@ -377,7 +377,7 @@ pub(crate) enum CoverFetchFailure {
     /// The fetch from the catalog that offered the cover failed.
     Fetch {
         source: bae_catalogs::catalog::Catalog,
-        error: bae_catalogs::remote_image::RemoteImageError,
+        error: bae_local_cache::images::ImageCacheError,
     },
     /// The write of the fetch's step to its apply's row failed.
     StepRow(bae_store::DbError),

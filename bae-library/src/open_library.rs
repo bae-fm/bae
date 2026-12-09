@@ -67,14 +67,14 @@ struct Parts {
     /// The library's tile cache, which the viewer's pictures from outside
     /// the library are cut and read through.
     #[cfg(desktop)]
-    tiles: bae_pictures::tile_cache::PictureTiles,
+    tiles: bae_local_cache::tiles::PictureTiles,
     /// The providers a person's page asks the catalogs through. A phone's
     /// page asks MusicBrainz, Wikidata and Wikipedia, and no Discogs: it
     /// stores no key.
     #[cfg(not(desktop))]
     providers: bae_catalogs::providers::Providers,
     /// Where a person's page fetches the picture a source shows, to keep it.
-    remote_images: bae_catalogs::remote_image::RemoteImageCache,
+    remote_images: bae_local_cache::images::RemoteImageCache,
 }
 
 impl Drop for Parts {
@@ -125,9 +125,9 @@ impl OpenLibrary {
         #[cfg(desktop)] identification: IdentificationHandle,
         #[cfg(desktop)] release_editor: bae_import::ReleaseEditor,
         #[cfg(desktop)] catalogs: bae_import::CatalogSessions,
-        #[cfg(desktop)] tiles: bae_pictures::tile_cache::PictureTiles,
+        #[cfg(desktop)] tiles: bae_local_cache::tiles::PictureTiles,
         #[cfg(not(desktop))] providers: bae_catalogs::providers::Providers,
-        remote_images: bae_catalogs::remote_image::RemoteImageCache,
+        remote_images: bae_local_cache::images::RemoteImageCache,
     ) -> Self {
         OpenLibrary {
             parts: Arc::new(Parts {
@@ -234,7 +234,7 @@ impl OpenLibrary {
     }
 
     #[cfg(desktop)]
-    pub fn tiles(&self) -> &bae_pictures::tile_cache::PictureTiles {
+    pub fn tiles(&self) -> &bae_local_cache::tiles::PictureTiles {
         &self.parts.tiles
     }
 
@@ -243,7 +243,7 @@ impl OpenLibrary {
         &self.parts.providers
     }
 
-    pub fn remote_images(&self) -> &bae_catalogs::remote_image::RemoteImageCache {
+    pub fn remote_images(&self) -> &bae_local_cache::images::RemoteImageCache {
         &self.parts.remote_images
     }
 

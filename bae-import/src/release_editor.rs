@@ -59,7 +59,7 @@ pub struct ReleaseEditor {
     /// with.
     catalogs: CatalogSessions,
     /// Where a person's picture a save fills them with is fetched.
-    remote_images: bae_catalogs::remote_image::RemoteImageCache,
+    remote_images: bae_local_cache::images::RemoteImageCache,
     /// The installation's budget of open files, which a save's reads of the
     /// release's files take their places from.
     files: coven::FileBudget,
@@ -80,7 +80,7 @@ impl ReleaseEditor {
         import_tables: tables::ImportTables,
         release_reads: ReleaseReads,
         catalogs: CatalogSessions,
-        remote_images: bae_catalogs::remote_image::RemoteImageCache,
+        remote_images: bae_local_cache::images::RemoteImageCache,
         files: coven::FileBudget,
         diagnostics: bae_diagnostics::Diagnostics,
         runtime_handle: tokio::runtime::Handle,

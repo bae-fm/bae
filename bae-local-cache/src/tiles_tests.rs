@@ -46,10 +46,9 @@ fn opener(
     }
 }
 
-/// How many rows `cached_tiles` holds, and the sum of their bytes.
+/// How many rows the cache holds of the tiles kind, and the sum of their bytes.
 async fn held(store: &Store) -> (u64, u64) {
-    let held = store.read_row(HeldTilesParams {}).await.unwrap();
-    (held.rows, held.bytes)
+    entries::held(store, Kind::Tiles).await
 }
 
 #[tokio::test(flavor = "multi_thread")]
