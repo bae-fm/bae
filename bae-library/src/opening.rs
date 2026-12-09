@@ -672,11 +672,13 @@ fn open_library(
                 #[cfg(desktop)]
                 preferences,
                 records.clone(),
+                #[cfg(any(test, feature = "test-utils", debug_assertions))]
                 profiles.clone(),
                 sync_status.clone(),
                 closing.clone(),
                 app_dir.clone(),
                 Arc::clone(&clock),
+                #[cfg(any(test, feature = "test-utils", debug_assertions))]
                 ids.clone(),
                 files.clone(),
                 diagnostics.clone(),

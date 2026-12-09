@@ -576,7 +576,7 @@ task_types = [
     # A guard that stops one save or one setup call's work when its call is
     # dropped, and one pin's transfer.
     "bae_transfers::transfers::save_encoder::CancelSaveOnDrop",
-    "bae_library::manager::sync::CancelSetupOnDrop",
+    "bae_sync_status::sync_status::setup_calls::CancelSetupOnDrop",
     # One standing call on an open library, which holds the library's session
     # open while the call runs, its close waiting for it.
     "bae_bridge::host::library_sessions::RunningCall",
@@ -675,6 +675,9 @@ task_types = [
     "OpenLibrary::profiles",
     "OpenLibrary::membership",
     "OpenLibrary::sync_status",
+    "OpenLibrary::preferences",
+    "OpenLibrary::ids",
+    "OpenLibrary::diagnostics",
     "OpenLibrary::secrets",
     "OpenLibrary::files",
     "OpenLibrary::track_streams",

@@ -8,11 +8,11 @@ impl LibraryManager {
     pub(crate) fn new(
         store: Store,
         records: bae_records::Records,
-        profiles: bae_members::Profiles,
+        #[cfg(any(test, feature = "test-utils", debug_assertions))] profiles: bae_members::Profiles,
         sync_status: SyncStatus,
         app_dir: bae_app_dir::AppDir,
-        clock: ClockRef,
-        ids: IdSourceRef,
+        #[cfg(any(test, feature = "test-utils", debug_assertions))] clock: ClockRef,
+        #[cfg(any(test, feature = "test-utils", debug_assertions))] ids: IdSourceRef,
         files: coven::FileBudget,
         diagnostics: Diagnostics,
         runtime_handle: tokio::runtime::Handle,
@@ -30,13 +30,16 @@ impl LibraryManager {
             closing,
             store,
             records,
+            #[cfg(any(test, feature = "test-utils", debug_assertions))]
             profiles,
             sync_status,
             app_dir,
             tiles,
             #[cfg(desktop)]
             remote_images,
+            #[cfg(any(test, feature = "test-utils", debug_assertions))]
             clock,
+            #[cfg(any(test, feature = "test-utils", debug_assertions))]
             ids,
             files,
             diagnostics,

@@ -20,12 +20,12 @@ pub async fn open_library_manager(
     store: Store,
     #[cfg(desktop)] preferences: bae_preferences::PreferencesRow,
     records: bae_records::Records,
-    profiles: bae_members::Profiles,
+    #[cfg(any(test, feature = "test-utils", debug_assertions))] profiles: bae_members::Profiles,
     sync_status: SyncStatus,
     closing: CancellationToken,
     app_dir: bae_app_dir::AppDir,
     clock: ClockRef,
-    ids: IdSourceRef,
+    #[cfg(any(test, feature = "test-utils", debug_assertions))] ids: IdSourceRef,
     files: coven::FileBudget,
     diagnostics: Diagnostics,
     runtime_handle: tokio::runtime::Handle,
@@ -48,10 +48,13 @@ pub async fn open_library_manager(
     let manager = LibraryManager::new(
         store,
         records,
+        #[cfg(any(test, feature = "test-utils", debug_assertions))]
         profiles,
         sync_status,
         app_dir,
+        #[cfg(any(test, feature = "test-utils", debug_assertions))]
         clock,
+        #[cfg(any(test, feature = "test-utils", debug_assertions))]
         ids,
         files,
         diagnostics,

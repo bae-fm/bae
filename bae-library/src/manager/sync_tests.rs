@@ -706,7 +706,10 @@ mod sign_in {
         let presenter = Arc::new(RecordingPresenter::default());
         let (manager, _storage, _temp) = manager_signing_in_with(presenter.clone()).await;
 
-        manager.sign_in(coven::CloudProvider::Dropbox).await.expect_err("the presenter cancels");
+        bae_sync_status::SyncStatus::new(manager.store.clone())
+            .sign_in(coven::CloudProvider::Dropbox)
+            .await
+            .expect_err("the presenter cancels");
 
         let presented = presenter.presented.lock().unwrap().clone();
         assert_eq!(presented.len(), 1);
@@ -735,10 +738,12 @@ mod sign_in {
             .await
             .unwrap();
 
-        let error = manager
-            .sign_in_again(&|_| ())
-            .await
-            .expect_err("an S3 library takes a new access key instead");
+        let error = LibraryError::from(
+            bae_sync_status::SyncStatus::new(manager.store.clone())
+                .sign_in_again(&|_| ())
+                .await
+                .expect_err("an S3 library takes a new access key instead"),
+        );
 
         assert!(matches!(error, LibraryError::Internal(_)), "{error}");
         assert!(presenter.presented.lock().unwrap().is_empty());

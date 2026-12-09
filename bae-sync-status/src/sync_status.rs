@@ -9,10 +9,15 @@ use bae_store::{DbError, Store};
 
 mod copy_reset_notice;
 pub mod fragments;
+mod setup_calls;
 mod start_failure;
 mod status_query;
 mod storage_setup;
 pub use copy_reset_notice::CopyResetNotice;
+pub use setup_calls::{
+    s3_location, storage_setup_finishing, storage_setup_share, AccessKeyOutcome, S3ConfigData,
+    SetupCallError,
+};
 pub use start_failure::StartFailureRecordError;
 pub use status_query::{subscribe_sync_status, sync_status_on};
 pub use storage_setup::{SetupDismissError, StorageSetupState};
@@ -21,7 +26,7 @@ pub use storage_setup::{SetupDismissError, StorageSetupState};
 #[derive(Clone)]
 pub struct SyncStatus {
     /// The store every read and write of the sync status runs through.
-    pub(crate) store: Store,
+    store: Store,
 }
 
 impl std::fmt::Debug for SyncStatus {

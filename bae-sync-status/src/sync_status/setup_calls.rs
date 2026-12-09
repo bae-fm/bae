@@ -4,7 +4,7 @@
 
 use bae_store::{DbError, StorageSetupSteps};
 
-use crate::SyncStatus;
+use super::SyncStatus;
 
 /// Whether a storage setup running `step` is past its point of no return:
 /// creating the library in storage, or recording changed access. From there

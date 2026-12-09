@@ -7,13 +7,10 @@ mod pending_item;
 pub use pending_item::{FileProblem, PendingItem, PendingSubjectName, PendingWait};
 pub mod sync_status;
 pub use sync_status::{
-    copy_behind, subscribe_sync_status, sync_status_on, CopyResetNotice, SetupDismissError,
-    StorageSetupState, SyncRetryOutcome, SyncStatus, SyncStatusSnapshot,
-};
-mod setup_calls;
-pub use setup_calls::{
-    s3_location, storage_setup_finishing, storage_setup_share, AccessKeyOutcome, S3ConfigData,
-    SetupCallError,
+    copy_behind, s3_location, storage_setup_finishing, storage_setup_share, subscribe_sync_status,
+    sync_status_on, AccessKeyOutcome, CopyResetNotice, S3ConfigData, SetupCallError,
+    SetupDismissError, StorageSetupState, SyncRetryOutcome, SyncStatus,
+    SyncStatusSnapshot,
 };
 mod sync_shown;
 pub use sync_shown::{SyncCauseLine, SyncFix, SyncShown, SyncStatusWord, SyncTone};

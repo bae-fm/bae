@@ -25,7 +25,9 @@ use bae_records::{NewCover, NewCoverPicture};
 use bae_store::Store;
 use bae_sync_status::SyncStatus;
 use bae_util::task_failure::{Bug, TaskFailed};
+#[cfg(any(test, feature = "test-utils", debug_assertions))]
 use coven::ClockRef;
+#[cfg(any(test, feature = "test-utils", debug_assertions))]
 use coven::IdSourceRef;
 
 mod service;
@@ -692,13 +694,16 @@ pub enum CoverSelection {
 pub struct LibraryManager {
     store: Store,
     records: bae_records::Records,
+    #[cfg(any(test, feature = "test-utils", debug_assertions))]
     profiles: bae_members::Profiles,
     sync_status: SyncStatus,
     /// The app directory this library is registered under: where renaming
     /// another library finds it, where the active-library pointer is written,
     /// and where forgetting this library removes it from.
     app_dir: bae_app_dir::AppDir,
+    #[cfg(any(test, feature = "test-utils", debug_assertions))]
     clock: ClockRef,
+    #[cfg(any(test, feature = "test-utils", debug_assertions))]
     ids: IdSourceRef,
     /// The installation's budget of open files, which every read of the
     /// person's files the manager makes takes its places from.
