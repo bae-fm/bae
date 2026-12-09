@@ -76,6 +76,8 @@ struct LibrarySidePaneSpringTests {
                 "no card of the middle sample can move 24 points clear of the rest"
             )
             let moved = RecordedChange(
+                input: slide.input,
+                windowRoots: slide.windowRoots,
                 before: slide.before,
                 sampleBefore: slide.sampleBefore.map {
                     Self.moving(key, in: $0, by: 24)
@@ -139,6 +141,8 @@ struct LibrarySidePaneSpringTests {
         )
         let cut = first.time - 0.05
         return RecordedChange(
+            input: change.input,
+            windowRoots: change.windowRoots,
             before: change.before,
             sampleBefore: change.samples.last { $0.time < cut },
             frames: frames,
