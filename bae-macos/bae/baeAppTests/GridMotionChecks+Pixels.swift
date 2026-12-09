@@ -362,13 +362,14 @@ extension GridMotionChecks {
         // The cards in view before the change: a card that comes into view
         // during it moves from where the old rows put it, off screen, and
         // is judged by its size alone.
+        guard let sampleBefore = change.sampleBefore else {
+            return [
+                "the recording holds no sample before the change, so no card's place can be judged"
+            ]
+        }
         let stood = Set(
-            change.sampleBefore.map { before in
-                Array(
-                    cards(before)
-                        .filter { before.visible.intersects($0.value) }.keys
-                )
-            } ?? []
+            cards(sampleBefore)
+                .filter { sampleBefore.visible.intersects($0.value) }.keys
         )
         return pictureProblems(change) { sample, pixels in
             coverProblems(
