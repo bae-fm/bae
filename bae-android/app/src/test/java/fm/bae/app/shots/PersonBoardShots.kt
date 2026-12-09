@@ -2,6 +2,7 @@ package fm.bae.app.shots
 
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
@@ -77,7 +78,7 @@ class PersonBoardShots : BaeBoardShot() {
                 onBack = {},
                 backLabel = stringResource(back),
                 nowPlayingBar = { Bar(playingGlassWeather) },
-                barSubject = BarSubject(person.head.name, BarPicture.Round(person.head.picture)),
+                barSubject = rememberUpdatedState(BarSubject(person.head.name, BarPicture.Round(person.head.picture))),
                 listState = state,
                 actions = { ArtistOptionsMenu(onEdit = {}, onMerge = {}) },
             ) {

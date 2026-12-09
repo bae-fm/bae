@@ -87,7 +87,7 @@ internal fun PlaylistScreen(
         onBack = onBack,
         backLabel = backLabel,
         nowPlayingBar = { AndroidNowPlayingBarContainer(session = session) },
-        barSubject = head?.summary?.barSubject(),
+        barSubject = rememberUpdatedState(head?.summary?.barSubject()),
         actions = { if (head != null) PlaylistBarMenu(session, head.summary, deletion) { editing = true } },
         modifier = modifier.countsLayout("PlaylistScreen"),
     ) { listState ->

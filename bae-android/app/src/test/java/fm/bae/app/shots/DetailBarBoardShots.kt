@@ -4,6 +4,7 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.res.stringResource
@@ -123,7 +124,7 @@ class DetailBarBoardShots : BaeBoardShot() {
                     onBack = {},
                     backLabel = stringResource(R.string.back_to_library),
                     nowPlayingBar = { Bar(playingLowTideHours) },
-                    barSubject = BarSubject(title, BarPicture.Cover(cover)),
+                    barSubject = rememberUpdatedState(BarSubject(title, BarPicture.Cover(cover))),
                     listState = state,
                 ) {
                     WorkDetailContent(
@@ -205,7 +206,7 @@ class DetailBarBoardShots : BaeBoardShot() {
                     onBack = {},
                     backLabel = stringResource(R.string.back_to_library),
                     nowPlayingBar = { Bar(bar) },
-                    barSubject = summary.barSubject(),
+                    barSubject = rememberUpdatedState(summary.barSubject()),
                     listState = state,
                     actions = { PlaylistOptionsMenu(onShuffle = {}, owner = PlaylistOwnerActions(onEdit = {}, onDelete = {})) },
                 ) {

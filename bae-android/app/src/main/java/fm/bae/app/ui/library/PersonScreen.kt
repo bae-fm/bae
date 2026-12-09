@@ -9,6 +9,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalConfiguration
@@ -90,7 +91,7 @@ internal fun PersonScreen(
         onBack = onBack,
         backLabel = backLabel,
         nowPlayingBar = { AndroidNowPlayingBarContainer(session = session) },
-        barSubject = head?.let { BarSubject(it.name, BarPicture.Round(it.picture)) },
+        barSubject = rememberUpdatedState(head?.let { BarSubject(it.name, BarPicture.Round(it.picture)) }),
         actions = {
             if (head != null) {
                 ArtistOptionsMenu(

@@ -8,6 +8,7 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.lazy.LazyListState
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.State
 import androidx.compose.ui.Modifier
 import fm.bae.app.ui.components.AndroidTopBar
 import fm.bae.app.ui.work.countsLayout
@@ -17,7 +18,8 @@ import fm.bae.app.ui.work.countsLayout
  * [actions] at the end and, when it has a [barSubject], its subject's picture and name in the bar as the header, the
  * first item of the list that [listState] scrolls, goes under it. The bar takes a tint once the list has scrolled.
  * The [content] fills the height between the bar and the [nowPlayingBar] and carries its own padding; it scrolls
- * with the [listState] it is given.
+ * with the [listState] it is given. The [barSubject] is a state because the subject arrives once the page's head
+ * answers: the title reads it, so the arrival recomposes the title alone, not this screen or its bar.
  */
 @Composable
 internal fun AndroidDetailScreen(
@@ -25,7 +27,7 @@ internal fun AndroidDetailScreen(
     backLabel: String,
     nowPlayingBar: @Composable () -> Unit,
     modifier: Modifier = Modifier.fillMaxSize(),
-    barSubject: BarSubject? = null,
+    barSubject: State<BarSubject?>? = null,
     listState: LazyListState = rememberLazyListState(),
     actions: @Composable RowScope.() -> Unit = {},
     content: @Composable ColumnScope.(LazyListState) -> Unit,
@@ -34,7 +36,7 @@ internal fun AndroidDetailScreen(
         AndroidTopBar(
             onBack = onBack,
             backLabel = backLabel,
-            titleContent = barSubject?.let { subject -> { BarSubjectTitle(subject, rememberHeaderGone(listState)) } },
+            titleContent = barSubject?.let { subject -> { BarSubjectSlot(subject, listState) } },
             tinted = { listState.canScrollBackward },
             actions = actions,
         )

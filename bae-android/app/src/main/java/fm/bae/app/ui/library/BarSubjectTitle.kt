@@ -70,6 +70,15 @@ internal fun BridgePlaylistSummary.barSubject(): BarSubject =
             },
     )
 
+/** The bar's title for the [subject] the state names, nothing while it names none. Only this reads the state. */
+@Composable
+internal fun BarSubjectSlot(
+    subject: State<BarSubject?>,
+    listState: LazyListState,
+) {
+    subject.value?.let { BarSubjectTitle(it, rememberHeaderGone(listState)) }
+}
+
 /**
  * The subject's small picture and name in the bar, at a strength in step with how much of the header is gone: none
  * while the header shows whole, full once the header's picture and name are wholly gone. A subject with no picture

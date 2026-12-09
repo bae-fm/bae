@@ -5,6 +5,7 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.lazy.LazyListState
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.test.SemanticsMatcher
@@ -81,7 +82,7 @@ class DetailBarTitleTest {
                         onBack = {},
                         backLabel = "Back",
                         nowPlayingBar = {},
-                        barSubject = subject,
+                        barSubject = rememberUpdatedState(subject),
                     ) { state ->
                         Box(modifier = Modifier.weight(1f).fillMaxWidth()) { page(state) }
                     }

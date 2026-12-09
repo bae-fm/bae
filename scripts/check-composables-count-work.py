@@ -42,6 +42,7 @@ NO_NODE = "it runs effects and emits no node"
 CONTENT = "it emits the content its caller passes it, with no node of its own"
 DIALOGS = "it shows dialogs, each in a window of its own, and each dialog counts its own node"
 SEVERAL = "it emits several nodes into its caller's layout"
+TITLE = "it emits the bar's title once its subject arrives, and the title counts its own node"
 
 # Each composable, by file and name, that counts its composition alone, with
 # why it has no single root node whose layout the modifier could count.
@@ -71,6 +72,7 @@ COMPOSITION_ONLY = {
     "ui/settings/MembersDialogs.kt:MembersDialogsShown": DIALOGS,
     "ui/settings/PeoplePages.kt:YouDialogs": DIALOGS,
     "ui/settings/SyncScreen.kt:SyncDialogs": DIALOGS,
+    "ui/library/BarSubjectTitle.kt:BarSubjectSlot": TITLE,
     "ui/albumdetail/AlbumDetailScreen.kt:AlbumPageOverlays": SEVERAL,
     "ui/albumdetail/AlbumOptionsMenu.kt:AlbumMenuItems": SEVERAL,
     "ui/albumdetail/AlbumOptionsMenu.kt:RatingMenuItems": SEVERAL,

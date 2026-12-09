@@ -13,6 +13,7 @@ import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
@@ -131,7 +132,8 @@ internal fun AlbumDetailScreen(
         onBack = onBack,
         backLabel = backLabel,
         nowPlayingBar = { AndroidNowPlayingBarContainer(session = session) },
-        barSubject = detail?.let { BarSubject(it.album.title, BarPicture.Cover(it.shownRelease.cover)) },
+        barSubject =
+            rememberUpdatedState(detail?.let { BarSubject(it.album.title, BarPicture.Cover(it.shownRelease.cover)) }),
         actions = {
             if (loaded != null) {
                 AlbumBarActions(

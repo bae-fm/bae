@@ -8,6 +8,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
@@ -46,7 +47,10 @@ internal fun WorkDetailScreen(
         onBack = onBack,
         backLabel = backLabel,
         nowPlayingBar = { AndroidNowPlayingBarContainer(session = session) },
-        barSubject = query.answer?.let { BarSubject(it.work.title, BarPicture.Cover(it.work.representativeCover)) },
+        barSubject =
+            rememberUpdatedState(
+                query.answer?.let { BarSubject(it.work.title, BarPicture.Cover(it.work.representativeCover)) },
+            ),
         modifier = modifier.countsLayout("WorkDetailScreen"),
     ) { listState ->
         DetailAnswer(

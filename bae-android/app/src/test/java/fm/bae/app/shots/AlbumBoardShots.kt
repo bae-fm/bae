@@ -9,6 +9,7 @@ import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
@@ -344,7 +345,7 @@ internal fun AlbumPageContent(
             onBack = {},
             backLabel = stringResource(R.string.back_to_library),
             nowPlayingBar = { Bar(bar) },
-            barSubject = barSubject,
+            barSubject = rememberUpdatedState(barSubject),
             listState = state,
             actions = actions,
         ) {

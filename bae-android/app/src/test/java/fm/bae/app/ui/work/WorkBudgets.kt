@@ -131,9 +131,6 @@ object WorkBudgets {
     private const val SHOWS_NOTHING = "emits a node only while it has something to show, and shows nothing as the detail opens"
     private const val MEASURED_OVER_DEFAULT = "the count measured as the detail opens; no reason for work over the default is known"
 
-    private const val BAR_SUBJECT_ARRIVES =
-        "runs again when the page's head answers and the bar's title appears, which the first run, the placeholder, lacks"
-
     private val noRootNode: List<NoRootNode> =
         Interaction.OPEN_ALBUM_DETAIL.let { open ->
             listOf(
@@ -144,6 +141,7 @@ object WorkBudgets {
                 NoRootNode("AndroidMenu", open, 7, "a closed menu emits no node"),
                 NoRootNode("AndroidNowPlayingBarContainer", open, 1, SHOWS_NOTHING),
                 NoRootNode("PageDeletionShown", open, 1, SHOWS_NOTHING),
+                NoRootNode("BarSubjectSlot", open, 2, "emits the bar's title once the page's head answers, and none before"),
                 NoRootNode("ReleaseUnpinShown", open, 1, SHOWS_NOTHING),
                 NoRootNode("TrackPlaylistAddShown", open, 1, SHOWS_NOTHING),
                 NoRootNode("androidMenuColor", open, 7, RETURNS_A_VALUE),
@@ -180,9 +178,7 @@ object WorkBudgets {
                 Exception("AlbumDetailScreen", open, Work.COMPOSITIONS, 3, MEASURED_OVER_DEFAULT),
                 Exception("AlbumOptionsMenu", open, Work.COMPOSITIONS, 2, MEASURED_OVER_DEFAULT),
                 Exception("AlbumPageBody", open, Work.COMPOSITIONS, 3, MEASURED_OVER_DEFAULT),
-                Exception("AndroidDetailScreen", open, Work.COMPOSITIONS, 2, BAR_SUBJECT_ARRIVES),
                 Exception("AndroidIconButton", open, Work.COMPOSITIONS, 4, MEASURED_OVER_DEFAULT),
-                Exception("AndroidTopBar", open, Work.COMPOSITIONS, 2, BAR_SUBJECT_ARRIVES),
                 Exception("AndroidTrackRow", open, Work.COMPOSITIONS, 12, MEASURED_OVER_DEFAULT),
                 Exception("TransferLinesBlock", open, Work.COMPOSITIONS, 2, MEASURED_OVER_DEFAULT),
             )
