@@ -263,7 +263,16 @@ extension GridMotionChecks {
         _ problems: (MotionRecording.Sample, MotionRecording.Pixels) ->
             [String]?
     ) -> String {
-        let counts = samples.map { problems($0, pixels)?.count }
+        // Only the samples near those the picture may show: all of them
+        // is a pass over the whole recording for each picture.
+        let near =
+            max(
+                0,
+                may.lowerBound - 8
+            )...min(samples.count - 1, may.upperBound + 8)
+        let counts = samples.indices.map {
+            near.contains($0) ? problems(samples[$0], pixels)?.count : nil
+        }
         let times = { (index: Int) in
             String(format: "%.3f", samples[index].time)
         }
