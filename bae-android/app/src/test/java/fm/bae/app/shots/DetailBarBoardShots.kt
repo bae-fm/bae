@@ -113,6 +113,7 @@ class DetailBarBoardShots : BaeBoardShot() {
                         Recording("III. Flood", "Northlight String Quartet", "Blue Room Sessions", 482),
                         Recording("I. Ebb", "Harbor Bells Ensemble", "Glass Harbor", 425),
                         Recording("II. Slack Water", "Harbor Bells Ensemble", "Glass Harbor", 411),
+                        Recording("III. Flood", "Harbor Bells Ensemble", "Glass Harbor", 467),
                     ).map { recording ->
                         BridgeListedTrack(
                             trackId = "${recording.artist} ${recording.part}",
@@ -131,7 +132,7 @@ class DetailBarBoardShots : BaeBoardShot() {
                     },
                 childWorkCount = 3uL,
                 releaseCount = 2uL,
-                trackCount = 5uL,
+                trackCount = 6uL,
             )
         Covers {
             ScreenScene {
