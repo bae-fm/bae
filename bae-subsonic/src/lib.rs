@@ -37,7 +37,7 @@ mod status;
 
 pub use auth::token;
 pub use controller::SubsonicServerController;
-pub use network::{machine_addresses, AddressChanges, NetworkAddress, NetworkLister};
+pub use network::{machine_addresses, AddressChanges};
 pub use status::{
     NetworkChoice, NotRunning, NotRunningTone, ServedAddress, SubsonicStatus, SubsonicView,
     SubsonicWatch,
