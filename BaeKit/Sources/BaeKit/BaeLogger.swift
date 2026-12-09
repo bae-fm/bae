@@ -39,13 +39,19 @@ public struct BaeLogger: Sendable {
 /// app, which every logger appends every message to, at every level; nil when
 /// the launch names none. The unified log keeps no debug messages and a CI job
 /// log shows none of the app's, so the test reads this file back and prints it
-/// when it fails. The first message a logger logs opens the file, once for the
+/// when it fails. A relative path names a file in the process's temporary
+/// folder, which a sandboxed app can write, as the iPhone app's hosted tests
+/// name theirs. The first message a logger logs opens the file, once for the
 /// process; the app stops when it cannot open it, since the test would then
 /// read no log.
 private let launchLogFile: LogFile? = {
     guard
-        let path = ProcessInfo.processInfo.environment["BAE_UI_TESTING_LOG"]
+        let named = ProcessInfo.processInfo.environment["BAE_UI_TESTING_LOG"]
     else { return nil }
+    let path =
+        named.hasPrefix("/")
+        ? named
+        : FileManager.default.temporaryDirectory.appending(path: named).path
     guard let file = LogFile(path: path) else {
         preconditionFailure("cannot open the UI test log at \(path)")
     }

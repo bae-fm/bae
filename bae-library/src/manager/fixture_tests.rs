@@ -356,6 +356,34 @@ fn a_fixture_album_reads_its_tracks_or_its_discs() {
     ));
 }
 
+/// A relative path in a fixture file names a file in that file's folder,
+/// and an absolute one stays as it is.
+#[test]
+fn a_fixture_reads_its_relative_paths_in_its_own_folder() {
+    let folder = TestFolder::new();
+    let elsewhere = folder.join("elsewhere/front.jpg");
+    let json = format!(
+        r#"{{"albums": [{{"title": "Album Title", "artists": ["Artist Name"], "tracks": [],
+        "cover": "front.jpg"}}, {{"title": "Other Title", "artists": ["Artist Name"],
+        "tracks": [], "cover": "{}"}}], "watched_folders": [], "playlists": [],
+        "playing": {{"title": "Playing Title", "artists": ["Artist Name"], "track": 1,
+        "position_ms": 0, "track_files": [{{"title": "One", "file": "audio/01.wav"}}]}}}}"#,
+        elsewhere.display()
+    );
+    let path = folder.write("fixture/library.json", json);
+
+    let fixture = crate::LibraryFixture::read(&path).unwrap();
+
+    let covers: Vec<_> = fixture.albums.iter().map(|album| album.cover.clone().unwrap()).collect();
+    assert_eq!(covers, [folder.join("fixture/front.jpg"), elsewhere]);
+    let Some(crate::FixturePlayingAudio::TrackFiles(tracks)) =
+        fixture.playing.map(|playing| playing.audio)
+    else {
+        panic!("the fixture plays track files");
+    };
+    assert_eq!(tracks[0].file, folder.join("fixture/audio/01.wav"));
+}
+
 /// A fixture candidate in `state`, its folder named `folder`, of two tracks.
 fn fixture_candidate(folder: &str, state: crate::FixtureCandidateState) -> crate::FixtureCandidate {
     crate::FixtureCandidate {

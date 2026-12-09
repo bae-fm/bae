@@ -6,8 +6,8 @@ import XCTest
 @testable import bae
 
 /// The started bae, which a run of these tests is hosted in: the library its
-/// launch opened on the run's fixture (bae-ios/test.sh writes it), and what
-/// the app's root view installs for the screens it shows.
+/// launch opened on the run's fixture (bae-ios/hosted-tests-library.py), and
+/// what the app's root view installs for the screens it shows.
 @MainActor
 enum HostedApp {
     /// What the started app shows, which its delegate made as it launched.

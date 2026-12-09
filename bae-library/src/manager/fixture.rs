@@ -123,6 +123,9 @@ pub enum LibraryFixtureError {
 }
 
 impl LibraryFixture {
+    /// The fixture in the file at `path`. A relative path the fixture names
+    /// names a file in that file's folder, so a fixture can travel with its
+    /// files, as the iOS hosted tests' fixture does inside their bundle.
     #[expect(
         clippy::disallowed_methods,
         reason = "file system: a debug UI test's fixture files, which no library holds"
@@ -130,8 +133,32 @@ impl LibraryFixture {
     pub fn read(path: &std::path::Path) -> Result<Self, LibraryFixtureError> {
         let bytes = std::fs::read(path)
             .map_err(|source| LibraryFixtureError::Read { path: path.to_path_buf(), source })?;
-        serde_json::from_slice(&bytes)
-            .map_err(|source| LibraryFixtureError::Parse { path: path.to_path_buf(), source })
+        let mut fixture: Self = serde_json::from_slice(&bytes)
+            .map_err(|source| LibraryFixtureError::Parse { path: path.to_path_buf(), source })?;
+        // A file that read has a folder, the empty one for a bare name.
+        fixture.place_files_in(path.parent().expect("a file that read is in a folder"));
+        Ok(fixture)
+    }
+
+    /// Names each file a relative path of the fixture names in `folder`;
+    /// an absolute path stays as it is.
+    fn place_files_in(&mut self, folder: &std::path::Path) {
+        for album in &mut self.albums {
+            if let Some(cover) = &mut album.cover {
+                *cover = folder.join(&*cover);
+            }
+        }
+        if let Some(playing) = &mut self.playing {
+            match &mut playing.audio {
+                #[cfg(desktop)]
+                FixturePlayingAudio::CueSheet(sheet) => *sheet = folder.join(&*sheet),
+                FixturePlayingAudio::TrackFiles(tracks) => {
+                    for track in tracks {
+                        track.file = folder.join(&track.file);
+                    }
+                }
+            }
+        }
     }
 }
 

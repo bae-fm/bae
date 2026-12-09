@@ -29,11 +29,16 @@ enum AppRuntime {
     }
 
     /// The JSON file naming the state a UI test opens the app on, which
-    /// bae-library's `LibraryFixture` reads.
+    /// bae-library's `LibraryFixture` reads. A relative path names a file
+    /// in the app's bundle, which a sandboxed app can read: the hosted
+    /// tests' bundle, which the app's bundle holds, carries its own fixture
+    /// (bae-ios/bae/project.yml).
     static func libraryFixtureForUITesting(
         environment: [String: String]
     ) -> String? {
-        environment["BAE_UI_TESTING_LIBRARY_FIXTURE"]
+        guard let path = environment["BAE_UI_TESTING_LIBRARY_FIXTURE"] else { return nil }
+        guard !path.hasPrefix("/") else { return path }
+        return Bundle.main.bundleURL.appending(path: path).path
     }
     #endif
 }

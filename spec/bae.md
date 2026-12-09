@@ -8038,6 +8038,15 @@ has delivered every change of the library's live queries. A hosted test performs
 interaction and waits for the app to settle, and then reads what it did. A
 release build counts nothing.
 
+### 11.8 The iOS app's hosted tests
+
+The iOS app's hosted tests run inside the app in the simulator, on a library
+that their bundle carries. The library names its audio files by paths relative
+to its own folder, and the app's bundle holds the tests' bundle, so the app
+reads the library inside its sandbox wherever it runs. The app logs the tests'
+run to a file in its own temporary folder, which it can write inside its
+sandbox.
+
 ---
 ## Appendix A. Schema
 

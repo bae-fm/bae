@@ -1,8 +1,8 @@
 import XCTest
 
 /// The playing album that the run's fixture opens the library on
-/// (bae-ios/test.sh): its tracks in order, paused at the start of the first,
-/// each 20 seconds of silence.
+/// (bae-ios/hosted-tests-library.py): its tracks in order, paused at the start
+/// of the first, each 20 seconds of silence.
 enum FixturePlaying {
     static let album = "Album Title"
     static let artist = "Playing Artist"
