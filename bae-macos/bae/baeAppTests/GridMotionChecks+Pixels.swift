@@ -185,13 +185,17 @@ extension GridMotionChecks {
             )
     }
 
-    /// `samples` with four more between each two, each as far along a
-    /// straight line from one to the next as its time is. The compositor
-    /// draws a moving card between two display frames, and a picture shows
-    /// the frame it was drawn at, up to two frames after the sample that read
+    /// `samples` with four more between each two, each as far along each
+    /// card's curve through the samples as its time is. The compositor draws
+    /// a moving card between two display frames, and a picture shows the
+    /// frame it was drawn at, up to two frames after the sample that read
     /// the layers, so a picture matches one of these samples, with every
-    /// card on the line at one time, and a card drawn at another place than
-    /// the others match no sample.
+    /// card on its curve at one time, and a card drawn at another place than
+    /// the others match no sample. A card's curve is a cubic through its two
+    /// samples around the time, with the slopes the samples next to them
+    /// give; a card that the earlier sample lacks, because the window had not
+    /// committed it yet, continues backwards along the slope of its first
+    /// two samples.
     static func refined(_ samples: [MotionRecording.Sample])
         -> [MotionRecording.Sample]
     {
@@ -199,47 +203,136 @@ extension GridMotionChecks {
         for (index, sample) in samples.enumerated() {
             all.append(sample)
             guard index + 1 < samples.count else { continue }
-            let next = samples[index + 1]
             for step in 1...4 {
-                all.append(interpolated(sample, next, Double(step) / 5))
+                all.append(
+                    interpolated(samples, after: index, Double(step) / 5)
+                )
             }
         }
         return all
     }
 
+    /// A card's frame at a time.
+    private typealias Fix = (time: Double, rect: CGRect)
+
+    private static func parts(_ rect: CGRect) -> [Double] {
+        [rect.minX, rect.minY, rect.width, rect.height]
+    }
+
+    private static func rect(_ parts: [Double]) -> CGRect {
+        CGRect(x: parts[0], y: parts[1], width: parts[2], height: parts[3])
+    }
+
+    /// The frame at `time` on the cubic through `from` and `to`, whose slopes
+    /// at the two are those of the line through the fix before `from` and
+    /// `to`, and through `from` and the fix beyond `to`; a missing fix gives
+    /// the slope of the line from `from` to `to`.
+    private static func hermite(
+        before: Fix?,
+        from: Fix,
+        to: Fix,
+        beyond: Fix?,
+        at time: Double
+    ) -> CGRect {
+        let span = to.time - from.time
+        let u = (time - from.time) / span
+        let h00 = 2 * u * u * u - 3 * u * u + 1
+        let h10 = u * u * u - 2 * u * u + u
+        let h01 = -2 * u * u * u + 3 * u * u
+        let h11 = u * u * u - u * u
+        let start = parts(from.rect)
+        let end = parts(to.rect)
+        return rect(
+            start.indices.map { part in
+                let secant = (end[part] - start[part]) / span
+                let entering =
+                    before.map {
+                        (end[part] - parts($0.rect)[part])
+                            / (to.time - $0.time)
+                    } ?? secant
+                let leaving =
+                    beyond.map {
+                        (parts($0.rect)[part] - start[part])
+                            / ($0.time - from.time)
+                    } ?? secant
+                return h00 * start[part] + h10 * span * entering
+                    + h01 * end[part] + h11 * span * leaving
+            }
+        )
+    }
+
+    /// The frame at `time`, before `to`, of a card that continues along the
+    /// line from `to` to `next`, backwards.
+    private static func backwards(to: Fix, next: Fix?, at time: Double)
+        -> CGRect
+    {
+        guard let next else { return to.rect }
+        let from = parts(to.rect)
+        let onward = parts(next.rect)
+        let back = (to.time - time) / (next.time - to.time)
+        return rect(
+            from.indices.map { from[$0] - (onward[$0] - from[$0]) * back }
+        )
+    }
+
+    /// The sample `share` of the way from `samples[index]` to the next.
     private static func interpolated(
-        _ a: MotionRecording.Sample,
-        _ b: MotionRecording.Sample,
+        _ samples: [MotionRecording.Sample],
+        after index: Int,
         _ share: Double
     ) -> MotionRecording.Sample {
-        func rect(_ x: CGRect, _ y: CGRect) -> CGRect {
+        let a = samples[index]
+        let b = samples[index + 1]
+        let before = index > 0 ? samples[index - 1] : nil
+        let beyond = index + 2 < samples.count ? samples[index + 2] : nil
+        let time = a.time + (b.time - a.time) * share
+        func line(_ x: Double, _ y: Double) -> Double { x + (y - x) * share }
+        func straight(_ x: CGRect, _ y: CGRect) -> CGRect {
             CGRect(
-                x: x.minX + (y.minX - x.minX) * share,
-                y: x.minY + (y.minY - x.minY) * share,
-                width: x.width + (y.width - x.width) * share,
-                height: x.height + (y.height - x.height) * share
+                x: line(x.minX, y.minX),
+                y: line(x.minY, y.minY),
+                width: line(x.width, y.width),
+                height: line(x.height, y.height)
             )
         }
+        func fix(_ sample: MotionRecording.Sample?, _ key: String) -> Fix? {
+            sample.flatMap { sample in
+                sample.slots[key].map { (sample.time, $0) }
+            }
+        }
+        func curve(_ key: String) -> CGRect? {
+            switch (fix(a, key), fix(b, key)) {
+            case (let from?, let to?):
+                return hermite(
+                    before: fix(before, key),
+                    from: from,
+                    to: to,
+                    beyond: fix(beyond, key),
+                    at: time
+                )
+            case (nil, let to?) where share >= 0.5:
+                return backwards(to: to, next: fix(beyond, key), at: time)
+            case (let from?, nil) where share < 0.5:
+                return from.rect
+            default:
+                return nil
+            }
+        }
         let near = share < 0.5 ? a : b
+        var slots: [String: CGRect] = [:]
+        for key in Set(a.slots.keys).union(b.slots.keys) {
+            slots[key] = curve(key)
+        }
         return MotionRecording.Sample(
-            time: a.time + (b.time - a.time) * share,
-            offset: a.offset + (b.offset - a.offset) * share,
+            time: time,
+            offset: line(a.offset, b.offset),
             motion: a.motion || b.motion,
-            visible: rect(a.visible, b.visible),
-            content: a.content + (b.content - a.content) * share,
+            visible: straight(a.visible, b.visible),
+            content: line(a.content, b.content),
             heading: a.heading.flatMap { x in
-                b.heading.map { rect(x, $0) }
+                b.heading.map { straight(x, $0) }
             },
-            slots: near.slots.merging(
-                a.slots.filter { b.slots[$0.key] != nil }
-                    .reduce(into: [:]) { lines, slot in
-                        lines[slot.key] = b.slots[slot.key]
-                            .map {
-                                rect(slot.value, $0)
-                            }
-                    },
-                uniquingKeysWith: { _, line in line }
-            ),
+            slots: slots,
             opacities: near.opacities,
             stack: near.stack
         )
@@ -340,19 +433,6 @@ extension GridMotionChecks {
             "the picture shows sample \(best.index) of \(samples.count) (at \(times(best.index))) best, with \(best.count) problems; it may show samples \(may.lowerBound) to \(may.upperBound) (at \(times(may.lowerBound)) to \(times(may.upperBound))), with \(mays)"
     }
 
-    /// The keys of the cards in view before the change, which the cover check
-    /// judges by place: a card that comes into view during the change moves
-    /// from where the old rows put it, off screen, and is judged by its size
-    /// alone. Nil when the recording holds no sample before the change.
-    static func cardsJudgedByPlace(_ change: RecordedChange) -> Set<String>? {
-        change.sampleBefore.map { before in
-            Set(
-                cards(before)
-                    .filter { before.visible.intersects($0.value) }.keys
-            )
-        }
-    }
-
     /// What the pictures of a change show of the covers, by the grid's
     /// samples, read as `pictureProblems` reads them: a picture that shows
     /// none of the samples it may show, such as a cover drawn at a size or a
@@ -372,18 +452,12 @@ extension GridMotionChecks {
         titles: [String: String],
         sizes: Bool
     ) -> [String] {
-        guard let stood = cardsJudgedByPlace(change) else {
-            return [
-                "the recording holds no sample before the change, so no card's place can be judged"
-            ]
-        }
         return pictureProblems(change) { sample, pixels in
             coverProblems(
                 of: sample,
                 in: pixels,
                 titles: titles,
-                sizes: sizes,
-                judgedByPlace: stood
+                sizes: sizes
             )
         }
     }
@@ -394,8 +468,7 @@ extension GridMotionChecks {
         of sample: MotionRecording.Sample,
         in pixels: MotionRecording.Pixels,
         titles: [String: String],
-        sizes: Bool,
-        judgedByPlace: Set<String>
+        sizes: Bool
     ) -> [String] {
         var found: [String] = []
         let all = cards(sample)
@@ -432,15 +505,8 @@ extension GridMotionChecks {
             // a whole pixel, up to half a point from the card's frame, and
             // the extent counts the pixels at least half covered. The
             // samples between which a picture falls are drawn by
-            // `refined`, whose straight lines between two samples stand up
-            // to 2 points from a spring's curve.
-            let off =
-                judgedByPlace.contains(key)
-                ? distance(drawn, place)
-                : max(
-                    abs(drawn.width - place.width),
-                    abs(drawn.height - place.height)
-                )
+            // `refined`, whose curves between two samples follow a spring's.
+            let off = distance(drawn, place)
             if off > 2 {
                 found.append(
                     "the cover of \(key) is drawn at \(drawn), its card's frame gives \(place)"

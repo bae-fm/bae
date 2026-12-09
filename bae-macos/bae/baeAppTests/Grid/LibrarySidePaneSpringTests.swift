@@ -61,17 +61,10 @@ struct LibrarySidePaneSpringTests {
                 "the pictures of the toggle show a cover off its card"
             )
             let middle = change.samples[change.samples.count / 2]
-            let judged = try #require(
-                GridMotionChecks.cardsJudgedByPlace(change),
-                "the toggle recorded no sample before it"
-            )
             let key = try #require(
                 GridMotionChecks.cards(middle)
-                    .filter {
-                        middle.visible.contains($0.value)
-                            && judged.contains($0.key)
-                    }
-                    .keys.sorted().first
+                    .filter { middle.visible.contains($0.value) }.keys.sorted()
+                    .first
             )
             let moved = RecordedChange(
                 before: change.before,
