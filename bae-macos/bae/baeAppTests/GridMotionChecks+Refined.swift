@@ -6,8 +6,10 @@ import Foundation
 /// (`GridMotionChecks`).
 extension GridMotionChecks {
     /// How many samples `refined` puts between each two: a cover moves up to
-    /// a point and a half between two of its steps.
-    static let refinedSteps = 9
+    /// 3.3 points a millisecond, so a step of half a millisecond (39 steps
+    /// between two display frames) leaves a cover under 2 points from the
+    /// nearest step.
+    static let refinedSteps = 39
 
     /// `samples` with `steps` more between each two, each as far along each
     /// card's curve through the samples as its time is. The compositor draws
