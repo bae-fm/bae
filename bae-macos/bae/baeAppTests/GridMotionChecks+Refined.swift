@@ -11,7 +11,7 @@ extension GridMotionChecks {
     /// nearest step.
     static let refinedSteps = 39
 
-    /// `samples` with `steps` more between each two, each as far along each
+    /// `samples` with `refinedSteps` more between each two, each as far along each
     /// card's curve through the samples as its time is. The compositor draws
     /// a moving card between two display frames, and a picture shows the
     /// frame it was drawn at, up to two frames after the sample that read
@@ -22,20 +22,19 @@ extension GridMotionChecks {
     /// give; a card that the earlier sample lacks, because the window had not
     /// committed it yet, continues backwards along the slope of its first
     /// two samples.
-    static func refined(
-        _ samples: [MotionRecording.Sample],
-        between steps: Int = refinedSteps
-    ) -> [MotionRecording.Sample] {
+    static func refined(_ samples: [MotionRecording.Sample])
+        -> [MotionRecording.Sample]
+    {
         var all: [MotionRecording.Sample] = []
         for (index, sample) in samples.enumerated() {
             all.append(sample)
             guard index + 1 < samples.count else { continue }
-            for step in 1...steps {
+            for step in 1...refinedSteps {
                 all.append(
                     interpolated(
                         samples,
                         after: index,
-                        Double(step) / Double(steps + 1)
+                        Double(step) / Double(refinedSteps + 1)
                     )
                 )
             }
