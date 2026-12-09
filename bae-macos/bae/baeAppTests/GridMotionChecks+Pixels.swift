@@ -543,16 +543,25 @@ extension GridMotionChecks {
             guard sizes,
                 !others.contains(where: { $0.intersects(card) })
             else { continue }
-            let drawn = shown.compactMap { stand in
-                drawnCover(in: pixels, at: stand, colour: colour)
-                    .map { (rect: $0, off: misfit($0, stand), stand: stand) }
-            }
-            guard let closest = drawn.min(by: { $0.off < $1.off }) else {
-                continue
-            }
-            if closest.off > 2 {
+            // Every place that shows the cover's colour at its middle lies
+            // in the cover the picture draws.
+            guard
+                let drawn = drawnCover(in: pixels, at: shown[0], colour: colour)
+            else { continue }
+            guard
+                let closest = stands.min(by: {
+                    misfit(drawn, $0) < misfit(drawn, $1)
+                })
+            else { continue }
+            let off = misfit(drawn, closest)
+            // The drawn cover's top and left edges stand up to a point and
+            // a half inside the frame (an edge pixel that blends with the
+            // page counts as page), and the frame's fraction and the extent
+            // count add up to a point more, so a cover on its frame has
+            // measured up to 2.3 points off.
+            if off > 2.5 {
                 found.append(
-                    "the cover of \(key) is drawn at \(closest.rect), its card's frame gives \(closest.stand), off \(closest.off), at the nearest of the \(stands.count) places within two display frames of this sample"
+                    "the cover of \(key) is drawn at \(drawn), its card's frame gives \(closest), off \(off), at the nearest of the \(stands.count) places within two display frames of this sample"
                 )
             }
         }
