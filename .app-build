@@ -129,6 +129,16 @@ step ios ios-shots-tests ./bae-ios/test.sh --build-only --bundle baeShots
 step ios ios-tests-all ./bae-ios/test.sh
 step ios ios-screen-fields ./scripts/check-screen-fields.sh ios
 step android android-bridge ./bae-bridge/build-android.sh --abi arm64-v8a
+# builds keeps the Android bridge's outputs on each host by what the step
+# reads: the workspace's crates and settings, the scripts it runs, the
+# toolchain versions in gradle.properties and the theme's design files. A
+# checkout whose inputs another checkout on the host built takes the kept
+# outputs and runs no cargo. Its deps line has builds fail the step when cargo
+# read a file of the checkout that this list leaves out.
+stored android-bridge inputs Cargo.toml Cargo.lock rust-toolchain.toml .cargo owner-construction-check.toml scripts bae-android/toolchain.sh bae-android/gradle.properties design/theme.toml design/system/tokens.json bae-app bae-app-dir bae-audio bae-audio-http bae-bridge bae-catalogs bae-cast bae-library bae-members bae-pictures bae-sync-status bae-records bae-store bae-desktop bae-desktop-cfg bae-fragments-build bae-schema-manifest bae-diagnostics bae-identify bae-import bae-loc bae-mcp bae-mirror bae-playback bae-preferences bae-subsonic bae-theme bae-track-audio bae-transfers bae-types bae-uniffi-bindgen bae-util bae-views
+stored android-bridge outputs bae-android/app/src/main/jniLibs/arm64-v8a bae-android/debug-symbols/arm64-v8a bae-bridge/kotlin-bindings-* bae-android/app/generated/theme bae-android/app/src/main/res/values*/core_strings.xml
+stored android-bridge env BAE_BRIDGE_FEATURES ANDROID_HOME ANDROID_SDK_ROOT
+stored android-bridge deps target-android/aarch64-linux-android/debug/libbae_bridge.d
 step android android ./bae-android/compile-all.sh
 step android android-host-bridge ./bae-bridge/build-android-host.sh
 step android android-tests ./bae-android/test-unit.sh
