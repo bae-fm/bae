@@ -7978,7 +7978,7 @@ what the window builds, such as the root of a view that AppKit or UIKit hosts.
 A commit hook refuses a view of the Mac app, the iOS app or BaeKit that does
 not count its work, and a release build counts nothing.
 
-### 11.7 When the Mac app has settled
+### 11.7 When the Mac and iOS apps have settled
 
 A debug build of the Mac app tells a hosted test when the app has settled after
 an interaction: no view of the test's window waits to lay out, no motion with an
@@ -7994,7 +7994,7 @@ until it is decoded or fails, and each answer a fixture owes. A read that
 answers only when its value changes owes no value, so BaeKit counts none: a
 stream of fast values, and a setup's states, which answer once the setup reports
 a step. Each SwiftUI
-animation of the Mac app and BaeKit starts through one helper, or one modifier,
+animation of the Mac app, the iOS app and BaeKit starts through one helper, or one modifier,
 which a debug build counts until SwiftUI removes the animation, and a commit
 hook refuses an animation that starts any other way. A hosted test performs an
 interaction, waits until the app has settled, and then reads what the
@@ -8003,6 +8003,16 @@ cannot see the end: AppKit ends a scroll of the person's wheel on its own
 schedule, and a track's reveal ends as its row's flash begins, which the signal
 waits out. The app also announces the start of the side pane's spring, which the
 test's recorder times against the grid's springs. A release build counts nothing.
+
+A debug build of the iOS app tells a hosted test the same way: no view of the
+test's windows waits to lay out (no view's layer needs layout), no motion with
+an end runs (the Core Animation animations of the windows' layers, which
+include UIKit's, and every SwiftUI animation), no read is unanswered, and core
+has delivered every change of the library's live queries. An animation that
+repeats until its view goes, such as a placeholder's pulse, starts through
+`withRepeatingAnimation`, which no count sees. A hosted test performs an
+interaction and waits for the app to settle, and then reads what it did. A
+release build counts nothing.
 
 ---
 ## Appendix A. Schema
