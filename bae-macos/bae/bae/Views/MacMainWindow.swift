@@ -18,8 +18,10 @@ struct MacMainWindow<
     @CountsBody(MacMainWindow.self)
     private var countsBody
 
-    /// Whether the side pane is docked beside the content.
-    let showSidePane: Bool
+    /// Reads whether the side pane is docked beside the content. The
+    /// window's AppKit layout reads it, so that a toggle of the pane runs no
+    /// body that builds the parts again.
+    let showSidePane: () -> Bool
     @ViewBuilder
     let titleBar: () -> TitleBar
     @ViewBuilder

@@ -33,7 +33,11 @@ final class MacMainWindowLayoutView: NSView {
     private var hosted: HostedEnvironment?
     /// The window's recorder of motion, when a test made one.
     private var recorder: MotionRecorderHandle?
-    /// Whether the side pane is open, or opening.
+    /// Reads whether the side pane is open, or opening.
+    private var showsSidePane: () -> Bool = { false }
+    /// Whether the window follows the next change of `showsSidePane`.
+    private var followsSidePane = false
+    /// Whether the side pane is open, or opening, as the last layout read it.
     private var sidePaneShown = false
     /// Whether the pane was open, or opening, at the last layout; nil before
     /// the first.
@@ -75,12 +79,14 @@ final class MacMainWindowLayoutView: NSView {
     @available(*, unavailable)
     required init?(coder: NSCoder) { nil }
 
-    /// Takes the parts and whether the side pane is open, and the page's
-    /// colour, which shows in the space the pane has still to cover while it
-    /// opens. A change of the pane starts its motion in the next layout.
+    /// Takes the parts, what reads whether the side pane is open, and the
+    /// page's colour, which shows in the space the pane has still to cover
+    /// while it opens. The window reads the pane's state in its own layout,
+    /// so that a toggle gives no hosting view a new root: a change of the
+    /// pane starts its motion in the next layout.
     func take(
         _ parts: MacMainWindowParts,
-        showSidePane: Bool,
+        showSidePane: @escaping () -> Bool,
         pageColor: CGColor,
         hosted: HostedEnvironment,
         recorder: MotionRecorderHandle?
@@ -88,7 +94,8 @@ final class MacMainWindowLayoutView: NSView {
         self.parts = parts
         self.hosted = hosted
         self.recorder = recorder
-        sidePaneShown = showSidePane
+        showsSidePane = showSidePane
+        followsSidePane = false
         layer?.backgroundColor = pageColor
         rootsApplied = false
         appliedPaneMounted = nil
@@ -103,9 +110,25 @@ final class MacMainWindowLayoutView: NSView {
         queuePanel.layer?.presentation()?.frame.minX ?? queuePanel.frame.minX
     }
 
+    /// Reads whether the side pane is open, and lays the window out again
+    /// on the next change of it.
+    private func readSidePane() -> Bool {
+        guard !followsSidePane else { return showsSidePane() }
+        followsSidePane = true
+        return withObservationTracking(showsSidePane) { [weak self] in
+            // The pane's state changes on the main thread, and this runs
+            // before it does: the layout it asks for reads the new state.
+            MainActor.assumeIsolated {
+                self?.followsSidePane = false
+                self?.needsLayout = true
+            }
+        }
+    }
+
     override func layout() {
         super.layout()
         guard let parts else { return }
+        sidePaneShown = readSidePane()
         let toggled = laidOutShown.map { $0 != sidePaneShown } ?? false
         laidOutShown = sidePaneShown
         if toggled {
@@ -281,7 +304,9 @@ struct MacMainWindowParts {
 
 /// The main window's layout in AppKit (`MacMainWindowLayoutView`).
 struct MacMainWindowLayout: NSViewRepresentable {
-    let showSidePane: Bool
+    /// Reads whether the side pane is open, which the window's own layout
+    /// follows.
+    let showSidePane: () -> Bool
     let parts: MacMainWindowParts
 
     func makeNSView(context: Context) -> MacMainWindowLayoutView {

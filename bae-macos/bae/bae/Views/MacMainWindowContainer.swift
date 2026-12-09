@@ -122,7 +122,10 @@ struct MacMainWindowContainer: View {
     }
 
     var body: some View {
-        MacMainWindow(showSidePane: uiStore.showSidePane) {
+        // The window's layout reads the store, which an environment value
+        // read outside the body would not give it.
+        let uiStore = uiStore
+        MacMainWindow(showSidePane: { uiStore.showSidePane }) {
             // The title bar stands in a view of its own at the window's top
             // left, so its space has the window's origin.
             MacTitleBar(

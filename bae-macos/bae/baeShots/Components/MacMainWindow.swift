@@ -137,7 +137,7 @@ extension ShotScene {
                 window: AnyView(
                     // The board draws the window around the section with no
                     // side pane, open queue or not.
-                    MacMainWindow(showSidePane: false) {
+                    MacMainWindow(showSidePane: { false }) {
                         MacTitleBar(
                             searchText: .constant(""),
                             onSearchFieldPlace: { _ in }
