@@ -18,7 +18,25 @@ struct AlbumGridDetailReveal: Equatable {
 /// height its rows end it at, and its slot reveals it: the slot's layer draws
 /// the panel's frame at the slot's frame on every frame, and clips to it.
 final class AlbumGridSlotView: NSView {
-    private let hosting: NSHostingView<AnyView>
+    /// The slot's SwiftUI view, which takes a click on an inactive window as
+    /// a click on the view, as a card does, when the slot is one the person
+    /// opens an artist with.
+    private final class Hosting: NSHostingView<AnyView> {
+        var takesFirstClick = false
+
+        override func acceptsFirstMouse(for event: NSEvent?) -> Bool {
+            takesFirstClick || super.acceptsFirstMouse(for: event)
+        }
+    }
+
+    private let hosting: Hosting
+
+    /// Whether a click that makes the window active also reaches the slot:
+    /// the artist headings'.
+    var takesFirstClick: Bool {
+        get { hosting.takesFirstClick }
+        set { hosting.takesFirstClick = newValue }
+    }
 
     /// The width the slot's view lays out at, when it is not the slot's own:
     /// the width of a heading's or the detail's row.
@@ -38,6 +56,9 @@ final class AlbumGridSlotView: NSView {
         }
     }
 
+    /// Set for the pinned strip, which stands over the cards and headings.
+    var pinsHeading = false
+
     /// The height the slot's view lays out at now.
     var contentHeight: CGFloat { hosting.frame.height }
 
@@ -47,7 +68,7 @@ final class AlbumGridSlotView: NSView {
     }
 
     init(root: AnyView) {
-        hosting = NSHostingView(rootView: root)
+        hosting = Hosting(rootView: root)
         super.init(frame: .zero)
         hosting.sizingOptions = []
         hosting.safeAreaRegions = []

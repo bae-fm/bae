@@ -20,6 +20,8 @@
         var content: Double { get }
         /// Where the library's heading draws its words, when it shows.
         var heading: CGRect? { get }
+        /// Where the pinned strip stands, when it shows.
+        var pinned: CGRect? { get }
         /// Each slot's frame, by the slot's name.
         var slots: [String: CGRect] { get }
         /// Each slot's opacity, by the slot's name.
@@ -59,6 +61,7 @@
             let anchor: String
             let content: Double
             var heading: CGRect?
+            let pinned: CGRect?
             let slots: [String: CGRect]
             let opacities: [String: Double]
             /// The height each detail slot's content lays out at, by the
@@ -78,6 +81,7 @@
             let visible: CGRect
             let content: Double
             var heading: CGRect?
+            let pinned: CGRect?
             let slots: [String: CGRect]
             let opacities: [String: Double]
             let stack: [String]

@@ -79,9 +79,9 @@ extension AlbumGridDocumentView {
     }
 
     /// Stacks the document's views, from the bottom: the cards and headings,
-    /// the panel shadows, the details. Sorting moves no view out of the
+    /// the pinned strip, the panel shadows, the details. Sorting moves no view out of the
     /// document, and keeps the order within each layer.
-    private func stackLayers() {
+    func stackLayers() {
         let layers = subviews.map(AlbumGridStackLayer.init(of:))
         guard layers != layers.sorted() else { return }
         sortSubviews(
@@ -102,6 +102,7 @@ extension AlbumGridDocumentView {
 /// The layer of the document's stack a view stands in, from the bottom.
 private enum AlbumGridStackLayer: Int, Comparable {
     case card
+    case pinnedStrip
     case panelShadow
     case detail
 
@@ -112,6 +113,9 @@ private enum AlbumGridStackLayer: Int, Comparable {
         }
         else if (view as? AlbumGridSlotView)?.reveal != nil {
             self = .detail
+        }
+        else if (view as? AlbumGridSlotView)?.pinsHeading == true {
+            self = .pinnedStrip
         }
         else {
             self = .card

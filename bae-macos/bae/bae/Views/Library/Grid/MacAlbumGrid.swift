@@ -180,6 +180,25 @@ struct MacAlbumGrid<ExpansionContent: View>: View {
                 albumPlace: keptPlace,
                 card: { cell in card(cell) },
                 slot: { cell in AnyView(slot(cell)) },
+                strip: { section in
+                    AnyView(
+                        MacArtistGroupHeading(
+                            name: section.title,
+                            picture: section.image,
+                            pinned: true,
+                            open: { uiStore.openPerson(section.id) }
+                        )
+                        // The scroll view reaches up over the library
+                        // heading's last points, above the strip, where the
+                        // covers would show through.
+                        .background(alignment: .top) {
+                            Rectangle()
+                                .fill(Theme.background)
+                                .frame(height: albumGridRingReach)
+                                .offset(y: -albumGridRingReach)
+                        }
+                    )
+                },
                 list: list,
                 selection: selection,
                 images: images,
@@ -412,7 +431,8 @@ extension MacAlbumGrid {
         case .heading(let section):
             MacArtistGroupHeading(
                 name: section.title,
-                picture: section.image
+                picture: section.image,
+                open: { uiStore.openPerson(section.id) }
             )
             .frame(maxWidth: .infinity, alignment: .leading)
         case .detail(let albumId):

@@ -11,6 +11,7 @@ import SwiftUI
 @MainActor
 final class AlbumGridRowProbes {
     private let heading = NSHostingView<AnyView>.intrinsic()
+    private let pinned = NSHostingView<AnyView>.intrinsic()
     private var measured = false
 
     /// Fills in the heights of `heights` once the grid has cards, `cardWidth`
@@ -30,6 +31,14 @@ final class AlbumGridRowProbes {
                 picture: nil
             )
         )
+        pinned.rootView = hosted.installed(
+            on: MacArtistGroupHeading(
+                name: "Artist",
+                picture: nil,
+                pinned: true
+            )
+        )
+        heights.pinned = pinned.fittingSize.height
         heights.cardText = AlbumCardLayout.textHeight(showsArtistLine: true)
         heights.cardTextWithoutArtists = AlbumCardLayout.textHeight(
             showsArtistLine: false

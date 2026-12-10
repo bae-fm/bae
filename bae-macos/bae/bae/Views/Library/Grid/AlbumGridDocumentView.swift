@@ -27,6 +27,9 @@ struct AlbumGridInput {
         )?
     /// The view that draws a heading's, a filler's or the detail's `cell`.
     let slot: (AlbumGridCell) -> AnyView
+    /// The pinned strip of an artist's group, which the grid keeps under the
+    /// library's heading while that artist's albums scroll.
+    let strip: (BridgeLibraryBrowseSection) -> AnyView
     /// The list the cells are read from, whose pages the grid holds.
     let list: AlbumList
     /// The multi-selection, which tints the cards of its albums.
@@ -75,7 +78,7 @@ final class AlbumGridDocumentView: NSView {
     /// Counts the inputs the grid took, so that each slot's view is drawn
     /// again once.
     private var inputCount = 0
-    private var drawnInput = -1
+    var drawnInput = -1
     /// The slots of the last input at the last column count.
     private var built: (input: Int, layout: AlbumGridLayout)?
     /// How many toggles of the side pane the grid has seen, nil before its
@@ -106,6 +109,9 @@ final class AlbumGridDocumentView: NSView {
     var nextSpringId = 0
     /// The change that the running pass starts.
     var start: AlbumGridSpringStart?
+    /// The strip that pins the artist whose albums are at the top of the grid,
+    /// the artist it shows, and the input it drew.
+    var pinned = AlbumGridPinnedStrip()
     /// The slots the last pass built.
     var builtIds: Set<AlbumGridCell.Identity> = []
     /// Where the grid reports a bug in its own bookkeeping, from the
@@ -222,10 +228,13 @@ final class AlbumGridDocumentView: NSView {
                 )
             }
         )
-        if let start {
-            self.start = nil
-            startSprings(start, edges: edges)
-        }
+        finishPass(
+            rows: rows,
+            fit: fit,
+            input: input,
+            viewport: viewport,
+            edges: edges
+        )
         #if DEBUG
             recordPass()
         #endif
@@ -387,6 +396,7 @@ extension AlbumGridDocumentView {
     ) -> AlbumGridSlotView {
         let cell = slot.cell
         let view = AlbumGridSlotView(root: AnyView(EmptyView()))
+        view.takesFirstClick = !cell.isDetail && cell.spansRow
         // The detail's slot takes a reveal before its view can report the
         // panel's frame into it.
         if cell.isDetail {

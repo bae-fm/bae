@@ -711,6 +711,10 @@ extension AlbumGridViewport {
                 contentHeight: document.frame.height
             )
         )
+        // The pinned strip moves with the scroll, which runs no pass when it
+        // needs no new rows.
+        (scrollView.documentView as? AlbumGridDocumentView)?
+            .scrollPinnedStrip()
         #if DEBUG
             // A scroll that needs no new rows runs no layout pass: the UI
             // test's recording still shows where the scroll stands.

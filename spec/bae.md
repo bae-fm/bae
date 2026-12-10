@@ -362,11 +362,12 @@ mixer or another credited person with no album of their own is not on the list,
 and their page opens only from their name in the release's details. On a Mac, a list row, a
 search result and a page header show no count: each section heading of a person's
 page carries its count (§2.3). On Android and iOS, an artist's row in the artist list and in
-search results shows how many albums credit the artist (*24 albums*). On Android and iOS, when
+search results shows how many albums credit the artist (*24 albums*). When
 the grid is grouped by artist, the heading of the artist whose albums are at the top of the
 screen stays pinned there while those albums scroll, as a slim strip of the artist's picture
 and name with no count; it opens the artist like the full heading, and the full heading's
-place in the grid is unchanged. The Albums section of a person's page lists their
+place in the grid is unchanged. On a Mac the strip stands under the library's heading, and
+the next artist's heading, as it comes up, pushes the strip up and then takes its place. The Albums section of a person's page lists their
 albums oldest first, an album of unknown year after every year, and albums of
 one year by title.
 
@@ -510,6 +511,13 @@ albums coming or going above the album on top, and a reveal's scroll in one
 frame. A card moves to another row only when the column count changes. A change
 that comes while a motion still runs starts from where the cards stand, with no
 card jumping.
+
+On a Mac, the pinned artist strip is part of the grid's layout pass: the pass places
+it from the scroll offset and the rows, in the same pass that places the cards and
+the library's heading, and a scroll that runs no pass places it in the turn that
+scrolls, so no frame shows the strip a frame behind the cards. A change of
+the grid, including the side pane's toggle, moves the strip on the change's spring
+with the cards.
 
 The slot on top is the first card of the top row, or of the row below when more
 than half of the top row is scrolled past, or the open detail while any of it
@@ -660,7 +668,8 @@ detail only inside its row.
 On every frame of a detail's opening and closing, the panel shows as the board
 draws it, a rounded rectangle with its border and shadow, at the height the
 motion gives it. Cards and artist headings draw over each other as they slide,
-and under the open detail's panel and its shadow. A detail's panel and its
+the pinned artist strip draws over all of them, and the strip, the cards
+and the headings draw under the open detail's panel and its shadow. A detail's panel and its
 shadow appear in the same frame.
 
 **The person's menu.** Screen readers name the control *Your menu*. The

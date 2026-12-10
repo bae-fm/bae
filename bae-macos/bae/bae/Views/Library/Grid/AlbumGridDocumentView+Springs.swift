@@ -88,7 +88,7 @@ extension AlbumGridDocumentView {
     /// Puts `view` at `to` at the opacity `toOpacity`, and returns the
     /// springs that move `layers` there from where they stand with the view
     /// at `from` at the opacity `opacity`.
-    private func moves(
+    func moves(
         of view: NSView,
         layers: [CALayer],
         from: (frame: CGRect, opacity: CGFloat),

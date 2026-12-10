@@ -31,6 +31,9 @@
                     anchor: anchor,
                     content: bounds.height,
                     heading: nil,
+                    pinned: pinned.view.flatMap {
+                        $0.isHidden ? nil : fromTop(convert($0.frame, to: nil))
+                    },
                     slots: Dictionary(
                         uniqueKeysWithValues: slots.map {
                             (
@@ -79,6 +82,9 @@
             }
             if let shadow = panelShadows.first(where: { $0.value === view }) {
                 return "shadow \(shadow.key)"
+            }
+            if view === pinned.view {
+                return "pinned heading"
             }
             return nil
         }
@@ -178,6 +184,9 @@
                 visible: visible,
                 content: document.height,
                 heading: nil,
+                pinned: try pinned.view.flatMap {
+                    $0.isHidden ? nil : try MotionRecorder.shown($0)
+                },
                 slots: frames,
                 opacities: opacities,
                 stack: stack

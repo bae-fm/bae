@@ -16,7 +16,22 @@ extension ShotScene {
             "mac.component.artist-group-heading.no-image",
             picture: nil
         ),
+        pinnedScene,
     ]
+
+    /// The strip the grid keeps under the library's heading, on its own.
+    private static let pinnedScene = component(
+        "mac.component.artist-group-heading.pinned",
+        width: pageWidth + 2 * ThemeSpace.edge,
+        height: MacArtistGroupHeading.pinnedPicture + 2 * ThemeSpace.related,
+        images: coverStore()
+    ) {
+        MacArtistGroupHeading(
+            name: "Mara Quill",
+            picture: cover("Mara Quill"),
+            pinned: true
+        )
+    }
 
     /// The preview's wide cell inside its edge space, which the three columns of tiles share with the
     /// page's gap between them.

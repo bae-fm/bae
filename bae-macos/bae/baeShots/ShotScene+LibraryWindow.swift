@@ -1,3 +1,4 @@
+import AppKit
 import BaeKit
 import SwiftUI
 
@@ -67,6 +68,16 @@ extension ShotScene {
                 artistLines: [false]
             ),
         ]
+        return groupedStage(rows, sections: sections)
+    }
+
+    /// The library window on its albums `rows`, grouped by artist under
+    /// `sections`.
+    private static func groupedStage(
+        _ rows: [BridgeAlbumAppearance],
+        sections: [BridgeLibraryBrowseSection],
+        isDrawn: @escaping @MainActor (NSView) -> Bool = { _ in true }
+    ) -> ShotStage {
         let library = Library(
             albumList: { _, _ in
                 .fixed(
@@ -80,6 +91,9 @@ extension ShotScene {
                     )
                 )
             },
+            // The scroll keeps an album on top, which the grid asks core to
+            // place.
+            albumPlaceReads: boardAlbumPlaces(rows, sections),
             playlistReads: PlaylistReads(
                 playlists: LibraryView.noPlaylists,
                 playlistAddTargets: LibraryView.noPlaylistAddTargets,
@@ -97,10 +111,92 @@ extension ShotScene {
             images: images,
             size: CGSize(width: 1200, height: 760)
         )
-        return ShotStage(window, images: images) {
-            session.albums.list?.delivered != nil
-                && session.albums.list?.sections == sections
+        return ShotStage(
+            window,
+            images: images,
+            isReady: {
+                session.albums.list?.delivered != nil
+                    && session.albums.list?.sections == sections
+            },
+            isDrawn: isDrawn
+        )
+    }
+
+    /// The grouped grid scrolled until the first artist's heading has left
+    /// it, with that artist's strip pinned under the collapsed heading.
+    static let groupedScrolledAlbumsScene = ShotScene(
+        id: "mac.library.albums.grouped-scrolled",
+        size: CGSize(width: 1200, height: 760),
+        frame: .window(title: "bae", titleBar: .hidden)
+    ) {
+        let rows = [
+            gridAlbum("Low Tide Hours", "Mara Quill", 1992),
+            gridAlbum("Field Recordings", "Mara Quill", 1979),
+            gridAlbum("Northbound", "Mara Quill", 1974),
+            gridAlbum("Driftwood", "Mara Quill", 1972),
+            gridAlbum("Copper Sky", "Odile Fen", 1972),
+            gridAlbum("Winter Kitchen", "Odile Fen", 1971),
+            gridAlbum("Small Hours", "Tomas Brell", 1965),
+        ]
+        .map {
+            BridgeAlbumAppearance(
+                album: $0,
+                primaryReleaseUnplayable: false,
+                displayArtistLine: nil
+            )
         }
+        let sections = [
+            BridgeLibraryBrowseSection(
+                id: "artist-mara-quill",
+                title: "Mara Quill",
+                image: cover("Mara Quill"),
+                firstPosition: 0,
+                albumCount: 4,
+                artistLines: [false, false, false, false]
+            ),
+            BridgeLibraryBrowseSection(
+                id: "artist-odile-fen",
+                title: "Odile Fen",
+                image: cover("Odile Fen"),
+                firstPosition: 4,
+                albumCount: 2,
+                artistLines: [false, false]
+            ),
+            BridgeLibraryBrowseSection(
+                id: "artist-tomas-brell",
+                title: "Tomas Brell",
+                image: cover("Tomas Brell"),
+                firstPosition: 6,
+                albumCount: 1,
+                artistLines: [false]
+            ),
+        ]
+        return groupedStage(rows, sections: sections) { host in
+            scrollGrid(in: host, to: 160)
+        }
+    }
+
+    /// Scrolls the grid under `host` to `offset`, as the board draws it, and
+    /// returns whether it stands there with a strip pinned.
+    private static func scrollGrid(in host: NSView, to offset: CGFloat) -> Bool
+    {
+        var views = [host]
+        while let view = views.popLast() {
+            guard let grid = view as? AlbumGridDocumentView,
+                let scrollView = grid.enclosingScrollView
+            else {
+                views.append(contentsOf: view.subviews)
+                continue
+            }
+            let clip = scrollView.contentView
+            if abs(clip.bounds.origin.y - offset) >= 0.5 {
+                clip.setBoundsOrigin(NSPoint(x: 0, y: offset))
+                scrollView.reflectScrolledClipView(clip)
+                return false
+            }
+            return grid.pinned.view?.isHidden == false
+        }
+        return false
     }
 
     /// The Artists list while the selected artist's page is still reading:
