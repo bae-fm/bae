@@ -8052,6 +8052,10 @@ sandbox. The tests show the welcome with no camera, as the simulator has none,
 so that Scan code finds none wherever the app runs: a Mac's camera asks for a
 permission that no test answers.
 
+On a Mac, UIKit shows a menu as an AppKit menu and a confirmation dialog as an
+AppKit alert, which no UIKit window holds. The tests read their rows, text and
+buttons through AppKit and choose them as a click does: a menu closes before
+its row's action runs, and a test that chooses nothing from a menu closes it.
 A tap waits for the screen's pushes, pops and presentations to end, since
 UIKit presents nothing over a presentation that has not ended.
 

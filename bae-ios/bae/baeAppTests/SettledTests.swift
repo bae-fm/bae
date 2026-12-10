@@ -15,5 +15,6 @@ final class SettledTests: XCTestCase {
         }
         XCTAssertNotNil(screen.find(.button("Playlists")))
         try await screen.untilSettled("the menu to stay settled")
+        try await screen.closeMenu()
     }
 }

@@ -17,6 +17,8 @@ final class HostedScreen {
     let work = ViewWorkCounter()
     /// The windows the app had before this one, which show its own screens.
     private let appWindows: [UIWindow]
+    /// What AppKit shows of the screen, when the iPhone app runs on a Mac.
+    private let appKit: MacAppKit?
 
     private init(_ root: some View) {
         guard
@@ -26,6 +28,7 @@ final class HostedScreen {
             preconditionFailure("the started bae has a window scene")
         }
         appWindows = scene.windows
+        appKit = ProcessInfo.processInfo.isiOSAppOnMac ? MacAppKit() : nil
         window = UIWindow(windowScene: scene)
         window.windowLevel = .normal + 1
         window.rootViewController = UIHostingController(
@@ -75,12 +78,21 @@ final class HostedScreen {
 
     private static func shown(_ root: some View, for test: XCTestCase) -> HostedScreen {
         let screen = HostedScreen(root)
-        test.addTeardownBlock { await screen.close() }
+        test.addTeardownBlock { try await screen.close() }
         return screen
     }
 
-    /// Takes the window down, with what it presents.
-    private func close() {
+    /// Takes the window down, with what it presents, and fails the test when
+    /// it left an AppKit menu open (`MacAppKit`).
+    private func close() async throws {
+        if let appKit {
+            try await appKit.closeMenus()
+            XCTAssertEqual(
+                appKit.menusLeftOpen,
+                0,
+                "the test left a menu open, which held it until AppKit ended the menu; close it with closeMenu()"
+            )
+        }
         window.rootViewController?.dismiss(animated: false)
         window.isHidden = true
         window.rootViewController = nil
@@ -88,8 +100,9 @@ final class HostedScreen {
 
     // MARK: - Reading
 
-    /// Every element VoiceOver reaches now, in its reading order: the
-    /// windows over this one first, such as a menu's, then this one's.
+    /// Every element VoiceOver reaches now, in its reading order: what
+    /// AppKit shows on a Mac first (`MacAppKit`), then the windows over this
+    /// one, such as a menu's, then this one's.
     var elements: [HostedElement] {
         window.layoutIfNeeded()
         let shown =
@@ -98,7 +111,10 @@ final class HostedScreen {
                 !candidate.isHidden && !appWindows.contains { $0 === candidate }
             }
             .sorted { $0.windowLevel > $1.windowLevel }
-        return shown.flatMap { ShotVoiceOver.reached(below: $0) }.map(HostedElement.init)
+        return
+            ((appKit?.elements(menus: menus) ?? [])
+            + shown.flatMap { ShotVoiceOver.reached(below: $0) })
+            .map(HostedElement.init)
     }
 
     /// The first element `query` matches now, if any.
@@ -197,7 +213,8 @@ final class HostedScreen {
     // MARK: - Activating
 
     /// Activates the first element `query` matches, once the window's
-    /// transitions have ended and one shows.
+    /// transitions have ended and one shows, or chooses it when it is a row of
+    /// an AppKit menu (`MacMenuRow`), which takes no activation.
     func tap(
         _ query: HostedQuery,
         file: StaticString = #filePath,
@@ -209,7 +226,24 @@ final class HostedScreen {
         try await wait(for: "the screen's transitions to end", file: file, line: line) {
             !isTransitioning
         }
-        try await element(query, file: file, line: line).activate(menus: menus)
+        let shown = try await element(query, file: file, line: line)
+        if let row = shown.object as? MacMenuRow, let appKit {
+            try await row.choose(closingWith: appKit)
+        }
+        else {
+            try shown.activate(menus: menus)
+        }
+    }
+
+    /// Closes the menu that shows, as a tap outside it does: a test that
+    /// chooses nothing from a menu closes it.
+    func closeMenu() async throws {
+        if let appKit {
+            try await appKit.closeShownMenu()
+        }
+        else {
+            for menu in menus { menu.dismissMenu() }
+        }
     }
 
     /// The menu interactions of this screen's windows, whose menus a tap

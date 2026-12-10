@@ -12,5 +12,6 @@ final class HistoryScreenTests: XCTestCase {
         try await screen.tap(.button("Everyone"))
         _ = try await screen.element(.button("UI Test"))
         XCTAssertGreaterThanOrEqual(screen.all(.button("Everyone")).count, 2)
+        try await screen.closeMenu()
     }
 }
