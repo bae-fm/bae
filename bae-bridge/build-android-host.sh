@@ -1,7 +1,6 @@
 #!/bin/bash
 set -euo pipefail
 cd "$(dirname "$0")/.."
-source scripts/token.sh
 
 usage() {
     echo "Usage: $0 [--release]"
@@ -55,7 +54,7 @@ echo "Comparing its Kotlin bindings with $BINDINGS_DIR ..."
 GENERATED="$(mktemp -d)"
 trap 'rm -rf "$GENERATED"' EXIT
 ./scripts/cargo.sh build -p bae-uniffi-bindgen
-token target/debug/uniffi-bindgen generate \
+target/debug/uniffi-bindgen generate \
     --library "$LIBRARY_PATH" \
     --language kotlin \
     --out-dir "$GENERATED/" \

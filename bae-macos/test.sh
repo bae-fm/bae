@@ -109,14 +109,13 @@ fi
 
 cd "$(dirname "$0")/.."
 source scripts/xcode-trees.sh
-source scripts/token.sh
 
 # The project lists the test files that existed when it was last generated, so
 # generate it from project.yml now: a test file added since would not be built
 # and would never run. The test bundles compile builds' shots harness, so write
 # it first.
 builds shots harness mac --into bae-macos/bae/shots-harness
-(cd bae-macos/bae && token xcodegen)
+(cd bae-macos/bae && xcodegen)
 
 # The scheme's pre-action rebuilds the bridge with these features; unset, it
 # would build its full-feature default anyway, so name it to match run.sh.
@@ -225,7 +224,7 @@ fi
 
 # A build that failed before testing leaves no bundle; its own status says so.
 if [[ "$ACTION" != build-for-testing && -d "$BUNDLE" ]]; then
-    token xcrun xcresulttool get test-results tests --path "$BUNDLE" > "$RESULTS/tests.json"
+    xcrun xcresulttool get test-results tests --path "$BUNDLE" > "$RESULTS/tests.json"
     python3 scripts/xcresult-tests-ran.py "$RESULTS/tests.json" --bundle "$BUNDLE_NAME" "$@" || status=1
 fi
 

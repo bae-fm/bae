@@ -12,12 +12,11 @@ set -euo pipefail
 
 cd "$(dirname "$0")/.."
 PYTHON="$(./bae-bridge/find-python.sh)"
-source scripts/token.sh
 
 case "${1:-}" in
 mac)
     source scripts/xcode-trees.sh
-    token "$PYTHON" scripts/check-screen-fields.py mac \
+    "$PYTHON" scripts/check-screen-fields.py mac \
         --fields bae-bridge/swift-bindings-macos/screen-fields.json \
         --tree "$XCODE_MACOS_UNSIGNED_TREE" \
         --bindings-module BaeBridge \
@@ -25,7 +24,7 @@ mac)
     ;;
 ios)
     source scripts/xcode-trees.sh
-    token "$PYTHON" scripts/check-screen-fields.py ios \
+    "$PYTHON" scripts/check-screen-fields.py ios \
         --fields bae-bridge/swift-bindings-ios/screen-fields.json \
         --tree "$XCODE_IOS_TREE" \
         --bindings-module BaeBridge \
@@ -37,7 +36,7 @@ android)
     for module in app fastvalues screensubscription; do
         classes+=("bae-android/$module/build/tmp/kotlin-classes/${edition}Debug")
     done
-    token "$PYTHON" scripts/check-screen-fields.py android \
+    "$PYTHON" scripts/check-screen-fields.py android \
         --fields "bae-bridge/kotlin-bindings-$edition/screen-fields.json" \
         --classes "${classes[@]}"
     ;;

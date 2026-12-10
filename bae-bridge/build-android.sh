@@ -1,7 +1,6 @@
 #!/bin/bash
 set -euo pipefail
 cd "$(dirname "$0")/.."
-source scripts/token.sh
 
 # The Android builds go in target-android, the checkout's own folder for them,
 # where this script reads the libraries back from. The host tools it runs
@@ -103,7 +102,7 @@ mkdir -p "$BINDINGS_DIR"
 # bae-library again.
 ./scripts/cargo.sh build -p bae-uniffi-bindgen
 BINDGEN="target/debug/uniffi-bindgen"
-token "$BINDGEN" generate \
+"$BINDGEN" generate \
     --library "$ANDROID_TARGET_DIR/$FIRST_TARGET/$CARGO_PROFILE/libbae_bridge.so" \
     --language kotlin \
     --out-dir "$GENERATED_BINDINGS/" \
@@ -116,7 +115,7 @@ while IFS= read -r -d '' generated; do
 done < <(find "$GENERATED_BINDINGS" -type f -print0)
 # The fields screen reads answer, from the library the bindings come from, which
 # scripts/check-screen-fields.sh reads.
-token target/debug/screen-fields "$ANDROID_TARGET_DIR/$FIRST_TARGET/$CARGO_PROFILE/libbae_bridge.so" \
+target/debug/screen-fields "$ANDROID_TARGET_DIR/$FIRST_TARGET/$CARGO_PROFILE/libbae_bridge.so" \
     >"$BINDINGS_DIR/screen-fields.json"
 
 # loc-gen emits core_strings.xml per locale. A locale it no longer emits is
@@ -154,9 +153,9 @@ for ABI in "${ABIS[@]}"; do
     SRC="$ANDROID_TARGET_DIR/$TARGET/$CARGO_PROFILE/libbae_bridge.so"
     # Ship a stripped .so and keep the debug info beside it for symbolicating
     # native crashes: ndk-stack --sym bae-android/debug-symbols/<abi> --dump <logcat>
-    token "$OBJCOPY" --only-keep-debug "$SRC" "$SYMDIR/libbae_bridge.so.debug"
-    token "$STRIP" --strip-all -o "$DEST/libbae_bridge.so" "$SRC"
-    token "$OBJCOPY" --add-gnu-debuglink="$SYMDIR/libbae_bridge.so.debug" "$DEST/libbae_bridge.so"
+    "$OBJCOPY" --only-keep-debug "$SRC" "$SYMDIR/libbae_bridge.so.debug"
+    "$STRIP" --strip-all -o "$DEST/libbae_bridge.so" "$SRC"
+    "$OBJCOPY" --add-gnu-debuglink="$SYMDIR/libbae_bridge.so.debug" "$DEST/libbae_bridge.so"
     # The FFmpeg libraries libbae_bridge.so links against ship beside it.
     for so in libavcodec libavformat libavutil libswresample; do
         cp "$ANDROID_FFMPEG_DIR/$FA/lib/$so.so" "$DEST/"

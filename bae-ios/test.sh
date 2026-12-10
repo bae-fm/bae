@@ -103,7 +103,6 @@ fi
 
 cd "$(dirname "$0")/.."
 source scripts/xcode-trees.sh
-source scripts/token.sh
 
 ONLY_TESTING=()
 for name in "$@"; do
@@ -162,7 +161,7 @@ if [[ "$ACTION" != test-without-building ]]; then
         fi
     fi
     builds shots harness ios --into bae-ios/bae/shots-harness
-    (cd bae-ios/bae && token xcodegen)
+    (cd bae-ios/bae && xcodegen)
     xcode_resolve_packages bae-ios/bae/bae.xcodeproj "$XCODE_IOS_PACKAGES"
     for scheme in "${SCHEMES[@]}"; do
         xcodebuild -project bae-ios/bae/bae.xcodeproj -scheme "$scheme" -configuration Debug \
@@ -174,7 +173,7 @@ if [[ "$ACTION" != test-without-building ]]; then
     if [[ "$ON_MAC" == true ]]; then
         HARNESS="$XCODE_IOS_TREE/hosted-tests-display-harness"
         builds shots harness mac --into "$HARNESS"
-        token xcrun --sdk macosx swiftc -swift-version 6 -o "$XCODE_IOS_PRODUCTS/hosted-tests-display" \
+        xcrun --sdk macosx swiftc -swift-version 6 -o "$XCODE_IOS_PRODUCTS/hosted-tests-display" \
             bae-ios/hosted-tests-display.swift "$HARNESS/ShotDisplay.swift" \
             "$HARNESS/ShotDisplaySerial.swift" "$HARNESS/NSScreen+ShotDisplayNumber.swift" \
             "$HARNESS/Wait.swift" "$HARNESS/HangGuard.swift"
@@ -236,7 +235,7 @@ if [[ "$ACTION" != build-for-testing ]]; then
             [[ "$scheme" == bae ]] && checked=baeUITests
         fi
         if [[ -d "$bundle" ]]; then
-            token xcrun xcresulttool get test-results tests --path "$bundle" > "$RESULTS/tests.json"
+            xcrun xcresulttool get test-results tests --path "$bundle" > "$RESULTS/tests.json"
             python3 scripts/xcresult-tests-ran.py "$RESULTS/tests.json" --bundle "$checked" "$@" ||
                 status=1
         fi

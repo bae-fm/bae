@@ -2,7 +2,6 @@
 set -euo pipefail
 
 cd "$(dirname "$0")/.."
-source scripts/token.sh
 
 # Every cargo build here goes in target-ios, the checkout's own folder for the
 # iOS bridge, where this script reads the libraries back from.
@@ -189,7 +188,7 @@ python3 bae-bridge/swift-cancellable.py mobile "$BAE_BRIDGE_FEATURES" "$CANCELLA
 # Both slices compile the same Rust, so either library gives the same bindings.
 BINDGEN_SLICE="aarch64-apple-ios"
 [[ "$SIMULATOR_ONLY" == YES ]] && BINDGEN_SLICE="aarch64-apple-ios-sim"
-token "$BINDGEN" generate \
+"$BINDGEN" generate \
     --library "$IOS_TARGET_DIR/$BINDGEN_SLICE/$CARGO_PROFILE/libbae_bridge.a" \
     --language swift \
     --config "$CANCELLABLE_CONFIG" \
@@ -197,7 +196,7 @@ token "$BINDGEN" generate \
     --no-format
 # The fields screen reads answer, from the library the bindings come from, which
 # scripts/check-screen-fields.sh reads.
-token "$IOS_TARGET_DIR/debug/screen-fields" "$IOS_TARGET_DIR/$BINDGEN_SLICE/$CARGO_PROFILE/libbae_bridge.a" \
+"$IOS_TARGET_DIR/debug/screen-fields" "$IOS_TARGET_DIR/$BINDGEN_SLICE/$CARGO_PROFILE/libbae_bridge.a" \
     >"$SWIFT_BINDINGS_DIR/screen-fields.json"
 
 echo "Generating localization String Catalog (Apple)..."
@@ -231,7 +230,7 @@ merge_slice() {
     fi
     echo "Merging FFmpeg static libs into $merged..."
     rm -f "$merged.merged"
-    token libtool -static -o "$merged.tmp" "${inputs[@]}"
+    libtool -static -o "$merged.tmp" "${inputs[@]}"
     if cmp -s "$merged.tmp" "$merged"; then
         rm "$merged.tmp"
     else
@@ -277,7 +276,7 @@ fi
 if [[ "$XCFRAMEWORK_FRESH" == NO ]]; then
     echo "Writing the XCFramework's iOS slices..."
     rm -f "$XCFRAMEWORK_STAMP"
-    token python3 bae-bridge/xcframework.py write ios "$XCFRAMEWORK" "${SLICE_ARGUMENTS[@]}"
+    python3 bae-bridge/xcframework.py write ios "$XCFRAMEWORK" "${SLICE_ARGUMENTS[@]}"
     touch "$XCFRAMEWORK_STAMP"
 fi
 touch "$COMPLETION_STAMP"

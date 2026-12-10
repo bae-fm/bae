@@ -128,7 +128,7 @@ cp "$repo_root/bae-macos/run.sh" "$rust_fixture/bae-macos/run.sh"
 cp "$repo_root/bae-macos/prepare-build.sh" \
     "$repo_root/bae-macos/ensure-bridge.sh" "$rust_fixture/bae-macos/"
 cp "$repo_root/scripts/check-ffmpeg-dist.sh" "$repo_root/scripts/bae-ffmpeg-release" \
-    "$repo_root/scripts/xcode-trees.sh" "$repo_root/scripts/token.sh" "$rust_fixture/scripts/"
+    "$repo_root/scripts/xcode-trees.sh" "$rust_fixture/scripts/"
 cp "$repo_root/scripts/bae-ffmpeg-release" "$rust_fixture/bae-ffmpeg/dist/VERSION"
 
 printf '%s\n' \

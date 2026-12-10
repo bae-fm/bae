@@ -74,8 +74,7 @@ else
     CONFIG=Debug
 fi
 
-source scripts/token.sh
-(cd bae-macos/bae && token xcodegen)
+(cd bae-macos/bae && xcodegen)
 
 # The runnable app has its own tree (scripts/xcode-trees.sh says what differs
 # from the unsigned tree the checks and tests build into): it is signed and has
