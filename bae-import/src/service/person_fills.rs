@@ -49,7 +49,7 @@ where
     Ok(records
         .fetch_people_fills(
             catalogs.session().await?,
-            remote_images,
+            std::sync::Arc::new(remote_images.clone()),
             diagnostics,
             profiles.library_languages().await?,
             targets,

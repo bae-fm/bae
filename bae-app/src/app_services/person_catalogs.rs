@@ -228,7 +228,7 @@ impl AppServices {
                 let fills = records
                     .fetch_people_fills(
                         session,
-                        self.library.remote_images(),
+                        std::sync::Arc::new(self.library.remote_images().clone()),
                         self.library.diagnostics(),
                         languages,
                         vec![target],

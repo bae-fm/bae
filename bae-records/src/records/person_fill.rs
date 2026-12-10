@@ -284,12 +284,12 @@ impl Records {
     pub async fn fetch_people_fills(
         &self,
         session: bae_catalogs::providers::CatalogSession,
-        images: &bae_catalogs::remote_image::RemoteImageCache,
+        images: std::sync::Arc<dyn bae_catalogs::person_fill::PictureImages>,
         diagnostics: &bae_diagnostics::Diagnostics,
         languages: Vec<String>,
         mut targets: Vec<FillTarget>,
     ) -> Result<PeopleFills, FillFetchError> {
-        let fetcher = &PersonFetcher::new(session, images.clone(), diagnostics.clone(), languages);
+        let fetcher = &PersonFetcher::new(session, images, diagnostics.clone(), languages);
         let ids: Vec<String> = targets.iter().map(|target| target.person_id.clone()).collect();
         let keeping = self
             .store
