@@ -20,10 +20,14 @@ SWIFT_COPTS = [
 
 MINIMUM_OS = "18.0"
 
-# Every simulator test runs on builds-1 (//bazel/ios:simulator_runner), and
-# only on a machine whose simulator is free, which the scheduler reads from the
-# action's `simulator` property.
+# A simulator test runs in one of the simulator devices builds keeps booted,
+# which builds leases to it alone (//bazel/ios:simulator_runner). The scheduler
+# runs it only where a device is free, which it reads from the action's
+# `simulator` property, and builds takes the device's type from the test's
+# environment.
 SIMULATOR = {"simulator": "1"}
+
+SIMULATOR_ENV = {"BUILDS_SIMULATOR_TYPE": "com.apple.CoreSimulator.SimDeviceType.iPhone-17"}
 
 SIMULATOR_RUNNER = "//bazel/ios:simulator_runner"
 
@@ -148,6 +152,7 @@ swift_library(
 # tests.
 ios_unit_test(
     name = "baeKitTests",
+    env = SIMULATOR_ENV,
     exec_properties = SIMULATOR,
     minimum_os_version = MINIMUM_OS,
     runner = SIMULATOR_RUNNER,
@@ -173,6 +178,7 @@ swift_library(
 # each takes up to 45 s, and the bundle's five tests fit in five minutes.
 ios_ui_test(
     name = "baeUITests",
+    env = SIMULATOR_ENV,
     exec_properties = SIMULATOR,
     minimum_os_version = MINIMUM_OS,
     runner = SIMULATOR_RUNNER,
@@ -328,6 +334,7 @@ swift_library(
 
 ios_ui_test(
     name = "baeShots",
+    env = SIMULATOR_ENV,
     exec_properties = SIMULATOR,
     minimum_os_version = MINIMUM_OS,
     runner = SIMULATOR_RUNNER,

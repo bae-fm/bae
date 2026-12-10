@@ -82,10 +82,10 @@ sh_binary(
     srcs = ["keep-simulator.sh"],
 )
 
-# The runner of every simulator test: on builds-1, the one iPhone 17 of iOS
-# 27.2 that builds keeps booted, whose screen of 402 by 874 points is the iOS
-# screen component's (design/system/components/IosScreen). The run neither
-# boots nor shuts it down.
+# The runner of every simulator test: on the device builds leased to the test,
+# an iPhone 17 of iOS 27.2, whose screen of 402 by 874 points is the iOS screen
+# component's (design/system/components/IosScreen). The run neither boots nor
+# shuts it down, and builds ends and uninstalls its apps after the test.
 ios_xctestrun_runner(
     name = "simulator_runner",
     clean_up_simulator_action = ":keep_simulator",
