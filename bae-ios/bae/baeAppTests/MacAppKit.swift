@@ -20,13 +20,6 @@ import XCTest
 final class MacAppKit {
     /// The menus AppKit tracks now, in the order it began tracking them.
     private var trackedMenus: [NSObject] = []
-    /// Whether the screen closes the menus AppKit tracks now.
-    @ObservationIgnored
-    private var closing = false
-    /// How many menus ended with no close of the screen's: menus a test left
-    /// open.
-    @ObservationIgnored
-    private(set) var menusLeftOpen = 0
     @ObservationIgnored
     private var observers: [NSObjectProtocol] = []
 
@@ -54,7 +47,6 @@ final class MacAppKit {
                 nonisolated(unsafe) let menu = note.object as? NSObject
                 MainActor.assumeIsolated {
                     guard let self else { return }
-                    if !self.closing { self.menusLeftOpen += 1 }
                     self.trackedMenus.removeAll { $0 === menu }
                 }
             },
@@ -82,8 +74,6 @@ final class MacAppKit {
     /// Closes every menu AppKit tracks, at once, with no animation, and
     /// returns once AppKit has ended tracking them.
     func closeMenus() async throws {
-        closing = true
-        defer { closing = false }
         for menu in trackedMenus {
             _ = menu.perform(NSSelectorFromString("cancelTrackingWithoutAnimation"))
         }

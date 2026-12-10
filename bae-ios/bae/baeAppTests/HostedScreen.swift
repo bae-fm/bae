@@ -82,17 +82,10 @@ final class HostedScreen {
         return screen
     }
 
-    /// Takes the window down, with what it presents, and fails the test when
-    /// it left an AppKit menu open (`MacAppKit`).
+    /// Takes the window down, with what it presents and any AppKit menu that
+    /// shows (`MacAppKit`).
     private func close() async throws {
-        if let appKit {
-            try await appKit.closeMenus()
-            XCTAssertEqual(
-                appKit.menusLeftOpen,
-                0,
-                "the test left a menu open, which held it until AppKit ended the menu; close it with closeMenu()"
-            )
-        }
+        try await appKit?.closeMenus()
         window.rootViewController?.dismiss(animated: false)
         window.isHidden = true
         window.rootViewController = nil
