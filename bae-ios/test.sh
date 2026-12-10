@@ -170,6 +170,16 @@ if [[ "$ACTION" != test-without-building ]]; then
             "${XCODE_IOS_ARGS[@]}" "${XCODE_IOS_PACKAGES_ARGS[@]}" "${XCODE_INDEXED_ARGS[@]}" \
             ${XCODE_JOBS_ARGS[@]+"${XCODE_JOBS_ARGS[@]}"} "${BUILD_ARGS[@]}" build-for-testing
     done
+    # The program that adds the run's virtual display (below), built with the
+    # shots harness's display, into the products folder that the run reads.
+    if [[ "$ON_MAC" == true ]]; then
+        HARNESS="$XCODE_IOS_TREE/hosted-tests-display-harness"
+        builds shots harness mac --into "$HARNESS"
+        token xcrun --sdk macosx swiftc -swift-version 6 -o "$XCODE_IOS_PRODUCTS/hosted-tests-display" \
+            bae-ios/hosted-tests-display.swift "$HARNESS/ShotDisplay.swift" \
+            "$HARNESS/ShotDisplaySerial.swift" "$HARNESS/NSScreen+ShotDisplayNumber.swift" \
+            "$HARNESS/Wait.swift" "$HARNESS/HangGuard.swift"
+    fi
 fi
 # SwiftUI builds a screen's accessibility elements, which baeAppTests read the
 # screens through, only while the device asks apps for them, as it does while
@@ -183,13 +193,14 @@ if [[ "$ACTION" != build-for-testing && "$ON_MAC" == false && " ${SCHEMES[*]} " 
         ApplicationAccessibilityEnabled -bool true
 fi
 # The iPhone app on this Mac moves its window onto a virtual display that
-# bae-ios/hosted-tests-display.swift adds and keeps until this script ends,
-# which closes its input, so the run never shows on the person's displays.
+# bae-ios/hosted-tests-display.swift, built above, adds and keeps until this
+# script ends, which closes its input, so the run never shows on the person's
+# displays.
 # The app reads the display's ID from TEST_RUNNER_BAE_HOSTED_TESTS_DISPLAY,
 # which xcodebuild passes to the test process as BAE_HOSTED_TESTS_DISPLAY.
 if [[ "$ACTION" != build-for-testing && "$ON_MAC" == true ]]; then
     mkfifo "$RESULTS/display-input" "$RESULTS/display-id"
-    xcrun --sdk macosx swift bae-ios/hosted-tests-display.swift \
+    "$XCODE_IOS_PRODUCTS/hosted-tests-display" \
         < "$RESULTS/display-input" > "$RESULTS/display-id" &
     exec 3> "$RESULTS/display-input"
     display=""

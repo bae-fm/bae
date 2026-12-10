@@ -57,6 +57,7 @@ on bae-ios/bae/baeShots/ ios-bridge ios-shots-tests
 # compiles (bae-ios/test.sh --bundle baeAppTests).
 on bae-ios/bae/baeAppTests/ ios-bridge ios-app-tests
 on bae-ios/hosted-tests-library.py ios-bridge ios-app-tests
+on bae-ios/hosted-tests-display.swift ios-bridge ios-app-tests
 on bae-macos/bae/baeAppTests/ macos-bridge macos-app-tests
 on bae-macos/bae/baeAppPlayingTests/ macos-bridge macos-app-tests
 on bae-macos/bae/baeAppClosingTests/ macos-bridge macos-app-tests
