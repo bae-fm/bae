@@ -12,6 +12,7 @@ py_library(
     srcs = [
         "bridge_universe.py",
         "cargo_resolution.py",
+        "check_packages.py",
         "gen.py",
     ],
     imports = ["."],
