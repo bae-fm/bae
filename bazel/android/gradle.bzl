@@ -10,9 +10,16 @@ Gradle's dependency cache and build cache are in a Gradle home on the build
 volume (GRADLE_HOME below), at the same path on every Mac: Gradle downloads
 each pinned dependency there once, and a module that an edit leaves unchanged
 comes from its build cache.
+
+Each action asks NativeLink for _CORES cores, and holds Gradle's workers and
+its JVMs to that many.
 """
 
 GRADLE_HOME = "/Volumes/Builds/bazel/gradle-home"
+
+# The cores one Gradle build uses: Kotlin compiles, dex merging and resource
+# merging each run on 3 to 4.
+_CORES = 4
 
 def _staged_path(file, package):
     """The file's path in its repository, without the package's folder."""
@@ -77,6 +84,7 @@ def _gradle_build_impl(ctx):
     args.add(platform_jar.dirname.rsplit("/", 2)[0])
     args.add(gradle)
     args.add(GRADLE_HOME)
+    args.add(_CORES)
     args.add_all(ctx.files.init_scripts, format_each = "--init-script=@EXECROOT@/%s")
     args.add_all(["-P%s=%s" % (k, v) for k, v in ctx.attr.properties.items()])
     args.add_all(ctx.attr.tasks)
@@ -101,9 +109,8 @@ def _gradle_build_impl(ctx):
         OutputGroupInfo(**groups),
     ]
 
-gradle_build = rule(
+_gradle_build = rule(
     implementation = _gradle_build_impl,
-    doc = "Runs Gradle tasks over staged inputs and keeps the files they write.",
     attrs = {
         "srcs": attr.label_list(
             allow_files = True,
@@ -131,3 +138,11 @@ gradle_build = rule(
         "_gradle": attr.label(default = "@gradle_dist//:all", cfg = "exec"),
     },
 )
+
+def gradle_build(**kwargs):
+    """Runs Gradle tasks over staged inputs and keeps the files they write.
+
+    Args:
+      **kwargs: The attributes of _gradle_build.
+    """
+    _gradle_build(exec_properties = {"cpu_count": str(_CORES)}, **kwargs)
