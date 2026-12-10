@@ -9,9 +9,11 @@ import androidx.compose.ui.test.isSelected
 import androidx.compose.ui.test.junit4.v2.createAndroidComposeRule
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
+import androidx.compose.ui.test.performScrollTo
 import fm.bae.app.BaeRobolectricTestRunner
 import fm.bae.app.BaeTestApp
 import fm.bae.app.MainActivity
+import fm.bae.app.RECEIVER_NAMES
 import fm.bae.app.ui.work.Interaction
 import org.junit.Rule
 import org.junit.Test
@@ -75,5 +77,40 @@ class SettingsPlaybackInteractionTest {
             }
 
         assertWithinBudget(Interaction.SET_LOUDNESS, counter)
+    }
+
+    @Test
+    fun theSwitchTurnsPlayOnOtherDevicesOnAndTheReceiversShow() {
+        openPlayback()
+
+        val counter =
+            compose.counting {
+                compose.toggle("Play on other devices")
+                RECEIVER_NAMES.forEach { compose.waitForText(it) }
+            }
+
+        compose.onNodeWithText("Receivers on your network").assertIsDisplayed()
+        assertWithinBudget(Interaction.TOGGLE_PLAY_ON, counter)
+    }
+
+    @Test
+    fun theConversionRowOffersFormatsAndShowsTheOnePicked() {
+        openPlayback()
+        compose.toggle("Play on other devices")
+        // The receivers arrive from core after the switch; the row's menu opens over the page they have settled.
+        RECEIVER_NAMES.forEach { compose.waitForText(it) }
+        // The receivers push the row below the page's fold.
+        compose.onNodeWithText("Convert to").performScrollTo()
+        compose.waitForIdle()
+
+        val counter =
+            compose.counting {
+                compose.clickText("Convert to")
+                compose.clickText("WAV (lossless)")
+                compose.waitUntilShows(hasText("WAV (lossless)"))
+            }
+
+        compose.onNodeWithText("WAV (lossless)").assertIsDisplayed()
+        assertWithinBudget(Interaction.SET_CAST_CONVERSION, counter)
     }
 }

@@ -11,9 +11,16 @@ import java.io.File
  * [BaeApp]'s startup over the bridge built for this machine as the phones' build (bae-bridge/build-android-host.sh),
  * whose keys stay in memory, in Robolectric's folders for the test. The first library it opens holds the run's
  * fixture ([runFixture]). When the test ends, it closes the open library and the host, as the end of the app's process
- * would.
+ * would. The cast receivers the app lists are [RECEIVERS], which the host build reports instead of browsing the build
+ * host's network.
  */
 class BaeTestApp : BaeApp() {
+    override fun onCreate() {
+        // The host reads the receivers file when a library opens, which is after the app's startup.
+        File(filesDir, ".bae").apply { mkdirs() }.resolve(RECEIVERS_FILE).writeText(receiversJson().toString())
+        super.onCreate()
+    }
+
     override val uiTestLaunch: UiTestLaunch by lazy {
         val fixture = File(cacheDir, "library.json").apply { writeText(runFixture().toString()) }
         UiTestLaunch(fixture.absolutePath, "UI Test Phone")
@@ -37,6 +44,25 @@ class BaeTestApp : BaeApp() {
         super.onTerminate()
     }
 }
+
+/** The names of the cast receivers the interaction tests' app lists, in the order the list shows them. */
+val RECEIVER_NAMES = listOf("Test Speaker A", "Test Speaker B")
+
+/** The file in bae's folder under the app's files that the host build reads its cast receivers from (bae-app-dir's `host_test_receivers`). */
+private const val RECEIVERS_FILE = "host-test-receivers.json"
+
+/** The receivers the host build reports for each Cast service the file names, as a Cast speaker advertises itself. */
+private fun receiversJson(): JSONArray =
+    JSONArray(
+        RECEIVER_NAMES.mapIndexed { index, name ->
+            JSONObject()
+                .put("service_type", "googlecast")
+                .put("instance_name", "test-speaker-${index + 1}")
+                .put("addr", "192.0.2.${index + 10}")
+                .put("port", 8009)
+                .put("txt", JSONObject().put("id", "test-speaker-id-${index + 1}").put("fn", name).put("md", "Test Model"))
+        },
+    )
 
 /** The title of the run fixture's album of twelve discs. */
 const val TWELVE_DISC_ALBUM = "Album 00"
