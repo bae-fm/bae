@@ -51,6 +51,12 @@ struct WelcomeHome: View {
     private var details: BridgeLibrary?
     @State
     private var addingLibrary = false
+    /// The row the person chose on the Add library sheet, which opens what
+    /// it names once the sheet has closed: Enter code's field, which takes
+    /// the focus as its sheet opens, loses it when its sheet opens while
+    /// this one still closes.
+    @State
+    private var addLibraryChoice: AddLibraryChoice?
     /// The unreadable unfinished join the person is asked to discard.
     @State
     private var discarding: String?
@@ -72,7 +78,7 @@ struct WelcomeHome: View {
         .environmentSheet(item: $details) { library in
             LibraryDetailsSheet(library: library, readStanding: setup.libraryStanding)
         }
-        .environmentSheet(isPresented: $addingLibrary) {
+        .environmentSheet(isPresented: $addingLibrary, onDismiss: openAddLibraryChoice) {
             IosSheet(
                 Text("Add library"),
                 end: .cancel,
@@ -124,16 +130,33 @@ struct WelcomeHome: View {
 
     private var actions: IosWelcomeActions {
         IosWelcomeActions(
-            onScanCode: {
-                addingLibrary = false
-                onScanCode()
-            },
-            onEnterCode: {
-                addingLibrary = false
-                onEnterCode()
-            },
+            onScanCode: { choose(.scanCode) },
+            onEnterCode: { choose(.enterCode) },
             off: isBusy
         )
+    }
+
+    private enum AddLibraryChoice {
+        case scanCode
+        case enterCode
+    }
+
+    /// Closes the Add library sheet, which then opens `choice`.
+    private func choose(_ choice: AddLibraryChoice) {
+        addLibraryChoice = choice
+        addingLibrary = false
+    }
+
+    /// Opens what the person chose on the Add library sheet, now that it has
+    /// closed; Cancel chose nothing.
+    private func openAddLibraryChoice() {
+        let choice = addLibraryChoice
+        addLibraryChoice = nil
+        switch choice {
+        case .scanCode: onScanCode()
+        case .enterCode: onEnterCode()
+        case nil: break
+        }
     }
 
     private var isBusy: Bool {

@@ -76,9 +76,10 @@ extension View {
     /// over the sheet's content (`SheetEnvironment`).
     func environmentSheet(
         isPresented: Binding<Bool>,
+        onDismiss: (() -> Void)? = nil,
         @ViewBuilder content: @escaping () -> some View
     ) -> some View {
-        modifier(EnvironmentSheet(isPresented: isPresented, sheet: content))
+        modifier(EnvironmentSheet(isPresented: isPresented, onDismiss: onDismiss, sheet: content))
     }
 
     /// `sheet(item:content:)`, with the screens' objects installed over the
@@ -93,13 +94,14 @@ extension View {
 
 private struct EnvironmentSheet<Sheet: View>: ViewModifier {
     let isPresented: Binding<Bool>
+    let onDismiss: (() -> Void)?
     let sheet: () -> Sheet
 
     @Environment(\.sheetEnvironment)
     private var environment
 
     func body(content: Content) -> some View {
-        content.sheet(isPresented: isPresented) {
+        content.sheet(isPresented: isPresented, onDismiss: onDismiss) {
             environment.install(sheet())
         }
     }
