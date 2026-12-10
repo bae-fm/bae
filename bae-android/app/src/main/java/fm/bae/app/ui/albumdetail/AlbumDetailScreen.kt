@@ -3,6 +3,7 @@ package fm.bae.app.ui.albumdetail
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyListState
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.runtime.Composable
@@ -22,6 +23,7 @@ import fm.bae.app.data.LiveQueryState
 import fm.bae.app.data.answer
 import fm.bae.app.displayError
 import fm.bae.app.session.OpenLibrary
+import fm.bae.app.ui.appearance.ThemeSpace
 import fm.bae.app.ui.components.AndroidDetailScreen
 import fm.bae.app.ui.components.BarPicture
 import fm.bae.app.ui.components.BarSubject
@@ -399,7 +401,12 @@ fun AlbumDetailPage(
         }
         item(key = "transfers") { TransferLinesBlock(storage, releaseDownloadControl) }
         albumTrackGroups(trackItems, positionColumnWidth, playback, callbacks, context)
-        item(key = "details") { ReleaseDetailsBlock(details, positionColumnWidth, detailsOpens, wording) }
+        // The boards leave the page's edge space between the tracks and the details under them.
+        item(key = "details") {
+            Box(modifier = Modifier.padding(top = ThemeSpace.edge)) {
+                ReleaseDetailsBlock(details, positionColumnWidth, detailsOpens, wording)
+            }
+        }
     }
 }
 
