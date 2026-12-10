@@ -42,9 +42,9 @@ fun AndroidPageHead(
             text = title,
             style = ThemeText.hero.style.copy(lineBreak = LineBreak.Heading),
             textAlign = TextAlign.Center,
-            modifier = Modifier.padding(top = ThemeSpace.group),
+            modifier = Modifier.padding(top = ThemeSpace.edge),
         )
         Box(modifier = Modifier.padding(top = ThemeSpace.inline)) { byline() }
-        Column(modifier = Modifier.fillMaxWidth().padding(top = ThemeSpace.group)) { actions() }
+        Column(modifier = Modifier.fillMaxWidth().padding(top = ThemeSpace.edge)) { actions() }
     }
 }
