@@ -24,14 +24,30 @@ build --compilation_mode=dbg
 # settings are universal, so the exec configuration keeps those.
 build --incompatible_exclude_starlark_flags_from_exec_config
 
-# As cargo's dev profile: line tables for debug info in every crate, every
-# third-party crate (both crate universes) at opt-level 3, and debug
-# assertions on in every crate. rustc turns them off with optimization unless
-# told otherwise, and coven's debug-only API (sqlive's
-# undelivered_live_queries) needs them.
+# What development uses of the Rust code: line tables in our own crates (the
+# workspace's and coven's) for backtraces, every crate from the crate
+# universes (both) at opt-level 3, and debug assertions on in every crate.
+# rustc turns them off with optimization unless told otherwise, and coven's
+# debug-only API (sqlive's undelivered_live_queries) needs them. Other crates'
+# debug info goes: nothing reads it while developing. A later flag wins, and
+# per-crate flags come after extra_rustc_flag.
 build --@rules_rust//rust/settings:extra_rustc_flag=-Cdebuginfo=line-tables-only
 build --@rules_rust//rust/settings:per_crate_rustc_flag=external/rules_rust++crate+crates@-Copt-level=3
 build --@rules_rust//rust/settings:per_crate_rustc_flag=external/rules_rust++crate+crates@-Cdebug-assertions=on
+build --@rules_rust//rust/settings:per_crate_rustc_flag=external/rules_rust++crate+crates@-Cdebuginfo=0
+build --@rules_rust//rust/settings:per_crate_rustc_flag=external/rules_rust++crate+crates__coven@-Cdebuginfo=line-tables-only
+build --@rules_rust//rust/settings:per_crate_rustc_flag=external/rules_rust++crate+crates__sqlive@-Cdebuginfo=line-tables-only
+build --@rules_rust//rust/settings:per_crate_rustc_flag=external/rules_rust++crate+crates_bridge__coven@-Cdebuginfo=line-tables-only
+build --@rules_rust//rust/settings:per_crate_rustc_flag=external/rules_rust++crate+crates_bridge__sqlive@-Cdebuginfo=line-tables-only
+build --@rules_rust//rust/settings:per_crate_rustc_flag=external/rules_rust++crate+crates__panic-as-error@-Cdebuginfo=line-tables-only
+build --@rules_rust//rust/settings:per_crate_rustc_flag=external/rules_rust++crate+crates__windows-reserved-names@-Cdebuginfo=line-tables-only
+build --@rules_rust//rust/settings:per_crate_rustc_flag=external/rules_rust++crate+crates_bridge__panic-as-error@-Cdebuginfo=line-tables-only
+build --@rules_rust//rust/settings:per_crate_rustc_flag=external/rules_rust++crate+crates_bridge__windows-reserved-names@-Cdebuginfo=line-tables-only
+
+# The Swift packages' C and Objective-C (Sentry's; Sparkle comes built),
+# optimized and with no debug info; the apps' own code stays as Xcode's Debug
+# builds it.
+build --per_file_copt=external/rules_swift_package_manager.*swiftpkg_.*@-O2,-g0
 
 # xcstringstool (Xcode 27.2) saves each .strings file through a temporary
 # folder that the macOS sandbox gives it no write access to ("You don't have

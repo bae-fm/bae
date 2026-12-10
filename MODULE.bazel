@@ -189,24 +189,24 @@ HOST_C = {
     "HOST_CFLAGS": "-target arm64-apple-macos15.0 -isysroot " + MACOS_SDK,
 }
 
-crate.annotation(
-    build_script_env = HOST_C,
-    crate = "sqlite3-parser",
-)
-
-# A build script compiles its C in the action's sandbox, whose path the
-# objects then hold in __FILE__ strings and debug info. Each C file is named
-# relative to the execution root instead, so the objects are the same in
-# every sandbox, folder and Mac. Bazel appends these to the C toolchain's
-# flags.
-PREFIX_MAP = {
-    "CFLAGS": "-ffile-prefix-map=$${pwd}=.",
-    "CXXFLAGS": "-ffile-prefix-map=$${pwd}=.",
+# The C that build scripts compile, as cargo's dev profile compiles a
+# dependency's (opt-level 3), with no debug info, which nothing reads while
+# developing. Bazel hands a build script the C toolchain's flags for
+# --compilation_mode=dbg (-O0 -DDEBUG -g) and OPT_LEVEL=0 DEBUG=true, and
+# appends these to the flags, so the later -O3 -g0 -UDEBUG win; cc-rs reads
+# OPT_LEVEL and DEBUG. Each C file is named relative to the execution root
+# instead of the action's sandbox, so the objects are the same in every
+# sandbox, folder and Mac.
+THIRD_PARTY_C = {
+    "CFLAGS": "-ffile-prefix-map=$${pwd}=. -O3 -g0 -UDEBUG",
+    "CXXFLAGS": "-ffile-prefix-map=$${pwd}=. -O3 -g0 -UDEBUG",
+    "DEBUG": "false",
+    "OPT_LEVEL": "3",
 }
 
 [
     crate.annotation(
-        build_script_env = PREFIX_MAP,
+        build_script_env = THIRD_PARTY_C,
         crate = name,
     )
     for name in [
@@ -217,9 +217,14 @@ PREFIX_MAP = {
     ]
 ]
 
+crate.annotation(
+    build_script_env = THIRD_PARTY_C | HOST_C,
+    crate = "sqlite3-parser",
+)
+
 # .cargo/config.toml's [env]: SQLite as coven builds it.
 crate.annotation(
-    build_script_env = PREFIX_MAP | {
+    build_script_env = THIRD_PARTY_C | {
         "LIBCLANG_PATH": LIBCLANG_PATH,
         "LIBSQLITE3_FLAGS": "SQLITE_DEFAULT_MEMSTATUS=0 -USQLITE_TEMP_STORE -DSQLITE_TEMP_STORE=1 -DSQLITE_STMTJRNL_SPILL=126976 -DSQLITE_ENABLE_MEMORY_MANAGEMENT -DSQLITE_MAX_EXPR_DEPTH=4000",
     },
@@ -233,7 +238,7 @@ crate.annotation(
 # FFmpeg from the bae-ffmpeg release scripts/bae-ffmpeg-release pins, found
 # through FFMPEG_DIR, whose files are inputs.
 crate.annotation(
-    build_script_env = HOST_C | {"LIBCLANG_PATH": LIBCLANG_PATH},
+    build_script_env = THIRD_PARTY_C | HOST_C | {"LIBCLANG_PATH": LIBCLANG_PATH},
     crate = "ffmpeg-sys-next",
 )
 

@@ -1,5 +1,5 @@
 {
-  "checksum": "76461b4f65aac2232e7908cbd02812d9c0ea1dcc55f28e7ace13220cf1a2420c",
+  "checksum": "d8b7f44f3e3b4f646dc6bbc05b95798425f6673a27ce200d088665414935ff6f",
   "conditions": {
     "aarch64-apple-darwin": [
       "aarch64-apple-darwin"
@@ -1905,8 +1905,10 @@
     "aws-lc-sys 0.45.0": {
       "build_script_attrs": {
         "build_script_env": {
-          "CFLAGS": "-ffile-prefix-map=$${pwd}=.",
-          "CXXFLAGS": "-ffile-prefix-map=$${pwd}=."
+          "CFLAGS": "-ffile-prefix-map=$${pwd}=. -O3 -g0 -UDEBUG",
+          "CXXFLAGS": "-ffile-prefix-map=$${pwd}=. -O3 -g0 -UDEBUG",
+          "DEBUG": "false",
+          "OPT_LEVEL": "3"
         },
         "deps": {
           "common": [
@@ -18462,9 +18464,13 @@
       "build_script_attrs": {
         "build_script_env": {
           "common": {
+            "CFLAGS": "-ffile-prefix-map=$${pwd}=. -O3 -g0 -UDEBUG",
+            "CXXFLAGS": "-ffile-prefix-map=$${pwd}=. -O3 -g0 -UDEBUG",
+            "DEBUG": "false",
             "HOST_CC": "/usr/bin/clang",
             "HOST_CFLAGS": "-target arm64-apple-macos15.0 -isysroot /Applications/Xcode.app/Contents/Developer/Platforms/MacOSX.platform/Developer/SDKs/MacOSX.sdk",
-            "LIBCLANG_PATH": "/Applications/Xcode.app/Contents/Developer/Toolchains/XcodeDefault.xctoolchain/usr/lib"
+            "LIBCLANG_PATH": "/Applications/Xcode.app/Contents/Developer/Toolchains/XcodeDefault.xctoolchain/usr/lib",
+            "OPT_LEVEL": "3"
           },
           "selects": {
             "aarch64-apple-darwin": {
@@ -23973,10 +23979,12 @@
       "build_script_attrs": {
         "build_script_env": {
           "common": {
-            "CFLAGS": "-ffile-prefix-map=$${pwd}=.",
-            "CXXFLAGS": "-ffile-prefix-map=$${pwd}=.",
+            "CFLAGS": "-ffile-prefix-map=$${pwd}=. -O3 -g0 -UDEBUG",
+            "CXXFLAGS": "-ffile-prefix-map=$${pwd}=. -O3 -g0 -UDEBUG",
+            "DEBUG": "false",
             "LIBCLANG_PATH": "/Applications/Xcode.app/Contents/Developer/Toolchains/XcodeDefault.xctoolchain/usr/lib",
-            "LIBSQLITE3_FLAGS": "SQLITE_DEFAULT_MEMSTATUS=0 -USQLITE_TEMP_STORE -DSQLITE_TEMP_STORE=1 -DSQLITE_STMTJRNL_SPILL=126976 -DSQLITE_ENABLE_MEMORY_MANAGEMENT -DSQLITE_MAX_EXPR_DEPTH=4000"
+            "LIBSQLITE3_FLAGS": "SQLITE_DEFAULT_MEMSTATUS=0 -USQLITE_TEMP_STORE -DSQLITE_TEMP_STORE=1 -DSQLITE_STMTJRNL_SPILL=126976 -DSQLITE_ENABLE_MEMORY_MANAGEMENT -DSQLITE_MAX_EXPR_DEPTH=4000",
+            "OPT_LEVEL": "3"
           },
           "selects": {
             "aarch64-apple-darwin": {
@@ -30047,8 +30055,10 @@
     "ring 0.17.14": {
       "build_script_attrs": {
         "build_script_env": {
-          "CFLAGS": "-ffile-prefix-map=$${pwd}=.",
-          "CXXFLAGS": "-ffile-prefix-map=$${pwd}=."
+          "CFLAGS": "-ffile-prefix-map=$${pwd}=. -O3 -g0 -UDEBUG",
+          "CXXFLAGS": "-ffile-prefix-map=$${pwd}=. -O3 -g0 -UDEBUG",
+          "DEBUG": "false",
+          "OPT_LEVEL": "3"
         },
         "deps": [
           {
@@ -33233,8 +33243,12 @@
     "sqlite3-parser 0.17.0": {
       "build_script_attrs": {
         "build_script_env": {
+          "CFLAGS": "-ffile-prefix-map=$${pwd}=. -O3 -g0 -UDEBUG",
+          "CXXFLAGS": "-ffile-prefix-map=$${pwd}=. -O3 -g0 -UDEBUG",
+          "DEBUG": "false",
           "HOST_CC": "/usr/bin/clang",
-          "HOST_CFLAGS": "-target arm64-apple-macos15.0 -isysroot /Applications/Xcode.app/Contents/Developer/Platforms/MacOSX.platform/Developer/SDKs/MacOSX.sdk"
+          "HOST_CFLAGS": "-target arm64-apple-macos15.0 -isysroot /Applications/Xcode.app/Contents/Developer/Platforms/MacOSX.platform/Developer/SDKs/MacOSX.sdk",
+          "OPT_LEVEL": "3"
         },
         "deps": [
           {
@@ -35696,8 +35710,10 @@
     "tracing-oslog 0.3.0": {
       "build_script_attrs": {
         "build_script_env": {
-          "CFLAGS": "-ffile-prefix-map=$${pwd}=.",
-          "CXXFLAGS": "-ffile-prefix-map=$${pwd}=."
+          "CFLAGS": "-ffile-prefix-map=$${pwd}=. -O3 -g0 -UDEBUG",
+          "CXXFLAGS": "-ffile-prefix-map=$${pwd}=. -O3 -g0 -UDEBUG",
+          "DEBUG": "false",
+          "OPT_LEVEL": "3"
         },
         "deps": [
           {
@@ -40735,8 +40751,10 @@
     "zstd-sys 2.2.0+zstd.1.6.0": {
       "build_script_attrs": {
         "build_script_env": {
-          "CFLAGS": "-ffile-prefix-map=$${pwd}=.",
-          "CXXFLAGS": "-ffile-prefix-map=$${pwd}=."
+          "CFLAGS": "-ffile-prefix-map=$${pwd}=. -O3 -g0 -UDEBUG",
+          "CXXFLAGS": "-ffile-prefix-map=$${pwd}=. -O3 -g0 -UDEBUG",
+          "DEBUG": "false",
+          "OPT_LEVEL": "3"
         },
         "deps": [
           {
