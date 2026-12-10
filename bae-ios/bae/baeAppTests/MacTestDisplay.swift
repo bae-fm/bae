@@ -23,7 +23,11 @@ enum MacTestDisplay {
         let screen = try screen(listed: id, within: seconds)
         let area = (MacAppKit.value("frame", of: screen) as NSValue).cgRectValue
         let windows: [NSObject] = MacAppKit.value("windows", of: MacAppKit.application)
-        for window in windows where MacAppKit.value("isVisible", of: window) {
+        let shown = windows.filter { window in MacAppKit.value("isVisible", of: window) }
+        guard !shown.isEmpty else {
+            throw MacTestDisplayError("the app shows no window to move onto display \(id)")
+        }
+        for window in shown {
             let frame = (MacAppKit.value("frame", of: window) as NSValue).cgRectValue
             place(
                 window,
@@ -81,7 +85,10 @@ enum MacTestDisplay {
         }
         return screens.first { screen in
             let description: [String: Any] = MacAppKit.value("deviceDescription", of: screen)
-            return (description["NSScreenNumber"] as? NSNumber)?.uint32Value == id
+            guard let number = description["NSScreenNumber"] as? NSNumber else {
+                preconditionFailure("AppKit gives each screen its display's number")
+            }
+            return number.uint32Value == id
         }
     }
 }
