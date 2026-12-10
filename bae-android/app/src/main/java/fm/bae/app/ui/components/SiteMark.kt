@@ -15,12 +15,6 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.text.LinkAnnotation
-import androidx.compose.ui.text.SpanStyle
-import androidx.compose.ui.text.TextLinkStyles
-import androidx.compose.ui.text.buildAnnotatedString
-import androidx.compose.ui.text.style.TextDecoration
-import androidx.compose.ui.text.withLink
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import fm.bae.app.R
@@ -73,16 +67,6 @@ fun SiteLinkRow(
     modifier: Modifier = Modifier,
     onClick: () -> Unit,
 ) {
-    val label =
-        buildAnnotatedString {
-            withLink(
-                LinkAnnotation.Clickable(
-                    tag = tag,
-                    styles = TextLinkStyles(style = SpanStyle(textDecoration = TextDecoration.None)),
-                    linkInteractionListener = { onClick() },
-                ),
-            ) { append(name) }
-        }
     Row(
         modifier =
             modifier
@@ -93,7 +77,11 @@ fun SiteLinkRow(
         verticalAlignment = Alignment.CenterVertically,
     ) {
         SiteMark(site = site, size = 18.dp)
-        Text(text = label, style = ThemeText.body.style, color = MaterialTheme.colorScheme.primary)
+        Text(
+            text = plainLink(name, tag = tag, onClick = onClick),
+            style = ThemeText.body.style,
+            color = MaterialTheme.colorScheme.primary,
+        )
     }
 }
 

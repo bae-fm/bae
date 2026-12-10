@@ -10,12 +10,6 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.text.LinkAnnotation
-import androidx.compose.ui.text.SpanStyle
-import androidx.compose.ui.text.TextLinkStyles
-import androidx.compose.ui.text.buildAnnotatedString
-import androidx.compose.ui.text.style.TextDecoration
-import androidx.compose.ui.text.withLink
 import fm.bae.app.R
 import fm.bae.app.ui.BaeTheme
 import fm.bae.app.ui.appearance.ThemeSpace
@@ -69,14 +63,8 @@ fun AndroidSearchSection(
 @Composable
 private fun SeeAllLink(onClick: () -> Unit) {
     val label = stringResource(R.string.person_see_all)
-    val link =
-        LinkAnnotation.Clickable(
-            tag = label,
-            styles = TextLinkStyles(style = SpanStyle(textDecoration = TextDecoration.None)),
-            linkInteractionListener = { onClick() },
-        )
     Text(
-        text = buildAnnotatedString { withLink(link) { append(label) } },
+        text = plainLink(label, tag = label, onClick = onClick),
         style = ThemeText.androidLabel.style,
         color = MaterialTheme.colorScheme.primary,
         modifier = Modifier.countsLayout("SeeAllLink"),

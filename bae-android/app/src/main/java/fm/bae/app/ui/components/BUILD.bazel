@@ -60,6 +60,7 @@ kt_jvm_library(
         "PageErrorNotice.kt",
         "PersonPicture.kt",
         "PickedImage.kt",
+        "PlainLink.kt",
         "PlaylistPicture.kt",
         "PulledUp.kt",
         "QRCode.kt",
