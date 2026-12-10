@@ -2,9 +2,7 @@ package fm.bae.app.shots
 
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.rememberUpdatedState
-import androidx.compose.runtime.withFrameNanos
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
@@ -64,24 +62,19 @@ import uniffi.bae_bridge_shared.BridgeTrackRating
 /** The shots of a person's page, drawn as its boards draw it. */
 class PersonBoardShots : BaeBoardShot() {
     /**
-     * The page under the bar the boards draw: [back] names the list it opened from and [scrolled] points of the page
-     * are gone, so the bar shows the person's picture and name as far as that much of the header is gone.
+     * The page under the bar the boards draw: [back] names the list it opened from. The list starts at its item
+     * [firstItem], [scrolled] points into it: item 0 is the header, and item 1 the first section's heading.
      */
     @Composable
     private fun Page(
         person: PersonFixture,
         back: Int = R.string.back_to_artists,
-        scrolled: Int = 0,
+        firstItem: Int = 0,
+        scrolled: Float = 0f,
     ) {
         Covers {
             val offset = with(LocalDensity.current) { scrolled.dp.roundToPx() }
-            val state = rememberLazyListState()
-            // The bio's More line joins the head after the head's first layout, so the page scrolls two frames later,
-            // when the head has the height it keeps.
-            LaunchedEffect(Unit) {
-                repeat(2) { withFrameNanos {} }
-                state.scrollToItem(0, offset)
-            }
+            val state = rememberLazyListState(firstItem, offset)
             AndroidDetailScreen(
                 onBack = {},
                 backLabel = stringResource(back),
@@ -115,20 +108,22 @@ class PersonBoardShots : BaeBoardShot() {
     @Test
     fun androidLibraryPersonScrolledHalf() =
         shot("android.library.person.scrolled-half") {
-            ScreenScene { Page(junoVale, scrolled = 127) }
+            ScreenScene { Page(junoVale, scrolled = 127f) }
         }
 
     /** The page scrolled until the header is gone, the bar's picture and name fully shown. */
     @Test
     fun androidLibraryPersonScrolled() =
         shot("android.library.person.scrolled") {
-            ScreenScene { Page(junoVale, scrolled = 255) }
+            ScreenScene { Page(junoVale, firstItem = 1) }
         }
 
-    /** The page scrolled to the Works section, whose heading stays under the bar. */
+    /** The page scrolled to the Works section, whose heading stays under the bar: 600 points of the page are gone. */
     @Test
     fun androidLibraryPersonScrolledPinned() =
-        shot("android.library.person.scrolled-pinned") { ScreenScene { Page(junoValeSinging, scrolled = 600) } }
+        shot("android.library.person.scrolled-pinned") {
+            ScreenScene { Page(junoValeSinging, firstItem = 1, scrolled = 345.5f) }
+        }
 
     /** A composer's page: the Works section with its parts indented, then the other roles. */
     @Test
