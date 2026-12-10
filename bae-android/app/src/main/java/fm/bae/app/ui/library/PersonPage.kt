@@ -130,14 +130,18 @@ private fun PersonHeader(head: BridgePersonHead) {
         modifier =
             Modifier
                 .fillMaxWidth()
-                .padding(horizontal = ThemeSpace.edge, vertical = ThemeSpace.group)
+                .padding(start = ThemeSpace.edge, end = ThemeSpace.edge, top = ThemeSpace.related)
                 .countsLayout("PersonHeader"),
         horizontalArrangement = Arrangement.spacedBy(ThemeSpace.group),
         verticalAlignment = Alignment.CenterVertically,
     ) {
         PersonPicture(picture = head.picture, size = PERSON_HEAD_PICTURE)
-        Column(verticalArrangement = Arrangement.spacedBy(ThemeSpace.inline)) {
-            Text(text = head.name, style = ThemeText.title.style)
+        Column(verticalArrangement = Arrangement.spacedBy(ThemeSpace.line)) {
+            Text(
+                text = head.name,
+                style = ThemeText.title.style,
+                modifier = Modifier.padding(bottom = ThemeSpace.inline),
+            )
             head.alsoKnownAs?.let { names ->
                 Text(
                     text =
@@ -162,7 +166,8 @@ private fun PersonBio(bio: BridgePersonBio) {
         modifier =
             Modifier
                 .fillMaxWidth()
-                .padding(horizontal = ThemeSpace.edge, vertical = ThemeSpace.related)
+                .padding(horizontal = ThemeSpace.edge)
+                .padding(top = ThemeSpace.edge, bottom = ThemeSpace.related)
                 .countsLayout("PersonBio"),
         verticalArrangement = Arrangement.spacedBy(ThemeSpace.inline),
     ) {
