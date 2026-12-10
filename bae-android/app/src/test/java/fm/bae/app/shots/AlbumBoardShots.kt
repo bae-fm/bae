@@ -343,7 +343,13 @@ internal fun AlbumPageAtDetails(
     val state = rememberLazyListState()
     LaunchedEffect(Unit) { state.scrollToItem(Int.MAX_VALUE) }
     ScreenScene {
-        AlbumPageContent(detail, playingLowTideHours, details = details, state = state) { AlbumOptionsMenu(boardMenu) }
+        AlbumPageContent(
+            detail = detail,
+            bar = playingLowTideHours,
+            playback = AlbumPlaybackState(playingLowTideHours.track.trackId, isPlaying = true),
+            details = details,
+            state = state,
+        ) { AlbumOptionsMenu(boardMenu) }
     }
 }
 
