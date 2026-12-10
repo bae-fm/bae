@@ -497,7 +497,7 @@ rust_test(
         "@bae_ffmpeg//:all",
         "@bae_libvips//:all",
     ],
-    rustc_flags = ["-Clink-arg=-Wl,-rpath,@loader_path/unit_tests.runfiles/+native_dists+ffmpeg_macos/lib", "-Clink-arg=-Wl,-rpath,@loader_path/unit_tests.runfiles/+native_dists+libvips_macos/lib"],
+    rustc_flags = ["-Clink-arg=-Wl,-rpath,@loader_path/unit_tests.runfiles/+native_dists+ffmpeg_macos/lib", "-Clink-arg=-Wl,-rpath,@loader_path/unit_tests.runfiles/+native_dists+libvips_macos/lib", "-Clink-arg=-Wl,-rpath,@loader_path/../../+native_dists+ffmpeg_macos/lib", "-Clink-arg=-Wl,-rpath,@loader_path/../../+native_dists+libvips_macos/lib"],
     lint_config = ":lints",
     target_compatible_with = select({
         "//bazel/config:dev": [],
@@ -593,7 +593,7 @@ rust_test(
         "@bae_ffmpeg//:all",
         "@bae_libvips//:all",
     ],
-    rustc_flags = ["-Clink-arg=-Wl,-rpath,@loader_path/test_integration.runfiles/+native_dists+ffmpeg_macos/lib", "-Clink-arg=-Wl,-rpath,@loader_path/test_integration.runfiles/+native_dists+libvips_macos/lib"],
+    rustc_flags = ["-Clink-arg=-Wl,-rpath,@loader_path/test_integration.runfiles/+native_dists+ffmpeg_macos/lib", "-Clink-arg=-Wl,-rpath,@loader_path/test_integration.runfiles/+native_dists+libvips_macos/lib", "-Clink-arg=-Wl,-rpath,@loader_path/../../+native_dists+ffmpeg_macos/lib", "-Clink-arg=-Wl,-rpath,@loader_path/../../+native_dists+libvips_macos/lib"],
     lint_config = ":lints",
     target_compatible_with = select({
         "//bazel/config:dev": [],
@@ -689,7 +689,7 @@ rust_test(
         "@bae_ffmpeg//:all",
         "@bae_libvips//:all",
     ],
-    rustc_flags = ["-Clink-arg=-Wl,-rpath,@loader_path/test_test_playback_cpu.runfiles/+native_dists+ffmpeg_macos/lib", "-Clink-arg=-Wl,-rpath,@loader_path/test_test_playback_cpu.runfiles/+native_dists+libvips_macos/lib"],
+    rustc_flags = ["-Clink-arg=-Wl,-rpath,@loader_path/test_test_playback_cpu.runfiles/+native_dists+ffmpeg_macos/lib", "-Clink-arg=-Wl,-rpath,@loader_path/test_test_playback_cpu.runfiles/+native_dists+libvips_macos/lib", "-Clink-arg=-Wl,-rpath,@loader_path/../../+native_dists+ffmpeg_macos/lib", "-Clink-arg=-Wl,-rpath,@loader_path/../../+native_dists+libvips_macos/lib"],
     lint_config = ":lints",
     target_compatible_with = select({
         "//bazel/config:dev": [],

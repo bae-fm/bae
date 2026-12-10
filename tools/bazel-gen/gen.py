@@ -254,14 +254,15 @@ TEST_DATA = {
     "bae-fragments-build": ["//:schema_inputs"] + [f"//{n}:files" for n in sorted(MEMBERS)],
 }
 
-# FFmpeg's and libvips' dylibs, which a test binary loads through @rpath from
-# its runfiles: macOS drops DYLD_* variables when Bazel's test runner, a shell
-# script, starts.
+# FFmpeg's and libvips' dylibs, loaded through @rpath from a test's runfiles
+# (macOS drops DYLD_* in the test runner's script): beside the binary, or, where
+# the binary is a copy inside them (a NativeLink worker), two folders up.
 DYLIB_DISTS = ["bae_ffmpeg", "bae_libvips"]
 TEST_RPATHS = (
     "["
     + ", ".join(
-        f'"-Clink-arg=-Wl,-rpath,@loader_path/{{test}}.runfiles/+native_dists+{d}/lib"'
+        f'"-Clink-arg=-Wl,-rpath,@loader_path/{root}/+native_dists+{d}/lib"'
+        for root in ("{test}.runfiles", "../..")
         for d in ("ffmpeg_macos", "libvips_macos")
     )
     + "]"
