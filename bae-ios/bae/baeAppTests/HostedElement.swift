@@ -41,13 +41,7 @@ struct HostedElement {
             }
             if let leaf = picked as? UIMenuLeaf {
                 menu.dismissMenu()
-                // UIMenuLeaf's `performWithSender:target:`, which Swift
-                // imports under NSObject's `perform(_:with:with:)`.
-                _ = leaf.perform(
-                    NSSelectorFromString("performWithSender:target:"),
-                    with: nil,
-                    with: nil
-                )
+                leaf.performWithSender(nil, target: nil)
                 return
             }
             if picked != nil { return }
