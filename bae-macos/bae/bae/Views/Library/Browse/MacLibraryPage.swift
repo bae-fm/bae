@@ -27,6 +27,13 @@ struct MacLibraryPage<Content: View>: View {
                     maxHeight: .infinity,
                     alignment: .topLeading
                 )
+                // The card's fill is a layer behind the window's views, and
+                // text that SwiftUI draws over nothing draws heavier than
+                // text drawn over a fill. This fill of the same colour, at
+                // 2% opacity, is the fill the text draws over. Over the
+                // layer's colour it changes no visible colour, even where
+                // the two stand apart during the slide.
+                .background(Theme.surface.opacity(0.02))
                 .background {
                     SlideFillBackground(
                         fill: Theme.surface,
