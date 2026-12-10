@@ -394,6 +394,9 @@ def render(name, builds):
     # files.
     if "bae-schema-manifest" in build_dep_names:
         lib_includes = ['":schema_files"'] + lib_includes
+    # uniffi's macros read the crate's Cargo.toml.
+    if any(dep["name"] == "uniffi" for dep in package["dependencies"]):
+        lib_includes = ['"Cargo.toml"'] + lib_includes
     body = [
         rule(
             "filegroup",

@@ -29,6 +29,9 @@ rust_binary(
     crate_root = "src/screen_fields.rs",
     edition = "2021",
     version = "0.1.0",
+    compile_data = [
+        "Cargo.toml",
+    ],
     rustc_env = {"CARGO_PKG_NAME": "bae-uniffi-bindgen"},
     rustc_flags = select({
         "//bazel/config:dev": [],
@@ -80,6 +83,9 @@ rust_binary(
     crate_root = "src/main.rs",
     edition = "2021",
     version = "0.1.0",
+    compile_data = [
+        "Cargo.toml",
+    ],
     rustc_env = {"CARGO_PKG_NAME": "bae-uniffi-bindgen"},
     rustc_flags = select({
         "//bazel/config:dev": [],
