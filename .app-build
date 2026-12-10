@@ -17,13 +17,16 @@ shots-body-class android bae-preview-android
 shots-design-only mac AppIcon MacWindow Logo.android Logo.inline Logo.inline-right-to-left Logo.sheep Logo.word Logo.small-32 Logo.small-16 MacRecordLinks.buttons MacProgress.named-only MacPopUpButton.native MacSavePanelFormat.open MacSavePanelFormat.new-format-chosen StatusChip.android
 shots-design-only android AppIcon AndroidKeyboard Logo.inline Logo.inline-right-to-left Logo.sheep Logo.word Logo.small-32 Logo.small-16 Artwork.ring Artwork.shadow-tile Artwork.shadow-bar StatusChip.neutral StatusChip.accent StatusChip.info StatusChip.success StatusChip.warning StatusChip.danger
 shots-design-only ios AppIcon IosKeyboard Logo.inline Logo.inline-right-to-left Logo.sheep Logo.word Logo.small-32 Logo.small-16 Avatar.android-initials Heart.android-hearted Stars.android-number-and-one-star StatusChip.neutral StatusChip.android StatusChip.accent StatusChip.info StatusChip.success StatusChip.warning StatusChip.danger StatusGlyph.android
-here macos
+# The Mac app for the person, and the iPhone app that the hosted tests run in
+# on this Mac, are signed with the person's developer team, which only this Mac
+# has.
+here macos ios-app-tests
 results mac shots/mac
 results android shots/android bae-android/app/build/test-results
 results ios shots/ios
 # The iOS tests and shots run from the products folder alone (bae-ios/test.sh
 # --run-only, bae-ios/shots-capture.sh), so builds copies only it to the Mac
-# that runs them when the build's host keeps no simulator.
+# that runs them in the simulator when the build's host keeps no simulator.
 built ios bae-ios/bae/.build/derivedData/Build/Products
 android build ./bae-android/run.sh
 # What `builds check` builds for a branch: the steps of each rule whose pattern
@@ -50,6 +53,10 @@ on scripts/swift_deps.py macos-bridge macos-tests macos-screen-fields ios-bridge
 # mac:shots` line).
 on bae-macos/bae/baeShots/ macos-bridge macos-shots-tests
 on bae-ios/bae/baeShots/ ios-bridge ios-shots-tests
+# The hosted tests run in the iPhone app on this Mac, which a build of its own
+# compiles (bae-ios/test.sh --bundle baeAppTests).
+on bae-ios/bae/baeAppTests/ ios-bridge ios-app-tests
+on bae-ios/hosted-tests-library.py ios-bridge ios-app-tests
 on bae-macos/bae/baeAppTests/ macos-bridge macos-app-tests
 on bae-macos/bae/baeAppPlayingTests/ macos-bridge macos-app-tests
 on bae-macos/bae/baeAppClosingTests/ macos-bridge macos-app-tests
@@ -77,7 +84,7 @@ needs mac:app-short macos-bridge macos-app-tests
 needs mac:app-library-change macos-bridge macos-app-tests
 needs ios ios-bridge ios-tests
 needs ios:kit ios-bridge ios-tests
-needs ios:app ios-bridge ios-tests
+needs ios:app ios-bridge ios-app-tests
 needs ios:shots ios-bridge ios-shots-tests
 needs android android-bridge android
 # The tests that drive the app over the real core load the bridge built for
@@ -141,14 +148,16 @@ step mac macos-app-tests ./bae-macos/test.sh --bridge-built --build-only --bundl
 step mac macos-tests-run ./bae-macos/test.sh --run-only
 step mac macos-tests-all ./bae-macos/test.sh
 step mac macos-screen-fields ./scripts/check-screen-fields.sh mac
-# The iOS bridge, as the Mac bridge above.
-step ios ios-bridge ./bae-bridge/build-ios.sh --simulator-only
+# The iOS bridge, as the Mac bridge above, with the simulator's slice and the
+# device's, which the iPhone app on this Mac runs (the ios-app-tests step).
+step ios ios-bridge ./bae-bridge/build-ios.sh
 stored ios-bridge inputs Cargo.toml Cargo.lock rust-toolchain.toml .cargo owner-construction-check.toml scripts/cargo.sh scripts/build-layout.sh scripts/token.sh scripts/prepare-ffmpeg.sh scripts/setup-ffmpeg.sh scripts/install-ffmpeg-dist.sh scripts/check-ffmpeg-dist.sh scripts/check-bundled-libraries.py scripts/bae-ffmpeg-release scripts/prepare-libvips.sh scripts/build-libvips.sh scripts/bae-libvips-release scripts/libvips scripts/build-ffmpeg-ios.sh design/theme.toml design/system/tokens.json bae-app bae-app-dir bae-audio bae-audio-http bae-bridge bae-catalogs bae-local-cache bae-cast bae-library bae-members bae-pictures bae-sync-status bae-records bae-store bae-desktop bae-desktop-cfg bae-fragments-build bae-gen bae-schema-manifest bae-diagnostics bae-identify bae-import bae-loc bae-mcp bae-mirror bae-playback bae-preferences bae-subsonic bae-theme bae-track-audio bae-transfers bae-types bae-uniffi-bindgen bae-util bae-views bae-ios/bae/project.yml
 stored ios-bridge outputs bae-ios/bae/Features.xcconfig bae-bridge/swift-bindings-ios BaeKit/Sources/BaeBridge/bae_bridge_ios.swift BaeKit/Sources/BaeKit/Generated BaeKit/Sources/BaeKit/Resources/Core.xcstrings BaeKit/Frameworks/BaeBridgeFFI.xcframework
 stored ios-bridge env BAE_BRIDGE_FEATURES BAE_RELEASE_BUILD IPHONEOS_DEPLOYMENT_TARGET DEVELOPER_DIR
-stored ios-bridge deps target-ios/aarch64-apple-ios-sim/debug/libbae_bridge.d target-ios/debug/loc-gen.d target-ios/debug/theme-gen.d target-ios/debug/uniffi-bindgen.d target-ios/debug/screen-fields.d
+stored ios-bridge deps target-ios/aarch64-apple-ios-sim/debug/libbae_bridge.d target-ios/aarch64-apple-ios/debug/libbae_bridge.d target-ios/debug/loc-gen.d target-ios/debug/theme-gen.d target-ios/debug/uniffi-bindgen.d target-ios/debug/screen-fields.d
 step ios ios-tests ./bae-ios/test.sh --bridge-built --build-only
 step ios ios-shots-tests ./bae-ios/test.sh --bridge-built --build-only --bundle baeShots
+step ios ios-app-tests ./bae-ios/test.sh --bridge-built --build-only --bundle baeAppTests
 step ios ios-tests-all ./bae-ios/test.sh
 step ios ios-screen-fields ./scripts/check-screen-fields.sh ios
 step android android-bridge ./bae-bridge/build-android.sh --abi arm64-v8a
@@ -177,7 +186,7 @@ step android android-app ./bae-android/run.sh
 runs cargo macos-bridge ios-bridge android-bridge android-host-bridge
 runs xcodebuild macos macos-tests macos-shots-tests macos-app-tests macos-tests-run macos-tests-all shots:mac
 runs xcodebuild test:mac test:mac:shots test:mac:app test:mac:grid test:mac:events test:mac:app-playing test:mac:app-closing test:mac:app-short test:mac:app-library-change test:mac:ui
-runs xcodebuild ios-tests ios-shots-tests ios-tests-all shots:ios test:ios test:ios:kit test:ios:app test:ios:shots
+runs xcodebuild ios-tests ios-shots-tests ios-app-tests ios-tests-all shots:ios test:ios test:ios:kit test:ios:app test:ios:shots
 runs gradle android android-tests android-app shots:android test:android test:android:core
 runs script macos-screen-fields ios-screen-fields android-screen-fields
 
@@ -268,6 +277,10 @@ simulator ios com.apple.CoreSimulator.SimDeviceType.iPhone-17
 test ios ./bae-ios/test.sh --run-only {class}
 test ios:kit ./bae-ios/test.sh --run-only --bundle baeKitTests {class}
 test ios:app ./bae-ios/test.sh --run-only --bundle baeAppTests {class}
+# The hosted tests run in the iPhone app on this Mac, which opens a window on
+# its screen, and take no simulator device.
+no-simulator ios:app
+opens-windows ios:app
 test ios:shots ./bae-ios/test.sh --run-only --bundle baeShots {class}
 test android ./bae-android/test-class.sh {class}
 test android:core ./bae-android/test-class.sh {class}
@@ -276,10 +289,15 @@ test android:core ./bae-android/test-class.sh {class}
 # A step is the launch or one tap's idle wait, up to 7 s.
 test-time ios 45s 15s
 # A hosted test shows a screen over the library the started app opened, then
-# sends input and reads the screen after each event, with no launch: the 33
-# tests ran 0.1 to 3.3 s in an app build, the longest the playlist tests,
-# which wait for several sheets to open and close.
+# sends input and reads the screen after each event, with no launch: the 39
+# tests ran 0.02 to 3.2 s in the iPhone app on this Mac, besides the playlist
+# tests.
 test-time ios:app 6s
+# These playlist tests open and close several sheets and push several pages,
+# and each tap waits for the presentation or the push before it to end: they
+# ran 4.2 and 5.9 s.
+test-time ios:app testEditRenamesThePlaylistAndDeleteReturnsToPlaylists 12s
+test-time ios:app testNewPlaylistOpensItsPageAndATrackGoesIntoIt 12s
 # A view test of BaeKit launches no app: it puts a view in a window and reads
 # its layers, with no wait.
 test-time ios:kit 5s 3s

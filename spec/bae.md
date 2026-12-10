@@ -8043,8 +8043,11 @@ release build counts nothing.
 
 ### 11.8 The iOS app's hosted tests
 
-The iOS app's hosted tests run inside the app in the simulator, on a library
-that their bundle carries. The library names its audio files by paths relative
+The iOS app's hosted tests run inside the iPhone app on a Mac ("My Mac
+(Designed for iPad)"), with no simulator, on a library that their bundle
+carries: a hosted test takes tens to hundreds of milliseconds there, and the run
+boots no device. CI's run of every test runs them in the simulator, since CI's
+Mac has no developer team to sign the iPhone app with. The library names its audio files by paths relative
 to its own folder, and the app's bundle holds the tests' bundle, so the app
 reads the library inside its sandbox wherever it runs. The app logs the tests'
 run to a file in its own temporary folder, which it can write inside its

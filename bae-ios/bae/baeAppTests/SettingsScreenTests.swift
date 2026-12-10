@@ -42,7 +42,8 @@ final class SettingsScreenTests: XCTestCase {
         try await screen.tap(.button("Settings"))
         _ = try await screen.element(.button(containing: " · \(chosen) · "))
 
-        // The tone lasts on the simulator, so the test puts back the one it found.
+        // The tone lasts from one run to the next, so the test puts back the
+        // one it found.
         try await screen.tap(.button(starting: "Appearance"))
         try await screen.tap(.button(starting: "Tone, "))
         try await screen.tap(.button(earlier))
@@ -73,7 +74,8 @@ final class SettingsScreenTests: XCTestCase {
             screen.find(restore)?.value == "0"
         }
         XCTAssertFalse(RestorePlayback.isOn, "the next launch restores no playback")
-        // The choice lasts on the simulator, so the test turns it back on.
+        // The choice lasts from one run to the next, so the test turns it
+        // back on.
         try await screen.tap(restore)
         try await screen.wait(for: "Restore on launch to turn back on") {
             screen.find(restore)?.value == "1"

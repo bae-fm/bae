@@ -154,15 +154,15 @@ targets:
           BAE_LOG_ENABLE_LEVEL: Info
           BAE_LOG_PERSIST_LEVEL: Default
   # The tests of how the app's screens answer input, hosted in the started
-  # app, which opens the library the bundle carries (the `bae` scheme's test
-  # environment): each test shows a screen over that library in a window of
+  # app, which opens the library the bundle carries (the `baeAppTests`
+  # scheme's test environment): each test shows a screen over that library in a window of
   # its own and sends it input through the code a tap, a key or a gesture
   # runs.
   baeAppTests:
     type: bundle.unit-test
     platform: iOS
     # The library goes in the bundle, which the app's bundle holds, so the
-    # app reads it inside its own sandbox wherever it runs.
+    # app reads it inside its sandbox on a Mac as well as in the simulator.
     preBuildScripts:
       - name: Write the hosted tests' library
         script: |
@@ -342,28 +342,38 @@ schemes:
         bae: all
     run:
       config: Debug
+    # The UI tests launch the app with their own environment, and
+    # baeKitTests has no app. Both run in the simulator.
     test:
       config: Debug
       targets:
-        - baeAppTests
         - baeUITests
         - baeKitTests
-      # The launch that hosts baeAppTests: a UI test's, on the library that
-      # baeAppTests' bundle carries, named inside the app's bundle, logging
-      # to a file in the app's temporary folder, both of which the app reaches
-      # inside its sandbox. The UI tests launch the app with their own
-      # environment, and baeKitTests has no app.
-      environmentVariables:
-        BAE_UI_TESTING: "1"
-        BAE_UI_TESTING_CREATE_LIBRARY: "1"
-        BAE_UI_TESTING_LIBRARY_FIXTURE: PlugIns/baeAppTests.xctest/Library/library.json
-        BAE_UI_TESTING_LOG: hosted-tests.log
     profile:
       config: Release
     analyze:
       config: Debug
     archive:
       config: Release
+  # The hosted tests' scheme, which bae-ios/test.sh runs in the iPhone app on
+  # this Mac, and in the simulator for CI's run of every test.
+  baeAppTests:
+    build:
+      targets:
+        bae: all
+    test:
+      config: Debug
+      targets:
+        - baeAppTests
+      # The launch that hosts baeAppTests: a UI test's, on the library that
+      # baeAppTests' bundle carries, named inside the app's bundle, and
+      # logging to a file in the app's temporary folder, which the app can
+      # write inside its sandbox on a Mac.
+      environmentVariables:
+        BAE_UI_TESTING: "1"
+        BAE_UI_TESTING_CREATE_LIBRARY: "1"
+        BAE_UI_TESTING_LIBRARY_FIXTURE: PlugIns/baeAppTests.xctest/Library/library.json
+        BAE_UI_TESTING_LOG: hosted-tests.log
   # The shots' scheme, which bae-ios/shots-capture.sh runs with the shots
   # checker's variables; run without them, the capture fails loud.
   baeShots:

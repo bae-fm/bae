@@ -1,23 +1,35 @@
 #!/usr/bin/env bash
-# Runs the iOS app's tests on an iOS simulator: with no names, every test of the
+# Runs the iOS app's tests: with no names and no `--bundle`, every test of the
 # hosted tests (baeAppTests), which run inside the started app on the library
-# their bundle carries (bae-ios/hosted-tests-library.py), of the UI tests
-# (baeUITests), which launch the app as it ships, and of BaeKit's view tests
-# (baeKitTests), which launch no app; with names, only the named Swift test
-# types (`Type` or `Type/test`) of one bundle, baeUITests unless `--bundle`
-# names another. Fails when a name ran no tests: xcodebuild passes a filter that
+# their bundle carries, of the UI tests (baeUITests), which launch the app as it
+# ships, and of BaeKit's view tests (baeKitTests), which launch no app, all on
+# an iOS simulator: CI's run. With names, only the named Swift test types
+# (`Type` or `Type/test`) of one bundle, baeUITests unless `--bundle` names
+# another. Fails when a name ran no tests: xcodebuild passes a filter that
 # matches nothing, such as a file name.
 #
-# `--build-only` compiles the app and its tests for the generic simulator
-# destination and runs nothing: `.app-build`'s `ios-tests` step.
+# `--bundle baeAppTests` runs the hosted tests in the iPhone app on this Mac
+# ("My Mac (Designed for iPad)"), with no simulator: a hosted test takes tens to
+# hundreds of milliseconds there, against seconds in the simulator, and the run
+# boots no device. The build signs the app with the developer team that
+# bae-macos/bae/Signing.local.xcconfig names, since this Mac installs no
+# unsigned iOS app, and with no entitlements, since the team's wildcard profile
+# signs no iCloud container and a hosted test's launch keeps its keys in an
+# in-memory keychain. CI's Mac has no such team, so CI's run of every test runs
+# the hosted tests in the simulator.
+#
+# `--build-only` compiles the app and its tests and runs nothing: with no
+# `--bundle`, every bundle for the generic simulator destination (`.app-build`'s
+# `ios-tests` step), and with `--bundle baeAppTests` the hosted tests for this
+# Mac (its `ios-app-tests` step).
 #
 # `--run-only` runs the tests a `--build-only` run already built, without
 # compiling anything, from the test plan in the products folder alone
-# (scripts/xcode-trees.sh), on the booted simulator whose id is in
-# BUILDS_SIMULATOR:
-# `builds app-build --test <Class>` sets it to the device that builds sets up
-# on the host (`.app-build`'s `simulator ios` line), and CI to the device it
-# creates. A run with no flag builds and then runs on that device too.
+# (scripts/xcode-trees.sh): the hosted tests on this Mac, and the others on the
+# booted simulator whose id is in BUILDS_SIMULATOR. `builds app-build --test
+# <Class>` sets it to the device that builds sets up on the host (`.app-build`'s
+# `simulator ios` line), and CI to the device it creates. A run with no flag
+# builds and then runs the same way.
 #
 # Every test has a minute to finish (`-test-timeouts-enabled`), as in
 # bae-macos/test.sh.
@@ -27,7 +39,7 @@
 # `ios-shots-tests` step compiles it with `--build-only` for a change to the
 # scenes and for `builds app-build --test <Class>`, which then runs a class
 # declared under bae-ios/bae/baeShots through `--run-only` (`.app-build`'s
-# `test ios:shots` line). The `bae` scheme never builds either.
+# `test ios:shots` line). No other scheme builds either.
 #
 # Usage: bae-ios/test.sh [--bridge-built] [--build-only | --run-only] [--bundle baeAppTests|baeUITests|baeKitTests|baeShots] [<Type>[/<test>] ...]
 set -euo pipefail
@@ -50,13 +62,11 @@ elif [[ "${1:-}" == "--run-only" ]]; then
     shift
 fi
 
-BUNDLE_NAME=baeUITests
+# The bundle a named run runs; empty for the run of every bundle.
+BUNDLE_NAME=""
 if [[ "${1:-}" == "--bundle" ]]; then
     case "${2:-}" in
-    baeAppTests) BUNDLE_NAME=baeAppTests ;;
-    baeUITests) ;;
-    baeKitTests) BUNDLE_NAME=baeKitTests ;;
-    baeShots) BUNDLE_NAME=baeShots ;;
+    baeAppTests | baeUITests | baeKitTests | baeShots) BUNDLE_NAME="$2" ;;
     *)
         echo "--bundle takes baeAppTests, baeUITests, baeKitTests or baeShots" >&2
         exit 2
@@ -64,16 +74,28 @@ if [[ "${1:-}" == "--bundle" ]]; then
     esac
     shift 2
 fi
-# The `bae` scheme tests baeAppTests, baeUITests and baeKitTests, and
-# `baeShots` the shots'.
-SCHEME=bae
-[[ "$BUNDLE_NAME" == baeShots ]] && SCHEME=baeShots
+[[ -z "$BUNDLE_NAME" && $# -ne 0 ]] && BUNDLE_NAME=baeUITests
 
 if [[ "$ACTION" == build-for-testing && $# -ne 0 ]]; then
     echo "--build-only takes no test names" >&2
     exit 2
 fi
-if [[ "$ACTION" != build-for-testing && -z "${BUILDS_SIMULATOR:-}" ]]; then
+
+# The schemes the run builds and runs: `bae` holds baeUITests and
+# baeKitTests, `baeAppTests` the hosted tests and `baeShots` the shots'.
+# Only the hosted tests named on their own run on this Mac.
+ON_MAC=false
+case "$BUNDLE_NAME" in
+"") SCHEMES=(bae baeAppTests) ;;
+baeAppTests)
+    SCHEMES=(baeAppTests)
+    ON_MAC=true
+    ;;
+baeShots) SCHEMES=(baeShots) ;;
+*) SCHEMES=(bae) ;;
+esac
+
+if [[ "$ACTION" != build-for-testing && "$ON_MAC" == false && -z "${BUILDS_SIMULATOR:-}" ]]; then
     echo "BUILDS_SIMULATOR names no simulator: set it to the id of a booted iOS" >&2
     echo "simulator device, or run the tests with builds app-build --test." >&2
     exit 2
@@ -91,18 +113,40 @@ done
 
 RESULTS="$(mktemp -d)"
 trap 'rm -rf "$RESULTS"' EXIT
-BUNDLE="$RESULTS/$BUNDLE_NAME.xcresult"
 
-# The tests run only in the simulator, so the project's bridge step builds only
-# that slice too.
-export BAE_IOS_SIMULATOR_ONLY=YES
-
-xcodebuild_tests() {
-    xcodebuild -project bae-ios/bae/bae.xcodeproj -scheme "$SCHEME" -configuration Debug \
-        CODE_SIGNING_ALLOWED=NO CODE_SIGNING_REQUIRED=NO \
-        "${XCODE_IOS_ARGS[@]}" "${XCODE_IOS_PACKAGES_ARGS[@]}" "${XCODE_INDEXED_ARGS[@]}" \
-        ${XCODE_JOBS_ARGS[@]+"${XCODE_JOBS_ARGS[@]}"} "$@"
-}
+# The iPhone app on this Mac, which needs the bridge's device slice. Every
+# other run is in the simulator, so the project's bridge step builds only that
+# slice.
+if [[ "$ON_MAC" == true ]]; then
+    MAC_DESTINATION='platform=macOS,arch=arm64,variant=Designed for iPad'
+    SIGNING=bae-macos/bae/Signing.local.xcconfig
+    if [[ ! -f "$SIGNING" ]]; then
+        echo "$SIGNING is missing: it names the developer team that signs the iPhone" >&2
+        echo "app the hosted tests run in on this Mac, which installs no unsigned app." >&2
+        exit 2
+    fi
+    # An empty setting leaves Xcode checking the profile against the
+    # project's entitlements, so the build signs with an empty file, at a path
+    # that stays the same from one build to the next.
+    ENTITLEMENTS="$XCODE_IOS_TREE/none.entitlements"
+    mkdir -p "$XCODE_IOS_TREE"
+    printf '%s\n' '<?xml version="1.0" encoding="UTF-8"?>' \
+        '<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">' \
+        '<plist version="1.0"><dict/></plist>' > "$ENTITLEMENTS"
+    BUILD_ARGS=(
+        -destination "$MAC_DESTINATION" -xcconfig "$SIGNING"
+        CODE_SIGN_STYLE=Automatic CODE_SIGN_ENTITLEMENTS="$ENTITLEMENTS"
+        TARGETED_DEVICE_FAMILY=1 SUPPORTS_MAC_DESIGNED_FOR_IPHONE_IPAD=YES
+    )
+else
+    export BAE_IOS_SIMULATOR_ONLY=YES
+    # The xcframework's simulator slice is arm64 only (build-ios.sh), and a
+    # generic destination builds every simulator architecture.
+    BUILD_ARGS=(
+        -destination 'generic/platform=iOS Simulator' ARCHS=arm64
+        CODE_SIGNING_ALLOWED=NO CODE_SIGNING_REQUIRED=NO
+    )
+fi
 
 status=0
 if [[ "$ACTION" != test-without-building ]]; then
@@ -112,38 +156,62 @@ if [[ "$ACTION" != test-without-building ]]; then
     # since would not be built and would never run. The shots' targets
     # compile builds' shots harness, so write it first.
     if [[ "$BRIDGE_BUILT" == false ]]; then
-        ./bae-bridge/build-ios.sh --simulator-only
+        if [[ "$ON_MAC" == true ]]; then
+            ./bae-bridge/build-ios.sh
+        else
+            ./bae-bridge/build-ios.sh --simulator-only
+        fi
     fi
     builds shots harness ios --into bae-ios/bae/shots-harness
     (cd bae-ios/bae && token xcodegen)
     xcode_resolve_packages bae-ios/bae/bae.xcodeproj "$XCODE_IOS_PACKAGES"
-    # The xcframework's simulator slice is arm64 only (build-ios.sh), and a
-    # generic destination builds every simulator architecture.
-    xcodebuild_tests -destination 'generic/platform=iOS Simulator' ARCHS=arm64 build-for-testing
+    for scheme in "${SCHEMES[@]}"; do
+        xcodebuild -project bae-ios/bae/bae.xcodeproj -scheme "$scheme" -configuration Debug \
+            "${XCODE_IOS_ARGS[@]}" "${XCODE_IOS_PACKAGES_ARGS[@]}" "${XCODE_INDEXED_ARGS[@]}" \
+            ${XCODE_JOBS_ARGS[@]+"${XCODE_JOBS_ARGS[@]}"} "${BUILD_ARGS[@]}" build-for-testing
+    done
 fi
-if [[ "$ACTION" != build-for-testing && "$SCHEME" == bae ]]; then
-    # SwiftUI builds a screen's accessibility elements, which baeAppTests
-    # read the screens through, only while the device asks apps for them,
-    # as it does while an assistive technology runs. No XCUITest drives the
-    # hosted run, so turn on the simulator's setting for it first. Apple
-    # documents no such setting; the rule against undocumented defaults
-    # (no-swizzling-or-monkeypatching) names this one as its exception.
+# SwiftUI builds a screen's accessibility elements, which baeAppTests read the
+# screens through, only while the device asks apps for them, as it does while
+# an assistive technology runs. No XCUITest drives the hosted run, so turn on
+# the simulator's setting for it first. Apple documents no such setting; the
+# rule against undocumented defaults (no-swizzling-or-monkeypatching) names
+# this one as its exception.
+if [[ "$ACTION" != build-for-testing && "$ON_MAC" == false && " ${SCHEMES[*]} " == *" baeAppTests "* ]]; then
     xcrun simctl bootstatus "$BUILDS_SIMULATOR" -b
     xcrun simctl spawn "$BUILDS_SIMULATOR" defaults write com.apple.Accessibility \
         ApplicationAccessibilityEnabled -bool true
 fi
 if [[ "$ACTION" != build-for-testing ]]; then
-    # The run reads only the products folder, through the scheme's test plan,
-    # so it needs neither the generated project nor the bridge's framework.
-    PLAN="$(xcode_ios_test_plan "$SCHEME")"
-    xcodebuild -xctestrun "$PLAN" -destination "id=$BUILDS_SIMULATOR" -resultBundlePath "$BUNDLE" \
-        -test-timeouts-enabled YES -default-test-execution-time-allowance 60 \
-        ${ONLY_TESTING[@]+"${ONLY_TESTING[@]}"} test-without-building || status=$?
-fi
-
-# A build that failed before testing leaves no bundle; its own status says so.
-if [[ "$ACTION" != build-for-testing && -d "$BUNDLE" ]]; then
-    token xcrun xcresulttool get test-results tests --path "$BUNDLE" > "$RESULTS/tests.json"
-    python3 scripts/xcresult-tests-ran.py "$RESULTS/tests.json" --bundle "$BUNDLE_NAME" "$@" || status=1
+    for scheme in "${SCHEMES[@]}"; do
+        # The run reads only the products folder, through the scheme's test
+        # plan, so it needs neither the generated project nor the bridge's
+        # framework.
+        bundle="$RESULTS/$scheme.xcresult"
+        if [[ "$ON_MAC" == true ]]; then
+            plan="$(xcode_ios_test_plan "$scheme" mac)"
+            destination="$MAC_DESTINATION"
+        else
+            plan="$(xcode_ios_test_plan "$scheme")"
+            destination="id=$BUILDS_SIMULATOR"
+        fi
+        xcodebuild -xctestrun "$plan" -destination "$destination" -resultBundlePath "$bundle" \
+            -test-timeouts-enabled YES -default-test-execution-time-allowance 60 \
+            ${ONLY_TESTING[@]+"${ONLY_TESTING[@]}"} test-without-building || status=$?
+        # A run that failed before testing leaves no bundle; its own status
+        # says so.
+        # The run of every test checks that each scheme ran a test: the
+        # `bae` scheme's of its UI tests.
+        checked="$BUNDLE_NAME"
+        if [[ -z "$checked" ]]; then
+            checked="$scheme"
+            [[ "$scheme" == bae ]] && checked=baeUITests
+        fi
+        if [[ -d "$bundle" ]]; then
+            token xcrun xcresulttool get test-results tests --path "$bundle" > "$RESULTS/tests.json"
+            python3 scripts/xcresult-tests-ran.py "$RESULTS/tests.json" --bundle "$checked" "$@" ||
+                status=1
+        fi
+    done
 fi
 exit "$status"

@@ -112,12 +112,14 @@ xcode_resolve_packages() {
 XCODE_IOS_PRODUCTS="$XCODE_IOS_TREE/Build/Products"
 
 # Prints the path of the test plan that a build for testing of the iOS scheme
-# <scheme> wrote for this Mac's simulator SDK, and fails, saying so, when the
+# <scheme> wrote for this Mac's simulator SDK, or with `mac` second for the
+# iPhone app on this Mac (the device SDK's), and fails, saying so, when the
 # products folder has none.
 xcode_ios_test_plan() {
-    local sdk plan
-    sdk="$(xcrun --sdk iphonesimulator --show-sdk-version)" || return 1
-    plan="$XCODE_IOS_PRODUCTS/$1_iphonesimulator$sdk-arm64.xctestrun"
+    local platform=iphonesimulator sdk plan
+    [[ "${2:-}" == mac ]] && platform=iphoneos
+    sdk="$(xcrun --sdk "$platform" --show-sdk-version)" || return 1
+    plan="$XCODE_IOS_PRODUCTS/$1_$platform$sdk-arm64.xctestrun"
     if [[ ! -f "$plan" ]]; then
         echo "$plan is missing: build the tests first with bae-ios/test.sh --build-only" >&2
         return 1
