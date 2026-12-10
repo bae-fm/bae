@@ -2,7 +2,9 @@ package fm.bae.app.shots
 
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.rememberUpdatedState
+import androidx.compose.runtime.withFrameNanos
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
@@ -73,7 +75,13 @@ class PersonBoardShots : BaeBoardShot() {
     ) {
         Covers {
             val offset = with(LocalDensity.current) { scrolled.dp.roundToPx() }
-            val state = rememberLazyListState(initialFirstVisibleItemIndex = 0, initialFirstVisibleItemScrollOffset = offset)
+            val state = rememberLazyListState()
+            // The bio's More line joins the head after the head's first layout, so the page scrolls two frames later,
+            // when the head has the height it keeps.
+            LaunchedEffect(Unit) {
+                repeat(2) { withFrameNanos {} }
+                state.scrollToItem(0, offset)
+            }
             AndroidDetailScreen(
                 onBack = {},
                 backLabel = stringResource(back),
