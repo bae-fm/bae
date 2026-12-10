@@ -87,6 +87,12 @@ enum class Interaction {
 
     /** A tap on Add library on the welcome that lists a library opens the sheet of ways to add one. */
     OPEN_ADD_LIBRARY,
+
+    /** A tap on Enter code on the welcome with no library opens the dialog that takes a code. */
+    OPEN_CODE_ENTRY,
+
+    /** Continuing with text that is no restore code or invite shows the welcome's error. */
+    ENTER_UNREADABLE_CODE,
 }
 
 /**

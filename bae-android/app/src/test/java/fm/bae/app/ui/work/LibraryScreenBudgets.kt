@@ -76,6 +76,20 @@ internal object LibraryScreenBudgets {
             WorkBudgets.NoRootNode("rememberScanRequest", Interaction.CONFIRM_LIBRARY_REMOVAL, 1, EMITS_NO_NODE),
             WorkBudgets.NoRootNode("rememberScreenScope", Interaction.CONFIRM_LIBRARY_REMOVAL, 1, EMITS_NO_NODE),
             WorkBudgets.NoRootNode("title", Interaction.CONFIRM_LIBRARY_REMOVAL, 2, EMITS_NO_NODE),
+            WorkBudgets.NoRootNode("CodeScreen", Interaction.OPEN_CODE_ENTRY, 1, EMITS_NO_NODE),
+            WorkBudgets.NoRootNode("CodeScreenContent", Interaction.OPEN_CODE_ENTRY, 1, EMITS_NO_NODE),
+            WorkBudgets.NoRootNode("DialogScrim", Interaction.OPEN_CODE_ENTRY, 1, EMITS_NO_NODE),
+            WorkBudgets.NoRootNode("EmptyWelcome", Interaction.OPEN_CODE_ENTRY, 1, EMITS_NO_NODE),
+            WorkBudgets.NoRootNode("RaisedLabelOnItsLinesTop", Interaction.OPEN_CODE_ENTRY, 1, EMITS_NO_NODE),
+            WorkBudgets.NoRootNode("WelcomeColumn", Interaction.OPEN_CODE_ENTRY, 1, EMITS_NO_NODE),
+            WorkBudgets.NoRootNode("color", Interaction.OPEN_CODE_ENTRY, 2, EMITS_NO_NODE),
+            WorkBudgets.NoRootNode("disabledContent", Interaction.OPEN_CODE_ENTRY, 2, EMITS_NO_NODE),
+            WorkBudgets.NoRootNode("textColors", Interaction.OPEN_CODE_ENTRY, 2, EMITS_NO_NODE),
+            WorkBudgets.NoRootNode("CodeScreen", Interaction.ENTER_UNREADABLE_CODE, 1, EMITS_NO_NODE),
+            WorkBudgets.NoRootNode("CodeScreenContent", Interaction.ENTER_UNREADABLE_CODE, 1, EMITS_NO_NODE),
+            WorkBudgets.NoRootNode("EmptyWelcome", Interaction.ENTER_UNREADABLE_CODE, 1, EMITS_NO_NODE),
+            WorkBudgets.NoRootNode("WelcomeColumn", Interaction.ENTER_UNREADABLE_CODE, 1, EMITS_NO_NODE),
+            WorkBudgets.NoRootNode("glyphTint", Interaction.ENTER_UNREADABLE_CODE, 1, EMITS_NO_NODE),
         )
 
     val exceptions: List<WorkBudgets.Exception> =
@@ -109,6 +123,7 @@ internal object LibraryScreenBudgets {
                 3,
                 MEASURED_OVER_DEFAULT,
             ),
+            WorkBudgets.Exception("AndroidDialog", Interaction.OPEN_CODE_ENTRY, Work.COMPOSITIONS, 2, MEASURED_OVER_DEFAULT),
         )
 
     val frameExceptions: List<WorkBudgets.FrameException> =

@@ -18,6 +18,7 @@ import androidx.compose.ui.semantics.paneTitle
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.window.DialogProperties
 import androidx.compose.ui.window.DialogWindowProvider
 import fm.bae.app.ui.BaeTheme
 import fm.bae.app.ui.appearance.ThemeSpace
@@ -162,6 +163,9 @@ internal fun AndroidDialog(
 ) {
     AlertDialog(
         onDismissRequest = onDismissRequest,
+        // The dialog takes its width from [parts]. At the platform's default width, a window wider than it that has
+        // a text field lays out again on every frame for as long as it shows.
+        properties = DialogProperties(usePlatformDefaultWidth = false),
         modifier = modifier.width(parts.width).dialogPane(parts.title).countsLayout("AndroidDialog"),
         title =
             if (parts.title != null || parts.message != null) ({ DialogHead(parts.title, parts.message) }) else null,

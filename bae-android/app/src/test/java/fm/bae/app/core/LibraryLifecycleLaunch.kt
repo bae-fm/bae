@@ -87,5 +87,14 @@ internal fun ComposeTestRule.reachWelcome() {
     waitForIdle()
 }
 
+/** The person leaves the open library from the Libraries screen and confirms the removal, which leaves the welcome with no library. */
+internal fun ComposeTestRule.reachEmptyWelcome() {
+    openLibraries()
+    chooseRemoveOnOpenLibrary()
+    waitForIdle()
+    onNodeWithText("Remove").performClick()
+    waitForIdle()
+}
+
 /** The heading of the welcome's list of libraries, which the welcome shows only while the device has one. */
 internal const val LIBRARIES_LISTED = "Your libraries"
