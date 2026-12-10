@@ -115,20 +115,20 @@ class PersonBoardShots : BaeBoardShot() {
     @Test
     fun androidLibraryPersonScrolledHalf() =
         shot("android.library.person.scrolled-half") {
-            ScreenScene { Page(junoVale, scrolled = 118) }
+            ScreenScene { Page(junoVale, scrolled = 127) }
         }
 
     /** The page scrolled until the header is gone, the bar's picture and name fully shown. */
     @Test
     fun androidLibraryPersonScrolled() =
         shot("android.library.person.scrolled") {
-            ScreenScene { Page(junoVale, scrolled = 236) }
+            ScreenScene { Page(junoVale, scrolled = 255) }
         }
 
     /** The page scrolled to the Works section, whose heading stays under the bar. */
     @Test
     fun androidLibraryPersonScrolledPinned() =
-        shot("android.library.person.scrolled-pinned") { ScreenScene { Page(junoVale, scrolled = 600) } }
+        shot("android.library.person.scrolled-pinned") { ScreenScene { Page(junoValeSinging, scrolled = 600) } }
 
     /** A composer's page: the Works section with its parts indented, then the other roles. */
     @Test
@@ -474,6 +474,12 @@ private val adaLindqvist =
             ),
     )
 
+private val roleVocals =
+    BridgePersonSectionKind.Role(
+        heading = BridgeCreditRole(BridgeTermLabel.Verbatim("Vocals"), emptyList()),
+        role = BridgePersonRoleKey(role = "vocals", roleWords = null),
+    )
+
 private val roleGuitar =
     BridgePersonSectionKind.Role(
         heading = BridgeCreditRole(BridgeTermLabel.Verbatim("Guitar"), emptyList()),
@@ -569,6 +575,14 @@ private val maraMerged =
         sections =
             maraSections(15, harborBells, copperSky, glassHarbor) +
                 section(roleProducer, "Producer", harborBells),
+    )
+
+/** Juno Vale with a second role, whose rows make the page long enough to scroll Works under the bar. */
+private val junoValeSinging =
+    PersonFixture(
+        head = junoVale.head,
+        text = junoVale.text,
+        sections = junoVale.sections + section(roleVocals, "Vocals", harborBells + copperSky),
     )
 
 private fun member(
