@@ -87,7 +87,14 @@ rust_library(
     crate_root = "src/lib.rs",
     edition = "2021",
     version = "0.0.0-dev",
-    compile_data = glob(["**"], exclude = ["BUILD.bazel", "**/*.rs"]),
+    compile_data = [
+        "test-fixtures/cover-art/animated.gif",
+        "test-fixtures/cover-art/animated.webp",
+        "test-fixtures/cover-art/solid.gif",
+        "test-fixtures/cover-art/solid.webp",
+        "test-fixtures/cover-art/transparent.gif",
+        "test-fixtures/cover-art/transparent.webp",
+    ],
     rustc_env = {"CARGO_PKG_NAME": "bae-util"},
     rustc_flags = select({
         "//bazel/config:dev": [],

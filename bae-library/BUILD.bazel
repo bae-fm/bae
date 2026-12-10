@@ -170,7 +170,9 @@ rust_library(
     crate_root = "src/lib.rs",
     edition = "2021",
     version = "0.0.0-dev",
-    compile_data = glob(["**"], exclude = ["BUILD.bazel", "**/*.rs"]),
+    compile_data = [
+        ":schema_files",
+    ],
     rustc_env = {"CARGO_PKG_NAME": "bae-library"},
     rustc_flags = select({
         "//bazel/config:dev": [],
@@ -510,7 +512,6 @@ rust_test(
     crate_root = "tests/integration/main.rs",
     edition = "2021",
     version = "0.0.0-dev",
-    compile_data = glob(["**"], exclude = ["BUILD.bazel", "**/*.rs"]),
     rustc_env = {"CARGO_PKG_NAME": "bae-library"},
     crate_features = [
         "default",
@@ -607,7 +608,6 @@ rust_test(
     crate_root = "tests/test_playback_cpu.rs",
     edition = "2021",
     version = "0.0.0-dev",
-    compile_data = glob(["**"], exclude = ["BUILD.bazel", "**/*.rs"]),
     rustc_env = {"CARGO_PKG_NAME": "bae-library"},
     crate_features = [
         "default",

@@ -112,7 +112,6 @@ rust_library(
     crate_root = "src/lib.rs",
     edition = "2021",
     version = "0.1.0",
-    compile_data = glob(["**"], exclude = ["BUILD.bazel", "**/*.rs"]),
     rustc_env = {"CARGO_PKG_NAME": "bae-subsonic"},
     rustc_flags = select({
         "//bazel/config:dev": [],
@@ -276,7 +275,6 @@ rust_test(
     crate_root = "tests/server/main.rs",
     edition = "2021",
     version = "0.1.0",
-    compile_data = glob(["**"], exclude = ["BUILD.bazel", "**/*.rs"]),
     rustc_env = {"CARGO_PKG_NAME": "bae-subsonic"},
     crate_features = [],
     deps = [

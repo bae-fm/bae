@@ -288,9 +288,9 @@ def rule(kind, attrs):
     return "\n".join(lines)
 
 
-# A crate's include_str! and include_bytes! of a file outside its folder.
+# A crate's include_str! and include_bytes! of a file: the files its code
+# reads besides its .rs files.
 INCLUDE = re.compile(r'include_(?:str|bytes)!\(\s*"([^"]+)"\s*\)')
-COMPILE_DATA = 'glob(["**"], exclude = ["BUILD.bazel", "**/*.rs"])'
 
 
 def file_label(path):
@@ -302,25 +302,28 @@ def file_label(path):
     return f'"//{folder.relative_to(ROOT).as_posix() if folder != ROOT else ""}:{path.relative_to(folder).as_posix()}"'
 
 
-def outside_includes(package):
-    """The labels of the files outside the crate's folder that its sources
-    include, split into those the library's own sources include and those only
-    its tests include (a *_tests.rs or tests.rs file, or one under tests/)."""
+def included_files(package):
+    """The labels of the files that the crate's sources include, split into
+    those the library's own sources include and those only its tests include
+    (a *_tests.rs or tests.rs file, or one under tests/), which may also be
+    among the library's. A file of the crate's own folder is named relative
+    to it."""
     crate = Path(package["manifest_path"]).parent
     lib, tests = set(), set()
     for source in sorted(crate.rglob("*.rs")):
         for included in INCLUDE.findall(source.read_text()):
             path = Path(os.path.normpath(source.parent / included))
-            if path.is_relative_to(crate):
-                continue
+            label = json.dumps(path.relative_to(crate).as_posix()) if path.is_relative_to(crate) else file_label(path)
             relative = source.relative_to(crate)
             test_only = source.name.endswith("tests.rs") or relative.parts[0] == "tests"
-            (tests if test_only else lib).add(file_label(path))
+            (tests if test_only else lib).add(label)
     return sorted(lib), sorted(tests)
 
 
-def compile_data(labels):
-    return COMPILE_DATA + (" + " + starlark_list(labels, 4) if labels else "")
+def outside_includes(package):
+    """The labels of the files outside the crate's folder that its sources
+    include."""
+    return [label for label in sum(included_files(package), []) if label.startswith('"//')]
 
 
 def exec_properties(name):
@@ -378,7 +381,19 @@ def render(name, builds):
     bins = [t for t in package["targets"] if t["kind"] == ["bin"]]
     tests = [t for t in package["targets"] if t["kind"] == ["test"]]
     loads = set()
-    lib_includes, test_includes = outside_includes(package)
+    lib_includes, test_includes = included_files(package)
+    build_dep_names = set()
+    for config in CONFIGS:
+        build = builds[config.name].get(name)
+        if build:
+            build_dep_names |= {PACKAGES[p]["name"] for p, _ in build.deps["build"]}
+    # The unit tests compile the library's sources too, so they take the
+    # library's compile data with it (rust_test's `crate`).
+    unit_includes = [label for label in test_includes if label not in lib_includes]
+    # The schema manifest step's generated code includes the crate's schema
+    # files.
+    if "bae-schema-manifest" in build_dep_names:
+        lib_includes = ['":schema_files"'] + lib_includes
     body = [
         rule(
             "filegroup",
@@ -398,7 +413,7 @@ def render(name, builds):
     common = [
         ("edition", json.dumps(package["edition"])),
         ("version", json.dumps(package["version"])),
-        ("compile_data", compile_data(lib_includes)),
+        ("compile_data", starlark_list(lib_includes, 4) if lib_includes else None),
         ("rustc_env", json.dumps({"CARGO_PKG_NAME": name})),
         ("rustc_flags", phone_flags(builds, name)),
     ]
@@ -406,11 +421,6 @@ def render(name, builds):
     if build_script:
         loads.add(("@rules_rust//cargo:defs.bzl", "cargo_build_script"))
         attrs = config_attrs(name, builds, ["build"])
-        build_dep_names = set()
-        for config in CONFIGS:
-            build = builds[config.name].get(name)
-            if build:
-                build_dep_names |= {PACKAGES[p]["name"] for p, _ in build.deps["build"]}
         reads = [read for dep in sorted(build_dep_names & set(BUILD_DEP_READS)) for read in BUILD_DEP_READS[dep]]
         if name in BUILD_SCRIPT_DATA:
             reads.append(BUILD_SCRIPT_DATA[name])
@@ -516,7 +526,7 @@ def render(name, builds):
                 [
                     ("name", '"unit_tests"'),
                     ("crate", f'":{name}"'),
-                    ("compile_data", starlark_list(test_includes, 4) if test_includes else None),
+                    ("compile_data", starlark_list(unit_includes, 4) if unit_includes else None),
                     ("deps", starlark_list(d, 4)),
                     ("proc_macro_deps", starlark_list(m, 4)),
                     ("aliases", render_aliases(a)),
@@ -553,7 +563,7 @@ def render(name, builds):
                         ("crate_root", json.dumps(root)),
                         ("edition", json.dumps(package["edition"])),
                         ("version", json.dumps(package["version"])),
-                        ("compile_data", compile_data(lib_includes + test_includes)),
+                        ("compile_data", starlark_list(test_includes, 4) if test_includes else None),
                         ("rustc_env", json.dumps({"CARGO_PKG_NAME": name})),
                         ("crate_features", starlark_list([json.dumps(f) for f in dev.features], 4)),
                         ("deps", starlark_list(d, 4)),
@@ -584,7 +594,7 @@ def render(name, builds):
     exported = sorted(
         label.split(":", 1)[1].rstrip('"')
         for other in MEMBERS.values()
-        for label in sum(outside_includes(other), [])
+        for label in outside_includes(other)
         if label.startswith(f'"//{name}:') and label.split(":", 1)[1] not in EXTRA.get(name, "")
     )
     if exported:

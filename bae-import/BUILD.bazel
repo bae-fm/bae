@@ -125,7 +125,9 @@ rust_library(
     crate_root = "src/lib.rs",
     edition = "2021",
     version = "0.0.0-dev",
-    compile_data = glob(["**"], exclude = ["BUILD.bazel", "**/*.rs"]),
+    compile_data = [
+        ":schema_files",
+    ],
     rustc_env = {"CARGO_PKG_NAME": "bae-import"},
     rustc_flags = select({
         "//bazel/config:dev": [],
@@ -299,6 +301,10 @@ rust_library(
 rust_test(
     name = "unit_tests",
     crate = ":bae-import",
+    compile_data = [
+        "src/tables/release_sheet_decisions.sql",
+        "tests/fixtures/flac/01 Test Track 1.flac",
+    ],
     deps = [
         "//bae-app-dir:bae-app-dir",
         "//bae-audio:bae-audio",

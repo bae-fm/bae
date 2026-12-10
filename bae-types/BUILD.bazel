@@ -29,7 +29,11 @@ rust_library(
     crate_root = "src/lib.rs",
     edition = "2021",
     version = "0.0.0-dev",
-    compile_data = glob(["**"], exclude = ["BUILD.bazel", "**/*.rs"]),
+    compile_data = [
+        "src/credit_role/discogs-readings.tsv",
+        "src/credit_role/musicbrainz-instruments.tsv",
+        "src/credit_role/musicbrainz-voices.tsv",
+    ],
     rustc_env = {"CARGO_PKG_NAME": "bae-types"},
     rustc_flags = select({
         "//bazel/config:dev": [],
@@ -136,6 +140,20 @@ rust_library(
 rust_test(
     name = "unit_tests",
     crate = ":bae-types",
+    compile_data = [
+        "src/credit_role/discogs-credits.tsv",
+        "test-fixtures/credit-vocabulary/musicbrainz-artist-recording.txt",
+        "test-fixtures/credit-vocabulary/musicbrainz-artist-release.txt",
+        "test-fixtures/credit-vocabulary/musicbrainz-artist-work.txt",
+        "test-fixtures/pressing-vocabulary/discogs-format-descriptions.txt",
+        "test-fixtures/pressing-vocabulary/discogs-format-names.txt",
+        "test-fixtures/pressing-vocabulary/discogs-release-countries.txt",
+        "test-fixtures/pressing-vocabulary/iso-3166-1-alpha-2.txt",
+        "test-fixtures/pressing-vocabulary/musicbrainz-format-names.txt",
+        "test-fixtures/pressing-vocabulary/musicbrainz-release-countries.txt",
+        "test-fixtures/pressing-vocabulary/musicbrainz-release-packaging.txt",
+        "test-fixtures/pressing-vocabulary/musicbrainz-release-statuses.txt",
+    ],
     deps = [],
     proc_macro_deps = [],
     aliases = {},

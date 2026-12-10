@@ -29,7 +29,6 @@ rust_library(
     crate_root = "src/lib.rs",
     edition = "2021",
     version = "0.0.0-dev",
-    compile_data = glob(["**"], exclude = ["BUILD.bazel", "**/*.rs"]),
     rustc_env = {"CARGO_PKG_NAME": "bae-catalogs"},
     rustc_flags = select({
         "//bazel/config:dev": [],
@@ -178,6 +177,10 @@ rust_library(
 rust_test(
     name = "unit_tests",
     crate = ":bae-catalogs",
+    compile_data = [
+        "test-fixtures/musicbrainz-recording-credits.json",
+        "test-fixtures/musicbrainz-release-credits.json",
+    ],
     deps = [
         "//bae-types:bae-types",
         "//bae-util:bae-util",

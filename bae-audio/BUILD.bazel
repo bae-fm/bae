@@ -108,7 +108,10 @@ rust_library(
     crate_root = "src/lib.rs",
     edition = "2021",
     version = "0.0.0-dev",
-    compile_data = glob(["**"], exclude = ["BUILD.bazel", "**/*.rs"]),
+    compile_data = [
+        "test-fixtures/audio-format/placeholder-aac.m4a",
+        "test-fixtures/audio-format/placeholder-mp3.mp3",
+    ],
     rustc_env = {"CARGO_PKG_NAME": "bae-audio"},
     rustc_flags = select({
         "//bazel/config:dev": [],
