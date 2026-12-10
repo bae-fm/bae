@@ -182,6 +182,24 @@ if [[ "$ACTION" != build-for-testing && "$ON_MAC" == false && " ${SCHEMES[*]} " 
     xcrun simctl spawn "$BUILDS_SIMULATOR" defaults write com.apple.Accessibility \
         ApplicationAccessibilityEnabled -bool true
 fi
+# The iPhone app on this Mac moves its window onto a virtual display that
+# bae-ios/hosted-tests-display.swift adds and keeps until this script ends,
+# which closes its input, so the run never shows on the person's displays.
+# The app reads the display's ID from TEST_RUNNER_BAE_HOSTED_TESTS_DISPLAY,
+# which xcodebuild passes to the test process as BAE_HOSTED_TESTS_DISPLAY.
+if [[ "$ACTION" != build-for-testing && "$ON_MAC" == true ]]; then
+    mkfifo "$RESULTS/display-input" "$RESULTS/display-id"
+    xcrun --sdk macosx swift bae-ios/hosted-tests-display.swift \
+        < "$RESULTS/display-input" > "$RESULTS/display-id" &
+    exec 3> "$RESULTS/display-input"
+    display=""
+    read -r display < "$RESULTS/display-id" || true
+    if [[ -z "$display" ]]; then
+        echo "bae-ios/hosted-tests-display.swift added no display for the run." >&2
+        exit 1
+    fi
+    export TEST_RUNNER_BAE_HOSTED_TESTS_DISPLAY="$display"
+fi
 if [[ "$ACTION" != build-for-testing ]]; then
     for scheme in "${SCHEMES[@]}"; do
         # The run reads only the products folder, through the scheme's test

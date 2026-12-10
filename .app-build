@@ -277,8 +277,9 @@ simulator ios com.apple.CoreSimulator.SimDeviceType.iPhone-17
 test ios ./bae-ios/test.sh --run-only {class}
 test ios:kit ./bae-ios/test.sh --run-only --bundle baeKitTests {class}
 test ios:app ./bae-ios/test.sh --run-only --bundle baeAppTests {class}
-# The hosted tests run in the iPhone app on this Mac, which opens a window on
-# its screen, and take no simulator device.
+# The hosted tests run in the iPhone app on this Mac, which opens its window
+# and moves it onto a virtual display that bae-ios/test.sh adds, and take no
+# simulator device.
 no-simulator ios:app
 opens-windows ios:app
 test ios:shots ./bae-ios/test.sh --run-only --bundle baeShots {class}
