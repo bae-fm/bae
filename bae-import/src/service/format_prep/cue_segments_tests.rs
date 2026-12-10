@@ -702,10 +702,9 @@ fn build_audio_formats_gives_ape_cue_tracks_real_end_bytes() {
     let tracks = cue_backed_tracks(&dir);
     assert_eq!(tracks.len(), 3, "fixture is a 3-track single-file CUE album");
 
-    let file_size =
-        bae_util::test_files::read_fixture(format!("{dir}/Test Album.ape")).len() as u64;
+    let file_size = bae_util::test_files::read_fixture(dir.join("Test Album.ape")).len() as u64;
     let mut file_ids = HashMap::new();
-    file_ids.insert(PathBuf::from(format!("{dir}/Test Album.ape")), "file-1".to_string());
+    file_ids.insert(dir.join("Test Album.ape"), "file-1".to_string());
 
     let built = build_audio_formats(
         &tracks,

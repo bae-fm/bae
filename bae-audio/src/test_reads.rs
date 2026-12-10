@@ -3,8 +3,11 @@
 //! again opens nothing with FFmpeg; and how many bytes a landing search read,
 //! so this crate's tests can assert a search doesn't read the whole file.
 
+#[cfg(feature = "test-instrumentation")]
 use std::collections::HashMap;
+#[cfg(feature = "test-instrumentation")]
 use std::path::{Path, PathBuf};
+#[cfg(feature = "test-instrumentation")]
 use std::sync::{Mutex, OnceLock};
 
 #[cfg(feature = "test-instrumentation")]

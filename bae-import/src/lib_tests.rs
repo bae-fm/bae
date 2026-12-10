@@ -3,7 +3,7 @@
 //! a worker behind, the import service a unit test starts, and how many times
 //! this test binary has read each file.
 
-use std::path::{Path, PathBuf};
+use std::path::PathBuf;
 
 pub(crate) mod files {
     //! Files a test makes misbehave.
