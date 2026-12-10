@@ -427,6 +427,7 @@ targets:
           - HostedInput.swift
           - MotionRecording*.swift
           - NSView+FirstDescendant.swift
+          - OpenMenu.swift
           - Wait+Grid.swift
   baeUITests:
     type: bundle.ui-testing

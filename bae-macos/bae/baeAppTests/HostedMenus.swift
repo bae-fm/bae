@@ -58,19 +58,7 @@ enum HostedMenus {
             at: NSPoint(x: control.bounds.midX, y: control.bounds.midY),
             in: control
         )
-        return openMenu()
-    }
-
-    /// The lines of the menu open now, if one is.
-    private static func openMenu() -> [NSAccessibilityElement]? {
-        for window in NSApp.windows {
-            guard let content = window.contentView,
-                content.accessibilityRole() == .menu
-            else { continue }
-            let lines = content.accessibilityChildren() as? [Any] ?? []
-            return lines.compactMap { $0 as? NSAccessibilityElement }
-        }
-        return nil
+        return OpenMenu.lines()
     }
 
     /// Close the open menu with Escape, which the menu reads from the

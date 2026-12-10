@@ -72,23 +72,38 @@ extension GridWindow {
     func control(_ name: String, as role: Role = .button) throws
         -> AccessibilityTree.Node
     {
+        if let node = try enabledControl(
+            of: role,
+            in: window,
+            subject: "the grid's window",
+            named: { $0 == name }
+        ) {
+            return node
+        }
         let tree = try AccessibilityTree.read(
             of: window,
             subject: "the grid's window"
         )
-        guard
-            let node = tree.nodes.first(where: {
+        let named = tree.nodes.filter { names($0).contains(name) }
+            .map {
+                "\($0.role) at \(CGRect(x: $0.x, y: $0.y, width: $0.width, height: $0.height))"
+            }
+        throw ControlMissing(name: name, role: role, named: named)
+    }
+
+    /// The first enabled control of `role` in `window`'s accessibility tree,
+    /// in the tree's order, for which `matches` holds of one of its names.
+    func enabledControl(
+        of role: Role,
+        in window: NSWindow,
+        subject: String,
+        named matches: (String) -> Bool
+    ) throws -> AccessibilityTree.Node? {
+        try AccessibilityTree.read(of: window, subject: subject).nodes
+            .first {
                 $0.role == role.rawValue && $0.enabled
-                    && names($0).contains(name)
-            })
-        else {
-            let named = tree.nodes.filter { names($0).contains(name) }
-                .map {
-                    "\($0.role) at \(CGRect(x: $0.x, y: $0.y, width: $0.width, height: $0.height))"
-                }
-            throw ControlMissing(name: name, role: role, named: named)
-        }
-        return node
+                    && names($0).contains(where: matches)
+            }
     }
 
     /// Clicks the middle of `node`.

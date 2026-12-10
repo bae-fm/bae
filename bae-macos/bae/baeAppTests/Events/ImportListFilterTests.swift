@@ -138,7 +138,7 @@ extension GridWindow {
     {
         // A menu opened before closes with Escape, as the person's key does.
         try await settled("the menu opened before to close") {
-            openMenuLines().isEmpty
+            (OpenMenu.lines() ?? []).isEmpty
         }
         let content = try #require(window.contentView)
         let trigger = try #require(
@@ -155,25 +155,13 @@ extension GridWindow {
             in: trigger
         )
         try await settled(
-            "the list's menu to show \(titles); the menu open lists \(openMenuLines().compactMap { $0.accessibilityLabel() }); the menu's button is \(trigger.accessibilityFrame()), enabled \(trigger.isAccessibilityEnabled()); the window is key \(window.isKeyWindow); the windows are \(NSApp.windows.map { "\($0.className) visible \($0.isVisible)" })"
+            "the list's menu to show \(titles); the menu open lists \((OpenMenu.lines() ?? []).compactMap { $0.accessibilityLabel() }); the menu's button is \(trigger.accessibilityFrame()), enabled \(trigger.isAccessibilityEnabled()); the window is key \(window.isKeyWindow); the windows are \(NSApp.windows.map { "\($0.className) visible \($0.isVisible)" })"
         ) {
             let shown = Set(
-                openMenuLines().compactMap { $0.accessibilityLabel() }
+                (OpenMenu.lines() ?? []).compactMap { $0.accessibilityLabel() }
             )
             return titles.allSatisfy(shown.contains)
         }
-        return openMenuLines()
-    }
-
-    /// The lines of the bae menu open now; none when no menu is open.
-    private func openMenuLines() -> [NSAccessibilityElement] {
-        for window in NSApp.windows where window.isVisible {
-            guard let content = window.contentView,
-                content.accessibilityRole() == .menu
-            else { continue }
-            let children = content.accessibilityChildren() as? [Any] ?? []
-            return children.compactMap { $0 as? NSAccessibilityElement }
-        }
-        return []
+        return (OpenMenu.lines() ?? [])
     }
 }

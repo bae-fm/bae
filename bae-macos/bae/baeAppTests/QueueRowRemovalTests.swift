@@ -106,14 +106,6 @@ struct QueueRowRemovalTests {
     /// The open menu's line called `title`, as VoiceOver finds it.
     @MainActor
     private func menuItem(titled title: String) -> NSAccessibilityElement? {
-        for window in NSApp.windows {
-            guard let content = window.contentView,
-                content.accessibilityRole() == .menu
-            else { continue }
-            let items = content.accessibilityChildren() as? [Any] ?? []
-            return items.compactMap { $0 as? NSAccessibilityElement }
-                .first { $0.accessibilityLabel() == title }
-        }
-        return nil
+        OpenMenu.lines()?.first { $0.accessibilityLabel() == title }
     }
 }

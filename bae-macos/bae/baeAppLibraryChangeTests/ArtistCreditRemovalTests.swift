@@ -100,30 +100,17 @@ struct ArtistCreditRemovalTests {
             )
         )
         try await run.settled("the album menu to list Edit…") {
-            openMenuLines()?.contains { $0.accessibilityLabel() == "Edit…" }
+            OpenMenu.lines()?.contains { $0.accessibilityLabel() == "Edit…" }
                 == true
         }
         let edit = try #require(
-            openMenuLines()?.first { $0.accessibilityLabel() == "Edit…" }
+            OpenMenu.lines()?.first { $0.accessibilityLabel() == "Edit…" }
         )
         #expect(edit.accessibilityPerformPress())
         return try await run.layerControl(
             containing: Self.kept[0],
             "the release editor's artist field"
         )
-    }
-
-    /// The lines of the menu open now, if one is: bae's menu draws them in a
-    /// panel of its own, each as an accessibility element.
-    private func openMenuLines() -> [NSAccessibilityElement]? {
-        for window in NSApp.windows {
-            guard let content = window.contentView,
-                content.accessibilityRole() == .menu
-            else { continue }
-            let lines = content.accessibilityChildren() as? [Any] ?? []
-            return lines.compactMap { $0 as? NSAccessibilityElement }
-        }
-        return nil
     }
 }
 
@@ -159,16 +146,18 @@ extension GridWindow {
     }
 
     /// The first enabled button, in a layer, for which `matches` holds of one
-    /// of its names.
+    /// of its names. A layer whose tree cannot be read fails the test with
+    /// the read's error.
     private func layerButton(
         where matches: (String) -> Bool
-    ) -> LayerControl? {
+    ) throws -> LayerControl? {
         for window in layers() {
-            guard let nodes = try? layerNodes(in: window) else { continue }
-            if let node = nodes.first(where: { node in
-                node.role == Role.button.rawValue && node.enabled
-                    && names(node).contains(where: matches)
-            }) {
+            if let node = try enabledControl(
+                of: .button,
+                in: window,
+                subject: "a layer",
+                named: matches
+            ) {
                 return LayerControl(window: window, node: node)
             }
         }
@@ -179,18 +168,22 @@ extension GridWindow {
     func layerControl(named name: String, _ what: String) async throws
         -> LayerControl
     {
-        try await settled(what) { layerButton { $0 == name } != nil }
-        return try #require(layerButton { $0 == name })
+        try await layerControl(what) { $0 == name }
     }
 
     /// Waits for a button of a layer that one of its names contains `words`.
     func layerControl(containing words: String, _ what: String) async throws
         -> LayerControl
     {
-        try await settled(what) {
-            layerButton { $0.contains(words) } != nil
-        }
-        return try #require(layerButton { $0.contains(words) })
+        try await layerControl(what) { $0.contains(words) }
+    }
+
+    private func layerControl(
+        _ what: String,
+        where matches: @escaping (String) -> Bool
+    ) async throws -> LayerControl {
+        try await settled(what) { try layerButton(where: matches) != nil }
+        return try #require(try layerButton(where: matches))
     }
 
     /// Clicks the middle of `control`, in its panel.
