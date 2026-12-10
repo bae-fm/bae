@@ -123,12 +123,13 @@ struct LayerControl {
 
 extension GridWindow {
     /// The window's sheets and popovers, each panel after the one it opened
-    /// from.
+    /// from. A child window that is no panel (the title bar's own) is no
+    /// layer, and the accessibility tree lists none of it.
     private func layers() -> [NSWindow] {
         func below(_ window: NSWindow) -> [NSWindow] {
             (window.childWindows ?? []).flatMap { [$0] + below($0) }
         }
-        return below(window)
+        return below(window).filter { $0 is NSPanel && $0.isVisible }
     }
 
     /// The elements of `window`'s tree.
