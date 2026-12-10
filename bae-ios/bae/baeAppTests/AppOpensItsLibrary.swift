@@ -1,11 +1,12 @@
+import UIKit
 import XCTest
 
 @testable import bae
 
-/// Readies the started bae for the run as the test bundle loads: on a Mac it
-/// moves the app's window onto a virtual display of its own
-/// (`MacTestDisplay`), so the run never shows on the person's displays, and
-/// it waits, before the run's first test begins, for bae to open its
+/// Readies the started bae for the run as the test bundle loads: it turns
+/// UIKit's animations off, on a Mac it moves the app's window onto the run's
+/// virtual display (`MacTestDisplay`), so the run never shows on the person's
+/// displays, and it waits, before the run's first test begins, for bae to open its
 /// library, which writes the fixture's albums, playlists and playing album
 /// and takes seconds that the first test would spend otherwise, against the
 /// minute every test has. The test bundle names this class as its principal class
@@ -29,6 +30,11 @@ final class AppOpensItsLibrary: NSObject, XCTestObservation {
 
     func testBundleWillStart(_ testBundle: Bundle) {
         MainActor.assumeIsolated {
+            // A test checks what each interaction leaves on the screen, and a
+            // tap waits for the push or the presentation before it to end
+            // (`HostedScreen.tap`), so UIKit's animations would only add
+            // their length to each step.
+            UIView.setAnimationsEnabled(false)
             if ProcessInfo.processInfo.isiOSAppOnMac {
                 do {
                     try MacTestDisplay.showTheAppsWindow(within: Self.seconds)

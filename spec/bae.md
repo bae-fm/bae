@@ -8062,7 +8062,8 @@ AppKit alert, which no UIKit window holds. The tests read their rows, text and
 buttons through AppKit and choose them as a click does: a menu closes before
 its row's action runs, and a test that chooses nothing from a menu closes it.
 A tap waits for the screen's pushes, pops and presentations to end, since
-UIKit presents nothing over a presentation that has not ended.
+UIKit presents nothing over a presentation that has not ended. The run turns
+UIKit's animations off, so each of them ends at once.
 
 ---
 ## Appendix A. Schema

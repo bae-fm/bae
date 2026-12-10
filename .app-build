@@ -290,16 +290,11 @@ test android:core ./bae-android/test-class.sh {class}
 # after XCTest's automation session sets up) and then taps through its screens.
 # A step is the launch or one tap's idle wait, up to 7 s.
 test-time ios 45s 15s
-# A hosted test shows a screen over the library the started app opened, then
-# sends input and reads the screen after each event, with no launch: the 39
-# tests ran 0.02 to 3.2 s in the iPhone app on this Mac, besides the playlist
-# tests.
+# A hosted test shows a screen over the library the started app opened, with
+# UIKit's animations off, then sends input and reads the screen after each
+# event, with no launch: the 39 tests ran 0.02 to 1.4 s in the iPhone app on
+# this Mac.
 test-time ios:app 6s
-# These playlist tests open and close several sheets and push several pages,
-# and each tap waits for the presentation or the push before it to end: they
-# ran 4.2 and 5.9 s.
-test-time ios:app testEditRenamesThePlaylistAndDeleteReturnsToPlaylists 12s
-test-time ios:app testNewPlaylistOpensItsPageAndATrackGoesIntoIt 12s
 # A view test of BaeKit launches no app: it puts a view in a window and reads
 # its layers, with no wait.
 test-time ios:kit 5s 3s
