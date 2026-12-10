@@ -287,6 +287,32 @@ impl BridgeHost {
         }
     }
 
+    /// Where this host's cast picker gets its receivers: bae's own browse of
+    /// the network, except in the phones' build on a desktop host
+    /// (`bae_phone`), which lists the receivers its test wrote in the app
+    /// directory and browses nothing.
+    #[cfg(feature = "cast")]
+    pub(crate) fn receiver_discovery(
+        &self,
+    ) -> Result<bae_cast::renderer::RendererDiscovery, BootstrapError> {
+        #[cfg(bae_phone)]
+        {
+            let internal = |error: &dyn std::fmt::Display| {
+                BootstrapError::Internal(format!("the host test's receivers: {error}"))
+            };
+            let listed = match self.app_dir.host_test_receivers().map_err(|e| internal(&e))? {
+                Some(json) => {
+                    bae_cast::renderer::discovery::reported::ReportedRenderer::list_from_json(&json)
+                        .map_err(|e| internal(&e))?
+                }
+                None => Vec::new(),
+            };
+            Ok(bae_cast::renderer::RendererDiscovery::reported(listed))
+        }
+        #[cfg(not(bae_phone))]
+        Ok(bae_cast::renderer::RendererDiscovery::builtin())
+    }
+
     fn start(
         diagnostics: Diagnostics,
         app_dir: Arc<BridgeAppDir>,

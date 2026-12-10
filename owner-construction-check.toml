@@ -723,6 +723,7 @@ task_types = [
     "BridgeHost::create_library",
     "BridgeHost::open_app",
     "BridgeHost::open_app_on_fixture",
+    "BridgeHost::receiver_discovery",
     "BridgeHost::new",
     "BridgeHost::start",
     "BridgeHost::with_test_keyring",
@@ -960,8 +961,11 @@ task_types = [
 ]
 "bae-cast/src/renderer/discovery.rs" = [
     "RendererDiscovery::builtin",
+    "RendererDiscovery::reported",
     "BuiltinDiscovery::new",
 ]
+# A test's device source lists no device until a browse starts.
+"bae-cast/src/renderer/discovery/reported.rs" = ["ReportedDiscovery::new"]
 "bae-cast/src/renderer/published_devices.rs" = ["PublishedDevices::new"]
 "bae-cast/src/session_server.rs" = ["SessionServer::start", "SessionServer::media_source"]
 "bae-cast/src/renderer/service_browser.rs" = ["MdnsBrowse::start"]

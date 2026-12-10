@@ -106,7 +106,8 @@ impl<R> Casting<R> {
         (port, receiver): (u16, Arc<Mutex<R>>),
         reported: impl FnOnce(u16) -> ReportedRenderer,
     ) -> Self {
-        let (runtime, controller, library, tmp) = test_controller(RendererDiscovery::reported());
+        let (runtime, controller, library, tmp) =
+            test_controller(RendererDiscovery::reported(Vec::new()));
         set_casting(&runtime, &controller, &library, true);
         start_discovery(&runtime, &controller);
         controller.renderer_found(reported(port));
@@ -415,7 +416,7 @@ impl HeldCast {
     fn start() -> Self {
         let (timer, driver) = scripted_timer();
         let (runtime, controller, library, tmp) =
-            test_controller_timing_replies_with(RendererDiscovery::reported(), timer);
+            test_controller_timing_replies_with(RendererDiscovery::reported(Vec::new()), timer);
         set_casting(&runtime, &controller, &library, true);
         start_discovery(&runtime, &controller);
         let (release, released) = std::sync::mpsc::channel();

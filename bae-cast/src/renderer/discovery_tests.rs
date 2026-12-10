@@ -33,7 +33,7 @@ fn airplay_service(instance: &str, device_id: &str) -> ReportedRenderer {
 /// its browser lost it.
 #[test]
 fn reported_services_appear_and_disappear() {
-    let mut discovery = RendererDiscovery::reported();
+    let mut discovery = RendererDiscovery::reported(Vec::new());
     discovery.start(&bae_diagnostics::Diagnostics::noop());
 
     discovery.report(cast_service("Kitchen", "cast-1", "192.168.1.7"));
@@ -63,7 +63,7 @@ fn reported_services_appear_and_disappear() {
 /// the previous one found — the picker never opens on a stale list.
 #[test]
 fn reports_need_a_live_browse() {
-    let mut discovery = RendererDiscovery::reported();
+    let mut discovery = RendererDiscovery::reported(Vec::new());
 
     discovery.report(cast_service("Kitchen", "cast-1", "192.168.1.7"));
     assert!(discovery.devices().is_empty(), "a report outside a browse is dropped");
@@ -81,7 +81,7 @@ fn reports_need_a_live_browse() {
 /// listed: an unparseable address, or a Cast service with no device id.
 #[test]
 fn unusable_services_are_dropped() {
-    let mut discovery = RendererDiscovery::reported();
+    let mut discovery = RendererDiscovery::reported(Vec::new());
     discovery.start(&bae_diagnostics::Diagnostics::noop());
 
     discovery.report(cast_service("Bad Address", "cast-2", "not-an-address"));

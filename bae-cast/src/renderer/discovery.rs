@@ -7,8 +7,10 @@
 //! `build.rs`), Cast and AirPlay are found through the system's Bonjour service
 //! instead of bae's own mDNS, and UPnP is not searched for, since SSDP needs
 //! multicast too.
-//! Tests run the cast controller over `reported::ReportedDiscovery` instead,
-//! which takes services a test hands it and holds no socket; it maps each one
+//! Tests, and the Android app's host tests (the phones' build on a desktop
+//! host, `bae_phone`), run the cast controller over
+//! `reported::ReportedDiscovery` instead, which takes services a test hands it
+//! and holds no socket; it maps each one
 //! through the same code bae's own browse uses (`crate::cast::discovery`,
 //! `crate::airplay::discovery`).
 
@@ -21,6 +23,7 @@ use crate::renderer::RendererDevice;
 /// A DNS-SD service type a renderer advertises itself on, which decides how
 /// bae reads its TXT record.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
+#[cfg_attr(bae_phone, derive(serde::Deserialize), serde(rename_all = "lowercase"))]
 pub enum RendererServiceType {
     /// Google Cast receivers.
     GoogleCast,
@@ -84,7 +87,7 @@ pub(crate) fn sort_for_picker(devices: &mut [RendererDevice]) {
 /// test reports.
 pub enum RendererDiscovery {
     Builtin(BuiltinDiscovery),
-    #[cfg(test)]
+    #[cfg(any(test, bae_phone))]
     Reported(reported::ReportedDiscovery),
 }
 
@@ -94,10 +97,11 @@ impl RendererDiscovery {
         Self::Builtin(BuiltinDiscovery::new())
     }
 
-    /// A test's device source, which lists the services the test reports.
-    #[cfg(test)]
-    pub fn reported() -> Self {
-        Self::Reported(reported::ReportedDiscovery::new())
+    /// A test's device source, which lists `services` each time a browse
+    /// starts and the services the test reports later, and holds no socket.
+    #[cfg(any(test, bae_phone))]
+    pub fn reported(services: Vec<reported::ReportedRenderer>) -> Self {
+        Self::Reported(reported::ReportedDiscovery::new(services))
     }
 
     /// Every list to watch for changes — one per underlying browse — so a caller
@@ -111,7 +115,7 @@ impl RendererDiscovery {
                 watches.push(builtin.airplay.subscribe());
                 watches
             }
-            #[cfg(test)]
+            #[cfg(any(test, bae_phone))]
             Self::Reported(reported) => vec![reported.subscribe()],
         }
     }
@@ -126,7 +130,7 @@ impl RendererDiscovery {
                 builtin.dlna.start(diagnostics);
                 builtin.airplay.start(diagnostics);
             }
-            #[cfg(test)]
+            #[cfg(any(test, bae_phone))]
             Self::Reported(reported) => reported.start(),
         }
     }
@@ -141,7 +145,7 @@ impl RendererDiscovery {
                 builtin.dlna.stop();
                 builtin.airplay.stop();
             }
-            #[cfg(test)]
+            #[cfg(any(test, bae_phone))]
             Self::Reported(reported) => reported.stop(),
         }
     }
@@ -157,7 +161,7 @@ impl RendererDiscovery {
                 sort_for_picker(&mut devices);
                 devices
             }
-            #[cfg(test)]
+            #[cfg(any(test, bae_phone))]
             Self::Reported(reported) => reported.devices(),
         }
     }
@@ -182,8 +186,8 @@ impl RendererDiscovery {
     }
 }
 
-#[cfg(test)]
-pub(crate) mod reported;
+#[cfg(any(test, bae_phone))]
+pub mod reported;
 
 #[cfg(test)]
 #[path = "discovery_tests.rs"]

@@ -368,10 +368,23 @@ impl AppHandle {
             }
         };
         #[cfg(feature = "cast")]
+        let discovery = match host.receiver_discovery() {
+            Ok(discovery) => discovery,
+            Err(failed) => {
+                // The library is open on the runtime, so it closes before the
+                // runtime ends.
+                if let Err(closing) = runtime.block_on(library.close()) {
+                    diagnostics
+                        .report_failure("close the library a failed open left open", &closing);
+                }
+                return Err(failed);
+            }
+        };
+        #[cfg(feature = "cast")]
         let cast = bae_cast::CastController::start(
             library.clone(),
             runtime.handle().clone(),
-            bae_cast::renderer::RendererDiscovery::builtin(),
+            discovery,
             ids,
             device_secrets,
             diagnostics.clone(),
