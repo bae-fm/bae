@@ -165,7 +165,7 @@ class PersonBoardShots : BaeBoardShot() {
     fun androidLibraryPersonMergeConfirm() =
         shot("android.library.person.merge-confirm") {
             Covers {
-                InPlaceDialogScene(behind = { Page(maraQuill) }) {
+                InPlaceDialogScene(behind = { Page(maraBeforeMerge) }) {
                     personMergeParts(
                         personName = "Mara Quill",
                         otherName = "Mara Quil",
@@ -246,8 +246,9 @@ private class PersonFixture(
     val sections: List<PersonSectionShown>,
 )
 
+/** Every site, in the order the page of Juno Vale lists them. */
 private val allSites =
-    listOf(
+    arrayOf(
         BridgeLinkSite.WIKIPEDIA,
         BridgeLinkSite.WEBSITE,
         BridgeLinkSite.BANDCAMP,
@@ -261,8 +262,8 @@ private val allSites =
         BridgeLinkSite.FACEBOOK,
     )
 
-private fun links(count: Int): List<BridgeWebLink> =
-    allSites.take(count).mapIndexed { index, site ->
+private fun links(sites: Array<out BridgeLinkSite>): List<BridgeWebLink> =
+    sites.mapIndexed { index, site ->
         BridgeWebLink(url = "https://example.test/$index", site = site, opensAtOnce = site != BridgeLinkSite.WEBSITE)
     }
 
@@ -281,11 +282,11 @@ private fun head(
 
 private fun text(
     bio: String,
-    linkCount: Int,
+    vararg sites: BridgeLinkSite,
 ): BridgePersonShownText =
     BridgePersonShownText(
         bio = BridgePersonBio(text = bio, source = BridgePersonSource.WIKIPEDIA),
-        links = links(linkCount),
+        links = links(sites),
     )
 
 private fun albums(
@@ -293,25 +294,31 @@ private fun albums(
     line: String? = null,
 ): List<PersonRow?> =
     titles.mapIndexed { index, (title, year) ->
-        val album = PreviewData.album(id = "$title-$index", title = title, year = year, cover = null)
+        val album = PreviewData.album(id = "$title-$index", title = title, year = year, cover = PreviewData.imageRef(title))
         PersonRow.Album(BridgeAlbumAppearance(album, false, line?.let(::creditLineNamed)))
     }
 
+/** One work, or a part listed beneath its work, with the album whose cover the row draws. */
+private class WorkFixture(
+    val title: String,
+    val cover: String,
+    val part: Boolean = false,
+)
+
 private fun works(
-    titles: List<Pair<String, Boolean>>,
     composer: String,
-    cover: String,
+    vararg rows: WorkFixture,
 ): List<PersonRow?> =
-    titles.mapIndexed { index, (title, part) ->
+    rows.mapIndexed { index, row ->
         PersonRow.Work(
             BridgePersonWork(
                 id = index.toLong(),
                 work =
                     PreviewData
-                        .workSummary(workId = "$title-$index", title = title)
-                        .copy(composerNames = composer, representativeCover = PreviewData.imageRef(cover)),
-                part = part,
-                pageWorkId = "$title-$index",
+                        .workSummary(workId = "${row.title}-$index", title = row.title)
+                        .copy(composerNames = composer, representativeCover = PreviewData.imageRef(row.cover)),
+                part = row.part,
+                pageWorkId = "${row.title}-$index",
             ),
         )
     }
@@ -326,16 +333,13 @@ private fun section(
         BridgePersonSection(
             kind = kind,
             count = count.toULong(),
-            shown = minOf(rows.size, SHOWN_ROWS).toULong(),
-            showsSeeAll = count > SHOWN_ROWS,
+            shown = rows.size.toULong(),
+            showsSeeAll = count > rows.size,
         ),
     title = title,
     failure = null,
     rowAt = { rows.getOrNull(it) },
 )
-
-/** How many rows a section lists on the page before See all. */
-private const val SHOWN_ROWS = 5
 
 private val roleAlbums = BridgePersonSectionKind.Albums
 
@@ -344,8 +348,13 @@ private val junoVale =
         head = head("Juno Vale"),
         text =
             text(
-                "Juno Vale is a singer and pianist who writes slow, close songs for voice and piano. She made her first record in a borrowed church hall and has worked with the same producer since.",
-                linkCount = 11,
+                "Juno Vale is a singer and pianist who writes slow, close songs for voice and piano. She made her " +
+                    "first record in a borrowed church hall and has worked with the same producer since. Her songs are " +
+                    "recorded live in one room, with the singer and the piano close to the microphones, and she has " +
+                    "toured the same small halls every autumn for ten years. Her second record sold out its first " +
+                    "pressing in a week, and she still answers every letter she gets. She now writes for other singers as " +
+                    "well, and teaches a short course on writing for voice each spring.",
+                *allSites,
             ),
         sections =
             listOf(
@@ -363,52 +372,61 @@ private val junoVale =
                 section(
                     BridgePersonSectionKind.Works,
                     "Works",
-                    works(listOf("Glass Weather" to false, "Weather Song" to false), "Juno Vale", "Glass Weather"),
+                    works("Juno Vale", WorkFixture("Glass Weather", "Glass Weather"), WorkFixture("Weather Song", "Glass Weather")),
                 ),
                 section(roleAlbums, "Piano", albums(listOf("Low Tide Hours" to 1992), line = "Mara Quill")),
             ),
     )
 
+private val maraQuillText =
+    text(
+        "Mara Quill is a singer, guitarist and songwriter who has made records for more than forty years, " +
+            "alone, with her quartet and with the Northlight String Quartet. She writes most of her songs on a " +
+            "guitar she bought second-hand as a student, and records them in a few takes. Her live shows mix new " +
+            "songs with old ones, and she is known for rewriting a verse on the night. She has produced records " +
+            "for younger singers, and she keeps a small label that releases one album a year, always on vinyl " +
+            "first.",
+        BridgeLinkSite.WIKIPEDIA,
+        BridgeLinkSite.WEBSITE,
+        BridgeLinkSite.DISCOGS,
+        BridgeLinkSite.MUSIC_BRAINZ,
+        BridgeLinkSite.WIKIDATA,
+    )
+
+private val maraAlbums =
+    listOf(
+        "Driftwood" to 1972,
+        "Northbound" to 1974,
+        "Field Recordings" to 1979,
+        "Tide Table" to 1983,
+        "Slow Harbor" to 1986,
+    )
+
+private val maraWorks =
+    arrayOf(
+        WorkFixture("Harbor Lights", "Low Tide Hours"),
+        WorkFixture("Night Ferry", "Low Tide Hours"),
+        WorkFixture("Field Song", "Field Recordings"),
+        WorkFixture("Northbound", "Northbound"),
+        WorkFixture("Salt Road", "Driftwood"),
+    )
+
 private val maraQuill =
     PersonFixture(
         head = head("Mara Quill"),
-        text =
-            text(
-                "Mara Quill is a singer, guitarist and songwriter who has made records for more than forty years, alone, with her quartet and with the Northlight String Quartet.",
-                linkCount = 5,
-            ),
+        text = maraQuillText,
         sections =
             listOf(
+                section(BridgePersonSectionKind.Albums, "Albums", albums(maraAlbums), count = 24),
                 section(
-                    BridgePersonSectionKind.Albums,
-                    "Albums",
-                    albums(
-                        listOf(
-                            "Driftwood" to 1972,
-                            "Northbound" to 1974,
-                            "Field Recordings" to 1979,
-                            "Tide Table" to 1983,
-                            "Slow Harbor" to 1986,
-                        ),
+                    BridgePersonSectionKind.MemberOf,
+                    "Member of",
+                    listOf(
+                        member("Mara Quill Quartet", "Guitar and voice", withPicture = true),
+                        member("Northlight String Quartet", "First violin", withPicture = true),
                     ),
-                    count = 24,
                 ),
-                section(
-                    BridgePersonSectionKind.Works,
-                    "Works",
-                    works(
-                        listOf(
-                            "Harbor Lights" to false,
-                            "Night Ferry" to false,
-                            "Field Song" to false,
-                            "Northbound" to false,
-                            "Tide Song" to false,
-                        ),
-                        "Mara Quill",
-                        "Low Tide Hours",
-                    ),
-                    count = 31,
-                ),
+                section(BridgePersonSectionKind.Works, "Works", works("Mara Quill", *maraWorks), count = 31),
             ),
     )
 
@@ -417,8 +435,14 @@ private val adaLindqvist =
         head = head("Ada Lindqvist"),
         text =
             text(
-                "Ada Lindqvist is a composer and arranger who writes for chamber ensembles and records with the Northlight String Quartet.",
-                linkCount = 3,
+                "Ada Lindqvist is a composer and arranger who writes for chamber ensembles and records with the " +
+                    "Northlight String Quartet. Her scores are known for their long, slow lines and for leaving room for " +
+                    "the players to breathe. She wrote her first quartet for a friend's wedding, and the piece has since " +
+                    "been played in more than thirty countries. She also arranges folk songs for strings, and spends part " +
+                    "of each year as a guest teacher at a small conservatory by the sea.",
+                BridgeLinkSite.WIKIPEDIA,
+                BridgeLinkSite.DISCOGS,
+                BridgeLinkSite.MUSIC_BRAINZ,
             ),
         sections =
             listOf(
@@ -426,17 +450,16 @@ private val adaLindqvist =
                     BridgePersonSectionKind.Works,
                     "Works",
                     works(
-                        listOf(
-                            "Low Tide Suite" to false,
-                            "I. Ebb" to true,
-                            "II. Slack Water" to true,
-                            "III. Flood" to true,
-                            "Harbor Waltz" to false,
-                        ),
                         "Ada Lindqvist",
-                        "Blue Room Sessions",
+                        WorkFixture("Low Tide Suite", "Blue Room Sessions"),
+                        WorkFixture("I. Ebb", "Blue Room Sessions", part = true),
+                        WorkFixture("II. Slack Water", "Blue Room Sessions", part = true),
+                        WorkFixture("III. Flood", "Blue Room Sessions", part = true),
+                        WorkFixture("Harbor Waltz", "Glass Harbor"),
+                        WorkFixture("Nocturne for Two Pianos", "Small Hours"),
                     ),
-                    count = 6,
+                    // The section counts works, and the rows also list the parts beneath them.
+                    count = 3,
                 ),
                 section(roleAlbums, "Arranger", albums(listOf("Paper Lanterns" to 1971), line = "The Cold Assassins")),
                 section(roleAlbums, "Orchestrator", albums(listOf("Late Arrivals" to 1974), line = "The Cold Assassins")),
@@ -506,24 +529,38 @@ private fun mergePreview() =
             ),
     )
 
+/** The sections of Mara Quill as the boards draw them behind the merge dialog and after the merge. */
+private fun maraSections(
+    guitarCount: Int,
+    vararg guitar: List<PersonRow?>,
+) = listOf(
+    section(BridgePersonSectionKind.Albums, "Albums", albums(maraAlbums.take(3)), count = 24),
+    section(BridgePersonSectionKind.Works, "Works", works("Mara Quill", *maraWorks.copyOfRange(0, 2)), count = 31),
+    section(roleGuitar, "Guitar", guitar.flatMap { it }, count = guitarCount),
+)
+
+private val copperSky = albums(listOf("Copper Sky" to 1972), line = "Odile Fen")
+
+private val glassHarbor = albums(listOf("Glass Harbor" to 1959), line = "Ines Varga Trio")
+
+private val harborBells = albums(listOf("Harbor Bells" to 1988), line = "Ines Varga Trio")
+
+/** Mara Quill before the merge, behind the dialog that asks about it. */
+private val maraBeforeMerge =
+    PersonFixture(
+        head = head("Mara Quill"),
+        text = maraQuillText,
+        sections = maraSections(14, copperSky, glassHarbor),
+    )
+
 /** Mara Quill after the merge: the sections of both people. */
 private val maraMerged =
     PersonFixture(
-        head = head("Mara Quill"),
-        text = maraQuill.text,
+        head = head("Mara Quill", otherNames = listOf("Mara Quil")),
+        text = maraQuillText,
         sections =
-            maraQuill.sections +
-                listOf(
-                    section(
-                        roleGuitar,
-                        "Guitar",
-                        albums(listOf("Harbor Bells" to 1988), line = "Ines Varga Trio") +
-                            albums(listOf("Copper Sky" to 1972), line = "Odile Fen") +
-                            albums(listOf("Glass Harbor" to 1959), line = "Ines Varga Trio"),
-                        count = 15,
-                    ),
-                    section(roleProducer, "Producer", albums(listOf("Harbor Bells" to 1988), line = "Ines Varga Trio")),
-                ),
+            maraSections(15, harborBells, copperSky, glassHarbor) +
+                section(roleProducer, "Producer", harborBells),
     )
 
 private fun member(
@@ -544,9 +581,15 @@ private val northlight =
         head = head("Northlight String Quartet"),
         text =
             text(
-                "Northlight String Quartet is a string quartet that plays new music and records with singers. " +
-                    "Its members met as students and have kept the same line-up since their first concert.",
-                linkCount = 3,
+                "Northlight String Quartet is a string quartet that plays new music and records with singers. Its " +
+                    "members met as students and have kept the same line-up since their first concert. They rehearse four " +
+                    "days a week in a converted schoolroom, and they play from memory whenever the music allows it. Their " +
+                    "records of new music have been commissioned by festivals across the country, and they give one open " +
+                    "rehearsal each month. They also teach young quartets, and several of their students now play in " +
+                    "orchestras and chamber groups of their own.",
+                BridgeLinkSite.WIKIPEDIA,
+                BridgeLinkSite.WEBSITE,
+                BridgeLinkSite.DISCOGS,
             ),
         sections =
             listOf(
