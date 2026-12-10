@@ -78,7 +78,7 @@ impl BridgeMergePreview {
             first: person(preview.first),
             second: person(preview.second),
             merged: BridgeMergedPage {
-                picture: preview.merged.picture.map(crate::types::BridgeImageRef::from_core),
+                picture: preview.merged.picture,
                 sections: preview
                     .merged
                     .sections

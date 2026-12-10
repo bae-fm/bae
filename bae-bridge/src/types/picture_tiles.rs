@@ -53,7 +53,6 @@ impl BridgeCoverImageSource {
                         image.id
                     )));
                 }
-                let image = image.into_core();
                 Ok(bae_app::TiledPicture::Gallery {
                     release_id: image.id.clone(),
                     source: bae_records::GallerySource::Cover(image),

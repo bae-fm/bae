@@ -39,7 +39,7 @@ impl BridgePersonHead {
         Self {
             person_id: artist.id,
             name: artist.name,
-            picture: picture.map(crate::types::BridgeImageRef::from_core),
+            picture,
             also_known_as: also_known_as.map(|names| {
                 names.into_iter().map(crate::types::BridgeOtherName::from_core).collect()
             }),
@@ -200,7 +200,7 @@ impl BridgePersonMember {
         Self {
             person_id: member.artist.id,
             name: member.artist.name,
-            picture: member.picture.map(crate::types::BridgeImageRef::from_core),
+            picture: member.picture,
             instruments: member.instruments,
         }
     }
@@ -240,7 +240,7 @@ impl BridgePersonPicture {
     pub(crate) fn from_core(picture: bae_records::records::person_pictures::KeptPicture) -> Self {
         Self {
             picture_id: picture.picture_id,
-            image: picture.image.map(crate::types::BridgeImageRef::from_core),
+            image: picture.image,
             is_main: picture.is_main,
             origin_url: picture.origin_url,
         }

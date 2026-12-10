@@ -342,15 +342,10 @@ pub enum BridgePlaylistCover {
 impl BridgePlaylistCover {
     fn from_core(value: bae_views::playlists::PlaylistCover) -> Self {
         match value {
-            bae_views::playlists::PlaylistCover::Single(cover) => {
-                Self::Single { cover: cover.map(BridgeImageRef::from_core) }
+            bae_views::playlists::PlaylistCover::Single(cover) => Self::Single { cover },
+            bae_views::playlists::PlaylistCover::Grid(covers) => {
+                Self::Grid { covers: covers.into() }
             }
-            bae_views::playlists::PlaylistCover::Grid(covers) => Self::Grid {
-                covers: covers
-                    .into_iter()
-                    .map(|cover| cover.map(BridgeImageRef::from_core))
-                    .collect(),
-            },
         }
     }
 }
@@ -393,7 +388,7 @@ impl BridgePlaylistSummary {
             owner: BridgeMemberRef::from_core(owner),
             yours,
             header_sharing: yours.then(|| BridgeSharing::from_core(sharing)),
-            track_count: BridgeCountLabel::from_core(track_count),
+            track_count,
             total_duration: bae_util::duration::DurationUnits::from_millis(total_duration_ms)
                 .map(BridgeDurationUnits::from_core),
             cover: BridgePlaylistCover::from_core(cover),

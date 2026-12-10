@@ -3,14 +3,15 @@
 //! opens.
 
 use crate::album_detail::{
-    CoveredTracks, CreditsSection, DetailsCredit, DetailsWork, NameLink, PersonLink,
-    ReleaseDetails, ReleaseFact, ReleaseSection, WorksHeading,
+    CoveredTracks, CreditsSection, DetailsCredit, DetailsWork, NameLink, ReleaseDetails,
+    ReleaseFact, ReleaseSection, WorksHeading,
 };
 use crate::test_details::{read_details, runs_in, Runs};
 use bae_catalogs::catalog::Catalog;
 use bae_records::test_fixtures::library::RecordsFixture;
 use bae_store::test_fixtures::temp_db;
 use bae_types::credit_role::{CreditRole, CreditRoleKind, CreditedAs};
+use bae_types::credits::PersonPageLink;
 use bae_types::pressing::{MediaCount, Medium, ReleaseArea, ReleaseLabel, ReleaseStatus};
 
 fn id(number: u32) -> String {
@@ -181,11 +182,11 @@ async fn every_name_links_to_a_page() {
     let CreditsSection::Musicians { credits: musicians } = &details.credit_sections[0] else {
         panic!("the first section is Musicians");
     };
-    assert_eq!(musicians[0].people[0].link, PersonLink::Artist(id(PIA)));
+    assert_eq!(musicians[0].people[0].link, PersonPageLink::Artist { id: id(PIA) });
     let CreditsSection::Production { credits: production } = &details.credit_sections[2] else {
         panic!("the third section is Production");
     };
-    assert_eq!(production[0].people[0].link, PersonLink::Artist(id(PRO)));
+    assert_eq!(production[0].people[0].link, PersonPageLink::Artist { id: id(PRO) });
     let CreditsSection::Works { works, .. } = &details.credit_sections[1] else {
         panic!("the second section is Works");
     };
@@ -193,7 +194,7 @@ async fn every_name_links_to_a_page() {
         works[0].composers.as_ref().unwrap().people,
         vec![NameLink {
             name: "Com Poser".to_string(),
-            link: PersonLink::Composer(id(COM)),
+            link: PersonPageLink::Composer { id: id(COM) },
             picture: None,
         }]
     );
@@ -382,16 +383,11 @@ async fn the_header_and_the_facts_that_have_values_come_from_the_read() {
     let details = details_of(&db).await;
     assert_eq!(details.title, "Album Title");
     let names: Vec<&str> =
-        details.artist_line.names().iter().map(|credited| credited.name.as_str()).collect();
+        details.artist_line.names.iter().map(|credited| credited.name.as_str()).collect();
     assert_eq!(names, vec!["Pia Player"]);
     assert_eq!(
-        details
-            .artist_line
-            .names()
-            .iter()
-            .map(|credited| credited.person_id.clone())
-            .collect::<Vec<_>>(),
-        vec![Some(id(PIA))]
+        details.artist_line.names.iter().map(|credited| credited.link.clone()).collect::<Vec<_>>(),
+        vec![Some(PersonPageLink::Artist { id: id(PIA) })]
     );
     let [ReleaseSection::Release { facts }] = details.release_sections.as_slice() else {
         panic!("only Release has rows: {:?}", details.release_sections);

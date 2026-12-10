@@ -125,7 +125,7 @@ mirror_struct! {
     #[cfg(desktop)]
     BridgeSkippedTags = bae_import::folder_scanner::SkippedTags,
     from_core: pub(crate) fn,
-    fields: { album_title, artist: (opt BridgeCreditLine) },
+    fields: { album_title, artist },
 }
 
 /// A folder that looks like a release but failed validation, listed under

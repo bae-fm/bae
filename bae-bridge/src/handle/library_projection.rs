@@ -65,7 +65,7 @@ impl BridgeTrack {
             id,
             title,
             duration_clock: crate::types::BridgeDurationClock::of_length(duration_ms),
-            display_artist: display_artist.map(crate::types::BridgeCreditLine::from_core),
+            display_artist,
             position_text,
             rating: crate::types::BridgeTrackRating::from_core(rating),
         }
@@ -125,7 +125,7 @@ impl BridgeRelease {
             offers_playback,
             total_duration: bae_util::duration::DurationUnits::from_millis(total_duration_ms)
                 .map(crate::types::BridgeDurationUnits::from_core),
-            cover: cover.map(crate::types::BridgeImageRef::from_core),
+            cover,
         }
     }
 }
@@ -137,8 +137,8 @@ mirror_struct! {
         id,
         title,
         year,
-        artist_line: (crate::types::BridgeCreditLine),
-        cover: (opt crate::types::BridgeImageRef),
+        artist_line,
+        cover,
     },
 }
 
@@ -149,8 +149,8 @@ impl crate::types::BridgeBrowseTrack {
             title: t.display.title,
             duration_ms: t.duration_ms,
             release_id: t.display.release_id,
-            artist_line: crate::types::BridgeCreditLine::from_core(t.display.artist_line),
-            cover: t.display.cover_image.map(crate::types::BridgeImageRef::from_core),
+            artist_line: t.display.artist_line,
+            cover: t.display.cover_image,
         }
     }
 }
@@ -253,7 +253,7 @@ impl BridgeReleaseSummary {
             upload: upload.map(crate::types::BridgeReleaseUpload::from_core),
             file_count,
             total_size,
-            cover: cover.map(crate::types::BridgeImageRef::from_core),
+            cover,
         }
     }
 }
@@ -321,9 +321,9 @@ mirror_struct! {
         title,
         year,
         is_compilation,
-        artist_line: (crate::types::BridgeCreditLine),
+        artist_line,
         primary_release_id,
-        cover: (opt crate::types::BridgeImageRef),
+        cover,
     },
 }
 
@@ -332,14 +332,14 @@ mirror_struct! {
     from_core: pub(crate) fn,
     fields: {
         album: (BridgeAlbum),
-        display_artist_line: (opt crate::types::BridgeCreditLine),
+        display_artist_line,
         primary_release_unplayable,
     },
 }
 
 impl BridgeComposerSummary {
     pub(crate) fn from_core(s: bae_views::DbComposerSummary) -> Self {
-        let count_line = crate::types::BridgeCountLabel::from_core(s.count_line());
+        let count_line = s.count_line();
         let bae_views::DbComposerSummary {
             artist,
             image,
@@ -356,18 +356,13 @@ impl BridgeComposerSummary {
             musicbrainz_artist_id: _,
             created_at: _,
         } = artist;
-        BridgeComposerSummary {
-            person_id,
-            name,
-            count_line,
-            image: image.map(crate::types::BridgeImageRef::from_core),
-        }
+        BridgeComposerSummary { person_id, name, count_line, image }
     }
 }
 
 impl BridgeArtistSummary {
     pub(crate) fn from_core(s: bae_views::DbArtistSummary) -> Self {
-        let count_line = crate::types::BridgeCountLabel::from_core(s.count_line());
+        let count_line = s.count_line();
         // The album count is read as the count line above.
         let bae_views::DbArtistSummary { artist, image, album_count: _ } = s;
         let bae_records::DbPerson {
@@ -380,12 +375,7 @@ impl BridgeArtistSummary {
             musicbrainz_artist_id: _,
             created_at: _,
         } = artist;
-        BridgeArtistSummary {
-            person_id,
-            name,
-            count_line,
-            image: image.map(crate::types::BridgeImageRef::from_core),
-        }
+        BridgeArtistSummary { person_id, name, count_line, image }
     }
 }
 
@@ -403,12 +393,7 @@ impl BridgeWorkSummary {
             // Row timestamp isn't surfaced.
             created_at: _,
         } = work;
-        BridgeWorkSummary {
-            work_id,
-            title,
-            composer_names,
-            representative_cover: representative_cover.map(crate::types::BridgeImageRef::from_core),
-        }
+        BridgeWorkSummary { work_id, title, composer_names, representative_cover }
     }
 }
 
@@ -502,7 +487,7 @@ impl BridgeWorkReleaseSummary {
             album_title,
             name: bae_views::album_detail::WordedReleaseName::from(name),
             media: bae_types::pressing::media_terms(&media),
-            cover: cover.map(crate::types::BridgeImageRef::from_core),
+            cover,
         }
     }
 }

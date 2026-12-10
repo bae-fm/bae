@@ -290,16 +290,6 @@ mod conversion_roundtrip {
     }
 
     #[test]
-    fn image_ref_round_trips() {
-        let core = bae_records::ImageRef {
-            id: "rel-123".to_string(),
-            version: "v1".to_string(),
-            image_type: bae_records::LibraryImageType::Artist,
-        };
-        assert_eq!(core, BridgeImageRef::from_core(core.clone()).into_core());
-    }
-
-    #[test]
     fn artist_search_result_keeps_identity_fields() {
         let core = bae_views::album_detail::ArtistSearchResult {
             matched_other_name: Some("Printed Name".to_string()),
@@ -554,9 +544,7 @@ mod conversion_roundtrip {
                     album_id: "album-id".to_string(),
                     line: BridgeAlbumLine::TitleAndPeople {
                         title: "Album Title".to_string(),
-                        artist_line: BridgeCreditLine::from_core(
-                            bae_types::credits::CreditLine::of_name("Album Artist")
-                        ),
+                        artist_line: bae_types::credits::CreditLine::of_name("Album Artist"),
                     },
                 }
             );

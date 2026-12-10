@@ -355,11 +355,7 @@ mirror_enum! {
 #[uniffi::export]
 pub fn bridge_pin_summary_parts(total: BridgeDownloadProgress) -> Vec<BridgeCountLabel> {
     let BridgeDownloadProgress { queued, active, failed } = total;
-    bae_transfers::ReleaseQueueProgress { queued, active, failed }
-        .pin_summary_parts()
-        .into_iter()
-        .map(BridgeCountLabel::from_core)
-        .collect()
+    bae_transfers::ReleaseQueueProgress { queued, active, failed }.pin_summary_parts()
 }
 
 /// Localization key for what holds a queue back ("Paused", "Waiting for
@@ -434,18 +430,14 @@ pub struct BridgeDownloadCounts {
 }
 
 /// A catalog key whose message takes `count`, and the count: a part of a
-/// queue summary line, or a browse summary's count line. Mirrors
-/// `CountLabel`.
-#[derive(Debug, Clone, PartialEq, Eq, uniffi::Record)]
+/// queue summary line, or a browse summary's count line. Declares
+/// `bae_types::count_label::CountLabel`.
+pub type BridgeCountLabel = bae_types::count_label::CountLabel;
+
+#[uniffi::remote(Record)]
 pub struct BridgeCountLabel {
     pub key: String,
     pub count: u64,
-}
-
-mirror_struct! {
-    BridgeCountLabel = bae_types::count_label::CountLabel,
-    from_core: pub(crate) fn,
-    fields: { key, count },
 }
 
 /// One count of a release transfer's summary line, and where the files it
@@ -474,7 +466,7 @@ mirror_struct! {
     BridgeTransferCount = bae_transfers::TransferCount,
     from_core: pub(crate) fn,
     fields: {
-        label: (BridgeCountLabel),
+        label,
         stage: (BridgeTransferStage),
     },
 }

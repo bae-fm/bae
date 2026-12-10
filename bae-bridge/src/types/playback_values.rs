@@ -105,11 +105,11 @@ mirror_struct! {
     from_core: pub(crate) fn,
     fields: {
         title,
-        artist_line: (BridgeCreditLine),
+        artist_line,
         album_id,
         release_id,
         album_title,
-        cover_image: (opt BridgeImageRef),
+        cover_image,
     },
 }
 

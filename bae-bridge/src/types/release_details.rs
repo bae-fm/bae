@@ -8,8 +8,10 @@ use super::{BridgeCreditRole, BridgeReleaseRecord};
 use bae_types::pressing::{localized, verbatim};
 use bae_views::album_detail as core;
 
-/// The page a name opens.
-#[derive(Debug, Clone, PartialEq, Eq, uniffi::Enum)]
+/// The page a name opens. Declares `bae_types::credits::PersonPageLink`.
+pub type BridgePersonLink = bae_types::credits::PersonPageLink;
+
+#[uniffi::remote(Enum)]
 pub enum BridgePersonLink {
     /// The page of the artist with this id.
     Artist { id: String },
@@ -29,14 +31,7 @@ pub struct BridgeNameLink {
 
 impl BridgeNameLink {
     fn from_core(person: core::NameLink) -> Self {
-        Self {
-            name: person.name,
-            link: match person.link {
-                core::PersonLink::Artist(id) => BridgePersonLink::Artist { id },
-                core::PersonLink::Composer(id) => BridgePersonLink::Composer { id },
-            },
-            picture: person.picture.map(super::BridgeImageRef::from_core),
-        }
+        Self { name: person.name, link: person.link, picture: person.picture }
     }
 }
 
@@ -106,7 +101,7 @@ impl BridgeDetailsCredit {
     fn from_core(credit: core::DetailsCredit) -> Self {
         Self {
             role: BridgeCreditRole::from_core(credit.role),
-            picture: credit.picture.map(super::BridgeImageRef::from_core),
+            picture: credit.picture,
             people: credit.people.into_iter().map(BridgeNameLink::from_core).collect(),
             tracks: credit.tracks.map(BridgeCoveredTracks::from_core),
         }
@@ -393,8 +388,8 @@ impl BridgeReleaseDetails {
             release_id,
             album_id,
             title,
-            artist_line: super::BridgeCreditLine::from_core(artist_line),
-            cover: cover.map(super::BridgeImageRef::from_core),
+            artist_line,
+            cover,
             head: BridgeReleaseHead::from_core(head),
             release_sections: release_sections
                 .into_iter()

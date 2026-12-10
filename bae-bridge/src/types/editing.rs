@@ -186,7 +186,7 @@ pub struct BridgeStandingCredit {
 #[uniffi::export]
 pub fn bridge_credit_line(credits: Vec<BridgeCredited>) -> BridgeCreditLine {
     let credits: Vec<_> = credits.into_iter().map(BridgeCredited::into_core).collect();
-    BridgeCreditLine::from_core(bae_import::credited_line(&credits))
+    bae_import::credited_line(&credits)
 }
 
 #[derive(Debug, Clone, PartialEq, Eq, uniffi::Enum)]
@@ -652,9 +652,9 @@ mirror_enum! {
     BridgeAlbumLine = bae_import::AlbumLine,
     from_core: pub(crate) fn,
     variants: {
-        Untitled { artist_line: (opt BridgeCreditLine) },
+        Untitled { artist_line },
         TitleAlone { title },
-        TitleAndPeople { title, artist_line: (BridgeCreditLine) },
+        TitleAndPeople { title, artist_line },
     },
 }
 

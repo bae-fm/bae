@@ -261,18 +261,15 @@ mirror_enum! {
     variants: { Reset, Restore },
 }
 
-#[derive(Debug, Clone, PartialEq, Eq, uniffi::Enum)]
+/// The kind of a curated library image. Declares
+/// `bae_records::LibraryImageType`.
+pub type BridgeLibraryImageType = bae_records::LibraryImageType;
+
+#[uniffi::remote(Enum)]
 pub enum BridgeLibraryImageType {
     Cover,
     Artist,
     PersonPicture,
-}
-
-mirror_enum! {
-    BridgeLibraryImageType = bae_records::LibraryImageType,
-    from_core: pub(crate) fn,
-    into_core: pub(crate) fn,
-    variants: { Cover, Artist, PersonPicture },
 }
 
 /// A reference to a curated library image (a release cover or an artist
@@ -281,20 +278,14 @@ mirror_enum! {
 /// image namespace.
 /// `version` is the coven file the image's row names, with the device that has
 /// the file while it is on one device only, so it moves whenever the bytes do
-/// and again when such a file is stored. Mirrors
-/// `bae_records::ImageRef`.
-#[derive(Debug, Clone, PartialEq, Eq, uniffi::Record)]
+/// and again when such a file is stored. Declares `bae_records::ImageRef`.
+pub type BridgeImageRef = bae_records::ImageRef;
+
+#[uniffi::remote(Record)]
 pub struct BridgeImageRef {
     pub id: String,
     pub version: String,
     pub image_type: BridgeLibraryImageType,
-}
-
-mirror_struct! {
-    BridgeImageRef = bae_records::ImageRef,
-    from_core: pub fn,
-    into_core: pub fn,
-    fields: { id, version, image_type: (BridgeLibraryImageType) },
 }
 
 #[derive(Debug, Clone, uniffi::Record)]
@@ -561,43 +552,24 @@ pub struct BridgeTrack {
     pub rating: crate::types::BridgeTrackRating,
 }
 
-/// Mirror of bae-library's `DurationClock` — the fields a clock label shows, for
-/// every place a duration reads as "3:07" / "1:12:34" / "-0:42": a track's
-/// length, the elapsed position, the remaining countdown.
+/// The fields a clock label shows, for every place a duration reads as
+/// "3:07" / "1:12:34" / "-0:42": a track's length, the elapsed position, the
+/// remaining countdown. Declares `bae_util::duration::DurationClock`.
 ///
 /// The UI renders these numbers and nothing else: `:` between the fields, every
 /// field after the first zero-padded to two digits, a leading `-` when
 /// `negative`. It never decides which fields to show — `hours` being `Some` is
 /// core's answer, as is `bridge_clock` returning `None` (nothing to label).
 /// Digits are the UI's because the locale never crosses the bridge.
-#[derive(Debug, Clone, Copy, PartialEq, Eq, uniffi::Record)]
+pub type BridgeDurationClock = bae_util::duration::DurationClock;
+
+#[uniffi::remote(Record)]
 pub struct BridgeDurationClock {
     pub negative: bool,
     /// Set from one hour up, and only then.
     pub hours: Option<u64>,
     pub minutes: u32,
     pub seconds: u32,
-}
-
-mirror_struct! {
-    BridgeDurationClock = bae_util::duration::DurationClock,
-    from_core: pub(super) fn,
-    fields: { negative, hours, minutes, seconds },
-}
-
-impl BridgeDurationClock {
-    /// The clock for a duration in milliseconds, or `None` when there is nothing
-    /// to label (an absent duration, or a negative one — a gap in the data, not
-    /// a short track).
-    pub(crate) fn from_millis(ms: Option<i64>) -> Option<Self> {
-        bae_util::duration::DurationClock::from_millis(ms).map(Self::from_core)
-    }
-
-    /// The clock for a track's length, which every track has. Pre-computed onto
-    /// the static row types at conversion.
-    pub(crate) fn of_length(ms: u64) -> Self {
-        Self::from_core(bae_util::duration::DurationClock::of_length(ms))
-    }
 }
 
 /// Mirror of bae-library's `DurationUnits` — a duration named in words ("39 min",
@@ -807,7 +779,7 @@ mirror_enum! {
     from_core: pub(crate) fn,
     into_core: pub fn,
     variants: {
-        Cover(image: (BridgeImageRef)),
+        Cover(image),
         ReleaseFile { file_id },
         EmbeddedPicture { picture_id },
     },

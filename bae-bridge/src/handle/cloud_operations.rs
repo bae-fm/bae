@@ -7,7 +7,7 @@ forward! { async this => {
     /// large copy. An artist's image has one copy.
     fn fetch_library_image_bytes(image: crate::types::BridgeImageRef, pixels: Option<u32>) -> Option<Vec<u8>> {
         this.services
-            .read_image_bytes(&image.into_core(), pixels)
+            .read_image_bytes(&image, pixels)
             .await
             .map_err(BridgeError::from)
     }

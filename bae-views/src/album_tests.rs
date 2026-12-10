@@ -13,6 +13,7 @@ use bae_records::{DbPerson, DbRelease};
 use bae_store::test_fixtures::live_query::*;
 use bae_store::test_fixtures::query_plan::query_plan_steps;
 use bae_store::test_fixtures::*;
+use bae_types::credits::PersonPageLink;
 use bae_util::test_channels::HANG_GUARD;
 use std::collections::BTreeSet;
 
@@ -858,14 +859,15 @@ async fn the_album_detail_artist_line_names_each_artist_it_credits() {
 
     let head = crate::LibraryViews::new(db).find_album_head(ALBUM_A).await.unwrap().unwrap();
 
-    let linked: Vec<(&str, Option<&str>)> = head
+    let linked: Vec<(&str, Option<PersonPageLink>)> = head
         .album
         .artist_line
-        .names()
+        .names
         .iter()
-        .map(|credited| (credited.name.as_str(), credited.person_id.as_deref()))
+        .map(|credited| (credited.name.as_str(), credited.link.clone()))
         .collect();
-    assert_eq!(linked, [("Album Artist A", Some(PERSON_ALBUM))]);
+    let album_artist = PersonPageLink::Artist { id: PERSON_ALBUM.to_string() };
+    assert_eq!(linked, [("Album Artist A", Some(album_artist))]);
 }
 
 /// Searching with a limit keeps the first results in title order, tracks and

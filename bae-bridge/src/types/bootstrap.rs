@@ -628,7 +628,7 @@ pub struct BridgeCopyResetNotice {
 mirror_struct! {
     BridgeCopyResetNotice = bae_sync_status::CopyResetNotice,
     from_core: fn,
-    fields: { intro_key, counts: (each crate::BridgeCountLabel) },
+    fields: { intro_key, counts },
 }
 
 impl BridgeCopyReset {

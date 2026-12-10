@@ -1,12 +1,13 @@
 //! A credit line as the apps read it: names with typed joins, which each app
 //! words in the viewer's language (see `bae_types::credits`).
 
-use bae_types::credits::{CreditJoin, CreditLine, CreditedName};
-
 /// What follows a name in a credit line, other than the plain list
 /// separator. The apps word each recognized join from the catalog message
-/// `bridge_credit_join_key` names, and show `Unrecognized` as it is.
-#[derive(Debug, Clone, PartialEq, Eq, uniffi::Enum)]
+/// `bridge_credit_join_key` names, and show `Unrecognized` as it is. Declares
+/// `bae_types::credits::CreditJoin`.
+pub type BridgeCreditJoin = bae_types::credits::CreditJoin;
+
+#[uniffi::remote(Enum)]
 pub enum BridgeCreditJoin {
     Featuring,
     Ampersand,
@@ -20,8 +21,11 @@ pub enum BridgeCreditJoin {
 }
 
 /// One name of a credit line, and the join after it: `None` for the plain
-/// list separator, and for the last name.
-#[derive(Debug, Clone, PartialEq, Eq, uniffi::Record)]
+/// list separator, and for the last name. Declares
+/// `bae_types::credits::CreditedName`.
+pub type BridgeCreditedName = bae_types::credits::CreditedName;
+
+#[uniffi::remote(Record)]
 pub struct BridgeCreditedName {
     pub name: String,
     pub join: Option<BridgeCreditJoin>,
@@ -31,40 +35,13 @@ pub struct BridgeCreditedName {
 }
 
 /// A credit line. The apps join each run of names with no join between them
-/// with their list formatter, and word the joins between runs.
-#[derive(Debug, Clone, PartialEq, Eq, Default, uniffi::Record)]
+/// with their list formatter, and word the joins between runs. Declares
+/// `bae_types::credits::CreditLine`.
+pub type BridgeCreditLine = bae_types::credits::CreditLine;
+
+#[uniffi::remote(Record)]
 pub struct BridgeCreditLine {
     pub names: Vec<BridgeCreditedName>,
-}
-
-impl BridgeCreditJoin {
-    fn from_core(join: CreditJoin) -> Self {
-        match join {
-            CreditJoin::Featuring => Self::Featuring,
-            CreditJoin::Ampersand => Self::Ampersand,
-            CreditJoin::And => Self::And,
-            CreditJoin::With => Self::With,
-            CreditJoin::Versus => Self::Versus,
-            CreditJoin::Written(text) => Self::Unrecognized { text },
-        }
-    }
-}
-
-impl BridgeCreditLine {
-    pub(crate) fn from_core(line: CreditLine) -> Self {
-        Self {
-            names: line
-                .names()
-                .iter()
-                .cloned()
-                .map(|CreditedName { name, join, person_id }| BridgeCreditedName {
-                    name,
-                    join: join.map(BridgeCreditJoin::from_core),
-                    link: person_id.map(|id| super::BridgePersonLink::Artist { id }),
-                })
-                .collect(),
-        }
-    }
 }
 
 /// The catalog message that words a recognized join, taking `{before}` and

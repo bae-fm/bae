@@ -91,9 +91,7 @@ impl BridgeCoverSelection {
 impl BridgeCoverImageSource {
     pub(crate) fn from_core(source: bae_import::CoverImageSource) -> Self {
         match source {
-            bae_import::CoverImageSource::Library { image } => {
-                Self::Library { image: crate::types::BridgeImageRef::from_core(image) }
-            }
+            bae_import::CoverImageSource::Library { image } => Self::Library { image },
             bae_import::CoverImageSource::ReleaseImage { release_id, source } => {
                 Self::ReleaseImage { release_id, source: BridgeGallerySource::from_core(source) }
             }
@@ -322,7 +320,7 @@ impl BridgeReleaseGroup {
         BridgeReleaseGroup {
             id,
             titles,
-            artists: artists.into_iter().map(BridgeCreditLine::from_core).collect(),
+            artists,
             cover_art: cover_art.map(BridgeRemoteCover::from_core),
             sources: sources.into_iter().map(BridgeReleaseGroupSource::from_core).collect(),
             sections: sections.into_iter().map(BridgePressingSection::from_core).collect(),

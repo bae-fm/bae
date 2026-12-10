@@ -22,7 +22,7 @@ pub enum CreditJoin {
     /// " vs. "
     Versus,
     /// A join bae does not recognize, shown as its source wrote it.
-    Written(String),
+    Unrecognized { text: String },
 }
 
 impl CreditJoin {
@@ -40,7 +40,7 @@ impl CreditJoin {
             "and" => Self::And,
             "with" => Self::With,
             "vs." | "vs" => Self::Versus,
-            _ => Self::Written(stored.to_string()),
+            _ => Self::Unrecognized { text: stored.to_string() },
         })
     }
 
@@ -53,9 +53,18 @@ impl CreditJoin {
             Self::And => " and ",
             Self::With => " with ",
             Self::Versus => " vs. ",
-            Self::Written(written) => written,
+            Self::Unrecognized { text } => text,
         }
     }
+}
+
+/// The page a name opens.
+#[derive(Debug, Clone, PartialEq, Eq, Hash, Serialize, Deserialize)]
+pub enum PersonPageLink {
+    /// The page of the artist with this id.
+    Artist { id: String },
+    /// The page of the composer with this id.
+    Composer { id: String },
 }
 
 /// One credit of a line: its printed name, and the join that follows it
@@ -64,15 +73,16 @@ impl CreditJoin {
 pub struct CreditedName {
     pub name: String,
     pub join: Option<CreditJoin>,
-    /// The artist whose page the name opens, for a line that links its names;
-    /// `None` for a line that does not.
-    pub person_id: Option<String>,
+    /// The artist's page, for a line that links its names, such as an
+    /// album's; `None` for a line that does not.
+    pub link: Option<PersonPageLink>,
 }
 
-/// A credit list as it prints.
+/// A credit list as it prints. The apps join each run of names with no join
+/// between them with their list formatter, and word the joins between runs.
 #[derive(Debug, Clone, PartialEq, Eq, Hash, Default, Serialize, Deserialize)]
 pub struct CreditLine {
-    names: Vec<CreditedName>,
+    pub names: Vec<CreditedName>,
 }
 
 impl CreditLine {
@@ -83,8 +93,8 @@ impl CreditLine {
         Self::from_linked(credits.into_iter().map(|(name, join)| (name, join, None)))
     }
 
-    /// The line of `credits` as `from_stored` makes it, each name also with
-    /// the id of the artist whose page it opens.
+    /// The line of `credits` as `from_stored` makes it, each name given with
+    /// an artist's id also linking to that artist's page.
     pub fn from_linked<'a>(
         credits: impl IntoIterator<Item = (&'a str, Option<&'a str>, Option<&'a str>)>,
     ) -> Self {
@@ -93,7 +103,7 @@ impl CreditLine {
             .map(|(name, join, person_id)| CreditedName {
                 name: name.to_string(),
                 join: join.and_then(CreditJoin::from_stored),
-                person_id: person_id.map(str::to_string),
+                link: person_id.map(|id| PersonPageLink::Artist { id: id.to_string() }),
             })
             .collect();
         if let Some(last) = names.last_mut() {
@@ -105,10 +115,6 @@ impl CreditLine {
     /// A line of one name.
     pub fn of_name(name: &str) -> Self {
         Self::from_stored([(name, None)])
-    }
-
-    pub fn names(&self) -> &[CreditedName] {
-        &self.names
     }
 
     pub fn is_empty(&self) -> bool {

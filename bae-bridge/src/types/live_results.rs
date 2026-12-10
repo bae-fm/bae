@@ -22,7 +22,7 @@ impl BridgeLibraryBrowseSection {
         Self {
             id: section.id,
             title: section.title,
-            image: section.image.map(crate::types::BridgeImageRef::from_core),
+            image: section.image,
             first_position: section.first_position,
             album_count: section.album_count,
             artist_lines: section.artist_lines,

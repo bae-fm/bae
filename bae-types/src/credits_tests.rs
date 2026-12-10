@@ -8,14 +8,10 @@ fn line<'a>(credits: impl IntoIterator<Item = (&'a str, Option<&'a str>)>) -> Cr
 fn each_recognized_join_is_typed_and_the_last_prints_none() {
     let line = line([("Artist A", Some(" feat. ")), ("Artist B", Some(" & "))]);
     assert_eq!(
-        line.names(),
+        line.names,
         [
-            CreditedName {
-                name: "Artist A".into(),
-                join: Some(CreditJoin::Featuring),
-                person_id: None
-            },
-            CreditedName { name: "Artist B".into(), join: None, person_id: None },
+            CreditedName { name: "Artist A".into(), join: Some(CreditJoin::Featuring), link: None },
+            CreditedName { name: "Artist B".into(), join: None, link: None },
         ]
     );
     assert_eq!(line.plain_text(), "Artist A feat. Artist B");
@@ -38,7 +34,10 @@ fn every_recognized_join_is_recognized_whatever_its_spacing_and_case() {
 
 #[test]
 fn a_join_bae_does_not_recognize_is_kept_as_written() {
-    assert_eq!(CreditJoin::from_stored(" / "), Some(CreditJoin::Written(" / ".to_string())));
+    assert_eq!(
+        CreditJoin::from_stored(" / "),
+        Some(CreditJoin::Unrecognized { text: " / ".to_string() })
+    );
     assert_eq!(line([("A", Some(" / ")), ("B", None)]).plain_text(), "A / B");
 }
 
@@ -73,7 +72,7 @@ fn no_credits_print_nothing() {
 
 #[test]
 fn the_last_credits_join_is_never_kept() {
-    assert_eq!(line([("A", Some(" & "))]).names()[0].join, None);
+    assert_eq!(line([("A", Some(" & "))]).names[0].join, None);
 }
 
 #[test]
@@ -103,14 +102,18 @@ fn a_linked_line_keeps_each_names_artist_and_drops_the_last_join() {
         ("Artist B", Some(" & "), Some("b")),
     ]);
     assert_eq!(
-        line.names(),
+        line.names,
         [
             CreditedName {
                 name: "Artist A".into(),
                 join: Some(CreditJoin::Ampersand),
-                person_id: Some("a".into())
+                link: Some(PersonPageLink::Artist { id: "a".into() })
             },
-            CreditedName { name: "Artist B".into(), join: None, person_id: Some("b".into()) },
+            CreditedName {
+                name: "Artist B".into(),
+                join: None,
+                link: Some(PersonPageLink::Artist { id: "b".into() })
+            },
         ]
     );
 }

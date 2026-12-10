@@ -209,7 +209,7 @@ impl BridgeArtistSearchResult {
             result;
         Self {
             artist: BridgeExistingPerson::from_core(bae_records::ExistingPerson::from(artist)),
-            image: image.map(BridgeImageRef::from_core),
+            image,
             matched_other_name,
             says: says.map(crate::types::BridgeCatalogSays::of_musicbrainz),
         }

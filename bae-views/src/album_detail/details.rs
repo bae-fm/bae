@@ -10,17 +10,8 @@ use bae_records::records::details_rows::{
 };
 use bae_records::ImageRef;
 use bae_types::credit_role::{CreditSection, CreditedAs};
-use bae_types::credits::CreditLine;
+use bae_types::credits::{CreditLine, PersonPageLink};
 use bae_types::pressing::{PressingFacts, ReleaseArea};
-
-/// The page a name opens.
-#[derive(Debug, Clone, PartialEq, Eq)]
-pub enum PersonLink {
-    /// The page of the artist with this id.
-    Artist(String),
-    /// The page of the composer with this id.
-    Composer(String),
-}
 
 /// A name a list shows. It opens the page of the person it names: every
 /// credited person has one, the artist's unless only the composer list shows
@@ -28,7 +19,7 @@ pub enum PersonLink {
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct NameLink {
     pub name: String,
-    pub link: PersonLink,
+    pub link: PersonPageLink,
     /// The person's main picture, when a list shows them and they have one.
     pub picture: Option<ImageRef>,
 }
@@ -36,8 +27,10 @@ pub struct NameLink {
 impl NameLink {
     fn from_raw(raw: DbNamedPerson) -> Self {
         let link = match raw.page {
-            Some(DbPersonPage::Composer) => PersonLink::Composer(raw.person_id.clone()),
-            Some(DbPersonPage::Artist) | None => PersonLink::Artist(raw.person_id.clone()),
+            Some(DbPersonPage::Composer) => PersonPageLink::Composer { id: raw.person_id.clone() },
+            Some(DbPersonPage::Artist) | None => {
+                PersonPageLink::Artist { id: raw.person_id.clone() }
+            }
         };
         let picture = bae_records::person_image_ref(&raw.person_id, raw.picture_version);
         NameLink { name: raw.name, link, picture }

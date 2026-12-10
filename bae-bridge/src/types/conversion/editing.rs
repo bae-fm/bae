@@ -21,7 +21,7 @@ mirror_enum! {
     BridgePersonStanding = bae_import::PersonStanding,
     from_core: fn,
     variants: {
-        Library { image: (opt BridgeImageRef) },
+        Library { image },
         New { suggested: (opt each BridgeSuggestedPerson) },
     },
 }
@@ -45,7 +45,7 @@ mirror_struct! {
 mirror_struct! {
     BridgeSuggestedPerson = bae_import::SuggestedPerson,
     from_core: fn,
-    fields: { artist: (BridgeExistingPerson), image: (opt BridgeImageRef) },
+    fields: { artist: (BridgeExistingPerson), image },
 }
 
 mirror_struct! {
@@ -215,7 +215,7 @@ mirror_struct! {
     BridgeReleaseEditHead = bae_import::ReleaseEditHead,
     from_core: pub(crate) fn,
     fields: {
-        cover: (opt BridgeImageRef),
+        cover,
         source_audio: (opt BridgeSourceAudioSummary),
         records: (opt each BridgeReleaseRecord),
     },

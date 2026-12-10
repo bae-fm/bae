@@ -197,10 +197,10 @@ impl BridgePhoneReleaseRow {
         Self {
             release_id: row.release_id,
             title: row.title,
-            artist_line: crate::types::BridgeCreditLine::from_core(row.artist_line),
+            artist_line: row.artist_line,
             total_size: row.total_size,
             place: BridgePhoneReleasePlace::from_core(row.place),
-            cover: row.cover.map(crate::types::BridgeImageRef::from_core),
+            cover: row.cover,
         }
     }
 }

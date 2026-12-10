@@ -16,7 +16,7 @@ pub struct BridgeSeekBarClocks {
 mirror_struct! {
     BridgeSeekBarClocks = bae_util::duration::SeekBarClocks,
     from_core: fn,
-    fields: { leading: (BridgeDurationClock), trailing: (opt BridgeDurationClock) },
+    fields: { leading, trailing },
 }
 
 /// Which clocks a view shows of a playing position.
