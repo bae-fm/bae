@@ -22,3 +22,7 @@ shared-shot-display mac
 shots mac builds shots run --app mac --windows --select {select}
 shots android builds shots run --app android --select {select}
 shots ios builds shots run --app ios --select {select}
+
+# builds land still reads the simulator of the iOS shots lane until shots run
+# through Bazel.
+simulator ios com.apple.CoreSimulator.SimDeviceType.iPhone-17
