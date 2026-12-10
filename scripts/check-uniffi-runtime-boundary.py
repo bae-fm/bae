@@ -6,7 +6,7 @@ import re
 import sys
 
 
-ROOT = Path(__file__).resolve().parent.parent
+ROOT = Path(__file__).absolute().parent.parent
 
 
 def reject_flush_on_worker_thread(root: Path, violations: list[str]) -> None:

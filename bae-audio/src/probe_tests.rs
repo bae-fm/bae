@@ -108,8 +108,7 @@ fn probe_reads_a_file_whose_name_is_not_utf8() {
 #[test]
 fn probe_audio_maps_audio_format_fixtures() {
     init();
-    let fixture =
-        |name: &str| format!("{}/test-fixtures/audio-format/{name}", env!("CARGO_MANIFEST_DIR"));
+    let fixture = |name: &str| crate::test_fixtures::audio_format_dir().join(name);
     for (name, expected, container) in [
         ("placeholder-pcm.wav", ContentType::Pcm, AudioContainer::Wav),
         ("placeholder-pcm.aiff", ContentType::Pcm, AudioContainer::Aiff),
@@ -122,8 +121,8 @@ fn probe_audio_maps_audio_format_fixtures() {
         ("placeholder-dsd.dff", ContentType::Dsd, AudioContainer::Dsdiff),
     ] {
         let path = fixture(name);
-        let probe = crate::test_probe::probe_file(std::path::Path::new(&path))
-            .unwrap_or_else(|e| panic!("probe {name}: {e}"));
+        let probe =
+            crate::test_probe::probe_file(&path).unwrap_or_else(|e| panic!("probe {name}: {e}"));
         assert_eq!(probe.content_type, expected, "{name}");
         assert_eq!(probe.container, container, "{name}");
     }

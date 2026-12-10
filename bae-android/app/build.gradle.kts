@@ -331,15 +331,32 @@ val logoDrawables =
 
 // The shots harness, the Kotlin code that takes the shots inside the unit tests, as the
 // builds on PATH writes it. The shots are unit tests, so every compile of those needs it.
+// Bazel's build (bazel/android) names the harness's folder with -Pbae.shotsHarness, and
+// the task copies the harness from there instead.
 abstract class ShotsHarness : DefaultTask() {
+    @get:InputDirectory
+    @get:Optional
+    @get:PathSensitive(PathSensitivity.RELATIVE)
+    abstract val source: DirectoryProperty
+
     @get:OutputDirectory
     abstract val outputDir: DirectoryProperty
 
     @get:Inject
     abstract val processes: ExecOperations
 
+    @get:Inject
+    abstract val files: FileSystemOperations
+
     @TaskAction
     fun write() {
+        if (source.isPresent) {
+            files.sync {
+                from(source)
+                into(outputDir)
+            }
+            return
+        }
         processes.exec {
             // env finds builds on this build's PATH. A program named alone is found on the PATH that the
             // Gradle daemon's JVM started with, so a daemon would run the builds of the build that started it.
@@ -350,9 +367,11 @@ abstract class ShotsHarness : DefaultTask() {
 
 val shotsHarness =
     tasks.register<ShotsHarness>("shotsHarness") {
-        // Gradle sees no input that says which builds is installed, so the task always runs.
-        // builds rewrites no file of a folder that already holds its harness.
-        outputs.upToDateWhen { false }
+        providers.gradleProperty("bae.shotsHarness").orNull?.let { source.set(file(it)) }
+        // Without a source folder, Gradle sees no input that says which builds is installed, so
+        // the task always runs. builds rewrites no file of a folder that already holds its harness.
+        val fromBuilds = !source.isPresent
+        outputs.upToDateWhen { !fromBuilds }
     }
 
 extensions.configure<ApplicationAndroidComponentsExtension> {

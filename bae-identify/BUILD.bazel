@@ -1,0 +1,198 @@
+# Written by tools/bazel-gen/gen.py from the Cargo manifests; do not edit.
+
+load("//bazel:check_srcs.bzl", "check_srcs")
+load("@rules_rust//cargo:defs.bzl", "cargo_build_script", "extract_cargo_lints")
+load("@rules_rust//rust:defs.bzl", "rust_library", "rust_test")
+
+package(default_visibility = ["//visibility:public"])
+
+filegroup(
+    name = "schema_files",
+    srcs = glob(["schema.toml", "**/*.sql"], allow_empty = True),
+)
+
+extract_cargo_lints(
+    name = "lints",
+    manifest = "Cargo.toml",
+    workspace = "//:Cargo.toml",
+)
+
+filegroup(
+    name = "files",
+    srcs = glob(["**"], exclude = ["BUILD.bazel"]),
+)
+
+cargo_build_script(
+    name = "build_script",
+    srcs = ["build.rs"],
+    crate_root = "build.rs",
+    edition = "2021",
+    pkg_name = "bae-identify",
+    version = "0.0.0-dev",
+    crate_features = select({
+        "//bazel/config:dev": [
+            "default",
+            "test-utils",
+        ],
+        "//bazel/config:macos": [
+            "default",
+        ],
+        "//bazel/config:app_lint": [
+            "default",
+        ],
+        "//conditions:default": [],
+    }),
+    deps = select({
+        "//bazel/config:dev": [
+            "//bae-desktop-cfg:bae-desktop-cfg",
+        ],
+        "//bazel/config:macos": [
+            "//bae-desktop-cfg:bae-desktop-cfg",
+        ],
+        "//bazel/config:app_lint": [
+            "//bae-desktop-cfg:bae-desktop-cfg",
+        ],
+        "//conditions:default": [],
+    }),
+    proc_macro_deps = select({
+        "//bazel/config:dev": [],
+        "//bazel/config:macos": [],
+        "//bazel/config:app_lint": [],
+        "//conditions:default": [],
+    }),
+    aliases = select({
+        "//bazel/config:dev": {},
+        "//bazel/config:macos": {},
+        "//bazel/config:app_lint": {},
+        "//conditions:default": {},
+    }),
+    link_deps = select({
+        "//bazel/config:dev": [],
+        "//bazel/config:macos": [],
+        "//bazel/config:app_lint": [],
+        "//conditions:default": [],
+    }),
+    build_script_env = select({
+        "//bazel/config:dev": {},
+        "//bazel/config:macos": {},
+        "//bazel/config:app_lint": {},
+        "//conditions:default": {},
+    }),
+    rustc_flags = select({
+        "//bazel/config:dev": [],
+        "//bazel/config:macos": [],
+        "//bazel/config:app_lint": [],
+        "//conditions:default": [],
+    }),
+    target_compatible_with = select({
+        "//bazel/config:dev": [],
+        "//bazel/config:macos": [],
+        "//bazel/config:app_lint": [],
+        "//conditions:default": ["@platforms//:incompatible"],
+    }),
+)
+
+rust_library(
+    name = "bae-identify",
+    crate_name = "bae_identify",
+    srcs = glob(["src/**/*.rs"]),
+    crate_root = "src/lib.rs",
+    edition = "2021",
+    version = "0.0.0-dev",
+    compile_data = glob(["**"], exclude = ["BUILD.bazel", "**/*.rs"]),
+    rustc_env = {"CARGO_PKG_NAME": "bae-identify"},
+    rustc_flags = select({
+        "//bazel/config:dev": [],
+        "//bazel/config:macos": [],
+        "//bazel/config:app_lint": [],
+        "//conditions:default": [],
+    }),
+    crate_features = select({
+        "//bazel/config:dev": [
+            "default",
+            "test-utils",
+        ],
+        "//bazel/config:macos": [
+            "default",
+        ],
+        "//bazel/config:app_lint": [
+            "default",
+        ],
+        "//conditions:default": [],
+    }),
+    deps = select({
+        "//bazel/config:dev": [
+            "//bae-catalogs:bae-catalogs",
+            "//bae-types:bae-types",
+            "@crates//:serde-1.0.230",
+            "@crates//:tracing-0.1.44",
+            "@crates//:url-2.5.9",
+        ],
+        "//bazel/config:macos": [
+            "//bae-catalogs:bae-catalogs",
+            "//bae-types:bae-types",
+            "@crates_bridge//:serde-1.0.230",
+            "@crates_bridge//:tracing-0.1.44",
+            "@crates_bridge//:url-2.5.9",
+        ],
+        "//bazel/config:app_lint": [
+            "//bae-catalogs:bae-catalogs",
+            "//bae-types:bae-types",
+            "@crates//:serde-1.0.230",
+            "@crates//:tracing-0.1.44",
+            "@crates//:url-2.5.9",
+        ],
+        "//conditions:default": [],
+    }) + [
+        ":build_script",
+    ],
+    proc_macro_deps = select({
+        "//bazel/config:dev": [],
+        "//bazel/config:macos": [],
+        "//bazel/config:app_lint": [],
+        "//conditions:default": [],
+    }),
+    aliases = select({
+        "//bazel/config:dev": {},
+        "//bazel/config:macos": {},
+        "//bazel/config:app_lint": {},
+        "//conditions:default": {},
+    }),
+    lint_config = ":lints",
+    target_compatible_with = select({
+        "//bazel/config:dev": [],
+        "//bazel/config:macos": [],
+        "//bazel/config:app_lint": [],
+        "//conditions:default": ["@platforms//:incompatible"],
+    }),
+)
+
+rust_test(
+    name = "unit_tests",
+    crate = ":bae-identify",
+    deps = [
+        "//bae-catalogs:bae-catalogs",
+        "//bae-types:bae-types",
+        "//bae-util:bae-util",
+        "@crates//:serde_json-1.0.157",
+    ],
+    proc_macro_deps = [],
+    aliases = {},
+    data = [
+        "//bae-catalogs:files",
+        "//bae-identify:files",
+        "//bae-types:files",
+        "//bae-util:files",
+        "@bae_ffmpeg//:all",
+        "@bae_libvips//:all",
+    ],
+    rustc_flags = ["-Clink-arg=-Wl,-rpath,@loader_path/unit_tests.runfiles/+native_dists+ffmpeg_macos/lib", "-Clink-arg=-Wl,-rpath,@loader_path/unit_tests.runfiles/+native_dists+libvips_macos/lib"],
+    lint_config = ":lints",
+    target_compatible_with = select({
+        "//bazel/config:dev": [],
+        "//conditions:default": ["@platforms//:incompatible"],
+    }),
+)
+
+# The package's files, by kind, that bae's checks read (bazel/check_srcs.bzl).
+check_srcs()

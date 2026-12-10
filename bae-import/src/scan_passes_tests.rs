@@ -81,7 +81,7 @@ impl crate::folder_scanner::DirectoryReader for RecordingListing {
 pub(crate) fn write_disc(tmp: &TestFolder, folder: &Path, count: usize) {
     tmp.create_folder(folder);
     let fixture =
-        Path::new(env!("CARGO_MANIFEST_DIR")).join("tests/fixtures/flac/01 Test Track 1.flac");
+        bae_util::test_files::crate_folder().join("tests/fixtures/flac/01 Test Track 1.flac");
     for track in 1..=count {
         tmp.copy_fixture(&fixture, folder.join(format!("{track:02}.flac")));
     }

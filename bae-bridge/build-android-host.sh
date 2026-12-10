@@ -1,7 +1,6 @@
 #!/bin/bash
 set -euo pipefail
 cd "$(dirname "$0")/.."
-./scripts/build-layout.sh
 source scripts/token.sh
 
 usage() {

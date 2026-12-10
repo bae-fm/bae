@@ -1,0 +1,157 @@
+# Written by tools/bazel-gen/gen.py from the Cargo manifests; do not edit.
+
+load("//bazel:check_srcs.bzl", "check_srcs")
+load("@rules_rust//cargo:defs.bzl", "extract_cargo_lints")
+load("@rules_rust//rust:defs.bzl", "rust_binary", "rust_library", "rust_test")
+
+package(default_visibility = ["//visibility:public"])
+
+filegroup(
+    name = "schema_files",
+    srcs = glob(["schema.toml", "**/*.sql"], allow_empty = True),
+)
+
+extract_cargo_lints(
+    name = "lints",
+    manifest = "Cargo.toml",
+    workspace = "//:Cargo.toml",
+)
+
+filegroup(
+    name = "files",
+    srcs = glob(["**"], exclude = ["BUILD.bazel"]),
+)
+
+rust_library(
+    name = "bae-theme",
+    crate_name = "bae_theme",
+    srcs = glob(["src/**/*.rs"]),
+    crate_root = "src/lib.rs",
+    edition = "2021",
+    version = "0.1.0",
+    compile_data = glob(["**"], exclude = ["BUILD.bazel", "**/*.rs"]),
+    rustc_env = {"CARGO_PKG_NAME": "bae-theme"},
+    rustc_flags = select({
+        "//bazel/config:dev": [],
+        "//bazel/config:app_lint": [],
+        "//conditions:default": [],
+    }),
+    crate_features = select({
+        "//bazel/config:dev": [],
+        "//bazel/config:app_lint": [],
+        "//conditions:default": [],
+    }),
+    deps = select({
+        "//bazel/config:dev": [
+            "//bae-gen:bae-gen",
+            "@crates//:serde-1.0.230",
+            "@crates//:serde_json-1.0.157",
+            "@crates//:toml-1.1.8+spec-1.1.0",
+        ],
+        "//bazel/config:app_lint": [
+            "//bae-gen:bae-gen",
+            "@crates//:serde-1.0.230",
+            "@crates//:serde_json-1.0.157",
+            "@crates//:toml-1.1.8+spec-1.1.0",
+        ],
+        "//conditions:default": [],
+    }),
+    proc_macro_deps = select({
+        "//bazel/config:dev": [],
+        "//bazel/config:app_lint": [],
+        "//conditions:default": [],
+    }),
+    aliases = select({
+        "//bazel/config:dev": {},
+        "//bazel/config:app_lint": {},
+        "//conditions:default": {},
+    }),
+    lint_config = ":lints",
+    target_compatible_with = select({
+        "//bazel/config:dev": [],
+        "//bazel/config:app_lint": [],
+        "//conditions:default": ["@platforms//:incompatible"],
+    }),
+)
+
+rust_binary(
+    name = "theme-gen",
+    crate_name = "theme_gen",
+    srcs = glob(["src/**/*.rs"]),
+    crate_root = "src/bin/theme-gen.rs",
+    edition = "2021",
+    version = "0.1.0",
+    compile_data = glob(["**"], exclude = ["BUILD.bazel", "**/*.rs"]),
+    rustc_env = {"CARGO_PKG_NAME": "bae-theme"},
+    rustc_flags = select({
+        "//bazel/config:dev": [],
+        "//bazel/config:app_lint": [],
+        "//conditions:default": [],
+    }),
+    crate_features = select({
+        "//bazel/config:dev": [],
+        "//bazel/config:app_lint": [],
+        "//conditions:default": [],
+    }),
+    deps = select({
+        "//bazel/config:dev": [
+            "//bae-gen:bae-gen",
+            ":bae-theme",
+            "@crates//:serde-1.0.230",
+            "@crates//:serde_json-1.0.157",
+            "@crates//:toml-1.1.8+spec-1.1.0",
+        ],
+        "//bazel/config:app_lint": [
+            "//bae-gen:bae-gen",
+            ":bae-theme",
+            "@crates//:serde-1.0.230",
+            "@crates//:serde_json-1.0.157",
+            "@crates//:toml-1.1.8+spec-1.1.0",
+        ],
+        "//conditions:default": [],
+    }),
+    proc_macro_deps = select({
+        "//bazel/config:dev": [],
+        "//bazel/config:app_lint": [],
+        "//conditions:default": [],
+    }),
+    aliases = select({
+        "//bazel/config:dev": {},
+        "//bazel/config:app_lint": {},
+        "//conditions:default": {},
+    }),
+    lint_config = ":lints",
+    target_compatible_with = select({
+        "//bazel/config:dev": [],
+        "//bazel/config:app_lint": [],
+        "//conditions:default": ["@platforms//:incompatible"],
+    }),
+)
+
+rust_test(
+    name = "unit_tests",
+    crate = ":bae-theme",
+    compile_data = [
+        "//:design/system/tokens.json",
+        "//:design/theme.toml",
+        "//bae-macos/bae:bae/Assets.xcassets/AccentColor.colorset/Contents.json",
+    ],
+    deps = [],
+    proc_macro_deps = [],
+    aliases = {},
+    data = [
+        "//bae-gen:files",
+        "//bae-theme:files",
+        "@bae_ffmpeg//:all",
+        "@bae_libvips//:all",
+    ],
+    rustc_flags = ["-Clink-arg=-Wl,-rpath,@loader_path/unit_tests.runfiles/+native_dists+ffmpeg_macos/lib", "-Clink-arg=-Wl,-rpath,@loader_path/unit_tests.runfiles/+native_dists+libvips_macos/lib"],
+    lint_config = ":lints",
+    target_compatible_with = select({
+        "//bazel/config:dev": [],
+        "//conditions:default": ["@platforms//:incompatible"],
+    }),
+)
+
+# The package's files, by kind, that bae's checks read (bazel/check_srcs.bzl).
+check_srcs()

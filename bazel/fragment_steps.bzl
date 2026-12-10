@@ -1,0 +1,19 @@
+# Written by tools/bazel-gen/gen.py from the Cargo manifests; do not edit.
+"""The build step of each crate that runs bae-fragments-build's, whose
+output folder holds the fragments the crate hands on."""
+
+FRAGMENT_STEPS = [
+    "//bae-import:build_script",
+    "//bae-library:build_script",
+    "//bae-local-cache:build_script",
+    "//bae-mcp:build_script",
+    "//bae-members:build_script",
+    "//bae-playback:build_script",
+    "//bae-preferences:build_script",
+    "//bae-records:build_script",
+    "//bae-store:build_script",
+    "//bae-subsonic:build_script",
+    "//bae-sync-status:build_script",
+    "//bae-transfers:build_script",
+    "//bae-views:build_script",
+]

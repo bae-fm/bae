@@ -111,7 +111,7 @@ fn draft_numbers(values: ReleaseValues) -> Vec<u32> {
 }
 
 pub(super) fn fixtures_dir() -> PathBuf {
-    Path::new(env!("CARGO_MANIFEST_DIR")).join("tests").join("fixtures")
+    bae_util::test_files::crate_folder().join("tests").join("fixtures")
 }
 
 #[test]
@@ -831,7 +831,7 @@ fn mp3_with_id3v2_tags() {
 #[test]
 fn m4a_with_mp4_ilst_tags() {
     let temp = TestFolder::new();
-    let src = Path::new(env!("CARGO_MANIFEST_DIR"))
+    let src = bae_util::test_files::crate_folder()
         .join("test-fixtures")
         .join("alac")
         .join("silence-alac.m4a");
@@ -862,7 +862,7 @@ fn m4a_with_mp4_ilst_tags() {
 #[test]
 fn aac_m4a_with_mp4_ilst_tags_leaves_release_media_blank() {
     let temp = TestFolder::new();
-    let src = Path::new(env!("CARGO_MANIFEST_DIR"))
+    let src = bae_util::test_files::crate_folder()
         .join("test-fixtures")
         .join("alac")
         .join("silence-aac.m4a");

@@ -289,5 +289,5 @@ pub(crate) mod reads {
 /// Resolve a checked-in test fixture by path relative to the crate root, so
 /// tests don't depend on the process working directory.
 pub(crate) fn fixture(rel: &str) -> PathBuf {
-    Path::new(env!("CARGO_MANIFEST_DIR")).join("tests/fixtures").join(rel)
+    bae_util::test_files::crate_folder().join("tests/fixtures").join(rel)
 }

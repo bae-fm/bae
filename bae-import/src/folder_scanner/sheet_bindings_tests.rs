@@ -132,7 +132,7 @@ fn clearing_a_binding_leaves_it_unbound_rather_than_re_guessed() {
 fn a_binding_whose_audio_disappears_is_not_kept() {
     let (tmp, album) = cue_flac_album("cd.flac", "cd.wav", 12);
     tmp.copy_fixture(
-        Path::new(env!("CARGO_MANIFEST_DIR")).join("tests/fixtures/flac/01 Test Track 1.flac"),
+        bae_util::test_files::crate_folder().join("tests/fixtures/flac/01 Test Track 1.flac"),
         album.join("bonus.flac"),
     );
 
@@ -496,7 +496,7 @@ fn audio_no_sheet_references_survives() {
 #[test]
 fn folder_identifies_from_its_rip_log_with_the_sheet_unbound() {
     let (tmp, album) = album_dir();
-    let fixtures = Path::new(env!("CARGO_MANIFEST_DIR")).join("tests/fixtures");
+    let fixtures = bae_util::test_files::crate_folder().join("tests/fixtures");
     tmp.copy_fixture(fixtures.join("logs/test_album.log"), album.join("rip.log"));
     tmp.copy_fixture(
         fixtures.join("flac/01 Test Track 1.flac"),

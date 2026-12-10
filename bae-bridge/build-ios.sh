@@ -2,11 +2,10 @@
 set -euo pipefail
 
 cd "$(dirname "$0")/.."
-./scripts/build-layout.sh
 source scripts/token.sh
 
 # Every cargo build here goes in target-ios, the checkout's own folder for the
-# iOS bridge (.build-dirs), where this script reads the libraries back from.
+# iOS bridge, where this script reads the libraries back from.
 # The host tools build there too: bae-bridge/ios-host-cargo.sh sets the macOS
 # SDK and deployment target, which cc-built dependencies watch, so building
 # them in the host target would rebuild what other builds compiled there.

@@ -1,0 +1,8 @@
+load("//bazel:check_srcs.bzl", "check_srcs", "check_srcs_aggregates")
+
+# The files of each kind in every package, which bae's checks read
+# (bazel/check_srcs.bzl).
+check_srcs_aggregates()
+
+# The package's files, by kind, that bae's checks read (bazel/check_srcs.bzl).
+check_srcs()

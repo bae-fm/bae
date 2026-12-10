@@ -38,7 +38,6 @@ targets:
         basedOnDependencyAnalysis: false
         script: |
           cd "$SRCROOT/../.."
-          ./scripts/build-layout.sh
           # build-ios.sh writes the marker last, once the xcframework holds
           # its iOS slices; build-macos.sh's writes to the xcframework leave it.
           MARKER="bae-bridge/swift-bindings-ios/.generation-complete"

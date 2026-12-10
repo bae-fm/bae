@@ -1,12 +1,11 @@
 #!/bin/bash
 set -euo pipefail
 cd "$(dirname "$0")/.."
-./scripts/build-layout.sh
 source scripts/token.sh
 
-# The Android builds go in target-android, the checkout's own folder for them
-# (.build-dirs), where this script reads the libraries back from. The host
-# tools it runs build in the host target.
+# The Android builds go in target-android, the checkout's own folder for them,
+# where this script reads the libraries back from. The host tools it runs
+# build in the host target.
 ANDROID_TARGET_DIR="target-android"
 
 usage() {

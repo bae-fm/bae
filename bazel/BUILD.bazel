@@ -1,0 +1,9 @@
+load("//bazel:check_srcs.bzl", "check_srcs")
+
+exports_files([
+    "crates.MODULE.bazel",
+    "shots-harness.BUILD",
+])
+
+# The package's files, by kind, that bae's checks read (bazel/check_srcs.bzl).
+check_srcs()

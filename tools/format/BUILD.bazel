@@ -1,0 +1,40 @@
+# The formatters of `bazel run //:format` (BUILD.bazel at the top).
+
+load("@rules_shell//shell:sh_binary.bzl", "sh_binary")
+load("//bazel:check_srcs.bzl", "check_srcs")
+
+package(default_visibility = ["//:__pkg__"])
+
+exports_files(["format.sh"])
+
+sh_binary(
+    name = "swift-format",
+    srcs = ["swift-format.sh"],
+    visibility = [
+        "//:__pkg__",
+        "//tools/lint:__pkg__",
+    ],
+)
+
+sh_binary(
+    name = "ktlint",
+    srcs = ["ktlint.sh"],
+    data = [
+        "@ktlint//file",
+        "@remotejdk17_macos_aarch64//:bin/java",
+        "@remotejdk17_macos_aarch64//:jdk",
+    ],
+    deps = ["@bazel_tools//tools/bash/runfiles"],
+)
+
+sh_binary(
+    name = "dotnet-format",
+    srcs = ["dotnet-format.sh"],
+    data = [
+        "@dotnet_sdk//:all",
+        "@dotnet_sdk//:dotnet",
+    ],
+    deps = ["@bazel_tools//tools/bash/runfiles"],
+)
+
+check_srcs()

@@ -42,7 +42,7 @@ fn the_folder_s_own_path_joins_to_the_folder_itself() {
 
 #[test]
 fn a_fixture_reads_from_the_repo() {
-    let manifest = read_fixture(concat!(env!("CARGO_MANIFEST_DIR"), "/Cargo.toml"));
+    let manifest = read_fixture(crate_folder().join("Cargo.toml"));
     assert!(String::from_utf8(manifest).unwrap().contains("name = \"bae-util\""));
 }
 
@@ -62,6 +62,6 @@ fn a_failed_open_gives_back_its_error() {
 
 #[test]
 fn a_fixture_folder_lists_from_the_repo() {
-    let names = fixture_entries(concat!(env!("CARGO_MANIFEST_DIR"), "/src"));
+    let names = fixture_entries(crate_folder().join("src"));
     assert!(names.contains(&"test_files.rs".to_string()), "{names:?}");
 }

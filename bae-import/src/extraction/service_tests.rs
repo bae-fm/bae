@@ -155,10 +155,9 @@ pub(super) async fn start_signals(
 }
 
 pub(super) fn fixture_flac() -> Vec<u8> {
-    bae_util::test_files::read_fixture(concat!(
-        env!("CARGO_MANIFEST_DIR"),
-        "/tests/fixtures/flac/01 Test Track 1.flac"
-    ))
+    bae_util::test_files::read_fixture(
+        bae_util::test_files::crate_folder().join("tests/fixtures/flac/01 Test Track 1.flac"),
+    )
 }
 
 /// A release folder holding one FLAC plus the given images and documents.

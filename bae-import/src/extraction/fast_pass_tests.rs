@@ -360,10 +360,9 @@ fn a_store_s_marker_proves_a_download() {
 /// reading a disc, and a tag can be copied, so the rip is what it proves.
 #[test]
 fn a_rip_log_outweighs_a_store_s_marker() {
-    let log = bae_util::test_files::read_fixture(concat!(
-        env!("CARGO_MANIFEST_DIR"),
-        "/tests/fixtures/logs/test_album.log"
-    ));
+    let log = bae_util::test_files::read_fixture(
+        bae_util::test_files::crate_folder().join("tests/fixtures/logs/test_album.log"),
+    );
     assert!(matches!(
         origin_of(&[("COMMENT", "Visit https://artistname.bandcamp.com")], &[("Album.log", &log)])
             .source,

@@ -1,0 +1,426 @@
+"""bae's Rust workspace and apps, built by Bazel."""
+
+module(name = "bae")
+
+bazel_dep(name = "apple_support", version = "2.13.0")
+bazel_dep(name = "rules_apple", version = "5.5.0")
+
+# rules_apple's macOS test runner writes an xctestrun with no
+# ProductModuleName, and without it xcodebuild's -only-testing matches no
+# Swift Testing suite. Its Info.plist check refuses the iOS shots host's
+# version, 0.0-dev, which the boards draw in About and Settings. Its macOS
+# runner writes the host's arguments into the xctestrun unescaped, so an
+# argument with a < (a default's plist data) breaks it. Its iOS test runner
+# runs on a simulator or a device, and the hosted tests run the iPhone app on
+# this Mac. It signs a device build only locally, and bae signs on the
+# NativeLink worker that has the team's identity.
+single_version_override(
+    module_name = "rules_apple",
+    patch_strip = 1,
+    patches = [
+        "//bazel/patches:rules_apple-product-module-name.patch",
+        "//bazel/patches:rules_apple-development-short-version.patch",
+        "//bazel/patches:rules_apple-runner-escape-arguments.patch",
+        "//bazel/patches:rules_apple-ios-runner-mac-destination.patch",
+        "//bazel/patches:rules_apple-remote-device-signing.patch",
+    ],
+)
+
+bazel_dep(name = "rules_swift", version = "4.4.0")
+bazel_dep(name = "rules_swift_package_manager", version = "1.26.0")
+bazel_dep(name = "rules_rust", version = "0.75.0")
+bazel_dep(name = "platforms", version = "1.1.0")
+bazel_dep(name = "rules_cc", version = "0.2.29")
+bazel_dep(name = "bazel_skylib", version = "1.9.2")
+bazel_dep(name = "rules_python", version = "2.5.2")
+bazel_dep(name = "rules_shell", version = "0.6.1")
+
+# A hermetic Python for the bridge's generator config (tomllib needs 3.11).
+python = use_extension("@rules_python//python/extensions:python.bzl", "python")
+python.toolchain(
+    is_default = True,
+    python_version = "3.13",
+)
+
+# The Xcode cc toolchain: cc-built dependencies and rustc's linker go through
+# it, against the SDK of the Xcode xcode-select names.
+apple_cc_configure = use_extension("@apple_support//crosstool:setup.bzl", "apple_cc_configure_extension")
+use_repo(apple_cc_configure, "local_config_apple_cc", "local_config_apple_cc_toolchains")
+
+register_toolchains("@local_config_apple_cc_toolchains//:all")
+
+# rust-toolchain.toml's channel, pinned by checksum, with the standard library
+# of every platform the bridge builds for.
+rust = use_extension("@rules_rust//rust:extensions.bzl", "rust")
+rust.toolchain(
+    edition = "2021",
+    extra_target_triples = [
+        "aarch64-apple-ios",
+        "aarch64-apple-ios-sim",
+        "aarch64-linux-android",
+        "x86_64-linux-android",
+    ],
+    sha256s = {
+        "cargo-1.100.1-aarch64-apple-darwin.tar.xz": "cac3f5071773bce283547d7077c6503762d416f30eaf6cfdb0fca7664bd1887f",
+        "clippy-1.100.1-aarch64-apple-darwin.tar.xz": "0eb73a6b5b7c6cbf44da39f0da017b23442a500b4ba565ea880af48df10bde82",
+        "llvm-tools-1.100.1-aarch64-apple-darwin.tar.xz": "82033b7ab7a1dfbf4a34e7520cc8d1c743561db5ddd26b0c555bf624dc30790f",
+        "rust-std-1.100.1-aarch64-apple-darwin.tar.xz": "8095a1b29a4ea8cc9233515a47aacc7708c2ff79a5b9b914242ce4dff1627b84",
+        "rust-std-1.100.1-aarch64-apple-ios.tar.xz": "48dc655243512242e75aa4d7c4006ae7d137acc25e0d03c340a029ff33f6dddc",
+        "rust-std-1.100.1-aarch64-apple-ios-sim.tar.xz": "4e9d34e7b0beac7b0eec7299b9eac24b9ca8f75a72a164096f19c31f675823a7",
+        "rust-std-1.100.1-aarch64-linux-android.tar.xz": "d9daf1a486f35c2fa586ec6404c523bdbb45fc5de4bb491a7e5f8c0f6b798e64",
+        "rust-std-1.100.1-x86_64-linux-android.tar.xz": "2d102317b894f02d8624bec3905b17d7b6025e689b1cd8f697fa1eaedd7e84b5",
+        "rustc-1.100.1-aarch64-apple-darwin.tar.xz": "48a4996564c1abca4cc127fb6c4a074fa3f30a5a4e28541352410507dd994201",
+        "rustfmt-1.100.1-aarch64-apple-darwin.tar.xz": "714c9d5f41eaaaf4b436b0880eec137a19daf98966514eeba435fdb040ea18e1",
+    },
+    # The stable rustfmt of the channel, as the commit hook ran it before
+    # Bazel; rules_rust's default is a nightly.
+    rustfmt_version = "1.100.1",
+    versions = ["1.100.1"],
+)
+use_repo(rust, "rust_toolchains")
+
+register_toolchains("@rust_toolchains//:all")
+
+# The Android NDK's C toolchain, for the bridge's cc-built dependencies and its
+# link (bazel/deps/ndk.bzl).
+bazel_dep(name = "rules_android_ndk", version = "0.1.5")
+
+android_ndk = use_extension("//bazel/deps:ndk.bzl", "android_ndk")
+use_repo(android_ndk, "androidndk")
+
+register_toolchains("@androidndk//:all")
+
+# FFmpeg and libvips for each platform (bazel/deps/dists.bzl).
+native_dists = use_extension("//bazel/deps:dists.bzl", "native_dists")
+use_repo(
+    native_dists,
+    "ffmpeg_android_aarch64",
+    "ffmpeg_android_x86_64",
+    "ffmpeg_ios",
+    "ffmpeg_ios_sim",
+    "libvips_android_aarch64",
+    "libvips_android_x86_64",
+    # The macOS dists, which the Mac app also links and carries.
+    bae_ffmpeg = "ffmpeg_macos",
+    bae_libvips = "libvips_macos",
+)
+
+# Every third-party crate: one repository for the workspace's own build and
+# one for the bridge's, which tools/bazel-gen/gen.py writes from the manifests.
+include("//bazel:crates.MODULE.bazel")
+
+crate = use_extension("@rules_rust//crate_universe:extensions.bzl", "crate")
+
+# The JVM halves of crates that the Android app packages: Maven repositories
+# in the crates' sources, which the Android Gradle build reads
+# (//bae-android:unit_tests, //bae-android:app).
+crate.annotation(
+    additive_build_file_content = """filegroup(name = "android_maven", srcs = glob(["android/maven/**"]), visibility = ["//visibility:public"])""",
+    crate = "coven-foundation",
+    repositories = ["crates_bridge"],
+)
+
+crate.annotation(
+    additive_build_file_content = """filegroup(name = "android_maven", srcs = glob(["maven/**"]), visibility = ["//visibility:public"])""",
+    crate = "rustls-platform-verifier-android",
+    repositories = ["crates_bridge"],
+)
+
+use_repo(
+    crate,
+    "crates_bridge__coven-foundation-0.1.0",
+    "crates_bridge__rustls-platform-verifier-android-0.2.0",
+)
+
+# bindgen (libsqlite3-sys's session bindings, ffmpeg-sys-next) loads Xcode's
+# libclang and parses against each platform's SDK or sysroot, with the clang
+# arguments bae-bridge/build-ios.sh and bae-android/toolchain.sh pass. Xcode's
+# paths are not hermetic: they are those of the Xcode at the default
+# location, the same on every Mac.
+LIBCLANG_PATH = "/Applications/Xcode.app/Contents/Developer/Toolchains/XcodeDefault.xctoolchain/usr/lib"
+
+XCODE_SDKS = "/Applications/Xcode.app/Contents/Developer/Platforms"
+
+NDK_SYSROOT = "$${pwd}/external/+android_ndk+androidndk/toolchains/llvm/prebuilt/darwin-x86_64/sysroot"
+
+FFMPEG = "$${pwd}/external/+native_dists+"
+
+# Each triple's clang arguments for bindgen, its FFmpeg, and the files both
+# read.
+BINDGEN_TRIPLES = {
+    "aarch64-apple-darwin": dict(
+        clang_args = "-isysroot " + XCODE_SDKS + "/MacOSX.platform/Developer/SDKs/MacOSX.sdk",
+        ffmpeg = "ffmpeg_macos",
+        data = [],
+    ),
+    "aarch64-apple-ios": dict(
+        clang_args = "--target=arm64-apple-ios16.0 -isysroot " + XCODE_SDKS + "/iPhoneOS.platform/Developer/SDKs/iPhoneOS.sdk",
+        ffmpeg = "ffmpeg_ios",
+        data = [],
+    ),
+    "aarch64-apple-ios-sim": dict(
+        clang_args = "--sysroot=" + XCODE_SDKS + "/iPhoneSimulator.platform/Developer/SDKs/iPhoneSimulator.sdk -target arm64-apple-ios16.0-simulator",
+        ffmpeg = "ffmpeg_ios_sim",
+        data = [],
+    ),
+    "aarch64-linux-android": dict(
+        clang_args = "--target=aarch64-linux-android26 --sysroot=" + NDK_SYSROOT,
+        ffmpeg = "ffmpeg_android_aarch64",
+        data = ["@@+android_ndk+androidndk//toolchains/llvm/prebuilt/darwin-x86_64/sysroot:sysroot_includes"],
+    ),
+    "x86_64-linux-android": dict(
+        clang_args = "--target=x86_64-linux-android26 --sysroot=" + NDK_SYSROOT,
+        ffmpeg = "ffmpeg_android_x86_64",
+        data = ["@@+android_ndk+androidndk//toolchains/llvm/prebuilt/darwin-x86_64/sysroot:sysroot_includes"],
+    ),
+}
+
+MACOS_SDK = XCODE_SDKS + "/MacOSX.platform/Developer/SDKs/MacOSX.sdk"
+
+# sqlite3-parser's build script compiles the lemon parser generator for the
+# host and runs it, and ffmpeg-sys-next's a program that prints FFmpeg's
+# versions. Bazel hands a build script the target's C flags, which cc-rs
+# passes to a host compile too, before HOST_CFLAGS: the host compile gets the
+# host's compiler, and a target and SDK that override the target's.
+HOST_C = {
+    "HOST_CC": "/usr/bin/clang",
+    "HOST_CFLAGS": "-target arm64-apple-macos15.0 -isysroot " + MACOS_SDK,
+}
+
+crate.annotation(
+    build_script_env = HOST_C,
+    crate = "sqlite3-parser",
+)
+
+# A build script compiles its C in the action's sandbox, whose path the
+# objects then hold in __FILE__ strings and debug info. Each C file is named
+# relative to the execution root instead, so the objects are the same in
+# every sandbox, folder and Mac. Bazel appends these to the C toolchain's
+# flags.
+PREFIX_MAP = {
+    "CFLAGS": "-ffile-prefix-map=$${pwd}=.",
+    "CXXFLAGS": "-ffile-prefix-map=$${pwd}=.",
+}
+
+[
+    crate.annotation(
+        build_script_env = PREFIX_MAP,
+        crate = name,
+    )
+    for name in [
+        "aws-lc-sys",
+        "ring",
+        "tracing-oslog",
+        "zstd-sys",
+    ]
+]
+
+# .cargo/config.toml's [env]: SQLite as coven builds it.
+crate.annotation(
+    build_script_env = PREFIX_MAP | {
+        "LIBCLANG_PATH": LIBCLANG_PATH,
+        "LIBSQLITE3_FLAGS": "SQLITE_DEFAULT_MEMSTATUS=0 -USQLITE_TEMP_STORE -DSQLITE_TEMP_STORE=1 -DSQLITE_STMTJRNL_SPILL=126976 -DSQLITE_ENABLE_MEMORY_MANAGEMENT -DSQLITE_MAX_EXPR_DEPTH=4000",
+    },
+    # The build script finds its bundled sqlite3.h through
+    # env!("CARGO_MANIFEST_DIR"), read when the script compiles: the compile's
+    # sandbox, gone when the script runs. "." is the folder the script runs in.
+    build_script_rustc_env = {"CARGO_MANIFEST_DIR": "."},
+    crate = "libsqlite3-sys",
+)
+
+# FFmpeg from the bae-ffmpeg release scripts/bae-ffmpeg-release pins, found
+# through FFMPEG_DIR, whose files are inputs.
+crate.annotation(
+    build_script_env = HOST_C | {"LIBCLANG_PATH": LIBCLANG_PATH},
+    crate = "ffmpeg-sys-next",
+)
+
+[
+    crate.annotation_select(
+        build_script_data = BINDGEN_TRIPLES[triple]["data"],
+        build_script_env = {"BINDGEN_EXTRA_CLANG_ARGS": BINDGEN_TRIPLES[triple]["clang_args"]},
+        crate = "libsqlite3-sys",
+        triples = [triple],
+    )
+    for triple in BINDGEN_TRIPLES
+]
+
+[
+    crate.annotation_select(
+        build_script_data = BINDGEN_TRIPLES[triple]["data"] + ["@@+native_dists+%s//:all" % BINDGEN_TRIPLES[triple]["ffmpeg"]],
+        build_script_env = {
+            "BINDGEN_EXTRA_CLANG_ARGS": BINDGEN_TRIPLES[triple]["clang_args"] + " -I" + FFMPEG + BINDGEN_TRIPLES[triple]["ffmpeg"] + "/include",
+            "FFMPEG_DIR": FFMPEG + BINDGEN_TRIPLES[triple]["ffmpeg"],
+        },
+        crate = "ffmpeg-sys-next",
+        triples = [triple],
+    )
+    for triple in BINDGEN_TRIPLES
+]
+
+# Sparkle, swift-collections and Sentry, at the versions that the app's
+# Package.resolved pins.
+swift_deps = use_extension(
+    "@rules_swift_package_manager//:extensions.bzl",
+    "swift_deps",
+)
+swift_deps.from_package(
+    declare_swift_package = False,
+    resolved = "//bae-macos/bae:Package.resolved",
+    swift = "//bazel/swift-deps:Package.swift",
+)
+use_repo(
+    swift_deps,
+    "swiftpkg_sentry_cocoa",
+    "swiftpkg_sparkle",
+    "swiftpkg_swift_collections",
+)
+
+# The shots harness that builds carries, from this Mac's agent-instructions
+# checkout, which `builds shots harness` copies it from.
+shots_harness = use_repo_rule("//bazel:shots-harness.bzl", "shots_harness")
+
+shots_harness(
+    name = "shots_harness",
+    build_file = "//bazel:shots-harness.BUILD",
+)
+
+# ---- bae's checks (BUILD.bazel's //:format, scripts/BUILD.bazel, tools/lint) ----
+
+# The formatters' runner, //:format.
+bazel_dep(name = "aspect_rules_lint", version = "2.9.1")
+
+# The JDK that runs ktlint and detekt.
+bazel_dep(name = "rules_java", version = "9.3.0")
+
+java_toolchains = use_extension("@rules_java//java:extensions.bzl", "toolchains")
+use_repo(java_toolchains, "remotejdk17_macos_aarch64")
+
+http_archive = use_repo_rule("@bazel_tools//tools/build_defs/repo:http.bzl", "http_archive")
+http_file = use_repo_rule("@bazel_tools//tools/build_defs/repo:http.bzl", "http_file")
+
+# The versions the checks ran before Bazel; the release files, pinned by
+# checksum.
+http_file(
+    name = "ktlint",
+    executable = True,
+    sha256 = "a3fd620207d5c40da6ca789b95e7f823c54e854b7fade7f613e91096a3706d75",
+    url = "https://github.com/pinterest/ktlint/releases/download/1.8.0/ktlint",
+)
+
+http_file(
+    name = "detekt",
+    sha256 = "2ce2ff952e150baf28a29cda70a363b0340b3e81a55f43e51ec5edffc3d066c1",
+    url = "https://github.com/detekt/detekt/releases/download/v1.23.8/detekt-cli-1.23.8-all.jar",
+)
+
+TOOL_BUILD = """exports_files(glob(["**"]), visibility = ["//visibility:public"])"""
+
+http_archive(
+    name = "swiftlint",
+    build_file_content = TOOL_BUILD,
+    sha256 = "c1e429b0599cf1b516f369a2d9ec04eaf0e436f3c12b637df8851fa52ff694d0",
+    url = "https://github.com/realm/SwiftLint/releases/download/0.65.1/portable_swiftlint.zip",
+)
+
+http_archive(
+    name = "actionlint",
+    build_file_content = TOOL_BUILD,
+    sha256 = "aba9ced2dee8d27fecca3dc7feb1a7f9a52caefa1eb46f3271ea66b6e0e6953f",
+    url = "https://github.com/rhysd/actionlint/releases/download/v1.7.12/actionlint_1.7.12_darwin_arm64.tar.gz",
+)
+
+# actionlint checks the workflows' shell steps with shellcheck.
+http_archive(
+    name = "shellcheck",
+    build_file_content = TOOL_BUILD,
+    sha256 = "56affdd8de5527894dca6dc3d7e0a99a873b0f004d7aabc30ae407d3f48b0a79",
+    strip_prefix = "shellcheck-v0.11.0",
+    url = "https://github.com/koalaman/shellcheck/releases/download/v0.11.0/shellcheck-v0.11.0.darwin.aarch64.tar.xz",
+)
+
+http_archive(
+    name = "cargo_machete",
+    build_file_content = TOOL_BUILD,
+    sha256 = "72355383848acb154060e6fea2d5b7d58a825ed49fef157b46a6fe25180f8638",
+    strip_prefix = "cargo-machete-v0.9.1-aarch64-apple-darwin",
+    url = "https://github.com/bnjbvr/cargo-machete/releases/download/v0.9.1/cargo-machete-v0.9.1-aarch64-apple-darwin.tar.gz",
+)
+
+http_archive(
+    name = "cargo_deny",
+    build_file_content = TOOL_BUILD,
+    sha256 = "be6fd555e910ac360e25cbef4f16ead47d87d2545fa07aa27223ef0f9af1a02c",
+    strip_prefix = "cargo-deny-0.19.9-aarch64-apple-darwin",
+    url = "https://github.com/EmbarkStudios/cargo-deny/releases/download/0.19.9/cargo-deny-0.19.9-aarch64-apple-darwin.tar.gz",
+)
+
+# The Node that runs scripts/check-design-scripts.mjs.
+http_archive(
+    name = "nodejs_macos",
+    build_file_content = TOOL_BUILD,
+    sha256 = "615dda58b5fb41fad2be43940b6398ca56554cbe05800953afadc724729cb09e",
+    strip_prefix = "node-v22.17.0-darwin-arm64",
+    url = "https://nodejs.org/dist/v22.17.0/node-v22.17.0-darwin-arm64.tar.gz",
+)
+
+# The .NET SDK whose `dotnet format whitespace` formats and checks
+# bae-avalonia.
+http_archive(
+    name = "dotnet_sdk",
+    build_file_content = """filegroup(name = "all", srcs = glob(["**"]), visibility = ["//visibility:public"])
+exports_files(["dotnet"], visibility = ["//visibility:public"])""",
+    sha256 = "766ffd361c23af25498b9814480142a2071e3b74c2e95123258bb1230b5f15a3",
+    url = "https://builds.dotnet.microsoft.com/dotnet/Sdk/10.0.301/dotnet-sdk-10.0.301-osx-arm64.tar.gz",
+)
+
+# The Android platform of bae.compileSdk (bae-android/gradle.properties), whose
+# android.jar detekt's type-resolved rules read.
+http_archive(
+    name = "android_platform",
+    build_file_content = TOOL_BUILD,
+    sha256 = "0988cacad01b38a18a47bac14a0695f246bc76c1b06c0eeb8eb0dc825ab0c8e0",
+    strip_prefix = "android-35",
+    url = "https://dl.google.com/android/repository/platform-35_r02.zip",
+)
+
+# ---- The Android app (bazel/android); rules_java's JDK 17 above runs Gradle
+# and the unit tests, the Android build's bae.javaVersion. ----
+
+# The Android SDK packages of bae-android/gradle.properties (bae.compileSdk,
+# bae.buildToolsVersion), from Google's SDK repository.
+android_sdk = use_repo_rule("//bazel/android:sdk.bzl", "android_sdk")
+
+android_sdk(
+    name = "android_sdk",
+    packages = [
+        "https://dl.google.com/android/repository/platform-35_r02.zip 0988cacad01b38a18a47bac14a0695f246bc76c1b06c0eeb8eb0dc825ab0c8e0 platforms/android-35 android-35",
+        "https://dl.google.com/android/repository/build-tools_r35_macosx.zip 530cdbd1ec315e1477624d7ed2f0f2962108d69f36eddba5894cef9ea2cedb48 build-tools/35.0.0 android-15",
+        # AGP downloads platform-tools into an SDK that lacks them.
+        "https://dl.google.com/android/repository/platform-tools_r37.0.4-darwin.zip afc79bd65189cd57bbd55ee86cecbf5ceac7df986eb44c089fe20b2797112045 platform-tools platform-tools",
+    ],
+)
+
+# The Gradle of bae-android/gradle/wrapper/gradle-wrapper.properties.
+http_archive(
+    name = "gradle_dist",
+    build_file_content = """filegroup(name = "all", srcs = glob(["**"]), visibility = ["//visibility:public"])""",
+    sha256 = "31c55713e40233a8303827ceb42ca48a47267a0ad4bab9177123121e71524c26",
+    strip_prefix = "gradle-8.10.2",
+    url = "https://services.gradle.org/distributions/gradle-8.10.2-bin.zip",
+)
+
+# The Android unit test classes, one Bazel test each (//bae-android).
+android_test_classes = use_repo_rule("//bazel/android:test_classes.bzl", "android_test_classes")
+
+android_test_classes(name = "bae_android_test_classes")
+
+debug_keystore = use_repo_rule("//bazel/android:debug_keystore.bzl", "debug_keystore")
+
+debug_keystore(name = "android_debug_keystore")
+
+# The team's wildcard provisioning profile, from this Mac's Xcode, which signs
+# the iPhone app that the hosted tests run on this Mac.
+team_provisioning_profile = use_repo_rule("//bazel/ios:team-provisioning-profile.bzl", "team_provisioning_profile")
+
+team_provisioning_profile(name = "team_provisioning_profile")

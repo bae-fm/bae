@@ -12,7 +12,7 @@ import unittest
 from pathlib import Path
 
 
-ROOT = Path(__file__).resolve().parents[2]
+ROOT = Path(__file__).absolute().parents[2]
 MODULE_PATH = ROOT / "scripts" / "check-counted-animations.py"
 sys.path.insert(0, str(MODULE_PATH.parent))
 SPEC = importlib.util.spec_from_file_location("check_counted_animations", MODULE_PATH)
@@ -34,9 +34,6 @@ class CountedAnimationsTests(unittest.TestCase):
             path.parent.mkdir(parents=True, exist_ok=True)
             path.write_text(text)
             return CHECK.check(root, [relative])
-
-    def test_the_sources_start_every_animation_counted(self) -> None:
-        self.assertEqual(CHECK.check(ROOT), [])
 
     def test_refuses_with_animation(self) -> None:
         found = self.violations(

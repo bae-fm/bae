@@ -225,36 +225,26 @@ jobs:
       run: ./scripts/check-baeium-exports.sh
 
   checker-tests:
-    # The tests of bae's own checkers: the `test` lines of .checks whose paths a
-    # push touched since the last passing run of this workflow on main. One job,
-    # since starting a job is slow.
+    # The tests of bae's own checkers and the other scripts of scripts/, every
+    # file of scripts/tests. One job, since starting a job is slow. Agents run
+    # the same tests through Bazel (scripts/BUILD.bazel's `checker-test`s).
     name: Checker tests
-    # builds uses macOS process and file-lock calls, so it compiles only on a Mac.
     runs-on: macos-26
     permissions:
       contents: read
-      actions: read
-    env:
-      GH_TOKEN: ${{ github.token }}
 
     steps:
     - name: Checkout code
       uses: actions/checkout@v6
       with:
         ref: ${{ inputs.ref || github.sha }}
-        fetch-depth: 0
 
-    - name: Setup Rust environment
-      uses: ./.github/actions/setup-rust
-
-    - uses: ./.github/actions/install-builds
-
-    - name: Run the tests of the checkers this push touched
+    - name: Run the tests of the checkers
       run: |
-        since=$(gh run list --workflow build.yml --branch main --status success \
-          --limit 1 --json headSha --jq '.[0].headSha // ""')
-        # No passing run, or one outside this history: every test runs.
-        if [ -z "$since" ] || ! git cat-file -e "$since^{commit}" 2>/dev/null; then
-          since=$(git rev-list --max-parents=0 HEAD | tail -1)
-        fi
-        builds checks tests --since "$since" --run
+        status=0
+        for test in scripts/tests/*-test.py; do
+          echo "::group::$test"
+          python3 "$test" || status=1
+          echo "::endgroup::"
+        done
+        exit "$status"

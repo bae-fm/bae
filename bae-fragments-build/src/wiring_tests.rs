@@ -10,8 +10,13 @@ fn schema_crates(root: &Path) -> Vec<String> {
     bae_schema_manifest::members(&|path| read_file(&root.join(path))).unwrap().crates
 }
 
+/// The workspace's folder: the folder of the crate's, which cargo and Bazel
+/// name in CARGO_MANIFEST_DIR when they run the test, Bazel relative to the
+/// test's runfiles, where the test starts.
 fn workspace_root() -> PathBuf {
-    Path::new(env!("CARGO_MANIFEST_DIR")).parent().unwrap().to_path_buf()
+    let crate_folder = std::env::var_os("CARGO_MANIFEST_DIR")
+        .expect("cargo and Bazel set CARGO_MANIFEST_DIR for the tests they run");
+    std::env::current_dir().unwrap().join(crate_folder).parent().unwrap().to_path_buf()
 }
 
 #[expect(

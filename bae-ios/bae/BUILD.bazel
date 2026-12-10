@@ -1,0 +1,342 @@
+load("@rules_apple//apple:ios.bzl", "ios_application", "ios_ui_test", "ios_unit_test")
+load("@rules_apple//apple:resources.bzl", "apple_resource_group")
+load("@rules_swift//swift:swift.bzl", "swift_library")
+load("//bazel:check_srcs.bzl", "check_srcs")
+
+# The iPhone app, its views as a module of their own for the shots host, and
+# the bundles of tests that bae-ios/test.sh runs, as bae-ios/bae/project.yml
+# defines them.
+
+# The conditions that bae-bridge/build-ios.sh writes into Features.xcconfig for
+# the bridge's default features (oauth-providers, cloudkit, cast) with the test
+# keyring, as an app build builds it.
+SWIFT_COPTS = [
+    "-swift-version",
+    "6",
+    "-DDEBUG",
+    "-DBAE_OAUTH_PROVIDERS",
+    "-DBAE_TEST_KEYRING",
+]
+
+MINIMUM_OS = "18.0"
+
+# Every simulator test runs on builds-1 (//bazel/ios:simulator_runner), and
+# only on a machine whose simulator is free, which the scheduler reads from the
+# action's `simulator` property.
+SIMULATOR = {"simulator": "1"}
+
+SIMULATOR_RUNNER = "//bazel/ios:simulator_runner"
+
+# A simulator test runs in a build for the simulator, and the hosted tests in
+# a build for a device (--ios_multi_cpus=arm64), whose app runs on this Mac.
+ON_SIMULATOR = select({
+    "//bazel/ios:device_build": ["@platforms//:incompatible"],
+    "//conditions:default": [],
+})
+
+ON_MAC = select({
+    "//bazel/ios:device_build": [],
+    "//conditions:default": ["@platforms//:incompatible"],
+})
+
+# The actions that sign with the team's identity run on this Mac's worker, the
+# only one that advertises `signing` and has a pool `main`: its codesign reaches
+# the identity, and the display worker's finds none.
+SIGNING = {
+    "pool": "main",
+    "signing": "1",
+}
+
+# The device types the app runs on: xcodegen's default for an iOS app, which
+# project.yml keeps.
+FAMILIES = [
+    "iphone",
+    "ipad",
+]
+
+swift_library(
+    name = "bae_lib",
+    srcs = glob(["bae/**/*.swift"]),
+    copts = SWIFT_COPTS,
+    module_name = "bae",
+    deps = ["//BaeKit"],
+)
+
+# The app's Swift but its @main and the delegate that only @main uses, which
+# the shots host imports.
+swift_library(
+    name = "baeViews",
+    srcs = glob(
+        ["bae/**/*.swift"],
+        exclude = [
+            "bae/App/baeApp.swift",
+            "bae/App/AppDelegate.swift",
+        ],
+    ),
+    copts = SWIFT_COPTS,
+    module_name = "baeViews",
+    deps = ["//BaeKit"],
+)
+
+# bae/Info.plist with the values of project.yml's Debug settings, which Xcode
+# substitutes and rules_apple does not. The release workflow's settings
+# (Datadog, Sentry, the environment and the commit) are empty, as in a build on
+# this Mac.
+genrule(
+    name = "info_plist",
+    srcs = ["bae/Info.plist"],
+    outs = ["Info.plist"],
+    cmd = "sed" +
+          " -e 's/$$(MARKETING_VERSION)/0.1.0/'" +
+          " -e 's/$$(CURRENT_PROJECT_VERSION)/1/'" +
+          " -e 's/$$(BAE_LOG_ENABLE_LEVEL)/Debug/'" +
+          " -e 's/$$(BAE_LOG_PERSIST_LEVEL)/Debug/'" +
+          " -e 's/$$(BAE_[A-Z_]*)//'" +
+          " $< > $@",
+)
+
+apple_resource_group(
+    name = "app_resources",
+    resources = [
+        "bae/InfoPlist.xcstrings",
+        "bae/Localizable.xcstrings",
+    ],
+)
+
+# The Debug app for the simulator, signed ad hoc with no entitlements, as
+# bae-ios/test.sh builds it for the simulator.
+ios_application(
+    name = "bae",
+    bundle_id = "fm.bae.bae",
+    bundle_name = "bae",
+    families = FAMILIES,
+    infoplists = [":info_plist"],
+    minimum_os_version = MINIMUM_OS,
+    resources = [":app_resources"],
+    deps = [":bae_lib"],
+)
+
+# The app that the hosted tests run on this Mac, as bae-ios/test.sh builds it
+# for the Mac: an iPhone app for the device SDK, signed with the team's
+# wildcard profile and its signing identity, which only this Mac's keychain
+# holds. Its actions run on the worker that advertises `signing`, this Mac's.
+ios_application(
+    name = "bae_on_mac",
+    bundle_id = "fm.bae.bae",
+    bundle_name = "bae",
+    exec_properties = SIGNING,
+    families = ["iphone"],
+    infoplists = [":info_plist"],
+    minimum_os_version = MINIMUM_OS,
+    provisioning_profile = "//bazel/ios:team_provisioning_profile",
+    resources = [":app_resources"],
+    deps = [":bae_lib"],
+)
+
+# BaeKit's iOS view tests, which no app hosts.
+swift_library(
+    name = "baeKitTests_lib",
+    testonly = True,
+    srcs = glob(["baeKitTests/**/*.swift"]),
+    copts = SWIFT_COPTS,
+    module_name = "baeKitTests",
+    deps = ["//BaeKit"],
+)
+
+# Each view test puts a view in a window and reads its layers, with no wait:
+# the bundle's run is the simulator run's start and well under a second of
+# tests.
+ios_unit_test(
+    name = "baeKitTests",
+    exec_properties = SIMULATOR,
+    minimum_os_version = MINIMUM_OS,
+    runner = SIMULATOR_RUNNER,
+    timeout = "moderate",
+    deps = [":baeKitTests_lib"],
+    target_compatible_with = ON_SIMULATOR,
+)
+
+# The UI tests, which launch the app as it ships and tap through its screens.
+swift_library(
+    name = "baeUITests_lib",
+    testonly = True,
+    srcs = glob(["baeUITests/**/*.swift"]) + [
+        "//BaeKit:UITestSupport/BoardScan.swift",
+        "//BaeKit:UITestSupport/SilentCDAudio.swift",
+    ],
+    copts = SWIFT_COPTS,
+    module_name = "baeUITests",
+)
+
+# A test launches the app (3 to 13 s, with the idle wait after XCTest's
+# automation session sets up) and then waits for each tap's idle, up to 7 s:
+# each takes up to 45 s, and the bundle's five tests fit in five minutes.
+ios_ui_test(
+    name = "baeUITests",
+    exec_properties = SIMULATOR,
+    minimum_os_version = MINIMUM_OS,
+    runner = SIMULATOR_RUNNER,
+    timeout = "moderate",
+    test_host = ":bae",
+    deps = [":baeUITests_lib"],
+    target_compatible_with = ON_SIMULATOR,
+)
+
+# The library that the hosted tests' bundle carries in Library/, which the
+# app opens (the baeAppTests scheme's BAE_UI_TESTING_LIBRARY_FIXTURE).
+genrule(
+    name = "hosted_tests_library",
+    outs = [
+        "Library/library.json",
+        "Library/01.wav",
+        "Library/02.wav",
+        "Library/03.wav",
+        "Library/04.wav",
+        "Library/05.wav",
+    ],
+    cmd = "$(execpath //bae-ios:hosted_tests_library) $(RULEDIR)/Library",
+    tools = ["//bae-ios:hosted_tests_library"],
+)
+
+apple_resource_group(
+    name = "hosted_tests_resources",
+    structured_resources = [":hosted_tests_library"],
+)
+
+# The tests of how the app's screens answer input, hosted in the started app.
+swift_library(
+    name = "baeAppTests_lib",
+    testonly = True,
+    srcs = glob(["baeAppTests/**/*.swift"]) + [
+        "@shots_harness//:ios/host/ShotVoiceOver.swift",
+        "@shots_harness//:ios/host/Wait.swift",
+        "@shots_harness//:ios/shared/HangGuard.swift",
+    ],
+    copts = SWIFT_COPTS,
+    data = [":hosted_tests_resources"],
+    module_name = "baeAppTests",
+    deps = [
+        ":bae_lib",
+        "//BaeKit",
+    ],
+)
+
+# The bundle's Info.plist waits for the app to open its library before the
+# first test (project.yml's INFOPLIST_KEY_NSPrincipalClass).
+genrule(
+    name = "app_tests_info_plist",
+    outs = ["baeAppTests-Info.plist"],
+    cmd = """cat > $@ <<'PLIST'
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<plist version="1.0">
+<dict>
+	<key>NSPrincipalClass</key>
+	<string>AppOpensItsLibrary</string>
+</dict>
+</plist>
+PLIST
+""",
+)
+
+# The hosted tests, in the iPhone app on this Mac, which opens the library their
+# bundle carries, with the baeAppTests scheme's test environment: a UI test's
+# launch, logging to a file in the app's temporary folder. The app moves its
+# window onto the virtual display that the runner adds and names in
+# BAE_HOSTED_TESTS_DISPLAY. The bundle signs with the team's identity on this
+# Mac's worker, and the run takes this Mac's display worker, which shows
+# windows: the team's profile lets the app run on this Mac. A hosted test shows a screen and reads it
+# after each input, with no launch: the 40 ran 0.02 to 1.4 s each.
+ios_unit_test(
+    name = "baeAppTests",
+    env = {
+        "BAE_UI_TESTING": "1",
+        "BAE_UI_TESTING_CREATE_LIBRARY": "1",
+        "BAE_UI_TESTING_LIBRARY_FIXTURE": "PlugIns/baeAppTests.xctest/Library/library.json",
+        "BAE_UI_TESTING_LOG": "hosted-tests.log",
+    },
+    bundle_exec_properties = SIGNING,
+    exec_properties = {
+        "display": "1",
+        "pool": "display",
+        "signing": "1",
+    },
+    infoplists = [":app_tests_info_plist"],
+    minimum_os_version = MINIMUM_OS,
+    provisioning_profile = "//bazel/ios:team_provisioning_profile",
+    runner = "//bazel/ios:hosted_tests_runner",
+    target_compatible_with = ON_MAC,
+    test_host = ":bae_on_mac",
+    timeout = "moderate",
+    deps = [":baeAppTests_lib"],
+)
+
+# The shots host app, which shows one scene each launch: the scenes and bae's
+# look in baeShots, and the host half of the shots harness, over the app's
+# views.
+apple_resource_group(
+    name = "shots_host_resources",
+    resources = ["bae/Localizable.xcstrings"],
+    structured_resources = ["//:artwork"],
+    strip_structured_resources_prefixes = ["design/system/assets"],
+)
+
+swift_library(
+    name = "baeShotsHost_lib",
+    srcs = glob(
+        ["baeShots/**/*.swift"],
+        exclude = ["baeShots/CaptureSceneTests.swift"],
+    ) + [
+        "//BaeKit:UITestSupport/BoardScan.swift",
+        "@shots_harness//:ios_host",
+        "@shots_harness//:ios_shared",
+    ],
+    copts = SWIFT_COPTS,
+    module_name = "baeShotsHost",
+    deps = [
+        ":baeViews",
+        "//BaeKit",
+    ],
+)
+
+ios_application(
+    name = "baeShotsHost",
+    bundle_id = "fm.bae.shots-host",
+    bundle_name = "baeShotsHost",
+    families = FAMILIES,
+    infoplists = ["//bazel/ios:ShotsHost-Info.plist"],
+    minimum_os_version = MINIMUM_OS,
+    resources = [":shots_host_resources"],
+    deps = [":baeShotsHost_lib"],
+)
+
+# The shots' UI test, which launches the shots host once for each run and
+# takes every scene the run names. It runs only with the shots checker's
+# variables, which a shots run sets, and fails loud without them, so no
+# `bazel test` of a package runs it.
+swift_library(
+    name = "baeShots_lib",
+    testonly = True,
+    srcs = [
+        "baeShots/CaptureSceneTests.swift",
+        "@shots_harness//:ios_shared",
+        "@shots_harness//:ios_tests",
+    ],
+    copts = SWIFT_COPTS,
+    module_name = "baeShots",
+)
+
+ios_ui_test(
+    name = "baeShots",
+    exec_properties = SIMULATOR,
+    minimum_os_version = MINIMUM_OS,
+    runner = SIMULATOR_RUNNER,
+    tags = ["manual"],
+    timeout = "long",
+    test_host = ":baeShotsHost",
+    deps = [":baeShots_lib"],
+    target_compatible_with = ON_SIMULATOR,
+)
+
+# The package's files, by kind, that bae's checks read (bazel/check_srcs.bzl).
+check_srcs()

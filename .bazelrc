@@ -1,0 +1,101 @@
+# Every output, cache and install lives on the build volume, never in the
+# checkout or the home folder. One output root serves every checkout: Bazel
+# names each checkout's output base by its path.
+startup --output_user_root=/Volumes/Builds/bazel/root
+startup --max_idle_secs=900
+
+common --repository_cache=/Volumes/Builds/bazel/repo-cache
+# No bazel-* links in the checkout.
+common --experimental_convenience_symlinks=ignore
+
+# Actions see a fixed PATH and no other variable of the caller's shell, so
+# their keys are the same in every folder and on every machine.
+build --incompatible_strict_action_env
+build --macos_cpus=arm64
+# The app's deployment target (bae-macos/bae/project.yml); cc-built
+# dependencies (aws-lc-sys, libsqlite3-sys, ring) compile for it.
+build --macos_minimum_os=15.0
+build --host_macos_minimum_os=15.0
+build --compilation_mode=dbg
+
+# As cargo's dev profile: line tables for debug info in every crate, every
+# third-party crate (both crate universes) at opt-level 3, and debug
+# assertions on in every crate. rustc turns them off with optimization unless
+# told otherwise, and coven's debug-only API (sqlive's
+# undelivered_live_queries) needs them.
+build --@rules_rust//rust/settings:extra_rustc_flag=-Cdebuginfo=line-tables-only
+build --@rules_rust//rust/settings:per_crate_rustc_flag=external/rules_rust++crate+crates@-Copt-level=3
+build --@rules_rust//rust/settings:per_crate_rustc_flag=external/rules_rust++crate+crates@-Cdebug-assertions=on
+
+# xcstringstool (Xcode 27.2) saves each .strings file through a temporary
+# folder that the macOS sandbox gives it no write access to ("You don't have
+# permission to save the file"), so it runs outside the sandbox. Its output is
+# still cached by content.
+build --strategy=CompileXCStrings=local
+
+# rules_apple finds the provisioning profile of a signed app among this Mac's
+# profiles, and marks the step to run on no remote worker.
+build --strategy=FindProvisioningProfile=local
+
+# A test tagged `local` runs on this Mac: the checks that read this Mac's cargo
+# registry or run the installed builds tool. Every other test runs remotely,
+# since a spawn takes the first strategy that can run it, and this is no
+# fallback after a remote failure.
+test --strategy=TestRunner=remote,local
+
+test --test_output=errors
+# The whole suites only CI runs carry the tag `ci-only`.
+test --test_tag_filters=-ci-only
+
+# scripts/clippy-crates.sh's second run: clippy over every crate's library and
+# binaries with the features an app release turns on and debug assertions off
+# (Cargo.toml's release-lint profile), where code that only tests or debug
+# assertions use is dead. Run as `bazel build --config=check --config=app-lint
+# //...`: the tests are incompatible with app_lint, so clippy lints the
+# libraries and binaries alone.
+build:app-lint --//bazel/config:bridge=app_lint
+build:app-lint --@rules_rust//rust/settings:extra_rustc_flag=-Cdebug-assertions=off
+build:app-lint --@rules_rust//rust/settings:per_crate_rustc_flag=external/rules_rust++crate+crates@-Cdebug-assertions=off
+
+# Every action runs on the NativeLink service, which is also the one cache
+# that every checkout on either Mac shares (/Volumes/Builds/nativelink/CLIENT.md;
+# agent-instructions' scripts/builds/nativelink installs it). No local disk cache: it
+# would keep a second copy of every output.
+common --config=remote
+common:remote --remote_executor=grpc://127.0.0.1:50051
+common:remote --remote_instance_name=main
+common:remote --remote_default_exec_properties=OSFamily=macos
+common:remote --remote_default_exec_properties=cpu_arch=arm64
+common:remote --remote_default_exec_properties=xcode_build=27B52
+common:remote --remote_default_exec_properties=cpu_count=1
+common:remote --remote_default_exec_properties=pool=main
+common:remote --remote_timeout=3600
+# One gRPC connection carries many calls at once; Bazel opens up to 100 per
+# client by default, and every client on a Mac reaches the server through one
+# relay. A few, not one, so that a large upload does not hold up the small
+# calls behind it.
+common:remote --remote_max_connections=8
+common:remote --jobs=64
+common:remote --remote_local_fallback=false
+common:remote --spawn_strategy=remote
+
+# rules_lint's modules report their use to Aspect unless told not to.
+common --repo_env=ASPECT_TOOLS_TELEMETRY=-all
+
+# bae's checks: clippy over every Rust target built, and the tests tagged
+# `check` (the structural checkers and lints of scripts/BUILD.bazel and
+# tools/lint). `bazel run //:format` formats.
+build:check --aspects=@rules_rust//rust:defs.bzl%rust_clippy_aspect
+build:check --output_groups=+clippy_checks
+build:check --@rules_rust//rust/settings:clippy.toml=//:clippy.toml
+build:check --@rules_rust//rust/settings:clippy_flags=-Dwarnings
+# The code names coven's typed lints (tools/typed-lints in coven) in its
+# allow and expect attributes, and clippy's own driver knows none of them, so
+# it allows a lint name it does not know; the typed lints' driver
+# (tools/typed-lints/clippy.sh) still refuses one.
+build:check --@rules_rust//rust/settings:clippy_flag=-Aunknown_lints
+test:check --test_tag_filters=check
+
+# The Android build's Gradle home (bazel/android/gradle.bzl): Gradle's
+# dependency cache and build cache, at the same path on every Mac.
+build --sandbox_writable_path=/Volumes/Builds/bazel/gradle-home

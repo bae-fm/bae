@@ -251,7 +251,7 @@ def allowed_output(root: Path, path: Path, declaration: str) -> bool:
 
 def main() -> int:
     verify_parser()
-    root = Path(__file__).resolve().parent.parent
+    root = Path(__file__).absolute().parent.parent
     violations = [
         (path, line_number, line)
         for path in swift_files(root)

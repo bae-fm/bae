@@ -1,0 +1,82 @@
+# bae's Android build: Gradle inside Bazel actions (gradle.bzl), and the unit
+# tests run by class from the bundles those actions write (unit_test.bzl).
+
+load(":generated.bzl", "generated_folder")
+load(":jni_libs.bzl", "android_jni_libs")
+load("//bazel:check_srcs.bzl", "check_srcs")
+
+exports_files([
+    "gradle_action.sh",
+    "unit-test-bundle.init.gradle.kts",
+])
+
+# The bridge built for this Mac as the phones' build
+# (bae-bridge/build-android-host.sh), which the tests over the real core load,
+# with the FFmpeg and libvips dylibs it links.
+filegroup(
+    name = "host_bridge",
+    srcs = [
+        "//bazel/bridge:phone_host_shared",
+        "@bae_ffmpeg//:dylibs",
+        "@bae_libvips//:dylibs",
+    ],
+    visibility = ["//bae-android:__pkg__"],
+)
+
+# The arm64 phones' jniLibs, which the APK packages.
+android_jni_libs(
+    name = "jni_libs_arm64",
+    abi = "arm64-v8a",
+    bridge = "//bazel/bridge:android_arm64_shared",
+    libraries = [
+        "@ffmpeg_android_aarch64//:all",
+        "@libvips_android_aarch64//:all",
+    ],
+    visibility = ["//bae-android:__pkg__"],
+)
+
+# The app's theme, from the design's theme and tokens (theme-gen, as
+# bae-bridge/build-android.sh runs it).
+generated_folder(
+    name = "theme",
+    srcs = [
+        "//:design/system/tokens.json",
+        "//:design/theme.toml",
+    ],
+    arguments = [
+        "emit",
+        "--target",
+        "android",
+        "--theme",
+        "$(execpath //:design/theme.toml)",
+        "--tokens",
+        "$(execpath //:design/system/tokens.json)",
+        "--out-dir",
+        "{out}",
+    ],
+    folder = "theme",
+    tool = "//bae-theme:theme-gen",
+    visibility = ["//bae-android:__pkg__"],
+)
+
+# The core strings of each locale, values*/core_strings.xml, from the
+# localization catalog (loc-gen, as bae-bridge/build-android.sh runs it).
+generated_folder(
+    name = "core_strings",
+    srcs = ["//bae-bridge:loc/catalog.toml"],
+    arguments = [
+        "emit",
+        "--target",
+        "android",
+        "--catalog",
+        "$(execpath //bae-bridge:loc/catalog.toml)",
+        "--out-dir",
+        "{out}",
+    ],
+    folder = "core_strings",
+    tool = "//bae-loc:loc-gen",
+    visibility = ["//bae-android:__pkg__"],
+)
+
+# The package's files, by kind, that bae's checks read (bazel/check_srcs.bzl).
+check_srcs()

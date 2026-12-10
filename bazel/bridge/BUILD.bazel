@@ -1,0 +1,217 @@
+# The bridge for each platform the apps run on, and the bindings and screen
+# fields generated from each, as the bridge scripts in bae-bridge/ build them.
+
+load("@bazel_skylib//rules:diff_test.bzl", "diff_test")
+load("@rules_python//python:defs.bzl", "py_binary")
+load("//bazel/config:features.bzl", "BRIDGE_FEATURES")
+load(":defs.bzl", "bridge_library")
+load("//bazel:check_srcs.bzl", "check_srcs")
+
+package(default_visibility = ["//visibility:public"])
+
+# --- The libraries ---------------------------------------------------------
+
+# The Mac app's static library (build-macos.sh, debug), which
+# //bae-bridge:bae_bridge_staticlib names.
+bridge_library(
+    name = "macos_staticlib",
+    config = "macos",
+    library = "//bae-bridge:bae_bridge_static",
+)
+
+# The iOS app's static libraries, device and simulator (build-ios.sh, debug).
+# The app links FFmpeg's static libraries beside each (@ffmpeg_ios//:all and
+# @ffmpeg_ios_sim//:all), which build-ios.sh merges into one archive.
+bridge_library(
+    name = "ios_staticlib",
+    config = "ios",
+    ios_minimum_os = "16.0",
+    library = "//bae-bridge:bae_bridge_static",
+    platform = "@apple_support//platforms:ios_arm64",
+)
+
+bridge_library(
+    name = "ios_sim_staticlib",
+    config = "ios",
+    ios_minimum_os = "16.0",
+    library = "//bae-bridge:bae_bridge_static",
+    platform = "@apple_support//platforms:ios_sim_arm64",
+)
+
+# The Android app's libbae_bridge.so for each ABI (build-android.sh, debug),
+# unstripped. It loads FFmpeg's and libvips' shared libraries
+# (@ffmpeg_android_<arch>//:all, @libvips_android_<arch>//:all) from beside it.
+bridge_library(
+    name = "android_arm64_shared",
+    config = "android",
+    library = "//bae-bridge:bae_bridge_shared",
+    platform = "//bazel/platforms:android_arm64",
+)
+
+bridge_library(
+    name = "android_x86_64_shared",
+    config = "android",
+    library = "//bae-bridge:bae_bridge_shared",
+    platform = "//bazel/platforms:android_x86_64",
+)
+
+# The phones' build for this Mac (build-android-host.sh, debug): the
+# libbae_bridge.dylib that the Android app's host tests load.
+bridge_library(
+    name = "phone_host_shared",
+    config = "phone_host",
+    library = "//bae-bridge:bae_bridge_shared",
+)
+
+# --- The generator's configs ------------------------------------------------
+
+py_binary(
+    name = "swift_cancellable",
+    srcs = ["//bae-bridge:swift-cancellable.py"],
+    data = ["//bae-bridge:swift-cancellable.toml"],
+    main = "//bae-bridge:swift-cancellable.py",
+)
+
+# The generator's crate roots: bae-bridge's folder, where it reads uniffi.toml.
+# The root is relative to the config's own folder, so the config's bytes are
+# the same in every checkout.
+CRATE_ROOTS = "printf '\\n[crate-roots]\\nbae_bridge = \"%s/bae-bridge\"\\n' \"$$(echo $(@D) | sed 's|[^/][^/]*|..|g')\" >> $@"
+
+[
+    genrule(
+        name = name,
+        outs = [name + ".toml"],
+        cmd = "$(execpath :swift_cancellable) %s %s $@ && %s" % (kind, BRIDGE_FEATURES[config], CRATE_ROOTS),
+        tools = [":swift_cancellable"],
+    )
+    for name, kind, config in [
+        ("macos_generator_config", "desktop", "macos"),
+        ("ios_generator_config", "mobile", "ios"),
+    ]
+]
+
+genrule(
+    name = "kotlin_generator_config",
+    outs = ["kotlin_generator_config.toml"],
+    cmd = "true > $@ && " + CRATE_ROOTS,
+)
+
+# --- Bindings and screen fields ----------------------------------------------
+
+# uniffi-bindgen generate, as the bridge scripts run it.
+GENERATE = "CARGO=$(execpath :no-cargo-metadata.sh) $(execpath //bae-uniffi-bindgen:uniffi-bindgen) generate --library $(execpath {library}) --language {language} --config $(execpath {config}) --out-dir {out} --no-format"
+
+GENERATE_TOOLS = [
+    ":no-cargo-metadata.sh",
+    "//bae-uniffi-bindgen:uniffi-bindgen",
+]
+
+# The Mac app's Swift bindings (build-macos.sh).
+genrule(
+    name = "swift_bindings",
+    srcs = [
+        ":macos_staticlib",
+        ":macos_generator_config",
+        "//bae-bridge:uniffi.toml",
+    ],
+    outs = [
+        "bae_bridge.swift",
+        "bae_bridgeFFI.h",
+        "bae_bridgeFFI.modulemap",
+    ],
+    cmd = GENERATE.format(
+        config = ":macos_generator_config",
+        language = "swift",
+        library = ":macos_staticlib",
+        out = "$(RULEDIR)",
+    ),
+    tools = GENERATE_TOOLS,
+)
+
+# The iOS app's Swift bindings (build-ios.sh). Both slices compile the same
+# Rust, so the simulator's library gives the device's bindings too.
+genrule(
+    name = "ios_swift_bindings",
+    srcs = [
+        ":ios_sim_staticlib",
+        ":ios_generator_config",
+        "//bae-bridge:uniffi.toml",
+    ],
+    outs = [
+        "ios/bae_bridge.swift",
+        "ios/bae_bridgeFFI.h",
+        "ios/bae_bridgeFFI.modulemap",
+    ],
+    cmd = GENERATE.format(
+        config = ":ios_generator_config",
+        language = "swift",
+        library = ":ios_sim_staticlib",
+        out = "$(RULEDIR)/ios",
+    ),
+    tools = GENERATE_TOOLS,
+)
+
+# The Android app's Kotlin bindings (build-android.sh), from the arm64
+# library; every ABI exports the same.
+genrule(
+    name = "kotlin_bindings",
+    srcs = [
+        ":android_arm64_shared",
+        ":kotlin_generator_config",
+        "//bae-bridge:uniffi.toml",
+    ],
+    outs = ["kotlin/uniffi/bae_bridge/bae_bridge.kt"],
+    cmd = GENERATE.format(
+        config = ":kotlin_generator_config",
+        language = "kotlin",
+        library = ":android_arm64_shared",
+        out = "$(RULEDIR)/kotlin",
+    ),
+    tools = GENERATE_TOOLS,
+)
+
+# The Kotlin bindings of the host tests' library, which must match the
+# Android library's (build-android-host.sh).
+genrule(
+    name = "phone_host_kotlin_bindings",
+    srcs = [
+        ":phone_host_shared",
+        ":kotlin_generator_config",
+        "//bae-bridge:uniffi.toml",
+    ],
+    outs = ["phone-host-kotlin/uniffi/bae_bridge/bae_bridge.kt"],
+    cmd = GENERATE.format(
+        config = ":kotlin_generator_config",
+        language = "kotlin",
+        library = ":phone_host_shared",
+        out = "$(RULEDIR)/phone-host-kotlin",
+    ),
+    tools = GENERATE_TOOLS,
+)
+
+# The host tests' library exports exactly what the Android library exports.
+diff_test(
+    name = "phone_host_exports_test",
+    file1 = ":kotlin_bindings",
+    file2 = ":phone_host_kotlin_bindings",
+)
+
+# The fields that screen reads answer, which scripts/check-screen-fields.sh
+# reads, from the library each platform's bindings come from.
+[
+    genrule(
+        name = name,
+        srcs = [library],
+        outs = [out],
+        cmd = "$(execpath //bae-uniffi-bindgen:screen-fields) $(execpath %s) > $@" % library,
+        tools = ["//bae-uniffi-bindgen:screen-fields"],
+    )
+    for name, library, out in [
+        ("screen_fields", ":macos_staticlib", "screen-fields.json"),
+        ("ios_screen_fields", ":ios_sim_staticlib", "ios/screen-fields.json"),
+        ("kotlin_screen_fields", ":android_arm64_shared", "kotlin/screen-fields.json"),
+    ]
+]
+
+# The package's files, by kind, that bae's checks read (bazel/check_srcs.bzl).
+check_srcs()

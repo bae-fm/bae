@@ -28,18 +28,20 @@ The apps call `BridgeHost::new` through their generated bindings as the
 passes.
 
 Code is read as tokens: a name in a comment or a string is not a use.
+
+With --apps it reads the apps alone; with targets' root files, as each
+crate's Bazel check runs it, the Rust those targets compile alone; with
+neither, every workspace target from cargo and the apps.
 """
 
 from __future__ import annotations
 
 import argparse
-import json
 import re
-import subprocess
 import sys
 from pathlib import Path
 
-from rust_modules import reached_files
+from rust_modules import listed_targets, normalized, reached_files, workspace_targets
 from source_tokens import Token, listed_files, tokenize
 
 # The Rust name that reaches the person's keychain: two tokens around `::`.
@@ -81,31 +83,10 @@ def rust_uses(tokens: list[Token]) -> list[tuple[int, str]]:
     return uses
 
 
-def staged_crate_directories(root: Path, names: set[str]) -> set[Path]:
-    """The directories of the workspace crates that hold one of `names`."""
-    metadata = json.loads(
-        subprocess.run(
-            ["cargo", "metadata", "--no-deps", "--format-version", "1"],
-            cwd=root,
-            check=True,
-            capture_output=True,
-        ).stdout
-    )
-    directories = {Path(package["manifest_path"]).parent.resolve() for package in metadata["packages"]}
-    return {
-        directory
-        for directory in directories
-        for name in names
-        if (root / name).resolve().is_relative_to(directory)
-    }
-
-
-def check_rust(root: Path, names: set[str] | None) -> list[str]:
-    crates = None if names is None else staged_crate_directories(root, names)
+def check_rust(root: Path, targets: list[tuple[Path, bool]]) -> list[str]:
     violations = [
-        f"{path.relative_to(root.resolve()).as_posix()}:{file.tokens[position].line}: {name}"
-        for path, file in reached_files(root, crates).items()
-        if names is None or path.relative_to(root.resolve()).as_posix() in names
+        f"{path.relative_to(normalized(root)).as_posix()}:{file.tokens[position].line}: {name}"
+        for path, file in reached_files(targets).items()
         for position, name in rust_uses(file.tokens)
         if file.in_test(position)
     ]
@@ -169,7 +150,7 @@ def constructor_calls(tokens: list[Token], allowed_first: set[str]) -> list[Toke
     return calls
 
 
-def check_apps(root: Path, files: list[str], names: set[str] | None) -> list[str]:
+def check_apps(root: Path, files: list[str]) -> list[str]:
     violations: list[str] = []
     swift_roots = [
         source
@@ -184,8 +165,6 @@ def check_apps(root: Path, files: list[str], names: set[str] | None) -> list[str
         and "Microsoft.NET.Test.Sdk" in (root / project).read_text()
     ]
     for relative in files:
-        if names is not None and relative not in names:
-            continue
         path = root / relative
         if not path.is_file():
             continue
@@ -212,33 +191,31 @@ def check_apps(root: Path, files: list[str], names: set[str] | None) -> list[str
     return violations
 
 
-def check(root: Path, names: list[str] | None = None) -> list[str]:
-    """The violations in the whole repository, or in the files `names` alone
-    when it is not empty. With `names`, the Rust read is limited to the targets
-    of the crates holding a named file (a crate's modules are files of its own
-    directory), and the Rust files are read only when a named file is Rust. The
-    test source folders of Swift, the test source sets of Kotlin and the test
-    projects of C# are found from every tracked file either way."""
-    only = set(names) if names else None
-    rust = [] if only is not None and not any(n.endswith(".rs") for n in only) else check_rust(root, only)
-    return rust + check_apps(root, listed_files(root), only)
-
-
 def main() -> int:
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument(
         "--root",
         type=Path,
-        default=Path(__file__).resolve().parent.parent,
+        default=Path(__file__).absolute().parent.parent,
         help="repository root",
     )
     parser.add_argument(
-        "files",
-        nargs="*",
-        help="repo-relative files to check; every tracked file when none",
+        "--apps",
+        action="store_true",
+        help="check the apps' test code alone",
+    )
+    parser.add_argument("--target", action="append", default=[], help="a target's root file that ships")
+    parser.add_argument(
+        "--test-target", action="append", default=[], help="a test, bench or example target's root file"
     )
     args = parser.parse_args()
-    violations = check(args.root, args.files)
+    root = normalized(args.root)
+    if args.apps:
+        violations = check_apps(root, listed_files(root))
+    elif args.target or args.test_target:
+        violations = check_rust(root, listed_targets(root, args.target, args.test_target))
+    else:
+        violations = check_rust(root, workspace_targets(root)) + check_apps(root, listed_files(root))
     for violation in violations:
         print(violation)
     if violations:

@@ -68,6 +68,10 @@ fn make_folder(path: &Path) -> Result<(), String> {
     std::fs::create_dir_all(path).map_err(|error| format!("make {}: {error}", path.display()))
 }
 
+/// The file in a build step's output folder that holds the crate's fragments,
+/// which the crates that spread them read.
+const FRAGMENTS_MANIFEST: &str = "fragments.json";
+
 fn environment(name: &str) -> Result<PathBuf, String> {
     std::env::var_os(name).map(PathBuf::from).ok_or_else(|| format!("cargo sets {name}"))
 }
@@ -213,7 +217,7 @@ fn run() -> Result<(), String> {
     for (name, text) in &fingerprints {
         write_file(&pieces.join(name), text)?;
     }
-    let manifest = out_dir.join("fragments.json");
+    let manifest = out_dir.join(FRAGMENTS_MANIFEST);
     write_file(&manifest, &output.manifest)?;
     for path in &output.read {
         println!("cargo::rerun-if-changed={}", crate_dir.join(path).display());

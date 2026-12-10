@@ -166,6 +166,7 @@ struct LibrarySidePaneSpringTests {
             visible: sample.visible,
             content: sample.content,
             heading: sample.heading,
+            pinned: sample.pinned,
             slots: slots,
             opacities: sample.opacities,
             stack: sample.stack

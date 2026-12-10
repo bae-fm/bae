@@ -14,7 +14,7 @@ are hard-gated separately by the loc_key_coverage test in bae-bridge.)
 """
 import json, re, sys, subprocess, pathlib
 
-ROOT = pathlib.Path(__file__).resolve().parent.parent
+ROOT = pathlib.Path(__file__).absolute().parent.parent
 ALLOWLIST = ROOT / "scripts/loc-orphans-allowlist.txt"
 
 def allow():

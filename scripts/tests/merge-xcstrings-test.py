@@ -8,7 +8,7 @@ import tempfile
 import unittest
 from pathlib import Path
 
-DRIVER = Path(__file__).resolve().parent.parent / "merge-xcstrings.py"
+DRIVER = Path(__file__).absolute().parent.parent / "merge-xcstrings.py"
 
 
 def entry(text):

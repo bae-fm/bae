@@ -12,7 +12,7 @@ import unittest
 from pathlib import Path
 
 
-ROOT = Path(__file__).resolve().parents[2]
+ROOT = Path(__file__).absolute().parents[2]
 CHECK = ROOT / "scripts" / "check-design-measures.py"
 SOURCE = "design/system/components/src/10-a.css"
 SCRIPT = "design/system/components/src/10-a.js"

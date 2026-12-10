@@ -103,7 +103,7 @@ def main() -> int:
     parser.add_argument(
         "--root",
         type=Path,
-        default=Path(__file__).resolve().parent.parent,
+        default=Path(__file__).absolute().parent.parent,
         help="repository root",
     )
     parser.add_argument(

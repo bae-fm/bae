@@ -1,0 +1,227 @@
+"""The files bae's checks read, by kind, as filegroups of every package.
+
+A Bazel glob stops at a package's boundary, so each package declares its own
+files of each kind it holds (`check_srcs()`, which every BUILD file calls),
+and bazel/srcs gathers them over every package as `//bazel/srcs:<kind>`
+(`check_srcs_aggregates()`). A check depends on the aggregates of the kinds
+it reads, so `rdeps` of a changed file reaches every check that reads it, and
+a change to a file of another kind reruns no check. The root package holds
+only its own filegroups, so a file deleted there, which reaches the root
+package's every target, reaches only the checks of the kinds it holds.
+
+bazel/check_packages.bzl names each package and the kinds it holds;
+tools/bazel-gen/gen.py writes it (`--packages` writes only it), and
+`bazel run //:format` rewrites it on every call.
+"""
+
+load("//bazel:check_packages.bzl", "PACKAGES")
+
+# Each kind of file a check reads, as globs within a package.
+KINDS = {
+    "any": ["**"],
+    "astro": ["**/*.astro"],
+    "bazel": [
+        "**/BUILD.bazel",
+        "**/*.MODULE.bazel",
+        "**/*.bzl",
+    ],
+    "c": ["**/*.c"],
+    # Cargo's manifests and lockfiles.
+    "cargo": [
+        "**/Cargo.lock",
+        "**/Cargo.toml",
+    ],
+    "cc": ["**/*.cc"],
+    "cpp": ["**/*.cpp"],
+    "cs": ["**/*.cs"],
+    "csproj": ["**/*.csproj"],
+    "css": ["**/*.css"],
+    "editorconfig": ["**/.editorconfig"],
+    "gradle": ["**/*.gradle"],
+    "h": ["**/*.h"],
+    "hpp": ["**/*.hpp"],
+    "html": ["**/*.html"],
+    "java": ["**/*.java"],
+    "js": ["**/*.js"],
+    "json": ["**/*.json"],
+    "kt": ["**/*.kt"],
+    "kts": ["**/*.kts"],
+    "lock": ["**/*.lock"],
+    "md": ["**/*.md"],
+    "mjs": ["**/*.mjs"],
+    "ps1": ["**/*.ps1"],
+    "py": ["**/*.py"],
+    "rb": ["**/*.rb"],
+    "rs": ["**/*.rs"],
+    "scss": ["**/*.scss"],
+    "sh": ["**/*.sh"],
+    "sql": ["**/*.sql"],
+    "swift": ["**/*.swift"],
+    "swift_format": ["**/.swift-format"],
+    "toml": ["**/*.toml"],
+    "ts": ["**/*.ts"],
+    "tsx": ["**/*.tsx"],
+    "txt": ["**/*.txt"],
+    "xaml": ["**/*.xaml"],
+    "xcstrings": ["**/*.xcstrings"],
+    "xml": ["**/*.xml"],
+    "yml": ["**/*.yml", "**/*.yaml"],
+}
+
+# The paths that the repository's .gitignore files ignore, as globs from the
+# top of the repository, and git's own folder. No check reads them: they are
+# build output, generated files and local settings, which differ from checkout
+# to checkout. .bazelignore hides the largest build folders from Bazel
+# altogether. tools/bazel-gen/gen.py fails when a tracked file lies inside them.
+IGNORED = [
+    ".git",
+    ".git/**",
+    "**/.worktrees/**",
+    "**/.rustup/**",
+    "target-windows/**",
+    "target-iso/**",
+    "**/*.rs.bk",
+    "tools/typed-lints/built",
+    "tools/typed-lints/built/**",
+    "**/.idea/**",
+    "**/.vscode/**",
+    "**/.claude/**",
+    "**/.cursor/**",
+    "**/*.swp",
+    "**/*.swo",
+    "**/.DS_Store",
+    "**/Thumbs.db",
+    "**/node_modules/**",
+    "website/dist/**",
+    "website/.astro/**",
+    "website/.vercel",
+    "website/.vercel/**",
+    "website/src/generated/**",
+    "website/npm-debug.log*",
+    "website/yarn-debug.log*",
+    "website/yarn-error.log*",
+    "website/pnpm-debug.log*",
+    "website/.env.production",
+    "website/.env*.local",
+    "**/.env",
+    "plants/**",
+    "BaeKit/Sources/BaeBridge/bae_bridge_*.swift",
+    "BaeKit/Frameworks",
+    "BaeKit/Frameworks/**",
+    "BaeKit/.swiftpm/**",
+    "BaeKit/Package.resolved",
+    "bae-macos/bae/bae.xcodeproj/**",
+    "bae-macos/bae/bae/Info.plist",
+    "bae-bridge/swift-bindings/**",
+    "bae-bridge/swift-bindings-macos/**",
+    "bae-macos/bae/bae/Core.xcstrings",
+    "BaeKit/Sources/BaeKit/Resources/Core.xcstrings",
+    "bae-bridge/loc/generated/**",
+    "BaeKit/Sources/BaeKit/Generated/**",
+    "bae-android/app/generated/**",
+    "bae-android/app/src/main/res/values/core_strings.xml",
+    "bae-android/app/src/main/res/values-*/core_strings.xml",
+    "bae-macos/bae/Signing.local.xcconfig",
+    "bae-macos/bae/Features.xcconfig",
+    "**/buildServer.json",
+    "bae-macos/bae/.compile",
+    "bae-macos/bae/.compile/**",
+    "bae-ios/bae/bae.xcodeproj/**",
+    "bae-bridge/swift-bindings-ios/**",
+    "bae-ios/bae/Features.xcconfig",
+    "bae-bridge/kotlin-bindings-full/**",
+    "bae-bridge/kotlin-bindings-baeium/**",
+    "bae-android/app/src/main/jniLibs/**",
+    "bae-android/debug-symbols",
+    "bae-android/debug-symbols/**",
+    "bae-android/local.properties",
+    "bae-bridge/csharp-bindings-full/**",
+    "bae-bridge/csharp-bindings-baeium/**",
+    "bae-macos/bae/bae/oauth-creds.json",
+    "bae-ios/bae/bae/oauth-creds.json",
+    "bae-android/app/src/full/assets/oauth-creds.json",
+    "bae-android/build/**",
+    "bae-macos/bae/build/**",
+    "plans/**",
+    "samples/**",
+    "CLAUDE.md",
+    "AGENTS.md",
+    "**/*.profraw",
+    "bae-android/.kotlin/**",
+    "bae-ios/.build/**",
+    "**/__pycache__/**",
+    "design/system/components/bundle.js",
+    "design/system/components/bundle.css",
+    "design/mocks/scratch.*.dc.html",
+    "bazel/swift-deps/.build/**",
+    "bae-avalonia/**/bin",
+    "bae-avalonia/**/bin/**",
+    "bae-avalonia/**/obj",
+    "bae-avalonia/**/obj/**",
+    "bae-avalonia/**/.vs/**",
+    "bae-avalonia/**/*.user",
+    "bae-library/target",
+    "bae-library/target/**",
+    "bae-library/screenshots",
+    "bae-library/screenshots/**",
+    "design/mocks/**/ds/**",
+    "design/system/**/tokens.css",
+]
+
+# Folders under an ignored path whose files git tracks all the same.
+TRACKED_UNDER_IGNORED = [
+    "plans/blog",
+]
+
+def _within(patterns, package):
+    """The repository-wide globs in `patterns` that reach into `package`, as
+    globs within it."""
+    within = []
+    for pattern in patterns:
+        if pattern.startswith("**/") or package == "":
+            within.append(pattern)
+        elif pattern.startswith(package + "/"):
+            within.append(pattern[len(package) + 1:])
+    return within
+
+def check_srcs():
+    """Declares `check_srcs_<kind>` for each kind of file the package holds:
+    its files of that kind that git does not ignore. It fails when
+    bazel/check_packages.bzl names other kinds for the package, since the
+    aggregates read that list."""
+    package = native.package_name()
+    ignored = _within(IGNORED, package)
+    tracked_folders = _within(TRACKED_UNDER_IGNORED, package)
+    held = []
+    for kind, patterns in KINDS.items():
+        srcs = native.glob(patterns, exclude = ignored, allow_empty = True)
+        for folder in tracked_folders:
+            srcs += native.glob([folder + "/" + pattern for pattern in patterns], allow_empty = True)
+        if not srcs:
+            continue
+        held.append(kind)
+        native.filegroup(
+            name = "check_srcs_" + kind,
+            srcs = srcs,
+            visibility = ["//visibility:public"],
+        )
+    if sorted(held) != sorted(PACKAGES.get(package, [])):
+        fail("bazel/check_packages.bzl lists the kinds %s for //%s, which holds %s: run bazel run //tools/bazel-gen:gen" % (
+            PACKAGES.get(package),
+            package,
+            held,
+        ))
+
+def check_srcs_aggregates():
+    """Declares a filegroup for each kind: the files of that kind in every
+    package."""
+    for kind in KINDS:
+        native.filegroup(
+            name = kind,
+            srcs = [
+                "//%s:check_srcs_%s" % (package, kind)
+                for package, held in PACKAGES.items()
+                if kind in held
+            ],
+            visibility = ["//visibility:public"],
+        )

@@ -4,7 +4,6 @@
 # One ABI is enough: those warnings are per target OS, not per ABI.
 set -euo pipefail
 cd "$(dirname "$0")/.."
-./scripts/build-layout.sh
 
 source bae-android/toolchain.sh
 android_rust_env

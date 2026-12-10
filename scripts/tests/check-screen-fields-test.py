@@ -13,7 +13,7 @@ import unittest
 from pathlib import Path
 
 
-ROOT = Path(__file__).resolve().parents[2]
+ROOT = Path(__file__).absolute().parents[2]
 MODULE_PATH = ROOT / "scripts" / "check-screen-fields.py"
 sys.dont_write_bytecode = True
 sys.path.insert(0, str(MODULE_PATH.parent))

@@ -2,7 +2,10 @@
 // running them, so a syntax error fails the commit hook before a shot run or a
 // landing reads the file.
 //
-//   node scripts/check-design-scripts.mjs <file>...
+//   node scripts/check-design-scripts.mjs [<file>...]
+//
+// With no files it parses every board, every component preview and the
+// bundle.
 //
 // A board (design/mocks/*.dc.html) holds one `<script data-dc-script>`, which
 // dc-runtime.js compiles with `new Function("DCLogic", "StreamableLogic",
@@ -107,7 +110,22 @@ function parseBundle() {
   return [];
 }
 
-const files = process.argv.slice(2);
+// Every board and component preview, and one part of the bundle, which
+// parses the whole bundle.
+function everyFile() {
+  const inFolder = (folder, keep) =>
+    existsSync(folder) ? readdirSync(folder).filter(keep).map((name) => join(folder, name)) : [];
+  const components = "design/system/components";
+  return [
+    ...inFolder("design/mocks", (name) => name.endsWith(".dc.html")),
+    ...inFolder(components, (name) => existsSync(join(components, name, "preview.html"))).map((folder) =>
+      join(folder, "preview.html"),
+    ),
+    ...FOLDERS.flatMap((folder) => inFolder(join(SOURCES, folder), (name) => name.endsWith(".js"))).slice(0, 1),
+  ];
+}
+
+const files = process.argv.length > 2 ? process.argv.slice(2) : everyFile();
 const problems = [];
 let bundle = false;
 for (const file of files) {

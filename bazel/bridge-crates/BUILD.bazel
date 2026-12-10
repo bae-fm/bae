@@ -1,0 +1,8 @@
+# Written by tools/bazel-gen/gen.py from the Cargo manifests; do not edit.
+
+load("//bazel:check_srcs.bzl", "check_srcs")
+
+exports_files(["Cargo.toml", "Cargo.lock", "cargo-bazel-lock.json"])
+
+# The package's files, by kind, that bae's checks read (bazel/check_srcs.bzl).
+check_srcs()

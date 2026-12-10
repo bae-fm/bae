@@ -1,0 +1,150 @@
+load("@rules_apple//apple:resources.bzl", "apple_resource_bundle")
+load("@rules_cc//cc:cc_library.bzl", "cc_library")
+load("@rules_swift//swift:swift.bzl", "swift_library")
+load("//bazel:check_srcs.bzl", "check_srcs")
+
+# The system libraries and frameworks that the bridge's static library calls on
+# iOS (bae-ios/bae/project.yml's OTHER_LDFLAGS). No -lsqlite3: the bridge
+# bundles the SQLite coven checks it was built with.
+cc_library(
+    name = "BaeBridgeSystemLibrariesIOS",
+    linkopts = [
+        "-lz",
+        "-framework Security",
+        "-framework SystemConfiguration",
+        "-framework CoreAudio",
+        "-framework AudioToolbox",
+        "-framework AVFoundation",
+        "-framework AVFAudio",
+    ],
+)
+
+# The generated uniffi bindings, which call into the bridge's library: each
+# platform's own bindings and library, as the configuration of the app that
+# depends on BaeKit selects.
+swift_library(
+    name = "BaeBridge",
+    srcs = ["Sources/BaeBridge/BaeBridgeBootstrap.swift"] + select({
+        "@platforms//os:ios": ["//bazel/ios:bae_bridge_ios.swift"],
+        "//conditions:default": ["//bazel/macos:bindings"],
+    }),
+    copts = [
+        "-swift-version",
+        "6",
+        "-DSWIFT_PACKAGE",
+    ],
+    module_name = "BaeBridge",
+    deps = select({
+        "@platforms//os:ios": [
+            ":BaeBridgeSystemLibrariesIOS",
+            "//bazel/ios:BaeBridgeFFI",
+        ],
+        "//conditions:default": ["//bazel/macos:BaeBridgeFFI"],
+    }),
+)
+
+# The theme's Swift palette, from design/theme.toml and the design system's
+# tokens, which the bridge scripts write into Sources/BaeKit/Generated.
+genrule(
+    name = "theme_palette",
+    srcs = [
+        "//:design/theme.toml",
+        "//:design/system/tokens.json",
+    ],
+    outs = ["ThemePalette.swift"],
+    cmd = "$(execpath //bae-theme:theme-gen) emit --target apple --out-dir $(RULEDIR)" +
+          " --theme $(location //:design/theme.toml) --tokens $(location //:design/system/tokens.json)",
+    tools = ["//bae-theme:theme-gen"],
+)
+
+# The core's strings in every language, from the bridge's catalog, which the
+# bridge scripts write into Sources/BaeKit/Resources.
+genrule(
+    name = "core_strings",
+    srcs = ["//bae-bridge:loc/catalog.toml"],
+    outs = ["Core.xcstrings"],
+    cmd = "$(execpath //bae-loc:loc-gen) emit --target apple --out-dir $(RULEDIR)" +
+          " --catalog $(location //bae-bridge:loc/catalog.toml)",
+    tools = ["//bae-loc:loc-gen"],
+)
+
+# BaeKit's resources, in the bundle that SwiftPM would name for the package
+# and target, which the app copies into Contents/Resources. A checkout that a
+# bridge script ran in holds its own Core.xcstrings, which the build leaves
+# out for the generated one.
+apple_resource_bundle(
+    name = "BaeKit_BaeKit",
+    bundle_name = "BaeKit_BaeKit",
+    resources = glob(
+        ["Sources/BaeKit/Resources/**"],
+        exclude = ["Sources/BaeKit/Resources/Core.xcstrings"],
+    ) + [":core_strings"],
+)
+
+# SwiftPM's accessor of a target's resource bundle (`Bundle.module`), which
+# SwiftPM generates for a target with resources.
+genrule(
+    name = "BaeKit_bundle_accessor",
+    outs = ["BaeKit_bundle_accessor.swift"],
+    cmd = """cat > $@ <<'SWIFT'
+import Foundation
+
+private final class BaeKitBundleFinder {}
+
+extension Foundation.Bundle {
+    /// The bundle of BaeKit's resources: in the app's Contents/Resources,
+    /// or beside the bundle that holds this code.
+    static let module: Bundle = {
+        let name = "BaeKit_BaeKit.bundle"
+        let candidates = [
+            Bundle.main.resourceURL,
+            Bundle(for: BaeKitBundleFinder.self).resourceURL,
+            Bundle.main.bundleURL,
+        ]
+        for candidate in candidates {
+            if let url = candidate?.appendingPathComponent(name),
+                let bundle = Bundle(url: url)
+            {
+                return bundle
+            }
+        }
+        fatalError("BaeKit's resource bundle \\(name) is missing")
+    }()
+}
+SWIFT
+""",
+)
+
+swift_library(
+    name = "BaeKit",
+    srcs = glob(
+        ["Sources/BaeKit/**/*.swift"],
+        exclude = ["Sources/BaeKit/Generated/**"],
+    ) + [
+        ":BaeKit_bundle_accessor",
+        ":theme_palette",
+    ],
+    copts = [
+        "-swift-version",
+        "6",
+        "-DSWIFT_PACKAGE",
+        "-DDEBUG",
+    ],
+    data = [":BaeKit_BaeKit"],
+    module_name = "BaeKit",
+    visibility = ["//visibility:public"],
+    deps = [
+        ":BaeBridge",
+        "@swiftpkg_sentry_cocoa//:Sentry",
+    ],
+)
+
+# The mapping from a scan's name to its picture, which the Mac and iPhone
+# tests share, and the silent audio that the iPhone's UI tests play.
+exports_files([
+    "UITestSupport/BoardScan.swift",
+    "UITestSupport/SilentCDAudio.swift",
+])
+
+# The package's files, by kind, that bae's checks read (bazel/check_srcs.bzl).
+check_srcs()

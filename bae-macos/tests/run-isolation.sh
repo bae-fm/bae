@@ -147,11 +147,7 @@ printf '%s\n' \
     '#!/usr/bin/env bash' \
     "printf '%s\\n' \"\$*\" >> '$binding_install_capture'" \
     > "$rust_fixture/bae-bridge/install-swift-bindings.sh"
-# run.sh links the checkout's build folders first; the fixture is no git
-# checkout, so it gets a no-op in place of scripts/build-layout.sh.
-printf '%s\n' '#!/usr/bin/env bash' 'exit 0' > "$rust_fixture/scripts/build-layout.sh"
 chmod +x \
-    "$rust_fixture/scripts/build-layout.sh" \
     "$rust_fixture/bae-macos/run.sh" \
     "$rust_fixture/bae-macos/prepare-build.sh" \
     "$rust_fixture/bae-macos/ensure-bridge.sh" \

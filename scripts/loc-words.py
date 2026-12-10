@@ -37,7 +37,7 @@ import sys
 import tomllib
 import xml.etree.ElementTree as ET
 
-ROOT = pathlib.Path(__file__).resolve().parent.parent
+ROOT = pathlib.Path(__file__).absolute().parent.parent
 MAC_CATALOG = ROOT / "bae-macos/bae/bae/Localizable.xcstrings"
 ANDROID_RES = ROOT / "bae-android/app/src/main/res"
 CORE_CATALOG = ROOT / "bae-bridge/loc/catalog.toml"

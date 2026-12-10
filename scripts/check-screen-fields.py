@@ -45,7 +45,7 @@ sys.dont_write_bytecode = True
 
 from source_tokens import bracket_pairs, tokenize  # noqa: E402
 
-REPO = Path(__file__).resolve().parent.parent
+REPO = Path(__file__).absolute().parent.parent
 LISTS = REPO / "screen-fields.toml"
 APPS = {"mac": "the Mac app", "ios": "the iOS app", "android": "the Android app"}
 

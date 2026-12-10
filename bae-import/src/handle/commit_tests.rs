@@ -127,7 +127,7 @@ impl Drop for OpensOnDrop {
 /// A folder of two real audio files under `root`, in `tmp`.
 fn audio_folder(tmp: &TestFolder, root: &Path, name: &str) {
     let folder = tmp.create_folder(root.join(name));
-    let fixtures = Path::new(env!("CARGO_MANIFEST_DIR")).join("tests/fixtures/flac");
+    let fixtures = bae_util::test_files::crate_folder().join("tests/fixtures/flac");
     for (index, fixture) in ["01 Test Track 1.flac", "02 Test Track 2.flac"].into_iter().enumerate()
     {
         tmp.copy_fixture(

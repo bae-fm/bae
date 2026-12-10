@@ -155,6 +155,9 @@ extension GridMotionChecks {
             heading: a.heading.flatMap { x in
                 b.heading.map { between(x, $0, share) }
             },
+            pinned: a.pinned.flatMap { x in
+                b.pinned.map { between(x, $0, share) }
+            },
             slots: slots,
             opacities: near.opacities,
             stack: near.stack

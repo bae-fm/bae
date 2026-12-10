@@ -6,57 +6,47 @@ so its tests never run and its code never fails a check: a test file whose
 declaration a rename dropped went unnoticed. Every tracked `.rs` file under a
 workspace crate's directory must be one `rust_modules` reaches from Cargo's
 targets.
+
+With --crate and the crate's targets, as each crate's Bazel check runs it, it
+reads that crate alone; with none, every workspace crate from cargo.
 """
 
 from __future__ import annotations
 
 import argparse
 import json
+import os
 import subprocess
 import sys
 from pathlib import Path
 
-from rust_modules import reached_files
+from rust_modules import listed_targets, normalized, reached_files, workspace_targets
+from source_tokens import listed_files
 
 
-def crate_directories(root: Path, names: list[str]) -> list[Path]:
-    """The directory of each workspace crate, or of the crates in `names` alone
-    when it is not empty."""
+def crate_directories(root: Path) -> list[Path]:
+    """The directory of each workspace crate."""
     metadata = json.loads(
         subprocess.run(
-            ["cargo", "metadata", "--no-deps", "--format-version", "1"],
+            [os.environ.get("CARGO", "cargo"), "metadata", "--no-deps", "--format-version", "1"],
             cwd=root,
             check=True,
             capture_output=True,
         ).stdout
     )
-    return [
-        Path(package["manifest_path"]).parent.resolve()
-        for package in metadata["packages"]
-        if not names or package["name"] in names
-    ]
+    return [normalized(Path(package["manifest_path"]).parent) for package in metadata["packages"]]
 
 
-def tracked_rust_files(root: Path) -> list[Path]:
-    listed = subprocess.run(
-        ["git", "ls-files", "-co", "--exclude-standard", "-z", "--", "*.rs"],
-        cwd=root,
-        check=True,
-        capture_output=True,
-    ).stdout.decode()
-    return [(root / name).resolve() for name in listed.split("\0") if name]
-
-
-def check(root: Path, names: list[str] | None = None) -> list[str]:
-    root = root.resolve()
-    crates = crate_directories(root, names or [])
-    reached = reached_files(root, set(crates) if names else None)
+def check(root: Path, crates: list[Path], targets: list[tuple[Path, bool]]) -> list[str]:
+    """Each Rust file of the tree in one of `crates` that no target of
+    `targets` reaches."""
+    root = normalized(root)
+    reached = reached_files(targets)
     return sorted(
-        str(path.relative_to(root))
-        for path in tracked_rust_files(root)
-        if path.is_file()
-        and path not in reached
-        and any(path.is_relative_to(crate) for crate in crates)
+        name
+        for name in listed_files(root, "*.rs")
+        if normalized(root / name) not in reached
+        and any(normalized(root / name).is_relative_to(crate) for crate in crates)
     )
 
 
@@ -65,18 +55,26 @@ def main() -> int:
     parser.add_argument(
         "--root",
         type=Path,
-        default=Path(__file__).resolve().parent.parent,
+        default=Path(__file__).absolute().parent.parent,
         help="repository root",
     )
     parser.add_argument(
-        "-p",
-        dest="crates",
-        action="append",
-        default=[],
-        help="a workspace crate to check; every crate when none is named",
+        "--crate",
+        help="the one crate to check, by its folder; every workspace crate, from cargo, when none",
+    )
+    parser.add_argument("--target", action="append", default=[], help="a target's root file that ships")
+    parser.add_argument(
+        "--test-target", action="append", default=[], help="a test, bench or example target's root file"
     )
     args = parser.parse_args()
-    violations = check(args.root, args.crates)
+    root = normalized(args.root)
+    if args.crate:
+        crates = [root / args.crate]
+        targets = listed_targets(root, args.target, args.test_target)
+    else:
+        crates = crate_directories(root)
+        targets = workspace_targets(root)
+    violations = check(root, crates, targets)
     for violation in violations:
         print(f"{violation}: no target compiles it")
     if violations:

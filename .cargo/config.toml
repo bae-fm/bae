@@ -4,9 +4,8 @@ rustc-wrapper = "sccache"
 [env]
 # FFmpeg comes exclusively from the bae-ffmpeg fork's prebuilt dist, never from a
 # system/Homebrew install -- local dev links the same artifacts CI and release
-# do. scripts/setup-ffmpeg.sh populates bae-ffmpeg/dist; on a machine with the
-# builds tool, scripts/prepare-ffmpeg.sh runs it before every cargo command and
-# links bae-ffmpeg to the folder of the pinned release. PKG_CONFIG_PATH is
+# do. scripts/setup-ffmpeg.sh populates bae-ffmpeg/dist; scripts/prepare-ffmpeg.sh
+# runs it and links bae-ffmpeg to the folder of the pinned release. PKG_CONFIG_PATH is
 # deliberately not set: with FFMPEG_DIR set, ffmpeg-sys-next never runs
 # pkg-config, and a path here is an absolute, per-checkout value that crates
 # recording PKG_CONFIG_PATH as a rebuild trigger (aws-lc-sys) would recompile

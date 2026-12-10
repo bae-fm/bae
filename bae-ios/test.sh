@@ -102,7 +102,6 @@ if [[ "$ACTION" != build-for-testing && "$ON_MAC" == false && -z "${BUILDS_SIMUL
 fi
 
 cd "$(dirname "$0")/.."
-./scripts/build-layout.sh
 source scripts/xcode-trees.sh
 source scripts/token.sh
 

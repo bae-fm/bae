@@ -201,10 +201,8 @@ fn candidate(
 ) -> ScanItem {
     let folder = root.join(name);
     files.copy_fixture(
-        concat!(
-            env!("CARGO_MANIFEST_DIR"),
-            "/../bae-import/tests/fixtures/flac/01 Test Track 1.flac"
-        ),
+        bae_util::test_files::repo_root()
+            .join("bae-import/tests/fixtures/flac/01 Test Track 1.flac"),
         folder.join("01.flac"),
     );
     let mut found = Vec::new();

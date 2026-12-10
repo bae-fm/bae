@@ -1,0 +1,25 @@
+diff --git a/apple/testing/default_runner/macos_test_runner.template.sh b/apple/testing/default_runner/macos_test_runner.template.sh
+index 2cf1c0a..19c56e1 100644
+--- a/apple/testing/default_runner/macos_test_runner.template.sh
++++ b/apple/testing/default_runner/macos_test_runner.template.sh
+@@ -222,6 +222,7 @@ declare -r sed_delim=$'\001'
+ # Replace the substitution values into the xctestrun file.
+ /usr/bin/sed \
+   -e "s${sed_delim}BAZEL_TEST_BUNDLE_PATH${sed_delim}$XCTESTRUN_TEST_BUNDLE_PATH${sed_delim}g" \
++  -e "s${sed_delim}BAZEL_PRODUCT_MODULE_NAME${sed_delim}$TEST_BUNDLE_NAME${sed_delim}g" \
+   -e "s${sed_delim}BAZEL_TEST_HOST_BASED${sed_delim}$XCTESTRUN_TEST_HOST_BASED${sed_delim}g" \
+   -e "s${sed_delim}BAZEL_TEST_HOST_BINARY${sed_delim}$XCTESTRUN_TEST_HOST_BINARY${sed_delim}g" \
+   -e "s${sed_delim}BAZEL_TEST_HOST_PATH${sed_delim}$XCTESTRUN_TEST_HOST_PATH${sed_delim}g" \
+diff --git a/apple/testing/default_runner/macos_test_runner.template.xctestrun b/apple/testing/default_runner/macos_test_runner.template.xctestrun
+index 71eb3aa..75cbc91 100644
+--- a/apple/testing/default_runner/macos_test_runner.template.xctestrun
++++ b/apple/testing/default_runner/macos_test_runner.template.xctestrun
+@@ -6,6 +6,8 @@
+ 	<dict>
+ 		<key>IsAppHostedTestBundle</key>
+ 		<BAZEL_TEST_HOST_BASED/>
++		<key>ProductModuleName</key>
++		<string>BAZEL_PRODUCT_MODULE_NAME</string>
+ 		<key>TestBundlePath</key>
+ 		<string>BAZEL_TEST_BUNDLE_PATH</string>
+ 		<key>TestHostPath</key>

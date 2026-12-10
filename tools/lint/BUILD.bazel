@@ -1,0 +1,97 @@
+# The lints of bae's Swift and Kotlin, which `bazel test --config=check` runs
+# (defs.bzl): each runs over the folders of the files it reads.
+
+load("@rules_shell//shell:sh_binary.bzl", "sh_binary")
+load("//bazel:check_srcs.bzl", "check_srcs")
+load(":defs.bzl", "lint_test")
+
+exports_files(["defs.bzl"])
+
+sh_binary(
+    name = "report",
+    srcs = ["report.sh"],
+)
+
+sh_binary(
+    name = "detekt_passes",
+    srcs = ["detekt.sh"],
+)
+
+lint_test(
+    name = "swiftlint",
+    srcs = ["//bazel/srcs:swift"],
+    data = ["//:.swiftlint.yml"],
+    mnemonic = "SwiftLint",
+    suffixes = [".swift"],
+    tags = ["check"],
+    tool = "@swiftlint//:swiftlint",
+    tool_args = [
+        "lint",
+        "--quiet",
+        "--strict",
+        "--no-cache",
+        "--config",
+        ".swiftlint.yml",
+    ],
+)
+
+lint_test(
+    name = "swift_format_lint",
+    srcs = ["//bazel/srcs:swift"],
+    data = ["//bazel/srcs:swift_format"],
+    mnemonic = "SwiftFormatLint",
+    suffixes = [".swift"],
+    tags = ["check"],
+    tool = "//tools/format:swift-format",
+    tool_args = [
+        "lint",
+        "-s",
+    ],
+)
+
+lint_test(
+    name = "ktlint",
+    srcs = ["//bazel/srcs:kt"],
+    data = [
+        "//bazel/srcs:editorconfig",
+        "@ktlint//file",
+        "@remotejdk17_macos_aarch64//:jdk",
+    ],
+    mnemonic = "Ktlint",
+    prefixes = ["bae-android/"],
+    suffixes = [".kt"],
+    tags = ["check"],
+    tool = "@remotejdk17_macos_aarch64//:bin/java",
+    tool_args = [
+        "-jar",
+        "$(location @ktlint//file)",
+    ],
+)
+
+lint_test(
+    name = "detekt",
+    srcs = ["//bazel/srcs:kt"],
+    data = [
+        "//bazel/srcs:yml",
+        "@android_platform//:android.jar",
+        "@detekt//file",
+        "@remotejdk17_macos_aarch64//:bin/java",
+        "@remotejdk17_macos_aarch64//:jdk",
+    ],
+    mnemonic = "Detekt",
+    prefixes = [
+        "bae-android/app/src/main/java/",
+        "bae-android/fastvalues/src/main/java/",
+        "bae-android/screensubscription/src/main/java/",
+    ],
+    suffixes = [".kt"],
+    tags = ["check"],
+    tool = ":detekt_passes",
+    tool_args = [
+        "$(location @remotejdk17_macos_aarch64//:bin/java)",
+        "$(location @detekt//file)",
+        "$(location @android_platform//:android.jar)",
+    ],
+)
+
+check_srcs()

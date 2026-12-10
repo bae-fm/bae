@@ -9,6 +9,8 @@ files a check reads.
 
 from __future__ import annotations
 
+import fnmatch
+import os
 import re
 import subprocess
 from dataclasses import dataclass
@@ -373,12 +375,34 @@ def bracket_pairs(tokens: list[Token]) -> dict[int, int]:
 
 
 def listed_files(root: Path, *pathspecs: str) -> list[str]:
-    """The files git tracks under `root`, or would track, as repo-relative
-    names in sorted order: those `pathspecs` select, or every one."""
-    listed = subprocess.run(
-        ["git", "ls-files", "-co", "--exclude-standard", "-z", "--", *pathspecs],
-        cwd=root,
-        check=True,
-        capture_output=True,
-    ).stdout.decode()
-    return sorted(name for name in listed.split("\0") if name)
+    """The files of the tree at `root`, as repo-relative names in sorted
+    order: those `pathspecs` select (git's pathspecs: a glob, whose `*`
+    matches a `/` too, or a file or folder), or every one.
+
+    In a git checkout, the tree is the files git tracks or would track. Under
+    `root` with no `.git`, such as a Bazel test's runfiles, which hold exactly
+    the check's inputs, it is every file."""
+    if (root / ".git").exists():
+        listed = subprocess.run(
+            ["git", "ls-files", "-co", "--exclude-standard", "-z", "--", *pathspecs],
+            cwd=root,
+            check=True,
+            capture_output=True,
+        ).stdout.decode()
+        return sorted(name for name in listed.split("\0") if name)
+    names = []
+    for directory, _, files in os.walk(root, followlinks=True):
+        for file in files:
+            name = (Path(directory) / file).relative_to(root).as_posix()
+            if not pathspecs or any(selects(spec, name) for spec in pathspecs):
+                names.append(name)
+    return sorted(names)
+
+
+def selects(pathspec: str, name: str) -> bool:
+    """Whether git's `pathspec` selects the file `name`: a glob matches the
+    whole name, and a path without one names a file or a folder."""
+    if any(char in pathspec for char in "*?["):
+        return fnmatch.fnmatchcase(name, pathspec)
+    folder = pathspec.rstrip("/")
+    return name == folder or name.startswith(folder + "/")

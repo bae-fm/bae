@@ -4,14 +4,17 @@ that parse, and on each with a missing parenthesis."""
 
 from __future__ import annotations
 
+import os
 import subprocess
 import tempfile
 import unittest
 from pathlib import Path
 
 
-ROOT = Path(__file__).resolve().parents[2]
+ROOT = Path(__file__).absolute().parents[2]
 CHECK = ROOT / "scripts" / "check-design-scripts.mjs"
+# Bazel passes its pinned Node by its path from the top of the runfiles.
+NODE = str(ROOT / os.environ["NODE"]) if "NODE" in os.environ else "node"
 
 BOARD = """<!doctype html>
 <x-dc></x-dc>
@@ -41,7 +44,7 @@ class DesignScriptTests(unittest.TestCase):
                 path.parent.mkdir(parents=True, exist_ok=True)
                 path.write_text(text)
             return subprocess.run(
-                ["node", str(CHECK), *files],
+                [NODE, str(CHECK), *files],
                 cwd=root,
                 capture_output=True,
                 text=True,

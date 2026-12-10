@@ -127,7 +127,9 @@ fn log_crate_level_after_install(
     let printed = String::from_utf8(output.stdout).expect("the child prints UTF-8");
     printed
         .lines()
-        .find_map(|line| line.strip_prefix("log crate max level: "))
+        // With one test thread, libtest prints the test's name on the same
+        // line before the test's own output.
+        .find_map(|line| line.split_once("log crate max level: ").map(|(_, level)| level))
         .unwrap_or_else(|| panic!("the child reports the level, got: {printed}"))
         .to_string()
 }

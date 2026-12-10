@@ -5,7 +5,7 @@ import importlib.util
 import unittest
 from pathlib import Path
 
-CHECK = Path(__file__).resolve().parent.parent / "loc-words.py"
+CHECK = Path(__file__).absolute().parent.parent / "loc-words.py"
 spec = importlib.util.spec_from_file_location("loc_words", CHECK)
 check = importlib.util.module_from_spec(spec)
 spec.loader.exec_module(check)

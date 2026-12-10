@@ -1,0 +1,161 @@
+# Written by tools/bazel-gen/gen.py from the Cargo manifests; do not edit.
+
+load("//bazel:check_srcs.bzl", "check_srcs")
+load("@rules_rust//cargo:defs.bzl", "extract_cargo_lints")
+load("@rules_rust//rust:defs.bzl", "rust_library", "rust_test")
+
+package(default_visibility = ["//visibility:public"])
+
+filegroup(
+    name = "schema_files",
+    srcs = glob(["schema.toml", "**/*.sql"], allow_empty = True),
+)
+
+extract_cargo_lints(
+    name = "lints",
+    manifest = "Cargo.toml",
+    workspace = "//:Cargo.toml",
+)
+
+filegroup(
+    name = "files",
+    srcs = glob(["**"], exclude = ["BUILD.bazel"]),
+)
+
+rust_library(
+    name = "bae-audio-http",
+    crate_name = "bae_audio_http",
+    srcs = glob(["src/**/*.rs"]),
+    crate_root = "src/lib.rs",
+    edition = "2021",
+    version = "0.0.0-dev",
+    compile_data = glob(["**"], exclude = ["BUILD.bazel", "**/*.rs"]),
+    rustc_env = {"CARGO_PKG_NAME": "bae-audio-http"},
+    rustc_flags = select({
+        "//bazel/config:dev": [],
+        "//bazel/config:macos": [],
+        "//bazel/config:ios": [],
+        "//bazel/config:android": [],
+        "//bazel/config:phone_host": [
+            "--cfg",
+            "bae_phone",
+        ],
+        "//bazel/config:app_lint": [],
+        "//conditions:default": [],
+    }),
+    crate_features = [],
+    deps = select({
+        "//bazel/config:dev": [
+            "//bae-audio:bae-audio",
+            "//bae-diagnostics:bae-diagnostics",
+            "//bae-track-audio:bae-track-audio",
+            "//bae-types:bae-types",
+            "//bae-util:bae-util",
+            "@crates//:axum-0.8.9",
+            "@crates//:bytes-1.12.1",
+            "@crates//:thiserror-2.0.21",
+            "@crates//:tokio-1.53.3",
+            "@crates//:tokio-stream-0.1.18",
+            "@crates//:tracing-0.1.44",
+        ],
+        "//bazel/config:macos": [
+            "//bae-audio:bae-audio",
+            "//bae-diagnostics:bae-diagnostics",
+            "//bae-track-audio:bae-track-audio",
+            "//bae-types:bae-types",
+            "//bae-util:bae-util",
+            "@crates_bridge//:axum-0.8.9",
+            "@crates_bridge//:bytes-1.12.1",
+            "@crates_bridge//:thiserror-2.0.21",
+            "@crates_bridge//:tokio-1.53.3",
+            "@crates_bridge//:tokio-stream-0.1.18",
+            "@crates_bridge//:tracing-0.1.44",
+        ],
+        "//bazel/config:ios": [
+            "//bae-audio:bae-audio",
+            "//bae-diagnostics:bae-diagnostics",
+            "//bae-track-audio:bae-track-audio",
+            "//bae-types:bae-types",
+            "//bae-util:bae-util",
+            "@crates_bridge//:axum-0.8.9",
+            "@crates_bridge//:bytes-1.12.1",
+            "@crates_bridge//:thiserror-2.0.21",
+            "@crates_bridge//:tokio-1.53.3",
+            "@crates_bridge//:tokio-stream-0.1.18",
+            "@crates_bridge//:tracing-0.1.44",
+        ],
+        "//bazel/config:android": [
+            "//bae-audio:bae-audio",
+            "//bae-diagnostics:bae-diagnostics",
+            "//bae-track-audio:bae-track-audio",
+            "//bae-types:bae-types",
+            "//bae-util:bae-util",
+            "@crates_bridge//:axum-0.8.9",
+            "@crates_bridge//:bytes-1.12.1",
+            "@crates_bridge//:thiserror-2.0.21",
+            "@crates_bridge//:tokio-1.53.3",
+            "@crates_bridge//:tokio-stream-0.1.18",
+            "@crates_bridge//:tracing-0.1.44",
+        ],
+        "//bazel/config:phone_host": [
+            "//bae-audio:bae-audio",
+            "//bae-diagnostics:bae-diagnostics",
+            "//bae-track-audio:bae-track-audio",
+            "//bae-types:bae-types",
+            "//bae-util:bae-util",
+            "@crates_bridge//:axum-0.8.9",
+            "@crates_bridge//:bytes-1.12.1",
+            "@crates_bridge//:thiserror-2.0.21",
+            "@crates_bridge//:tokio-1.53.3",
+            "@crates_bridge//:tokio-stream-0.1.18",
+            "@crates_bridge//:tracing-0.1.44",
+        ],
+        "//bazel/config:app_lint": [
+            "//bae-audio:bae-audio",
+            "//bae-diagnostics:bae-diagnostics",
+            "//bae-track-audio:bae-track-audio",
+            "//bae-types:bae-types",
+            "//bae-util:bae-util",
+            "@crates//:axum-0.8.9",
+            "@crates//:bytes-1.12.1",
+            "@crates//:thiserror-2.0.21",
+            "@crates//:tokio-1.53.3",
+            "@crates//:tokio-stream-0.1.18",
+            "@crates//:tracing-0.1.44",
+        ],
+        "//conditions:default": [],
+    }),
+    proc_macro_deps = [],
+    aliases = {},
+    lint_config = ":lints",
+)
+
+rust_test(
+    name = "unit_tests",
+    crate = ":bae-audio-http",
+    deps = [
+        "//bae-diagnostics:bae-diagnostics",
+        "@crates//:tokio-1.53.3",
+    ],
+    proc_macro_deps = [],
+    aliases = {},
+    data = [
+        "//bae-audio-http:files",
+        "//bae-audio:files",
+        "//bae-diagnostics:files",
+        "//bae-track-audio:files",
+        "//bae-types:files",
+        "//bae-util:files",
+        "@bae_ffmpeg//:all",
+        "@bae_libvips//:all",
+    ],
+    rustc_flags = ["-Clink-arg=-Wl,-rpath,@loader_path/unit_tests.runfiles/+native_dists+ffmpeg_macos/lib", "-Clink-arg=-Wl,-rpath,@loader_path/unit_tests.runfiles/+native_dists+libvips_macos/lib"],
+    lint_config = ":lints",
+    target_compatible_with = select({
+        "//bazel/config:dev": [],
+        "//conditions:default": ["@platforms//:incompatible"],
+    }),
+)
+
+# The package's files, by kind, that bae's checks read (bazel/check_srcs.bzl).
+check_srcs()

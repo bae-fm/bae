@@ -11,7 +11,7 @@ import tempfile
 import unittest
 from pathlib import Path
 
-ROOT = Path(__file__).resolve().parents[2]
+ROOT = Path(__file__).absolute().parents[2]
 MODULE_PATH = ROOT / "scripts" / "check-system-text-colours.py"
 sys.path.insert(0, str(MODULE_PATH.parent))
 SPEC = importlib.util.spec_from_file_location("check_system_text_colours", MODULE_PATH)
@@ -34,9 +34,6 @@ class SystemTextColourTests(unittest.TestCase):
                 path.parent.mkdir(parents=True, exist_ok=True)
                 path.write_text(text)
             return CHECK.check(root)
-
-    def test_production_tree_passes(self) -> None:
-        self.assertEqual(CHECK.check(ROOT), [])
 
     def test_refuses_each_shape(self) -> None:
         for source in [

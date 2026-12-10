@@ -1,0 +1,22 @@
+--- a/apple/testing/default_runner/macos_test_runner.template.sh
++++ b/apple/testing/default_runner/macos_test_runner.template.sh
+@@ -211,13 +211,18 @@
+   saved_IFS=$IFS
+   IFS=","
+   for cmd_line_arg in ${command_line_args[@]}; do
+-    xctestrun_cmd_line_args_section+="      <string>$cmd_line_arg</string>\n"
++    xctestrun_cmd_line_args_section+="      <string>$(escape "$cmd_line_arg")</string>\n"
+   done
+   IFS=$saved_IFS
+   xctestrun_cmd_line_args_section="    <key>CommandLineArguments</key>\n    <array>$xctestrun_cmd_line_args_section    </array>"
+ fi
+ 
+ declare -r sed_delim=$'\001'
++
++# sed reads & in a replacement as the text it matched, so the escaped values'
++# entities (&lt;) need it escaped.
++XCTESTRUN_ENV=${XCTESTRUN_ENV//&/\\&}
++xctestrun_cmd_line_args_section=${xctestrun_cmd_line_args_section//&/\\&}
+ 
+ # Replace the substitution values into the xctestrun file.
+ /usr/bin/sed \

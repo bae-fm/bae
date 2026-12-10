@@ -9,7 +9,7 @@ import tempfile
 import unittest
 from pathlib import Path
 
-CHECK = Path(__file__).resolve().parent.parent / "xcresult-tests-ran.py"
+CHECK = Path(__file__).absolute().parent.parent / "xcresult-tests-ran.py"
 BUNDLE = "test://com.apple.xcode/bae/baeTests"
 
 

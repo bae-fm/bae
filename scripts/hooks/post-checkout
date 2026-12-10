@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # post-checkout: fires after `git checkout` and `git worktree add`.
-# On new-worktree creation, run per-worktree setup: build output links, the
-# project instruction symlinks, the git merge drivers, xcconfigs and Android
+# On new-worktree creation, run per-worktree setup: the project instruction
+# symlinks, the git merge drivers, xcconfigs and Android
 # local.properties. It builds nothing: the first build in the worktree fills
 # its build folders. Skip on normal branch checkouts.
 
@@ -18,9 +18,6 @@ fi
 
 worktree_root="$(git rev-parse --show-toplevel)"
 cd "$worktree_root"
-
-# Link the build output paths before anything below builds into them.
-./scripts/build-layout.sh
 
 # Merge drivers (string catalogs merge by key); the config is shared by every
 # worktree of the repo, so this is idempotent.

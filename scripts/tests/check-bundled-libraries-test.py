@@ -10,7 +10,7 @@ import unittest
 import zipfile
 from pathlib import Path
 
-CHECK = Path(__file__).resolve().parent.parent / "check-bundled-libraries.py"
+CHECK = Path(__file__).absolute().parent.parent / "check-bundled-libraries.py"
 
 MH_EXECUTE, MH_DYLIB = 2, 6
 LC_LOAD_DYLIB, LC_RPATH = 0xC, 0x8000001C

@@ -393,7 +393,7 @@ pub(super) async fn unscanned_candidate(
     let root = tmp.path().join("watched");
     let folder = root.join(folder_name);
     tmp.create_folder(&folder);
-    let fixtures = Path::new(env!("CARGO_MANIFEST_DIR")).join("tests/fixtures/flac");
+    let fixtures = bae_util::test_files::crate_folder().join("tests/fixtures/flac");
     let mut files = Vec::new();
     for (index, name) in ["01 Test Track 1.flac", "02 Test Track 2.flac"].into_iter().enumerate() {
         let relative_path = format!("{:02} Track.flac", index + 1);

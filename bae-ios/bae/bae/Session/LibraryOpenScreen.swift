@@ -23,35 +23,36 @@ struct LibraryOpenScreen: View {
     private var sheetEnvironment
 
     var body: some View {
-        sheetEnvironment.libraryOpen(service: service, playbackScreens: playbackScreens).install(
-            NavigationStack(path: $path) {
-                IosLibraryScreenContainer(browse: browse)
-                    .navigationDestination(for: LibraryRoute.self) { route in
-                        destination(route)
-                    }
-            }
-            .readsPeople(while: path)
-            .castCodeSheet(shown: !playbackScreens.isFullPlayerOpen)
-            .accessibilityHidden(playbackScreens.isFullPlayerOpen)
-            .overlay {
-                if playbackScreens.isFullPlayerOpen {
-                    IosFullPlayerContainer()
-                        .transition(.move(edge: .bottom))
+        sheetEnvironment.libraryOpen(service: service, playbackScreens: playbackScreens)
+            .install(
+                NavigationStack(path: $path) {
+                    IosLibraryScreenContainer(browse: browse)
+                        .navigationDestination(for: LibraryRoute.self) { route in
+                            destination(route)
+                        }
                 }
-            }
-            .countedAnimation(
-                animatesFullPlayer ? .snappy : nil,
-                value: playbackScreens.isFullPlayerOpen
+                .readsPeople(while: path)
+                .castCodeSheet(shown: !playbackScreens.isFullPlayerOpen)
+                .accessibilityHidden(playbackScreens.isFullPlayerOpen)
+                .overlay {
+                    if playbackScreens.isFullPlayerOpen {
+                        IosFullPlayerContainer()
+                            .transition(.move(edge: .bottom))
+                    }
+                }
+                .countedAnimation(
+                    animatesFullPlayer ? .snappy : nil,
+                    value: playbackScreens.isFullPlayerOpen
+                )
+                .overlay {
+                    IosSidePauseContainer()
+                    CastRefusalAlertContainer()
+                    PlayFailureAlertContainer()
+                    SessionAlertContainer()
+                }
+                .environment(\.openLibraryRoute, { path.append($0) })
             )
-            .overlay {
-                IosSidePauseContainer()
-                CastRefusalAlertContainer()
-                PlayFailureAlertContainer()
-                SessionAlertContainer()
-            }
-            .environment(\.openLibraryRoute, { path.append($0) })
-        )
-        .countsLayout(countsBody)
+            .countsLayout(countsBody)
     }
 
     @ViewBuilder

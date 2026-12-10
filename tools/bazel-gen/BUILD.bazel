@@ -1,0 +1,63 @@
+load("@rules_python//python:defs.bzl", "py_binary", "py_library", "py_test")
+load("//bazel:check_srcs.bzl", "check_srcs")
+
+CARGO = "@rules_rust//rust/toolchain:current_cargo_files"
+
+RUSTC = "@rules_rust//rust/toolchain:current_rustc_files"
+
+# The generator's modules, which the binary and the test both run, so only
+# this target compiles them.
+py_library(
+    name = "gen_modules",
+    srcs = [
+        "cargo_resolution.py",
+        "gen.py",
+    ],
+    imports = ["."],
+)
+
+# The generator of the Rust crates' BUILD files, the crate universes and the
+# list of packages (gen.py), which `bazel run //:format` runs.
+py_binary(
+    name = "gen",
+    main_module = "gen",
+    deps = [":gen_modules"],
+    visibility = ["//:__pkg__"],
+)
+
+# The check that the generated files match the Cargo manifests. cargo reads the crates' sources from the registry of the machine's
+# cargo home (--offline), which Bazel cannot hash, so the test runs on this
+# machine.
+py_test(
+    name = "bazel_files",
+    # The files that come from cargo's resolution. Every Bazel command checks
+    # the list of packages and their kinds of file as it loads them.
+    args = [
+        "--cargo",
+        "--check",
+    ],
+    data = [
+        "//bazel/srcs:bazel",
+        "//bazel/srcs:json",
+        "//bazel/srcs:lock",
+        "//bazel/srcs:rs",
+        "//bazel/srcs:toml",
+        CARGO,
+        RUSTC,
+    ],
+    env = {
+        "CARGO": "$(rootpath %s)" % CARGO,
+        "RUSTC": "$(rootpath %s)" % RUSTC,
+        # .cargo/config.toml's sccache, which the test's PATH lacks.
+        "RUSTC_WRAPPER": "",
+    },
+    env_inherit = ["HOME"],
+    main_module = "gen",
+    deps = [":gen_modules"],
+    tags = [
+        "check",
+        "local",
+    ],
+)
+
+check_srcs()

@@ -1,0 +1,22 @@
+#!/bin/sh
+# The commit checks that no Bazel target can be. `builds checks run` runs this
+# after Bazel's checks of the staged files (`builds help`, COMMIT CHECKS), with
+# the hook's environment, so git reads the index the commit uses.
+#
+# - screen-fields-kept compares screen-fields.toml in the index with HEAD's: a
+#   comparison of two commits, which a test of one tree cannot make.
+# - ownership runs coven's structural checker at the revision that
+#   scripts/owner-construction-check.sh pins. That checker's crate is a binary
+#   alone, so bae's crate_universe cannot build it; it becomes a test tagged
+#   `check` once bae takes coven as a Bazel module at that revision.
+set -u
+
+staged=$(git diff --cached --name-only --no-renames)
+status=0
+if printf '%s\n' "$staged" | grep -qx 'screen-fields.toml'; then
+    python3 scripts/check-screen-fields.py kept || status=1
+fi
+if printf '%s\n' "$staged" | grep -qE '\.(rs|sql)$|(^|/)Cargo\.(toml|lock)$|^owner-construction-check\.toml$|^scripts/owner-construction-check\.sh$'; then
+    scripts/owner-construction-check.sh || status=1
+fi
+exit "$status"

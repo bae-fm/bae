@@ -59,39 +59,55 @@ pub async fn open_async_in(
     place.open_async(path).await
 }
 
-/// The repo's top folder, from the `CARGO_MANIFEST_DIR` that cargo and
-/// nextest set for each test and bench they run: the running crate's folder,
-/// which is a top folder of the repo, as every crate of the workspace is. Read
-/// at run time, not compiled in with `env!`, so a crate compiled in one
-/// checkout holds no checkout's path and the compile cache shares it between
-/// checkouts. Panics when cargo did not start the test.
-pub fn repo_root() -> PathBuf {
+/// The running test's crate folder, from the `CARGO_MANIFEST_DIR` that cargo,
+/// nextest and Bazel set for each test and bench they run. Read at run time,
+/// not compiled in with `env!`, so a crate compiled in one checkout holds no
+/// checkout's path and the compile cache shares it between checkouts. Bazel
+/// names the folder relative to the test's runfiles, where the test starts, so
+/// a relative folder is taken from the working folder. Panics when no runner
+/// set it.
+pub fn crate_folder() -> PathBuf {
     let crate_folder = std::env::var_os("CARGO_MANIFEST_DIR")
-        .expect("cargo sets CARGO_MANIFEST_DIR for the tests and benches it runs");
-    PathBuf::from(crate_folder)
-        .parent()
-        .expect("a crate's folder is in the repo's top folder")
-        .to_path_buf()
+        .expect("cargo and Bazel set CARGO_MANIFEST_DIR for the tests and benches they run");
+    std::env::current_dir().expect("a test has a working folder").join(crate_folder)
 }
 
-/// The resolved path of `path`, a file or folder committed to the repo. Panics
-/// naming the path, and how to get it back, when the checkout lacks it, and
-/// panics when `path` is outside the repo.
+/// The repo's top folder: the folder of [`crate_folder`], since every crate of
+/// the workspace is a top folder of the repo.
+pub fn repo_root() -> PathBuf {
+    crate_folder().parent().expect("a crate's folder is in the repo's top folder").to_path_buf()
+}
+
+/// `path`, a file or folder committed to the repo, made absolute with its `.`
+/// and `..` parts resolved by name. Panics naming the path, and how to get it
+/// back, when the checkout lacks it, and panics when `path` is outside the
+/// repo. Links are not followed: Bazel gives a test the repo's files as links
+/// in its runfiles.
 #[expect(
     clippy::disallowed_methods,
     reason = "file system: a test reads the fixture files committed to the repo, which no library holds"
 )]
 fn committed_path(path: &Path) -> PathBuf {
-    let repo = std::fs::canonicalize(repo_root()).expect("the repo's folder resolves");
-    let resolved = std::fs::canonicalize(path).unwrap_or_else(|error| {
+    let absolute = std::env::current_dir().expect("a test has a working folder").join(path);
+    let mut resolved = PathBuf::new();
+    for component in absolute.components() {
+        match component {
+            Component::CurDir => {}
+            Component::ParentDir => {
+                resolved.pop();
+            }
+            other => resolved.push(other),
+        }
+    }
+    assert!(resolved.starts_with(repo_root()), "{} is not in the repo", path.display());
+    if !resolved.exists() {
         panic!(
-            "test fixture {} could not be found ({error}); it is committed, so \
-             restore it with `git checkout -- {}`",
+            "test fixture {} could not be found; it is committed, so restore it with \
+             `git checkout -- {}`",
             path.display(),
             path.display()
-        )
-    });
-    assert!(resolved.starts_with(&repo), "{} is not in the repo", path.display());
+        );
+    }
     resolved
 }
 

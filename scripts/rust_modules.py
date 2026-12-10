@@ -11,6 +11,7 @@ when the code that declares or includes it does; within a file, code under a
 from __future__ import annotations
 
 import json
+import os
 import subprocess
 from dataclasses import dataclass
 from pathlib import Path
@@ -234,13 +235,24 @@ def module_file(declaring: Path, owns_directory: bool, declaration: ModDeclarati
     raise ValueError(f"{declaring}: no file for mod {declaration.name}")
 
 
-def workspace_targets(root: Path, crates: set[Path] | None = None) -> list[tuple[Path, bool]]:
+def listed_targets(root: Path, ships: list[str], tests: list[str]) -> list[tuple[Path, bool]]:
+    """The targets whose root files, relative to `root`, are `ships` (code
+    that ships) and `tests` (a test, a bench or an example)."""
+    return [(root / path, False) for path in ships] + [(root / path, True) for path in tests]
+
+
+def normalized(path: Path) -> Path:
+    """`path` made absolute with its `..` and `.` parts removed. Symbolic
+    links stay: a Bazel test's runfiles link to the files they hold."""
+    return Path(os.path.normpath(path.absolute()))
+
+
+def workspace_targets(root: Path) -> list[tuple[Path, bool]]:
     """Every workspace target's root file, and whether it is a test, a bench
-    or an example: code that never ships. `crates`, the resolved directories
-    of some workspace crates, limits it to their targets."""
+    or an example: code that never ships."""
     metadata = json.loads(
         subprocess.run(
-            ["cargo", "metadata", "--no-deps", "--format-version", "1"],
+            [os.environ.get("CARGO", "cargo"), "metadata", "--no-deps", "--format-version", "1"],
             cwd=root,
             check=True,
             capture_output=True,
@@ -248,8 +260,6 @@ def workspace_targets(root: Path, crates: set[Path] | None = None) -> list[tuple
     )
     targets = []
     for package in metadata["packages"]:
-        if crates is not None and Path(package["manifest_path"]).parent.resolve() not in crates:
-            continue
         for target in package["targets"]:
             test = any(kind in ("test", "bench", "example") for kind in target["kind"])
             targets.append((Path(target["src_path"]), test))
@@ -273,19 +283,18 @@ class ReachedFile:
         )
 
 
-def reached_files(root: Path, crates: set[Path] | None = None) -> dict[Path, ReachedFile]:
-    """Every file the workspace's targets compile (those of `crates`, the
-    resolved directories of some workspace crates, when given: a crate's
-    modules are files of its own directory), by its resolved path: test
-    code throughout when any test code declares or includes it. A target's
-    root owns its directory, as a mod.rs does. An included file is read as
-    its own: it may declare no module, whose file would depend on the file
-    including it."""
+def reached_files(targets: list[tuple[Path, bool]]) -> dict[Path, ReachedFile]:
+    """Every file that `targets` compile, each a target's root file and
+    whether the target is a test, a bench or an example, by its normalized
+    path: test code throughout when any test code declares or includes it. A
+    target's root owns its directory, as a mod.rs does. An included file is
+    read as its own: it may declare no module, whose file would depend on the
+    file including it."""
     reached: dict[Path, ReachedFile] = {}
-    pending = [(path, True, test, False) for path, test in workspace_targets(root, crates)]
+    pending = [(path, True, test, False) for path, test in targets]
     while pending:
         path, owns_directory, test, included = pending.pop()
-        path = path.resolve()
+        path = normalized(path)
         if path in reached and (reached[path].test or not test):
             continue
         tokens = tokenize(path.read_text(), "rust")

@@ -1,0 +1,129 @@
+load("@rules_apple//apple:ios.bzl", "ios_xctestrun_runner")
+load("@rules_cc//cc:cc_library.bzl", "cc_library")
+load("@rules_shell//shell:sh_binary.bzl", "sh_binary")
+load("@rules_swift//swift:swift.bzl", "swift_interop_hint")
+load("//bazel:check_srcs.bzl", "check_srcs")
+load(":mac_runner.bzl", "mac_runner")
+
+exports_files([
+    "ShotsHost-Info.plist",
+    "mac-runner-header.sh",
+])
+
+config_setting(
+    name = "simulator",
+    constraint_values = [
+        "@platforms//os:ios",
+        "@apple_support//constraints:simulator",
+    ],
+)
+
+# The iOS bridge that BaeKit's BaeBridge selects for iOS: its Swift bindings,
+# installed as bae-bridge/install-swift-bindings.sh installs them, and its C
+# module over the simulator's or the device's library.
+genrule(
+    name = "bindings",
+    srcs = ["//bazel/bridge:ios/bae_bridge.swift"],
+    outs = ["bae_bridge_ios.swift"],
+    cmd = "$(execpath //bae-bridge:install-swift-bindings.sh) ios $< $@",
+    tools = ["//bae-bridge:install-swift-bindings.sh"],
+    visibility = ["//BaeKit:__pkg__"],
+)
+
+swift_interop_hint(
+    name = "ffi_module",
+    module_map = "//bazel/bridge:ios/bae_bridgeFFI.modulemap",
+    module_name = "bae_bridgeFFI",
+)
+
+# FFmpeg's static libraries, which build-ios.sh merges into the bridge's
+# archive: the bridge's static library does not carry its C dependencies.
+# libswscale is not linked.
+[
+    cc_library(
+        name = name,
+        srcs = [
+            "@%s//:lib/libavcodec.a" % repository,
+            "@%s//:lib/libavformat.a" % repository,
+            "@%s//:lib/libavutil.a" % repository,
+            "@%s//:lib/libswresample.a" % repository,
+        ],
+    )
+    for name, repository in [
+        ("ffmpeg_device", "ffmpeg_ios"),
+        ("ffmpeg_simulator", "ffmpeg_ios_sim"),
+    ]
+]
+
+cc_library(
+    name = "BaeBridgeFFI",
+    hdrs = ["//bazel/bridge:ios/bae_bridgeFFI.h"],
+    aspect_hints = [":ffi_module"],
+    visibility = ["//BaeKit:__pkg__"],
+    deps = select({
+        ":simulator": [
+            ":ffmpeg_simulator",
+            "//bazel/bridge:ios_sim_staticlib",
+        ],
+        "//conditions:default": [
+            ":ffmpeg_device",
+            "//bazel/bridge:ios_staticlib",
+        ],
+    }),
+)
+
+sh_binary(
+    name = "builds_simulator",
+    srcs = ["builds-simulator.sh"],
+)
+
+sh_binary(
+    name = "keep_simulator",
+    srcs = ["keep-simulator.sh"],
+)
+
+# The runner of every simulator test: on builds-1, the one iPhone 17 of iOS
+# 27.2 that builds keeps booted, whose screen of 402 by 874 points is the iOS
+# screen component's (design/system/components/IosScreen). The run neither
+# boots nor shuts it down.
+ios_xctestrun_runner(
+    name = "simulator_runner",
+    clean_up_simulator_action = ":keep_simulator",
+    create_simulator_action = ":builds_simulator",
+    device_type = "iPhone 17",
+    os_version = "27.2",
+    visibility = ["//bae-ios/bae:__pkg__"],
+)
+
+# The runner of the hosted tests, which run the iPhone app on this Mac: on a
+# virtual display that the run adds, so it never shows on the person's
+# displays.
+ios_xctestrun_runner(
+    name = "device_runner",
+)
+
+mac_runner(
+    name = "hosted_tests_runner",
+    display = "//bae-ios:hosted_tests_display",
+    runner = ":device_runner",
+    visibility = ["//bae-ios/bae:__pkg__"],
+)
+
+# The team's wildcard provisioning profile, which signs the iPhone app that the
+# hosted tests run on this Mac.
+alias(
+    name = "team_provisioning_profile",
+    actual = "@team_provisioning_profile//:profile",
+    visibility = ["//bae-ios/bae:__pkg__"],
+)
+
+# A build of the iPhone targets for a device, which the hosted tests need.
+# rules_apple's test macros read it from their own package, so it is public.
+config_setting(
+    name = "device_build",
+    values = {"ios_multi_cpus": "arm64"},
+    visibility = ["//visibility:public"],
+)
+
+# The package's files, by kind, that bae's checks read (bazel/check_srcs.bzl).
+check_srcs()

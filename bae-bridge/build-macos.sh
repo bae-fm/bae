@@ -2,11 +2,10 @@
 set -euo pipefail
 
 cd "$(dirname "$0")/.."
-./scripts/build-layout.sh
 source scripts/token.sh
 
 # Every cargo build here goes in target-macos, the checkout's own folder for
-# the macOS bridge (.build-dirs), where this script reads the libraries back
+# the macOS bridge, where this script reads the libraries back
 # from. The host tools build there too: this script exports
 # MACOSX_DEPLOYMENT_TARGET (below), which cc-built dependencies watch, so
 # building them in the host target would rebuild what other builds compiled

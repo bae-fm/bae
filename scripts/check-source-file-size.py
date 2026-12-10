@@ -4,9 +4,10 @@
 from __future__ import annotations
 
 import re
-import subprocess
 import sys
 from pathlib import Path
+
+from source_tokens import listed_files
 
 
 MAX_SOURCE_LINES = 1_000
@@ -49,21 +50,12 @@ INLINE_TEST_MODULE = re.compile(
 )
 
 
-def repository_sources() -> list[Path]:
-    result = subprocess.run(
-        ["git", "ls-files", "-z", "--cached", "--others", "--exclude-standard"],
-        check=True,
-        stdout=subprocess.PIPE,
-    )
-    return [Path(raw.decode()) for raw in result.stdout.split(b"\0") if raw]
-
-
 def line_count(contents: bytes) -> int:
     return contents.count(b"\n") + int(bool(contents) and not contents.endswith(b"\n"))
 
 
 def main() -> int:
-    paths = [Path(argument) for argument in sys.argv[1:]] or repository_sources()
+    paths = [Path(argument) for argument in sys.argv[1:]] or [Path(name) for name in listed_files(Path("."))]
     failures: list[str] = []
 
     for path in paths:

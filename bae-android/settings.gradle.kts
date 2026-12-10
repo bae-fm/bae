@@ -8,9 +8,15 @@ pluginManagement {
     }
 }
 
-// The bridge's Android dependency graph, as Cargo resolves it: the crates
-// whose JVM halves the app packages come from it.
-val bridgePackages =
+// The Maven repositories of the crates whose JVM halves the app packages:
+// rustls-platform-verifier-android's maven folder and coven-foundation's
+// android/maven folder, which holds coven's Android library, the class that
+// takes the platform's network callbacks (fm.coven:coven-network). Bazel's
+// build (bazel/android) names the folders of the crates it fetched with
+// -Pbae.rustlsPlatformVerifierMaven and -Pbae.covenNetworkMaven; a build
+// without them finds them through the bridge's Android dependency graph, as
+// Cargo resolves it.
+val bridgePackages by lazy {
     providers.exec {
         workingDir = rootDir.parentFile
         commandLine(
@@ -28,44 +34,48 @@ val bridgePackages =
             (JsonSlurper().parseText(metadata) as Map<*, *>)["packages"] as List<*>
         packages.map { it as Map<*, *> }
     }.get()
+}
+
+// The folder of the one crate named [name] in the bridge's Android graph.
+fun bridgeCrateFolder(name: String): File {
+    val crates = bridgePackages.filter { it["name"] == name }
+    require(crates.size == 1) {
+        "Android must contain one $name instance; found versions " + crates.map { it["version"] }
+    }
+    return file(crates.single()["manifest_path"] as String).parentFile
+}
+
+// A Maven repository and the one version of [module] (group/name) it holds.
+fun mavenRepository(
+    repository: File,
+    module: String,
+): Pair<File, String> {
+    val versions =
+        repository.resolve(module).listFiles { entry -> entry.isDirectory }
+            ?.map { it.name }
+            .orEmpty()
+    require(versions.size == 1) { "$repository must hold one $module version; found $versions" }
+    return Pair(repository, versions.single())
+}
 
 val rustlsPlatformVerifierAndroid =
     run {
-        val verifiers = bridgePackages.filter { it["name"] == "rustls-platform-verifier" }
-        require(verifiers.size == 1) {
-            "Android must contain one rustls-platform-verifier instance; found versions " +
-                verifiers.map { it["version"] }
-        }
-        val verifierAndroid =
-            bridgePackages
-                .single { it["name"] == "rustls-platform-verifier-android" }
-        Pair(
-            file(verifierAndroid["manifest_path"] as String),
-            verifierAndroid["version"] as String,
-        )
+        // Cargo's graph holds one verifier, whose JVM half the repository is.
+        val repository =
+            providers.gradleProperty("bae.rustlsPlatformVerifierMaven").orNull?.let(::file)
+                ?: run {
+                    bridgeCrateFolder("rustls-platform-verifier")
+                    bridgeCrateFolder("rustls-platform-verifier-android").resolve("maven")
+                }
+        mavenRepository(repository, "org/rustls/rustls-platform-verifier")
     }
 
-// coven's Android library, whose class takes the platform's network callbacks
-// (fm.coven:coven-network): a Maven repository in coven-foundation's
-// android/maven folder, which holds the one version this coven loads.
 val covenNetwork =
-    run {
-        val foundations = bridgePackages.filter { it["name"] == "coven-foundation" }
-        require(foundations.size == 1) {
-            "Android must contain one coven-foundation instance; found versions " +
-                foundations.map { it["version"] }
-        }
-        val repository =
-            file(foundations.single()["manifest_path"] as String).parentFile.resolve("android/maven")
-        val versions =
-            repository.resolve("fm/coven/coven-network").listFiles { entry -> entry.isDirectory }
-                ?.map { it.name }
-                .orEmpty()
-        require(versions.size == 1) {
-            "coven-foundation's Maven repository must hold one coven-network version; found $versions"
-        }
-        Pair(repository, versions.single())
-    }
+    mavenRepository(
+        providers.gradleProperty("bae.covenNetworkMaven").orNull?.let(::file)
+            ?: bridgeCrateFolder("coven-foundation").resolve("android/maven"),
+        "fm/coven/coven-network",
+    )
 
 dependencyResolutionManagement {
     repositories {
@@ -77,7 +87,7 @@ dependencyResolutionManagement {
         exclusiveContent {
             forRepository {
                 maven {
-                    url = uri(rustlsPlatformVerifierAndroid.first.parentFile.resolve("maven"))
+                    url = uri(rustlsPlatformVerifierAndroid.first)
                     metadataSources {
                         mavenPom()
                         artifact()

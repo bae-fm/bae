@@ -108,7 +108,6 @@ if [[ "$ACTION" == build-for-testing && $# -ne 0 ]]; then
 fi
 
 cd "$(dirname "$0")/.."
-./scripts/build-layout.sh
 source scripts/xcode-trees.sh
 source scripts/token.sh
 
@@ -212,160 +211,10 @@ if [[ "$ACTION" != test-without-building ]]; then
         codesign --force --sign - "$UI_TEST_RUNNER"
     fi
 fi
-# The `baeApp` scheme starts the host app on a fresh home and the library
-# written here (bae-macos/bae/project.yml), which the bundle's tests read and
-# none writes, but the playing bundle's Previous test, which moves playback and
-# so leaves its other tests to read the playing track from the bar: 40 albums of
-# 8 tracks, the oldest of 60, each with a cover of one flat colour. The bundle that plays an
-# album adds one, a CUE image of 40 tracks paused five seconds into the 38th,
-# which has two seconds of pregap and follows a track of three. The short
-# library's bundle keeps the first six albums alone, two rows of cards at each
-# window size of the grid tests. The library-change bundle credits one album to
-# three artists and four albums to a fourth, and adds an album of twelve discs,
-# 147 tracks in all, older than the 40. Every bundle but the playing one
-# adds a watched folder of 200 import candidates, each stored state in turn.
+# The `baeApp` schemes start the host app on the library under
+# /tmp/bae-app-tests that bae-macos/app-tests-library.py writes for the bundle.
 if [[ "$ACTION" != build-for-testing && "$BUNDLE_NAME" == baeApp*Tests ]]; then
-    rm -rf /tmp/bae-app-tests
-    mkdir -p /tmp/bae-app-tests/home
-    python3 - /tmp/bae-app-tests "$BUNDLE_NAME" <<'PYTHON'
-import json
-import os
-import struct
-import sys
-import wave
-import zlib
-
-root, bundle = sys.argv[1], sys.argv[2]
-folder = root
-
-
-def flat_png(path, red, green, blue):
-    """A 64 by 64 picture of one colour, which the grid's pixel checks know
-    from the album's number (`GridMotionChecks.fixtureColour`)."""
-    row = b"\x00" + bytes([red, green, blue]) * 64
-
-    def chunk(kind, data):
-        body = kind + data
-        return struct.pack(">I", len(data)) + body + struct.pack(">I", zlib.crc32(body))
-
-    with open(path, "wb") as file:
-        file.write(b"\x89PNG\r\n\x1a\n")
-        file.write(chunk(b"IHDR", struct.pack(">IIBBBBB", 64, 64, 8, 2, 0, 0, 0)))
-        file.write(chunk(b"IDAT", zlib.compress(row * 64)))
-        file.write(chunk(b"IEND", b""))
-
-
-def cover(index):
-    # Distinct colours, none near the page, the panel or the text.
-    path = f"{folder}/cover-{index:02d}.png"
-    flat_png(path, 40 + index * 53 % 190, 60 + index * 97 % 170, 90 + index * 29 % 150)
-    return path
-
-
-albums = [
-    {
-        "title": f"Album {index:02d}",
-        "cover": cover(index),
-        "artists": ["Artist"],
-        # The oldest album has tracks enough for a detail taller than any
-        # window of the grid tests.
-        "tracks": [
-            f"Album {index:02d} Track {track}"
-            for track in range(1, 61 if index == 0 else 9)
-        ],
-    }
-    for index in range(40)
-]
-# The import list tests read one watched folder of 200 candidates, each
-# state of Found's in turn, with no files on disk: enough rows to page, scroll
-# and select all.
-states = [
-    "not_looked_up",
-    "needs_you",
-    "identified",
-    "unmatched",
-    "lookup_error",
-    "error",
-    "import_error",
-]
-candidates = [
-    {
-        "folder": f"Release {index:03d}",
-        "tracks": ["01 Track.flac", "02 Track.flac"],
-        "state": states[index % len(states)],
-    }
-    for index in range(200)
-]
-if bundle == "baeAppShortLibraryTests":
-    # Two rows of cards: five and one in the landscape window, three and three
-    # in the portrait one.
-    albums = albums[:6]
-if bundle == "baeAppLibraryChangeTests":
-    # One album in three artists' groups, one after another, and a group after
-    # them, so that a scroll goes past its three cards both ways.
-    albums[20]["artists"] = ["Guest One", "Guest Three", "Guest Two"]
-    for index in range(4):
-        albums[index + 1]["artists"] = ["Singer"]
-    # The oldest album, so the 40 above keep their places from the grid's
-    # top. It is numbered 40 for its cover's colour.
-    discs = [16, 14, 13, 14, 10, 9, 13, 13, 11, 10, 11, 13]
-    albums.insert(
-        0,
-        {
-            "title": "Album 40",
-            "cover": cover(40),
-            "artists": ["Artist"],
-            "discs": [
-                [f"Album 40 Track {disc}-{track:02d}" for track in range(1, count + 1)]
-                for disc, count in enumerate(discs, start=1)
-            ],
-        },
-    )
-fixture = {"albums": albums, "watched_folders": [], "playlists": []}
-
-if bundle == "baeAppPlayingTests":
-    # (title, seconds, pregap seconds) of each track of the playing album.
-    tracks = [
-        (f"Deep Track {number:02d}", 1, 0) for number in range(1, 37)
-    ] + [("Opening Track", 3, 0), ("Pregap Track", 10, 2)] + [
-        (f"Deep Track {number:02d}", 1, 0) for number in range(39, 41)
-    ]
-    sheet = 'FILE "disc.wav" WAVE\n'
-    seconds = 0
-
-    def position(total):
-        return f"{total // 60:02d}:{total % 60:02d}:00"
-
-    for number, (title, length, pregap) in enumerate(tracks, start=1):
-        sheet += f"  TRACK {number:02d} AUDIO\n    TITLE \"{title}\"\n"
-        if pregap > 0:
-            sheet += f"    INDEX 00 {position(seconds)}\n"
-            seconds += pregap
-        sheet += f"    INDEX 01 {position(seconds)}\n"
-        seconds += length
-    # Silent CD audio: 44.1 kHz, 16 bits, two channels.
-    with wave.open(f"{root}/disc.wav", "wb") as disc:
-        disc.setnchannels(2)
-        disc.setsampwidth(2)
-        disc.setframerate(44100)
-        disc.writeframes(bytes(seconds * 44100 * 4))
-    with open(f"{root}/disc.cue", "w") as file:
-        file.write(sheet)
-    fixture["playing"] = {
-        "title": "Playing Album",
-        "artists": ["Artist"],
-        "cue_sheet": f"{root}/disc.cue",
-        "track": 38,
-        "position_ms": 7000,
-    }
-else:
-    fixture["watched_folders"] = [
-        {"path": f"{root}/music", "candidates": candidates}
-    ]
-
-with open(f"{root}/library.json", "w") as file:
-    json.dump(fixture, file)
-PYTHON
+    python3 bae-macos/app-tests-library.py /tmp/bae-app-tests "$BUNDLE_NAME"
 fi
 if [[ "$ACTION" != build-for-testing ]]; then
     TESTS_STARTED=$SECONDS

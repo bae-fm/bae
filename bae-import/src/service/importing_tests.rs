@@ -45,7 +45,7 @@ async fn an_import_that_cannot_open_a_source_writes_nothing_and_a_retry_lands_it
     let tables = test.service.tables.clone();
     let folder = test.temp.path().join("box-set");
     let fixture =
-        Path::new(env!("CARGO_MANIFEST_DIR")).join("tests/fixtures/flac/01 Test Track 1.flac");
+        bae_util::test_files::crate_folder().join("tests/fixtures/flac/01 Test Track 1.flac");
     for disc in 1..=2 {
         let disc_dir = folder.join(format!("CD{disc}"));
         test.temp.create_folder(&disc_dir);
@@ -152,7 +152,7 @@ async fn an_import_that_panics_is_recorded_as_failed_and_the_next_import_runs() 
     let folder = test.temp.path().join("album");
     test.temp.create_folder(&folder);
     let fixture =
-        Path::new(env!("CARGO_MANIFEST_DIR")).join("tests/fixtures/flac/01 Test Track 1.flac");
+        bae_util::test_files::crate_folder().join("tests/fixtures/flac/01 Test Track 1.flac");
     for track in 1..=2 {
         test.temp.copy_fixture(&fixture, folder.join(format!("0{track} Track {track}.flac")));
     }
@@ -198,7 +198,7 @@ async fn a_failed_import_whose_candidate_changed_meanwhile_files_no_bug_report()
     let folder = test.temp.path().join("album");
     test.temp.create_folder(&folder);
     let fixture =
-        Path::new(env!("CARGO_MANIFEST_DIR")).join("tests/fixtures/flac/01 Test Track 1.flac");
+        bae_util::test_files::crate_folder().join("tests/fixtures/flac/01 Test Track 1.flac");
     test.temp.copy_fixture(&fixture, folder.join("01 Track 1.flac"));
     let (candidate_key, mut stored) = store_scanned_candidate(&test, &folder, "Album").await;
     // The revision the import was queued against; the stored state has moved on.
@@ -351,7 +351,7 @@ async fn spent_rows_candidate(
     let folder = test.temp.path().join("box-set");
     test.temp.create_folder(&folder);
     let fixture =
-        Path::new(env!("CARGO_MANIFEST_DIR")).join("tests/fixtures/flac/01 Test Track 1.flac");
+        bae_util::test_files::crate_folder().join("tests/fixtures/flac/01 Test Track 1.flac");
     for track in 1..=3 {
         test.temp.copy_fixture(&fixture, folder.join(format!("0{track} Track {track}.flac")));
     }
@@ -560,7 +560,7 @@ async fn assert_reading_progress(destination: ImportDestination) {
     test.temp.create_folder(&folder);
     test.temp.write(folder.join("01-payload.bin"), vec![0x5a; 1024 * 1024]);
     test.temp.copy_fixture(
-        Path::new(env!("CARGO_MANIFEST_DIR")).join("tests/fixtures/flac/01 Test Track 1.flac"),
+        bae_util::test_files::crate_folder().join("tests/fixtures/flac/01 Test Track 1.flac"),
         folder.join("00-track.flac"),
     );
     let track_bytes = test.temp.metadata(folder.join("00-track.flac")).len();
@@ -797,7 +797,7 @@ async fn an_import_leaves_out_the_audio_its_draft_has_no_track_for() {
     let folder = test.temp.path().join("Album");
     test.temp.create_folder(&folder);
     let fixture =
-        Path::new(env!("CARGO_MANIFEST_DIR")).join("tests/fixtures/flac/01 Test Track 1.flac");
+        bae_util::test_files::crate_folder().join("tests/fixtures/flac/01 Test Track 1.flac");
     for track in 1..=3 {
         test.temp.copy_fixture(&fixture, folder.join(format!("0{track} Track {track}.flac")));
     }

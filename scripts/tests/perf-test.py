@@ -9,7 +9,7 @@ import sys
 import unittest
 from pathlib import Path
 
-ROOT = Path(__file__).resolve().parents[2]
+ROOT = Path(__file__).absolute().parents[2]
 MODULE_PATH = ROOT / "scripts" / "perf.py"
 SPEC = importlib.util.spec_from_file_location("perf", MODULE_PATH)
 if SPEC is None or SPEC.loader is None:

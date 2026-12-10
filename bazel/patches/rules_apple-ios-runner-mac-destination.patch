@@ -1,0 +1,58 @@
+--- a/apple/testing/default_runner/ios_xctestrun_runner.template.sh
++++ b/apple/testing/default_runner/ios_xctestrun_runner.template.sh
+@@ -19,6 +19,9 @@
+ 
+ custom_xcodebuild_args=(%(xcodebuild_args)s)
+ device_id=""
++# A destination on this Mac, such as the iPhone app on a Mac with Apple silicon
++# ("platform=macOS,arch=arm64,variant=Designed for iPad").
++mac_destination=""
+ command_line_args=(%(command_line_args)s)
+ attachment_lifetime="%(attachment_lifetime)s"
+ screen_capture_format="%(screen_capture_format)s"
+@@ -32,6 +35,9 @@
+       ;;
+     --destination=platform=iOS,id=*)
+       device_id="${arg##*=}"
++      ;;
++    --destination=platform=macOS,*)
++      mac_destination="${arg#--destination=}"
+       ;;
+     --command_line_args=*)
+       command_line_args+=("${arg##*=}")
+@@ -85,7 +91,7 @@
+ 
+ build_for_device=false
+ test_execution_platform="iPhoneSimulator.platform"
+-if [[ -n "$device_id" ]]; then
++if [[ -n "$device_id" || -n "$mac_destination" ]]; then
+   test_execution_platform="iPhoneOS.platform"
+   build_for_device=true
+ fi
+@@ -310,6 +316,15 @@
+         -s "$codesigning_authority" \
+         "$test_tmp_dir/$runner_app"
+     fi
++  elif [[ -n "$mac_destination" ]]; then
++    # On a Mac the iPhone app runs in its sandbox, which loads no bundle from
++    # outside the app, so the test bundle goes into the app's PlugIns, where
++    # Xcode builds it. The build signed both with the same identity.
++    plugins_path="$test_tmp_dir/$test_host_name.app/PlugIns"
++    mkdir -p "$plugins_path"
++    mv "$test_tmp_dir/$test_bundle_name.xctest" "$plugins_path"
++    test_bundle_binary="$plugins_path/$test_bundle_name.xctest/$test_bundle_name"
++    xcrun_test_bundle_path="__TESTHOST__/PlugIns/$test_bundle_name.xctest"
+   fi
+ else
+   xctestrun_test_host_path="__PLATFORMS__/$test_execution_platform/Developer/Library/Xcode/Agents/xctest"
+@@ -645,7 +660,9 @@
+     args+=(-destination-timeout "$destination_timeout")
+   fi
+ 
+-  if [[ "$build_for_device" == true ]]; then
++  if [[ -n "$mac_destination" ]]; then
++    args+=(-destination "$mac_destination")
++  elif [[ "$build_for_device" == true ]]; then
+     args+=(-destination "platform=iOS,id=$device_id")
+   else
+     args+=(-destination "id=$simulator_id")

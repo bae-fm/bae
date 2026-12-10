@@ -55,7 +55,7 @@ struct Expected {
 }
 
 fn fixtures_dir() -> PathBuf {
-    std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("tests/fixtures/candidate_text")
+    bae_util::test_files::crate_folder().join("tests/fixtures/candidate_text")
 }
 
 fn load_fixture(path: &std::path::Path) -> Fixture {

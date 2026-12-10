@@ -1,0 +1,42 @@
+# The Android platforms the bridge builds for, one per ABI of bae.abis
+# (bae-android/gradle.properties). The iOS ones are apple_support's
+# (@apple_support//platforms:ios_arm64 and :ios_sim_arm64).
+
+load("//bazel:check_srcs.bzl", "check_srcs")
+
+package(default_visibility = ["//visibility:public"])
+
+platform(
+    name = "android_arm64",
+    constraint_values = [
+        "@platforms//os:android",
+        "@platforms//cpu:aarch64",
+    ],
+)
+
+platform(
+    name = "android_x86_64",
+    constraint_values = [
+        "@platforms//os:android",
+        "@platforms//cpu:x86_64",
+    ],
+)
+
+config_setting(
+    name = "is_android_arm64",
+    constraint_values = [
+        "@platforms//os:android",
+        "@platforms//cpu:aarch64",
+    ],
+)
+
+config_setting(
+    name = "is_android_x86_64",
+    constraint_values = [
+        "@platforms//os:android",
+        "@platforms//cpu:x86_64",
+    ],
+)
+
+# The package's files, by kind, that bae's checks read (bazel/check_srcs.bzl).
+check_srcs()

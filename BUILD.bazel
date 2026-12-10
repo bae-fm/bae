@@ -1,0 +1,161 @@
+# Bazel spike: the workspace files that build steps read.
+
+load("@aspect_rules_lint//format:defs.bzl", "format_multirun", "format_test")
+load("@rules_shell//shell:sh_binary.bzl", "sh_binary")
+load("//bazel:check_srcs.bzl", "check_srcs")
+
+exports_files([
+    ".app-build",
+    ".swiftlint.yml",
+    "Cargo.toml",
+    "Cargo.lock",
+    "owner-construction-check.toml",
+    "cargo-bazel-lock.json",
+    "deny.toml",
+])
+
+# The theme and the design system's tokens, which theme-gen reads.
+exports_files([
+    "design/theme.toml",
+    "design/system/tokens.json",
+])
+
+# What the Android Gradle build reads outside bae-android: the logo drawables'
+# sources and the board artwork that the unit tests read as resources.
+filegroup(
+    name = "android_design_inputs",
+    srcs = [
+        "design/system/assets/Logos/bae-word.svg",
+        "icon-source.svg",
+    ] + glob(["design/system/assets/Artwork/**"]),
+    visibility = ["//bae-android:__pkg__"],
+)
+
+# The lists of the screen fields that apps read (scripts/check-screen-fields.py).
+exports_files(["screen-fields.toml"])
+
+# The design's theme and tokens, which theme-gen reads (//bazel/android:theme).
+exports_files([
+    "design/system/tokens.json",
+    "design/theme.toml",
+])
+
+# What bae-fragments-build and bae-schema-manifest read from every crate: the
+# library's schema files and the domains' homes and tables.
+filegroup(
+    name = "schema_inputs",
+    srcs = ["owner-construction-check.toml"] + [
+        "//bae-app:schema_files",
+        "//bae-app-dir:schema_files",
+        "//bae-audio:schema_files",
+        "//bae-audio-http:schema_files",
+        "//bae-bridge:schema_files",
+        "//bae-cast:schema_files",
+        "//bae-catalogs:schema_files",
+        "//bae-desktop:schema_files",
+        "//bae-desktop-cfg:schema_files",
+        "//bae-diagnostics:schema_files",
+        "//bae-fragments-build:schema_files",
+        "//bae-gen:schema_files",
+        "//bae-identify:schema_files",
+        "//bae-import:schema_files",
+        "//bae-library:schema_files",
+        "//bae-loc:schema_files",
+        "//bae-local-cache:schema_files",
+        "//bae-mcp:schema_files",
+        "//bae-members:schema_files",
+        "//bae-mirror:schema_files",
+        "//bae-pictures:schema_files",
+        "//bae-playback:schema_files",
+        "//bae-preferences:schema_files",
+        "//bae-records:schema_files",
+        "//bae-schema-manifest:schema_files",
+        "//bae-store:schema_files",
+        "//bae-subsonic:schema_files",
+        "//bae-sync-status:schema_files",
+        "//bae-theme:schema_files",
+        "//bae-track-audio:schema_files",
+        "//bae-transfers:schema_files",
+        "//bae-types:schema_files",
+        "//bae-uniffi-bindgen:schema_files",
+        "//bae-util:schema_files",
+        "//bae-views:schema_files",
+    ],
+    visibility = ["//visibility:public"],
+)
+
+# The board artwork that the Mac tests read from their bundle.
+filegroup(
+    name = "artwork",
+    srcs = glob(["design/system/assets/Artwork/**"]),
+    visibility = [
+        "//bae-ios/bae:__pkg__",
+        "//bae-macos/bae:__pkg__",
+    ],
+)
+
+# The package's files, by kind, that bae's checks read (bazel/check_srcs.bzl).
+check_srcs()
+
+# `bazel run //:format -- [--check] <file>...` (tools/format/format.sh).
+sh_binary(
+    name = "format",
+    srcs = ["//tools/format:format.sh"],
+    data = [
+        ":format_tools",
+        ":format_tools.check",
+        "//tools/bazel-gen:gen",
+        "@rules_rust//rust/toolchain:current_cargo_files",
+        "@rules_rust//rust/toolchain:current_rustc_files",
+    ],
+    env = {
+        "CARGO": "$(rlocationpath @rules_rust//rust/toolchain:current_cargo_files)",
+        "FORMAT": "$(rlocationpath :format_tools)",
+        "FORMAT_CHECK": "$(rlocationpath :format_tools.check)",
+        "GEN": "$(rlocationpath //tools/bazel-gen:gen)",
+        "RUSTC": "$(rlocationpath @rules_rust//rust/toolchain:current_rustc_files)",
+    },
+    deps = ["@bazel_tools//tools/bash/runfiles"],
+)
+
+# Each formatter, which rules_lint runs on the files of its language that
+# format.sh names; format_tools.check changes nothing and fails on a file it
+# would change.
+format_multirun(
+    name = "format_tools",
+    csharp = "//tools/format:dotnet-format",
+    csharp_check_args = [
+        "--verify-no-changes",
+        "--include",
+    ],
+    csharp_fix_args = ["--include"],
+    kotlin = "//tools/format:ktlint",
+    # ktlint lints with no option, but rules_lint takes an empty list as
+    # none and passes ktfmt's options instead.
+    kotlin_check_args = ["--relative"],
+    kotlin_fix_args = ["-F"],
+    rust = "@rules_rust//tools/upstream_wrapper:rustfmt",
+    swift = "//tools/format:swift-format",
+    swift_check_args = [
+        "lint",
+        "-s",
+    ],
+    swift_fix_args = [
+        "format",
+        "-i",
+        "-p",
+    ],
+)
+
+# The check that every Rust file is formatted. For Swift, Kotlin and C# the
+# formatter's check is also their lint, which tools/lint's swift_format_lint
+# and ktlint and scripts/BUILD.bazel's dotnet_format_config run.
+format_test(
+    name = "format_rust",
+    srcs = [
+        "rustfmt.toml",
+        "//bazel/srcs:rs",
+    ],
+    rust = "@rules_rust//tools/upstream_wrapper:rustfmt",
+    tags = ["check"],
+)

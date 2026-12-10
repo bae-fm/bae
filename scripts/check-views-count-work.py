@@ -22,11 +22,10 @@ the tracked Swift files there, or the files named as arguments.
 from __future__ import annotations
 
 import argparse
-import subprocess
 import sys
 from pathlib import Path
 
-from source_tokens import Token, tokenize
+from source_tokens import Token, listed_files, tokenize
 
 APP = "bae-macos/bae/bae/"
 IOS = "bae-ios/bae/bae/"
@@ -130,16 +129,6 @@ BODY_ONLY = {
 
 LAYOUT_COUNT = [".", "countsLayout", "(", "countsBody", ")"]
 BODY_READ = ["let", "_", "=", "countsBody"]
-
-
-def listed_files(root: Path) -> list[str]:
-    listed = subprocess.run(
-        ["git", "ls-files", "-co", "--exclude-standard", "-z", "--", *SOURCES],
-        cwd=root,
-        check=True,
-        capture_output=True,
-    ).stdout.decode()
-    return sorted(name for name in listed.split("\0") if name)
 
 
 def skip_generics(tokens: list[Token], index: int) -> int:
@@ -313,7 +302,7 @@ def check(root: Path, names: list[str] | None = None) -> list[str]:
     entry that names no view."""
     violations = []
     views: set[str] = set()
-    for relative in names if names else listed_files(root):
+    for relative in names if names else listed_files(root, *SOURCES):
         if not relative.startswith(SOURCES) or not relative.endswith(".swift"):
             continue
         path = root / relative
@@ -340,7 +329,7 @@ def main() -> int:
     parser.add_argument(
         "--root",
         type=Path,
-        default=Path(__file__).resolve().parent.parent,
+        default=Path(__file__).absolute().parent.parent,
         help="repository root",
     )
     parser.add_argument(

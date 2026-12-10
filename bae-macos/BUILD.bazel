@@ -1,0 +1,23 @@
+load("@rules_shell//shell:sh_binary.bzl", "sh_binary")
+load("//bazel:check_srcs.bzl", "check_srcs")
+
+# The app that the person's copy installs: the signed app, bundle id
+# fm.bae.desktop, signed with the person's team.
+APP = "//bae-macos/bae:bae_signed"
+
+# The fixture writer that the window test bundles run before their tests.
+exports_files(["app-tests-library.py"])
+
+# The Mac app the person runs: `bazel run //bae-macos:person-app` installs it
+# into ~/Applications/bae-test (install-person-app.sh).
+sh_binary(
+    name = "person-app",
+    srcs = ["install-person-app.sh"],
+    data = [APP],
+    env = {"APP_ARCHIVE": "$(rlocationpath %s)" % APP},
+    tags = ["person-app"],
+    deps = ["@bazel_tools//tools/bash/runfiles"],
+)
+
+# The package's files, by kind, that bae's checks read (bazel/check_srcs.bzl).
+check_srcs()

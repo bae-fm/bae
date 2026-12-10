@@ -1,0 +1,210 @@
+# Written by tools/bazel-gen/gen.py from the Cargo manifests; do not edit.
+
+load("//bazel:check_srcs.bzl", "check_srcs")
+load("@rules_rust//cargo:defs.bzl", "extract_cargo_lints")
+load("@rules_rust//rust:defs.bzl", "rust_library", "rust_test")
+
+package(default_visibility = ["//visibility:public"])
+
+filegroup(
+    name = "schema_files",
+    srcs = glob(["schema.toml", "**/*.sql"], allow_empty = True),
+)
+
+extract_cargo_lints(
+    name = "lints",
+    manifest = "Cargo.toml",
+    workspace = "//:Cargo.toml",
+)
+
+filegroup(
+    name = "files",
+    srcs = glob(["**"], exclude = ["BUILD.bazel"]),
+)
+
+rust_library(
+    name = "bae-catalogs",
+    crate_name = "bae_catalogs",
+    srcs = glob(["src/**/*.rs"]),
+    crate_root = "src/lib.rs",
+    edition = "2021",
+    version = "0.0.0-dev",
+    compile_data = glob(["**"], exclude = ["BUILD.bazel", "**/*.rs"]),
+    rustc_env = {"CARGO_PKG_NAME": "bae-catalogs"},
+    rustc_flags = select({
+        "//bazel/config:dev": [],
+        "//bazel/config:macos": [],
+        "//bazel/config:ios": [],
+        "//bazel/config:android": [],
+        "//bazel/config:phone_host": [
+            "--cfg",
+            "bae_phone",
+        ],
+        "//bazel/config:app_lint": [],
+        "//conditions:default": [],
+    }),
+    crate_features = select({
+        "//bazel/config:dev": [
+            "default",
+            "test-instrumentation",
+            "test-utils",
+        ],
+        "//bazel/config:macos": [
+            "default",
+        ],
+        "//bazel/config:ios": [
+            "default",
+        ],
+        "//bazel/config:android": [
+            "default",
+        ],
+        "//bazel/config:phone_host": [
+            "default",
+        ],
+        "//bazel/config:app_lint": [
+            "default",
+        ],
+        "//conditions:default": [],
+    }),
+    deps = select({
+        "//bazel/config:dev": [
+            "//bae-diagnostics:bae-diagnostics",
+            "//bae-types:bae-types",
+            "//bae-util:bae-util",
+            "@crates//:axum-0.8.9",
+            "@crates//:coven-0.1.0",
+            "@crates//:image-0.25.10",
+            "@crates//:rand-0.9.2",
+            "@crates//:reqwest-0.13.5",
+            "@crates//:serde-1.0.230",
+            "@crates//:serde_json-1.0.157",
+            "@crates//:thiserror-2.0.21",
+            "@crates//:tokio-1.53.3",
+            "@crates//:tracing-0.1.44",
+            "@crates//:url-2.5.9",
+        ],
+        "//bazel/config:macos": [
+            "//bae-diagnostics:bae-diagnostics",
+            "//bae-types:bae-types",
+            "//bae-util:bae-util",
+            "@crates_bridge//:coven-0.1.0",
+            "@crates_bridge//:reqwest-0.13.5",
+            "@crates_bridge//:serde-1.0.230",
+            "@crates_bridge//:serde_json-1.0.157",
+            "@crates_bridge//:thiserror-2.0.21",
+            "@crates_bridge//:tokio-1.53.3",
+            "@crates_bridge//:tracing-0.1.44",
+            "@crates_bridge//:url-2.5.9",
+        ],
+        "//bazel/config:ios": [
+            "//bae-diagnostics:bae-diagnostics",
+            "//bae-types:bae-types",
+            "//bae-util:bae-util",
+            "@crates_bridge//:coven-0.1.0",
+            "@crates_bridge//:reqwest-0.13.5",
+            "@crates_bridge//:serde-1.0.230",
+            "@crates_bridge//:serde_json-1.0.157",
+            "@crates_bridge//:thiserror-2.0.21",
+            "@crates_bridge//:tokio-1.53.3",
+            "@crates_bridge//:tracing-0.1.44",
+            "@crates_bridge//:url-2.5.9",
+        ],
+        "//bazel/config:android": [
+            "//bae-diagnostics:bae-diagnostics",
+            "//bae-types:bae-types",
+            "//bae-util:bae-util",
+            "@crates_bridge//:coven-0.1.0",
+            "@crates_bridge//:reqwest-0.13.5",
+            "@crates_bridge//:serde-1.0.230",
+            "@crates_bridge//:serde_json-1.0.157",
+            "@crates_bridge//:thiserror-2.0.21",
+            "@crates_bridge//:tokio-1.53.3",
+            "@crates_bridge//:tracing-0.1.44",
+            "@crates_bridge//:url-2.5.9",
+        ],
+        "//bazel/config:phone_host": [
+            "//bae-diagnostics:bae-diagnostics",
+            "//bae-types:bae-types",
+            "//bae-util:bae-util",
+            "@crates_bridge//:coven-0.1.0",
+            "@crates_bridge//:reqwest-0.13.5",
+            "@crates_bridge//:serde-1.0.230",
+            "@crates_bridge//:serde_json-1.0.157",
+            "@crates_bridge//:thiserror-2.0.21",
+            "@crates_bridge//:tokio-1.53.3",
+            "@crates_bridge//:tracing-0.1.44",
+            "@crates_bridge//:url-2.5.9",
+        ],
+        "//bazel/config:app_lint": [
+            "//bae-diagnostics:bae-diagnostics",
+            "//bae-types:bae-types",
+            "//bae-util:bae-util",
+            "@crates//:coven-0.1.0",
+            "@crates//:reqwest-0.13.5",
+            "@crates//:serde-1.0.230",
+            "@crates//:serde_json-1.0.157",
+            "@crates//:thiserror-2.0.21",
+            "@crates//:tokio-1.53.3",
+            "@crates//:tracing-0.1.44",
+            "@crates//:url-2.5.9",
+        ],
+        "//conditions:default": [],
+    }),
+    proc_macro_deps = select({
+        "//bazel/config:dev": [
+            "@crates//:async-trait-0.1.92",
+        ],
+        "//bazel/config:macos": [
+            "@crates_bridge//:async-trait-0.1.92",
+        ],
+        "//bazel/config:ios": [
+            "@crates_bridge//:async-trait-0.1.92",
+        ],
+        "//bazel/config:android": [
+            "@crates_bridge//:async-trait-0.1.92",
+        ],
+        "//bazel/config:phone_host": [
+            "@crates_bridge//:async-trait-0.1.92",
+        ],
+        "//bazel/config:app_lint": [
+            "@crates//:async-trait-0.1.92",
+        ],
+        "//conditions:default": [],
+    }),
+    aliases = {},
+    lint_config = ":lints",
+)
+
+rust_test(
+    name = "unit_tests",
+    crate = ":bae-catalogs",
+    deps = [
+        "//bae-types:bae-types",
+        "//bae-util:bae-util",
+        "@crates//:axum-0.8.9",
+        "@crates//:coven-0.1.0",
+        "@crates//:image-0.25.10",
+        "@crates//:rand-0.9.2",
+        "@crates//:time-0.3.47",
+        "@crates//:tokio-1.53.3",
+    ],
+    proc_macro_deps = [],
+    aliases = {},
+    data = [
+        "//bae-catalogs:files",
+        "//bae-diagnostics:files",
+        "//bae-types:files",
+        "//bae-util:files",
+        "@bae_ffmpeg//:all",
+        "@bae_libvips//:all",
+    ],
+    rustc_flags = ["-Clink-arg=-Wl,-rpath,@loader_path/unit_tests.runfiles/+native_dists+ffmpeg_macos/lib", "-Clink-arg=-Wl,-rpath,@loader_path/unit_tests.runfiles/+native_dists+libvips_macos/lib"],
+    lint_config = ":lints",
+    target_compatible_with = select({
+        "//bazel/config:dev": [],
+        "//conditions:default": ["@platforms//:incompatible"],
+    }),
+)
+
+# The package's files, by kind, that bae's checks read (bazel/check_srcs.bzl).
+check_srcs()

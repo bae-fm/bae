@@ -1,0 +1,296 @@
+# Written by tools/bazel-gen/gen.py from the Cargo manifests; do not edit.
+
+load("//bazel:check_srcs.bzl", "check_srcs")
+load("@rules_rust//cargo:defs.bzl", "cargo_build_script", "extract_cargo_lints")
+load("@rules_rust//rust:defs.bzl", "rust_library", "rust_test")
+
+package(default_visibility = ["//visibility:public"])
+
+filegroup(
+    name = "schema_files",
+    srcs = glob(["schema.toml", "**/*.sql"], allow_empty = True),
+)
+
+extract_cargo_lints(
+    name = "lints",
+    manifest = "Cargo.toml",
+    workspace = "//:Cargo.toml",
+)
+
+filegroup(
+    name = "files",
+    srcs = glob(["**"], exclude = ["BUILD.bazel"]),
+)
+
+cargo_build_script(
+    name = "build_script",
+    srcs = ["build.rs"],
+    crate_root = "build.rs",
+    edition = "2021",
+    pkg_name = "bae-transfers",
+    version = "0.0.0-dev",
+    crate_features = select({
+        "//bazel/config:dev": [
+            "default",
+            "test-utils",
+        ],
+        "//bazel/config:macos": [
+            "default",
+        ],
+        "//bazel/config:ios": [
+            "default",
+        ],
+        "//bazel/config:android": [
+            "default",
+        ],
+        "//bazel/config:phone_host": [
+            "default",
+        ],
+        "//bazel/config:app_lint": [
+            "default",
+        ],
+        "//conditions:default": [],
+    }),
+    deps = [
+        "//bae-desktop-cfg:bae-desktop-cfg",
+        "//bae-fragments-build:bae-fragments-build",
+        "//bae-schema-manifest:bae-schema-manifest",
+    ],
+    proc_macro_deps = [],
+    aliases = {},
+    link_deps = [
+        "//bae-playback:bae-playback",
+        "//bae-preferences:bae-preferences",
+        "//bae-records:bae-records",
+        "//bae-store:bae-store",
+    ],
+    data = glob(["**/*.rs"]) + ["//:schema_inputs"],
+    links = "bae_transfers_sql",
+    build_script_env = select({
+        "//bazel/config:dev": {},
+        "//bazel/config:macos": {},
+        "//bazel/config:ios": {},
+        "//bazel/config:android": {},
+        "//bazel/config:phone_host": {"CARGO_CFG_BAE_PHONE": ""},
+        "//bazel/config:app_lint": {},
+        "//conditions:default": {},
+    }),
+    rustc_flags = select({
+        "//bazel/config:dev": [],
+        "//bazel/config:macos": [],
+        "//bazel/config:ios": [],
+        "//bazel/config:android": [],
+        "//bazel/config:phone_host": [
+            "--cfg",
+            "bae_phone",
+        ],
+        "//bazel/config:app_lint": [],
+        "//conditions:default": [],
+    }),
+)
+
+rust_library(
+    name = "bae-transfers",
+    crate_name = "bae_transfers",
+    srcs = glob(["src/**/*.rs"]),
+    crate_root = "src/lib.rs",
+    edition = "2021",
+    version = "0.0.0-dev",
+    compile_data = glob(["**"], exclude = ["BUILD.bazel", "**/*.rs"]),
+    rustc_env = {"CARGO_PKG_NAME": "bae-transfers"},
+    rustc_flags = select({
+        "//bazel/config:dev": [],
+        "//bazel/config:macos": [],
+        "//bazel/config:ios": [],
+        "//bazel/config:android": [],
+        "//bazel/config:phone_host": [
+            "--cfg",
+            "bae_phone",
+        ],
+        "//bazel/config:app_lint": [],
+        "//conditions:default": [],
+    }),
+    crate_features = select({
+        "//bazel/config:dev": [
+            "default",
+            "test-utils",
+        ],
+        "//bazel/config:macos": [
+            "default",
+        ],
+        "//bazel/config:ios": [
+            "default",
+        ],
+        "//bazel/config:android": [
+            "default",
+        ],
+        "//bazel/config:phone_host": [
+            "default",
+        ],
+        "//bazel/config:app_lint": [
+            "default",
+        ],
+        "//conditions:default": [],
+    }),
+    deps = select({
+        "//bazel/config:dev": [
+            "//bae-audio:bae-audio",
+            "//bae-diagnostics:bae-diagnostics",
+            "//bae-playback:bae-playback",
+            "//bae-preferences:bae-preferences",
+            "//bae-records:bae-records",
+            "//bae-store:bae-store",
+            "//bae-track-audio:bae-track-audio",
+            "//bae-types:bae-types",
+            "//bae-util:bae-util",
+            "@crates//:coven-0.1.0",
+            "@crates//:lofty-0.25.4",
+            "@crates//:rusqlite-0.42.0",
+            "@crates//:serde_json-1.0.157",
+            "@crates//:thiserror-2.0.21",
+            "@crates//:tokio-1.53.3",
+            "@crates//:tokio-util-0.7.18",
+            "@crates//:tracing-0.1.44",
+        ],
+        "//bazel/config:macos": [
+            "//bae-audio:bae-audio",
+            "//bae-diagnostics:bae-diagnostics",
+            "//bae-playback:bae-playback",
+            "//bae-preferences:bae-preferences",
+            "//bae-records:bae-records",
+            "//bae-store:bae-store",
+            "//bae-track-audio:bae-track-audio",
+            "//bae-types:bae-types",
+            "//bae-util:bae-util",
+            "@crates_bridge//:coven-0.1.0",
+            "@crates_bridge//:lofty-0.25.4",
+            "@crates_bridge//:rusqlite-0.42.0",
+            "@crates_bridge//:serde_json-1.0.157",
+            "@crates_bridge//:thiserror-2.0.21",
+            "@crates_bridge//:tokio-1.53.3",
+            "@crates_bridge//:tokio-util-0.7.18",
+            "@crates_bridge//:tracing-0.1.44",
+        ],
+        "//bazel/config:ios": [
+            "//bae-audio:bae-audio",
+            "//bae-diagnostics:bae-diagnostics",
+            "//bae-playback:bae-playback",
+            "//bae-preferences:bae-preferences",
+            "//bae-records:bae-records",
+            "//bae-store:bae-store",
+            "//bae-track-audio:bae-track-audio",
+            "//bae-types:bae-types",
+            "//bae-util:bae-util",
+            "@crates_bridge//:coven-0.1.0",
+            "@crates_bridge//:rusqlite-0.42.0",
+            "@crates_bridge//:serde_json-1.0.157",
+            "@crates_bridge//:thiserror-2.0.21",
+            "@crates_bridge//:tokio-1.53.3",
+            "@crates_bridge//:tokio-util-0.7.18",
+            "@crates_bridge//:tracing-0.1.44",
+        ],
+        "//bazel/config:android": [
+            "//bae-audio:bae-audio",
+            "//bae-diagnostics:bae-diagnostics",
+            "//bae-playback:bae-playback",
+            "//bae-preferences:bae-preferences",
+            "//bae-records:bae-records",
+            "//bae-store:bae-store",
+            "//bae-track-audio:bae-track-audio",
+            "//bae-types:bae-types",
+            "//bae-util:bae-util",
+            "@crates_bridge//:coven-0.1.0",
+            "@crates_bridge//:rusqlite-0.42.0",
+            "@crates_bridge//:serde_json-1.0.157",
+            "@crates_bridge//:thiserror-2.0.21",
+            "@crates_bridge//:tokio-1.53.3",
+            "@crates_bridge//:tokio-util-0.7.18",
+            "@crates_bridge//:tracing-0.1.44",
+        ],
+        "//bazel/config:phone_host": [
+            "//bae-audio:bae-audio",
+            "//bae-diagnostics:bae-diagnostics",
+            "//bae-playback:bae-playback",
+            "//bae-preferences:bae-preferences",
+            "//bae-records:bae-records",
+            "//bae-store:bae-store",
+            "//bae-track-audio:bae-track-audio",
+            "//bae-types:bae-types",
+            "//bae-util:bae-util",
+            "@crates_bridge//:coven-0.1.0",
+            "@crates_bridge//:lofty-0.25.4",
+            "@crates_bridge//:rusqlite-0.42.0",
+            "@crates_bridge//:serde_json-1.0.157",
+            "@crates_bridge//:thiserror-2.0.21",
+            "@crates_bridge//:tokio-1.53.3",
+            "@crates_bridge//:tokio-util-0.7.18",
+            "@crates_bridge//:tracing-0.1.44",
+        ],
+        "//bazel/config:app_lint": [
+            "//bae-audio:bae-audio",
+            "//bae-diagnostics:bae-diagnostics",
+            "//bae-playback:bae-playback",
+            "//bae-preferences:bae-preferences",
+            "//bae-records:bae-records",
+            "//bae-store:bae-store",
+            "//bae-track-audio:bae-track-audio",
+            "//bae-types:bae-types",
+            "//bae-util:bae-util",
+            "@crates//:coven-0.1.0",
+            "@crates//:lofty-0.25.4",
+            "@crates//:rusqlite-0.42.0",
+            "@crates//:serde_json-1.0.157",
+            "@crates//:thiserror-2.0.21",
+            "@crates//:tokio-1.53.3",
+            "@crates//:tokio-util-0.7.18",
+            "@crates//:tracing-0.1.44",
+        ],
+        "//conditions:default": [],
+    }) + [
+        ":build_script",
+    ],
+    proc_macro_deps = [],
+    aliases = {},
+    lint_config = ":lints",
+)
+
+rust_test(
+    name = "unit_tests",
+    crate = ":bae-transfers",
+    deps = [
+        "//bae-audio:bae-audio",
+        "//bae-preferences:bae-preferences",
+        "//bae-records:bae-records",
+        "//bae-store:bae-store",
+        "//bae-util:bae-util",
+        "@crates//:coven-0.1.0",
+        "@crates//:image-0.25.10",
+        "@crates//:tokio-1.53.3",
+        "@crates//:uuid-1.28.0",
+    ],
+    proc_macro_deps = [],
+    aliases = {},
+    data = [
+        "//bae-audio:files",
+        "//bae-diagnostics:files",
+        "//bae-playback:files",
+        "//bae-preferences:files",
+        "//bae-records:files",
+        "//bae-store:files",
+        "//bae-track-audio:files",
+        "//bae-transfers:files",
+        "//bae-types:files",
+        "//bae-util:files",
+        "@bae_ffmpeg//:all",
+        "@bae_libvips//:all",
+    ],
+    rustc_flags = ["-Clink-arg=-Wl,-rpath,@loader_path/unit_tests.runfiles/+native_dists+ffmpeg_macos/lib", "-Clink-arg=-Wl,-rpath,@loader_path/unit_tests.runfiles/+native_dists+libvips_macos/lib"],
+    lint_config = ":lints",
+    target_compatible_with = select({
+        "//bazel/config:dev": [],
+        "//conditions:default": ["@platforms//:incompatible"],
+    }),
+)
+
+# The package's files, by kind, that bae's checks read (bazel/check_srcs.bzl).
+check_srcs()

@@ -20,8 +20,8 @@
 # which only Debug builds add, and `dev-reset`, which every dev build adds), and the workspace features those turn on. cargo turns on what a
 # feature implies in the crates below. An item under `cfg(debug_assertions)`
 # that only tests use is dead code in a Debug app's build, which neither run
-# compiles: the libraries without test features that .land-compile lints are
-# that build.
+# compiles: the libraries without test features that the clippy aspect of
+# `bazel build --config=check` lints are that build.
 #
 # Only the named crates are linted. The workspace crates they depend on
 # compile through the typed lints' driver too, which writes the record the

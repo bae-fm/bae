@@ -1,0 +1,9 @@
+# Written by tools/bazel-gen/gen.py from the Cargo manifests; do not edit.
+"""The bridge's cargo features in each bridge configuration."""
+
+BRIDGE_FEATURES = {
+    "macos": "oauth-providers,cloudkit,cast,dev-reset,test-keyring",
+    "ios": "oauth-providers,cloudkit,cast,test-keyring",
+    "android": "oauth-providers,cast",
+    "phone_host": "oauth-providers,cast",
+}

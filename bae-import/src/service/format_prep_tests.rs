@@ -31,10 +31,8 @@ pub(super) fn test_clock() -> coven::FixedClock {
 /// source.
 #[test]
 fn build_audio_formats_uses_stored_standalone_facts() {
-    let path = PathBuf::from(concat!(
-        env!("CARGO_MANIFEST_DIR"),
-        "/tests/fixtures/flac/01 Test Track 1.flac"
-    ));
+    let path =
+        bae_util::test_files::crate_folder().join("tests/fixtures/flac/01 Test Track 1.flac");
     let track = TrackFile {
         db_track: bae_records::DbTrack::new_test("release-id", "track-0", "Track Title", 1),
         audio: crate::TrackAudio::Standalone {

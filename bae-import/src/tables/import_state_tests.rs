@@ -399,7 +399,7 @@ pub(crate) fn metadata_draft(title: &str, artist: &str) -> RawReleaseEdit {
 /// and the rip log.
 pub(crate) fn walkthrough_folder() -> TestFolder {
     let tmp = TestFolder::new();
-    let fixtures = std::path::Path::new(env!("CARGO_MANIFEST_DIR"));
+    let fixtures = bae_util::test_files::crate_folder();
     tmp.copy_fixture(
         bae_audio::test_fixtures::cue_flac_dir().join("Test Album.flac"),
         tmp.path().join("cd.flac"),

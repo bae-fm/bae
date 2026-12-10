@@ -110,7 +110,7 @@ fn a_sheet_in_a_subfolder_resolves_audio_above_it() {
 fn same_stem_audio_is_not_guessed_when_more_than_one_file_matches() {
     let (tmp, album) = cue_flac_album("cd.flac", "cd.wav", 3);
     tmp.copy_fixture(
-        Path::new(env!("CARGO_MANIFEST_DIR")).join("tests/fixtures/cue_ape/Test Album.ape"),
+        bae_util::test_files::crate_folder().join("tests/fixtures/cue_ape/Test Album.ape"),
         album.join("cd.ape"),
     );
 
@@ -152,7 +152,7 @@ fn multi_file_cue_with_a_missing_reference_stays_unresolved() {
 fn exact_file_reference_wins_over_other_same_stem_audio() {
     let (tmp, album) = cue_flac_album("cd.flac", "cd.flac", 3);
     tmp.copy_fixture(
-        Path::new(env!("CARGO_MANIFEST_DIR")).join("tests/fixtures/cue_ape/Test Album.ape"),
+        bae_util::test_files::crate_folder().join("tests/fixtures/cue_ape/Test Album.ape"),
         album.join("cd.ape"),
     );
 

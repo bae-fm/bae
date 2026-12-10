@@ -1,0 +1,22 @@
+"""The Swift conditions that a bridge's cargo features set."""
+
+# The Swift compilation condition of each feature that the apps' code tests
+# with #if, as build-macos.sh writes them into Features.xcconfig.
+_SWIFT_CONDITIONS = {
+    "cloudkit": "BAE_CLOUDKIT",
+    "dev-reset": "BAE_DEV_RESET",
+    "oauth-providers": "BAE_OAUTH_PROVIDERS",
+    "test-keyring": "BAE_TEST_KEYRING",
+}
+
+def swift_condition_copts(features):
+    """The swiftc flags that define the conditions of a bridge's features.
+
+    Args:
+        features: the bridge's cargo features, comma-separated, as
+            //bazel/config:features.bzl's BRIDGE_FEATURES gives them.
+
+    Returns:
+        A `-D<condition>` flag for each feature that has a condition.
+    """
+    return ["-D" + _SWIFT_CONDITIONS[f] for f in features.split(",") if f in _SWIFT_CONDITIONS]

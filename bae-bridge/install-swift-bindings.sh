@@ -10,21 +10,33 @@ set -euo pipefail
 # its own. Compiling for a platform whose flavor file is absent fails at build
 # with missing generated types — the same failure mode as a missing-bindings
 # build, and only the flows that never built that platform's bridge hit it.
-
-cd "$(dirname "$0")/.."
+#
+# Usage: install-swift-bindings.sh <macos|ios> [<bindings> <installed>]
+# With no paths, the script installs the checkout's generated bindings
+# (bae-bridge/swift-bindings-<flavor>/bae_bridge.swift) into BaeKit. Bazel's
+# build (bazel/ios) names both paths.
 
 FLAVOR="${1:-}"
 case "$FLAVOR" in
     macos) OS_COND="os(macOS)" ;;
     ios) OS_COND="os(iOS)" ;;
     *)
-        echo "Usage: $0 <macos|ios>" >&2
+        echo "Usage: $0 <macos|ios> [<bindings> <installed>]" >&2
         exit 1
         ;;
 esac
 
-SRC="bae-bridge/swift-bindings-$FLAVOR/bae_bridge.swift"
-DEST="BaeKit/Sources/BaeBridge/bae_bridge_$FLAVOR.swift"
+if [ $# -eq 3 ]; then
+    SRC="$2"
+    DEST="$3"
+elif [ $# -eq 1 ]; then
+    cd "$(dirname "$0")/.."
+    SRC="bae-bridge/swift-bindings-$FLAVOR/bae_bridge.swift"
+    DEST="BaeKit/Sources/BaeBridge/bae_bridge_$FLAVOR.swift"
+else
+    echo "Usage: $0 <macos|ios> [<bindings> <installed>]" >&2
+    exit 1
+fi
 
 if [ ! -f "$SRC" ]; then
     echo "Bindings not found: $SRC (run bae-bridge/build-$FLAVOR.sh first)" >&2

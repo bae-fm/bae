@@ -12,7 +12,7 @@ import unittest
 from pathlib import Path
 
 
-ROOT = Path(__file__).resolve().parents[2]
+ROOT = Path(__file__).absolute().parents[2]
 CHECKER = ROOT / "scripts" / "check-uniffi-runtime-boundary.py"
 BRIDGE = "bae-bridge/src/handle/fixture.rs"
 LOGGER = "bae-avalonia/BaeLogger.cs"

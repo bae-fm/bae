@@ -146,11 +146,12 @@ jobs:
 
     - name: Run the UI tests
       if: ${{ !cancelled() && steps.build_ios.conclusion == 'success' }}
-      # On a device of the type .app-build's `simulator ios` line names, as
-      # builds' app builds run them. test.sh builds the app and its tests again
-      # in the same tree, which the build above left up to date.
+      # On an iPhone 17, whose screen, 402 by 874 points, is the iOS screen
+      # component's (design/system/components/IosScreen). test.sh builds the app
+      # and its tests again in the same tree, which the build above left up to
+      # date.
       run: |
-        DEVICE_TYPE="$(awk '$1 == "simulator" && $2 == "ios" { print $3 }' .app-build)"
+        DEVICE_TYPE=com.apple.CoreSimulator.SimDeviceType.iPhone-17
         BUILDS_SIMULATOR="$(xcrun simctl create builds "$DEVICE_TYPE")"
         # When a command fails before the tests start, as when the device's
         # session is gone at the first spawn after a boot, the host's log of

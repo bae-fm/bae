@@ -158,7 +158,7 @@ fn an_accuraterip_report_that_found_the_disc_proves_a_cd() {
 /// hashed again.
 #[test]
 fn a_rip_log_proves_a_cd_and_is_the_disc_id() {
-    let log = Path::new(env!("CARGO_MANIFEST_DIR")).join("tests/fixtures/logs/test_album.log");
+    let log = bae_util::test_files::crate_folder().join("tests/fixtures/logs/test_album.log");
     let sheet = sheet(None);
     let format = lossless(96_000, 24, 2);
     let reading = read_ok(RipArtifacts {

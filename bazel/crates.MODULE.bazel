@@ -1,0 +1,35 @@
+# Written by tools/bazel-gen/gen.py from the Cargo manifests; do not edit.
+
+crate = use_extension("@rules_rust//crate_universe:extensions.bzl", "crate")
+
+# The third-party crates of scripts/clippy-crates.sh --workspace's run over every target on this Mac.
+crate.from_cargo(
+    name = "crates",
+    cargo_lockfile = "//:Cargo.lock",
+    lockfile = "//:cargo-bazel-lock.json",
+    manifests = [
+        "//:Cargo.toml",
+    ],
+    supported_platform_triples = [
+        "aarch64-apple-darwin",
+    ],
+)
+use_repo(crate, "crates")
+
+# The third-party crates of the bridge's builds.
+crate.from_cargo(
+    name = "crates_bridge",
+    cargo_lockfile = "//bazel/bridge-crates:Cargo.lock",
+    lockfile = "//bazel/bridge-crates:cargo-bazel-lock.json",
+    manifests = [
+        "//bazel/bridge-crates:Cargo.toml",
+    ],
+    supported_platform_triples = [
+        "aarch64-apple-darwin",
+        "aarch64-apple-ios",
+        "aarch64-apple-ios-sim",
+        "aarch64-linux-android",
+        "x86_64-linux-android",
+    ],
+)
+use_repo(crate, "crates_bridge")

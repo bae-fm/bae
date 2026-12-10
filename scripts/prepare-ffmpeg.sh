@@ -1,14 +1,12 @@
 #!/usr/bin/env bash
 # Points this checkout's bae-ffmpeg at the folder of this machine's FFmpeg
 # store that holds the release scripts/bae-ffmpeg-release pins, and installs
-# this machine's desktop dist there when it is missing. builds runs it (the
-# `prepare` line of .build-dirs) when it sets up the checkout and before cargo
-# on whichever machine runs cargo. Each release has its own folder in the
-# store, so checkouts on different pins never read or replace each other's
+# this machine's desktop dist there when it is missing. Run it once in a
+# checkout before cargo builds with FFmpeg. Each release has its own folder in
+# the store, so checkouts on different pins never read or replace each other's
 # dists. The Android and iOS bridge builds install their dists into the same
 # folder through the link (scripts/build-ffmpeg-android.sh,
-# scripts/build-ffmpeg-ios.sh), and builds deletes each folder that no
-# checkout's pin names (the `installed` line of .build-dirs).
+# scripts/build-ffmpeg-ios.sh).
 set -euo pipefail
 cd "$(dirname "$0")/.."
 

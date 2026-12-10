@@ -19,7 +19,6 @@ for arg in "$@"; do
 done
 
 cd "$(dirname "$0")/.."
-./scripts/build-layout.sh
 
 source bae-android/toolchain.sh
 export PATH="$ANDROID_HOME/platform-tools:$PATH"

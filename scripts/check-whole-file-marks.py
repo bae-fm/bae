@@ -15,18 +15,17 @@ An inner mark at the top of a function body covers that one function and
 passes. Marks that turn a lint on (`deny`, `warn`, `forbid`) pass.
 
 Code is read as tokens: a mark in a comment or a string is not a mark. With no
-arguments the check reads every Rust file git lists; with arguments, the named
-files.
+arguments the check reads every Rust file of the tree (`listed_files`); with
+arguments, the named files.
 """
 
 from __future__ import annotations
 
-import subprocess
 import sys
 from dataclasses import dataclass
 from pathlib import Path
 
-from source_tokens import Token, bracket_pairs, tokenize
+from source_tokens import Token, bracket_pairs, listed_files, tokenize
 
 MARK_LEVELS = {"allow", "expect"}
 
@@ -137,21 +136,11 @@ def file_violations(name: str, source: str) -> list[str]:
     ]
 
 
-def listed_rust_files(root: Path) -> list[str]:
-    listed = subprocess.run(
-        ["git", "ls-files", "-z", "--cached", "--others", "--exclude-standard", "--", "*.rs"],
-        cwd=root,
-        check=True,
-        stdout=subprocess.PIPE,
-    ).stdout.decode()
-    return sorted(name for name in listed.split("\0") if name)
-
-
 def violations(root: Path, names: list[str] | None = None) -> list[str]:
-    """The violations in the named files, or in every Rust file git lists
-    when none are named."""
+    """The violations in the named files, or in every Rust file of the tree
+    (`listed_files`) when none are named."""
     if names is None:
-        names = listed_rust_files(root)
+        names = listed_files(root, "*.rs")
     found = []
     for name in names:
         path = root / name

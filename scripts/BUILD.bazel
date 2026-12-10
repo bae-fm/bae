@@ -1,0 +1,494 @@
+# bae's structural checkers as checks (tagged `check`), which `bazel test
+# --config=check` runs, and the checkers' own tests (tagged `checker-test`),
+# which CI runs (checks.bzl). Each check reads the files of the kinds it names,
+# through //bazel/srcs:<kind> (bazel/check_srcs.bzl).
+
+load("@rules_python//python:defs.bzl", "py_library")
+load("@rules_shell//shell:sh_test.bzl", "sh_test")
+load("//bazel:check_srcs.bzl", "check_srcs")
+load("//bazel:fragment_steps.bzl", "FRAGMENT_STEPS")
+load(":checks.bzl", "check_py_test", "check_sh_test", "checker_py_test", "crate_check", "package_check")
+
+# The release pins that Bazel's native dists read (bazel/deps/dists.bzl).
+exports_files([
+    "bae-ffmpeg-release",
+    "bae-libvips-release",
+])
+
+# The modules the checkers import.
+py_library(
+    name = "checker_modules",
+    srcs = [
+        "rust_modules.py",
+        "source_tokens.py",
+        "swift_deps.py",
+    ],
+    imports = ["."],
+    visibility = ["//bae-android:__pkg__"],
+)
+
+# The check of the screen fields an app reads, which //bae-android:screen_fields
+# runs.
+exports_files([
+    "check-screen-fields.py",
+    "run-check.sh",
+])
+
+CARGO = "@rules_rust//rust/toolchain:current_cargo_files"
+
+RUSTC = "@rules_rust//rust/toolchain:current_rustc_files"
+
+# ---- The checks ----
+
+check_py_test(
+    name = "source_size",
+    main = "check-source-file-size.py",
+    reads = [
+        "astro",
+        "c",
+        "cc",
+        "cpp",
+        "cs",
+        "css",
+        "gradle",
+        "h",
+        "hpp",
+        "html",
+        "java",
+        "js",
+        "kt",
+        "kts",
+        "mjs",
+        "ps1",
+        "py",
+        "rb",
+        "rs",
+        "scss",
+        "sh",
+        "swift",
+        "ts",
+        "tsx",
+        "xaml",
+    ],
+)
+
+check_sh_test(
+    name = "rust_visibility",
+    data = ["//bazel/srcs:rs"],
+    script = "check-rust-visibility.sh",
+)
+
+package_check(
+    name = "whole_file_marks",
+    kind = "rs",
+    main = "check-whole-file-marks.py",
+)
+
+crate_check(
+    name = "rust_files_compiled",
+    args = [
+        "--root=.",
+        "--crate={crate}",
+    ],
+    main = "check-rust-files-compiled.py",
+)
+
+# The columns fragments declare for SQL alone that no statement of any crate
+# names: coven's check over the fragments that every crate's build step hands
+# on (bae-fragments-build's sql-only-columns). A file reaches the check only
+# when it changes a crate's fragments.
+sh_test(
+    name = "sql_only_columns",
+    srcs = ["run-check.sh"],
+    args = ["$(rootpath //bae-fragments-build:sql-only-columns)"] + [
+        "$(rootpath %s)" % step
+        for step in FRAGMENT_STEPS
+    ],
+    data = ["//bae-fragments-build:sql-only-columns"] + FRAGMENT_STEPS,
+    tags = ["check"],
+)
+
+# The dependencies that a crate declares and no code of it names.
+sh_test(
+    name = "machete",
+    srcs = ["run-check.sh"],
+    args = ["$(rootpath @cargo_machete//:cargo-machete)"],
+    data = [
+        "//bazel/srcs:rs",
+        "//bazel/srcs:toml",
+        "@cargo_machete//:cargo-machete",
+    ],
+    tags = ["check"],
+)
+
+check_py_test(
+    name = "deny",
+    args = [
+        "$(rootpath @cargo_deny//:cargo-deny)",
+        "$(rootpath %s)" % CARGO,
+        "$(rootpath %s)" % RUSTC,
+    ],
+    data = [
+        CARGO,
+        RUSTC,
+        "//:deny.toml",
+        "@cargo_deny//:cargo-deny",
+    ],
+    main = "check-deny.py",
+    reads = ["cargo"],
+    tags = ["requires-network"],
+)
+
+check_py_test(
+    name = "uniffi_boundary",
+    main = "check-uniffi-runtime-boundary.py",
+    reads = [
+        "cs",
+        "kt",
+        "rs",
+        "swift",
+    ],
+)
+
+check_py_test(
+    name = "screen_pulls",
+    main = "check-screen-pulls.py",
+    reads = [
+        "cs",
+        "kt",
+        "rs",
+        "swift",
+    ],
+)
+
+check_py_test(
+    name = "swift_owner_boundary",
+    main = "swift-owner-dependency-boundary.py",
+    reads = ["swift"],
+)
+
+check_py_test(
+    name = "fast_value_stream_boundary",
+    main = "fast-value-stream-boundary.py",
+    reads = [
+        "cs",
+        "kt",
+        "rs",
+        "swift",
+    ],
+)
+
+crate_check(
+    name = "test_keychain",
+    args = ["--root=."],
+    main = "check-test-keychain.py",
+    # The apps' test code.
+    others = {"apps": (
+        [
+            "--root=.",
+            "--apps",
+        ],
+        [
+            "cs",
+            "csproj",
+            "kt",
+            "swift",
+            "yml",
+        ],
+    )},
+)
+
+check_py_test(
+    name = "system_text_colours",
+    main = "check-system-text-colours.py",
+    reads = ["swift"],
+)
+
+check_py_test(
+    name = "no_ide_previews",
+    main = "check-no-previews.py",
+    reads = [
+        "kt",
+        "swift",
+    ],
+)
+
+check_py_test(
+    name = "composables_count_work",
+    main = "check-composables-count-work.py",
+    reads = ["kt"],
+)
+
+check_py_test(
+    name = "views_count_work",
+    main = "check-views-count-work.py",
+    reads = ["swift"],
+)
+
+check_py_test(
+    name = "counted_animations",
+    main = "check-counted-animations.py",
+    reads = ["swift"],
+)
+
+check_py_test(
+    name = "xcode_trees",
+    main = "check-xcode-trees.py",
+    reads = ["any"],
+)
+
+check_py_test(
+    name = "loc_orphans",
+    main = "loc-chrome-orphans.py",
+    reads = [
+        "kt",
+        "swift",
+        "txt",
+        "xcstrings",
+        "xml",
+    ],
+)
+
+check_py_test(
+    name = "loc_english_skeleton",
+    main = "loc-english-skeleton.py",
+    reads = [
+        "rs",
+        "txt",
+        "xcstrings",
+        "xml",
+    ],
+)
+
+check_py_test(
+    name = "loc_words",
+    main = "loc-words.py",
+    reads = [
+        "md",
+        "swift",
+        "toml",
+        "xcstrings",
+        "xml",
+    ],
+)
+
+sh_test(
+    name = "design_scripts",
+    srcs = ["run-check.sh"],
+    args = [
+        "$(rootpath @nodejs_macos//:bin/node)",
+        "scripts/check-design-scripts.mjs",
+    ],
+    data = [
+        "check-design-scripts.mjs",
+        "//bazel/srcs:html",
+        "//bazel/srcs:js",
+        "@nodejs_macos//:bin/node",
+    ],
+    tags = ["check"],
+)
+
+check_py_test(
+    name = "design_measures",
+    main = "check-design-measures.py",
+    reads = [
+        "css",
+        "js",
+        "json",
+    ],
+)
+
+check_sh_test(
+    name = "actionlint",
+    args = [
+        "$(rootpath @actionlint//:actionlint)",
+        "$(rootpath @shellcheck//:shellcheck)",
+    ],
+    data = [
+        "//bazel/srcs:yml",
+        "@actionlint//:actionlint",
+        "@shellcheck//:shellcheck",
+    ],
+    env = {"SHELLCHECK_OPTS": "--severity=error"},
+    script = "check-actionlint.sh",
+)
+
+# bae-avalonia's whitespace, as its .editorconfig sets it.
+sh_test(
+    name = "dotnet_format_config",
+    srcs = ["run-check.sh"],
+    args = [
+        "$(rootpath @dotnet_sdk//:dotnet)",
+        "format",
+        "whitespace",
+        "bae-avalonia/bae-avalonia.csproj",
+        "--verify-no-changes",
+    ],
+    data = [
+        "//bazel/srcs:cs",
+        "//bazel/srcs:csproj",
+        "//bazel/srcs:editorconfig",
+        "@dotnet_sdk//:all",
+        "@dotnet_sdk//:dotnet",
+    ],
+    env = {
+        "DOTNET_CLI_TELEMETRY_OPTOUT": "1",
+        "DOTNET_NOLOGO": "1",
+        "DOTNET_SKIP_FIRST_TIME_EXPERIENCE": "1",
+    },
+    tags = ["check"],
+)
+
+# builds reads the shots and boards from the checkout's git, which Bazel
+# cannot hash: the check runs on this Mac every time.
+sh_test(
+    name = "shots_without_boards",
+    srcs = ["check-shots-without-boards.sh"],
+    data = [
+        "//:.app-build",
+        "//bazel/srcs:html",
+        "//bazel/srcs:kt",
+        "//bazel/srcs:swift",
+    ],
+    env_inherit = ["HOME"],
+    tags = [
+        "check",
+        "external",
+        "local",
+    ],
+)
+
+# ---- The tests of the checkers and the other scripts here, every file of
+# tests/ ----
+
+checker_py_test(
+    name = "design_scripts_test",
+    data = [
+        "check-design-scripts.mjs",
+        "@nodejs_macos//:bin/node",
+    ],
+    env = {"NODE": "$(rootpath @nodejs_macos//:bin/node)"},
+    main = "tests/check-design-scripts-test.py",
+)
+
+checker_py_test(
+    name = "design_measures_test",
+    data = ["check-design-measures.py"],
+    main = "tests/check-design-measures-test.py",
+)
+
+checker_py_test(
+    name = "fast_value_stream_boundary_test",
+    data = [
+        "fast-value-stream-boundary.py",
+        "//bazel/srcs:cs",
+        "//bazel/srcs:kt",
+        "//bazel/srcs:rs",
+        "//bazel/srcs:swift",
+    ],
+    main = "tests/fast-value-stream-boundary-test.py",
+)
+
+checker_py_test(
+    name = "uniffi_boundary_test",
+    data = ["check-uniffi-runtime-boundary.py"],
+    main = "tests/check-uniffi-runtime-boundary-test.py",
+)
+
+checker_py_test(
+    name = "screen_pulls_test",
+    data = [
+        "check-screen-pulls.py",
+        "//bazel/srcs:cs",
+        "//bazel/srcs:kt",
+        "//bazel/srcs:rs",
+        "//bazel/srcs:swift",
+    ],
+    main = "tests/check-screen-pulls-test.py",
+)
+
+checker_py_test(
+    name = "whole_file_marks_test",
+    data = ["check-whole-file-marks.py"],
+    main = "tests/check-whole-file-marks-test.py",
+)
+
+checker_py_test(
+    name = "system_text_colours_test",
+    data = ["check-system-text-colours.py"],
+    main = "tests/check-system-text-colours-test.py",
+)
+
+checker_py_test(
+    name = "no_ide_previews_test",
+    data = ["check-no-previews.py"],
+    main = "tests/check-no-previews-test.py",
+)
+
+checker_py_test(
+    name = "composables_count_work_test",
+    data = ["check-composables-count-work.py"],
+    main = "tests/check-composables-count-work-test.py",
+)
+
+checker_py_test(
+    name = "views_count_work_test",
+    data = ["check-views-count-work.py"],
+    main = "tests/check-views-count-work-test.py",
+)
+
+checker_py_test(
+    name = "counted_animations_test",
+    data = ["check-counted-animations.py"],
+    main = "tests/check-counted-animations-test.py",
+)
+
+checker_py_test(
+    name = "screen_fields_test",
+    data = ["check-screen-fields.py"],
+    main = "tests/check-screen-fields-test.py",
+)
+
+checker_py_test(
+    name = "loc_words_test",
+    data = ["loc-words.py"],
+    main = "tests/loc-words-test.py",
+)
+
+checker_py_test(
+    name = "bundled_libraries_test",
+    data = ["check-bundled-libraries.py"],
+    main = "tests/check-bundled-libraries-test.py",
+)
+
+checker_py_test(
+    name = "xcresult_tests_ran_test",
+    data = ["xcresult-tests-ran.py"],
+    main = "tests/xcresult-tests-ran-test.py",
+)
+
+checker_py_test(
+    name = "xcframework_test",
+    data = ["//bae-bridge:check_srcs_py"],
+    main = "tests/xcframework-test.py",
+)
+
+checker_py_test(
+    name = "perf_test",
+    data = ["perf.py"],
+    main = "tests/perf-test.py",
+)
+
+checker_py_test(
+    name = "merge_xcstrings_test",
+    data = ["merge-xcstrings.py"],
+    main = "tests/merge-xcstrings-test.py",
+)
+
+checker_py_test(
+    name = "find_python_test",
+    data = ["//bae-bridge:check_srcs_sh"],
+    main = "tests/find-python-test.py",
+)
+
+check_srcs()

@@ -58,18 +58,15 @@ fn seek_landing_bytes_track_sample_positions() {
 #[test]
 fn seek_landing_bytes_follow_content_not_time_when_bitrate_swings() {
     init();
-    let path = std::path::Path::new(concat!(
-        env!("CARGO_MANIFEST_DIR"),
-        "/tests/fixtures/cue_flac/Test Album.flac"
-    ));
-    let probe = crate::test_probe::probe_file(path).expect("probe fixture");
+    let path = bae_util::test_files::crate_folder().join("tests/fixtures/cue_flac/Test Album.flac");
+    let probe = crate::test_probe::probe_file(&path).expect("probe fixture");
     let sr = u64::from(probe.sample_rate.get());
     let total_samples = (probe.duration.as_secs_f64() * sr as f64) as u64;
-    let file_size = bae_util::test_files::read_fixture(path).len() as u64;
+    let file_size = bae_util::test_files::read_fixture(&path).len() as u64;
 
     // Track starts from the CUE: 0s (silence), 10s (white noise), 20s (brown).
     let starts = [0u64, 10 * sr, 20 * sr];
-    let exact = crate::test_probe::landing_bytes(path, &starts).expect("offsets");
+    let exact = crate::test_probe::landing_bytes(&path, &starts).expect("offsets");
 
     // Time-proportional estimate -- what we'd get without seeking.
     let proportional: Vec<u64> = starts

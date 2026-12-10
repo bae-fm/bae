@@ -1,0 +1,57 @@
+diff --git a/apple/internal/codesigning_support.bzl b/apple/internal/codesigning_support.bzl
+--- a/apple/internal/codesigning_support.bzl
++++ b/apple/internal/codesigning_support.bzl
+@@ -655,11 +655,9 @@
+             input_files.append(entitlements)
+         if provisioning_profile:
+             input_files.append(provisioning_profile)
+-            if platform_prerequisites.platform.is_device:
+-                # Added so that the output of this action is not cached
+-                # remotely, in case multiple developers sign the same artifact
+-                # with different identities.
+-                execution_requirements["no-remote"] = "1"
++            # bae signs on the one worker that has the team's identity (its
++            # `signing` exec property), so the signed app may run and be
++            # cached remotely.
+ 
+     ipa_post_processor_path = ""
+     if ipa_post_processor:
+diff --git a/apple/internal/testing/apple_test_assembler.bzl b/apple/internal/testing/apple_test_assembler.bzl
+--- a/apple/internal/testing/apple_test_assembler.bzl
++++ b/apple/internal/testing/apple_test_assembler.bzl
+@@ -27,6 +27,7 @@
+         "deps",
+         "base_bundle_id",
+         "bundle_id",
++        "bundle_exec_properties",
+         "bundle_id_suffix",
+         "bundle_name",
+         "families",
+@@ -114,6 +115,11 @@
+         if x in test_attrs:
+             bundle_attrs[x] = test_attrs[x]
+ 
++    # The bundle's actions, such as its signing, may ask for workers other than
++    # the test action's.
++    if "bundle_exec_properties" in bundle_attrs:
++        bundle_attrs["exec_properties"] = bundle_attrs.pop("bundle_exec_properties")
++
+     # `bundle_name` is either provided or the default is `name`.
+     bundle_name = bundle_attrs.pop("bundle_name", None) or name
+ 
+diff --git a/apple/internal/macro_factory.bzl b/apple/internal/macro_factory.bzl
+--- a/apple/internal/macro_factory.bzl
++++ b/apple/internal/macro_factory.bzl
+@@ -84,6 +84,12 @@
+         "additional_linker_inputs": binary_linking_attrs["additional_linker_inputs"],
+         "base_bundle_id": signing_attrs["base_bundle_id"],
+         "bundle_id": signing_attrs["bundle_id"],
++        "bundle_exec_properties": attr.string_dict(
++            configurable = False,
++            doc = """
++The exec_properties of the test bundle's actions, such as its signing, in place of the test's.
++""",
++        ),
+         "bundle_id_suffix": signing_attrs["bundle_id_suffix"],
+         "bundle_name": attr.string(
+             configurable = False,

@@ -7,8 +7,8 @@
 # But keep config.toml for project-specific build configuration
 !.cargo/config.toml
 
-# Rust build artifacts. No trailing slash: in a checkout set up by
-# scripts/build-layout.sh these paths are symlinks, not directories.
+# Rust build artifacts. No trailing slash: a checkout may link these paths to
+# folders elsewhere.
 /target
 /target-ra
 target-macos
@@ -20,8 +20,6 @@ target-iso/
 **/*.rs.bk
 # The typed lints' driver, a link builds points (tools/typed-lints/driver.sh).
 /tools/typed-lints/built
-# The check of columns for SQL alone, a link builds points (tools/sql-only-columns/run.sh).
-/tools/sql-only-columns/built
 
 # IDE specific files
 .idea/
@@ -154,3 +152,7 @@ design/system/components/bundle.css
 # Scratch boards: boards a design session draws to compare versions with the
 # person on the dashboard's scratch view. Nobody commits one.
 design/mocks/scratch.*.dc.html
+
+# The Bazel spike: what rules_swift_package_manager resolves beside its
+# Package.swift.
+bazel/swift-deps/.build/

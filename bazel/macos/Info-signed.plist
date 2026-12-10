@@ -1,0 +1,100 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<!-- The Info.plist of the person's signed Debug app, as bae-macos/run.sh
+     builds it: project.yml's info properties, with a Debug build's log levels
+     and the Dock app's LSUIElement. The build settings that run.sh leaves
+     unset (BAE_DATADOG_SITE, BAE_SENTRY_DSN and the others) are empty. -->
+<plist version="1.0">
+<dict>
+	<key>BaeCovenRev</key>
+	<string></string>
+	<key>BaeDatadogClientToken</key>
+	<string></string>
+	<key>BaeDatadogSite</key>
+	<string></string>
+	<key>BaeEnvironment</key>
+	<string></string>
+	<key>BaeGitCommit</key>
+	<string></string>
+	<key>BaeSentryDsn</key>
+	<string></string>
+	<key>CFBundleDevelopmentRegion</key>
+	<string>en</string>
+	<key>CFBundleDisplayName</key>
+	<string>bae</string>
+	<key>CFBundleDocumentTypes</key>
+	<array>
+		<dict>
+			<key>CFBundleTypeName</key>
+			<string>Folder</string>
+			<key>LSHandlerRank</key>
+			<string>Alternate</string>
+			<key>LSItemContentTypes</key>
+			<array>
+				<string>public.folder</string>
+			</array>
+		</dict>
+	</array>
+	<key>CFBundleExecutable</key>
+	<string>$(EXECUTABLE_NAME)</string>
+	<key>CFBundleIdentifier</key>
+	<string>$(PRODUCT_BUNDLE_IDENTIFIER)</string>
+	<key>CFBundleInfoDictionaryVersion</key>
+	<string>6.0</string>
+	<key>CFBundleName</key>
+	<string>$(PRODUCT_NAME)</string>
+	<key>CFBundlePackageType</key>
+	<string>APPL</string>
+	<key>CFBundleShortVersionString</key>
+	<string>0.1.0</string>
+	<key>CFBundleURLTypes</key>
+	<array>
+		<dict>
+			<key>CFBundleURLName</key>
+			<string>fm.bae.url</string>
+			<key>CFBundleURLSchemes</key>
+			<array>
+				<string>bae</string>
+			</array>
+		</dict>
+	</array>
+	<key>CFBundleVersion</key>
+	<string>1</string>
+	<key>LSUIElement</key>
+	<false/>
+	<key>NSBonjourServices</key>
+	<array>
+		<string>_airplay._tcp</string>
+		<string>_googlecast._tcp</string>
+		<string>_raop._tcp</string>
+	</array>
+	<key>NSCameraUsageDescription</key>
+	<string>bae uses the camera to scan restore codes and invitations.</string>
+	<key>NSLocalNetworkUsageDescription</key>
+	<string>bae searches your local network for receivers, such as speakers and TVs, to play your music on.</string>
+	<key>NSPrincipalClass</key>
+	<string>NSApplication</string>
+	<key>OSLogPreferences</key>
+	<dict>
+		<key>fm.bae.desktop</key>
+		<dict>
+			<key>DEFAULT-OPTIONS</key>
+			<dict>
+				<key>Level</key>
+				<dict>
+					<key>Enable</key>
+					<string>Debug</string>
+					<key>Persist</key>
+					<string>Debug</string>
+				</dict>
+			</dict>
+		</dict>
+	</dict>
+	<key>SUEnableAutomaticChecks</key>
+	<true/>
+	<key>SUFeedURL</key>
+	<string>https://raw.githubusercontent.com/bae-fm/bae/appcast/appcast.xml</string>
+	<key>SUPublicEDKey</key>
+	<string>cYiouOrDxmQrHspLwOf/XpQOQOMt3isdYDs6xEDBGs8=</string>
+</dict>
+</plist>

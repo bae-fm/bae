@@ -11,7 +11,6 @@ set -euo pipefail
 cd "$(dirname "$0")/.."
 : "${BUILDS_SHOTS_OUT:?builds shots runs this script and sets BUILDS_SHOTS_OUT}"
 
-./scripts/build-layout.sh
 # The tests compile against the full edition's generated Kotlin bindings and
 # the localization resources, both products of the bridge build.
 if [[ ! -d bae-bridge/kotlin-bindings-full/uniffi ||

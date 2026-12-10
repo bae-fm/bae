@@ -332,8 +332,26 @@ final class MacMainWindowLayoutView: NSView {
         hosted.installed(on: view)
     }
 
-    // MARK: Following
+    /// The target of one of the window's display links, which runs
+    /// `action` on each of the link's frames.
+    @MainActor
+    private final class LinkTarget: NSObject {
+        let action: (CADisplayLink) -> Void
 
+        init(_ action: @escaping (CADisplayLink) -> Void) {
+            self.action = action
+        }
+
+        @objc
+        func tick(_ link: CADisplayLink) {
+            action(link)
+        }
+    }
+}
+
+// MARK: Following
+
+extension MacMainWindowLayoutView {
     /// Runs the display link that lays the window out on each frame while
     /// `follows`, and stops it otherwise.
     private func follow(_ follows: Bool) {
@@ -361,22 +379,6 @@ final class MacMainWindowLayoutView: NSView {
         #endif
         needsLayout = true
         layoutSubtreeIfNeeded()
-    }
-
-    /// The target of one of the window's display links, which runs
-    /// `action` on each of the link's frames.
-    @MainActor
-    private final class LinkTarget: NSObject {
-        let action: (CADisplayLink) -> Void
-
-        init(_ action: @escaping (CADisplayLink) -> Void) {
-            self.action = action
-        }
-
-        @objc
-        func tick(_ link: CADisplayLink) {
-            action(link)
-        }
     }
 }
 

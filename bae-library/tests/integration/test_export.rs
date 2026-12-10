@@ -459,7 +459,7 @@ fn write_libflac_track(
     use lofty::tag::{Tag, TagType};
 
     let destination = folder.copy_fixture(
-        Path::new(env!("CARGO_MANIFEST_DIR")).join("tests/fixtures/flac/libflac-level-0.flac"),
+        bae_util::test_files::crate_folder().join("tests/fixtures/flac/libflac-level-0.flac"),
         dir.join(filename),
     );
     let mut file = bae_import::test_fixtures::read_tagged(folder, &destination);

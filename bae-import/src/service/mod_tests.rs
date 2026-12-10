@@ -273,7 +273,7 @@ pub(crate) async fn store_scanned_candidate(
 
 pub(crate) fn flac() -> Vec<u8> {
     bae_util::test_files::read_fixture(
-        Path::new(env!("CARGO_MANIFEST_DIR")).join("tests/fixtures/flac/01 Test Track 1.flac"),
+        bae_util::test_files::crate_folder().join("tests/fixtures/flac/01 Test Track 1.flac"),
     )
 }
 

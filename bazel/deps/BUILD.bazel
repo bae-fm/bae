@@ -1,0 +1,18 @@
+# The native libraries bae's build scripts link, for the platform being built
+# (dists.bzl), named from the main repository so that build scripts can name
+# them as data.
+
+load("//bazel:check_srcs.bzl", "check_srcs")
+
+alias(
+    name = "libvips",
+    actual = select({
+        "//bazel/platforms:is_android_arm64": "@libvips_android_aarch64//:all",
+        "//bazel/platforms:is_android_x86_64": "@libvips_android_x86_64//:all",
+        "//conditions:default": "@bae_libvips//:all",
+    }),
+    visibility = ["//visibility:public"],
+)
+
+# The package's files, by kind, that bae's checks read (bazel/check_srcs.bzl).
+check_srcs()

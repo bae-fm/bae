@@ -1,0 +1,62 @@
+load("@rules_cc//cc:cc_library.bzl", "cc_library")
+load("@rules_python//python:defs.bzl", "py_binary")
+load("@rules_swift//swift:swift_interop_hint.bzl", "swift_interop_hint")
+load("//bazel:check_srcs.bzl", "check_srcs")
+load(":native_libraries.bzl", "native_libraries")
+
+exports_files([
+    "Info.plist",
+    "Info-signed.plist",
+    "test_results.py",
+    "ui_test_runner.template.sh",
+])
+
+# --- The Mac bridge, which BaeKit's BaeBridge compiles against ---------------
+
+# The generated uniffi bindings, gated to macOS and with the handle check that
+# install-swift-bindings.sh adds.
+genrule(
+    name = "bindings",
+    srcs = ["//bazel/bridge:bae_bridge.swift"],
+    outs = ["bae_bridge_macos.swift"],
+    cmd = "$(execpath //bae-bridge:install-swift-bindings.sh) macos $< $@",
+    tools = ["//bae-bridge:install-swift-bindings.sh"],
+    visibility = ["//BaeKit:__pkg__"],
+)
+
+swift_interop_hint(
+    name = "ffi_module",
+    module_map = "//bazel/bridge:bae_bridgeFFI.modulemap",
+    module_name = "bae_bridgeFFI",
+)
+
+# The bridge's C interface (bae_bridgeFFI): the header and module map that
+# uniffi generates from the static library, which it links with what the
+# library links.
+cc_library(
+    name = "BaeBridgeFFI",
+    hdrs = ["//bazel/bridge:bae_bridgeFFI.h"],
+    aspect_hints = [":ffi_module"],
+    visibility = ["//BaeKit:__pkg__"],
+    deps = [
+        ":bridge_native_libraries",
+        "//bazel/bridge:macos_staticlib",
+    ],
+)
+
+# The FFmpeg and libvips dylibs that the bridge links, as its crates' build
+# scripts name them; the folder is the app's Contents/Frameworks.
+native_libraries(
+    name = "bridge_native_libraries",
+    library = "//bazel/bridge:macos_staticlib",
+    visibility = ["//bae-macos:__subpackages__"],
+)
+
+py_binary(
+    name = "native_libraries_tool",
+    srcs = ["native_libraries.py"],
+    main = "native_libraries.py",
+)
+
+# The package's files, by kind, that bae's checks read (bazel/check_srcs.bzl).
+check_srcs()

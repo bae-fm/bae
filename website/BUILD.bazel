@@ -1,0 +1,7 @@
+load("//bazel:check_srcs.bzl", "check_srcs")
+
+# The package exists so that a file here reaches only the checks of its kind,
+# not every check that reads a kind the root package holds.
+
+# The package's files, by kind, that bae's checks read (bazel/check_srcs.bzl).
+check_srcs()

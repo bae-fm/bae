@@ -29,10 +29,9 @@ async fn removing_a_watched_folder_cancels_in_flight_extraction() {
 
     // One FLAC, and more JPEGs than the OCR pass reads at once.
     fn fixture_flac() -> Vec<u8> {
-        bae_util::test_files::read_fixture(concat!(
-            env!("CARGO_MANIFEST_DIR"),
-            "/tests/fixtures/flac/01 Test Track 1.flac"
-        ))
+        bae_util::test_files::read_fixture(
+            bae_util::test_files::crate_folder().join("tests/fixtures/flac/01 Test Track 1.flac"),
+        )
     }
     fn minimal_jpeg() -> Vec<u8> {
         vec![0xFF, 0xD8, 0xFF, 0xE0, 0x00]
@@ -135,7 +134,7 @@ async fn removing_a_root_queued_behind_a_decision_does_not_deadlock() {
     let folder = root.join("Collection").join("Album");
     temp.create_folder(&folder);
     temp.copy_fixture(
-        concat!(env!("CARGO_MANIFEST_DIR"), "/tests/fixtures/flac/01 Test Track 1.flac"),
+        bae_util::test_files::crate_folder().join("tests/fixtures/flac/01 Test Track 1.flac"),
         folder.join("01.flac"),
     );
     let root = crate::tables::watched_path::canonical_absolute_root(&root).unwrap();

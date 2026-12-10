@@ -195,7 +195,7 @@ fn flac_seek_uses_seektable_not_binary_search() {
 
     // 30s synthetic stereo CUE/FLAC fixture (silence / white noise / brown noise)
     // carrying a 6-point seektable.
-    let path = concat!(env!("CARGO_MANIFEST_DIR"), "/tests/fixtures/cue_flac/Test Album.flac");
+    let path = bae_util::test_files::crate_folder().join("tests/fixtures/cue_flac/Test Album.flac");
     let flac = bae_util::test_files::read_fixture(path);
     let file_len = flac.len() as u64;
 
@@ -275,8 +275,8 @@ fn byte_seek_to_landing_is_sample_exact() {
     use crate::track_stream::create_track_stream_pair_with_capacity;
 
     init();
-    let path = concat!(env!("CARGO_MANIFEST_DIR"), "/tests/fixtures/cue_flac/Test Album.flac");
-    let flac = bae_util::test_files::read_fixture(path);
+    let path = bae_util::test_files::crate_folder().join("tests/fixtures/cue_flac/Test Album.flac");
+    let flac = bae_util::test_files::read_fixture(&path);
     let sample_rate = 44100u64;
     let channels = 2u32;
     // Track 2 start (white noise) -- random content correlates precisely, unlike
@@ -284,8 +284,7 @@ fn byte_seek_to_landing_is_sample_exact() {
     // well past track 2's target.
     let start = 10 * sample_rate;
     let landings =
-        crate::test_probe::landing_bytes(std::path::Path::new(path), &[start, 20 * sample_rate])
-            .expect("landings");
+        crate::test_probe::landing_bytes(&path, &[start, 20 * sample_rate]).expect("landings");
     let landing = landings[0];
     let wrong_landing = landings[1];
 

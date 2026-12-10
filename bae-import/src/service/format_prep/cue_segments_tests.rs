@@ -85,10 +85,8 @@ INDEX 01 00:00:00
 #[test]
 fn cue_backed_segments_emit_audio_pregap_byte_window() {
     bae_audio::init();
-    let audio_path = PathBuf::from(concat!(
-        env!("CARGO_MANIFEST_DIR"),
-        "/tests/fixtures/cue_ape/Test Album.ape"
-    ));
+    let audio_path =
+        bae_util::test_files::crate_folder().join("tests/fixtures/cue_ape/Test Album.ape");
     // A synthetic CUE over the real container: track 2 carries a genuine
     // audio pregap (INDEX 00 at 0:20, after track 1's INDEX 01 at 0:00). All
     // positions sit inside the ~1:30 fixture so every seek lands.
@@ -650,9 +648,9 @@ fn an_image_whose_track_starts_cannot_be_read_fails_the_import() {
 
 /// Build the CUE-backed track list for a single-file CUE album, reusing
 /// the same codec probe the scanner stores on the candidate.
-fn cue_backed_tracks(dir: &str) -> Vec<TrackFile> {
-    let audio_path = PathBuf::from(format!("{dir}/Test Album.ape"));
-    let cue_path = PathBuf::from(format!("{dir}/Test Album.cue"));
+fn cue_backed_tracks(dir: &Path) -> Vec<TrackFile> {
+    let audio_path = dir.join("Test Album.ape");
+    let cue_path = dir.join("Test Album.cue");
     let cue_sheet = crate::cue_sheet::parse_cue_sheet(&cue_path, bae_util::test_files::place())
         .expect("parse cue");
     let probe = bae_audio::test_probe::probe_file(&audio_path).expect("analyze ape");
@@ -700,8 +698,8 @@ fn cue_backed_tracks(dir: &str) -> Vec<TrackFile> {
 #[test]
 fn build_audio_formats_gives_ape_cue_tracks_real_end_bytes() {
     bae_audio::init();
-    let dir = concat!(env!("CARGO_MANIFEST_DIR"), "/tests/fixtures/cue_ape");
-    let tracks = cue_backed_tracks(dir);
+    let dir = bae_util::test_files::crate_folder().join("tests/fixtures/cue_ape");
+    let tracks = cue_backed_tracks(&dir);
     assert_eq!(tracks.len(), 3, "fixture is a 3-track single-file CUE album");
 
     let file_size =
