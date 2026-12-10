@@ -8052,6 +8052,9 @@ sandbox. The tests show the welcome with no camera, as the simulator has none,
 so that Scan code finds none wherever the app runs: a Mac's camera asks for a
 permission that no test answers.
 
+A tap waits for the screen's pushes, pops and presentations to end, since
+UIKit presents nothing over a presentation that has not ended.
+
 ---
 ## Appendix A. Schema
 

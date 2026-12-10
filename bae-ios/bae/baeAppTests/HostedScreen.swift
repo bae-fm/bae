@@ -196,12 +196,19 @@ final class HostedScreen {
 
     // MARK: - Activating
 
-    /// Activates the first element `query` matches, once one shows.
+    /// Activates the first element `query` matches, once the window's
+    /// transitions have ended and one shows.
     func tap(
         _ query: HostedQuery,
         file: StaticString = #filePath,
         line: UInt = #line
     ) async throws {
+        // While a push, a pop or a presentation runs, the window shows the
+        // views it leaves and the views it brings, and UIKit presents nothing
+        // over a presentation that has not ended.
+        try await wait(for: "the screen's transitions to end", file: file, line: line) {
+            !isTransitioning
+        }
         try await element(query, file: file, line: line).activate(menus: menus)
     }
 
