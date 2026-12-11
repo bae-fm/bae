@@ -1,10 +1,10 @@
 """The native libraries bae's build scripts link: FFmpeg and libvips.
 
-FFmpeg comes from the bae-ffmpeg release that scripts/bae-ffmpeg-release pins,
-one archive per platform, checked against FFMPEG_SHA256. libvips has no
-release: scripts/build-libvips.sh builds each dist from source into this
-machine's libvips store (scripts/prepare-libvips.sh), and each repository here
-reads one dist from there by content.
+Each comes from a release that a file of scripts/ pins, one archive per
+platform, checked against its SHA-256 here: FFmpeg from bae-ffmpeg's
+(scripts/bae-ffmpeg-release), and libvips from this repository's
+(scripts/bae-libvips-release), which .github/workflows/release-libvips.yml
+builds from source.
 """
 
 load("@bazel_tools//tools/build_defs/repo:http.bzl", "http_archive")
@@ -20,12 +20,12 @@ FFMPEG_ARCHIVES = {
     "ffmpeg_macos": ("ffmpeg-macos-arm64.tar.gz", "4739a2d3ebbc13e2eb8324a8cf7824d05cb05071d72ed9a27a964c7aa807d779"),
 }
 
-# Each libvips repository's dist, relative to the store's folder of the
-# release.
-LIBVIPS_DISTS = {
-    "libvips_android_aarch64": "android/aarch64",
-    "libvips_android_x86_64": "android/x86_64",
-    "libvips_macos": "dist",
+# The same for the release scripts/bae-libvips-release names.
+LIBVIPS_RELEASE = "v8.18.7-bae2"
+LIBVIPS_ARCHIVES = {
+    "libvips_android_aarch64": ("libvips-android-aarch64.tar.gz", "8fe27b9c855cba25cd936f743b18e4aa93fca278de6436d53ba3247846c2b896"),
+    "libvips_android_x86_64": ("libvips-android-x86_64.tar.gz", "53f93c4ece17d6a32da175b6b36882bcc245f54a085fc35fc8100a668ec30fff"),
+    "libvips_macos": ("libvips-macos-arm64.tar.gz", "a6f68fdbb7dffc99a4e2951917536287f127dbaae8ecaf3c7d01472acdcccf5d"),
 }
 
 # A dist's files, and its dylibs, which the Mac app links and carries in
@@ -46,38 +46,35 @@ filegroup(
 exports_files(glob(["lib/*"], allow_empty = True))
 """
 
-def _libvips_dist_impl(rctx):
-    release = rctx.read(rctx.attr._release).strip()
-    cache = rctx.getenv("XDG_CACHE_HOME") or (rctx.getenv("HOME") + "/.cache")
-    dist = rctx.path("%s/bae-libvips/%s/%s" % (cache, release, rctx.attr.dist))
-    if not dist.get_child("VERSION").exists:
-        fail("libvips %s has no dist at %s: run scripts/prepare-libvips.sh (the Mac's) or scripts/build-libvips-android.sh (Android's)" % (release, dist))
-    for child in dist.readdir():
-        rctx.symlink(child, child.basename)
-    rctx.file("BUILD.bazel", DIST_BUILD)
-
-libvips_dist = repository_rule(
-    implementation = _libvips_dist_impl,
-    attrs = {
-        "dist": attr.string(mandatory = True),
-        "_release": attr.label(default = "//scripts:bae-libvips-release"),
-    },
-    environ = ["HOME", "XDG_CACHE_HOME"],
-)
-
-def _native_dists_impl(mctx):
-    release = mctx.read(Label("//scripts:bae-ffmpeg-release")).strip()
-    if release != FFMPEG_RELEASE:
-        fail("scripts/bae-ffmpeg-release names %s, and bazel/deps/dists.bzl has the checksums of %s" % (release, FFMPEG_RELEASE))
-    for name, (archive, sha256) in FFMPEG_ARCHIVES.items():
+def _dist_archives(mctx, pin, release, archives, url):
+    """Declares one repository for each archive of a release, once the pin file
+    names the release whose checksums this file has."""
+    pinned = mctx.read(Label(pin)).strip()
+    if pinned != release:
+        fail("%s names %s, and bazel/deps/dists.bzl has the checksums of %s" % (pin, pinned, release))
+    for name, (archive, sha256) in archives.items():
         http_archive(
             name = name,
             build_file_content = DIST_BUILD,
             sha256 = sha256,
-            url = "https://github.com/bae-fm/bae-ffmpeg/releases/download/%s/%s" % (release, archive),
+            url = url % (release, archive),
         )
-    for name, dist in LIBVIPS_DISTS.items():
-        libvips_dist(name = name, dist = dist)
+
+def _native_dists_impl(mctx):
+    _dist_archives(
+        mctx,
+        "//scripts:bae-ffmpeg-release",
+        FFMPEG_RELEASE,
+        FFMPEG_ARCHIVES,
+        "https://github.com/bae-fm/bae-ffmpeg/releases/download/%s/%s",
+    )
+    _dist_archives(
+        mctx,
+        "//scripts:bae-libvips-release",
+        LIBVIPS_RELEASE,
+        LIBVIPS_ARCHIVES,
+        "https://github.com/bae-fm/bae/releases/download/libvips-%s/%s",
+    )
     return mctx.extension_metadata(reproducible = True)
 
 native_dists = module_extension(implementation = _native_dists_impl)
