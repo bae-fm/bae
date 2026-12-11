@@ -21,7 +21,12 @@ libarchive = subproject('libarchive', default_options: [
 ])
 subproject('libjpeg-turbo')
 subproject('libpng')
-subproject('libtiff')
+# libtiff takes only the codecs of the libraries built here. Its options find
+# a system library of the machine that builds, such as JBIG, whose dist would
+# then need that library.
+subproject('libtiff', default_options: [
+  'jbig=disabled', 'lerc=disabled', 'lzma=disabled', 'zstd=disabled',
+])
 subproject('libwebp')
 subproject('lcms2')
 libexif = subproject('libexif')

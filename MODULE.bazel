@@ -297,8 +297,12 @@ use_repo(
     "ffmpeg_android_x86_64",
     "ffmpeg_ios",
     "ffmpeg_ios_sim",
+    "ffmpeg_linux_aarch64",
+    "ffmpeg_linux_x86_64",
     "libvips_android_aarch64",
     "libvips_android_x86_64",
+    "libvips_linux_aarch64",
+    "libvips_linux_x86_64",
     # The macOS dists, which the Mac app also links and carries.
     bae_ffmpeg = "ffmpeg_macos",
     bae_libvips = "libvips_macos",
