@@ -1,13 +1,23 @@
 # bae's structural checkers as checks (tagged `check`), which `bazel test
 # --config=check` runs, and the checkers' own tests (tagged `checker-test`),
 # which CI runs (checks.bzl). Each check reads the files of the kinds it names,
-# through //bazel/srcs:<kind> (bazel/check_srcs.bzl).
+# through its package's filegroups (bazel/check_srcs.bzl).
 
-load("@rules_python//python:defs.bzl", "py_library")
+load("@rules_python//python:defs.bzl", "py_binary", "py_library")
 load("@rules_shell//shell:sh_test.bzl", "sh_test")
 load("//bazel:check_srcs.bzl", "check_srcs")
 load("//bazel:fragment_steps.bzl", "FRAGMENT_STEPS")
-load(":checks.bzl", "check_py_test", "check_sh_test", "checker_py_test", "crate_check", "package_check")
+load("//bazel:rust_targets.bzl", "RUST_TARGETS")
+load(
+    ":checks.bzl",
+    "app_packages",
+    "check_sh_test",
+    "checker_program",
+    "checker_py_test",
+    "crate_check",
+    "package_check",
+    "package_tests",
+)
 
 # The release pins that Bazel's native dists read (bazel/deps/dists.bzl).
 exports_files([
@@ -38,12 +48,17 @@ CARGO = "@rules_rust//rust/toolchain:current_cargo_files"
 
 RUSTC = "@rules_rust//rust/toolchain:current_rustc_files"
 
+# The packages whose Swift names keys of the Mac app's catalog.
+MAC_LOC_PACKAGES = [
+    "BaeKit",
+    "bae-macos/bae",
+]
+
 # ---- The checks ----
 
-check_py_test(
+package_check(
     name = "source_size",
-    main = "check-source-file-size.py",
-    reads = [
+    kinds = [
         "astro",
         "c",
         "cc",
@@ -70,17 +85,32 @@ check_py_test(
         "tsx",
         "xaml",
     ],
+    main = "check-source-file-size.py",
 )
 
-check_sh_test(
+# That every Rust file is formatted. For Swift, Kotlin and C# the formatter's
+# check is also their lint, which tools/lint's swift_format_lint and ktlint and
+# dotnet_format_config run.
+package_tests(
+    name = "format_rust",
+    args = ["$(rootpath @rules_rust//tools/upstream_wrapper:rustfmt)"],
+    checker = "check-rustfmt.sh",
+    data = [
+        "//:rustfmt.toml",
+        "@rules_rust//tools/upstream_wrapper:rustfmt",
+    ],
+    kinds = ["rs"],
+)
+
+package_tests(
     name = "rust_visibility",
-    data = ["//bazel/srcs:rs"],
-    script = "check-rust-visibility.sh",
+    checker = "check-rust-visibility.sh",
+    kinds = ["rs"],
 )
 
 package_check(
     name = "whole_file_marks",
-    kind = "rs",
+    kinds = ["rs"],
     main = "check-whole-file-marks.py",
 )
 
@@ -95,207 +125,436 @@ crate_check(
 
 # The columns fragments declare for SQL alone that no statement of any crate
 # names: coven's check over the fragments that every crate's build step hands
-# on (bae-fragments-build's sql-only-columns). A file reaches the check only
-# when it changes a crate's fragments.
+# on (bae-fragments-build's sql-only-columns). Each crate's fragments are
+# copied out of its build step's folder, so the check reruns only when a
+# crate's fragments change.
+[
+    genrule(
+        name = "fragments_of_" + step[2:].split(":")[0],
+        srcs = [step],
+        outs = ["fragments/%s/fragments.json" % step[2:].split(":")[0]],
+        cmd = "cp $(execpath %s)/fragments.json $@" % step,
+    )
+    for step in FRAGMENT_STEPS
+]
+
 sh_test(
     name = "sql_only_columns",
     srcs = ["run-check.sh"],
     args = ["$(rootpath //bae-fragments-build:sql-only-columns)"] + [
-        "$(rootpath %s)" % step
+        "scripts/fragments/" + step[2:].split(":")[0]
         for step in FRAGMENT_STEPS
     ],
-    data = ["//bae-fragments-build:sql-only-columns"] + FRAGMENT_STEPS,
-    tags = ["check"],
-)
-
-# The dependencies that a crate declares and no code of it names.
-sh_test(
-    name = "machete",
-    srcs = ["run-check.sh"],
-    args = ["$(rootpath @cargo_machete//:cargo-machete)"],
-    data = [
-        "//bazel/srcs:rs",
-        "//bazel/srcs:toml",
-        "@cargo_machete//:cargo-machete",
+    data = ["//bae-fragments-build:sql-only-columns"] + [
+        ":fragments_of_" + step[2:].split(":")[0]
+        for step in FRAGMENT_STEPS
     ],
     tags = ["check"],
 )
 
-check_py_test(
+# The dependencies that a crate declares and no code of it names. The
+# workspace's manifest says what each inherited dependency is.
+[
+    sh_test(
+        name = "machete/" + crate,
+        srcs = ["run-check.sh"],
+        args = [
+            "$(rootpath @cargo_machete//:cargo-machete)",
+            crate,
+        ],
+        data = [
+            "//%s:check_srcs_cargo" % crate,
+            "//%s:check_srcs_rs" % crate,
+            "//:Cargo.toml",
+            "@cargo_machete//:cargo-machete",
+        ],
+        tags = ["check"],
+    )
+    for crate in RUST_TARGETS
+]
+
+# cargo-deny's checks of the dependencies (deny.toml). Each manifest's part
+# that decides the dependency graph is extracted first, so an edit to the rest
+# of a manifest, such as a target or a lint, reruns neither check.
+genrule(
+    name = "deny_manifest",
+    srcs = ["//:Cargo.toml"],
+    outs = ["deny_manifests/Cargo.toml"],
+    cmd = "$(execpath :deny_manifest_extract) $(SRCS) $@",
+    tools = [":deny_manifest_extract"],
+)
+
+[
+    genrule(
+        name = "deny_manifest_of_" + crate,
+        srcs = ["//%s:check_srcs_cargo" % crate],
+        outs = ["deny_manifests/%s/Cargo.toml" % crate],
+        cmd = "$(execpath :deny_manifest_extract) $(SRCS) $@",
+        tools = [":deny_manifest_extract"],
+    )
+    for crate in RUST_TARGETS
+]
+
+py_binary(
+    name = "deny_manifest_extract",
+    srcs = ["deny-manifest.py"],
+    main = "deny-manifest.py",
+)
+
+checker_program(
     name = "deny",
-    args = [
-        "$(rootpath @cargo_deny//:cargo-deny)",
-        "$(rootpath %s)" % CARGO,
-        "$(rootpath %s)" % RUSTC,
-    ],
-    data = [
-        CARGO,
-        RUSTC,
-        "//:deny.toml",
-        "@cargo_deny//:cargo-deny",
-    ],
     main = "check-deny.py",
-    reads = ["cargo"],
-    tags = ["requires-network"],
 )
 
-check_py_test(
+DENY_MANIFESTS = [":deny_manifest"] + [
+    ":deny_manifest_of_" + crate
+    for crate in RUST_TARGETS
+]
+
+# The advisories are one test and the rest another, since the advisory database
+# changes with no change here, and a license, ban or source does not.
+[
+    sh_test(
+        name = "deny/" + name,
+        srcs = ["run-check.sh"],
+        args = [
+            "$(rootpath :deny_checker)",
+            "$(rootpath @cargo_deny//:cargo-deny)",
+            "$(rootpath %s)" % CARGO,
+            "$(rootpath %s)" % RUSTC,
+            "scripts/deny_manifests",
+        ] + checks,
+        data = [
+            CARGO,
+            RUSTC,
+            ":deny_checker",
+            "//:Cargo.lock",
+            "//:deny.toml",
+            "@cargo_deny//:cargo-deny",
+        ] + DENY_MANIFESTS,
+        tags = [
+            "check",
+            "requires-network",
+        ],
+    )
+    for name, checks in [
+        ("advisories", ["advisories"]),
+        ("licenses_bans_sources", [
+            "licenses",
+            "bans",
+            "sources",
+        ]),
+    ]
+]
+
+# The async exports of the bridge, which no app may wrap.
+genrule(
+    name = "uniffi_boundary_exports",
+    srcs = ["//bae-bridge:check_srcs_rs"],
+    outs = ["uniffi_boundary_exports.json"],
+    cmd = "$(execpath :uniffi_boundary_checker) --root=. --write-async-exports=$@",
+    tools = [":uniffi_boundary_checker"],
+)
+
+checker_program(
     name = "uniffi_boundary",
     main = "check-uniffi-runtime-boundary.py",
-    reads = [
-        "cs",
-        "kt",
-        "rs",
-        "swift",
-    ],
 )
 
-check_py_test(
+package_tests(
+    name = "uniffi_boundary",
+    args = ["--async-exports=$(rootpath :uniffi_boundary_exports)"],
+    checker = ":uniffi_boundary_checker",
+    data = [":uniffi_boundary_exports"],
+    kinds = [
+        "cs",
+        "kt",
+        "swift",
+    ],
+    packages = app_packages(),
+)
+
+checker_program(
     name = "screen_pulls",
     main = "check-screen-pulls.py",
-    reads = [
+)
+
+# The bridge's callback interfaces and pulled types.
+package_tests(
+    name = "screen_pulls",
+    args = ["--bridge"],
+    checker = ":screen_pulls_checker",
+    kinds = ["rs"],
+    packages = ["bae-bridge"],
+)
+
+# Each app's pulls.
+package_tests(
+    name = "screen_pulls",
+    checker = ":screen_pulls_checker",
+    kinds = [
         "cs",
         "kt",
-        "rs",
         "swift",
     ],
+    names_files = True,
+    packages = app_packages(),
 )
 
-check_py_test(
+package_check(
     name = "swift_owner_boundary",
+    kinds = ["swift"],
     main = "swift-owner-dependency-boundary.py",
-    reads = ["swift"],
+    packages = app_packages(),
 )
 
-check_py_test(
+# The bridge calls that hand out a fast value's stream, which only an app's
+# attach API may make.
+genrule(
+    name = "fast_value_stream_calls",
+    srcs = ["//bae-bridge:check_srcs_rs"],
+    outs = ["fast_value_stream_calls.json"],
+    cmd = "$(execpath :fast_value_stream_boundary_checker) --root=. --write-stream-calls=$@",
+    tools = [":fast_value_stream_boundary_checker"],
+)
+
+checker_program(
     name = "fast_value_stream_boundary",
     main = "fast-value-stream-boundary.py",
-    reads = [
+)
+
+# That the bridge declares the stream the boundary names.
+package_tests(
+    name = "fast_value_stream_boundary",
+    args = ["--bridge"],
+    checker = ":fast_value_stream_boundary_checker",
+    kinds = ["rs"],
+    packages = ["bae-bridge"],
+)
+
+# Each app's use of it.
+package_tests(
+    name = "fast_value_stream_boundary",
+    args = ["--stream-calls=$(rootpath :fast_value_stream_calls)"],
+    checker = ":fast_value_stream_boundary_checker",
+    data = [":fast_value_stream_calls"],
+    kinds = [
         "cs",
         "kt",
-        "rs",
         "swift",
     ],
+    names_files = True,
+    packages = app_packages(),
 )
 
 crate_check(
     name = "test_keychain",
     args = ["--root=."],
     main = "check-test-keychain.py",
-    # The apps' test code.
-    others = {"apps": (
-        [
-            "--root=.",
-            "--apps",
-        ],
-        [
-            "cs",
-            "csproj",
-            "kt",
-            "swift",
-            "yml",
-        ],
-    )},
 )
 
-check_py_test(
-    name = "system_text_colours",
-    main = "check-system-text-colours.py",
-    reads = ["swift"],
-)
-
-check_py_test(
-    name = "no_ide_previews",
-    main = "check-no-previews.py",
-    reads = [
+# The apps' test code, which an XcodeGen project or a C# project names.
+package_tests(
+    name = "test_keychain",
+    args = [
+        "--root=.",
+        "--apps",
+    ],
+    checker = ":test_keychain_checker",
+    extra_kinds = [
+        "csproj",
+        "yml",
+    ],
+    kinds = [
+        "cs",
         "kt",
         "swift",
     ],
+    packages = app_packages(),
 )
 
-check_py_test(
+package_check(
+    name = "system_text_colours",
+    kinds = ["swift"],
+    main = "check-system-text-colours.py",
+    packages = app_packages(),
+)
+
+package_check(
+    name = "no_ide_previews",
+    kinds = [
+        "kt",
+        "swift",
+    ],
+    main = "check-no-previews.py",
+    packages = app_packages(),
+)
+
+package_check(
     name = "composables_count_work",
+    kinds = ["kt"],
     main = "check-composables-count-work.py",
-    reads = ["kt"],
+    names_files = True,
+    packages = app_packages(),
 )
 
-check_py_test(
+package_check(
     name = "views_count_work",
+    kinds = ["swift"],
     main = "check-views-count-work.py",
-    reads = ["swift"],
+    names_files = True,
+    packages = app_packages(),
 )
 
-check_py_test(
+package_check(
     name = "counted_animations",
+    kinds = ["swift"],
     main = "check-counted-animations.py",
-    reads = ["swift"],
+    packages = app_packages(),
 )
 
-check_py_test(
+package_check(
     name = "xcode_trees",
+    kinds = ["any"],
     main = "check-xcode-trees.py",
-    reads = ["any"],
 )
 
-check_py_test(
+# The Mac app's catalog keys that each package's Swift names.
+[
+    genrule(
+        name = "loc_refs_of_" + package.replace("/", "_"),
+        srcs = [
+            "//%s:check_srcs_swift" % package,
+            "//bae-macos/bae:check_srcs_xcstrings",
+        ],
+        outs = ["loc_refs/%s.json" % package],
+        cmd = "$(execpath :loc_orphans_checker) --root=. --write-mac-refs=$@",
+        tools = [":loc_orphans_checker"],
+    )
+    for package in MAC_LOC_PACKAGES
+]
+
+checker_program(
     name = "loc_orphans",
     main = "loc-chrome-orphans.py",
-    reads = [
-        "kt",
-        "swift",
-        "txt",
-        "xcstrings",
-        "xml",
-    ],
-)
-
-check_py_test(
-    name = "loc_english_skeleton",
-    main = "loc-english-skeleton.py",
-    reads = [
-        "rs",
-        "txt",
-        "xcstrings",
-        "xml",
-    ],
-)
-
-check_py_test(
-    name = "loc_words",
-    main = "loc-words.py",
-    reads = [
-        "md",
-        "swift",
-        "toml",
-        "xcstrings",
-        "xml",
-    ],
 )
 
 sh_test(
-    name = "design_scripts",
+    name = "loc_orphans/macos",
     srcs = ["run-check.sh"],
     args = [
-        "$(rootpath @nodejs_macos//:bin/node)",
-        "scripts/check-design-scripts.mjs",
+        "$(rootpath :loc_orphans_checker)",
+        "--platform=macos",
+    ] + [
+        "--mac-refs=$(rootpath :loc_refs_of_%s)" % package.replace("/", "_")
+        for package in MAC_LOC_PACKAGES
     ],
     data = [
-        "check-design-scripts.mjs",
-        "//bazel/srcs:html",
-        "//bazel/srcs:js",
-        "@nodejs_macos//:bin/node",
+        "loc-orphans-allowlist.txt",
+        ":loc_orphans_checker",
+        "//bae-macos/bae:check_srcs_xcstrings",
+    ] + [
+        ":loc_refs_of_" + package.replace("/", "_")
+        for package in MAC_LOC_PACKAGES
     ],
     tags = ["check"],
 )
 
-check_py_test(
+sh_test(
+    name = "loc_orphans/android",
+    srcs = ["run-check.sh"],
+    args = [
+        "$(rootpath :loc_orphans_checker)",
+        "--platform=android",
+    ],
+    data = [
+        "loc-orphans-allowlist.txt",
+        ":loc_orphans_checker",
+        "//bae-android:check_srcs_kt",
+        "//bae-android:check_srcs_xml",
+    ],
+    tags = ["check"],
+)
+
+checker_program(
+    name = "loc_english_skeleton",
+    main = "loc-english-skeleton.py",
+)
+
+[
+    sh_test(
+        name = "loc_english_skeleton/" + catalog,
+        srcs = ["run-check.sh"],
+        args = [
+            "$(rootpath :loc_english_skeleton_checker)",
+            "--catalog=" + catalog,
+        ],
+        data = [
+            "loc-skeleton-allowlist.txt",
+            ":loc_english_skeleton_checker",
+            "//bae-loc:check_srcs_rs",
+            strings,
+        ],
+        tags = ["check"],
+    )
+    for catalog, strings in [
+        ("android", "//bae-android:check_srcs_xml"),
+        ("macos", "//bae-macos/bae:check_srcs_xcstrings"),
+    ]
+]
+
+# One catalog's string may name a command by its label in another, so one test
+# reads all three, and the menu builders.
+sh_test(
+    name = "loc_words",
+    srcs = ["run-check.sh"],
+    args = ["$(rootpath :loc_words_checker)"],
+    data = [
+        ":loc_words_checker",
+        "//bae-android:check_srcs_xml",
+        "//bae-bridge:check_srcs_toml",
+        "//bae-macos/bae:check_srcs_xcstrings",
+        "//bae-macos/bae:menu_swift",
+    ],
+    tags = ["check"],
+)
+
+checker_program(
+    name = "loc_words",
+    main = "loc-words.py",
+)
+
+package_tests(
+    name = "design_scripts",
+    args = ["scripts/check-design-scripts.mjs"],
+    checker = "@nodejs_macos//:bin/node",
+    data = ["check-design-scripts.mjs"],
+    kinds = [
+        "html",
+        "js",
+    ],
+    packages = [
+        "design/mocks",
+        "design/system/components",
+    ],
+)
+
+checker_program(
     name = "design_measures",
     main = "check-design-measures.py",
-    reads = [
-        "css",
-        "js",
-        "json",
+)
+
+sh_test(
+    name = "design_measures",
+    srcs = ["run-check.sh"],
+    args = ["$(rootpath :design_measures_checker)"],
+    data = [
+        ":design_measures_checker",
+        "//:design/system/tokens.json",
+        "//design/system/components:check_srcs_css",
+        "//design/system/components:check_srcs_js",
     ],
+    tags = ["check"],
 )
 
 check_sh_test(
@@ -305,7 +564,7 @@ check_sh_test(
         "$(rootpath @shellcheck//:shellcheck)",
     ],
     data = [
-        "//bazel/srcs:yml",
+        "//.github:check_srcs_yml",
         "@actionlint//:actionlint",
         "@shellcheck//:shellcheck",
     ],
@@ -325,9 +584,9 @@ sh_test(
         "--verify-no-changes",
     ],
     data = [
-        "//bazel/srcs:cs",
-        "//bazel/srcs:csproj",
-        "//bazel/srcs:editorconfig",
+        "//bae-avalonia:check_srcs_cs",
+        "//bae-avalonia:check_srcs_csproj",
+        "//bae-avalonia:check_srcs_editorconfig",
         "@dotnet_sdk//:all",
         "@dotnet_sdk//:dotnet",
     ],

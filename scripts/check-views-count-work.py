@@ -25,7 +25,14 @@ import argparse
 import sys
 from pathlib import Path
 
-from source_tokens import Token, listed_files, tokenize
+from source_tokens import (
+    Package,
+    Token,
+    add_package_arguments,
+    listed_files,
+    package_of,
+    tokenize,
+)
 
 APP = "bae-macos/bae/bae/"
 IOS = "bae-ios/bae/bae/"
@@ -296,7 +303,9 @@ def view_names(tokens: list[Token]) -> set[str]:
     }
 
 
-def check(root: Path, names: list[str] | None = None) -> list[str]:
+def check(
+    root: Path, names: list[str] | None = None, package: Package | None = None
+) -> list[str]:
     """The problems of the View structs in the app's tracked Swift files,
     or in `names` alone. A check of every file also refuses a BODY_ONLY
     entry that names no view."""
@@ -317,6 +326,8 @@ def check(root: Path, names: list[str] | None = None) -> list[str]:
             )
     if not names:
         for entry in sorted(set(BODY_ONLY) - views):
+            if package is not None and not package.holds(entry.rsplit(":", 1)[0]):
+                continue
             violations.append(
                 f"scripts/check-views-count-work.py: BODY_ONLY names {entry}, "
                 "which is no view"
@@ -337,8 +348,9 @@ def main() -> int:
         nargs="*",
         help="repo-relative files to check; every tracked file when none",
     )
+    add_package_arguments(parser)
     args = parser.parse_args()
-    violations = check(args.root, args.files)
+    violations = check(args.root, args.files, package_of(args))
     for violation in violations:
         print(violation)
     return 1 if violations else 0

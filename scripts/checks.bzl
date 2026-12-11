@@ -4,15 +4,16 @@ A check is a test tagged `check` that runs one checker over the tree it reads:
 its runfiles hold exactly the files the checker reads, and the checker reads
 every file under its runfiles' top. run-check.sh runs the checker and writes
 the test's report, so a check takes one action, not a second one that writes
-the report. A check that needs the whole repository
-for its answer reads the files of the kinds it names (`//bazel/srcs:<kind>`,
-bazel/check_srcs.bzl). A check whose answer for a file depends only on the
-file's package or crate is one test for each package or crate, named
+the report. A check is one test for each package or crate it reads, named
 `<check>/<package>`, which reads that package's files alone, so a change
-reruns only the tests of the packages it touches. No test_suite gathers
-them: a query's `tests()` would take a suite that depends on one changed
-file's test as all of its tests. `bazel test --config=check` runs the checks. A
-checker's own test is tagged `checker-test`, which no check run selects.
+reruns only the tests of the packages it touches. The name writes a package's
+`/` as `+`, since one test's output folder cannot be inside another's. A check whose answer needs
+more than one package reads what it needs of the others from a genrule that
+extracts it, so a change reruns the other packages' tests only when the
+extract changes. No test_suite gathers them: a query's `tests()` would take a
+suite that depends on one changed file's test as all of its tests. `bazel test
+--config=check` runs the checks. A checker's own test is tagged
+`checker-test`, which no check run selects.
 """
 
 load("@rules_python//python:defs.bzl", "py_binary", "py_test")
@@ -20,15 +21,22 @@ load("@rules_shell//shell:sh_test.bzl", "sh_test")
 load("//bazel:check_packages.bzl", "PACKAGES")
 load("//bazel:rust_targets.bzl", "RUST_TARGETS")
 
-def check_py_test(name, main, reads, args = [], data = [], tags = []):
-    """The checker `main` over the files of the kinds in `reads`."""
-    _run(
-        name,
-        _checker(name, main),
-        args,
-        ["//bazel/srcs:" + kind for kind in reads] + data,
-        tags = tags,
-    )
+# The folders of the apps and of the Swift package they share.
+_APP_FOLDERS = [
+    "BaeKit",
+    "bae-android",
+    "bae-avalonia",
+    "bae-ios",
+    "bae-macos",
+]
+
+def app_packages():
+    """The packages of the apps' folders."""
+    return [
+        package
+        for package in PACKAGES
+        if package.split("/")[0] in _APP_FOLDERS
+    ]
 
 def check_sh_test(name, script, args = [], data = [], env = {}):
     """The shell checker `script`, with `data` the files it reads."""
@@ -53,9 +61,9 @@ def checker_py_test(name, main, data = [], **kwargs):
         **kwargs
     )
 
-def _checker(name, main):
-    """The checker `main` as a program, which a check's tests run, so that it
-    compiles once."""
+def checker_program(name, main):
+    """The checker `main` as a program, `<name>_checker`, which a check's tests
+    run, so that it compiles once."""
     py_binary(
         name = name + "_checker",
         srcs = [main],
@@ -64,37 +72,68 @@ def _checker(name, main):
     )
     return ":%s_checker" % name
 
-def _run(name, checker, args, data, tags = []):
+def _run(name, checker, args, data, env = {}):
     sh_test(
         name = name,
         srcs = ["run-check.sh"],
         args = ["$(rootpath %s)" % checker] + args,
         data = [checker] + data,
-        tags = ["check"] + tags,
+        env = env,
+        tags = ["check"],
     )
 
-def package_check(name, main, kind, args = []):
-    """The checker `main` over each package's files of `kind`, one test for
-    each package that holds that kind."""
-    checker = _checker(name, main)
-    for package, held in PACKAGES.items():
-        if kind not in held:
+def package_tests(
+        name,
+        checker,
+        kinds,
+        args = [],
+        data = [],
+        extra_kinds = [],
+        packages = None,
+        names_files = False,
+        env = {}):
+    """The program `checker` over each package's files of `kinds`, one test for
+    each of `packages` (every package, by default) that holds one of them. A
+    test reads the package's files of `kinds` and `extra_kinds`, and `data`.
+    With `names_files`, for a checker with a list of files it expects, each test
+    names its package (`--package`) and the packages inside it (`--nested`),
+    whose files it does not read."""
+    for package in PACKAGES if packages == None else packages:
+        held = PACKAGES[package]
+        if not [kind for kind in kinds if kind in held]:
             continue
-        test = "%s/%s" % (name, package or "root")
-        _run(test, checker, args, ["//%s:check_srcs_%s" % (package, kind)])
+        owned = []
+        if names_files:
+            owned = ["--package=" + package] + [
+                "--nested=" + other
+                for other in PACKAGES
+                if other.startswith(package + "/")
+            ]
+        _run(
+            "%s/%s" % (name, package.replace("/", "+") or "root"),
+            checker,
+            args + owned,
+            [
+                "//%s:check_srcs_%s" % (package, kind)
+                for kind in kinds + extra_kinds
+                if kind in held
+            ] + data,
+            env = env,
+        )
 
-def crate_check(name, main, args = [], others = {}):
+def package_check(name, main, kinds, **kwargs):
+    """package_tests() of the Python checker `main`."""
+    package_tests(name, checker_program(name, main), kinds, **kwargs)
+
+def crate_check(name, main, args = []):
     """The checker `main` over each workspace crate's Rust files, given the
     crate's folder (`{crate}` in `args`) and its targets' root files
     (`--target` for code that ships, `--test-target` for a test, a bench or
-    an example; bazel/rust_targets.bzl), one test for each crate. `others`
-    maps the name of each further test to its arguments and the kinds of
-    file it reads."""
-    checker = _checker(name, main)
+    an example; bazel/rust_targets.bzl), one test for each crate."""
+    checker = checker_program(name, main)
     for crate, targets in RUST_TARGETS.items():
-        test = "%s/%s" % (name, crate)
         _run(
-            test,
+            "%s/%s" % (name, crate),
             checker,
             [argument.format(crate = crate) for argument in args] + [
                 ("--test-target=" if test_target else "--target=") + path
@@ -102,5 +141,3 @@ def crate_check(name, main, args = [], others = {}):
             ],
             ["//%s:check_srcs_rs" % crate],
         )
-    for other, (other_args, reads) in others.items():
-        _run("%s/%s" % (name, other), checker, other_args, ["//bazel/srcs:" + kind for kind in reads])

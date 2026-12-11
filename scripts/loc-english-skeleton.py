@@ -541,14 +541,17 @@ def print_hits(label, hits, allowed):
 
 
 def main():
-    """Scans every entry of the gated catalogs."""
+    """Scans every entry of the gated catalogs, or of the one `--catalog`
+    names."""
     verbose = "--verbose" in sys.argv
+    catalogs = [a.removeprefix("--catalog=") for a in sys.argv if a.startswith("--catalog=")]
+    catalogs = catalogs or ["macos", "android"]
     allowed = load_allowlist()
 
     total_gating_failures = 0
 
     # ── Strict: the macOS xcstrings catalog and the Android catalog ─────────
-    for label, path in (("macOS xcstrings", MAC_XCSTRINGS),):
+    for label, path in (("macOS xcstrings", MAC_XCSTRINGS),) if "macos" in catalogs else ():
         leaves = list(xcstrings_leaves(path))
         detector_hits, band_hits = scan_leaves(leaves)
         unallowed = print_hits(f"{label} (strict)", detector_hits, allowed)
@@ -574,7 +577,7 @@ def main():
             print_hits(f"{label} (report-only band)", band_hits, allowed)
 
     android_leaves_all = []
-    for loc, target_path in ANDROID_STRINGS.items():
+    for loc, target_path in ANDROID_STRINGS.items() if "android" in catalogs else ():
         en_path = ANDROID_EN_STRINGS
         android_leaves_all.extend(android_leaves(en_path, target_path, loc))
     if android_leaves_all:

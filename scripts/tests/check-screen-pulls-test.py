@@ -59,6 +59,22 @@ class ScreenPullTests(unittest.TestCase):
         path.parent.mkdir(parents=True, exist_ok=True)
         path.write_text(text)
 
+    def test_a_package_answers_for_its_own_files_alone(self) -> None:
+        with tempfile.TemporaryDirectory() as directory:
+            root = Path(directory)
+            # bae-ios's own files, without those of the package inside it,
+            # so none of the files the lists name under bae-ios/bae.
+            self.assertEqual(
+                CHECK.check_apps(
+                    root, CHECK.Package("bae-ios", ("bae-ios/bae",))
+                ),
+                [],
+            )
+            self.assertIn(
+                f"{SWIFT_HELPER}: the helper is missing",
+                CHECK.check_apps(root, CHECK.Package("BaeKit")),
+            )
+
     def test_a_callback_interface_for_screen_data_fails(self) -> None:
         with tempfile.TemporaryDirectory() as directory:
             root = Path(directory)

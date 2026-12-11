@@ -3,11 +3,12 @@
 A Bazel glob stops at a package's boundary, so each package declares its own
 files of each kind it holds (`check_srcs()`, which every BUILD file calls),
 and bazel/srcs gathers them over every package as `//bazel/srcs:<kind>`
-(`check_srcs_aggregates()`). A check depends on the aggregates of the kinds
-it reads, so `rdeps` of a changed file reaches every check that reads it, and
-a change to a file of another kind reruns no check. The root package holds
-only its own filegroups, so a file deleted there, which reaches the root
-package's every target, reaches only the checks of the kinds it holds.
+(`check_srcs_aggregates()`). A check depends on its packages' filegroups of the
+kinds it reads (scripts/checks.bzl), so `rdeps` of a changed file reaches every
+check that reads it, and a change to a file of another package or kind reruns
+no check. The root package holds only its own filegroups, so a file deleted
+there, which reaches the root package's every target, reaches only the checks
+of the kinds it holds.
 
 bazel/check_packages.bzl names each package and the kinds it holds;
 tools/bazel-gen/gen.py writes it (`--packages` writes only it), and

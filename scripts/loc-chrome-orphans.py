@@ -6,16 +6,23 @@ a reference. A key with zero references is a candidate orphan — delete it, or
 allowlist it in scripts/loc-orphans-allowlist.txt if it is referenced
 dynamically (a key built at runtime that grep can't see).
 
+The Mac app's sources are in two packages. `--write-mac-refs` writes the keys
+that the sources under the tree name, one run for each package, and
+`--platform=macos --mac-refs=<file>...` joins them; `--platform=android` reads
+the Android app, which is one package.
+
 Gates CI: exits non-zero if any chrome key is unreferenced and not allowlisted.
 The substring match is permissive (a key that is a substring of other text reads
 as "used"), so it does not false-fail on referenced strings; the allowlist is
 the escape hatch for genuinely runtime-built keys grep can't see. (core.* keys
 are hard-gated separately by the loc_key_coverage test in bae-bridge.)
 """
-import json, re, sys, subprocess, pathlib
+import argparse, json, re, sys, pathlib
 
 ROOT = pathlib.Path(__file__).absolute().parent.parent
 ALLOWLIST = ROOT / "scripts/loc-orphans-allowlist.txt"
+MAC_CATALOG = "bae-macos/bae/bae/Localizable.xcstrings"
+MAC_SOURCES = ["bae-macos/bae/bae", "BaeKit/Sources"]
 
 def allow():
     if ALLOWLIST.exists():
@@ -23,11 +30,11 @@ def allow():
                 if l.strip() and not l.startswith("#")}
     return set()
 
-def grep_refs(src_dirs, exts):
+def grep_refs(root, src_dirs, exts):
     """All text content of source files (joined) for substring checks."""
     blobs = []
     for d in src_dirs:
-        p = ROOT / d
+        p = root / d
         if not p.exists():
             continue
         for f in p.rglob("*"):
@@ -41,12 +48,12 @@ def grep_refs(src_dirs, exts):
                     print(f"warning: could not read {f}: {e}", file=sys.stderr)
     return "\n".join(blobs)
 
-def xcstrings_keys(path):
-    d = json.loads((ROOT / path).read_text())
+def xcstrings_keys(root, path):
+    d = json.loads((root / path).read_text())
     return list(d.get("strings", {}).keys())
 
-def android_keys(path):
-    txt = (ROOT / path).read_text()
+def android_keys(root, path):
+    txt = (root / path).read_text()
     return re.findall(r'<string name="([^"]+)"', txt) + re.findall(r'<plurals name="([^"]+)"', txt)
 
 def swift_escaped(s):
@@ -62,40 +69,59 @@ def apple_ref(k, src):
         return True
     return (k in src) or (swift_escaped(k) in src)
 
-PLATFORMS = [
-    # (label, keys, is-referenced predicate, source dirs, source extensions)
-    # The macOS app compiles the shared BaeKit package, so a key may be
-    # referenced there rather than in app-owned source. Shared code resolves
-    # keys from the app's bundle catalog, so those references count for it.
-    ("macOS", xcstrings_keys("bae-macos/bae/bae/Localizable.xcstrings"),
-     apple_ref, ["bae-macos/bae/bae", "BaeKit/Sources"], {".swift"}),
+def mac_refs(root):
+    """The Mac catalog's keys that the Mac sources under `root` name."""
+    src = grep_refs(root, MAC_SOURCES, {".swift"})
+    return {k for k in xcstrings_keys(root, MAC_CATALOG) if apple_ref(k, src)}
+
+
+def android_refs(root, keys):
     # Scan all of src/main so strings referenced from the manifest
     # (android:label) and res/xml (a widget provider's android:description), not
     # just Kotlin and layouts, count as used.
-    ("Android", android_keys("bae-android/app/src/main/res/values/strings.xml"),
-     lambda k, src: (f"R.string.{k}" in src) or (f"@string/{k}" in src)
-     or (f"R.plurals.{k}" in src) or (f"@plurals/{k}" in src),
-     ["bae-android/app/src/main"], {".kt", ".xml"}),
-]
+    src = grep_refs(root, ["bae-android/app/src/main"], {".kt", ".xml"})
+    return {
+        k for k in keys
+        if (f"R.string.{k}" in src) or (f"@string/{k}" in src)
+        or (f"R.plurals.{k}" in src) or (f"@plurals/{k}" in src)
+    }
+
 
 def main():
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("--root", type=pathlib.Path, default=ROOT, help="repository root")
+    parser.add_argument("--write-mac-refs", type=pathlib.Path)
+    parser.add_argument("--platform", choices=["macos", "android"])
+    parser.add_argument("--mac-refs", type=pathlib.Path, action="append", default=[])
+    args = parser.parse_args()
+    if args.write_mac_refs:
+        args.write_mac_refs.write_text(json.dumps(sorted(mac_refs(args.root))))
+        return 0
+
+    if args.platform == "macos":
+        label = "macOS"
+        keys = xcstrings_keys(args.root, MAC_CATALOG)
+        used = {k for refs in args.mac_refs for k in json.loads(refs.read_text())}
+    elif args.platform == "android":
+        label = "Android"
+        keys = android_keys(args.root, "bae-android/app/src/main/res/values/strings.xml")
+        used = android_refs(args.root, keys)
+    else:
+        parser.error("name a --platform, or --write-mac-refs")
+
     allowed = allow()
-    total_orphans = 0
-    for label, keys, ref, dirs, exts in PLATFORMS:
-        src = grep_refs(dirs, exts)
-        orphans = [k for k in keys if not ref(k, src) and k not in allowed]
-        print(f"=== {label}: {len(orphans)} orphan(s) of {len(keys)} keys ===")
-        for k in sorted(orphans):
-            print(f"  {k!r}")
-        total_orphans += len(orphans)
-    print(f"\nTOTAL candidate orphans: {total_orphans} (allowlist: {len(allowed)})")
-    if total_orphans:
+    orphans = [k for k in keys if k not in used and k not in allowed]
+    print(f"=== {label}: {len(orphans)} orphan(s) of {len(keys)} keys ===")
+    for k in sorted(orphans):
+        print(f"  {k!r}")
+    print(f"\nTOTAL candidate orphans: {len(orphans)} (allowlist: {len(allowed)})")
+    if orphans:
         print(
             f"\nUnreferenced chrome strings — delete them, or if a key is built "
             f"at runtime add it to {ALLOWLIST.name}.",
             file=sys.stderr,
         )
-    return 1 if total_orphans else 0
+    return 1 if orphans else 0
 
 if __name__ == "__main__":
     sys.exit(main())

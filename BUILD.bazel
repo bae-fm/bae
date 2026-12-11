@@ -1,6 +1,6 @@
 # Bazel spike: the workspace files that build steps read.
 
-load("@aspect_rules_lint//format:defs.bzl", "format_multirun", "format_test")
+load("@aspect_rules_lint//format:defs.bzl", "format_multirun")
 load("@rules_shell//shell:sh_binary.bzl", "sh_binary")
 load("//bazel:check_srcs.bzl", "check_srcs")
 
@@ -12,6 +12,7 @@ exports_files([
     "owner-construction-check.toml",
     "cargo-bazel-lock.json",
     "deny.toml",
+    "rustfmt.toml",
 ])
 
 # The theme and the design system's tokens, which theme-gen reads.
@@ -145,17 +146,4 @@ format_multirun(
         "-i",
         "-p",
     ],
-)
-
-# The check that every Rust file is formatted. For Swift, Kotlin and C# the
-# formatter's check is also their lint, which tools/lint's swift_format_lint
-# and ktlint and scripts/BUILD.bazel's dotnet_format_config run.
-format_test(
-    name = "format_rust",
-    srcs = [
-        "rustfmt.toml",
-        "//bazel/srcs:rs",
-    ],
-    rust = "@rules_rust//tools/upstream_wrapper:rustfmt",
-    tags = ["check"],
 )

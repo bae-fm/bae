@@ -1,16 +1,15 @@
 #!/usr/bin/env python3
-"""check-deny.py <cargo-deny> <cargo> <rustc>
+"""check-deny.py <cargo-deny> <cargo> <rustc> <manifests> <check>...
 
-cargo-deny's checks of the workspace's dependencies (deny.toml): their
-advisories, licenses, bans and sources. It reads the dependency graph through
-`cargo metadata`, which downloads every dependency's manifest, and fetches the
-advisory database, so the check needs the network.
+cargo-deny's `check` of the workspace's dependencies (deny.toml), for the
+checks named: advisories, licenses, bans or sources. It reads the dependency
+graph through `cargo metadata`, which downloads every dependency's manifest,
+and fetches the advisory database, so it needs the network.
 
-The check's inputs are the Cargo manifests, Cargo.lock and deny.toml alone,
-so an edit to a crate's code never reruns it. cargo still wants each target's
-file to exist, so this copies the manifests into a workspace of its own and
-writes an empty file for each target and build script they name or cargo
-infers.
+`<manifests>` holds the workspace's manifests as deny-manifest.py writes them,
+each at its crate's path. This copies them into a workspace of its own, with
+Cargo.lock and deny.toml, and writes an empty library for each package, which
+cargo wants to exist.
 """
 
 from __future__ import annotations
@@ -23,42 +22,20 @@ import tomllib
 from pathlib import Path
 
 
-def target_files(manifest: dict) -> set[str]:
-    """The files of a crate's targets that cargo reads: the paths its
-    manifest names, the inferred library, and the build script that `links`
-    or `build` calls for."""
-    package = manifest.get("package", {})
-    files = {manifest.get("lib", {}).get("path", "src/lib.rs")}
-    defaults = {"bin": "src/bin/{}.rs", "test": "tests/{}.rs", "bench": "benches/{}.rs", "example": "examples/{}.rs"}
-    for kind, default in defaults.items():
-        for target in manifest.get(kind, []):
-            if "path" in target:
-                files.add(target["path"])
-            elif kind == "bin" and target.get("name") == package.get("name"):
-                files.add("src/main.rs")
-            else:
-                files.add(default.format(target["name"]))
-    build = package.get("build")
-    if isinstance(build, str):
-        files.add(build)
-    elif build is True or "links" in package:
-        files.add("build.rs")
-    return files
-
-
 def main() -> int:
     deny, cargo, rustc = (str(Path(argument).absolute()) for argument in sys.argv[1:4])
+    manifests, checks = Path(sys.argv[4]), sys.argv[5:]
     tree = Path(os.environ["TEST_TMPDIR"])
     workspace = tree / "workspace"
-    for manifest_path in Path(".").glob("**/Cargo.toml"):
-        copy = workspace / manifest_path
+    for manifest_path in manifests.glob("**/Cargo.toml"):
+        copy = workspace / manifest_path.relative_to(manifests)
         copy.parent.mkdir(parents=True, exist_ok=True)
         shutil.copyfile(manifest_path, copy)
-        for name in target_files(tomllib.loads(manifest_path.read_text())):
-            stub = copy.parent / name
-            if not stub.exists():
-                stub.parent.mkdir(parents=True, exist_ok=True)
-                stub.write_text("")
+        manifest = tomllib.loads(manifest_path.read_text())
+        if "package" in manifest:
+            library = copy.parent / manifest.get("lib", {}).get("path", "src/lib.rs")
+            library.parent.mkdir(parents=True, exist_ok=True)
+            library.write_text("")
     for name in ("Cargo.lock", "deny.toml"):
         shutil.copyfile(name, workspace / name)
     environment = dict(
@@ -69,7 +46,7 @@ def main() -> int:
         # .cargo/config.toml's sccache, which the test's machine need not have.
         RUSTC_WRAPPER="",
     )
-    return subprocess.run([deny, "check"], cwd=workspace, env=environment).returncode
+    return subprocess.run([deny, "check", *checks], cwd=workspace, env=environment).returncode
 
 
 if __name__ == "__main__":

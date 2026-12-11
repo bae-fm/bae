@@ -34,7 +34,15 @@ import re
 import sys
 from pathlib import Path
 
-from source_tokens import Token, bracket_pairs, listed_files, tokenize
+from source_tokens import (
+    Package,
+    Token,
+    add_package_arguments,
+    bracket_pairs,
+    listed_files,
+    package_of,
+    tokenize,
+)
 
 SOURCES = "bae-android/app/src/main/java/fm/bae/app/"
 
@@ -352,7 +360,9 @@ def problems_in(
     return found, keys
 
 
-def check(root: Path, names: list[str] | None = None) -> list[str]:
+def check(
+    root: Path, names: list[str] | None = None, package: Package | None = None
+) -> list[str]:
     """The problems in the app's tracked Kotlin files, or in `names` alone.
     A check of every file also refuses a COMPOSITION_ONLY entry that names
     no composable."""
@@ -373,6 +383,8 @@ def check(root: Path, names: list[str] | None = None) -> list[str]:
             )
     if not names:
         for entry in sorted(set(COMPOSITION_ONLY) - keys):
+            if package is not None and not package.holds(SOURCES + entry.rsplit(":", 1)[0]):
+                continue
             violations.append(
                 "scripts/check-composables-count-work.py: COMPOSITION_ONLY "
                 f"names {entry}, which is no composable"
@@ -393,8 +405,9 @@ def main() -> int:
         nargs="*",
         help="repo-relative files to check; every tracked file when none",
     )
+    add_package_arguments(parser)
     args = parser.parse_args()
-    violations = check(args.root, args.files)
+    violations = check(args.root, args.files, package_of(args))
     for violation in violations:
         print(violation)
     return 1 if violations else 0

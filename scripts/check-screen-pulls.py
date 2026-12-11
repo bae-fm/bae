@@ -33,7 +33,14 @@ import sys
 from dataclasses import dataclass
 from pathlib import Path
 
-from source_tokens import Token, bracket_pairs, tokenize
+from source_tokens import (
+    Package,
+    Token,
+    add_package_arguments,
+    bracket_pairs,
+    package_of,
+    tokenize,
+)
 
 BRIDGE_ROOT = "bae-bridge/src"
 SCREENS_FILE = "bae-bridge/src/screens.rs"
@@ -302,7 +309,13 @@ def for_awaits(tokens: list[Token]) -> list[tuple[int, str]]:
     return found
 
 
-def check_apps(root: Path) -> list[str]:
+def check_apps(root: Path, package: Package | None = None) -> list[str]:
+    """The apps' own pulls, and the helpers and lists of other calls: all of
+    them, or those of `package`'s files."""
+
+    def answers_for(relative: str) -> bool:
+        return package is None or package.holds(relative)
+
     violations = []
     for app in APPS:
         helper_pulls = False
@@ -331,7 +344,7 @@ def check_apps(root: Path) -> list[str]:
                     f"{relative}:{line}: iterates {receiver} with for await "
                     f"itself; a screen reads through {app.helper}"
                 )
-        if app.helper is not None:
+        if app.helper is not None and answers_for(app.helper):
             if not (root / app.helper).is_file():
                 violations.append(f"{app.helper}: the helper is missing")
             elif not helper_pulls:
@@ -340,6 +353,8 @@ def check_apps(root: Path) -> list[str]:
                     "that does"
                 )
     for (relative, receiver) in sorted(OTHER_NEXT_CALLS):
+        if not answers_for(relative):
+            continue
         path = root / relative
         language = next(app.language for app in APPS if relative.endswith(app.suffix))
         if not path.is_file() or receiver not in {
@@ -350,6 +365,8 @@ def check_apps(root: Path) -> list[str]:
                 "what the app no longer has"
             )
     for (relative, receiver) in sorted(OTHER_FOR_AWAITS):
+        if not answers_for(relative):
+            continue
         path = root / relative
         if not path.is_file() or receiver not in {
             read for _, read in for_awaits(tokenize(path.read_text(), "swift"))
@@ -373,8 +390,18 @@ def main() -> int:
         default=Path(__file__).absolute().parent.parent,
         help="repository root",
     )
+    parser.add_argument(
+        "--bridge", action="store_true", help="check the bridge alone"
+    )
+    add_package_arguments(parser)
     args = parser.parse_args()
-    violations = check(args.root)
+    package = package_of(args)
+    if args.bridge:
+        violations = check_bridge(args.root)
+    elif package is not None:
+        violations = check_apps(args.root, package)
+    else:
+        violations = check(args.root)
     for violation in violations:
         print(violation)
     if violations:

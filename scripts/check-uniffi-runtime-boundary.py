@@ -2,27 +2,26 @@
 """Reject foreign-language wrappers that put the bridge's async exports on a second thread."""
 
 from pathlib import Path
+import argparse
+import json
 import re
 import sys
-
-
-ROOT = Path(__file__).absolute().parent.parent
 
 
 def reject_flush_on_worker_thread(root: Path, violations: list[str]) -> None:
     """The Avalonia diagnostics flush is an async bridge export, which runs on
     the bridge's runtime: a `Task.Run(...)` around it puts it on a second
     worker thread for nothing."""
-    path = root / "bae-avalonia" / "BaeLogger.cs"
-    masked = mask_non_code(path.read_text())
-    for found in re.finditer(r"\bTask\s*\.\s*Run\s*\(", masked):
-        opening = found.end() - 1
-        closing = matching_bracket(masked, opening, "(", ")")
-        if re.search(r"\bFlushDiagnostics\b", masked[opening:closing]):
-            violations.append(
-                "Avalonia diagnostics flush duplicates the bridge runtime dispatch"
-            )
-            return
+    for path in sorted((root / "bae-avalonia").rglob("*.cs")):
+        masked = mask_non_code(path.read_text())
+        for found in re.finditer(r"\bTask\s*\.\s*Run\s*\(", masked):
+            opening = found.end() - 1
+            closing = matching_bracket(masked, opening, "(", ")")
+            if re.search(r"\bFlushDiagnostics\b", masked[opening:closing]):
+                violations.append(
+                    "Avalonia diagnostics flush duplicates the bridge runtime dispatch"
+                )
+                return
 
 
 def reject_detached_async_bridge_calls(root: Path, violations: list[str]) -> None:
@@ -194,31 +193,59 @@ def exported_methods(path: Path) -> list[tuple[str, bool]]:
     return methods
 
 
-def check(root: Path) -> tuple[list[str], int]:
-    """The violations, and the count of async exports. That an async export
-    runs on its owner's runtime is checked by coven's typed lint
+def async_exports(root: Path) -> set[str]:
+    """The generated names of the bridge's async exports. That each runs on its
+    owner's runtime is checked by coven's typed lint
     `async_export_off_runtime`, which the landing's clippy runs."""
-    violations: list[str] = []
-    async_exports = set()
-    for path in sorted((root / "bae-bridge" / "src").rglob("*.rs")):
-        for name, is_async in exported_methods(path):
-            if is_async:
-                async_exports.add(lower_camel(name))
+    return {
+        lower_camel(name)
+        for path in sorted((root / "bae-bridge" / "src").rglob("*.rs"))
+        for name, is_async in exported_methods(path)
+        if is_async
+    }
 
+
+def check_apps(root: Path, exports: set[str]) -> list[str]:
+    violations: list[str] = []
     reject_flush_on_worker_thread(root, violations)
     reject_detached_async_bridge_calls(root, violations)
-    reject_android_async_worker_wrappers(root, async_exports, violations)
-    return violations, len(async_exports)
+    reject_android_async_worker_wrappers(root, exports, violations)
+    return violations
 
 
 def main() -> int:
-    violations, async_count = check(ROOT)
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument(
+        "--root",
+        type=Path,
+        default=Path(__file__).absolute().parent.parent,
+        help="repository root",
+    )
+    parser.add_argument(
+        "--write-async-exports",
+        type=Path,
+        help="write the bridge's async exports to this file, and check nothing",
+    )
+    parser.add_argument(
+        "--async-exports",
+        type=Path,
+        help="check the apps with the exports in this file",
+    )
+    args = parser.parse_args()
+    if args.write_async_exports:
+        args.write_async_exports.write_text(json.dumps(sorted(async_exports(args.root))))
+        return 0
+    if args.async_exports:
+        exports = set(json.loads(args.async_exports.read_text()))
+    else:
+        exports = async_exports(args.root)
+    violations = check_apps(args.root, exports)
     if violations:
         print("UniFFI runtime boundary violations:", file=sys.stderr)
         for violation in violations:
             print(f"  {violation}", file=sys.stderr)
         return 1
-    print(f"UniFFI runtime boundary: {async_count} async exports have no foreign worker wrapper")
+    print(f"UniFFI runtime boundary: no foreign worker wraps any of {len(exports)} async exports")
     return 0
 
 

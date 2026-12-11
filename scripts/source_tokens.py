@@ -9,6 +9,7 @@ files a check reads.
 
 from __future__ import annotations
 
+import argparse
 import fnmatch
 import os
 import re
@@ -372,6 +373,36 @@ def bracket_pairs(tokens: list[Token]) -> dict[int, int]:
     if stack:
         raise ValueError(f"unclosed {tokens[stack[-1]].text!r} at line {tokens[stack[-1]].line}")
     return pairs
+
+
+@dataclass(frozen=True)
+class Package:
+    """The Bazel package whose files a check's test reads: its folder, but the
+    packages inside it."""
+
+    name: str
+    nested: tuple[str, ...] = ()
+
+    def holds(self, path: str) -> bool:
+        """Whether the file at `path`, repo-relative, is the package's."""
+        return path.startswith(f"{self.name}/") and not any(
+            path.startswith(f"{nested}/") for nested in self.nested
+        )
+
+
+def add_package_arguments(parser: argparse.ArgumentParser) -> None:
+    """The arguments by which a check's test names its package (checks.bzl)."""
+    parser.add_argument("--package", help="the package whose files the tree holds")
+    parser.add_argument(
+        "--nested", action="append", default=[], help="a package inside it"
+    )
+
+
+def package_of(arguments: argparse.Namespace) -> Package | None:
+    """The package the arguments name, or none for a check of the whole tree."""
+    if arguments.package is None:
+        return None
+    return Package(arguments.package, tuple(arguments.nested))
 
 
 def listed_files(root: Path, *pathspecs: str) -> list[str]:

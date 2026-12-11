@@ -15,6 +15,13 @@ exports_files([
     "bae/Assets.xcassets/AccentColor.colorset/Contents.json",
 ])
 
+# The menu builders, whose titles //scripts:loc_words reads.
+filegroup(
+    name = "menu_swift",
+    srcs = glob(["bae/Shell/*Menu*.swift"]),
+    visibility = ["//scripts:__pkg__"],
+)
+
 # A Debug build's flags, with the conditions of the bridge's features, which
 # Features.xcconfig gives the app and its tests in Xcode.
 SWIFT_COPTS = [

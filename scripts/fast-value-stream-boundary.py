@@ -18,11 +18,19 @@ name interpolated into a string is.
 from __future__ import annotations
 
 import argparse
+import json
 import sys
 from dataclasses import dataclass
 from pathlib import Path
 
-from source_tokens import Token, bracket_pairs, tokenize
+from source_tokens import (
+    Package,
+    Token,
+    add_package_arguments,
+    bracket_pairs,
+    package_of,
+    tokenize,
+)
 
 
 @dataclass(frozen=True)
@@ -171,8 +179,7 @@ def touches(tokens: list[Token], calls: set[str]) -> list[tuple[int, str]]:
     return found
 
 
-def check(root: Path) -> list[str]:
-    calls, missing = bridge_stream_calls(root)
+def check_bridge(calls: set[str], missing: list[str]) -> list[str]:
     violations = [
         f"{BRIDGE_ROOT}: declares no {name}; the boundary names what the "
         "bridge no longer has"
@@ -182,6 +189,13 @@ def check(root: Path) -> list[str]:
         violations.append(
             f"{BRIDGE_ROOT}: no bridge call hands out a FastValueStream"
         )
+    return violations
+
+
+def check_apps(root: Path, calls: set[str], package: Package | None = None) -> list[str]:
+    """The apps' touches of the stream, which `calls` open, and their attach
+    APIs: all of them, or those of `package`'s files."""
+    violations = []
     for app in APPS:
         attach_touched: set[str] = set()
         attach_api = ", ".join(app.attach_files) or "an attach API"
@@ -198,6 +212,8 @@ def check(root: Path) -> list[str]:
                 for line, what in found
             )
         for attach_file in app.attach_files:
+            if package is not None and not package.holds(attach_file):
+                continue
             if not (root / attach_file).is_file():
                 violations.append(f"{attach_file}: the attach API is missing")
             elif attach_file not in attach_touched:
@@ -208,6 +224,11 @@ def check(root: Path) -> list[str]:
     return violations
 
 
+def check(root: Path) -> list[str]:
+    calls, missing = bridge_stream_calls(root)
+    return check_bridge(calls, missing) + check_apps(root, calls)
+
+
 def main() -> int:
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument(
@@ -216,8 +237,32 @@ def main() -> int:
         default=Path(__file__).absolute().parent.parent,
         help="repository root",
     )
+    parser.add_argument(
+        "--bridge", action="store_true", help="check the bridge alone"
+    )
+    parser.add_argument(
+        "--write-stream-calls",
+        type=Path,
+        help="write the bridge calls that open a stream to this file, and check nothing",
+    )
+    parser.add_argument(
+        "--stream-calls",
+        type=Path,
+        help="check the apps alone, with the calls in this file",
+    )
+    add_package_arguments(parser)
     args = parser.parse_args()
-    violations = check(args.root)
+    if args.write_stream_calls:
+        calls, _ = bridge_stream_calls(args.root)
+        args.write_stream_calls.write_text(json.dumps(sorted(calls)))
+        return 0
+    if args.bridge:
+        violations = check_bridge(*bridge_stream_calls(args.root))
+    elif args.stream_calls:
+        calls = set(json.loads(args.stream_calls.read_text()))
+        violations = check_apps(args.root, calls, package_of(args))
+    else:
+        violations = check(args.root)
     for violation in violations:
         print(violation)
     if violations:
