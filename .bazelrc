@@ -32,10 +32,6 @@ build --incompatible_exclude_starlark_flags_from_exec_config
 # bazel/platforms:linux_x86_64.
 build:box --//bazel/rust:rust_exec=linux
 build:box --platforms=//bazel/platforms:linux_arm64
-# The tests stay on the Macs for now: a test build under the box config targets
-# the Mac and compiles on it, as without the box.
-test:box --platforms=@bazel_tools//tools:host_platform
-test:box --//bazel/rust:rust_exec=macos
 # A program that `bazel run` starts (the formatter, the BUILD generator) runs on
 # this Mac, so it builds for the Mac.
 run:box --platforms=@bazel_tools//tools:host_platform
