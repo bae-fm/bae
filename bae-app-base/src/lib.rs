@@ -40,7 +40,9 @@ pub use local_lifecycle::{
 };
 pub use manager::*;
 pub use open_library::OpenLibrary;
-pub use opening::{bootstrap, BootstrapError, LibrarySource, OpenFailure, OpenProgressReport};
+pub use opening::{
+    bootstrap, BootstrapError, LibrarySource, OpenFailure, OpenProgressReport, RegisteredLibrary,
+};
 pub use saved_restore_codes::saved_restore_codes;
 pub use schema::SCHEMA;
 

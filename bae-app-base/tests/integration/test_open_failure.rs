@@ -74,11 +74,11 @@ impl Home {
 
     fn open(&self, id: coven::StoreId) -> Result<(), OpenFailure> {
         bootstrap(
-            bae_app_base::LibrarySource::Registered {
+            bae_app_base::LibrarySource::Registered(bae_app_base::RegisteredLibrary {
                 library_id: id.to_string(),
                 builder: self.library_builder(),
                 on_progress: Box::new(|_| ()),
-            },
+            }),
             self.app_dir.clone(),
             200,
             true,

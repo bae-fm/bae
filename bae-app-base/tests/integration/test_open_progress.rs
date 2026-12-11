@@ -23,14 +23,14 @@ fn opening_a_library_with_a_migration_to_run_reports_migrating_it() {
     let reported = Arc::new(Mutex::new(Vec::new()));
 
     let opened = bootstrap(
-        bae_app_base::LibrarySource::Registered {
+        bae_app_base::LibrarySource::Registered(bae_app_base::RegisteredLibrary {
             library_id: store.to_string(),
             builder: bae_store::test_devices::test_builder(&installation),
             on_progress: Box::new({
                 let reported = reported.clone();
                 move |progress| reported.lock().unwrap().push(progress)
             }),
-        },
+        }),
         app_dir.clone(),
         200,
         false,

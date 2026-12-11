@@ -247,28 +247,48 @@ fn classify_open_error(error: bae_store::DbError) -> BootstrapError {
     }
 }
 
+/// A library registered on this device, and how its store opens: through
+/// `builder`, which supplies the installation's custody, OAuth presentation
+/// and storage. `on_progress` hears each step opening the store runs
+/// (rebuilding its indexes, then migrating it) with how much of the step is
+/// done, on the bootstrap's own thread; an open with neither step calls it
+/// never.
+pub struct RegisteredLibrary {
+    pub library_id: String,
+    pub builder: coven::CovenBuilder,
+    pub on_progress: OpenProgressReport,
+}
+
+impl RegisteredLibrary {
+    /// The id of this library's store, the open of it, and the folder it is
+    /// in under `installation`.
+    fn located(
+        self,
+        installation: &coven::Coven,
+    ) -> Result<(String, LibraryOpening, Option<coven::StoreDir>), BootstrapError> {
+        let Self { library_id, builder, on_progress } = self;
+        let store = registered_store(&library_id)?;
+        Ok((
+            store.to_string(),
+            LibraryOpening::Registered { builder, store, on_progress },
+            Some(installation.store_dir(&store)),
+        ))
+    }
+}
+
 /// The library a [`bootstrap`] opens.
 pub enum LibrarySource {
-    /// The library registered under `library_id`: its store opens through
-    /// `builder`, which supplies the installation's custody, OAuth
-    /// presentation and storage. `on_progress` hears each step opening the
-    /// store runs (rebuilding its indexes, then migrating it) with how much of
-    /// the step is done, on the bootstrap's own thread; an open with neither
-    /// step calls it never.
-    Registered { library_id: String, builder: coven::CovenBuilder, on_progress: OpenProgressReport },
+    Registered(RegisteredLibrary),
     /// The live store a create, restore, join or device reset left open. The
     /// caller keeps the runtime that store was prepared on.
     Prepared(coven::CovenHandle),
-    /// A [`LibrarySource::Registered`] library with the
-    /// [`crate::LibraryFixture`] at `path` written into it before any of its
-    /// services starts, so each starts on the state the fixture names: what a
-    /// debug UI test opens the app on.
+    /// A registered library with the [`crate::LibraryFixture`] at `path`
+    /// written into it before any of its services starts, so each starts on
+    /// the state the fixture names: what a debug UI test opens the app on.
     #[cfg(any(test, feature = "test-utils", debug_assertions))]
     Fixture {
         path: std::path::PathBuf,
-        library_id: String,
-        builder: coven::CovenBuilder,
-        on_progress: OpenProgressReport,
+        library: RegisteredLibrary,
     },
 }
 
@@ -319,28 +339,14 @@ where
 {
     // What to bring up, the store to open, and where a registered library's
     // storage is read from when its open fails.
-    let (opening, library_id, store, registered_dir) = match source {
-        LibrarySource::Registered { library_id, builder, on_progress } => {
-            let store = registered_store(&library_id)?;
-            (
-                Opening::Stored,
-                store.to_string(),
-                LibraryOpening::Registered { builder, store, on_progress },
-                Some(installation.store_dir(&store)),
-            )
-        }
+    let (opening, (library_id, store, registered_dir)) = match source {
+        LibrarySource::Registered(library) => (Opening::Stored, library.located(installation)?),
         LibrarySource::Prepared(handle) => {
-            (Opening::Stored, handle.store_id().to_string(), LibraryOpening::Open(handle), None)
+            (Opening::Stored, (handle.store_id().to_string(), LibraryOpening::Open(handle), None))
         }
         #[cfg(any(test, feature = "test-utils", debug_assertions))]
-        LibrarySource::Fixture { path, library_id, builder, on_progress } => {
-            let store = registered_store(&library_id)?;
-            (
-                Opening::Fixture(path),
-                store.to_string(),
-                LibraryOpening::Registered { builder, store, on_progress },
-                Some(installation.store_dir(&store)),
-            )
+        LibrarySource::Fixture { path, library } => {
+            (Opening::Fixture(path), library.located(installation)?)
         }
     };
     bootstrap_opening(

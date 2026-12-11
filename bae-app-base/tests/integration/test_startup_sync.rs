@@ -102,11 +102,11 @@ fn local_startup_returns_while_storage_is_pending_and_reports_its_failure() {
     let startup = bae_util::test_spawn::thread(move || {
         app_tx
             .send(bootstrap(
-                bae_app_base::LibrarySource::Registered {
+                bae_app_base::LibrarySource::Registered(bae_app_base::RegisteredLibrary {
                     library_id,
                     builder,
                     on_progress: Box::new(|_| ()),
-                },
+                }),
                 app_dir,
                 200,
                 true,

@@ -1,7 +1,7 @@
 //! Process registrations and the runtime used before a library is open.
 use crate::handle::{root, AppHandle};
 use crate::{BridgeAppDir, BridgeDiagnostics, BridgeError, BridgeOpenError};
-use bae_app_base::{BootstrapError, LibrarySource, OpenFailure};
+use bae_app_base::{BootstrapError, LibrarySource, OpenFailure, RegisteredLibrary};
 use bae_diagnostics::{AppStartFailureKind, Diagnostics, DiagnosticsError, TelemetryEvent};
 use std::sync::{Arc, Mutex};
 
@@ -68,12 +68,7 @@ impl BridgeHost {
         restore_playback: bool,
         opening: &crate::BridgeLibraryOpening,
     ) -> Result<Arc<AppHandle>, BridgeOpenError> {
-        let source = LibrarySource::Registered {
-            library_id,
-            builder: self.library_builder(),
-            on_progress: Box::new(opening.report()),
-        };
-        self.open(source, restore_playback)
+        self.open(LibrarySource::Registered(self.registered(library_id, opening)), restore_playback)
     }
 
     /// [`Self::open_app`] with the fixture a debug UI test left at `fixture`
@@ -86,13 +81,23 @@ impl BridgeHost {
         restore_playback: bool,
         opening: &crate::BridgeLibraryOpening,
     ) -> Result<Arc<AppHandle>, BridgeOpenError> {
-        let source = LibrarySource::Fixture {
-            path: fixture,
+        let source =
+            LibrarySource::Fixture { path: fixture, library: self.registered(library_id, opening) };
+        self.open(source, restore_playback)
+    }
+
+    /// The registered library `library_id` as this host opens it, its open's
+    /// steps written into `opening`'s stream.
+    fn registered(
+        &self,
+        library_id: String,
+        opening: &crate::BridgeLibraryOpening,
+    ) -> RegisteredLibrary {
+        RegisteredLibrary {
             library_id,
             builder: self.library_builder(),
             on_progress: Box::new(opening.report()),
-        };
-        self.open(source, restore_playback)
+        }
     }
 
     /// Open the library `source` names through this build's composition root,

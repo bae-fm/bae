@@ -58,9 +58,11 @@ fn open(
     bootstrap(
         bae_app_base::LibrarySource::Fixture {
             path: fixture,
-            library_id: library_id.to_string(),
-            builder,
-            on_progress: Box::new(|_| ()),
+            library: bae_app_base::RegisteredLibrary {
+                library_id: library_id.to_string(),
+                builder,
+                on_progress: Box::new(|_| ()),
+            },
         },
         app_dir.clone(),
         200,
@@ -143,9 +145,11 @@ fn a_fixture_that_cannot_be_read_fails_the_open() {
     let failed = bootstrap(
         bae_app_base::LibrarySource::Fixture {
             path: dir.path().join("missing.json"),
-            library_id,
-            builder: bae_store::test_devices::test_builder(&installation),
-            on_progress: Box::new(|_| ()),
+            library: bae_app_base::RegisteredLibrary {
+                library_id,
+                builder: bae_store::test_devices::test_builder(&installation),
+                on_progress: Box::new(|_| ()),
+            },
         },
         app_dir.clone(),
         200,

@@ -43,11 +43,11 @@ impl Home {
 
     fn open(&self, id: coven::StoreId) -> TestApp {
         bootstrap(
-            bae_app_base::LibrarySource::Registered {
+            bae_app_base::LibrarySource::Registered(bae_app_base::RegisteredLibrary {
                 library_id: id.to_string(),
                 builder: self.library_builder(),
                 on_progress: Box::new(|_| ()),
-            },
+            }),
             self.app_dir.clone(),
             200,
             true,
@@ -103,11 +103,11 @@ fn bootstrap_that_fails_leaves_active_pointer() {
     home.open(first).close();
     let second = coven::StoreId(coven::IdSource::new_id(&coven::UuidIds));
     let result = bootstrap(
-        bae_app_base::LibrarySource::Registered {
+        bae_app_base::LibrarySource::Registered(bae_app_base::RegisteredLibrary {
             library_id: second.to_string(),
             builder: home.library_builder(),
             on_progress: Box::new(|_| ()),
-        },
+        }),
         home.app_dir.clone(),
         200,
         true,
@@ -133,11 +133,11 @@ fn bootstrap_that_cannot_compose_the_frontend_leaves_active_pointer() {
     home.open(first).close();
     let second = home.create("Library B");
     let result: Result<(), _> = bootstrap(
-        bae_app_base::LibrarySource::Registered {
+        bae_app_base::LibrarySource::Registered(bae_app_base::RegisteredLibrary {
             library_id: second.to_string(),
             builder: home.library_builder(),
             on_progress: Box::new(|_| ()),
-        },
+        }),
         home.app_dir.clone(),
         200,
         true,
@@ -164,11 +164,11 @@ fn bootstrap_that_panics_while_composing_the_frontend_returns_an_error() {
     let home = Home::new();
     let id = home.create("Library A");
     let result: Result<(), _> = bootstrap(
-        bae_app_base::LibrarySource::Registered {
+        bae_app_base::LibrarySource::Registered(bae_app_base::RegisteredLibrary {
             library_id: id.to_string(),
             builder: home.library_builder(),
             on_progress: Box::new(|_| ()),
-        },
+        }),
         home.app_dir.clone(),
         200,
         true,
@@ -237,11 +237,11 @@ fn bootstrap_of_locked_library_leaves_active_pointer() {
         id
     });
     let app = bootstrap(
-        bae_app_base::LibrarySource::Registered {
+        bae_app_base::LibrarySource::Registered(bae_app_base::RegisteredLibrary {
             library_id: id.to_string(),
             builder: home.library_builder().storage_connector(storage),
             on_progress: Box::new(|_| ()),
-        },
+        }),
         home.app_dir.clone(),
         200,
         true,

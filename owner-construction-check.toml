@@ -695,6 +695,7 @@ task_types = [
     "OpenLibrary::remote_images",
 ]
 "bae-app-base/src/opening.rs" = [
+    "RegisteredLibrary::located",
     "bootstrap",
     "bootstrap_opening",
     "bootstrap_inner",
@@ -720,6 +721,7 @@ task_types = [
 "bae-bridge/src/host.rs" = [
     "BridgeHost::open_prepared",
     "BridgeHost::open",
+    "BridgeHost::registered",
     "BridgeHost::create_library",
     "BridgeHost::open_app",
     "BridgeHost::open_app_on_fixture",
