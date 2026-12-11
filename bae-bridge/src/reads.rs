@@ -1,5 +1,6 @@
 //! The apps' reads: each screen's SQL over the domains' fragments, with the
 //! record the read generates for the app.
+
 pub mod person_text;
 pub mod preferences;
 pub mod recorded_storage;
