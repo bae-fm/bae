@@ -348,7 +348,14 @@ impl AppServices {
     delegate_view!(find_release_track_list => find_release_track_list(release_id: &str) -> Option<bae_views::album_detail::AlbumTrackList>);
     delegate_view!(find_album_item => find_album_item(album_id: &str) -> Option<bae_views::album_detail::AlbumSummary>);
     delegate_view!(find_composer_item => find_composer_item(person_id: &str) -> Option<bae_views::DbComposerSummary>);
-    delegate_view!(find_work_item => find_work_item(work_id: &str) -> Option<bae_views::DbWorkSummary>);
+    /// The work `work_id` as a media browser's item shows it, read once;
+    /// `None` for a work the library does not hold.
+    pub async fn find_work_item(
+        &self,
+        work_id: &str,
+    ) -> Result<Option<crate::types::BridgeWorkSummary>, bae_app_base::LibraryError> {
+        Ok(crate::reads::work_rows::find_work_item(self.library.store(), work_id).await?)
+    }
     delegate_view!(find_release_detail => find_release_detail(release_id: &str) -> Option<bae_views::album_detail::ReleaseDetail>);
 
     /// A library image's bytes, a cover's copy picked by `pixels`, the

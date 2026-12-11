@@ -131,12 +131,7 @@ forward! { async this => {
     /// One work as a browse item shows it, read once; `None` when the work
     /// doesn't exist.
     fn read_work_item(work_id: String) -> Option<crate::types::BridgeWorkSummary> {
-        Ok(this
-            .services
-            .find_work_item(&work_id)
-            .await
-            .map_err(BridgeError::from)?
-            .map(crate::types::BridgeWorkSummary::from_core))
+        this.services.find_work_item(&work_id).await.map_err(BridgeError::from)
     }
 
     /// The albums of the grid's cards from the card of `from_album_id` to the

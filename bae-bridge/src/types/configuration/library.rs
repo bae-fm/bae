@@ -71,14 +71,6 @@ pub struct BridgeComposerSummary {
 }
 
 #[derive(Debug, Clone, uniffi::Record)]
-pub struct BridgeWorkSummary {
-    pub work_id: String,
-    pub title: String,
-    pub composer_names: Option<String>,
-    pub representative_cover: Option<BridgeImageRef>,
-}
-
-#[derive(Debug, Clone, uniffi::Record)]
 pub struct BridgeReleaseRoleSummary {
     pub release_id: String,
     pub album_id: String,

@@ -134,19 +134,6 @@ impl LibraryViews {
             .await
     }
 
-    /// The work `work_id` as a media browser's item shows it, read once;
-    /// `None` for an unknown work.
-    pub async fn find_work_item(&self, work_id: &str) -> Result<Option<DbWorkSummary>, DbError> {
-        let statement = WorkByIdParams { work: work_id.to_string() };
-        self.store
-            .read(move |sql| {
-                statement_optional(&sql, &statement)?
-                    .map(|row| work_summary(row.work, row.cover))
-                    .transpose()
-            })
-            .await
-    }
-
     #[cfg(any(test, feature = "test-utils"))]
     pub(crate) async fn find_work_detail(
         &self,
@@ -359,18 +346,6 @@ coven::fragment!(
           ORDER BY listing.name_sort_key, listing.person_id
           LIMIT :limit) AS picked
     CROSS JOIN @crate::composer::ListedComposer AS shown ON shown.listed_id = picked.person_id
-"#
-);
-
-// The work `work`, as its rows show it, with its cover.
-coven::read!(
-    WorkById(work: String),
-    r#"
-    SELECT work.*, cover.*
-    FROM @bae_records::records::browse_fragments::WorkSummary AS work
-    LEFT JOIN @bae_records::records::files::CoverVersion AS cover
-           ON cover.id = work.representative_release_id
-    WHERE work.work_id = :work
 "#
 );
 
