@@ -1,0 +1,9 @@
+load("//bazel/macos:swift.bzl", "bae_swift_library")
+
+bae_swift_library(
+    name = "DocumentViewer",
+    srcs = ["DocumentViewerView.swift"],
+    module_name = "DocumentViewer",
+    visibility = ["//visibility:public"],
+    deps = ["//BaeKit"],
+)

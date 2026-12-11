@@ -1,0 +1,238 @@
+import BaeKit
+import ImportConfirmation
+import MacComponents
+import MacServices
+import SwiftUI
+
+/// The one surface a folder becomes a release on: the folder it is about, two
+/// sections and a commit bar. Section one is where the folder's metadata comes
+/// from; section two is every source unit it offers alongside the track
+/// committing makes of it.
+///
+/// There is no source⇄confirm layout flip. The table is the same table before
+/// and after a metadata source is selected — selecting one fills its BECOMES
+/// column in place.
+public struct ImportMappingPane: View {
+    @CountsBody(ImportMappingPane.self)
+    private var countsBody
+
+    let candidate: Candidate
+    /// Whether a metadata source is being read into this candidate's draft.
+    /// The store answers it: a pick outlives which candidate is on screen.
+    let isApplyingMetadata: Bool
+    let libraryStatus: BridgeLibraryStatus?
+    let hasCoverOptions: Bool
+    let coverContent: ImageContent?
+    /// Where an album-level field's typed value goes: a row under this
+    /// candidate, written as the field is left.
+    let editActions: ReleaseFieldWriter
+    let editingCommands: EditingCommitCommands
+    let endEditing: @MainActor () async -> Void
+    @Binding
+    var importDestination: BridgeImportDestination
+    let mappingActions: ImportMappingActions
+    let commitActions: ImportCommitActions
+    let albumActions: DraftAlbumActions
+    /// Move the pane as the person asked.
+    let onMovePane: (Data, PaneMove) -> Void
+    let onIdentify: () -> Void
+    let onSearchForRelease: () -> Void
+    let onResetToFileMetadata: () -> Void
+    let onClearMetadata: () -> Void
+    let onUnlink: () -> Void
+    let onEditCover: () -> Void
+    let onDropCoverImage: (String) -> Void
+    let onNavigateToPlacement: (Data) -> Void
+
+    public init(
+        candidate: Candidate,
+        isApplyingMetadata: Bool,
+        libraryStatus: BridgeLibraryStatus?,
+        hasCoverOptions: Bool,
+        coverContent: ImageContent?,
+        editActions: ReleaseFieldWriter,
+        editingCommands: EditingCommitCommands,
+        endEditing: @escaping @MainActor () async -> Void,
+        importDestination: Binding<BridgeImportDestination>,
+        mappingActions: ImportMappingActions,
+        commitActions: ImportCommitActions,
+        albumActions: DraftAlbumActions,
+        onMovePane: @escaping (Data, PaneMove) -> Void,
+        onIdentify: @escaping () -> Void,
+        onSearchForRelease: @escaping () -> Void,
+        onResetToFileMetadata: @escaping () -> Void,
+        onClearMetadata: @escaping () -> Void,
+        onUnlink: @escaping () -> Void,
+        onEditCover: @escaping () -> Void,
+        onDropCoverImage: @escaping (String) -> Void,
+        onNavigateToPlacement: @escaping (Data) -> Void
+    ) {
+        self.candidate = candidate
+        self.isApplyingMetadata = isApplyingMetadata
+        self.libraryStatus = libraryStatus
+        self.hasCoverOptions = hasCoverOptions
+        self.coverContent = coverContent
+        self.editActions = editActions
+        self.editingCommands = editingCommands
+        self.endEditing = endEditing
+        _importDestination = importDestination
+        self.mappingActions = mappingActions
+        self.commitActions = commitActions
+        self.albumActions = albumActions
+        self.onMovePane = onMovePane
+        self.onIdentify = onIdentify
+        self.onSearchForRelease = onSearchForRelease
+        self.onResetToFileMetadata = onResetToFileMetadata
+        self.onClearMetadata = onClearMetadata
+        self.onUnlink = onUnlink
+        self.onEditCover = onEditCover
+        self.onDropCoverImage = onDropCoverImage
+        self.onNavigateToPlacement = onNavigateToPlacement
+    }
+
+    public var body: some View {
+        ScrollView {
+            VStack(alignment: .leading, spacing: ThemeSpace.group) {
+                MacImportFolderLine(
+                    tab: candidate.tab,
+                    folderName: candidate.displayName,
+                    folderPaths: candidate.sourceFolderPaths,
+                    onNavigateToPlacement: {
+                        onNavigateToPlacement(candidate.key)
+                    }
+                )
+                banners
+                editor
+            }
+            .padding(.horizontal, ThemeSpace.section)
+            .padding(.top, ThemeSpace.section)
+            .padding(.bottom, ThemeSpace.page)
+        }
+        .countsLayout(countsBody)
+    }
+
+    private var actionable: Bool {
+        candidate.head?.actionable == true
+    }
+
+    private var searching: Bool {
+        candidate.metadataPresentation == .findOnline
+    }
+
+    /// The release editor over the candidate's draft, or Find online while
+    /// the draft is still a read away.
+    @ViewBuilder
+    private var editor: some View {
+        if let summary = candidate.draft.summary {
+            let edit = summary.metadataDraft
+            MacReleaseEditor(
+                actionRow: .importing(commitControls(summary)),
+                commands: ReleaseEditorCommands(
+                    identifyAutomatically: onIdentify,
+                    search: onSearchForRelease,
+                    metadataCommand: { command in
+                        command.run(
+                            resetToFileMetadata: onResetToFileMetadata,
+                            clearMetadata: onClearMetadata
+                        )
+                    },
+                    unlink: onUnlink,
+                    identifyDisabled: isApplyingMetadata
+                ),
+                card: ReleaseEditorCard(
+                    values: { edit },
+                    pressingOffers: { summary.pressingOffers },
+                    albumPeople: { candidate.draft.albumArtists },
+                    writer: editActions,
+                    cover: ReleaseCover(
+                        content: { coverContent },
+                        onEdit: hasCoverOptions ? onEditCover : nil,
+                        onDropImage: onDropCoverImage
+                    ),
+                    sourceAudio: { summary.sourceAudio },
+                    // A blank draft files under nothing yet.
+                    album: {
+                        candidate.metadataDraftIsBlank
+                            ? nil : candidate.draft.filedAlbum
+                    },
+                    albumActions: albumActions,
+                    records: { candidate.records },
+                    pressingUnknown: {
+                        if case .album = candidate.releaseLink {
+                            true
+                        }
+                        else {
+                            false
+                        }
+                    }()
+                ),
+                tracks: ReleaseEditorTracks(
+                    images: {
+                        candidate.draft.images?.images
+                            .map {
+                                ImportImage($0, open: mappingActions.openImages)
+                            }
+                    },
+                    sides: { candidate.draft.tracks?.sides },
+                    files: { candidate.draft.files?.rows },
+                    actions: mappingActions.trackTable
+                ),
+                editingCommands: editingCommands,
+                editable: actionable,
+                searching: searching,
+                search: { onlineBrowser }
+            )
+        }
+        else if searching {
+            onlineBrowser
+        }
+        else {
+            // The candidate's draft is a local read; nothing shows until it
+            // lands.
+            Color.clear
+                .frame(maxWidth: .infinity, minHeight: 180)
+        }
+    }
+
+    private var onlineBrowser: some View {
+        ImportOnlineMetadataBrowser(
+            candidateKey: candidate.key,
+            endEditing: endEditing,
+            onMovePane: onMovePane
+        )
+        .disabled(!actionable)
+    }
+
+    /// The card's commit row over the draft's `summary`, absent while the
+    /// draft is entirely blank.
+    private func commitControls(
+        _ summary: BridgeCandidateDraftSummary
+    ) -> ImportCommitControls? {
+        guard !summary.metadataDraftIsBlank else {
+            return nil
+        }
+        return ImportCommitControls(
+            untitledTrackCount: Int(summary.untitledTrackCount),
+            folderCheck: candidate.folderCheck,
+            leftOutAudio: candidate.draft.leftOut,
+            importStatus: candidate.importStatus,
+            importDestination: $importDestination,
+            actions: commitActions,
+        )
+    }
+
+    @ViewBuilder
+    private var banners: some View {
+        if let head = candidate.head {
+            ImportConfirmationBanners(
+                libraryStatus: libraryStatus,
+                importStatus: candidate.importStatus,
+                error: candidate.error,
+                failure: candidate.failure,
+                canEdit: head.actionable,
+                onRetry: commitActions.confirmImport,
+                onViewInLibrary: commitActions.viewInLibrary,
+            )
+        }
+    }
+}

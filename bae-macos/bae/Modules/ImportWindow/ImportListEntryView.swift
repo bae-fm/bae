@@ -1,0 +1,130 @@
+import BaeKit
+import MacServices
+import ReleaseEditing
+import SwiftUI
+
+/// What the person can do from a row of the import list.
+struct ImportListEntryActions {
+    /// Fold `group` open (`true`) or shut.
+    let onSetGroupExpanded:
+        (_ group: BridgeTriageGroup, _ expanded: Bool) ->
+            Void
+    /// Read every release below the header's folder as one.
+    let onCombineFolder: (_ key: BridgeFolderReleaseDecisionKey) -> Void
+    /// Read the release at `key` as the folders it is made of.
+    let onSeparate: (_ key: Data) -> Void
+    /// Open the release this device imported from a Done row's files.
+    let onShowInLibrary: (_ release: BridgeImportedRelease) -> Void
+    /// Run one action a row's menu offers, for the row or the selection.
+    let onPerform: (ImportCandidateActionOffer) -> Void
+    /// What a candidate row's menu offers, asked when the menu opens.
+    let menuOffers: (_ row: BridgeTriageRow) -> CandidateActionMenu
+}
+
+/// What the list's rows read from the window around the list. A table cell
+/// hosts its row apart from the SwiftUI tree the list sits in, so the row
+/// inherits none of it; the table hands it this.
+struct ImportListRowEnvironment {
+    let imageStore: ImageStore
+    /// `nil` in a shot or a test with no bridge behind it.
+    let importer: Importer?
+    /// `nil` in a shot or a test with no import list behind it.
+    let importPercents: LatestStream<UInt32>?
+    /// The upload streams a Done row's line reads while its release uploads.
+    let outboxStore: OutboxStore
+    /// The tone and accent the window draws in.
+    let appearance: HostedAppearance
+}
+
+/// One row of the import list, with what it is drawn with.
+struct ImportListEntry {
+    let item: BridgeImportListItem
+    /// The cover a candidate's row draws; `nil` for any other row.
+    let coverContent: ImageContent?
+    let actions: ImportListEntryActions
+    let environment: ImportListRowEnvironment
+}
+
+/// One row of the import list as a table cell hosts it: a folder group's
+/// header, a candidate's row, or a broken folder's row.
+struct ImportListEntryView: View {
+    @CountsBody(ImportListEntryView.self)
+    private var countsBody
+
+    let entry: ImportListEntry
+
+    var body: some View {
+        content
+            .frame(maxWidth: .infinity, maxHeight: .infinity)
+            .environment(entry.environment.imageStore)
+            .environment(entry.environment.importer)
+            .environment(\.importPercents, entry.environment.importPercents)
+            .environment(entry.environment.outboxStore)
+            .hostedAppearance(entry.environment.appearance)
+            .countsLayout(countsBody)
+    }
+
+    @ViewBuilder
+    private var content: some View {
+        let actions = entry.actions
+        switch entry.item {
+        case .groupHeader(let header):
+            MacImportGroupHeader(
+                group: header.group,
+                expanded: header.expanded,
+                onSetExpanded: {
+                    actions.onSetGroupExpanded(header.group, $0)
+                },
+                onCombine: { actions.onCombineFolder(header.group.key) }
+            )
+        case .candidate(_, let row, let group):
+            // Every tab's row, drawn the same: a Done row is the row it was
+            // in Found, and offers the release imported from it.
+            MacImportRow(
+                row: row,
+                coverContent: entry.coverContent,
+                isGroupMember: group != nil,
+                menuOffers: { actions.menuOffers(row) },
+                onPerform: actions.onPerform,
+                onShowInLibrary: row.importedRelease.map { release in
+                    { actions.onShowInLibrary(release) }
+                }
+            )
+        case .invalid(_, let invalid):
+            InvalidCandidateRow(
+                invalid: invalid,
+                onSeparate: { actions.onSeparate(invalid.candidateKey) }
+            )
+        }
+    }
+}
+
+extension BridgeImportListItem {
+    /// The candidate key selecting the row selects: `nil` for a group
+    /// header, which is never selected.
+    var selectionKey: Data? {
+        switch self {
+        case .groupHeader:
+            nil
+        case .candidate(_, let row, _):
+            row.candidateKey
+        case .invalid(_, let invalid):
+            invalid.candidateKey
+        }
+    }
+
+    /// What typing a row's first letters matches: the first text the row
+    /// draws — the release's title, or the folder's name where the row names
+    /// its folder. `nil` for a group header, which typing never selects.
+    var typeSelectText: String? {
+        switch self {
+        case .groupHeader:
+            nil
+        case .candidate(_, let row, _):
+            row.reading.album.map { ImportReleaseSummary(album: $0).title }
+                ?? row.folderName
+        case .invalid(_, let invalid):
+            invalid.tags?.albumTitle ?? invalid.sourceFolderName
+        }
+    }
+}

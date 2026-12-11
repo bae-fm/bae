@@ -1,0 +1,160 @@
+import BaeKit
+import Combine
+import MacComponents
+import MacServices
+import SwiftUI
+
+extension EnvironmentValues {
+    /// View ▸ Search's requests to focus the window's search field.
+    @Entry
+    var searchFocusRequests = PassthroughSubject<Void, Never>()
+}
+
+private let titleBarLeadingPadding: CGFloat = 80
+private let titleBarTrailingPadding = ThemeSpace.edge
+
+struct MacTitleBar: View {
+    @CountsBody(MacTitleBar.self)
+    private var countsBody
+
+    /// The bar's height, which the search card below it is hung from.
+    static let height: CGFloat = 56
+
+    @Environment(LibraryProjectionStore.self)
+    private var libraryProjections
+    @Environment(UiStore.self)
+    var uiStore
+    @Binding
+    var searchText: String
+    /// Told where the search field is, measured from the bar's trailing
+    /// edge, once the bar has measured it, so the search dropdown can hang
+    /// under it. A change of the window's width does not change it.
+    let onSearchFieldPlace: (SearchFieldPlace) -> Void
+    /// The field's top and size in the bar, measured when the bar lays out.
+    @State
+    private var searchFieldBox: CGRect = .zero
+    /// The width of the activity and avatar buttons, which end the bar.
+    @State
+    private var trailingWidth: CGFloat = 0
+    @Environment(\.searchFocusRequests)
+    private var searchFocusRequests
+    @FocusState
+    private var searchFocused: Bool
+    /// Where the field is: the buttons, the gap and the bar's padding end
+    /// the bar after it. Nil until the bar has measured both.
+    private var searchFieldPlace: SearchFieldPlace? {
+        guard trailingWidth > 0, searchFieldBox.height > 0 else { return nil }
+        return SearchFieldPlace(
+            field: TrailingRegion(
+                trailingInset: titleBarTrailingPadding + trailingWidth
+                    + ThemeSpace.group,
+                top: searchFieldBox.minY,
+                width: searchFieldBox.width,
+                height: searchFieldBox.height
+            )
+        )
+    }
+
+    var body: some View {
+        ZStack {
+            MacSectionTabs(
+                selection: uiStore.activeSection,
+                onSelect: { newValue in
+                    withCountedAnimation(.spring(duration: 0.2, bounce: 0.15)) {
+                        uiStore.switchSection(newValue)
+                    }
+                }
+            )
+            .padding(
+                .trailing,
+                titleBarLeadingPadding - titleBarTrailingPadding
+            )
+
+            HStack(spacing: ThemeSpace.group) {
+                Spacer()
+                MacSearchField(
+                    text: $searchText,
+                    prompt: "Search",
+                    focused: $searchFocused,
+                    onEscape: {
+                        searchFocused = false
+                        uiStore.showSearchPopover = false
+                    }
+                )
+                .frame(width: 300)
+                .onGeometryChange(for: CGRect.self) { geometry in
+                    // The field's top and size, not its left: the left
+                    // follows the window's width.
+                    let frame = geometry.frame(
+                        in: .named(SearchOverlaySpace.name)
+                    )
+                    return CGRect(
+                        x: 0,
+                        y: frame.minY,
+                        width: frame.width,
+                        height: frame.height
+                    )
+                } action: {
+                    searchFieldBox = $0
+                }
+
+                HStack(spacing: ThemeSpace.group) {
+                    MacActivityButton()
+
+                    MacAvatarButton()
+                }
+                .onGeometryChange(for: CGFloat.self) {
+                    $0.size.width
+                } action: {
+                    trailingWidth = $0
+                }
+            }
+        }
+        .padding(.leading, titleBarLeadingPadding)
+        .padding(.trailing, titleBarTrailingPadding)
+        .frame(height: Self.height)
+        .background { WindowDragArea() }
+        .background(alignment: .bottom) { MacHairline() }
+        .onChange(of: searchFieldPlace, initial: true) { _, place in
+            if let place { onSearchFieldPlace(place) }
+        }
+        .onChange(of: searchText, initial: true) { _, newValue in
+            libraryProjections.activateSearch(newValue)
+            if searchText.isEmpty {
+                uiStore.showSearchPopover = false
+                uiStore.searchResults = nil
+            }
+        }
+        .onChange(of: libraryProjections.search.value) { _, results in
+            if let results {
+                uiStore.searchResults = results
+            }
+        }
+        .onChange(of: libraryProjections.search.error?.line) { _, line in
+            guard let line else { return }
+            uiStore.showError(String(localized: "Search failed: \(line)"))
+        }
+        .onDisappear {
+            libraryProjections.deactivateSearch()
+        }
+        .onReceive(searchFocusRequests) {
+            searchFocused = true
+        }
+        .onChange(of: uiStore.searchResults != nil) { _, hasResults in
+            if hasResults, !searchText.isEmpty {
+                uiStore.showSearchPopover = true
+            }
+            else {
+                uiStore.showSearchPopover = false
+            }
+        }
+        // Refocusing the field reopens a dropdown that was dismissed (Escape,
+        // click-away) while a query and its results are still present.
+        .onChange(of: searchFocused) { _, focused in
+            if focused, !searchText.isEmpty, uiStore.searchResults != nil {
+                uiStore.showSearchPopover = true
+            }
+        }
+        .countsLayout(countsBody)
+    }
+}

@@ -1,0 +1,24 @@
+load("//bazel/macos:swift.bzl", "bae_swift_test_library")
+
+bae_swift_test_library(
+    name = "ImportWindowTests",
+    srcs = [
+        "CandidateListMenuTests.swift",
+        "DocumentViewerTests.swift",
+        "DoneRowTests.swift",
+        "ImportCandidateActionOfferTests.swift",
+        "ImportListPinnedHeaderTests.swift",
+        "ImportPreviewDataTests.swift",
+        "MacIdentifyBarWrapTests.swift",
+        "PendingFilterMenuTests.swift",
+    ],
+    module_name = "ImportWindowTests",
+    deps = [
+        "//BaeKit",
+        "//bae-macos/bae/Modules/ImportWindow",
+        "//bae-macos/bae/Modules/ImportWindow/DocumentViewer",
+        "//bae-macos/bae/Modules/MacServices",
+        "//bae-macos/bae/Modules/ReleaseEditing",
+        "//bae-macos/bae/TestModules/Fixtures",
+    ],
+)

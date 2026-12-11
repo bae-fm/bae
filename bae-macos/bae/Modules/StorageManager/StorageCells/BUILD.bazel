@@ -1,0 +1,22 @@
+load("//bazel/macos:swift.bzl", "bae_swift_library")
+
+bae_swift_library(
+    name = "StorageCells",
+    srcs = [
+        "BridgeDownloadKind+Labels.swift",
+        "MacReleaseCell.swift",
+        "MacStorageCell.swift",
+        "MacStorageChip.swift",
+        "StorageHeaderCell.swift",
+        "StorageListCell.swift",
+        "StorageProgressChip.swift",
+        "StorageTableColumn.swift",
+        "StorageTableLayout.swift",
+    ],
+    module_name = "StorageCells",
+    visibility = ["//visibility:public"],
+    deps = [
+        "//BaeKit",
+        "//bae-macos/bae/Modules/MacComponents",
+    ],
+)

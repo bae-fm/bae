@@ -1,0 +1,17 @@
+load("//bazel/macos:swift.bzl", "bae_swift_library")
+
+bae_swift_library(
+    name = "PictureGallery",
+    srcs = [
+        "MacPictureGallery.swift",
+        "MacPictureSources.swift",
+        "PictureWriter.swift",
+    ],
+    module_name = "PictureGallery",
+    visibility = ["//visibility:public"],
+    deps = [
+        "//BaeKit",
+        "//bae-macos/bae/Modules/MacComponents",
+        "//bae-macos/bae/Modules/MacServices",
+    ],
+)

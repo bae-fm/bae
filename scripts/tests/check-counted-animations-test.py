@@ -22,7 +22,7 @@ CHECK = importlib.util.module_from_spec(SPEC)
 sys.modules[SPEC.name] = CHECK
 SPEC.loader.exec_module(CHECK)
 
-VIEW = "bae-macos/bae/bae/Views/Row.swift"
+VIEW = "bae-macos/bae/Modules/Views/Row.swift"
 
 
 class CountedAnimationsTests(unittest.TestCase):

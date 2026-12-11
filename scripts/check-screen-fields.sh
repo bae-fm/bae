@@ -20,7 +20,7 @@ mac)
         --fields bae-bridge/swift-bindings-macos/screen-fields.json \
         --tree "$XCODE_MACOS_UNSIGNED_TREE" \
         --bindings-module BaeBridge \
-        --sources bae-macos/bae/bae BaeKit/Sources/BaeKit
+        --sources bae-macos/bae/Modules BaeKit/Sources/BaeKit
     ;;
 ios)
     source scripts/xcode-trees.sh

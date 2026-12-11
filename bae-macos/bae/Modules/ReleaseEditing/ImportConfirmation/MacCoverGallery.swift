@@ -1,0 +1,306 @@
+import BaeKit
+import MacComponents
+import MacServices
+import SwiftUI
+
+/// Shared cover browser. Preview focus is separate from the saved selection.
+/// The view draws the content and focused picture that its caller passes in,
+/// and counts or finds nothing: the content says which picture is shown, and
+/// where it sits among the pictures.
+struct MacCoverGallery: View {
+    @CountsBody(MacCoverGallery.self)
+    private var countsBody
+
+    let content: GalleryContent
+    /// Show the picture `key` names: a new request on the gallery's read.
+    let onFocus: (BridgeCoverKey) -> Void
+    /// The cover the owner has now, which the sheet can't pick again; `nil`
+    /// where the gallery shows the saved cover itself.
+    let selectedCover: BridgeCoverSelection?
+    /// The lightbox's image as it loads, owned by whoever shows the gallery.
+    let lightboxLoad: LightboxImageLoad
+    /// Whether the gallery opens on the lightbox at the focused picture, not
+    /// on its sections.
+    var opensOnLightbox = false
+    /// Whether the lookup of the catalogs' pictures runs.
+    var isLookingUp = false
+    /// Why the lookup of the catalogs' pictures failed.
+    var lookupFailure: DisplayError?
+    var isSaving = false
+    var error: DisplayError?
+    var onRetry: (() -> Void)?
+    var onFindRelease: (() -> Void)?
+    let onSelect: (BridgeCoverSelection) -> Void
+    let onDone: () -> Void
+
+    @State
+    private var showsLightbox = false
+
+    @FocusState
+    private var previewFocused: Bool
+
+    private var shown: GalleryPicture? { content.shown?.picture }
+
+    private var gallery: some View {
+        VStack(spacing: 0) {
+            MacModalHeader(title: "Change cover", large: true) {
+                MacButton("Done", action: onDone)
+                    .keyboardShortcut(.cancelAction)
+                    .disabled(isSaving)
+            }
+            HStack(spacing: 0) {
+                sections
+                MacHairline(axis: .vertical)
+                preview
+                    .frame(width: 400)
+                    .frame(maxHeight: .infinity, alignment: .top)
+                    .padding(ThemeSpace.section)
+                    .background(Theme.well)
+            }
+        }
+    }
+
+    private var sections: some View {
+        ScrollView {
+            LazyVStack(
+                alignment: .leading,
+                spacing: 0,
+                pinnedViews: [.sectionHeaders]
+            ) {
+                // A catalog whose list is still to arrive and that has no
+                // picture is no group: the fetching line stands in its place.
+                ForEach(content.groups) { group in
+                    Section {
+                        CoverSectionFlow(
+                            spacing: ThemeSpace.edge,
+                            rowSpacing: ThemeSpace.section
+                        ) {
+                            ForEach(group.items) { picture in
+                                tile(for: picture)
+                            }
+                        }
+                        .padding(.horizontal, ThemeSpace.section)
+                        .padding(.top, ThemeSpace.inline)
+                    } header: {
+                        MacCoverSectionHeading(
+                            title: group.title,
+                            count: group.count
+                        )
+                    }
+                }
+                catalogStatus
+                    .padding(.horizontal, ThemeSpace.section)
+                    .padding(.top, ThemeSpace.section)
+            }
+            .padding(.bottom, ThemeSpace.section)
+        }
+        .coordinateSpace(name: MacCoverSectionHeading.space)
+        .frame(maxWidth: .infinity)
+    }
+
+    @ViewBuilder
+    private var preview: some View {
+        VStack(spacing: ThemeSpace.related) {
+            MacCoverPreview(
+                picture: shown,
+                position: Int(content.shown?.position ?? 0),
+                count: Int(content.shown?.total ?? 0),
+                neighbors: content.shown?.neighbors,
+                canUse: canUse,
+                isSaving: isSaving,
+                previewFocused: $previewFocused,
+                onOpenLightbox: { showsLightbox = true },
+                onFocus: { focus($0) },
+                onUse: use
+            )
+            savingSpinner
+            if let failure = error {
+                MacNotice(error: failure)
+            }
+        }
+    }
+
+    /// Whether Use as cover can save the picture shown: it has a selection,
+    /// and the owner's cover is not that selection already.
+    private var canUse: Bool {
+        guard let selection = shown?.selection else { return false }
+        return selection != selectedCover && shown?.isCover != true
+    }
+
+    private func use() {
+        if let selection = shown?.selection { onSelect(selection) }
+    }
+
+    /// Saving can download a remote cover, or read a release's image from
+    /// its storage. While no save runs, the spinner stays in the layout but is
+    /// hidden, which also takes it out of the accessibility tree: SwiftUI's
+    /// `accessibilityHidden` does not reach AppKit's progress indicator.
+    @ViewBuilder
+    private var savingSpinner: some View {
+        let spinner = MacSpinner(
+            Text(
+                "Saving the cover…",
+                comment:
+                    "Cover picker, while bae saves the cover picked, which can mean downloading it from a catalog or reading it from the release's storage."
+            )
+        )
+        if isSaving {
+            spinner
+        }
+        else {
+            spinner.hidden()
+        }
+    }
+
+    var body: some View {
+        gallery
+            // The lightbox is a window over the gallery's frame, so the
+            // pointer, Tab and VoiceOver reach only the lightbox while it is
+            // open.
+            .macLayers(lightboxLayers)
+            .onAppear {
+                if opensOnLightbox { showsLightbox = true }
+            }
+            // The preview gets keyboard focus whenever it appears: when the
+            // sheet opens, its pictures arrive, or the lightbox closes back
+            // to it. The lightbox is a window of its own with its own focus,
+            // so this window's focus stays where it was while the lightbox is
+            // open, such as on the tile that a double click opened it from.
+            .onChange(of: previewShown, initial: true) { _, shown in
+                if shown { previewFocused = true }
+            }
+            .onKeyPress(.leftArrow) {
+                guard !showsLightbox else { return .ignored }
+                focus(content.shown?.neighbors?.previous)
+                return .handled
+            }
+            .onKeyPress(.rightArrow) {
+                guard !showsLightbox else { return .ignored }
+                focus(content.shown?.neighbors?.next)
+                return .handled
+            }
+            .countsLayout(countsBody)
+    }
+
+    private var lightboxLayers: [MacLayer] {
+        guard showsLightbox else { return [] }
+        return [
+            MacLayer(id: "lightbox", cover: .presentingView) { lightbox }
+        ]
+    }
+
+    @ViewBuilder
+    private var lightbox: some View {
+        if let place = content.place {
+            MacLightbox(
+                place: place,
+                load: lightboxLoad,
+                onSelect: onFocus,
+                onDismiss: { showsLightbox = false }
+            )
+        }
+        else {
+            VStack(spacing: ThemeSpace.group) {
+                MacContentUnavailable(title: "No cover art available")
+                MacButton("Done") { showsLightbox = false }
+                    .keyboardShortcut(.cancelAction)
+            }
+        }
+    }
+
+    private var previewShown: Bool {
+        !showsLightbox && shown != nil
+    }
+
+    /// Focus the picture `key` names, if any.
+    private func focus(_ key: BridgeCoverKey?) {
+        if let key { onFocus(key) }
+    }
+
+    private func tile(for picture: GalleryPicture) -> some View {
+        MacCoverTile(
+            picture: picture,
+            selected: shown?.id == picture.id,
+            onFocus: { onFocus(picture.id) },
+            onOpenLightbox: { showsLightbox = true }
+        )
+        .disabled(isSaving)
+    }
+}
+
+extension MacCoverGallery {
+    /// What stands in the place of the catalogs' sections: the block that says
+    /// no catalog links the release, the failed lookup with its retry, or the
+    /// line that says the lookup runs.
+    @ViewBuilder
+    private var catalogStatus: some View {
+        if !content.catalogLinked {
+            VStack(alignment: .leading, spacing: ThemeSpace.related) {
+                Text("No linked release")
+                    .themeText(.heading)
+                Text(
+                    "Link a Discogs or MusicBrainz release to browse its artwork."
+                )
+                .foregroundStyle(Theme.textSecondary)
+                .fixedSize(horizontal: false, vertical: true)
+                if let onFindRelease {
+                    MacButton("Find release…", action: onFindRelease)
+                        .disabled(isSaving)
+                }
+            }
+        }
+        else if let lookupFailure {
+            MacNotice(
+                error: lookupFailure,
+                action: onRetry.flatMap {
+                    lookupFailure.retryAction(perform: $0)
+                }
+            )
+        }
+        else if isLookingUp || content.isWaiting {
+            MacSpinner("Fetching pictures…")
+        }
+    }
+}
+
+/// A section's heading: its name and its count, which stays at the top of the
+/// list on the sheet's background, with a hairline rule under it, while the
+/// section's pictures scroll under it.
+private struct MacCoverSectionHeading: View {
+    @CountsBody(MacCoverSectionHeading.self)
+    private var countsBody
+
+    /// The name of the scroll view's coordinate space.
+    static let space = "cover-sections"
+
+    let title: String
+    let count: Int
+
+    /// Whether the heading is at the top of the list, over the pictures.
+    @State
+    private var stuck = false
+
+    var body: some View {
+        VStack(spacing: 0) {
+            HStack(spacing: 0) {
+                MacHeadingCount(
+                    title: Text(verbatim: title),
+                    count: Text(count, format: .number).monospacedDigit()
+                )
+                Spacer(minLength: 0)
+            }
+            .padding(.horizontal, ThemeSpace.section)
+            .padding(.top, ThemeSpace.section)
+            .padding(.bottom, ThemeSpace.related)
+            MacHairline()
+                .opacity(stuck ? 1 : 0)
+        }
+        .background(Theme.surfaceElevated)
+        .onGeometryChange(for: Bool.self) {
+            $0.frame(in: .named(Self.space)).minY <= 0.5
+        } action: {
+            stuck = $0
+        }
+        .countsLayout(countsBody)
+    }
+}

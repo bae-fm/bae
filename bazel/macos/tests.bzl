@@ -9,17 +9,6 @@ load("//bazel:shots.bzl", "shots_properties", "shots_tags")
 load(":python_step.bzl", "python_step")
 load(":ui_test_runner.bzl", "macos_ui_test_runner")
 
-def harness(names):
-    """The files of the Mac shots harness that a bundle compiles.
-
-    Args:
-        names: the files' names, without their extension.
-
-    Returns:
-        The files' labels in the shots harness's repository.
-    """
-    return ["@shots_harness//:mac/" + name + ".swift" for name in names]
-
 # The name rules_apple's macOS test run gives the bundle it runs
 # (macos_test_runner.template.xctestrun), whatever the target is called.
 _XCTESTRUN_TARGET = "BazelMacOSTests"

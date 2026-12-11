@@ -1,0 +1,168 @@
+import AppKit
+import BaeKit
+import Foundation
+import Observation
+import Testing
+
+@testable import ShotsHarness
+
+/// A stream a test feeds in place of core: a pull answers with the changes
+/// or the failed reads the test queues.
+private final class QueuedChangeStream: FastValueStream, @unchecked Sendable {
+    private let lock = NSLock()
+    private var queued: [Result<[BridgeFastValueChange], any Error>] = []
+    private var puller: CheckedContinuation<[BridgeFastValueChange], any Error>?
+
+    init() {
+        super.init(noHandle: FastValueStream.NoHandle())
+    }
+
+    required init(unsafeFromHandle handle: UInt64) {
+        preconditionFailure("a queued stream is made by init()")
+    }
+
+    /// Queue that `key` holds `value`, or went away for none.
+    func push(_ key: Data, _ value: BridgeFastValue?) {
+        answer(.success([BridgeFastValueChange(key: key, value: value)]))
+    }
+
+    /// Queue a failed read of the feed.
+    func fail(_ error: any Error) {
+        answer(.failure(error))
+    }
+
+    override func next() async throws -> [BridgeFastValueChange] {
+        try await withCheckedThrowingContinuation { continuation in
+            let ready: Result<[BridgeFastValueChange], any Error>? =
+                lock.withLock {
+                    if queued.isEmpty {
+                        puller = continuation
+                        return nil
+                    }
+                    return queued.removeFirst()
+                }
+            if let ready { continuation.resume(with: ready) }
+        }
+    }
+
+    override func cancel() {
+        let puller = lock.withLock {
+            let puller = self.puller
+            self.puller = nil
+            return puller
+        }
+        puller?.resume(throwing: BridgeError.Cancelled)
+    }
+
+    private func answer(_ read: Result<[BridgeFastValueChange], any Error>) {
+        let puller = lock.withLock {
+            let puller = self.puller
+            self.puller = nil
+            if puller == nil { queued.append(read) }
+            return puller
+        }
+        puller?.resume(with: read)
+    }
+}
+
+/// A handle-less `AppHandle` whose upload total is `stream`.
+private final class UploadTotalHandle: AppHandle, @unchecked Sendable {
+    let stream = QueuedChangeStream()
+
+    init() {
+        super.init(noHandle: AppHandle.NoHandle())
+    }
+
+    required init(unsafeFromHandle handle: UInt64) {
+        preconditionFailure("an upload-total handle is made by init()")
+    }
+
+    override func feedOutboxTransfers() -> BridgeOutboxFeeds {
+        .streams(releases: QueuedChangeStream(), total: stream)
+    }
+}
+
+/// What a fed stream's failed reads handed on.
+@MainActor
+@Observable
+private final class FailedReads {
+    var count = 0
+}
+
+/// What a native view following the stream's key was handed, in order.
+@MainActor
+@Observable
+private final class Shown {
+    var values: [(BridgeUploadTransfer?, FastValueArrival)] = []
+    var last: BridgeUploadTransfer? { values.last?.0 }
+}
+
+@MainActor
+@Suite("LatestFeed")
+struct LatestFeedTests {
+    @Test(
+        "a pulled value reaches the key's view as pushed, and a failed read reaches onError"
+    )
+    func pulledValuesAndFailuresAreHandedOn() async throws {
+        let handle = UploadTotalHandle()
+        let failed = FailedReads()
+        let stream = LatestStream<BridgeUploadTransfer>.uploadTotal()
+        let feeds = OutboxStore(uploadsPaused: false, filesBeingSent: stream)
+            .feedTransfers(from: handle) { _ in failed.count += 1 }
+        let shown = Shown()
+        let following = ValueFollowing<BridgeUploadTransfer> {
+            shown.values.append(($0, $1))
+        }
+        following.follow(stream.only)
+        #expect(shown.values.count == 1)
+        #expect(shown.last == nil)
+
+        let sending = BridgeUploadTransfer(bar: nil, throughputBps: 5)
+        handle.stream.push(Data(), .uploadTotal(transfer: sending))
+        try await Wait.until { shown.last == sending }
+        #expect(shown.values.last?.1 == .pushed)
+
+        handle.stream.fail(
+            BridgeError.Diagnostic(category: .database, detail: "read failed")
+        )
+        try await Wait.until { failed.count == 1 }
+
+        following.stop()
+        for feed in feeds { feed.cancel() }
+    }
+
+    @Test(
+        "a view that starts to follow a key shows what it holds at once, and nothing once it goes"
+    )
+    func aViewJoiningAKeyShowsItsValueAtOnce() async throws {
+        let handle = UploadTotalHandle()
+        let stream = LatestStream<BridgeUploadTransfer>.uploadTotal()
+        let feeds = OutboxStore(uploadsPaused: false, filesBeingSent: stream)
+            .feedTransfers(from: handle) { _ in }
+        // A first view tells the test when the stream holds the value.
+        let arrived = Shown()
+        let first = ValueFollowing<BridgeUploadTransfer> {
+            arrived.values.append(($0, $1))
+        }
+        first.follow(stream.only)
+        let sending = BridgeUploadTransfer(bar: nil, throughputBps: 9)
+        handle.stream.push(Data(), .uploadTotal(transfer: sending))
+        try await Wait.until { arrived.last == sending }
+
+        let shown = Shown()
+        let following = ValueFollowing<BridgeUploadTransfer> {
+            shown.values.append(($0, $1))
+        }
+        following.follow(stream.only)
+        #expect(shown.last == sending)
+        #expect(shown.values.last?.1 == .current)
+
+        handle.stream.push(Data(), nil)
+        try await Wait.until { shown.values.count == 2 }
+        #expect(shown.last == nil)
+
+        first.stop()
+        following.stop()
+        for feed in feeds { feed.cancel() }
+    }
+}

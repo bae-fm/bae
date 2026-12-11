@@ -17,7 +17,7 @@ catalog (bae-bridge/loc/catalog.toml):
     commands named in the sentence ("shown by Add device…"). The menu bar's
     own strings are left out.
   - The menu bar: each item and menu title the menu builders in
-    bae-macos/bae/bae/Shell name is in title case: every word capitalized but
+    bae-macos/bae/Modules/bae name is in title case: every word capitalized but
     the short joining words inside a title, and "bae".
   - Every other locale whose language capitalizes, but German, whose nouns are
     capitalized wherever they stand: a value of two or more words with every
@@ -42,7 +42,7 @@ MAC_CATALOG = ROOT / "bae-macos/bae/bae/Localizable.xcstrings"
 ANDROID_RES = ROOT / "bae-android/app/src/main/res"
 CORE_CATALOG = ROOT / "bae-bridge/loc/catalog.toml"
 MENU_SOURCES = [
-    ROOT / "bae-macos/bae/bae/Shell" / name
+    ROOT / "bae-macos/bae/Modules/bae" / name
     for name in (
         "MainMenu.swift",
         "MainMenu+Edit.swift",

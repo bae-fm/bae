@@ -1,0 +1,34 @@
+load("//bazel/macos:swift.bzl", "bae_swift_test_library")
+
+bae_swift_test_library(
+    name = "PlaybackPanesAppTests",
+    srcs = [
+        "ListResizeTests.swift",
+        "NowPlayingStorageWaitTests.swift",
+        "PlaybackProgressViewTests.swift",
+        "PlaylistEntryListResizeTests.swift",
+        "ProgressTrackTests.swift",
+        "QueueNowPlayingNavigationTests.swift",
+        "QueueRowRemovalTests.swift",
+        "QueueSectionVirtualizationTests.swift",
+        "QueueViewControlsTests.swift",
+        "ReorderDragStepTests.swift",
+    ],
+    module_name = "PlaybackPanesAppTests",
+    deps = [
+        "//BaeKit",
+        "//bae-macos/bae:ShotsHarness",
+        "//bae-macos/bae/Modules/ImportWindow/ImportPreview",
+        "//bae-macos/bae/Modules/LibraryBrowse",
+        "//bae-macos/bae/Modules/LibraryKit/AlbumTracks",
+        "//bae-macos/bae/Modules/MacComponents",
+        "//bae-macos/bae/Modules/MacServices",
+        "//bae-macos/bae/Modules/PlaybackPanes",
+        "//bae-macos/bae/Modules/PlaybackPanes/NowPlaying",
+        "//bae-macos/bae/Modules/PlaybackPanes/Playlists",
+        "//bae-macos/bae/Modules/bae",
+        "//bae-macos/bae/TestModules/Fixtures",
+        "//bae-macos/bae/TestModules/baeAppTestSupport",
+        "//bae-macos/bae/TestModules/baeTestSupport",
+    ],
+)

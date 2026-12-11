@@ -1,0 +1,121 @@
+import BaeKit
+import SwiftUI
+
+@testable import Fixtures
+@testable import ImportConfirmation
+@testable import MacComponents
+@testable import MacServices
+@testable import ShotStaging
+@testable import ShotsHarness
+
+extension ShotScene {
+    public static let macCoverGalleryScenes: [ShotScene] = [
+        component(
+            "mac.component.cover-gallery.resting",
+            width: 842,
+            height: 528,
+            images: coverGalleryImages()
+        ) {
+            coverGallery(boardReleaseGallery())
+        },
+        component(
+            "mac.component.cover-gallery.no-linked-release",
+            width: 842,
+            height: 528,
+            images: coverGalleryImages()
+        ) {
+            coverGallery(boardReleaseGallery(remotes: [], linked: false))
+        },
+        component(
+            "mac.component.cover-gallery.fetching",
+            width: 842,
+            height: 528,
+            images: coverGalleryImages()
+        ) {
+            coverGallery(
+                boardReleaseGallery(remotes: [], listed: false),
+                isLookingUp: true
+            )
+        },
+        component(
+            "mac.component.cover-gallery.waiting-catalog",
+            width: 842,
+            height: 528,
+            images: coverGalleryImages()
+        ) {
+            coverGallery(waitingCatalogGallery(), isLookingUp: true)
+        },
+        component(
+            "mac.component.cover-gallery.fetch-failed",
+            width: 842,
+            height: 528,
+            images: coverGalleryImages()
+        ) {
+            coverGallery(
+                boardReleaseGallery(remotes: []),
+                lookupFailure: DisplayError(line: "Fetch failed")
+            )
+        },
+    ]
+
+    /// The pictures the gallery draws: the release's cover, named `cover`, and
+    /// its image files, and the covers its Discogs release serves.
+    public static func coverGalleryImages(of cover: String = "Low Tide Hours")
+        -> ImageStore
+    {
+        ImageStore(
+            fetchLibraryImageBytes: { image, _ in
+                try BoardArtwork.data(named: image.id)
+            },
+            fetchReleaseImageBytes: { _, source, _ in
+                switch source {
+                case .cover: try BoardArtwork.data(named: cover)
+                case .releaseFile(let id), .embeddedPicture(let id):
+                    try BoardArtwork.scanData(named: id, of: cover)
+                }
+            },
+            fetchRemoteImage: { image, _ in
+                try BoardArtwork.scanData(
+                    named: BoardRemoteCover.artName(forUrl: image.url),
+                    of: cover
+                )
+            }
+        )
+    }
+
+    /// The release's image files, and Discogs a section that still waits on
+    /// its list, which this device has not stored.
+    private static func waitingCatalogGallery() -> BridgeReleaseGallery {
+        var gallery = boardReleaseGallery(remotes: [], listed: false)
+        gallery.groups.append(
+            BridgeReleasePictureGroup(
+                kind: .catalog(sourceName: "Discogs"),
+                count: 0,
+                waiting: true,
+                pictures: []
+            )
+        )
+        gallery.pending = []
+        return gallery
+    }
+
+    private static func coverGallery(
+        _ gallery: BridgeReleaseGallery,
+        isLookingUp: Bool = false,
+        lookupFailure: DisplayError? = nil
+    ) -> some View {
+        MacCoverGallery(
+            content: GalleryContent(gallery.shown(focus: nil)),
+            onFocus: { _ in },
+            selectedCover: nil,
+            lightboxLoad: LightboxImageLoad(),
+            isLookingUp: isLookingUp,
+            lookupFailure: lookupFailure,
+            onRetry: {},
+            onFindRelease: {},
+            onSelect: { _ in },
+            onDone: {}
+        )
+        .frame(width: 842, height: 528)
+    }
+}

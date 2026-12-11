@@ -1,0 +1,23 @@
+load("//bazel/macos:swift.bzl", "bae_swift_test_library")
+
+bae_swift_test_library(
+    name = "PlaybackPanesTests",
+    srcs = [
+        "ImportCandidateCombineActionTests.swift",
+        "NowPlayingVolumeTests.swift",
+        "QueueDragCoordinatorHoldTests.swift",
+        "QueueDragCoordinatorTests.swift",
+        "QueueDragObservationTests.swift",
+        "QueueDropLineTests.swift",
+        "UiStoreTests.swift",
+    ],
+    module_name = "PlaybackPanesTests",
+    deps = [
+        "//BaeKit",
+        "//bae-macos/bae:ShotsHarness",
+        "//bae-macos/bae/Modules/MacServices",
+        "//bae-macos/bae/Modules/PlaybackPanes",
+        "//bae-macos/bae/Modules/PlaybackPanes/NowPlaying",
+        "//bae-macos/bae/TestModules/baeTestSupport",
+    ],
+)

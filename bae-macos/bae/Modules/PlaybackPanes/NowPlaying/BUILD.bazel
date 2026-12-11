@@ -1,0 +1,27 @@
+load("//bazel/macos:swift.bzl", "bae_swift_library")
+
+bae_swift_library(
+    name = "NowPlaying",
+    srcs = [
+        "CastButton.swift",
+        "CastCodeSheet.swift",
+        "CastReceiverDetails.swift",
+        "MacCastRow.swift",
+        "MacNowPlayingBar.swift",
+        "MacNowPlayingBarContainer.swift",
+        "MacPlayPause.swift",
+        "MacTransport.swift",
+        "MacVolumeSlider.swift",
+        "PlaybackProgressView.swift",
+        "StorageWaitArc.swift",
+    ],
+    module_name = "NowPlaying",
+    visibility = ["//visibility:public"],
+    deps = [
+        "//BaeKit",
+        "//bae-macos/bae/Modules/MacComponents",
+        "//bae-macos/bae/Modules/MacComponents/FormFields",
+        "//bae-macos/bae/Modules/MacServices",
+        "//bae-macos/bae/Modules/PlaybackPanes",
+    ],
+)

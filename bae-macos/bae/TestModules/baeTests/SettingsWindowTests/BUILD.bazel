@@ -1,0 +1,17 @@
+load("//bazel/macos:swift.bzl", "bae_swift_test_library")
+
+bae_swift_test_library(
+    name = "SettingsWindowTests",
+    srcs = [
+        "StorageFolderBrowserTests.swift",
+        "StorageSetupRunTests.swift",
+        "SyncStatusStoreTests.swift",
+    ],
+    module_name = "SettingsWindowTests",
+    deps = [
+        "//BaeKit",
+        "//bae-macos/bae:ShotsHarness",
+        "//bae-macos/bae/Modules/SettingsWindow",
+        "//bae-macos/bae/TestModules/baeTestSupport",
+    ],
+)

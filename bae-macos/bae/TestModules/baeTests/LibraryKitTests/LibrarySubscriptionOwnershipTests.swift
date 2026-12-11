@@ -1,0 +1,531 @@
+import BaeKit
+import Foundation
+import Testing
+
+@testable import BaeKitTests
+@testable import LibraryKit
+@testable import MacServices
+@testable import ShotsHarness
+@testable import baeTestSupport
+
+/// Stands in for the album list: records the rows on screen its list
+/// reports, and answers its view and the count with whatever rows a test
+/// emits.
+private final class AlbumListProbe: @unchecked Sendable {
+    private let shown = Recorded<ClosedRange<Int>?>(nil)
+    private let views = Feed<ListViewDelivery<BridgeAlbumAppearance>>()
+    private let counts = Feed<BridgeListCount>()
+
+    var queries: BridgeListQueries<BridgeAlbumAppearance> {
+        BridgeListQueries(
+            view: { [self] first, last in
+                shown.change { $0 = Int(first)...Int(last) }
+                return ListViewQuery(
+                    setVisible: { [self] first, last in
+                        shown.change { $0 = Int(first)...Int(last) }
+                    },
+                    values: PulledValues(read: { [self] in
+                        try await views.next()
+                    })
+                )
+            },
+            count: { [self] in
+                PulledValues(read: { try await self.counts.next() })
+            }
+        )
+    }
+
+    /// Answer the view with `rows` from the top of the list, and the count
+    /// with `total`.
+    func emit(rows: [BridgeAlbum], total: UInt64) {
+        guard isSubscribed else { return }
+        let appearances = rows.map {
+            BridgeAlbumAppearance(
+                album: $0,
+                primaryReleaseUnplayable: false,
+                displayArtistLine: $0.artistLine
+            )
+        }
+        views.emit(ListViewDelivery(start: 0, rows: appearances))
+        counts.emit(BridgeListCount(rows: total, items: total, extra: .none))
+    }
+
+    var isSubscribed: Bool { shown.value != nil }
+}
+
+/// Stands in for the live library search: records each query it is pointed
+/// at and each time it is opened, and answers with whatever a test emits.
+private final class SearchProbe: @unchecked Sendable {
+    private let lock = NSLock()
+    private let recordedQueries = CallLog<String?>()
+    private let opens = Counter()
+    private let valuesAsked = Counter()
+    private var pending: [Result<BridgeLibrarySearchSnapshot, BridgeError>] = []
+    private var waiter:
+        CheckedContinuation<BridgeLibrarySearchSnapshot, any Error>?
+
+    func open() -> LibrarySearch {
+        opens.increment()
+        return LibrarySearch(
+            setQuery: { [self] query in
+                recordedQueries.record(query)
+            },
+            values: PulledValues(read: { [self] in try await nextValue() })
+        )
+    }
+
+    var openCount: Int { opens.count }
+    var lastQuery: String? { recordedQueries.all.last.flatMap { $0 } }
+    var queries: [String?] { recordedQueries.all }
+    /// How many times the search has been asked for a value. The store takes
+    /// one value at a time and applies it before asking again, so an ask past
+    /// a delivered value means that value has been handled, applied or not.
+    var asks: Int { valuesAsked.count }
+
+    func emitValue(query: String?) {
+        deliver(
+            .success(
+                BridgeLibrarySearchSnapshot(
+                    query: query,
+                    results: BridgeSearchResults(
+                        albums: [],
+                        artists: [],
+                        tracks: [],
+                        composers: [],
+                        works: [],
+                        found: false,
+                        sectionCounts: BridgeSearchSectionCounts(
+                            albums: 0,
+                            artists: 0,
+                            tracks: 0,
+                            composers: 0,
+                            works: 0
+                        )
+                    ),
+                    requestRevision: 1
+                )
+            )
+        )
+    }
+
+    func emitError() {
+        deliver(
+            .failure(.Diagnostic(category: .internal, detail: "search failed"))
+        )
+    }
+
+    private func deliver(
+        _ value: Result<BridgeLibrarySearchSnapshot, BridgeError>
+    ) {
+        let waiter = lock.withLock {
+            let waiter = self.waiter
+            self.waiter = nil
+            if waiter == nil { pending.append(value) }
+            return waiter
+        }
+        waiter?.resume(with: value.mapError { $0 as any Error })
+    }
+
+    private func nextValue() async throws -> BridgeLibrarySearchSnapshot {
+        try await withCheckedThrowingContinuation { continuation in
+            let ready = lock.withLock {
+                if pending.isEmpty {
+                    waiter = continuation
+                    return nil
+                        as Result<BridgeLibrarySearchSnapshot, BridgeError>?
+                }
+                return pending.removeFirst()
+            }
+            valuesAsked.increment()
+            if let ready {
+                continuation.resume(with: ready.mapError { $0 as any Error })
+            }
+        }
+    }
+}
+
+@Suite("LibraryProjectionStore search")
+struct LibraryProjectionStoreSearchTests {
+    @MainActor
+    @Test("a new query clears the previous query's results on the same search")
+    func queryChangeClearsPreviousState() async throws {
+        let probe = SearchProbe()
+        let clock = ManualClock()
+        let store = LibraryProjectionStore(
+            library: Library(librarySearch: { probe.open() }),
+            clock: clock
+        )
+
+        store.activateSearch("query-a")
+        await clock.untilSleeps(begun: 1)
+        clock.advance(by: .milliseconds(300))
+        try await Wait.until { probe.lastQuery == "query-a" }
+        probe.emitValue(query: "query-a")
+        try await Wait.until { store.search.value?.query == "query-a" }
+        #expect(store.search.delivered)
+
+        store.activateSearch("query-b")
+
+        #expect(store.search.value == nil)
+        #expect(!store.search.delivered)
+        #expect(store.search.error == nil)
+
+        await clock.untilSleeps(begun: 2)
+        clock.advance(by: .milliseconds(300))
+        try await Wait.until { probe.lastQuery == "query-b" }
+        // The search asked once on opening and once past the first answer;
+        // its third ask comes only after it has handled this stale one.
+        probe.emitValue(query: "query-a")
+        try await Wait.until { probe.asks >= 3 }
+        #expect(
+            store.search.value == nil,
+            "an answer to the old query is not shown"
+        )
+
+        probe.emitError()
+        try await Wait.until { store.search.error != nil }
+
+        #expect(store.search.value == nil)
+        #expect(!store.search.delivered)
+        #expect(store.search.error != nil)
+        #expect(
+            probe.openCount == 1,
+            "typing moves one search, never opens another"
+        )
+    }
+}
+
+extension LibraryProjectionStoreSearchTests {
+    @MainActor
+    @Test(
+        "typing again inside the pause moves the search once, to the last query"
+    )
+    func typingAgainMovesTheSearchOnce() async throws {
+        let probe = SearchProbe()
+        let clock = ManualClock()
+        let store = LibraryProjectionStore(
+            library: Library(librarySearch: { probe.open() }),
+            clock: clock
+        )
+
+        store.activateSearch("qu")
+        await clock.untilSleeps(begun: 1)
+        store.activateSearch("query")
+        await clock.untilSleeps(begun: 2)
+        #expect(probe.queries.isEmpty, "nothing is asked while typing")
+        clock.advance(by: .milliseconds(300))
+        try await Wait.until { probe.lastQuery == "query" }
+
+        #expect(probe.queries == ["query"])
+    }
+
+    @MainActor
+    @Test("clearing the field moves the search to no query, not to empty text")
+    func clearingTheFieldIsNoQuery() async throws {
+        let probe = SearchProbe()
+        let clock = ManualClock()
+        let store = LibraryProjectionStore(
+            library: Library(librarySearch: { probe.open() }),
+            clock: clock
+        )
+
+        store.activateSearch("query")
+        await clock.untilSleeps(begun: 1)
+        clock.advance(by: .milliseconds(300))
+        try await Wait.until { probe.lastQuery == "query" }
+
+        store.activateSearch("  ")
+
+        #expect(probe.queries == ["query", nil])
+    }
+}
+
+@Suite("LibraryProjectionStore details")
+struct LibraryProjectionStoreDetailTests {}
+
+extension LibraryProjectionStoreDetailTests {
+    @MainActor
+    @Test(
+        "the playlists are read once, whoever asks, and the page moves one read"
+    )
+    func playlistsAreReadOnceAndThePageMovesOneRead() async throws {
+        let listings = PlaylistListingFeed()
+        let heads = DetailFeed<BridgePlaylistHead>()
+        let entries = DetailFeed<BridgePlaylistEntries>()
+        let store = LibraryProjectionStore(
+            library: Library(
+                playlistReads: PlaylistReads(
+                    playlists: { listings.open() },
+                    playlistAddTargets: { listings.open() },
+                    canCreatePlaylist: { .fixed(true) },
+                    playlistHead: { heads.query() },
+                    playlistEntries: { entries.query() }
+                )
+            )
+        )
+
+        store.activatePlaylists()
+        store.activatePlaylists()
+        try await Wait.until {
+            store.playlists.delivered && store.playlistAddTargets.delivered
+                && store.canCreatePlaylist.delivered
+        }
+        #expect(store.canCreatePlaylist.value == true)
+        #expect(listings.opened == 2)
+
+        store.activatePlaylist("playlist-1")
+        store.activatePlaylist("playlist-2")
+        heads.emit(id: "playlist-2", value: nil)
+        entries.emit(id: "playlist-2", value: nil)
+        try await Wait.until {
+            store.playlistHead.delivered && store.playlistEntries.delivered
+        }
+        #expect(heads.opened == 1 && entries.opened == 1)
+        #expect(heads.requested == ["playlist-1", "playlist-2"])
+        #expect(entries.requested == ["playlist-1", "playlist-2"])
+
+        store.deactivatePlaylist("playlist-1")
+        #expect(!heads.isCancelled(read: 0))
+        #expect(!entries.isCancelled(read: 0))
+        store.deactivatePlaylist("playlist-2")
+        try await Wait.until {
+            heads.isCancelled(read: 0) && entries.isCancelled(read: 0)
+        }
+    }
+}
+
+/// Stands in for a read of playlists: answers once with none, then waits, and
+/// counts the times it was opened.
+private final class PlaylistListingFeed: Sendable {
+    private let opens = Counter()
+
+    var opened: Int { opens.count }
+
+    func open() -> PulledValues<BridgePlaylistList> {
+        opens.increment()
+        let answered = AnsweredOnce()
+        return PulledValues(read: {
+            if answered.take() {
+                return BridgePlaylistList(playlists: [], count: 0)
+            }
+            try await Task.sleep(for: .seconds(3600))
+            throw CancellationError()
+        })
+    }
+}
+
+private final class AnsweredOnce: @unchecked Sendable {
+    private let lock = NSLock()
+    private var answered = false
+
+    /// True the first time it is asked.
+    func take() -> Bool {
+        lock.withLock {
+            defer { answered = true }
+            return !answered
+        }
+    }
+}
+
+@Suite("LibraryBrowseSession album projection")
+struct LibraryBrowseSessionAlbumProjectionTests {
+    @MainActor
+    @Test(
+        "the app-owned album list updates count while no library view is mounted"
+    )
+    func unmountedListUpdatesAlbumTotal() async throws {
+        let probe = AlbumListProbe()
+        let session = LibraryBrowseSession(
+            library: Library(
+                albumList: { _, _ in probe.queries }
+            ),
+            uiStore: UiStore()
+        )
+        #expect(session.albumTotal == nil)
+
+        session.start()
+        try await Wait.until { probe.isSubscribed }
+        probe.emit(rows: [makeBridgeAlbum()], total: 1)
+        try await Wait.until { session.albumTotal == 1 }
+
+        #expect(session.albumTotal == 1)
+    }
+
+    @MainActor
+    @Test("page eviction does not clear a selected album")
+    func pageEvictionKeepsSelection() async throws {
+        let pageProbe = AlbumListProbe()
+        let selectionProbe = AlbumSelectionProbe()
+        let session = LibraryBrowseSession(
+            library: Library(
+                albumList: { _, _ in pageProbe.queries },
+                albumSelection: { selectionProbe.query() }
+            ),
+            uiStore: UiStore()
+        )
+
+        session.start()
+        try await Wait.until { pageProbe.isSubscribed }
+        pageProbe.emit(
+            rows: [
+                makeBridgeAlbum(id: "album-a"),
+                makeBridgeAlbum(id: "album-b"),
+            ],
+            total: 2
+        )
+        try await Wait.until {
+            session.albums.list?.count?.rows == 2
+        }
+        session.albumSelection.setSelected(
+            "album-a",
+            selected: true
+        )
+        #expect(selectionProbe.requested.last == ["album-a"])
+
+        pageProbe.emit(rows: [makeBridgeAlbum(id: "album-c")], total: 3)
+        try await Wait.until {
+            session.albums.list?.count?.rows == 3
+        }
+
+        #expect(session.albumSelection.contains("album-a"))
+    }
+
+    @MainActor
+    @Test("a remote deletion clears the selected album")
+    func remoteDeletionClearsSelection() async throws {
+        let selectionProbe = AlbumSelectionProbe()
+        let session = LibraryBrowseSession(
+            library: Library(albumSelection: { selectionProbe.query() }),
+            uiStore: UiStore()
+        )
+
+        session.albumSelection.setSelected(
+            "album-a",
+            selected: true
+        )
+        session.albumSelection.setSelected(
+            "album-b",
+            selected: true
+        )
+        selectionProbe.emit(
+            requested: ["album-a", "album-b"],
+            gone: ["album-a"]
+        )
+        try await Wait.until {
+            !session.albumSelection.contains("album-a")
+        }
+
+        #expect(!session.albumSelection.contains("album-a"))
+        #expect(session.albumSelection.contains("album-b"))
+    }
+
+    @MainActor
+    @Test("changing the selection moves one read")
+    func selectionMovesOneRead() async {
+        let selectionProbe = AlbumSelectionProbe()
+        let session = LibraryBrowseSession(
+            library: Library(albumSelection: { selectionProbe.query() }),
+            uiStore: UiStore()
+        )
+
+        session.albumSelection.setSelected(
+            "album-a",
+            selected: true
+        )
+        session.albumSelection.setSelected(
+            "album-b",
+            selected: true
+        )
+        session.albumSelection.setSelected(
+            "album-a",
+            selected: false
+        )
+
+        #expect(selectionProbe.opened == 1)
+        #expect(
+            selectionProbe.requested == [
+                ["album-a"], ["album-a", "album-b"], ["album-b"],
+            ]
+        )
+    }
+
+    @MainActor
+    @Test("ending the browse session cancels the selection read")
+    func sessionEndCancelsObservation() async throws {
+        let selectionProbe = AlbumSelectionProbe()
+        var session: LibraryBrowseSession? = LibraryBrowseSession(
+            library: Library(albumSelection: { selectionProbe.query() }),
+            uiStore: UiStore()
+        )
+        weak var weakSession = session
+
+        session?.albumSelection
+            .setSelected("album-a", selected: true)
+        session = nil
+        try await Wait.until { selectionProbe.cancelled }
+
+        #expect(weakSession == nil)
+        #expect(selectionProbe.cancelled)
+    }
+}
+
+/// Stands in for the album-selection read: records each selection it is
+/// pointed at, and answers with whatever a test emits.
+private final class AlbumSelectionProbe: @unchecked Sendable {
+    private let lock = NSLock()
+    private let opens = Counter()
+    private let requests = CallLog<[String]>()
+    private var pending: [BridgeAlbumSelectionSnapshot] = []
+    private var waiter:
+        CheckedContinuation<BridgeAlbumSelectionSnapshot, any Error>?
+    private let wasCancelled = Recorded(false)
+
+    var opened: Int { opens.count }
+    var requested: [[String]] { requests.all }
+    var cancelled: Bool { wasCancelled.value }
+
+    func query() -> AlbumSelectionQuery {
+        opens.increment()
+        return AlbumSelectionQuery(
+            setAlbums: { [self] ids in
+                requests.record(ids)
+            },
+            values: PulledValues(
+                read: { [self] in
+                    try await withCheckedThrowingContinuation { continuation in
+                        let ready: BridgeAlbumSelectionSnapshot? = lock.withLock
+                        {
+                            if pending.isEmpty {
+                                waiter = continuation
+                                return nil
+                            }
+                            return pending.removeFirst()
+                        }
+                        if let ready { continuation.resume(returning: ready) }
+                    }
+                },
+                cancel: { [self] in
+                    wasCancelled.change { $0 = true }
+                }
+            )
+        )
+    }
+
+    func emit(requested: [String], gone: [String]) {
+        let snapshot = BridgeAlbumSelectionSnapshot(
+            requested: requested,
+            gone: gone
+        )
+        let waiter:
+            CheckedContinuation<BridgeAlbumSelectionSnapshot, any Error>? =
+                lock.withLock {
+                    if let waiter = self.waiter {
+                        self.waiter = nil
+                        return waiter
+                    }
+                    pending.append(snapshot)
+                    return nil
+                }
+        waiter?.resume(returning: snapshot)
+    }
+}

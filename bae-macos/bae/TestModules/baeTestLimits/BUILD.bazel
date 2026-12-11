@@ -1,0 +1,9 @@
+load("//bazel/macos:swift.bzl", "bae_swift_test_library")
+
+bae_swift_test_library(
+    name = "baeTestLimits",
+    srcs = ["HangGuard+Seconds.swift"],
+    module_name = "baeTestLimits",
+    visibility = ["//visibility:public"],
+    deps = ["//bae-macos/bae:ShotsHarness"],
+)

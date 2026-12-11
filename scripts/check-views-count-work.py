@@ -2,7 +2,7 @@
 """Refuse a View struct of the Mac app, the iOS app or BaeKit that does not
 count its SwiftUI work.
 
-Every struct in the Mac app's sources (bae-macos/bae/bae), the iOS app's
+Every struct in the Mac app's sources (bae-macos/bae/Modules), the iOS app's
 (bae-ios/bae/bae) and BaeKit's (BaeKit/Sources) that conforms to
 `View` declares `@CountsBody(<its name>.self) private var countsBody`, which
 in debug builds counts each run of the view's body when the body reads it, and
@@ -34,7 +34,7 @@ from source_tokens import (
     tokenize,
 )
 
-APP = "bae-macos/bae/bae/"
+APP = "bae-macos/bae/Modules/"
 IOS = "bae-ios/bae/bae/"
 BAEKIT = "BaeKit/Sources/"
 SOURCES = (APP, IOS, BAEKIT)
@@ -91,47 +91,47 @@ BODY_ONLY = {
     f"{IOS}Library/AlbumGridContainer.swift:GroupedSection": (
         "its body is a section whose heading the scroll view pins"
     ),
-    f"{APP}Views/Components/MacDisclosure.swift:MacDisclosure": SECTION,
-    f"{APP}Views/Components/MacFactsGrid.swift:MacFact": GRID_ROW,
-    f"{APP}Views/Components/MacRadioRow.swift:MacRadioRow": OWN_ROW,
-    f"{APP}Views/Components/MacSheetFooter.swift:MacSheetFooter": (
+    f"{APP}MacComponents/MacDisclosure.swift:MacDisclosure": SECTION,
+    f"{APP}MacComponents/MacFactsGrid.swift:MacFact": GRID_ROW,
+    f"{APP}MacComponents/MacRadioRow.swift:MacRadioRow": OWN_ROW,
+    f"{APP}MacComponents/MacSheetFooter.swift:MacSheetFooter": (
         "its body is the block footer of the sheet's form"
     ),
-    f"{APP}Views/Components/MacTextField.swift:MacTextField": GRID_ROW,
-    f"{APP}Views/Library/Browse/MacPersonSection.swift:MacPersonSection": SECTION,
-    f"{APP}Views/Settings/Formats/PresetBitDepthRow.swift:PresetBitDepthRow": OWN_ROW,
-    f"{APP}Views/Settings/Formats/PresetBitrateRow.swift:PresetBitrateRow": OWN_ROW,
-    f"{APP}Views/Settings/Library/AdminChangesSection.swift:AdminChangesSection": (
+    f"{APP}MacComponents/MacTextField.swift:MacTextField": GRID_ROW,
+    f"{APP}LibraryBrowse/MacPersonSection.swift:MacPersonSection": SECTION,
+    f"{APP}SettingsWindow/PresetBitDepthRow.swift:PresetBitDepthRow": OWN_ROW,
+    f"{APP}SettingsWindow/PresetBitrateRow.swift:PresetBitrateRow": OWN_ROW,
+    f"{APP}SettingsWindow/AdminChangesSection.swift:AdminChangesSection": (
         SECTION
     ),
-    f"{APP}Views/Settings/Library/FormerDevicesDisclosure.swift:"
+    f"{APP}SettingsWindow/FormerDevicesDisclosure.swift:"
     "FormerDevicesDisclosure": SECTION,
-    f"{APP}Views/Settings/Library/LibrarySettingsTab.swift:LibraryRestoreCodeSection": (
+    f"{APP}SettingsWindow/LibrarySettingsTab.swift:LibraryRestoreCodeSection": (
         SECTION
     ),
-    f"{APP}Views/Settings/Library/MacCloudHome.swift:MacCloudHome": (
+    f"{APP}SettingsWindow/MacCloudHome.swift:MacCloudHome": (
         "its body is the provider's rows or the section that holds them"
     ),
-    f"{APP}Views/Settings/Library/MacSyncStatus.swift:MacSyncStatus": OWN_ROW,
-    f"{APP}Views/Settings/Library/UndoneSetupLine.swift:UndoneSetupLine": (
+    f"{APP}SettingsWindow/MacSyncStatus.swift:MacSyncStatus": OWN_ROW,
+    f"{APP}SettingsWindow/UndoneSetupLine.swift:UndoneSetupLine": (
         "its body is a notice that the form draws above its box"
     ),
-    f"{APP}Views/Settings/MacFieldRow.swift:MacFieldRow": (
+    f"{APP}SettingsWindow/MacFieldRow.swift:MacFieldRow": (
         "its body sets the inset of its row in the settings box"
     ),
-    f"{APP}Views/Settings/Library/PeopleAndDevicesPage.swift:InviteRow": OWN_ROW,
-    f"{APP}Views/Settings/Library/PeopleAndDevicesPage.swift:PageLinkRow": OWN_ROW,
-    f"{APP}Views/Settings/Library/PeopleAndDevicesPage.swift:RefusedInviteRow": (
+    f"{APP}SettingsWindow/PeopleAndDevicesPage.swift:InviteRow": OWN_ROW,
+    f"{APP}SettingsWindow/PeopleAndDevicesPage.swift:PageLinkRow": OWN_ROW,
+    f"{APP}SettingsWindow/PeopleAndDevicesPage.swift:RefusedInviteRow": (
         OWN_ROW
     ),
-    f"{APP}Views/Settings/Library/PictureRow.swift:PictureRow": OWN_ROW,
-    f"{APP}Views/Settings/Library/RatingSystemsSection.swift:RatingSystemsSection": (
+    f"{APP}SettingsWindow/PictureRow.swift:PictureRow": OWN_ROW,
+    f"{APP}SettingsWindow/RatingSystemsSection.swift:RatingSystemsSection": (
         SECTION
     ),
-    f"{APP}Views/Settings/LoudnessSection.swift:LoudnessSection": SECTION,
-    f"{APP}Views/Settings/PlaybackSettingsTab.swift:CastReceiversSection": SECTION,
-    f"{APP}Views/Settings/SettingToggleRow.swift:SettingToggleRow": OWN_ROW,
-    f"{APP}Views/Welcome/BootstrapCodeView.swift:AttemptDetailsSection": SECTION,
+    f"{APP}SettingsWindow/LoudnessSection.swift:LoudnessSection": SECTION,
+    f"{APP}SettingsWindow/PlaybackSettingsTab.swift:CastReceiversSection": SECTION,
+    f"{APP}SettingsWindow/SettingToggleRow.swift:SettingToggleRow": OWN_ROW,
+    f"{APP}WelcomeScreen/BootstrapCodeView.swift:AttemptDetailsSection": SECTION,
 }
 
 LAYOUT_COUNT = [".", "countsLayout", "(", "countsBody", ")"]

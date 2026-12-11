@@ -1,0 +1,19 @@
+load("//bazel/macos:swift.bzl", "bae_swift_test_library")
+
+bae_swift_test_library(
+    name = "baeAppLibraryChangeTests",
+    srcs = [
+        "AlbumLeavesTheListTests.swift",
+        "ArtistCreditRemovalTests.swift",
+        "GroupedGridScrollTests.swift",
+        "PinnedHeadingTests.swift",
+    ],
+    module_name = "baeAppLibraryChangeTests",
+    deps = [
+        "//bae-macos/bae:ShotsHarness",
+        "//bae-macos/bae/Modules/MacComponents",
+        "//bae-macos/bae/Modules/bae",
+        "//bae-macos/bae/TestModules/baeAppTestSupport",
+        "//bae-macos/bae/TestModules/baeTestSupport",
+    ],
+)

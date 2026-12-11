@@ -1,0 +1,38 @@
+load("//bazel/macos:swift.bzl", "bae_swift_library")
+
+bae_swift_library(
+    name = "AlbumPage",
+    srcs = [
+        "AlbumDetailView.swift",
+        "AlbumDetailView+Picking.swift",
+        "AlbumDetailView+Playlists.swift",
+        "AlbumDetailView+Rating.swift",
+        "AlbumMenu.swift",
+        "MacAlbumHeader.swift",
+        "MacAlbumPanel.swift",
+        "MacDetailsCredits.swift",
+        "MacReleaseDetails.swift",
+        "MacReleaseDetailsContainer.swift",
+        "MacReleaseFileTable.swift",
+        "MacReleasePicker.swift",
+        "MacStorageBand.swift",
+        "MacStorageState.swift",
+        "MacTrackColumns.swift",
+        "ReleaseEditorSheet.swift",
+        "ReleaseStorageSheet.swift",
+        "TrackRowView.swift",
+    ],
+    module_name = "AlbumPage",
+    visibility = ["//visibility:public"],
+    deps = [
+        "//BaeKit",
+        "//bae-macos/bae/Modules/AlbumGrid",
+        "//bae-macos/bae/Modules/LibraryKit",
+        "//bae-macos/bae/Modules/LibraryKit/AlbumTracks",
+        "//bae-macos/bae/Modules/MacComponents",
+        "//bae-macos/bae/Modules/MacServices",
+        "//bae-macos/bae/Modules/ReleaseEditing",
+        "//bae-macos/bae/Modules/StorageManager",
+        "//bae-macos/bae/Modules/StorageManager/StorageCells",
+    ],
+)

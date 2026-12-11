@@ -1,0 +1,146 @@
+import BaeKit
+import MacComponents
+import SwiftUI
+
+/// The Add device sheet as Your devices and the person's menu open it: it
+/// starts a pairing as it opens and shows the QR code the new device scans
+/// and the code to type there instead. While it shows the code, it follows
+/// the pairing's status: a new device's request replaces the code with the
+/// number to compare, and once the device is in the sheet says so. Closing
+/// it ends the pairing.
+public struct AddDevicePairingSheet: View {
+    @CountsBody(AddDevicePairingSheet.self)
+    private var countsBody
+
+    @Environment(MembershipStore.self)
+    private var store
+    @Environment(Sync.self)
+    private var sync
+    let onDismiss: () -> Void
+
+    @State
+    private var pairing = AddDevicePairing()
+
+    public init(
+        onDismiss: @escaping () -> Void
+    ) {
+        self.onDismiss = onDismiss
+    }
+
+    public var body: some View {
+        AddDeviceSheetContent(
+            phase: pairing.phase,
+            face: pairing.face(in: store),
+            busy: pairing.isDeciding,
+            error: pairing.decisionError,
+            onApprove: {
+                pairing.decide(in: store, with: sync.addDevice.approve)
+            },
+            onDecline: {
+                pairing.decide(in: store, with: sync.addDevice.decline)
+            },
+            onDismiss: onDismiss
+        )
+        .onAppear { pairing.open(sync: sync, store: store) }
+        .onDisappear { pairing.close() }
+        .onChange(of: pairing.face(in: store)) { _, face in
+            if face == .declined { onDismiss() }
+        }
+        .countsLayout(countsBody)
+    }
+}
+
+/// The sheet's face, by where the pairing is: a new device's request, to
+/// add when its screen shows the number; the name of the device that was
+/// added; or until then the code to scan or type, a spinner while it starts,
+/// or why it couldn't.
+struct AddDeviceSheetContent: View {
+    @CountsBody(AddDeviceSheetContent.self)
+    private var countsBody
+
+    let phase: AddDevicePairing.Phase
+    let face: AddDeviceFace
+    let busy: Bool
+    let error: DisplayError?
+    let onApprove: () -> Void
+    let onDecline: () -> Void
+    let onDismiss: () -> Void
+
+    var body: some View {
+        Group {
+            if case .request(let deviceName, let confirmation) = face {
+                MacSheet(
+                    "\(deviceName) wants to join",
+                    message: "Add it if its screen shows this code:",
+                    width: 440
+                ) {
+                    VStack(alignment: .leading, spacing: ThemeSpace.group) {
+                        MacMatchCode(code: confirmation, dialog: true)
+                        if let error {
+                            MacNotice(error: error)
+                        }
+                    }
+                } footer: {
+                    MacSheetFooter {
+                        MacButton("Decline", action: onDecline)
+                            .disabled(busy)
+                        MacButton("Add", kind: .primary, action: onApprove)
+                            .keyboardShortcut(.defaultAction)
+                            .disabled(busy)
+                    }
+                }
+            }
+            else {
+                MacSheet("Add a device", width: 440) {
+                    content
+                } footer: {
+                    MacSheetFooter {
+                        MacButton("Done", kind: .primary, action: onDismiss)
+                            .keyboardShortcut(.defaultAction)
+                    }
+                }
+            }
+        }
+        .countsLayout(countsBody)
+    }
+
+    @ViewBuilder
+    private var content: some View {
+        switch face {
+        case .added(let name):
+            Text("\(name) added")
+                .themeText(.body)
+        case .adding(let name):
+            MacSpinner("Adding \(name)…")
+        case .expired, .forgotten:
+            VStack(alignment: .leading, spacing: ThemeSpace.related) {
+                Text("This code has ended")
+                    .themeText(.body)
+                Text("Choose Add device again for a new one.")
+                    .themeText(.body)
+                    .foregroundStyle(Theme.textSecondary)
+            }
+        case .refused:
+            Text(
+                "The new device’s request was refused, so it was not added. Try again with a new code."
+            )
+            .themeText(.body)
+        case .code, .request, .declined:
+            switch phase {
+            case .starting, .closed:
+                // A closed pairing's sheet still shows as it goes.
+                MacSpinner("Making a code for your new device…")
+            case .started(let adding, _):
+                // Copy and Share hand out the code to type; the QR code holds
+                // the key on S3, so a device that scans it asks for none.
+                MacScanCode(
+                    instruction: "Scan or enter the code on the new device.",
+                    qr: adding.qrText,
+                    code: adding.code
+                )
+            case .failed(let error):
+                MacNotice(error: error)
+            }
+        }
+    }
+}

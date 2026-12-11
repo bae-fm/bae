@@ -22,8 +22,8 @@ CHECK = importlib.util.module_from_spec(SPEC)
 sys.modules[SPEC.name] = CHECK
 SPEC.loader.exec_module(CHECK)
 
-VIEWS = "bae-macos/bae/bae/Views/Row.swift"
-GRID = "bae-macos/bae/bae/Views/Components/MacFactsGrid.swift"
+VIEWS = "bae-macos/bae/Modules/Views/Row.swift"
+GRID = "bae-macos/bae/Modules/MacComponents/MacFactsGrid.swift"
 
 COUNTED = """/// A row.
 struct Row: View {
@@ -169,7 +169,7 @@ class ViewsCountWorkTests(unittest.TestCase):
     def test_a_view_outside_the_app_passes(self) -> None:
         self.assertEqual(
             self.violations(
-                {"bae-macos/bae/baeAppTests/Host.swift": "struct Host: View {\n}\n"}
+                {"bae-macos/bae/TestModules/baeAppTests/Host.swift": "struct Host: View {\n}\n"}
             ),
             [],
         )

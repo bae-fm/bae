@@ -1,0 +1,22 @@
+load("//bazel/macos:swift.bzl", "bae_swift_test_library")
+
+bae_swift_test_library(
+    name = "EventsAppTests",
+    srcs = [
+        "AlbumDetailSwapTests.swift",
+        "EditMenuClipboardTests.swift",
+        "EditMenuSelectAllTests.swift",
+        "ImportListFilterTests.swift",
+        "MainMenuTests.swift",
+        "QueueSidebarTests.swift",
+        "SearchAlbumPickTests.swift",
+        "SearchRevealTests.swift",
+    ],
+    module_name = "EventsAppTests",
+    deps = [
+        "//bae-macos/bae:ShotsHarness",
+        "//bae-macos/bae/Modules/bae",
+        "//bae-macos/bae/TestModules/baeAppTestSupport",
+        "//bae-macos/bae/TestModules/baeTestSupport",
+    ],
+)

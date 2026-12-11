@@ -1,0 +1,252 @@
+import BaeKit
+import MacComponents
+import MacServices
+import SwiftUI
+
+/// The "Identifying [bar] N / total" line in
+/// `IdentificationProgressIndicator`'s popover; tapping it goes to the first
+/// candidate still being identified.
+struct IdentificationProgressView: View {
+    @CountsBody(IdentificationProgressView.self)
+    private var countsBody
+
+    let identified: UInt32
+    let total: UInt32
+    /// Go to the first candidate the count is still waiting on.
+    let onGoToUnidentified: () -> Void
+    /// Take every candidate off the identification queue.
+    let onCancelAll: () -> Void
+
+    private var fraction: Double {
+        total == 0 ? 1 : Double(identified) / Double(total)
+    }
+
+    var body: some View {
+        VStack(alignment: .trailing, spacing: ThemeSpace.related) {
+            Button {
+                onGoToUnidentified()
+            } label: {
+                MacProgressLine(
+                    String(localized: "Identifying"),
+                    progress: fraction,
+                    detail: String(
+                        localized:
+                            "\(identified.formatted()) of \(total.formatted())"
+                    )
+                )
+                .themeText(.body)
+                .contentShape(Rectangle())
+            }
+            .buttonStyle(.accentPlain)
+            .help("Go to a candidate still being identified")
+            MacButton("Cancel all", action: onCancelAll)
+                .controlSize(.small)
+                .help(
+                    "Stop identifying every candidate still waiting or running"
+                )
+        }
+        .countsLayout(countsBody)
+    }
+}
+
+/// The filter row's identification progress ring; clicking it opens
+/// `IdentificationProgressView`.
+struct IdentificationProgressIndicator: View {
+    @CountsBody(IdentificationProgressIndicator.self)
+    private var countsBody
+
+    let identified: UInt32
+    let total: UInt32
+    let onGoToUnidentified: () -> Void
+    let onCancelAll: () -> Void
+
+    @State
+    private var lineShown = false
+
+    private var fraction: Double {
+        total == 0 ? 0 : Double(identified) / Double(total)
+    }
+
+    var body: some View {
+        Button {
+            lineShown = true
+        } label: {
+            ring
+                .foregroundStyle(Theme.textSecondary)
+                .filterBarControl()
+        }
+        .buttonStyle(.accentPlain)
+        .help("Identifying")
+        .accessibilityLabel(Text("Identifying"))
+        .macPopover(isPresented: $lineShown, arrowEdge: .bottom) {
+            IdentificationProgressView(
+                identified: identified,
+                total: total,
+                onGoToUnidentified: onGoToUnidentified,
+                onCancelAll: {
+                    lineShown = false
+                    onCancelAll()
+                }
+            )
+            .frame(width: 220)
+            .padding(ThemeSpace.group)
+        }
+        .countsLayout(countsBody)
+    }
+
+    private var ring: some View {
+        ZStack {
+            Circle()
+                .stroke(Theme.hairlineStrong, lineWidth: 2)
+            Circle()
+                .trim(from: 0, to: fraction)
+                .stroke(
+                    Theme.accent,
+                    style: StrokeStyle(lineWidth: 2, lineCap: .round)
+                )
+                .rotationEffect(.degrees(-90))
+        }
+        .frame(
+            width: ImportFilterBarLayout.glyph.size,
+            height: ImportFilterBarLayout.glyph.size
+        )
+    }
+}
+
+/// The filter row's place for the identification indicator, shown while a
+/// batch is identifying. It reads the batch's progress itself, so each
+/// identification that ends redraws this alone, not the list beside it.
+struct IdentificationProgressSlot: View {
+    @CountsBody(IdentificationProgressSlot.self)
+    private var countsBody
+
+    let importStore: ImportStore
+    let onGoToUnidentified: () -> Void
+    let onCancelAll: () -> Void
+
+    var body: some View {
+        Group {
+            if let progress = importStore.identificationProgress,
+                progress.total > 0
+            {
+                IdentificationProgressIndicator(
+                    identified: progress.identified,
+                    total: progress.total,
+                    onGoToUnidentified: onGoToUnidentified,
+                    onCancelAll: onCancelAll
+                )
+            }
+        }
+        .countsLayout(countsBody)
+    }
+}
+
+/// The filter row's place for the import indicator, shown while imports
+/// run. It reads their count itself, so an import that starts or ends
+/// redraws this alone.
+struct ImportActivitySlot: View {
+    @CountsBody(ImportActivitySlot.self)
+    private var countsBody
+
+    let importStore: ImportStore
+    let onCancelAll: () -> Void
+
+    var body: some View {
+        Group {
+            if importStore.importsInFlight > 0 {
+                ImportActivityIndicator(
+                    count: importStore.importsInFlight,
+                    onCancelAll: onCancelAll
+                )
+            }
+        }
+        .countsLayout(countsBody)
+    }
+}
+
+/// The filter row's place for the scan indicator, shown while a root is
+/// scanning. The slot reads the folder scans itself, so a scan that starts or
+/// ends redraws the slot alone and nothing around it.
+struct FolderScanActivitySlot: View {
+    @CountsBody(FolderScanActivitySlot.self)
+    private var countsBody
+
+    let importStore: ImportStore
+
+    var body: some View {
+        Group {
+            if importStore.folderScans?.scanning == true {
+                FolderScanProgressIndicator(importStore: importStore)
+            }
+        }
+        .countsLayout(countsBody)
+    }
+}
+
+/// The filter row's watched-folder scan indicator. A click on it lists each
+/// folder bae is scanning, with its found count.
+struct FolderScanProgressIndicator: View {
+    @CountsBody(FolderScanProgressIndicator.self)
+    private var countsBody
+
+    let importStore: ImportStore
+
+    @State
+    private var detailsShown = false
+
+    var body: some View {
+        Button {
+            detailsShown = true
+        } label: {
+            MacSpinner()
+                .frame(
+                    width: ImportFilterBarLayout.glyph.size,
+                    height: ImportFilterBarLayout.glyph.size
+                )
+                .foregroundStyle(Theme.textSecondary)
+                .filterBarControl()
+        }
+        .buttonStyle(.accentPlain)
+        .help(localizedCoreString("ui.import.scan.activity"))
+        .accessibilityLabel(localizedCoreString("ui.import.scan.activity"))
+        .macPopover(isPresented: $detailsShown, arrowEdge: .bottom) {
+            ScanningFoldersList(importStore: importStore)
+                .themeText(.body)
+                .frame(width: 240)
+                .padding(ThemeSpace.group)
+        }
+        .countsLayout(countsBody)
+    }
+}
+
+/// Each folder bae is scanning, with its found count, in the scan
+/// indicator's popover. The list reads the scanning folders itself, so each
+/// folder a scan stores redraws the list alone, and only while the popover is
+/// open.
+private struct ScanningFoldersList: View {
+    @CountsBody(ScanningFoldersList.self)
+    private var countsBody
+
+    let importStore: ImportStore
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: ThemeSpace.related) {
+            ForEach(importStore.scanningFolders, id: \.folder.path) { scan in
+                HStack(spacing: ThemeSpace.group) {
+                    Text(verbatim: scan.folder.name)
+                        .cutLine(.fileName)
+                    Spacer(minLength: ThemeSpace.group)
+                    Text(
+                        verbatim: localizedCoreString(
+                            "ui.import.scan.found",
+                            Int(scan.found)
+                        )
+                    )
+                    .monospacedDigit()
+                    .foregroundStyle(Theme.textSecondary)
+                }
+            }
+        }
+        .countsLayout(countsBody)
+    }
+}

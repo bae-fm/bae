@@ -108,7 +108,7 @@ APPS = (
     AppSources(
         "swift",
         ".swift",
-        ("BaeKit/Sources", "bae-macos/bae/bae", "bae-ios/bae/bae"),
+        ("BaeKit/Sources", "bae-macos/bae/Modules", "bae-ios/bae/bae"),
         "BaeKit/Sources/BaeKit/Services/ScreenSubscription.swift",
     ),
     AppSources(
@@ -151,7 +151,7 @@ OTHER_FOR_AWAITS: dict[tuple[str, str], str] = {
     ("BaeKit/Sources/BaeKit/Services/MembershipStore.swift", "cancelled"): (
         "a stream that never yields, which holds the task until it is cancelled"
     ),
-    ("bae-macos/bae/bae/Services/LibraryNameStore.swift", "cancelled"): (
+    ("bae-macos/bae/Modules/MacServices/LibraryNameStore.swift", "cancelled"): (
         "a stream that never yields, which holds the task until it is cancelled"
     ),
     ("bae-ios/bae/bae/Library/LiveReadContainer.swift", "asks"): (

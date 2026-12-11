@@ -1,0 +1,153 @@
+import AppKit
+import BaeKit
+import Testing
+
+@testable import MacComponents
+@testable import bae
+@testable import baeAppTestSupport
+@testable import baeTestSupport
+
+/// The person drags the window's side edge across a column count, then its
+/// bottom edge, in a window of the running app. The window's AppKit layout
+/// sets the section's frame, and the album grid reads its own width in its
+/// own layout pass, as it does while the side pane moves: no step of the drag
+/// reaches SwiftUI. Through the steps, the main window gives its hosting
+/// views no new roots, the grid's SwiftUI view gives its AppKit view new
+/// input only once, for the album the column change keeps on top, and no
+/// album card takes new content: no card takes a width, and no list takes a
+/// height.
+@MainActor
+@Suite("A live resize of the window")
+struct LibraryWindowResizeTests {
+    /// How many times the window has done each kind of SwiftUI work.
+    private struct SwiftUIWork {
+        let roots: Int
+        let inputs: Int
+        let cards: Int
+
+        @MainActor
+        init(_ recorder: MotionRecorder) {
+            roots = recorder.count(of: .windowRoots)
+            inputs = recorder.count(of: .gridInput)
+            cards = recorder.count(of: .cardContent)
+        }
+    }
+
+    @Test(
+        "Resizing across a column change and in height reaches no SwiftUI view"
+    )
+    func resizeReachesNoSwiftUI() async throws {
+        try await GridWindow.open(.landscape) { run in
+            let before = try #require(run.recording.passes().last)
+            let columns = GridMotionChecks.topRow(before).count
+            let recorder = run.recorder
+            let start = run.window.frame
+            let atStart = SwiftUIWork(recorder)
+            var afterSteps: SwiftUIWork?
+            let change = try await run.change(
+                until: { GridMotionChecks.topRow($0).count != columns }
+            ) {
+                // A drag of the window's side edge, then of its bottom edge:
+                // steps of ten points, each laid out and drawn at once, as
+                // the window server gives it.
+                let width = start.width - 300
+                for step in 1...30 {
+                    run.window.setFrame(
+                        CGRect(
+                            x: start.minX,
+                            y: start.minY,
+                            width: start.width - CGFloat(10 * step),
+                            height: start.height
+                        ),
+                        display: true
+                    )
+                }
+                for step in 1...10 {
+                    let height = start.height - CGFloat(10 * step)
+                    run.window.setFrame(
+                        CGRect(
+                            x: start.minX,
+                            y: start.maxY - height,
+                            width: width,
+                            height: height
+                        ),
+                        display: true
+                    )
+                }
+                afterSteps = SwiftUIWork(recorder)
+            }
+            #expect(
+                change.passes.count >= 40,
+                "the grid laid out \(change.passes.count) passes for 40 steps"
+            )
+            let steps = try #require(afterSteps)
+            #expect(
+                steps.roots == atStart.roots,
+                "the window gave its hosting views new roots \(steps.roots - atStart.roots) times"
+            )
+            // The column change scrolls to its new rows as it starts and
+            // tells core which album it keeps on top, a change of what the
+            // grid reads, which its SwiftUI view draws once.
+            #expect(
+                steps.inputs <= atStart.inputs + 1,
+                "the grid's SwiftUI view gave new input \(steps.inputs - atStart.inputs) times"
+            )
+            #expect(
+                steps.cards == atStart.cards,
+                "album cards took new content \(steps.cards - atStart.cards) times"
+            )
+        }
+    }
+
+    @Test(
+        "Resizing under an open search dropdown gives the window no new roots"
+    )
+    func resizeUnderSearchGivesNoNewRoots() async throws {
+        try await GridWindow.open(.landscape) { run in
+            let view = try #require(run.window.contentView)
+            try await SnapshotTestSupport.settle(view)
+            // The window reads where the search field is only while the
+            // dropdown shows. Open it with results that found nothing: the
+            // title bar closes it when results arrive with an empty field,
+            // so it opens once that has happened.
+            let uiStore = run.target.uiStore
+            uiStore.searchResults = Self.nothingFound
+            defer {
+                uiStore.showSearchPopover = false
+                uiStore.searchResults = nil
+            }
+            try await SnapshotTestSupport.settle(view)
+            uiStore.showSearchPopover = true
+            try await SnapshotTestSupport.settle(view)
+            let recorder = run.recorder
+            let before = recorder.count(of: .windowRoots)
+            // Thirty steps of a point stay inside one column count.
+            try await HostedResize.narrow(run.window, steps: 30, stride: 1)
+            let roots = recorder.count(of: .windowRoots) - before
+            #expect(uiStore.showSearchPopover)
+            #expect(
+                roots == 0,
+                "the window gave its hosting views new roots \(roots) times for 30 steps"
+            )
+        }
+    }
+
+    private static let nothingFound = SearchResults(
+        bridge: BridgeSearchResults(
+            albums: [],
+            artists: [],
+            tracks: [],
+            composers: [],
+            works: [],
+            found: false,
+            sectionCounts: BridgeSearchSectionCounts(
+                albums: 0,
+                artists: 0,
+                tracks: 0,
+                composers: 0,
+                works: 0
+            )
+        ),
+        query: "zzz"
+    )
+}

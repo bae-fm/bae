@@ -9,4 +9,4 @@ The invite form's fields: the email of the person's account on Dropbox, OneDrive
 
 Each field is named by its row's label, as VoiceOver reads it: “Dropbox email”, “Microsoft account email”, “Apple Account email”, “Access key ID”, “Secret access key”.
 
-**In the code:** macOS: `MacInviteFields` (`bae-macos/bae/bae/Views/Settings/Library/MacInviteFields.swift`), in `InvitePersonSheet`.
+**In the code:** macOS: `MacInviteFields` (`bae-macos/bae/Modules/SettingsWindow/MacInviteFields.swift`), in `InvitePersonSheet`.

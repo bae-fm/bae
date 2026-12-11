@@ -1,0 +1,29 @@
+load("//bazel/macos:swift.bzl", "bae_swift_library")
+
+bae_swift_library(
+    name = "LibraryKit",
+    srcs = [
+        "DeleteAlbumConfirmation.swift",
+        "Library+Rating.swift",
+        "LibraryBrowseSession.swift",
+        "LibraryEmptyState.swift",
+        "ListedTrackActions.swift",
+        "ListedTrackMenu.swift",
+        "MacLibraryRow.swift",
+        "PageTrackRow.swift",
+        "PicksTrack.swift",
+        "QueueActions.swift",
+        "TrackPlaylistChoices+Playlists.swift",
+        "View+DetailRead.swift",
+    ],
+    module_name = "LibraryKit",
+    visibility = ["//visibility:public"],
+    deps = [
+        "//BaeKit",
+        "//bae-macos/bae/Modules/AlbumGrid",
+        "//bae-macos/bae/Modules/LibraryKit/AlbumTracks",
+        "//bae-macos/bae/Modules/LibraryKit/PictureGallery",
+        "//bae-macos/bae/Modules/MacComponents",
+        "//bae-macos/bae/Modules/MacServices",
+    ],
+)

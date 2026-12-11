@@ -1,0 +1,15 @@
+load("//bazel/macos:swift.bzl", "bae_swift_test_library")
+
+bae_swift_test_library(
+    name = "baeUITests",
+    srcs = [
+        "LaunchSmokeTests.swift",
+        "XCTestCase+LaunchApp.swift",
+        "XCUIElement+Appears.swift",
+    ],
+    module_name = "baeUITests",
+    deps = [
+        "//bae-macos/bae:ShotsHarness",
+        "//bae-macos/bae/TestModules/baeTestLimits",
+    ],
+)

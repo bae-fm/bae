@@ -1,0 +1,25 @@
+load("//bazel/macos:swift.bzl", "bae_swift_test_library")
+
+bae_swift_test_library(
+    name = "BaeKitAppTests",
+    srcs = [
+        "AccentTextSelectionTests.swift",
+        "AppearanceRenderingTests.swift",
+        "HostedWindowReleaseTests.swift",
+        "LogoMotionTests.swift",
+        "LogoTests.swift",
+        "MacAlertAccessibilityTests.swift",
+        "MacMenuAccessibilityTests.swift",
+        "MacSpinnerTests.swift",
+        "MainMenuItemsTests.swift",
+        "ThemeAccentHostedTests.swift",
+    ],
+    module_name = "BaeKitAppTests",
+    deps = [
+        "//BaeKit",
+        "//bae-macos/bae:ShotsHarness",
+        "//bae-macos/bae/Modules/bae",
+        "//bae-macos/bae/TestModules/baeAppTestSupport",
+        "//bae-macos/bae/TestModules/baeTestSupport",
+    ],
+)

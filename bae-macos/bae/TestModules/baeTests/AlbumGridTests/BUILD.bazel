@@ -1,0 +1,19 @@
+load("//bazel/macos:swift.bzl", "bae_swift_test_library")
+
+bae_swift_test_library(
+    name = "AlbumGridTests",
+    srcs = [
+        "AdditiveSpringTests.swift",
+        "AlbumGridLongListTests.swift",
+        "AlbumGridRowsTests.swift",
+        "AlbumGridViewportTests.swift",
+        "LibraryModeTitleTests.swift",
+    ],
+    module_name = "AlbumGridTests",
+    deps = [
+        "//BaeKit",
+        "//bae-macos/bae/Modules/AlbumGrid",
+        "//bae-macos/bae/Modules/MacComponents",
+        "//bae-macos/bae/TestModules/baeTestSupport",
+    ],
+)

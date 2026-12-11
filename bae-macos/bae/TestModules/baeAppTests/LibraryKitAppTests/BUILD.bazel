@@ -1,0 +1,20 @@
+load("//bazel/macos:swift.bzl", "bae_swift_test_library")
+
+bae_swift_test_library(
+    name = "LibraryKitAppTests",
+    srcs = [
+        "LibraryScrollFollowerTests.swift",
+        "MacTrackRowReadingOrderTests.swift",
+        "TrackLeadBoxTests.swift",
+    ],
+    module_name = "LibraryKitAppTests",
+    deps = [
+        "//BaeKit",
+        "//bae-macos/bae:ShotsHarness",
+        "//bae-macos/bae/Modules/LibraryKit/AlbumTracks",
+        "//bae-macos/bae/Modules/LibraryKit/PageHeading",
+        "//bae-macos/bae/Modules/MacServices",
+        "//bae-macos/bae/TestModules/baeAppTestSupport",
+        "//bae-macos/bae/TestModules/baeTestSupport",
+    ],
+)

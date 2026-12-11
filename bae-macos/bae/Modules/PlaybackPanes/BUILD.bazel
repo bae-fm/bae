@@ -1,0 +1,32 @@
+load("//bazel/macos:swift.bzl", "bae_swift_library")
+
+bae_swift_library(
+    name = "PlaybackPanes",
+    srcs = [
+        "HistoryContent.swift",
+        "MacQueuePanel.swift",
+        "MacQueuePanelContainer.swift",
+        "MacQueuePlaceholderRow.swift",
+        "MacQueueRow.swift",
+        "MacQueueRowCopy.swift",
+        "MacQueueSection.swift",
+        "MacShuffleButton.swift",
+        "MacSidePaneHeader.swift",
+        "ProgressStripNSView.swift",
+        "QueueDragCoordinator.swift",
+        "QueueDropDelegate.swift",
+        "QueueRowHover.swift",
+        "QueueSection.swift",
+        "QueueTabContent.swift",
+    ],
+    module_name = "PlaybackPanes",
+    visibility = ["//visibility:public"],
+    deps = [
+        "//BaeKit",
+        "//bae-macos/bae/Modules/LibraryBrowse",
+        "//bae-macos/bae/Modules/LibraryKit/AlbumTracks",
+        "//bae-macos/bae/Modules/MacComponents",
+        "//bae-macos/bae/Modules/MacServices",
+        "//bae-macos/bae/Modules/PlaybackPanes/Playlists",
+    ],
+)

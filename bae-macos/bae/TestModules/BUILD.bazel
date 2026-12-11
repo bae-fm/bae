@@ -1,0 +1,8 @@
+load("//bazel:check_srcs.bzl", "check_srcs")
+
+# Every folder below this one is test-only code, which the test bundles and
+# the shots link, whether Gazelle reads its files as tests or as a library.
+# gazelle:map_kind swift_library bae_swift_test_library //bazel/macos:swift.bzl
+
+# The package's files, by kind, that bae's checks read (bazel/check_srcs.bzl).
+check_srcs()

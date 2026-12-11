@@ -1,0 +1,38 @@
+load("//bazel/macos:swift.bzl", "bae_swift_test_library")
+
+bae_swift_test_library(
+    name = "ReleaseEditingAppTests",
+    srcs = [
+        "AutocompleteTextFieldTests.swift",
+        "CandidateIdentifyFollowerTests.swift",
+        "CoverLightboxTests.swift",
+        "CoverLightboxTests+Keyboard.swift",
+        "CoverPickerTests.swift",
+        "FindOnlinePaneTests.swift",
+        "FindOnlineSearchingTests.swift",
+        "ImportMappingPaneTests.swift",
+        "ImportMappingTracksLayoutTests.swift",
+        "ImportMappingTracksLayoutTests+SheetAssignments.swift",
+        "ImportSearchFlowTests.swift",
+        "ImportTableResizeTests.swift",
+        "InlineFieldFocusTests.swift",
+        "InlineFieldHeightTests.swift",
+        "InlineFieldWidthTests.swift",
+        "LibraryArtworkBrowserTests.swift",
+        "ReleaseEditorWaitTests.swift",
+        "TriageRowIdentifiedTests.swift",
+    ],
+    module_name = "ReleaseEditingAppTests",
+    deps = [
+        "//BaeKit",
+        "//bae-macos/bae:ShotsHarness",
+        "//bae-macos/bae/Modules/MacComponents",
+        "//bae-macos/bae/Modules/MacComponents/FormFields",
+        "//bae-macos/bae/Modules/MacServices",
+        "//bae-macos/bae/Modules/ReleaseEditing",
+        "//bae-macos/bae/Modules/ReleaseEditing/ImportConfirmation",
+        "//bae-macos/bae/TestModules/Fixtures",
+        "//bae-macos/bae/TestModules/baeAppTestSupport",
+        "//bae-macos/bae/TestModules/baeTestSupport",
+    ],
+)

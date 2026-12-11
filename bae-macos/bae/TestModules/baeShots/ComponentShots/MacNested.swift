@@ -1,0 +1,39 @@
+import BaeKit
+import SwiftUI
+
+@testable import MacServices
+@testable import SettingsWindow
+@testable import ShotStaging
+@testable import ShotsHarness
+
+extension ShotScene {
+    /// `MacNested`: the Discogs key's field and the notice about it, under
+    /// the switch they belong to.
+    public static let macNestedScenes: [ShotScene] = [
+        component(
+            "mac.component.nested.field-and-notice",
+            width: 580,
+            height: 220
+        ) {
+            ShotBox {
+                SettingToggleRow(
+                    title: "Search Discogs",
+                    isOn: .constant(true)
+                )
+                MacNested {
+                    DiscogsSettingsContent(
+                        draft: .constant(""),
+                        status: .rejected,
+                        isEnabled: true,
+                        isValidating: false,
+                        wasRejected: false,
+                        saveError: nil,
+                        readError: nil,
+                        onSave: {},
+                        onRecheck: {}
+                    )
+                }
+            }
+        }
+    ]
+}

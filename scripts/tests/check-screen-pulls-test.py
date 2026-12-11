@@ -25,7 +25,7 @@ SPEC.loader.exec_module(CHECK)
 
 SWIFT_HELPER = CHECK.APPS[0].helper
 KOTLIN_HELPER = CHECK.APPS[1].helper
-SWIFT_VIEW = "bae-macos/bae/bae/Views/FixtureScreen.swift"
+SWIFT_VIEW = "bae-macos/bae/Modules/Views/FixtureScreen.swift"
 KOTLIN_VIEW = "bae-android/app/src/main/java/fm/bae/app/ui/FixtureScreen.kt"
 BRIDGE_HANDLE = f"{CHECK.BRIDGE_ROOT}/handle/fixture_screen.rs"
 

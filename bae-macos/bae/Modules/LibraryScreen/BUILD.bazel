@@ -1,0 +1,18 @@
+load("//bazel/macos:swift.bzl", "bae_swift_library")
+
+bae_swift_library(
+    name = "LibraryScreen",
+    srcs = ["LibraryView.swift"],
+    module_name = "LibraryScreen",
+    visibility = ["//visibility:public"],
+    deps = [
+        "//BaeKit",
+        "//bae-macos/bae/Modules/AlbumGrid",
+        "//bae-macos/bae/Modules/AlbumPage",
+        "//bae-macos/bae/Modules/LibraryBrowse",
+        "//bae-macos/bae/Modules/LibraryKit",
+        "//bae-macos/bae/Modules/LibraryKit/PageHeading",
+        "//bae-macos/bae/Modules/LibraryKit/SortPills",
+        "//bae-macos/bae/Modules/MacServices",
+    ],
+)

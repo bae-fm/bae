@@ -1,0 +1,31 @@
+import BaeKit
+import MacComponents
+import SwiftUI
+
+/// A restore running: the step it is on over a bar of how much of it is
+/// done, with Cancel. It takes the whole window, as a library opening does.
+struct CodeRunningView: View {
+    @CountsBody(CodeRunningView.self)
+    private var countsBody
+
+    let openSteps: LatestSource<BridgeOpenProgress>?
+    let steps: LatestSource<BridgeBootstrapStep>?
+    let status: BridgeBootstrapStatus?
+    let onCancel: () -> Void
+
+    var body: some View {
+        VStack(spacing: ThemeSpace.section) {
+            if let status {
+                MacProgressContainer(steps: openSteps, look: .stage) {
+                    MacProgressContainer(steps: steps, look: .stage) {
+                        BootstrapStatusView(status: status)
+                    }
+                }
+                .frame(maxWidth: StepProgressLayout.width)
+            }
+            MacButton("Cancel", action: onCancel)
+        }
+        .frame(maxWidth: .infinity, maxHeight: .infinity)
+        .countsLayout(countsBody)
+    }
+}

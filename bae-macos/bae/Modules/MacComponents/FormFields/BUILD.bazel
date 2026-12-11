@@ -1,0 +1,13 @@
+load("//bazel/macos:swift.bzl", "bae_swift_library")
+
+bae_swift_library(
+    name = "FormFields",
+    srcs = [
+        "AddEntryLabel.swift",
+        "BoxedField.swift",
+        "FieldChrome.swift",
+    ],
+    module_name = "FormFields",
+    visibility = ["//visibility:public"],
+    deps = ["//BaeKit"],
+)

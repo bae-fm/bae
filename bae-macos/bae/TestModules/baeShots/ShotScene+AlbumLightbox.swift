@@ -1,0 +1,233 @@
+import BaeKit
+import SwiftUI
+
+@testable import Fixtures
+@testable import MacComponents
+@testable import MacServices
+@testable import ShotStaging
+@testable import ShotsHarness
+@testable import bae
+
+extension ShotScene {
+    /// The album page's lightbox over every picture of the release, which the
+    /// cover in the expanded album panel opens, over the library window with
+    /// the album open: at rest on the cover (`mac.album.lightbox`), when the
+    /// picture does not load (`.failed`) or its zoom does not (`.zoom-failed`),
+    /// while the catalogs' pictures download (`.catalogs-loading`), and while
+    /// this device has no stored list of them (`.no-stored-list`).
+    static let albumLightboxScenes: [ShotScene] = [
+        ShotScene(
+            id: "mac.album.lightbox",
+            size: albumLightboxSize,
+            frame: .window(title: "bae", titleBar: .hidden)
+        ) {
+            albumLightboxStage(
+                boardReleaseGallery(),
+                opensOn: nil,
+                picture: .shown
+            )
+        },
+        ShotScene(
+            id: "mac.album.lightbox.failed",
+            size: albumLightboxSize,
+            frame: .window(title: "bae", titleBar: .hidden)
+        ) {
+            albumLightboxStage(
+                boardReleaseGallery(),
+                opensOn: BoardRemoteCover(position: 1, type: .front).key,
+                picture: .noBytes
+            )
+        },
+        ShotScene(
+            id: "mac.album.lightbox.zoom-failed",
+            size: albumLightboxSize,
+            frame: .window(title: "bae", titleBar: .hidden)
+        ) {
+            albumLightboxStage(
+                boardReleaseGallery(),
+                opensOn: nil,
+                picture: .unreadable
+            )
+        },
+        ShotScene(
+            id: "mac.album.lightbox.catalogs-loading",
+            size: albumLightboxSize,
+            frame: .window(title: "bae", titleBar: .hidden)
+        ) {
+            albumLightboxStage(
+                boardReleaseGallery(
+                    cover: BoardRemoteCover(position: 1, type: .front).key
+                ),
+                opensOn: BoardRemoteCover(position: 1, type: .front).key,
+                picture: .catalogsDownloading
+            )
+        },
+        ShotScene(
+            id: "mac.album.lightbox.no-stored-list",
+            size: albumLightboxSize,
+            frame: .window(title: "bae", titleBar: .hidden)
+        ) {
+            albumLightboxStage(
+                noStoredListGallery,
+                opensOn: nil,
+                picture: .shown
+            )
+        },
+    ]
+
+    private static let albumLightboxSize = CGSize(width: 1_200, height: 1_020)
+
+    /// How the lightbox's pictures read.
+    private enum LightboxPicture {
+        /// Core reads every picture.
+        case shown
+        /// The catalog serves no image, so the failure has no Details.
+        case noBytes
+        /// Core's read of the release's cover fails, with its error behind
+        /// Details.
+        case unreadable
+        /// The catalogs' pictures other than the shown one never arrive, so
+        /// their thumbnails stay grey.
+        case catalogsDownloading
+    }
+
+    /// The widest the strip asks for a picture, in pixels; the lightbox asks
+    /// for more.
+    nonisolated private static let galleryPixels: UInt32 = 1_600
+
+    /// A release with no stored list of its catalogs' pictures: its cover is
+    /// a Discogs picture, which the gallery shows first in its catalog's
+    /// group, and no catalog has listed its pictures.
+    private static var noStoredListGallery: BridgeReleaseGallery {
+        let cover = BoardRemoteCover(position: 1, type: .front)
+        var gallery = boardReleaseGallery(
+            files: ["cover.jpg", "back.jpg", "disc.jpg"],
+            cover: cover.key,
+            listed: false
+        )
+        gallery.groups = [gallery.groups[0]]
+        let picture = boardPicture(cover, cover: cover.key)
+        gallery.pending = []
+        gallery.groups.append(
+            BridgeReleasePictureGroup(
+                kind: .catalog(sourceName: "Discogs"),
+                count: 1,
+                waiting: true,
+                pictures: [picture]
+            )
+        )
+        return gallery
+    }
+
+    @MainActor
+    private static func albumLightboxStage(
+        _ gallery: BridgeReleaseGallery,
+        opensOn picture: BridgeCoverKey?,
+        picture state: LightboxPicture
+    ) -> ShotStage {
+        let uiStore = UiStore()
+        // The open album's detail draws under the lightbox's scrim once its
+        // read answers, which nothing else the scene waits for brings.
+        let detailAnswered = AlbumDetailAnswered()
+        let backing = boardLibraryBacking(
+            uiStore: uiStore,
+            albumCount: 4,
+            openAlbum: true,
+            detailAnswered: detailAnswered
+        )
+        let images = lightboxCoverImages(state)
+        let load = LightboxImageLoad()
+        let galleryState = CoverGalleryState(
+            owner: .release(
+                id: "rel-board-0",
+                open: { .fixedGallery(gallery) }
+            ),
+            focus: picture,
+            onFailure: { uiStore.showError($0) },
+            refresh: {}
+        )
+        uiStore.presentLightbox(.release(galleryState))
+        galleryState.start()
+        return ShotStage(
+            ShotScenes.libraryWindow(
+                uiStore: uiStore,
+                backing: backing,
+                playbackStore: boardPlayback(),
+                images: images,
+                size: albumLightboxSize,
+                window: AnyView(MacMainWindowContainer(lightboxLoad: load))
+            ),
+            isReady: {
+                guard (backing.session.albums.list?.positionCount ?? 0) > 0,
+                    detailAnswered.answered
+                else { return false }
+                switch state {
+                case .shown:
+                    return load.phase.image != nil
+                        && images.unansweredImages == 0
+                case .noBytes, .unreadable:
+                    if case .failed = load.phase {
+                        return images.unansweredImages == 0
+                    }
+                    return false
+                case .catalogsDownloading:
+                    // Every thumbnail but the shown picture's.
+                    return load.phase.image != nil
+                        && images.unansweredImages == 1
+                }
+            }
+        )
+    }
+
+    /// The pictures of the lightbox and its strip, which read as `picture`
+    /// says.
+    private static func lightboxCoverImages(_ picture: LightboxPicture)
+        -> ImageStore
+    {
+        ImageStore(
+            fetchLibraryImageBytes: { image, _ in
+                try BoardArtwork.data(named: image.id)
+            },
+            fetchReleaseImageBytes: { _, source, pixels in
+                switch source {
+                case .cover:
+                    if case .unreadable = picture, pixels > galleryPixels {
+                        throw BridgeError.Diagnostic(
+                            category: .network,
+                            detail: "dns error"
+                        )
+                    }
+                    return try BoardArtwork.data(named: "Low Tide Hours")
+                case .releaseFile(let id), .embeddedPicture(let id):
+                    if case .unreadable = picture, id == "cover.jpg",
+                        pixels > galleryPixels
+                    {
+                        throw BridgeError.Diagnostic(
+                            category: .network,
+                            detail: "dns error"
+                        )
+                    }
+                    return try BoardArtwork.scanData(
+                        named: id,
+                        of: "Low Tide Hours"
+                    )
+                }
+            },
+            fetchRemoteImage: { image, pixels in
+                if case .noBytes = picture, pixels > galleryPixels {
+                    return nil
+                }
+                if case .catalogsDownloading = picture,
+                    image.url
+                        != BoardRemoteCover(position: 1, type: .front).imageUrl
+                {
+                    try await Task.neverAnswers()
+                }
+                return try BoardArtwork.scanData(
+                    named: BoardRemoteCover.artName(forUrl: image.url),
+                    of: "Low Tide Hours"
+                )
+            }
+        )
+    }
+}

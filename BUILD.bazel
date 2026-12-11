@@ -123,10 +123,14 @@ gazelle_binary(
 # gazelle:exclude scripts
 
 # `builds bazel run //:swift_gazelle` rewrites the BUILD files of the Mac
-# app's folders from their Swift files' imports.
+# app's folders from their Swift files' imports: the folders of its modules
+# and of its tests' modules, and no other folder of bae-macos/bae.
 gazelle(
     name = "swift_gazelle",
-    args = ["bae-macos/bae"],
+    args = [
+        "bae-macos/bae/Modules",
+        "bae-macos/bae/TestModules",
+    ],
     gazelle = ":swift_gazelle_binary",
 )
 

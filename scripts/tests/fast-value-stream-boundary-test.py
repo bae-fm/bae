@@ -27,7 +27,7 @@ SWIFT_ATTACH = "BaeKit/Sources/BaeKit/Services/Store/LatestValues.swift"
 SWIFT_DOWNLOAD_ATTACH = "BaeKit/Sources/BaeKit/Services/Store/DownloadStore+LatestFeed.swift"
 SWIFT_ATTACH_API = f"{SWIFT_ATTACH}, {SWIFT_DOWNLOAD_ATTACH}"
 KOTLIN_ATTACH = "bae-android/fastvalues/src/main/java/fm/bae/fastvalues/LatestValues.kt"
-SWIFT_VIEW = "bae-macos/bae/bae/Views/FixtureStream.swift"
+SWIFT_VIEW = "bae-macos/bae/Modules/Views/FixtureStream.swift"
 KOTLIN_VIEW = "bae-android/app/src/main/java/fm/bae/app/ui/FixtureStream.kt"
 
 
@@ -177,7 +177,7 @@ class FastValueStreamBoundaryTests(unittest.TestCase):
             self.copied_tree(root)
             self.write(
                 root,
-                "bae-macos/bae/bae/bae_bridge.swift",
+                "bae-macos/bae/Modules/bae_bridge.swift",
                 "open class FastValueStream {}\n",
             )
             self.write(

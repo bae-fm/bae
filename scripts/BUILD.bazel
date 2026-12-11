@@ -520,7 +520,7 @@ sh_test(
         "//bae-android/app:check_srcs_xml",
         "//bae-bridge:check_srcs_toml",
         "//bae-macos/bae:check_srcs_xcstrings",
-        "//bae-macos/bae:menu_swift",
+        "//bae-macos/bae/Modules/bae:check_srcs_swift",
     ],
     tags = ["check"],
 )

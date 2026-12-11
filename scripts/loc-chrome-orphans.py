@@ -22,7 +22,7 @@ import argparse, json, re, sys, pathlib
 ROOT = pathlib.Path(__file__).absolute().parent.parent
 ALLOWLIST = ROOT / "scripts/loc-orphans-allowlist.txt"
 MAC_CATALOG = "bae-macos/bae/bae/Localizable.xcstrings"
-MAC_SOURCES = ["bae-macos/bae/bae", "BaeKit/Sources"]
+MAC_SOURCES = ["bae-macos/bae/Modules", "BaeKit/Sources"]
 
 def allow():
     if ALLOWLIST.exists():

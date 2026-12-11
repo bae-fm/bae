@@ -17,4 +17,4 @@ Of several values, separated by " · ", as the ISRC chip holds, the chip shows t
 - `toggles`: the chip is a button. Pressing it leaves its identifier out of the run, or puts back one left out. The button reports no pressed state: the look shows it.
 - `fields`: the title search's words, `Artist=…,Title=…`. The chip reads Artist, the artist's field, Title, the title's field, in place of a name and value, and each field draws as a value does.
 
-**In the code:** macOS: `MacIdentifierChip`, `IdentifierDash` and `ChipTrailing` (`bae-macos/bae/bae/Views/Import/Search/MacIdentifierChip.swift`).
+**In the code:** macOS: `MacIdentifierChip`, `IdentifierDash` and `ChipTrailing` (`bae-macos/bae/Modules/ReleaseEditing/MacIdentifierChip.swift`).

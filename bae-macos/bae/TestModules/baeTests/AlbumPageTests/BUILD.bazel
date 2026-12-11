@@ -1,0 +1,13 @@
+load("//bazel/macos:swift.bzl", "bae_swift_test_library")
+
+bae_swift_test_library(
+    name = "AlbumPageTests",
+    srcs = ["MacAlbumHeaderLinesTests.swift"],
+    module_name = "AlbumPageTests",
+    deps = [
+        "//BaeKit",
+        "//bae-macos/bae/Modules/AlbumPage",
+        "//bae-macos/bae/Modules/MacServices",
+        "//bae-macos/bae/TestModules/Fixtures",
+    ],
+)

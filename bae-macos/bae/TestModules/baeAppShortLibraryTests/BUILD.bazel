@@ -1,0 +1,11 @@
+load("//bazel/macos:swift.bzl", "bae_swift_test_library")
+
+bae_swift_test_library(
+    name = "baeAppShortLibraryTests",
+    srcs = ["LibraryHeadingMotionTests.swift"],
+    module_name = "baeAppShortLibraryTests",
+    deps = [
+        "//bae-macos/bae/Modules/MacServices",
+        "//bae-macos/bae/TestModules/baeAppTestSupport",
+    ],
+)

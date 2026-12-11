@@ -1,0 +1,26 @@
+load("//bazel/macos:swift.bzl", "bae_swift_library")
+
+bae_swift_library(
+    name = "AlbumTracks",
+    srcs = [
+        "AddToPlaylistMenu.swift",
+        "HeartMenuItem.swift",
+        "MacCreditRow.swift",
+        "MacCreditSection.swift",
+        "MacPeopleText.swift",
+        "MacTrackCredits.swift",
+        "MacTrackLead.swift",
+        "MacTrackRow.swift",
+        "RateMenu.swift",
+        "TrackMenu.swift",
+        "TrackSaveAs.swift",
+        "TrackSavePanel.swift",
+    ],
+    module_name = "AlbumTracks",
+    visibility = ["//visibility:public"],
+    deps = [
+        "//BaeKit",
+        "//bae-macos/bae/Modules/MacComponents",
+        "//bae-macos/bae/Modules/MacServices",
+    ],
+)

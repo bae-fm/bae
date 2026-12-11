@@ -8,4 +8,4 @@ A field drawn as the value it holds until the pointer is over it or it has focus
 - `fit` makes the field as wide as its value, up to its column's edge, and 96pt while it is empty, for a field in a list row, as a label's name and catalog number, and for the album title and year.
 - `off` dims and disables the field, as a disabled fieldset around it does.
 
-**In the code:** macOS: `MacInlineField` (`bae-macos/bae/bae/Views/Components/MetadataForm/MacInlineField.swift`), which draws `CommittedTextField` (`bae-macos/bae/bae/Views/Components/CommittedTextField.swift`) with the inline `FieldChrome` (`bae-macos/bae/bae/Views/Components/MetadataForm/FieldChrome.swift`)
+**In the code:** macOS: `MacInlineField` (`bae-macos/bae/Modules/ReleaseEditing/MacInlineField.swift`), which draws `CommittedTextField` (`bae-macos/bae/Modules/MacComponents/CommittedTextField.swift`) with the inline `FieldChrome` (`bae-macos/bae/Modules/MacComponents/FormFields/FieldChrome.swift`)

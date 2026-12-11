@@ -1,0 +1,9 @@
+load("//bazel/macos:swift.bzl", "bae_swift_library")
+
+bae_swift_library(
+    name = "SearchSignals",
+    srcs = ["SignalBadgeStyle.swift"],
+    module_name = "SearchSignals",
+    visibility = ["//visibility:public"],
+    deps = ["//BaeKit"],
+)

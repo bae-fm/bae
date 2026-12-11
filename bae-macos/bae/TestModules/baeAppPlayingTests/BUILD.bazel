@@ -1,0 +1,12 @@
+load("//bazel/macos:swift.bzl", "bae_swift_test_library")
+
+bae_swift_test_library(
+    name = "baeAppPlayingTests",
+    srcs = [
+        "GoToNowPlayingTests.swift",
+        "PlayingFixture.swift",
+        "PlayingFixtureTests.swift",
+    ],
+    module_name = "baeAppPlayingTests",
+    deps = ["//bae-macos/bae/TestModules/baeAppTestSupport"],
+)
