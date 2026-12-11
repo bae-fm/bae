@@ -83,8 +83,11 @@ GAZELLE_INPUTS = [
 # copy of what it reads.
 sh_test(
     name = "gazelle_files",
-    srcs = ["//bazel/android:gazelle_check.sh"],
-    args = ["$(rootpath :gazelle.check)"] + [
+    srcs = ["//bazel:gazelle_check.sh"],
+    args = [
+        "$(rootpath :gazelle.check)",
+        "//bae-android:gazelle",
+    ] + [
         "$(rootpaths %s)" % files
         for files in GAZELLE_INPUTS
     ],

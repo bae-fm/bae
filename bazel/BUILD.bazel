@@ -18,9 +18,12 @@ string_flag(
     for host in SHOTS_HOSTS
 ]
 
+# What other packages read, among them the script that checks the BUILD files
+# a Gazelle runner writes.
 exports_files([
     "build_gen_config.py",
     "crates.MODULE.bazel",
+    "gazelle_check.sh",
     "shots-harness.BUILD",
 ])
 

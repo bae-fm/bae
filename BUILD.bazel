@@ -4,6 +4,8 @@ load("@aspect_rules_lint//format:defs.bzl", "format_multirun")
 load("@gazelle//:def.bzl", "gazelle", "gazelle_binary")
 load("@rules_java//java:java_library.bzl", "java_library")
 load("@rules_shell//shell:sh_binary.bzl", "sh_binary")
+load("@rules_shell//shell:sh_test.bzl", "sh_test")
+load("//bazel:check_packages.bzl", "PACKAGES")
 load("//bazel:check_srcs.bzl", "check_srcs")
 
 # The Maven lock that Gazelle resolves the Android app's imports against
@@ -122,16 +124,60 @@ gazelle_binary(
 # gazelle:exclude bazel
 # gazelle:exclude scripts
 
-# `builds bazel run //:swift_gazelle` rewrites the BUILD files of the Mac
-# app's folders from their Swift files' imports: the folders of its modules
-# and of its tests' modules, and no other folder of bae-macos/bae.
+# The folders whose BUILD files the Swift Gazelle writes: the folders of the
+# Mac app's modules and of its tests' modules, and no other folder of
+# bae-macos/bae.
+SWIFT_GAZELLE_FOLDERS = [
+    "bae-macos/bae/Modules",
+    "bae-macos/bae/TestModules",
+]
+
+# `builds bazel run //:swift_gazelle` rewrites those BUILD files from their
+# Swift files' imports.
 gazelle(
     name = "swift_gazelle",
-    args = [
-        "bae-macos/bae/Modules",
-        "bae-macos/bae/TestModules",
-    ],
+    args = SWIFT_GAZELLE_FOLDERS,
     gazelle = ":swift_gazelle_binary",
+)
+
+gazelle(
+    name = "swift_gazelle.check",
+    args = SWIFT_GAZELLE_FOLDERS,
+    gazelle = ":swift_gazelle_binary",
+    mode = "diff",
+)
+
+# What the Swift Gazelle reads: the Swift files and BUILD files of those
+# folders, the BUILD files above them with Gazelle's directives, and the
+# module files.
+SWIFT_GAZELLE_INPUTS = [
+    ":BUILD.bazel",
+    ":MODULE.bazel",
+    "//bae-macos/bae:check_srcs_bazel",
+    "//bazel:crates.MODULE.bazel",
+] + [
+    "//%s:check_srcs_%s" % (package, kind)
+    for package, kinds in PACKAGES.items()
+    for folder in SWIFT_GAZELLE_FOLDERS
+    if package == folder or package.startswith(folder + "/")
+    for kind in ("bazel", "swift")
+    if kind in kinds
+]
+
+# The check that the Swift Gazelle's BUILD files are current: Gazelle's diff
+# mode over a copy of what it reads.
+sh_test(
+    name = "swift_gazelle_files",
+    srcs = ["//bazel:gazelle_check.sh"],
+    args = [
+        "$(rootpath :swift_gazelle.check)",
+        "//:swift_gazelle",
+    ] + [
+        "$(rootpaths %s)" % files
+        for files in SWIFT_GAZELLE_INPUTS
+    ],
+    data = [":swift_gazelle.check"] + SWIFT_GAZELLE_INPUTS,
+    tags = ["check"],
 )
 
 # The package's files, by kind, that bae's checks read (bazel/check_srcs.bzl).
