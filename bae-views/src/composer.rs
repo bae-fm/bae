@@ -9,7 +9,6 @@ use crate::track_lists::track_ids;
 use bae_records::records::browse_fragments::{WorkReleaseRow, WorkSummary};
 use bae_records::records::files::CoverVersion;
 use bae_records::records::files::PersonImageVersion;
-use bae_store::statement_optional;
 
 impl LibraryViews {
     /// The tracks that perform the work `work_id` from `anchor` to `target` in
