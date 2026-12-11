@@ -15,3 +15,56 @@
 # checkout's git config: scripts/hooks/post-checkout does it for new worktrees,
 # and an existing one needs `scripts/hooks/setup-merge-drivers.sh` once.
 *.xcstrings merge=xcstrings
+
+# Files a generator writes whole, which `builds review` gives no reviewer.
+# tools/bazel-gen/gen.py writes these from the Cargo manifests; a new crate
+# adds its BUILD.bazel here.
+/bae-app-base/BUILD.bazel linguist-generated
+/bae-app-dir/BUILD.bazel linguist-generated
+/bae-app/BUILD.bazel linguist-generated
+/bae-audio-http/BUILD.bazel linguist-generated
+/bae-audio/BUILD.bazel linguist-generated
+/bae-bridge/BUILD.bazel linguist-generated
+/bae-cast/BUILD.bazel linguist-generated
+/bae-catalogs/BUILD.bazel linguist-generated
+/bae-desktop-cfg/BUILD.bazel linguist-generated
+/bae-desktop/BUILD.bazel linguist-generated
+/bae-diagnostics/BUILD.bazel linguist-generated
+/bae-fragments-build/BUILD.bazel linguist-generated
+/bae-gen/BUILD.bazel linguist-generated
+/bae-identify/BUILD.bazel linguist-generated
+/bae-import/BUILD.bazel linguist-generated
+/bae-loc/BUILD.bazel linguist-generated
+/bae-local-cache/BUILD.bazel linguist-generated
+/bae-mcp/BUILD.bazel linguist-generated
+/bae-members/BUILD.bazel linguist-generated
+/bae-mirror/BUILD.bazel linguist-generated
+/bae-pictures/BUILD.bazel linguist-generated
+/bae-playback/BUILD.bazel linguist-generated
+/bae-preferences/BUILD.bazel linguist-generated
+/bae-records/BUILD.bazel linguist-generated
+/bae-schema-manifest/BUILD.bazel linguist-generated
+/bae-store/BUILD.bazel linguist-generated
+/bae-subsonic/BUILD.bazel linguist-generated
+/bae-sync-status/BUILD.bazel linguist-generated
+/bae-theme/BUILD.bazel linguist-generated
+/bae-track-audio/BUILD.bazel linguist-generated
+/bae-transfers/BUILD.bazel linguist-generated
+/bae-types/BUILD.bazel linguist-generated
+/bae-uniffi-bindgen/BUILD.bazel linguist-generated
+/bae-util/BUILD.bazel linguist-generated
+/bae-views/BUILD.bazel linguist-generated
+/bazel/bridge-crates/BUILD.bazel linguist-generated
+/bazel/bridge-crates/Cargo.toml linguist-generated
+/bazel/check_packages.bzl linguist-generated
+/bazel/config/BUILD.bazel linguist-generated
+/bazel/config/features.bzl linguist-generated
+/bazel/crates.MODULE.bazel linguist-generated
+/bazel/fragment_steps.bzl linguist-generated
+/bazel/rust_targets.bzl linguist-generated
+/bazel/bridge-crates/Cargo.lock linguist-generated
+/bazel/bridge-crates/cargo-bazel-lock.json linguist-generated
+/bazel/bridge-crates/lib.rs linguist-generated
+# The Gradle wrapper task writes these.
+/bae-android/gradlew linguist-generated
+/bae-android/gradlew.bat linguist-generated
