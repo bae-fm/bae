@@ -19,12 +19,23 @@ jobs:
       matrix:
         include:
           - target: macos
+            build: macos
             archive: libvips-macos-arm64
             runner: macos-26
+          - target: linux-aarch64
+            build: linux
+            archive: libvips-linux-aarch64
+            runner: ubuntu-22.04-arm
+          - target: linux-x86_64
+            build: linux
+            archive: libvips-linux-x86_64
+            runner: ubuntu-22.04
           - target: android-aarch64
+            build: android-aarch64
             archive: libvips-android-aarch64
             runner: ubuntu-latest
           - target: android-x86_64
+            build: android-x86_64
             archive: libvips-android-x86_64
             runner: ubuntu-latest
     runs-on: ${{ matrix.runner }}
@@ -45,7 +56,7 @@ jobs:
 
       - name: Build the dist
         env:
-          TARGET: ${{ matrix.target }}
+          TARGET: ${{ matrix.build }}
           ARCHIVE: ${{ matrix.archive }}
         run: |
           dist="$RUNNER_TEMP/libvips/dist"
