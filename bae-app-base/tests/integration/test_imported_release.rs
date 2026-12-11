@@ -1,7 +1,6 @@
-//! What the library shows of a release an import writes: the album detail
-//! while another import reads its files, the release editor's copy of an
-//! imported release, and the artists the import created. Each test opens a library, starts its import service,
-//! and imports folders through the service's handle the way the import pane
+//! What the library shows of a release an import writes: the release editor's
+//! copy of an imported release, and the artists the import created. Each test
+//! opens a library, starts its import service, and imports folders through the service's handle the way the import pane
 //! does: the folder's watched root is read, its draft is read from its own
 //! tags, and the import is asked for.
 
@@ -164,81 +163,6 @@ async fn import_outcome(
             _ => {}
         }
     }
-}
-
-// ── The album detail while another release imports ──────────────────────────
-//
-// An import reads its files from a watched folder, which is often a network
-// share that also holds the library's other originals; while it reads, that
-// volume answers late. What the database holds for an album never waits on
-// the volume: the album shows at once, and whether this device still holds
-// its originals follows when the volume answers.
-
-/// The import's measuring thread, held by
-/// [`ImportServiceHandle::hold_progress_at`] and let go on drop, so a test
-/// that fails first does not leave the import worker waiting while the
-/// services it runs in are torn down.
-struct HeldImport<'a>(&'a ImportServiceHandle);
-
-impl<'a> HeldImport<'a> {
-    fn at(import: &'a ImportServiceHandle, phase: bae_import::ImportPhase) -> Self {
-        import.hold_progress_at(phase);
-        Self(import)
-    }
-}
-
-impl Drop for HeldImport<'_> {
-    fn drop(&mut self) {
-        self.0.release_progress();
-    }
-}
-
-/// The next value the album page's read of the release's other device
-/// delivers.
-async fn next_other_device(
-    values: &mut coven::LiveQuery<Option<bae_store::OtherDevice>, bae_store::DbError>,
-    waiting_for: &str,
-) -> Option<bae_store::OtherDevice> {
-    let event = tokio::time::timeout(HANG_GUARD, values.next_inline())
-        .await
-        .unwrap_or_else(|_| panic!("{waiting_for}"))
-        .expect("the release's read stays open");
-    event.expect("the release reads")
-}
-
-/// The import is held partway through measuring its tracks. The shown
-/// album's detail arrives anyway, and says the release plays here from the
-/// originals the library records, without asking the disk.
-#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
-async fn an_album_opened_while_another_release_imports_shows_at_once() {
-    let fixture = ImportingLibrary::open().await;
-    let shown_key = fixture.importable_folder("shown", "Shown Album", "Artist").await;
-    let importing_key = fixture.importable_folder("other", "Importing Album", "Artist").await;
-    let (shown_release, _shown_album) =
-        fixture.import(&shown_key).await.expect("the shown album imports");
-
-    let mut events = fixture.import.every_event();
-    let held = HeldImport::at(&fixture.import, bae_import::ImportPhase::MeasuringLoudness);
-    let importing = fixture.import.start_import(&importing_key).await.unwrap().expect_queued();
-    tokio::time::timeout(HANG_GUARD, fixture.import.progress_held())
-        .await
-        .expect("the import reaches its measurement");
-
-    let mut values = bae_records::release_storage::subscribe_shown_other_device_for_test(
-        fixture.library.store(),
-        &shown_release,
-    );
-    let other_device =
-        next_other_device(&mut values, "the release arrives while the other import runs").await;
-    assert_eq!(
-        other_device, None,
-        "the library records this device holding the originals, so the release plays here"
-    );
-    drop(held);
-    import_outcome(&mut events, &importing).await.expect("the held import finishes");
-
-    drop(values);
-    fixture.shut_down().await;
 }
 
 // ── The release editor's copy of an imported release ────────────────────────

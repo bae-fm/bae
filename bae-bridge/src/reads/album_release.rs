@@ -162,7 +162,7 @@ fn params(request: &AlbumDetailRequest) -> AlbumReleaseOfParams {
 /// Follow the release the page of the album the request names shows, from
 /// none. The page moves to another album or release through the request
 /// handle.
-pub(crate) fn subscribe_album_release(
+pub fn subscribe_album_release(
     store: &Store,
 ) -> coven::ReconfigurableLiveQuery<Option<AlbumDetailRequest>, Option<BridgeRelease>, DbError> {
     store
