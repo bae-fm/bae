@@ -47,6 +47,19 @@ single_version_override(
     patches = ["//bazel/patches:swift_gazelle_plugin-import-declarations.patch"],
 )
 bazel_dep(name = "rules_rust", version = "0.75.0")
+
+# rules_rust's build script runner links every input into a runfiles
+# directory, an output of the action, and removes the links only when the
+# script succeeds. NativeLink uploads a failed action's outputs too, refuses
+# the absolute links, and reports that instead of the script's error.
+single_version_override(
+    module_name = "rules_rust",
+    patch_strip = 1,
+    patches = [
+        "//bazel/patches:rules_rust-failed-build-script-runfiles.patch",
+    ],
+)
+
 bazel_dep(name = "platforms", version = "1.1.0")
 bazel_dep(name = "rules_cc", version = "0.2.29")
 bazel_dep(name = "bazel_skylib", version = "1.9.2")
