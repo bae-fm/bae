@@ -34,7 +34,6 @@ import fm.bae.app.ui.albumdetail.GalleryAccess
 import fm.bae.app.ui.albumdetail.PinMenuItem
 import fm.bae.app.ui.albumdetail.PlayMenuActions
 import fm.bae.app.ui.albumdetail.StorageRead
-import fm.bae.app.ui.albumdetail.albumDetail
 import fm.bae.app.ui.albumdetail.albumRatingHeading
 import fm.bae.app.ui.albumdetail.unavailableReleaseHeading
 import fm.bae.app.ui.appearance.ThemeSpace
@@ -189,7 +188,7 @@ internal fun boardAlbum(
             albumId = album.id,
             cover = PreviewData.imageRef(album.title),
         )
-    return PreviewData.albumDetail(album, listOf(release), listOf(PreviewData.trackGroup(tracks))).let {
+    return BridgeFixtures.albumDetail(album, listOf(release), listOf(PreviewData.trackGroup(tracks))).let {
         it.copy(head = it.head.copy(rating = rating))
     }
 }

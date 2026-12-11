@@ -9,7 +9,6 @@ kt_jvm_library(
         "AlbumOptionsMenu.kt",
         "AlbumPage.kt",
         "AlbumPageBlocks.kt",
-        "AlbumPagePreview.kt",
         "AlbumRatingSheet.kt",
         "AlbumTrackGroups.kt",
         "AndroidAlbumDetailContent.kt",

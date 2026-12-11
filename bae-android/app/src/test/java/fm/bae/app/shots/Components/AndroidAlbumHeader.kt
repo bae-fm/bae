@@ -5,12 +5,12 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
+import fm.bae.app.BridgeFixtures
 import fm.bae.app.R
 import fm.bae.app.creditLineNamed
 import fm.bae.app.ui.PreviewData
 import fm.bae.app.ui.albumdetail.AlbumPage
 import fm.bae.app.ui.albumdetail.AndroidAlbumHeader
-import fm.bae.app.ui.albumdetail.albumDetail
 import fm.bae.app.ui.components.AndroidButton
 import org.junit.Test
 import uniffi.bae_bridge.BridgeAlbumRating
@@ -154,7 +154,8 @@ internal val harborRelease: BridgeRelease =
     }
 
 internal val harborDetail: AlbumPage =
-    PreviewData.albumDetail(
+    BridgeFixtures.albumDetail(
         PreviewData.album(title = "Low Tide Hours", year = 1992, artistNames = "Mara Quill"),
         releases = listOf(harborRelease),
+        trackGroups = listOf(PreviewData.trackGroup()),
     )
