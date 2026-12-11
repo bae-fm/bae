@@ -96,7 +96,7 @@ fun AndroidAlbumHeader(
                 cover = cover,
                 cornerRadius = ThemeRadius.cover,
                 iconPadding = ThemeSpace.page,
-                // The tile names the button: a cover that isn't loaded draws no image to name.
+                // The tile names the button, since the tile shows whether or not the cover's image does.
                 modifier =
                     if (opensGallery) {
                         coverSize.clickable(onClick = onShowGallery).semantics { contentDescription = album.title }

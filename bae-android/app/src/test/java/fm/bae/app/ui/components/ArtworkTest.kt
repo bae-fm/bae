@@ -10,12 +10,15 @@ import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.unit.dp
 import fm.bae.app.BaeRobolectricTestRunner
+import fm.bae.app.data.DecodeSize
+import fm.bae.app.data.ImageContent
 import fm.bae.app.data.ImageStore
 import fm.bae.app.data.LocalImageStore
 import fm.bae.app.data.TestImages
 import fm.bae.app.ui.TestTheme
 import kotlinx.coroutines.Dispatchers
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertNotNull
 import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -53,7 +56,8 @@ class ArtworkTest {
         compose.waitForIdle()
 
         assertEquals(2, reads)
-        compose.onNodeWithContentDescription(COVER).assertIsDisplayed()
+        // The slot is 64 dp on a screen of one pixel to the dp, and the store keeps only a decode that succeeded.
+        assertNotNull(store.cachedImage(ImageContent.LibraryImage(cover), DecodeSize.FitTo(64)))
         compose.onNodeWithContentDescription(FAILED).assertDoesNotExist()
     }
 
@@ -85,7 +89,6 @@ class ArtworkTest {
                         cornerRadius = 4.dp,
                         iconPadding = 8.dp,
                         modifier = Modifier.size(64.dp),
-                        contentDescription = COVER,
                     )
                 }
             }
@@ -94,7 +97,6 @@ class ArtworkTest {
     }
 
     private companion object {
-        const val COVER = "Album Title cover"
         const val FAILED = "Could not load image"
     }
 }

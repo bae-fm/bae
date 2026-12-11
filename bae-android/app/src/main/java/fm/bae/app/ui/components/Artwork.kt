@@ -68,7 +68,6 @@ fun Artwork(
     cornerRadius: Dp,
     iconPadding: Dp,
     modifier: Modifier = Modifier,
-    contentDescription: String? = null,
     dimmed: Boolean = false,
 ) {
     ImageSlot(
@@ -76,7 +75,6 @@ fun Artwork(
         cornerRadius = cornerRadius,
         iconPadding = iconPadding,
         modifier = modifier.countsLayout("Artwork"),
-        contentDescription = contentDescription,
         dimmed = dimmed,
     )
 }
@@ -91,7 +89,6 @@ fun ImageSlot(
     cornerRadius: Dp,
     iconPadding: Dp,
     modifier: Modifier = Modifier,
-    contentDescription: String? = null,
     dimmed: Boolean = false,
 ) {
     val store = LocalImageStore.current
@@ -115,7 +112,6 @@ fun ImageSlot(
         SlotContent(
             state = state,
             iconPadding = iconPadding,
-            contentDescription = contentDescription,
             onRetry = {
                 state = SlotState.Loading
                 attempt += 1
@@ -159,14 +155,13 @@ suspend fun ImageStore.loadedState(
 private fun SlotContent(
     state: SlotState,
     iconPadding: Dp,
-    contentDescription: String?,
     onRetry: () -> Unit,
 ) {
     when (state) {
         is SlotState.Loaded -> {
             Image(
                 bitmap = state.bitmap.asImageBitmap(),
-                contentDescription = contentDescription,
+                contentDescription = null,
                 contentScale = ContentScale.Crop,
                 modifier = Modifier.fillMaxSize().countsLayout("SlotContent"),
             )
