@@ -134,6 +134,14 @@ build:check --@rules_rust//rust/settings:clippy.toml=//:clippy.toml
 build:check --@rules_rust//rust/settings:clippy_flags=-Dwarnings
 test:check --test_tag_filters=check
 
-# The Android build's Gradle home (bazel/android/gradle.bzl): Gradle's
-# dependency cache and build cache, at the same path on every Mac.
-build --sandbox_writable_path=/Volumes/Builds/bazel/gradle-home
+# Java 17, the Android app's bae.javaVersion (bae-android/gradle.properties),
+# for the app's Java and Kotlin and for the tools of rules_android and
+# rules_kotlin, which need it.
+common --java_language_version=17
+common --java_runtime_version=remotejdk_17
+common --tool_java_language_version=17
+common --tool_java_runtime_version=remotejdk_17
+
+# Keep the uses-permission elements of the Android app's library manifests in
+# its APK's merged manifest, as Gradle's manifest merger does.
+build --merge_android_manifest_permissions

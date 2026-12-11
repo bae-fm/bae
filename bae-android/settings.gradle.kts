@@ -11,11 +11,9 @@ pluginManagement {
 // The Maven repositories of the crates whose JVM halves the app packages:
 // rustls-platform-verifier-android's maven folder and coven-foundation's
 // android/maven folder, which holds coven's Android library, the class that
-// takes the platform's network callbacks (fm.coven:coven-network). Bazel's
-// build (bazel/android) names the folders of the crates it fetched with
-// -Pbae.rustlsPlatformVerifierMaven and -Pbae.covenNetworkMaven; a build
-// without them finds them through the bridge's Android dependency graph, as
-// Cargo resolves it.
+// takes the platform's network callbacks (fm.coven:coven-network). The build
+// finds them through the bridge's Android dependency graph, as Cargo resolves
+// it.
 val bridgePackages by lazy {
     providers.exec {
         workingDir = rootDir.parentFile
@@ -61,19 +59,16 @@ fun mavenRepository(
 val rustlsPlatformVerifierAndroid =
     run {
         // Cargo's graph holds one verifier, whose JVM half the repository is.
-        val repository =
-            providers.gradleProperty("bae.rustlsPlatformVerifierMaven").orNull?.let(::file)
-                ?: run {
-                    bridgeCrateFolder("rustls-platform-verifier")
-                    bridgeCrateFolder("rustls-platform-verifier-android").resolve("maven")
-                }
-        mavenRepository(repository, "org/rustls/rustls-platform-verifier")
+        bridgeCrateFolder("rustls-platform-verifier")
+        mavenRepository(
+            bridgeCrateFolder("rustls-platform-verifier-android").resolve("maven"),
+            "org/rustls/rustls-platform-verifier",
+        )
     }
 
 val covenNetwork =
     mavenRepository(
-        providers.gradleProperty("bae.covenNetworkMaven").orNull?.let(::file)
-            ?: bridgeCrateFolder("coven-foundation").resolve("android/maven"),
+        bridgeCrateFolder("coven-foundation").resolve("android/maven"),
         "fm/coven/coven-network",
     )
 

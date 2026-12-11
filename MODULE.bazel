@@ -122,26 +122,17 @@ include("//bazel:crates.MODULE.bazel")
 
 crate = use_extension("@rules_rust//crate_universe:extensions.bzl", "crate")
 
-# The JVM halves of crates that the Android app packages: Maven repositories
-# in the crates' sources, which the Android Gradle build reads
-# (//bae-android:unit_tests, //bae-android:app).
+# coven's Android library, the class that takes the platform's network
+# callbacks (fm.coven:coven-network), as an AAR in the Maven folder of the
+# coven-foundation crate's sources, which the Android app packages
+# (bae-android/BUILD.bazel).
 crate.annotation(
-    additive_build_file_content = """filegroup(name = "android_maven", srcs = glob(["android/maven/**"]), visibility = ["//visibility:public"])""",
+    additive_build_file_content = """filegroup(name = "coven_network_aar", srcs = glob(["android/maven/fm/coven/coven-network/*/*.aar"]), visibility = ["//visibility:public"])""",
     crate = "coven-foundation",
     repositories = ["crates_bridge"],
 )
 
-crate.annotation(
-    additive_build_file_content = """filegroup(name = "android_maven", srcs = glob(["maven/**"]), visibility = ["//visibility:public"])""",
-    crate = "rustls-platform-verifier-android",
-    repositories = ["crates_bridge"],
-)
-
-use_repo(
-    crate,
-    "crates_bridge__coven-foundation-0.1.0",
-    "crates_bridge__rustls-platform-verifier-android-0.2.0",
-)
+use_repo(crate, "crates_bridge__coven-foundation-0.1.0")
 
 # bindgen (libsqlite3-sys's session bindings, ffmpeg-sys-next) loads Xcode's
 # libclang and parses against each platform's SDK or sysroot, with the clang
@@ -316,11 +307,12 @@ git_repository(
 # The formatters' runner, //:format.
 bazel_dep(name = "aspect_rules_lint", version = "2.9.1")
 
-# The JDK that runs ktlint and detekt.
+# The JDK that runs ktlint and detekt, and Java's tools, whose ProGuard the
+# Android SDK's BUILD names (bazel/android/sdk.bzl).
 bazel_dep(name = "rules_java", version = "9.3.0")
 
 java_toolchains = use_extension("@rules_java//java:extensions.bzl", "toolchains")
-use_repo(java_toolchains, "remotejdk17_macos_aarch64")
+use_repo(java_toolchains, "remote_java_tools", "remotejdk17_macos_aarch64")
 
 http_archive = use_repo_rule("@bazel_tools//tools/build_defs/repo:http.bzl", "http_archive")
 http_file = use_repo_rule("@bazel_tools//tools/build_defs/repo:http.bzl", "http_file")
@@ -410,33 +402,216 @@ http_archive(
     url = "https://dl.google.com/android/repository/platform-35_r02.zip",
 )
 
-# ---- The Android app (bazel/android); rules_java's JDK 17 above runs Gradle
-# and the unit tests, the Android build's bae.javaVersion. ----
+# ---- The Android app (bazel/android) ----
+
+# The Android, Kotlin and Maven rules. rules_kotlin's toolchain is Kotlin
+# 2.4.21, the compiler release that rules_kotlin 2.4.21 runs.
+bazel_dep(name = "rules_android", version = "0.8.2")
+bazel_dep(name = "rules_kotlin", version = "2.4.21")
+bazel_dep(name = "rules_jvm_external", version = "7.2")
 
 # The Android SDK packages of bae-android/gradle.properties (bae.compileSdk,
-# bae.buildToolsVersion), from Google's SDK repository.
+# bae.buildToolsVersion), from Google's SDK repository, laid out as an SDK
+# folder with rules_android's SDK targets (bazel/android/sdk.bzl).
 android_sdk = use_repo_rule("//bazel/android:sdk.bzl", "android_sdk")
 
 android_sdk(
     name = "android_sdk",
+    build_tools = "35.0.0",
     packages = [
         "https://dl.google.com/android/repository/platform-35_r02.zip 0988cacad01b38a18a47bac14a0695f246bc76c1b06c0eeb8eb0dc825ab0c8e0 platforms/android-35 android-35",
         "https://dl.google.com/android/repository/build-tools_r35_macosx.zip 530cdbd1ec315e1477624d7ed2f0f2962108d69f36eddba5894cef9ea2cedb48 build-tools/35.0.0 android-15",
-        # AGP downloads platform-tools into an SDK that lacks them.
         "https://dl.google.com/android/repository/platform-tools_r37.0.4-darwin.zip afc79bd65189cd57bbd55ee86cecbf5ceac7df986eb44c089fe20b2797112045 platform-tools platform-tools",
     ],
 )
 
-# The Gradle of bae-android/gradle/wrapper/gradle-wrapper.properties.
-http_archive(
-    name = "gradle_dist",
-    build_file_content = """filegroup(name = "all", srcs = glob(["**"]), visibility = ["//visibility:public"])""",
-    sha256 = "31c55713e40233a8303827ceb42ca48a47267a0ad4bab9177123121e71524c26",
-    strip_prefix = "gradle-8.10.2",
-    url = "https://services.gradle.org/distributions/gradle-8.10.2-bin.zip",
+# rules_android's rules and toolchain read their SDK from @androidsdk, which
+# rules_android's own extension makes from the machine's ANDROID_HOME. This
+# SDK replaces it, and rules_android registers its toolchain.
+android_sdk_repository_extension = use_extension("@rules_android//rules/android_sdk_repository:rule.bzl", "android_sdk_repository_extension")
+
+override_repo(android_sdk_repository_extension, androidsdk = "android_sdk")
+
+# Kotlin for the JVM target of bae.javaVersion, with ABI jars, and the app's
+# own Kotlin standard library (bazel/android/BUILD.bazel).
+register_toolchains("//bazel/android:kotlin_toolchain")
+
+maven = use_extension("@rules_jvm_external//:extensions.bzl", "maven")
+
+# The app's Maven dependencies: those of bae-android's build.gradle.kts files,
+# resolved with the Compose BOM's versions, and each conflict to its highest
+# version, as Gradle resolves it. Gradle also reads the libraries' Gradle module
+# metadata, which coursier doesn't: it raises each AndroidX group to one
+# version, and takes the Android or JVM variant of each multiplatform library.
+# The entries marked below name those versions and variants, as Gradle resolves
+# the full debug build. Pin a change with
+# `REPIN=1 builds bazel run @bae_android_maven//:pin`.
+maven.install(
+    name = "bae_android_maven",
+    aar_import_bzl_label = "@rules_android//rules:rules.bzl",
+    artifacts = [
+        "androidx.activity:activity-compose:1.9.3",
+        "androidx.annotation:annotation:1.9.1",
+        "androidx.browser:browser:1.8.0",
+        "androidx.camera:camera-camera2:1.4.2",
+        "androidx.camera:camera-lifecycle:1.4.2",
+        "androidx.camera:camera-view:1.4.2",
+        "androidx.compose.material3:material3",
+        "androidx.compose.ui:ui",
+        "androidx.compose.ui:ui-test-junit4",
+        "androidx.compose.ui:ui-test-manifest",
+        "androidx.compose.ui:ui-tooling",
+        "androidx.compose.ui:ui-tooling-preview",
+        "androidx.core:core-ktx:1.16.0",
+        "androidx.exifinterface:exifinterface:1.4.2",
+        "androidx.fragment:fragment:1.8.9",
+        "androidx.glance:glance-appwidget:1.1.1",
+        "androidx.glance:glance-material3:1.1.1",
+        # Gradle's alignment of the lifecycle, savedstate and collection
+        # groups to the versions the Compose BOM's libraries ask for, which
+        # raises the 2.8.7 of build.gradle.kts's lifecycle libraries.
+        "androidx.collection:collection-ktx:1.5.0",
+        "androidx.lifecycle:lifecycle-common-java8:2.9.4",
+        "androidx.lifecycle:lifecycle-livedata:2.9.4",
+        "androidx.lifecycle:lifecycle-livedata-core:2.9.4",
+        "androidx.lifecycle:lifecycle-process:2.9.4",
+        "androidx.lifecycle:lifecycle-runtime-compose:2.9.4",
+        "androidx.lifecycle:lifecycle-runtime-ktx:2.9.4",
+        "androidx.lifecycle:lifecycle-service:2.9.4",
+        "androidx.lifecycle:lifecycle-viewmodel:2.9.4",
+        "androidx.lifecycle:lifecycle-viewmodel-compose:2.9.4",
+        "androidx.lifecycle:lifecycle-viewmodel-ktx:2.9.4",
+        "androidx.lifecycle:lifecycle-viewmodel-savedstate:2.9.4",
+        "androidx.savedstate:savedstate:1.3.3",
+        "androidx.savedstate:savedstate-compose:1.3.3",
+        "androidx.savedstate:savedstate-ktx:1.3.3",
+        # The version of kotlinx-serialization-core that savedstate asks for,
+        # to which Gradle aligns the JSON library roborazzi uses.
+        "org.jetbrains.kotlinx:kotlinx-serialization-json-jvm:1.7.3",
+        # The Android and JVM variants that Gradle takes of multiplatform
+        # libraries whose POMs name no variant (maven.override below).
+        "androidx.window:window-core-android:1.5.0",
+        "io.github.takahirom.roborazzi:roborazzi-core-android:1.32.0",
+        "io.github.takahirom.roborazzi:roborazzi-painter-jvm:1.32.0",
+        "org.jetbrains.kotlinx:kotlinx-io-bytestring-jvm:0.3.3",
+        "androidx.media3:media3-session:1.7.1",
+        "com.google.android.gms:play-services-auth-blockstore:16.4.0",
+        "com.google.zxing:core:3.5.3",
+        "io.github.takahirom.roborazzi:roborazzi:1.32.0",
+        "io.github.takahirom.roborazzi:roborazzi-compose:1.32.0",
+        "io.sentry:sentry-android-ndk:8.16.0",
+        "junit:junit:4.13.2",
+        # JNA's jar, which the unit tests load the Mac's bridge through. Its
+        # AAR, for phones, is @jna_aar, since rules_jvm_external names both
+        # with one target.
+        "net.java.dev.jna:jna:5.15.0",
+        # The standard library of rules_kotlin's Kotlin, as the Kotlin Gradle
+        # plugin adds its own.
+        "org.jetbrains.kotlin:kotlin-stdlib:2.4.21",
+        "org.jetbrains.kotlinx:kotlinx-coroutines-android:1.8.0",
+        "org.jetbrains.kotlinx:kotlinx-coroutines-test:1.8.0",
+        "org.robolectric:robolectric:4.15.1",
+        # reorderable's Android variant, whose POM names JetBrains'
+        # multiplatform Compose, which Gradle replaces with AndroidX's
+        # (maven.override below).
+        "sh.calvin.reorderable:reorderable-android:2.4.0",
+    ],
+    # AndroidX libraries ask for exact versions of their siblings, which
+    # coursier's default reconciliation refuses and Gradle raises to the
+    # highest; relaxed reconciliation raises them too.
+    additional_coursier_options = ["--reconciliation", "*:*:relaxed"],
+    boms = ["androidx.compose:compose-bom:2026.06.01"],
+    # The JVM variants that duplicate the Android variants Gradle takes.
+    excluded_artifacts = [
+        "androidx.compose.runtime:runtime-annotation-jvm",
+        "androidx.window:window-core-jvm",
+    ],
+    lock_file = "//bazel/android:maven_install.json",
+    repositories = [
+        "https://dl.google.com/android/maven2",
+        "https://repo1.maven.org/maven2",
+    ],
+    use_starlark_android_rules = True,
 )
 
-# The Android unit test classes, one Bazel test each (//bae-android).
+# The tools that build the app: the Compose compiler plugin of rules_kotlin's
+# Kotlin, and Android's SVG-to-vector converter at the version AGP 8.7.3 is
+# built with (bazel/android/logo). Pin a change with
+# `REPIN=1 builds bazel run @bae_android_build_maven//:pin`.
+maven.install(
+    name = "bae_android_build_maven",
+    artifacts = [
+        "com.android.tools:sdk-common:31.7.3",
+        "org.jetbrains.kotlin:kotlin-compose-compiler-plugin:2.4.21",
+    ],
+    lock_file = "//bazel/android:build_maven_install.json",
+    repositories = [
+        "https://dl.google.com/android/maven2",
+        "https://repo1.maven.org/maven2",
+    ],
+)
+
+# Each multiplatform library that a POM names by its classless root, as the
+# variant that Gradle takes for Android through the libraries' module metadata:
+# JetBrains' Compose, which reorderable names, as AndroidX's, and roborazzi's
+# libraries as their Android or JVM variants.
+[
+    maven.override(
+        name = "bae_android_maven",
+        coordinates = coordinates,
+        target = "@bae_android_maven//:" + target,
+    )
+    for coordinates, target in [
+        ("com.dropbox.differ:differ", "com_dropbox_differ_differ_jvm"),
+        ("io.github.takahirom.roborazzi:roborazzi-core", "io_github_takahirom_roborazzi_roborazzi_core_android"),
+        ("io.github.takahirom.roborazzi:roborazzi-painter", "io_github_takahirom_roborazzi_roborazzi_painter_jvm"),
+        ("org.jetbrains.compose.animation:animation", "androidx_compose_animation_animation"),
+        ("org.jetbrains.compose.foundation:foundation", "androidx_compose_foundation_foundation"),
+        ("org.jetbrains.compose.runtime:runtime", "androidx_compose_runtime_runtime"),
+        ("org.jetbrains.kotlinx:kotlinx-io-bytestring", "org_jetbrains_kotlinx_kotlinx_io_bytestring_jvm"),
+        ("org.jetbrains.kotlinx:kotlinx-io-core", "org_jetbrains_kotlinx_kotlinx_io_core_jvm"),
+    ]
+]
+
+use_repo(maven, "bae_android_build_maven", "bae_android_maven")
+
+# The JVM half of the bridge's TLS verifier: the AAR in the git checkout of
+# the rustls-platform-verifier-android crate that the bridge's Cargo.lock
+# pins. crate_universe keeps only the crate's src folder.
+crate_git_file = use_repo_rule("//bazel/android:crate_git_file.bzl", "crate_git_file")
+
+crate_git_file(
+    name = "rustls_platform_verifier_aar",
+    cargo_lock = "//bazel/bridge-crates:Cargo.lock",
+    crate = "rustls-platform-verifier-android",
+    path = "android-release-support/maven/org/rustls/rustls-platform-verifier/0.2.0/rustls-platform-verifier-0.2.0.aar",
+)
+
+# JNA for Android phones, which the bridge's bindings call the bridge through.
+http_file(
+    name = "jna_aar",
+    downloaded_file_path = "jna-5.15.0.aar",
+    sha256 = "3ca530b982fa7a31f060fc532c986a92beade90ce605c8df20a18a8b9ce85f8b",
+    url = "https://repo1.maven.org/maven2/net/java/dev/jna/jna/5.15.0/jna-5.15.0.aar",
+)
+
+# Robolectric's Android runtimes, for SDK 32 and 34, which tests name in
+# @Config, and 35, the targetSdk, for every other test (bazel/android/robolectric).
+[
+    http_file(
+        name = "robolectric_android_all_" + sdk,
+        downloaded_file_path = "android-all-instrumented-%s.jar" % version,
+        sha256 = sha256,
+        url = "https://repo1.maven.org/maven2/org/robolectric/android-all-instrumented/{v}/android-all-instrumented-{v}.jar".format(v = version),
+    )
+    for sdk, version, sha256 in [
+        ("32", "12.1-robolectric-8229987-i7", "4bcf8fde62de31d0c6d6b98bd667abc9da526d46848d31284b5238ca6192c3ca"),
+        ("34", "14-robolectric-10818077-i7", "3fdac2d463f431c6b8d83b9d0ca739e795de75fffedee648c6761bd4bd864701"),
+        ("35", "15-robolectric-12650502-i7", "33c2d7cc4186d4605269d5d411fa1818972c5b30a9f70bfbbd3d430b076af52f"),
+    ]
+]
+
+# The Android unit test classes, one Bazel test each (bazel/android/test_classes.bzl).
 android_test_classes = use_repo_rule("//bazel/android:test_classes.bzl", "android_test_classes")
 
 android_test_classes(name = "bae_android_test_classes")

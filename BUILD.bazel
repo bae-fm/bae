@@ -1,6 +1,7 @@
 # Bazel spike: the workspace files that build steps read.
 
 load("@aspect_rules_lint//format:defs.bzl", "format_multirun")
+load("@rules_java//java:java_library.bzl", "java_library")
 load("@rules_shell//shell:sh_binary.bzl", "sh_binary")
 load("//bazel:check_srcs.bzl", "check_srcs")
 
@@ -22,15 +23,21 @@ exports_files([
     "design/system/tokens.json",
 ])
 
-# What the Android Gradle build reads outside bae-android: the logo drawables'
-# sources and the board artwork that the unit tests read as resources.
-filegroup(
-    name = "android_design_inputs",
-    srcs = [
-        "design/system/assets/Logos/bae-word.svg",
-        "icon-source.svg",
-    ] + glob(["design/system/assets/Artwork/**"]),
-    visibility = ["//bae-android:__pkg__"],
+# The design's logo pieces, which the Android app draws as vector drawables
+# (//bazel/android:logo_drawables).
+exports_files([
+    "design/system/assets/Logos/bae-word.svg",
+    "icon-source.svg",
+])
+
+# The board artwork that the Android unit tests read from their classpath, by
+# file name.
+java_library(
+    name = "android_test_artwork",
+    testonly = True,
+    resource_strip_prefix = "design/system/assets/Artwork",
+    resources = glob(["design/system/assets/Artwork/**"]),
+    visibility = ["//bae-android:__subpackages__"],
 )
 
 # The lists of the screen fields that apps read (scripts/check-screen-fields.py).

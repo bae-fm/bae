@@ -1,5 +1,5 @@
 {
-  "checksum": "342afb2309fd8a7b5f64d76f402b569fdf176962ddb42098601147b31c13ca71",
+  "checksum": "a917fe235c2e0ec573207373863cd5b1e25decd8c64dd761fa9f4083493df4ff",
   "conditions": {
     "aarch64-apple-darwin": [
       "aarch64-apple-darwin"
@@ -15530,7 +15530,7 @@
       "version": "0.1.0"
     },
     "coven-foundation 0.1.0": {
-      "additive_build_file_content": "filegroup(name = \"android_maven\", srcs = glob([\"android/maven/**\"]), visibility = [\"//visibility:public\"])",
+      "additive_build_file_content": "filegroup(name = \"coven_network_aar\", srcs = glob([\"android/maven/fm/coven/coven-network/*/*.aar\"]), visibility = [\"//visibility:public\"])",
       "common_attrs": {
         "crate_features": {
           "common": [],
@@ -31136,7 +31136,6 @@
       "version": "0.7.1"
     },
     "rustls-platform-verifier-android 0.2.0": {
-      "additive_build_file_content": "filegroup(name = \"android_maven\", srcs = glob([\"maven/**\"]), visibility = [\"//visibility:public\"])",
       "common_attrs": {
         "edition": "2021"
       },

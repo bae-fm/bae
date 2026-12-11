@@ -1,14 +1,36 @@
-# bae's Android build: Gradle inside Bazel actions (gradle.bzl), and the unit
-# tests run by class from the bundles those actions write (unit_test.bzl).
+# bae's Android build with Bazel's Android and Kotlin rules: the Kotlin
+# toolchain, the Compose compiler plugin, and the generated inputs of the app
+# (bae-android/BUILD.bazel).
 
-load(":generated.bzl", "generated_folder")
+load("@rules_kotlin//kotlin:core.bzl", "define_kt_toolchain", "kt_compiler_plugin")
+load("@rules_kotlin//kotlin:jvm.bzl", "kt_jvm_binary")
+load(":generated.bzl", "generated_outputs")
 load(":jni_libs.bzl", "android_jni_libs")
+load(":robolectric.bzl", "robolectric_runtimes")
 load("//bazel:check_srcs.bzl", "check_srcs")
 
-exports_files([
-    "gradle_action.sh",
-    "unit-test-bundle.init.gradle.kts",
-])
+# Kotlin for bae.javaVersion's JVM (bae-android/gradle.properties). A library's
+# dependents compile against its ABI jar, which an edit to a function's body
+# leaves unchanged, so only the edited library compiles again. The standard
+# library is the one the app's Maven dependencies resolve, so the APK carries
+# one copy.
+define_kt_toolchain(
+    name = "kotlin_toolchain",
+    experimental_use_abi_jars = True,
+    jvm_runtime = ["@bae_android_maven//:org_jetbrains_kotlin_kotlin_stdlib"],
+    jvm_stdlibs = ["@bae_android_maven//:org_jetbrains_kotlin_kotlin_stdlib"],
+    jvm_target = "17",
+)
+
+# The Compose compiler plugin of the toolchain's Kotlin, which every library of
+# composables names in its plugins.
+kt_compiler_plugin(
+    name = "compose_compiler_plugin",
+    id = "androidx.compose.compiler.plugins.kotlin",
+    target_embedded_compiler = True,
+    visibility = ["//bae-android:__subpackages__"],
+    deps = ["@bae_android_build_maven//:org_jetbrains_kotlin_kotlin_compose_compiler_plugin"],
+)
 
 # The bridge built for this Mac as the phones' build
 # (bae-bridge/build-android-host.sh), which the tests over the real core load,
@@ -20,7 +42,7 @@ filegroup(
         "@bae_ffmpeg//:dylibs",
         "@bae_libvips//:dylibs",
     ],
-    visibility = ["//bae-android:__pkg__"],
+    visibility = ["//bae-android:__subpackages__"],
 )
 
 # The arm64 phones' jniLibs, which the APK packages.
@@ -32,12 +54,35 @@ android_jni_libs(
         "@ffmpeg_android_aarch64//:all",
         "@libvips_android_aarch64//:all",
     ],
-    visibility = ["//bae-android:__pkg__"],
+    visibility = ["//bae-android:__subpackages__"],
+)
+
+# The arm64 jniLibs as an AAR of native libraries only, which the APK packages
+# as it packages the native libraries of its Maven AARs.
+genrule(
+    name = "jni_libs_arm64_aar",
+    srcs = [":jni_libs_arm64"],
+    outs = ["jni_libs_arm64.aar"],
+    cmd = """
+set -euo pipefail
+work=$$(mktemp -d)
+printf '<manifest xmlns:android="http://schemas.android.com/apk/res/android" package="fm.bae.jnilibs"/>\n' > "$$work/AndroidManifest.xml"
+printf 'Manifest-Version: 1.0\n' > "$$work/MANIFEST.MF"
+$(execpath @bazel_tools//tools/zip:zipper) c "$$work/classes.jar" "META-INF/MANIFEST.MF=$$work/MANIFEST.MF"
+entries=("AndroidManifest.xml=$$work/AndroidManifest.xml" "classes.jar=$$work/classes.jar")
+for lib in $(execpath :jni_libs_arm64)/*.so; do
+    entries+=("jni/arm64-v8a/$$(basename "$$lib")=$$lib")
+done
+$(execpath @bazel_tools//tools/zip:zipper) c $@ "$${entries[@]}"
+""",
+    tools = ["@bazel_tools//tools/zip:zipper"],
+    visibility = ["//bae-android:__subpackages__"],
 )
 
 # The app's theme, from the design's theme and tokens (theme-gen, as
-# bae-bridge/build-android.sh runs it).
-generated_folder(
+# bae-bridge/build-android.sh runs it): its palette in Kotlin and its colors and
+# opacities as Android resources.
+generated_outputs(
     name = "theme",
     srcs = [
         "//:design/system/tokens.json",
@@ -54,14 +99,15 @@ generated_folder(
         "--out-dir",
         "{out}",
     ],
-    folder = "theme",
+    files = {"ThemePalette.kt": "kotlin/fm/bae/app/ui/appearance/ThemePalette.kt"},
+    folders = {"theme_res": "res"},
     tool = "//bae-theme:theme-gen",
-    visibility = ["//bae-android:__pkg__"],
+    visibility = ["//bae-android:__subpackages__"],
 )
 
 # The core strings of each locale, values*/core_strings.xml, from the
 # localization catalog (loc-gen, as bae-bridge/build-android.sh runs it).
-generated_folder(
+generated_outputs(
     name = "core_strings",
     srcs = ["//bae-bridge:loc/catalog.toml"],
     arguments = [
@@ -73,9 +119,47 @@ generated_folder(
         "--out-dir",
         "{out}",
     ],
-    folder = "core_strings",
+    folders = {"core_strings_res": "."},
     tool = "//bae-loc:loc-gen",
-    visibility = ["//bae-android:__pkg__"],
+    visibility = ["//bae-android:__subpackages__"],
+)
+
+# Android's SVG-to-vector converter, which draws the logo's pieces as vector
+# drawables (logo/LogoDrawables.kt).
+kt_jvm_binary(
+    name = "logo_drawables_tool",
+    srcs = ["logo/LogoDrawables.kt"],
+    main_class = "fm.bae.build.logo.LogoDrawablesKt",
+    deps = ["@bae_android_build_maven//:com_android_tools_sdk_common"],
+)
+
+# The sheep and the word as vector drawables, still and floating.
+generated_outputs(
+    name = "logo_drawables",
+    srcs = [
+        "//:design/system/assets/Logos/bae-word.svg",
+        "//:icon-source.svg",
+    ],
+    arguments = [
+        "$(execpath //:icon-source.svg)",
+        "$(execpath //:design/system/assets/Logos/bae-word.svg)",
+        "{out}",
+    ],
+    folders = {"logo_res": "."},
+    tool = ":logo_drawables_tool",
+    visibility = ["//bae-android:__subpackages__"],
+)
+
+# Robolectric's Android runtimes (MODULE.bazel), which every unit test reads
+# offline.
+robolectric_runtimes(
+    name = "robolectric_runtimes",
+    runtimes = {
+        "@robolectric_android_all_32//file": "org.robolectric:android-all-instrumented:12.1-robolectric-8229987-i7",
+        "@robolectric_android_all_34//file": "org.robolectric:android-all-instrumented:14-robolectric-10818077-i7",
+        "@robolectric_android_all_35//file": "org.robolectric:android-all-instrumented:15-robolectric-12650502-i7",
+    },
+    visibility = ["//bae-android:__subpackages__"],
 )
 
 # The package's files, by kind, that bae's checks read (bazel/check_srcs.bzl).

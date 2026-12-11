@@ -6,7 +6,7 @@ Each app's build runs this over its own code, with the fields of its own bridge
 
     check-screen-fields.py mac|ios --fields <json> --tree <Xcode build tree>
         --bindings-module BaeBridge --sources <folder>...
-    check-screen-fields.py android --fields <json> --classes <folder>...
+    check-screen-fields.py android --fields <json> --classes <folder or jar>...
 
 and the commit hook runs
 
@@ -39,6 +39,7 @@ import struct
 import subprocess
 import sys
 import tomllib
+import zipfile
 from pathlib import Path
 
 sys.dont_write_bytecode = True
@@ -303,18 +304,26 @@ def kotlin_reads(fields: list[dict], classes: list[Path]) -> set[str]:
         by_member[(owner, f"component{field['position'] + 1}")] = field["id"]
 
     read = set()
-    for folder in classes:
-        files = sorted(folder.rglob("*.class"))
-        if not files:
-            raise SystemExit(f"{folder}: no compiled classes. Compile the app first.")
-        for file in files:
-            for owner, member in referenced_members(file.read_bytes()):
+    for path in classes:
+        compiled = compiled_classes(path)
+        if not compiled:
+            raise SystemExit(f"{path}: no compiled classes. Compile the app first.")
+        for data in compiled:
+            for owner, member in referenced_members(data):
                 # Kotlin appends a hash to the name of a getter of an unsigned
                 # number.
                 found = by_member.get((owner, member.partition("-")[0]))
                 if found:
                     read.add(found)
     return read
+
+
+def compiled_classes(path: Path) -> list[bytes]:
+    """The class files of a folder of classes, or of a jar such as Bazel's."""
+    if path.is_dir():
+        return [file.read_bytes() for file in sorted(path.rglob("*.class"))]
+    with zipfile.ZipFile(path) as jar:
+        return [jar.read(name) for name in sorted(jar.namelist()) if name.endswith(".class")]
 
 
 def upper_first(name: str) -> str:

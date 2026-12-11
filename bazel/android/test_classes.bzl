@@ -4,9 +4,9 @@ A test file is a Kotlin file of a module's test source sets (src/test and
 the full edition's src/testFull) that holds JUnit's @Test. The repository's
 classes.bzl lists each module's test files, as (the file's name, its path in
 the module, the qualified names of its classes that declare a test, joined
-with spaces), and BUILD files make one test target of each, named as the file
-is, as bae-android/test-class.sh finds a test. A component's capture file is
-named as the component and declares its class under another name.
+with spaces), and each module's BUILD file makes one test target of each,
+named as the file is (unit_test.bzl). A component's capture file is named as
+the component and declares its class under another name.
 """
 
 _MODULES = ["app", "fastvalues", "screensubscription"]
@@ -42,7 +42,7 @@ def _declared_test_classes(text):
     return found
 
 def _android_test_classes_impl(rctx):
-    android = rctx.path(Label("//bae-android:settings.gradle.kts")).dirname
+    android = rctx.path(Label("//bae-android:BUILD.bazel")).dirname
     classes = {}
     modules = {}
     for module in _MODULES:

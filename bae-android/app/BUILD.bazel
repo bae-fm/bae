@@ -1,0 +1,295 @@
+# The Android app: its code and resources, the full edition's debug APK, and
+# its unit tests, one Bazel test per class.
+
+load("@bae_android_test_classes//:classes.bzl", "ANDROID_TEST_CLASSES")
+load("@rules_android//rules:rules.bzl", "aar_import", "android_binary", "android_library")
+load("@rules_kotlin//kotlin:android.bzl", "kt_android_library")
+load("@rules_shell//shell:sh_binary.bzl", "sh_binary")
+load("//bazel:check_srcs.bzl", "check_srcs")
+load("//bazel:shots.bzl", "shots_properties", "shots_tags")
+load("//bazel/android:unit_test.bzl", "android_unit_tests")
+
+# The manifest's placeholders and versions, as build.gradle.kts sets them for
+# the full edition's local builds.
+MANIFEST_VALUES = {
+    "appLabel": "bae",
+    "applicationId": "fm.bae.app",
+    "minSdkVersion": "26",
+    "targetSdkVersion": "35",
+    "versionCode": "1",
+    "versionName": "0.0-dev",
+}
+
+# The app's network security config, which overrides the one of the verifier's
+# AAR. Only an android_binary's own resources override its libraries', so the
+# APK names it.
+NETWORK_SECURITY_CONFIG = "src/main/res/xml/network_security_config.xml"
+
+# The full edition's debug BuildConfig, with the dev markers build.gradle.kts
+# writes when CI sets none of its variables.
+genrule(
+    name = "build_config",
+    outs = ["generated/fm/bae/app/BuildConfig.java"],
+    cmd = """cat > $@ <<'EOF'
+package fm.bae.app;
+
+public final class BuildConfig {
+  public static final boolean DEBUG = true;
+  public static final String VERSION_NAME = "%s";
+  public static final String BAE_GIT_COMMIT = "dev";
+  public static final String BAE_ENVIRONMENT = null;
+  public static final String BAE_DATADOG_SITE = null;
+  public static final String BAE_DATADOG_CLIENT_TOKEN = null;
+  public static final String BAE_SENTRY_DSN = null;
+  public static final String BAE_EDITION = "bae";
+}
+EOF""" % MANIFEST_VALUES["versionName"],
+)
+
+# The applicationId that res/xml/shortcuts.xml targets, as a string resource,
+# since res/xml can't read the manifest's placeholder.
+genrule(
+    name = "shortcut_target_package",
+    outs = ["generated/res/values/shortcut_target_package.xml"],
+    cmd = """cat > $@ <<'EOF'
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="shortcut_target_package" translatable="false">fm.bae.app</string>
+</resources>
+EOF""",
+)
+
+# The full edition's manifest, with the OAuth redirect scheme of the
+# gitignored src/full/assets/oauth-creds.json, or an inert placeholder when
+# no credentials are configured.
+genrule(
+    name = "full_manifest",
+    srcs = ["src/full/AndroidManifest.xml"] + glob(
+        ["src/full/assets/oauth-creds.json"],
+        allow_empty = True,
+    ),
+    outs = ["generated/full/AndroidManifest.xml"],
+    cmd = """
+scheme=fm.bae.oauth.unconfigured
+for f in $(SRCS); do
+    case "$$f" in
+    *oauth-creds.json)
+        found=$$(sed -nE 's/.*"redirect_uri"[[:space:]]*:[[:space:]]*"([^:"[:space:]]+):.*/\\1/p' "$$f" | head -1)
+        if [ -n "$$found" ]; then scheme=$$found; fi
+        ;;
+    esac
+done
+sed "s/\\$${oauthRedirectScheme}/$$scheme/" $(location src/full/AndroidManifest.xml) > $@
+""",
+)
+
+android_library(
+    name = "full_edition",
+    assets = glob(["src/full/assets/**"], allow_empty = True),
+    assets_dir = "src/full/assets",
+    custom_package = "fm.bae.app",
+    exports_manifest = 1,
+    manifest = ":full_manifest",
+)
+
+# coven's Android library and the bridge's TLS verifier: the JVM halves of
+# crates that the bridge links.
+aar_import(
+    name = "coven_network",
+    aar = "@crates_bridge__coven-foundation-0.1.0//:coven_network_aar",
+)
+
+aar_import(
+    name = "rustls_platform_verifier",
+    aar = "@rustls_platform_verifier_aar//:rustls-platform-verifier-0.2.0.aar",
+    deps = ["@bae_android_maven//:org_jetbrains_kotlin_kotlin_stdlib"],
+)
+
+# The bridge and the FFmpeg and libvips libraries it loads, for arm64 phones.
+aar_import(
+    name = "jni_libs_arm64",
+    aar = "//bazel/android:jni_libs_arm64_aar",
+)
+
+# The app's manifest with the minSdkVersion that build.gradle.kts sets.
+# Without it, rules_android links a library's resources at minSdkVersion 24,
+# and the launcher icon's adaptive-icon needs 26.
+genrule(
+    name = "lib_manifest",
+    srcs = ["src/main/AndroidManifest.xml"],
+    outs = ["generated/lib/AndroidManifest.xml"],
+    cmd = """sed '/<manifest /a\\
+    <uses-sdk android:minSdkVersion="%s" />
+' $< > $@
+grep -q 'android:minSdkVersion' $@""" % MANIFEST_VALUES["minSdkVersion"],
+)
+
+filegroup(
+    name = "theme_palette",
+    srcs = ["//bazel/android:theme"],
+    output_group = "ThemePalette_kt",
+)
+
+filegroup(
+    name = "theme_res",
+    srcs = ["//bazel/android:theme"],
+    output_group = "theme_res",
+)
+
+kt_android_library(
+    name = "app_lib",
+    srcs = glob([
+        "src/main/java/**/*.kt",
+        "src/full/java/**/*.kt",
+        "src/debug/java/**/*.kt",
+    ]) + [
+        ":build_config",
+        ":theme_palette",
+    ],
+    custom_package = "fm.bae.app",
+    # The app's manifest, which the APK and the unit tests merge.
+    exports_manifest = 1,
+    manifest = ":lib_manifest",
+    plugins = ["//bazel/android:compose_compiler_plugin"],
+    resource_files = glob(
+        ["src/main/res/**"],
+        exclude = [NETWORK_SECURITY_CONFIG],
+    ) + [
+        ":shortcut_target_package",
+        ":theme_res",
+        "//bazel/android:core_strings",
+        "//bazel/android:logo_drawables",
+    ],
+    visibility = ["//bae-android:__pkg__"],
+    deps = [
+        ":coven_network",
+        ":full_edition",
+        ":rustls_platform_verifier",
+        "//bae-android/bridge",
+        "//bae-android/fastvalues",
+        "//bae-android/screensubscription",
+        "@bae_android_maven//:androidx_activity_activity_compose",
+        "@bae_android_maven//:androidx_browser_browser",
+        "@bae_android_maven//:androidx_camera_camera_camera2",
+        "@bae_android_maven//:androidx_camera_camera_lifecycle",
+        "@bae_android_maven//:androidx_camera_camera_view",
+        "@bae_android_maven//:androidx_compose_material3_material3",
+        "@bae_android_maven//:androidx_compose_ui_ui",
+        "@bae_android_maven//:androidx_compose_ui_ui_tooling",
+        "@bae_android_maven//:androidx_compose_ui_ui_tooling_preview",
+        "@bae_android_maven//:androidx_compose_ui_ui_test_manifest",
+        "@bae_android_maven//:androidx_core_core_ktx",
+        "@bae_android_maven//:androidx_exifinterface_exifinterface",
+        "@bae_android_maven//:androidx_fragment_fragment",
+        "@bae_android_maven//:androidx_glance_glance_appwidget",
+        "@bae_android_maven//:androidx_glance_glance_material3",
+        "@bae_android_maven//:androidx_lifecycle_lifecycle_process",
+        "@bae_android_maven//:androidx_lifecycle_lifecycle_runtime_compose",
+        "@bae_android_maven//:androidx_lifecycle_lifecycle_runtime_ktx",
+        "@bae_android_maven//:androidx_lifecycle_lifecycle_viewmodel_compose",
+        "@bae_android_maven//:androidx_media3_media3_session",
+        "@bae_android_maven//:com_google_android_gms_play_services_auth_blockstore",
+        "@bae_android_maven//:com_google_zxing_core",
+        "@bae_android_maven//:io_sentry_sentry_android_ndk",
+        "@bae_android_maven//:sh_calvin_reorderable_reorderable_android",
+    ],
+)
+
+# The APK's own manifest, which names only the package: the manifests of
+# app_lib and the libraries merge into it.
+genrule(
+    name = "binary_manifest",
+    outs = ["generated/binary/AndroidManifest.xml"],
+    cmd = """cat > $@ <<'EOF'
+<?xml version="1.0" encoding="utf-8"?>
+<manifest xmlns:android="http://schemas.android.com/apk/res/android" package="fm.bae.app" />
+EOF""",
+)
+
+# The full debug APK for arm64 phones, signed with this Mac's debug key
+# (bazel/android/debug_keystore.bzl).
+android_binary(
+    name = "app",
+    custom_package = "fm.bae.app",
+    debug_key = "@android_debug_keystore//:debug.keystore",
+    manifest = ":binary_manifest",
+    manifest_values = MANIFEST_VALUES,
+    resource_files = [NETWORK_SECURITY_CONFIG],
+    deps = [
+        ":app_lib",
+        ":jni_libs_arm64",
+    ],
+)
+
+# Builds the APK and installs it on the connected phone (install.sh).
+sh_binary(
+    name = "install",
+    srcs = ["install.sh"],
+    args = [
+        "$(rootpath @android_sdk//:adb)",
+        "$(rootpath :app.apk)",
+    ],
+    data = [
+        ":app.apk",
+        "@android_sdk//:adb",
+    ],
+)
+
+# The tests in the core folder drive the app over the real core and load the
+# host bridge. RobolectricRunnerGuardTest reads the module's test sources. The
+# shots test runs every class of the shots package, which draw each board's
+# real composable with the shots harness and write its shots into the test's
+# outputs; `builds shots take` runs it, passing the BUILDS_SHOTS_* variables
+# with --test_env.
+APP_TEST_CLASSES = ANDROID_TEST_CLASSES["app"]
+
+android_unit_tests(
+    name = "unit_tests",
+    srcs = glob([
+        "src/test/java/**/*.kt",
+        "src/testFull/java/**/*.kt",
+    ]) + ["@shots_harness//:android"],
+    class_attrs = {
+        test_class: {"native_libs": ["//bazel/android:host_bridge"]}
+        for test_class, path, _ in APP_TEST_CLASSES
+        if path.startswith("src/test/java/fm/bae/app/core/")
+    } | {
+        "RobolectricRunnerGuardTest": {
+            "data": glob(["src/test*/**/*.kt"]),
+            "jvm_flags": ["-Dbae.testSources=bae-android/app/src"],
+        },
+    },
+    custom_package = "fm.bae.app",
+    manifest_values = MANIFEST_VALUES,
+    module = ":app_lib",
+    plugins = ["//bazel/android:compose_compiler_plugin"],
+    resources = glob(["src/test/resources/**"]),
+    suites = {
+        "shots": {
+            "classes": [
+                qualified_name
+                for _, _, qualified_names in APP_TEST_CLASSES
+                for qualified_name in qualified_names.split(" ")
+                if qualified_name.startswith("fm.bae.app.shots.")
+            ],
+            "exec_properties": shots_properties({}),
+            "size": "large",
+            "tags": shots_tags("android"),
+        },
+    },
+    test_classes = APP_TEST_CLASSES,
+    deps = [
+        "//:android_test_artwork",
+        "@bae_android_maven//:androidx_compose_ui_ui_test_junit4",
+        "@bae_android_maven//:io_github_takahirom_roborazzi_roborazzi",
+        "@bae_android_maven//:io_github_takahirom_roborazzi_roborazzi_compose",
+        "@bae_android_maven//:io_github_takahirom_roborazzi_roborazzi_core_android",
+        "@bae_android_maven//:junit_junit",
+        "@bae_android_maven//:net_java_dev_jna_jna",
+        "@bae_android_maven//:org_jetbrains_kotlinx_kotlinx_coroutines_test",
+        "@bae_android_maven//:org_robolectric_robolectric",
+    ],
+)
+
+# The package's files, by kind, that bae's checks read (bazel/check_srcs.bzl).
+check_srcs()

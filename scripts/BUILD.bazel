@@ -470,8 +470,8 @@ sh_test(
     data = [
         "loc-orphans-allowlist.txt",
         ":loc_orphans_checker",
-        "//bae-android:check_srcs_kt",
-        "//bae-android:check_srcs_xml",
+        "//bae-android/app:check_srcs_kt",
+        "//bae-android/app:check_srcs_xml",
     ],
     tags = ["check"],
 )
@@ -498,7 +498,7 @@ checker_program(
         tags = ["check"],
     )
     for catalog, strings in [
-        ("android", "//bae-android:check_srcs_xml"),
+        ("android", "//bae-android/app:check_srcs_xml"),
         ("macos", "//bae-macos/bae:check_srcs_xcstrings"),
     ]
 ]
@@ -511,7 +511,7 @@ sh_test(
     args = ["$(rootpath :loc_words_checker)"],
     data = [
         ":loc_words_checker",
-        "//bae-android:check_srcs_xml",
+        "//bae-android/app:check_srcs_xml",
         "//bae-bridge:check_srcs_toml",
         "//bae-macos/bae:check_srcs_xcstrings",
         "//bae-macos/bae:menu_swift",

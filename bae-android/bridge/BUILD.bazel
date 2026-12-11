@@ -1,0 +1,32 @@
+# The full edition's generated uniffi bindings, apart from the app so that the
+# fast-values module can compile against them.
+
+load("@rules_android//rules:rules.bzl", "aar_import")
+load("@rules_kotlin//kotlin:android.bzl", "kt_android_library")
+load("//bazel:check_srcs.bzl", "check_srcs")
+
+# JNA for phones. Its desktop classes name AWT, which Android lacks and the
+# bindings never reach, so the check that each class it names exists is off.
+aar_import(
+    name = "jna",
+    aar = "@jna_aar//file",
+    tags = ["incomplete-deps-this-may-cause-runtime-errors"],
+)
+
+kt_android_library(
+    name = "bridge",
+    srcs = ["//bazel/bridge:kotlin_bindings"],
+    custom_package = "fm.bae.bridge",
+    visibility = ["//bae-android:__subpackages__"],
+    exports = [
+        ":jna",
+        "@bae_android_maven//:org_jetbrains_kotlinx_kotlinx_coroutines_android",
+    ],
+    deps = [
+        ":jna",
+        "@bae_android_maven//:org_jetbrains_kotlinx_kotlinx_coroutines_android",
+    ],
+)
+
+# The package's files, by kind, that bae's checks read (bazel/check_srcs.bzl).
+check_srcs()

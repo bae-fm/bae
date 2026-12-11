@@ -1,0 +1,38 @@
+# The one place the app reads the bridge's FastValueStream: its own module, so
+# what it keeps `internal` the compiler keeps from the app.
+
+load("@bae_android_test_classes//:classes.bzl", "ANDROID_TEST_CLASSES")
+load("@rules_kotlin//kotlin:android.bzl", "kt_android_library")
+load("//bazel:check_srcs.bzl", "check_srcs")
+load("//bazel/android:unit_test.bzl", "android_unit_tests")
+
+kt_android_library(
+    name = "fastvalues",
+    srcs = glob(["src/main/java/**/*.kt"]),
+    custom_package = "fm.bae.fastvalues",
+    visibility = ["//bae-android:__subpackages__"],
+    exports = ["//bae-android/bridge"],
+    deps = [
+        "//bae-android/bridge",
+        # A fed stream's key changes are pulled like every other screen value.
+        "//bae-android/screensubscription",
+        "@bae_android_maven//:androidx_annotation_annotation",
+    ],
+)
+
+android_unit_tests(
+    name = "unit_tests",
+    srcs = glob(["src/test/java/**/*.kt"]),
+    custom_package = "fm.bae.fastvalues",
+    test_classes = ANDROID_TEST_CLASSES["fastvalues"],
+    module = ":fastvalues",
+    deps = [
+        "//bae-android/screensubscription",
+        "@bae_android_maven//:junit_junit",
+        "@bae_android_maven//:org_jetbrains_kotlinx_kotlinx_coroutines_test",
+        "@bae_android_maven//:org_robolectric_robolectric",
+    ],
+)
+
+# The package's files, by kind, that bae's checks read (bazel/check_srcs.bzl).
+check_srcs()

@@ -1,60 +1,119 @@
-"""One Android unit test class, run from its module's unit-test bundle.
+"""A module's unit tests: one compile and Robolectric runner, one Bazel test per file.
 
-The bundle (unit-test-bundle.init.gradle.kts) holds the test JVM's classpath
-and arguments as Gradle's testFullDebugUnitTest builds them. The test runs
-the class with JUnit in the module's folder, where Gradle runs it, with the
-module's sources beside it, as tests that read their own sources expect.
+One kt_android_local_test compiles the module's test sources, merges the
+manifests and resources the tests read for Robolectric, and assembles the
+test classpath. Each test file is an android_class_test over it
+(robolectric.bzl), named as the file, so NativeLink caches and runs each file
+on its own. A test that runs several classes, such as a file that declares
+more than one or the shots test, runs a JUnit suite of them that the runner
+compiles with the tests.
 """
 
-def _android_unit_test_impl(ctx):
-    java = [f for f in ctx.files._jdk if f.path.endswith("/bin/java")][0]
-    lines = [
-        "#!/bin/bash",
-        "set -euo pipefail",
-        'cd "$TEST_SRCDIR/_main/bae-android/%s"' % ctx.attr.module,
-    ]
-    jvm = ['-Djava.io.tmpdir="$TEST_TMPDIR"']
-    if ctx.files.native_libs:
-        folders = {}
-        for f in ctx.files.native_libs:
-            folders['"$TEST_SRCDIR/_main/%s"' % f.short_path.rsplit("/", 1)[0]] = True
-        path = ":".join(folders.keys())
+load("@rules_kotlin//kotlin:android.bzl", "kt_android_local_test")
+load(":robolectric.bzl", "android_class_test")
 
-        # The bindings load the host bridge through JNA by the library's name;
-        # it finds FFmpeg's and libvips's dylibs by @rpath, which it names no
-        # folder for.
-        jvm.append("-Djna.library.path=%s" % path)
-        lines.append("export DYLD_FALLBACK_LIBRARY_PATH=%s" % path)
-    lines.append('exec "$TEST_SRCDIR/_main/%s" @%s/%s/java.args %s org.junit.runner.JUnitCore %s' % (
-        java.short_path,
-        ctx.attr.bundle_from_module,
-        ctx.attr.module,
-        " ".join(jvm),
-        ctx.attr.test_class,
+_SUITE_PACKAGE = "bazel.suites"
+
+def _junit_suite_impl(ctx):
+    source = ctx.actions.declare_file("%s/%s.java" % (ctx.label.name, ctx.attr.class_name))
+    ctx.actions.write(source, """package {package};
+
+@org.junit.runner.RunWith(org.junit.runners.Suite.class)
+@org.junit.runners.Suite.SuiteClasses({{
+{classes}
+}})
+public final class {name} {{}}
+""".format(
+        package = _SUITE_PACKAGE,
+        classes = ",\n".join(["    %s.class" % c for c in ctx.attr.classes]),
+        name = ctx.attr.class_name,
     ))
-    script = ctx.actions.declare_file(ctx.label.name + ".sh")
-    ctx.actions.write(script, "\n".join(lines) + "\n", is_executable = True)
-    runfiles = ctx.runfiles(
-        files = ctx.files.bundle + ctx.files.module_srcs + ctx.files.native_libs + ctx.files._jdk,
-    )
-    return [DefaultInfo(executable = script, runfiles = runfiles)]
+    return [DefaultInfo(files = depset([source]))]
 
-android_unit_test = rule(
-    implementation = _android_unit_test_impl,
-    test = True,
+_junit_suite = rule(
+    implementation = _junit_suite_impl,
     attrs = {
-        "test_class": attr.string(mandatory = True),
-        "module": attr.string(mandatory = True),
-        "bundle": attr.label(mandatory = True, doc = "The module's unit-test bundle."),
-        "bundle_from_module": attr.string(
-            mandatory = True,
-            doc = "The bundles' folder, from the module's folder.",
-        ),
-        "module_srcs": attr.label_list(allow_files = True),
-        "native_libs": attr.label_list(
-            allow_files = True,
-            doc = "The host bridge and the dylibs it loads, for the tests over the real core.",
-        ),
-        "_jdk": attr.label(default = "@remotejdk17_macos_aarch64//:jdk"),
+        "class_name": attr.string(mandatory = True),
+        "classes": attr.string_list(mandatory = True),
     },
 )
+
+def android_unit_tests(
+        name,
+        srcs,
+        module,
+        deps,
+        test_classes,
+        custom_package,
+        resources = [],
+        plugins = [],
+        manifest_values = {},
+        class_attrs = {},
+        suites = {}):
+    """Declares a module's test runner and one test per test file.
+
+    Args:
+      name: The runner's name.
+      srcs: The module's test sources.
+      module: The module's library, whose internal declarations the tests
+        see, as Gradle compiles a module's unit tests.
+      deps: The test libraries the tests compile against.
+      test_classes: (name, path, qualified names joined with spaces) of each
+        test file (test_classes.bzl).
+      custom_package: The Java package of the tests' R class.
+      resources: Java resources the tests read from their classpath.
+      plugins: Compiler plugins, such as Compose's.
+      manifest_values: The placeholders and minSdkVersion of the module's
+        manifests, which the tests' merged manifest needs.
+      class_attrs: For a test file's name, the android_class_test attributes
+        (jvm_flags, data, native_libs) that it alone needs.
+      suites: More tests, each a name: the android_class_test attributes,
+        with `classes`, the qualified names of the classes it runs.
+    """
+    tests = {}
+    for test, _path, qualified_names in test_classes:
+        tests[test] = dict(class_attrs.get(test, {}), classes = qualified_names.split(" "))
+    for test, attrs in suites.items():
+        if test in tests:
+            fail("%s is both a test file and a suite" % test)
+        tests[test] = attrs
+
+    suite_sources = []
+    for test, attrs in tests.items():
+        if len(attrs["classes"]) > 1:
+            class_name = test[0].upper() + test[1:] + "Suite"
+            _junit_suite(
+                name = "%s_suite_%s" % (name, test),
+                class_name = class_name,
+                classes = attrs["classes"],
+                testonly = True,
+            )
+            suite_sources.append(":%s_suite_%s" % (name, test))
+            attrs["test_class"] = "%s.%s" % (_SUITE_PACKAGE, class_name)
+        else:
+            attrs["test_class"] = attrs["classes"][0]
+
+    kt_android_local_test(
+        name = name,
+        srcs = srcs + suite_sources,
+        associates = [module],
+        custom_package = custom_package,
+        data = ["//bazel/android:robolectric_runtimes"],
+        manifest_values = manifest_values,
+        plugins = plugins,
+        resources = resources,
+        robolectric_properties_file = "//bazel/android:robolectric_runtimes",
+        # The runner runs no class of its own: each android_class_test names
+        # the class it runs.
+        tags = ["manual"],
+        test_class = tests[test_classes[0][0]]["test_class"],
+        deps = deps,
+    )
+    for test, attrs in tests.items():
+        attrs = dict(attrs)
+        attrs.pop("classes")
+        android_class_test(
+            name = test,
+            runner = name,
+            **(dict(size = "medium") | attrs)
+        )

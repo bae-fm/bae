@@ -1,106 +1,21 @@
-# The Android app, its unit tests and their bundles, built by the Gradle build
-# in this folder inside Bazel actions (//bazel/android).
+# The checks that read every module of the Android app. Each module is its own
+# package: bridge, screensubscription, fastvalues and app.
 
-load("@bae_android_test_classes//:classes.bzl", "ANDROID_TEST_CLASSES")
 load("@rules_python//python:defs.bzl", "py_test")
-load("//bazel/android:gradle.bzl", "gradle_build")
-load("//bazel/android:unit_test.bzl", "android_unit_test")
 load("//bazel:check_srcs.bzl", "check_srcs")
-load("//bazel:shots.bzl", "shots_properties", "shots_tags")
+load("//bazel/android:class_jars.bzl", "class_jars")
 
-MODULES = [
-    "app",
-    "fastvalues",
-    "screensubscription",
-]
-
-# The Gradle build's own files, as the checkout holds them: no build output,
-# and none of the files that the bridge's build writes into the folder.
-filegroup(
-    name = "gradle_sources",
-    srcs = glob(
-        ["**"],
-        exclude = [
-            "BUILD.bazel",
-            ".gradle/**",
-            ".kotlin/**",
-            "build/**",
-            "*/build/**",
-            "debug-symbols/**",
-            "local.properties",
-            "app/generated/**",
-            "app/src/main/jniLibs/**",
-            "app/src/main/res/values*/core_strings.xml",
-        ],
-    ),
+class_jars(
+    name = "kotlin_classes",
+    libraries = [
+        "//bae-android/app:app_lib",
+        "//bae-android/fastvalues",
+        "//bae-android/screensubscription",
+    ],
 )
-
-# What the bridge's build writes for the app (bae-bridge/build-android.sh): the
-# full edition's Kotlin bindings with their screen fields, the generated theme
-# and the core strings.
-BRIDGE_OUTPUTS = {
-    "//bazel/bridge:kotlin_bindings": "bae-bridge/kotlin-bindings-full kotlin/",
-    "//bazel/bridge:kotlin_screen_fields": "bae-bridge/kotlin-bindings-full kotlin/",
-    "//bazel/android:theme": "bae-android/app/generated",
-    "//bazel/android:core_strings": "bae-android/app/src/main/res core_strings",
-}
-
-# The Maven repositories that settings.gradle.kts reads, from the crates'
-# sources, and the shots harness, at the paths the properties below name.
-STAGED_INPUTS = BRIDGE_OUTPUTS | {
-    "@crates_bridge__coven-foundation-0.1.0//:android_maven": "bazel-inputs/coven-network android/maven/",
-    "@crates_bridge__rustls-platform-verifier-android-0.2.0//:android_maven": "bazel-inputs/rustls-platform-verifier maven/",
-    "@shots_harness//:android": "bazel-inputs/shots-harness android/",
-}
-
-GRADLE_PROPERTIES = {
-    "bae.covenNetworkMaven": "@WORK@/bazel-inputs/coven-network",
-    "bae.rustlsPlatformVerifierMaven": "@WORK@/bazel-inputs/rustls-platform-verifier",
-    "bae.shotsHarness": "@WORK@/bazel-inputs/shots-harness",
-}
-
-GRADLE_SOURCES = [
-    ":gradle_sources",
-    "//:android_design_inputs",
-]
-
-# Each module's unit-test bundle (bazel/android/unit-test-bundle.init.gradle.kts):
-# the app and its unit tests compiled as compile-all.sh compiles them, with
-# everything the test JVM reads.
-gradle_build(
-    name = "unit_tests",
-    srcs = GRADLE_SOURCES,
-    init_scripts = ["//bazel/android:unit-test-bundle.init.gradle.kts"],
-    out_dirs = {
-        "unit_tests/" + module: "bazel-bundles/" + module
-        for module in MODULES
-    } | {
-        "kotlin_classes/" + module: "bae-android/%s/build/tmp/kotlin-classes/fullDebug" % module
-        for module in MODULES
-    },
-    properties = GRADLE_PROPERTIES | {
-        "bazel.bundleFromModule": "../unit_tests",
-        "bazel.unitTestBundles": "@WORK@/bazel-bundles",
-    },
-    staged = STAGED_INPUTS,
-    tasks = [":%s:bazelUnitTestBundle" % module for module in MODULES],
-)
-
-[
-    filegroup(
-        name = "%s_%s" % (kind, module),
-        srcs = [":unit_tests"],
-        output_group = "%s_%s" % (kind, module),
-    )
-    for kind in [
-        "unit_tests",
-        "kotlin_classes",
-    ]
-    for module in MODULES
-]
 
 # The screen fields that the app's compiled classes read, against the full
-# edition's bindings (scripts/check-screen-fields.sh android).
+# edition's bindings (scripts/check-screen-fields.py).
 py_test(
     name = "screen_fields",
     srcs = ["//scripts:check-screen-fields.py"],
@@ -109,71 +24,15 @@ py_test(
         "--fields",
         "$(rootpath //bazel/bridge:kotlin_screen_fields)",
         "--classes",
-    ] + ["$(rootpath :kotlin_classes_%s)" % module for module in MODULES],
+        "$(rootpaths :kotlin_classes)",
+    ],
     data = [
+        ":kotlin_classes",
         "//:screen-fields.toml",
         "//bazel/bridge:kotlin_screen_fields",
-    ] + [":kotlin_classes_" + module for module in MODULES],
+    ],
     main = "//scripts:check-screen-fields.py",
     deps = ["//scripts:checker_modules"],
-)
-
-# The full debug APK for arm64 phones, as run.sh builds it, signed with this
-# Mac's debug key (bazel/android/debug_keystore.bzl).
-gradle_build(
-    name = "app",
-    srcs = GRADLE_SOURCES,
-    outs = {"app-full-debug.apk": "bae-android/app/build/outputs/apk/full/debug/app-full-debug.apk"},
-    properties = GRADLE_PROPERTIES | {
-        "android.injected.signing.key.alias": "androiddebugkey",
-        "android.injected.signing.key.password": "android",
-        "android.injected.signing.store.file": "@WORK@/bazel-inputs/debug-keystore/debug.keystore",
-        "android.injected.signing.store.password": "android",
-        "bae.abi": "arm64-v8a",
-    },
-    staged = STAGED_INPUTS | {
-        "//bazel/android:jni_libs_arm64": "bae-android/app/src/main",
-        "@android_debug_keystore//:debug.keystore": "bazel-inputs/debug-keystore",
-    },
-    tasks = [":app:assembleFullDebug"],
-)
-
-# One test of each unit test file, named as the file; `bazel test
-# //bae-android:all` runs every one. The tests in app's core folder drive the
-# app over the real core and load the host bridge.
-[
-    android_unit_test(
-        name = test_class,
-        size = "medium",
-        bundle = ":unit_tests_" + module,
-        bundle_from_module = "../unit_tests",
-        module = module,
-        module_srcs = glob([module + "/src/test*/**"]),
-        native_libs = ["//bazel/android:host_bridge"] if path.startswith("src/test/java/fm/bae/app/core/") else [],
-        test_class = qualified_name,
-    )
-    for module in MODULES
-    for test_class, path, qualified_name in ANDROID_TEST_CLASSES[module]
-]
-
-# The shot classes of the app's shots package, which draw each board's real
-# composable with the shots harness and write its shots into the test's
-# outputs. `builds shots take` runs it, passing the BUILDS_SHOTS_* variables
-# with --test_env.
-android_unit_test(
-    name = "shots",
-    size = "large",
-    bundle = ":unit_tests_app",
-    bundle_from_module = "../unit_tests",
-    exec_properties = shots_properties({}),
-    module = "app",
-    module_srcs = glob(["app/src/test*/**"]),
-    tags = shots_tags("android"),
-    test_class = " ".join([
-        qualified_names
-        for _, _, qualified_names in ANDROID_TEST_CLASSES["app"]
-        if qualified_names.startswith("fm.bae.app.shots.")
-    ]),
 )
 
 # The package's files, by kind, that bae's checks read (bazel/check_srcs.bzl).

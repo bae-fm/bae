@@ -23,3 +23,6 @@ bae-android/app/build
 bae-android/bridge/build
 bae-android/fastvalues/build
 bae-android/screensubscription/build
+bae-android/buildSrc/build
+bae-android/buildSrc/.gradle
+bae-android/buildSrc/.kotlin
