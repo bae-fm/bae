@@ -48,10 +48,14 @@ class UnansweredReads : AbstractCoroutineContextElement(Key) {
         waiting += wait
     }
 
-    @Synchronized
+    /** [wait] waits no more, whoever answered it, so a value held for it is handed on. */
     internal fun answered(wait: ReadAnswerWait) {
-        waiting -= wait
-        held?.remove(wait)
+        val turn =
+            synchronized(this) {
+                waiting -= wait
+                held?.remove(wait)
+            }
+        turn?.complete(Unit)
     }
 
     /** What an answer to [wait] waits on before it is handed on; null when it need not wait. */

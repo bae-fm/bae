@@ -265,6 +265,26 @@ class ScreenSubscriptionTest {
         }
 
     @Test
+    fun aHeldValueIsHandedOnOnceTheCallerAnswersItsWait() =
+        runTest(main) {
+            val reads = UnansweredReads()
+            reads.holdAnswers()
+            val wait = ReadAnswerWait(reads)
+            val source = Pulls<String>()
+            val values = mutableListOf<String>()
+            ScreenSubscription.answering(source, screenScope() + reads, wait, values::add, {})
+            wait.ask()
+            source.deliver("held")
+            runCurrent()
+
+            wait.answer()
+            source.deliver("next")
+            runCurrent()
+
+            assertEquals("the read goes on handing on its values", listOf("held", "next"), values)
+        }
+
+    @Test
     fun aSaveIsCountedUntilItReturns() =
         runTest(main) {
             val reads = UnansweredReads()
