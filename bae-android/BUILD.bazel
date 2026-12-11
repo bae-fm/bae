@@ -7,6 +7,7 @@ load("@rules_shell//shell:sh_test.bzl", "sh_test")
 load("//bazel:check_packages.bzl", "PACKAGES")
 load("//bazel:check_srcs.bzl", "check_srcs")
 load("//bazel/android:class_jars.bzl", "class_jars")
+load("//scripts:checks.bzl", "MAC_ONLY")
 
 # Gazelle writes one Kotlin library for each folder of Kotlin sources, with the
 # folder's imports as its deps: `builds bazel run //bae-android:gazelle`.
@@ -89,6 +90,7 @@ sh_test(
     ],
     data = [":gazelle.check"] + GAZELLE_INPUTS,
     tags = ["check"],
+    target_compatible_with = MAC_ONLY,
 )
 
 # The class jars of every source folder that the APK compiles.

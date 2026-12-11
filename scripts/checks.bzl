@@ -21,6 +21,11 @@ load("@rules_shell//shell:sh_test.bzl", "sh_test")
 load("//bazel:check_packages.bzl", "PACKAGES")
 load("//bazel:rust_targets.bzl", "RUST_TARGETS")
 
+# A check whose tool is a Mac binary (a downloaded cargo-deny, cargo-machete,
+# actionlint, dotnet or node), which the Linux box cannot run: under the box
+# config the check is left out, and the Macs run it.
+MAC_ONLY = ["@platforms//os:macos"]
+
 # The folders of the apps and of the Swift package they share.
 _APP_FOLDERS = [
     "BaeKit",
@@ -48,7 +53,7 @@ def files_under(folder, kind):
         if (package == folder or package.startswith(folder + "/")) and kind in held
     ]
 
-def check_sh_test(name, script, args = [], data = [], env = {}):
+def check_sh_test(name, script, args = [], data = [], env = {}, target_compatible_with = []):
     """The shell checker `script`, with `data` the files it reads."""
     sh_test(
         name = name,
@@ -57,6 +62,7 @@ def check_sh_test(name, script, args = [], data = [], env = {}):
         data = [script] + data,
         env = env,
         tags = ["check"],
+        target_compatible_with = target_compatible_with,
     )
 
 def checker_py_test(name, main, data = [], **kwargs):
@@ -82,7 +88,7 @@ def checker_program(name, main):
     )
     return ":%s_checker" % name
 
-def _run(name, checker, args, data, env = {}):
+def _run(name, checker, args, data, env = {}, target_compatible_with = []):
     sh_test(
         name = name,
         srcs = ["run-check.sh"],
@@ -90,6 +96,7 @@ def _run(name, checker, args, data, env = {}):
         data = [checker] + data,
         env = env,
         tags = ["check"],
+        target_compatible_with = target_compatible_with,
     )
 
 def package_tests(
@@ -101,7 +108,8 @@ def package_tests(
         extra_kinds = [],
         packages = None,
         names_files = False,
-        env = {}):
+        env = {},
+        target_compatible_with = []):
     """The program `checker` over each package's files of `kinds`, one test for
     each of `packages` (every package, by default) that holds one of them. A
     test reads the package's files of `kinds` and `extra_kinds`, and `data`.
@@ -129,6 +137,7 @@ def package_tests(
                 if kind in held
             ] + data,
             env = env,
+            target_compatible_with = target_compatible_with,
         )
 
 def package_check(name, main, kinds, **kwargs):

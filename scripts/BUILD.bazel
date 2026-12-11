@@ -17,6 +17,7 @@ load(
     "checker_py_test",
     "crate_check",
     "files_under",
+    "MAC_ONLY",
     "package_check",
     "package_tests",
 )
@@ -139,6 +140,7 @@ sh_test(
         for step in FRAGMENT_STEPS
     ],
     tags = ["check"],
+    target_compatible_with = MAC_ONLY,
 )
 
 # coven's crates and its module, which the typed lints come from, are at one
@@ -172,6 +174,7 @@ check_sh_test(
             "@cargo_machete//:cargo-machete",
         ],
         tags = ["check"],
+        target_compatible_with = MAC_ONLY,
     )
     for crate in RUST_TARGETS
 ]
@@ -239,6 +242,7 @@ DENY_MANIFESTS = [":deny_manifest"] + [
             "check",
             "requires-network",
         ],
+        target_compatible_with = MAC_ONLY,
     )
     for name, checks in [
         ("advisories", ["advisories"]),
@@ -535,6 +539,7 @@ package_tests(
         "html",
         "js",
     ],
+    target_compatible_with = MAC_ONLY,
     packages = [
         "design/mocks",
         "design/system/components",
@@ -572,6 +577,7 @@ check_sh_test(
     ],
     env = {"SHELLCHECK_OPTS": "--severity=error"},
     script = "check-actionlint.sh",
+    target_compatible_with = MAC_ONLY,
 )
 
 # bae-avalonia's whitespace, as its .editorconfig sets it.
@@ -598,6 +604,7 @@ sh_test(
         "DOTNET_SKIP_FIRST_TIME_EXPERIENCE": "1",
     },
     tags = ["check"],
+    target_compatible_with = MAC_ONLY,
 )
 
 # builds reads the shots and boards from the checkout's git, which Bazel
@@ -630,6 +637,7 @@ checker_py_test(
     ],
     env = {"NODE": "$(rootpath @nodejs_macos//:bin/node)"},
     main = "tests/check-design-scripts-test.py",
+    target_compatible_with = MAC_ONLY,
 )
 
 checker_py_test(
