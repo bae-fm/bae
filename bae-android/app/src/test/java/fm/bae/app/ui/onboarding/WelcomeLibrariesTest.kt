@@ -287,17 +287,6 @@ class WelcomeLibrariesTest {
     }
 
     @Test
-    fun addLibraryOpensTheSheetWithScanAndEnterCode() {
-        showWelcome(FakeLibraries(listOf(synced)))
-
-        compose.onNodeWithText("Scan code").assertDoesNotExist()
-        compose.onNodeWithText("Add library").performClick()
-
-        compose.onNodeWithText("Scan code").assertIsDisplayed()
-        compose.onNodeWithText("Enter code").assertIsDisplayed()
-    }
-
-    @Test
     fun removeWarnsOfUnsentChangesThenAsksBeforeLeavingIt() {
         val fake = FakeLibraries(listOf(synced))
         fake.unsent = true

@@ -21,7 +21,6 @@ import fm.bae.app.HANG_GUARD_MS
 import fm.bae.app.NoErrorDisplays
 import fm.bae.app.ui.TestTheme
 import kotlinx.coroutines.CompletableDeferred
-import org.junit.Assert.assertEquals
 import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -86,41 +85,6 @@ class SavedCodesSectionTest {
         compose.onNodeWithText("SAVED ON THIS DEVICE").assertDoesNotExist()
     }
 
-    @Test
-    fun tappingASavedLibraryRestoresIt() {
-        val host = SavedCodesHost(listOf(dropboxCode))
-        showWelcome(host)
-        compose.onNodeWithText("Home Library").performScrollTo()
-        // The restore's spinner animates forever; a frozen clock lets the tap settle.
-        compose.mainClock.autoAdvance = false
-
-        compose.onNodeWithText("Home Library").performClick()
-        compose.runOnIdle {}
-
-        assertEquals(listOf("saved-dropbox" to null), host.restored)
-    }
-
-    @Test
-    fun deleteAsksFirstSayingTheCodeGoesFromThisDeviceOnlyThenRemovesIt() {
-        val host = SavedCodesHost(listOf(dropboxCode))
-        showWelcome(host)
-
-        chooseDelete()
-
-        compose
-            .onNodeWithText(
-                "This removes the restore code for Home Library from this device only. " +
-                    "It does not delete the library, or anything in the cloud.",
-            ).assertIsDisplayed()
-        assertEquals(emptyList<String>(), host.forgotten)
-
-        compose.onNodeWithText("Delete this restore code?").assertIsDisplayed()
-        compose.onNode(hasText("Delete") and hasAnyAncestor(isDialog())).performClick()
-
-        compose.onNodeWithText("Home Library").assertDoesNotExist()
-        assertEquals(listOf("saved-dropbox"), host.forgotten)
-    }
-
     /** Deleting is a local Block Store call, so its button only disables while it runs: no spinner stands in for it. */
     @Test
     fun aRunningDeleteDisablesDeleteWithNoSpinner() {
@@ -137,17 +101,5 @@ class SavedCodesSectionTest {
 
         gate.complete(Unit)
         compose.waitUntil(HANG_GUARD_MS) { host.forgotten == listOf("saved-dropbox") }
-    }
-
-    @Test
-    fun cancellingTheDeleteKeepsTheCode() {
-        val host = SavedCodesHost(listOf(dropboxCode))
-        showWelcome(host)
-
-        chooseDelete()
-        compose.onNode(hasText("Cancel") and hasAnyAncestor(isDialog())).performClick()
-
-        compose.onNodeWithText("Home Library").performScrollTo().assertIsDisplayed()
-        assertEquals(emptyList<String>(), host.forgotten)
     }
 }

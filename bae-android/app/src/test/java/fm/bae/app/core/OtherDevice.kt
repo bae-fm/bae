@@ -17,6 +17,7 @@ import uniffi.bae_bridge.BridgeInviteAccess
 import uniffi.bae_bridge.BridgeInviteLifetime
 import uniffi.bae_bridge.BridgeInviteProgress
 import uniffi.bae_bridge.BridgeInviteShown
+import uniffi.bae_bridge.BridgeJoinRequest
 import uniffi.bae_bridge.BridgeLibraryOpening
 import uniffi.bae_bridge.BridgeMemberRole
 import uniffi.bae_bridge.initApp
@@ -79,8 +80,16 @@ internal class OtherDevice(
             }
         }
 
+    /** This device's person's restore code to type, which carries no S3 key. */
+    fun restoreCode(): String = waiting { handle.generateRestoreCode().code }
+
     /** Approve the join request the new device has sent for an invite of this device. */
-    fun approveJoinRequest() =
+    fun approveJoinRequest() = answerJoinRequest { handle.approveJoinRequest(it) }
+
+    /** Decline the join request the new device has sent for an invite of this device. */
+    fun declineJoinRequest() = answerJoinRequest { handle.declineJoinRequest(it) }
+
+    private fun answerJoinRequest(answer: suspend (BridgeJoinRequest) -> Unit) =
         waiting {
             // The request is in storage; sync now, so this device sees it without waiting out its sync interval.
             handle.triggerSync()
@@ -90,7 +99,7 @@ internal class OtherDevice(
                     val shown = reads.next()?.shown
                     val progress = (shown as? BridgeInviteShown.Code)?.progress
                     if (progress is BridgeInviteProgress.Deciding) {
-                        handle.approveJoinRequest(progress.request)
+                        answer(progress.request)
                         return@waiting
                     }
                 }

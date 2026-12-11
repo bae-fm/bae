@@ -1,0 +1,48 @@
+package fm.bae.app.core
+
+import androidx.compose.ui.test.hasSetTextAction
+import androidx.compose.ui.test.junit4.v2.createAndroidComposeRule
+import androidx.compose.ui.test.onNodeWithText
+import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.performTextInput
+import fm.bae.app.BaeRobolectricTestRunner
+import fm.bae.app.CoreAnswered
+import fm.bae.app.NewPhoneTestApp
+import fm.bae.app.activity.MainActivity
+import fm.bae.app.ui.work.Interaction
+import fm.bae.app.ui.work.WorkBudgets
+import org.junit.Assert.assertEquals
+import org.junit.Rule
+import org.junit.Test
+import org.junit.rules.TemporaryFolder
+import org.junit.runner.RunWith
+import org.robolectric.annotation.Config
+
+/** The person of a new phone types the restore code of an S3 library, and the welcome asks for the storage's key. */
+@RunWith(BaeRobolectricTestRunner::class)
+@Config(sdk = [35], application = NewPhoneTestApp::class, qualifiers = "w411dp-h914dp")
+class RestoreCodeEnteredTest {
+    @get:Rule
+    val folder = TemporaryFolder()
+
+    @get:Rule
+    val compose = createAndroidComposeRule<MainActivity>()
+
+    @Test
+    fun theWelcomeAsksForTheS3Key() {
+        val app = compose.activity.application as NewPhoneTestApp
+        compose.registerIdlingResource(CoreAnswered(checkNotNull(app.coreWaits)))
+        OtherDevice(app.diagnostics, folder).use { other ->
+            val code = other.restoreCode()
+            compose.waitUntilShown("Enter code")
+            compose.onNodeWithText("Enter code").performClick()
+            compose.onNode(hasSetTextAction()).performTextInput(code)
+            compose.waitForIdle()
+
+            val counter = compose.counting { compose.onNodeWithText("Continue").performClick() }
+
+            compose.requireShown("Enter your credentials for your S3 storage.")
+            assertEquals(emptyList<String>(), WorkBudgets.overBudget(Interaction.ENTER_RESTORE_CODE, counter))
+        }
+    }
+}

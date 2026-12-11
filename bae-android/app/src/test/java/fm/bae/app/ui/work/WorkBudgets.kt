@@ -186,6 +186,33 @@ enum class Interaction {
 
     /** Asking to join with an invite shows the join waiting for the other device's approval. */
     JOIN_WITH_INVITE,
+
+    /** Continuing with the restore code of an S3 library on a new phone's welcome asks for the storage's key. */
+    ENTER_RESTORE_CODE,
+
+    /** Cancel on the S3 key dialog goes back to the welcome's code buttons. */
+    CANCEL_S3_KEY,
+
+    /** Add on the S3 key dialog restores the library and opens it on this phone. */
+    ADD_DEVICE_WITH_RESTORE_CODE,
+
+    /** Delete… in a saved restore code's menu asks before it deletes the code. */
+    DELETE_SAVED_CODE_ASKED,
+
+    /** Confirming the delete removes the saved restore code from the welcome. */
+    DELETE_SAVED_CODE,
+
+    /** Cancel on the delete question leaves the saved restore code listed. */
+    CANCEL_SAVED_CODE_DELETE,
+
+    /** A tap on a saved restore code that has its S3 key restores the library and opens it. */
+    RESTORE_SAVED_CODE,
+
+    /** Back on the step that asks a joining person's name returns to the welcome. */
+    LEAVE_JOIN_NAME,
+
+    /** OK on the step that says the invite ended returns to the welcome. */
+    ACKNOWLEDGE_ENDED_JOIN,
 }
 
 /**
@@ -297,11 +324,13 @@ object WorkBudgets {
         val frames = counter.layoutFrames()
         val over = mutableListOf<String>()
         val frameBudget =
-            (frameExceptions + LibraryScreenBudgets.frameExceptions + LibraryMembersBudgets.frameExceptions)
-                .firstOrNull {
-                    it.interaction ==
-                        interaction
-                }?.frames
+            (
+                frameExceptions + LibraryScreenBudgets.frameExceptions + LibraryMembersBudgets.frameExceptions +
+                    WelcomeRestoreBudgets.frameExceptions
+            ).firstOrNull {
+                it.interaction ==
+                    interaction
+            }?.frames
                 ?: LAYOUT_FRAMES
         if (frames > frameBudget) over += "the window laid out in $frames frames, over its budget of $frameBudget"
         for (name in (counter.compositions().keys + counter.laidOut()).sorted()) {
@@ -333,7 +362,7 @@ object WorkBudgets {
             mapOf(
                 Work.COMPOSITIONS to
                     (
-                        (noRootNode + LibraryScreenBudgets.noRootNode + LibraryMembersBudgets.noRootNode)
+                        (noRootNode + LibraryScreenBudgets.noRootNode + LibraryMembersBudgets.noRootNode + WelcomeRestoreBudgets.noRootNode)
                             .firstOrNull {
                                 it.name == name && it.interaction == interaction
                             }?.compositions
@@ -344,7 +373,7 @@ object WorkBudgets {
                 Work.INTRINSICS to 2 * instances * frames,
             )
         val excepted =
-            (exceptions + LibraryScreenBudgets.exceptions + LibraryMembersBudgets.exceptions)
+            (exceptions + LibraryScreenBudgets.exceptions + LibraryMembersBudgets.exceptions + WelcomeRestoreBudgets.exceptions)
                 .filter {
                     it.name == name &&
                         it.interaction == interaction

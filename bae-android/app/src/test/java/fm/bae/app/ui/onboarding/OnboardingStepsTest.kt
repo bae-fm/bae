@@ -63,15 +63,6 @@ class OnboardingStepsTest {
     }
 
     @Test
-    fun enterACodeOpensTheFieldToTypeIt() {
-        showOnboarding()
-
-        compose.onNodeWithText("Enter code").performClick()
-
-        compose.onNodeWithText("Restore code or invite").assertIsDisplayed()
-    }
-
-    @Test
     fun restoringOverThisDevicesCopyStartsAtTheCodeAndBackLeavesOnboarding() {
         var left = false
         showOnboarding(

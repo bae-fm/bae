@@ -450,25 +450,6 @@ class OnboardingFlowTest {
             inviter = "Ana",
         )
 
-    /** An invite's code asks the person's name before it joins, and Join sends the trimmed name. */
-    @Test
-    fun anInvitesCodeAsksTheNameThenJoinsWithIt() {
-        val flow = newFlow()
-        val invite = invite()
-
-        flow.advance(enterCode, INVITE_CODE, BridgeCodeInfo.Invite(invite), CodeSource.SCANNED)
-        shadowOf(Looper.getMainLooper()).idle()
-
-        val asking = flow.step as OnboardingStep.JoinName
-        assertEquals(OnboardingStep.JoinName(INVITE_CODE, invite, CodeEntry.NewDevice), asking)
-        assertEquals(emptyList<Pair<String, String>>(), host.joined)
-
-        flow.join(asking, "  Dan ")
-        shadowOf(Looper.getMainLooper()).idle()
-
-        assertEquals(listOf(INVITE_CODE to "Dan"), host.joined)
-    }
-
     /** A code whose library has a join under way here goes on with that join, which asks for no name. */
     @Test
     fun aJoinUnderWayForTheInvitesLibraryAsksNoName() {
@@ -483,27 +464,6 @@ class OnboardingFlowTest {
         assertEquals(JoinStart.Unfinished(underWay), (running.from as OnboardingStep.Invite).start)
         assertEquals(listOf(underWay), host.resumedJoins)
         assertEquals(emptyList<Pair<String, String>>(), host.joined)
-    }
-
-    /** A join that ends without letting the device in shows the ended step, and OK returns to the code screen. */
-    @Test
-    fun aDeclinedJoinEndsOnTheEndedStep() {
-        val flow = newFlow()
-        val invite = invite()
-        host.joinAnswer = BridgeBootstrapResult.Declined
-        flow.advance(enterCode, INVITE_CODE, BridgeCodeInfo.Invite(invite), CodeSource.SCANNED)
-        shadowOf(Looper.getMainLooper()).idle()
-
-        flow.join(flow.step as OnboardingStep.JoinName, "Dan")
-        shadowOf(Looper.getMainLooper()).idle()
-
-        val ended = flow.step as OnboardingStep.JoinEnded
-        assertEquals(OnboardingStep.JoinEnded(invite, CodeEntry.NewDevice), ended)
-        assertNull(flow.error)
-
-        flow.back(ended)
-
-        assertEquals(enterCode, flow.step)
     }
 
     /** A join under way that ends is the same ended step. */
