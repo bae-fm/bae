@@ -1,21 +1,3 @@
-diff --git a/apple/internal/codesigning_support.bzl b/apple/internal/codesigning_support.bzl
---- a/apple/internal/codesigning_support.bzl
-+++ b/apple/internal/codesigning_support.bzl
-@@ -655,11 +655,9 @@
-             input_files.append(entitlements)
-         if provisioning_profile:
-             input_files.append(provisioning_profile)
--            if platform_prerequisites.platform.is_device:
--                # Added so that the output of this action is not cached
--                # remotely, in case multiple developers sign the same artifact
--                # with different identities.
--                execution_requirements["no-remote"] = "1"
-+            # bae signs on the one worker that has the team's identity (its
-+            # `signing` exec property), so the signed app may run and be
-+            # cached remotely.
- 
-     ipa_post_processor_path = ""
-     if ipa_post_processor:
 diff --git a/apple/internal/testing/apple_test_assembler.bzl b/apple/internal/testing/apple_test_assembler.bzl
 --- a/apple/internal/testing/apple_test_assembler.bzl
 +++ b/apple/internal/testing/apple_test_assembler.bzl
