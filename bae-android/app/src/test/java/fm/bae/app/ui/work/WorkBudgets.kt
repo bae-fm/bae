@@ -91,6 +91,18 @@ enum class Interaction {
     /** Confirming the welcome's question removes the library from the device. */
     CONFIRM_LIBRARY_REMOVAL,
 
+    /** Choosing Details… on a library's row of the Libraries screen opens a sheet with its status and storage. */
+    OPEN_LIBRARY_DETAILS,
+
+    /** Choosing Remove… on a library that is not open, on the Libraries screen, asks before removing it. */
+    ASK_TO_REMOVE_OTHER_LIBRARY,
+
+    /** Confirming the removal of a library that is not open takes its row from the Libraries screen. */
+    CONFIRM_OTHER_LIBRARY_REMOVAL,
+
+    /** Back from the Libraries screen shows the library screen. */
+    BACK_FROM_LIBRARIES,
+
     /** A tap on Add library on the welcome that lists a library opens the sheet of ways to add one. */
     OPEN_ADD_LIBRARY,
 

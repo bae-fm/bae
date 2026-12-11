@@ -64,6 +64,13 @@ internal fun ComposeTestRule.chooseRemoveOnOpenLibrary() {
     onNodeWithText("Remove…").performClick()
 }
 
+/** The person opens the ⋮ menu of the Libraries screen's second row, the library that is not open, and chooses [item]. */
+internal fun ComposeTestRule.chooseOnOtherLibrary(item: String) {
+    onAllNodesWithContentDescription("More")[1].performClick()
+    waitForIdle()
+    onNodeWithText(item).performClick()
+}
+
 /** The text of the question the welcome asks before it removes a library. */
 internal const val REMOVE_ASK = "from this device?"
 
