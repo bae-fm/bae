@@ -20,23 +20,24 @@ internal suspend fun createLibraryOnMemoryStorage(
     bucket: String,
     name: String? = null,
 ): String {
-    val library = host.createLibrary(name, creator, device, BridgeLibrarySetup(host))
-    val handle = library.open(false)
-    try {
-        handle.saveSyncConfig(
-            BridgeSaveSyncConfig(
-                bucket = bucket,
-                region = "us-east-1",
-                endpoint = null,
-                accessKey = TEST_ACCESS_KEY,
-                secretKey = TEST_SECRET_KEY,
-                profile = null,
-            ),
-            null,
-        )
-    } finally {
-        handle.closeLibrary(null)
-        handle.close()
+    host.createLibrary(name, creator, device, BridgeLibrarySetup(host)).use { library ->
+        val handle = library.open(false)
+        try {
+            handle.saveSyncConfig(
+                BridgeSaveSyncConfig(
+                    bucket = bucket,
+                    region = "us-east-1",
+                    endpoint = null,
+                    accessKey = TEST_ACCESS_KEY,
+                    secretKey = TEST_SECRET_KEY,
+                    profile = null,
+                ),
+                null,
+            )
+        } finally {
+            handle.closeLibrary(null)
+            handle.close()
+        }
+        return library.libraryId()
     }
-    return library.libraryId()
 }

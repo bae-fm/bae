@@ -10,7 +10,6 @@ import kotlinx.coroutines.withTimeout
 import org.junit.rules.TemporaryFolder
 import org.robolectric.RuntimeEnvironment
 import uniffi.bae_bridge.AppHandle
-import uniffi.bae_bridge.BridgeAddDeviceStatus
 import uniffi.bae_bridge.BridgeAppDir
 import uniffi.bae_bridge.BridgeDiagnostics
 import uniffi.bae_bridge.BridgeHost
@@ -23,8 +22,8 @@ import uniffi.bae_bridge.BridgeMemberRole
 import uniffi.bae_bridge.initApp
 
 /**
- * Another device in the test's process, with its own host and its library on S3 in memory, which a new phone joins,
- * restores or pairs with. Its host is built over the app's [diagnostics], so it reaches the storage the app's
+ * Another device in the test's process, with its own host and its library on S3 in memory, which a new phone joins.
+ * Its host is built over the app's [diagnostics], so it reaches the storage the app's
  * libraries are in. Each call waits on its subscription's next value.
  *
  * Closing it closes its library and its host, and leaves the diagnostics, which the app owns.
@@ -35,7 +34,6 @@ internal class OtherDevice(
 ) : AutoCloseable {
     private val host: BridgeHost
     private val handle: AppHandle
-    private var pairing: String? = null
 
     init {
         host =
@@ -59,9 +57,6 @@ internal class OtherDevice(
                 reads.cancel()
             }
         }
-
-    /** The restore code of this device's library. */
-    fun restoreCode(): String = runBlocking { handle.generateRestoreCode().code }
 
     /** The code of an invite to this device's library, which carries the S3 key. */
     fun inviteCode(): String =
@@ -96,32 +91,6 @@ internal class OtherDevice(
                     val progress = (shown as? BridgeInviteShown.Code)?.progress
                     if (progress is BridgeInviteProgress.Deciding) {
                         handle.approveJoinRequest(progress.request)
-                        return@waiting
-                    }
-                }
-            } finally {
-                reads.cancel()
-            }
-        }
-
-    /** A pairing code that adds a device to this device's library. */
-    fun pairingCode(): String =
-        runBlocking {
-            val added = handle.addDevice()
-            pairing = added.id
-            added.code
-        }
-
-    /** Approve the request that arrives for the pairing [pairingCode] started. */
-    fun approvePairing() =
-        waiting {
-            val reads = handle.followAddDevice(checkNotNull(pairing) { "no pairing code was asked for" })
-            try {
-                while (true) {
-                    val status = reads.next()
-                    val request = (status as? BridgeAddDeviceStatus.Waiting)?.request
-                    if (request != null) {
-                        handle.approveAddDevice(request)
                         return@waiting
                     }
                 }

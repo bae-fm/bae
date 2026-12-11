@@ -9,9 +9,11 @@ internal object LibraryScreenBudgets {
     private const val MEASURED_OVER_DEFAULT = "the count measured in this interaction; no reason for work over the default is known"
     private const val NAMES_STORAGE =
         "returns the words for a library's storage location, which its row shows, and emits no node; it runs with its caller"
-    private const val DRAWS_STORAGE = "the welcome's rows now show each library's storage location, which takes this frame"
+    private const val DRAWS_STORAGE = "each row of the welcome shows its library's storage location, which takes this frame"
+    private const val SHOWS_EACH_STATE =
+        "the join's screen composes for the tap and for each state core says before it waits for approval"
     private const val SHOWS_SAVED_CODE =
-        "the welcome now lists the removed library's saved restore code, a row with a menu and its storage location"
+        "the welcome lists the removed library's saved restore code, a row with a menu and its storage location"
 
     val noRootNode: List<WorkBudgets.NoRootNode> =
         listOf(
@@ -111,6 +113,13 @@ internal object LibraryScreenBudgets {
             WorkBudgets.NoRootNode("disabledContent", Interaction.ENTER_INVITE, 1, EMITS_NO_NODE),
             WorkBudgets.NoRootNode("filledColors", Interaction.ENTER_INVITE, 1, EMITS_NO_NODE),
             WorkBudgets.NoRootNode("rememberScanRequest", Interaction.ENTER_INVITE, 1, EMITS_NO_NODE),
+            WorkBudgets.NoRootNode("RunningLines", Interaction.JOIN_WITH_INVITE, 3, SHOWS_EACH_STATE),
+            WorkBudgets.NoRootNode("StatusLines", Interaction.JOIN_WITH_INVITE, 3, SHOWS_EACH_STATE),
+            WorkBudgets.NoRootNode("color", Interaction.JOIN_WITH_INVITE, 2, SHOWS_EACH_STATE),
+            WorkBudgets.NoRootNode("disabledContainer", Interaction.JOIN_WITH_INVITE, 1, SHOWS_EACH_STATE),
+            WorkBudgets.NoRootNode("disabledContent", Interaction.JOIN_WITH_INVITE, 1, SHOWS_EACH_STATE),
+            WorkBudgets.NoRootNode("rememberScanRequest", Interaction.JOIN_WITH_INVITE, 4, SHOWS_EACH_STATE),
+            WorkBudgets.NoRootNode("tonalColors", Interaction.JOIN_WITH_INVITE, 1, SHOWS_EACH_STATE),
         )
 
     val exceptions: List<WorkBudgets.Exception> =
@@ -144,6 +153,12 @@ internal object LibraryScreenBudgets {
             ),
             WorkBudgets.Exception("AndroidDialog", Interaction.OPEN_CODE_ENTRY, Work.COMPOSITIONS, 2, MEASURED_OVER_DEFAULT),
             WorkBudgets.Exception("AndroidIconButton", Interaction.ENTER_INVITE, Work.COMPOSITIONS, 2, MEASURED_OVER_DEFAULT),
+            WorkBudgets.Exception("AndroidIconButton", Interaction.JOIN_WITH_INVITE, Work.COMPOSITIONS, 2, SHOWS_EACH_STATE),
+            WorkBudgets.Exception("AndroidProgress", Interaction.JOIN_WITH_INVITE, Work.COMPOSITIONS, 3, SHOWS_EACH_STATE),
+            WorkBudgets.Exception("JoinProgress", Interaction.JOIN_WITH_INVITE, Work.COMPOSITIONS, 4, SHOWS_EACH_STATE),
+            WorkBudgets.Exception("OnboardingProgress", Interaction.JOIN_WITH_INVITE, Work.COMPOSITIONS, 4, SHOWS_EACH_STATE),
+            WorkBudgets.Exception("OnboardingSteps", Interaction.JOIN_WITH_INVITE, Work.COMPOSITIONS, 4, SHOWS_EACH_STATE),
+            WorkBudgets.Exception("RunningStep", Interaction.JOIN_WITH_INVITE, Work.COMPOSITIONS, 4, SHOWS_EACH_STATE),
         )
 
     val frameExceptions: List<WorkBudgets.FrameException> =
@@ -153,5 +168,6 @@ internal object LibraryScreenBudgets {
             WorkBudgets.FrameException(Interaction.OPEN_ADD_LIBRARY, 33, MEASURED_OVER_DEFAULT),
             WorkBudgets.FrameException(Interaction.CONFIRM_LIBRARY_REMOVAL, 4, SHOWS_SAVED_CODE),
             WorkBudgets.FrameException(Interaction.ENTER_INVITE, 3, MEASURED_OVER_DEFAULT),
+            WorkBudgets.FrameException(Interaction.JOIN_WITH_INVITE, 4, SHOWS_EACH_STATE),
         )
 }

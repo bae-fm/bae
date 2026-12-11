@@ -20,8 +20,7 @@ import org.robolectric.annotation.Config
 
 /**
  * The person of a new phone types another device's invite and joins its library: the other device approves the
- * request, and the library opens. Only the tap on Continue is counted: from Join on, the work follows how many steps
- * core reports before the next screen, which differs between runs.
+ * request, and the library opens.
  */
 @RunWith(BaeRobolectricTestRunner::class)
 @Config(sdk = [35], application = NewPhoneTestApp::class, qualifiers = "w411dp-h914dp")
@@ -53,8 +52,12 @@ class InviteJoinsNewPhoneTest {
 
             compose.onNode(hasSetTextAction()).performTextInput("New Person")
             compose.waitForIdle()
-            compose.onNodeWithText("Join").performClick()
-            compose.waitUntilShown("Waiting for Other Person to let you in…")
+            val joined =
+                compose.counting {
+                    compose.onNodeWithText("Join").performClick()
+                    compose.waitUntilShown("Waiting for Other Person to let you in…")
+                }
+            assertEquals(emptyList<String>(), WorkBudgets.overBudget(Interaction.JOIN_WITH_INVITE, joined))
 
             other.approveJoinRequest()
             compose.waitUntilShown("No albums yet")

@@ -102,6 +102,9 @@ enum class Interaction {
 
     /** Continuing with another device's invite on a new phone's welcome asks for the person's name. */
     ENTER_INVITE,
+
+    /** Asking to join with an invite shows the join waiting for the other device's approval. */
+    JOIN_WITH_INVITE,
 }
 
 /**
