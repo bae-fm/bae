@@ -40,11 +40,16 @@ bazel_dep(name = "swift_gazelle_plugin", version = "0.2.2")
 
 # The plugin reads `import` anywhere in a line as an import, so an identifier
 # such as `importedRelease` adds a module named `edRelease`, and it knows
-# neither Swift Testing nor Synchronization as modules of the toolchain.
+# neither Swift Testing nor Synchronization as modules of the toolchain. It
+# also refuses to start without a `swift` program, which it never runs when it
+# writes BUILD files, so the Linux box could not run its check.
 single_version_override(
     module_name = "swift_gazelle_plugin",
     patch_strip = 1,
-    patches = ["//bazel/patches:swift_gazelle_plugin-import-declarations.patch"],
+    patches = [
+        "//bazel/patches:swift_gazelle_plugin-import-declarations.patch",
+        "//bazel/patches:swift_gazelle_plugin-swift-optional.patch",
+    ],
 )
 bazel_dep(name = "rules_rust", version = "0.75.0")
 

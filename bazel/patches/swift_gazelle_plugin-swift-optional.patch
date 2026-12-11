@@ -1,0 +1,16 @@
+--- a/gazelle/config.go
++++ b/gazelle/config.go
+@@ -54,9 +54,10 @@
+ 		sc.ResolutionLogger = reslog.NewLoggerFromWriter(sc.ResolutionLogFile)
+ 	}
+ 
+-	// Find the Swift executable
+-	if sc.SwiftBinPath, err = swiftbin.FindSwiftBinPath(); err != nil {
+-		return err
++	// Find the Swift executable. Generating BUILD files never runs it, so a
++	// machine without Swift, such as a Linux worker, leaves the path empty.
++	if path, err := swiftbin.FindSwiftBinPath(); err == nil {
++		sc.SwiftBinPath = path
+ 	}
+ 
+ 	// Initialize the module index path. We cannot initialize this path until we get into
