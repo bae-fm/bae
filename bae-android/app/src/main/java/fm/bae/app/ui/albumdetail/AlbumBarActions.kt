@@ -10,8 +10,8 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
-import fm.bae.app.OpenLibrary
 import fm.bae.app.heartersText
+import fm.bae.app.session.OpenLibrary
 import fm.bae.app.ui.components.PageDeletion
 import fm.bae.app.ui.rememberScreenScope
 import fm.bae.app.ui.work.countsLayout

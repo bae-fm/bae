@@ -8,7 +8,7 @@ import fm.bae.app.LocalBugReports
 import fm.bae.app.shots.noCatalogOpens
 import fm.bae.app.ui.appearance.AppearancePreferences
 import fm.bae.app.ui.appearance.AppearanceStore
-import fm.bae.app.ui.library.LocalCatalogOpens
+import fm.bae.app.ui.navigation.LocalCatalogOpens
 
 /** [BaeTheme] in the default appearance, as the root opens it for a person who chose nothing, with no file read., with the root's bug reports. */
 @Composable

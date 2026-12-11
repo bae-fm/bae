@@ -1,5 +1,7 @@
 package fm.bae.app
 
+import fm.bae.app.session.AppScreen
+import fm.bae.app.session.OpenFailureOffer
 import org.junit.Assert.assertEquals
 import org.junit.Test
 

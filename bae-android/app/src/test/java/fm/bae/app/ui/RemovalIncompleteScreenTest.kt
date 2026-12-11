@@ -10,6 +10,7 @@ import androidx.compose.ui.test.onNodeWithText
 import fm.bae.app.BaeRobolectricTestRunner
 import fm.bae.app.DisplayError
 import fm.bae.app.R
+import fm.bae.app.activity.RemovalIncompleteScreen
 import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith

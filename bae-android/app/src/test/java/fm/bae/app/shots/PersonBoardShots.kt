@@ -12,13 +12,13 @@ import fm.bae.app.creditLineNamed
 import fm.bae.app.data.PersonRow
 import fm.bae.app.playback.NowPlaying
 import fm.bae.app.ui.PreviewData
+import fm.bae.app.ui.components.AndroidDetailScreen
 import fm.bae.app.ui.components.AndroidNotice
+import fm.bae.app.ui.components.BarPicture
+import fm.bae.app.ui.components.BarSubject
 import fm.bae.app.ui.components.NoticeLook
 import fm.bae.app.ui.components.retryAction
-import fm.bae.app.ui.library.AndroidDetailScreen
 import fm.bae.app.ui.library.ArtistOptionsMenu
-import fm.bae.app.ui.library.BarPicture
-import fm.bae.app.ui.library.BarSubject
 import fm.bae.app.ui.library.MergeCandidateRows
 import fm.bae.app.ui.library.MergePreviewRead
 import fm.bae.app.ui.library.PersonMergePage

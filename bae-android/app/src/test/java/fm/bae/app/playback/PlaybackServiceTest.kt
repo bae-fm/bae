@@ -6,7 +6,6 @@ import fm.bae.app.BaeRobolectricTestRunner
 import fm.bae.app.BridgeFixtures
 import fm.bae.app.BugReports
 import fm.bae.app.NoErrorDisplays
-import fm.bae.app.OpenLibrary
 import fm.bae.app.data.CastStore
 import fm.bae.app.data.ConfigStore
 import fm.bae.app.data.DownloadStore
@@ -15,6 +14,8 @@ import fm.bae.app.data.SessionMessages
 import fm.bae.app.data.SyncActivityStore
 import fm.bae.app.data.SyncStatusStore
 import fm.bae.app.plainCreditText
+import fm.bae.app.session.OpenLibrary
+import fm.bae.app.session.PlaybackService
 import fm.bae.app.testStartSubscriptions
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
@@ -150,12 +151,12 @@ class PlaybackServiceTest {
                     cast = CastStore(),
                 ),
             runtime =
-                fm.bae.app.OpenLibraryRuntime(
+                fm.bae.app.session.OpenLibraryRuntime(
                     playback =
                         BaeCorePlayer(
                             applicationLooper = looper,
                             appHandle = handle,
-                            system = PlaybackSystem(context, AudioFocus(context), { false }),
+                            system = PlaybackSystem(context, AudioFocus(context), PlaybackService::class.java, { false }),
                             scope = scope,
                             creditLineText = ::plainCreditText,
                         ),

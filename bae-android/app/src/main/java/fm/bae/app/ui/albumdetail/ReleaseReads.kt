@@ -10,10 +10,10 @@ import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
-import fm.bae.app.OpenLibrary
 import fm.bae.app.data.LiveQueryState
 import fm.bae.app.data.at
 import fm.bae.app.displayError
+import fm.bae.app.session.OpenLibrary
 import fm.bae.app.ui.appearance.ThemeSpace
 import fm.bae.app.ui.components.AndroidNotice
 import fm.bae.app.ui.components.retryAction

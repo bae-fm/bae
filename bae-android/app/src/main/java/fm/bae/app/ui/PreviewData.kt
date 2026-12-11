@@ -3,14 +3,9 @@ package fm.bae.app.ui
 import fm.bae.app.creditLineNamed
 import fm.bae.app.data.DownloadStore
 import fm.bae.app.playback.SidePausePrompt
-import fm.bae.app.ui.albumdetail.AlbumPage
 import fm.bae.fastvalues.LatestStream
 import uniffi.bae_bridge.BridgeActiveDevice
 import uniffi.bae_bridge.BridgeAlbum
-import uniffi.bae_bridge.BridgeAlbumHead
-import uniffi.bae_bridge.BridgeAlbumRating
-import uniffi.bae_bridge.BridgeAlbumReleaseChoices
-import uniffi.bae_bridge.BridgeAlbumTrackList
 import uniffi.bae_bridge.BridgeCountdown
 import uniffi.bae_bridge.BridgeDownloadCounts
 import uniffi.bae_bridge.BridgeDownloadKind
@@ -36,10 +31,8 @@ import uniffi.bae_bridge.BridgeProfile
 import uniffi.bae_bridge.BridgeQueueWait
 import uniffi.bae_bridge.BridgeQueuedRelease
 import uniffi.bae_bridge.BridgeRelease
-import uniffi.bae_bridge.BridgeReleaseChoice
 import uniffi.bae_bridge.BridgeReleaseName
 import uniffi.bae_bridge.BridgeReleasePlayability
-import uniffi.bae_bridge.BridgeRevealedTrack
 import uniffi.bae_bridge.BridgeSideHeading
 import uniffi.bae_bridge.BridgeSidePausePrompt
 import uniffi.bae_bridge.BridgeStorageLocation
@@ -151,26 +144,6 @@ object PreviewData {
             offersPlayback = true,
             totalDuration = null,
             cover = cover,
-        )
-
-    /** The album page as its four reads answer it, showing the first of [releases] with its [trackGroups]. */
-    internal fun albumDetail(
-        album: BridgeAlbum = album(),
-        releases: List<BridgeRelease> = listOf(release(albumId = album().id)),
-        trackGroups: List<BridgeTrackGroup> = listOf(trackGroup()),
-        revealedTrack: BridgeRevealedTrack? = null,
-    ): AlbumPage =
-        AlbumPage(
-            head = BridgeAlbumHead(album = album, rating = BridgeAlbumRating.Stars(mine = null, raters = null)),
-            choices =
-                BridgeAlbumReleaseChoices(
-                    releases = releases.map { BridgeReleaseChoice(id = it.id, name = it.name) },
-                    shownReleaseIndex = 0u,
-                    shownReleaseCanBecomePrimary = false,
-                    showsReleaseChoices = releases.size > 1,
-                ),
-            release = releases.first(),
-            trackList = BridgeAlbumTrackList(trackGroups = trackGroups, revealedTrack = revealedTrack),
         )
 
     fun workSummary(

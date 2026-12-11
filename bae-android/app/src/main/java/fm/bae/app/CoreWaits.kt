@@ -1,12 +1,12 @@
 package fm.bae.app
 
 import androidx.compose.runtime.staticCompositionLocalOf
+import fm.bae.app.uitest.coreUndeliveredChanges
 import fm.bae.screensubscription.UnansweredReads
 import uniffi.bae_bridge.AddDeviceStatusSubscription
 import uniffi.bae_bridge.AdminChangesSubscription
 import uniffi.bae_bridge.AppHandle
 import uniffi.bae_bridge.BridgeAdminChangePlace
-import uniffi.bae_bridge.BridgeException
 import uniffi.bae_bridge.BridgeLibraryClosing
 import uniffi.bae_bridge.BridgeList
 import uniffi.bae_bridge.BridgePreviewTarget
@@ -32,8 +32,9 @@ import kotlin.coroutines.resumeWithException
 /**
  * What the app waits for core to answer: the reads it asked for that have not answered, the calls on an open
  * library's handle that have not returned, and the changes of the open library's live queries that core has not
- * delivered to the reads that pull them. A debug build keeps one for the run ([BaeApp.coreWaits]), and an interaction
- * test waits until the app waits for nothing; a release build keeps none.
+ * delivered to the reads that pull them. A debug build keeps one for the run
+ * ([fm.bae.app.session.BaeApp.coreWaits]), and an interaction test waits until the app waits for nothing; a release
+ * build keeps none.
  */
 class CoreWaits {
     /** The reads, which each scope that reads carries in its coroutine context. */
@@ -172,8 +173,8 @@ class BridgeCallsInFlight {
         )
 
     /**
-     * The proxy's calls, and the calls that throw a [BridgeException] before they return, which run here: a proxy
-     * rethrows only what its interface declares, and the bindings' interface declares nothing.
+     * The proxy's calls, and the calls that throw a [uniffi.bae_bridge.BridgeException] before they return, which
+     * run here: a proxy rethrows only what its interface declares, and the bindings' interface declares nothing.
      */
     private inner class CountedHandle(
         private val handle: OpenLibraryHandle,

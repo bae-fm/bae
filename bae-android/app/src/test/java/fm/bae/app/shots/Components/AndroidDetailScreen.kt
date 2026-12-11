@@ -14,7 +14,7 @@ import fm.bae.app.ui.albumdetail.AlbumRatingAction
 import fm.bae.app.ui.albumdetail.PinMenuItem
 import fm.bae.app.ui.albumdetail.PlayMenuActions
 import fm.bae.app.ui.appearance.ThemeText
-import fm.bae.app.ui.library.AndroidDetailScreen
+import fm.bae.app.ui.components.AndroidDetailScreen
 import org.junit.Test
 
 /** The component shots of `AndroidDetailScreen`, one for each row of its preview. */

@@ -15,6 +15,7 @@ import fm.bae.app.LocalBugReports
 import fm.bae.app.openTestLibrary
 import fm.bae.app.playback.FakeAppHandle
 import fm.bae.app.ui.TestTheme
+import fm.bae.app.ui.tracks.NewPlaylistDialog
 import org.junit.Assert.assertEquals
 import org.junit.Rule
 import org.junit.Test

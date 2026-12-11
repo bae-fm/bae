@@ -1,6 +1,5 @@
 package fm.bae.app.shots
 
-import android.net.Uri
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.RowScope
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -16,7 +15,6 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import fm.bae.app.BridgeFixtures
 import fm.bae.app.R
-import fm.bae.app.creditLineNamed
 import fm.bae.app.data.LiveQueryState
 import fm.bae.app.heartersText
 import fm.bae.app.playback.NowPlaying
@@ -30,24 +28,23 @@ import fm.bae.app.ui.albumdetail.AlbumPage
 import fm.bae.app.ui.albumdetail.AlbumPlaybackState
 import fm.bae.app.ui.albumdetail.AlbumRatingAction
 import fm.bae.app.ui.albumdetail.AlbumRatingChoices
-import fm.bae.app.ui.albumdetail.DetailsOpens
 import fm.bae.app.ui.albumdetail.DetailsRead
 import fm.bae.app.ui.albumdetail.DetailsWording
 import fm.bae.app.ui.albumdetail.GalleryAccess
 import fm.bae.app.ui.albumdetail.PinMenuItem
 import fm.bae.app.ui.albumdetail.PlayMenuActions
 import fm.bae.app.ui.albumdetail.StorageRead
+import fm.bae.app.ui.albumdetail.albumDetail
 import fm.bae.app.ui.albumdetail.albumRatingHeading
 import fm.bae.app.ui.albumdetail.unavailableReleaseHeading
 import fm.bae.app.ui.appearance.ThemeSpace
+import fm.bae.app.ui.components.AndroidDetailScreen
 import fm.bae.app.ui.components.AndroidMenuItemStyle
-import fm.bae.app.ui.library.AndroidDetailScreen
-import fm.bae.app.ui.library.BarSubject
+import fm.bae.app.ui.components.BarSubject
+import fm.bae.app.ui.credits.DetailsOpens
 import org.junit.Test
 import uniffi.bae_bridge.BridgeAlbumRating
-import uniffi.bae_bridge.BridgeAudioFormat
 import uniffi.bae_bridge.BridgeCatalog
-import uniffi.bae_bridge.BridgeCreditRole
 import uniffi.bae_bridge.BridgeDurationClock
 import uniffi.bae_bridge.BridgeFile
 import uniffi.bae_bridge.BridgeFileKind
@@ -61,13 +58,8 @@ import uniffi.bae_bridge.BridgeOtherDevice
 import uniffi.bae_bridge.BridgeRater
 import uniffi.bae_bridge.BridgeReleaseDetails
 import uniffi.bae_bridge.BridgeReleasePlayability
-import uniffi.bae_bridge.BridgeReleaseRecord
 import uniffi.bae_bridge.BridgeReleaseStorageBand
-import uniffi.bae_bridge.BridgeSourceAudioDescriptor
-import uniffi.bae_bridge.BridgeSourceAudioLayout
-import uniffi.bae_bridge.BridgeSourceAudioSummary
 import uniffi.bae_bridge.BridgeStars
-import uniffi.bae_bridge.BridgeTermLabel
 import uniffi.bae_bridge.BridgeTrackDisplay
 import uniffi.bae_bridge.BridgeTrackRating
 import uniffi.bae_bridge.BridgeTrackSpan

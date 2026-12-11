@@ -23,13 +23,13 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import fm.bae.app.BaeLogger
 import fm.bae.app.DisplayError
-import fm.bae.app.OpenLibrary
 import fm.bae.app.R
 import fm.bae.app.durationClockLabel
 import fm.bae.app.playback.NowPlaying
 import fm.bae.app.playback.QueueProjection
 import fm.bae.app.playback.library
 import fm.bae.app.playback.title
+import fm.bae.app.session.OpenLibrary
 import fm.bae.app.ui.appearance.ThemeSpace
 import fm.bae.app.ui.components.AndroidEyebrow
 import fm.bae.app.ui.components.AndroidNotice
@@ -41,9 +41,9 @@ import fm.bae.app.ui.components.TrackRemoval
 import fm.bae.app.ui.components.TrackRowData
 import fm.bae.app.ui.components.listedTrackRow
 import fm.bae.app.ui.components.trackLine
-import fm.bae.app.ui.library.TrackActions
-import fm.bae.app.ui.library.nowPlayingMenu
-import fm.bae.app.ui.library.rememberTrackActions
+import fm.bae.app.ui.tracks.TrackActions
+import fm.bae.app.ui.tracks.nowPlayingMenu
+import fm.bae.app.ui.tracks.rememberTrackActions
 import fm.bae.app.ui.work.countsLayout
 import kotlinx.coroutines.launch
 import sh.calvin.reorderable.ReorderableItem

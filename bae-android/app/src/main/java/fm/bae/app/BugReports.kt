@@ -16,7 +16,7 @@ private val logger = BaeLogger("bae.BugReports")
  * the crash reporter as a non-fatal event, to the log, and to the person, who
  * is told "Something went wrong" by the app's snackbar. Expected failures are
  * not bugs and never come here; they are typed errors their screen shows.
- * One instance for the process, held by [BaeApp].
+ * One instance for the process, held by [fm.bae.app.session.BaeApp].
  */
 class BugReports {
     private val channel = Channel<Unit>(Channel.UNLIMITED)

@@ -13,7 +13,6 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyListState
 import androidx.compose.foundation.lazy.items
-import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -23,15 +22,10 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.clip
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
-import androidx.compose.ui.text.LinkAnnotation
-import androidx.compose.ui.text.buildAnnotatedString
 import androidx.compose.ui.text.style.TextOverflow
-import androidx.compose.ui.text.withLink
-import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import fm.bae.app.R
 import fm.bae.app.creditLineText
@@ -42,12 +36,13 @@ import fm.bae.app.ui.BaeTheme
 import fm.bae.app.ui.appearance.ThemeSpace
 import fm.bae.app.ui.appearance.ThemeText
 import fm.bae.app.ui.components.AndroidLibraryRow
-import fm.bae.app.ui.components.Artwork
+import fm.bae.app.ui.components.AndroidSearchSection
 import fm.bae.app.ui.components.PageErrorNotice
+import fm.bae.app.ui.components.PersonPicture
+import fm.bae.app.ui.components.SiteLinkRow
+import fm.bae.app.ui.components.name
 import fm.bae.app.ui.work.countsLayout
 import fm.bae.app.yearText
-import uniffi.bae_bridge.BridgeImageRef
-import uniffi.bae_bridge.BridgeLinkSite
 import uniffi.bae_bridge.BridgePersonBio
 import uniffi.bae_bridge.BridgePersonHead
 import uniffi.bae_bridge.BridgePersonSection
@@ -155,31 +150,6 @@ private fun PersonHeader(head: BridgePersonHead) {
                 )
             }
         }
-    }
-}
-
-/** A person's round picture, or an empty round tile for a person with none. */
-@Composable
-internal fun PersonPicture(
-    picture: BridgeImageRef?,
-    size: Dp,
-    modifier: Modifier = Modifier,
-) {
-    if (picture == null) {
-        Box(
-            modifier
-                .size(size)
-                .clip(CircleShape)
-                .background(BaeTheme.surfaces.missingArt)
-                .countsLayout("PersonPicture"),
-        )
-    } else {
-        Artwork(
-            cover = picture,
-            cornerRadius = size / 2,
-            iconPadding = size / 4,
-            modifier = modifier.size(size).countsLayout("PersonPicture"),
-        )
     }
 }
 
@@ -299,49 +269,3 @@ private fun PersonLinkRow(
         modifier = Modifier.countsLayout("PersonLinkRow"),
     )
 }
-
-/** A row that opens a site: the [site]'s mark and its [name] in the accent, with the link named by [tag]. */
-@Composable
-internal fun SiteLinkRow(
-    site: BridgeLinkSite,
-    name: String,
-    tag: String,
-    modifier: Modifier = Modifier,
-    onClick: () -> Unit,
-) {
-    val label =
-        buildAnnotatedString {
-            withLink(LinkAnnotation.Clickable(tag = tag, linkInteractionListener = { onClick() })) { append(name) }
-        }
-    Row(
-        modifier =
-            modifier
-                .fillMaxWidth()
-                .padding(horizontal = ThemeSpace.edge, vertical = ThemeSpace.group)
-                .countsLayout("SiteLinkRow"),
-        horizontalArrangement = Arrangement.spacedBy(ThemeSpace.group),
-        verticalAlignment = Alignment.CenterVertically,
-    ) {
-        SiteMark(site = site, size = 18.dp)
-        Text(text = label, style = ThemeText.body.style, color = MaterialTheme.colorScheme.primary)
-    }
-}
-
-/** The name a link shows for its site, with no web address. */
-@Composable
-internal fun BridgeLinkSite.name(): String =
-    stringResource(
-        when (this) {
-            BridgeLinkSite.WIKIPEDIA -> R.string.site_wikipedia
-            BridgeLinkSite.WIKIDATA -> R.string.site_wikidata
-            BridgeLinkSite.DISCOGS -> R.string.site_discogs
-            BridgeLinkSite.MUSIC_BRAINZ -> R.string.site_musicbrainz
-            BridgeLinkSite.ALL_MUSIC -> R.string.site_allmusic
-            BridgeLinkSite.BANDCAMP -> R.string.site_bandcamp
-            BridgeLinkSite.YOU_TUBE -> R.string.site_youtube
-            BridgeLinkSite.INSTAGRAM -> R.string.site_instagram
-            BridgeLinkSite.SOUND_CLOUD -> R.string.site_soundcloud
-            BridgeLinkSite.FACEBOOK -> R.string.site_facebook
-            BridgeLinkSite.WEBSITE -> R.string.site_website
-        },
-    )

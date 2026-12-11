@@ -1,5 +1,6 @@
 package fm.bae.app.playback
 
+import android.app.Service
 import android.content.BroadcastReceiver
 import android.content.Context
 import android.content.Intent
@@ -18,6 +19,9 @@ class PlaybackSystem(
     val context: Context,
     /** The process's audio focus, whose changes playback follows. */
     val audioFocus: AudioFocus,
+    /** The service that keeps the process alive while a library plays, which
+     *  [PlaybackSystemHooks] starts. */
+    val playbackService: Class<out Service>,
     /** Whether the app has a started Activity; Android refuses most service
      *  starts from the background (Android 12 and later exempt a few, such as a
      *  tap on a widget or a notification), so [PlaybackSystemHooks] starts one
@@ -136,7 +140,7 @@ internal class PlaybackSystemHooks(
     }
 
     /**
-     * Start the [PlaybackService] so the OS can keep this process — and core's
+     * Start the [PlaybackSystem.playbackService] so the OS can keep this process — and core's
      * native audio thread — alive while the screen is off. Without a running
      * foreground service a backgrounded app is frozen under Doze and playback
      * dies.
@@ -173,7 +177,7 @@ internal class PlaybackSystemHooks(
             return
         }
         try {
-            context.startService(Intent(context, PlaybackService::class.java))
+            context.startService(Intent(context, system.playbackService))
         } catch (e: IllegalStateException) {
             // The app raced to the background between the foreground check and
             // this call, so Android refused the background service start. A

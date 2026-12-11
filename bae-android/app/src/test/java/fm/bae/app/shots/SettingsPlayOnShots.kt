@@ -7,9 +7,9 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
 import fm.bae.app.data.CastStart
 import fm.bae.app.ui.components.AndroidSheetHeading
-import fm.bae.app.ui.playback.CastReceiverDetailsRows
-import fm.bae.app.ui.playback.CastReceiverMenuItems
-import fm.bae.app.ui.playback.CastReceiverRole
+import fm.bae.app.ui.components.CastReceiverDetailsRows
+import fm.bae.app.ui.components.CastReceiverMenuItems
+import fm.bae.app.ui.components.CastReceiverRole
 import fm.bae.app.ui.settings.AndroidSettingsPlayback
 import org.junit.Test
 import uniffi.bae_bridge.BridgeCastReceiver

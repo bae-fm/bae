@@ -3,7 +3,6 @@ package fm.bae.app.ui.onboarding
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
-import fm.bae.app.AppSessionHolder
 import fm.bae.app.BaeLogger
 import fm.bae.app.BugReports
 import fm.bae.app.CoreWaits
@@ -13,6 +12,7 @@ import fm.bae.app.data.LibraryOpenProgress
 import fm.bae.app.data.LibrarySetupProgress
 import fm.bae.app.during
 import fm.bae.app.failure
+import fm.bae.app.session.AppSessionHolder
 import fm.bae.app.ui.components.RemovalLoss
 import fm.bae.fastvalues.LatestSource
 import kotlinx.coroutines.CancellationException

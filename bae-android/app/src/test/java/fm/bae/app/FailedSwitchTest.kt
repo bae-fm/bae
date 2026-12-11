@@ -1,6 +1,8 @@
 package fm.bae.app
 
 import fm.bae.app.playback.FakeAppHandle
+import fm.bae.app.session.AppScreen
+import fm.bae.app.session.OpenFailureOffer
 import kotlinx.coroutines.runBlocking
 import org.junit.Assert.assertEquals
 import org.junit.Test

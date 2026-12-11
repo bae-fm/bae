@@ -25,6 +25,7 @@ import fm.bae.app.ui.BaeTheme
 import fm.bae.app.ui.appearance.ThemeRadius
 import fm.bae.app.ui.appearance.ThemeSpace
 import fm.bae.app.ui.appearance.ThemeText
+import fm.bae.app.ui.components.PersonPicture
 import fm.bae.app.ui.work.countsLayout
 import uniffi.bae_bridge.BridgeImageRef
 

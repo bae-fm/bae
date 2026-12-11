@@ -1,6 +1,9 @@
 package fm.bae.app
 
 import android.content.Intent
+import fm.bae.app.activity.EXTRA_SHORTCUT_ACTION
+import fm.bae.app.activity.ShortcutAction
+import fm.bae.app.activity.shortcutActionFromIntent
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNull
 import org.junit.Test

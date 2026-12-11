@@ -4,4 +4,4 @@ A receiver, in the Play on picker and in the Playback settings alike: its kind's
 
 In the Playback settings (`menu`) every row ends in ⋮ instead, so the group reads as a list of receivers, not of actions: the menu holds Details…, a sheet with what bae knows of the receiver, and, on the one playing, Disconnect. TalkBack names each row's ⋮ by its receiver, such as *Options for Kitchen*. The picker keeps Disconnect on the row, since stopping is what you open it for.
 
-**In the code:** Android: `AndroidCastRow` (`ui/playback/AndroidCastRow.kt`), in the Play on picker and the Playback settings.
+**In the code:** Android: `AndroidCastRow` (`ui/components/AndroidCastRow.kt`), in the Play on picker and the Playback settings.

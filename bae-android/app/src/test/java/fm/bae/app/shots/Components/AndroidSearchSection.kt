@@ -1,6 +1,6 @@
 package fm.bae.app.shots
 
-import fm.bae.app.ui.library.AndroidSearchSection
+import fm.bae.app.ui.components.AndroidSearchSection
 import org.junit.Test
 
 /** The component shots of `AndroidSearchSection`, one for each row of its preview. */

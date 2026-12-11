@@ -8,11 +8,11 @@ import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.onRoot
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.printToString
-import fm.bae.app.AppSessionHolder
 import fm.bae.app.BaeTestApp
 import fm.bae.app.CoreAnswered
 import fm.bae.app.HANG_GUARD_MS
 import fm.bae.app.TWELVE_DISC_ALBUM
+import fm.bae.app.session.AppSessionHolder
 import fm.bae.app.ui.work.WorkCounter
 import kotlinx.coroutines.runBlocking
 import org.junit.Assert.fail

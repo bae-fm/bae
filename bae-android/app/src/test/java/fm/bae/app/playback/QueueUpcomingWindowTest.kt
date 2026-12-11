@@ -3,6 +3,7 @@ package fm.bae.app.playback
 import android.os.Looper
 import fm.bae.app.BaeRobolectricTestRunner
 import fm.bae.app.plainCreditText
+import fm.bae.app.session.PlaybackService
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
@@ -19,7 +20,6 @@ import uniffi.bae_bridge.BridgeErrorCategory
 import uniffi.bae_bridge.BridgeException
 import uniffi.bae_bridge.BridgePlaybackContext
 import uniffi.bae_bridge.BridgePlaybackSourceKind
-import uniffi.bae_bridge.BridgeQueueEntry
 
 @RunWith(BaeRobolectricTestRunner::class)
 @Config(sdk = [35])
@@ -185,7 +185,17 @@ class QueueUpcomingWindowTest {
             BaeCorePlayer(
                 applicationLooper = Looper.getMainLooper(),
                 appHandle = FakeAppHandle(),
-                system = PlaybackSystem(RuntimeEnvironment.getApplication(), AudioFocus(RuntimeEnvironment.getApplication()), { false }),
+                system =
+                    PlaybackSystem(
+                        RuntimeEnvironment.getApplication(),
+                        AudioFocus(
+                            RuntimeEnvironment.getApplication(),
+                        ),
+                        PlaybackService::class.java,
+                        {
+                            false
+                        },
+                    ),
                 scope = CoroutineScope(SupervisorJob() + Dispatchers.Main.immediate),
                 queueUpcomingSource = feed.source,
                 creditLineText = ::plainCreditText,

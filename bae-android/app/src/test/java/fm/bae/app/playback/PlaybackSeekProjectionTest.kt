@@ -4,6 +4,7 @@ import android.os.Looper
 import android.os.SystemClock
 import fm.bae.app.BaeRobolectricTestRunner
 import fm.bae.app.plainCreditText
+import fm.bae.app.session.PlaybackService
 import kotlinx.coroutines.CoroutineExceptionHandler
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
@@ -253,7 +254,7 @@ class PlaybackSeekProjectionTest {
                 applicationLooper = Looper.getMainLooper(),
                 appHandle = handle,
                 // The lines' moments are on the looper's clock, which Media3's is too.
-                system = PlaybackSystem(context, AudioFocus(context), { false }, SystemClock::uptimeMillis),
+                system = PlaybackSystem(context, AudioFocus(context), PlaybackService::class.java, { false }, SystemClock::uptimeMillis),
                 creditLineText = ::plainCreditText,
                 scope =
                     CoroutineScope(

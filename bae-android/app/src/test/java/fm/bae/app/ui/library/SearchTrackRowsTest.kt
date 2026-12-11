@@ -15,6 +15,8 @@ import fm.bae.app.data.LocalImageStore
 import fm.bae.app.openTestLibrary
 import fm.bae.app.playback.FakeAppHandle
 import fm.bae.app.ui.TestTheme
+import fm.bae.app.ui.navigation.CatalogOpens
+import fm.bae.app.ui.navigation.LocalCatalogOpens
 import org.junit.Assert.assertEquals
 import org.junit.Rule
 import org.junit.Test

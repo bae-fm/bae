@@ -8,7 +8,7 @@ import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.onNodeWithText
 import fm.bae.app.BaeRobolectricTestRunner
 import fm.bae.app.HANG_GUARD_MS
-import fm.bae.app.ui.SessionPictures
+import fm.bae.app.activity.SessionPictures
 import fm.bae.app.ui.TestTheme
 import fm.bae.app.ui.library.AndroidLibraryScreenContainer
 import fm.bae.app.ui.library.LibraryBrowserState

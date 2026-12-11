@@ -14,6 +14,7 @@ import fm.bae.app.ErrorDisplays
 import fm.bae.app.FailedStep
 import fm.bae.app.R
 import fm.bae.app.ScreenFailure
+import fm.bae.app.activity.ResetOfferedScreen
 import fm.bae.app.coreString
 import org.junit.Assert.assertEquals
 import org.junit.Rule

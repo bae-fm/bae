@@ -27,12 +27,13 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
 import fm.bae.app.BaeLogger
 import fm.bae.app.DisplayError
-import fm.bae.app.OpenLibrary
 import fm.bae.app.R
 import fm.bae.app.data.LiveValue
+import fm.bae.app.session.OpenLibrary
 import fm.bae.app.ui.appearance.ThemeSpace
 import fm.bae.app.ui.components.AndroidButton
 import fm.bae.app.ui.components.AndroidScreen
+import fm.bae.app.ui.components.AndroidSearchSection
 import fm.bae.app.ui.components.ButtonKind
 import fm.bae.app.ui.components.readPickedImage
 import fm.bae.app.ui.rememberScreenScope

@@ -20,7 +20,8 @@ import fm.bae.app.text
 import fm.bae.app.ui.BaeTheme
 import fm.bae.app.ui.appearance.ThemeSpace
 import fm.bae.app.ui.appearance.ThemeText
-import fm.bae.app.ui.library.SiteLinkRow
+import fm.bae.app.ui.components.SiteLinkRow
+import fm.bae.app.ui.credits.DetailsOpens
 import fm.bae.app.ui.work.countsLayout
 import fm.bae.app.yearText
 import uniffi.bae_bridge.BridgeCatalog

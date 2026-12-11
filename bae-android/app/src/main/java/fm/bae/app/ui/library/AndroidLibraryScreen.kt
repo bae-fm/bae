@@ -13,7 +13,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
-import fm.bae.app.OpenLibrary
+import fm.bae.app.session.OpenLibrary
 import fm.bae.app.ui.ActivityProblemId
 import fm.bae.app.ui.AppProblem
 import fm.bae.app.ui.playback.AndroidNowPlayingBarContainer
@@ -36,7 +36,7 @@ private val DEFAULT_ARTIST_SORT =
 
 /**
  * Browser chrome state: the view, its sort, search, which header menu is open,
- * and each view's scroll. Owned above the stack in [LibraryScreen] so they
+ * and each view's scroll. Owned above the stack in [fm.bae.app.activity.LibraryScreen] so they
  * survive while a pushed destination hides the browser.
  */
 internal class LibraryBrowserState {

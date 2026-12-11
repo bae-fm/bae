@@ -2,11 +2,11 @@ package fm.bae.app.shots
 
 import androidx.compose.ui.res.stringResource
 import fm.bae.app.R
-import fm.bae.app.ui.playback.AndroidCastRow
-import fm.bae.app.ui.playback.CastReceiverPlace
-import fm.bae.app.ui.playback.CastReceiverRole
-import fm.bae.app.ui.playback.CastReceiverRows
-import fm.bae.app.ui.playback.CastWait
+import fm.bae.app.ui.components.AndroidCastRow
+import fm.bae.app.ui.components.CastReceiverPlace
+import fm.bae.app.ui.components.CastReceiverRole
+import fm.bae.app.ui.components.CastReceiverRows
+import fm.bae.app.ui.components.CastWait
 import org.junit.Test
 import uniffi.bae_bridge.BridgeCastReceiver
 import uniffi.bae_bridge.BridgeRendererKind

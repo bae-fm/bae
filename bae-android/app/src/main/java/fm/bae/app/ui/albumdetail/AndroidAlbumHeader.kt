@@ -3,7 +3,6 @@ package fm.bae.app.ui.albumdetail
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
-import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
 import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
@@ -26,7 +25,6 @@ import androidx.compose.ui.semantics.selected
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.SpanStyle
 import androidx.compose.ui.text.buildAnnotatedString
-import androidx.compose.ui.text.style.LineBreak
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.withStyle
 import androidx.compose.ui.unit.dp
@@ -44,8 +42,10 @@ import fm.bae.app.ui.components.AndroidButton
 import fm.bae.app.ui.components.AndroidIconButton
 import fm.bae.app.ui.components.AndroidMenu
 import fm.bae.app.ui.components.AndroidMenuEntry
+import fm.bae.app.ui.components.AndroidPageHead
 import fm.bae.app.ui.components.Artwork
 import fm.bae.app.ui.components.ButtonKind
+import fm.bae.app.ui.components.HEAD_PICTURE_SIZE
 import fm.bae.app.ui.components.Heart
 import fm.bae.app.ui.components.IconTone
 import fm.bae.app.ui.components.Stars
@@ -55,8 +55,6 @@ import uniffi.bae_bridge.BridgeAlbumRating
 import uniffi.bae_bridge.BridgeImageRef
 import uniffi.bae_bridge.BridgeReleasePlayability
 
-/** The picture of a page head, as the album page and the playlist page draw it. */
-internal val HEAD_PICTURE_SIZE = 240.dp
 private val STAR_SIZE = 12.dp
 
 /**
@@ -110,34 +108,6 @@ internal fun AndroidAlbumHeader(
         } else {
             actions()
         }
-    }
-}
-
-/**
- * The stacked, centred head of a page about one thing, so its buttons never move with the title's length: the
- * [picture], the [title], the [byline] under it, and [actions] across the page.
- */
-@Composable
-internal fun AndroidPageHead(
-    title: String,
-    picture: @Composable () -> Unit,
-    byline: @Composable () -> Unit,
-    modifier: Modifier = Modifier,
-    actions: @Composable () -> Unit,
-) {
-    Column(
-        modifier = modifier.fillMaxWidth().countsLayout("AndroidPageHead"),
-        horizontalAlignment = Alignment.CenterHorizontally,
-    ) {
-        picture()
-        Text(
-            text = title,
-            style = ThemeText.hero.style.copy(lineBreak = LineBreak.Heading),
-            textAlign = TextAlign.Center,
-            modifier = Modifier.padding(top = ThemeSpace.group),
-        )
-        Box(modifier = Modifier.padding(top = ThemeSpace.inline)) { byline() }
-        Column(modifier = Modifier.fillMaxWidth().padding(top = ThemeSpace.group)) { actions() }
     }
 }
 

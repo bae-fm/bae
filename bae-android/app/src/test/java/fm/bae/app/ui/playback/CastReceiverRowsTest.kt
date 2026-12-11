@@ -17,6 +17,8 @@ import fm.bae.app.BaeRobolectricTestRunner
 import fm.bae.app.BridgeFixtures
 import fm.bae.app.data.CastStart
 import fm.bae.app.ui.TestTheme
+import fm.bae.app.ui.components.CastReceiverPlace
+import fm.bae.app.ui.components.CastReceiverRows
 import org.junit.Assert.assertEquals
 import org.junit.Rule
 import org.junit.Test

@@ -5,7 +5,7 @@ import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.junit4.v2.createAndroidComposeRule
 import fm.bae.app.BaeRobolectricTestRunner
 import fm.bae.app.BaeTestApp
-import fm.bae.app.MainActivity
+import fm.bae.app.activity.MainActivity
 import fm.bae.app.ui.work.Interaction
 import fm.bae.app.ui.work.WorkBudgets
 import org.junit.Assert.assertEquals

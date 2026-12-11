@@ -14,10 +14,10 @@ import androidx.compose.ui.Modifier
 import fm.bae.app.ui.appearance.ThemeSpace
 import fm.bae.app.ui.components.AndroidMenuDivider
 import fm.bae.app.ui.components.AndroidMenuHeading
+import fm.bae.app.ui.components.AndroidMenuItem
 import fm.bae.app.ui.components.AndroidMenuItemStyle
 import fm.bae.app.ui.components.AndroidMenuShape
 import fm.bae.app.ui.components.androidMenuColor
-import fm.bae.app.ui.library.AndroidMenuItem
 import fm.bae.app.ui.library.GroupByArtistItem
 import org.junit.Test
 

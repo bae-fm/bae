@@ -16,18 +16,20 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
-import fm.bae.app.OpenLibrary
 import fm.bae.app.R
 import fm.bae.app.coreString
 import fm.bae.app.data.BrowserPageState
 import fm.bae.app.data.ListPageState
-import fm.bae.app.data.LiveValueStore
 import fm.bae.app.data.PlaylistListingStore
 import fm.bae.app.factsLine
+import fm.bae.app.session.OpenLibrary
 import fm.bae.app.ui.appearance.ThemeSpace
 import fm.bae.app.ui.components.AndroidButton
 import fm.bae.app.ui.components.AndroidLibraryRow
 import fm.bae.app.ui.components.ButtonKind
+import fm.bae.app.ui.tracks.NewPlaylistDialog
+import fm.bae.app.ui.tracks.labelRes
+import fm.bae.app.ui.tracks.rememberCanCreatePlaylist
 import fm.bae.app.ui.work.countsLayout
 import uniffi.bae_bridge.BridgePlaylistSummary
 
@@ -39,17 +41,6 @@ internal fun rememberPlaylistListing(session: OpenLibrary): PlaylistListingStore
         onDispose(page::deactivate)
     }
     return page
-}
-
-/** The read of whether the person can make a playlist, open while the view that shows a create control is on screen. */
-@Composable
-internal fun rememberCanCreatePlaylist(session: OpenLibrary): LiveValueStore<Boolean> {
-    val canCreate = session.browserPages.canCreatePlaylist
-    DisposableEffect(canCreate) {
-        canCreate.activate()
-        onDispose(canCreate::deactivate)
-    }
-    return canCreate
 }
 
 /**

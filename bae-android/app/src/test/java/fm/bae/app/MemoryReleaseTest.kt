@@ -2,6 +2,7 @@ package fm.bae.app
 
 import android.app.Application
 import android.content.ComponentCallbacks2
+import fm.bae.app.session.MemoryRelease
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.test.StandardTestDispatcher

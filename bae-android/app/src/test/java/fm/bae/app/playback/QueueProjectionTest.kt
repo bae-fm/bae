@@ -4,6 +4,7 @@ import android.os.Looper
 import fm.bae.app.BaeRobolectricTestRunner
 import fm.bae.app.creditLineNamed
 import fm.bae.app.plainCreditText
+import fm.bae.app.session.PlaybackService
 import fm.bae.app.testCoverRef
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
@@ -202,7 +203,7 @@ class QueueProjectionTest {
         return BaeCorePlayer(
             applicationLooper = Looper.getMainLooper(),
             appHandle = FakeAppHandle(),
-            system = PlaybackSystem(context, AudioFocus(context), { false }),
+            system = PlaybackSystem(context, AudioFocus(context), PlaybackService::class.java, { false }),
             scope = CoroutineScope(SupervisorJob() + Dispatchers.Main.immediate),
             queueUpcomingSource = feed.source,
             creditLineText = ::plainCreditText,

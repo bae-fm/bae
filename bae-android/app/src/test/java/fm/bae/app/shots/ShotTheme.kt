@@ -11,7 +11,7 @@ import fm.bae.app.ui.appearance.AppearanceMode
 import fm.bae.app.ui.appearance.AppearancePreferences
 import fm.bae.app.ui.appearance.AppearanceStore
 import fm.bae.app.ui.appearance.SurfaceTone
-import fm.bae.app.ui.library.LocalCatalogOpens
+import fm.bae.app.ui.navigation.LocalCatalogOpens
 
 /** The look the design boards draw: dark, Midnight, Pink. */
 internal val BOARD_APPEARANCE =

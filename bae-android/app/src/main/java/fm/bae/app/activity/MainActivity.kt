@@ -1,0 +1,96 @@
+package fm.bae.app.activity
+
+import android.content.Intent
+import android.os.Bundle
+import androidx.activity.ComponentActivity
+import androidx.activity.compose.setContent
+import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.setValue
+import androidx.lifecycle.lifecycleScope
+import fm.bae.app.BaeLogger
+import fm.bae.app.ForegroundActivity
+import fm.bae.app.LocalCoreWaits
+import fm.bae.app.ScreenFailure
+import fm.bae.app.displayError
+import fm.bae.app.performBridgeAction
+import fm.bae.app.session.AppSessionHolder
+import fm.bae.app.session.BaeApp
+import fm.bae.app.ui.BaeTheme
+import fm.bae.app.ui.appearance.AppearanceStore
+import fm.bae.app.ui.appearance.appearanceFile
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.launch
+
+private const val TAG = "bae.MainActivity"
+private val logger = BaeLogger(TAG)
+
+class MainActivity : ComponentActivity() {
+    // The app shortcut (res/xml/shortcuts.xml) that launched or re-entered this
+    // Activity, if any. Compose reads it to drive the one-shot open action
+    // (resume playback / open search); the UI clears it once handled so a later
+    // library switch doesn't replay it. singleTop (manifest) routes a warm
+    // shortcut tap to onNewIntent, so both entry points feed this state.
+    private var pendingShortcut by mutableStateOf<ShortcutAction?>(null)
+
+    override fun onCreate(savedInstanceState: Bundle?) {
+        super.onCreate(savedInstanceState)
+        pendingShortcut = shortcutActionFromIntent(intent)
+        val app = application as BaeApp
+        val startupFailure = app.startupError?.let { (step, error) -> ScreenFailure(step, displayError(error)) }
+        val appearance = AppearanceStore.fromFile(appearanceFile(this), Dispatchers.IO)
+        setContent {
+            BaeTheme(appearance) {
+                ActivityAppearance()
+                CompositionLocalProvider(LocalCoreWaits provides app.coreWaits) {
+                    ContentView(
+                        oauthProviders = app.oauthProviders,
+                        oauthProvidersError = app.oauthProvidersError,
+                        startupFailure = startupFailure,
+                        bugs = app.bugs,
+                        shortcutAction = pendingShortcut,
+                        onShortcutHandled = { pendingShortcut = null },
+                    )
+                }
+            }
+        }
+    }
+
+    override fun onNewIntent(intent: Intent) {
+        super.onNewIntent(intent)
+        setIntent(intent)
+        // A relaunch without a shortcut extra (e.g. the launcher icon) leaves any
+        // still-pending shortcut alone rather than clearing it mid-handle.
+        shortcutActionFromIntent(intent)?.let { pendingShortcut = it }
+    }
+
+    override fun onResume() {
+        super.onResume()
+        ForegroundActivity.resumed(this)
+    }
+
+    override fun onPause() {
+        super.onPause()
+        ForegroundActivity.paused(this)
+    }
+
+    override fun onStop() {
+        super.onStop()
+        // Persist playback so the queue, current track, and position survive
+        // process death while backgrounded. We can't shut core down (that would
+        // stop the background audio), so this is the save point on Android.
+        val session = AppSessionHolder.currentSession() ?: return
+        lifecycleScope.launch((application as BaeApp).bugs.handler) {
+            // No screen asked for the save, so its failure shows as a snackbar when the library is next on screen.
+            performBridgeAction(
+                logger = logger,
+                operation = "save playback state",
+                errors = session.errors,
+                showError = session.messages::show,
+            ) {
+                session.appHandle.savePlaybackState()
+            }
+        }
+    }
+}

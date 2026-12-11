@@ -10,8 +10,8 @@ import androidx.compose.ui.Modifier
 import fm.bae.app.BaeLogger
 import fm.bae.app.DisplayError
 import fm.bae.app.ErrorDisplays
-import fm.bae.app.OpenLibrary
 import fm.bae.app.performBridgeAction
+import fm.bae.app.session.OpenLibrary
 import fm.bae.app.ui.appearance.ThemeSpace
 import fm.bae.app.ui.components.AndroidNotice
 import fm.bae.app.ui.rememberScreenScope

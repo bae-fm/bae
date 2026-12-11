@@ -1,7 +1,7 @@
 package fm.bae.app.shots
 
-import fm.bae.app.ui.library.CatalogOpens
-import fm.bae.app.ui.library.TrackActions
+import fm.bae.app.ui.navigation.CatalogOpens
+import fm.bae.app.ui.tracks.TrackActions
 
 /** What a track menu opens as a shot or a unit test draws it: nothing. */
 internal val noCatalogOpens = CatalogOpens(album = {}, work = {}, person = {})

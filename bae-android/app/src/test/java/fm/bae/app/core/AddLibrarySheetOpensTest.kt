@@ -5,7 +5,7 @@ import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import fm.bae.app.BaeRobolectricTestRunner
 import fm.bae.app.BaeTestApp
-import fm.bae.app.MainActivity
+import fm.bae.app.activity.MainActivity
 import fm.bae.app.ui.work.Interaction
 import fm.bae.app.ui.work.WorkBudgets
 import org.junit.Assert.assertEquals

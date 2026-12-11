@@ -33,13 +33,13 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import fm.bae.app.BaeLogger
 import fm.bae.app.DisplayError
-import fm.bae.app.OpenLibrary
 import fm.bae.app.R
 import fm.bae.app.data.receiverWithoutVolume
 import fm.bae.app.performBridgeAction
 import fm.bae.app.playback.artist
 import fm.bae.app.playback.library
 import fm.bae.app.playback.title
+import fm.bae.app.session.OpenLibrary
 import fm.bae.app.ui.BaeTheme
 import fm.bae.app.ui.appearance.SymbolIcons
 import fm.bae.app.ui.appearance.ThemeRadius
@@ -52,9 +52,9 @@ import fm.bae.app.ui.components.Artwork
 import fm.bae.app.ui.components.IconTone
 import fm.bae.app.ui.components.TrackMenuActions
 import fm.bae.app.ui.components.TrackMenuItems
-import fm.bae.app.ui.library.nowPlayingMenu
-import fm.bae.app.ui.library.rememberTrackActions
 import fm.bae.app.ui.rememberScreenScope
+import fm.bae.app.ui.tracks.nowPlayingMenu
+import fm.bae.app.ui.tracks.rememberTrackActions
 import fm.bae.app.ui.work.countsLayout
 import kotlinx.coroutines.launch
 import uniffi.bae_bridge.BridgeRepeatMode

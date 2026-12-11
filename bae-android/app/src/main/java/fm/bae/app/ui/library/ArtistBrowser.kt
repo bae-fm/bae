@@ -11,11 +11,12 @@ import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
-import fm.bae.app.OpenLibrary
 import fm.bae.app.R
 import fm.bae.app.coreString
 import fm.bae.app.data.ArtistPageStore
+import fm.bae.app.session.OpenLibrary
 import fm.bae.app.ui.components.AndroidLibraryRow
+import fm.bae.app.ui.rememberScreenRows
 import fm.bae.app.ui.work.countsLayout
 import kotlinx.coroutines.flow.distinctUntilChanged
 import uniffi.bae_bridge.BridgeArtistSortCriterion

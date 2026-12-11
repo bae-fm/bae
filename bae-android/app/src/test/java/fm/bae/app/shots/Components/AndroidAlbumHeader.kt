@@ -10,6 +10,7 @@ import fm.bae.app.creditLineNamed
 import fm.bae.app.ui.PreviewData
 import fm.bae.app.ui.albumdetail.AlbumPage
 import fm.bae.app.ui.albumdetail.AndroidAlbumHeader
+import fm.bae.app.ui.albumdetail.albumDetail
 import fm.bae.app.ui.components.AndroidButton
 import org.junit.Test
 import uniffi.bae_bridge.BridgeAlbumRating

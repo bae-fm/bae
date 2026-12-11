@@ -29,6 +29,11 @@ import fm.bae.app.ui.TestTheme
 import fm.bae.app.ui.albumdetail.AlbumDetailPage
 import fm.bae.app.ui.albumdetail.AlbumPlaybackState
 import fm.bae.app.ui.albumdetail.GalleryAccess
+import fm.bae.app.ui.components.AndroidDetailScreen
+import fm.bae.app.ui.components.BAR_SUBJECT_TAG
+import fm.bae.app.ui.components.BarPicture
+import fm.bae.app.ui.components.BarSubject
+import fm.bae.app.ui.components.barSubject
 import fm.bae.app.ui.work.WorkCounter
 import org.junit.After
 import org.junit.Assert.assertEquals

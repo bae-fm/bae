@@ -1,0 +1,19 @@
+package fm.bae.app
+
+import uniffi.bae_bridge.AppHandle
+import uniffi.bae_bridge.AppHandleInterface
+
+/**
+ * The bridge handle of one open library: every call the app makes on it, and
+ * closing it, which only the open library that owns it does.
+ */
+interface OpenLibraryHandle :
+    AppHandleInterface,
+    AutoCloseable
+
+/** The bridge's own [AppHandle] as the [OpenLibraryHandle] an open library owns. */
+class BridgeLibraryHandle(
+    handle: AppHandle,
+) : OpenLibraryHandle,
+    AppHandleInterface by handle,
+    AutoCloseable by handle

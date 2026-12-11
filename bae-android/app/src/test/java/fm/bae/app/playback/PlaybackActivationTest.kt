@@ -5,6 +5,7 @@ import android.os.Looper
 import androidx.media3.common.Player
 import fm.bae.app.BaeRobolectricTestRunner
 import fm.bae.app.plainCreditText
+import fm.bae.app.session.PlaybackService
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
@@ -37,7 +38,7 @@ class PlaybackActivationTest {
         return BaeCorePlayer(
             applicationLooper = Looper.getMainLooper(),
             appHandle = handle,
-            system = PlaybackSystem(context, AudioFocus(context), { foreground }),
+            system = PlaybackSystem(context, AudioFocus(context), PlaybackService::class.java, { foreground }),
             scope = CoroutineScope(SupervisorJob() + Dispatchers.Main.immediate),
             creditLineText = ::plainCreditText,
         )

@@ -14,6 +14,9 @@ import fm.bae.app.playback.playbackValues
 import fm.bae.app.playback.playingState
 import fm.bae.app.playback.removedPlayingState
 import fm.bae.app.playback.title
+import fm.bae.app.session.PlaybackService
+import fm.bae.app.session.WidgetContent
+import fm.bae.app.session.widgetContent
 import fm.bae.app.testCoverRef
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
@@ -106,7 +109,7 @@ class WidgetContentTest {
         return BaeCorePlayer(
             applicationLooper = android.os.Looper.getMainLooper(),
             appHandle = FakeAppHandle(),
-            system = PlaybackSystem(context, AudioFocus(context), { false }),
+            system = PlaybackSystem(context, AudioFocus(context), PlaybackService::class.java, { false }),
             creditLineText = ::plainCreditText,
             scope = CoroutineScope(SupervisorJob() + Dispatchers.Main.immediate),
         )

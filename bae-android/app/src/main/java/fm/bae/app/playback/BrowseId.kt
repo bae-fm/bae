@@ -1,7 +1,7 @@
 package fm.bae.app.playback
 
 /**
- * The identity of a node in the media-browse tree the [PlaybackService] serves
+ * The identity of a node in the media-browse tree the [fm.bae.app.session.PlaybackService] serves
  * to Android Auto / Bluetooth head units. Each node has a stable string
  * [mediaId] that the browse client round-trips: it asks for a node's children
  * by its parent's [mediaId], and asks to play a track by the track node's

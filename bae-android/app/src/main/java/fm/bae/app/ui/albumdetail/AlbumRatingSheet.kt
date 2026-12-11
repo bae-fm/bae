@@ -11,11 +11,11 @@ import fm.bae.app.number
 import fm.bae.app.ratersText
 import fm.bae.app.starsAfterTapping
 import fm.bae.app.ui.components.AndroidMenuDivider
+import fm.bae.app.ui.components.AndroidMenuItem
 import fm.bae.app.ui.components.AndroidMenuItemStyle
 import fm.bae.app.ui.components.AndroidSheet
 import fm.bae.app.ui.components.AndroidSheetHeading
 import fm.bae.app.ui.components.Stars
-import fm.bae.app.ui.library.AndroidMenuItem
 import fm.bae.app.ui.work.countsLayout
 import uniffi.bae_bridge.BridgeAlbumRating
 import uniffi.bae_bridge.BridgeStars

@@ -18,11 +18,11 @@ import androidx.compose.ui.res.stringResource
 import fm.bae.app.BaeLogger
 import fm.bae.app.DisplayError
 import fm.bae.app.ErrorDisplays
-import fm.bae.app.OpenLibrary
 import fm.bae.app.R
 import fm.bae.app.coreString
 import fm.bae.app.data.at
 import fm.bae.app.performBridgeAction
+import fm.bae.app.session.OpenLibrary
 import fm.bae.app.ui.components.AndroidButton
 import fm.bae.app.ui.components.AndroidNotice
 import fm.bae.app.ui.components.AndroidRow
@@ -32,6 +32,8 @@ import fm.bae.app.ui.components.NoticeLook
 import fm.bae.app.ui.components.RowIcon
 import fm.bae.app.ui.components.StatusTone
 import fm.bae.app.ui.components.retryAction
+import fm.bae.app.ui.navigation.MembersOpening
+import fm.bae.app.ui.navigation.PeoplePage
 import fm.bae.app.ui.rememberScreenScope
 import fm.bae.app.ui.work.countsLayout
 import fm.bae.screensubscription.ScreenSubscription
@@ -220,18 +222,6 @@ internal class MembersModel(
             performBridgeAction(logger, operation, errors, { error = it }, action)
         }
     }
-}
-
-/** The dialog the person's menu asks the People and devices screen to open at once. */
-internal enum class MembersOpening(
-    /** The page that holds the dialog's button. */
-    val page: PeoplePage,
-) {
-    /** The pairing of a new device, from Your devices. */
-    ADD_DEVICE(PeoplePage.Devices),
-
-    /** The invite of a person, from People. */
-    INVITE(PeoplePage.People),
 }
 
 /**

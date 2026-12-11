@@ -20,10 +20,10 @@ import fm.bae.app.ui.components.AndroidMenuEntry
 import fm.bae.app.ui.components.AndroidNote
 import fm.bae.app.ui.components.AndroidRow
 import fm.bae.app.ui.components.AndroidSection
+import fm.bae.app.ui.components.CastReceiverPlace
+import fm.bae.app.ui.components.CastReceiverRows
 import fm.bae.app.ui.components.DialogAction
 import fm.bae.app.ui.components.RowSwitch
-import fm.bae.app.ui.playback.CastReceiverPlace
-import fm.bae.app.ui.playback.CastReceiverRows
 import fm.bae.app.ui.work.countsLayout
 import uniffi.bae_bridge.BridgeBrowsingFor
 import uniffi.bae_bridge.BridgeCastReceiver

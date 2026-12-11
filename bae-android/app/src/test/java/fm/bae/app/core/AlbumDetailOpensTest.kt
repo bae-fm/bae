@@ -9,8 +9,8 @@ import fm.bae.app.BaeRobolectricTestRunner
 import fm.bae.app.BaeTestApp
 import fm.bae.app.CoreAnswered
 import fm.bae.app.HANG_GUARD_MS
-import fm.bae.app.MainActivity
 import fm.bae.app.TWELVE_DISC_ALBUM
+import fm.bae.app.activity.MainActivity
 import fm.bae.app.ui.work.Interaction
 import fm.bae.app.ui.work.WorkBudgets
 import fm.bae.app.ui.work.WorkCounter

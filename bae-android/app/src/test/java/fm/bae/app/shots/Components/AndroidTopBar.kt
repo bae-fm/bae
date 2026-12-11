@@ -9,9 +9,9 @@ import fm.bae.app.ui.albumdetail.AlbumOptionsMenu
 import fm.bae.app.ui.albumdetail.AlbumRatingAction
 import fm.bae.app.ui.albumdetail.PlayMenuActions
 import fm.bae.app.ui.components.AndroidTopBar
-import fm.bae.app.ui.library.BarPicture
-import fm.bae.app.ui.library.BarSubject
-import fm.bae.app.ui.library.BarSubjectTitle
+import fm.bae.app.ui.components.BarPicture
+import fm.bae.app.ui.components.BarSubject
+import fm.bae.app.ui.components.BarSubjectTitle
 import fm.bae.app.ui.library.WhoseMenu
 import org.junit.Test
 import uniffi.bae_bridge.BridgeHistoryShown

@@ -1,5 +1,7 @@
 package fm.bae.app
 
+import fm.bae.app.session.DiscoveredLibraries
+import fm.bae.app.session.LibraryListing
 import org.junit.Assert.assertEquals
 import org.junit.Test
 import uniffi.bae_bridge.BridgeLibrary

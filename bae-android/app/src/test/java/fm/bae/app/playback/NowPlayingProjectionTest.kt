@@ -5,6 +5,7 @@ import androidx.media3.common.Timeline
 import fm.bae.app.BaeRobolectricTestRunner
 import fm.bae.app.creditLineNamed
 import fm.bae.app.plainCreditText
+import fm.bae.app.session.PlaybackService
 import fm.bae.app.testCoverRef
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
@@ -98,7 +99,7 @@ class NowPlayingProjectionTest {
 
         assertEquals("cur", mediaItem.mediaId)
         assertEquals(185_000_000L, window.durationUs)
-        assertEquals(ArtworkContentProvider.uriFor(RuntimeEnvironment.getApplication(), testCoverRef("cover-1")), metadata.artworkUri)
+        assertEquals(coverUri(RuntimeEnvironment.getApplication(), testCoverRef("cover-1")), metadata.artworkUri)
         assertNull(metadata.artworkData)
         assertEquals("Title cur", sessionMetadata.title)
         assertEquals("Title cur", metadata.title)
@@ -139,7 +140,7 @@ class NowPlayingProjectionTest {
         player.applyPlaybackState(pausedState(trackId = "cur", coverImage = replaced))
 
         assertEquals(
-            ArtworkContentProvider.uriFor(RuntimeEnvironment.getApplication(), replaced),
+            coverUri(RuntimeEnvironment.getApplication(), replaced),
             player.currentMediaItem?.mediaMetadata?.artworkUri,
         )
     }
@@ -183,7 +184,7 @@ class NowPlayingProjectionTest {
         return BaeCorePlayer(
             applicationLooper = looper,
             appHandle = handle,
-            system = PlaybackSystem(context, AudioFocus(context), { false }),
+            system = PlaybackSystem(context, AudioFocus(context), PlaybackService::class.java, { false }),
             scope = CoroutineScope(SupervisorJob() + Dispatchers.Main.immediate),
             creditLineText = ::plainCreditText,
         )

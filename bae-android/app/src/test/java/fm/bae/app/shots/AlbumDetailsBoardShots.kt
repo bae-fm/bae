@@ -1,14 +1,13 @@
 package fm.bae.app.shots
 
 import android.net.Uri
-import androidx.compose.runtime.Composable
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import fm.bae.app.R
 import fm.bae.app.creditLineNamed
 import fm.bae.app.ui.PreviewData
-import fm.bae.app.ui.albumdetail.AndroidTrackCredits
 import fm.bae.app.ui.components.AndroidSheetHeading
+import fm.bae.app.ui.credits.AndroidTrackCredits
 import org.junit.Test
 import uniffi.bae_bridge.BridgeAudioFormat
 import uniffi.bae_bridge.BridgeCatalog

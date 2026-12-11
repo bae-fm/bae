@@ -22,6 +22,7 @@ import fm.bae.app.ui.components.AndroidRow
 import fm.bae.app.ui.components.AndroidSection
 import fm.bae.app.ui.components.RowIcon
 import fm.bae.app.ui.components.faceOrTile
+import fm.bae.app.ui.navigation.PeoplePage
 import fm.bae.app.ui.work.countsLayout
 import uniffi.bae_bridge.BridgeAdminChanges
 import uniffi.bae_bridge.BridgeHistorySharing
@@ -30,32 +31,6 @@ import uniffi.bae_bridge.BridgeLibraryMember
 import uniffi.bae_bridge.BridgeMember
 import uniffi.bae_bridge.BridgeMembersView
 import uniffi.bae_bridge.BridgeProfile
-
-/** The pages of People and devices: the first, a person's, and this person's own devices. */
-internal sealed interface PeoplePage {
-    data object People : PeoplePage
-
-    data class Person(
-        val memberId: String,
-    ) : PeoplePage
-
-    data object Devices : PeoplePage
-}
-
-/** The page as a saveable string, which survives the screen being recreated. */
-internal fun PeoplePage.key(): String =
-    when (this) {
-        PeoplePage.People -> "people"
-        is PeoplePage.Person -> "person:$memberId"
-        PeoplePage.Devices -> "devices"
-    }
-
-internal fun peoplePage(key: String): PeoplePage =
-    when {
-        key == "devices" -> PeoplePage.Devices
-        key.startsWith("person:") -> PeoplePage.Person(key.removePrefix("person:"))
-        else -> PeoplePage.People
-    }
 
 /**
  * What this person can do to themselves on the first page: rename, set or clear their picture, and choose who sees
@@ -308,4 +283,19 @@ internal fun BridgeHistorySharing.labelRes(): Int =
         BridgeHistorySharing.OFF -> R.string.settings_history_off
         BridgeHistorySharing.PRIVATE -> R.string.settings_history_private
         BridgeHistorySharing.HOUSEHOLD -> R.string.settings_history_household
+    }
+
+/** The page as a saveable string, which survives the screen being recreated. */
+internal fun PeoplePage.key(): String =
+    when (this) {
+        PeoplePage.People -> "people"
+        is PeoplePage.Person -> "person:$memberId"
+        PeoplePage.Devices -> "devices"
+    }
+
+internal fun peoplePage(key: String): PeoplePage =
+    when {
+        key == "devices" -> PeoplePage.Devices
+        key.startsWith("person:") -> PeoplePage.Person(key.removePrefix("person:"))
+        else -> PeoplePage.People
     }

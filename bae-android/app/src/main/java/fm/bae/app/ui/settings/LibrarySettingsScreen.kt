@@ -21,12 +21,12 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import fm.bae.app.LocalBugReports
-import fm.bae.app.OpenLibrary
 import fm.bae.app.R
 import fm.bae.app.data.LibraryWithoutStorage
 import fm.bae.app.data.LiveValue
 import fm.bae.app.data.SyncLine
 import fm.bae.app.factSeparator
+import fm.bae.app.session.OpenLibrary
 import fm.bae.app.ui.appearance.ThemeSpace
 import fm.bae.app.ui.components.AndroidCard
 import fm.bae.app.ui.components.AndroidRow
@@ -34,7 +34,7 @@ import fm.bae.app.ui.components.AndroidScreen
 import fm.bae.app.ui.components.RowIcon
 import fm.bae.app.ui.components.SomethingWentWrongNotice
 import fm.bae.app.ui.components.StatusTone
-import fm.bae.app.ui.library.LibraryDestination
+import fm.bae.app.ui.navigation.LibraryDestination
 import fm.bae.app.ui.rememberScreenScope
 import fm.bae.app.ui.work.countsLayout
 import uniffi.bae_bridge.BridgeAdminChange

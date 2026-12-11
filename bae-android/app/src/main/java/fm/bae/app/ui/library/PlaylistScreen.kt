@@ -23,29 +23,33 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
-import fm.bae.app.OpenLibrary
 import fm.bae.app.R
 import fm.bae.app.coreString
 import fm.bae.app.data.LiveQueryState
 import fm.bae.app.data.answer
 import fm.bae.app.displayError
 import fm.bae.app.factsLine
-import fm.bae.app.ui.albumdetail.AndroidPageHead
-import fm.bae.app.ui.albumdetail.HEAD_PICTURE_SIZE
+import fm.bae.app.session.OpenLibrary
 import fm.bae.app.ui.appearance.ThemeRadius
 import fm.bae.app.ui.appearance.ThemeSpace
 import fm.bae.app.ui.appearance.ThemeText
 import fm.bae.app.ui.components.AndroidButton
 import fm.bae.app.ui.components.AndroidContentUnavailable
+import fm.bae.app.ui.components.AndroidDetailScreen
 import fm.bae.app.ui.components.AndroidNotice
+import fm.bae.app.ui.components.AndroidPageHead
+import fm.bae.app.ui.components.HEAD_PICTURE_SIZE
 import fm.bae.app.ui.components.NoticeLook
 import fm.bae.app.ui.components.PageDeletion
 import fm.bae.app.ui.components.PageDeletionShown
 import fm.bae.app.ui.components.PlaylistPicture
+import fm.bae.app.ui.components.barSubject
 import fm.bae.app.ui.components.rememberPageDeletion
 import fm.bae.app.ui.components.retryAction
 import fm.bae.app.ui.playback.AndroidNowPlayingBarContainer
 import fm.bae.app.ui.rememberScreenScope
+import fm.bae.app.ui.tracks.labelRes
+import fm.bae.app.ui.tracks.rememberTrackActions
 import fm.bae.app.ui.work.countsLayout
 import sh.calvin.reorderable.rememberReorderableLazyListState
 import uniffi.bae_bridge.BridgePlaylistEntries
@@ -79,7 +83,7 @@ internal fun PlaylistScreen(
             ?.let(context::displayError)
     val scope = rememberScreenScope()
     val deletion =
-        rememberPageDeletion<BridgePlaylistSummary>(session, "delete playlist $playlistId", scope, onBack) {
+        rememberPageDeletion<BridgePlaylistSummary>(session.errors, "delete playlist $playlistId", scope, onBack) {
             session.appHandle.deletePlaylist(playlistId)
         }
     var editing by remember { mutableStateOf(false) }

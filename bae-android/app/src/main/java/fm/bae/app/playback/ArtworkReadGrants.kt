@@ -14,11 +14,11 @@ private const val COVER_GRANT_FLAGS =
 
 /**
  * Lets the media controllers connected to the session read cover URIs from the
- * unexported [ArtworkContentProvider]. A browse item's cover reaches Android
+ * unexported artwork provider. A browse item's cover reaches Android
  * Auto, an Automotive media center or a Media3 browser as a bare `content://`
  * URI the controller opens itself, and neither Media3 nor the framework grants
  * the controller access to it. So a controller's package holds a read grant on
- * [ArtworkContentProvider.coversUri] while any of its controllers is
+ * [coversUri] while any of its controllers is
  * connected; the grant is revoked when its last controller disconnects or the
  * session closes ([revokeAll]).
  *
@@ -33,7 +33,7 @@ private const val COVER_GRANT_FLAGS =
 internal class ArtworkReadGrants(
     private val context: Context,
 ) {
-    private val covers = ArtworkContentProvider.coversUri(context)
+    private val covers = coversUri(context)
 
     /** The connected controllers of each package that holds a grant. */
     private val connected = mutableMapOf<String, MutableSet<MediaSession.ControllerInfo>>()

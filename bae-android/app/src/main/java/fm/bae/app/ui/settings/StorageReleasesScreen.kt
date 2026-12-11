@@ -23,12 +23,13 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
-import fm.bae.app.OpenLibrary
 import fm.bae.app.R
 import fm.bae.app.creditLineText
 import fm.bae.app.data.ListPageState
 import fm.bae.app.data.PhoneReleasePageStore
 import fm.bae.app.factsLine
+import fm.bae.app.session.OpenLibrary
+import fm.bae.app.ui.ReportVisibleRows
 import fm.bae.app.ui.appearance.ThemeSpace
 import fm.bae.app.ui.appearance.ThemeText
 import fm.bae.app.ui.components.AndroidContentUnavailable
@@ -38,8 +39,7 @@ import fm.bae.app.ui.components.AndroidScreen
 import fm.bae.app.ui.components.AndroidSegmentedControl
 import fm.bae.app.ui.components.NoticeLook
 import fm.bae.app.ui.components.retryAction
-import fm.bae.app.ui.library.ReportVisibleRows
-import fm.bae.app.ui.library.rememberScreenRows
+import fm.bae.app.ui.rememberScreenRows
 import fm.bae.app.ui.work.countsLayout
 import uniffi.bae_bridge.BridgeListCountExtra
 import uniffi.bae_bridge.BridgePhoneReleaseFilter

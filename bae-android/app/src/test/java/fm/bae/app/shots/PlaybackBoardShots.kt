@@ -5,13 +5,13 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import fm.bae.app.R
 import fm.bae.app.playback.NowPlaying
-import fm.bae.app.ui.library.nowPlayingMenu
 import fm.bae.app.ui.playback.AndroidFullPlayer
 import fm.bae.app.ui.playback.AndroidQueueSection
 import fm.bae.app.ui.playback.AndroidTransport
 import fm.bae.app.ui.playback.AndroidVolumeRow
 import fm.bae.app.ui.playback.ExpandedSecondaryControls
 import fm.bae.app.ui.playback.SeekLineLook
+import fm.bae.app.ui.tracks.nowPlayingMenu
 import org.junit.Test
 import uniffi.bae_bridge.BridgeNowPlayingDisplay
 import uniffi.bae_bridge.BridgeRepeatMode

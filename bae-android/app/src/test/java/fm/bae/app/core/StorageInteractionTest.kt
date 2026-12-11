@@ -4,7 +4,6 @@ package fm.bae.app.core
 
 import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.semantics.getOrNull
-import androidx.compose.ui.test.SemanticsMatcher
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.isSelectable
@@ -15,8 +14,8 @@ import androidx.compose.ui.test.performClick
 import fm.bae.app.BaeRobolectricTestRunner
 import fm.bae.app.BaeTestApp
 import fm.bae.app.HANG_GUARD_MS
-import fm.bae.app.MainActivity
 import fm.bae.app.TWELVE_DISC_ALBUM
+import fm.bae.app.activity.MainActivity
 import fm.bae.app.ui.work.Interaction
 import org.junit.Rule
 import org.junit.Test

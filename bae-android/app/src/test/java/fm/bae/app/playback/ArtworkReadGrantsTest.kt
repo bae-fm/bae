@@ -36,7 +36,7 @@ private const val PREFIX_READ =
 @Config(sdk = [35])
 class ArtworkReadGrantsTest {
     private val uriGrants = RecordingUriGrants(RuntimeEnvironment.getApplication())
-    private val covers = ArtworkContentProvider.coversUri(uriGrants)
+    private val covers = coversUri(uriGrants)
 
     @Test
     fun aConnectedControllerCanReadEveryCoverUntilItDisconnects() {
@@ -48,7 +48,7 @@ class ArtworkReadGrantsTest {
 
         assertTrue(result.isAccepted)
         assertEquals(listOf(UriGrant.Granted(CAR_PACKAGE, covers, PREFIX_READ)), uriGrants.events)
-        val cover = ArtworkContentProvider.uriFor(uriGrants, testCoverRef("cover-1"))
+        val cover = coverUri(uriGrants, testCoverRef("cover-1"))
         assertEquals(covers.authority, cover.authority)
         assertEquals(covers.pathSegments, cover.pathSegments.take(covers.pathSegments.size))
 

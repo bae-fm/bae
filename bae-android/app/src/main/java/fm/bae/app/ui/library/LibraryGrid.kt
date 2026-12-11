@@ -19,13 +19,14 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.tooling.preview.Preview
-import fm.bae.app.OpenLibrary
 import fm.bae.app.R
 import fm.bae.app.creditLineNamed
 import fm.bae.app.creditLineText
 import fm.bae.app.data.AlbumPageStore
 import fm.bae.app.data.ImageStore
 import fm.bae.app.data.LocalImageStore
+import fm.bae.app.session.OpenLibrary
+import fm.bae.app.ui.ALBUM_CARD_MIN_WIDTH
 import fm.bae.app.ui.PreviewData
 import fm.bae.app.ui.PreviewTheme
 import fm.bae.app.ui.appearance.ThemeSpace

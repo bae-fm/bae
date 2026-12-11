@@ -8,7 +8,7 @@ import androidx.compose.ui.graphics.toArgb
 import androidx.compose.ui.test.junit4.v2.createAndroidComposeRule
 import androidx.core.view.WindowCompat
 import fm.bae.app.BaeRobolectricTestRunner
-import fm.bae.app.ui.ActivityAppearance
+import fm.bae.app.activity.ActivityAppearance
 import fm.bae.app.ui.BaeTheme
 import kotlinx.coroutines.runBlocking
 import org.junit.Assert.assertEquals

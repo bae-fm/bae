@@ -13,6 +13,10 @@ import fm.bae.app.playback.BaeCorePlayer
 import fm.bae.app.playback.FakeAppHandle
 import fm.bae.app.playback.FakeDiagnostics
 import fm.bae.app.playback.PlaybackSystem
+import fm.bae.app.session.OpenLibrary
+import fm.bae.app.session.OpenLibraryRuntime
+import fm.bae.app.session.PlaybackService
+import fm.bae.app.session.SessionStartSubscriptions
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
@@ -72,7 +76,7 @@ internal fun testSession(
                     BaeCorePlayer(
                         applicationLooper = Looper.getMainLooper(),
                         appHandle = appHandle,
-                        system = PlaybackSystem(context, AudioFocus(context), { false }),
+                        system = PlaybackSystem(context, AudioFocus(context), PlaybackService::class.java, { false }),
                         creditLineText = ::plainCreditText,
                         scope = scope,
                     ),

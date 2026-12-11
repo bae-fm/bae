@@ -7,7 +7,7 @@ import java.util.concurrent.CopyOnWriteArrayList
 /**
  * The activity bae shows right now, for work that has to present over it —
  * a provider's sign-in page — and a way to hear when bae returns to the
- * front. [MainActivity] reports its own resume and pause; everything here
+ * front. [fm.bae.app.activity.MainActivity] reports its own resume and pause; everything here
  * runs on the main thread.
  */
 internal object ForegroundActivity {

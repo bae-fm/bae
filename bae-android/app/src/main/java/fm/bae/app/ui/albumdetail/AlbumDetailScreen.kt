@@ -18,21 +18,22 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.unit.Dp
-import fm.bae.app.OpenLibrary
 import fm.bae.app.data.LiveQueryState
 import fm.bae.app.data.answer
 import fm.bae.app.displayError
+import fm.bae.app.session.OpenLibrary
+import fm.bae.app.ui.components.AndroidDetailScreen
+import fm.bae.app.ui.components.BarPicture
+import fm.bae.app.ui.components.BarSubject
 import fm.bae.app.ui.components.PageDeletion
 import fm.bae.app.ui.components.PageDeletionShown
 import fm.bae.app.ui.components.rememberPageDeletion
 import fm.bae.app.ui.components.rememberPositionColumnWidth
-import fm.bae.app.ui.library.AndroidDetailScreen
-import fm.bae.app.ui.library.BarPicture
-import fm.bae.app.ui.library.BarSubject
-import fm.bae.app.ui.library.TrackActions
-import fm.bae.app.ui.library.rememberTrackActions
+import fm.bae.app.ui.credits.DetailsOpens
 import fm.bae.app.ui.playback.AndroidNowPlayingBarContainer
 import fm.bae.app.ui.rememberScreenScope
+import fm.bae.app.ui.tracks.TrackActions
+import fm.bae.app.ui.tracks.rememberTrackActions
 import fm.bae.app.ui.work.countsLayout
 import uniffi.bae_bridge.BridgeAlbum
 import uniffi.bae_bridge.BridgeAlbumDetailRequest
@@ -111,7 +112,7 @@ internal fun AlbumDetailScreen(
     val detail = rememberShownPage(albumId, query)
     val heart = rememberAlbumHeart(session, albumId)
     val deletion =
-        rememberPageDeletion<BridgeAlbum>(session, "delete album $albumId", rememberScreenScope(), onBack) {
+        rememberPageDeletion<BridgeAlbum>(session.errors, "delete album $albumId", rememberScreenScope(), onBack) {
             session.appHandle.deleteAlbum(albumId)
         }
     val track = rememberTrackActions(session)

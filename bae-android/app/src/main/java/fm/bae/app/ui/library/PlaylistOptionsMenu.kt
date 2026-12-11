@@ -18,6 +18,7 @@ import fm.bae.app.ui.components.AndroidMenuAction
 import fm.bae.app.ui.components.DialogAction
 import fm.bae.app.ui.components.DialogParts
 import fm.bae.app.ui.components.WIDE_DIALOG_WIDTH
+import fm.bae.app.ui.components.name
 import fm.bae.app.ui.work.countsLayout
 
 /** What only the playlist's owner can do: change it and delete it. */

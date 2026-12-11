@@ -5,6 +5,7 @@ import androidx.media3.common.Timeline
 import fm.bae.app.BaeRobolectricTestRunner
 import fm.bae.app.creditLineNamed
 import fm.bae.app.plainCreditText
+import fm.bae.app.session.PlaybackService
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
@@ -127,7 +128,17 @@ class GetStateCurrentIndexTest {
         BaeCorePlayer(
             applicationLooper = Looper.getMainLooper(),
             appHandle = FakeAppHandle(),
-            system = PlaybackSystem(RuntimeEnvironment.getApplication(), AudioFocus(RuntimeEnvironment.getApplication()), { false }),
+            system =
+                PlaybackSystem(
+                    RuntimeEnvironment.getApplication(),
+                    AudioFocus(
+                        RuntimeEnvironment.getApplication(),
+                    ),
+                    PlaybackService::class.java,
+                    {
+                        false
+                    },
+                ),
             scope = CoroutineScope(SupervisorJob() + Dispatchers.Main.immediate),
             creditLineText = ::plainCreditText,
         )

@@ -17,7 +17,6 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalResources
 import androidx.compose.ui.platform.LocalUriHandler
 import androidx.compose.ui.res.stringResource
-import fm.bae.app.OpenLibrary
 import fm.bae.app.R
 import fm.bae.app.creditRoleText
 import fm.bae.app.data.Library
@@ -25,9 +24,14 @@ import fm.bae.app.data.ListPageState
 import fm.bae.app.data.LiveValue
 import fm.bae.app.data.PersonSectionRequest
 import fm.bae.app.data.answer
+import fm.bae.app.session.OpenLibrary
+import fm.bae.app.ui.components.AndroidDetailScreen
 import fm.bae.app.ui.components.AndroidDialog
+import fm.bae.app.ui.components.BarPicture
+import fm.bae.app.ui.components.BarSubject
 import fm.bae.app.ui.components.DialogAction
 import fm.bae.app.ui.components.DialogParts
+import fm.bae.app.ui.navigation.PersonSeeAll
 import fm.bae.app.ui.playback.AndroidNowPlayingBarContainer
 import fm.bae.app.ui.rememberScreenScope
 import fm.bae.app.ui.settings.ReadFailure
@@ -38,12 +42,6 @@ import uniffi.bae_bridge.BridgePersonHead
 import uniffi.bae_bridge.BridgePersonSection
 import uniffi.bae_bridge.BridgePersonSectionKind
 import uniffi.bae_bridge.BridgeWebLink
-
-/** A section whose whole list the person opened with See all, with the words that title the screen. */
-internal data class PersonSeeAll(
-    val request: PersonSectionRequest,
-    val title: String,
-)
 
 /**
  * A person's page: an artist's, a composer's or any credited person's. The bar shows the person's small picture and

@@ -20,11 +20,11 @@ import androidx.compose.ui.test.performTextInput
 import fm.bae.app.BaeRobolectricTestRunner
 import fm.bae.app.LocalBugReports
 import fm.bae.app.NoErrorDisplays
-import fm.bae.app.OpenLibrary
 import fm.bae.app.data.SyncLine
 import fm.bae.app.data.SyncStatusStore
 import fm.bae.app.openTestLibrary
 import fm.bae.app.playback.FakeAppHandle
+import fm.bae.app.session.OpenLibrary
 import fm.bae.app.ui.LocalNowMs
 import fm.bae.app.ui.SessionActions
 import fm.bae.app.ui.TestTheme

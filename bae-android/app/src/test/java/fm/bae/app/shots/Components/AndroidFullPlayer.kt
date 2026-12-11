@@ -5,12 +5,12 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
-import fm.bae.app.ui.library.nowPlayingMenu
 import fm.bae.app.ui.playback.AndroidFullPlayer
 import fm.bae.app.ui.playback.AndroidTransport
 import fm.bae.app.ui.playback.AndroidVolumeRow
 import fm.bae.app.ui.playback.ExpandedSecondaryControls
 import fm.bae.app.ui.playback.SeekLineLook
+import fm.bae.app.ui.tracks.nowPlayingMenu
 import org.junit.Test
 import uniffi.bae_bridge.BridgeRepeatMode
 

@@ -18,7 +18,13 @@ import androidx.compose.ui.unit.Dp
 import fm.bae.app.R
 import fm.bae.app.creditRoleText
 import fm.bae.app.ui.components.AndroidLibraryRow
-import fm.bae.app.ui.library.AndroidSearchSection
+import fm.bae.app.ui.components.AndroidSearchSection
+import fm.bae.app.ui.credits.DetailsOpens
+import fm.bae.app.ui.credits.DetailsRow
+import fm.bae.app.ui.credits.linkedNames
+import fm.bae.app.ui.credits.titleRes
+import fm.bae.app.ui.credits.trackRunsText
+import fm.bae.app.ui.credits.workTitle
 import fm.bae.app.ui.work.countsLayout
 import uniffi.bae_bridge.BridgeCreditsSection
 import uniffi.bae_bridge.BridgeDetailsCredit

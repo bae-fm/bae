@@ -5,6 +5,7 @@ import android.media.AudioManager
 import android.os.Looper
 import fm.bae.app.BaeRobolectricTestRunner
 import fm.bae.app.plainCreditText
+import fm.bae.app.session.PlaybackService
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
@@ -34,7 +35,7 @@ class AudioFocusResumeTest {
         BaeCorePlayer(
             applicationLooper = Looper.getMainLooper(),
             appHandle = handle,
-            system = PlaybackSystem(context, audioFocus, { false }),
+            system = PlaybackSystem(context, audioFocus, PlaybackService::class.java, { false }),
             creditLineText = ::plainCreditText,
             scope = CoroutineScope(SupervisorJob() + Dispatchers.Main.immediate),
         )

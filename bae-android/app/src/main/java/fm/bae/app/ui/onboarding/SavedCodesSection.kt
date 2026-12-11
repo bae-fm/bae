@@ -28,7 +28,7 @@ import fm.bae.app.ui.components.AndroidRow
 import fm.bae.app.ui.components.AndroidSection
 import fm.bae.app.ui.components.DialogAction
 import fm.bae.app.ui.components.DialogParts
-import fm.bae.app.ui.storageLocationLabel
+import fm.bae.app.ui.settings.storageLocationLabel
 import fm.bae.app.ui.work.countsLayout
 import uniffi.bae_bridge.BridgeDropboxAccess
 import uniffi.bae_bridge.BridgeDropboxLocation

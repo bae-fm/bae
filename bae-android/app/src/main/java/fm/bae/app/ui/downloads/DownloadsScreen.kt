@@ -20,7 +20,6 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
-import fm.bae.app.OpenLibrary
 import fm.bae.app.R
 import fm.bae.app.countLabelsText
 import fm.bae.app.data.DownloadPageStore
@@ -29,6 +28,8 @@ import fm.bae.app.data.ListPageState
 import fm.bae.app.data.LiveValue
 import fm.bae.app.factSeparator
 import fm.bae.app.queueWaitText
+import fm.bae.app.session.OpenLibrary
+import fm.bae.app.ui.ReportVisibleRows
 import fm.bae.app.ui.appearance.ThemeSpace
 import fm.bae.app.ui.appearance.ThemeText
 import fm.bae.app.ui.components.AndroidContentUnavailable
@@ -36,8 +37,7 @@ import fm.bae.app.ui.components.AndroidDivider
 import fm.bae.app.ui.components.AndroidNotice
 import fm.bae.app.ui.components.NoticeLook
 import fm.bae.app.ui.components.retryAction
-import fm.bae.app.ui.library.ReportVisibleRows
-import fm.bae.app.ui.library.rememberScreenRows
+import fm.bae.app.ui.rememberScreenRows
 import fm.bae.app.ui.work.countsLayout
 import uniffi.bae_bridge.BridgeDownloadCounts
 import uniffi.bae_bridge.BridgeDownloadOp

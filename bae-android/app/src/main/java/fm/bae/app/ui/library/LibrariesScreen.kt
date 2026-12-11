@@ -15,12 +15,12 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
-import fm.bae.app.BaeApp
 import fm.bae.app.DisplayError
-import fm.bae.app.LibraryListing
 import fm.bae.app.R
 import fm.bae.app.coreString
 import fm.bae.app.displayError
+import fm.bae.app.session.BaeApp
+import fm.bae.app.session.LibraryListing
 import fm.bae.app.title
 import fm.bae.app.ui.SessionActions
 import fm.bae.app.ui.appearance.ThemeSpace

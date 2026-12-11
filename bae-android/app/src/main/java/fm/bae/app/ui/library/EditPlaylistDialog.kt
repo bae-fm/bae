@@ -9,11 +9,12 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
 import fm.bae.app.BaeLogger
 import fm.bae.app.DisplayError
-import fm.bae.app.OpenLibrary
 import fm.bae.app.R
 import fm.bae.app.performBridgeAction
+import fm.bae.app.session.OpenLibrary
 import fm.bae.app.ui.components.AndroidDialog
 import fm.bae.app.ui.rememberScreenScope
+import fm.bae.app.ui.tracks.playlistDialogParts
 import fm.bae.app.ui.work.countsLayout
 import kotlinx.coroutines.launch
 import uniffi.bae_bridge.BridgePlaylistSummary

@@ -14,7 +14,7 @@
         android:shortcutLongLabel="@string/shortcut_resume_long">
         <intent
             android:action="android.intent.action.MAIN"
-            android:targetClass="fm.bae.app.MainActivity"
+            android:targetClass="fm.bae.app.activity.MainActivity"
             android:targetPackage="@string/shortcut_target_package">
             <extra
                 android:name="fm.bae.app.SHORTCUT_ACTION"
@@ -29,7 +29,7 @@
         android:shortcutLongLabel="@string/shortcut_search_long">
         <intent
             android:action="android.intent.action.MAIN"
-            android:targetClass="fm.bae.app.MainActivity"
+            android:targetClass="fm.bae.app.activity.MainActivity"
             android:targetPackage="@string/shortcut_target_package">
             <extra
                 android:name="fm.bae.app.SHORTCUT_ACTION"

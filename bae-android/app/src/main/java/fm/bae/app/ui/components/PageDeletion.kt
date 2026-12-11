@@ -11,7 +11,6 @@ import androidx.compose.ui.Modifier
 import fm.bae.app.BaeLogger
 import fm.bae.app.DisplayError
 import fm.bae.app.ErrorDisplays
-import fm.bae.app.OpenLibrary
 import fm.bae.app.performBridgeAction
 import fm.bae.app.ui.appearance.ThemeSpace
 import fm.bae.app.ui.work.countsLayout
@@ -68,15 +67,15 @@ internal class PageDeletion<Target : Any>(
  */
 @Composable
 internal fun <Target : Any> rememberPageDeletion(
-    session: OpenLibrary,
+    errors: ErrorDisplays,
     operation: String,
     scope: CoroutineScope,
     onDeleted: () -> Unit,
     delete: suspend () -> Unit,
 ): PageDeletion<Target> {
     val leave by rememberUpdatedState(onDeleted)
-    return remember(operation, session, scope) {
-        PageDeletion(operation, session.errors, scope, delete) { leave() }
+    return remember(operation, errors, scope) {
+        PageDeletion(operation, errors, scope, delete) { leave() }
     }
 }
 

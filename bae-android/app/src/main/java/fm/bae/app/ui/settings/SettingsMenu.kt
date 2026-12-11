@@ -21,7 +21,7 @@ import fm.bae.app.ui.appearance.LocalAppearanceStore
 import fm.bae.app.ui.appearance.ThemeSpace
 import fm.bae.app.ui.components.AndroidCard
 import fm.bae.app.ui.components.AndroidRow
-import fm.bae.app.ui.library.LibraryDestination
+import fm.bae.app.ui.navigation.LibraryDestination
 import fm.bae.app.ui.work.countsLayout
 import uniffi.bae_bridge.BridgeConfig
 import uniffi.bae_bridge.BridgeDeviceStorage

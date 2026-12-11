@@ -10,7 +10,7 @@
              injected from oauth-creds.json at build time; an inert placeholder
              when no credentials are configured. -->
         <activity
-            android:name=".OAuthRedirectActivity"
+            android:name=".oauth.OAuthRedirectActivity"
             android:exported="true"
             android:launchMode="singleTask"
             android:theme="@style/Theme.Bae">

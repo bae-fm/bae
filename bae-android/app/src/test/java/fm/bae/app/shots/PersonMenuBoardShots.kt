@@ -11,12 +11,10 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
-import fm.bae.app.BridgeFixtures
-import fm.bae.app.LibraryListing
 import fm.bae.app.R
 import fm.bae.app.data.ImageStore
 import fm.bae.app.data.LocalImageStore
-import fm.bae.app.ui.PreviewData
+import fm.bae.app.session.LibraryListing
 import fm.bae.app.ui.appearance.ThemeSpace
 import fm.bae.app.ui.components.AndroidButton
 import fm.bae.app.ui.components.AndroidContentUnavailable
@@ -39,8 +37,6 @@ import uniffi.bae_bridge.BridgeHistoryShown
 import uniffi.bae_bridge.BridgeLibrary
 import uniffi.bae_bridge.BridgeLibraryListing
 import uniffi.bae_bridge.BridgeLibraryState
-import uniffi.bae_bridge.BridgePlaylistCover
-import uniffi.bae_bridge.BridgeSharing
 import uniffi.bae_bridge.BridgeStorageLocation
 
 /**

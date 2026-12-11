@@ -3,6 +3,7 @@ package fm.bae.app.ui.albumdetail
 import android.app.Application
 import androidx.test.core.app.ApplicationProvider
 import fm.bae.app.BaeRobolectricTestRunner
+import fm.bae.app.ui.credits.trackRunsText
 import org.junit.Assert.assertEquals
 import org.junit.Test
 import org.junit.runner.RunWith

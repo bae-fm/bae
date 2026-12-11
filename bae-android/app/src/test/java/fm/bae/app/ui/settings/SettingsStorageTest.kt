@@ -29,7 +29,7 @@ import fm.bae.app.playback.FakeAppHandle
 import fm.bae.app.playback.FakeDeviceStorageSubscription
 import fm.bae.app.ui.TestTheme
 import fm.bae.app.ui.components.AndroidDialog
-import fm.bae.app.ui.library.LibraryDestination
+import fm.bae.app.ui.navigation.LibraryDestination
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNull
 import org.junit.Rule
