@@ -24,6 +24,7 @@ import fm.bae.app.ui.library.PlaylistEntryActions
 import fm.bae.app.ui.library.PlaylistOptionsMenu
 import fm.bae.app.ui.library.PlaylistOwnerActions
 import fm.bae.app.ui.library.WorkDetailContent
+import fm.bae.app.ui.library.WorkPage
 import org.junit.Test
 import uniffi.bae_bridge.BridgeDurationClock
 import uniffi.bae_bridge.BridgeListedTrack
@@ -36,7 +37,6 @@ import uniffi.bae_bridge.BridgeSharing
 import uniffi.bae_bridge.BridgeTrackDisplay
 import uniffi.bae_bridge.BridgeTrackRating
 import uniffi.bae_bridge.BridgeTrackSpan
-import uniffi.bae_bridge.BridgeWorkDetail
 
 /**
  * The shots of the album, work and playlist pages with their header scrolled under the bar, which then shows the
@@ -95,9 +95,9 @@ class DetailBarBoardShots : BaeBoardShot() {
             BridgeFixtures.workSummary(workId = name, title = name).copy(composerNames = "Ada Lindqvist", representativeCover = cover)
         }
         val detail =
-            BridgeWorkDetail(
+            WorkPage(
                 work = summary(title),
-                childWorks = listOf("I. Ebb", "II. Slack Water", "III. Flood").map(summary),
+                parts = listOf("I. Ebb", "II. Slack Water", "III. Flood").map(summary),
                 releases =
                     listOf("Blue Room Sessions" to "CD", "Glass Harbor" to "LP · 2014 reissue").map { (album, name) ->
                         BridgeFixtures.workRelease(releaseId = "$album release", albumId = album, albumTitle = album).copy(
@@ -130,9 +130,6 @@ class DetailBarBoardShots : BaeBoardShot() {
                             rating = BridgeTrackRating.Hidden,
                         )
                     },
-                childWorkCount = 3uL,
-                releaseCount = 2uL,
-                trackCount = 6uL,
             )
         Covers {
             ScreenScene {

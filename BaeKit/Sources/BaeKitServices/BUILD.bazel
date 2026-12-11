@@ -109,6 +109,8 @@ baekit_swift_library(
         "UnpinAsk.swift",
         "Waiting.swift",
         "WelcomeListings.swift",
+        "WorkPageReader.swift",
+        "WorkPageReads.swift",
     ],
     module_name = "BaeKitServices",
     visibility = ["//visibility:public"],

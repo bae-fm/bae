@@ -1,0 +1,188 @@
+import BaeKit
+import BaeKitStore
+import Foundation
+import Observation
+
+/// What a work's page shows: the work, its parts, the releases that perform
+/// it and its recordings.
+public struct WorkPageValue: Sendable {
+    public let work: BridgeWorkSummary
+    public let parts: [BridgeWorkSummary]
+    public let releases: [BridgeWorkReleaseSummary]
+    public let tracks: [BridgeListedTrack]
+
+    public init(
+        work: BridgeWorkSummary,
+        parts: [BridgeWorkSummary],
+        releases: [BridgeWorkReleaseSummary],
+        tracks: [BridgeListedTrack]
+    ) {
+        self.work = work
+        self.parts = parts
+        self.releases = releases
+        self.tracks = tracks
+    }
+}
+
+/// A work page's four live reads, which the page shows as one value: the
+/// work, its parts, the releases that perform it and its recordings. Each
+/// read answers on its own, and the page's state is worked out from the four
+/// answers each time one arrives. The state holds a page only while all four
+/// answer the work shown now.
+@MainActor
+@Observable
+public final class WorkPageReader {
+    /// What the page shows, once all four reads answered the work; `nil`
+    /// before, and while the work is missing.
+    public private(set) var state = LibraryProjectionState<WorkPageValue>()
+
+    @ObservationIgnored
+    private let library: Library
+    /// The work the reads show now; `nil` before the first `show` and after
+    /// `close`.
+    @ObservationIgnored
+    public private(set) var workId: String?
+    /// Each read's last answer, with the work it answered.
+    @ObservationIgnored
+    private var head: DetailDelivery<BridgeWorkSummary>?
+    @ObservationIgnored
+    private var parts: DetailDelivery<[BridgeWorkSummary]>?
+    @ObservationIgnored
+    private var releases: DetailDelivery<[BridgeWorkReleaseSummary]>?
+    @ObservationIgnored
+    private var tracks: DetailDelivery<[BridgeListedTrack]>?
+    /// Why a read failed, until the next `show` or `retry`.
+    @ObservationIgnored
+    private var failure: DisplayError?
+    @ObservationIgnored
+    private var headReader: DetailReader<BridgeWorkSummary>?
+    @ObservationIgnored
+    private var partsReader: DetailReader<[BridgeWorkSummary]>?
+    @ObservationIgnored
+    private var releasesReader: DetailReader<[BridgeWorkReleaseSummary]>?
+    @ObservationIgnored
+    private var tracksReader: DetailReader<[BridgeListedTrack]>?
+
+    public init(library: Library) {
+        self.library = library
+    }
+
+    /// Show the work `workId`, opening the reads on first use. Another work
+    /// moves each read in place.
+    public func show(_ workId: String) {
+        if self.workId != workId {
+            state = LibraryProjectionState()
+            failure = nil
+        }
+        self.workId = workId
+        headReader =
+            headReader
+            ?? DetailReader(
+                open: library.workPageReads.head,
+                onValue: { [weak self] id, value in
+                    self?.head = DetailDelivery(id: id, value: value)
+                    self?.refresh()
+                },
+                onError: { [weak self] _, error in self?.fail(error) }
+            )
+        partsReader =
+            partsReader
+            ?? DetailReader(
+                open: library.workPageReads.parts,
+                onValue: { [weak self] id, value in
+                    self?.parts = DetailDelivery(id: id, value: value)
+                    self?.refresh()
+                },
+                onError: { [weak self] _, error in self?.fail(error) }
+            )
+        releasesReader =
+            releasesReader
+            ?? DetailReader(
+                open: library.workPageReads.releases,
+                onValue: { [weak self] id, value in
+                    self?.releases = DetailDelivery(id: id, value: value)
+                    self?.refresh()
+                },
+                onError: { [weak self] _, error in self?.fail(error) }
+            )
+        tracksReader =
+            tracksReader
+            ?? DetailReader(
+                open: library.workPageReads.tracks,
+                onValue: { [weak self] id, value in
+                    self?.tracks = DetailDelivery(id: id, value: value)
+                    self?.refresh()
+                },
+                onError: { [weak self] _, error in self?.fail(error) }
+            )
+        headReader?.show(workId)
+        partsReader?.show(workId)
+        releasesReader?.show(workId)
+        tracksReader?.show(workId)
+        refresh()
+    }
+
+    /// Read the page again on fresh reads, after one failed.
+    public func retry() {
+        failure = nil
+        headReader?.retry()
+        partsReader?.retry()
+        releasesReader?.retry()
+        tracksReader?.retry()
+        refresh()
+    }
+
+    /// Stop showing anything and end the reads.
+    public func close() {
+        headReader?.close()
+        partsReader?.close()
+        releasesReader?.close()
+        tracksReader?.close()
+        workId = nil
+    }
+
+    /// What the four answers say about the page shown now: `nil` while a read
+    /// has not answered it, a missing page when the head says the work is
+    /// gone, else the page.
+    private func answeredPage() -> WorkPageValue?? {
+        guard let workId,
+            let head, head.id == workId,
+            let parts, parts.id == workId,
+            let releases, releases.id == workId,
+            let tracks, tracks.id == workId
+        else { return nil }
+        guard let work = head.value,
+            let partsValue = parts.value,
+            let releasesValue = releases.value,
+            let tracksValue = tracks.value
+        else { return .some(nil) }
+        return .some(
+            WorkPageValue(
+                work: work,
+                parts: partsValue,
+                releases: releasesValue,
+                tracks: tracksValue
+            )
+        )
+    }
+
+    /// Work out the state from the four answers and the failure.
+    private func refresh() {
+        let shown = state.value
+        if let failure {
+            state = LibraryProjectionState(
+                value: shown,
+                delivered: shown != nil,
+                error: failure
+            )
+        }
+        else if let answered = answeredPage() {
+            state = LibraryProjectionState(value: answered, delivered: true)
+        }
+    }
+
+    private func fail(_ error: any Error) {
+        failure = DisplayError(error)
+        refresh()
+    }
+}

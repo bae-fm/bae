@@ -1,5 +1,6 @@
 import AppKit
 import BaeKit
+import BaeKitServices
 import SwiftUI
 
 @testable import LibraryBrowse
@@ -19,14 +20,14 @@ extension ShotScene {
         ) {
             let media = bridgeMediaTerms(media: PreviewData.media(.cd))
             MacWorkDetail(
-                detail: BridgeWorkDetail(
+                detail: WorkPageValue(
                     work: BridgeWorkSummary(
                         workId: "work-suite",
                         title: "Low Tide Suite",
                         composerNames: nil,
                         representativeCover: nil
                     ),
-                    childWorks: [],
+                    parts: [],
                     releases: [
                         BridgeWorkReleaseSummary(
                             releaseId: "rel-blue-room",
@@ -53,10 +54,7 @@ extension ShotScene {
                             ),
                             rating: .hidden
                         )
-                    ],
-                    childWorkCount: 0,
-                    releaseCount: 1,
-                    trackCount: 1
+                    ]
                 ),
                 openWork: { _ in },
                 openAlbum: { _, _ in }

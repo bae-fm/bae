@@ -156,10 +156,6 @@ impl DetailValue for crate::types::BridgePlaylistEntries {
     type Core = bae_views::playlists::PlaylistEntries;
 }
 
-impl DetailValue for crate::types::BridgeWorkDetail {
-    type Core = bae_views::album_detail::WorkDetail;
-}
-
 #[cfg(desktop)]
 impl DetailValue for crate::types::BridgeImportCandidateHead {
     type Core = bae_import::ImportCandidateHead;
@@ -431,8 +427,33 @@ detail_subscription! {
 }
 
 detail_subscription! {
-    object: WorkDetailSubscription,
-    built by work_detail,
-    snapshot: BridgeWorkDetailSnapshot,
-    value: crate::types::BridgeWorkDetail,
+    object: WorkHeadSubscription,
+    built by work_head,
+    snapshot: BridgeWorkHeadSnapshot,
+    record: crate::types::BridgeWorkSummary,
+    id: String = String,
+}
+
+detail_subscription! {
+    object: WorkPartsSubscription,
+    built by work_parts,
+    snapshot: BridgeWorkPartsSnapshot,
+    record: Vec<crate::types::BridgeWorkSummary>,
+    id: String = String,
+}
+
+detail_subscription! {
+    object: WorkReleasesSubscription,
+    built by work_releases,
+    snapshot: BridgeWorkReleasesSnapshot,
+    record: Vec<crate::types::BridgeWorkReleaseSummary>,
+    id: String = String,
+}
+
+detail_subscription! {
+    object: WorkTracksSubscription,
+    built by work_tracks,
+    snapshot: BridgeWorkTracksSnapshot,
+    record: Vec<crate::types::BridgeListedTrack>,
+    id: String = String,
 }

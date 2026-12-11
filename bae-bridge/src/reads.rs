@@ -25,6 +25,7 @@ pub(crate) mod storage_list;
 pub mod storage_queues;
 pub mod storage_row;
 pub mod storage_selection;
+pub mod work_page;
 pub mod work_rows;
 
 /// A person's image at the version a row read; `None` when the person has

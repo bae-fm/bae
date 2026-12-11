@@ -68,7 +68,7 @@ extension ShotScene {
         let uiStore = UiStore()
         let backing = LibraryView.previewWorkBacking(
             uiStore: uiStore,
-            workDetail: boardSuiteDetail
+            workPage: boardSuiteDetail
         )
         let projections = LibraryProjectionStore(library: backing.library)
         let images = coverStore()
@@ -128,14 +128,14 @@ extension ShotScene {
 
     /// The board's Low Tide Suite: its three parts, the two releases that
     /// carry it and two of its recordings.
-    private static let boardSuiteDetail = BridgeWorkDetail(
+    private static let boardSuiteDetail = WorkPageValue(
         work: BridgeWorkSummary(
             workId: "work-suite",
             title: "Low Tide Suite",
             composerNames: "Ada Lindqvist",
             representativeCover: cover("Blue Room Sessions")
         ),
-        childWorks: ["I. Ebb", "II. Slack Water", "III. Flood"]
+        parts: ["I. Ebb", "II. Slack Water", "III. Flood"]
             .map { title in
                 BridgeWorkSummary(
                     workId: "work-\(title)",
@@ -186,10 +186,7 @@ extension ShotScene {
                 // the empty slot for them after its length.
                 rating: .stars(mine: nil)
             )
-        },
-        childWorkCount: 3,
-        releaseCount: 2,
-        trackCount: 2
+        }
     )
 
     /// The playlists a track menu offers to add its track to: none made yet,

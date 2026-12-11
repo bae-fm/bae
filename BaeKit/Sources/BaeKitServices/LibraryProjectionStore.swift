@@ -25,7 +25,8 @@ public struct LibraryProjectionState<Value: Sendable>: Sendable {
 @MainActor
 @Observable
 public final class LibraryProjectionStore {
-    public private(set) var work = LibraryProjectionState<BridgeWorkDetail>()
+    /// What the work pane shows, which its four reads answer together.
+    public var work: LibraryProjectionState<WorkPageValue> { workPage.state }
     public private(set) var search = LibraryProjectionState<SearchResults>()
     /// Every playlist this device holds, read from the first
     /// `activatePlaylists()` until the library closes: the Playlists view's
@@ -46,10 +47,10 @@ public final class LibraryProjectionStore {
 
     @ObservationIgnored
     let library: Library
-    /// The work pane's one read, moved to the work it shows while it shows
-    /// one and closed when it stops.
+    /// The work pane's reads, moved to the work it shows while it shows one
+    /// and closed when it stops.
     @ObservationIgnored
-    private var workReader: DetailReader<BridgeWorkDetail>?
+    private let workPage: WorkPageReader
     /// The playlist page's two reads and the pulls of the playlists, which
     /// `LibraryProjectionStore+Playlists.swift` drives.
     @ObservationIgnored
@@ -87,20 +88,12 @@ public final class LibraryProjectionStore {
         clock: any Clock<Duration> = ContinuousClock()
     ) {
         self.library = library
+        self.workPage = WorkPageReader(library: library)
         self.clock = clock
     }
 
     public func activateWork(_ id: String) {
-        // The slot shows only the work asked for: moving to another work
-        // empties it until that work's value arrives.
-        if work.value?.work.workId != id { work = LibraryProjectionState() }
-        workReader =
-            workReader
-            ?? detailReader(
-                open: library.workDetail,
-                state: \.work
-            )
-        workReader?.show(id)
+        workPage.show(id)
     }
 
     /// A detail pane's read, writing each value it delivers — and each
@@ -207,8 +200,8 @@ public final class LibraryProjectionStore {
     }
 
     public func deactivateWork(_ id: String) {
-        guard workReader?.id == id else { return }
-        workReader?.close()
+        guard workPage.workId == id else { return }
+        workPage.close()
     }
 
     /// Close the live search: the search field is gone.

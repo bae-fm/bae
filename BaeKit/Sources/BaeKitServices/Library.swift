@@ -59,7 +59,8 @@ public final class Library: Sendable, Observable {
         @Sendable () -> KeyedDetailQuery<
             BridgeReleaseGallery, GalleryRequest<String>
         >
-    public let workDetail: @Sendable () -> DetailQuery<BridgeWorkDetail>
+    /// A work page's reads.
+    public let workPageReads: WorkPageReads
     /// One live read of the album grid's multi-selection, pointed at each new
     /// selection in place.
     public let albumSelection: @Sendable () -> AlbumSelectionQuery
@@ -138,9 +139,7 @@ public final class Library: Sendable, Observable {
             > = {
                 fatalError("Library release gallery is not installed")
             },
-        workDetail: @escaping @Sendable () -> DetailQuery<BridgeWorkDetail> = {
-            fatalError("Library work detail is not installed")
-        },
+        workPageReads: WorkPageReads = WorkPageReads(),
         albumSelection: @escaping @Sendable () -> AlbumSelectionQuery = {
             fatalError("Library album selection is not installed")
         },
@@ -178,7 +177,7 @@ public final class Library: Sendable, Observable {
         self.artistList = artistList
         self.librarySearch = librarySearch
         self.releaseGallery = releaseGallery
-        self.workDetail = workDetail
+        self.workPageReads = workPageReads
         self.albumSelection = albumSelection
         self.artistSearch = artistSearch
         self.historyList = historyList
@@ -219,7 +218,7 @@ extension Library {
             releaseGallery: {
                 KeyedDetailQuery(handle.subscribeReleaseGallery())
             },
-            workDetail: { DetailQuery(handle.subscribeWorkDetail()) },
+            workPageReads: WorkPageReads(handle: handle),
             albumSelection: {
                 AlbumSelectionQuery(handle.subscribeAlbumSelection())
             },
@@ -466,17 +465,6 @@ extension Library {
             )
         }
         return rows
-    }
-}
-
-extension KeyedDetailQuery where Id == String, Value == BridgeWorkDetail {
-    init(_ subscription: WorkDetailSubscription) {
-        self.init(
-            setId: { try subscription.setId(id: $0) },
-            values: PulledValues(subscription) {
-                DetailDelivery(id: $0.id, value: $0.value)
-            }
-        )
     }
 }
 

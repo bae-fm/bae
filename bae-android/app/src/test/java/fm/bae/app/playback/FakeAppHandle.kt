@@ -116,7 +116,10 @@ import uniffi.bae_bridge.StorageOutputQueueSubscription
 import uniffi.bae_bridge.StorageSelectionSubscription
 import uniffi.bae_bridge.StorageUploadQueueSubscription
 import uniffi.bae_bridge.TrackCreditsSubscription
-import uniffi.bae_bridge.WorkDetailSubscription
+import uniffi.bae_bridge.WorkHeadSubscription
+import uniffi.bae_bridge.WorkPartsSubscription
+import uniffi.bae_bridge.WorkReleasesSubscription
+import uniffi.bae_bridge.WorkTracksSubscription
 
 /** A bridge call a test fake doesn't fake: fail naming it. */
 internal fun unfaked(method: String): Nothing = throw AssertionError("the test reached $method, which its fake doesn't fake")
@@ -332,7 +335,13 @@ internal open class FakeAppHandle(
     override fun subscribeAlbumTrackList(): AlbumTrackListSubscription =
         FakeAlbumTrackListSubscription(FakeDetailRead { albumDetails[it.albumId]?.trackList })
 
-    override fun subscribeWorkDetail(): WorkDetailSubscription = FakeWorkDetailSubscription(FakeDetailRead { null })
+    override fun subscribeWorkHead(): WorkHeadSubscription = FakeWorkHeadSubscription(FakeDetailRead { null })
+
+    override fun subscribeWorkParts(): WorkPartsSubscription = FakeWorkPartsSubscription(FakeDetailRead { null })
+
+    override fun subscribeWorkReleases(): WorkReleasesSubscription = FakeWorkReleasesSubscription(FakeDetailRead { null })
+
+    override fun subscribeWorkTracks(): WorkTracksSubscription = FakeWorkTracksSubscription(FakeDetailRead { null })
 
     override fun subscribeReleaseDetails(): ReleaseDetailsSubscription = FakeReleaseDetailsSubscription(FakeDetailRead { null })
 
@@ -982,11 +991,7 @@ internal open class FakeAppHandle(
         unfaked("dismissUndoneStorageSetup")
     }
 
-    override suspend fun setUnmeteredOnly(unmeteredOnly: Boolean) {
-        unfaked("setUnmeteredOnly")
-    }
+    override suspend fun setUnmeteredOnly(unmeteredOnly: Boolean): Unit = unfaked("setUnmeteredOnly")
 
-    override suspend fun setSyncPaused(paused: Boolean) {
-        unfaked("setSyncPaused")
-    }
+    override suspend fun setSyncPaused(paused: Boolean): Unit = unfaked("setSyncPaused")
 }

@@ -1,7 +1,5 @@
 use bae_records::DbWork;
-use bae_views::album_detail::{
-    ComposerDetailItem, ComposerDetailRow, ComposerHeading, WorkDetail, WorkReleaseSummary,
-};
+use bae_views::album_detail::{ComposerDetailItem, ComposerDetailRow, ComposerHeading};
 use bae_views::DbWorkSummary;
 use std::sync::Arc;
 
@@ -435,66 +433,6 @@ fn composer_detail_row_conversion_carries_its_heading_and_part() {
     };
     assert!(part);
     assert_eq!(work.work_id, "work-child-a");
-}
-
-#[test]
-fn work_detail_conversion_preserves_work_release_rows() {
-    let created_at = bae_util::timestamp::parse_rfc3339("2026-01-01T00:00:00Z").unwrap();
-    let work = DbWorkSummary {
-        work: DbWork {
-            id: "work-a".to_string(),
-            title: "Work Title A".to_string(),
-            disambiguation: None,
-            work_type: Some("work".to_string()),
-            musicbrainz_work_id: "mb-work-a".to_string(),
-            created_at,
-        },
-        composer_names: Some("Composer Name A".to_string()),
-        representative_cover: None,
-    };
-    let detail = WorkDetail {
-        work,
-        child_works: Vec::new(),
-        releases: vec![WorkReleaseSummary {
-            release_id: "release-a".to_string(),
-            album_id: "album-a".to_string(),
-            album_title: "Album Title A".to_string(),
-            name: bae_views::album_detail::ReleaseName::Described {
-                year: Some(2026),
-                media: vec![bae_types::pressing::MediaCount {
-                    medium: bae_types::pressing::Medium::Cd,
-                    count: 2,
-                }],
-            },
-            media: vec![bae_types::pressing::MediaCount {
-                medium: bae_types::pressing::Medium::Cd,
-                count: 2,
-            }],
-            cover: None,
-        }],
-        tracks: Vec::new(),
-        child_work_count: 0,
-        release_count: 1,
-        track_count: 0,
-    };
-
-    let bridge = super::BridgeWorkDetail::from_core(detail);
-
-    assert_eq!(bridge.releases.len(), 1);
-    let release = &bridge.releases[0];
-    assert_eq!(release.release_id, "release-a");
-    assert_eq!(release.album_id, "album-a");
-    assert_eq!(release.album_title, "Album Title A");
-    // Two CDs, worded: the count and the medium's printed name.
-    let two_cds = vec![crate::types::BridgeFactTerm::Counted {
-        count: 2,
-        label: crate::types::BridgeTermLabel::Verbatim { text: "CD".to_string() },
-    }];
-    assert_eq!(
-        release.name,
-        crate::types::BridgeReleaseName::Described { year: Some(2026), media: two_cds.clone() }
-    );
-    assert_eq!(release.media, two_cds);
 }
 
 /// A start that failed crosses as sync failed, its cause the category line

@@ -20,6 +20,7 @@ import uniffi.bae_bridge.BridgeLibraryBrowseSection
 import uniffi.bae_bridge.BridgeLibrarySearchSnapshot
 import uniffi.bae_bridge.BridgeList
 import uniffi.bae_bridge.BridgeListRows
+import uniffi.bae_bridge.BridgeListedTrack
 import uniffi.bae_bridge.BridgeLookupCatalog
 import uniffi.bae_bridge.BridgeMergeCandidate
 import uniffi.bae_bridge.BridgeMergePreview
@@ -42,7 +43,8 @@ import uniffi.bae_bridge.BridgeReleaseDetails
 import uniffi.bae_bridge.BridgeReleaseStorageBand
 import uniffi.bae_bridge.BridgeSortCriterion
 import uniffi.bae_bridge.BridgeTrackCredits
-import uniffi.bae_bridge.BridgeWorkDetail
+import uniffi.bae_bridge.BridgeWorkReleaseSummary
+import uniffi.bae_bridge.BridgeWorkSummary
 import uniffi.bae_bridge.LibrarySearchSubscription
 
 /**
@@ -308,8 +310,35 @@ class Library(
             }
         }
 
-    internal fun workDetail(): DetailRead<String, BridgeWorkDetail> =
-        handle.subscribeWorkDetail().let { read ->
+    internal fun workHead(): DetailRead<String, BridgeWorkSummary> =
+        handle.subscribeWorkHead().let { read ->
+            BridgeDetailRead(
+                set = read::setId,
+                pulls = pulled(read::next, read::cancel).map { DetailDelivery(it.id, it.value) },
+                free = read::close,
+            )
+        }
+
+    internal fun workParts(): DetailRead<String, List<BridgeWorkSummary>> =
+        handle.subscribeWorkParts().let { read ->
+            BridgeDetailRead(
+                set = read::setId,
+                pulls = pulled(read::next, read::cancel).map { DetailDelivery(it.id, it.value) },
+                free = read::close,
+            )
+        }
+
+    internal fun workReleases(): DetailRead<String, List<BridgeWorkReleaseSummary>> =
+        handle.subscribeWorkReleases().let { read ->
+            BridgeDetailRead(
+                set = read::setId,
+                pulls = pulled(read::next, read::cancel).map { DetailDelivery(it.id, it.value) },
+                free = read::close,
+            )
+        }
+
+    internal fun workTracks(): DetailRead<String, List<BridgeListedTrack>> =
+        handle.subscribeWorkTracks().let { read ->
             BridgeDetailRead(
                 set = read::setId,
                 pulls = pulled(read::next, read::cancel).map { DetailDelivery(it.id, it.value) },

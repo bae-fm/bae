@@ -1,4 +1,5 @@
 import BaeKit
+import BaeKitServices
 import BaeKitViews
 import LibraryKit
 import SwiftUI
@@ -10,7 +11,7 @@ struct MacWorkDetail: View {
     @CountsBody(MacWorkDetail.self)
     private var countsBody
 
-    let detail: BridgeWorkDetail
+    let detail: WorkPageValue
     let openWork: (String) -> Void
     let openAlbum: (String, String) -> Void
 
@@ -19,10 +20,10 @@ struct MacWorkDetail: View {
             Text(detail.work.title)
                 .themeText(.title)
                 .lineLimit(2)
-            if detail.childWorkCount > 0 {
+            if !detail.parts.isEmpty {
                 MacSectionHeader(title: String(localized: "Works"))
                 VStack(alignment: .leading, spacing: ThemeSpace.hairline) {
-                    ForEach(detail.childWorks, id: \.workId) { work in
+                    ForEach(detail.parts, id: \.workId) { work in
                         MacLibraryRowButton(
                             picture: work.representativeCover,
                             title: work.title,
@@ -33,7 +34,7 @@ struct MacWorkDetail: View {
                     }
                 }
             }
-            if detail.releaseCount > 0 {
+            if !detail.releases.isEmpty {
                 MacSectionHeader(title: String(localized: "Releases"))
                 VStack(alignment: .leading, spacing: ThemeSpace.hairline) {
                     ForEach(detail.releases, id: \.releaseId) { release in
@@ -49,7 +50,7 @@ struct MacWorkDetail: View {
                     }
                 }
             }
-            if detail.trackCount > 0 {
+            if !detail.tracks.isEmpty {
                 MacSectionHeader(title: String(localized: "Recordings"))
                 // The board stacks the recordings with no gap between them,
                 // where the releases above keep a hairline.

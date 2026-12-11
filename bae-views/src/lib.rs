@@ -64,7 +64,6 @@ pub use search::{
 pub use sync_activity::{DownloadQueueActivity, SyncIndicator, TransferBatch, UploadQueueActivity};
 
 pub use artist_search::{ArtistSearchRequest, DbArtistSearchRow};
-pub use composer::WorkDetailProjection;
 pub use library_search::{resolve_library_search_projection, LibrarySearchProjection};
 pub use models::*;
 pub use phone_releases::{

@@ -1,0 +1,98 @@
+import BaeKit
+import BaeKitStore
+import Foundation
+
+extension WorkHeadSubscription: PulledSubscription {}
+extension WorkPartsSubscription: PulledSubscription {}
+extension WorkReleasesSubscription: PulledSubscription {}
+extension WorkTracksSubscription: PulledSubscription {}
+
+extension KeyedDetailQuery where Id == String, Value == BridgeWorkSummary {
+    init(_ subscription: WorkHeadSubscription) {
+        self.init(
+            setId: { try subscription.setId(id: $0) },
+            values: PulledValues(subscription) {
+                DetailDelivery(id: $0.id, value: $0.value)
+            }
+        )
+    }
+}
+
+extension KeyedDetailQuery where Id == String, Value == [BridgeWorkSummary] {
+    init(_ subscription: WorkPartsSubscription) {
+        self.init(
+            setId: { try subscription.setId(id: $0) },
+            values: PulledValues(subscription) {
+                DetailDelivery(id: $0.id, value: $0.value)
+            }
+        )
+    }
+}
+
+extension KeyedDetailQuery
+where Id == String, Value == [BridgeWorkReleaseSummary] {
+    init(_ subscription: WorkReleasesSubscription) {
+        self.init(
+            setId: { try subscription.setId(id: $0) },
+            values: PulledValues(subscription) {
+                DetailDelivery(id: $0.id, value: $0.value)
+            }
+        )
+    }
+}
+
+extension KeyedDetailQuery where Id == String, Value == [BridgeListedTrack] {
+    init(_ subscription: WorkTracksSubscription) {
+        self.init(
+            setId: { try subscription.setId(id: $0) },
+            values: PulledValues(subscription) {
+                DetailDelivery(id: $0.id, value: $0.value)
+            }
+        )
+    }
+}
+
+/// The reads of a work's page. Each is a live read of its own, named by a
+/// work id and pointed at each work the page shows in place.
+public struct WorkPageReads: Sendable {
+    /// The work itself.
+    public let head: @Sendable () -> DetailQuery<BridgeWorkSummary>
+    /// The works that are parts of it.
+    public let parts: @Sendable () -> DetailQuery<[BridgeWorkSummary]>
+    /// The releases that perform it.
+    public let releases: @Sendable () -> DetailQuery<[BridgeWorkReleaseSummary]>
+    /// The recordings of it.
+    public let tracks: @Sendable () -> DetailQuery<[BridgeListedTrack]>
+
+    public init(
+        head: @escaping @Sendable () -> DetailQuery<BridgeWorkSummary> = {
+            fatalError("Library work head is not installed")
+        },
+        parts: @escaping @Sendable () -> DetailQuery<[BridgeWorkSummary]> = {
+            fatalError("Library work parts are not installed")
+        },
+        releases:
+            @escaping @Sendable () -> DetailQuery<[BridgeWorkReleaseSummary]> =
+            {
+                fatalError("Library work releases are not installed")
+            },
+        tracks: @escaping @Sendable () -> DetailQuery<[BridgeListedTrack]> = {
+            fatalError("Library work tracks are not installed")
+        }
+    ) {
+        self.head = head
+        self.parts = parts
+        self.releases = releases
+        self.tracks = tracks
+    }
+
+    /// The reads of a work's page through `handle`.
+    public init(handle: any AppHandleProtocol) {
+        self.init(
+            head: { DetailQuery(handle.subscribeWorkHead()) },
+            parts: { DetailQuery(handle.subscribeWorkParts()) },
+            releases: { DetailQuery(handle.subscribeWorkReleases()) },
+            tracks: { DetailQuery(handle.subscribeWorkTracks()) }
+        )
+    }
+}

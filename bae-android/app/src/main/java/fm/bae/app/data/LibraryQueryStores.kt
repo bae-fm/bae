@@ -17,6 +17,7 @@ import uniffi.bae_bridge.BridgeAlbumReleaseChoices
 import uniffi.bae_bridge.BridgeAlbumTrackList
 import uniffi.bae_bridge.BridgeException
 import uniffi.bae_bridge.BridgeLibrarySearchSnapshot
+import uniffi.bae_bridge.BridgeListedTrack
 import uniffi.bae_bridge.BridgePersonEditText
 import uniffi.bae_bridge.BridgePersonEditTextRequest
 import uniffi.bae_bridge.BridgePersonHead
@@ -27,7 +28,8 @@ import uniffi.bae_bridge.BridgeReleaseDetails
 import uniffi.bae_bridge.BridgeReleaseStorageBand
 import uniffi.bae_bridge.BridgeSearchResults
 import uniffi.bae_bridge.BridgeTrackCredits
-import uniffi.bae_bridge.BridgeWorkDetail
+import uniffi.bae_bridge.BridgeWorkReleaseSummary
+import uniffi.bae_bridge.BridgeWorkSummary
 
 private val logger = BaeLogger("bae.LibraryQueryStores")
 
@@ -296,7 +298,12 @@ class LibraryQueryStores(
             library::personEditText,
             sameItem = { a, b -> a.personId == b.personId },
         )
-    val work = DetailQueryStore<String, BridgeWorkDetail>(scope, library::workDetail)
+
+    /** A work page's four reads, each for the work the page shows. */
+    val workHead = DetailQueryStore<String, BridgeWorkSummary>(scope, library::workHead)
+    val workParts = DetailQueryStore<String, List<BridgeWorkSummary>>(scope, library::workParts)
+    val workReleases = DetailQueryStore<String, List<BridgeWorkReleaseSummary>>(scope, library::workReleases)
+    val workTracks = DetailQueryStore<String, List<BridgeListedTrack>>(scope, library::workTracks)
     val playlistHead = DetailQueryStore<String, BridgePlaylistHead>(scope, library::playlistHead)
     val playlistEntries = DetailQueryStore<String, BridgePlaylistEntries>(scope, library::playlistEntries)
     val search = SearchQueryStore(library, scope)
@@ -319,6 +326,30 @@ class LibraryQueryStores(
         playlistEntries.retry()
     }
 
+    /** Show the work [id]'s page: each of its reads follows it. */
+    fun showWork(id: String) {
+        workHead.activate(id)
+        workParts.activate(id)
+        workReleases.activate(id)
+        workTracks.activate(id)
+    }
+
+    /** End the reads of the work [id]'s page when they still show it. */
+    fun hideWork(id: String) {
+        workHead.deactivate(id)
+        workParts.deactivate(id)
+        workReleases.deactivate(id)
+        workTracks.deactivate(id)
+    }
+
+    /** Read the work page again on fresh reads, after one failed. */
+    fun retryWork() {
+        workHead.retry()
+        workParts.retry()
+        workReleases.retry()
+        workTracks.retry()
+    }
+
     /** Read the album page again on fresh reads, after one failed. */
     fun retryAlbumPage() {
         albumHead.retry()
@@ -336,7 +367,10 @@ class LibraryQueryStores(
         releaseDetails.cancel()
         trackCredits.cancel()
         person.cancel()
-        work.cancel()
+        workHead.cancel()
+        workParts.cancel()
+        workReleases.cancel()
+        workTracks.cancel()
         playlistHead.cancel()
         playlistEntries.cancel()
         search.cancel()

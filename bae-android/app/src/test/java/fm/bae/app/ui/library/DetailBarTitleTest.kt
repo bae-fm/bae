@@ -43,7 +43,6 @@ import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.annotation.Config
 import uniffi.bae_bridge.BridgePlaylistHead
-import uniffi.bae_bridge.BridgeWorkDetail
 
 /**
  * The album, work and playlist pages show their subject in the bar once their header has scrolled under it, and
@@ -135,14 +134,11 @@ class DetailBarTitleTest {
     fun aWorkPageShowsTheWorkInTheBarOnceItsRowIsGone() {
         val work = BridgeFixtures.workSummary(workId = "work-1", title = "Bar Work")
         val detail =
-            BridgeWorkDetail(
+            WorkPage(
                 work = work,
-                childWorks = (1..60).map { BridgeFixtures.workSummary(workId = "part-$it", title = "Part $it") },
+                parts = (1..60).map { BridgeFixtures.workSummary(workId = "part-$it", title = "Part $it") },
                 releases = emptyList(),
                 tracks = emptyList(),
-                childWorkCount = 60uL,
-                releaseCount = 0uL,
-                trackCount = 0uL,
             )
         show(BarSubject(work.title, BarPicture.Cover(work.representativeCover))) { state ->
             WorkDetailContent(

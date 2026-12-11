@@ -57,18 +57,31 @@ extension LibraryView {
         .fixed(true)
     }
 
-    /// A canned library whose Library shows `workDetail`'s page in place of
+    /// A canned library whose Library shows `workPage`'s page in place of
     /// what it showed, and a `LibraryBrowseSession` that reads it, so the
     /// work page's shots render through the production `LibraryView` body.
     @MainActor
     public static func previewWorkBacking(
         uiStore: UiStore,
-        workDetail: BridgeWorkDetail
+        workPage: WorkPageValue
     ) -> LibraryBacking {
         let library = Library(
-            workDetail: {
-                .fixed(answers: UnansweredCount()) { _ in workDetail }
-            },
+            workPageReads: WorkPageReads(
+                head: {
+                    .fixed(answers: UnansweredCount()) { _ in workPage.work }
+                },
+                parts: {
+                    .fixed(answers: UnansweredCount()) { _ in workPage.parts }
+                },
+                releases: {
+                    .fixed(answers: UnansweredCount()) { _ in
+                        workPage.releases
+                    }
+                },
+                tracks: {
+                    .fixed(answers: UnansweredCount()) { _ in workPage.tracks }
+                }
+            ),
             playlistReads: PlaylistReads(
                 playlists: noPlaylists,
                 playlistAddTargets: noPlaylistAddTargets,
@@ -79,7 +92,7 @@ extension LibraryView {
             library: library,
             uiStore: uiStore
         )
-        uiStore.openWork(workDetail.work.workId)
+        uiStore.openWork(workPage.work.workId)
         return LibraryBacking(library: library, session: session)
     }
 }

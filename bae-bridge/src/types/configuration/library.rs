@@ -77,17 +77,6 @@ pub struct BridgeTrackRoleSummary {
     pub role: crate::types::BridgeCreditRole,
 }
 
-#[derive(Debug, Clone, uniffi::Record)]
-pub struct BridgeWorkReleaseSummary {
-    pub release_id: String,
-    pub album_id: String,
-    pub album_title: String,
-    pub name: BridgeReleaseName,
-    /// What the release is made of, worded: "2×CD", "Vinyl".
-    pub media: Vec<crate::types::BridgeFactTerm>,
-    pub cover: Option<BridgeImageRef>,
-}
-
 /// One row of a composer's page, in the page's order: its works, then its
 /// unlinked release credits, then its unlinked track credits.
 #[derive(Debug, Clone, uniffi::Record)]
@@ -123,21 +112,6 @@ pub enum BridgeComposerDetailItem {
     TrackCredit {
         credit: BridgeTrackRoleSummary,
     },
-}
-
-#[derive(Debug, Clone, uniffi::Record)]
-pub struct BridgeWorkDetail {
-    pub work: BridgeWorkSummary,
-    pub child_works: Vec<BridgeWorkSummary>,
-    pub releases: Vec<BridgeWorkReleaseSummary>,
-    pub tracks: Vec<BridgeListedTrack>,
-    /// How many child works the page lists; it shows their section when
-    /// there are any.
-    pub child_work_count: u64,
-    /// How many releases the page lists.
-    pub release_count: u64,
-    /// How many recordings the page lists.
-    pub track_count: u64,
 }
 
 /// One child of a work as a media browser lists it: its parts, then the

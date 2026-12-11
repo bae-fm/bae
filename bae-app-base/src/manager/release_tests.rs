@@ -3,73 +3,10 @@
 
 use super::*;
 use crate::manager::tests::*;
-use bae_catalogs::catalog::Catalog;
-use bae_records::test_fixtures::library::LibraryRows;
 use bae_records::test_fixtures::library_rows;
-use bae_records::{DbRelease, DbTrackWork, DbWork, NewReleaseFile};
+use bae_records::{DbRelease, NewReleaseFile};
 use bae_util::content_type::ContentType;
 use time::UtcDateTime;
-
-#[tokio::test]
-async fn work_detail_release_rows_are_display_ready() {
-    let (test, _temp_dir) = setup_test_manager().await;
-    let manager = test.library.manager();
-    let album = create_test_album();
-    let mut release = create_test_release(&album.id);
-    release.pressing.facts = bae_types::pressing::made_of(bae_types::pressing::Medium::Cd, 1);
-    let track = bae_records::DbTrack::new_test(&release.id, TRACK_A, "Track Title", 1);
-    let now = UtcDateTime::now();
-    let work = DbWork {
-        id: WORK_A.to_string(),
-        title: "Work Title".to_string(),
-        disambiguation: None,
-        work_type: Some("work".to_string()),
-        musicbrainz_work_id: "mb-work-a".to_string(),
-        created_at: now,
-    };
-    let track_work = DbTrackWork::new(
-        &track.id,
-        &work.id,
-        0,
-        Catalog::MusicBrainz,
-        TRACK_WORK_A.to_string(),
-        now,
-    );
-
-    manager.records.insert_album(&album).await.unwrap();
-    insert_release(manager, &release).await;
-    manager.records.insert_track(&track).await.unwrap();
-    manager
-        .records
-        .insert_library_rows_for_test(LibraryRows {
-            works: vec![work.clone()],
-            track_works: vec![track_work],
-            ..LibraryRows::default()
-        })
-        .await
-        .unwrap();
-    store_test_cover(manager, &release.id, b"cover").await;
-
-    let detail = views(manager).get_work_detail(&work.id).await.unwrap().expect("work detail");
-
-    assert_eq!(detail.releases.len(), 1);
-    let row = &detail.releases[0];
-    assert_eq!(row.release_id, release.id);
-    assert_eq!(row.album_id, album.id);
-    assert_eq!(row.album_title, album.title);
-    assert_eq!(
-        row.name,
-        bae_views::album_detail::ReleaseName::Described {
-            year: Some(2024),
-            media: bae_types::pressing::made_of(bae_types::pressing::Medium::Cd, 1).media,
-        }
-    );
-    assert_eq!(row.media, bae_types::pressing::made_of(bae_types::pressing::Medium::Cd, 1).media);
-    let cover = row.cover.as_ref().expect("work release cover");
-    assert_eq!(cover.id, release.id);
-    assert!(!cover.version.is_empty());
-    assert_eq!(cover.image_type, bae_records::LibraryImageType::Cover);
-}
 
 #[tokio::test]
 async fn test_delete_release_with_single_release_empties_album() {
@@ -824,7 +761,3 @@ async fn deleting_a_release_retires_its_queued_uploads() {
     assert!(manager.library.store().pending().await.unwrap().is_empty());
     assert_eq!(temp.read("queued/a.flac").len(), 1000);
 }
-
-const TRACK_WORK_A: &str = "d410a973-6a19-4ad3-87d8-b0c8c13d6015"; // was "track-work-a"
-
-const WORK_A: &str = "432c8996-8af0-43dc-868a-822a256f65c4"; // was "work-a"

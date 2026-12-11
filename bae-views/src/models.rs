@@ -132,20 +132,6 @@ pub enum DbComposerDetailItem {
     TrackCredit(DbTrackRoleSummary),
 }
 
-#[derive(Debug, Clone, PartialEq)]
-pub struct DbWorkDetail {
-    pub work: DbWorkSummary,
-    pub child_works: Vec<DbWorkSummary>,
-    pub releases: Vec<DbWorkReleaseSummary>,
-    pub tracks: Vec<bae_members::profiles::ListedTrack>,
-    /// How many rows `child_works` holds.
-    pub child_work_count: u64,
-    /// How many rows `releases` holds.
-    pub release_count: u64,
-    /// How many rows `tracks` holds.
-    pub track_count: u64,
-}
-
 /// One child of a work as a media browser lists it, as its row read it: a
 /// work that is part of it, or a release that performs it.
 #[derive(Debug, Clone, PartialEq)]

@@ -75,7 +75,7 @@ pub struct BridgePlayingTrack {
 
 /// A track as the now-playing bar, the queue, and the system media controls
 /// show it, read from the library's current state.
-#[derive(Debug, Clone, uniffi::Record)]
+#[derive(Debug, Clone, PartialEq, uniffi::Record)]
 pub struct BridgeTrackDisplay {
     pub title: String,
     pub artist_line: BridgeCreditLine,

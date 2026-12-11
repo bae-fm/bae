@@ -1,4 +1,5 @@
 import BaeKit
+import BaeKitServices
 import Foundation
 
 /// The composers and works the library boards list and open: the
@@ -43,10 +44,10 @@ enum BoardComposers {
         titled: "Low Tide Suite for String Quartet and Harbor Bells"
     )
 
-    private static func suitePage(titled title: String) -> BridgeWorkDetail {
-        BridgeWorkDetail(
+    private static func suitePage(titled title: String) -> WorkPageValue {
+        WorkPageValue(
             work: workSummary(title, cover: "Blue Room Sessions"),
-            childWorks: ["I. Ebb", "II. Slack Water", "III. Flood"]
+            parts: ["I. Ebb", "II. Slack Water", "III. Flood"]
                 .map {
                     workSummary($0, cover: "Blue Room Sessions")
                 },
@@ -83,10 +84,7 @@ enum BoardComposers {
                         durationClock: BoardLibrary.clock(length.0, length.1),
                         rating: .hidden
                     )
-                },
-            childWorkCount: 3,
-            releaseCount: 2,
-            trackCount: 2
+                }
         )
     }
 

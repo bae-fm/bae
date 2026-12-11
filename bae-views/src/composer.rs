@@ -1,10 +1,10 @@
-//! The composer views: the composers library search finds, a work's detail
-//! and a work's children as a list. A composer's own page is `composer_detail`.
+//! The composer views: the composers library search finds, and a work's
+//! children as a list. A composer's own page is `composer_detail`.
 //!
 //! Its tables and the triggers keeping them are `composer.sql`.
 
 use super::*;
-use crate::album_detail::{WorkChild, WorkDetail, WorkReleaseSummary};
+use crate::album_detail::{WorkChild, WorkReleaseSummary};
 use crate::track_lists::track_ids;
 use bae_records::records::browse_fragments::{WorkReleaseRow, WorkSummary};
 use bae_records::records::files::CoverVersion;
@@ -34,40 +34,6 @@ impl LibraryViews {
         Ok(track_ids!(
             self.store.read_rows(WorkPickedTracksParams { work: work_id, picked }).await?
         ))
-    }
-
-    #[cfg(any(test, feature = "test-utils"))]
-    pub(crate) async fn find_work_detail(
-        &self,
-        work_id: &str,
-    ) -> Result<Option<DbWorkDetail>, DbError> {
-        let work_id = work_id.to_string();
-        self.store
-            .read(move |sql| work_detail_rows_of(sql.reads(&work_detail_read(&work_id))?))
-            .await
-    }
-
-    /// The work's page as its view shows it; `None` for an unknown work.
-    #[cfg(any(test, feature = "test-utils"))]
-    pub async fn get_work_detail(&self, work_id: &str) -> Result<Option<WorkDetail>, DbError> {
-        Ok(self.find_work_detail(work_id).await?.map(work_detail_of))
-    }
-
-    /// Follow the work `initial` names, or none. The detail view moves to
-    /// another work through the request handle, not another query.
-    pub fn subscribe_work_detail(
-        &self,
-        initial: Option<String>,
-    ) -> coven::ReconfigurableLiveQuery<Option<String>, WorkDetailProjection, bae_store::DbError>
-    {
-        self.store
-            .subscribe_reconfigurable(initial, |work_id| {
-                Ok(coven::Maybe::new(work_id.clone(), |work_id| work_detail_read(work_id)))
-            })
-            .process(|_, rows| {
-                let detail = rows.map(|(_, rows)| work_detail_rows_of(rows)).transpose()?.flatten();
-                Ok(WorkDetailProjection { detail })
-            })
     }
 
     /// Follow one page of the work `work_id`'s children: the children at the
@@ -107,79 +73,6 @@ fn shown_work_children(rows: Vec<DbWorkChild>) -> Vec<WorkChild> {
             }
         })
         .collect()
-}
-
-/// One delivery of the work detail as the detail view shows it.
-pub fn resolve_work_detail_projection(projection: WorkDetailProjection) -> Option<WorkDetail> {
-    projection.detail.map(work_detail_of)
-}
-
-/// A work's page as its rows read it, each with its cover's version.
-fn work_detail_of(raw: DbWorkDetail) -> WorkDetail {
-    WorkDetail {
-        work: raw.work,
-        child_works: raw.child_works,
-        releases: raw.releases.into_iter().map(WorkReleaseSummary::from_raw).collect(),
-        tracks: raw.tracks,
-        child_work_count: raw.child_work_count,
-        release_count: raw.release_count,
-        track_count: raw.track_count,
-    }
-}
-
-/// The reads of the work `work_id`'s page: the work beside the tracks that
-/// perform it, and its children (its parts, then the releases that perform
-/// it).
-fn work_detail_read(work_id: &str) -> coven::Both<WorkPageParams, WorkChildRowsParams> {
-    let work = work_id.to_string();
-    coven::Both(
-        WorkPageParams { work: work.clone() },
-        WorkChildRowsParams { work, offset: 0, limit: -1 },
-    )
-}
-
-/// The work's page from the rows of [`work_detail_read`]; `None` for an
-/// unknown work.
-fn work_detail_rows_of(
-    (page, children): (Vec<WorkPageRow>, Vec<WorkChildRowsRow>),
-) -> Result<Option<DbWorkDetail>, DbError> {
-    let Some(found) = page.first() else {
-        return Ok(None);
-    };
-    let work = work_summary(found.work.clone(), found.cover.clone())?;
-    let track_count = list_count(found.tracks)?;
-    // Each child's row counts the children of its kind beside it; a kind with
-    // no children counts zero.
-    let (mut child_work_count, mut release_count) = (0, 0);
-    let mut child_works = Vec::new();
-    let mut releases = Vec::new();
-    for child in children {
-        let of_kind = list_count(child.of_kind)?;
-        match work_child_of(child)? {
-            DbWorkChild::Part(part) => {
-                child_work_count = of_kind;
-                child_works.push(part);
-            }
-            DbWorkChild::Release(release) => {
-                release_count = of_kind;
-                releases.push(release);
-            }
-        }
-    }
-    let tracks = page
-        .into_iter()
-        .filter_map(|row| row.performed)
-        .map(|performed| bae_members::profiles::ListedTrack::of_row(performed.performed_track))
-        .collect::<Vec<_>>();
-    Ok(Some(DbWorkDetail {
-        work,
-        child_work_count,
-        release_count,
-        track_count,
-        child_works,
-        releases,
-        tracks,
-    }))
 }
 
 // Each artist the composer list shows (`composer_listing`), with how many
@@ -240,8 +133,8 @@ coven::fragment!(
 "#
 );
 
-// Each track that performs a work, as a list shows it, with its link to the
-// work and its place in its work's page, numbered from 1.
+// Each track that performs a work, with its place in its work's page, numbered
+// from 1.
 coven::fragment!(
     WorkPerformedTrack { performed_work_id: sql, page_place: sql, track_id: sql },
     r#"
@@ -249,32 +142,10 @@ coven::fragment!(
            ROW_NUMBER() OVER (PARTITION BY shown.work_id
                               ORDER BY shown.title_key, shown.album_id, shown.album_order,
                                        shown.release_id, link.track_position, link.position) AS page_place,
-           link.track_id, performed_track.*
+           link.track_id
     FROM @bae_records::records::browse_fragments::WorkPerformances AS shown
     JOIN @bae_records::records::browse_fragments::TrackWorkLink AS link
       ON link.link_id = shown.link_id
-    JOIN @bae_records::records::track_display::ListedTracks(
-        given: @bae_members::profiles::fragments::OwnTrackRatings) AS performed_track
-      ON performed_track.listed_track_id = link.track_id
-"#
-);
-
-// The work `work` as its page shows it, with its cover, beside each track that
-// performs it and how many do: release by release in its page's order, each
-// release's tracks in playing order. A work no track performs gives one row
-// with no track, and a work the library does not hold gives none.
-coven::read!(
-    WorkPage(work: String) { tracks: i64 },
-    r#"
-    SELECT work.*, cover.*, performed.*,
-           COUNT(performed.performed_work_id) OVER () AS tracks
-    FROM @bae_records::records::browse_fragments::WorkSummary AS work
-    LEFT JOIN @bae_records::records::files::CoverVersion AS cover
-           ON cover.id = work.representative_release_id
-    LEFT JOIN @crate::composer::WorkPerformedTrack AS performed
-           ON performed.performed_work_id = work.work_id
-    WHERE work.work_id = :work
-    ORDER BY performed.page_place
 "#
 );
 
@@ -313,12 +184,11 @@ coven::read!(
 
 // The children of the work `work` at the places from `offset`, at most
 // `limit`, in their order: its parts, then the releases that perform it, each
-// with what it shows and beside how many children of its kind the work has.
+// with what it shows.
 coven::read!(
-    WorkChildRows(work: String, offset: i64, limit: i64) { of_kind: i64 },
+    WorkChildRows(work: String, offset: i64, limit: i64),
     r#"
-    SELECT child.*, part.*, part_cover.*, release.*, release_cover.*,
-           COUNT(*) OVER (PARTITION BY child.section) AS of_kind
+    SELECT child.*, part.*, part_cover.*, release.*, release_cover.*
     FROM @bae_records::records::browse_fragments::WorkChildren(work: :work) AS child
     LEFT JOIN @bae_records::records::browse_fragments::WorkSummary AS part
            ON child.section = 0 AND part.work_id = child.item_id
@@ -398,11 +268,6 @@ fn work_child_of(row: WorkChildRowsRow) -> Result<DbWorkChild, DbError> {
         let release = row.release.clone().ok_or_else(missing)?;
         DbWorkChild::Release(work_release(release, row.release_cover)?)
     })
-}
-
-#[derive(Debug, Clone, PartialEq)]
-pub struct WorkDetailProjection {
-    pub detail: Option<DbWorkDetail>,
 }
 
 #[cfg(test)]

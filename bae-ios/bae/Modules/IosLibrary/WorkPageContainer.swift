@@ -15,6 +15,9 @@ public struct WorkPageContainer: View {
 
     @Environment(Library.self)
     private var library
+    /// The page's four reads, which show the work in place.
+    @State
+    private var reader: WorkPageReader?
     @Environment(\.openLibraryRoute)
     private var open
     /// How far the page has scrolled, which only the bar's title reads.
@@ -29,8 +32,19 @@ public struct WorkPageContainer: View {
         self.back = back
     }
 
+    /// What the reads have answered, or why one failed.
+    private var state: DetailReadState<WorkPageValue> {
+        guard let read = reader?.state else { return .reading }
+        if let value = read.value { return .read(value) }
+        if let error = read.error { return .failed(error) }
+        return read.delivered ? .missing : .reading
+    }
+
     public var body: some View {
-        DetailReadContainer(id: workId, open: library.workDetail) { state, retry in
+        // A view that is always there carries the reads: SwiftUI runs no task
+        // on the empty view a page draws while it reads.
+        ZStack(alignment: .top) {
+            Color.clear.frame(height: 0)
             IosDetailScreen(back: back, subject: barSubject(state)) {
                 EmptyView()
             } content: {
@@ -41,7 +55,7 @@ public struct WorkPageContainer: View {
                     DetailReadFailure(
                         title: Text("Could not load this work"),
                         error: error,
-                        retry: retry
+                        retry: { reader?.retry() }
                     )
                 case .read(let detail):
                     TrackMenuHost { opener in page(detail, opener: opener) }
@@ -50,11 +64,20 @@ public struct WorkPageContainer: View {
                 IosNowPlayingBarContainer()
             }
         }
+        .onAppear { show() }
+        .onChange(of: workId) { show() }
+        .onDisappear { reader?.close() }
         .countsLayout(countsBody)
     }
 
+    private func show() {
+        let reader = reader ?? WorkPageReader(library: library)
+        self.reader = reader
+        reader.show(workId)
+    }
+
     /// The work in the bar, once the page has read it.
-    private func barSubject(_ state: DetailReadState<BridgeWorkDetail>) -> IosBarSubject? {
+    private func barSubject(_ state: DetailReadState<WorkPageValue>) -> IosBarSubject? {
         guard case .read(let detail) = state else { return nil }
         return IosBarSubject(
             name: detail.work.title,
@@ -63,7 +86,7 @@ public struct WorkPageContainer: View {
         )
     }
 
-    private func page(_ detail: BridgeWorkDetail, opener: TrackMenuOpener) -> some View {
+    private func page(_ detail: WorkPageValue, opener: TrackMenuOpener) -> some View {
         LazyVStack(alignment: .leading, spacing: 0) {
             IosLibraryRow(
                 title: detail.work.title,
@@ -72,9 +95,9 @@ public struct WorkPageContainer: View {
                 action: nil
             )
             .iosPageHeader(scroll)
-            if !detail.childWorks.isEmpty {
+            if !detail.parts.isEmpty {
                 IosListHeading(Text("Works"))
-                ForEach(detail.childWorks, id: \.workId) { work in
+                ForEach(detail.parts, id: \.workId) { work in
                     IosLibraryRow(
                         title: work.title,
                         subtitle: work.composerNames,

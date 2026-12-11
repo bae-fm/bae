@@ -35,10 +35,10 @@ final class BackTitleReader {
             reader.show(personId)
             stop = { reader.close() }
         case .page(.work(let workId)):
-            let reader = DetailReader<BridgeWorkDetail>(
-                open: library.workDetail,
+            let reader = DetailReader<BridgeWorkSummary>(
+                open: library.workPageReads.head,
                 onValue: { [weak self] _, work in
-                    self?.title = work?.work.title
+                    self?.title = work?.title
                 },
                 onError: { _, error in onError(error) }
             )

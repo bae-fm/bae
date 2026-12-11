@@ -357,9 +357,24 @@ impl AppHandle {
         )
     }
 
-    /// The work detail view's read, showing nothing until `set_id`.
-    pub fn subscribe_work_detail(&self) -> Arc<crate::WorkDetailSubscription> {
-        crate::screens::work_detail(self.services.subscribe_work_detail(), self.runtime.clone())
+    /// The work page's head read, showing nothing until `set_id`.
+    pub fn subscribe_work_head(&self) -> Arc<crate::WorkHeadSubscription> {
+        crate::screens::work_head(self.services.subscribe_work_head(), self.runtime.clone())
+    }
+
+    /// The work page's parts read, showing nothing until `set_id`.
+    pub fn subscribe_work_parts(&self) -> Arc<crate::WorkPartsSubscription> {
+        crate::screens::work_parts(self.services.subscribe_work_parts(), self.runtime.clone())
+    }
+
+    /// The work page's releases read, showing nothing until `set_id`.
+    pub fn subscribe_work_releases(&self) -> Arc<crate::WorkReleasesSubscription> {
+        crate::screens::work_releases(self.services.subscribe_work_releases(), self.runtime.clone())
+    }
+
+    /// The work page's tracks read, showing nothing until `set_id`.
+    pub fn subscribe_work_tracks(&self) -> Arc<crate::WorkTracksSubscription> {
+        crate::screens::work_tracks(self.services.subscribe_work_tracks(), self.runtime.clone())
     }
 
     /// Read live the rows of the selected releases that the Storage Manager

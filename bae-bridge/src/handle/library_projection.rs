@@ -409,20 +409,6 @@ impl crate::types::BridgeComposerDetailRow {
     }
 }
 
-mirror_struct! {
-    BridgeWorkDetail = bae_views::album_detail::WorkDetail,
-    from_core: pub(crate) fn,
-    fields: {
-        work: (BridgeWorkSummary),
-        child_works: (each BridgeWorkSummary),
-        releases: (each BridgeWorkReleaseSummary),
-        tracks: (each crate::types::BridgeListedTrack),
-        child_work_count,
-        release_count,
-        track_count,
-    },
-}
-
 impl crate::types::BridgeReleaseUpload {
     pub(crate) fn from_core(upload: bae_views::album_detail::ReleaseUpload) -> Self {
         Self {

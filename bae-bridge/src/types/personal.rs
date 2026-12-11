@@ -245,22 +245,6 @@ impl BridgeTrackRating {
     }
 }
 
-/// A track as every list that shows tracks hands it: the playlist page, the
-/// queue, History, search, a work's recordings and a composer's track credits.
-/// Each list adds only its own fields beside it.
-#[derive(Debug, Clone, uniffi::Record)]
-pub struct BridgeListedTrack {
-    pub track_id: String,
-    /// What playback shows of the track: its title, credit line, album and
-    /// release, and the cover of its release.
-    pub display: BridgeTrackDisplay,
-    /// The track length as a clock label's fields ("3:07").
-    pub duration_clock: BridgeDurationClock,
-    /// How the library's rating system for tracks shows this person's rating
-    /// of the track.
-    pub rating: BridgeTrackRating,
-}
-
 impl BridgeListedTrack {
     pub(crate) fn from_core(track: bae_members::profiles::ListedTrack) -> Self {
         let bae_members::profiles::ListedTrack { track_id, display, duration_ms, rating } = track;

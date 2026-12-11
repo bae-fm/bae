@@ -76,19 +76,42 @@ extension ShotScene {
     /// The Low Tide Suite's page over the library, with the boards' track in
     /// the bar.
     private static func workPage(
-        _ page: BridgeWorkDetail = BoardComposers.lowTideSuite,
+        _ page: WorkPageValue = BoardComposers.lowTideSuite,
         scrolled: CGFloat = 0
     ) -> ShotStage {
         let shot = ShotLibrary()
-        let work = shot.awaited(
+        let head = shot.awaited(
             KeyedDetailQuery.fixed(answers: shot.answers) {
                 (id: String) in
-                id == page.work.workId ? page : nil
+                id == page.work.workId ? page.work : nil
+            }
+        )
+        let parts = shot.awaited(
+            KeyedDetailQuery.fixed(answers: shot.answers) {
+                (id: String) in
+                id == page.work.workId ? page.parts : nil
+            }
+        )
+        let releases = shot.awaited(
+            KeyedDetailQuery.fixed(answers: shot.answers) {
+                (id: String) in
+                id == page.work.workId ? page.releases : nil
+            }
+        )
+        let tracks = shot.awaited(
+            KeyedDetailQuery.fixed(answers: shot.answers) {
+                (id: String) in
+                id == page.work.workId ? page.tracks : nil
             }
         )
         let canCreate = shot.awaited(PulledValues.fixed(true))
         shot.library = Library(
-            workDetail: { work },
+            workPageReads: WorkPageReads(
+                head: { head },
+                parts: { parts },
+                releases: { releases },
+                tracks: { tracks }
+            ),
             playlistReads: PlaylistReads(canCreatePlaylist: { canCreate })
         )
         shot.playing()

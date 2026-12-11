@@ -262,8 +262,14 @@ every_build = [
     "UpNextSubscription.next",
     "UploadsPausedSubscription.cancel",
     "UploadsPausedSubscription.next",
-    "WorkDetailSubscription.cancel",
-    "WorkDetailSubscription.next",
+    "WorkHeadSubscription.cancel",
+    "WorkHeadSubscription.next",
+    "WorkPartsSubscription.cancel",
+    "WorkPartsSubscription.next",
+    "WorkReleasesSubscription.cancel",
+    "WorkReleasesSubscription.next",
+    "WorkTracksSubscription.cancel",
+    "WorkTracksSubscription.next",
 ]
 
 [cfg]

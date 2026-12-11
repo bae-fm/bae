@@ -5,7 +5,7 @@
 use super::*;
 use crate::live_reads;
 use crate::live_reads::LiveDetail;
-use bae_views::album_detail::{AlbumDetailRequest, AlbumHead, WorkDetail};
+use bae_views::album_detail::{AlbumDetailRequest, AlbumHead};
 
 impl AppServices {
     /// The album page's head as it changes; see
@@ -73,10 +73,30 @@ impl AppServices {
         live_reads::subscribe_person_edit_text(self.library.manager(), self.library.store())
     }
 
-    /// The work detail view's work as it changes; see
-    /// [`live_reads::subscribe_work_detail`].
-    pub fn subscribe_work_detail(&self) -> LiveDetail<WorkDetail> {
-        live_reads::subscribe_work_detail(self.library.manager(), self.library.views())
+    /// The work page's head as it changes; see
+    /// [`live_reads::subscribe_work_head`].
+    pub fn subscribe_work_head(&self) -> LiveDetail<crate::types::BridgeWorkSummary> {
+        live_reads::subscribe_work_head(self.library.manager(), self.library.store())
+    }
+
+    /// The work page's parts as it changes; see
+    /// [`live_reads::subscribe_work_parts`].
+    pub fn subscribe_work_parts(&self) -> LiveDetail<Vec<crate::types::BridgeWorkSummary>> {
+        live_reads::subscribe_work_parts(self.library.manager(), self.library.store())
+    }
+
+    /// The work page's releases as it changes; see
+    /// [`live_reads::subscribe_work_releases`].
+    pub fn subscribe_work_releases(
+        &self,
+    ) -> LiveDetail<Vec<crate::types::BridgeWorkReleaseSummary>> {
+        live_reads::subscribe_work_releases(self.library.manager(), self.library.store())
+    }
+
+    /// The work page's tracks as it changes; see
+    /// [`live_reads::subscribe_work_tracks`].
+    pub fn subscribe_work_tracks(&self) -> LiveDetail<Vec<crate::types::BridgeListedTrack>> {
+        live_reads::subscribe_work_tracks(self.library.manager(), self.library.store())
     }
 
     /// The playlist page's head as it changes; see

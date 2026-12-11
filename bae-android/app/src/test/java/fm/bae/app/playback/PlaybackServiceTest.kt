@@ -46,6 +46,7 @@ import uniffi.bae_bridge.BridgeAlbumTrackListSnapshot
 import uniffi.bae_bridge.BridgeErrorCategory
 import uniffi.bae_bridge.BridgeException
 import uniffi.bae_bridge.BridgeLibrarySearchSnapshot
+import uniffi.bae_bridge.BridgeListedTrack
 import uniffi.bae_bridge.BridgePersonEditText
 import uniffi.bae_bridge.BridgePersonEditTextRequest
 import uniffi.bae_bridge.BridgePersonEditTextSnapshot
@@ -59,8 +60,12 @@ import uniffi.bae_bridge.BridgeReleaseStorageBandSnapshot
 import uniffi.bae_bridge.BridgeSearchResults
 import uniffi.bae_bridge.BridgeTrackCredits
 import uniffi.bae_bridge.BridgeTrackCreditsSnapshot
-import uniffi.bae_bridge.BridgeWorkDetail
-import uniffi.bae_bridge.BridgeWorkDetailSnapshot
+import uniffi.bae_bridge.BridgeWorkHeadSnapshot
+import uniffi.bae_bridge.BridgeWorkPartsSnapshot
+import uniffi.bae_bridge.BridgeWorkReleaseSummary
+import uniffi.bae_bridge.BridgeWorkReleasesSnapshot
+import uniffi.bae_bridge.BridgeWorkSummary
+import uniffi.bae_bridge.BridgeWorkTracksSnapshot
 import uniffi.bae_bridge.LibrarySearchSubscription
 import uniffi.bae_bridge.NoHandle
 import uniffi.bae_bridge.PersonEditTextSubscription
@@ -68,7 +73,10 @@ import uniffi.bae_bridge.PersonHeadSubscription
 import uniffi.bae_bridge.ReleaseDetailsSubscription
 import uniffi.bae_bridge.ReleaseStorageBandSubscription
 import uniffi.bae_bridge.TrackCreditsSubscription
-import uniffi.bae_bridge.WorkDetailSubscription
+import uniffi.bae_bridge.WorkHeadSubscription
+import uniffi.bae_bridge.WorkPartsSubscription
+import uniffi.bae_bridge.WorkReleasesSubscription
+import uniffi.bae_bridge.WorkTracksSubscription
 
 @RunWith(BaeRobolectricTestRunner::class)
 @Config(sdk = [35])
@@ -313,12 +321,48 @@ internal class FakeTrackCreditsSubscription(
     override fun close() = read.cancel()
 }
 
-internal class FakeWorkDetailSubscription(
-    val read: FakeDetailRead<String, BridgeWorkDetail>,
-) : WorkDetailSubscription(NoHandle) {
+internal class FakeWorkHeadSubscription(
+    val read: FakeDetailRead<String, BridgeWorkSummary>,
+) : WorkHeadSubscription(NoHandle) {
     override fun setId(id: String) = read.setId(id)
 
-    override suspend fun next(): BridgeWorkDetailSnapshot = read.next().let { (id, value) -> BridgeWorkDetailSnapshot(id, value) }
+    override suspend fun next(): BridgeWorkHeadSnapshot = read.next().let { (id, value) -> BridgeWorkHeadSnapshot(id, value) }
+
+    override suspend fun cancel() = read.cancel()
+
+    override fun close() = read.cancel()
+}
+
+internal class FakeWorkPartsSubscription(
+    val read: FakeDetailRead<String, List<BridgeWorkSummary>>,
+) : WorkPartsSubscription(NoHandle) {
+    override fun setId(id: String) = read.setId(id)
+
+    override suspend fun next(): BridgeWorkPartsSnapshot = read.next().let { (id, value) -> BridgeWorkPartsSnapshot(id, value) }
+
+    override suspend fun cancel() = read.cancel()
+
+    override fun close() = read.cancel()
+}
+
+internal class FakeWorkReleasesSubscription(
+    val read: FakeDetailRead<String, List<BridgeWorkReleaseSummary>>,
+) : WorkReleasesSubscription(NoHandle) {
+    override fun setId(id: String) = read.setId(id)
+
+    override suspend fun next(): BridgeWorkReleasesSnapshot = read.next().let { (id, value) -> BridgeWorkReleasesSnapshot(id, value) }
+
+    override suspend fun cancel() = read.cancel()
+
+    override fun close() = read.cancel()
+}
+
+internal class FakeWorkTracksSubscription(
+    val read: FakeDetailRead<String, List<BridgeListedTrack>>,
+) : WorkTracksSubscription(NoHandle) {
+    override fun setId(id: String) = read.setId(id)
+
+    override suspend fun next(): BridgeWorkTracksSnapshot = read.next().let { (id, value) -> BridgeWorkTracksSnapshot(id, value) }
 
     override suspend fun cancel() = read.cancel()
 

@@ -125,17 +125,44 @@ pub fn subscribe_playlist_entries(
     detail_read(library, library_views.subscribe_playlist_entries(None), |entries| entries)
 }
 
-/// The work detail view's work as it changes; another work is a new id
-/// on the same read.
-pub fn subscribe_work_detail(
+/// The page of a work shows the work itself as it changes; another work is a new id on
+/// the same read.
+pub fn subscribe_work_head(
     library: &LibraryManager,
-    library_views: &LibraryViews,
-) -> crate::live_reads::LiveDetail<bae_views::album_detail::WorkDetail> {
-    detail_read(
-        library,
-        library_views.subscribe_work_detail(None),
-        bae_views::composer::resolve_work_detail_projection,
-    )
+    store: &bae_store::Store,
+) -> crate::live_reads::LiveDetail<crate::types::BridgeWorkSummary> {
+    let query = crate::reads::work_page::subscribe_work_head(store);
+    detail_read(library, query, |value| value)
+}
+
+/// The page of a work shows the parts of a work as it changes; another work is a new id on
+/// the same read.
+pub fn subscribe_work_parts(
+    library: &LibraryManager,
+    store: &bae_store::Store,
+) -> crate::live_reads::LiveDetail<Vec<crate::types::BridgeWorkSummary>> {
+    let query = crate::reads::work_page::subscribe_work_parts(store);
+    detail_read(library, query, |value| value)
+}
+
+/// The page of a work shows the releases that perform a work as it changes; another work is a new id on
+/// the same read.
+pub fn subscribe_work_releases(
+    library: &LibraryManager,
+    store: &bae_store::Store,
+) -> crate::live_reads::LiveDetail<Vec<crate::types::BridgeWorkReleaseSummary>> {
+    let query = crate::reads::work_page::subscribe_work_releases(store);
+    detail_read(library, query, |value| value)
+}
+
+/// The page of a work shows the tracks that perform a work as it changes; another work is a new id on
+/// the same read.
+pub fn subscribe_work_tracks(
+    library: &LibraryManager,
+    store: &bae_store::Store,
+) -> crate::live_reads::LiveDetail<Vec<crate::types::BridgeListedTrack>> {
+    let query = crate::reads::work_page::subscribe_work_tracks(store);
+    detail_read(library, query, |value| value)
 }
 
 /// A detail read through `query`, which starts with no id: each value

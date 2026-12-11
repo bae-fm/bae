@@ -13,6 +13,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import fm.bae.app.R
+import fm.bae.app.data.LiveQueryState
 import fm.bae.app.data.answer
 import fm.bae.app.metadataText
 import fm.bae.app.session.OpenLibrary
@@ -27,7 +28,66 @@ import fm.bae.app.ui.playback.AndroidNowPlayingBarContainer
 import fm.bae.app.ui.tracks.TrackActions
 import fm.bae.app.ui.tracks.rememberTrackActions
 import fm.bae.app.ui.work.countsLayout
-import uniffi.bae_bridge.BridgeWorkDetail
+import uniffi.bae_bridge.BridgeListedTrack
+import uniffi.bae_bridge.BridgeWorkReleaseSummary
+import uniffi.bae_bridge.BridgeWorkSummary
+
+/** What a work's page shows: the work, its parts, the releases that perform it and its recordings. */
+data class WorkPage(
+    val work: BridgeWorkSummary,
+    val parts: List<BridgeWorkSummary>,
+    val releases: List<BridgeWorkReleaseSummary>,
+    val tracks: List<BridgeListedTrack>,
+)
+
+/**
+ * What the page's four reads answer together: the first failure, else nothing until every read answers, else no page
+ * when the library holds no such work.
+ */
+fun workPageState(
+    head: LiveQueryState<BridgeWorkSummary?>,
+    parts: LiveQueryState<List<BridgeWorkSummary>?>,
+    releases: LiveQueryState<List<BridgeWorkReleaseSummary>?>,
+    tracks: LiveQueryState<List<BridgeListedTrack>?>,
+): LiveQueryState<WorkPage?> {
+    val failure = listOf(head, parts, releases, tracks).firstNotNullOfOrNull { it as? LiveQueryState.Failed }
+    val answers = listOf(head, parts, releases, tracks).map { it as? LiveQueryState.Answered }
+    return when {
+        failure != null -> {
+            failure
+        }
+
+        answers.any { it == null } -> {
+            LiveQueryState.Waiting
+        }
+
+        else -> {
+            LiveQueryState.Answered(
+                workPageOf(
+                    (head as LiveQueryState.Answered).value,
+                    (parts as LiveQueryState.Answered).value,
+                    (releases as LiveQueryState.Answered).value,
+                    (tracks as LiveQueryState.Answered).value,
+                ),
+            )
+        }
+    }
+}
+
+/** The page of four answers, or null when one says there is no such work. */
+private fun workPageOf(
+    work: BridgeWorkSummary?,
+    parts: List<BridgeWorkSummary>?,
+    releases: List<BridgeWorkReleaseSummary>?,
+    tracks: List<BridgeListedTrack>?,
+): WorkPage? =
+    if (work == null || parts == null) {
+        null
+    } else if (releases == null || tracks == null) {
+        null
+    } else {
+        WorkPage(work, parts, releases, tracks)
+    }
 
 @Composable
 fun WorkDetailScreen(
@@ -39,14 +99,18 @@ fun WorkDetailScreen(
     modifier: Modifier = Modifier,
     onSelectAlbum: (String, String) -> Unit,
 ) {
-    val query by session.libraryQueries.work.state
-        .collectAsState()
+    val queries = session.libraryQueries
+    val head by queries.workHead.state.collectAsState()
+    val parts by queries.workParts.state.collectAsState()
+    val releases by queries.workReleases.state.collectAsState()
+    val tracks by queries.workTracks.state.collectAsState()
+    val query = workPageState(head, parts, releases, tracks)
     val track = rememberTrackActions(session)
     val nowPlaying = session.playback.nowPlaying.collectAsState()
     DisposableEffect(workId, session) {
-        session.libraryQueries.work.activate(workId)
+        session.libraryQueries.showWork(workId)
         onDispose {
-            session.libraryQueries.work.deactivate(workId)
+            session.libraryQueries.hideWork(workId)
         }
     }
     AndroidDetailScreen(
@@ -63,7 +127,7 @@ fun WorkDetailScreen(
             query = query,
             loadFailed = R.string.work_detail_load_failed,
             notFound = R.string.work_detail_not_found,
-            onRetry = session.libraryQueries.work::retry,
+            onRetry = session.libraryQueries::retryWork,
         ) { detail ->
             WorkDetailContent(
                 detail = detail,
@@ -79,7 +143,7 @@ fun WorkDetailScreen(
 
 @Composable
 fun WorkDetailContent(
-    detail: BridgeWorkDetail,
+    detail: WorkPage,
     listState: LazyListState,
     track: TrackActions,
     currentTrackId: () -> String?,
@@ -96,9 +160,9 @@ fun WorkDetailContent(
                 inset = true,
             )
         }
-        if (detail.childWorkCount > 0u) {
+        if (detail.parts.isNotEmpty()) {
             item { AndroidSearchSection(stringResource(R.string.search_section_works)) }
-            items(detail.childWorks, key = { it.workId }) { work ->
+            items(detail.parts, key = { it.workId }) { work ->
                 AndroidLibraryRow(
                     title = work.title,
                     subtitle = work.composerNames,
@@ -108,7 +172,7 @@ fun WorkDetailContent(
                 )
             }
         }
-        if (detail.releaseCount > 0u) {
+        if (detail.releases.isNotEmpty()) {
             item { AndroidSearchSection(stringResource(R.string.search_section_releases)) }
             items(detail.releases, key = { it.releaseId }) { release ->
                 AndroidLibraryRow(
@@ -120,7 +184,7 @@ fun WorkDetailContent(
                 )
             }
         }
-        if (detail.trackCount > 0u) {
+        if (detail.tracks.isNotEmpty()) {
             item { AndroidSearchSection(stringResource(R.string.search_section_recordings)) }
             items(detail.tracks, key = { it.trackId }) { recording ->
                 AndroidTrackRow(

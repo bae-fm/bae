@@ -48,7 +48,7 @@ pub(crate) fn cover(listed: ListedWork) -> Option<crate::types::BridgeImageRef> 
 pub async fn find_work_item(
     store: &Store,
     work: &str,
-) -> Result<Option<BridgeWorkSummary>, DbError> {
+) -> Result<Option<crate::types::BridgeWorkSummary>, DbError> {
     let rows = store.read_rows(WorkItemOfParams { work: work.to_string() }).await?;
     Ok(WorkItemOfRow::records(rows)?)
 }
