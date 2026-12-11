@@ -98,11 +98,24 @@ class ScreenSubscription<Value> private constructor(
     private val scope: CoroutineScope,
     onValue: (Value) -> Unit,
     onError: (BridgeException) -> Unit,
-    /** What the values answer: null for a subscription that answers only when its value changes. */
-    private val wait: ReadAnswerWait?,
-    /** Whether [wait] is this subscription's own, which its first value or failure answers; otherwise the caller's. */
-    private val ownsWait: Boolean,
+    private val answers: Answers,
 ) {
+    /** What a subscription's values answer. */
+    private sealed interface Answers {
+        /** Nothing: the source answers only when its value changes. */
+        data object Nothing : Answers
+
+        /** The subscription's own wait for its first value, which that value or failure answers. */
+        class FirstValue(
+            val wait: ReadAnswerWait,
+        ) : Answers
+
+        /** What the caller asks through [wait], which the caller answers. */
+        class Requests(
+            val wait: ReadAnswerWait,
+        ) : Answers
+    }
+
     /** Read [source], which owes its first value: core answers its first pull at once. */
     constructor(
         source: PulledSubscription<Value>,
@@ -114,8 +127,7 @@ class ScreenSubscription<Value> private constructor(
         scope,
         onValue,
         onError,
-        ReadAnswerWait(scope.coroutineContext[UnansweredReads]).apply { ask() },
-        ownsWait = true,
+        Answers.FirstValue(ReadAnswerWait(scope.coroutineContext[UnansweredReads]).apply { ask() }),
     )
 
     private var stopped = false
@@ -134,13 +146,37 @@ class ScreenSubscription<Value> private constructor(
                     },
                 )
             }
-            // A job that ends by itself, or that a closed scope never started, leaves no wait behind. A caller that
-            // stops a subscription it answers has answered or asks again, on the same wait.
-            .also { job -> job.invokeOnCompletion { if (ownsWait || !stopped) wait?.answer() } }
+            // A job that ends by itself, or that a closed scope never started, leaves no wait behind.
+            .also { job -> job.invokeOnCompletion { ended() } }
 
     private suspend fun handingOn() {
-        wait?.turn()
-        if (ownsWait) wait?.answer()
+        when (answers) {
+            Answers.Nothing -> {}
+
+            is Answers.FirstValue -> {
+                answers.wait.turn()
+                answers.wait.answer()
+            }
+
+            is Answers.Requests -> {
+                answers.wait.turn()
+            }
+        }
+    }
+
+    private fun ended() {
+        when (answers) {
+            Answers.Nothing -> {}
+
+            is Answers.FirstValue -> {
+                answers.wait.answer()
+            }
+
+            // A caller that stops the subscription has answered its wait, or asks on it again.
+            is Answers.Requests -> {
+                if (!stopped) answers.wait.answer()
+            }
+        }
     }
 
     companion object {
@@ -154,7 +190,7 @@ class ScreenSubscription<Value> private constructor(
             scope: CoroutineScope,
             onValue: (Value) -> Unit,
             onError: (BridgeException) -> Unit,
-        ): ScreenSubscription<Value> = ScreenSubscription(source, scope, onValue, onError, null, ownsWait = false)
+        ): ScreenSubscription<Value> = ScreenSubscription(source, scope, onValue, onError, Answers.Nothing)
 
         /**
          * Read [source], whose values answer what the caller asks of it through [wait]: the caller asks the wait
@@ -166,7 +202,7 @@ class ScreenSubscription<Value> private constructor(
             wait: ReadAnswerWait,
             onValue: (Value) -> Unit,
             onError: (BridgeException) -> Unit,
-        ): ScreenSubscription<Value> = ScreenSubscription(source, scope, onValue, onError, wait, ownsWait = false)
+        ): ScreenSubscription<Value> = ScreenSubscription(source, scope, onValue, onError, Answers.Requests(wait))
     }
 
     /** Stop pulling and end the subscription. */
