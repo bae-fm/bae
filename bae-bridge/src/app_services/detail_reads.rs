@@ -40,8 +40,8 @@ impl AppServices {
     /// [`live_reads::subscribe_release_storage_band`].
     pub fn subscribe_release_storage_band(
         &self,
-    ) -> LiveDetail<bae_views::release_storage_band::ReleaseStorageBand> {
-        live_reads::subscribe_release_storage_band(self.library.manager(), self.library.views())
+    ) -> LiveDetail<crate::types::BridgeReleaseStorageBand> {
+        live_reads::subscribe_release_storage_band(self.library.manager(), self.library.store())
     }
 
     /// An album's Details as they change; see

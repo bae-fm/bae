@@ -107,7 +107,6 @@ async fn check_playability(
     elsewhere: &DbRelease,
 ) {
     use bae_playback::PlaybackErrorReason;
-    use bae_views::album_detail::ReleasePlayability;
     let here = insert_local_release_with_files(
         manager,
         originals,
@@ -116,29 +115,20 @@ async fn check_playability(
         &[("track.flac", b"track-bytes")],
     )
     .await;
-    let playability = |release_id: String| async move {
-        bae_views::LibraryViews::new(manager.store.clone())
-            .find_release_storage_band(&release_id)
+    let other_device = |release_id: String| async move {
+        bae_records::release_storage::shown_other_device_for_test(&manager.store, &release_id)
             .await
             .unwrap()
-            .expect("the release exists")
-            .playability
     };
-    assert_eq!(playability(here.id.clone()).await, ReleasePlayability::Playable);
+    assert_eq!(other_device(here.id.clone()).await, None);
 
     assert_eq!(
-        playability(elsewhere.id.clone()).await,
-        ReleasePlayability::OnOtherDevice(bae_store::OtherDevice::Active {
-            name: "Test Device".to_string()
-        })
+        other_device(elsewhere.id.clone()).await,
+        Some(bae_store::OtherDevice::Active { name: "Test Device".to_string() })
     );
 
     originals.remove("track.flac");
-    assert_eq!(
-        playability(here.id.clone()).await,
-        ReleasePlayability::Playable,
-        "the disk is not asked"
-    );
+    assert_eq!(other_device(here.id.clone()).await, None, "the disk is not asked");
     let file = release_files(manager, &here.id).await.remove(0);
     let reason = playback_error_reason_for_file(manager, &file).await;
     assert!(matches!(reason, PlaybackErrorReason::OriginalMissing), "got {reason:?}");

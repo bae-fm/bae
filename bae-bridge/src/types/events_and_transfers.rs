@@ -257,7 +257,8 @@ mirror_enum! {
     variants: { Pin, MoveToThisDevice },
 }
 
-/// Where a release stands in being moved to this device. Mirrors `MoveToThisDeviceStatus`.
+/// Where a release stands in being moved to this device: its entry in the
+/// download queue, when it is a move-to-this-device.
 #[derive(Debug, Clone, PartialEq, Eq, uniffi::Enum)]
 pub enum BridgeMoveToThisDeviceStatus {
     /// Waiting its turn.
@@ -267,16 +268,6 @@ pub enum BridgeMoveToThisDeviceStatus {
     Making,
     Failed {
         error: String,
-    },
-}
-
-mirror_enum! {
-    BridgeMoveToThisDeviceStatus = bae_views::album_detail::MoveToThisDeviceStatus,
-    from_core: pub(crate) fn,
-    variants: {
-        Queued,
-        Making,
-        Failed { error },
     },
 }
 
@@ -300,8 +291,9 @@ pub struct BridgeDownloadOp {
     pub state: BridgeDownloadState,
 }
 
-/// What the album-detail download control shows. Mirrors
-/// `ReleaseDownloadStatus`.
+/// What the album-detail download control shows for one release: the join of
+/// the release's pin state, the transitions core offers it, and its entry in
+/// the download queue.
 #[derive(Debug, Clone, PartialEq, uniffi::Enum)]
 pub enum BridgeReleaseDownloadStatus {
     Downloaded,
@@ -314,18 +306,6 @@ pub enum BridgeReleaseDownloadStatus {
         error: String,
     },
     Available,
-}
-
-mirror_enum! {
-    BridgeReleaseDownloadStatus = bae_views::album_detail::ReleaseDownloadStatus,
-    from_core: pub(crate) fn,
-    variants: {
-        Downloaded,
-        Queued,
-        Downloading,
-        Failed { error },
-        Available,
-    },
 }
 
 /// What holds a queue back. Mirrors `QueueWait`.

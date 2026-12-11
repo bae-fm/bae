@@ -153,7 +153,8 @@ pub struct ReleaseUpload {
 }
 
 impl ReleaseUpload {
-    pub(crate) fn from_raw(raw: bae_records::DbReleaseUpload) -> Self {
+    /// The upload `raw` counts, with the summary its row shows.
+    pub fn from_raw(raw: bae_records::DbReleaseUpload) -> Self {
         let progress = bae_records::UploadProgress::of_release(&raw);
         use bae_transfers::TransferStage;
         Self {

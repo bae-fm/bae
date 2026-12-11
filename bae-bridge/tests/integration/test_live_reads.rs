@@ -228,32 +228,31 @@ async fn the_storage_band_offers_storage_once_storage_is_set_up() {
     )
     .await;
     let values =
-        bae_bridge::live_reads::subscribe_release_storage_band(manager.manager(), &views(&manager));
+        bae_bridge::live_reads::subscribe_release_storage_band(manager.manager(), manager.store());
     values.set(Some(release.id.clone())).unwrap();
-    let actions_until =
-        |accept: fn(&[bae_types::release_storage::ReleaseStorageAction]) -> bool| {
-            let values = &values;
-            async move {
-                tokio::time::timeout(HANG_GUARD, async {
-                    loop {
-                        let snapshot = values.next().await.expect("the storage band resolves");
-                        if let Some(band) = snapshot.value {
-                            if accept(&band.storage_actions) {
-                                return band.storage_actions;
-                            }
+    let actions_until = |accept: fn(&[bae_bridge::BridgeReleaseStorageAction]) -> bool| {
+        let values = &values;
+        async move {
+            tokio::time::timeout(HANG_GUARD, async {
+                loop {
+                    let snapshot = values.next().await.expect("the storage band resolves");
+                    if let Some(band) = snapshot.value {
+                        if accept(&band.storage_actions) {
+                            return band.storage_actions;
                         }
                     }
-                })
-                .await
-                .expect("the storage band shows the expected storage choices")
-            }
-        };
+                }
+            })
+            .await
+            .expect("the storage band shows the expected storage choices")
+        }
+    };
     actions_until(|actions| actions.is_empty()).await;
     bae_app_base::test_libraries::connect_storage(manager.manager(), manager.store(), &storage)
         .await;
     assert_eq!(
         actions_until(|actions| !actions.is_empty()).await,
-        vec![bae_types::release_storage::ReleaseStorageAction::Upload]
+        vec![bae_bridge::BridgeReleaseStorageAction::Upload]
     );
 }
 
@@ -388,7 +387,8 @@ async fn a_move_to_this_device_entry_reaches_the_reads() {
     manager.transfers().drain_uploads_expecting_work().await.unwrap();
 
     let views = views(&manager);
-    let band = bae_bridge::live_reads::subscribe_release_storage_band(manager.manager(), &views);
+    let band =
+        bae_bridge::live_reads::subscribe_release_storage_band(manager.manager(), manager.store());
     band.set(Some(release_id.clone())).unwrap();
     let storage_browse = crate::storage_list::storage_top(
         manager.manager(),
@@ -397,10 +397,10 @@ async fn a_move_to_this_device_entry_reaches_the_reads() {
         bae_views::StorageFilter::All,
         50,
     );
-    let waiting = Some(bae_views::album_detail::MoveToThisDeviceStatus::Queued);
-    let release_shows = |status: Option<bae_views::album_detail::MoveToThisDeviceStatus>| {
+    let waiting = Some(bae_bridge::BridgeMoveToThisDeviceStatus::Queued);
+    let release_shows = |status: Option<bae_bridge::BridgeMoveToThisDeviceStatus>| {
         move |snapshot: &bae_bridge::live_reads::DetailSnapshot<
-            bae_views::release_storage_band::ReleaseStorageBand,
+            bae_bridge::BridgeReleaseStorageBand,
         >| {
             snapshot.value.as_ref().is_some_and(|band| {
                 band.move_to_this_device == status

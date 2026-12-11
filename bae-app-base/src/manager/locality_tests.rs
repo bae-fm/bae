@@ -2,13 +2,13 @@
 //! through the download queue, unpinning, cancelling a transition, and a
 //! release whose audio is on another device.
 
+use crate::followed::query_matching;
 use crate::manager::tests::*;
 use bae_records::test_fixtures::library_rows;
 use bae_store::FormerDeviceState;
 use bae_store::OtherDevice;
 use bae_types::release_storage::ReleaseStorageAction;
 use bae_util::test_files::TestFolder;
-use bae_views::album_detail::ReleasePlayability;
 
 #[test]
 fn cancelling_queued_audio_keeps_only_this_device_playable() {
@@ -137,36 +137,9 @@ async fn check_release_detachment(devices: &crate::test_libraries::TwoDevices, u
     }
 }
 
-/// The next value of a release's storage band read for which `wanted` holds.
-async fn next_playability(
-    live: &mut coven::ReconfigurableLiveQuery<
-        Option<String>,
-        Option<bae_views::release_storage_band::ReleaseStorageBand>,
-        bae_store::DbError,
-    >,
-    wanted: impl Fn(&ReleasePlayability) -> bool,
-) -> ReleasePlayability {
-    tokio::time::timeout(bae_util::test_channels::HANG_GUARD, async {
-        loop {
-            let band = live
-                .next_inline()
-                .await
-                .expect("the release's read stays open")
-                .result
-                .expect("the release reads");
-            let playability = band.expect("the release exists").playability;
-            if wanted(&playability) {
-                return playability;
-            }
-        }
-    })
-    .await
-    .expect("the release's read delivers the playability looked for")
-}
-
-/// The release's storage band read on another device names the device its audio
-/// is on, and says it plays once that device moves it to the cloud and the
-/// switch arrives.
+/// The release's storage read on another device names the device its audio is
+/// on, and names none once that device moves it to the cloud and the switch
+/// arrives.
 #[test]
 fn the_live_release_names_the_device_its_audio_is_on_until_it_moves_to_the_cloud() {
     crate::test_libraries::run_two_device_test(async |devices| {
@@ -174,20 +147,19 @@ fn the_live_release_names_the_device_its_audio_is_on_until_it_moves_to_the_cloud
         let release =
             release_on_the_first_device(devices, &originals, originals.path(), "Album").await;
         let manager = devices.b().manager();
-        let mut live = bae_views::LibraryViews::new(manager.store.clone())
-            .subscribe_release_storage_band(Some(release.id.clone()));
+        let mut live = bae_records::release_storage::subscribe_shown_other_device_for_test(
+            &manager.store,
+            &release.id,
+        );
 
         assert_eq!(
-            next_playability(&mut live, |_| true).await,
-            ReleasePlayability::OnOtherDevice(OtherDevice::Active {
-                name: "Test Device".to_string()
-            })
+            query_matching(&mut live, |_| true).await,
+            Some(OtherDevice::Active { name: "Test Device".to_string() })
         );
 
         devices.a().transfers().upload_release(&release.id).await.unwrap();
         devices.converge_rows(library_rows::release_files_placed).await;
-        next_playability(&mut live, |playability| *playability == ReleasePlayability::Playable)
-            .await;
+        query_matching(&mut live, Option::is_none).await;
     });
 }
 
@@ -238,11 +210,11 @@ fn pin_is_offered_only_for_a_release_in_the_cloud() {
             release_on_the_first_device(devices, &originals, originals.path(), "Album").await;
         assert_eq!(
             offered(devices.a().manager(), &release.id).await,
-            (vec![ReleaseStorageAction::Upload], None)
+            vec![ReleaseStorageAction::Upload]
         );
         assert_eq!(
             offered(devices.b().manager(), &release.id).await,
-            (vec![ReleaseStorageAction::Upload], None)
+            vec![ReleaseStorageAction::Upload]
         );
 
         devices.a().transfers().upload_release(&release.id).await.unwrap();
@@ -261,10 +233,7 @@ fn pin_is_offered_only_for_a_release_in_the_cloud() {
             })
             .await;
 
-        let in_the_cloud = (
-            vec![ReleaseStorageAction::Pin, ReleaseStorageAction::MoveToThisDevice],
-            Some(bae_views::album_detail::ReleaseDownloadStatus::Available),
-        );
+        let in_the_cloud = vec![ReleaseStorageAction::Pin, ReleaseStorageAction::MoveToThisDevice];
         assert_eq!(offered(devices.a().manager(), &release.id).await, in_the_cloud);
         assert_eq!(offered(devices.b().manager(), &release.id).await, in_the_cloud);
     });
@@ -286,17 +255,14 @@ fn a_release_on_a_removed_device_names_it_as_removed() {
         .await;
         devices.converge_rows(library_rows::release_files_placed).await;
         let manager = devices.a().manager();
-        let playability = async || {
-            bae_views::LibraryViews::new(manager.store.clone())
-                .find_release_storage_band(&release.id)
+        let other_device = async || {
+            bae_records::release_storage::shown_other_device_for_test(&manager.store, &release.id)
                 .await
                 .unwrap()
-                .expect("the release exists")
-                .playability
         };
         assert_eq!(
-            playability().await,
-            ReleasePlayability::OnOtherDevice(OtherDevice::Active { name: "Device B".to_string() })
+            other_device().await,
+            Some(OtherDevice::Active { name: "Device B".to_string() })
         );
 
         devices.a().membership().remove_device(devices.b().store().device_id()).await.unwrap();
@@ -304,8 +270,8 @@ fn a_release_on_a_removed_device_names_it_as_removed() {
         devices
             .a()
             .wait_until("Device B's removal", || async {
-                playability().await
-                    == ReleasePlayability::OnOtherDevice(OtherDevice::Former {
+                other_device().await
+                    == Some(OtherDevice::Former {
                         name: "Device B".to_string(),
                         state: FormerDeviceState::Removed,
                     })

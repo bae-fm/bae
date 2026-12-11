@@ -185,7 +185,7 @@ async fn test_cover_file_stored_via_local_files_is_readable() {
 /// entry in the download queue.
 #[tokio::test]
 async fn a_release_detail_says_where_its_download_stands() {
-    use bae_views::album_detail::ReleaseDownloadStatus;
+    use bae_bridge::BridgeReleaseDownloadStatus as ReleaseDownloadStatus;
     bae_util::test_logs::install();
     let tmp = TestFolder::new();
     let mgr = setup_with_cloud(&tmp).await;
@@ -194,8 +194,7 @@ async fn a_release_detail_says_where_its_download_stands() {
         create_remote_release(&mgr, &db, &tmp, &tmp.path().join("src"), &[("a.flac", b"bytes-a")])
             .await;
     let status = |db: bae_store::Store, release_id: String| async move {
-        bae_views::LibraryViews::new(db)
-            .find_release_storage_band(&release_id)
+        bae_bridge::reads::release_storage::find_release_storage_band(&db, &release_id)
             .await
             .unwrap()
             .expect("the library holds the release")
@@ -278,8 +277,8 @@ async fn the_storage_band_follows_a_releases_pin() {
         &[("a.flac", b"follow-bytes")],
     )
     .await;
-    let views = bae_views::LibraryViews::new(mgr.store().clone());
-    let release = bae_bridge::live_reads::subscribe_release_storage_band(mgr.manager(), &views);
+    let release =
+        bae_bridge::live_reads::subscribe_release_storage_band(mgr.manager(), mgr.store());
     release.set(Some(release_id.clone())).unwrap();
     let shown = |pinned: bool| {
         let release = &release;
@@ -288,7 +287,8 @@ async fn the_storage_band_follows_a_releases_pin() {
                 loop {
                     let value = release.next().await.expect("the storage band resolves");
                     if value.value.is_some_and(|band| {
-                        band.storage_state == ReleaseStorageState::InStorage { pinned }
+                        band.storage_state
+                            == bae_bridge::BridgeReleaseStorageState::InStorage { pinned }
                     }) {
                         break;
                     }

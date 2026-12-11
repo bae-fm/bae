@@ -415,32 +415,6 @@ pub struct BridgeReleaseUpload {
     pub missing: Option<String>,
 }
 
-/// A release's storage, which the Mac's Storage sheet shows as its band and
-/// a phone's album page as its transfer lines and its menu's Pin or Unpin.
-/// Mirrors `ReleaseStorageBand`.
-#[derive(Debug, Clone, uniffi::Record)]
-pub struct BridgeReleaseStorageBand {
-    /// Where its files are, and whether this device keeps them offline.
-    pub storage_state: BridgeReleaseStorageState,
-    /// Storage transitions available right now, gated by the core on whether the
-    /// library syncs, and empty while the release is `transitioning`.
-    pub storage_actions: Vec<BridgeReleaseStorageAction>,
-    /// What of the release waits in this device's upload queue; `None` when
-    /// nothing does.
-    pub upload: Option<BridgeReleaseUpload>,
-    /// Whether an upload or a transfer is under way, which offers only
-    /// cancelling.
-    pub transitioning: bool,
-    /// The line saying why this device can't play the release; `None` when it
-    /// can.
-    pub unplayable_line: Option<crate::types::BridgeMessage>,
-    /// Whether a phone's album page shows a transfer line: the release's
-    /// files upload from this device, or its pin waits, runs or has failed.
-    pub shows_transfer_lines: bool,
-    pub download_status: Option<crate::types::BridgeReleaseDownloadStatus>,
-    pub move_to_this_device: Option<crate::types::BridgeMoveToThisDeviceStatus>,
-}
-
 #[derive(Debug, Clone, uniffi::Record)]
 pub struct BridgeRelease {
     pub id: String,

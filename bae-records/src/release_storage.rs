@@ -91,7 +91,7 @@ coven::fragment!(
 );
 
 // The storage columns of the release `:release` that the album page reads.
-#[cfg(test)]
+#[cfg(any(test, feature = "test-utils"))]
 coven::read!(
     ShownStorage(release: String),
     r#"
@@ -103,20 +103,31 @@ coven::read!(
 
 /// The other device `release`'s audio is on, as the album page reads it from
 /// `store`; `None` when the release plays here.
-#[cfg(test)]
-pub(crate) async fn shown_other_device_for_test(
+#[cfg(any(test, feature = "test-utils"))]
+pub async fn shown_other_device_for_test(
     store: &bae_store::Store,
     release: &str,
 ) -> Result<Option<bae_store::OtherDevice>, bae_store::DbError> {
     let statement = ShownStorageParams { release: release.to_string() };
-    store
-        .read(move |sql| Ok(sql.reads(&statement)?))
-        .await?
-        .into_iter()
-        .next()
-        .expect("the release")
-        .storage
-        .other_device()
+    other_device_of(store.read(move |sql| Ok(sql.reads(&statement)?)).await?)
+}
+
+/// Follow the other device `release`'s audio is on, as the album page reads
+/// it from `store`.
+#[cfg(any(test, feature = "test-utils"))]
+pub fn subscribe_shown_other_device_for_test(
+    store: &bae_store::Store,
+    release: &str,
+) -> coven::LiveQuery<Option<bae_store::OtherDevice>, bae_store::DbError> {
+    store.subscribe(ShownStorageParams { release: release.to_string() }).process(other_device_of)
+}
+
+/// The other device the read of the release's one row names.
+#[cfg(any(test, feature = "test-utils"))]
+fn other_device_of(
+    rows: Vec<ShownStorageRow>,
+) -> Result<Option<bae_store::OtherDevice>, bae_store::DbError> {
+    rows.into_iter().next().expect("the release").storage.other_device()
 }
 
 // The device, as coven stores it, that the release `:release`'s storage row

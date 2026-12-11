@@ -617,18 +617,20 @@ pub(super) fn a_failed_read_of_a_pictures_original_keeps_its_category_through_a_
     assert_eq!(other.category(), UiErrorCategory::Internal);
 }
 
-/// The storage actions a release offers on `manager`'s device, and its
-/// download control.
+/// The storage actions a release offers on `manager`'s device, as its row of
+/// the Storage Manager lists them.
 pub(super) async fn offered(
     manager: &LibraryManager,
     release_id: &str,
-) -> (Vec<ReleaseStorageAction>, Option<bae_views::album_detail::ReleaseDownloadStatus>) {
-    let storage = bae_views::LibraryViews::new(manager.store.clone())
-        .find_release_storage_band(release_id)
+) -> Vec<ReleaseStorageAction> {
+    storage_page(manager, bae_views::StorageFilter::All, 0, 10)
         .await
-        .unwrap()
-        .expect("the release exists");
-    (storage.storage_actions, storage.download_status)
+        .rows
+        .into_iter()
+        .find(|row| row.release.id == release_id)
+        .expect("the release is listed")
+        .release
+        .storage_actions
 }
 
 /// Wait until coven no longer lists this release's uploads. The upload

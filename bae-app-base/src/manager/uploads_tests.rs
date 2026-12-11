@@ -56,13 +56,13 @@ async fn cancelling_uploads_with_a_missing_original_keeps_every_release_here() {
         }
     }
     assert_eq!(
-        views(manager.library.manager())
-            .find_release_storage_band(&second.id)
-            .await
-            .unwrap()
-            .unwrap()
-            .playability,
-        bae_views::album_detail::ReleasePlayability::Playable,
+        bae_records::release_storage::shown_other_device_for_test(
+            &manager.library.manager().store,
+            &second.id
+        )
+        .await
+        .unwrap(),
+        None,
         "the release is back on this device, as the library records it"
     );
 }

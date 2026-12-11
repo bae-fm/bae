@@ -3,3 +3,4 @@
 
 pub mod person_text;
 pub mod release_details;
+pub mod release_storage;

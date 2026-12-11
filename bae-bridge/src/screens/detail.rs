@@ -218,10 +218,6 @@ impl DetailValue for crate::types::BridgeInvalidCandidateFiles {
     type Core = Vec<bae_import::MappingFile>;
 }
 
-impl DetailValue for crate::types::BridgeReleaseStorageBand {
-    type Core = bae_views::release_storage_band::ReleaseStorageBand;
-}
-
 // Gated on the target, as the export queue its transfers include is.
 #[cfg(desktop)]
 impl DetailValue for crate::types::BridgeStorageInspector {
@@ -407,7 +403,8 @@ detail_subscription! {
     object: ReleaseStorageBandSubscription,
     built by release_storage_band,
     snapshot: BridgeReleaseStorageBandSnapshot,
-    value: crate::types::BridgeReleaseStorageBand,
+    record: crate::types::BridgeReleaseStorageBand,
+    id: String = String,
 }
 
 detail_subscription! {

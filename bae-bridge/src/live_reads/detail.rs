@@ -58,9 +58,10 @@ pub fn subscribe_album_track_list(
 /// subscription is set to.
 pub fn subscribe_release_storage_band(
     library: &LibraryManager,
-    library_views: &LibraryViews,
-) -> crate::live_reads::LiveDetail<bae_views::release_storage_band::ReleaseStorageBand> {
-    detail_read(library, library_views.subscribe_release_storage_band(None), |band| band)
+    store: &bae_store::Store,
+) -> crate::live_reads::LiveDetail<crate::types::BridgeReleaseStorageBand> {
+    let query = crate::reads::release_storage::subscribe_release_storage_band(store);
+    detail_read(library, query, |band| band)
 }
 
 /// An album's Details as they change, read for the release id the
