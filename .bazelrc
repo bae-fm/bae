@@ -24,6 +24,19 @@ build --compilation_mode=dbg
 # settings are universal, so the exec configuration keeps those.
 build --incompatible_exclude_starlark_flags_from_exec_config
 
+# A test or a check, while a cloud box is connected, builds and runs on its
+# Linux platform (builds bazel adds this config): the Rust compiles there for
+# Linux, and the tests run there. An app's Rust stays on the Macs, and code that
+# builds only on macOS is left out of these builds by its cfg: the Macs' app
+# builds and CI's Mac jobs cover it. The platform is the arm64 box's, which runs
+# now; an x86-64 box takes bazel/platforms:linux_x86_64.
+build:box --//bazel/rust:rust_exec=linux
+build:box --platforms=//bazel/platforms:linux_arm64
+# A program that `bazel run` starts (the formatter, the BUILD generator) runs on
+# this Mac, so it builds for the Mac.
+run:box --platforms=@bazel_tools//tools:host_platform
+run:box --//bazel/rust:rust_exec=macos
+
 # A build script runs where its C toolchain does, which may be a platform that
 # no registered Rust toolchain accepts (the Mac, under rust_exec=linux): the
 # rules_rust patch has it run the rustc and cargo of the platform it runs on
