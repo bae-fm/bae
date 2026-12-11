@@ -89,6 +89,22 @@ register_toolchains("@local_config_apple_cc_toolchains//:all")
 rust = use_extension("@rules_rust//rust:extensions.bzl", "rust")
 rust.toolchain(
     edition = "2021",
+    # rustc's default on Apple targets is -Csplit-debuginfo=packed, which runs
+    # dsymutil after every link. dsymutil takes 2-3 cores for up to a minute per
+    # test binary, and NativeLink's slot count does not see that CPU, so it
+    # oversubscribes the Mac. `unpacked` (Cargo's dev default on macOS) skips
+    # it. A failing test's backtrace shows the same under both: under remote
+    # execution the .dSYM is not kept beside the binary either way, so frames
+    # carry no file:line, and the panic message still names the file and line.
+    # Android and Linux compiles keep rustc's default.
+    extra_exec_rustc_flags_triples = {
+        "aarch64-apple-darwin": ["-Csplit-debuginfo=unpacked"],
+    },
+    extra_rustc_flags_triples = {
+        "aarch64-apple-darwin": ["-Csplit-debuginfo=unpacked"],
+        "aarch64-apple-ios": ["-Csplit-debuginfo=unpacked"],
+        "aarch64-apple-ios-sim": ["-Csplit-debuginfo=unpacked"],
+    },
     extra_target_triples = [
         "aarch64-apple-ios",
         "aarch64-apple-ios-sim",
