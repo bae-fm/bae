@@ -62,15 +62,6 @@ pub struct BridgeAlbumSearchResult {
 }
 
 #[derive(Debug, Clone, uniffi::Record)]
-pub struct BridgeComposerSummary {
-    pub person_id: String,
-    pub name: String,
-    /// The line under its name: how many works it is credited on.
-    pub count_line: BridgeCountLabel,
-    pub image: Option<BridgeImageRef>,
-}
-
-#[derive(Debug, Clone, uniffi::Record)]
 pub struct BridgeReleaseRoleSummary {
     pub release_id: String,
     pub album_id: String,
@@ -159,7 +150,7 @@ pub enum BridgeWorkChild {
     Release { release: BridgeWorkReleaseSummary },
 }
 
-#[derive(Debug, Clone, Copy, uniffi::Enum)]
+#[derive(Debug, Clone, Copy, PartialEq, Eq, uniffi::Enum)]
 pub enum BridgeComposerSortField {
     Name,
     WorkCount,
@@ -170,15 +161,6 @@ pub enum BridgeComposerSortField {
 pub struct BridgeComposerSortCriterion {
     pub field: BridgeComposerSortField,
     pub direction: BridgeSortDirection,
-}
-
-#[derive(Debug, Clone, uniffi::Record)]
-pub struct BridgeArtistSummary {
-    pub person_id: String,
-    pub name: String,
-    /// The line under its name: how many albums credit it.
-    pub count_line: BridgeCountLabel,
-    pub image: Option<BridgeImageRef>,
 }
 
 /// One existing library artist offered by an artist picker. This keeps every
@@ -208,7 +190,7 @@ impl BridgeArtistSearchResult {
     }
 }
 
-#[derive(Debug, Clone, Copy, uniffi::Enum)]
+#[derive(Debug, Clone, Copy, PartialEq, Eq, uniffi::Enum)]
 pub enum BridgeArtistSortField {
     Name,
     AlbumCount,

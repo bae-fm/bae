@@ -1,64 +1,28 @@
-//! The artist views: the artist list.
+//! The artist views: the artists library search finds, as the artist list
+//! shows them.
 //!
 //! Its tables and the triggers keeping them are `artist.sql`.
 
 use super::*;
 use bae_records::records::files::PersonImageVersion;
 
-mod list;
-pub(crate) use list::{
-    artist_key_at_on, artist_sort, artist_window_of, artist_window_read, artists_before_read,
-    ArtistListLengthParams,
-};
-#[cfg(test)]
-pub(crate) use list::{artist_window_on, artists_before_on};
-
 impl LibraryViews {
-    /// Follow one window of the artist list under `sort`: the rows from a key
-    /// of its order on.
-    pub fn subscribe_artist_window(
-        &self,
-        sort: &[ArtistSortCriterion],
-        initial: ListWindow,
-    ) -> coven::ReconfigurableLiveQuery<ListWindow, WindowRead<DbArtistSummary>, bae_store::DbError>
-    {
-        let sort = artist_sort(sort);
-        self.store
-            .subscribe_reconfigurable(initial, move |window| artist_window_read(&sort, window))
-            .process(artist_window_of)
-    }
-
-    /// Follow how many artists the list has. The count runs as a separate
-    /// query from the windows, because every artist added or removed changes
-    /// it.
-    pub fn subscribe_artist_count(&self) -> coven::LiveQuery<u64, bae_store::DbError> {
-        self.store.subscribe_row(ArtistListLengthParams {}).process(|row| list_count(row.entries))
-    }
-
-    /// Follow how many artists come before the row at a key; the caller
-    /// changes the key on the same query.
-    pub fn subscribe_artist_position(
-        &self,
-        sort: &[ArtistSortCriterion],
-        initial: OrderKey,
-    ) -> coven::ReconfigurableLiveQuery<OrderKey, u64, bae_store::DbError> {
-        let sort = artist_sort(sort);
-        self.store
-            .subscribe_reconfigurable(initial, move |key| artists_before_read(&sort, key))
-            .process(|_, entries| list_count(exactly_one::<coven::ReadAs<i64>, _>(entries)?))
-    }
-
-    /// The key of the artist at `position`, or of the last one when the list
-    /// ends before it; `None` for an empty list.
-    pub async fn artist_key_at(
-        &self,
-        sort: &[ArtistSortCriterion],
-        position: u64,
-    ) -> Result<Option<OrderKey>, DbError> {
-        let sort = artist_sort(sort);
-        self.store.read(move |sql| artist_key_at_on(&sql, &sort, position)).await
+    /// How many artists the library views list.
+    #[cfg(any(test, feature = "test-utils"))]
+    pub async fn listed_artist_count(&self) -> Result<u64, DbError> {
+        list_count(self.store.read_row(ArtistListingLengthParams {}).await?.entries)
     }
 }
+
+// How many artists the library views list.
+#[cfg(any(test, feature = "test-utils"))]
+coven::read!(
+    ArtistListingLength { entries: i64 },
+    r#"
+    SELECT COUNT(*) AS entries
+    FROM @crate::fragments::ArtistListing AS listing
+"#
+);
 
 // Each artist the artist list shows (`artist_listing`), with its count of the
 // albums whose credit lists (`album_people`) show it, and its image's

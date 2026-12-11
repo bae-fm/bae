@@ -42,21 +42,25 @@ use super::window_reads::{
     ComposerWindowByWorksDescendingParams, ComposerWindowByWorksParams,
 };
 use super::*;
-use crate::list_sort::{key, key_values, ListSort, ListSortField};
-use bae_store::list_windows::{sql_bound, SortValue};
+use crate::reads::list_sort::{ListSort, ListSortField};
+use bae_store::list_windows::{key, key_values, sql_bound, SortValue};
 use bae_store::statement_optional;
 
-impl ListSortField for ComposerSortField {
+impl ListSortField for BridgeComposerSortField {
     const NAME: Self = Self::Name;
 
-    fn term(self, direction: SortDirection) -> &'static str {
+    fn term(self, direction: BridgeSortDirection) -> &'static str {
         match (self, direction) {
-            (ComposerSortField::Name, SortDirection::Ascending) => "name",
-            (ComposerSortField::Name, SortDirection::Descending) => "name_descending",
-            (ComposerSortField::WorkCount, SortDirection::Ascending) => "works",
-            (ComposerSortField::WorkCount, SortDirection::Descending) => "works_descending",
-            (ComposerSortField::LinkedReleaseCount, SortDirection::Ascending) => "releases",
-            (ComposerSortField::LinkedReleaseCount, SortDirection::Descending) => {
+            (BridgeComposerSortField::Name, BridgeSortDirection::Ascending) => "name",
+            (BridgeComposerSortField::Name, BridgeSortDirection::Descending) => "name_descending",
+            (BridgeComposerSortField::WorkCount, BridgeSortDirection::Ascending) => "works",
+            (BridgeComposerSortField::WorkCount, BridgeSortDirection::Descending) => {
+                "works_descending"
+            }
+            (BridgeComposerSortField::LinkedReleaseCount, BridgeSortDirection::Ascending) => {
+                "releases"
+            }
+            (BridgeComposerSortField::LinkedReleaseCount, BridgeSortDirection::Descending) => {
                 "releases_descending"
             }
         }
@@ -69,8 +73,8 @@ coven::read!(
     ComposerRowsByName(field_2: Option<String>, field_3: Option<String>, offset: i64, limit: i64),
     r#"
     SELECT shown.*
-    FROM composer_listing AS listing
-    JOIN @crate::composer::ListedComposer AS shown ON shown.listed_id = listing.person_id
+    FROM @bae_views::fragments::ComposerListing AS listing
+    JOIN @crate::reads::composer_list::ComposerRow AS shown ON shown.listed_id = listing.person_id
     ORDER BY listing.name_sort_key,
              CASE :field_2 WHEN 'name' THEN listing.name_sort_key WHEN 'works' THEN listing.work_count WHEN 'works_descending' THEN -listing.work_count WHEN 'releases' THEN listing.linked_release_count WHEN 'releases_descending' THEN -listing.linked_release_count ELSE 0 END,
              CASE :field_2 WHEN 'name_descending' THEN hex(listing.name_sort_key) ELSE '' END COLLATE descending,
@@ -91,8 +95,8 @@ coven::read!(
     ),
     r#"
     SELECT shown.*
-    FROM composer_listing AS listing
-    JOIN @crate::composer::ListedComposer AS shown ON shown.listed_id = listing.person_id
+    FROM @bae_views::fragments::ComposerListing AS listing
+    JOIN @crate::reads::composer_list::ComposerRow AS shown ON shown.listed_id = listing.person_id
     ORDER BY listing.sort_name_back,
              CASE :field_2 WHEN 'name' THEN listing.name_sort_key WHEN 'works' THEN listing.work_count WHEN 'works_descending' THEN -listing.work_count WHEN 'releases' THEN listing.linked_release_count WHEN 'releases_descending' THEN -listing.linked_release_count ELSE 0 END,
              CASE :field_2 WHEN 'name_descending' THEN hex(listing.name_sort_key) ELSE '' END COLLATE descending,
@@ -108,8 +112,8 @@ coven::read!(
     ComposerRowsByWorks(field_2: Option<String>, field_3: Option<String>, offset: i64, limit: i64),
     r#"
     SELECT shown.*
-    FROM composer_listing AS listing
-    JOIN @crate::composer::ListedComposer AS shown ON shown.listed_id = listing.person_id
+    FROM @bae_views::fragments::ComposerListing AS listing
+    JOIN @crate::reads::composer_list::ComposerRow AS shown ON shown.listed_id = listing.person_id
     ORDER BY listing.work_count,
              CASE :field_2 WHEN 'name' THEN listing.name_sort_key WHEN 'works' THEN listing.work_count WHEN 'works_descending' THEN -listing.work_count WHEN 'releases' THEN listing.linked_release_count WHEN 'releases_descending' THEN -listing.linked_release_count ELSE 0 END,
              CASE :field_2 WHEN 'name_descending' THEN hex(listing.name_sort_key) ELSE '' END COLLATE descending,
@@ -130,8 +134,8 @@ coven::read!(
     ),
     r#"
     SELECT shown.*
-    FROM composer_listing AS listing
-    JOIN @crate::composer::ListedComposer AS shown ON shown.listed_id = listing.person_id
+    FROM @bae_views::fragments::ComposerListing AS listing
+    JOIN @crate::reads::composer_list::ComposerRow AS shown ON shown.listed_id = listing.person_id
     ORDER BY listing.sort_works_back,
              CASE :field_2 WHEN 'name' THEN listing.name_sort_key WHEN 'works' THEN listing.work_count WHEN 'works_descending' THEN -listing.work_count WHEN 'releases' THEN listing.linked_release_count WHEN 'releases_descending' THEN -listing.linked_release_count ELSE 0 END,
              CASE :field_2 WHEN 'name_descending' THEN hex(listing.name_sort_key) ELSE '' END COLLATE descending,
@@ -152,8 +156,8 @@ coven::read!(
     ),
     r#"
     SELECT shown.*
-    FROM composer_listing AS listing
-    JOIN @crate::composer::ListedComposer AS shown ON shown.listed_id = listing.person_id
+    FROM @bae_views::fragments::ComposerListing AS listing
+    JOIN @crate::reads::composer_list::ComposerRow AS shown ON shown.listed_id = listing.person_id
     ORDER BY listing.linked_release_count,
              CASE :field_2 WHEN 'name' THEN listing.name_sort_key WHEN 'works' THEN listing.work_count WHEN 'works_descending' THEN -listing.work_count WHEN 'releases' THEN listing.linked_release_count WHEN 'releases_descending' THEN -listing.linked_release_count ELSE 0 END,
              CASE :field_2 WHEN 'name_descending' THEN hex(listing.name_sort_key) ELSE '' END COLLATE descending,
@@ -174,8 +178,8 @@ coven::read!(
     ),
     r#"
     SELECT shown.*
-    FROM composer_listing AS listing
-    JOIN @crate::composer::ListedComposer AS shown ON shown.listed_id = listing.person_id
+    FROM @bae_views::fragments::ComposerListing AS listing
+    JOIN @crate::reads::composer_list::ComposerRow AS shown ON shown.listed_id = listing.person_id
     ORDER BY listing.sort_releases_back,
              CASE :field_2 WHEN 'name' THEN listing.name_sort_key WHEN 'works' THEN listing.work_count WHEN 'works_descending' THEN -listing.work_count WHEN 'releases' THEN listing.linked_release_count WHEN 'releases_descending' THEN -listing.linked_release_count ELSE 0 END,
              CASE :field_2 WHEN 'name_descending' THEN hex(listing.name_sort_key) ELSE '' END COLLATE descending,
@@ -202,7 +206,7 @@ coven::read!(
     ) { entries: i64 },
     r#"
     SELECT COUNT(*) AS entries
-    FROM composer_listing AS listing
+    FROM @bae_views::fragments::ComposerListing AS listing
     WHERE (listing.name_sort_key,
            CASE :field_2 WHEN 'name' THEN listing.name_sort_key WHEN 'works' THEN listing.work_count WHEN 'works_descending' THEN -listing.work_count WHEN 'releases' THEN listing.linked_release_count WHEN 'releases_descending' THEN -listing.linked_release_count ELSE 0 END,
            CASE :field_2 WHEN 'name_descending' THEN hex(listing.name_sort_key) ELSE '' END COLLATE descending,
@@ -228,7 +232,7 @@ coven::read!(
     ) { entries: i64 },
     r#"
     SELECT COUNT(*) AS entries
-    FROM composer_listing AS listing
+    FROM @bae_views::fragments::ComposerListing AS listing
     WHERE (listing.sort_name_back,
            CASE :field_2 WHEN 'name' THEN listing.name_sort_key WHEN 'works' THEN listing.work_count WHEN 'works_descending' THEN -listing.work_count WHEN 'releases' THEN listing.linked_release_count WHEN 'releases_descending' THEN -listing.linked_release_count ELSE 0 END,
            CASE :field_2 WHEN 'name_descending' THEN hex(listing.name_sort_key) ELSE '' END COLLATE descending,
@@ -254,7 +258,7 @@ coven::read!(
     ) { entries: i64 },
     r#"
     SELECT COUNT(*) AS entries
-    FROM composer_listing AS listing
+    FROM @bae_views::fragments::ComposerListing AS listing
     WHERE (listing.work_count,
            CASE :field_2 WHEN 'name' THEN listing.name_sort_key WHEN 'works' THEN listing.work_count WHEN 'works_descending' THEN -listing.work_count WHEN 'releases' THEN listing.linked_release_count WHEN 'releases_descending' THEN -listing.linked_release_count ELSE 0 END,
            CASE :field_2 WHEN 'name_descending' THEN hex(listing.name_sort_key) ELSE '' END COLLATE descending,
@@ -280,7 +284,7 @@ coven::read!(
     ) { entries: i64 },
     r#"
     SELECT COUNT(*) AS entries
-    FROM composer_listing AS listing
+    FROM @bae_views::fragments::ComposerListing AS listing
     WHERE (listing.sort_works_back,
            CASE :field_2 WHEN 'name' THEN listing.name_sort_key WHEN 'works' THEN listing.work_count WHEN 'works_descending' THEN -listing.work_count WHEN 'releases' THEN listing.linked_release_count WHEN 'releases_descending' THEN -listing.linked_release_count ELSE 0 END,
            CASE :field_2 WHEN 'name_descending' THEN hex(listing.name_sort_key) ELSE '' END COLLATE descending,
@@ -306,7 +310,7 @@ coven::read!(
     ) { entries: i64 },
     r#"
     SELECT COUNT(*) AS entries
-    FROM composer_listing AS listing
+    FROM @bae_views::fragments::ComposerListing AS listing
     WHERE (listing.linked_release_count,
            CASE :field_2 WHEN 'name' THEN listing.name_sort_key WHEN 'works' THEN listing.work_count WHEN 'works_descending' THEN -listing.work_count WHEN 'releases' THEN listing.linked_release_count WHEN 'releases_descending' THEN -listing.linked_release_count ELSE 0 END,
            CASE :field_2 WHEN 'name_descending' THEN hex(listing.name_sort_key) ELSE '' END COLLATE descending,
@@ -332,7 +336,7 @@ coven::read!(
     ) { entries: i64 },
     r#"
     SELECT COUNT(*) AS entries
-    FROM composer_listing AS listing
+    FROM @bae_views::fragments::ComposerListing AS listing
     WHERE (listing.sort_releases_back,
            CASE :field_2 WHEN 'name' THEN listing.name_sort_key WHEN 'works' THEN listing.work_count WHEN 'works_descending' THEN -listing.work_count WHEN 'releases' THEN listing.linked_release_count WHEN 'releases_descending' THEN -listing.linked_release_count ELSE 0 END,
            CASE :field_2 WHEN 'name_descending' THEN hex(listing.name_sort_key) ELSE '' END COLLATE descending,
@@ -369,7 +373,7 @@ coven::read!(
            CASE :field_3 WHEN 'name_descending' THEN hex(listing.name_sort_key) ELSE '' END AS order_5,
            listing.name_sort_key AS order_name,
            listing.person_id AS order_id
-    FROM composer_listing AS listing
+    FROM @bae_views::fragments::ComposerListing AS listing
     ORDER BY listing.name_sort_key,
              CASE :field_2 WHEN 'name' THEN listing.name_sort_key WHEN 'works' THEN listing.work_count WHEN 'works_descending' THEN -listing.work_count WHEN 'releases' THEN listing.linked_release_count WHEN 'releases_descending' THEN -listing.linked_release_count ELSE 0 END,
              CASE :field_2 WHEN 'name_descending' THEN hex(listing.name_sort_key) ELSE '' END COLLATE descending,
@@ -377,7 +381,7 @@ coven::read!(
              CASE :field_3 WHEN 'name_descending' THEN hex(listing.name_sort_key) ELSE '' END COLLATE descending,
              listing.name_sort_key,
              listing.person_id
-    LIMIT 1 OFFSET min(:index, (SELECT COUNT(*) FROM composer_listing AS counted) - 1)
+    LIMIT 1 OFFSET min(:index, (SELECT COUNT(*) FROM @bae_views::fragments::ComposerListing AS counted) - 1)
 "#
 );
 
@@ -403,7 +407,7 @@ coven::read!(
            CASE :field_3 WHEN 'name_descending' THEN hex(listing.name_sort_key) ELSE '' END AS order_5,
            listing.name_sort_key AS order_name,
            listing.person_id AS order_id
-    FROM composer_listing AS listing
+    FROM @bae_views::fragments::ComposerListing AS listing
     ORDER BY listing.sort_name_back,
              CASE :field_2 WHEN 'name' THEN listing.name_sort_key WHEN 'works' THEN listing.work_count WHEN 'works_descending' THEN -listing.work_count WHEN 'releases' THEN listing.linked_release_count WHEN 'releases_descending' THEN -listing.linked_release_count ELSE 0 END,
              CASE :field_2 WHEN 'name_descending' THEN hex(listing.name_sort_key) ELSE '' END COLLATE descending,
@@ -411,7 +415,7 @@ coven::read!(
              CASE :field_3 WHEN 'name_descending' THEN hex(listing.name_sort_key) ELSE '' END COLLATE descending,
              listing.name_sort_key,
              listing.person_id
-    LIMIT 1 OFFSET min(:index, (SELECT COUNT(*) FROM composer_listing AS counted) - 1)
+    LIMIT 1 OFFSET min(:index, (SELECT COUNT(*) FROM @bae_views::fragments::ComposerListing AS counted) - 1)
 "#
 );
 
@@ -437,7 +441,7 @@ coven::read!(
            CASE :field_3 WHEN 'name_descending' THEN hex(listing.name_sort_key) ELSE '' END AS order_5,
            listing.name_sort_key AS order_name,
            listing.person_id AS order_id
-    FROM composer_listing AS listing
+    FROM @bae_views::fragments::ComposerListing AS listing
     ORDER BY listing.work_count,
              CASE :field_2 WHEN 'name' THEN listing.name_sort_key WHEN 'works' THEN listing.work_count WHEN 'works_descending' THEN -listing.work_count WHEN 'releases' THEN listing.linked_release_count WHEN 'releases_descending' THEN -listing.linked_release_count ELSE 0 END,
              CASE :field_2 WHEN 'name_descending' THEN hex(listing.name_sort_key) ELSE '' END COLLATE descending,
@@ -445,7 +449,7 @@ coven::read!(
              CASE :field_3 WHEN 'name_descending' THEN hex(listing.name_sort_key) ELSE '' END COLLATE descending,
              listing.name_sort_key,
              listing.person_id
-    LIMIT 1 OFFSET min(:index, (SELECT COUNT(*) FROM composer_listing AS counted) - 1)
+    LIMIT 1 OFFSET min(:index, (SELECT COUNT(*) FROM @bae_views::fragments::ComposerListing AS counted) - 1)
 "#
 );
 
@@ -471,7 +475,7 @@ coven::read!(
            CASE :field_3 WHEN 'name_descending' THEN hex(listing.name_sort_key) ELSE '' END AS order_5,
            listing.name_sort_key AS order_name,
            listing.person_id AS order_id
-    FROM composer_listing AS listing
+    FROM @bae_views::fragments::ComposerListing AS listing
     ORDER BY listing.sort_works_back,
              CASE :field_2 WHEN 'name' THEN listing.name_sort_key WHEN 'works' THEN listing.work_count WHEN 'works_descending' THEN -listing.work_count WHEN 'releases' THEN listing.linked_release_count WHEN 'releases_descending' THEN -listing.linked_release_count ELSE 0 END,
              CASE :field_2 WHEN 'name_descending' THEN hex(listing.name_sort_key) ELSE '' END COLLATE descending,
@@ -479,7 +483,7 @@ coven::read!(
              CASE :field_3 WHEN 'name_descending' THEN hex(listing.name_sort_key) ELSE '' END COLLATE descending,
              listing.name_sort_key,
              listing.person_id
-    LIMIT 1 OFFSET min(:index, (SELECT COUNT(*) FROM composer_listing AS counted) - 1)
+    LIMIT 1 OFFSET min(:index, (SELECT COUNT(*) FROM @bae_views::fragments::ComposerListing AS counted) - 1)
 "#
 );
 
@@ -505,7 +509,7 @@ coven::read!(
            CASE :field_3 WHEN 'name_descending' THEN hex(listing.name_sort_key) ELSE '' END AS order_5,
            listing.name_sort_key AS order_name,
            listing.person_id AS order_id
-    FROM composer_listing AS listing
+    FROM @bae_views::fragments::ComposerListing AS listing
     ORDER BY listing.linked_release_count,
              CASE :field_2 WHEN 'name' THEN listing.name_sort_key WHEN 'works' THEN listing.work_count WHEN 'works_descending' THEN -listing.work_count WHEN 'releases' THEN listing.linked_release_count WHEN 'releases_descending' THEN -listing.linked_release_count ELSE 0 END,
              CASE :field_2 WHEN 'name_descending' THEN hex(listing.name_sort_key) ELSE '' END COLLATE descending,
@@ -513,7 +517,7 @@ coven::read!(
              CASE :field_3 WHEN 'name_descending' THEN hex(listing.name_sort_key) ELSE '' END COLLATE descending,
              listing.name_sort_key,
              listing.person_id
-    LIMIT 1 OFFSET min(:index, (SELECT COUNT(*) FROM composer_listing AS counted) - 1)
+    LIMIT 1 OFFSET min(:index, (SELECT COUNT(*) FROM @bae_views::fragments::ComposerListing AS counted) - 1)
 "#
 );
 
@@ -539,7 +543,7 @@ coven::read!(
            CASE :field_3 WHEN 'name_descending' THEN hex(listing.name_sort_key) ELSE '' END AS order_5,
            listing.name_sort_key AS order_name,
            listing.person_id AS order_id
-    FROM composer_listing AS listing
+    FROM @bae_views::fragments::ComposerListing AS listing
     ORDER BY listing.sort_releases_back,
              CASE :field_2 WHEN 'name' THEN listing.name_sort_key WHEN 'works' THEN listing.work_count WHEN 'works_descending' THEN -listing.work_count WHEN 'releases' THEN listing.linked_release_count WHEN 'releases_descending' THEN -listing.linked_release_count ELSE 0 END,
              CASE :field_2 WHEN 'name_descending' THEN hex(listing.name_sort_key) ELSE '' END COLLATE descending,
@@ -547,7 +551,7 @@ coven::read!(
              CASE :field_3 WHEN 'name_descending' THEN hex(listing.name_sort_key) ELSE '' END COLLATE descending,
              listing.name_sort_key,
              listing.person_id
-    LIMIT 1 OFFSET min(:index, (SELECT COUNT(*) FROM composer_listing AS counted) - 1)
+    LIMIT 1 OFFSET min(:index, (SELECT COUNT(*) FROM @bae_views::fragments::ComposerListing AS counted) - 1)
 "#
 );
 
@@ -556,7 +560,7 @@ coven::read!(
     ComposerListLength { entries: i64 },
     r#"
     SELECT COUNT(*) AS entries
-    FROM composer_listing AS listing
+    FROM @bae_views::fragments::ComposerListing AS listing
 "#
 );
 
@@ -564,20 +568,20 @@ coven::read!(
 #[cfg(test)]
 pub(crate) fn composer_window_on(
     sql: &ReadContext<'_>,
-    sort: &ListSort<ComposerSortField, 3>,
+    sort: &ListSort<BridgeComposerSortField, 3>,
     window: &ListWindow,
-) -> Result<WindowRead<DbComposerSummary>, DbError> {
+) -> Result<WindowRead<BridgeComposerSummary>, DbError> {
     composer_window_of(window, sql.reads(&composer_window_read(sort, window)?)?)
 }
 
 /// The composer list's `window` from the rows its read returned.
 pub(crate) fn composer_window_of(
     window: &ListWindow,
-    rows: Vec<bae_store::list_windows::Keyed<crate::composer::ListedComposer>>,
-) -> Result<WindowRead<DbComposerSummary>, DbError> {
+    rows: Vec<bae_store::list_windows::Keyed<crate::reads::composer_list::ComposerRow>>,
+) -> Result<WindowRead<BridgeComposerSummary>, DbError> {
     let rows = rows
         .into_iter()
-        .map(|(shown, key)| Ok((shown.into_summary()?, key)))
+        .map(|(shown, key)| Ok((shown.record()?, key)))
         .collect::<Result<_, DbError>>()?;
     Ok(WindowRead { window: window.clone(), rows })
 }
@@ -585,10 +589,12 @@ pub(crate) fn composer_window_of(
 /// The read of the composer list's `window` under `sort`, each row with its
 /// key.
 pub(crate) fn composer_window_read(
-    sort: &ListSort<ComposerSortField, 3>,
+    sort: &ListSort<BridgeComposerSortField, 3>,
     window: &ListWindow,
-) -> Result<coven::ReadAs<bae_store::list_windows::Keyed<crate::composer::ListedComposer>>, DbError>
-{
+) -> Result<
+    coven::ReadAs<bae_store::list_windows::Keyed<crate::reads::composer_list::ComposerRow>>,
+    DbError,
+> {
     let (field_2, field_3) = (sort.later(1), sort.later(2));
     let limit = sql_bound(window.limit);
     macro_rules! rows {
@@ -612,20 +618,22 @@ pub(crate) fn composer_window_read(
             };
         }
         return Ok(match sort.first() {
-            (ComposerSortField::Name, SortDirection::Ascending) => top!(ComposerTopByNameParams),
-            (ComposerSortField::Name, SortDirection::Descending) => {
+            (BridgeComposerSortField::Name, BridgeSortDirection::Ascending) => {
+                top!(ComposerTopByNameParams)
+            }
+            (BridgeComposerSortField::Name, BridgeSortDirection::Descending) => {
                 top!(ComposerTopByNameDescendingParams)
             }
-            (ComposerSortField::WorkCount, SortDirection::Ascending) => {
+            (BridgeComposerSortField::WorkCount, BridgeSortDirection::Ascending) => {
                 top!(ComposerTopByWorksParams)
             }
-            (ComposerSortField::WorkCount, SortDirection::Descending) => {
+            (BridgeComposerSortField::WorkCount, BridgeSortDirection::Descending) => {
                 top!(ComposerTopByWorksDescendingParams)
             }
-            (ComposerSortField::LinkedReleaseCount, SortDirection::Ascending) => {
+            (BridgeComposerSortField::LinkedReleaseCount, BridgeSortDirection::Ascending) => {
                 top!(ComposerTopByReleasesParams)
             }
-            (ComposerSortField::LinkedReleaseCount, SortDirection::Descending) => {
+            (BridgeComposerSortField::LinkedReleaseCount, BridgeSortDirection::Descending) => {
                 top!(ComposerTopByReleasesDescendingParams)
             }
         });
@@ -648,22 +656,22 @@ pub(crate) fn composer_window_read(
         };
     }
     Ok(match sort.first() {
-        (ComposerSortField::Name, SortDirection::Ascending) => {
+        (BridgeComposerSortField::Name, BridgeSortDirection::Ascending) => {
             from_key!(ComposerWindowByNameParams)
         }
-        (ComposerSortField::Name, SortDirection::Descending) => {
+        (BridgeComposerSortField::Name, BridgeSortDirection::Descending) => {
             from_key!(ComposerWindowByNameDescendingParams)
         }
-        (ComposerSortField::WorkCount, SortDirection::Ascending) => {
+        (BridgeComposerSortField::WorkCount, BridgeSortDirection::Ascending) => {
             from_key!(ComposerWindowByWorksParams)
         }
-        (ComposerSortField::WorkCount, SortDirection::Descending) => {
+        (BridgeComposerSortField::WorkCount, BridgeSortDirection::Descending) => {
             from_key!(ComposerWindowByWorksDescendingParams)
         }
-        (ComposerSortField::LinkedReleaseCount, SortDirection::Ascending) => {
+        (BridgeComposerSortField::LinkedReleaseCount, BridgeSortDirection::Ascending) => {
             from_key!(ComposerWindowByReleasesParams)
         }
-        (ComposerSortField::LinkedReleaseCount, SortDirection::Descending) => {
+        (BridgeComposerSortField::LinkedReleaseCount, BridgeSortDirection::Descending) => {
             from_key!(ComposerWindowByReleasesDescendingParams)
         }
     })
@@ -673,20 +681,21 @@ pub(crate) fn composer_window_read(
 #[cfg(test)]
 pub(crate) fn composer_page_on(
     sql: &ReadContext<'_>,
-    sort: &ListSort<ComposerSortField, 3>,
+    sort: &ListSort<BridgeComposerSortField, 3>,
     page: ListPage,
-) -> Result<Vec<DbComposerSummary>, DbError> {
-    sql.reads(&composer_page_read(sort, page))?
+) -> Result<Vec<BridgeComposerSummary>, DbError> {
+    let rows = sql.reads(&composer_page_read(sort, page))?;
+    Ok(rows
         .into_iter()
-        .map(crate::composer::ListedComposer::into_summary)
-        .collect()
+        .map(crate::reads::composer_list::ComposerRow::record)
+        .collect::<Result<_, _>>()?)
 }
 
 /// The read of the composer list's rows at `page`'s places under `sort`.
 pub(crate) fn composer_page_read(
-    sort: &ListSort<ComposerSortField, 3>,
+    sort: &ListSort<BridgeComposerSortField, 3>,
     page: ListPage,
-) -> coven::ReadAs<crate::composer::ListedComposer> {
+) -> coven::ReadAs<crate::reads::composer_list::ComposerRow> {
     let (offset, limit) = (sql_bound(page.offset), sql_bound(page.limit));
     macro_rules! rows {
         ($params:ident) => {{
@@ -696,20 +705,22 @@ pub(crate) fn composer_page_read(
         }};
     }
     match sort.first() {
-        (ComposerSortField::Name, SortDirection::Ascending) => rows!(ComposerRowsByNameParams),
-        (ComposerSortField::Name, SortDirection::Descending) => {
+        (BridgeComposerSortField::Name, BridgeSortDirection::Ascending) => {
+            rows!(ComposerRowsByNameParams)
+        }
+        (BridgeComposerSortField::Name, BridgeSortDirection::Descending) => {
             rows!(ComposerRowsByNameDescendingParams)
         }
-        (ComposerSortField::WorkCount, SortDirection::Ascending) => {
+        (BridgeComposerSortField::WorkCount, BridgeSortDirection::Ascending) => {
             rows!(ComposerRowsByWorksParams)
         }
-        (ComposerSortField::WorkCount, SortDirection::Descending) => {
+        (BridgeComposerSortField::WorkCount, BridgeSortDirection::Descending) => {
             rows!(ComposerRowsByWorksDescendingParams)
         }
-        (ComposerSortField::LinkedReleaseCount, SortDirection::Ascending) => {
+        (BridgeComposerSortField::LinkedReleaseCount, BridgeSortDirection::Ascending) => {
             rows!(ComposerRowsByReleasesParams)
         }
-        (ComposerSortField::LinkedReleaseCount, SortDirection::Descending) => {
+        (BridgeComposerSortField::LinkedReleaseCount, BridgeSortDirection::Descending) => {
             rows!(ComposerRowsByReleasesDescendingParams)
         }
     }
@@ -719,15 +730,17 @@ pub(crate) fn composer_page_read(
 #[cfg(test)]
 pub(crate) fn composers_before_on(
     sql: &ReadContext<'_>,
-    sort: &ListSort<ComposerSortField, 3>,
+    sort: &ListSort<BridgeComposerSortField, 3>,
     at: &OrderKey,
 ) -> Result<u64, DbError> {
-    list_count(exactly_one::<coven::ReadAs<i64>, _>(sql.reads(&composers_before_read(sort, at)?)?)?)
+    crate::reads::count_of(exactly_one::<coven::ReadAs<i64>, _>(
+        sql.reads(&composers_before_read(sort, at)?)?,
+    )?)
 }
 
 /// The read of how many composers come before the row at `at` under `sort`.
 pub(crate) fn composers_before_read(
-    sort: &ListSort<ComposerSortField, 3>,
+    sort: &ListSort<BridgeComposerSortField, 3>,
     at: &OrderKey,
 ) -> Result<coven::ReadAs<i64>, DbError> {
     let ([key_1, key_2, key_3, key_4, key_5], key_name, key_id) = key_values(at)?;
@@ -748,20 +761,22 @@ pub(crate) fn composers_before_read(
         }};
     }
     Ok(match sort.first() {
-        (ComposerSortField::Name, SortDirection::Ascending) => entries!(ComposerBeforeByNameParams),
-        (ComposerSortField::Name, SortDirection::Descending) => {
+        (BridgeComposerSortField::Name, BridgeSortDirection::Ascending) => {
+            entries!(ComposerBeforeByNameParams)
+        }
+        (BridgeComposerSortField::Name, BridgeSortDirection::Descending) => {
             entries!(ComposerBeforeByNameDescendingParams)
         }
-        (ComposerSortField::WorkCount, SortDirection::Ascending) => {
+        (BridgeComposerSortField::WorkCount, BridgeSortDirection::Ascending) => {
             entries!(ComposerBeforeByWorksParams)
         }
-        (ComposerSortField::WorkCount, SortDirection::Descending) => {
+        (BridgeComposerSortField::WorkCount, BridgeSortDirection::Descending) => {
             entries!(ComposerBeforeByWorksDescendingParams)
         }
-        (ComposerSortField::LinkedReleaseCount, SortDirection::Ascending) => {
+        (BridgeComposerSortField::LinkedReleaseCount, BridgeSortDirection::Ascending) => {
             entries!(ComposerBeforeByReleasesParams)
         }
-        (ComposerSortField::LinkedReleaseCount, SortDirection::Descending) => {
+        (BridgeComposerSortField::LinkedReleaseCount, BridgeSortDirection::Descending) => {
             entries!(ComposerBeforeByReleasesDescendingParams)
         }
     })
@@ -770,7 +785,7 @@ pub(crate) fn composers_before_read(
 /// The key of the composer at `position` under `sort`, or of the last one.
 pub(crate) fn composer_key_at_on(
     sql: &ReadContext<'_>,
-    sort: &ListSort<ComposerSortField, 3>,
+    sort: &ListSort<BridgeComposerSortField, 3>,
     position: u64,
 ) -> Result<Option<OrderKey>, DbError> {
     let index = sql_bound(position);
@@ -787,27 +802,31 @@ pub(crate) fn composer_key_at_on(
         }};
     }
     Ok(match sort.first() {
-        (ComposerSortField::Name, SortDirection::Ascending) => key_at!(ComposerKeyAtByNameParams),
-        (ComposerSortField::Name, SortDirection::Descending) => {
+        (BridgeComposerSortField::Name, BridgeSortDirection::Ascending) => {
+            key_at!(ComposerKeyAtByNameParams)
+        }
+        (BridgeComposerSortField::Name, BridgeSortDirection::Descending) => {
             key_at!(ComposerKeyAtByNameDescendingParams)
         }
-        (ComposerSortField::WorkCount, SortDirection::Ascending) => {
+        (BridgeComposerSortField::WorkCount, BridgeSortDirection::Ascending) => {
             key_at!(ComposerKeyAtByWorksParams)
         }
-        (ComposerSortField::WorkCount, SortDirection::Descending) => {
+        (BridgeComposerSortField::WorkCount, BridgeSortDirection::Descending) => {
             key_at!(ComposerKeyAtByWorksDescendingParams)
         }
-        (ComposerSortField::LinkedReleaseCount, SortDirection::Ascending) => {
+        (BridgeComposerSortField::LinkedReleaseCount, BridgeSortDirection::Ascending) => {
             key_at!(ComposerKeyAtByReleasesParams)
         }
-        (ComposerSortField::LinkedReleaseCount, SortDirection::Descending) => {
+        (BridgeComposerSortField::LinkedReleaseCount, BridgeSortDirection::Descending) => {
             key_at!(ComposerKeyAtByReleasesDescendingParams)
         }
     })
 }
 
 /// The composer list's sort as its statements bind it.
-pub(crate) fn composer_sort(sort: &[ComposerSortCriterion]) -> ListSort<ComposerSortField, 3> {
+pub(crate) fn composer_sort(
+    sort: &[BridgeComposerSortCriterion],
+) -> ListSort<BridgeComposerSortField, 3> {
     ListSort::of(sort.iter().map(|criterion| (criterion.field, criterion.direction)))
 }
 

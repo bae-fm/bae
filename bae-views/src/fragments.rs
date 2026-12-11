@@ -6,7 +6,8 @@
 //! table's, so it walks the table's index.
 //!
 //! The tables and the triggers that keep them are `album/listing.sql`,
-//! `artist.sql` and `search.sql`. Library search's fragments over the search
+//! `artist.sql`,
+//! `composer.sql` and `search.sql`. Library search's fragments over the search
 //! tables are [`crate::album_search`]'s `ArtistsFound` and `AlbumsFound`,
 //! [`crate::album::search_albums`]' `AlbumsFoundByTitle`, and library
 //! search's `TracksFoundByTitle` and `WorksFoundByTitle`.
@@ -58,6 +59,21 @@ coven::fragment!(
            listing.sort_name_sort_key, listing.album_count, listing.sort_name_back,
            listing.sort_albums_back
     FROM artist_listing AS listing
+"#
+);
+
+// Each artist the composer list shows (`composer_listing`): its name, its
+// name's sort key in the device's language, and how many works, releases
+// linked to those works and credits linked to no work it has. `sort_name_back`
+// runs the name descending, `sort_works_back` and `sort_releases_back` the
+// counts.
+coven::fragment!(
+    ComposerListing complete,
+    r#"
+    SELECT listing.person_id, listing.name, listing.name_sort_key, listing.work_count,
+           listing.linked_release_count, listing.unlinked_credit_count, listing.sort_name_back,
+           listing.sort_works_back, listing.sort_releases_back
+    FROM composer_listing AS listing
 "#
 );
 

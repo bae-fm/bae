@@ -863,7 +863,7 @@ async fn a_release_after_a_full_storage_window_reruns_nothing() {
 async fn every_storage_sorts_window_from_the_top_holds_its_first_rows() {
     let (db, _tmp) = library().await;
     db.read(|sql| {
-        for sort in crate::tests::sorts_of(&FIELDS) {
+        for sort in bae_store::test_fixtures::list_checks::sorts_of(&FIELDS) {
             let (field, direction) = sort[0];
             let criterion = StorageSortCriterion { field, direction };
             for (filter, search) in [
@@ -872,7 +872,7 @@ async fn every_storage_sorts_window_from_the_top_holds_its_first_rows() {
                 (StorageFilter::All, "album"),
             ] {
                 let list = crate::storage::StorageList::new(&criterion, filter, search);
-                crate::tests::assert_top_is_first_rows(
+                bae_store::test_fixtures::list_checks::assert_top_is_first_rows(
                     &format!("{criterion:?} {filter:?} {search:?}"),
                     || crate::storage::storage_key_at_on(&sql, &list, 0),
                     |window| crate::storage::storage_window_on(&sql, &list, window),

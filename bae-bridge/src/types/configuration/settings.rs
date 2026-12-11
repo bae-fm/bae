@@ -8,7 +8,7 @@ pub enum BridgeSortField {
     DateAdded,
 }
 
-#[derive(Debug, Clone, Copy, uniffi::Enum)]
+#[derive(Debug, Clone, Copy, PartialEq, Eq, uniffi::Enum)]
 pub enum BridgeSortDirection {
     Ascending,
     Descending,
@@ -673,38 +673,8 @@ mirror_enum! {
 }
 
 mirror_enum! {
-    BridgeComposerSortField = bae_views::ComposerSortField,
-    into_core: fn,
-    variants: { Name, WorkCount, LinkedReleaseCount },
-}
-
-mirror_struct! {
-    BridgeComposerSortCriterion = bae_views::ComposerSortCriterion,
-    into_core: pub(crate) fn,
-    fields: {
-        field: (BridgeComposerSortField),
-        direction: (BridgeSortDirection),
-    },
-}
-
-mirror_enum! {
-    BridgeArtistSortField = bae_views::ArtistSortField,
-    into_core: fn,
-    variants: { Name, AlbumCount },
-}
-
-mirror_struct! {
-    BridgeArtistSortCriterion = bae_views::ArtistSortCriterion,
-    into_core: pub(crate) fn,
-    fields: {
-        field: (BridgeArtistSortField),
-        direction: (BridgeSortDirection),
-    },
-}
-
-mirror_enum! {
     BridgeSortDirection = bae_store::SortDirection,
-    from_core: fn,
+    from_core: pub(crate) fn,
     into_core: pub(crate) fn,
     variants: { Ascending, Descending },
 }

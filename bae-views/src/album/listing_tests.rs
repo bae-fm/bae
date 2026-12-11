@@ -37,11 +37,7 @@ async fn album_ids(db: &Store, field: AlbumSortField, direction: SortDirection) 
 
 /// The artist list: each artist's id and album count, by name.
 async fn artists(db: &Store) -> Vec<(String, i64)> {
-    crate::test_people::listed_people(db, &[])
-        .await
-        .into_iter()
-        .map(|artist| (artist.artist.id, artist.album_count))
-        .collect()
+    crate::test_people::listed_people(db).await
 }
 
 /// The grid's artist sections under `sort`, as their live query first
@@ -898,7 +894,7 @@ seeks_its_window_through_its_index! {
 async fn every_grid_sorts_window_from_the_top_holds_its_first_rows() {
     let (db, _tmp) = library().await;
     db.read(|sql| {
-        let mut sorts = crate::tests::sorts_of(&[
+        let mut sorts = bae_store::test_fixtures::list_checks::sorts_of(&[
             AlbumSortField::Title,
             AlbumSortField::Artist,
             AlbumSortField::Year,
@@ -912,7 +908,7 @@ async fn every_grid_sorts_window_from_the_top_holds_its_first_rows() {
                 .collect();
             for group_by_artist in [false, true] {
                 let order = crate::album::AlbumOrder::new(&criteria, group_by_artist);
-                crate::tests::assert_top_is_first_rows(
+                bae_store::test_fixtures::list_checks::assert_top_is_first_rows(
                     &format!("{criteria:?}, grouped {group_by_artist}"),
                     || crate::album::album_key_at_on(&sql, &order, 0),
                     |window| {

@@ -37,7 +37,7 @@ impl AppServices {
     }
 
     /// The artist list's reads under `sort`.
-    pub fn artist_list(&self, sort: Vec<bae_views::ArtistSortCriterion>) -> ListReads {
+    pub fn artist_list(&self, sort: Vec<crate::types::BridgeArtistSortCriterion>) -> ListReads {
         let (window_sort, position_sort) = (sort.clone(), sort.clone());
         list_reads(
             self,
@@ -45,13 +45,20 @@ impl AppServices {
             move |services, key| services.subscribe_artist_position(&position_sort, key),
             move |services, position| {
                 let sort = sort.clone();
-                async move { services.library.views().artist_key_at(&sort, position).await }
+                async move {
+                    crate::reads::artist_list::artist_key_at(
+                        services.library.store(),
+                        &sort,
+                        position,
+                    )
+                    .await
+                }
             },
         )
     }
 
     /// The composer list's reads under `sort`.
-    pub fn composer_list(&self, sort: Vec<bae_views::ComposerSortCriterion>) -> ListReads {
+    pub fn composer_list(&self, sort: Vec<crate::types::BridgeComposerSortCriterion>) -> ListReads {
         let (window_sort, position_sort) = (sort.clone(), sort.clone());
         list_reads(
             self,
@@ -59,7 +66,14 @@ impl AppServices {
             move |services, key| services.subscribe_composer_position(&position_sort, key),
             move |services, position| {
                 let sort = sort.clone();
-                async move { services.library.views().composer_key_at(&sort, position).await }
+                async move {
+                    crate::reads::composer_list::composer_key_at(
+                        services.library.store(),
+                        &sort,
+                        position,
+                    )
+                    .await
+                }
             },
         )
     }
@@ -241,14 +255,12 @@ impl AppServices {
     /// One page of the composer list under `sort`.
     pub fn subscribe_composer_page(
         &self,
-        sort: &[bae_views::ComposerSortCriterion],
+        sort: &[crate::types::BridgeComposerSortCriterion],
         page: bae_store::ListPage,
     ) -> bae_store::live_query::LiveValues<crate::lists::ListRows> {
         let manager = self.library.manager();
         manager.values_until_closed(
-            self.library
-                .views()
-                .subscribe_composer_page(sort, page)
+            crate::reads::composer_list::subscribe_composer_page(self.library.store(), sort, page)
                 .process(|rows| Ok(crate::lists::ListRows::Composers(rows))),
         )
     }
@@ -485,12 +497,12 @@ impl AppServices {
     /// One window of the artist list under `sort`.
     pub fn subscribe_artist_window(
         &self,
-        sort: &[bae_views::ArtistSortCriterion],
+        sort: &[crate::types::BridgeArtistSortCriterion],
         window: bae_store::ListWindow,
     ) -> crate::lists::LiveListWindow {
         list_window(
             self.library.manager(),
-            self.library.views().subscribe_artist_window(sort, window),
+            crate::reads::artist_list::subscribe_artist_window(self.library.store(), sort, window),
             |read| crate::lists::ListWindowValue::of(read, crate::lists::ListRows::Artists),
         )
     }
@@ -499,30 +511,37 @@ impl AppServices {
     pub fn subscribe_artist_count(
         &self,
     ) -> bae_store::live_query::LiveValues<crate::lists::ListCount> {
-        list_rows(self.library.manager(), self.library.views().subscribe_artist_count())
+        list_rows(
+            self.library.manager(),
+            crate::reads::artist_list::subscribe_artist_count(self.library.store()),
+        )
     }
 
     /// How many artists come before the row at `key`.
     pub fn subscribe_artist_position(
         &self,
-        sort: &[bae_views::ArtistSortCriterion],
+        sort: &[crate::types::BridgeArtistSortCriterion],
         key: bae_store::list_windows::OrderKey,
     ) -> crate::lists::LiveListPosition {
         list_position(
             self.library.manager(),
-            self.library.views().subscribe_artist_position(sort, key),
+            crate::reads::artist_list::subscribe_artist_position(self.library.store(), sort, key),
         )
     }
 
     /// One window of the composer list under `sort`.
     pub fn subscribe_composer_window(
         &self,
-        sort: &[bae_views::ComposerSortCriterion],
+        sort: &[crate::types::BridgeComposerSortCriterion],
         window: bae_store::ListWindow,
     ) -> crate::lists::LiveListWindow {
         list_window(
             self.library.manager(),
-            self.library.views().subscribe_composer_window(sort, window),
+            crate::reads::composer_list::subscribe_composer_window(
+                self.library.store(),
+                sort,
+                window,
+            ),
             |read| crate::lists::ListWindowValue::of(read, crate::lists::ListRows::Composers),
         )
     }
@@ -531,18 +550,25 @@ impl AppServices {
     pub fn subscribe_composer_count(
         &self,
     ) -> bae_store::live_query::LiveValues<crate::lists::ListCount> {
-        list_rows(self.library.manager(), self.library.views().subscribe_composer_count())
+        list_rows(
+            self.library.manager(),
+            crate::reads::composer_list::subscribe_composer_count(self.library.store()),
+        )
     }
 
     /// How many composers come before the row at `key`.
     pub fn subscribe_composer_position(
         &self,
-        sort: &[bae_views::ComposerSortCriterion],
+        sort: &[crate::types::BridgeComposerSortCriterion],
         key: bae_store::list_windows::OrderKey,
     ) -> crate::lists::LiveListPosition {
         list_position(
             self.library.manager(),
-            self.library.views().subscribe_composer_position(sort, key),
+            crate::reads::composer_list::subscribe_composer_position(
+                self.library.store(),
+                sort,
+                key,
+            ),
         )
     }
 

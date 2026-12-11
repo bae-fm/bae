@@ -14,9 +14,9 @@ pub enum ListRows {
     /// The album grid's rows, each an album appearance.
     Albums(Vec<bae_views::album_detail::AlbumAppearance>),
     /// The artist list's rows.
-    Artists(Vec<bae_views::DbArtistSummary>),
+    Artists(Vec<crate::types::BridgeArtistSummary>),
     /// The composer list's rows.
-    Composers(Vec<bae_views::DbComposerSummary>),
+    Composers(Vec<crate::types::BridgeComposerSummary>),
     /// A composer's page's rows: its works, then its unlinked credits.
     ComposerPage(Vec<bae_views::album_detail::ComposerDetailRow>),
     /// The *Works* section of a person's page: its works, each with the

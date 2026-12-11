@@ -1,22 +1,14 @@
-//! The composer list's window as one compiled read for each term its sort can
-//! lead with (`composer::list`).
+//! The composer list's window from its top as one compiled read for each
+//! term its sort can lead with: [`super::window_reads`] with no key to start
+//! from.
 
 use bae_store::list_windows::SortValue;
 
-// The composer list's rows from a key on, at most `limit` of them, for each
-// first term. Each term is returned ahead of the row, so coven reruns a full
-// window only for a write at or before its last row.
+// [`super::window_reads::ComposerWindowByName`] from the list's top.
 coven::read!(
-    ComposerWindowByName(
+    ComposerTopByName(
         field_2: Option<String>,
         field_3: Option<String>,
-        key_1: SortValue,
-        key_2: SortValue,
-        key_3: SortValue,
-        key_4: SortValue,
-        key_5: SortValue,
-        key_name: SortValue,
-        key_id: String,
         limit: i64
     ) {
         order_name: Vec<u8>,
@@ -36,16 +28,8 @@ coven::read!(
            listing.name_sort_key AS order_name,
            listing.person_id AS order_id,
            shown.*
-    FROM composer_listing AS listing
-    JOIN @crate::composer::ListedComposer AS shown ON shown.listed_id = listing.person_id
-    WHERE (listing.name_sort_key,
-           CASE :field_2 WHEN 'name' THEN listing.name_sort_key WHEN 'works' THEN listing.work_count WHEN 'works_descending' THEN -listing.work_count WHEN 'releases' THEN listing.linked_release_count WHEN 'releases_descending' THEN -listing.linked_release_count ELSE 0 END,
-           CASE :field_2 WHEN 'name_descending' THEN hex(listing.name_sort_key) ELSE '' END COLLATE descending,
-           CASE :field_3 WHEN 'name' THEN listing.name_sort_key WHEN 'works' THEN listing.work_count WHEN 'works_descending' THEN -listing.work_count WHEN 'releases' THEN listing.linked_release_count WHEN 'releases_descending' THEN -listing.linked_release_count ELSE 0 END,
-           CASE :field_3 WHEN 'name_descending' THEN hex(listing.name_sort_key) ELSE '' END COLLATE descending,
-           listing.name_sort_key,
-           listing.person_id)
-          >= (:key_1, :key_2, :key_3, :key_4, :key_5, :key_name, :key_id)
+    FROM @bae_views::fragments::ComposerListing AS listing
+    JOIN @crate::reads::composer_list::ComposerRow AS shown ON shown.listed_id = listing.person_id
     ORDER BY listing.name_sort_key,
              CASE :field_2 WHEN 'name' THEN listing.name_sort_key WHEN 'works' THEN listing.work_count WHEN 'works_descending' THEN -listing.work_count WHEN 'releases' THEN listing.linked_release_count WHEN 'releases_descending' THEN -listing.linked_release_count ELSE 0 END,
              CASE :field_2 WHEN 'name_descending' THEN hex(listing.name_sort_key) ELSE '' END COLLATE descending,
@@ -57,17 +41,11 @@ coven::read!(
 "#
 );
 
+// [`super::window_reads::ComposerWindowByNameDescending`] from the list's top.
 coven::read!(
-    ComposerWindowByNameDescending(
+    ComposerTopByNameDescending(
         field_2: Option<String>,
         field_3: Option<String>,
-        key_1: SortValue,
-        key_2: SortValue,
-        key_3: SortValue,
-        key_4: SortValue,
-        key_5: SortValue,
-        key_name: SortValue,
-        key_id: String,
         limit: i64
     ) {
         order_name: Vec<u8>,
@@ -87,16 +65,8 @@ coven::read!(
            listing.name_sort_key AS order_name,
            listing.person_id AS order_id,
            shown.*
-    FROM composer_listing AS listing
-    JOIN @crate::composer::ListedComposer AS shown ON shown.listed_id = listing.person_id
-    WHERE (listing.sort_name_back,
-           CASE :field_2 WHEN 'name' THEN listing.name_sort_key WHEN 'works' THEN listing.work_count WHEN 'works_descending' THEN -listing.work_count WHEN 'releases' THEN listing.linked_release_count WHEN 'releases_descending' THEN -listing.linked_release_count ELSE 0 END,
-           CASE :field_2 WHEN 'name_descending' THEN hex(listing.name_sort_key) ELSE '' END COLLATE descending,
-           CASE :field_3 WHEN 'name' THEN listing.name_sort_key WHEN 'works' THEN listing.work_count WHEN 'works_descending' THEN -listing.work_count WHEN 'releases' THEN listing.linked_release_count WHEN 'releases_descending' THEN -listing.linked_release_count ELSE 0 END,
-           CASE :field_3 WHEN 'name_descending' THEN hex(listing.name_sort_key) ELSE '' END COLLATE descending,
-           listing.name_sort_key,
-           listing.person_id)
-          >= (:key_1, :key_2, :key_3, :key_4, :key_5, :key_name, :key_id)
+    FROM @bae_views::fragments::ComposerListing AS listing
+    JOIN @crate::reads::composer_list::ComposerRow AS shown ON shown.listed_id = listing.person_id
     ORDER BY listing.sort_name_back,
              CASE :field_2 WHEN 'name' THEN listing.name_sort_key WHEN 'works' THEN listing.work_count WHEN 'works_descending' THEN -listing.work_count WHEN 'releases' THEN listing.linked_release_count WHEN 'releases_descending' THEN -listing.linked_release_count ELSE 0 END,
              CASE :field_2 WHEN 'name_descending' THEN hex(listing.name_sort_key) ELSE '' END COLLATE descending,
@@ -108,17 +78,11 @@ coven::read!(
 "#
 );
 
+// [`super::window_reads::ComposerWindowByWorks`] from the list's top.
 coven::read!(
-    ComposerWindowByWorks(
+    ComposerTopByWorks(
         field_2: Option<String>,
         field_3: Option<String>,
-        key_1: SortValue,
-        key_2: SortValue,
-        key_3: SortValue,
-        key_4: SortValue,
-        key_5: SortValue,
-        key_name: SortValue,
-        key_id: String,
         limit: i64
     ) {
         order_name: Vec<u8>,
@@ -138,16 +102,8 @@ coven::read!(
            listing.name_sort_key AS order_name,
            listing.person_id AS order_id,
            shown.*
-    FROM composer_listing AS listing
-    JOIN @crate::composer::ListedComposer AS shown ON shown.listed_id = listing.person_id
-    WHERE (listing.work_count,
-           CASE :field_2 WHEN 'name' THEN listing.name_sort_key WHEN 'works' THEN listing.work_count WHEN 'works_descending' THEN -listing.work_count WHEN 'releases' THEN listing.linked_release_count WHEN 'releases_descending' THEN -listing.linked_release_count ELSE 0 END,
-           CASE :field_2 WHEN 'name_descending' THEN hex(listing.name_sort_key) ELSE '' END COLLATE descending,
-           CASE :field_3 WHEN 'name' THEN listing.name_sort_key WHEN 'works' THEN listing.work_count WHEN 'works_descending' THEN -listing.work_count WHEN 'releases' THEN listing.linked_release_count WHEN 'releases_descending' THEN -listing.linked_release_count ELSE 0 END,
-           CASE :field_3 WHEN 'name_descending' THEN hex(listing.name_sort_key) ELSE '' END COLLATE descending,
-           listing.name_sort_key,
-           listing.person_id)
-          >= (:key_1, :key_2, :key_3, :key_4, :key_5, :key_name, :key_id)
+    FROM @bae_views::fragments::ComposerListing AS listing
+    JOIN @crate::reads::composer_list::ComposerRow AS shown ON shown.listed_id = listing.person_id
     ORDER BY listing.work_count,
              CASE :field_2 WHEN 'name' THEN listing.name_sort_key WHEN 'works' THEN listing.work_count WHEN 'works_descending' THEN -listing.work_count WHEN 'releases' THEN listing.linked_release_count WHEN 'releases_descending' THEN -listing.linked_release_count ELSE 0 END,
              CASE :field_2 WHEN 'name_descending' THEN hex(listing.name_sort_key) ELSE '' END COLLATE descending,
@@ -159,17 +115,11 @@ coven::read!(
 "#
 );
 
+// [`super::window_reads::ComposerWindowByWorksDescending`] from the list's top.
 coven::read!(
-    ComposerWindowByWorksDescending(
+    ComposerTopByWorksDescending(
         field_2: Option<String>,
         field_3: Option<String>,
-        key_1: SortValue,
-        key_2: SortValue,
-        key_3: SortValue,
-        key_4: SortValue,
-        key_5: SortValue,
-        key_name: SortValue,
-        key_id: String,
         limit: i64
     ) {
         order_name: Vec<u8>,
@@ -189,16 +139,8 @@ coven::read!(
            listing.name_sort_key AS order_name,
            listing.person_id AS order_id,
            shown.*
-    FROM composer_listing AS listing
-    JOIN @crate::composer::ListedComposer AS shown ON shown.listed_id = listing.person_id
-    WHERE (listing.sort_works_back,
-           CASE :field_2 WHEN 'name' THEN listing.name_sort_key WHEN 'works' THEN listing.work_count WHEN 'works_descending' THEN -listing.work_count WHEN 'releases' THEN listing.linked_release_count WHEN 'releases_descending' THEN -listing.linked_release_count ELSE 0 END,
-           CASE :field_2 WHEN 'name_descending' THEN hex(listing.name_sort_key) ELSE '' END COLLATE descending,
-           CASE :field_3 WHEN 'name' THEN listing.name_sort_key WHEN 'works' THEN listing.work_count WHEN 'works_descending' THEN -listing.work_count WHEN 'releases' THEN listing.linked_release_count WHEN 'releases_descending' THEN -listing.linked_release_count ELSE 0 END,
-           CASE :field_3 WHEN 'name_descending' THEN hex(listing.name_sort_key) ELSE '' END COLLATE descending,
-           listing.name_sort_key,
-           listing.person_id)
-          >= (:key_1, :key_2, :key_3, :key_4, :key_5, :key_name, :key_id)
+    FROM @bae_views::fragments::ComposerListing AS listing
+    JOIN @crate::reads::composer_list::ComposerRow AS shown ON shown.listed_id = listing.person_id
     ORDER BY listing.sort_works_back,
              CASE :field_2 WHEN 'name' THEN listing.name_sort_key WHEN 'works' THEN listing.work_count WHEN 'works_descending' THEN -listing.work_count WHEN 'releases' THEN listing.linked_release_count WHEN 'releases_descending' THEN -listing.linked_release_count ELSE 0 END,
              CASE :field_2 WHEN 'name_descending' THEN hex(listing.name_sort_key) ELSE '' END COLLATE descending,
@@ -210,17 +152,11 @@ coven::read!(
 "#
 );
 
+// [`super::window_reads::ComposerWindowByReleases`] from the list's top.
 coven::read!(
-    ComposerWindowByReleases(
+    ComposerTopByReleases(
         field_2: Option<String>,
         field_3: Option<String>,
-        key_1: SortValue,
-        key_2: SortValue,
-        key_3: SortValue,
-        key_4: SortValue,
-        key_5: SortValue,
-        key_name: SortValue,
-        key_id: String,
         limit: i64
     ) {
         order_name: Vec<u8>,
@@ -240,16 +176,8 @@ coven::read!(
            listing.name_sort_key AS order_name,
            listing.person_id AS order_id,
            shown.*
-    FROM composer_listing AS listing
-    JOIN @crate::composer::ListedComposer AS shown ON shown.listed_id = listing.person_id
-    WHERE (listing.linked_release_count,
-           CASE :field_2 WHEN 'name' THEN listing.name_sort_key WHEN 'works' THEN listing.work_count WHEN 'works_descending' THEN -listing.work_count WHEN 'releases' THEN listing.linked_release_count WHEN 'releases_descending' THEN -listing.linked_release_count ELSE 0 END,
-           CASE :field_2 WHEN 'name_descending' THEN hex(listing.name_sort_key) ELSE '' END COLLATE descending,
-           CASE :field_3 WHEN 'name' THEN listing.name_sort_key WHEN 'works' THEN listing.work_count WHEN 'works_descending' THEN -listing.work_count WHEN 'releases' THEN listing.linked_release_count WHEN 'releases_descending' THEN -listing.linked_release_count ELSE 0 END,
-           CASE :field_3 WHEN 'name_descending' THEN hex(listing.name_sort_key) ELSE '' END COLLATE descending,
-           listing.name_sort_key,
-           listing.person_id)
-          >= (:key_1, :key_2, :key_3, :key_4, :key_5, :key_name, :key_id)
+    FROM @bae_views::fragments::ComposerListing AS listing
+    JOIN @crate::reads::composer_list::ComposerRow AS shown ON shown.listed_id = listing.person_id
     ORDER BY listing.linked_release_count,
              CASE :field_2 WHEN 'name' THEN listing.name_sort_key WHEN 'works' THEN listing.work_count WHEN 'works_descending' THEN -listing.work_count WHEN 'releases' THEN listing.linked_release_count WHEN 'releases_descending' THEN -listing.linked_release_count ELSE 0 END,
              CASE :field_2 WHEN 'name_descending' THEN hex(listing.name_sort_key) ELSE '' END COLLATE descending,
@@ -261,17 +189,11 @@ coven::read!(
 "#
 );
 
+// [`super::window_reads::ComposerWindowByReleasesDescending`] from the list's top.
 coven::read!(
-    ComposerWindowByReleasesDescending(
+    ComposerTopByReleasesDescending(
         field_2: Option<String>,
         field_3: Option<String>,
-        key_1: SortValue,
-        key_2: SortValue,
-        key_3: SortValue,
-        key_4: SortValue,
-        key_5: SortValue,
-        key_name: SortValue,
-        key_id: String,
         limit: i64
     ) {
         order_name: Vec<u8>,
@@ -291,16 +213,8 @@ coven::read!(
            listing.name_sort_key AS order_name,
            listing.person_id AS order_id,
            shown.*
-    FROM composer_listing AS listing
-    JOIN @crate::composer::ListedComposer AS shown ON shown.listed_id = listing.person_id
-    WHERE (listing.sort_releases_back,
-           CASE :field_2 WHEN 'name' THEN listing.name_sort_key WHEN 'works' THEN listing.work_count WHEN 'works_descending' THEN -listing.work_count WHEN 'releases' THEN listing.linked_release_count WHEN 'releases_descending' THEN -listing.linked_release_count ELSE 0 END,
-           CASE :field_2 WHEN 'name_descending' THEN hex(listing.name_sort_key) ELSE '' END COLLATE descending,
-           CASE :field_3 WHEN 'name' THEN listing.name_sort_key WHEN 'works' THEN listing.work_count WHEN 'works_descending' THEN -listing.work_count WHEN 'releases' THEN listing.linked_release_count WHEN 'releases_descending' THEN -listing.linked_release_count ELSE 0 END,
-           CASE :field_3 WHEN 'name_descending' THEN hex(listing.name_sort_key) ELSE '' END COLLATE descending,
-           listing.name_sort_key,
-           listing.person_id)
-          >= (:key_1, :key_2, :key_3, :key_4, :key_5, :key_name, :key_id)
+    FROM @bae_views::fragments::ComposerListing AS listing
+    JOIN @crate::reads::composer_list::ComposerRow AS shown ON shown.listed_id = listing.person_id
     ORDER BY listing.sort_releases_back,
              CASE :field_2 WHEN 'name' THEN listing.name_sort_key WHEN 'works' THEN listing.work_count WHEN 'works_descending' THEN -listing.work_count WHEN 'releases' THEN listing.linked_release_count WHEN 'releases_descending' THEN -listing.linked_release_count ELSE 0 END,
              CASE :field_2 WHEN 'name_descending' THEN hex(listing.name_sort_key) ELSE '' END COLLATE descending,

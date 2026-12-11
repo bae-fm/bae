@@ -120,12 +120,7 @@ forward! { async this => {
     /// One composer as a browse item shows it, read once; `None` when the
     /// composer list doesn't show it.
     fn read_composer_item(person_id: String) -> Option<crate::types::BridgeComposerSummary> {
-        Ok(this
-            .services
-            .find_composer_item(&person_id)
-            .await
-            .map_err(BridgeError::from)?
-            .map(crate::types::BridgeComposerSummary::from_core))
+        this.services.find_composer_item(&person_id).await.map_err(BridgeError::from)
     }
 
     /// One work as a browse item shows it, read once; `None` when the work

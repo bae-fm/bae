@@ -1,5 +1,9 @@
 uniffi::setup_scaffolding!();
 
+// The macro `bae_bridge_records`, which passes `types/generated.rs` each record
+// the apps' reads here declare. It comes before the modules that call it.
+coven::records!();
+
 #[macro_use]
 extern crate bae_mirror;
 

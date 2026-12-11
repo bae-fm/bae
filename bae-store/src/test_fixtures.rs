@@ -46,6 +46,7 @@ pub async fn empty_db(schema: crate::Schema) -> (crate::Store, bae_util::test_fi
 
 pub mod bare_statements;
 pub mod kept_store;
+pub mod list_checks;
 pub mod live_query;
 pub mod planted_damage;
 pub mod query_plan;

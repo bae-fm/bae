@@ -398,7 +398,14 @@ impl AppServices {
     delegate_view!(albums_in_browse_order => albums_in_browse_order(sort: &[bae_views::AlbumSortCriterion], album_ids: Vec<String>, group_by_artist: bool) -> Vec<bae_views::album_detail::AlbumSummary>);
     delegate_view!(find_release_track_list => find_release_track_list(release_id: &str) -> Option<bae_views::album_detail::AlbumTrackList>);
     delegate_view!(find_album_item => find_album_item(album_id: &str) -> Option<bae_views::album_detail::AlbumSummary>);
-    delegate_view!(find_composer_item => find_composer_item(person_id: &str) -> Option<bae_views::DbComposerSummary>);
+    /// The composer `person_id` as a media browser's item shows it; `None`
+    /// when the composer list doesn't show it.
+    pub async fn find_composer_item(
+        &self,
+        person_id: &str,
+    ) -> Result<Option<crate::types::BridgeComposerSummary>, bae_store::DbError> {
+        crate::reads::composer_list::find_composer_item(self.library.store(), person_id).await
+    }
     /// The work `work_id` as a media browser's item shows it, read once;
     /// `None` for a work the library does not hold.
     pub async fn find_work_item(

@@ -79,6 +79,9 @@ fn a_larger_screen_grows_the_window() {
 mod artists {
     use super::*;
     use crate::lists::{LiveListPosition, LiveListWindow};
+    use crate::reads::artist_list::{
+        artist_key_at, subscribe_artist_position, subscribe_artist_window,
+    };
     use bae_records::test_fixtures::library::RecordsFixture;
     use bae_records::test_fixtures::test_records;
     use bae_store::live_query::CancellableLiveQuery;
@@ -126,28 +129,27 @@ mod artists {
     /// The artist list's reads under its default sort, which cancelling
     /// `closing` cancels, as closing the library cancels its reads.
     fn reads(db: &Store, closing: &CancellationToken) -> ListReads {
-        let views = bae_views::LibraryViews::new(db.clone());
-        let (for_window, for_position) = (views.clone(), views.clone());
+        let (for_window, for_position, for_key) = (db.clone(), db.clone(), db.clone());
         let (window_closing, position_closing) = (closing.clone(), closing.clone());
         ListReads {
             window: Box::new(move |window| {
                 LiveListWindow::new(
-                    live(for_window.subscribe_artist_window(&[], window), &window_closing),
+                    live(subscribe_artist_window(&for_window, &[], window), &window_closing),
                     |_, read| Some(ListWindowValue::of(read, ListRows::Artists)),
                 )
             }),
             position: Box::new(move |key| {
                 LiveListPosition::new(
-                    live(for_position.subscribe_artist_position(&[], key), &position_closing),
+                    live(subscribe_artist_position(&for_position, &[], key), &position_closing),
                     |read, rows_before| {
                         Some(ListPosition { key: read.request.clone(), rows_before })
                     },
                 )
             }),
             key_at: Box::new(move |position| {
-                let views = views.clone();
+                let db = for_key.clone();
                 Box::pin(async move {
-                    views.artist_key_at(&[], position).await.map_err(LiveQueryError::Query)
+                    artist_key_at(&db, &[], position).await.map_err(LiveQueryError::Query)
                 })
             }),
         }
@@ -158,7 +160,7 @@ mod artists {
         let ListRows::Artists(rows) = &value.rows else {
             panic!("the artist list's window holds artists");
         };
-        rows.iter().map(|row| row.artist.name.clone()).collect()
+        rows.iter().map(|row| row.name.clone()).collect()
     }
 
     fn named(range: std::ops::Range<usize>) -> Vec<String> {

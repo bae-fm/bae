@@ -96,12 +96,7 @@ async fn records_of(db: &bae_store::Store, release_id: &str) -> Vec<ReleaseRecor
 
 /// How many artists the artist browse lists.
 async fn listed_artist_count(db: &bae_store::Store) -> u64 {
-    bae_views::LibraryViews::new(db.clone())
-        .subscribe_artist_count()
-        .next_inline()
-        .await
-        .expect("the count's query stays open")
-        .unwrap()
+    bae_views::LibraryViews::new(db.clone()).listed_artist_count().await.unwrap()
 }
 
 /// The albums the album browse lists.

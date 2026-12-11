@@ -12,6 +12,7 @@ pub enum SortDirection {
 }
 
 /// One sort value of a row: what an order term evaluates to for it.
+use crate::DbError;
 pub use rusqlite::types::Value as SortValue;
 
 /// The values a row has for its list's order terms, which say where it sits.
@@ -46,6 +47,29 @@ impl Eq for OrderKey {}
 
 /// A list's row with its key.
 pub type Keyed<R> = (R, OrderKey);
+
+/// The key of a row with the value `sorts` for each criterion, the name key
+/// `name` and the id `id`.
+pub fn key<const N: usize>(sorts: [SortValue; N], name: Vec<u8>, id: String) -> OrderKey {
+    let mut values = Vec::from(sorts);
+    values.extend([SortValue::Blob(name), SortValue::Text(id)]);
+    OrderKey::new(values)
+}
+
+/// The values `key` holds, as the statements bind them: each criterion's, the
+/// name key's and the id.
+pub fn key_values<const N: usize>(
+    key: &OrderKey,
+) -> Result<([SortValue; N], SortValue, String), DbError> {
+    let unreadable = || DbError::unreadable("a list key", key.values());
+    let [sorts @ .., name, SortValue::Text(id)] = key.values() else {
+        return Err(unreadable());
+    };
+    let Ok(sorts) = <[SortValue; N]>::try_from(sorts.to_vec()) else {
+        return Err(unreadable());
+    };
+    Ok((sorts, name.clone(), id.clone()))
+}
 
 /// A window's bound as SQLite's LIMIT and OFFSET take it: a bound past the
 /// largest is no bound at all, since no list holds that many rows.

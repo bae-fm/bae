@@ -1,7 +1,7 @@
-//! The library's views in its store: what the album, artist and composer
-//! lists, the detail views, library search, the artist picker, the Storage
-//! Manager and the sync activity read, and the shapes a screen shows them
-//! in. Their SQL is functions over coven's read context; [`LibraryViews`]
+//! The library's views in its store: the listing and search tables, and what
+//! the album list, the detail views, library search, the artist picker, the
+//! Storage Manager and the sync activity read, with the shapes a screen shows
+//! them in. Their SQL is functions over coven's read context; [`LibraryViews`]
 //! runs them through the store and resolves what they read into what a
 //! screen shows.
 //!
@@ -33,7 +33,6 @@ pub mod fragments;
 pub mod history;
 mod invites;
 mod library_search;
-mod list_sort;
 pub use invites::{InviteEntry, OpenInvite, RefusedInvite};
 mod models;
 mod name_keys;

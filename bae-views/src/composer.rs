@@ -1,5 +1,5 @@
-//! The composer views: the composer list, a work's detail and a work's
-//! children as a list. A composer's own page is `composer_detail`.
+//! The composer views: the composers library search finds, a work's detail
+//! and a work's children as a list. A composer's own page is `composer_detail`.
 //!
 //! Its tables and the triggers keeping them are `composer.sql`.
 
@@ -10,16 +10,6 @@ use bae_records::records::browse_fragments::{WorkReleaseRow, WorkSummary};
 use bae_records::records::files::CoverVersion;
 use bae_records::records::files::PersonImageVersion;
 use bae_store::statement_optional;
-
-mod list;
-mod top_reads;
-mod window_reads;
-pub(crate) use list::{
-    composer_key_at_on, composer_page_read, composer_sort, composer_window_of,
-    composer_window_read, composers_before_read, ComposerListLengthParams,
-};
-#[cfg(test)]
-pub(crate) use list::{composer_page_on, composer_window_on, composers_before_on};
 
 impl LibraryViews {
     /// The tracks that perform the work `work_id` from `anchor` to `target` in
@@ -45,93 +35,6 @@ impl LibraryViews {
         Ok(track_ids!(
             self.store.read_rows(WorkPickedTracksParams { work: work_id, picked }).await?
         ))
-    }
-
-    /// The composer list's rows at the places from `offset`, at most `limit`.
-    #[cfg(test)]
-    pub(crate) async fn get_composer_page(
-        &self,
-        sort: &[ComposerSortCriterion],
-        offset: u64,
-        limit: u64,
-    ) -> Result<Vec<DbComposerSummary>, DbError> {
-        let sort = composer_sort(sort);
-        let page = ListPage { offset, limit };
-        self.store.read(move |sql| composer_page_on(&sql, &sort, page)).await
-    }
-
-    /// Follow one window of the composer list under `sort`: the rows from a key
-    /// of its order on.
-    pub fn subscribe_composer_window(
-        &self,
-        sort: &[ComposerSortCriterion],
-        initial: ListWindow,
-    ) -> coven::ReconfigurableLiveQuery<ListWindow, WindowRead<DbComposerSummary>, bae_store::DbError>
-    {
-        let sort = composer_sort(sort);
-        self.store
-            .subscribe_reconfigurable(initial, move |window| composer_window_read(&sort, window))
-            .process(composer_window_of)
-    }
-
-    /// Follow one page of the composer list under `sort`: the composers at the
-    /// page's places as each write leaves them.
-    pub fn subscribe_composer_page(
-        &self,
-        sort: &[ComposerSortCriterion],
-        page: ListPage,
-    ) -> coven::LiveQuery<Vec<DbComposerSummary>, bae_store::DbError> {
-        let sort = composer_sort(sort);
-        self.store.subscribe(composer_page_read(&sort, page)).process(|rows| {
-            rows.into_iter().map(ListedComposer::into_summary).collect::<Result<_, DbError>>()
-        })
-    }
-
-    /// Follow how many composers the list has. The count runs as a separate
-    /// query from the windows, because every composer added or removed changes
-    /// it.
-    pub fn subscribe_composer_count(&self) -> coven::LiveQuery<u64, bae_store::DbError> {
-        self.store.subscribe_row(ComposerListLengthParams {}).process(|row| list_count(row.entries))
-    }
-
-    /// Follow how many composers come before the row at a key; the caller
-    /// changes the key on the same query.
-    pub fn subscribe_composer_position(
-        &self,
-        sort: &[ComposerSortCriterion],
-        initial: OrderKey,
-    ) -> coven::ReconfigurableLiveQuery<OrderKey, u64, bae_store::DbError> {
-        let sort = composer_sort(sort);
-        self.store
-            .subscribe_reconfigurable(initial, move |key| composers_before_read(&sort, key))
-            .process(|_, entries| list_count(exactly_one::<coven::ReadAs<i64>, _>(entries)?))
-    }
-
-    /// The key of the composer at `position`, or of the last one when the list
-    /// ends before it; `None` for an empty list.
-    pub async fn composer_key_at(
-        &self,
-        sort: &[ComposerSortCriterion],
-        position: u64,
-    ) -> Result<Option<OrderKey>, DbError> {
-        let sort = composer_sort(sort);
-        self.store.read(move |sql| composer_key_at_on(&sql, &sort, position)).await
-    }
-
-    /// The composer `person_id` as a media browser's item shows it, read
-    /// once; `None` when the composer list doesn't show it.
-    pub async fn find_composer_item(
-        &self,
-        person_id: &str,
-    ) -> Result<Option<DbComposerSummary>, DbError> {
-        let statement = ListedComposerByIdParams { artist: person_id.to_string() };
-        self.store
-            .read(move |sql| {
-                statement_optional(&sql, &statement)?
-                    .map(|row| row.shown.into_summary())
-                    .transpose()
-            })
-            .await
     }
 
     #[cfg(any(test, feature = "test-utils"))]
@@ -316,17 +219,6 @@ coven::read!(
     SELECT listing.person_id, listing.work_count, listing.linked_release_count
     FROM composer_listing AS listing
     ORDER BY listing.name_sort_key, listing.person_id
-"#
-);
-
-// The composer `artist`, as the composer list shows it; no row for an artist
-// the list doesn't show.
-coven::read!(
-    ListedComposerById(artist: String),
-    r#"
-    SELECT shown.*
-    FROM @crate::composer::ListedComposer AS shown
-    WHERE shown.listed_id = :artist
 "#
 );
 

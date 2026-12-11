@@ -6,7 +6,7 @@
 use crate::*;
 use bae_records::test_fixtures::library::RecordsFixture;
 use bae_records::test_fixtures::test_records;
-use bae_store::test_fixtures::query_plan::{unbound_plan_steps, PlanOf, PlanStep};
+use bae_store::test_fixtures::query_plan::PlanStep;
 use bae_store::test_fixtures::temp_db;
 
 const PERSON_A: &str = "3d0f8a52-6c1e-4b8e-9a51-0f6f1e2c7a01";
@@ -123,78 +123,6 @@ async fn sorting_by_artist_compares_every_credit_in_order() {
     assert_eq!(grid.iter().map(|album| album.id.as_str()).collect::<Vec<_>>(), expected);
 }
 
-/// Assert that each of a list's `windows`, a statement with the index leading
-/// with its first term and that term's column, seeks to its key through that
-/// index, and sorts at most the rows that tie on that term, which lets SQLite
-/// stop at the limit.
-pub(super) async fn assert_windows_seek_their_first_term(windows: &[(PlanOf, &str, &str)]) {
-    let (db, _tmp) = bae_store::test_fixtures::temp_db(super::TEST_SCHEMA).await;
-    for &(plan_of, index, column) in windows {
-        let steps = unbound_plan_steps(&db, plan_of).await;
-        let seek = format!("SEARCH listing USING INDEX {index} ({column}>?)");
-        assert!(steps.iter().any(|step| step.detail == seek), "{index}: {steps:?}");
-        assert_sorts_only_ties(index, &steps);
-    }
-}
-
-/// Assert that each of a list's `tops`, a statement that reads from the
-/// order's first row with the index leading with its first term, reads that
-/// index in order and sorts at most the rows that tie on the first term,
-/// which lets SQLite stop at the limit.
-pub(super) async fn assert_tops_read_their_first_term(tops: &[(PlanOf, &str)]) {
-    let (db, _tmp) = bae_store::test_fixtures::temp_db(super::TEST_SCHEMA).await;
-    for &(plan_of, index) in tops {
-        let steps = unbound_plan_steps(&db, plan_of).await;
-        let scan = format!("SCAN listing USING INDEX {index}");
-        assert!(steps.iter().any(|step| step.detail == scan), "{index}: {steps:?}");
-        assert_sorts_only_ties(index, &steps);
-    }
-}
-
-/// Assert that the statement's own steps sort at most the rows that tie on
-/// the first term of the order `index` leads with.
-fn assert_sorts_only_ties(index: &str, steps: &[PlanStep]) {
-    assert!(
-        steps.iter().filter(|step| step.own()).all(|step| !step.detail.contains("TEMP B-TREE")
-            || step.detail.contains("TERMS OF ORDER BY")
-            || step.detail.contains("RIGHT PART OF ORDER BY")),
-        "{index} sorts the whole list: {steps:?}"
-    );
-}
-
-/// Both ways of each of `fields`, each alone and then before the next field:
-/// the sorts a list's window from the top is checked under.
-pub(super) fn sorts_of<F: Copy>(fields: &[F]) -> Vec<Vec<(F, SortDirection)>> {
-    let mut sorts = Vec::new();
-    for (place, &field) in fields.iter().enumerate() {
-        for direction in [SortDirection::Ascending, SortDirection::Descending] {
-            sorts.push(vec![(field, direction)]);
-            let next = fields[(place + 1) % fields.len()];
-            sorts.push(vec![(field, direction), (next, SortDirection::Descending)]);
-        }
-    }
-    sorts
-}
-
-/// Asserts that a list's window of 20 rows from the top, read by `window`,
-/// holds rows, starting with the row at position 0, whose key `key_at`
-/// reads, and holds the rows and keys of the window from that key.
-pub(super) fn assert_top_is_first_rows<R>(
-    what: &str,
-    key_at: impl Fn() -> Result<Option<OrderKey>, DbError>,
-    window: impl Fn(&ListWindow) -> Result<WindowRead<R>, DbError>,
-) -> Result<(), DbError> {
-    let keys =
-        |read: &WindowRead<R>| read.rows.iter().map(|(_, key)| key.clone()).collect::<Vec<_>>();
-    let limit = 20;
-    let first = key_at()?.unwrap_or_else(|| panic!("{what}: the list has rows"));
-    let top = window(&ListWindow::top(limit))?;
-    let from_first = window(&ListWindow { from: Some(first), limit })?;
-    assert!(!top.rows.is_empty(), "{what}: the window from the top holds no rows");
-    assert_eq!(keys(&top), keys(&from_first), "{what}");
-    Ok(())
-}
-
 /// Whether `step` sorts rows for an ORDER BY.
 fn sorts_for_order_by(step: &PlanStep) -> bool {
     step.detail.starts_with("USE TEMP B-TREE FOR") && step.detail.ends_with("ORDER BY")
@@ -272,108 +200,6 @@ async fn album_and_storage_pages_list_credits_in_order_and_allow_none() {
     assert_eq!(rows.len(), 2);
     assert_eq!(rows[0].album.artist_line.plain_text(), "");
     assert_eq!(rows[1].album.artist_line.plain_text(), "Artist Name First, Artist Name Second");
-}
-
-/// Under stacked sorts, with ties on every criterion, the artist list's page,
-/// window from a key, position and jump all read one order: the criteria in
-/// turn, then name, then id.
-#[tokio::test]
-async fn a_stacked_artist_sort_pages_windows_counts_and_jumps_in_one_order() {
-    use ArtistSortField::{AlbumCount, Name};
-    use SortDirection::{Ascending, Descending};
-
-    let (db, _tmp) = temp_db(crate::TEST_SCHEMA).await;
-    // By name, then id, the artists run second, fourth, first, third; the
-    // second has one album and each other one two.
-    let [first, second, third, fourth] = [PERSON_A, PERSON_B, PERSON_C, ARTIST_VARIOUS];
-    RecordsFixture::new()
-        .artist(first, "Artist Name B")
-        .artist(second, "Artist Name A")
-        .artist(third, "Artist Name C")
-        .artist(fourth, "Artist Name A")
-        .album(ALBUM_A, "Album Title A", None, &[first, second, third, fourth])
-        .album(ALBUM_AB, "Album Title B", None, &[first, third, fourth])
-        .release(ALBUM_A, "9e2d4c6b-8a0f-4e1d-b3c5-7a9b1d3f5e01")
-        .release(ALBUM_AB, "9e2d4c6b-8a0f-4e1d-b3c5-7a9b1d3f5e02")
-        .write(&test_records(&db))
-        .await;
-    let views = LibraryViews::new(db.clone());
-    let by = |field, direction| ArtistSortCriterion { field, direction };
-
-    for (sort, expected) in [
-        (vec![], [second, fourth, first, third]),
-        (vec![by(Name, Descending)], [third, first, second, fourth]),
-        (vec![by(AlbumCount, Ascending)], [second, fourth, first, third]),
-        (vec![by(AlbumCount, Descending)], [fourth, first, third, second]),
-        (vec![by(AlbumCount, Descending), by(Name, Descending)], [third, first, fourth, second]),
-        (vec![by(AlbumCount, Ascending), by(Name, Descending)], [second, third, first, fourth]),
-        (vec![by(Name, Descending), by(AlbumCount, Descending)], [third, first, fourth, second]),
-        (vec![by(Name, Ascending), by(AlbumCount, Ascending)], [second, fourth, first, third]),
-    ] {
-        let ids = |rows: Vec<DbArtistSummary>| {
-            rows.into_iter().map(|row| row.artist.id).collect::<Vec<_>>()
-        };
-        for (position, _) in expected.iter().enumerate() {
-            let key = views.artist_key_at(&sort, position as u64).await.unwrap().expect("a key");
-            let window = ListWindow { from: Some(key.clone()), limit: 10 };
-            let mut live = views.subscribe_artist_window(&sort, window);
-            let held = live.next_inline().await.expect("the query stays open").result.unwrap();
-            let held = held.rows.into_iter().map(|(row, _key)| row).collect();
-            assert_eq!(ids(held), expected[position..], "{sort:?} from {position}");
-            let before = views
-                .subscribe_artist_position(&sort, key)
-                .next_inline()
-                .await
-                .expect("the query stays open")
-                .result
-                .unwrap();
-            assert_eq!(before, position as u64, "{sort:?}");
-        }
-        assert_eq!(
-            views.artist_key_at(&sort, 10).await.unwrap(),
-            views.artist_key_at(&sort, 3).await.unwrap(),
-            "{sort:?}: a jump past the end finds the last row"
-        );
-    }
-}
-
-/// Three stacked composer criteria read a window, from the top and from a key,
-/// that holds the rows a page reads at those places, and the position of the
-/// key is the place.
-#[tokio::test]
-async fn a_composer_window_under_three_criteria_holds_the_rows_at_its_places() {
-    let (db, _tmp) = library().await;
-    let views = LibraryViews::new(db.clone());
-    let sort = [
-        (ComposerSortField::WorkCount, SortDirection::Descending),
-        (ComposerSortField::LinkedReleaseCount, SortDirection::Ascending),
-        (ComposerSortField::Name, SortDirection::Descending),
-    ]
-    .map(|(field, direction)| ComposerSortCriterion { field, direction });
-    let ids = |rows: &[DbComposerSummary]| {
-        rows.iter().map(|row| row.artist.id.clone()).collect::<Vec<_>>()
-    };
-    for position in [0, 150] {
-        let from = match position {
-            0 => None,
-            at => views.composer_key_at(&sort, at).await.unwrap(),
-        };
-        let mut live =
-            views.subscribe_composer_window(&sort, ListWindow { from: from.clone(), limit: 50 });
-        let held = live.next_inline().await.expect("the query stays open").result.unwrap();
-        let held: Vec<DbComposerSummary> = held.rows.into_iter().map(|(row, _key)| row).collect();
-        assert_eq!(held.len(), 50);
-        assert_eq!(ids(&held), ids(&views.get_composer_page(&sort, position, 50).await.unwrap()));
-        let Some(key) = from else { continue };
-        let before = views
-            .subscribe_composer_position(&sort, key)
-            .next_inline()
-            .await
-            .expect("the query stays open")
-            .result
-            .unwrap();
-        assert_eq!(before, position);
-    }
 }
 
 /// What one window of each paged list costs to read, at the top, the middle
@@ -462,84 +288,6 @@ mod window_cost {
         }
     }
 
-    /// Every sort of the artist list by one criterion, and one stacking both.
-    fn artist_sorts() -> Vec<(String, Vec<ArtistSortCriterion>)> {
-        let mut sorts = vec![("default".to_string(), Vec::new())];
-        for field in [ArtistSortField::Name, ArtistSortField::AlbumCount] {
-            for (field, direction) in both_ways(field) {
-                sorts.push((
-                    format!("{field:?}_{direction:?}"),
-                    vec![ArtistSortCriterion { field, direction }],
-                ));
-            }
-        }
-        let stacked = [ArtistSortField::AlbumCount, ArtistSortField::Name]
-            .map(|field| ArtistSortCriterion { field, direction: SortDirection::Descending });
-        sorts.push(("stacked".to_string(), stacked.to_vec()));
-        sorts
-    }
-
-    /// Every sort of the composer list by one criterion, and one stacking all
-    /// three.
-    fn composer_sorts() -> Vec<(String, Vec<ComposerSortCriterion>)> {
-        let fields = [
-            ComposerSortField::WorkCount,
-            ComposerSortField::LinkedReleaseCount,
-            ComposerSortField::Name,
-        ];
-        let mut sorts = vec![("default".to_string(), Vec::new())];
-        for field in fields {
-            for (field, direction) in both_ways(field) {
-                sorts.push((
-                    format!("{field:?}_{direction:?}"),
-                    vec![ComposerSortCriterion { field, direction }],
-                ));
-            }
-        }
-        let stacked = fields
-            .map(|field| ComposerSortCriterion { field, direction: SortDirection::Descending });
-        sorts.push(("stacked".to_string(), stacked.to_vec()));
-        sorts
-    }
-
-    async fn measure_artists(db: &Store, n: u64) {
-        for (name, sort) in artist_sorts() {
-            let sort = crate::artist::artist_sort(&sort);
-            measure_reads(
-                db,
-                "artists",
-                &name,
-                n,
-                move |sql, position| crate::artist::artist_key_at_on(sql, &sort, position),
-                move |sql, window| {
-                    Ok(crate::artist::artist_window_on(sql, &sort, window)?.rows.len())
-                },
-                move |sql, key| crate::artist::artists_before_on(sql, &sort, key),
-            )
-            .await;
-        }
-    }
-
-    async fn measure_composers(db: &Store, n: u64) {
-        for (name, sort) in composer_sorts() {
-            let sort = crate::composer::composer_sort(&sort);
-            measure_reads(
-                db,
-                "composers",
-                &name,
-                n,
-                move |sql, position| crate::composer::composer_key_at_on(sql, &sort, position),
-                move |sql, window| {
-                    Ok(crate::composer::composer_window_on(sql, &sort, window)?.rows.len())
-                },
-                move |sql, key| crate::composer::composers_before_on(sql, &sort, key),
-            )
-            .await;
-        }
-    }
-
-    /// Time the reads of the Storage Manager list under `sort`, `filter` and
-    /// `search`, which holds `n` releases.
     async fn measure_storage_list(
         db: &Store,
         list: &str,
@@ -623,8 +371,6 @@ mod window_cost {
             let (db, _copy) = seeded_copy(n).await;
             let db = &db;
             measure_albums(db, n).await;
-            measure_artists(db, n).await;
-            measure_composers(db, n).await;
             measure_storage(db, n).await;
             if n == 100_000 {
                 measure_storage_search(db, n).await;

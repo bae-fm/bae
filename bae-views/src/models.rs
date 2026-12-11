@@ -82,8 +82,14 @@ pub struct DbArtistSummary {
 
 /// The line under an artist's name in a list, a detail or a search result: how
 /// many albums credit the artist.
-pub(crate) fn album_count_line(count: u64) -> bae_types::count_label::CountLabel {
+pub fn album_count_line(count: u64) -> bae_types::count_label::CountLabel {
     bae_types::count_label::CountLabel { key: "core.library.album_count".to_string(), count }
+}
+
+/// The line under a composer's name: how many works the composer is credited
+/// on.
+pub fn work_count_line(count: u64) -> bae_types::count_label::CountLabel {
+    bae_types::count_label::CountLabel { key: "core.library.work_count".to_string(), count }
 }
 
 impl DbArtistSummary {
@@ -108,10 +114,7 @@ impl DbComposerSummary {
     /// The line under the composer's name in its list, its detail and
     /// search: how many works it is credited on.
     pub fn count_line(&self) -> bae_types::count_label::CountLabel {
-        bae_types::count_label::CountLabel {
-            key: "core.library.work_count".to_string(),
-            count: u64::try_from(self.work_count).expect("a work count is never negative"),
-        }
+        work_count_line(u64::try_from(self.work_count).expect("a work count is never negative"))
     }
 }
 
@@ -195,31 +198,6 @@ pub struct DbTrackRoleSummary {
     pub role: DbTrackPersonRole,
     pub track: bae_members::profiles::ListedTrack,
     pub artist: DbPerson,
-}
-
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
-pub enum ComposerSortField {
-    Name,
-    WorkCount,
-    LinkedReleaseCount,
-}
-
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
-pub struct ComposerSortCriterion {
-    pub field: ComposerSortField,
-    pub direction: SortDirection,
-}
-
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
-pub enum ArtistSortField {
-    Name,
-    AlbumCount,
-}
-
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
-pub struct ArtistSortCriterion {
-    pub field: ArtistSortField,
-    pub direction: SortDirection,
 }
 
 /// Raw per-release slim aggregate for summary views (storage rows, release

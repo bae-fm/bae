@@ -3,26 +3,19 @@
 
 use crate::*;
 
-/// The first 100 rows of the artist list under `sort`, as its window reads
-/// them.
-pub(crate) async fn listed_people(
-    db: &Store,
-    sort: &[ArtistSortCriterion],
-) -> Vec<DbArtistSummary> {
-    let sort = crate::artist::artist_sort(sort);
-    db.read(move |sql| crate::artist::artist_window_on(&sql, &sort, &ListWindow::top(100)))
+/// Each artist the artist list shows, with its count of albums, by name.
+pub(crate) async fn listed_people(db: &Store) -> Vec<(String, i64)> {
+    db.read_rows(crate::fragments::EveryArtistListingParams {})
         .await
         .unwrap()
-        .rows
         .into_iter()
-        .map(|(row, _key)| row)
+        .map(|row| (row.listed.person_id, row.listed.album_count))
         .collect()
 }
 
 /// How many artists the artist list holds.
 pub(crate) async fn person_count(db: &Store) -> u64 {
-    let length = db.read_row(crate::artist::ArtistListLengthParams {}).await.unwrap();
-    crate::list_count(length.entries).unwrap()
+    LibraryViews::new(db.clone()).listed_artist_count().await.unwrap()
 }
 
 /// A person's page as its views first read it: the head, the albums section

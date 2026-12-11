@@ -168,20 +168,6 @@ impl BridgeList {
 }
 
 impl BridgeList {
-    /// Converts the artist list's sort from the bridge type to core's type.
-    pub(crate) fn artist_sort(
-        sort: Vec<crate::types::BridgeArtistSortCriterion>,
-    ) -> Vec<bae_views::ArtistSortCriterion> {
-        sort.into_iter().map(crate::types::BridgeArtistSortCriterion::into_core).collect()
-    }
-
-    /// Converts the composer list's sort from the bridge type to core's type.
-    pub(crate) fn composer_sort(
-        sort: Vec<crate::types::BridgeComposerSortCriterion>,
-    ) -> Vec<bae_views::ComposerSortCriterion> {
-        sort.into_iter().map(crate::types::BridgeComposerSortCriterion::into_core).collect()
-    }
-
     /// Parses a search's text, an artist picker's or library search's, into
     /// a search query, or returns None when the text is blank.
     pub(crate) fn search_query(text: &str) -> Option<bae_views::LibrarySearchQuery> {
@@ -214,15 +200,8 @@ impl BridgeListRows {
                     .map(crate::types::BridgeAlbumAppearance::from_core)
                     .collect(),
             },
-            crate::lists::ListRows::Artists(rows) => BridgeListRows::Artists {
-                rows: rows.into_iter().map(crate::types::BridgeArtistSummary::from_core).collect(),
-            },
-            crate::lists::ListRows::Composers(rows) => BridgeListRows::Composers {
-                rows: rows
-                    .into_iter()
-                    .map(crate::types::BridgeComposerSummary::from_core)
-                    .collect(),
-            },
+            crate::lists::ListRows::Artists(rows) => BridgeListRows::Artists { rows },
+            crate::lists::ListRows::Composers(rows) => BridgeListRows::Composers { rows },
             crate::lists::ListRows::ComposerPage(rows) => BridgeListRows::ComposerPage {
                 rows: rows
                     .into_iter()

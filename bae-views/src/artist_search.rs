@@ -3,8 +3,8 @@
 //! of their own; the picker opens new queries for each new text.
 
 use super::*;
-use crate::list_sort::{key, key_values};
 use bae_records::records::files::PersonImageVersion;
+use bae_store::list_windows::{key, key_values};
 use bae_store::list_windows::{sql_bound, SortValue};
 use bae_store::{exactly_one, statement_optional};
 

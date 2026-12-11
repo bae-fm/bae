@@ -2,6 +2,7 @@
 //! statement for each term a sort can lead with.
 
 use super::*;
+use crate::types::BridgeSortDirection;
 use bae_store::test_fixtures::query_plan::PlanOf;
 
 /// Each window statement, the index leading with its first term, and that
@@ -15,32 +16,45 @@ const ARTIST_WINDOWS: [(PlanOf, &str, &str); 4] = [
 
 #[tokio::test]
 async fn every_artist_window_seeks_the_index_leading_with_its_first_term() {
-    crate::tests::assert_windows_seek_their_first_term(&ARTIST_WINDOWS).await;
+    bae_store::test_fixtures::list_checks::assert_windows_seek_their_first_term(
+        bae_app_base::SCHEMA,
+        &ARTIST_WINDOWS,
+    )
+    .await;
 }
 
 #[tokio::test]
 async fn every_artist_window_from_the_top_reads_the_index_leading_with_its_first_term() {
-    crate::tests::assert_tops_read_their_first_term(&[
-        (ArtistTopByName::SQL, "idx_artist_listing_name"),
-        (ArtistTopByNameDescending::SQL, "idx_artist_listing_name_back"),
-        (ArtistTopByAlbums::SQL, "idx_artist_listing_albums"),
-        (ArtistTopByAlbumsDescending::SQL, "idx_artist_listing_albums_back"),
-    ])
+    bae_store::test_fixtures::list_checks::assert_tops_read_their_first_term(
+        bae_app_base::SCHEMA,
+        &[
+            (ArtistTopByName::SQL, "idx_artist_listing_name"),
+            (ArtistTopByNameDescending::SQL, "idx_artist_listing_name_back"),
+            (ArtistTopByAlbums::SQL, "idx_artist_listing_albums"),
+            (ArtistTopByAlbumsDescending::SQL, "idx_artist_listing_albums_back"),
+        ],
+    )
     .await;
 }
 
 /// A window from the top holds the list's first rows under every sort.
 #[tokio::test]
 async fn every_artist_sorts_window_from_the_top_holds_its_first_rows() {
-    let (db, _tmp) = crate::tests::library().await;
+    let (db, _tmp) = crate::reads::tests::library().await;
     db.read(|sql| {
-        for sort in crate::tests::sorts_of(&[ArtistSortField::Name, ArtistSortField::AlbumCount]) {
+        for sort in bae_store::test_fixtures::list_checks::sorts_of(&[
+            BridgeArtistSortField::Name,
+            BridgeArtistSortField::AlbumCount,
+        ]) {
             let criteria: Vec<_> = sort
                 .iter()
-                .map(|&(field, direction)| ArtistSortCriterion { field, direction })
+                .map(|&(field, direction)| BridgeArtistSortCriterion {
+                    field,
+                    direction: BridgeSortDirection::from_core(direction),
+                })
                 .collect();
             let sort = artist_sort(&criteria);
-            crate::tests::assert_top_is_first_rows(
+            bae_store::test_fixtures::list_checks::assert_top_is_first_rows(
                 &format!("{criteria:?}"),
                 || artist_key_at_on(&sql, &sort, 0),
                 |window| artist_window_on(&sql, &sort, window),

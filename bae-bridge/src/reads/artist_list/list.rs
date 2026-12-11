@@ -31,19 +31,21 @@
 //! with a count.
 
 use super::*;
-use crate::list_sort::{key, key_values, ListSort, ListSortField};
-use bae_store::list_windows::{sql_bound, SortValue};
+use crate::reads::list_sort::{ListSort, ListSortField};
+use bae_store::list_windows::{key, key_values, sql_bound, SortValue};
 use bae_store::statement_optional;
 
-impl ListSortField for ArtistSortField {
+impl ListSortField for BridgeArtistSortField {
     const NAME: Self = Self::Name;
 
-    fn term(self, direction: SortDirection) -> &'static str {
+    fn term(self, direction: BridgeSortDirection) -> &'static str {
         match (self, direction) {
-            (ArtistSortField::Name, SortDirection::Ascending) => "name",
-            (ArtistSortField::Name, SortDirection::Descending) => "name_descending",
-            (ArtistSortField::AlbumCount, SortDirection::Ascending) => "albums",
-            (ArtistSortField::AlbumCount, SortDirection::Descending) => "albums_descending",
+            (BridgeArtistSortField::Name, BridgeSortDirection::Ascending) => "name",
+            (BridgeArtistSortField::Name, BridgeSortDirection::Descending) => "name_descending",
+            (BridgeArtistSortField::AlbumCount, BridgeSortDirection::Ascending) => "albums",
+            (BridgeArtistSortField::AlbumCount, BridgeSortDirection::Descending) => {
+                "albums_descending"
+            }
         }
     }
 }
@@ -74,8 +76,8 @@ coven::read!(
            listing.name_sort_key AS order_name,
            listing.person_id AS order_id,
            shown.*
-    FROM artist_listing AS listing
-    JOIN @crate::artist::ListedArtist AS shown ON shown.listed_id = listing.person_id
+    FROM @bae_views::fragments::ArtistListing AS listing
+    JOIN @crate::reads::artist_list::ArtistRow AS shown ON shown.listed_id = listing.person_id
     WHERE (listing.name_sort_key,
            CASE :field_2 WHEN 'name' THEN listing.name_sort_key WHEN 'albums' THEN listing.album_count WHEN 'albums_descending' THEN -listing.album_count ELSE 0 END,
            CASE :field_2 WHEN 'name_descending' THEN hex(listing.name_sort_key) ELSE '' END COLLATE descending,
@@ -110,8 +112,8 @@ coven::read!(
            listing.name_sort_key AS order_name,
            listing.person_id AS order_id,
            shown.*
-    FROM artist_listing AS listing
-    JOIN @crate::artist::ListedArtist AS shown ON shown.listed_id = listing.person_id
+    FROM @bae_views::fragments::ArtistListing AS listing
+    JOIN @crate::reads::artist_list::ArtistRow AS shown ON shown.listed_id = listing.person_id
     ORDER BY listing.name_sort_key,
              CASE :field_2 WHEN 'name' THEN listing.name_sort_key WHEN 'albums' THEN listing.album_count WHEN 'albums_descending' THEN -listing.album_count ELSE 0 END,
              CASE :field_2 WHEN 'name_descending' THEN hex(listing.name_sort_key) ELSE '' END COLLATE descending,
@@ -144,8 +146,8 @@ coven::read!(
            listing.name_sort_key AS order_name,
            listing.person_id AS order_id,
            shown.*
-    FROM artist_listing AS listing
-    JOIN @crate::artist::ListedArtist AS shown ON shown.listed_id = listing.person_id
+    FROM @bae_views::fragments::ArtistListing AS listing
+    JOIN @crate::reads::artist_list::ArtistRow AS shown ON shown.listed_id = listing.person_id
     WHERE (listing.sort_name_back,
            CASE :field_2 WHEN 'name' THEN listing.name_sort_key WHEN 'albums' THEN listing.album_count WHEN 'albums_descending' THEN -listing.album_count ELSE 0 END,
            CASE :field_2 WHEN 'name_descending' THEN hex(listing.name_sort_key) ELSE '' END COLLATE descending,
@@ -180,8 +182,8 @@ coven::read!(
            listing.name_sort_key AS order_name,
            listing.person_id AS order_id,
            shown.*
-    FROM artist_listing AS listing
-    JOIN @crate::artist::ListedArtist AS shown ON shown.listed_id = listing.person_id
+    FROM @bae_views::fragments::ArtistListing AS listing
+    JOIN @crate::reads::artist_list::ArtistRow AS shown ON shown.listed_id = listing.person_id
     ORDER BY listing.sort_name_back,
              CASE :field_2 WHEN 'name' THEN listing.name_sort_key WHEN 'albums' THEN listing.album_count WHEN 'albums_descending' THEN -listing.album_count ELSE 0 END,
              CASE :field_2 WHEN 'name_descending' THEN hex(listing.name_sort_key) ELSE '' END COLLATE descending,
@@ -214,8 +216,8 @@ coven::read!(
            listing.name_sort_key AS order_name,
            listing.person_id AS order_id,
            shown.*
-    FROM artist_listing AS listing
-    JOIN @crate::artist::ListedArtist AS shown ON shown.listed_id = listing.person_id
+    FROM @bae_views::fragments::ArtistListing AS listing
+    JOIN @crate::reads::artist_list::ArtistRow AS shown ON shown.listed_id = listing.person_id
     WHERE (listing.album_count,
            CASE :field_2 WHEN 'name' THEN listing.name_sort_key WHEN 'albums' THEN listing.album_count WHEN 'albums_descending' THEN -listing.album_count ELSE 0 END,
            CASE :field_2 WHEN 'name_descending' THEN hex(listing.name_sort_key) ELSE '' END COLLATE descending,
@@ -250,8 +252,8 @@ coven::read!(
            listing.name_sort_key AS order_name,
            listing.person_id AS order_id,
            shown.*
-    FROM artist_listing AS listing
-    JOIN @crate::artist::ListedArtist AS shown ON shown.listed_id = listing.person_id
+    FROM @bae_views::fragments::ArtistListing AS listing
+    JOIN @crate::reads::artist_list::ArtistRow AS shown ON shown.listed_id = listing.person_id
     ORDER BY listing.album_count,
              CASE :field_2 WHEN 'name' THEN listing.name_sort_key WHEN 'albums' THEN listing.album_count WHEN 'albums_descending' THEN -listing.album_count ELSE 0 END,
              CASE :field_2 WHEN 'name_descending' THEN hex(listing.name_sort_key) ELSE '' END COLLATE descending,
@@ -284,8 +286,8 @@ coven::read!(
            listing.name_sort_key AS order_name,
            listing.person_id AS order_id,
            shown.*
-    FROM artist_listing AS listing
-    JOIN @crate::artist::ListedArtist AS shown ON shown.listed_id = listing.person_id
+    FROM @bae_views::fragments::ArtistListing AS listing
+    JOIN @crate::reads::artist_list::ArtistRow AS shown ON shown.listed_id = listing.person_id
     WHERE (listing.sort_albums_back,
            CASE :field_2 WHEN 'name' THEN listing.name_sort_key WHEN 'albums' THEN listing.album_count WHEN 'albums_descending' THEN -listing.album_count ELSE 0 END,
            CASE :field_2 WHEN 'name_descending' THEN hex(listing.name_sort_key) ELSE '' END COLLATE descending,
@@ -320,8 +322,8 @@ coven::read!(
            listing.name_sort_key AS order_name,
            listing.person_id AS order_id,
            shown.*
-    FROM artist_listing AS listing
-    JOIN @crate::artist::ListedArtist AS shown ON shown.listed_id = listing.person_id
+    FROM @bae_views::fragments::ArtistListing AS listing
+    JOIN @crate::reads::artist_list::ArtistRow AS shown ON shown.listed_id = listing.person_id
     ORDER BY listing.sort_albums_back,
              CASE :field_2 WHEN 'name' THEN listing.name_sort_key WHEN 'albums' THEN listing.album_count WHEN 'albums_descending' THEN -listing.album_count ELSE 0 END,
              CASE :field_2 WHEN 'name_descending' THEN hex(listing.name_sort_key) ELSE '' END COLLATE descending,
@@ -343,7 +345,7 @@ coven::read!(
     ) { entries: i64 },
     r#"
     SELECT COUNT(*) AS entries
-    FROM artist_listing AS listing
+    FROM @bae_views::fragments::ArtistListing AS listing
     WHERE (listing.name_sort_key,
            CASE :field_2 WHEN 'name' THEN listing.name_sort_key WHEN 'albums' THEN listing.album_count WHEN 'albums_descending' THEN -listing.album_count ELSE 0 END,
            CASE :field_2 WHEN 'name_descending' THEN hex(listing.name_sort_key) ELSE '' END COLLATE descending,
@@ -364,7 +366,7 @@ coven::read!(
     ) { entries: i64 },
     r#"
     SELECT COUNT(*) AS entries
-    FROM artist_listing AS listing
+    FROM @bae_views::fragments::ArtistListing AS listing
     WHERE (listing.sort_name_back,
            CASE :field_2 WHEN 'name' THEN listing.name_sort_key WHEN 'albums' THEN listing.album_count WHEN 'albums_descending' THEN -listing.album_count ELSE 0 END,
            CASE :field_2 WHEN 'name_descending' THEN hex(listing.name_sort_key) ELSE '' END COLLATE descending,
@@ -385,7 +387,7 @@ coven::read!(
     ) { entries: i64 },
     r#"
     SELECT COUNT(*) AS entries
-    FROM artist_listing AS listing
+    FROM @bae_views::fragments::ArtistListing AS listing
     WHERE (listing.album_count,
            CASE :field_2 WHEN 'name' THEN listing.name_sort_key WHEN 'albums' THEN listing.album_count WHEN 'albums_descending' THEN -listing.album_count ELSE 0 END,
            CASE :field_2 WHEN 'name_descending' THEN hex(listing.name_sort_key) ELSE '' END COLLATE descending,
@@ -406,7 +408,7 @@ coven::read!(
     ) { entries: i64 },
     r#"
     SELECT COUNT(*) AS entries
-    FROM artist_listing AS listing
+    FROM @bae_views::fragments::ArtistListing AS listing
     WHERE (listing.sort_albums_back,
            CASE :field_2 WHEN 'name' THEN listing.name_sort_key WHEN 'albums' THEN listing.album_count WHEN 'albums_descending' THEN -listing.album_count ELSE 0 END,
            CASE :field_2 WHEN 'name_descending' THEN hex(listing.name_sort_key) ELSE '' END COLLATE descending,
@@ -436,13 +438,13 @@ coven::read!(
            CASE :field_2 WHEN 'name_descending' THEN hex(listing.name_sort_key) ELSE '' END AS order_3,
            listing.name_sort_key AS order_name,
            listing.person_id AS order_id
-    FROM artist_listing AS listing
+    FROM @bae_views::fragments::ArtistListing AS listing
     ORDER BY listing.name_sort_key,
              CASE :field_2 WHEN 'name' THEN listing.name_sort_key WHEN 'albums' THEN listing.album_count WHEN 'albums_descending' THEN -listing.album_count ELSE 0 END,
              CASE :field_2 WHEN 'name_descending' THEN hex(listing.name_sort_key) ELSE '' END COLLATE descending,
              listing.name_sort_key,
              listing.person_id
-    LIMIT 1 OFFSET min(:index, (SELECT COUNT(*) FROM artist_listing AS counted) - 1)
+    LIMIT 1 OFFSET min(:index, (SELECT COUNT(*) FROM @bae_views::fragments::ArtistListing AS counted) - 1)
 "#
 );
 
@@ -463,13 +465,13 @@ coven::read!(
            CASE :field_2 WHEN 'name_descending' THEN hex(listing.name_sort_key) ELSE '' END AS order_3,
            listing.name_sort_key AS order_name,
            listing.person_id AS order_id
-    FROM artist_listing AS listing
+    FROM @bae_views::fragments::ArtistListing AS listing
     ORDER BY listing.sort_name_back,
              CASE :field_2 WHEN 'name' THEN listing.name_sort_key WHEN 'albums' THEN listing.album_count WHEN 'albums_descending' THEN -listing.album_count ELSE 0 END,
              CASE :field_2 WHEN 'name_descending' THEN hex(listing.name_sort_key) ELSE '' END COLLATE descending,
              listing.name_sort_key,
              listing.person_id
-    LIMIT 1 OFFSET min(:index, (SELECT COUNT(*) FROM artist_listing AS counted) - 1)
+    LIMIT 1 OFFSET min(:index, (SELECT COUNT(*) FROM @bae_views::fragments::ArtistListing AS counted) - 1)
 "#
 );
 
@@ -490,13 +492,13 @@ coven::read!(
            CASE :field_2 WHEN 'name_descending' THEN hex(listing.name_sort_key) ELSE '' END AS order_3,
            listing.name_sort_key AS order_name,
            listing.person_id AS order_id
-    FROM artist_listing AS listing
+    FROM @bae_views::fragments::ArtistListing AS listing
     ORDER BY listing.album_count,
              CASE :field_2 WHEN 'name' THEN listing.name_sort_key WHEN 'albums' THEN listing.album_count WHEN 'albums_descending' THEN -listing.album_count ELSE 0 END,
              CASE :field_2 WHEN 'name_descending' THEN hex(listing.name_sort_key) ELSE '' END COLLATE descending,
              listing.name_sort_key,
              listing.person_id
-    LIMIT 1 OFFSET min(:index, (SELECT COUNT(*) FROM artist_listing AS counted) - 1)
+    LIMIT 1 OFFSET min(:index, (SELECT COUNT(*) FROM @bae_views::fragments::ArtistListing AS counted) - 1)
 "#
 );
 
@@ -517,13 +519,13 @@ coven::read!(
            CASE :field_2 WHEN 'name_descending' THEN hex(listing.name_sort_key) ELSE '' END AS order_3,
            listing.name_sort_key AS order_name,
            listing.person_id AS order_id
-    FROM artist_listing AS listing
+    FROM @bae_views::fragments::ArtistListing AS listing
     ORDER BY listing.sort_albums_back,
              CASE :field_2 WHEN 'name' THEN listing.name_sort_key WHEN 'albums' THEN listing.album_count WHEN 'albums_descending' THEN -listing.album_count ELSE 0 END,
              CASE :field_2 WHEN 'name_descending' THEN hex(listing.name_sort_key) ELSE '' END COLLATE descending,
              listing.name_sort_key,
              listing.person_id
-    LIMIT 1 OFFSET min(:index, (SELECT COUNT(*) FROM artist_listing AS counted) - 1)
+    LIMIT 1 OFFSET min(:index, (SELECT COUNT(*) FROM @bae_views::fragments::ArtistListing AS counted) - 1)
 "#
 );
 
@@ -532,7 +534,7 @@ coven::read!(
     ArtistListLength { entries: i64 },
     r#"
     SELECT COUNT(*) AS entries
-    FROM artist_listing AS listing
+    FROM @bae_views::fragments::ArtistListing AS listing
 "#
 );
 
@@ -540,20 +542,20 @@ coven::read!(
 #[cfg(test)]
 pub(crate) fn artist_window_on(
     sql: &ReadContext<'_>,
-    sort: &ListSort<ArtistSortField, 2>,
+    sort: &ListSort<BridgeArtistSortField, 2>,
     window: &ListWindow,
-) -> Result<WindowRead<DbArtistSummary>, DbError> {
+) -> Result<WindowRead<BridgeArtistSummary>, DbError> {
     artist_window_of(window, sql.reads(&artist_window_read(sort, window)?)?)
 }
 
 /// The artist list's `window` from the rows its read returned.
 pub(crate) fn artist_window_of(
     window: &ListWindow,
-    rows: Vec<bae_store::list_windows::Keyed<crate::artist::ListedArtist>>,
-) -> Result<WindowRead<DbArtistSummary>, DbError> {
+    rows: Vec<bae_store::list_windows::Keyed<crate::reads::artist_list::ArtistRow>>,
+) -> Result<WindowRead<BridgeArtistSummary>, DbError> {
     let rows = rows
         .into_iter()
-        .map(|(shown, key)| Ok((shown.into_summary()?, key)))
+        .map(|(shown, key)| Ok((shown.record()?, key)))
         .collect::<Result<_, DbError>>()?;
     Ok(WindowRead { window: window.clone(), rows })
 }
@@ -562,9 +564,12 @@ pub(crate) fn artist_window_of(
 /// key. A window from the top reads from the order's first row, and one from
 /// a key from the key's row.
 pub(crate) fn artist_window_read(
-    sort: &ListSort<ArtistSortField, 2>,
+    sort: &ListSort<BridgeArtistSortField, 2>,
     window: &ListWindow,
-) -> Result<coven::ReadAs<bae_store::list_windows::Keyed<crate::artist::ListedArtist>>, DbError> {
+) -> Result<
+    coven::ReadAs<bae_store::list_windows::Keyed<crate::reads::artist_list::ArtistRow>>,
+    DbError,
+> {
     let limit = sql_bound(window.limit);
     let field_2 = sort.later(1);
     macro_rules! rows {
@@ -578,16 +583,16 @@ pub(crate) fn artist_window_read(
     }
     let Some(from) = &window.from else {
         return Ok(match sort.first() {
-            (ArtistSortField::Name, SortDirection::Ascending) => {
+            (BridgeArtistSortField::Name, BridgeSortDirection::Ascending) => {
                 rows!(ArtistTopByNameParams { field_2, limit })
             }
-            (ArtistSortField::Name, SortDirection::Descending) => {
+            (BridgeArtistSortField::Name, BridgeSortDirection::Descending) => {
                 rows!(ArtistTopByNameDescendingParams { field_2, limit })
             }
-            (ArtistSortField::AlbumCount, SortDirection::Ascending) => {
+            (BridgeArtistSortField::AlbumCount, BridgeSortDirection::Ascending) => {
                 rows!(ArtistTopByAlbumsParams { field_2, limit })
             }
-            (ArtistSortField::AlbumCount, SortDirection::Descending) => {
+            (BridgeArtistSortField::AlbumCount, BridgeSortDirection::Descending) => {
                 rows!(ArtistTopByAlbumsDescendingParams { field_2, limit })
             }
         });
@@ -599,14 +604,16 @@ pub(crate) fn artist_window_read(
         };
     }
     Ok(match sort.first() {
-        (ArtistSortField::Name, SortDirection::Ascending) => from_key!(ArtistWindowByNameParams),
-        (ArtistSortField::Name, SortDirection::Descending) => {
+        (BridgeArtistSortField::Name, BridgeSortDirection::Ascending) => {
+            from_key!(ArtistWindowByNameParams)
+        }
+        (BridgeArtistSortField::Name, BridgeSortDirection::Descending) => {
             from_key!(ArtistWindowByNameDescendingParams)
         }
-        (ArtistSortField::AlbumCount, SortDirection::Ascending) => {
+        (BridgeArtistSortField::AlbumCount, BridgeSortDirection::Ascending) => {
             from_key!(ArtistWindowByAlbumsParams)
         }
-        (ArtistSortField::AlbumCount, SortDirection::Descending) => {
+        (BridgeArtistSortField::AlbumCount, BridgeSortDirection::Descending) => {
             from_key!(ArtistWindowByAlbumsDescendingParams)
         }
     })
@@ -616,17 +623,17 @@ pub(crate) fn artist_window_read(
 #[cfg(test)]
 pub(crate) fn artists_before_on(
     sql: &ReadContext<'_>,
-    sort: &ListSort<ArtistSortField, 2>,
+    sort: &ListSort<BridgeArtistSortField, 2>,
     at: &OrderKey,
 ) -> Result<u64, DbError> {
-    list_count(bae_store::exactly_one::<coven::ReadAs<i64>, _>(
+    crate::reads::count_of(bae_store::exactly_one::<coven::ReadAs<i64>, _>(
         sql.reads(&artists_before_read(sort, at)?)?,
     )?)
 }
 
 /// The read of how many artists come before the row at `at` under `sort`.
 pub(crate) fn artists_before_read(
-    sort: &ListSort<ArtistSortField, 2>,
+    sort: &ListSort<BridgeArtistSortField, 2>,
     at: &OrderKey,
 ) -> Result<coven::ReadAs<i64>, DbError> {
     let ([key_1, key_2, key_3], key_name, key_id) = key_values(at)?;
@@ -638,14 +645,16 @@ pub(crate) fn artists_before_read(
         }};
     }
     Ok(match sort.first() {
-        (ArtistSortField::Name, SortDirection::Ascending) => entries!(ArtistBeforeByNameParams),
-        (ArtistSortField::Name, SortDirection::Descending) => {
+        (BridgeArtistSortField::Name, BridgeSortDirection::Ascending) => {
+            entries!(ArtistBeforeByNameParams)
+        }
+        (BridgeArtistSortField::Name, BridgeSortDirection::Descending) => {
             entries!(ArtistBeforeByNameDescendingParams)
         }
-        (ArtistSortField::AlbumCount, SortDirection::Ascending) => {
+        (BridgeArtistSortField::AlbumCount, BridgeSortDirection::Ascending) => {
             entries!(ArtistBeforeByAlbumsParams)
         }
-        (ArtistSortField::AlbumCount, SortDirection::Descending) => {
+        (BridgeArtistSortField::AlbumCount, BridgeSortDirection::Descending) => {
             entries!(ArtistBeforeByAlbumsDescendingParams)
         }
     })
@@ -654,7 +663,7 @@ pub(crate) fn artists_before_read(
 /// The key of the artist at `position` under `sort`, or of the last one.
 pub(crate) fn artist_key_at_on(
     sql: &ReadContext<'_>,
-    sort: &ListSort<ArtistSortField, 2>,
+    sort: &ListSort<BridgeArtistSortField, 2>,
     position: u64,
 ) -> Result<Option<OrderKey>, DbError> {
     let index = sql_bound(position);
@@ -667,21 +676,25 @@ pub(crate) fn artist_key_at_on(
         }};
     }
     Ok(match sort.first() {
-        (ArtistSortField::Name, SortDirection::Ascending) => key_at!(ArtistKeyAtByNameParams),
-        (ArtistSortField::Name, SortDirection::Descending) => {
+        (BridgeArtistSortField::Name, BridgeSortDirection::Ascending) => {
+            key_at!(ArtistKeyAtByNameParams)
+        }
+        (BridgeArtistSortField::Name, BridgeSortDirection::Descending) => {
             key_at!(ArtistKeyAtByNameDescendingParams)
         }
-        (ArtistSortField::AlbumCount, SortDirection::Ascending) => {
+        (BridgeArtistSortField::AlbumCount, BridgeSortDirection::Ascending) => {
             key_at!(ArtistKeyAtByAlbumsParams)
         }
-        (ArtistSortField::AlbumCount, SortDirection::Descending) => {
+        (BridgeArtistSortField::AlbumCount, BridgeSortDirection::Descending) => {
             key_at!(ArtistKeyAtByAlbumsDescendingParams)
         }
     })
 }
 
 /// The artist list's sort as its statements bind it.
-pub(crate) fn artist_sort(sort: &[ArtistSortCriterion]) -> ListSort<ArtistSortField, 2> {
+pub(crate) fn artist_sort(
+    sort: &[BridgeArtistSortCriterion],
+) -> ListSort<BridgeArtistSortField, 2> {
     ListSort::of(sort.iter().map(|criterion| (criterion.field, criterion.direction)))
 }
 

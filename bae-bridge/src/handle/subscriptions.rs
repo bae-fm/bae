@@ -23,10 +23,8 @@ impl AppHandle {
             BridgeList::AlbumGrid { sort, group_by_artist } => {
                 services.album_list(BridgeList::album_sort(sort), group_by_artist)
             }
-            BridgeList::Artists { sort } => services.artist_list(BridgeList::artist_sort(sort)),
-            BridgeList::Composers { sort } => {
-                services.composer_list(BridgeList::composer_sort(sort))
-            }
+            BridgeList::Artists { sort } => services.artist_list(sort),
+            BridgeList::Composers { sort } => services.composer_list(sort),
             BridgeList::ComposerPage { person_id } => services.composer_page_list(person_id),
             BridgeList::PersonSection { person_id, section } => {
                 services.person_section_list(person_id, section.into_core()?)
@@ -69,9 +67,7 @@ impl AppHandle {
             BridgePagedList::AlbumGrid { sort } => {
                 services.subscribe_album_page(&BridgeList::album_sort(sort), page)
             }
-            BridgePagedList::Composers { sort } => {
-                services.subscribe_composer_page(&BridgeList::composer_sort(sort), page)
-            }
+            BridgePagedList::Composers { sort } => services.subscribe_composer_page(&sort, page),
             BridgePagedList::ComposerPage { person_id } => {
                 services.subscribe_composer_page_rows(&person_id, page)
             }
