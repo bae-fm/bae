@@ -111,3 +111,7 @@ pub(crate) fn subscribe_output_queue(
         .subscribe(StorageOutputQueueParams {})
         .process(|rows| Ok(StorageOutputQueueRow::records(rows)?))
 }
+
+#[cfg(test)]
+#[path = "storage_queues_tests.rs"]
+mod tests;
