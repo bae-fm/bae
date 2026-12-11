@@ -60,6 +60,19 @@ CREATE TABLE IF NOT EXISTS preferences (
     subsonic_network           TEXT NOT NULL
         CHECK (subsonic_network IN ('this_machine', 'interface', 'every')),
     subsonic_network_interface TEXT,
+    -- Why each save name pattern can't make a name, kept with the pattern's
+    -- pieces by the write that stores them; NULL when it can. A forbidden
+    -- character is the one character that the pattern's typed text holds.
+    filename_pattern_error     TEXT
+        CHECK (filename_pattern_error IN ('empty', 'starts_with_dot', 'forbidden_character')),
+    filename_pattern_character TEXT CHECK (length(filename_pattern_character) = 1),
+    folder_pattern_error       TEXT
+        CHECK (folder_pattern_error IN ('empty', 'starts_with_dot', 'forbidden_character')),
+    folder_pattern_character   TEXT CHECK (length(folder_pattern_character) = 1),
+    CHECK ((filename_pattern_error IS 'forbidden_character')
+           = (filename_pattern_character IS NOT NULL)),
+    CHECK ((folder_pattern_error IS 'forbidden_character')
+           = (folder_pattern_character IS NOT NULL)),
     CHECK ((subsonic_network = 'interface') = (subsonic_network_interface IS NOT NULL)),
     CHECK (subsonic_network_interface IS NULL OR subsonic_network_interface <> '')
 ) STRICT;

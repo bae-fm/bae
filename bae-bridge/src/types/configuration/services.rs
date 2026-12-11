@@ -1,120 +1,5 @@
 use super::super::*;
 
-#[derive(Debug, Clone, uniffi::Record)]
-pub struct BridgeConfig {
-    pub library_id: String,
-    pub library_path: String,
-    pub pause_between_sides: bool,
-    /// How playback evens out loudness on this device: off, per track or per
-    /// album. Per device, a column of this device's `preferences` row; the
-    /// Playback settings read it and never store a copy.
-    pub loudness: BridgeLoudness,
-    /// Whether a side or disc pause ends on its own after a countdown, and how
-    /// long. Settings show it only while `pause_between_sides` is on.
-    pub side_pause_countdown: BridgeSidePauseCountdown,
-    /// How many file uploads run at once. Device-local; 1 up to
-    /// `max_concurrent_transfers`. Desktop exposes a control for it, mobile
-    /// does not (mobile makes no uploads).
-    pub max_concurrent_uploads: u32,
-    /// How many file downloads a pin fetches at once. Device-local; 1 up to
-    /// `max_concurrent_transfers`.
-    pub max_concurrent_downloads: u32,
-    /// The most uploads, and the most downloads, that can be set to run at
-    /// once: the concurrency pickers offer 1 up to this.
-    pub max_concurrent_transfers: u32,
-    /// Whether a candidate found while this is on is identified on its own.
-    /// Changing it affects no candidate already found or queued.
-    pub identify_automatically: bool,
-    /// Whether what an identification run settles on as needing nothing from
-    /// anyone is imported straight away, going where `import_destination` says —
-    /// whether the run started on its own or a person asked for it. Independent
-    /// of `identify_automatically`.
-    pub import_when_identified: bool,
-    /// Where an import goes, which core reads as each import starts.
-    pub import_destination: BridgeImportDestination,
-    /// Which catalogs Find online asks, one entry per catalog in core's
-    /// order — what the switches on the Find online header and in Settings
-    /// render, those being two views of one setting. Core folds the person's
-    /// choice and the catalog's credentials into a single answer, so no surface
-    /// re-derives "on and reachable" from a flag plus `discogs_usable`.
-    pub lookup_catalogs: Vec<BridgeLookupCatalogSetting>,
-    /// Whether any catalog is asked. With none, Find online has nothing to
-    /// search and says so.
-    pub has_source_to_search: bool,
-    /// Whether the seek bar's leading label counts down the time remaining
-    /// instead of showing the time elapsed. A per-device preference, a column
-    /// of this device's `preferences` row; the seek bar reads it and never
-    /// stores a copy.
-    pub show_remaining_time: bool,
-    /// Whether the library page spans the window's full width instead of
-    /// centering its content in a width-capped column. A per-device
-    /// preference, a column of this device's `preferences` row; the library
-    /// page reads it and never stores a copy.
-    pub library_full_width: bool,
-    /// How much the Mac's album page shows of a release under its artist and
-    /// year: the Detail setting. A per-device preference, a column of this
-    /// device's `preferences` row; the album page reads it and never stores a
-    /// copy.
-    pub album_head_detail: BridgeAlbumHeadDetail,
-    /// Whether Unpin asks before removing a release's files from this
-    /// device. Per device; Settings turns it back on after the dialog's
-    /// "Don't show this again" turned it off.
-    pub ask_before_unpinning: bool,
-    /// The cover and loudness settings every save format shares.
-    pub save_extras: BridgeSaveExtras,
-    /// Whether casting to a network receiver is available. Off unless the user
-    /// turns it on; while off, core runs no discovery and refuses to start a
-    /// session, and the UI hides its Cast control.
-    pub cast_enabled: bool,
-    /// What a track a Cast or UPnP device can't be served as stored is
-    /// converted to. A UPnP device gets MP3 whatever this says; the setting's
-    /// help says so.
-    pub cast_transcode_format: BridgeCastTranscodeFormat,
-    pub mcp: BridgeMcpConfig,
-    pub subsonic: BridgeSubsonicConfig,
-    pub discogs_token_status: BridgeDiscogsTokenStatus,
-    /// Whether Discogs can be used as a metadata source (a stored key that
-    /// isn't rejected). Core decides the policy via `DiscogsTokenStatus::
-    /// is_usable`; the UI reads this flag rather than re-deriving it from the
-    /// status.
-    pub discogs_usable: bool,
-}
-
-/// How this device saves, as the Saving settings and the save panel show it.
-/// One live read of its own, apart from [`BridgeConfig`].
-#[derive(Debug, Clone, uniffi::Record)]
-pub struct BridgeSaving {
-    /// Configured export presets offered by release and track export.
-    pub save_presets: Vec<BridgeSavePreset>,
-    /// The one file name pattern every save names its files by, whatever the
-    /// format, as typed.
-    pub filename_pieces: Vec<BridgeSaveFilenamePiece>,
-    /// Why the file name pattern can't make a name, when it can't; saves are
-    /// refused until it is fixed.
-    pub filename_pattern_error: Option<BridgeNamePatternError>,
-    /// The folder name pattern a release save names its folder by, as typed.
-    pub folder_pieces: Vec<BridgeSaveFolderPiece>,
-    /// Why the folder name pattern can't make a name, when it can't.
-    pub folder_pattern_error: Option<BridgeNamePatternError>,
-    /// The preset that the last track or release save used, which the next
-    /// save starts with.
-    pub last_save_preset: BridgeSavePreset,
-}
-
-/// The storage the library records, as the Storage and Sync settings and the
-/// invitations show it. One live read of its own, apart from
-/// [`BridgeConfig`].
-#[derive(Debug, Clone, uniffi::Record)]
-pub struct BridgeRecordedStorage {
-    /// Where the library is stored, with its account and folder labels, as
-    /// coven records it. None while no storage is set up.
-    pub location: Option<BridgeStorageLocation>,
-    /// This person's access as the library records it: their provider
-    /// account, or the id of their S3 key, which another of their devices
-    /// may have replaced. The Sync page of an S3 library shows the key's id.
-    pub access: Option<BridgeMemberAccess>,
-}
-
 /// How long a side or disc pause waits before the next side starts on its
 /// own — exactly the choices Settings offer. `Off` waits for Play.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, uniffi::Enum)]
@@ -242,12 +127,6 @@ impl From<coven::StoreKeyState> for BridgeStoreKeyState {
     }
 }
 
-#[derive(Debug, Clone, uniffi::Record)]
-pub struct BridgeMcpConfig {
-    pub enabled: bool,
-    pub port: u16,
-}
-
 /// What the app shows for an embedded server: off, reachable at a URL, or
 /// stopped with the reason it failed.
 #[derive(Debug, Clone, uniffi::Enum)]
@@ -284,19 +163,6 @@ mirror_enum! {
     from_core: pub(crate) fn,
     into_core: pub(crate) fn,
     variants: { ThisMachine, Interface(interface), Every },
-}
-
-/// The Subsonic server settings as the person set them, whether or not the
-/// server can run on them. The password is keyring-only and is set through
-/// `set_subsonic_password`, so it is not here.
-#[derive(Debug, Clone, PartialEq, Eq, uniffi::Record)]
-pub struct BridgeSubsonicConfig {
-    pub enabled: bool,
-    /// The port as typed; a number outside 1 to 65535 is kept, and the server
-    /// reports it can't run on it.
-    pub port: u32,
-    pub username: String,
-    pub network: BridgeSubsonicNetwork,
 }
 
 /// What the Subsonic server is doing.

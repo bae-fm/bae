@@ -1,0 +1,225 @@
+//! This device's preferences for the library, as the settings screens and the
+//! controls that follow a preference show them.
+
+use crate::types::{
+    BridgeDiscogsTokenStatus, BridgeLookupCatalogSetting, BridgeSidePauseCountdown,
+    BridgeSubsonicNetwork,
+};
+use bae_preferences::{DiscogsTokenStatus, DiscogsValidation, LookupCatalogPreferences};
+use bae_store::{DbError, Store};
+
+// The cover and loudness settings every save format shares.
+coven::fragment!(
+    ShownSaveExtras { embed_cover: bool, cover_file: bool, loudness_tags: bool }
+    record BridgeSaveExtras { embed_cover, cover_file, loudness_tags },
+    r#"
+    SELECT stored.save_embed_cover AS embed_cover, stored.save_cover_file AS cover_file,
+        stored.save_loudness_tags AS loudness_tags
+    FROM @bae_preferences::fragments::StoredPreferences AS stored
+"#
+);
+
+// The MCP server's switch and port; its token is in the keyring.
+coven::fragment!(
+    ShownMcpConfig { enabled: bool, port: u16 }
+    record BridgeMcpConfig { enabled, port },
+    r#"
+    SELECT stored.mcp_enabled AS enabled, stored.mcp_port AS port
+    FROM @bae_preferences::fragments::StoredPreferences AS stored
+"#
+);
+
+// The Subsonic server as the person set it; its password is in the keyring.
+coven::fragment!(
+    ShownSubsonicConfig { enabled: bool, port: u32 }
+    record BridgeSubsonicConfig {
+        enabled,
+        port,
+        username,
+        network: crate::types::BridgeSubsonicNetwork =
+            crate::reads::preferences::subsonic_network(network_kind, network_interface)?,
+    },
+    r#"
+    SELECT stored.subsonic_enabled AS enabled, stored.subsonic_port AS port,
+        stored.subsonic_username AS username, stored.subsonic_network AS network_kind,
+        stored.subsonic_network_interface AS network_interface
+    FROM @bae_preferences::fragments::StoredPreferences AS stored
+"#
+);
+
+// The preferences, beside the library they belong to, bae's directory for it
+// and the most transfers the settings can set, which the caller knows.
+coven::read!(
+    PreferencesShown(library: String, directory: String, transfers: u32) {
+        library_id: String,
+        library_path: String,
+        max_concurrent_transfers: u32,
+        pause_between_sides: bool,
+        replay_gain_mode: bae_preferences::ReplayGainMode,
+        side_pause_countdown_seconds: Option<bae_preferences::SidePauseCountdown>,
+        max_concurrent_uploads: u32,
+        max_concurrent_downloads: u32,
+        identify_automatically: bool,
+        import_when_identified: bool,
+        import_destination: bae_preferences::ImportDestination,
+        ask_musicbrainz: bool,
+        ask_discogs: bool,
+        discogs_key: Option<bae_preferences::DiscogsValidation>,
+        show_remaining_time: bool,
+        library_full_width: bool,
+        album_head_detail: bae_preferences::AlbumHeadDetail,
+        ask_before_unpinning: bool,
+        cast_enabled: bool,
+        cast_transcode_format: bae_preferences::CastTranscodeFormat,
+    }
+    record Option<BridgeConfig> {
+        library_id,
+        library_path,
+        pause_between_sides,
+        loudness: crate::types::BridgeLoudness =
+            crate::types::BridgeLoudness::from_core(replay_gain_mode),
+        side_pause_countdown: crate::types::BridgeSidePauseCountdown =
+            crate::reads::preferences::side_pause_countdown(side_pause_countdown_seconds),
+        max_concurrent_uploads,
+        max_concurrent_downloads,
+        max_concurrent_transfers,
+        identify_automatically,
+        import_when_identified,
+        import_destination: crate::types::BridgeImportDestination =
+            crate::types::BridgeImportDestination::from_core(import_destination),
+        lookup_catalogs: Vec<crate::types::BridgeLookupCatalogSetting> =
+            crate::reads::preferences::lookup_catalogs(ask_musicbrainz, ask_discogs, discogs_key),
+        has_source_to_search: bool =
+            crate::reads::preferences::has_source_to_search(
+                ask_musicbrainz, ask_discogs, discogs_key
+            ),
+        show_remaining_time,
+        library_full_width,
+        album_head_detail: crate::types::BridgeAlbumHeadDetail =
+            crate::types::BridgeAlbumHeadDetail::from_core(album_head_detail),
+        ask_before_unpinning,
+        save_extras,
+        cast_enabled,
+        cast_transcode_format: crate::types::BridgeCastTranscodeFormat =
+            crate::types::BridgeCastTranscodeFormat::from_core(cast_transcode_format),
+        mcp,
+        subsonic,
+        discogs_token_status: crate::types::BridgeDiscogsTokenStatus =
+            crate::reads::preferences::discogs_token_status(discogs_key),
+        discogs_usable: bool = crate::reads::preferences::discogs_usable(discogs_key),
+    },
+    r#"
+    SELECT :library AS library_id, :directory AS library_path,
+        :transfers AS max_concurrent_transfers,
+        stored.pause_between_sides, stored.replay_gain_mode,
+        stored.side_pause_countdown_seconds, stored.max_concurrent_uploads,
+        stored.max_concurrent_downloads, stored.identify_automatically,
+        stored.import_when_identified, stored.import_destination, stored.ask_musicbrainz,
+        stored.ask_discogs, stored.discogs_key, stored.show_remaining_time,
+        stored.library_full_width, stored.album_head_detail, stored.ask_before_unpinning,
+        stored.cast_enabled, stored.cast_transcode_format,
+        save_extras.*, mcp.*, subsonic.*
+    FROM @bae_preferences::fragments::StoredPreferences AS stored
+    JOIN @crate::reads::preferences::ShownSaveExtras AS save_extras ON 1
+    JOIN @crate::reads::preferences::ShownMcpConfig AS mcp ON 1
+    JOIN @crate::reads::preferences::ShownSubsonicConfig AS subsonic ON 1
+"#
+);
+
+pub(crate) fn side_pause_countdown(
+    seconds: Option<bae_preferences::SidePauseCountdown>,
+) -> BridgeSidePauseCountdown {
+    BridgeSidePauseCountdown::from_core(bae_preferences::SidePauseCountdown::stored(seconds))
+}
+
+pub(crate) fn subsonic_network(
+    network: String,
+    interface: Option<String>,
+) -> Result<BridgeSubsonicNetwork, DbError> {
+    bae_preferences::stored_subsonic_network(network, interface)
+        .map(BridgeSubsonicNetwork::from_core)
+}
+
+/// The sources Find online asks, from the switches and the stored Discogs key.
+fn sources(
+    musicbrainz: bool,
+    discogs: bool,
+    discogs_key: Option<DiscogsValidation>,
+) -> Vec<bae_preferences::CatalogAvailability> {
+    bae_preferences::metadata_sources(
+        LookupCatalogPreferences { musicbrainz, discogs },
+        discogs_key,
+    )
+}
+
+pub(crate) fn lookup_catalogs(
+    musicbrainz: bool,
+    discogs: bool,
+    discogs_key: Option<DiscogsValidation>,
+) -> Vec<BridgeLookupCatalogSetting> {
+    bae_preferences::lookup_catalog_settings(&sources(musicbrainz, discogs, discogs_key))
+        .into_iter()
+        .map(BridgeLookupCatalogSetting::from_core)
+        .collect()
+}
+
+pub(crate) fn has_source_to_search(
+    musicbrainz: bool,
+    discogs: bool,
+    discogs_key: Option<DiscogsValidation>,
+) -> bool {
+    bae_preferences::asks_a_source(&sources(musicbrainz, discogs, discogs_key))
+}
+
+pub(crate) fn discogs_token_status(
+    discogs_key: Option<DiscogsValidation>,
+) -> BridgeDiscogsTokenStatus {
+    match DiscogsTokenStatus::of(discogs_key) {
+        DiscogsTokenStatus::NotConfigured => BridgeDiscogsTokenStatus::NotConfigured,
+        DiscogsTokenStatus::Valid => BridgeDiscogsTokenStatus::Valid,
+        DiscogsTokenStatus::Unvalidated => BridgeDiscogsTokenStatus::Unvalidated,
+        DiscogsTokenStatus::Rejected => BridgeDiscogsTokenStatus::Rejected,
+    }
+}
+
+pub(crate) fn discogs_usable(discogs_key: Option<DiscogsValidation>) -> bool {
+    DiscogsTokenStatus::of(discogs_key).is_usable()
+}
+
+/// What the read takes of the library `store` holds, kept in `library_path`.
+fn read_of(store: &Store, library_path: &std::path::Path) -> PreferencesShownParams {
+    PreferencesShownParams {
+        library: store.store_id().to_string(),
+        directory: library_path.to_string_lossy().to_string(),
+        transfers: bae_preferences::MAX_CONCURRENT_TRANSFERS,
+    }
+}
+
+/// The preferences' row, which every library has.
+fn preferences_of(rows: Vec<PreferencesShownRow>) -> Result<crate::types::BridgeConfig, DbError> {
+    PreferencesShownRow::records(rows)?
+        .ok_or_else(|| DbError::unreadable("the preferences", "no row"))
+}
+
+/// This device's preferences for the library `store` holds, kept in
+/// `library_path`, as stored now.
+pub async fn config(
+    store: &Store,
+    library_path: &std::path::Path,
+) -> Result<crate::types::BridgeConfig, DbError> {
+    let params = read_of(store, library_path);
+    store.read(move |sql| preferences_of(bae_store::statement_rows(&sql, &params)?)).await
+}
+
+/// Follow [`config`]: the first value at once, then one after each write that
+/// changes it.
+pub fn subscribe_config(
+    store: &Store,
+    library_path: &std::path::Path,
+) -> coven::LiveQuery<crate::types::BridgeConfig, DbError> {
+    store.subscribe(read_of(store, library_path)).process(preferences_of)
+}
+
+#[cfg(test)]
+#[path = "preferences_tests.rs"]
+mod tests;

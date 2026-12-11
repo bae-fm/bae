@@ -1,13 +1,10 @@
 #[cfg(desktop)]
 use crate::types::BridgeOutputKind;
 use crate::types::{
-    BridgeAlbumHeadDetail, BridgeCastTranscodeFormat, BridgeConfig, BridgeDiscogsTokenStatus,
-    BridgeImportDestination, BridgeLookupCatalog, BridgeLookupCatalogSetting, BridgeLoudness,
-    BridgeMcpConfig, BridgeMemberAccess, BridgeNamePatternError, BridgeRecordedStorage,
-    BridgeSaveBitDepth, BridgeSaveCodec, BridgeSaveExtras, BridgeSaveFilenamePiece,
+    BridgeImportDestination, BridgeLookupCatalog, BridgeLookupCatalogSetting,
+    BridgeNamePatternError, BridgeSaveBitDepth, BridgeSaveCodec, BridgeSaveFilenamePiece,
     BridgeSaveFilenameValue, BridgeSaveFolderPiece, BridgeSaveFolderValue, BridgeSavePreset,
-    BridgeSaving, BridgeSidePauseCountdown, BridgeSourceAvailability, BridgeStorageLocation,
-    BridgeSubsonicConfig, BridgeSubsonicNetwork,
+    BridgeSourceAvailability,
 };
 
 mirror_enum! {
@@ -90,17 +87,6 @@ impl BridgeSaveCodec {
     }
 }
 
-impl BridgeSaveExtras {
-    pub(crate) fn from_core(extras: &bae_preferences::SaveExtras) -> Self {
-        let bae_preferences::SaveExtras { embed_cover, cover_file, loudness_tags } = extras;
-        BridgeSaveExtras {
-            embed_cover: *embed_cover,
-            cover_file: *cover_file,
-            loudness_tags: *loudness_tags,
-        }
-    }
-}
-
 mirror_enum! {
     BridgeSaveFolderValue = bae_preferences::SaveFolderValue,
     from_core: pub(crate) fn,
@@ -158,14 +144,12 @@ impl BridgeSaveFolderPiece {
 }
 
 impl BridgeNamePatternError {
-    /// Core's answer on `pattern`: why it can't make a name, or `None`.
-    pub(crate) fn of<Value>(pattern: &bae_preferences::NamePattern<Value>) -> Option<Self> {
-        match pattern.validate() {
-            Ok(()) => None,
-            Err(bae_preferences::NamePatternError::Empty) => Some(Self::Empty),
-            Err(bae_preferences::NamePatternError::StartsWithDot) => Some(Self::StartsWithDot),
-            Err(bae_preferences::NamePatternError::ForbiddenCharacter(character)) => {
-                Some(Self::ForbiddenCharacter { character: character.to_string() })
+    pub(crate) fn from_core(error: bae_preferences::NamePatternError) -> Self {
+        match error {
+            bae_preferences::NamePatternError::Empty => Self::Empty,
+            bae_preferences::NamePatternError::StartsWithDot => Self::StartsWithDot,
+            bae_preferences::NamePatternError::ForbiddenCharacter(character) => {
+                Self::ForbiddenCharacter { character: character.to_string() }
             }
         }
     }
@@ -201,125 +185,5 @@ impl BridgeSavePreset {
     pub(crate) fn into_core(self) -> bae_preferences::SavePreset {
         let BridgeSavePreset { id, name, codec } = self;
         bae_preferences::SavePreset { id, name, codec: codec.into_core() }
-    }
-}
-
-impl BridgeSaving {
-    /// The settings as the screens show them: the last used preset whole.
-    pub(crate) fn from_core(saving: &bae_preferences::SaveSettings) -> Self {
-        Self {
-            save_presets: saving.presets.iter().map(BridgeSavePreset::from_core).collect(),
-            filename_pieces: saving
-                .filename_pattern
-                .pieces()
-                .iter()
-                .map(BridgeSaveFilenamePiece::from_core)
-                .collect(),
-            filename_pattern_error: BridgeNamePatternError::of(&saving.filename_pattern),
-            folder_pieces: saving
-                .folder_pattern
-                .pieces()
-                .iter()
-                .map(BridgeSaveFolderPiece::from_core)
-                .collect(),
-            folder_pattern_error: BridgeNamePatternError::of(&saving.folder_pattern),
-            last_save_preset: BridgeSavePreset::from_core(&saving.last_save_preset),
-        }
-    }
-}
-
-impl BridgeRecordedStorage {
-    pub(crate) fn from_core(storage: &bae_preferences::Storage) -> Self {
-        Self {
-            location: storage.location.clone().map(BridgeStorageLocation::from_core),
-            access: storage.access.clone().map(BridgeMemberAccess::from_core),
-        }
-    }
-}
-
-impl BridgeConfig {
-    pub(crate) fn from_core(config: &bae_preferences::Config) -> Self {
-        let discogs_status = config.prefs.discogs_token_status();
-        let catalogs = config.prefs.lookup_catalog_settings();
-        let lookup_catalogs =
-            catalogs.into_iter().map(BridgeLookupCatalogSetting::from_core).collect();
-        let prefs = &config.prefs;
-        let bae_preferences::Preferences {
-            // Read via the derived `discogs_token_status()` above.
-            discogs: _,
-            replay_gain_mode,
-            save_extras,
-            pause_between_sides,
-            side_pause_countdown,
-            max_concurrent_uploads,
-            max_concurrent_downloads,
-            import_destination,
-            identification,
-            show_remaining_time,
-            library_full_width,
-            album_head_detail,
-            ask_before_unpinning,
-            cast_enabled,
-            cast_transcode_format,
-            mcp,
-            subsonic,
-        } = prefs;
-
-        let bae_preferences::IdentificationPreferences {
-            automatic,
-            import_when_identified,
-            // Read through `Preferences::metadata_sources()` above, which folds this
-            // raw preference together with each catalog's credentials into the
-            // one answer a surface renders.
-            catalogs: _,
-        } = identification;
-        let bae_preferences::McpConfig { enabled, port } = mcp;
-        let bae_preferences::SubsonicConfig {
-            enabled: subsonic_enabled,
-            port: subsonic_port,
-            username: subsonic_username,
-            network: subsonic_network,
-        } = subsonic;
-
-        BridgeConfig {
-            library_id: config.store_id.to_string(),
-            library_path: config.library_path.to_string_lossy().to_string(),
-            pause_between_sides: *pause_between_sides,
-            loudness: BridgeLoudness::from_core(*replay_gain_mode),
-            side_pause_countdown: BridgeSidePauseCountdown::from_core(*side_pause_countdown),
-            max_concurrent_uploads: max_concurrent_uploads.get(),
-            max_concurrent_downloads: max_concurrent_downloads.get(),
-            max_concurrent_transfers: bae_preferences::MAX_CONCURRENT_TRANSFERS,
-            identify_automatically: *automatic,
-            import_when_identified: *import_when_identified,
-            import_destination: BridgeImportDestination::from_core(*import_destination),
-            lookup_catalogs,
-            has_source_to_search: bae_preferences::asks_a_source(&config.prefs.metadata_sources()),
-            show_remaining_time: *show_remaining_time,
-            library_full_width: *library_full_width,
-            album_head_detail: BridgeAlbumHeadDetail::from_core(*album_head_detail),
-            ask_before_unpinning: *ask_before_unpinning,
-            save_extras: BridgeSaveExtras::from_core(save_extras),
-            cast_enabled: *cast_enabled,
-            cast_transcode_format: BridgeCastTranscodeFormat::from_core(*cast_transcode_format),
-            mcp: BridgeMcpConfig { enabled: *enabled, port: *port },
-            subsonic: BridgeSubsonicConfig {
-                enabled: *subsonic_enabled,
-                port: *subsonic_port,
-                username: subsonic_username.clone(),
-                network: BridgeSubsonicNetwork::from_core(subsonic_network.clone()),
-            },
-            discogs_usable: discogs_status.is_usable(),
-            discogs_token_status: match discogs_status {
-                bae_preferences::DiscogsTokenStatus::NotConfigured => {
-                    BridgeDiscogsTokenStatus::NotConfigured
-                }
-                bae_preferences::DiscogsTokenStatus::Valid => BridgeDiscogsTokenStatus::Valid,
-                bae_preferences::DiscogsTokenStatus::Unvalidated => {
-                    BridgeDiscogsTokenStatus::Unvalidated
-                }
-                bae_preferences::DiscogsTokenStatus::Rejected => BridgeDiscogsTokenStatus::Rejected,
-            },
-        }
     }
 }

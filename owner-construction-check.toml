@@ -1160,6 +1160,7 @@ homes = [
     "bae-members/src/",
     "bae-sync-status/src/",
     "bae-preferences/src/row.rs",
+    "bae-preferences/src/fragments.rs",
     "bae-playback/src/tables.rs",
     "bae-playback/src/tables/",
     "bae-playback/src/renderer/picker.rs",
@@ -1527,7 +1528,11 @@ tables = ["sync_start_failure"]
 [[database.domains]]
 name = "preferences"
 owner = "bae_store::store::Store"
-homes = ["bae-preferences/src/row.rs", "bae-preferences/src/row.sql"]
+homes = [
+    "bae-preferences/src/fragments.rs",
+    "bae-preferences/src/row.rs",
+    "bae-preferences/src/row.sql",
+]
 tables = ["preferences", "save_preset", "save_filename_token", "save_folder_token"]
 
 [[database.domains]]

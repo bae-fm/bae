@@ -1,27 +1,29 @@
-//! Using a new S3 key: what each way it ends comes to, and the recorded key
-//! the recorded-storage query shows.
+//! Using a new S3 key: what each way it ends comes to, and the key the
+//! library records for this person.
 
 use super::*;
 use bae_diagnostics::UiErrorCategory;
 
-/// The S3 key the recorded-storage query says the library records for this person.
-fn recorded_key(storage: &bae_preferences::Storage) -> Option<&str> {
-    match &storage.access {
+/// The S3 key `members` says the library records for this person.
+fn recorded_key(members: &bae_members::membership::Members) -> Option<&str> {
+    match &members.members.iter().find(|member| member.is_self)?.access {
         Some(coven::MemberAccess::S3AccessKey { access_key_id }) => Some(access_key_id),
         _ => None,
     }
 }
 
-/// Wait for the recorded-storage query to show `key` as the recorded key.
-async fn config_showing(
-    config: &bae_store::live_query::LiveValues<bae_preferences::Storage>,
+/// Wait for the member list to show `key` as the recorded key.
+async fn recorded_key_becomes(
+    members: &mut coven::LiveQuery<bae_members::membership::Members, bae_store::DbError>,
     key: &str,
 ) {
     tokio::time::timeout(bae_util::test_channels::HANG_GUARD, async {
-        while recorded_key(&config.next().await.unwrap()) != Some(key) {}
+        while recorded_key(&members.next_inline().await.expect("the store is open").unwrap())
+            != Some(key)
+        {}
     })
     .await
-    .unwrap_or_else(|_| panic!("the recorded storage never showed the key {key}"));
+    .unwrap_or_else(|_| panic!("the library never recorded the key {key}"));
 }
 
 /// A cancel nobody sends.
@@ -30,14 +32,13 @@ fn uncancelled() -> (tokio::sync::watch::Sender<bool>, tokio::sync::watch::Recei
 }
 
 /// A new key storage takes is saved and names the key the library recorded
-/// before, and the config query the Sync page reads shows the new key.
+/// before, and the library records the new key.
 #[tokio::test]
-async fn a_new_key_is_saved_and_the_config_shows_it() {
+async fn a_new_key_is_saved_and_recorded() {
     let (test, _temp) = setup_test_manager().await;
-    let manager = test.library.manager();
     connect_test_cloud_uploading(&test).await;
-    let config = manager.subscribe_storage();
-    config_showing(&config, "test-key").await;
+    let mut members = test.library.membership().subscribe_members();
+    recorded_key_becomes(&mut members, "test-key").await;
 
     let (_cancel, cancelled) = uncancelled();
     let outcome = test
@@ -50,7 +51,7 @@ async fn a_new_key_is_saved_and_the_config_shows_it() {
         outcome,
         bae_sync_status::AccessKeyOutcome::Saved { replaced: Some("test-key".into()) }
     );
-    config_showing(&config, "new-key").await;
+    recorded_key_becomes(&mut members, "new-key").await;
 }
 
 /// The key the library already records is saved again with no old key to
@@ -75,7 +76,6 @@ async fn the_recorded_key_is_saved_with_no_old_key() {
 #[tokio::test]
 async fn a_cancelled_check_changes_nothing() {
     let (test, _temp) = setup_test_manager().await;
-    let manager = test.library.manager();
     connect_test_cloud_uploading(&test).await;
     let (cancel, cancelled) = uncancelled();
     cancel.send_replace(true);
@@ -87,8 +87,8 @@ async fn a_cancelled_check_changes_nothing() {
         .await;
 
     assert_eq!(outcome, bae_sync_status::AccessKeyOutcome::Cancelled);
-    let config = manager.storage().await.unwrap();
-    assert_eq!(recorded_key(&config), Some("test-key"));
+    let members = test.library.membership().members().await.unwrap();
+    assert_eq!(recorded_key(&members), Some("test-key"));
 }
 
 /// A check that can't reach storage fails in the network's line, and the
@@ -96,7 +96,6 @@ async fn a_cancelled_check_changes_nothing() {
 #[tokio::test]
 async fn an_unreachable_storage_fails_the_key_in_its_line() {
     let (test, _temp) = setup_test_manager().await;
-    let manager = test.library.manager();
     connect_test_cloud_uploading(&test).await;
     test.storage.set_online(false);
 
@@ -116,6 +115,6 @@ async fn an_unreachable_storage_fails_the_key_in_its_line() {
     };
     assert_eq!(category, UiErrorCategory::Storage(coven::StorageFailure::Network));
     test.storage.set_online(true);
-    let config = manager.storage().await.unwrap();
-    assert_eq!(recorded_key(&config), Some("test-key"));
+    let members = test.library.membership().members().await.unwrap();
+    assert_eq!(recorded_key(&members), Some("test-key"));
 }

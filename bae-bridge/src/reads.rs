@@ -2,6 +2,9 @@
 //! record the read generates for the app.
 
 pub mod person_text;
+pub mod preferences;
+pub mod recorded_storage;
 pub mod release_details;
 pub mod release_storage;
+pub mod saving;
 pub mod work_rows;

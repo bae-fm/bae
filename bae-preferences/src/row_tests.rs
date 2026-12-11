@@ -170,13 +170,6 @@ async fn every_save_setting_reads_back_as_set() {
     assert_eq!(save_settings(&db).await.unwrap(), edited);
 }
 
-/// A new library records no storage and no access.
-#[tokio::test]
-async fn a_new_library_records_no_storage() {
-    let (db, _tmp) = temp_db(crate::TEST_SCHEMA).await;
-    assert_eq!(storage(&db).await.unwrap(), Storage { location: None, access: None });
-}
-
 /// Each value of each enumerated setting is stored and read back unchanged.
 #[tokio::test]
 async fn each_choice_of_each_setting_reads_back() {
@@ -392,80 +385,6 @@ async fn a_pattern_that_cant_make_a_name_is_stored_as_typed() {
     assert!(saving.folder_pattern.pieces().is_empty());
 }
 
-/// The format editor reads its preset by id. The editor sees each edit to
-/// the preset, and gets no preset once the person deletes it.
-#[tokio::test]
-async fn a_preset_is_read_by_its_id_until_it_is_deleted() {
-    let (db, _tmp) = temp_db(crate::TEST_SCHEMA).await;
-    let mut mp3 = subscribe_save_preset(&db, "mp3".to_string());
-    let mut next_preset = async || {
-        tokio::time::timeout(HANG_GUARD, mp3.next_inline())
-            .await
-            .expect("the live query delivers")
-            .expect("the store is open")
-            .unwrap()
-    };
-    assert_eq!(next_preset().await.map(|preset| preset.name), Some("MP3".to_string()));
-
-    set_saving(&db, |saving| saving.presets[1].name = "MP3 V0".to_string()).await;
-    assert_eq!(next_preset().await.map(|preset| preset.name), Some("MP3 V0".to_string()));
-
-    set_saving(&db, |saving| {
-        saving.presets.truncate(1);
-    })
-    .await;
-    assert_eq!(next_preset().await, None);
-}
-
-/// A save panel reads its menu and its choice through one query whose
-/// selection moves in place: the formats in menu order, with the selected
-/// one chosen while a row holds it, else the last used one, and the selected
-/// one once its row arrives.
-#[tokio::test]
-async fn the_save_choice_marks_the_selected_format_or_the_last_used() {
-    let (db, _tmp) = temp_db(crate::TEST_SCHEMA).await;
-    let mut choice = subscribe_save_choice(&db, "flac".to_string());
-    let requests = choice.requests();
-    let mut next_choice = async || {
-        let rows = tokio::time::timeout(HANG_GUARD, choice.next_inline())
-            .await
-            .expect("the live query delivers")
-            .expect("the store is open")
-            .result
-            .unwrap();
-        let ids: Vec<String> = rows.iter().map(|row| row.preset.id.clone()).collect();
-        let chosen: Vec<String> =
-            rows.iter().filter(|row| row.chosen).map(|row| row.preset.id.clone()).collect();
-        (ids, chosen)
-    };
-    let (ids, chosen) = next_choice().await;
-    assert_eq!(ids, ["flac", "mp3"]);
-    assert_eq!(chosen, ["flac"]);
-
-    requests.set("mp3".to_string()).unwrap();
-    assert_eq!(next_choice().await.1, ["mp3"]);
-
-    requests.set("car".to_string()).unwrap();
-    assert_eq!(next_choice().await.1, ["flac"], "no row holds the selection: the last used");
-
-    set_saving(&db, |saving| {
-        saving
-            .add_save_preset(SavePreset {
-                id: "car".to_string(),
-                name: "Car".to_string(),
-                codec: SaveCodec::Mp3 { bitrate_kbps: 192 },
-            })
-            .unwrap()
-    })
-    .await;
-    let (ids, chosen) = next_choice().await;
-    assert_eq!(ids, ["flac", "mp3", "car"]);
-    assert_eq!(chosen, ["car"], "the selection is chosen once its row exists");
-
-    set_saving(&db, |saving| saving.delete_save_preset("car").unwrap()).await;
-    assert_eq!(next_choice().await.1, ["flac"], "a deleted selection shows the last used");
-}
-
 /// The save settings name the preset the last save used by its id, and
 /// carry the new one when that id changes.
 #[tokio::test]
@@ -484,33 +403,4 @@ async fn the_save_settings_carry_the_last_used_preset() {
         SaveCodec::Mp3 { bitrate_kbps: 320 },
         "the preset's fields come with it"
     );
-}
-
-/// An edit of the save settings reaches the save settings' live query and
-/// not the preferences', and an edit of the preferences reaches the
-/// preferences' and not the save settings'.
-#[tokio::test]
-async fn each_concern_follows_only_its_own_writes() {
-    let (db, _tmp) = temp_db(crate::TEST_SCHEMA).await;
-    let mut preferences_values = subscribe_preferences(&db);
-    let mut saving_values = subscribe_save_settings(&db);
-    assert_eq!(next(&mut preferences_values).await, Preferences::default());
-    let first = tokio::time::timeout(HANG_GUARD, saving_values.next_inline())
-        .await
-        .expect("the live query delivers")
-        .expect("the store is open")
-        .unwrap();
-    assert_eq!(first, SaveSettings::default());
-
-    set_saving(&db, |saving| saving.presets[1].name = "MP3 V0".to_string()).await;
-    set(&db, |prefs| prefs.cast_enabled = true).await;
-
-    let preferences_now = next(&mut preferences_values).await;
-    assert!(preferences_now.cast_enabled, "the save settings' write did not reach the preferences");
-    let saving_now = tokio::time::timeout(HANG_GUARD, saving_values.next_inline())
-        .await
-        .expect("the live query delivers")
-        .expect("the store is open")
-        .unwrap();
-    assert_eq!(saving_now.presets[1].name, "MP3 V0");
 }

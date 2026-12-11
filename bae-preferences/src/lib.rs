@@ -6,9 +6,9 @@ use bae_app_dir::default_transfer_concurrency;
 use bae_app_dir::usize_bound;
 use serde::{Deserialize, Serialize};
 use std::num::NonZeroU32;
-use std::path::PathBuf;
 
 mod catalog_availability;
+pub mod fragments;
 mod identification;
 mod import_destination;
 mod name_pattern;
@@ -20,19 +20,19 @@ mod server;
 mod setters;
 
 pub use catalog_availability::{
-    asked_sources, asks_a_source, is_the_only_asked_source, CatalogAvailability, SourceAvailability,
+    asked_sources, asks_a_source, is_the_only_asked_source, metadata_sources, CatalogAvailability,
+    SourceAvailability,
 };
 pub use identification::{IdentificationPreferences, LookupCatalogPreferences};
 pub use import_destination::ImportDestination;
 pub use name_pattern::{NamePattern, NamePatternError, NamePiece};
-pub use presentation::LookupCatalogSetting;
-pub use row::{
-    config, preferences, save_settings, storage, subscribe_config, subscribe_preferences,
-    subscribe_save_choice, subscribe_save_preset, subscribe_save_settings, subscribe_storage,
-    PreferencesRow, SaveChoiceRow,
-};
+pub use presentation::{lookup_catalog_settings, LookupCatalogSetting};
 #[cfg(any(test, feature = "test-utils"))]
 pub use row::{fail_preferences_writes_for_test, plant_unknown_replay_gain_mode_for_test};
+pub use row::{preferences, save_settings, subscribe_preferences, PreferencesRow};
+pub use row::{
+    stored_codec, stored_filename_pattern, stored_folder_pattern, stored_subsonic_network,
+};
 pub use save::{
     Numerals, SaveBitDepth, SaveCodec, SaveExtras, SaveFilenamePattern, SaveFilenameValue,
     SaveFolderPattern, SaveFolderValue, SaveFormat, SavePreset,
@@ -68,7 +68,7 @@ pub fn validate_concurrency(n: u32) -> Result<NonZeroU32, PreferencesError> {
 }
 
 /// The validation state of a stored Discogs API key. Only carried when a key
-/// exists (`Config::discogs` is `Some`). Distinct from `DiscogsTokenStatus`:
+/// exists (`Preferences::discogs` is `Some`). Distinct from `DiscogsTokenStatus`:
 /// this only describes a key that exists, whereas the status folds in the
 /// no-key case for the UI.
 ///
@@ -155,6 +155,12 @@ pub enum SidePauseCountdown {
 }
 
 impl SidePauseCountdown {
+    /// The countdown that the `side_pause_countdown_seconds` column holds,
+    /// where NULL waits for Play.
+    pub fn stored(seconds: Option<Self>) -> Self {
+        seconds.unwrap_or(Self::Off)
+    }
+
     /// How long the pause lasts before the next side starts, or `None` when it
     /// waits for Play.
     pub fn duration(self) -> Option<std::time::Duration> {
@@ -182,6 +188,16 @@ pub enum DiscogsTokenStatus {
 }
 
 impl DiscogsTokenStatus {
+    /// The state of a stored key whose validation is `stored`, or of no key.
+    pub fn of(stored: Option<DiscogsValidation>) -> Self {
+        match stored {
+            None => Self::NotConfigured,
+            Some(DiscogsValidation::Valid) => Self::Valid,
+            Some(DiscogsValidation::Unvalidated) => Self::Unvalidated,
+            Some(DiscogsValidation::Rejected) => Self::Rejected,
+        }
+    }
+
     /// Whether Discogs can be used as a metadata source. A stored key is usable
     /// optimistically unless Discogs has rejected it. The single source of truth
     /// for this policy — both the macOS and Windows UIs read a flag derived from
@@ -192,58 +208,10 @@ impl DiscogsTokenStatus {
 }
 
 impl Preferences {
-    /// The Discogs key's state for display: not configured, or the stored key's
-    /// validation state.
-    pub fn discogs_token_status(&self) -> DiscogsTokenStatus {
-        match self.discogs {
-            None => DiscogsTokenStatus::NotConfigured,
-            Some(DiscogsValidation::Valid) => DiscogsTokenStatus::Valid,
-            Some(DiscogsValidation::Unvalidated) => DiscogsTokenStatus::Unvalidated,
-            Some(DiscogsValidation::Rejected) => DiscogsTokenStatus::Rejected,
-        }
-    }
-
-    /// Which metadata sources this library asks, one entry per
-    /// [`LookupCatalog`](bae_catalogs::catalog::LookupCatalog).
-    ///
-    /// The one answer every place that asks the sources together reads — a
-    /// run's provider list, a typed search's per-source parts, the switches a
-    /// surface renders. Two things decide it and they are not the same
-    /// question: whether the person wants the source asked, and whether this
-    /// library holds what it needs. The person's switch comes first: a source
-    /// switched off is `Off`, and one switched on without its credential
-    /// reports `NotConfigured`, which is the surface's cue to ask for it.
-    ///
-    /// A fact about the stored preferences and nothing else, which is why it
-    /// lives here: the bridge builds the list a surface renders out of the
-    /// same value it reads every other setting off.
+    /// Which metadata sources this library asks: [`metadata_sources`] of these
+    /// preferences.
     pub fn metadata_sources(&self) -> Vec<CatalogAvailability> {
-        bae_catalogs::catalog::LookupCatalog::ALL
-            .into_iter()
-            .map(|catalog| CatalogAvailability {
-                catalog,
-                state: if !self.identification.catalogs.enabled(catalog) {
-                    SourceAvailability::Off
-                } else if !self.source_is_configured(catalog) {
-                    SourceAvailability::NotConfigured
-                } else {
-                    SourceAvailability::On
-                },
-            })
-            .collect()
-    }
-
-    /// Whether this library holds the credentials `catalog` needs.
-    /// MusicBrainz's API is open, so it needs none; Discogs needs a key it has
-    /// not rejected. Total over the asked catalogs, so a new one has to state
-    /// what it needs.
-    fn source_is_configured(&self, catalog: bae_catalogs::catalog::LookupCatalog) -> bool {
-        match catalog {
-            bae_catalogs::catalog::LookupCatalog::MusicBrainz => true,
-            bae_catalogs::catalog::LookupCatalog::Discogs => {
-                self.discogs_token_status().is_usable()
-            }
-        }
+        metadata_sources(self.identification.catalogs, self.discogs)
     }
 }
 
@@ -413,40 +381,6 @@ impl Default for SaveSettings {
             folder_pattern: SaveFolderPattern::default(),
         }
     }
-}
-
-/// This device's preferences for an open library, with the library they
-/// belong to and bae's directory for it, as the settings screens read them.
-/// Store names, device identity and storage settings are owned and read by
-/// coven.
-#[derive(Clone, Debug, PartialEq, Eq)]
-pub struct Config {
-    pub store_id: coven::StoreId,
-    pub library_path: PathBuf,
-    pub prefs: Preferences,
-}
-
-impl Config {
-    /// The default preferences for `store_id`, kept in `library_path`, for
-    /// tests that build a value without a library.
-    #[cfg(any(test, feature = "test-utils"))]
-    pub fn with_defaults(store_id: coven::StoreId, library_path: impl Into<PathBuf>) -> Self {
-        Self { store_id, library_path: library_path.into(), prefs: Preferences::default() }
-    }
-}
-
-/// The storage the library records for this device and person, as the
-/// screens that show it read it.
-#[derive(Clone, Debug, PartialEq, Eq)]
-pub struct Storage {
-    /// The location recorded on this device, with its account and folder
-    /// labels, as coven's sync status row holds it: none while no storage is
-    /// set up.
-    pub location: Option<coven::StorageConfig>,
-    /// This person's access as the library records it: their provider
-    /// account, or the id of their S3 key, which another of their devices
-    /// may have replaced. None until storage setup records the creator's.
-    pub access: Option<coven::MemberAccess>,
 }
 
 #[cfg(test)]

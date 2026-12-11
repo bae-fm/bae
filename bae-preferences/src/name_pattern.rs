@@ -27,6 +27,47 @@ pub enum NamePatternError {
     ForbiddenCharacter(char),
 }
 
+impl NamePatternError {
+    /// The columns a pattern's stored verdict is: the kind, and the character
+    /// of a forbidden one.
+    pub(crate) fn stored(self) -> (&'static str, Option<String>) {
+        match self {
+            Self::Empty => ("empty", None),
+            Self::StartsWithDot => ("starts_with_dot", None),
+            Self::ForbiddenCharacter(character) => {
+                ("forbidden_character", Some(character.to_string()))
+            }
+        }
+    }
+
+    /// The verdict that the `*_pattern_error` and `*_pattern_character`
+    /// columns hold; none when the pattern can make a name.
+    pub fn from_stored(
+        kind: Option<&str>,
+        character: Option<&str>,
+    ) -> Result<Option<Self>, bae_store::DbError> {
+        let unreadable = || {
+            bae_store::DbError::unreadable(
+                "a name pattern's verdict",
+                format!("{kind:?} with {character:?}"),
+            )
+        };
+        Ok(match (kind, character) {
+            (None, None) => None,
+            (Some("empty"), None) => Some(Self::Empty),
+            (Some("starts_with_dot"), None) => Some(Self::StartsWithDot),
+            (Some("forbidden_character"), Some(character)) => {
+                let mut characters = character.chars();
+                match (characters.next(), characters.next()) {
+                    (Some(character), None) => Some(Self::ForbiddenCharacter(character)),
+                    _ => return Err(unreadable()),
+                }
+            }
+            _ => return Err(unreadable()),
+        })
+    }
+}
+
 /// A name pattern: pieces in order, each a value or typed text. A save fills
 /// each value and keeps the text as typed (see [`Self::fill`]).
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]

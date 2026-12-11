@@ -4,6 +4,7 @@ version = "0.1.0"
 edition = "2021"
 license = "LicenseRef-UNLICENSED"
 publish = false
+# The apps' reads are in this crate, so their fragments compile here.
 links = "bae_bridge_sql"
 
 [package.metadata.cargo-machete]

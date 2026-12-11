@@ -1,147 +1,29 @@
 //! This device's `preferences` row and its save presets: read by what each
-//! setting decides, followed by one live query for each concern the settings
-//! screens show (the preferences, how this device saves, and the recorded
-//! storage), edited one write at a time by the setters, and carried into the
-//! copy a restore over this device's copy puts in its place.
+//! setting decides, edited one write at a time by the setters, and carried into
+//! the copy a restore over this device's copy puts in its place.
 //!
-//! Its tables are `row.sql`. The fragments here are what a read spreads to
-//! read them, beside the storage coven's views record, which the settings
-//! show.
+//! Its tables are `row.sql`. The fragments that read them are in
+//! `fragments.rs`.
 
 use super::{
-    AlbumHeadDetail, CastTranscodeFormat, Config, DiscogsValidation, IdentificationPreferences,
+    AlbumHeadDetail, CastTranscodeFormat, DiscogsValidation, IdentificationPreferences,
     ImportDestination, LookupCatalogPreferences, McpConfig, NamePattern, NamePiece, Preferences,
     PreferencesError, ReplayGainMode, SaveBitDepth, SaveCodec, SaveExtras, SaveFilenameValue,
-    SaveFolderValue, SavePreset, SaveSettings, SidePauseCountdown, Storage, SubsonicConfig,
-    SubsonicNetwork,
+    SaveFolderValue, SavePreset, SaveSettings, SidePauseCountdown, SubsonicConfig, SubsonicNetwork,
 };
+use crate::fragments::{NameTokenColumns, SavePresetColumns, SavePresetsAmong, StoredPreferences};
 use bae_store::WriteContext;
-use bae_store::{exactly_one, statement_row, DbError, Store, WriteStatements};
+use bae_store::{statement_row, DbError, Store, WriteStatements};
 use rusqlite::types::{FromSql, FromSqlError, FromSqlResult, ValueRef};
-use std::path::PathBuf;
-
-// The `preferences` row.
-coven::fragment!(
-    StoredPreferences {
-        discogs_key: Option<crate::DiscogsValidation>,
-        replay_gain_mode: crate::ReplayGainMode,
-        save_embed_cover: bool,
-        save_cover_file: bool,
-        save_loudness_tags: bool,
-        pause_between_sides: bool,
-        side_pause_countdown_seconds: Option<crate::SidePauseCountdown>,
-        max_concurrent_uploads: std::num::NonZeroU32,
-        max_concurrent_downloads: std::num::NonZeroU32,
-        show_remaining_time: bool,
-        library_full_width: bool,
-        album_head_detail: crate::AlbumHeadDetail,
-        ask_before_unpinning: bool,
-        import_destination: crate::ImportDestination,
-        identify_automatically: bool,
-        import_when_identified: bool,
-        ask_musicbrainz: bool,
-        ask_discogs: bool,
-        cast_enabled: bool,
-        cast_transcode_format: crate::CastTranscodeFormat,
-        mcp_enabled: bool,
-        mcp_port: u16,
-        subsonic_enabled: bool,
-        subsonic_port: u32
-    },
-    r#"
-    SELECT stored.discogs_key, stored.replay_gain_mode,
-        stored.save_embed_cover, stored.save_cover_file, stored.save_loudness_tags,
-        stored.pause_between_sides, stored.side_pause_countdown_seconds,
-        stored.max_concurrent_uploads, stored.max_concurrent_downloads,
-        stored.show_remaining_time, stored.library_full_width, stored.album_head_detail,
-        stored.ask_before_unpinning,
-        stored.import_destination, stored.identify_automatically,
-        stored.import_when_identified, stored.ask_musicbrainz, stored.ask_discogs,
-        stored.cast_enabled, stored.cast_transcode_format, stored.mcp_enabled, stored.mcp_port,
-        stored.subsonic_enabled, stored.subsonic_port, stored.subsonic_username,
-        stored.subsonic_network, stored.subsonic_network_interface
-    FROM preferences AS stored
-"#
-);
-
-// The save presets whose ids `wanted` holds, in the order the settings list
-// them: one row, whatever the number of presets.
-coven::fragment!(
-    SavePresetsAmong with wanted(id TEXT) {
-        struct SavePresetColumns {
-            id: String,
-            name: String,
-            codec: String,
-            bit_depth: Option<String>,
-            bitrate_kbps: Option<u32>
-        }
-        save_presets: json<Vec<SavePresetColumns>>
-    },
-    r#"
-    SELECT json_group_array(json_object(
-               'id', preset.id, 'name', preset.name, 'codec', preset.codec,
-               'bit_depth', preset.bit_depth, 'bitrate_kbps', preset.bitrate_kbps)
-               ORDER BY preset.position) AS save_presets
-    FROM wanted
-    JOIN save_preset AS preset ON preset.id = wanted.id
-"#
-);
-
-// Every save preset.
-coven::fragment!(
-    StoredSavePresets,
-    r#"
-    SELECT every.*
-    FROM @crate::row::SavePresetsAmong(wanted: (SELECT held.id FROM save_preset AS held))
-        AS every
-"#
-);
-
-// The pieces of the file name pattern and of the folder name pattern, each in
-// order: one row, whatever their number.
-coven::fragment!(
-    StoredNamePatterns {
-        struct NameTokenColumns { value: Option<String>, text: Option<String> }
-        filename_tokens: json<Vec<NameTokenColumns>>,
-        folder_tokens: json<Vec<NameTokenColumns>>
-    },
-    r#"
-    SELECT
-        (SELECT json_group_array(json_object('value', token.value, 'text', token.text)
-                    ORDER BY token.position)
-         FROM save_filename_token AS token) AS filename_tokens,
-        (SELECT json_group_array(json_object('value', token.value, 'text', token.text)
-                    ORDER BY token.position)
-         FROM save_folder_token AS token) AS folder_tokens
-"#
-);
-
-// The location recorded on this device with its account and folder labels, as
-// coven's sync status row holds it, none while no storage is set up; then this
-// person's access as the library records it, their member row's `account` and
-// `access_key_id`.
-coven::fragment!(
-    RecordedStorage {
-        location: Option<coven::StorageConfig>,
-        account: Option<String>,
-        access_key_id: Option<String>
-    },
-    r#"
-    SELECT status.location, member.account, member.access_key_id
-    FROM coven_sync_status AS status
-    LEFT JOIN coven_members AS member ON member.is_self = 1
-"#
-);
-
 // How this device saves: every save preset, the name patterns' pieces and the
 // preset the last save used.
 coven::fragment!(
     StoredSaveSettings,
     r#"
     SELECT presets.*, patterns.*, last_used.*
-    FROM @crate::row::StoredSavePresets AS presets
-    JOIN @crate::row::StoredNamePatterns AS patterns ON 1
-    JOIN @crate::row::SavePresetsAmong(wanted: (
+    FROM @crate::fragments::StoredSavePresets AS presets
+    JOIN @crate::fragments::StoredNamePatterns AS patterns ON 1
+    JOIN @crate::fragments::SavePresetsAmong(wanted: (
         SELECT stored.last_save_preset AS id FROM preferences AS stored)) AS last_used ON 1
 "#
 );
@@ -150,7 +32,7 @@ coven::fragment!(
 coven::read!(
     PreferencesRead,
     r#"
-    SELECT preferences.* FROM @crate::row::StoredPreferences AS preferences
+    SELECT preferences.* FROM @crate::fragments::StoredPreferences AS preferences
 "#
 );
 
@@ -159,37 +41,6 @@ coven::read!(
     SaveSettingsRead,
     r#"
     SELECT saving.* FROM @crate::row::StoredSaveSettings AS saving
-"#
-);
-
-// The storage coven's views record, which the Storage settings and what
-// depends on storage show.
-coven::read!(
-    StorageRead,
-    r#"
-    SELECT recorded.* FROM @crate::row::RecordedStorage AS recorded
-"#
-);
-
-// The preset `id`, none once no preset has the id.
-coven::read!(
-    SavePresetRead(id: String),
-    r#"
-    SELECT presets.*
-    FROM @crate::row::SavePresetsAmong(wanted: (SELECT :id AS id)) AS presets
-"#
-);
-
-// Every save preset, with the id of the one a save panel shows chosen when
-// the person has selected `selected`.
-coven::read!(
-    SaveChoiceRead(selected: String) { chosen_id: Option<String> },
-    r#"
-    SELECT presets.*,
-        COALESCE(
-            (SELECT chosen.id FROM save_preset AS chosen WHERE chosen.id = :selected),
-            (SELECT stored.last_save_preset FROM preferences AS stored)) AS chosen_id
-    FROM @crate::row::StoredSavePresets AS presets
 "#
 );
 
@@ -210,6 +61,16 @@ coven::write!(
     INSERT INTO save_preset (id, position, name, codec, bit_depth, bitrate_kbps)
     VALUES (:id, :position, :name, :codec, :bit_depth, :bitrate_kbps)
 "#
+);
+
+coven::write!(
+    SetFilenamePatternVerdict(error: Option<&'static str>, character: Option<&'p str>),
+    r#"UPDATE preferences SET filename_pattern_error = :error, filename_pattern_character = :character"#
+);
+
+coven::write!(
+    SetFolderPatternVerdict(error: Option<&'static str>, character: Option<&'p str>),
+    r#"UPDATE preferences SET folder_pattern_error = :error, folder_pattern_character = :character"#
 );
 
 coven::write!(DeleteFilenameTokens, r#"DELETE FROM save_filename_token"#);
@@ -289,106 +150,10 @@ pub async fn save_settings(store: &Store) -> Result<SaveSettings, DbError> {
     store.read(|sql| save_settings_on(&sql)).await
 }
 
-/// The storage the library records for this device and person.
-pub async fn storage(store: &Store) -> Result<Storage, DbError> {
-    store.read(|sql| storage_of(statement_row(&sql, &StorageReadParams {})?.recorded)).await
-}
-
-/// This device's preferences for the library `store` holds, kept in
-/// `library_path`, as the settings screens read them.
-pub async fn config(store: &Store, library_path: PathBuf) -> Result<Config, DbError> {
-    let store_id = store.store_id();
-    let prefs = preferences(store).await?;
-    Ok(Config { store_id, library_path, prefs })
-}
-
-/// Follow [`config`]: the first value at once, then one after each write
-/// that changes it.
-pub fn subscribe_config(
-    store: &Store,
-    library_path: PathBuf,
-) -> coven::LiveQuery<Config, bae_store::DbError> {
-    let store_id = store.store_id();
-    store.subscribe_row(PreferencesReadParams {}).process(move |row| {
-        Ok(Config {
-            store_id,
-            library_path: library_path.clone(),
-            prefs: preferences_of(row.preferences)?,
-        })
-    })
-}
-
 /// Follow this device's preferences: the first value at once, then one
 /// after each write that changes them.
 pub fn subscribe_preferences(store: &Store) -> coven::LiveQuery<Preferences, bae_store::DbError> {
     store.subscribe_row(PreferencesReadParams {}).process(|row| preferences_of(row.preferences))
-}
-
-/// Follow how this device saves: the first value at once, then one after
-/// each write that changes it.
-pub fn subscribe_save_settings(
-    store: &Store,
-) -> coven::LiveQuery<SaveSettings, bae_store::DbError> {
-    store.subscribe_row(SaveSettingsReadParams {}).process(|row| save_settings_of(row.saving))
-}
-
-/// Follow the recorded storage: the first value at once, then one after each
-/// write that changes it.
-pub fn subscribe_storage(store: &Store) -> coven::LiveQuery<Storage, bae_store::DbError> {
-    store.subscribe_row(StorageReadParams {}).process(|row| storage_of(row.recorded))
-}
-
-/// The recorded storage as [`RecordedStorage`] holds it.
-fn storage_of(recorded: RecordedStorage) -> Result<Storage, DbError> {
-    let access = coven::MemberAccess::from_columns(recorded.account, recorded.access_key_id)
-        .map_err(|error| DbError::unreadable("this person's access to storage", error))?;
-    Ok(Storage { location: recorded.location, access })
-}
-
-/// Follow the save preset `id`: the first value at once, then one after each
-/// write that changes it; none once no preset has the id.
-pub fn subscribe_save_preset(
-    store: &Store,
-    id: String,
-) -> coven::LiveQuery<Option<SavePreset>, bae_store::DbError> {
-    store.subscribe_row(SavePresetReadParams { id }).process(|row| one_save_preset(row.presets))
-}
-
-/// One save format as a save panel's menu lists it, with whether the panel
-/// shows it as chosen.
-#[derive(Clone, Debug, PartialEq, Eq)]
-pub struct SaveChoiceRow {
-    pub preset: SavePreset,
-    pub chosen: bool,
-}
-
-/// Follow the save formats in the order a save panel's menu lists them, with
-/// the one the panel shows chosen when the person has selected the format
-/// `selected`: that format while a row holds it, else the format the last
-/// save used. The selection changes in place through the query's request, so
-/// a selection that no row holds yet shows the last used format as chosen
-/// until the row exists.
-pub fn subscribe_save_choice(
-    store: &Store,
-    selected: String,
-) -> coven::ReconfigurableLiveQuery<String, Vec<SaveChoiceRow>, bae_store::DbError> {
-    store
-        .subscribe_reconfigurable(selected, |selected| {
-            Ok(SaveChoiceReadParams { selected: selected.clone() })
-        })
-        .process(|_, rows| {
-            let row = exactly_one::<SaveChoiceReadParams, _>(rows)?;
-            row.presets
-                .every
-                .save_presets
-                .into_iter()
-                .map(|columns| {
-                    let preset = save_preset_of(columns)?;
-                    let chosen = row.chosen_id.as_deref() == Some(preset.id.as_str());
-                    Ok(SaveChoiceRow { preset, chosen })
-                })
-                .collect()
-        })
 }
 
 /// The owner of the `preferences` row: the one place it is written, one
@@ -475,8 +240,12 @@ fn save_settings_of(rows: StoredSaveSettings) -> Result<SaveSettings, DbError> {
     let StoredSaveSettings { presets, patterns, last_used } = rows;
     let last_save_preset = one_save_preset(last_used)?
         .ok_or_else(|| invalid("last_save_preset", "a preset that no longer exists"))?;
-    let presets =
-        presets.every.save_presets.into_iter().map(save_preset_of).collect::<Result<_, _>>()?;
+    let presets = presets
+        .every
+        .save_presets
+        .into_iter()
+        .map(SavePresetColumns::preset)
+        .collect::<Result<_, _>>()?;
     Ok(SaveSettings {
         presets,
         filename_pattern: pattern_of(patterns.filename_tokens)?,
@@ -488,12 +257,7 @@ fn save_settings_of(rows: StoredSaveSettings) -> Result<SaveSettings, DbError> {
 /// This device's preferences as [`StoredPreferences`] holds them.
 fn preferences_of(stored: StoredPreferences) -> Result<Preferences, DbError> {
     let subsonic_network =
-        match (stored.subsonic_network.as_str(), stored.subsonic_network_interface) {
-            ("this_machine", None) => SubsonicNetwork::ThisMachine,
-            ("every", None) => SubsonicNetwork::Every,
-            ("interface", Some(interface)) => SubsonicNetwork::Interface(interface),
-            (other, _) => return Err(invalid("subsonic_network", other)),
-        };
+        stored_subsonic_network(stored.subsonic_network, stored.subsonic_network_interface)?;
     Ok(Preferences {
         discogs: stored.discogs_key,
         replay_gain_mode: stored.replay_gain_mode,
@@ -503,9 +267,7 @@ fn preferences_of(stored: StoredPreferences) -> Result<Preferences, DbError> {
             loudness_tags: stored.save_loudness_tags,
         },
         pause_between_sides: stored.pause_between_sides,
-        side_pause_countdown: stored
-            .side_pause_countdown_seconds
-            .unwrap_or(SidePauseCountdown::Off),
+        side_pause_countdown: SidePauseCountdown::stored(stored.side_pause_countdown_seconds),
         max_concurrent_uploads: stored.max_concurrent_uploads,
         max_concurrent_downloads: stored.max_concurrent_downloads,
         show_remaining_time: stored.show_remaining_time,
@@ -536,31 +298,71 @@ fn preferences_of(stored: StoredPreferences) -> Result<Preferences, DbError> {
 /// The preset of `presets`, which a read of the presets under one id
 /// returned; none when no preset has the id.
 fn one_save_preset(presets: SavePresetsAmong) -> Result<Option<SavePreset>, DbError> {
-    presets.save_presets.into_iter().next().map(save_preset_of).transpose()
+    presets.save_presets.into_iter().next().map(SavePresetColumns::preset).transpose()
 }
 
-/// One preset as the columns of its `save_preset` row hold it.
-fn save_preset_of(columns: SavePresetColumns) -> Result<SavePreset, DbError> {
-    let SavePresetColumns { id, name, codec, bit_depth, bitrate_kbps } = columns;
-    let bit_depth = || match bit_depth.as_deref() {
+impl SavePresetColumns {
+    /// The preset the columns of one `save_preset` row hold.
+    pub fn preset(self) -> Result<SavePreset, DbError> {
+        let SavePresetColumns { id, name, codec, bit_depth, bitrate_kbps } = self;
+        Ok(SavePreset {
+            codec: stored_codec(&codec, bit_depth.as_deref(), bitrate_kbps)?,
+            id,
+            name,
+        })
+    }
+}
+
+/// The codec that a `save_preset` row's `codec`, `bit_depth` and
+/// `bitrate_kbps` columns hold.
+pub fn stored_codec(
+    codec: &str,
+    bit_depth: Option<&str>,
+    bitrate_kbps: Option<u32>,
+) -> Result<SaveCodec, DbError> {
+    let bit_depth = || match bit_depth {
         Some("same_as_source") => Ok(SaveBitDepth::SameAsSource),
         Some("bits_16") => Ok(SaveBitDepth::Bits16),
         other => Err(invalid("bit_depth", other)),
     };
     let bitrate_kbps = || bitrate_kbps.ok_or_else(|| invalid("bitrate_kbps", bitrate_kbps));
-    Ok(SavePreset {
-        codec: match codec.as_str() {
-            "flac" => SaveCodec::Flac { bit_depth: bit_depth()? },
-            "wav" => SaveCodec::Wav { bit_depth: bit_depth()? },
-            "aiff" => SaveCodec::Aiff { bit_depth: bit_depth()? },
-            "mp3" => SaveCodec::Mp3 { bitrate_kbps: bitrate_kbps()? },
-            "aac" => SaveCodec::Aac { bitrate_kbps: bitrate_kbps()? },
-            "opus_ogg" => SaveCodec::OpusOgg { bitrate_kbps: bitrate_kbps()? },
-            _ => return Err(invalid("codec", codec)),
-        },
-        id,
-        name,
+    Ok(match codec {
+        "flac" => SaveCodec::Flac { bit_depth: bit_depth()? },
+        "wav" => SaveCodec::Wav { bit_depth: bit_depth()? },
+        "aiff" => SaveCodec::Aiff { bit_depth: bit_depth()? },
+        "mp3" => SaveCodec::Mp3 { bitrate_kbps: bitrate_kbps()? },
+        "aac" => SaveCodec::Aac { bitrate_kbps: bitrate_kbps()? },
+        "opus_ogg" => SaveCodec::OpusOgg { bitrate_kbps: bitrate_kbps()? },
+        _ => return Err(invalid("codec", codec)),
     })
+}
+
+/// The Subsonic server's network as the `subsonic_network` and
+/// `subsonic_network_interface` columns hold it.
+pub fn stored_subsonic_network(
+    network: String,
+    interface: Option<String>,
+) -> Result<SubsonicNetwork, DbError> {
+    match (network.as_str(), interface) {
+        ("this_machine", None) => Ok(SubsonicNetwork::ThisMachine),
+        ("every", None) => Ok(SubsonicNetwork::Every),
+        ("interface", Some(interface)) => Ok(SubsonicNetwork::Interface(interface)),
+        (other, _) => Err(invalid("subsonic_network", other)),
+    }
+}
+
+/// The file name pattern whose stored pieces, in order, are `tokens`.
+pub fn stored_filename_pattern(
+    tokens: Vec<NameTokenColumns>,
+) -> Result<NamePattern<SaveFilenameValue>, DbError> {
+    pattern_of(tokens)
+}
+
+/// The folder name pattern whose stored pieces, in order, are `tokens`.
+pub fn stored_folder_pattern(
+    tokens: Vec<NameTokenColumns>,
+) -> Result<NamePattern<SaveFolderValue>, DbError> {
+    pattern_of(tokens)
 }
 
 fn bit_depth_column(bit_depth: SaveBitDepth) -> &'static str {
@@ -687,9 +489,13 @@ fn write_save_settings_on(
     }
     if edited.filename_pattern != stored.filename_pattern {
         write_pattern(sql, &edited.filename_pattern)?;
+        let (error, character) = pattern_verdict(&edited.filename_pattern);
+        sql.run(&SetFilenamePatternVerdictParams { error, character: character.as_deref() })?;
     }
     if edited.folder_pattern != stored.folder_pattern {
         write_pattern(sql, &edited.folder_pattern)?;
+        let (error, character) = pattern_verdict(&edited.folder_pattern);
+        sql.run(&SetFolderPatternVerdictParams { error, character: character.as_deref() })?;
     }
     if edited.last_save_preset.id != stored.last_save_preset.id {
         sql.run(&SetLastSavePresetParams { id: &edited.last_save_preset.id })?;
@@ -813,6 +619,18 @@ fn pattern_of<Value: PatternValue>(
         })
         .collect::<Result<_, _>>()?;
     Ok(NamePattern::new(pieces))
+}
+
+/// The verdict stored with `pattern`'s pieces: why it can't make a name, when
+/// it can't.
+fn pattern_verdict<Value>(pattern: &NamePattern<Value>) -> (Option<&'static str>, Option<String>) {
+    match pattern.validate() {
+        Ok(()) => (None, None),
+        Err(error) => {
+            let (kind, character) = error.stored();
+            (Some(kind), character)
+        }
+    }
 }
 
 /// Replace the stored pattern of `Value`'s table with `pattern`, piece by

@@ -7,38 +7,11 @@
 
 use super::*;
 
-/// The formats a save panel's menu lists, read live, with the one its pop-up
-/// shows chosen: the format the person selected while a row holds it, else
-/// the format the last save used. The selection changes in place through [`bae_store::live_query::LiveRead::set`].
-pub type LiveSaveChoice =
-    bae_store::live_query::LiveRead<String, Vec<bae_preferences::SaveChoiceRow>>;
-
 impl LibraryManager {
     /// How this device saves, as stored now.
+    #[cfg(any(test, feature = "test-utils"))]
     pub async fn save_settings(&self) -> Result<bae_preferences::SaveSettings, bae_store::DbError> {
         bae_preferences::save_settings(&self.store).await
-    }
-
-    /// The storage the library records for this device and person, as stored
-    /// now.
-    pub async fn storage(&self) -> Result<bae_preferences::Storage, bae_store::DbError> {
-        bae_preferences::storage(&self.store).await
-    }
-
-    /// How this device saves: the first value at once, then one after each
-    /// write that changes it, until the surface cancels or the library
-    /// closes.
-    pub fn subscribe_save_settings(
-        &self,
-    ) -> bae_store::live_query::LiveValues<bae_preferences::SaveSettings> {
-        self.values_until_closed(bae_preferences::subscribe_save_settings(&self.store))
-    }
-
-    /// The recorded storage: the first value at once, then one after each
-    /// write that changes it, until the surface cancels or the library
-    /// closes.
-    pub fn subscribe_storage(&self) -> bae_store::live_query::LiveValues<bae_preferences::Storage> {
-        self.values_until_closed(bae_preferences::subscribe_storage(&self.store))
     }
 
     /// This device's preferences for the library, as stored now.
@@ -50,23 +23,6 @@ impl LibraryManager {
     /// remote image cache and the like.
     pub fn library_path(&self) -> PathBuf {
         self.app_dir.registered_library(&self.store.store_id().to_string())
-    }
-
-    /// The library's preferences as stored now, with the library and its
-    /// directory, as the settings screens read them.
-    pub async fn config(&self) -> Result<bae_preferences::Config, bae_store::DbError> {
-        bae_preferences::config(&self.store, self.library_path()).await
-    }
-
-    /// The library's preferences as the settings screens read them, with the
-    /// library and its directory: the first value at once, then one after
-    /// each write that changes them, until the surface cancels or the library
-    /// closes.
-    pub fn subscribe_config(&self) -> bae_store::live_query::LiveValues<bae_preferences::Config> {
-        self.values_until_closed(bae_preferences::subscribe_config(
-            &self.store,
-            self.library_path(),
-        ))
     }
 
     /// The part of the preferences `part` takes, followed: the first value at
@@ -92,28 +48,6 @@ impl LibraryManager {
         &self,
     ) -> Result<Vec<bae_preferences::CatalogAvailability>, bae_store::DbError> {
         Ok(self.preferences().await?.metadata_sources())
-    }
-
-    /// Returns the save preset with this id each time it changes, for the
-    /// format editor. The value is none once no preset has the id, and the
-    /// stream ends when the library closes.
-    pub fn subscribe_save_preset(
-        &self,
-        id: String,
-    ) -> bae_store::live_query::LiveValues<Option<bae_preferences::SavePreset>> {
-        self.values_until_closed(bae_preferences::subscribe_save_preset(&self.store, id))
-    }
-
-    /// Returns the save formats in menu order each time they or the choice
-    /// change, with the one a save panel's pop-up shows for the format
-    /// `selected` chosen: that format while a row holds it, else the format
-    /// the last save used. To select another format, set it
-    /// on the same read.
-    pub fn subscribe_save_choice(&self, selected: String) -> LiveSaveChoice {
-        LiveSaveChoice::new(
-            self.until_closed(bae_preferences::subscribe_save_choice(&self.store, selected)),
-            |_read, choice| Some(choice),
-        )
     }
 
     #[cfg(any(test, feature = "test-utils"))]

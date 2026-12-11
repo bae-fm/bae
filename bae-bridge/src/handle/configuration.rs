@@ -13,14 +13,17 @@ impl AppHandle {
     /// it: the first value at once, then one after each write that changes
     /// it.
     pub fn subscribe_saving(&self) -> std::sync::Arc<crate::SavingSubscription> {
-        crate::screens::saving(self.services.subscribe_save_settings(), self.runtime.clone())
+        crate::screens::saving(self.services.subscribe_saving(), self.runtime.clone())
     }
 
     /// The storage the library records, as the Storage and Sync settings and
     /// the invitations show it: the first value at once, then one after each
     /// write that changes it.
     pub fn subscribe_recorded_storage(&self) -> std::sync::Arc<crate::RecordedStorageSubscription> {
-        crate::screens::recorded_storage(self.services.subscribe_storage(), self.runtime.clone())
+        crate::screens::recorded_storage(
+            self.services.subscribe_recorded_storage(),
+            self.runtime.clone(),
+        )
     }
 
     /// The save preset `id`, as the format editor shows it: the first value
@@ -63,17 +66,17 @@ forward! { async this => {
     /// This device's preferences for the library as stored now, as the
     /// settings screens show them.
     fn get_config() -> crate::types::BridgeConfig {
-        Ok(crate::types::BridgeConfig::from_core(&this.services.config().await?))
+        Ok(this.services.config().await?)
     }
 
     /// How this device saves as stored now.
     fn get_saving() -> crate::types::BridgeSaving {
-        Ok(crate::types::BridgeSaving::from_core(&this.services.save_settings().await?))
+        Ok(this.services.saving().await?)
     }
 
     /// The storage the library records, as stored now.
     fn get_recorded_storage() -> crate::types::BridgeRecordedStorage {
-        Ok(crate::types::BridgeRecordedStorage::from_core(&this.services.storage().await?))
+        Ok(this.services.recorded_storage().await?)
     }
 
     /// Order this device's names (album titles, artists, composers, search

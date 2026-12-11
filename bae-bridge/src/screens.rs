@@ -435,8 +435,9 @@ pulled_read! {
 pulled_read! {
     /// This device's preferences for the library, as the settings screens
     /// show them.
-    ConfigSubscription: LiveValues<bae_preferences::Config> => crate::types::BridgeConfig,
-    converted by |config: bae_preferences::Config| crate::types::BridgeConfig::from_core(&config),
+    ConfigSubscription:
+        LiveValues<crate::types::BridgeConfig> => crate::types::BridgeConfig,
+    converted by |config: crate::types::BridgeConfig| config,
     built by config
 }
 
@@ -444,10 +445,8 @@ pulled_read! {
     /// How this device saves, as the Saving settings and the save panel show
     /// it.
     SavingSubscription:
-        LiveValues<bae_preferences::SaveSettings> => crate::types::BridgeSaving,
-    converted by |saving: bae_preferences::SaveSettings| {
-        crate::types::BridgeSaving::from_core(&saving)
-    },
+        LiveValues<crate::types::BridgeSaving> => crate::types::BridgeSaving,
+    converted by |saving: crate::types::BridgeSaving| saving,
     built by saving
 }
 
@@ -455,10 +454,8 @@ pulled_read! {
     /// The storage the library records, as the Storage and Sync settings and
     /// the invitations show it.
     RecordedStorageSubscription:
-        LiveValues<bae_preferences::Storage> => crate::types::BridgeRecordedStorage,
-    converted by |storage: bae_preferences::Storage| {
-        crate::types::BridgeRecordedStorage::from_core(&storage)
-    },
+        LiveValues<crate::types::BridgeRecordedStorage> => crate::types::BridgeRecordedStorage,
+    converted by |storage: crate::types::BridgeRecordedStorage| storage,
     built by recorded_storage
 }
 
@@ -466,10 +463,8 @@ pulled_read! {
     /// One save preset as the format editor shows it, or none once the
     /// person deletes it.
     SavePresetSubscription:
-        LiveValues<Option<bae_preferences::SavePreset>> => Option<crate::types::BridgeSavePreset>,
-    converted by |preset: Option<bae_preferences::SavePreset>| {
-        preset.as_ref().map(crate::types::BridgeSavePreset::from_core)
-    },
+        LiveValues<Option<crate::types::BridgeSavePreset>> => Option<crate::types::BridgeSavePreset>,
+    converted by |preset: Option<crate::types::BridgeSavePreset>| preset,
     built by save_preset
 }
 
@@ -478,10 +473,9 @@ pulled_read! {
     /// one its pop-up shows chosen: the format the person selected while a
     /// row holds it, else the format the last save used. One read for as long
     /// as the panel is open, whose selection moves in place.
-    SaveChoiceSubscription: bae_app_base::LiveSaveChoice => Vec<crate::types::BridgeSaveChoiceRow>,
-    converted by |rows: Vec<bae_preferences::SaveChoiceRow>| {
-        rows.iter().map(crate::types::BridgeSaveChoiceRow::from_core).collect::<Vec<_>>()
-    },
+    SaveChoiceSubscription:
+        crate::app_services::LiveSaveChoice => Vec<crate::types::BridgeSaveChoiceRow>,
+    converted by |rows: Vec<crate::types::BridgeSaveChoiceRow>| rows,
     built by save_choice
 }
 

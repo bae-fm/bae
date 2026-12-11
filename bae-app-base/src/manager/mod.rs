@@ -58,7 +58,6 @@ mod playback_state;
 #[cfg(desktop)]
 mod records;
 mod release;
-pub use config::LiveSaveChoice;
 pub use device_storage::{DeviceStorage, StorageKind, StoragePart};
 mod storage;
 mod sync;

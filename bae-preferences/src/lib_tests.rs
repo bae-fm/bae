@@ -122,8 +122,7 @@ fn a_switch_can_change_unless_it_is_the_last_source_asked() {
 
     let mut prefs = Preferences::default();
     let can_change = |prefs: &Preferences| {
-        prefs
-            .lookup_catalog_settings()
+        crate::lookup_catalog_settings(&prefs.metadata_sources())
             .into_iter()
             .map(|setting| (setting.availability.catalog, setting.can_change))
             .collect::<Vec<_>>()
@@ -193,21 +192,20 @@ fn discogs_token_status_usability() {
     assert!(!DiscogsTokenStatus::NotConfigured.is_usable());
 }
 
-/// `discogs_token_status` derives `NotConfigured` from `None` and maps the
+/// `DiscogsTokenStatus::of` derives `NotConfigured` from `None` and maps the
 /// inner validation otherwise — no key means not configured, with no
 /// sentinel validation standing in.
 #[test]
 fn discogs_token_status_derives_from_option() {
-    let mut prefs = Preferences::default();
-
-    assert!(prefs.discogs.is_none());
-    assert!(matches!(prefs.discogs_token_status(), DiscogsTokenStatus::NotConfigured));
-
-    prefs.discogs = Some(DiscogsValidation::Unvalidated);
-    assert!(matches!(prefs.discogs_token_status(), DiscogsTokenStatus::Unvalidated));
-
-    prefs.discogs = Some(DiscogsValidation::Rejected);
-    assert!(matches!(prefs.discogs_token_status(), DiscogsTokenStatus::Rejected));
+    assert!(matches!(DiscogsTokenStatus::of(None), DiscogsTokenStatus::NotConfigured));
+    assert!(matches!(
+        DiscogsTokenStatus::of(Some(DiscogsValidation::Unvalidated)),
+        DiscogsTokenStatus::Unvalidated
+    ));
+    assert!(matches!(
+        DiscogsTokenStatus::of(Some(DiscogsValidation::Rejected)),
+        DiscogsTokenStatus::Rejected
+    ));
 }
 
 #[test]

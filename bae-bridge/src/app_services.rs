@@ -76,6 +76,13 @@ pub struct AppServices {
     library: bae_app_base::OpenLibrary,
 }
 
+/// The formats a save panel's menu lists, read live, with the one its pop-up
+/// shows chosen: the format the person selected while a row holds it, else
+/// the format the last save used. The selection changes in place through
+/// [`bae_store::live_query::LiveRead::set`].
+pub type LiveSaveChoice =
+    bae_store::live_query::LiveRead<String, Vec<crate::types::BridgeSaveChoiceRow>>;
+
 impl std::fmt::Debug for AppServices {
     fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
         f.debug_struct("AppServices").field("library", &self.library).finish()
@@ -117,27 +124,68 @@ impl AppServices {
 
     /// The library's preferences as stored now, as the settings screens read
     /// them.
-    pub async fn config(&self) -> Result<bae_preferences::Config, bae_store::DbError> {
-        self.library.manager().config().await
+    pub async fn config(&self) -> Result<crate::types::BridgeConfig, bae_store::DbError> {
+        let manager = self.library.manager();
+        crate::reads::preferences::config(self.library.store(), &manager.library_path()).await
     }
 
     /// The library's preferences as the settings screens read them: the
     /// first value at once, then one after each write that changes them.
-    pub fn subscribe_config(&self) -> bae_store::live_query::LiveValues<bae_preferences::Config> {
-        self.library.manager().subscribe_config()
+    pub fn subscribe_config(
+        &self,
+    ) -> bae_store::live_query::LiveValues<crate::types::BridgeConfig> {
+        let manager = self.library.manager();
+        manager.values_until_closed(crate::reads::preferences::subscribe_config(
+            self.library.store(),
+            &manager.library_path(),
+        ))
     }
 
-    delegate_async!(#[doc = "How this device saves as stored now."] manager, save_settings => save_settings() -> Result<bae_preferences::SaveSettings, bae_store::DbError>);
-    delegate_sync!(#[doc = "How this device saves: the first value at once, then one after each change."] manager, subscribe_save_settings => subscribe_save_settings() -> bae_store::live_query::LiveValues<bae_preferences::SaveSettings>);
-    delegate_async!(#[doc = "The storage the library records for this device and person, as stored now."] manager, storage => storage() -> Result<bae_preferences::Storage, bae_store::DbError>);
-    delegate_sync!(#[doc = "The recorded storage: the first value at once, then one after each change."] manager, subscribe_storage => subscribe_storage() -> bae_store::live_query::LiveValues<bae_preferences::Storage>);
+    /// How this device saves as stored now.
+    pub async fn saving(&self) -> Result<crate::types::BridgeSaving, bae_store::DbError> {
+        crate::reads::saving::saving(self.library.store()).await
+    }
+
+    /// How this device saves: the first value at once, then one after each
+    /// change.
+    pub fn subscribe_saving(
+        &self,
+    ) -> bae_store::live_query::LiveValues<crate::types::BridgeSaving> {
+        self.library
+            .manager()
+            .values_until_closed(crate::reads::saving::subscribe_saving(self.library.store()))
+    }
+
+    /// The storage the library records for this device and person, as stored
+    /// now.
+    pub async fn recorded_storage(
+        &self,
+    ) -> Result<crate::types::BridgeRecordedStorage, bae_store::DbError> {
+        crate::reads::recorded_storage::recorded_storage(self.library.store()).await
+    }
+
+    /// The recorded storage: the first value at once, then one after each
+    /// change.
+    pub fn subscribe_recorded_storage(
+        &self,
+    ) -> bae_store::live_query::LiveValues<crate::types::BridgeRecordedStorage> {
+        self.library.manager().values_until_closed(
+            crate::reads::recorded_storage::subscribe_recorded_storage(self.library.store()),
+        )
+    }
 
     /// The save formats in menu order, with the one a save panel shows for
     /// the format `selected` chosen: that format while a row holds it, else
     /// the one the last save used. To select another format, set it on the
     /// same read.
-    pub fn subscribe_save_choice(&self, selected: String) -> bae_app_base::LiveSaveChoice {
-        self.library.manager().subscribe_save_choice(selected)
+    pub fn subscribe_save_choice(&self, selected: String) -> LiveSaveChoice {
+        LiveSaveChoice::new(
+            self.library.manager().until_closed(crate::reads::saving::subscribe_save_choice(
+                self.library.store(),
+                selected,
+            )),
+            |_read, choice| Some(choice),
+        )
     }
 
     /// The save preset `id`, which the format editor reads live: none once no
@@ -145,8 +193,11 @@ impl AppServices {
     pub fn subscribe_save_preset(
         &self,
         id: String,
-    ) -> bae_store::live_query::LiveValues<Option<bae_preferences::SavePreset>> {
-        self.library.manager().subscribe_save_preset(id)
+    ) -> bae_store::live_query::LiveValues<Option<crate::types::BridgeSavePreset>> {
+        self.library.manager().values_until_closed(crate::reads::saving::subscribe_save_preset(
+            self.library.store(),
+            id,
+        ))
     }
 
     /// The part of the preferences `part` takes: the first value at once,
