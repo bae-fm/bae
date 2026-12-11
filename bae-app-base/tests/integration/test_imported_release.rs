@@ -500,7 +500,7 @@ async fn an_imported_artist_is_searchable_with_its_picture() {
     let result = found
         .rows
         .into_iter()
-        .map(|(row, _key)| bae_views::artist_search::found_artist(row))
+        .map(|(row, _key)| row.into_result().0)
         .find(|result| {
             result.artist.discogs_artist_id.as_deref() == Some(&track_person_id.to_string())
         })

@@ -419,11 +419,6 @@ impl LibraryViews {
     }
 }
 
-/// The artist a search row found, beside its image and other names.
-pub fn found_artist(row: DbArtistSearchRow) -> crate::album_detail::ArtistSearchResult {
-    row.into_result().0
-}
-
 /// The key of the artist ranked `rank` with the name key `name` and the id
 /// `id`.
 fn artist_search_key(rank: i64, name: Vec<u8>, id: String) -> OrderKey {

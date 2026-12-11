@@ -14,12 +14,6 @@ pub struct MergeCandidate {
     pub sections: Vec<PersonSectionKind>,
 }
 
-/// A person the merge finder found, each with the sections of their page.
-pub fn merge_candidate(row: DbArtistSearchRow) -> MergeCandidate {
-    let (found, sections) = row.into_result();
-    MergeCandidate { found, sections }
-}
-
 /// A section of a page as the merge preview shows it: its kind and how many
 /// albums or rows it lists.
 #[derive(Debug, Clone, PartialEq, Eq)]

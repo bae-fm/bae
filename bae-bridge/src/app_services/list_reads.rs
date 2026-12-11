@@ -593,7 +593,7 @@ impl AppServices {
         list_window(
             self.library.manager(),
             self.library.views().subscribe_person_album_window(person_id, kind, window),
-            crate::lists::resolve_person_album_window,
+            crate::lists::resolve_album_window,
         )
     }
 

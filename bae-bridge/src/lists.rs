@@ -132,15 +132,9 @@ pub struct ListPosition {
 /// live query, and each read answers the key last set.
 pub type LiveListPosition = LiveRead<OrderKey, ListPosition>;
 
-/// One delivery of an album grid window as the grid shows it.
+/// One delivery of a window of albums, the album grid's or an album section's
+/// of a person's page.
 pub fn resolve_album_window(read: WindowRead<bae_views::DbAlbumAppearance>) -> ListWindowValue {
-    ListWindowValue::of(read, album_rows)
-}
-
-/// One delivery of the window of an album section of a person's page.
-pub fn resolve_person_album_window(
-    read: WindowRead<bae_views::DbAlbumAppearance>,
-) -> ListWindowValue {
     ListWindowValue::of(read, album_rows)
 }
 
@@ -167,9 +161,7 @@ pub fn resolve_artist_search_window(
     read: WindowRead<bae_views::DbArtistSearchRow>,
 ) -> ListWindowValue {
     ListWindowValue::of(read, |rows| {
-        ListRows::ArtistSearch(
-            rows.into_iter().map(bae_views::artist_search::found_artist).collect(),
-        )
+        ListRows::ArtistSearch(rows.into_iter().map(|row| row.into_result().0).collect())
     })
 }
 
@@ -180,7 +172,12 @@ pub fn resolve_person_merge_window(
 ) -> ListWindowValue {
     ListWindowValue::of(read, |rows| {
         ListRows::PersonMerge(
-            rows.into_iter().map(bae_views::person_merge::merge_candidate).collect(),
+            rows.into_iter()
+                .map(|row| {
+                    let (found, sections) = row.into_result();
+                    bae_views::person_merge::MergeCandidate { found, sections }
+                })
+                .collect(),
         )
     })
 }
