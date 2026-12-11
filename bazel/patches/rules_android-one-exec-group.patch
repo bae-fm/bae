@@ -1,0 +1,14 @@
+--- a/rules/attrs.bzl
++++ b/rules/attrs.bzl
+@@ -509,8 +509,10 @@
+ 
+ ANDROID_TOOLS_DEFAULTS_JAR_ATTRS = _add(_ANDROID_SDK)
+ 
++# bae's rules run every step of a target in its default exec group, which holds
++# the SDK toolchain, so one platform runs the whole target (bazel/android).
+ _AUTOMATIC_EXEC_GROUPS_ENABLED = dict(
+-    _use_auto_exec_groups = attr.bool(default = True),
++    _use_auto_exec_groups = attr.bool(default = False),
+ )
+ 
+ _FLAGS_ATTRS = dict(

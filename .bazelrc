@@ -42,6 +42,12 @@ build:box --extra_execution_platforms=//bazel/platforms:linux_x86_64
 run:box --platforms=@bazel_tools//tools:host_platform
 run:box --//bazel/rust:rust_exec=macos
 
+# Any other build, while the box is connected, runs Android's build there
+# (builds bazel adds this config): Android's toolchains then resolve only on the
+# box's platform (bazel/android/BUILD.bazel). The Mac app's steps have no such
+# toolchain, so they stay on the Macs.
+build:box_exec --//bazel/android:android_exec=linux
+
 # A build script runs where its C toolchain does, which may be a platform that
 # no registered Rust toolchain accepts (the Mac, under rust_exec=linux): the
 # rules_rust patch has it run the rustc and cargo of the platform it runs on

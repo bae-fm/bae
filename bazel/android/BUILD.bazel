@@ -2,6 +2,8 @@
 # toolchain, the Compose compiler plugin, and the generated inputs of the app
 # (bae-android/BUILD.bazel).
 
+load("@bazel_skylib//rules:common_settings.bzl", "string_flag")
+load("@rules_android//toolchains/android:toolchain.bzl", "android_toolchain")
 load("@rules_kotlin//kotlin:core.bzl", "define_kt_toolchain", "kt_compiler_plugin")
 load("@rules_kotlin//kotlin:jvm.bzl", "kt_jvm_binary")
 load(":generated.bzl", "generated_outputs")
@@ -12,6 +14,67 @@ load("//bazel:check_srcs.bzl", "check_srcs")
 # The app's Maven lock, which Gazelle resolves imports against
 # (bae-android/BUILD.bazel).
 exports_files(["maven_install.json"])
+
+# The platform that runs Android's build: `linux` on the Linux workers
+# (//bazel/platforms:linux_x86_64), `macos`, the default, on the Macs. Each
+# platform has its own Android SDK tools, chosen by the toolchains below: a
+# target that needs the SDK finds a toolchain only on the platform this names.
+# Universal, so the tools that the steps run (built for the execution
+# platform) see it too.
+string_flag(
+    name = "android_exec",
+    build_setting_default = "macos",
+    scope = "universal",
+    values = [
+        "linux",
+        "macos",
+    ],
+)
+
+[
+    config_setting(
+        name = "android_exec_" + value,
+        flag_values = {":android_exec": value},
+    )
+    for value in [
+        "linux",
+        "macos",
+    ]
+]
+
+# The Android and SDK toolchains of each platform, with rules_android's rules
+# and the platform's SDK repository (MODULE.bazel). rules_android's own
+# registration, which matches every platform, is patched out.
+[
+    [
+        android_toolchain(
+            name = "android_" + exec,
+            aapt2 = "@" + sdk + "//:aapt2",
+            adb = "@" + sdk + "//:platform-tools/adb",
+        ),
+        toolchain(
+            name = "android_toolchain_" + exec,
+            exec_compatible_with = constraints,
+            target_settings = [":android_exec_" + exec],
+            toolchain = ":android_" + exec,
+            toolchain_type = "@rules_android//toolchains/android:toolchain_type",
+        ),
+        toolchain(
+            name = "sdk_toolchain_" + exec,
+            exec_compatible_with = constraints,
+            target_settings = [":android_exec_" + exec],
+            toolchain = "@" + sdk + "//:sdk",
+            toolchain_type = "@rules_android//toolchains/android_sdk:toolchain_type",
+        ),
+    ]
+    for exec, sdk, constraints in [
+        ("linux", "android_sdk_linux", [
+            "@platforms//os:linux",
+            "@platforms//cpu:x86_64",
+        ]),
+        ("macos", "android_sdk", []),
+    ]
+]
 
 # Kotlin for bae.javaVersion's JVM (bae-android/gradle.properties). A library's
 # dependents compile against its ABI jar, which an edit to a function's body
