@@ -62,7 +62,8 @@ struct MacIdentifierChipValuesTests {
         let numbers = (1...3).map { "HR-100\($0)" }
         run.catalog = .numbers(
             rows: [],
-            candidates: numbers.map { BridgeCatalogCandidate(value: $0) }
+            candidates: numbers.map { BridgeCatalogCandidate(value: $0) },
+            candidateCount: UInt32(numbers.count)
         )
 
         #expect(run.catalogCandidateFold.values == numbers)
