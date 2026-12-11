@@ -33,7 +33,7 @@ pub struct RegisteredDevice {
 // Each device that can sync, of a member the library still has.
 #[cfg(any(test, feature = "test-utils"))]
 coven::read!(
-    RegisteredDevices { device: Vec<u8>, is_self: bool },
+    RegisteredDevices { device: coven::DeviceId, is_self: bool },
     r#"
     SELECT d.device, d.name, d.is_self
     FROM coven_devices AS d
@@ -78,20 +78,13 @@ coven::read!(
 impl Membership {
     /// The devices that can sync.
     pub async fn registered_devices(&self) -> Result<Vec<RegisteredDevice>, DbError> {
-        self.store
+        Ok(self
+            .store
             .read_rows(RegisteredDevicesParams {})
             .await?
             .into_iter()
-            .map(|row| {
-                let id = <[u8; 8]>::try_from(row.device.as_slice())
-                    .map_err(|error| DbError::unreadable("a device id", error.to_string()))?;
-                Ok(RegisteredDevice {
-                    id: coven::DeviceId(u64::from_be_bytes(id)),
-                    name: row.name,
-                    is_self: row.is_self,
-                })
-            })
-            .collect()
+            .map(|row| RegisteredDevice { id: row.device, name: row.name, is_self: row.is_self })
+            .collect())
     }
 
     /// The invites coven lists, live.

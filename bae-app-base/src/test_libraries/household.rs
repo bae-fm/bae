@@ -177,9 +177,20 @@ impl Household {
         .await
     }
 
-    /// Join with `code` from a device of its own, named Guest Device.
+    /// Join as Rowan with `code` from a device of its own, named Guest Device.
     pub async fn join(
         &self,
+        code: &str,
+        installation: &coven::Coven,
+        control: &crate::JoinControl,
+    ) -> Result<Option<crate::JoinedLibrary>, crate::RestoreFromCodeError> {
+        self.join_as("Rowan", code, installation, control).await
+    }
+
+    /// [`Self::join`], as `name`.
+    async fn join_as(
+        &self,
+        name: &str,
         code: &str,
         installation: &coven::Coven,
         control: &crate::JoinControl,
@@ -187,7 +198,7 @@ impl Household {
         crate::join_with_invite(
             self.device(installation),
             code,
-            bae_store::EnteredName::parse("Rowan").unwrap(),
+            bae_store::EnteredName::parse(name).unwrap(),
             "Guest Device",
             self.sources.clock().clone(),
             |_| {},
@@ -250,16 +261,7 @@ impl Household {
     ) -> super::TestLibrary {
         let invite = self.invite(key).await;
         let control = crate::JoinControl::new();
-        let joining = crate::join_with_invite(
-            self.device(installation),
-            &invite.code,
-            bae_store::EnteredName::parse(name).unwrap(),
-            "Guest Device",
-            self.sources.clock().clone(),
-            |_| {},
-            &control,
-            &NO_DIAGNOSTICS,
-        );
+        let joining = self.join_as(name, &invite.code, installation, &control);
         let (joined, ()) = tokio::time::timeout(bae_util::test_channels::HANG_GUARD, async {
             tokio::join!(joining, self.approve())
         })

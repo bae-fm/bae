@@ -31,7 +31,6 @@ fn every_place_returns_a_change_of_a_kind_no_place_shows() {
             &connection,
             operation,
             member,
-            None,
         )
         .unwrap();
         operation.0

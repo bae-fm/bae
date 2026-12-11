@@ -9,14 +9,13 @@ pub fn plant_admin_operation(
     connection: &rusqlite::Connection,
     operation: coven::OperationId,
     member: Option<coven::MemberId>,
-    name: Option<&str>,
 ) -> rusqlite::Result<()> {
     let row = InsertAdminOperationParams {
         operation: operation.0,
         member,
         device: None,
         role: None,
-        name,
+        name: None,
     };
     bare_statements::run(connection, &row)?;
     Ok(())
