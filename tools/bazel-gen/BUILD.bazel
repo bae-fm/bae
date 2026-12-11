@@ -1,44 +1,41 @@
-load("@rules_python//python:defs.bzl", "py_binary", "py_library", "py_test")
+load("@rules_python//python:defs.bzl", "py_binary", "py_test")
 load("//bazel:check_srcs.bzl", "check_srcs")
 
 CARGO = "@rules_rust//rust/toolchain:current_cargo_files"
 
 RUSTC = "@rules_rust//rust/toolchain:current_rustc_files"
 
-# The generator's modules, which the binary and the test both run, so only
-# this target compiles them.
-py_library(
-    name = "gen_modules",
-    srcs = [
-        "bridge_universe.py",
-        "cargo_resolution.py",
-        "check_packages.py",
-        "gen.py",
-    ],
-    imports = ["."],
-)
+# coven's generator of the Rust crates' BUILD files and the crate universes, at
+# the coven revision MODULE.bazel pins, which reads bae's settings
+# (bazel/build_gen_config.py). `bazel run //:format` runs it.
+GENERATOR = "@coven//tools/bazel-build-gen:gen.py"
 
-# The generator of the Rust crates' BUILD files, the crate universes and the
-# list of packages (gen.py), which `bazel run //:format` runs.
 py_binary(
     name = "gen",
-    main_module = "gen",
-    deps = [":gen_modules"],
+    srcs = [GENERATOR],
+    main = GENERATOR,
     visibility = ["//:__pkg__"],
 )
 
-# The check that the generated files match the Cargo manifests. cargo reads the crates' sources from the registry of the machine's
-# cargo home (--offline), which Bazel cannot hash, so the test runs on this
-# machine.
+# The list of packages and the kinds of file each holds, which `bazel run
+# //:format` writes on every call.
+py_binary(
+    name = "check_packages",
+    srcs = ["check_packages.py"],
+    visibility = ["//:__pkg__"],
+)
+
+# The check that the generated files match the Cargo manifests. cargo reads the
+# crates' sources from the registry of the machine's cargo home (--offline),
+# which Bazel cannot hash, so the test runs on this machine.
 py_test(
     name = "bazel_files",
+    srcs = [GENERATOR],
     # The files that come from cargo's resolution. Every Bazel command checks
     # the list of packages and their kinds of file as it loads them.
-    args = [
-        "--cargo",
-        "--check",
-    ],
+    args = ["--check"],
     data = [
+        "//bazel:build_gen_config.py",
         "//bazel/srcs:bazel",
         "//bazel/srcs:json",
         "//bazel/srcs:lock",
@@ -54,8 +51,7 @@ py_test(
         "RUSTC_WRAPPER": "",
     },
     env_inherit = ["HOME"],
-    main_module = "gen",
-    deps = [":gen_modules"],
+    main = GENERATOR,
     tags = [
         "check",
         "local",

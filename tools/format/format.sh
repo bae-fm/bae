@@ -5,9 +5,10 @@
 # swift-format, ktlint, dotnet format) and skips a file no formatter takes or
 # that no longer exists. With --check, it changes nothing and exits 1, naming
 # each file it would change. Paths are relative to the top of the repository.
-# It first runs tools/bazel-gen/gen.py, which writes the list of packages and
-# the kinds of file each holds and, when a named file can change them, the
-# Rust crates' BUILD files; with --check it fails when they are out of date.
+# It first writes the generated Bazel files: when a named file can change them,
+# the Rust crates' BUILD files (//tools/bazel-gen:gen), and then the list of
+# packages and the kinds of file each holds (//tools/bazel-gen:check_packages).
+# With --check it fails when they are out of date.
 set -euo pipefail
 
 # --- begin runfiles.bash initialization v3 ---
@@ -33,24 +34,28 @@ for argument in "$@"; do
 done
 
 status=0
-# The generator's cargo files change only with a manifest, a BUILD file, the
-# generator, or a Rust file that includes another (its crate's compile data),
-# so it runs whole only for those; the list of packages and their kinds of
-# file, which any added or removed file can change, it rewrites every time.
-generator=(--packages)
+# The generator's files change only with a manifest, a BUILD file, the
+# generator's settings or the coven revision it comes from (MODULE.bazel), or a
+# Rust file that includes another or names a module by path, so it runs only for
+# those; the list of packages and their kinds of file, which any added or
+# removed file can change, is rewritten every time.
+generate=false
 for file in ${files[@]+"${files[@]}"}; do
     case "$file" in
     Cargo.toml | */Cargo.toml | Cargo.lock | */Cargo.lock | BUILD.bazel | */BUILD.bazel | \
-        .bazelignore | bazel/check_srcs.bzl | tools/bazel-gen/*) generator=() ;;
+        MODULE.bazel | bazel/build_gen_config.py) generate=true ;;
     *.rs)
-        if [ ! -f "$file" ] || grep -Eq 'include_(str|bytes)!' "$file"; then
-            generator=()
+        if [ ! -f "$file" ] || grep -Eq 'include_(str|bytes)!|#\[path' "$file"; then
+            generate=true
         fi
         ;;
     esac
 done
-CARGO="$(rlocation "$CARGO")" RUSTC="$(rlocation "$RUSTC")" \
-    "$(rlocation "$GEN")" ${generator[@]+"${generator[@]}"} ${check[@]+"${check[@]}"} || status=1
+if "$generate"; then
+    CARGO="$(rlocation "$CARGO")" RUSTC="$(rlocation "$RUSTC")" \
+        "$(rlocation "$GEN")" ${check[@]+"${check[@]}"} || status=1
+fi
+"$(rlocation "$CHECK_PACKAGES")" ${check[@]+"${check[@]}"} || status=1
 
 # The files each formatter takes: the kinds the commit hook formatted before
 # Bazel.

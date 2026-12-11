@@ -1,6 +1,6 @@
 """The bridge built for one platform, in that build's configuration.
 
-A bridge build is one bridge script's cargo command (tools/bazel-gen/gen.py's
+A bridge build is one bridge script's cargo command (bazel/build_gen_config.py's
 CONFIGS): bridge_library builds the bridge's library for the platform, with
 //bazel/config:bridge set to the configuration whose features and
 dependencies the crates select.

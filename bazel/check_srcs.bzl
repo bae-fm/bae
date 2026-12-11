@@ -11,8 +11,8 @@ there, which reaches the root package's every target, reaches only the checks
 of the kinds it holds.
 
 bazel/check_packages.bzl names each package and the kinds it holds;
-tools/bazel-gen/gen.py writes it (`--packages` writes only it), and
-`bazel run //:format` rewrites it on every call.
+tools/bazel-gen/check_packages.py writes it, and `bazel run //:format`
+rewrites it on every call.
 """
 
 load("//bazel:check_packages.bzl", "PACKAGES")
@@ -73,7 +73,7 @@ KINDS = {
 # top of the repository, and git's own folder. No check reads them: they are
 # build output, generated files and local settings, which differ from checkout
 # to checkout. .bazelignore hides the largest build folders from Bazel
-# altogether. tools/bazel-gen/gen.py fails when a tracked file lies inside them.
+# altogether. tools/bazel-gen/check_packages.py fails when a tracked file lies inside them.
 IGNORED = [
     ".git",
     ".git/**",
@@ -207,7 +207,7 @@ def check_srcs():
             visibility = ["//visibility:public"],
         )
     if sorted(held) != sorted(PACKAGES.get(package, [])):
-        fail("bazel/check_packages.bzl lists the kinds %s for //%s, which holds %s: run bazel run //tools/bazel-gen:gen" % (
+        fail("bazel/check_packages.bzl lists the kinds %s for //%s, which holds %s: run bazel run //tools/bazel-gen:check_packages" % (
             PACKAGES.get(package),
             package,
             held,

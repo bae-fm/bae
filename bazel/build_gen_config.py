@@ -1,0 +1,234 @@
+"""bae's workspace as coven's tools/bazel-build-gen/gen.py builds it (the names
+gen.py's Settings lists), which //tools/bazel-gen:gen runs. gen.py defines
+Config, Variant, HOST and ROOT.
+
+Each configuration is one cargo command: `dev` and `app_lint` are
+scripts/clippy-crates.sh's two runs over the workspace on the Mac, and each
+bridge configuration is the `cargo rustc -p bae-bridge` command of one bridge
+script (bazel/bridge sets //bazel/config:bridge to it).
+
+Third-party crates come from two crate_universe repositories. `crates`, for
+`dev` and `app_lint`, reads the workspace itself. `crates_bridge`, for the
+bridge configurations, reads the manifest the generator writes
+(bazel/bridge-crates/Cargo.toml), which names every third-party crate of those
+configurations with exactly the features cargo turned on, per target triple,
+so the shipping bridge compiles no code that only the workspace's tests turn
+on.
+"""
+
+import json
+import tomllib
+from pathlib import Path
+
+# Each member crate's features, which the configurations' selections name.
+_FEATURES = {
+    manifest["package"]["name"]: manifest.get("features", {})
+    for manifest in (
+        tomllib.loads((ROOT / member / "Cargo.toml").read_text())  # noqa: F821
+        for member in tomllib.loads((ROOT / "Cargo.toml").read_text())["workspace"]["members"]  # noqa: F821
+    )
+}
+
+
+def _workspace(wanted):
+    """cargo's selection of every member, with each feature `wanted` takes."""
+    features = [
+        f"{name}/{feature}"
+        for name, features in sorted(_FEATURES.items())
+        for feature in sorted(features)
+        if wanted(name, feature)
+    ]
+    return ["--workspace", "--features", ",".join(features)]
+
+
+def _bridge(name, triples, features, script, **more):
+    """The configuration of one bridge script's cargo command."""
+    return Config(  # noqa: F821
+        name,
+        triples,
+        ["-p", "bae-bridge", "--features", features],
+        what=f"bae-bridge/{script}, debug",
+        universe="crates_bridge",
+        universe_folder="bazel/bridge-crates",
+        **more,
+    )
+
+
+CONFIGS = [
+    # Every member's targets with the features the commit hook and CI lint and
+    # test them with: each member's test features and every feature of
+    # bae-bridge.
+    Config(  # noqa: F821
+        "dev",
+        [HOST],  # noqa: F821
+        _workspace(
+            lambda name, feature: feature in ("test-utils", "test-instrumentation")
+            or (name == "bae-bridge" and feature != "default")
+        ),
+        edges="normal,build,dev",
+        what="scripts/clippy-crates.sh --workspace's run over every target on this Mac",
+    ),
+    _bridge("macos", [HOST], "oauth-providers,cloudkit,cast,dev-reset,test-keyring", "build-macos.sh"),  # noqa: F821
+    _bridge(
+        "ios",
+        ["aarch64-apple-ios", "aarch64-apple-ios-sim"],
+        "oauth-providers,cloudkit,cast,test-keyring",
+        "build-ios.sh",
+    ),
+    _bridge("android", ["aarch64-linux-android", "x86_64-linux-android"], "oauth-providers,cast", "build-android.sh"),
+    _bridge("phone_host", [HOST], "oauth-providers,cast", "build-android-host.sh", cfgs=["bae_phone"]),  # noqa: F821
+    # Every member's libraries and binaries with the bridge features an app
+    # release turns on: all but the two that only Debug builds add. cargo turns
+    # on what they imply.
+    Config(  # noqa: F821
+        "app_lint",
+        [HOST],  # noqa: F821
+        _workspace(
+            lambda name, feature: name == "bae-bridge" and feature not in ("default", "test-keyring", "dev-reset")
+        ),
+        what="scripts/clippy-crates.sh --workspace's run over the libraries and binaries as the apps' releases build them",
+    ),
+]
+
+# The generator's doctests and binaries' tests: bae builds neither.
+DOC_TESTS = False
+BINARY_TESTS = False
+# bae lists its packages itself, with the kinds of file each holds
+# (tools/bazel-gen/check_packages.py).
+PACKAGE_LIST = False
+
+# The schema files of each crate, which the build steps read.
+CRATE_FILEGROUPS = """
+filegroup(
+    name = "schema_files",
+    srcs = glob(["schema.toml", "**/*.sql"], allow_empty = True),
+)
+"""
+
+# The files a build script reads, by the build dependency that reads them: a
+# build script reads only its build.rs, as a Bazel input, and these. The
+# fragments step reads the crate's Rust sources and, as the schema manifest
+# step does, the library's schema files and the domains' homes; bae-desktop-cfg
+# reads only the environment.
+BUILD_DEPENDENCY_DATA = {
+    "bae-fragments-build": ['glob(["**/*.rs"])', '["//:schema_inputs"]'],
+    "bae-schema-manifest": ['["//:schema_inputs"]'],
+}
+# The schema manifest step's generated code includes the crate's schema files.
+BUILD_DEPENDENCY_COMPILE_DATA = {
+    "bae-schema-manifest": [":schema_files"],
+}
+
+# Build script environment that a member crate's script needs beyond cargo's,
+# as Starlark expressions.
+_LIBVIPS = "$${pwd}/external/+native_dists+libvips_"
+BUILD_SCRIPT_ENV = {
+    "bae-pictures": "select({"
+    + '"//bazel/platforms:is_android_arm64": {"LIBVIPS_DIR": "%sandroid_aarch64"}, ' % _LIBVIPS
+    + '"//bazel/platforms:is_android_x86_64": {"LIBVIPS_DIR": "%sandroid_x86_64"}, ' % _LIBVIPS
+    + '"//conditions:default": {"LIBVIPS_DIR": "%smacos"}})' % _LIBVIPS,
+}
+BUILD_SCRIPT_DATA = {
+    "bae-pictures": '["//bazel/deps:libvips"]',
+}
+
+# The cores a workspace crate's compiles ask the NativeLink workers for
+# (exec property cpu_count, /Volumes/Builds/nativelink/CLIENT.md's "Ask
+# cpu_count" table), for the crates whose rustc runs on more than one;
+# every other action asks for the default, one. crate_universe gives a
+# third-party crate's library no exec_properties, so the table names only
+# workspace crates.
+CPU_COUNT = {
+    "bae-import": {"lib": 2, "unit_tests": 2},
+}
+
+# FFmpeg's and libvips' dylibs, loaded through @rpath from a test's runfiles
+# (macOS drops DYLD_* in the test runner's script): beside the binary, or, where
+# the binary is a copy inside them (a NativeLink worker), two folders up.
+TEST_DATA_ALL = ["@bae_ffmpeg//:all", "@bae_libvips//:all"]
+TEST_RUSTC_FLAGS = [
+    f"-Clink-arg=-Wl,-rpath,@loader_path/{root}/+native_dists+{dist}/lib"
+    for root in ("{test}.runfiles", "../..")
+    for dist in ("ffmpeg_macos", "libvips_macos")
+]
+
+# A test reads the files of its own crate and of the member crates it uses,
+# from its runfiles, where CARGO_MANIFEST_DIR names its crate's folder.
+# Tests that read more name it here.
+TEST_DATA = {
+    # The wiring tests read every crate's sources and schema files.
+    "bae-fragments-build": ["//:schema_inputs"]
+    + [f"//{name}:files" for name in sorted(_FEATURES) if name != "bae-fragments-build"],
+}
+
+# Targets of a crate's BUILD file that no manifest names.
+EXTRA = {
+    "bae-bridge": """
+# What bazel/bridge generates the bindings with, what bazel/ios installs the
+# iOS bindings with, and the strings catalog that BaeKit's core strings and the
+# Android app's come from.
+exports_files([
+    "install-swift-bindings.sh",
+    "loc/catalog.toml",
+    "swift-cancellable.py",
+    "swift-cancellable.toml",
+    "uniffi.toml",
+])
+
+# The macOS bridge, which the Mac app links (bazel/bridge).
+alias(
+    name = "bae_bridge_staticlib",
+    actual = "//bazel/bridge:macos_staticlib",
+)
+""",
+}
+
+
+def EXTRA_FILES(gen):
+    """The .bzl files, besides the generator's own, that bae's rules load."""
+    header, members, starlark_list = gen["HEADER"], gen["MEMBERS"], gen["starlark_list"]
+
+    # The bridge's cargo features in each bridge configuration.
+    features = "".join(
+        f'    "{config.name}": "{config.selection[-1]}",\n'
+        for config in gen["CONFIGS"]
+        if config.universe == "crates_bridge"
+    )
+
+    # The build step of each crate that runs bae-fragments-build's, which its
+    # `links` key names.
+    steps = sorted(
+        json.dumps(f"//{gen['package_dir'](name)}:build_script")
+        for name, package in members.items()
+        if package.get("links") == name.replace("-", "_") + "_sql"
+    )
+
+    # Each member crate's targets' root files, and whether each is a test, a
+    # bench or an example.
+    targets = []
+    for name in sorted(members):
+        roots = sorted(
+            (
+                Path(target["src_path"]).relative_to(gen["ROOT"]).as_posix(),
+                any(kind in ("test", "bench", "example") for kind in target["kind"]),
+            )
+            for target in members[name]["targets"]
+        )
+        entries = "".join(f'        "{path}": {test},\n' for path, test in roots)
+        targets.append(f'    "{gen["package_dir"](name)}": {{\n{entries}    }},\n')
+
+    return {
+        "bazel/config/features.bzl": header
+        + '"""The bridge\'s cargo features in each bridge configuration."""\n\n'
+        + f"BRIDGE_FEATURES = {{\n{features}}}\n",
+        "bazel/fragment_steps.bzl": header
+        + '"""The build step of each crate that runs bae-fragments-build\'s, whose\n'
+        + 'output folder holds the fragments the crate hands on."""\n\n'
+        + f"FRAGMENT_STEPS = {starlark_list(steps, 0)}\n",
+        "bazel/rust_targets.bzl": header
+        + '"""Each member crate\'s targets: each target\'s root file, and whether\n'
+        + 'the target is a test, a bench or an example, code that never ships."""\n\n'
+        + "RUST_TARGETS = {\n"
+        + "".join(targets)
+        + "}\n",
+    }

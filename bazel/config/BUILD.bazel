@@ -1,14 +1,12 @@
-# Written by tools/bazel-gen/gen.py from the Cargo manifests; do not edit.
+# Written by coven's tools/bazel-build-gen/gen.py from the Cargo manifests; do not edit.
 
 load("@bazel_skylib//rules:common_settings.bzl", "string_flag")
 load("//bazel:check_srcs.bzl", "check_srcs")
 
 package(default_visibility = ["//visibility:public"])
 
-# The cargo command whose resolution the Rust crates build with: dev is
-# the workspace's tests and lints, app_lint the lints of the apps'
-# release builds (.bazelrc's app-lint config), and each other value one
-# bridge build (bazel/bridge sets it).
+# The cargo command whose resolution the Rust crates build with: the
+# first, dev, is the workspace's tests.
 string_flag(
     name = "bridge",
     build_setting_default = "dev",
@@ -58,5 +56,4 @@ config_setting(
     flag_values = {":bridge": "app_lint"},
 )
 
-# The package's files, by kind, that bae's checks read (bazel/check_srcs.bzl).
 check_srcs()

@@ -1,4 +1,4 @@
-# Written by tools/bazel-gen/gen.py from the Cargo manifests; do not edit.
+# Written by coven's tools/bazel-build-gen/gen.py from the Cargo manifests; do not edit.
 """The bridge's cargo features in each bridge configuration."""
 
 BRIDGE_FEATURES = {

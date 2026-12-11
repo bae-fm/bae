@@ -1,10 +1,12 @@
-# Written by tools/bazel-gen/gen.py from the Cargo manifests; do not edit.
+# Written by coven's tools/bazel-build-gen/gen.py from the Cargo manifests; do not edit.
 
 load("//bazel:check_srcs.bzl", "check_srcs")
 load("@rules_rust//cargo:defs.bzl", "extract_cargo_lints")
 load("@rules_rust//rust:defs.bzl", "rust_binary")
 
 package(default_visibility = ["//visibility:public"])
+
+check_srcs()
 
 filegroup(
     name = "schema_files",
@@ -129,6 +131,3 @@ rust_binary(
         "//conditions:default": ["@platforms//:incompatible"],
     }),
 )
-
-# The package's files, by kind, that bae's checks read (bazel/check_srcs.bzl).
-check_srcs()

@@ -1,4 +1,4 @@
-# Written by tools/bazel-gen/gen.py from the Cargo manifests; do not edit.
+# Written by tools/bazel-gen/check_packages.py from the files in the tree; do not edit.
 """Every package of the repository, the root's as "", with the kinds of
 file it holds (bazel/check_srcs.bzl)."""
 
@@ -51,7 +51,7 @@ PACKAGES = {
     "bae-uniffi-bindgen": ["any", "bazel", "cargo", "rs", "toml"],
     "bae-util": ["any", "bazel", "cargo", "md", "rs", "toml"],
     "bae-views": ["any", "bazel", "cargo", "rs", "sql", "toml"],
-    "bazel": ["any", "bazel"],
+    "bazel": ["any", "bazel", "py"],
     "bazel/android": ["any", "bazel", "json", "kt"],
     "bazel/bridge": ["any", "bazel", "sh"],
     "bazel/bridge-crates": ["any", "bazel", "cargo", "json", "lock", "rs", "toml"],

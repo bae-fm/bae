@@ -113,12 +113,14 @@ sh_binary(
     data = [
         ":format_tools",
         ":format_tools.check",
+        "//tools/bazel-gen:check_packages",
         "//tools/bazel-gen:gen",
         "@rules_rust//rust/toolchain:current_cargo_files",
         "@rules_rust//rust/toolchain:current_rustc_files",
     ],
     env = {
         "CARGO": "$(rlocationpath @rules_rust//rust/toolchain:current_cargo_files)",
+        "CHECK_PACKAGES": "$(rlocationpath //tools/bazel-gen:check_packages)",
         "FORMAT": "$(rlocationpath :format_tools)",
         "FORMAT_CHECK": "$(rlocationpath :format_tools.check)",
         "GEN": "$(rlocationpath //tools/bazel-gen:gen)",

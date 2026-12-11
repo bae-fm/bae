@@ -1,4 +1,4 @@
-# Written by tools/bazel-gen/gen.py from the Cargo manifests; do not edit.
+# Written by coven's tools/bazel-build-gen/gen.py from the Cargo manifests; do not edit.
 """Each member crate's targets: each target's root file, and whether
 the target is a test, a bench or an example, code that never ships."""
 

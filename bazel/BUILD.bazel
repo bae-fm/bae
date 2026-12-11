@@ -19,6 +19,7 @@ string_flag(
 ]
 
 exports_files([
+    "build_gen_config.py",
     "crates.MODULE.bazel",
     "shots-harness.BUILD",
 ])

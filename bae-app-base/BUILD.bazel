@@ -1,10 +1,12 @@
-# Written by tools/bazel-gen/gen.py from the Cargo manifests; do not edit.
+# Written by coven's tools/bazel-build-gen/gen.py from the Cargo manifests; do not edit.
 
 load("//bazel:check_srcs.bzl", "check_srcs")
 load("@rules_rust//cargo:defs.bzl", "cargo_build_script", "extract_cargo_lints")
 load("@rules_rust//rust:defs.bzl", "rust_library", "rust_test")
 
 package(default_visibility = ["//visibility:public"])
+
+check_srcs()
 
 filegroup(
     name = "schema_files",
@@ -446,6 +448,12 @@ rust_library(
 rust_test(
     name = "unit_tests",
     crate = ":bae-app-base",
+    crate_features = [
+        "default",
+        "dev-reset",
+        "oauth-providers",
+        "test-utils",
+    ],
     deps = [
         "//bae-app-dir:bae-app-dir",
         "//bae-audio:bae-audio",
@@ -480,7 +488,6 @@ rust_test(
     proc_macro_deps = [],
     aliases = {},
     data = [
-        "//bae-app-base:files",
         "//bae-app-dir:files",
         "//bae-audio:files",
         "//bae-cast:files",
@@ -501,11 +508,13 @@ rust_test(
         "//bae-types:files",
         "//bae-util:files",
         "//bae-views:files",
+        ":files",
         "@bae_ffmpeg//:all",
         "@bae_libvips//:all",
     ],
     rustc_flags = ["-Clink-arg=-Wl,-rpath,@loader_path/unit_tests.runfiles/+native_dists+ffmpeg_macos/lib", "-Clink-arg=-Wl,-rpath,@loader_path/unit_tests.runfiles/+native_dists+libvips_macos/lib", "-Clink-arg=-Wl,-rpath,@loader_path/../../+native_dists+ffmpeg_macos/lib", "-Clink-arg=-Wl,-rpath,@loader_path/../../+native_dists+libvips_macos/lib"],
     lint_config = ":lints",
+    size = "medium",
     target_compatible_with = select({
         "//bazel/config:dev": [],
         "//conditions:default": ["@platforms//:incompatible"],
@@ -578,7 +587,6 @@ rust_test(
     ],
     aliases = {},
     data = [
-        "//bae-app-base:files",
         "//bae-app-dir:files",
         "//bae-audio:files",
         "//bae-cast:files",
@@ -599,11 +607,13 @@ rust_test(
         "//bae-types:files",
         "//bae-util:files",
         "//bae-views:files",
+        ":files",
         "@bae_ffmpeg//:all",
         "@bae_libvips//:all",
     ],
     rustc_flags = ["-Clink-arg=-Wl,-rpath,@loader_path/test_integration.runfiles/+native_dists+ffmpeg_macos/lib", "-Clink-arg=-Wl,-rpath,@loader_path/test_integration.runfiles/+native_dists+libvips_macos/lib", "-Clink-arg=-Wl,-rpath,@loader_path/../../+native_dists+ffmpeg_macos/lib", "-Clink-arg=-Wl,-rpath,@loader_path/../../+native_dists+libvips_macos/lib"],
     lint_config = ":lints",
+    size = "medium",
     target_compatible_with = select({
         "//bazel/config:dev": [],
         "//conditions:default": ["@platforms//:incompatible"],
@@ -613,7 +623,7 @@ rust_test(
 rust_test(
     name = "test_test_playback_cpu",
     crate_name = "test_playback_cpu",
-    srcs = ["tests/test_playback_cpu.rs"],
+    srcs = ["tests/test_playback_cpu.rs"] + glob(["tests/*/**/*.rs"], exclude = ["tests/integration/**"], allow_empty = True),
     crate_root = "tests/test_playback_cpu.rs",
     edition = "2021",
     version = "0.0.0-dev",
@@ -676,7 +686,6 @@ rust_test(
     ],
     aliases = {},
     data = [
-        "//bae-app-base:files",
         "//bae-app-dir:files",
         "//bae-audio:files",
         "//bae-cast:files",
@@ -697,16 +706,15 @@ rust_test(
         "//bae-types:files",
         "//bae-util:files",
         "//bae-views:files",
+        ":files",
         "@bae_ffmpeg//:all",
         "@bae_libvips//:all",
     ],
     rustc_flags = ["-Clink-arg=-Wl,-rpath,@loader_path/test_test_playback_cpu.runfiles/+native_dists+ffmpeg_macos/lib", "-Clink-arg=-Wl,-rpath,@loader_path/test_test_playback_cpu.runfiles/+native_dists+libvips_macos/lib", "-Clink-arg=-Wl,-rpath,@loader_path/../../+native_dists+ffmpeg_macos/lib", "-Clink-arg=-Wl,-rpath,@loader_path/../../+native_dists+libvips_macos/lib"],
     lint_config = ":lints",
+    size = "medium",
     target_compatible_with = select({
         "//bazel/config:dev": [],
         "//conditions:default": ["@platforms//:incompatible"],
     }),
 )
-
-# The package's files, by kind, that bae's checks read (bazel/check_srcs.bzl).
-check_srcs()

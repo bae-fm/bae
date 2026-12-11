@@ -1,21 +1,32 @@
-"""The list of bae's packages and the kinds of file each holds
-(bazel/check_packages.bzl), from the files in the tree, which
-tools/bazel-gen/gen.py writes with the Bazel files of the Rust workspace."""
+"""Writes the list of bae's packages and the kinds of file each holds
+(bazel/check_packages.bzl), from the files in the tree.
+
+Usage: bazel run //tools/bazel-gen:check_packages -- [--check]
+
+Every Bazel command checks that list as it loads the packages (check_srcs() in
+bazel/check_srcs.bzl). With --check, it writes nothing and fails when the list
+differs from what it would write.
+"""
 
 import ast
 import json
 import os
 import re
+import subprocess
+import sys
 from pathlib import Path
 
-from cargo_resolution import ROOT, run
-
+# The checkout `bazel run` runs in.
+ROOT = Path(os.environ.get("BUILD_WORKSPACE_DIRECTORY") or os.getcwd())
+HEADER = "# Written by tools/bazel-gen/check_packages.py from the files in the tree; do not edit.\n"
 PACKAGES_FILE = Path("bazel/check_packages.bzl")
 SRCS = Path("bazel/check_srcs.bzl")
 
 
 def git_files(*arguments):
-    listed = run(["git", "ls-files", "-z", *arguments])
+    listed = subprocess.run(
+        ["git", "ls-files", "-z", *arguments], cwd=ROOT, check=True, stdout=subprocess.PIPE, text=True
+    ).stdout
     return sorted(name for name in listed.split("\0") if name)
 
 
@@ -68,13 +79,12 @@ def tree_files(text):
     return files
 
 
-def packages_file(generated, header):
-    """bazel/check_packages.bzl: each package, the generated ones among them,
-    with the kinds of file it holds, which check_srcs() declares a filegroup
-    for."""
+def packages_file():
+    """bazel/check_packages.bzl: each package with the kinds of file it holds,
+    which check_srcs() declares a filegroup for."""
     text = (ROOT / SRCS).read_text()
     kinds = {kind: [glob_pattern(glob) for glob in globs] for kind, globs in bzl_kinds(text).items()}
-    files = set(tree_files(text)) | {str(path) for path in generated if path.name == "BUILD.bazel"}
+    files = set(tree_files(text))
     packages = {str(Path(name).parent) for name in files if Path(name).name == "BUILD.bazel"}
     packages = {"" if package == "." else package for package in packages}
     held = {package: set() for package in packages}
@@ -90,7 +100,7 @@ def packages_file(generated, header):
         for package in sorted(held)
     )
     return (
-        header
+        HEADER
         + '"""Every package of the repository, the root\'s as "", with the kinds of\n'
         + 'file it holds (bazel/check_srcs.bzl)."""\n\n'
         + f"PACKAGES = {{\n{lines}}}\n"
@@ -141,3 +151,23 @@ def excluded_tracked_files(tracked) -> list[str]:
         if hidden(name) or excluded(name):
             problems.append(f"{name}: git tracks it, and IGNORED in {SRCS} or .bazelignore excludes it")
     return problems
+
+
+def main():
+    check = "--check" in sys.argv[1:]
+    # The tracked files that no check would read: git knows them only in a
+    # checkout.
+    excluded = excluded_tracked_files(git_files("--cached"))
+    if excluded:
+        sys.exit("\n".join(excluded))
+    text = packages_file()
+    target = ROOT / PACKAGES_FILE
+    if target.exists() and target.read_text() == text:
+        return
+    if check:
+        sys.exit(f"{PACKAGES_FILE} differs from the tree; run bazel run //tools/bazel-gen:check_packages")
+    target.write_text(text)
+
+
+if __name__ == "__main__":
+    main()

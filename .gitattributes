@@ -17,8 +17,9 @@
 *.xcstrings merge=xcstrings
 
 # Files a generator writes whole, which `builds review` gives no reviewer.
-# tools/bazel-gen/gen.py writes these from the Cargo manifests; a new crate
-# adds its BUILD.bazel here.
+# //tools/bazel-gen:gen writes these from the Cargo manifests, and
+# //tools/bazel-gen:check_packages the list of packages from the tree; a new
+# crate adds its BUILD.bazel here.
 /bae-app-base/BUILD.bazel linguist-generated
 /bae-app-dir/BUILD.bazel linguist-generated
 /bae-app/BUILD.bazel linguist-generated

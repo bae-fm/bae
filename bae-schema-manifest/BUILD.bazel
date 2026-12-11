@@ -1,10 +1,12 @@
-# Written by tools/bazel-gen/gen.py from the Cargo manifests; do not edit.
+# Written by coven's tools/bazel-build-gen/gen.py from the Cargo manifests; do not edit.
 
 load("//bazel:check_srcs.bzl", "check_srcs")
 load("@rules_rust//cargo:defs.bzl", "extract_cargo_lints")
 load("@rules_rust//rust:defs.bzl", "rust_library", "rust_test")
 
 package(default_visibility = ["//visibility:public"])
+
+check_srcs()
 
 filegroup(
     name = "schema_files",
@@ -78,21 +80,20 @@ rust_library(
 rust_test(
     name = "unit_tests",
     crate = ":bae-schema-manifest",
+    crate_features = [],
     deps = [],
     proc_macro_deps = [],
     aliases = {},
     data = [
-        "//bae-schema-manifest:files",
+        ":files",
         "@bae_ffmpeg//:all",
         "@bae_libvips//:all",
     ],
     rustc_flags = ["-Clink-arg=-Wl,-rpath,@loader_path/unit_tests.runfiles/+native_dists+ffmpeg_macos/lib", "-Clink-arg=-Wl,-rpath,@loader_path/unit_tests.runfiles/+native_dists+libvips_macos/lib", "-Clink-arg=-Wl,-rpath,@loader_path/../../+native_dists+ffmpeg_macos/lib", "-Clink-arg=-Wl,-rpath,@loader_path/../../+native_dists+libvips_macos/lib"],
     lint_config = ":lints",
+    size = "medium",
     target_compatible_with = select({
         "//bazel/config:dev": [],
         "//conditions:default": ["@platforms//:incompatible"],
     }),
 )
-
-# The package's files, by kind, that bae's checks read (bazel/check_srcs.bzl).
-check_srcs()

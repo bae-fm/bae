@@ -1,8 +1,9 @@
-# Written by tools/bazel-gen/gen.py from the Cargo manifests; do not edit.
+# Written by coven's tools/bazel-build-gen/gen.py from the Cargo manifests; do not edit.
 
-crate = use_extension("@rules_rust//crate_universe:extensions.bzl", "crate")
+crate = use_extension("@rules_rust//crate_universe:extensions.bzl", "crate", dev_dependency = True)
 
-# The third-party crates of scripts/clippy-crates.sh --workspace's run over every target on this Mac.
+# The third-party crates of scripts/clippy-crates.sh --workspace's run over every target on this Mac;
+# and of scripts/clippy-crates.sh --workspace's run over the libraries and binaries as the apps' releases build them.
 crate.from_cargo(
     name = "crates",
     cargo_lockfile = "//:Cargo.lock",
@@ -16,7 +17,10 @@ crate.from_cargo(
 )
 use_repo(crate, "crates")
 
-# The third-party crates of the bridge's builds.
+# The third-party crates of bae-bridge/build-macos.sh, debug;
+# and of bae-bridge/build-ios.sh, debug;
+# and of bae-bridge/build-android.sh, debug;
+# and of bae-bridge/build-android-host.sh, debug.
 crate.from_cargo(
     name = "crates_bridge",
     cargo_lockfile = "//bazel/bridge-crates:Cargo.lock",

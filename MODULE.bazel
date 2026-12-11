@@ -88,7 +88,7 @@ register_toolchains("@rust_toolchains//:all")
 bazel_dep(name = "coven")
 git_override(
     module_name = "coven",
-    commit = "c9af50015c93f4fe4b2fd18e31750116a4d1035d",
+    commit = "1b94261588b5afb215febea3920859f9cb1bd259",
     remote = "https://github.com/bae-fm/coven",
 )
 
@@ -117,10 +117,10 @@ use_repo(
 )
 
 # Every third-party crate: one repository for the workspace's own build and
-# one for the bridge's, which tools/bazel-gen/gen.py writes from the manifests.
+# one for the bridge's, which //tools/bazel-gen:gen writes from the manifests.
 include("//bazel:crates.MODULE.bazel")
 
-crate = use_extension("@rules_rust//crate_universe:extensions.bzl", "crate")
+crate = use_extension("@rules_rust//crate_universe:extensions.bzl", "crate", dev_dependency = True)
 
 # coven's Android library, the class that takes the platform's network
 # callbacks (fm.coven:coven-network), as an AAR in the Maven folder of the
