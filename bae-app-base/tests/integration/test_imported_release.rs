@@ -5,8 +5,7 @@
 //! tags, and the import is asked for.
 
 use bae_app_base::test_libraries::TestLibrary;
-use bae_import::{CandidateKey, ImportEvent, ImportServiceHandle};
-use bae_util::test_channels::HANG_GUARD;
+use bae_import::{CandidateKey, ImportServiceHandle};
 use bae_util::test_files::TestFolder;
 use std::path::{Path, PathBuf};
 use std::sync::Arc;
@@ -95,9 +94,11 @@ impl ImportingLibrary {
 
     /// Import `key` and wait for its outcome.
     async fn import(&self, key: &CandidateKey) -> Result<(String, String), String> {
-        let mut events = self.import.every_event();
         let import_id = self.import.start_import(key).await.unwrap().expect_queued();
-        import_outcome(&mut events, &import_id).await
+        bae_import::test_imports::try_wait_for_import_complete(
+            &mut self.import.subscribe_import(import_id),
+        )
+        .await
     }
 
     /// One candidate as the pane reads it.
@@ -133,36 +134,6 @@ fn set_modified(folder: &TestFolder, path: &Path, modified: std::time::SystemTim
         .open_with(path, std::fs::OpenOptions::new().write(true))
         .set_modified(modified)
         .expect("set the file's modification time");
-}
-
-/// What the import `import_id` reported: the release and album it created, or
-/// the error it failed with. Every other event on the stream is skipped.
-async fn import_outcome(
-    events: &mut bae_import::ImportEvents,
-    import_id: &str,
-) -> Result<(String, String), String> {
-    loop {
-        let event = tokio::time::timeout(HANG_GUARD, events.recv())
-            .await
-            .expect("the import reports its result")
-            .expect("the import event stream remains open");
-        let ImportEvent::ImportProgress { progress, .. } = event else {
-            continue;
-        };
-        match progress {
-            bae_import::ImportProgress::Complete { import_id: completed, id, album_id }
-                if completed == import_id =>
-            {
-                return Ok((id, album_id))
-            }
-            bae_import::ImportProgress::Failed { import_id: failed, error }
-                if failed == import_id =>
-            {
-                return Err(error)
-            }
-            _ => {}
-        }
-    }
 }
 
 // ── The release editor's copy of an imported release ────────────────────────

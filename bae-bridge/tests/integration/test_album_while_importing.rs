@@ -5,7 +5,8 @@
 //! album shows at once, and whether this device still holds its originals
 //! follows when the volume answers.
 
-use bae_import::{CandidateKey, ImportEvent, ImportServiceHandle};
+use bae_import::test_imports::try_wait_for_import_complete;
+use bae_import::{CandidateKey, ImportServiceHandle};
 use bae_util::test_channels::HANG_GUARD;
 use bae_util::test_files::TestFolder;
 
@@ -38,36 +39,6 @@ async fn importable_folder(
     key
 }
 
-/// What the import `import_id` reported: the release it created, or the error
-/// it failed with. Every other event on the stream is skipped.
-async fn import_outcome(
-    events: &mut bae_import::ImportEvents,
-    import_id: &str,
-) -> Result<(String, String), String> {
-    loop {
-        let event = tokio::time::timeout(HANG_GUARD, events.recv())
-            .await
-            .expect("the import reports its result")
-            .expect("the import event stream remains open");
-        let ImportEvent::ImportProgress { progress, .. } = event else {
-            continue;
-        };
-        match progress {
-            bae_import::ImportProgress::Complete { import_id: completed, id, album_id }
-                if completed == import_id =>
-            {
-                return Ok((id, album_id))
-            }
-            bae_import::ImportProgress::Failed { import_id: failed, error }
-                if failed == import_id =>
-            {
-                return Err(error)
-            }
-            _ => {}
-        }
-    }
-}
-
 /// The import's measuring thread, held by
 /// [`ImportServiceHandle::hold_progress_at`] and let go on drop, so a test
 /// that fails first does not leave the import worker waiting while the
@@ -91,14 +62,16 @@ async fn an_album_opened_while_another_release_imports_shows_at_once() {
     let root = tmp.path().join("Collection");
     let shown_key = importable_folder(&import, &tmp, &root, "Shown Album").await;
     let importing_key = importable_folder(&import, &tmp, &root, "Importing Album").await;
-    let mut events = import.every_event();
-    let importing_id = import.start_import(&shown_key).await.unwrap().expect_queued();
+    let shown_id = import.start_import(&shown_key).await.unwrap().expect_queued();
     let (shown_release, shown_album) =
-        import_outcome(&mut events, &importing_id).await.expect("the shown album imports");
+        try_wait_for_import_complete(&mut import.subscribe_import(shown_id))
+            .await
+            .expect("the shown album imports");
 
     import.hold_progress_at(bae_import::ImportPhase::MeasuringLoudness);
     let held = HeldImport(&import);
     let importing = import.start_import(&importing_key).await.unwrap().expect_queued();
+    let mut importing_progress = import.subscribe_import(importing);
     tokio::time::timeout(HANG_GUARD, import.progress_held())
         .await
         .expect("the import reaches its measurement");
@@ -121,7 +94,7 @@ async fn an_album_opened_while_another_release_imports_shows_at_once() {
         "the library records this device holding the originals, so the release plays here"
     );
     drop(held);
-    import_outcome(&mut events, &importing).await.expect("the held import finishes");
+    try_wait_for_import_complete(&mut importing_progress).await.expect("the held import finishes");
 
     drop(values);
     bae_util::test_spawn::on_blocking_pool(move || import.stop_and_join()).await;
