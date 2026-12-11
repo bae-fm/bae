@@ -94,6 +94,11 @@ ALLOWED_OUTPUTS = {
     ),
     ("BaeKit/Sources/BaeKit/Services/Queue.swift", "public static func stub"),
     ("BaeKit/Sources/BaeKit/Services/Sync.swift", "public static func stub"),
+    # The import screen, in another module, draws the list on screen.
+    (
+        "bae-macos/bae/Modules/MacServices/ImportListSlot.swift",
+        "public var list",
+    ),
 }
 
 DECLARATION = re.compile(
@@ -231,7 +236,7 @@ def swift_files(root: Path) -> list[Path]:
     source_roots = (
         root / "BaeKit" / "Sources" / "BaeKit",
         root / "bae-ios" / "bae" / "bae",
-        root / "bae-macos" / "bae" / "bae",
+        root / "bae-macos" / "bae" / "Modules",
     )
     return sorted(
         path
