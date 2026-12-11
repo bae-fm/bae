@@ -624,6 +624,7 @@ rust_test(
         "//bae-util:bae-util",
         "//bae-views:bae-views",
         ":bae-app-base",
+        ":build_script",
         "@crates//:axum-0.8.9",
         "@crates//:coven-0.1.0",
         "@crates//:ffmpeg-next-8.1.0",
@@ -647,7 +648,6 @@ rust_test(
         "@crates//:unicode-normalization-0.1.25",
         "@crates//:url-2.5.9",
         "@crates//:uuid-1.28.0",
-        ":build_script",
     ],
     proc_macro_deps = [
         "@crates//:async-trait-0.1.92",
@@ -723,6 +723,7 @@ rust_test(
         "//bae-util:bae-util",
         "//bae-views:bae-views",
         ":bae-app-base",
+        ":build_script",
         "@crates//:axum-0.8.9",
         "@crates//:coven-0.1.0",
         "@crates//:ffmpeg-next-8.1.0",
@@ -746,7 +747,6 @@ rust_test(
         "@crates//:unicode-normalization-0.1.25",
         "@crates//:url-2.5.9",
         "@crates//:uuid-1.28.0",
-        ":build_script",
     ],
     proc_macro_deps = [
         "@crates//:async-trait-0.1.92",
