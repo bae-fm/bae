@@ -29,7 +29,9 @@ async fn text_for(
         person_id: artist.to_string(),
         language: language.map(str::to_string),
     };
-    subscribe_person_edit_text(db, Some(request)).next_inline().await.unwrap().result.unwrap()
+    let mut query = subscribe_person_edit_text(db);
+    query.requests().set(Some(request)).unwrap();
+    query.next_inline().await.unwrap().result.unwrap()
 }
 
 async fn shown_text(db: &Store, device: &str) -> BridgePersonShownText {
@@ -57,49 +59,79 @@ async fn set_languages(db: &Store, tags: &[&str]) {
         .unwrap();
 }
 
-/// The editor shows the language it asks for, and the library's first when it
-/// asks for none or for one the library doesn't keep; a language the person
-/// keeps nothing in shows no bio and no links.
-#[tokio::test]
-async fn the_editor_shows_the_asked_library_language() {
-    let (db, _tmp) = seeded().await;
+/// The person [`seeded`] gives a library of English, Swedish and German, with
+/// words in the first two.
+async fn seeded_in_three_languages() -> (Store, bae_util::test_files::TestFolder) {
+    let (db, tmp) = seeded().await;
     set_languages(&db, &["en", "sv", "de"]).await;
     let edit = bae_records::PersonEdit {
         texts: vec![picked("en", "English words."), picked("sv", "Svenska ord.")],
         ..Default::default()
     };
     test_records(&db).edit_person(PERSON, edit).await.unwrap();
+    (db, tmp)
+}
+
+/// The languages the editor's control offers, in the library's order, each
+/// with whether the fields show it.
+fn marked(text: &BridgePersonEditText) -> Vec<(String, bool)> {
+    text.languages
+        .as_ref()
+        .unwrap()
+        .iter()
+        .map(|language| (language.tag.clone(), language.selected))
+        .collect()
+}
+
+fn selected(shown: &str) -> Vec<(String, bool)> {
+    ["en", "sv", "de"].map(|tag| (tag.to_string(), tag == shown)).to_vec()
+}
+
+#[tokio::test]
+async fn the_editor_shows_the_asked_library_language() {
+    let (db, _tmp) = seeded_in_three_languages().await;
 
     let swedish = text_for(&db, PERSON, Some("sv")).await.unwrap();
+
+    assert_eq!(marked(&swedish), selected("sv"));
     assert_eq!(swedish.language, "sv");
     assert_eq!(swedish.bio.unwrap().text, "Svenska ord.");
     assert_eq!(swedish.links[0].url, "https://example.test/sv");
+}
 
-    for asked in [None, Some("fr")] {
-        let first = text_for(&db, PERSON, asked).await.unwrap();
-        assert_eq!(
-            (first.language.as_str(), first.bio.unwrap().text.as_str()),
-            ("en", "English words.")
-        );
-    }
+/// What the editor shows for `asked`, when that names no language the library
+/// keeps: the library's first.
+async fn shows_the_first_language(asked: Option<&str>) {
+    let (db, _tmp) = seeded_in_three_languages().await;
+
+    let first = text_for(&db, PERSON, asked).await.unwrap();
+
+    assert_eq!(marked(&first), selected("en"));
+    assert_eq!(
+        (first.language.as_str(), first.bio.unwrap().text.as_str()),
+        ("en", "English words.")
+    );
+}
+
+#[tokio::test]
+async fn the_editor_asked_for_no_language_shows_the_first() {
+    shows_the_first_language(None).await;
+}
+
+#[tokio::test]
+async fn the_editor_asked_for_a_language_the_library_lacks_shows_the_first() {
+    shows_the_first_language(Some("fr")).await;
+}
+
+#[tokio::test]
+async fn a_language_the_person_keeps_nothing_in_shows_no_text() {
+    let (db, _tmp) = seeded_in_three_languages().await;
 
     let german = text_for(&db, PERSON, Some("de")).await.unwrap();
+
+    assert_eq!(marked(&german), selected("de"));
     assert_eq!(german.language, "de");
     assert!(german.bio.is_none() && german.links.is_empty());
-    // The languages mark the one the fields show, in the library's order.
-    let marked = |text: &BridgePersonEditText| {
-        text.languages
-            .as_ref()
-            .unwrap()
-            .iter()
-            .map(|language| (language.tag.clone(), language.selected))
-            .collect::<Vec<_>>()
-    };
-    let expected =
-        |selected: &str| ["en", "sv", "de"].map(|tag| (tag.to_string(), tag == selected)).to_vec();
-    assert_eq!(marked(&german), expected("de"));
-    assert_eq!(marked(&text_for(&db, PERSON, None).await.unwrap()), expected("en"));
-    assert_eq!(marked(&text_for(&db, PERSON, Some("fr")).await.unwrap()), expected("en"));
 }
 
 /// A library with one language offers no language to pick.

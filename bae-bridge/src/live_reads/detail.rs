@@ -103,7 +103,7 @@ pub fn subscribe_person_edit_text(
     crate::types::BridgePersonEditText,
     crate::types::BridgePersonEditTextRequest,
 > {
-    let query = crate::reads::person_text::subscribe_person_edit_text(store, None);
+    let query = crate::reads::person_text::subscribe_person_edit_text(store);
     detail_read(library, query, |text| text)
 }
 

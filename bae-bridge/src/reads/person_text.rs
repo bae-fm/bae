@@ -174,19 +174,18 @@ pub fn follow_person_edit_text(
         .process(|rows| Ok(PersonEditTextOfRow::records(rows)?))
 }
 
-/// Follow the text the editor's fields show for `initial`, or nothing. The
-/// editor switches language, or person, through the request handle. The value
-/// is none for a person the library doesn't hold.
+/// Follow the text the editor's fields show for the request set through the
+/// query's request handle, nothing until one is. The value is none for a
+/// person the library doesn't hold.
 pub fn subscribe_person_edit_text(
     store: &Store,
-    initial: Option<BridgePersonEditTextRequest>,
 ) -> coven::ReconfigurableLiveQuery<
     Option<BridgePersonEditTextRequest>,
     Option<BridgePersonEditText>,
     DbError,
 > {
     store
-        .subscribe_reconfigurable(initial, |request| {
+        .subscribe_reconfigurable(None::<BridgePersonEditTextRequest>, |request| {
             Ok(coven::Maybe::new(request.clone(), |request| {
                 edit_text_read(&request.person_id, request.language.as_deref())
             }))
