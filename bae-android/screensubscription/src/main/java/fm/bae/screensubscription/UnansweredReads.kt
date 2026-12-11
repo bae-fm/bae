@@ -6,9 +6,10 @@ import kotlin.coroutines.CoroutineContext
 
 /**
  * The reads the app asked for that have not answered yet: each subscription until its first value, each request a
- * screen's read moves to until the value that answers it, and each save of a file of the app's own ([whileSaving]). A
- * debug build of the app puts one in the coroutine context of each scope that reads, and an interaction test waits
- * until it counts none; a read in a scope with none is counted nowhere.
+ * screen's read moves to until the value that answers it, and each one-shot call whose answer a screen shows, such as
+ * a save of a file of the app's own ([whileAnswering]). A debug build of the app puts one in the coroutine context of
+ * each scope that reads, and an interaction test waits until it counts none; a read in a scope with none is counted
+ * nowhere.
  *
  * Answers arrive on other threads, so how many of them reach the main thread between two frames, and so how often a
  * screen redraws, would differ from run to run. An interaction test therefore has the answers held ([holdAnswers]) and
@@ -92,14 +93,14 @@ class ReadAnswerWait(
 }
 
 /**
- * Runs [save], a write of a file of the app's own on another thread, which these reads count as one until it returns
- * and has had its turn, as a read's answer has.
+ * Runs [call], which answers once on another thread, such as a write of a file of the app's own, and which these reads
+ * count as one until it returns and has had its turn, as a read's answer has.
  */
-suspend fun <T> UnansweredReads?.whileSaving(save: suspend () -> T): T {
+suspend fun <T> UnansweredReads?.whileAnswering(call: suspend () -> T): T {
     val wait = ReadAnswerWait(this)
     wait.ask()
     try {
-        return save().also { wait.turn() }
+        return call().also { wait.turn() }
     } finally {
         wait.answer()
     }

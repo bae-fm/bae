@@ -3,7 +3,7 @@ package fm.bae.app.ui.appearance
 import android.content.Context
 import androidx.compose.runtime.staticCompositionLocalOf
 import fm.bae.screensubscription.UnansweredReads
-import fm.bae.screensubscription.whileSaving
+import fm.bae.screensubscription.whileAnswering
 import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.NonCancellable
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -75,7 +75,7 @@ class AppearanceStore(
             reads: UnansweredReads?,
         ): AppearanceStore =
             AppearanceStore(readAppearancePreferences(file)) { preferences ->
-                reads.whileSaving {
+                reads.whileAnswering {
                     withContext(ioDispatcher) {
                         val bytes =
                             JSONObject()

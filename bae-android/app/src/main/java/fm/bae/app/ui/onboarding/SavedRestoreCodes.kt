@@ -5,6 +5,8 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import fm.bae.app.BaeLogger
 import fm.bae.app.DisplayError
+import fm.bae.screensubscription.UnansweredReads
+import fm.bae.screensubscription.whileAnswering
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.launch
@@ -106,7 +108,8 @@ class SavedRestoreCodes(
     suspend fun load() {
         val read =
             try {
-                SavedCodesList.Loaded(host.savedRestoreCodes().map(SavedRestoreEntry::of))
+                val saved = scope.coroutineContext[UnansweredReads].whileAnswering { host.savedRestoreCodes() }
+                SavedCodesList.Loaded(saved.map(SavedRestoreEntry::of))
             } catch (e: CancellationException) {
                 throw e
             } catch (e: BridgeException) {

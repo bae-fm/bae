@@ -38,6 +38,7 @@ kt_jvm_library(
         "//bae-android/app/src/main/java/fm/bae/app/ui/settings",
         "//bae-android/bridge",
         "//bae-android/fastvalues/src/main/java/fm/bae/fastvalues",
+        "//bae-android/screensubscription/src/main/java/fm/bae/screensubscription",
         "@android_sdk//:android_jar",
         "@maven//:androidx_activity_activity",
         "@maven//:androidx_activity_activity_compose",

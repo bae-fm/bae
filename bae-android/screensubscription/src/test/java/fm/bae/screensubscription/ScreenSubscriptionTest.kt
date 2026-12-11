@@ -289,7 +289,7 @@ class ScreenSubscriptionTest {
         runTest(main) {
             val reads = UnansweredReads()
             val written = CompletableDeferred<Unit>()
-            val save = async { reads.whileSaving { written.await() } }
+            val save = async { reads.whileAnswering { written.await() } }
             runCurrent()
             assertEquals("the save has not returned", 1, reads.count)
 

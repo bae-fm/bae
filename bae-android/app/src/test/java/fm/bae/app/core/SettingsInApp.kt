@@ -29,13 +29,13 @@ internal typealias InAppRule = AndroidComposeTestRule<ActivityScenarioRule<MainA
 /**
  * Waits until the app has opened its library and shows its album, as the settings screens' interaction tests start:
  * the app opens its library on its own threads before it counts any wait, so the test waits for the card the library
- * shows, then for the app to settle.
+ * shows, then for the library to sync and the app to settle.
  */
 internal fun InAppRule.startOnTheLibrary() {
     val app = activity.application as BaeTestApp
     registerIdlingResource(CoreAnswered(checkNotNull(app.coreWaits)))
     waitUntil(HANG_GUARD_MS) { onAllNodesWithText(TWELVE_DISC_ALBUM).fetchSemanticsNodes().isNotEmpty() }
-    waitForIdle()
+    awaitSync()
 }
 
 /** Opens Settings from the person's menu in the library's header, and waits for the app to settle. */

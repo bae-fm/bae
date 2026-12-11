@@ -32,7 +32,6 @@ import fm.bae.app.R
 import fm.bae.app.data.LibraryOpenProgress
 import fm.bae.app.data.LibrarySetupStatus
 import fm.bae.app.displayError
-import fm.bae.app.during
 import fm.bae.app.session.BaeApp
 import fm.bae.app.ui.appearance.ThemeSpace
 import fm.bae.app.ui.appearance.ThemeText
@@ -44,6 +43,7 @@ import fm.bae.app.ui.components.Logo
 import fm.bae.app.ui.components.STEP_LINE_MAX_WIDTH
 import fm.bae.app.ui.rememberScreenScope
 import fm.bae.app.ui.work.countsLayout
+import fm.bae.screensubscription.whileAnswering
 import uniffi.bae_bridge.BridgeBootstrapResult
 import uniffi.bae_bridge.BridgeBootstrapStatus
 import uniffi.bae_bridge.BridgeCancellation
@@ -121,7 +121,7 @@ fun OnboardingScreen(
                     scope,
                     WelcomeLibrariesCore(
                         listLibraries = {
-                            app.coreWaits.during("listLibraries") { app.host.listLibraries().libraries }
+                            app.coreWaits?.reads.whileAnswering { app.host.listLibraries().libraries }
                         },
                         removals = LibraryRemovalsCore.live(app.host, scope, app.bugs, app.coreWaits),
                     ),

@@ -12,20 +12,17 @@ import fm.bae.app.BaeTestApp
 import fm.bae.app.CoreAnswered
 import fm.bae.app.HANG_GUARD_MS
 import fm.bae.app.TWELVE_DISC_ALBUM
-import fm.bae.app.createLibraryOnMemoryStorage
-import fm.bae.app.session.AppSessionHolder
 import fm.bae.app.ui.work.WorkCounter
-import kotlinx.coroutines.runBlocking
 import org.junit.Assert.fail
 
 /**
  * Waits until the app has opened the run's library and shows the run's album, which the app does on its own threads before
- * the app counts any wait, then until the app settles.
+ * the app counts any wait, then until the library has synced and the app settles.
  */
 internal fun ComposeTestRule.launched(app: BaeTestApp) {
     registerIdlingResource(CoreAnswered(checkNotNull(app.coreWaits)))
     waitUntilShown(TWELVE_DISC_ALBUM)
-    waitForIdle()
+    awaitSync()
 }
 
 /** Waits until a node shows [text] in its text. */
@@ -49,14 +46,6 @@ internal fun ComposeTestRule.counting(interaction: () -> Unit): WorkCounter {
 internal fun ComposeTestRule.requireShown(text: String) {
     if (onAllNodesWithText(text).fetchSemanticsNodes().isEmpty()) {
         fail("the screen does not show \"$text\":\n${onRoot().printToString(Int.MAX_VALUE)}")
-    }
-}
-
-/** Adds a library named [name], with storage, to this device beside the open one, and lists the device's libraries again. */
-internal fun BaeTestApp.addLibrary(name: String) {
-    runBlocking {
-        createLibraryOnMemoryStorage(host, "UI Test", "UI Test Phone", "bae-added-library", name)
-        AppSessionHolder.reloadLibraries(this@addLibrary)
     }
 }
 

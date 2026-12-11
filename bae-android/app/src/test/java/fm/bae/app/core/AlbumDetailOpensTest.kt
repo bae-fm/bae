@@ -36,7 +36,7 @@ class AlbumDetailOpensTest {
         compose.waitUntil(HANG_GUARD_MS) {
             compose.onAllNodesWithText(TWELVE_DISC_ALBUM).fetchSemanticsNodes().isNotEmpty()
         }
-        compose.waitForIdle()
+        compose.awaitSync()
 
         val counter = WorkCounter.start { compose.mainClock.currentTime }
         try {

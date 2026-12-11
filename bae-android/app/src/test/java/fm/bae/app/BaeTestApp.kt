@@ -7,6 +7,7 @@ import kotlinx.coroutines.MainScope
 import kotlinx.coroutines.cancel
 import org.json.JSONArray
 import org.json.JSONObject
+import uniffi.bae_bridge.BridgeHost
 import java.io.File
 
 /**
@@ -26,9 +27,12 @@ open class BaeTestApp : BaeApp() {
 
     override val uiTestLaunch: UiTestLaunch? by lazy {
         val fixture = File(cacheDir, "library.json").apply { writeText(runFixture().toString()) }
-        UiTestLaunch(fixture.absolutePath) { host ->
-            createLibraryOnMemoryStorage(host, "UI Test", "UI Test Phone", "bae-test-library")
-        }
+        UiTestLaunch(fixture.absolutePath, ::createLibraries)
+    }
+
+    /** Creates the device's libraries, each with storage; the app opens the one created last, which holds the fixture. */
+    protected open suspend fun createLibraries(host: BridgeHost) {
+        createLibraryOnMemoryStorage(host, "UI Test", "UI Test Phone", "bae-test-library")
     }
 
     override val temporaryTables: File get() = processTemporaryTables()
@@ -49,6 +53,17 @@ open class BaeTestApp : BaeApp() {
         super.onTerminate()
     }
 }
+
+/** [BaeTestApp] on a device with a second library, named [SECOND_LIBRARY], beside the one it opens. */
+class TwoLibrariesTestApp : BaeTestApp() {
+    override suspend fun createLibraries(host: BridgeHost) {
+        createLibraryOnMemoryStorage(host, "UI Test", "UI Test Phone", "bae-second-library", SECOND_LIBRARY)
+        super.createLibraries(host)
+    }
+}
+
+/** The name of [TwoLibrariesTestApp]'s second library. */
+const val SECOND_LIBRARY = "Second Library"
 
 /**
  * A new phone as an interaction test launches it: [BaeTestApp] with no library and no fixture, so the app starts at

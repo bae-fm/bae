@@ -79,6 +79,7 @@ internal class LibraryOnCore(
                 bugs = bugs,
             )
         session.wireUp(scope, started)
+        awaitSync(handle)
     }
 
     override fun close() {

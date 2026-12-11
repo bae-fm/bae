@@ -68,6 +68,8 @@ class StorageInteractionTest {
                 choice.performClick()
                 compose.waitUntilDoesNotExist(isSelectable(), HANG_GUARD_MS)
                 compose.waitUntilShows(hasText(label))
+                // The pick is a write, whose sync pass changes the sizes the screen shows.
+                compose.awaitSync()
             }
 
         assertWithinBudget(Interaction.SET_CACHE_LIMIT, counter)
