@@ -2,6 +2,7 @@
 
 load("@bazel_skylib//rules:write_file.bzl", "write_file")
 load("@rules_apple//apple:macos.bzl", "macos_ui_test", "macos_unit_test")
+load("@rules_apple//apple/internal/testing:macos_rules.bzl", macos_unit_test_rule = "macos_unit_test")
 load("@rules_apple//apple/testing/default_runner:macos_test_runner.bzl", "macos_test_runner")
 load("@rules_swift//swift:swift.bzl", "swift_library")
 load(":python_step.bzl", "python_step")
@@ -18,16 +19,15 @@ def harness(names):
     """
     return ["@shots_harness//:mac/" + name + ".swift" for name in names]
 
-def _tags(ci):
-    """A bundle's tags.
+def _tags(by_name):
+    """A test's tags.
 
     The macOS sandbox refuses the tests what they need: Swift Testing's exit
     tests refuse a sandboxed host, and Now Playing's info center never answers
-    one. A whole run of a bundle tagged `ci-only` is for CI alone
-    (`--test_tag_filters=-ci-only` leaves it out), and a change's check runs
-    the tests it touches by name.
+    one. A test that runs only when a run names it is `manual`, which leaves it
+    out of `//...` and `--affected`.
     """
-    return ["no-sandbox"] + (["ci-only"] if ci else [])
+    return ["no-sandbox"] + (["manual"] if by_name else [])
 
 def _display(opens_windows):
     """The tests open windows, so they run only on a Mac whose screen is free."""
@@ -53,12 +53,19 @@ def bae_mac_test(
         command_line_args = [],
         pre_action = None,
         opens_windows = False,
+        groups = [],
         ci = False):
     """A Mac test bundle hosted in `test_host`, and its `bazel test` target.
 
     `bazel test` runs the bundle's tests in the host through xcodebuild, with
     the scheme's environment and the host's command line arguments.
     `--test_filter=<Type>[/<test>()]` runs one type or test.
+
+    With `groups`, the bundle's tests run in several targets, each with one
+    launch of the host: `name`_1, `name`_2 and so on run the classes of each
+    group, and the last runs every class that no group lists. `name` still
+    runs the whole bundle, and only when a run names it, such as with
+    `--test_filter`.
 
     Args:
         name: the bundle's name, and its module's.
@@ -74,6 +81,8 @@ def bae_mac_test(
         pre_action: a step to run before xcodebuild, such as one that writes
             the library the host opens.
         opens_windows: whether the tests open windows.
+        groups: lists of the bundle's test classes, one list for each target
+            but the last.
         ci: whether a whole run of the bundle is for CI alone.
     """
     swift_library(
@@ -136,11 +145,32 @@ def bae_mac_test(
         infoplists = infoplists,
         minimum_os_version = "15.0",
         runner = name + "_runner",
-        tags = _tags(ci),
+        tags = _tags(ci or bool(groups)),
         test_host = test_host,
         timeout = timeout,
         deps = [name + "_lib"],
     )
+
+    if not groups:
+        return
+
+    # Skips what the groups list, so a class no group lists runs here.
+    rest = ["-" + test_class for group in groups for test_class in group]
+    for number, classes in enumerate(groups + [rest], 1):
+        # The test rule alone, over the bundle that macos_unit_test made.
+        macos_unit_test_rule(
+            name = "%s_%d" % (name, number),
+            args = args,
+            env = env,
+            exec_properties = _display(opens_windows),
+            minimum_os_version = "15.0",
+            runner = name + "_runner",
+            tags = _tags(ci),
+            test_filter = ",".join(classes),
+            test_host = test_host,
+            timeout = timeout,
+            deps = [":%s.__internal__.__test_bundle" % name],
+        )
 
 def bae_mac_ui_test(name, srcs, test_host, deps, timeout, ci = False):
     """A Mac UI test bundle, which drives `test_host` as a person would.

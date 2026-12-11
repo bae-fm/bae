@@ -57,9 +57,6 @@ build --modify_execution_info=^(BundleTreeApp|ImportedDynamicFrameworkProcessor|
 test --strategy=TestRunner=remote,local
 
 test --test_output=errors
-# The whole suites only CI runs carry the tag `ci-only`.
-test --test_tag_filters=-ci-only
-
 # scripts/clippy-crates.sh's second run: clippy over every crate's library and
 # binaries with the features an app release turns on and debug assertions off
 # (Cargo.toml's release-lint profile), where code that only tests or debug

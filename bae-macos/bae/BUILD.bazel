@@ -216,10 +216,35 @@ APP_TESTS_WINDOW = glob([
     "baeAppLibraryChangeTests",
 ]]
 
+# The classes of baeAppTests that take seconds, in three groups of about 43 s
+# of tests each. The fourth group is every other class, about 43 s as well.
+APP_TESTS_GROUPS = [
+    [
+        "LibraryDetailMotionTests",
+        "LibraryPanelMotionTests",
+        "LibraryClosePathsTests",
+        "InlineFieldHeightTests",
+    ],
+    [
+        "LibraryClickSequenceTests",
+        "AlbumGridResizeTests",
+        "LibrarySectionSwitchTests",
+        "ModalFocusTests",
+    ],
+    [
+        "LibrarySidePaneTests",
+        "LibraryDetailSwitchTests",
+        "StorageManagerLayoutTests",
+        "LibraryHeadingTests",
+    ],
+]
+
 # The tests that open or use a window, each in a window of its own on a
-# virtual display.
+# virtual display. The display worker of a Mac runs one test target at a time,
+# so the groups' targets (baeAppTests_1 to _4) spread the run over the Macs.
 bae_mac_test(
     name = "baeAppTests",
+    groups = APP_TESTS_GROUPS,
     srcs = glob(["baeAppTests/**/*.swift"]) + APP_TESTS_SUPPORT,
     command_line_args = NEWEST_FIRST,
     copts = SWIFT_COPTS,
