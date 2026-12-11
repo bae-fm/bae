@@ -13,7 +13,8 @@ bazel_dep(name = "rules_apple", version = "5.5.0")
 # argument with a < (a default's plist data) breaks it. Its iOS test runner
 # runs on a simulator or a device, and the hosted tests run the iPhone app on
 # this Mac. It signs a device build only locally, and bae signs on the
-# NativeLink worker that has the team's identity.
+# NativeLink worker that has the team's identity. Its macOS runner writes a
+# filter that this Xcode applies to no Swift Testing suite.
 single_version_override(
     module_name = "rules_apple",
     patch_strip = 1,
@@ -23,6 +24,7 @@ single_version_override(
         "//bazel/patches:rules_apple-runner-escape-arguments.patch",
         "//bazel/patches:rules_apple-ios-runner-mac-destination.patch",
         "//bazel/patches:rules_apple-remote-device-signing.patch",
+        "//bazel/patches:rules_apple-macos-swift-testing-filter.patch",
     ],
 )
 
