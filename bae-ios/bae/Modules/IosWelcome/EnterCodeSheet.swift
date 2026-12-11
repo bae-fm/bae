@@ -1,0 +1,85 @@
+import BaeKit
+import BaeKitServices
+import BaeKitViews
+import IosComponents
+import SwiftUI
+
+/// The sheet over the welcome that asks for a restore code or an invite:
+/// Continue, off until the field holds something, reads the code, and an
+/// invite then asks the person's name while a restore starts, or asks for
+/// the S3 key first. The field shows the code in groups of four. A code that
+/// doesn't read, and a restore or join that failed, say so under the field.
+/// A join this iPhone had under way, whose code bae kept, offers Join while
+/// the field is empty, which resumes it.
+struct EnterCodeSheet: View {
+    @CountsBody(EnterCodeSheet.self)
+    private var countsBody
+
+    @Bindable
+    var form: BootstrapCodeForm
+
+    @FocusState
+    private var focused: Bool
+
+    /// The join this iPhone had under way, while the field is empty.
+    private var resumedJoin: BridgeInviteInfo? {
+        guard isEmpty, case .resume(_, let invite) = form.attempt else {
+            return nil
+        }
+        return invite
+    }
+
+    private var isEmpty: Bool {
+        form.codeInput.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty
+    }
+
+    /// The sheet's height, as the board draws it.
+    private static var height: CGFloat { 400 }
+
+    var body: some View {
+        IosSheet(
+            Text("Enter code"),
+            end: action,
+            height: IosSheetHeight(points: Self.height, aboveKeyboard: true)
+        ) {
+            ScrollView {
+                IosSection(note: Text("Enter your restore code, or an invite to a library.")) {
+                    IosList {
+                        if let resumedJoin {
+                            IosRow(Text("Library"), value: Text(verbatim: resumedJoin.libraryName))
+                        }
+                        IosTextField(
+                            text: Binding(
+                                get: { form.codeInput },
+                                set: { form.edit(code: $0) }
+                            ),
+                            placeholder: Text("Restore code or invite"),
+                            kind: .code
+                        )
+                        .focused($focused)
+                    }
+                }
+                ForEach(notices, id: \.line) { error in
+                    IosNotice(Text(verbatim: error.line), tone: .danger, look: .quiet)
+                        .padding(.horizontal, ThemeSpace.page)
+                }
+            }
+        }
+        .onAppear { focused = true }
+        .countsLayout(countsBody)
+    }
+
+    /// Why the code didn't read, and why the restore or join failed.
+    private var notices: [DisplayError] {
+        [form.decodeError, form.error].compactMap { $0 }
+    }
+
+    private var action: IosSheetEnd {
+        if resumedJoin != nil {
+            return .action(Text("Join"), off: false) { form.start() }
+        }
+        return .action(Text("Continue"), off: isEmpty || form.isRunning) {
+            form.continueWithTypedCode()
+        }
+    }
+}

@@ -1,0 +1,20 @@
+load("//bazel/ios:swift.bzl", "bae_ios_swift_library")
+
+bae_ios_swift_library(
+    name = "IosStorage",
+    srcs = [
+        "DownloadsScreen.swift",
+        "StorageReleasesScreen.swift",
+    ],
+    module_name = "IosStorage",
+    visibility = ["//visibility:public"],
+    deps = [
+        "//BaeKit/Sources/BaeKit",
+        "//BaeKit/Sources/BaeKitServices",
+        "//BaeKit/Sources/BaeKitStore",
+        "//BaeKit/Sources/BaeKitViews",
+        "//bae-ios/bae/Modules/IosComponents",
+        "//bae-ios/bae/Modules/IosLibrary",
+        "//bae-ios/bae/Modules/IosServices",
+    ],
+)

@@ -1,0 +1,23 @@
+load("//bazel/ios:swift.bzl", "bae_ios_swift_library")
+
+bae_ios_swift_library(
+    name = "IosSync",
+    srcs = [
+        "BridgeSyncShown+IosWords.swift",
+        "IosRestoreCodeContainer.swift",
+        "IosSyncStatusContainer.swift",
+        "S3KeyLineNotice.swift",
+        "S3KeyReplacementSheet.swift",
+        "SyncScreen.swift",
+    ],
+    module_name = "IosSync",
+    visibility = ["//visibility:public"],
+    deps = [
+        "//BaeKit/Sources/BaeKit",
+        "//BaeKit/Sources/BaeKitServices",
+        "//BaeKit/Sources/BaeKitViews",
+        "//bae-ios/bae/Modules/IosComponents",
+        "//bae-ios/bae/Modules/IosServices",
+        "//bae-ios/bae/Modules/IosWelcome",
+    ],
+)

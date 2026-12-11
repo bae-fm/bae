@@ -70,8 +70,8 @@ genrule(
     visibility = ["//BaeKit/Sources/BaeKit:__pkg__"],
 )
 
-# The mapping from a scan's name to its picture, as a module of the Mac
-# tests' fixtures, which import it.
+# The mapping from a scan's name to its picture, as a module of the Mac tests'
+# fixtures and the iPhone's shots and UI tests, which import it.
 swift_library(
     name = "BoardScan",
     testonly = True,
@@ -81,15 +81,24 @@ swift_library(
         "6",
     ],
     module_name = "BoardScan",
-    visibility = ["//bae-macos/bae:__subpackages__"],
+    visibility = [
+        "//bae-ios/bae:__subpackages__",
+        "//bae-macos/bae:__subpackages__",
+    ],
 )
 
-# The mapping from a scan's name to its picture, which the Mac and iPhone
-# tests share, and the silent audio that the iPhone's UI tests play.
-exports_files([
-    "UITestSupport/BoardScan.swift",
-    "UITestSupport/SilentCDAudio.swift",
-])
+# The silent audio that the iPhone's UI tests play.
+swift_library(
+    name = "SilentCDAudio",
+    testonly = True,
+    srcs = ["UITestSupport/SilentCDAudio.swift"],
+    copts = [
+        "-swift-version",
+        "6",
+    ],
+    module_name = "SilentCDAudio",
+    visibility = ["//bae-ios/bae:__subpackages__"],
+)
 
 # The package's files, by kind, that bae's checks read (bazel/check_srcs.bzl).
 check_srcs()

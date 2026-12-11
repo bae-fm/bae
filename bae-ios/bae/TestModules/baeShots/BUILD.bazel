@@ -1,0 +1,8 @@
+load("//bazel/ios:swift.bzl", "bae_ios_swift_test_library")
+
+bae_ios_swift_test_library(
+    name = "baeShots",
+    srcs = ["CaptureSceneTests.swift"],
+    module_name = "baeShots",
+    deps = ["//bae-ios/bae:ShotsRunner"],
+)

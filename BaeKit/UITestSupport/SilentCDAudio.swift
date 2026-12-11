@@ -1,12 +1,12 @@
 import Foundation
 
 /// Silent CD audio, for a UI test's library fixture to play.
-enum SilentCDAudio {
+public enum SilentCDAudio {
     /// Samples a second of CD audio.
     private static let sampleRate = 44_100
 
     /// A stereo 16-bit WAV of `seconds` of silence at the CD sample rate.
-    static func wav(seconds: Int) -> Data {
+    public static func wav(seconds: Int) -> Data {
         let channels = 2
         let bytesPerSample = 2
         let dataSize = UInt32(seconds * sampleRate * channels * bytesPerSample)

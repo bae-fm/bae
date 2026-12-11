@@ -1,0 +1,25 @@
+load("//bazel/ios:swift.bzl", "bae_ios_swift_library")
+
+bae_ios_swift_library(
+    name = "IosPlayback",
+    srcs = [
+        "CastRefusalAlertContainer.swift",
+        "IosFullPlayerContainer.swift",
+        "IosHistory.swift",
+        "IosPlaybackCastPicker.swift",
+        "IosPlaybackCastPin.swift",
+        "IosPlaybackQueue.swift",
+        "IosSidePauseContainer.swift",
+    ],
+    module_name = "IosPlayback",
+    visibility = ["//visibility:public"],
+    deps = [
+        "//BaeKit/Sources/BaeKit",
+        "//BaeKit/Sources/BaeKitServices",
+        "//BaeKit/Sources/BaeKitStore",
+        "//BaeKit/Sources/BaeKitViews",
+        "//bae-ios/bae/Modules/IosComponents",
+        "//bae-ios/bae/Modules/IosLibrary",
+        "//bae-ios/bae/Modules/IosServices",
+    ],
+)

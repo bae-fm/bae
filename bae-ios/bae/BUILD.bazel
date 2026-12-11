@@ -1,30 +1,29 @@
 load("//bazel:shots.bzl", "shots_properties", "shots_tags")
 load("@rules_apple//apple:ios.bzl", "ios_application", "ios_ui_test", "ios_unit_test")
 load("@rules_apple//apple:resources.bzl", "apple_resource_group")
+load("@rules_cc//cc:objc_library.bzl", "objc_library")
 load("@rules_swift//swift:swift.bzl", "swift_library")
 load("//bazel:check_srcs.bzl", "check_srcs")
+load("//bazel/ios:swift.bzl", "IOS_ONLY", "IOS_SWIFT_COPTS")
 
-# The iPhone app, its views as a module of their own for the shots host, and
-# the bundles of tests that bae-ios/test.sh runs, as bae-ios/bae/project.yml
-# defines them.
-
-# The conditions that bae-bridge/build-ios.sh writes into Features.xcconfig for
-# the bridge's default features (oauth-providers, cloudkit, cast) with the test
-# keyring, as an app build builds it.
-SWIFT_COPTS = [
-    "-swift-version",
-    "6",
-    "-DDEBUG",
-    "-DBAE_OAUTH_PROVIDERS",
-    "-DBAE_TEST_KEYRING",
-]
+# The iPhone app, the shots host and the bundles of tests that
+# bae-ios/test.sh runs, as bae-ios/bae/project.yml defines them.
+#
+# Gazelle writes the BUILD file of each folder of Swift files in Modules and
+# TestModules (`builds bazel run //:swift_gazelle`): one module for each
+# folder, named for it, with the modules its files import. The folders of the
+# app build with the app's compiler flags, and the folders of tests and shots
+# as test-only code (bazel/ios/swift.bzl).
+#
+# gazelle:map_kind swift_library bae_ios_swift_library //bazel/ios:swift.bzl
+# gazelle:map_kind swift_test bae_ios_swift_test_library //bazel/ios:swift.bzl
+# gazelle:resolve swift bae //bae-ios/bae/Modules/bae
+# gazelle:resolve swift BoardScan //BaeKit:BoardScan
+# gazelle:resolve swift ShotsHarness //bae-ios/bae:ShotsHarness
+# gazelle:resolve swift ShotsRunner //bae-ios/bae:ShotsRunner
+# gazelle:resolve swift SilentCDAudio //BaeKit:SilentCDAudio
 
 MINIMUM_OS = "18.0"
-
-# The app's Swift builds only for iOS: an iOS rule's transition builds it for
-# an iOS platform, and a build for the Mac skips it instead of compiling it
-# against the Mac's SDK.
-IOS_ONLY = ["@platforms//os:ios"]
 
 # A simulator test runs in one of the simulator devices builds keeps booted,
 # which builds leases to it alone (//bazel/ios:simulator_runner). The scheduler
@@ -57,47 +56,12 @@ SIGNING = {
     "signing": "1",
 }
 
-# BaeKit's modules, which the app's, tests' and shots' files import.
-BAEKIT = [
-    "//BaeKit/Sources/BaeKit",
-    "//BaeKit/Sources/BaeKitConcurrency",
-    "//BaeKit/Sources/BaeKitServices",
-    "//BaeKit/Sources/BaeKitStore",
-    "//BaeKit/Sources/BaeKitViews",
-]
-
 # The device types the app runs on: xcodegen's default for an iOS app, which
 # project.yml keeps.
 FAMILIES = [
     "iphone",
     "ipad",
 ]
-
-swift_library(
-    name = "bae_lib",
-    srcs = glob(["bae/**/*.swift"]),
-    copts = SWIFT_COPTS,
-    module_name = "bae",
-    deps = BAEKIT,
-    target_compatible_with = IOS_ONLY,
-)
-
-# The app's Swift but its @main and the delegate that only @main uses, which
-# the shots host imports.
-swift_library(
-    name = "baeViews",
-    srcs = glob(
-        ["bae/**/*.swift"],
-        exclude = [
-            "bae/App/baeApp.swift",
-            "bae/App/AppDelegate.swift",
-        ],
-    ),
-    copts = SWIFT_COPTS,
-    module_name = "baeViews",
-    deps = BAEKIT,
-    target_compatible_with = IOS_ONLY,
-)
 
 # bae/Info.plist with the values of project.yml's Debug settings, which Xcode
 # substitutes and rules_apple does not. The release workflow's settings
@@ -134,7 +98,7 @@ ios_application(
     infoplists = [":info_plist"],
     minimum_os_version = MINIMUM_OS,
     resources = [":app_resources"],
-    deps = [":bae_lib"],
+    deps = ["//bae-ios/bae/Modules/bae"],
 )
 
 # The app that the hosted tests run on this Mac, as bae-ios/test.sh builds it
@@ -151,18 +115,7 @@ ios_application(
     minimum_os_version = MINIMUM_OS,
     provisioning_profile = "//bazel/ios:team_provisioning_profile",
     resources = [":app_resources"],
-    deps = [":bae_lib"],
-)
-
-# BaeKit's iOS view tests, which no app hosts.
-swift_library(
-    name = "baeKitTests_lib",
-    testonly = True,
-    srcs = glob(["baeKitTests/**/*.swift"]),
-    copts = SWIFT_COPTS,
-    module_name = "baeKitTests",
-    deps = BAEKIT,
-    target_compatible_with = IOS_ONLY,
+    deps = ["//bae-ios/bae/Modules/bae"],
 )
 
 # Each view test puts a view in a window and reads its layers, with no wait:
@@ -175,21 +128,8 @@ ios_unit_test(
     minimum_os_version = MINIMUM_OS,
     runner = SIMULATOR_RUNNER,
     timeout = "moderate",
-    deps = [":baeKitTests_lib"],
+    deps = ["//bae-ios/bae/TestModules/baeKitTests"],
     target_compatible_with = ON_SIMULATOR,
-)
-
-# The UI tests, which launch the app as it ships and tap through its screens.
-swift_library(
-    name = "baeUITests_lib",
-    testonly = True,
-    srcs = glob(["baeUITests/**/*.swift"]) + [
-        "//BaeKit:UITestSupport/BoardScan.swift",
-        "//BaeKit:UITestSupport/SilentCDAudio.swift",
-    ],
-    copts = SWIFT_COPTS,
-    module_name = "baeUITests",
-    target_compatible_with = IOS_ONLY,
 )
 
 # A test launches the app (3 to 13 s, with the idle wait after XCTest's
@@ -203,7 +143,7 @@ ios_ui_test(
     runner = SIMULATOR_RUNNER,
     timeout = "moderate",
     test_host = ":bae",
-    deps = [":baeUITests_lib"],
+    deps = ["//bae-ios/bae/TestModules/baeUITests"],
     target_compatible_with = ON_SIMULATOR,
 )
 
@@ -228,21 +168,12 @@ apple_resource_group(
     structured_resources = [":hosted_tests_library"],
 )
 
-# The tests of how the app's screens answer input, hosted in the started app.
-swift_library(
-    name = "baeAppTests_lib",
+# The bundle's resources, which a library's data carries into the bundle that
+# links it.
+objc_library(
+    name = "hosted_tests_resources_lib",
     testonly = True,
-    srcs = glob(["baeAppTests/**/*.swift"]) + [
-        "@shots_harness//:ios/host/ShotVoiceOver.swift",
-        "@shots_harness//:ios/host/Wait.swift",
-        "@shots_harness//:ios/shared/HangGuard.swift",
-    ],
-    copts = SWIFT_COPTS,
     data = [":hosted_tests_resources"],
-    module_name = "baeAppTests",
-    deps = [
-        ":bae_lib",
-    ] + BAEKIT,
     target_compatible_with = IOS_ONLY,
 )
 
@@ -293,7 +224,10 @@ ios_unit_test(
     target_compatible_with = ON_MAC,
     test_host = ":bae_on_mac",
     timeout = "moderate",
-    deps = [":baeAppTests_lib"],
+    deps = [
+        ":hosted_tests_resources_lib",
+        "//bae-ios/bae/TestModules/baeAppTests",
+    ],
 )
 
 # The shots host app, which shows one scene each launch: the scenes and bae's
@@ -306,33 +240,31 @@ apple_resource_group(
     strip_structured_resources_prefixes = ["design/system/assets"],
 )
 
+# The shots harness's host half, which the shots host's scenes and the hosted
+# tests import.
 swift_library(
-    name = "baeShotsHost_lib",
-    srcs = glob(
-        ["baeShots/**/*.swift"],
-        exclude = ["baeShots/CaptureSceneTests.swift"],
-    ) + [
-        "//BaeKit:UITestSupport/BoardScan.swift",
+    name = "ShotsHarness",
+    testonly = True,
+    srcs = [
         "@shots_harness//:ios_host",
         "@shots_harness//:ios_shared",
     ],
-    copts = SWIFT_COPTS,
-    module_name = "baeShotsHost",
-    deps = [
-        ":baeViews",
-    ] + BAEKIT,
+    copts = IOS_SWIFT_COPTS,
+    module_name = "ShotsHarness",
     target_compatible_with = IOS_ONLY,
+    visibility = ["//bae-ios/bae:__subpackages__"],
 )
 
 ios_application(
     name = "baeShotsHost",
+    testonly = True,
     bundle_id = "fm.bae.shots-host",
     bundle_name = "baeShotsHost",
     families = FAMILIES,
     infoplists = ["//bazel/ios:ShotsHost-Info.plist"],
     minimum_os_version = MINIMUM_OS,
     resources = [":shots_host_resources"],
-    deps = [":baeShotsHost_lib"],
+    deps = ["//bae-ios/bae/TestModules/baeShotsHost"],
 )
 
 # The shots' UI test, which launches the shots host once for each run and
@@ -340,16 +272,16 @@ ios_application(
 # the BUILDS_SHOTS_* variables, which `builds shots take` sets, and fails loud
 # without them, so no `bazel test` of a package runs it.
 swift_library(
-    name = "baeShots_lib",
+    name = "ShotsRunner",
     testonly = True,
     srcs = [
-        "baeShots/CaptureSceneTests.swift",
         "@shots_harness//:ios_shared",
         "@shots_harness//:ios_tests",
     ],
-    copts = SWIFT_COPTS,
-    module_name = "baeShots",
+    copts = IOS_SWIFT_COPTS,
+    module_name = "ShotsRunner",
     target_compatible_with = IOS_ONLY,
+    visibility = ["//bae-ios/bae:__subpackages__"],
 )
 
 ios_ui_test(
@@ -361,7 +293,7 @@ ios_ui_test(
     tags = shots_tags("ios"),
     timeout = "long",
     test_host = ":baeShotsHost",
-    deps = [":baeShots_lib"],
+    deps = ["//bae-ios/bae/TestModules/baeShots"],
     target_compatible_with = ON_SIMULATOR,
 )
 

@@ -1,0 +1,39 @@
+import BaeKit
+import BaeKitViews
+import IosComponents
+import SwiftUI
+
+/// The alert that asks before an invite is cancelled, over People and
+/// devices once the invite's sheet has closed. It names the address that
+/// can't use the invite then, and on S3 the key the invite carried, which
+/// bae keeps no record of. Cancel invite runs `onCancel`.
+struct CancelInviteAlert: View {
+    @CountsBody(CancelInviteAlert.self)
+    private var countsBody
+
+    let invite: BridgeInvite
+    @Binding
+    var isPresented: Bool
+    let onCancel: () -> Void
+
+    var body: some View {
+        IosAlert(
+            Text(verbatim: localizedCoreString("core.invite.cancel_confirm.title")),
+            message: message,
+            isPresented: $isPresented,
+            buttons: [
+                IosAlertButton(
+                    Text(verbatim: localizedCoreString("core.invite.cancel_confirm.keep"))
+                ),
+                IosAlertButton(Text("Cancel invite"), preferred: true, action: onCancel),
+            ]
+        )
+        .countsLayout(countsBody)
+    }
+
+    private var message: Text {
+        let line = Text("\(invite.label) will not be able to use this invite.")
+        guard let forgetLine = invite.access.forgetLine else { return line }
+        return line + Text(verbatim: "\n\n\(forgetLine)")
+    }
+}

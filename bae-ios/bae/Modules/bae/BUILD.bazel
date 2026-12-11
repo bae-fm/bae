@@ -1,0 +1,17 @@
+load("//bazel/ios:swift.bzl", "bae_ios_swift_library")
+
+bae_ios_swift_library(
+    name = "bae",
+    srcs = [
+        "AppDelegate.swift",
+        "baeApp.swift",
+    ],
+    module_name = "bae",
+    visibility = ["//visibility:public"],
+    deps = [
+        "//BaeKit/Sources/BaeKit",
+        "//BaeKit/Sources/BaeKitServices",
+        "//bae-ios/bae/Modules/IosApp",
+        "//bae-ios/bae/Modules/IosServices",
+    ],
+)

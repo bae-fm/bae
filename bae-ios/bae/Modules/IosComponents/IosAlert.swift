@@ -1,0 +1,169 @@
+import BaeKit
+import BaeKitViews
+import SwiftUI
+
+/// One button of an `IosAlert`: `preferred` draws the one the person most
+/// likely wants in the bold weight, and `destructive` draws it in red.
+public struct IosAlertButton {
+    let label: Text
+    let isPreferred: Bool
+    let isDestructive: Bool
+    let action: () -> Void
+
+    public init(
+        _ label: Text,
+        preferred: Bool = false,
+        destructive: Bool = false,
+        action: @escaping () -> Void = {}
+    ) {
+        self.label = label
+        self.isPreferred = preferred
+        self.isDestructive = destructive
+        self.action = action
+    }
+}
+
+/// What asks the person to decide, centred over a dimmed screen: its
+/// `title`, the `message` under it, any content under the message (such as a
+/// quiet notice), and its `buttons`, side by side when there are two and
+/// stacked when there are more, or when two are `stacked` because their
+/// words don't fit side by side. Each button runs its action, then closes the
+/// alert (`isPresented`). Placed in an `IosScreen`'s overlay while it shows,
+/// it covers the whole screen, the bars included, and centres on it.
+///
+/// bae draws its own because the system's alert draws its buttons as
+/// capsules, where the design system's are separated by hairlines.
+public struct IosAlert<Content: View>: View {
+    @CountsBody(IosAlert.self)
+    private var countsBody
+
+    private let title: Text
+    private let message: Text?
+    @Binding
+    private var isPresented: Bool
+    private let buttons: [IosAlertButton]
+    private let isStacked: Bool
+    private let content: Content
+
+    /// The alert's width, as UIKit's alert draws it.
+    private static var width: CGFloat { 270 }
+
+    public init(
+        _ title: Text,
+        message: Text? = nil,
+        isPresented: Binding<Bool>,
+        buttons: [IosAlertButton],
+        stacked: Bool = false,
+        @ViewBuilder content: () -> Content
+    ) {
+        self.title = title
+        self.message = message
+        self._isPresented = isPresented
+        self.buttons = buttons
+        self.isStacked = stacked
+        self.content = content()
+    }
+
+    public var body: some View {
+        ZStack {
+            Theme.scrim
+                .ignoresSafeArea()
+                .accessibilityHidden(true)
+            VStack(spacing: 0) {
+                words
+                Rectangle()
+                    .fill(Theme.hairline)
+                    .frame(height: ThemeSpace.hairline)
+                if buttons.count > 2 || isStacked {
+                    VStack(spacing: 0) { buttonList(divider: .horizontal) }
+                }
+                else {
+                    // The row takes its buttons' height, and the hairline
+                    // between them takes the row's.
+                    HStack(spacing: 0) { buttonList(divider: .vertical) }
+                        .fixedSize(horizontal: false, vertical: true)
+                }
+            }
+            .frame(width: Self.width)
+            .background(
+                Theme.surfaceElevated,
+                in: .rect(cornerRadius: ThemeRadius.panel)
+            )
+            .accessibilityElement(children: .contain)
+            .accessibilityLabel(title)
+            .accessibilityAddTraits(.isModal)
+        }
+        // The alert centres on the whole screen, the bars included, and
+        // above the keyboard while it is up.
+        .ignoresSafeArea(.container)
+        .countsLayout(countsBody)
+    }
+
+    private var words: some View {
+        VStack(spacing: ThemeSpace.line) {
+            title
+                .themeText(.heading)
+                .accessibilityAddTraits(.isHeader)
+            if let message {
+                message.themeText(.detail)
+            }
+            content
+        }
+        .foregroundStyle(Theme.textPrimary)
+        .multilineTextAlignment(.center)
+        .frame(maxWidth: .infinity)
+        .padding(.top, ThemeSpace.section)
+        .padding(.horizontal, ThemeSpace.edge)
+        .padding(.bottom, ThemeSpace.edge)
+    }
+
+    /// The buttons in their order, a hairline between each two along
+    /// `divider`'s axis.
+    private func buttonList(divider: Axis) -> some View {
+        ForEach(Array(buttons.enumerated()), id: \.offset) { index, button in
+            if index > 0 {
+                Rectangle()
+                    .fill(Theme.hairline)
+                    .frame(
+                        width: divider == .vertical ? ThemeSpace.hairline : nil,
+                        height: divider == .horizontal
+                            ? ThemeSpace.hairline : nil
+                    )
+            }
+            Button {
+                button.action()
+                isPresented = false
+            } label: {
+                button.label
+                    .themeText(button.isPreferred ? .heading : .body)
+                    .foregroundStyle(
+                        button.isDestructive ? Theme.danger : Theme.accent
+                    )
+                    .multilineTextAlignment(.center)
+                    .frame(maxWidth: .infinity, minHeight: ThemeSize.hitTarget)
+                    .contentShape(.rect)
+            }
+            .buttonStyle(.plain)
+        }
+    }
+}
+
+extension IosAlert where Content == EmptyView {
+    public init(
+        _ title: Text,
+        message: Text? = nil,
+        isPresented: Binding<Bool>,
+        buttons: [IosAlertButton],
+        stacked: Bool = false
+    ) {
+        self.init(
+            title,
+            message: message,
+            isPresented: isPresented,
+            buttons: buttons,
+            stacked: stacked
+        ) {
+            EmptyView()
+        }
+    }
+}

@@ -32,10 +32,10 @@ index a4d1b77..1c31c8c 100644
  	ident := `[A-Za-z][A-Za-z0-9_]*`
  	commentLine := `^\s*(?P<commentline>//.*)`
 -	importStmt := `\bimport\s*(?P<import>` + ident + `)\b`
-+	// An import declaration starts its line, after any attributes and access
-+	// modifier, and may name a kind and a submodule; `import` inside an
-+	// identifier or later in a line is not one.
-+	importStmt := `^\s*(?:@` + ident + `\s+)*(?:(?:public|package|internal|fileprivate|private)\s+)?import\s+(?:(?:typealias|struct|class|enum|protocol|let|var|func)\s+)?(?P<import>` + ident + `)\b`
++	// An import declaration starts its line, after any attributes, with or
++	// without arguments, and access modifier, and may name a kind and a
++	// submodule; `import` inside an identifier or later in a line is not one.
++	importStmt := `^\s*(?:@[A-Za-z_][A-Za-z0-9_]*(?:\([^)]*\))?\s+)*(?:(?:public|package|internal|fileprivate|private)\s+)?import\s+(?:(?:typealias|struct|class|enum|protocol|let|var|func)\s+)?(?P<import>` + ident + `)\b`
  	mainAnnotation := `^\s*(?P<mainanno>@main\b)`
  	mainFnDecl := `(?P<mainfn>\bstatic\s+func\s+main\b)`
  	objcDirective := `(?P<objcdir>@objc\b)`

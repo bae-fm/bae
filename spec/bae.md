@@ -8097,7 +8097,7 @@ A tap waits for the screen's pushes, pops and presentations to end, since
 UIKit presents nothing over a presentation that has not ended. The run turns
 UIKit's animations off, so each of them ends at once.
 
-### 11.9 The Mac app's Swift modules
+### 11.9 The Swift modules of the Mac and iPhone apps
 
 The Mac app, its tests and its shots compile as one Swift module for each
 folder of Swift files, so an edit compiles its own module again and the
@@ -8159,6 +8159,31 @@ the checks of their motion. Each bundle links every folder of its tests
 `baeShots/ComponentShots`, and of screens, in `baeShots`, both import
 `baeShots/ShotStaging`, which builds the windows, boxes and screens that the
 scenes show.
+
+The iPhone app compiles the same way, from the folders in
+`bae-ios/bae/Modules`. Each folder imports only folders above it in this list:
+
+| Folder | Contains |
+|---|---|
+| IosServices | the app's services, the screens and routes it shows, the calls the settings make, and the messages a session shows |
+| IosComponents | the design system's components and the views the screens share |
+| IosWelcome | the welcome screen, its steps and sheets, and the screens that recover or remove a library |
+| IosLibrary | the library's pages: the album grid, the album page, the artist and composer lists, the gallery and the playlists |
+| IosStorage | the downloads and the releases that the Storage screen lists |
+| IosSettings | the settings screens, with IosPeople (people and devices), IosSync (sync and its key) and IosAddDevice (the sheet that adds a device) |
+| IosPlayback | the full player, the queue, the history and the cast picker |
+| IosSession | the open library's screen and the alerts it shows |
+| IosApp | the app's one window and what it shows from the launch through each library it opens |
+| bae | the app: its entry and its delegate |
+
+The iPhone app's tests and shots compile from the folders in
+`bae-ios/bae/TestModules`, all of which are test-only code: `baeAppTests`,
+`baeKitTests` and `baeUITests`, one for each test bundle, and the shots. The
+shots host's folder, `baeShotsHost`, contains the host's entry and the list of
+every scene. Its subfolder `IosComponentShots` contains the scenes of the
+components, and its subfolder `ShotScenes` contains the scenes of the screens
+and the boards' data and staging that every scene uses. `baeShots` contains
+the test that takes the scenes.
 
 ---
 ## Appendix A. Schema

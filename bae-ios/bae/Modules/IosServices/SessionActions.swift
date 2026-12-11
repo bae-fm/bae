@@ -1,0 +1,68 @@
+import BaeKit
+import SwiftUI
+
+/// What a library's screens ask of the app around the session.
+public struct SessionActions {
+    /// This iPhone's libraries, the open one first.
+    public let listLibraries: () async throws -> [BridgeLibrary]
+    /// Open another of this iPhone's libraries in place of the open one.
+    public let switchLibrary: (BridgeLibrary) -> Void
+    /// The reset of the open library, whose warning the caller shows before
+    /// it confirms the reset with `resetDevice`.
+    public let prepareDeviceReset: () throws -> BridgeDeviceReset
+    /// Reset from cloud for the open library, once the person accepted the
+    /// reset's warning.
+    public let resetDevice: (BridgeDeviceReset) -> Void
+    /// Close the open library and ask for the person's restore code to
+    /// restore it over this iPhone's copy.
+    public let restoreFromCode: () -> Void
+    /// Close the open library for the welcome, which asks to remove it from
+    /// this iPhone.
+    public let leaveLibrary: () -> Void
+    /// Sign in again to the open library's Dropbox or OneDrive, with the
+    /// setup that shows its steps; nil in an edition with no providers.
+    public let signInAgain: ((BridgeLibrarySetup) async throws -> BridgeStorageSetup)?
+
+    public init(
+        listLibraries: @escaping () async throws -> [BridgeLibrary],
+        switchLibrary: @escaping (BridgeLibrary) -> Void,
+        prepareDeviceReset: @escaping () throws -> BridgeDeviceReset,
+        resetDevice: @escaping (BridgeDeviceReset) -> Void,
+        restoreFromCode: @escaping () -> Void,
+        leaveLibrary: @escaping () -> Void,
+        signInAgain: ((BridgeLibrarySetup) async throws -> BridgeStorageSetup)?
+    ) {
+        self.listLibraries = listLibraries
+        self.switchLibrary = switchLibrary
+        self.prepareDeviceReset = prepareDeviceReset
+        self.resetDevice = resetDevice
+        self.restoreFromCode = restoreFromCode
+        self.leaveLibrary = leaveLibrary
+        self.signInAgain = signInAgain
+    }
+}
+
+extension EnvironmentValues {
+    @Entry
+    public var sessionActions = SessionActions(
+        listLibraries: {
+            preconditionFailure("a library's screens run inside its session")
+        },
+        switchLibrary: { _ in
+            preconditionFailure("a library's screens run inside its session")
+        },
+        prepareDeviceReset: {
+            preconditionFailure("a library's screens run inside its session")
+        },
+        resetDevice: { _ in
+            preconditionFailure("a library's screens run inside its session")
+        },
+        restoreFromCode: {
+            preconditionFailure("a library's screens run inside its session")
+        },
+        leaveLibrary: {
+            preconditionFailure("a library's screens run inside its session")
+        },
+        signInAgain: nil
+    )
+}

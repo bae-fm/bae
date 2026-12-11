@@ -1,0 +1,136 @@
+import BaeKit
+import BaeKitServices
+import BaeKitViews
+import SwiftUI
+
+/// What leads an `IosLibraryRow`'s text.
+public enum IosLibraryRowArt {
+    /// A cover, or the missing-art tile while there is none.
+    case cover(ImageContent?)
+    /// A person's or an artist's round picture.
+    case picture(ImageContent?)
+    /// A playlist's picture: one cover, or four in a grid.
+    case playlist(BridgePlaylistCover)
+    /// No art: the text starts at the row's inset.
+    case none
+}
+
+extension IosLibraryRowArt {
+    /// Whether there is no art.
+    var isNone: Bool {
+        if case .none = self { return true }
+        return false
+    }
+
+    /// The art in a square of `side` points, in its shape: nothing for `none`.
+    @ViewBuilder
+    func drawn(side: CGFloat) -> some View {
+        switch self {
+        case .cover(let cover):
+            Artwork(cover)
+                .frame(width: side, height: side)
+        case .picture(let picture):
+            Artwork(picture, round: true)
+                .frame(width: side, height: side)
+        case .playlist(let cover):
+            PlaylistPicture(cover, cornerRadius: ThemeRadius.artwork)
+                .frame(width: side, height: side)
+        case .none:
+            EmptyView()
+        }
+    }
+}
+
+/// One row of a plain library list, such as the artist and composer lists
+/// and the artist, composer and work pages' rows: its art, its `title` over
+/// its `subtitle`, and its `trailing` words. `part` sets the row in from its
+/// work's row, as a movement under its work. No line divides the rows. A tap runs `action`; a row
+/// with no `action` opens nothing. A track's row is `IosTrackRow`.
+public struct IosLibraryRow: View {
+    @CountsBody(IosLibraryRow.self)
+    private var countsBody
+
+    private let title: String
+    private let subtitle: String?
+    private let trailing: String?
+    private let art: IosLibraryRowArt
+    private let isPart: Bool
+    private let isAccent: Bool
+    private let action: (() -> Void)?
+
+    public init(
+        title: String,
+        subtitle: String? = nil,
+        trailing: String? = nil,
+        art: IosLibraryRowArt,
+        part: Bool = false,
+        accent: Bool = false,
+        action: (() -> Void)?
+    ) {
+        self.title = title
+        self.subtitle = subtitle
+        self.trailing = trailing
+        self.art = art
+        self.isPart = part
+        self.isAccent = accent
+        self.action = action
+    }
+
+    public var body: some View {
+        Group {
+            if let action {
+                Button(action: action) { content }
+                    .buttonStyle(IosLibraryRowPressStyle())
+            }
+            else {
+                content.accessibilityElement(children: .combine)
+            }
+        }
+        .countsLayout(countsBody)
+    }
+
+    private var content: some View {
+        HStack(spacing: ThemeSpace.group) {
+            artView
+            VStack(alignment: .leading, spacing: 0) {
+                Text(verbatim: title)
+                    .themeText(.body)
+                    .foregroundStyle(isAccent ? Theme.accent : Theme.textPrimary)
+                if let subtitle {
+                    Text(verbatim: subtitle)
+                        .themeText(.detail)
+                        .foregroundStyle(Theme.textSecondary)
+                }
+            }
+            .lineLimit(1)
+            .padding(.vertical, hasArt ? 0 : ThemeSpace.compact)
+            .frame(maxWidth: .infinity, alignment: .leading)
+            if let trailing {
+                Text(verbatim: trailing)
+                    .themeText(.detail)
+                    .monospacedDigit()
+                    .foregroundStyle(Theme.textSecondary)
+            }
+        }
+        .padding(.vertical, ThemeSpace.compact)
+        .padding(.leading, isPart ? ThemeSpace.page : ThemeSpace.edge)
+        .padding(.trailing, ThemeSpace.edge)
+        .frame(minHeight: ThemeSize.hitTarget)
+        .contentShape(.rect)
+    }
+
+    private var artView: some View {
+        art.drawn(side: ThemeSize.rowArtwork)
+    }
+
+    private var hasArt: Bool { !art.isNone }
+}
+
+/// A row's press: the pressed fill under the whole row while a finger is on
+/// it.
+private struct IosLibraryRowPressStyle: ButtonStyle {
+    func makeBody(configuration: Configuration) -> some View {
+        configuration.label
+            .background(configuration.isPressed ? Theme.pressed : .clear)
+    }
+}

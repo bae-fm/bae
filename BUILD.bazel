@@ -112,23 +112,24 @@ filegroup(
 )
 
 # Gazelle with the Swift plugin alone, which writes the BUILD file of each
-# folder of BaeKit's, the Mac app's and the Mac tests' Swift files
-# (BaeKit/swift.bzl, bazel/macos/swift.bzl).
+# folder of BaeKit's Swift files and of the apps' and their tests'
+# (BaeKit/swift.bzl, bazel/ios/swift.bzl, bazel/macos/swift.bzl).
 gazelle_binary(
     name = "swift_gazelle_binary",
     languages = ["@swift_gazelle_plugin//gazelle"],
 )
 
 # The folders of Swift files that other BUILD files build:
-# gazelle:exclude bae-ios
 # gazelle:exclude bazel
 # gazelle:exclude scripts
 
 # The folders whose BUILD files the Swift Gazelle writes: the folders of
-# BaeKit's modules, the Mac app's modules and its tests' modules, and no other
-# folder of BaeKit or bae-macos/bae.
+# BaeKit's modules and of each app's modules and its tests' modules, and no
+# other folder of BaeKit, bae-ios/bae or bae-macos/bae.
 SWIFT_GAZELLE_FOLDERS = [
     "BaeKit/Sources",
+    "bae-ios/bae/Modules",
+    "bae-ios/bae/TestModules",
     "bae-macos/bae/Modules",
     "bae-macos/bae/TestModules",
 ]
@@ -155,6 +156,7 @@ SWIFT_GAZELLE_INPUTS = [
     ":BUILD.bazel",
     ":MODULE.bazel",
     "//BaeKit:check_srcs_bazel",
+    "//bae-ios/bae:check_srcs_bazel",
     "//bae-macos/bae:check_srcs_bazel",
     "//bazel:crates.MODULE.bazel",
 ] + [

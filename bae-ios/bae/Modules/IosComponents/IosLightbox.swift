@@ -1,0 +1,160 @@
+import BaeKit
+import BaeKitViews
+import SwiftUI
+
+/// A release's pictures, full screen on the image viewer's black: Close at
+/// the top end, the pictures (`content`, which pages between them) in the
+/// middle, and at the foot the shown picture's name (`label`) over the strip
+/// of every picture (`strip`), which a lone picture goes without. Before
+/// core has read the pictures, or when it could not, no picture is shown
+/// and `label` is nil: the foot has no caption and the dialog no name. A tap
+/// anywhere that is not a picture, a thumbnail or Close closes it.
+public struct IosLightbox<Content: View, Strip: View>: View {
+    @CountsBody(IosLightbox.self)
+    private var countsBody
+
+    private let label: String?
+    private let onClose: () -> Void
+    private let content: Content
+    private let strip: Strip?
+
+    public init(
+        label: String?,
+        onClose: @escaping () -> Void,
+        @ViewBuilder content: () -> Content,
+        strip: () -> Strip?
+    ) {
+        self.label = label
+        self.onClose = onClose
+        self.content = content()
+        self.strip = strip()
+    }
+
+    public var body: some View {
+        ZStack {
+            Theme.imageViewer
+                .ignoresSafeArea()
+                .onTapGesture(perform: onClose)
+                .accessibilityHidden(true)
+            // Close comes before the picture in the reading order, as the
+            // board lists it, and is drawn over it.
+            closeButton
+                .zIndex(1)
+                .accessibilitySortPriority(1)
+            content
+        }
+        .overlay(alignment: .bottom) {
+            foot
+        }
+        // One dialog element that contains the picture, Close and the foot:
+        // the modal trait on each of those three views would leave only the
+        // topmost one, the foot, readable.
+        .accessibilityElement(children: .contain)
+        .accessibilityLabel(label.map { Text(verbatim: $0) } ?? Text(verbatim: ""))
+        .accessibilityAddTraits(.isModal)
+        .countsLayout(countsBody)
+    }
+
+    private var closeButton: some View {
+        Button(action: onClose) {
+            Image(systemName: "xmark")
+                .themeIcon(.medium)
+                .foregroundStyle(Theme.onFill)
+                .frame(width: ThemeSize.hitTarget, height: ThemeSize.hitTarget)
+                .background(Theme.scrim, in: Circle())
+        }
+        .buttonStyle(.plain)
+        .accessibilityLabel(Text("Close"))
+        .padding(.horizontal, ThemeSpace.edge)
+        .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topTrailing)
+    }
+
+    /// The shown picture's name over the strip.
+    private var foot: some View {
+        VStack(spacing: 0) {
+            if let label {
+                Text(verbatim: label)
+                    .themeText(.detail)
+                    .foregroundStyle(Theme.onFill)
+                    .multilineTextAlignment(.center)
+                    .frame(maxWidth: .infinity)
+                    .padding(.top, ThemeSpace.group)
+                    .padding(.horizontal, ThemeSpace.edge)
+                    .padding(.bottom, ThemeSpace.compact)
+            }
+            if let strip {
+                strip
+            }
+        }
+        // The board measures the foot's padding from the screen's edge.
+        .padding(.bottom, ThemeSpace.section + ThemeSpace.fieldInset)
+        .ignoresSafeArea(.container, edges: .bottom)
+        .contentShape(Rectangle())
+        .onTapGesture(perform: onClose)
+    }
+}
+
+extension IosLightbox where Strip == EmptyView {
+    /// A lightbox with no strip: a lone picture, or a gallery that has not
+    /// read its pictures.
+    public init(
+        label: String?,
+        onClose: @escaping () -> Void,
+        @ViewBuilder content: () -> Content
+    ) {
+        self.init(label: label, onClose: onClose, content: content, strip: { nil })
+    }
+}
+
+/// A gallery image that is loading, in its place on the lightbox's stage:
+/// a spinner over "Loading the image…".
+public struct IosLightboxWait: View {
+
+    public init() {}
+    @CountsBody(IosLightboxWait.self)
+    private var countsBody
+
+    public var body: some View {
+        VStack(spacing: ThemeSpace.group) {
+            ProgressView()
+                .progressViewStyle(.circular)
+                .tint(Theme.onFill)
+                .accessibilityLabel(Text("Loading"))
+            Text("Loading the image…")
+                .themeText(.body)
+                .foregroundStyle(Theme.onFillSecondary)
+        }
+        .frame(maxWidth: .infinity, maxHeight: .infinity)
+        .countsLayout(countsBody)
+    }
+}
+
+/// A gallery image that did not load or zoom, in its place on the
+/// lightbox's stage: "Could not load image", with Retry (`retry`) when
+/// trying again can help, and Details (`details`) for core's error behind
+/// it.
+public struct IosLightboxFailure: View {
+    @CountsBody(IosLightboxFailure.self)
+    private var countsBody
+
+    private let retry: (() -> Void)?
+    private let details: (() -> Void)?
+
+    public init(retry: (() -> Void)?, details: (() -> Void)?) {
+        self.retry = retry
+        self.details = details
+    }
+
+    public var body: some View {
+        IosNotice(
+            Text("Could not load image"),
+            tone: .danger,
+            look: .centeredOnStage,
+            primary: retry.map { IosNoticeButton(label: Text("Retry"), action: $0) },
+            secondary: details.map { IosNoticeButton(label: Text("Details"), action: $0) }
+        )
+        .padding(.horizontal, ThemeSpace.edge)
+        .frame(maxWidth: .infinity, maxHeight: .infinity)
+        .countsLayout(countsBody)
+    }
+}

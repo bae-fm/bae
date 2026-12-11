@@ -1,0 +1,23 @@
+load("//bazel/ios:swift.bzl", "bae_ios_swift_library")
+
+bae_ios_swift_library(
+    name = "IosApp",
+    srcs = [
+        "AppRuntime.swift",
+        "AppSessionHolder.swift",
+        "ContentView.swift",
+        "OAuthSignIn.swift",
+        "Settled.swift",
+    ],
+    module_name = "IosApp",
+    visibility = ["//visibility:public"],
+    deps = [
+        "//BaeKit/Sources/BaeKit",
+        "//BaeKit/Sources/BaeKitServices",
+        "//BaeKit/Sources/BaeKitStore",
+        "//BaeKit/Sources/BaeKitViews",
+        "//bae-ios/bae/Modules/IosServices",
+        "//bae-ios/bae/Modules/IosSession",
+        "//bae-ios/bae/Modules/IosWelcome",
+    ],
+)

@@ -1,0 +1,16 @@
+load("//bazel/ios:swift.bzl", "bae_ios_swift_test_library")
+
+bae_ios_swift_test_library(
+    name = "baeShotsHost",
+    srcs = [
+        "BaeShotsHost.swift",
+        "ShotScene+All.swift",
+    ],
+    module_name = "baeShotsHost",
+    visibility = ["//visibility:public"],
+    deps = [
+        "//bae-ios/bae:ShotsHarness",
+        "//bae-ios/bae/TestModules/baeShotsHost/IosComponentShots",
+        "//bae-ios/bae/TestModules/baeShotsHost/ShotScenes",
+    ],
+)

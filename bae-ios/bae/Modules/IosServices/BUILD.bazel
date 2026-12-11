@@ -1,0 +1,27 @@
+load("//bazel/ios:swift.bzl", "bae_ios_swift_library")
+
+bae_ios_swift_library(
+    name = "IosServices",
+    srcs = [
+        "AppLaunch.swift",
+        "AppScreen.swift",
+        "AppService.swift",
+        "BridgePersonLink+Route.swift",
+        "BugReports+Messages.swift",
+        "DisplayError+DetailText.swift",
+        "LibraryRoute.swift",
+        "PlaybackScreens.swift",
+        "RestorePlayback.swift",
+        "SessionActions.swift",
+        "SessionMessages.swift",
+        "SettingsCalls.swift",
+        "SettingsPage.swift",
+    ],
+    module_name = "IosServices",
+    visibility = ["//visibility:public"],
+    deps = [
+        "//BaeKit/Sources/BaeKit",
+        "//BaeKit/Sources/BaeKitServices",
+        "//BaeKit/Sources/BaeKitStore",
+    ],
+)

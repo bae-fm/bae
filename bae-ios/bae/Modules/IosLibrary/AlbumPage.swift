@@ -1,0 +1,225 @@
+import BaeKit
+import BaeKitServices
+import BaeKitStore
+import BaeKitViews
+import IosComponents
+import IosServices
+import SwiftUI
+
+/// The album page below its bar, for the release it shows: its head with
+/// Play and, for an album of several releases, the pop-up of its releases,
+/// then the transfer lines, the tracks under each side's or disc's heading
+/// and the release's details under the last track. The cover opens the
+/// release's images, and a release only another device holds names the device
+/// in a sheet. A page opened at a track scrolls to it.
+struct AlbumPage<Notice: View>: View {
+    @CountsBody(AlbumPage.self)
+    private var countsBody
+
+    let detail: AlbumPageValue
+    /// The person's rating as the page shows it: a heart they chose shows
+    /// before its write returns.
+    let rating: BridgeAlbumRating
+    /// The shown release's storage, which the transfer lines follow.
+    let storage: DetailReadState<BridgeReleaseStorageBand>
+    /// Tells the bar's title how tall the head is.
+    let scroll: IosPageScroll
+    /// Read the storage again after its read failed.
+    let retryStorage: () -> Void
+    /// Show the release `releaseId` names.
+    let onPickRelease: (_ releaseId: String) -> Void
+    /// The track the page scrolls to, when a track opened it.
+    let focus: String?
+    /// What a track's menu opens.
+    let opener: TrackMenuOpener
+    /// What shows over the head, such as why a delete failed. It scrolls
+    /// away with the head.
+    let notice: Notice
+
+    @Environment(Playback.self)
+    private var playback
+    @Environment(SessionMessages.self)
+    private var messages
+    @State
+    private var showsGallery = false
+    @State
+    private var showsWhere = false
+
+    init(
+        detail: AlbumPageValue,
+        rating: BridgeAlbumRating,
+        storage: DetailReadState<BridgeReleaseStorageBand>,
+        scroll: IosPageScroll,
+        retryStorage: @escaping () -> Void,
+        onPickRelease: @escaping (_ releaseId: String) -> Void,
+        focus: String?,
+        opener: TrackMenuOpener,
+        @ViewBuilder notice: () -> Notice
+    ) {
+        self.detail = detail
+        self.rating = rating
+        self.storage = storage
+        self.scroll = scroll
+        self.retryStorage = retryStorage
+        self.onPickRelease = onPickRelease
+        self.focus = focus
+        self.opener = opener
+        self.notice = notice()
+    }
+
+    var body: some View {
+        let shown = detail.release
+        let release = ReleaseDetail(bridge: shown)
+        let album = detail.head.album
+        let choices = detail.choices
+        ScrollViewReader { reader in
+            LazyVStack(alignment: .leading, spacing: 0) {
+                VStack(spacing: 0) {
+                    notice
+                    IosAlbumHeader(
+                        title: album.title,
+                        artist: album.artistLine.text,
+                        year: album.year.map { PressingText.year($0) },
+                        rating: rating,
+                        cover: shown.cover.map(ImageContent.libraryImage),
+                        releases: choices.showsReleaseChoices
+                            ? IosAlbumReleaseChoice(
+                                names: choices.releases.map(\.name.text),
+                                shown: Int(choices.shownReleaseIndex),
+                                pick: { onPickRelease(choices.releases[$0].id) }
+                            ) : nil,
+                        onCover: shown.cover == nil ? nil : { showsGallery = true },
+                        unplayable: release.unplayableLine == nil ? nil : { showsWhere = true }
+                    ) {
+                        IosButton(Text("Play"), large: true) {
+                            playback.playRelease(shown.id, nil, false)
+                        }
+                    }
+                }
+                .iosPageHeader(scroll)
+                switch storage {
+                case .read(let storage) where storage.showsTransferLines:
+                    ReleaseTransferLines(releaseId: shown.id, storage: storage)
+                case .failed(let error):
+                    IosNotice(
+                        Text(verbatim: error.line),
+                        tone: .danger,
+                        primary: error.offersRetry
+                            ? IosNoticeButton(label: Text("Retry"), action: retryStorage) : nil,
+                        secondary: IosNoticeButton(label: Text("Details")) {
+                            messages.show(error)
+                        }
+                    )
+                    .padding(.top, ThemeSpace.related)
+                    .padding(.horizontal, ThemeSpace.edge)
+                case .reading, .missing, .read:
+                    EmptyView()
+                }
+                ForEach(Array(detail.trackList.trackGroups.enumerated()), id: \.offset) {
+                    _,
+                    bridgeGroup in
+                    let group = TrackGroup(from: bridgeGroup)
+                    let heading = group.side.headingText
+                    if !heading.isEmpty {
+                        IosListHeading(Text(verbatim: heading))
+                    }
+                    ForEach(group.tracks) { track in
+                        AlbumTrackRow(
+                            track: track,
+                            albumId: album.id,
+                            releaseId: shown.id,
+                            opener: opener
+                        )
+                    }
+                }
+                AlbumReleaseDetailsContainer(releaseId: shown.id)
+            }
+            .onAppear {
+                if let focus { reader.scrollTo(focus, anchor: .center) }
+            }
+        }
+        .environmentSheet(
+            item: Binding(
+                get: { showsWhere ? release.unplayableLine.map(UnplayableSheet.init) : nil },
+                set: { showsWhere = $0 != nil }
+            )
+        ) { $0 }
+        .fullScreenCover(
+            isPresented: Binding(
+                get: { showsGallery && shown.cover != nil },
+                set: { showsGallery = $0 }
+            )
+        ) {
+            GalleryContainer(releaseId: shown.id)
+        }
+        .countsLayout(countsBody)
+    }
+}
+
+/// Where a release only another device holds is: a sheet titled "Not on
+/// this device" with Done, and core's words for the device ("On Ana's
+/// Mac").
+private struct UnplayableSheet: View, Identifiable {
+    @CountsBody(UnplayableSheet.self)
+    private var countsBody
+
+    let line: String
+
+    nonisolated var id: String { line }
+
+    /// The sheet's height, as the board draws it.
+    private static var height: CGFloat { 437 }
+
+    var body: some View {
+        IosSheet(
+            Text("Not on this device"),
+            end: .done,
+            height: IosSheetHeight(points: Self.height)
+        ) {
+            IosNote(Text(verbatim: line))
+        }
+        .countsLayout(countsBody)
+    }
+}
+
+/// One track of the album page: its number, title, the artist when it
+/// differs from the album's, and its length. A tap plays the release from
+/// the track, or pauses or resumes it while it is the track playing, and the
+/// row reads what plays itself, so a play, pause or track change redraws
+/// only the rows it changes.
+private struct AlbumTrackRow: View {
+    @CountsBody(AlbumTrackRow.self)
+    private var countsBody
+
+    let track: Track
+    let albumId: String
+    let releaseId: String
+    let opener: TrackMenuOpener
+
+    @Environment(Playback.self)
+    private var playback
+    @Environment(PlaybackStore.self)
+    private var playbackStore
+
+    var body: some View {
+        TrackRow(
+            track: TrackMenuTrack(trackId: track.id, releaseId: releaseId, albumId: albumId),
+            opener: opener,
+            lead: .position(track.positionText),
+            cover: .none,
+            title: track.title,
+            line: track.displayArtist?.text,
+            duration: track.durationLabel,
+            onAlbumPage: true,
+            tap: .plays {
+                if playbackStore.nowPlaying.trackId == track.id {
+                    playback.playPause(for: playbackStore.nowPlaying)
+                }
+                else {
+                    playback.playRelease(releaseId, track.id, false)
+                }
+            }
+        )
+        .countsLayout(countsBody)
+    }
+}

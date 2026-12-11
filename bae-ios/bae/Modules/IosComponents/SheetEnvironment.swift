@@ -1,0 +1,139 @@
+import BaeKit
+import BaeKitServices
+import IosServices
+import SwiftUI
+
+/// The objects the app installs over its screens, which every sheet installs
+/// again over its content (`environmentSheet`). On a Mac, SwiftUI runs the
+/// views of a sheet's content that set its detents or present sheets of their
+/// own before the content takes its presenter's environment, so such a view
+/// that reads an object finds none and stops the app.
+public enum SheetEnvironment {
+    /// Before launch is ready, and in the shots' screens: no objects.
+    case empty
+    /// What a ready launch installs over every screen.
+    case launched(LaunchObjects)
+    /// What a ready launch installs, and what an open library installs over
+    /// its screens.
+    case libraryOpen(
+        LaunchObjects,
+        service: IosServices.AppService,
+        playbackScreens: PlaybackScreens
+    )
+
+    /// What a ready launch installs over every screen.
+    public struct LaunchObjects {
+        let ready: ReadyLaunch
+        let bugReports: BugReports
+
+        public init(
+            ready: ReadyLaunch,
+            bugReports: BugReports
+        ) {
+            self.ready = ready
+            self.bugReports = bugReports
+        }
+    }
+
+    /// The environment with what the open library `service` installs added.
+    public func libraryOpen(service: IosServices.AppService, playbackScreens: PlaybackScreens)
+        -> SheetEnvironment
+    {
+        switch self {
+        case .launched(let launch), .libraryOpen(let launch, _, _):
+            .libraryOpen(launch, service: service, playbackScreens: playbackScreens)
+        case .empty:
+            preconditionFailure("a library opens only once launch is ready")
+        }
+    }
+
+    /// `content` with every object of the environment, and the environment
+    /// for the sheets it presents: what a sheet installs over its content,
+    /// and what the open library's screen installs over the screens it shows.
+    @MainActor
+    @ViewBuilder
+    public func install(_ content: some View) -> some View {
+        let carried = content.environment(\.sheetEnvironment, self)
+        switch self {
+        case .empty:
+            carried
+        case .launched(let launch):
+            launch.install(carried)
+        case .libraryOpen(let launch, let service, let playbackScreens):
+            service.installEnvironment(launch.install(carried))
+                .environment(playbackScreens)
+        }
+    }
+}
+
+extension SheetEnvironment.LaunchObjects {
+    @MainActor
+    fileprivate func install(_ content: some View) -> some View {
+        content
+            .environment(ready.setup)
+            .environment(ready.removals)
+            .environment(bugReports)
+    }
+}
+
+extension EnvironmentValues {
+    /// What a sheet installs over its content.
+    @Entry
+    public var sheetEnvironment = SheetEnvironment.empty
+}
+
+extension View {
+    /// The objects a ready launch installs over every screen, and over the
+    /// screens' sheets.
+    public func launchEnvironment(_ launch: SheetEnvironment.LaunchObjects) -> some View {
+        SheetEnvironment.launched(launch).install(self)
+    }
+
+    /// `sheet(isPresented:content:)`, with the screens' objects installed
+    /// over the sheet's content (`SheetEnvironment`).
+    public func environmentSheet(
+        isPresented: Binding<Bool>,
+        onDismiss: (() -> Void)? = nil,
+        @ViewBuilder content: @escaping () -> some View
+    ) -> some View {
+        modifier(EnvironmentSheet(isPresented: isPresented, onDismiss: onDismiss, sheet: content))
+    }
+
+    /// `sheet(item:content:)`, with the screens' objects installed over the
+    /// sheet's content (`SheetEnvironment`).
+    public func environmentSheet<Item: Identifiable>(
+        item: Binding<Item?>,
+        @ViewBuilder content: @escaping (Item) -> some View
+    ) -> some View {
+        modifier(EnvironmentItemSheet(item: item, sheet: content))
+    }
+}
+
+private struct EnvironmentSheet<Sheet: View>: ViewModifier {
+    let isPresented: Binding<Bool>
+    let onDismiss: (() -> Void)?
+    let sheet: () -> Sheet
+
+    @Environment(\.sheetEnvironment)
+    private var environment
+
+    func body(content: Content) -> some View {
+        content.sheet(isPresented: isPresented, onDismiss: onDismiss) {
+            environment.install(sheet())
+        }
+    }
+}
+
+private struct EnvironmentItemSheet<Item: Identifiable, Sheet: View>: ViewModifier {
+    let item: Binding<Item?>
+    let sheet: (Item) -> Sheet
+
+    @Environment(\.sheetEnvironment)
+    private var environment
+
+    func body(content: Content) -> some View {
+        content.sheet(item: item) { shown in
+            environment.install(sheet(shown))
+        }
+    }
+}
