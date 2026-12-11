@@ -18,6 +18,12 @@ build --macos_minimum_os=15.0
 build --host_macos_minimum_os=15.0
 build --compilation_mode=dbg
 
+# Build tools compile in one exec configuration. Without this, Bazel keeps each
+# build setting, such as //bazel/config:bridge, in the exec configuration, and
+# builds every tool and its crates once more for each bridge. rules_rust's
+# settings are universal, so the exec configuration keeps those.
+build --incompatible_exclude_starlark_flags_from_exec_config
+
 # As cargo's dev profile: line tables for debug info in every crate, every
 # third-party crate (both crate universes) at opt-level 3, and debug
 # assertions on in every crate. rustc turns them off with optimization unless

@@ -8,29 +8,54 @@ dependencies the crates select.
 
 load("@rules_cc//cc/common:cc_info.bzl", "CcInfo")
 
+# The options rules_apple's rule transition sets on everything an Apple app or
+# test bundle depends on.
+_APPLE_OPTIONS = [
+    "//command_line_option:apple_platform_type",
+    "//command_line_option:apple_split_cpu",
+    "//command_line_option:compiler",
+    "//command_line_option:cpu",
+    "//command_line_option:fission",
+    "//command_line_option:grte_top",
+    "//command_line_option:ios_minimum_os",
+    "//command_line_option:macos_minimum_os",
+    "//command_line_option:minimum_os_version",
+    "//command_line_option:tvos_minimum_os",
+    "//command_line_option:watchos_minimum_os",
+]
+
+_OPTIONS = _APPLE_OPTIONS + ["//command_line_option:platforms"]
+
 def _bridge_transition_impl(settings, attr):
-    out = {
-        "//bazel/config:bridge": attr.config,
-        "//command_line_option:platforms": settings["//command_line_option:platforms"],
-        "//command_line_option:ios_minimum_os": settings["//command_line_option:ios_minimum_os"],
-    }
+    out = {option: settings[option] for option in _OPTIONS}
+    out["//bazel/config:bridge"] = attr.config
     if attr.platform:
         out["//command_line_option:platforms"] = [str(attr.platform)]
-    if attr.ios_minimum_os:
-        out["//command_line_option:ios_minimum_os"] = attr.ios_minimum_os
+    if attr.apple_platform_type:
+        # An app reaches this library through rules_apple's transition, and the
+        # bindings' genrules reach it directly. Setting every option that
+        # transition sets gives both one configuration, so Bazel compiles the
+        # bridge once.
+        cpu = {"ios": "ios_", "macos": "darwin_"}[attr.apple_platform_type] + attr.apple_arch
+        out.update({
+            "//command_line_option:apple_platform_type": attr.apple_platform_type,
+            "//command_line_option:apple_split_cpu": attr.apple_arch,
+            "//command_line_option:compiler": None,
+            "//command_line_option:cpu": cpu,
+            "//command_line_option:fission": [],
+            "//command_line_option:grte_top": None,
+            "//command_line_option:ios_minimum_os": attr.minimum_os if attr.apple_platform_type == "ios" else None,
+            "//command_line_option:macos_minimum_os": attr.minimum_os if attr.apple_platform_type == "macos" else None,
+            "//command_line_option:minimum_os_version": attr.minimum_os,
+            "//command_line_option:tvos_minimum_os": None,
+            "//command_line_option:watchos_minimum_os": None,
+        })
     return out
 
 _bridge_transition = transition(
     implementation = _bridge_transition_impl,
-    inputs = [
-        "//command_line_option:platforms",
-        "//command_line_option:ios_minimum_os",
-    ],
-    outputs = [
-        "//bazel/config:bridge",
-        "//command_line_option:platforms",
-        "//command_line_option:ios_minimum_os",
-    ],
+    inputs = _OPTIONS,
+    outputs = _OPTIONS + ["//bazel/config:bridge"],
 )
 
 def _bridge_library_impl(ctx):
@@ -44,9 +69,11 @@ bridge_library = rule(
     implementation = _bridge_library_impl,
     doc = "The bridge library `library`, built for `platform` in the bridge configuration `config`.",
     attrs = {
+        "apple_arch": attr.string(doc = "The Apple architecture as rules_apple names it, such as sim_arm64."),
+        "apple_platform_type": attr.string(values = ["", "ios", "macos"]),
         "config": attr.string(mandatory = True),
-        "ios_minimum_os": attr.string(),
         "library": attr.label(mandatory = True, cfg = _bridge_transition),
+        "minimum_os": attr.string(doc = "The Apple build's deployment target."),
         "platform": attr.label(),
         "_allowlist_function_transition": attr.label(
             default = "@bazel_tools//tools/allowlists/function_transition_allowlist",

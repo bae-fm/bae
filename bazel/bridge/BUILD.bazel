@@ -15,8 +15,12 @@ package(default_visibility = ["//visibility:public"])
 # //bae-bridge:bae_bridge_staticlib names.
 bridge_library(
     name = "macos_staticlib",
+    apple_arch = "arm64",
+    apple_platform_type = "macos",
     config = "macos",
     library = "//bae-bridge:bae_bridge_static",
+    minimum_os = "15.0",
+    platform = "@apple_support//platforms:macos_arm64",
 )
 
 # The iOS app's static libraries, device and simulator (build-ios.sh, debug).
@@ -24,17 +28,21 @@ bridge_library(
 # @ffmpeg_ios_sim//:all), which build-ios.sh merges into one archive.
 bridge_library(
     name = "ios_staticlib",
+    apple_arch = "arm64",
+    apple_platform_type = "ios",
     config = "ios",
-    ios_minimum_os = "16.0",
     library = "//bae-bridge:bae_bridge_static",
+    minimum_os = "16.0",
     platform = "@apple_support//platforms:ios_arm64",
 )
 
 bridge_library(
     name = "ios_sim_staticlib",
+    apple_arch = "sim_arm64",
+    apple_platform_type = "ios",
     config = "ios",
-    ios_minimum_os = "16.0",
     library = "//bae-bridge:bae_bridge_static",
+    minimum_os = "16.0",
     platform = "@apple_support//platforms:ios_sim_arm64",
 )
 
