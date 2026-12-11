@@ -52,11 +52,15 @@ bazel_dep(name = "rules_rust", version = "0.75.0")
 # directory, an output of the action, and removes the links only when the
 # script succeeds. NativeLink uploads a failed action's outputs too, refuses
 # the absolute links, and reports that instead of the script's error.
+# rules_rust also gives every compile the C toolchain's files and every
+# transitive build script's out dir and compile data, which only a link reads:
+# a compile that does not link gets neither.
 single_version_override(
     module_name = "rules_rust",
     patch_strip = 1,
     patches = [
         "//bazel/patches:rules_rust-failed-build-script-runfiles.patch",
+        "//bazel/patches:rules_rust-compiles-stage-what-they-read.patch",
     ],
 )
 
