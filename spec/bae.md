@@ -8099,12 +8099,8 @@ UIKit's animations off, so each of them ends at once.
 
 ### 11.9 The Swift modules of the Mac and iPhone apps
 
-The Mac app, its tests and its shots compile as one Swift module for each
-folder of Swift files, so an edit compiles its own module again and the
-modules that import it, and no other. Gazelle writes each folder's BUILD file
-from its files' imports (`builds bazel run //:swift_gazelle`), and the check
-`//:swift_gazelle_files` fails when a BUILD file differs from what Gazelle
-writes. A module takes its folder's name.
+The Mac app, its tests and its shots are one Swift module for each folder of
+Swift files. A module takes its folder's name.
 
 The app's folders in `bae-macos/bae/Modules` import each other in no loop;
 each imports only folders above it in this list, and a folder's subfolders
@@ -8129,9 +8125,9 @@ are modules of their own:
 
 Another folder uses a declaration only when the declaration is `public`.
 
-BaeKit, the Swift that the Mac and iPhone apps share, compiles the same way:
-one module for each folder of `BaeKit/Sources` but `BaeBridge`, the bridge's
-generated bindings, which `BaeKit/BUILD.bazel` builds for each platform. Each
+BaeKit, the Swift that the Mac and iPhone apps share, is split the same way:
+one module for each folder of `BaeKit/Sources`, with `BaeBridge`, the
+bridge's generated bindings. Each
 folder imports only folders above it in this list:
 
 | Folder | Contains |
@@ -8142,25 +8138,22 @@ folder imports only folders above it in this list:
 | BaeKitServices | the services and stores that open the library and run playback, sync, import, cast and the screens' reads and writes |
 | BaeKitViews | the design system's components and the views that both apps draw |
 
-The tests and the shots compile the same way, from the folders in
+The tests and the shots are split the same way, into the folders in
 `bae-macos/bae/TestModules`, all of which are test-only code. A folder of
 `baeTests` and `baeAppTests` contains the tests of one folder of the app or of
 BaeKit, such as `baeTests/AlbumGridTests`, or, in `baeAppTests`, the tests
 that use the whole library window: `GridAppTests`, of its motion, and
 `EventsAppTests`, of the menus, keys and clicks that reach several screens.
-The bundle's own folder contains the tests of the app's own folder. A test run names a Swift Testing
-suite of another folder than the bundle's own by that folder's module, such as
-`--test_filter=ImportWindowTests.ImportCandidateActionOfferTests`. The test
+The bundle's own folder contains the tests of the app's own folder. The test
 bundles and the shots import ShotsHarness, the shots harness; Fixtures and
 baeTestSupport, the fixtures and the tests' waits and readers; and, in the
 bundles of the started bae, baeAppTestSupport, the windows the tests open and
-the checks of their motion. Each bundle links every folder of its tests
-(`bae-macos/bae/BUILD.bazel`). The shots' scenes of components, in
+the checks of their motion. The shots' scenes of components, in
 `baeShots/ComponentShots`, and of screens, in `baeShots`, both import
 `baeShots/ShotStaging`, which builds the windows, boxes and screens that the
 scenes show.
 
-The iPhone app compiles the same way, from the folders in
+The iPhone app is split the same way, into the folders in
 `bae-ios/bae/Modules`. Each folder imports only folders above it in this list:
 
 | Folder | Contains |
@@ -8176,7 +8169,7 @@ The iPhone app compiles the same way, from the folders in
 | IosApp | the app's one window and what it shows from the launch through each library it opens |
 | bae | the app: its entry and its delegate |
 
-The iPhone app's tests and shots compile from the folders in
+The iPhone app's tests and shots are split into the folders in
 `bae-ios/bae/TestModules`, all of which are test-only code: `baeAppTests`,
 `baeKitTests` and `baeUITests`, one for each test bundle, and the shots. The
 shots host's folder, `baeShotsHost`, contains the host's entry and the list of
