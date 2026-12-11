@@ -283,6 +283,8 @@ android_unit_tests(
         # the APK overrides with its own.
         ":rustls_platform_verifier",
         "//:android_test_artwork",
+        # The activity that Compose's test rule launches.
+        "@maven//:androidx_compose_ui_ui_test_manifest",
         "@maven//:androidx_compose_ui_ui_test_junit4",
         "@maven//:io_github_takahirom_roborazzi_roborazzi",
         "@maven//:io_github_takahirom_roborazzi_roborazzi_compose",
