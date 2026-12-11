@@ -67,8 +67,8 @@ open class BaeApp : Application() {
     val coreWaits: CoreWaits? = if (BuildConfig.DEBUG) CoreWaits() else null
 
     /**
-     * The launch an interaction test makes of a debug build, which names the device it stands for and the fixture
-     * its first library opens on; null for every other launch.
+     * The launch an interaction test makes of a debug build, which creates the device's first library and names the
+     * fixture its first library opens on; null for every other launch, and for a test of a phone with no library.
      */
     open val uiTestLaunch: UiTestLaunch? get() = null
 

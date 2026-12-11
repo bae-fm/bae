@@ -12,11 +12,11 @@ import fm.bae.app.BaeTestApp
 import fm.bae.app.CoreAnswered
 import fm.bae.app.HANG_GUARD_MS
 import fm.bae.app.TWELVE_DISC_ALBUM
+import fm.bae.app.createLibraryOnMemoryStorage
 import fm.bae.app.session.AppSessionHolder
 import fm.bae.app.ui.work.WorkCounter
 import kotlinx.coroutines.runBlocking
 import org.junit.Assert.fail
-import uniffi.bae_bridge.BridgeLibrarySetup
 
 /**
  * Waits until the app has opened the run's library and shows the run's album, which the app does on its own threads before
@@ -52,10 +52,10 @@ internal fun ComposeTestRule.requireShown(text: String) {
     }
 }
 
-/** Adds a library named [name] to this device beside the open one, and lists the device's libraries again. */
+/** Adds a library named [name], with storage, to this device beside the open one, and lists the device's libraries again. */
 internal fun BaeTestApp.addLibrary(name: String) {
     runBlocking {
-        host.createLibrary(name, "UI Test", "UI Test Phone", BridgeLibrarySetup(host)).close()
+        createLibraryOnMemoryStorage(host, "UI Test", "UI Test Phone", "bae-added-library", name)
         AppSessionHolder.reloadLibraries(this@addLibrary)
     }
 }

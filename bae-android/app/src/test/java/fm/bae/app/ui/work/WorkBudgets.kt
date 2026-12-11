@@ -99,6 +99,9 @@ enum class Interaction {
 
     /** Continuing with text that is no restore code or invite shows the welcome's error. */
     ENTER_UNREADABLE_CODE,
+
+    /** Continuing with another device's invite on a new phone's welcome asks for the person's name. */
+    ENTER_INVITE,
 }
 
 /**

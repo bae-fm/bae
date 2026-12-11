@@ -3,6 +3,7 @@ package fm.bae.app.core
 import fm.bae.app.BugReports
 import fm.bae.app.CoreWaits
 import fm.bae.app.counting
+import fm.bae.app.createLibraryOnMemoryStorage
 import fm.bae.app.data.LibraryOpenProgress
 import fm.bae.app.disposeOnMain
 import fm.bae.app.playback.AudioFocus
@@ -24,7 +25,6 @@ import uniffi.bae_bridge.BridgeBugReporter
 import uniffi.bae_bridge.BridgeDiagnostics
 import uniffi.bae_bridge.BridgeDiagnosticsConfig
 import uniffi.bae_bridge.BridgeHost
-import uniffi.bae_bridge.BridgeLibrarySetup
 import uniffi.bae_bridge.configureDiagnostics
 import uniffi.bae_bridge.initAppOnFixture
 import uniffi.bae_bridge.setTemporaryDirectory
@@ -59,7 +59,7 @@ internal class LibraryOnCore(
         host = BridgeHost(diagnostics, BridgeAppDir(folder.newFolder("home").absolutePath), AudioFocus(context))
         val libraryId =
             runBlocking {
-                host.createLibrary(null, "Test Person", "Test Phone", BridgeLibrarySetup(host)).use { it.libraryId() }
+                createLibraryOnMemoryStorage(host, "Test Person", "Test Phone", "bae-test-library")
             }
         val fixtureFile = File(folder.root, "library.json").apply { writeText(fixture) }
         val bugs = BugReports()

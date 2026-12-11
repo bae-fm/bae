@@ -17,16 +17,18 @@ import java.io.File
  * would. The cast receivers the app lists are [RECEIVERS], which the host build reports instead of browsing the build
  * host's network.
  */
-class BaeTestApp : BaeApp() {
+open class BaeTestApp : BaeApp() {
     override fun onCreate() {
         // The host reads the receivers file when a library opens, which is after the app's startup.
         File(filesDir, ".bae").apply { mkdirs() }.resolve(RECEIVERS_FILE).writeText(receiversJson().toString())
         super.onCreate()
     }
 
-    override val uiTestLaunch: UiTestLaunch by lazy {
+    override val uiTestLaunch: UiTestLaunch? by lazy {
         val fixture = File(cacheDir, "library.json").apply { writeText(runFixture().toString()) }
-        UiTestLaunch(fixture.absolutePath, "UI Test Phone")
+        UiTestLaunch(fixture.absolutePath) { host ->
+            createLibraryOnMemoryStorage(host, "UI Test", "UI Test Phone", "bae-test-library")
+        }
     }
 
     override val temporaryTables: File get() = processTemporaryTables()
@@ -46,6 +48,14 @@ class BaeTestApp : BaeApp() {
         diagnostics.close()
         super.onTerminate()
     }
+}
+
+/**
+ * A new phone as an interaction test launches it: [BaeTestApp] with no library and no fixture, so the app starts at
+ * the first screen of a phone that has no library.
+ */
+class NewPhoneTestApp : BaeTestApp() {
+    override val uiTestLaunch: UiTestLaunch? get() = null
 }
 
 /** The names of the cast receivers the interaction tests' app lists, in the order the list shows them. */

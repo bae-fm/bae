@@ -8004,8 +8004,13 @@ each live query that a write changed, from the write until a run of the query
 returns, and each run's result from just before the run until the read that
 pulls it takes it. An interaction test launches a debug build of the app on
 the real core, with the library's keys in memory. When the device has no
-library, the launch creates one, and the first library the launch opens holds
-the test's fixture. The test counts the app settled once nothing
+library, the launch creates one, with S3 storage that the test process keeps in
+memory, as every phone's library has storage (§6.2), and the first library the
+launch opens holds the test's fixture. Another device that the test starts in
+its process reaches the same storage, so a test joins, restores or pairs a new
+phone with that device's code. A test of a new phone's first screen launches
+with no library and no fixture. None of this is in an app that runs on a phone.
+The test counts the app settled once nothing
 waits for core and the test's own idle wait finds nothing to compose, lay out or
 animate. A motion that repeats while it shows, such as the spinner, a looping
 drawing or a playing seek bar, never keeps the test waiting. A release build

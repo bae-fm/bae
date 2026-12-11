@@ -4,30 +4,29 @@ import uniffi.bae_bridge.AppHandle
 import uniffi.bae_bridge.BridgeHost
 import uniffi.bae_bridge.BridgeLibraryListing
 import uniffi.bae_bridge.BridgeLibraryOpening
-import uniffi.bae_bridge.BridgeLibrarySetup
 import uniffi.bae_bridge.initApp
 import uniffi.bae_bridge.initAppOnFixture
 import java.util.concurrent.atomic.AtomicReference
 
 /**
- * A debug build's launch for an interaction test ([fm.bae.app.session.BaeApp.uiTestLaunch]): the launch stands for
- * [device], and the first library it opens is written from the `LibraryFixture` JSON at [fixturePath]
- * (bae-app-base), so a later open finds the library already holding it.
+ * A debug build's launch for an interaction test ([fm.bae.app.session.BaeApp.uiTestLaunch]): the launch creates the
+ * device's first library with [createFirstLibrary], and the first library it opens is written from the
+ * `LibraryFixture` JSON at [fixturePath] (bae-app-base), so a later open finds the library already holding it.
  */
 class UiTestLaunch(
     fixturePath: String,
-    private val device: String,
+    private val createFirstLibrary: suspend (BridgeHost) -> Unit,
 ) {
     private val fixture = AtomicReference<String?>(fixturePath)
 
     /**
-     * The libraries on this device of [host]. When there are none, the launch first creates one for [device] and
-     * releases it unopened, so that opening it by id writes the fixture into it.
+     * The libraries on this device of [host]. When there are none, the launch first creates one, which is closed
+     * again, so that opening it by id writes the fixture into it.
      */
     internal suspend fun initialLibraries(host: BridgeHost): BridgeLibraryListing {
         val listing = host.listLibraries()
         if (listing.libraries.isNotEmpty()) return listing
-        host.createLibrary(null, "UI Test", device, BridgeLibrarySetup(host)).close()
+        createFirstLibrary(host)
         return host.listLibraries()
     }
 

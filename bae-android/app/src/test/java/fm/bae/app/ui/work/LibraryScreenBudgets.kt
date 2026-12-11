@@ -90,6 +90,12 @@ internal object LibraryScreenBudgets {
             WorkBudgets.NoRootNode("EmptyWelcome", Interaction.ENTER_UNREADABLE_CODE, 1, EMITS_NO_NODE),
             WorkBudgets.NoRootNode("WelcomeColumn", Interaction.ENTER_UNREADABLE_CODE, 1, EMITS_NO_NODE),
             WorkBudgets.NoRootNode("glyphTint", Interaction.ENTER_UNREADABLE_CODE, 1, EMITS_NO_NODE),
+            WorkBudgets.NoRootNode("RaisedLabelOnItsLinesTop", Interaction.ENTER_INVITE, 1, EMITS_NO_NODE),
+            WorkBudgets.NoRootNode("color", Interaction.ENTER_INVITE, 2, EMITS_NO_NODE),
+            WorkBudgets.NoRootNode("disabledContainer", Interaction.ENTER_INVITE, 1, EMITS_NO_NODE),
+            WorkBudgets.NoRootNode("disabledContent", Interaction.ENTER_INVITE, 1, EMITS_NO_NODE),
+            WorkBudgets.NoRootNode("filledColors", Interaction.ENTER_INVITE, 1, EMITS_NO_NODE),
+            WorkBudgets.NoRootNode("rememberScanRequest", Interaction.ENTER_INVITE, 1, EMITS_NO_NODE),
         )
 
     val exceptions: List<WorkBudgets.Exception> =
@@ -122,6 +128,7 @@ internal object LibraryScreenBudgets {
                 MEASURED_OVER_DEFAULT,
             ),
             WorkBudgets.Exception("AndroidDialog", Interaction.OPEN_CODE_ENTRY, Work.COMPOSITIONS, 2, MEASURED_OVER_DEFAULT),
+            WorkBudgets.Exception("AndroidIconButton", Interaction.ENTER_INVITE, Work.COMPOSITIONS, 2, MEASURED_OVER_DEFAULT),
         )
 
     val frameExceptions: List<WorkBudgets.FrameException> =
@@ -130,5 +137,6 @@ internal object LibraryScreenBudgets {
             WorkBudgets.FrameException(Interaction.LEAVE_OPEN_LIBRARY, 7, MEASURED_OVER_DEFAULT),
             WorkBudgets.FrameException(Interaction.OPEN_ADD_LIBRARY, 33, MEASURED_OVER_DEFAULT),
             WorkBudgets.FrameException(Interaction.CONFIRM_LIBRARY_REMOVAL, 3, MEASURED_OVER_DEFAULT),
+            WorkBudgets.FrameException(Interaction.ENTER_INVITE, 3, MEASURED_OVER_DEFAULT),
         )
 }
