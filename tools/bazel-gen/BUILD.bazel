@@ -1,5 +1,6 @@
 load("@rules_python//python:defs.bzl", "py_binary", "py_test")
 load("//bazel:check_srcs.bzl", "check_srcs")
+load("//scripts:checks.bzl", "MAC_ONLY")
 
 CARGO = "@rules_rust//rust/toolchain:current_cargo_files"
 
@@ -56,6 +57,7 @@ py_test(
         "check",
         "local",
     ],
+    target_compatible_with = MAC_ONLY,
 )
 
 check_srcs()

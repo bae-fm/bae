@@ -624,6 +624,7 @@ sh_test(
         "external",
         "local",
     ],
+    target_compatible_with = MAC_ONLY,
 )
 
 # ---- The tests of the checkers and the other scripts here, every file of
