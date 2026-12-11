@@ -7983,9 +7983,18 @@ A debug build of the Android app counts what it waits for core to answer: each
 live read until its first value or failure, each item a detail page's read moves
 to until the value of that item arrives, each call on the open library's handle
 until it returns, and each change of the open library's live queries that core
-has not yet delivered to the read that pulls it. The app's scopes and screens
-count their reads, and the open library counts its calls, all but the wait for
-a copy reset, which lasts while the library is open.
+has not yet delivered to the read that pulls it. The app also counts each save
+of its appearance preferences until the file is written. The app's scopes and
+screens count their reads, and the open library counts its calls, all but the
+wait for a copy reset, which lasts while the library is open.
+
+Core answers on threads of its own, and a save writes on one, so how many
+answers arrive between two frames, and so how often a screen redraws, would
+depend on how busy the machine is. An interaction test therefore has the app
+hold each answer that arrives, a live read's or a save's, and take them one at a
+time, in the order the app asked, each once the app has nothing left to compose,
+lay out or animate. A value that answers nothing, such as a change of a live
+read that has already answered, is not held.
 
 A write's call returns before core runs the live queries the write changed, so
 a debug build of core counts those changes in each open library for the apps:

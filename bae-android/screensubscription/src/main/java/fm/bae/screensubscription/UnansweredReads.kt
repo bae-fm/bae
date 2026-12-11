@@ -1,31 +1,63 @@
 package fm.bae.screensubscription
 
-import java.util.concurrent.atomic.AtomicBoolean
-import java.util.concurrent.atomic.AtomicInteger
+import kotlinx.coroutines.CompletableDeferred
 import kotlin.coroutines.AbstractCoroutineContextElement
 import kotlin.coroutines.CoroutineContext
 
 /**
- * The reads the app asked core for that have not answered yet: each subscription until its first value, and each
- * request a screen's read moves to until the value that answers it. A debug build of the app puts one in the
- * coroutine context of each scope that reads, and an interaction test waits until it counts none; a read in a scope
- * with none is counted nowhere.
+ * The reads the app asked for that have not answered yet: each subscription until its first value, each request a
+ * screen's read moves to until the value that answers it, and each save of a file of the app's own ([whileSaving]). A
+ * debug build of the app puts one in the coroutine context of each scope that reads, and an interaction test waits
+ * until it counts none; a read in a scope with none is counted nowhere.
+ *
+ * Answers arrive on other threads, so how many of them reach the main thread between two frames, and so how often a
+ * screen redraws, would differ from run to run. An interaction test therefore has the answers held ([holdAnswers]) and
+ * handed on one at a time ([releaseAnswer]), in the order the app asked.
  */
 class UnansweredReads : AbstractCoroutineContextElement(Key) {
     companion object Key : CoroutineContext.Key<UnansweredReads>
 
-    private val waiting = AtomicInteger()
+    /** The reads that wait for their answer now, the one asked longest ago first. */
+    private val waiting = LinkedHashSet<ReadAnswerWait>()
+
+    /** The answers that have arrived and wait for their turn, by their read; null while answers are not held. */
+    private var held: MutableMap<ReadAnswerWait, CompletableDeferred<Unit>>? = null
 
     /** How many reads wait for their answer now. */
-    val count: Int get() = waiting.get()
+    val count: Int @Synchronized get() = waiting.size
 
-    internal fun asked() {
-        waiting.incrementAndGet()
+    /** From now on, each answer that arrives waits until [releaseAnswer] hands it on. */
+    @Synchronized
+    fun holdAnswers() {
+        if (held == null) held = HashMap()
     }
 
-    internal fun answered() {
-        check(waiting.decrementAndGet() >= 0) { "a read answered that nobody asked for" }
+    /**
+     * Hands on the held answer of the read asked longest ago, and returns whether it did: it hands on none while that
+     * read's answer has not arrived, even when a later read's has.
+     */
+    fun releaseAnswer(): Boolean {
+        val turn = synchronized(this) { waiting.firstOrNull()?.let { held?.remove(it) } } ?: return false
+        // Outside the lock: completing may run the answer's reader at once.
+        turn.complete(Unit)
+        return true
     }
+
+    @Synchronized
+    internal fun asked(wait: ReadAnswerWait) {
+        waiting += wait
+    }
+
+    @Synchronized
+    internal fun answered(wait: ReadAnswerWait) {
+        waiting -= wait
+        held?.remove(wait)
+    }
+
+    /** What an answer to [wait] waits on before it is handed on; null when it need not wait. */
+    @Synchronized
+    internal fun turn(wait: ReadAnswerWait): CompletableDeferred<Unit>? =
+        held?.takeIf { wait in waiting }?.getOrPut(wait) { CompletableDeferred() }
 }
 
 /**
@@ -35,13 +67,33 @@ class UnansweredReads : AbstractCoroutineContextElement(Key) {
 class ReadAnswerWait(
     private val reads: UnansweredReads?,
 ) {
-    private val waiting = AtomicBoolean()
-
     fun ask() {
-        if (reads != null && waiting.compareAndSet(false, true)) reads.asked()
+        reads?.asked(this)
     }
 
     fun answer() {
-        if (reads != null && waiting.compareAndSet(true, false)) reads.answered()
+        reads?.answered(this)
+    }
+
+    /**
+     * Suspends an answer that has arrived until [UnansweredReads.releaseAnswer] hands it on; returns at once while
+     * answers are not held, and for a value that answers nothing because the read waits for none.
+     */
+    suspend fun turn() {
+        reads?.turn(this)?.await()
+    }
+}
+
+/**
+ * Runs [save], a write of a file of the app's own on another thread, which these reads count as one until it returns
+ * and has had its turn, as a read's answer has.
+ */
+suspend fun <T> UnansweredReads?.whileSaving(save: suspend () -> T): T {
+    val wait = ReadAnswerWait(this)
+    wait.ask()
+    try {
+        return save().also { wait.turn() }
+    } finally {
+        wait.answer()
     }
 }

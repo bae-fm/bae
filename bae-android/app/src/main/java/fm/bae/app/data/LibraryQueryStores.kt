@@ -121,7 +121,7 @@ class DetailQueryStore<Id, Value>(
     private fun openRead(): DetailRead<Id, Value> {
         val opened = open()
         read = opened
-        deliveries = ScreenSubscription(opened, scope, ::deliver, ::report)
+        deliveries = ScreenSubscription.answering(opened, scope, answer, ::deliver, ::report)
         return opened
     }
 

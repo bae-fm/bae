@@ -2,6 +2,8 @@ package fm.bae.app.ui.appearance
 
 import android.content.Context
 import androidx.compose.runtime.staticCompositionLocalOf
+import fm.bae.screensubscription.UnansweredReads
+import fm.bae.screensubscription.whileSaving
 import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.NonCancellable
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -66,33 +68,37 @@ class AppearanceStore(
     }
 
     companion object {
+        /** The store of [file], which counts each save in [reads] while it runs on [ioDispatcher]. */
         fun fromFile(
             file: File,
             ioDispatcher: CoroutineDispatcher,
+            reads: UnansweredReads?,
         ): AppearanceStore =
             AppearanceStore(readAppearancePreferences(file)) { preferences ->
-                withContext(ioDispatcher) {
-                    val bytes =
-                        JSONObject()
-                            .put("mode", preferences.mode.name)
-                            .put("accent", preferences.accent.name)
-                            .put("tone", preferences.tone.name)
-                            .toString()
-                            .toByteArray(Charsets.UTF_8)
-                    val temporary = File(file.parentFile, "${file.name}.tmp")
-                    try {
-                        FileOutputStream(temporary).use { stream ->
-                            stream.write(bytes)
-                            stream.fd.sync()
+                reads.whileSaving {
+                    withContext(ioDispatcher) {
+                        val bytes =
+                            JSONObject()
+                                .put("mode", preferences.mode.name)
+                                .put("accent", preferences.accent.name)
+                                .put("tone", preferences.tone.name)
+                                .toString()
+                                .toByteArray(Charsets.UTF_8)
+                        val temporary = File(file.parentFile, "${file.name}.tmp")
+                        try {
+                            FileOutputStream(temporary).use { stream ->
+                                stream.write(bytes)
+                                stream.fd.sync()
+                            }
+                            Files.move(
+                                temporary.toPath(),
+                                file.toPath(),
+                                StandardCopyOption.ATOMIC_MOVE,
+                                StandardCopyOption.REPLACE_EXISTING,
+                            )
+                        } finally {
+                            Files.deleteIfExists(temporary.toPath())
                         }
-                        Files.move(
-                            temporary.toPath(),
-                            file.toPath(),
-                            StandardCopyOption.ATOMIC_MOVE,
-                            StandardCopyOption.REPLACE_EXISTING,
-                        )
-                    } finally {
-                        Files.deleteIfExists(temporary.toPath())
                     }
                 }
             }

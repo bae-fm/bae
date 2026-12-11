@@ -39,7 +39,7 @@ class MainActivity : ComponentActivity() {
         pendingShortcut = shortcutActionFromIntent(intent)
         val app = application as BaeApp
         val startupFailure = app.startupError?.let { (step, error) -> ScreenFailure(step, displayError(error)) }
-        val appearance = AppearanceStore.fromFile(appearanceFile(this), Dispatchers.IO)
+        val appearance = AppearanceStore.fromFile(appearanceFile(this), Dispatchers.IO, app.coreWaits?.reads)
         setContent {
             BaeTheme(appearance) {
                 ActivityAppearance()

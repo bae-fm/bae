@@ -32,9 +32,9 @@ import kotlin.coroutines.resumeWithException
 /**
  * What the app waits for core to answer: the reads it asked for that have not answered, the calls on an open
  * library's handle that have not returned, and the changes of the open library's live queries that core has not
- * delivered to the reads that pull them. A debug build keeps one for the run
- * ([fm.bae.app.session.BaeApp.coreWaits]), and an interaction test waits until the app waits for nothing; a release
- * build keeps none.
+ * delivered to the reads that pull them. [reads] also counts the saves of the app's own files. A debug build keeps one
+ * for the run ([fm.bae.app.session.BaeApp.coreWaits]), and an interaction test waits until the app waits for nothing;
+ * a release build keeps none.
  */
 class CoreWaits {
     /** The reads, which each scope that reads carries in its coroutine context. */

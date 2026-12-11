@@ -89,15 +89,19 @@ suspend fun <Value> PulledSubscription<Value>.pullEach(
 /**
  * The one way a screen reads a subscription: [pullEach] on the main thread, handing each value to
  * the screen there, until [stop] or until the subscription ends. The [UnansweredReads] of [scope]
- * counts a subscription that owes its first value ([first]) until that value or a failure, or
- * until it ends, and counts nothing for one that answers only when its value changes.
+ * counts a subscription that owes its first value until that value or a failure, or until it ends,
+ * and counts nothing for one that answers only when its value changes. A value that answers a wait
+ * takes its turn ([ReadAnswerWait.turn]) before it is handed on.
  */
 class ScreenSubscription<Value> private constructor(
     private val source: PulledSubscription<Value>,
     private val scope: CoroutineScope,
     onValue: (Value) -> Unit,
     onError: (BridgeException) -> Unit,
-    private val first: ReadAnswerWait?,
+    /** What the values answer: null for a subscription that answers only when its value changes. */
+    private val wait: ReadAnswerWait?,
+    /** Whether [wait] is this subscription's own, which its first value or failure answers; otherwise the caller's. */
+    private val ownsWait: Boolean,
 ) {
     /** Read [source], which owes its first value: core answers its first pull at once. */
     constructor(
@@ -105,24 +109,39 @@ class ScreenSubscription<Value> private constructor(
         scope: CoroutineScope,
         onValue: (Value) -> Unit,
         onError: (BridgeException) -> Unit,
-    ) : this(source, scope, onValue, onError, ReadAnswerWait(scope.coroutineContext[UnansweredReads]).apply { ask() })
+    ) : this(
+        source,
+        scope,
+        onValue,
+        onError,
+        ReadAnswerWait(scope.coroutineContext[UnansweredReads]).apply { ask() },
+        ownsWait = true,
+    )
+
+    private var stopped = false
 
     private val pulls: Job =
         scope
             .launch(Dispatchers.Main.immediate) {
                 source.pullEach(
                     onValue = { value ->
-                        first?.answer()
+                        handingOn()
                         onValue(value)
                     },
                     onError = { error ->
-                        first?.answer()
+                        handingOn()
                         onError(error)
                     },
                 )
             }
-            // A job that ends, or that a closed scope never started, leaves no wait behind.
-            .also { job -> job.invokeOnCompletion { first?.answer() } }
+            // A job that ends by itself, or that a closed scope never started, leaves no wait behind. A caller that
+            // stops a subscription it answers has answered or asks again, on the same wait.
+            .also { job -> job.invokeOnCompletion { if (ownsWait || !stopped) wait?.answer() } }
+
+    private suspend fun handingOn() {
+        wait?.turn()
+        if (ownsWait) wait?.answer()
+    }
 
     companion object {
         /**
@@ -135,11 +154,24 @@ class ScreenSubscription<Value> private constructor(
             scope: CoroutineScope,
             onValue: (Value) -> Unit,
             onError: (BridgeException) -> Unit,
-        ): ScreenSubscription<Value> = ScreenSubscription(source, scope, onValue, onError, first = null)
+        ): ScreenSubscription<Value> = ScreenSubscription(source, scope, onValue, onError, null, ownsWait = false)
+
+        /**
+         * Read [source], whose values answer what the caller asks of it through [wait]: the caller asks the wait
+         * with each request, and answers it with the value or failure that answers the request.
+         */
+        fun <Value> answering(
+            source: PulledSubscription<Value>,
+            scope: CoroutineScope,
+            wait: ReadAnswerWait,
+            onValue: (Value) -> Unit,
+            onError: (BridgeException) -> Unit,
+        ): ScreenSubscription<Value> = ScreenSubscription(source, scope, onValue, onError, wait, ownsWait = false)
     }
 
     /** Stop pulling and end the subscription. */
     fun stop() {
+        stopped = true
         pulls.cancel()
         // Ends even when the session's scope is closing.
         scope.launch(NonCancellable) { source.cancel() }

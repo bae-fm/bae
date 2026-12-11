@@ -152,7 +152,7 @@ class LibraryLiveFlowTest {
             val store = DetailQueryStore(scope, { read }) { a, b -> a.substringBefore('/') == b.substringBefore('/') }
 
             store.activate("album-1/release-1")
-            assertEquals("the new read waits for its first value and for its request", 2, reads.count)
+            assertEquals("the new read waits for the value of its request", 1, reads.count)
             read.answer("album-1/release-1")
             assertEquals(0, reads.count)
 
