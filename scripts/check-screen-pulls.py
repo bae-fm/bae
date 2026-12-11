@@ -154,7 +154,7 @@ OTHER_FOR_AWAITS: dict[tuple[str, str], str] = {
     ("bae-macos/bae/Modules/MacServices/LibraryNameStore.swift", "cancelled"): (
         "a stream that never yields, which holds the task until it is cancelled"
     ),
-    ("bae-ios/bae/bae/Library/LiveReadContainer.swift", "asks"): (
+    ("bae-ios/bae/Modules/IosLibrary/LiveReadContainer.swift", "asks"): (
         "Retry's asks to open a read again, which a read container's task reads"
     ),
     ("BaeKit/Sources/BaeKitServices/StorageReconnection.swift", "NotificationCenter"): (

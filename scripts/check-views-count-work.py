@@ -35,7 +35,7 @@ from source_tokens import (
 )
 
 APP = "bae-macos/bae/Modules/"
-IOS = "bae-ios/bae/bae/"
+IOS = "bae-ios/bae/Modules/"
 BAEKIT = "BaeKit/Sources/"
 SOURCES = (APP, IOS, BAEKIT)
 
@@ -82,13 +82,13 @@ BODY_ONLY = {
     f"{BAEKIT}BaeKitViews/QueueAddBadge.swift:QueueAddBadge": (
         "its badge comes and goes with a transition of its own"
     ),
-    f"{IOS}Components/IosFullPlayer.swift:IosFullPlayer": HOSTED_ROOT,
-    f"{IOS}Components/IosNavBar.swift:IosBarSubjectTitleContent": HOSTED_ROOT,
-    f"{IOS}Components/IosTrackMore.swift:IosTrackMenuItems": MENU_ITEMS,
-    f"{IOS}Library/IosLibraryScreenContainer.swift:LibraryMoreMenu": MENU_ITEMS,
-    f"{IOS}Library/TrackRow.swift:TrackRow": MOVING_ROW,
-    f"{IOS}Components/IosTrackRow.swift:IosTrackRow": MOVING_ROW,
-    f"{IOS}Library/AlbumGridContainer.swift:GroupedSection": (
+    f"{IOS}IosComponents/IosFullPlayer.swift:IosFullPlayer": HOSTED_ROOT,
+    f"{IOS}IosComponents/IosNavBar.swift:IosBarSubjectTitleContent": HOSTED_ROOT,
+    f"{IOS}IosComponents/IosTrackMore.swift:IosTrackMenuItems": MENU_ITEMS,
+    f"{IOS}IosLibrary/IosLibraryScreenContainer.swift:LibraryMoreMenu": MENU_ITEMS,
+    f"{IOS}IosLibrary/TrackRow.swift:TrackRow": MOVING_ROW,
+    f"{IOS}IosComponents/IosTrackRow.swift:IosTrackRow": MOVING_ROW,
+    f"{IOS}IosLibrary/AlbumGridContainer.swift:GroupedSection": (
         "its body is a section whose heading the scroll view pins"
     ),
     f"{APP}MacComponents/MacDisclosure.swift:MacDisclosure": SECTION,

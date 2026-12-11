@@ -46,7 +46,7 @@ class CountedAnimationsTests(unittest.TestCase):
     def test_refuses_with_animation_in_the_ios_app(self) -> None:
         found = self.violations(
             "func open() {\n    withAnimation(.easeIn) { shown = true }\n}\n",
-            "bae-ios/bae/bae/Components/Row.swift",
+            "bae-ios/bae/Modules/IosComponents/Row.swift",
         )
         self.assertEqual(len(found), 1)
         self.assertIn("withCountedAnimation", found[0])

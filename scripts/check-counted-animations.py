@@ -22,7 +22,7 @@ from pathlib import Path
 
 from source_tokens import Token, bracket_pairs, listed_files, tokenize
 
-SOURCES = ("bae-macos/bae/Modules/", "bae-ios/bae/bae/", "BaeKit/Sources/")
+SOURCES = ("bae-macos/bae/Modules/", "bae-ios/bae/Modules/", "BaeKit/Sources/")
 
 
 def is_call(tokens: list[Token], index: int) -> bool:
