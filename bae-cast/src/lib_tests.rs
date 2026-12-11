@@ -477,7 +477,10 @@ fn session_server_start_does_not_reenter_the_owned_runtime() {
         test_controller(RendererDiscovery::reported(Vec::new()));
 
     runtime.block_on(async {
-        controller.ensure_server().await.expect("server starts from the controller runtime");
+        controller
+            .ensure_server(RendererFlavor::Cast)
+            .await
+            .expect("server starts from the controller runtime");
     });
     assert!(
         controller.server.lock().unwrap().is_some(),
@@ -702,7 +705,7 @@ fn every_pairing_refusal_has_its_own_cast_error() {
 #[test]
 fn a_closed_controller_serves_nothing_and_takes_no_cast() {
     let (runtime, controller, _library, _tmp, receiver) = controller_with_silent_receiver();
-    runtime.block_on(controller.ensure_server()).expect("the server starts");
+    runtime.block_on(controller.ensure_server(RendererFlavor::Cast)).expect("the server starts");
     let call = cast_in_background(&runtime, &controller, "cast-1");
     let connection = receiver.connecting();
 

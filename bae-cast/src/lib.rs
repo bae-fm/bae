@@ -41,7 +41,7 @@ use std::time::Duration;
 
 use bae_diagnostics::{lock_or_crash, Diagnostics, ReportedTask, Unfinished};
 use bae_members::Membership;
-use bae_playback::renderer::{CastPicker, RendererFlavor, RendererLink};
+use bae_playback::renderer::{CastPicker, RendererFlavor, RendererLink, RendererMediaSource};
 use bae_playback::{PlaybackHandle, PlaybackProgress, RemotePlayback};
 use bae_records::Records;
 use bae_store::live_query::LiveValues;
@@ -628,12 +628,7 @@ impl CastController {
             }
         };
 
-        self.ensure_server().await?;
-        let media_source = match self.server.lock().unwrap().as_ref() {
-            Some(server) => server.media_source(flavor),
-            // Closing, or the end of a cast, took the server meanwhile.
-            None => return Err(CastError::CalledOff),
-        };
+        let media_source = self.ensure_server(flavor).await?;
 
         self.hand_over(number, || {
             self.playback.play_on(link, device.receiver(), media_source);
@@ -651,11 +646,18 @@ impl CastController {
         });
     }
 
-    async fn ensure_server(&self) -> Result<(), CastError> {
+    /// Where a receiver of `flavor` fetches from the session server, which
+    /// starts here unless one is serving. The source is read under the lock
+    /// that finds or installs the server: the end of an earlier cast takes
+    /// the server on another task.
+    async fn ensure_server(
+        &self,
+        flavor: RendererFlavor,
+    ) -> Result<RendererMediaSource, CastError> {
         let panicked = {
             let mut slot = self.server.lock().unwrap();
             match slot.as_ref() {
-                Some(server) if !server.panicked() => return Ok(()),
+                Some(server) if !server.panicked() => return Ok(server.media_source(flavor)),
                 Some(_) => slot.take(),
                 None => None,
             }
@@ -678,20 +680,21 @@ impl CastController {
         .map_err(CastError::Serving)?;
         // `close` closes the controller before it takes the server, so one
         // installed here is one it stops.
-        let refused = {
+        let installed = {
             let mut slot = self.server.lock().unwrap();
             if self.closed() {
-                Some(server)
+                Err(server)
             } else {
-                *slot = Some(server);
-                None
+                Ok(slot.insert(server).media_source(flavor))
             }
         };
-        if let Some(server) = refused {
-            server.stop().await;
-            return Err(CastError::CalledOff);
+        match installed {
+            Ok(media_source) => Ok(media_source),
+            Err(refused) => {
+                refused.stop().await;
+                Err(CastError::CalledOff)
+            }
         }
-        Ok(())
     }
 
     /// Whether [`Self::close`] has begun: it takes the tasks first.
