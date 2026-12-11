@@ -99,6 +99,12 @@ ALLOWED_OUTPUTS = {
         "bae-macos/bae/Modules/MacServices/ImportListSlot.swift",
         "public var list",
     ),
+    # The iPhone app's launch hands the screens, in other modules, the
+    # library setup they show and start.
+    (
+        "bae-ios/bae/Modules/IosServices/AppLaunch.swift",
+        "public let setup: LibrarySetup",
+    ),
 }
 
 DECLARATION = re.compile(
@@ -235,7 +241,7 @@ final class Owner {
 def swift_files(root: Path) -> list[Path]:
     source_roots = (
         root / "BaeKit" / "Sources",
-        root / "bae-ios" / "bae" / "bae",
+        root / "bae-ios" / "bae" / "Modules",
         root / "bae-macos" / "bae" / "Modules",
     )
     return sorted(
