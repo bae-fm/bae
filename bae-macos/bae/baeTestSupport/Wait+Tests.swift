@@ -10,7 +10,7 @@ extension Wait.Notice {
         changesOf keyPath: KeyPath<Object, Value>,
         on object: Object
     ) {
-        listen = { fire in
+        self.init { fire in
             let observation = object.observe(keyPath, options: []) { _, _ in
                 fire()
             }

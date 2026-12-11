@@ -306,7 +306,7 @@ git_repository = use_repo_rule("@bazel_tools//tools/build_defs/repo:git.bzl", "g
 git_repository(
     name = "shots_harness",
     build_file = "//bazel:shots-harness.BUILD",
-    commit = "ca751738107c31dcdbda119ce4f9da34600d1bec",
+    commit = "5b27f0c3e0bfa49c4602f7fda997990f1346cad5",
     remote = "https://github.com/hideselfview/agent-instructions.git",
     strip_prefix = "scripts/shots/harness",
 )

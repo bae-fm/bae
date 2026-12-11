@@ -123,7 +123,7 @@ extension Wait {
 extension Wait.Notice {
     /// The moment `deadline` comes.
     init(deadline: ContinuousClock.Instant) {
-        listen = { fire in
+        self.init { fire in
             let timer = Task {
                 do {
                     try await Task.sleep(until: deadline, clock: .continuous)
