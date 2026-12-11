@@ -161,6 +161,7 @@ pub mod labels;
 pub mod library;
 pub mod library_rows;
 pub mod live_query;
+pub mod long_release;
 pub mod people_apart;
 pub mod person_fills;
 pub mod storage_listing;

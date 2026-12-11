@@ -197,18 +197,20 @@ pub fn position_of_place_json(
     track: &str,
     json: Option<&str>,
 ) -> Result<bae_types::mediums::TrackPosition, bae_store::DbError> {
-    #[derive(serde::Deserialize)]
-    struct Place {
-        side_kind: String,
-        side_ordinal: u32,
-        number: u32,
-    }
     let what = format!("the place of track {track}");
     let json = json.ok_or_else(|| {
         bae_store::DbError::unreadable(&what, "the track has no place on its release")
     })?;
-    let place: Place = serde_json::from_str(json)
+    let place: TrackPlaceDocument = serde_json::from_str(json)
         .map_err(|error| bae_store::DbError::unreadable_json(&what, json, error))?;
-    super::release_tracks::track_position_of(&place.side_kind, place.side_ordinal, place.number)
-        .map_err(|reason| bae_store::DbError::unreadable(&what, reason))
+    let narrowed = |value: i64| {
+        u32::try_from(value)
+            .map_err(|_error| bae_store::DbError::unreadable(&what, format!("place value {value}")))
+    };
+    super::release_tracks::track_position_of(
+        &place.side_kind,
+        narrowed(place.side_ordinal)?,
+        narrowed(place.number)?,
+    )
+    .map_err(|reason| bae_store::DbError::unreadable(&what, reason))
 }

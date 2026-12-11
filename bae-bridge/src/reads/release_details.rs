@@ -122,13 +122,12 @@ pub(crate) fn position_text(track: String, place: Option<String>) -> Result<Stri
         .map(|position| position.text())
 }
 
-/// Follow the Details of the release `initial` names, or none.
+/// Follow the Details of the release the request names, from none.
 pub(crate) fn subscribe_release_details(
     store: &Store,
-    initial: Option<String>,
 ) -> coven::ReconfigurableLiveQuery<Option<String>, Option<BridgeReleaseDetails>, DbError> {
     store
-        .subscribe_reconfigurable(initial, |release_id| {
+        .subscribe_reconfigurable(None::<String>, |release_id| {
             Ok(coven::Maybe::new(release_id.clone(), |release| ReleaseDetailsOfParams {
                 release: release.clone(),
             }))
@@ -139,13 +138,12 @@ pub(crate) fn subscribe_release_details(
         })
 }
 
-/// Follow the Credits of the track `initial` names, or none.
+/// Follow the Credits of the track the request names, from none.
 pub(crate) fn subscribe_track_credits(
     store: &Store,
-    initial: Option<String>,
 ) -> coven::ReconfigurableLiveQuery<Option<String>, Option<BridgeTrackCredits>, DbError> {
     store
-        .subscribe_reconfigurable(initial, |track_id| {
+        .subscribe_reconfigurable(None::<String>, |track_id| {
             Ok(coven::Maybe::new(track_id.clone(), |track| TrackCreditsOfParams {
                 track: track.clone(),
             }))

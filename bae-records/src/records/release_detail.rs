@@ -51,7 +51,7 @@ coven::fragment!(
 );
 
 /// A release's total length from its column.
-fn total_duration_ms_of(total: i64) -> Result<u64, DbError> {
+pub fn total_duration_ms_of(total: i64) -> Result<u64, DbError> {
     u64::try_from(total).map_err(|_error| DbError::unreadable("a release's total length", total))
 }
 

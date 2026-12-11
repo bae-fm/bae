@@ -70,7 +70,7 @@ pub fn subscribe_release_details(
     library: &LibraryManager,
     store: &bae_store::Store,
 ) -> crate::live_reads::LiveDetail<crate::types::BridgeReleaseDetails> {
-    let query = crate::reads::release_details::subscribe_release_details(store, None);
+    let query = crate::reads::release_details::subscribe_release_details(store);
     detail_read(library, query, |details| details)
 }
 
@@ -80,7 +80,7 @@ pub fn subscribe_track_credits(
     library: &LibraryManager,
     store: &bae_store::Store,
 ) -> crate::live_reads::LiveDetail<crate::types::BridgeTrackCredits> {
-    let query = crate::reads::release_details::subscribe_track_credits(store, None);
+    let query = crate::reads::release_details::subscribe_track_credits(store);
     detail_read(library, query, |credits| credits)
 }
 

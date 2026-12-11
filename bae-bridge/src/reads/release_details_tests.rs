@@ -6,10 +6,11 @@ use super::{subscribe_release_details, subscribe_track_credits};
 use crate::types::{
     BridgeCoveredTracks, BridgeCreditsSection, BridgeDetailsCredit, BridgeDetailsWork,
     BridgeNameLink, BridgePersonLink, BridgeReleaseDetails, BridgeReleaseFact,
-    BridgeReleaseSection, BridgeWorksHeading,
+    BridgeReleaseSection, BridgeTrackCredits, BridgeWorksHeading,
 };
 use bae_catalogs::catalog::Catalog;
 use bae_records::test_fixtures::library::RecordsFixture;
+use bae_records::test_fixtures::long_release::{write_long_release, MANY_CREDITS_RELEASE};
 use bae_store::test_fixtures::temp_db;
 use bae_types::credit_role::{CreditRole, CreditRoleKind, CreditedAs};
 use bae_types::pressing::{MediaCount, Medium, ReleaseArea, ReleaseLabel, ReleaseStatus};
@@ -82,8 +83,25 @@ async fn next<P: Clone + PartialEq + Send + 'static>(
     live.next_inline().await.expect("the query stays open").result.expect("the query reads")
 }
 
+type Followed<Value> =
+    coven::ReconfigurableLiveQuery<Option<String>, Option<Value>, bae_store::DbError>;
+
+/// The Details read of the release `release`.
+fn details_read(db: &bae_store::Store, release: &str) -> Followed<BridgeReleaseDetails> {
+    let live = subscribe_release_details(db);
+    live.requests().set(Some(release.to_string())).unwrap();
+    live
+}
+
+/// The Credits read of the track `track`.
+fn credits_read(db: &bae_store::Store, track: &str) -> Followed<BridgeTrackCredits> {
+    let live = subscribe_track_credits(db);
+    live.requests().set(Some(track.to_string())).unwrap();
+    live
+}
+
 async fn details_of(db: &bae_store::Store) -> BridgeReleaseDetails {
-    next(&mut subscribe_release_details(db, Some(release()))).await.expect("the release")
+    next(&mut details_read(db, &release())).await.expect("the release")
 }
 
 fn runs_of(credit: &BridgeDetailsCredit) -> Option<Runs> {
@@ -287,7 +305,7 @@ async fn a_tracks_credits_list_its_works_then_the_credits_that_cover_it() {
         .write(&bae_records::test_fixtures::test_records(&db))
         .await;
 
-    let mut live = subscribe_track_credits(&db, Some(track(2)));
+    let mut live = credits_read(&db, &track(2));
     let credits = next(&mut live).await.expect("the track's credits");
 
     assert_eq!(credits.title, "Two");
@@ -321,12 +339,12 @@ async fn a_tracks_works_are_headed_by_their_count() {
         .write(&bae_records::test_fixtures::test_records(&db))
         .await;
 
-    let one = next(&mut subscribe_track_credits(&db, Some(track(1)))).await.unwrap();
+    let one = next(&mut credits_read(&db, &track(1))).await.unwrap();
     let BridgeCreditsSection::Works { heading, works } = &one.sections[0] else {
         panic!("the first section is Works");
     };
     assert_eq!((*heading, works.len()), (BridgeWorksHeading::Works, 2));
-    let none = next(&mut subscribe_track_credits(&db, Some(track(2)))).await.unwrap();
+    let none = next(&mut credits_read(&db, &track(2))).await.unwrap();
     assert!(none.sections.is_empty());
 }
 
@@ -364,7 +382,7 @@ async fn a_tracks_credits_name_its_position_on_its_release() {
 
     let mut labels = Vec::new();
     for number in 1..=4 {
-        let credits = next(&mut subscribe_track_credits(&db, Some(track(number)))).await;
+        let credits = next(&mut credits_read(&db, &track(number))).await;
         labels.push(credits.expect("the track's credits").position_text);
     }
     assert_eq!(labels, ["1", "2", "A1", "B1"]);
@@ -468,8 +486,8 @@ async fn a_release_that_states_no_year_shows_the_albums() {
 async fn a_missing_release_or_track_has_no_details() {
     let (db, _tmp) = temp_db(bae_app_base::SCHEMA).await;
     fixture().write(&bae_records::test_fixtures::test_records(&db)).await;
-    assert!(next(&mut subscribe_release_details(&db, Some("nope".to_string()))).await.is_none());
-    assert!(next(&mut subscribe_track_credits(&db, Some("nope".to_string()))).await.is_none());
+    assert!(next(&mut details_read(&db, "nope")).await.is_none());
+    assert!(next(&mut credits_read(&db, "nope")).await.is_none());
 }
 
 /// Details carry the release's own cover, and none for a release without one.
@@ -575,71 +593,18 @@ async fn a_credit_carries_the_picture_of_its_first_person_who_has_one() {
     assert_eq!((picture.id, picture.version), (id(PIA), version));
 }
 
-const MANY_CREDITS_ALBUM: &str = "c9e3a7f4-5d61-4e8a-9f20-000000000001";
-const MANY_CREDITS_RELEASE: &str = "c9e3a7f4-5d61-4e8a-9f20-000000000002";
-
-fn long_id(kind: u32, number: u32) -> String {
-    format!("c9e3a7f4-5d61-4e8a-9f20-{kind:04}{number:08}")
-}
-
-/// A release of `count` tracks, each with its own audio file, a performer of
-/// its own and a work of its own.
-async fn long_release(count: u32) -> (bae_store::Store, bae_util::test_files::TestFolder) {
-    let (db, tmp) = temp_db(bae_app_base::SCHEMA).await;
-    let tracks: Vec<(String, String)> =
-        (0..count).map(|number| (long_id(1, number), format!("Track Title {number}"))).collect();
-    let titled: Vec<(&str, &str)> =
-        tracks.iter().map(|(id, title)| (id.as_str(), title.as_str())).collect();
-    let mut fixture = RecordsFixture::new();
-    for number in 0..count {
-        fixture = fixture.artist(&long_id(2, number), &format!("Performer Name {number}"));
-    }
-    fixture = fixture
-        .album(MANY_CREDITS_ALBUM, "Album Title", None, &[&long_id(2, 0)])
-        .release(MANY_CREDITS_ALBUM, MANY_CREDITS_RELEASE)
-        .tracks(MANY_CREDITS_RELEASE, &titled);
-    for number in 0..count {
-        let track = long_id(1, number);
-        let work = long_id(3, number);
-        fixture = fixture
-            .track_role(
-                &long_id(4, number),
-                &track,
-                &long_id(2, number),
-                (
-                    bae_catalogs::catalog::Catalog::MusicBrainz,
-                    CreditedAs::of(CreditRoleKind::Arranger),
-                ),
-            )
-            .work(&work, &format!("Work Title {number}"))
-            .performs(&track, &work);
-    }
-    let records = bae_records::test_fixtures::test_records(&db);
-    fixture.write(&records).await;
-    for (track, _) in &tracks {
-        bae_records::test_fixtures::audio::store_audio(
-            &records,
-            &tmp,
-            MANY_CREDITS_RELEASE,
-            track,
-            false,
-        )
-        .await;
-    }
-    (db, tmp)
-}
-
 /// Reading the Details of a long release takes work in proportion to its
 /// tracks and files. The bound is a few times the steps the read takes on 40
 /// tracks, and far under what a read that goes over every file or credit once
 /// for each of them takes.
 #[tokio::test]
 async fn a_long_releases_details_read_in_proportion_to_its_length() {
-    let (db, _tmp) = long_release(40).await;
+    let (db, tmp) = temp_db(bae_app_base::SCHEMA).await;
+    write_long_release(&db, &tmp, 40).await;
     let work = db.track_work_for_test().await.unwrap();
 
     work.take();
-    let mut details = subscribe_release_details(&db, Some(MANY_CREDITS_RELEASE.to_string()));
+    let mut details = details_read(&db, MANY_CREDITS_RELEASE);
     next(&mut details).await.expect("the release");
     let steps = work.take().app_read_steps;
 

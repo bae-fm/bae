@@ -4,6 +4,9 @@
 use crate::*;
 use bae_records::test_fixtures::aggregate_ordering::*;
 use bae_records::test_fixtures::library::RecordsFixture;
+use bae_records::test_fixtures::long_release::{
+    write_long_release, MANY_CREDITS_ALBUM, MANY_CREDITS_RELEASE,
+};
 use bae_records::test_fixtures::*;
 use bae_store::test_fixtures::query_plan::query_plan;
 use bae_store::test_fixtures::temp_db;
@@ -581,67 +584,14 @@ async fn the_track_list_finds_a_tracks_stars_by_the_ratings_key() {
     );
 }
 
-const MANY_CREDITS_ALBUM: &str = "c9e3a7f4-5d61-4e8a-9f20-000000000001";
-const MANY_CREDITS_RELEASE: &str = "c9e3a7f4-5d61-4e8a-9f20-000000000002";
-
-fn long_id(kind: u32, number: u32) -> String {
-    format!("c9e3a7f4-5d61-4e8a-9f20-{kind:04}{number:08}")
-}
-
-/// A release of `count` tracks, each with its own audio file, a performer of
-/// its own and a work of its own.
-async fn long_release(count: u32) -> (bae_store::Store, bae_util::test_files::TestFolder) {
-    let (db, tmp) = temp_db(crate::TEST_SCHEMA).await;
-    let tracks: Vec<(String, String)> =
-        (0..count).map(|number| (long_id(1, number), format!("Track Title {number}"))).collect();
-    let titled: Vec<(&str, &str)> =
-        tracks.iter().map(|(id, title)| (id.as_str(), title.as_str())).collect();
-    let mut fixture = RecordsFixture::new();
-    for number in 0..count {
-        fixture = fixture.artist(&long_id(2, number), &format!("Performer Name {number}"));
-    }
-    fixture = fixture
-        .album(MANY_CREDITS_ALBUM, "Album Title", None, &[&long_id(2, 0)])
-        .release(MANY_CREDITS_ALBUM, MANY_CREDITS_RELEASE)
-        .tracks(MANY_CREDITS_RELEASE, &titled);
-    for number in 0..count {
-        let track = long_id(1, number);
-        let work = long_id(3, number);
-        fixture = fixture
-            .track_role(
-                &long_id(4, number),
-                &track,
-                &long_id(2, number),
-                (
-                    bae_catalogs::catalog::Catalog::MusicBrainz,
-                    CreditedAs::of(CreditRoleKind::Arranger),
-                ),
-            )
-            .work(&work, &format!("Work Title {number}"))
-            .performs(&track, &work);
-    }
-    let records = test_records(&db);
-    fixture.write(&records).await;
-    for (track, _) in &tracks {
-        bae_records::test_fixtures::audio::store_audio(
-            &records,
-            &tmp,
-            MANY_CREDITS_RELEASE,
-            track,
-            false,
-        )
-        .await;
-    }
-    (db, tmp)
-}
-
 /// Reading what the album page shows of a long release and its whole detail
 /// takes work in proportion to its tracks and files. Each bound is a few times the steps the read takes
 /// on 40 tracks, and far under what a read that goes over every file or
 /// credit once for each of them takes.
 #[tokio::test]
 async fn a_long_release_reads_in_proportion_to_its_length() {
-    let (db, _tmp) = long_release(40).await;
+    let (db, tmp) = temp_db(crate::TEST_SCHEMA).await;
+    write_long_release(&db, &tmp, 40).await;
     let views = crate::LibraryViews::new(db.clone());
     let work = db.track_work_for_test().await.unwrap();
 

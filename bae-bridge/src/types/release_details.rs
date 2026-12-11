@@ -432,9 +432,8 @@ impl StatedValues {
         )?;
         let labels: Vec<ReleaseLabel> = labels_of_json(&stated.labels)?;
         let lines = bae_types::pressing::label_lines(&labels);
-        let total_duration_ms = u64::try_from(stated.total_duration).map_err(|_error| {
-            DbError::unreadable("a release's total length", stated.total_duration)
-        })?;
+        let total_duration_ms =
+            bae_records::records::release_detail::total_duration_ms_of(stated.total_duration)?;
         let audio = stated
             .audio_summary
             .as_deref()
