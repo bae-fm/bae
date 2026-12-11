@@ -357,10 +357,9 @@ bae_mac_ui_test(
 )
 
 # The shot scenes, which the shots harness draws in windows of the shot
-# display and writes as shots, in the app like baeTests so they reach its
-# views. builds' shots run passes the BUILDS_SHOTS_* variables
-# (bae-macos/shots-capture.sh) with --test_env, and runs
-# --test_filter=CaptureSceneTests.
+# display and writes as shots into the test's outputs, in the app like baeTests
+# so they reach its views. `builds shots take` runs it, passing the
+# BUILDS_SHOTS_* variables with --test_env.
 bae_mac_test(
     name = "baeShots",
     srcs = glob([
@@ -374,6 +373,7 @@ bae_mac_test(
     copts = SWIFT_COPTS,
     data = [":artwork"],
     opens_windows = True,
+    shots = "CaptureSceneTests",
     test_host = ":bae",
     # The capture takes every scene in one test.
     timeout = "long",

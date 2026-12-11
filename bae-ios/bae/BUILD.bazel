@@ -1,3 +1,4 @@
+load("//bazel:shots.bzl", "shots_properties", "shots_tags")
 load("@rules_apple//apple:ios.bzl", "ios_application", "ios_ui_test", "ios_unit_test")
 load("@rules_apple//apple:resources.bzl", "apple_resource_group")
 load("@rules_swift//swift:swift.bzl", "swift_library")
@@ -328,9 +329,9 @@ ios_application(
 )
 
 # The shots' UI test, which launches the shots host once for each run and
-# takes every scene the run names. It runs only with the shots checker's
-# variables, which a shots run sets, and fails loud without them, so no
-# `bazel test` of a package runs it.
+# takes every scene the run names into the test's outputs. It runs only with
+# the BUILDS_SHOTS_* variables, which `builds shots take` sets, and fails loud
+# without them, so no `bazel test` of a package runs it.
 swift_library(
     name = "baeShots_lib",
     testonly = True,
@@ -347,10 +348,10 @@ swift_library(
 ios_ui_test(
     name = "baeShots",
     env = SIMULATOR_ENV,
-    exec_properties = SIMULATOR,
+    exec_properties = shots_properties(SIMULATOR),
     minimum_os_version = MINIMUM_OS,
     runner = SIMULATOR_RUNNER,
-    tags = ["manual"],
+    tags = shots_tags("ios"),
     timeout = "long",
     test_host = ":baeShotsHost",
     deps = [":baeShots_lib"],

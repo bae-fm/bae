@@ -381,11 +381,6 @@ extensions.configure<ApplicationAndroidComponentsExtension> {
     }
 }
 
-// bae-android/shots-capture.sh passes -Pbuilds.shotsDir=<dir>: the shot tests then write
-// <board>@android.png there; without it they skip, so the ordinary unit test run
-// draws nothing. -Pbuilds.shotsSelect=<prefixes> (comma-separated board names' starts)
-// limits the boards drawn. -Pbuilds.shotsBoardSizes=<file> names the JSON of each component board's size.
-// The shots harness reads each as the system property of the same name.
 tasks.withType<Test>().configureEach {
     // The bridge built for this machine as the phones' build (bae-bridge/build-android-host.sh), which the bindings
     // load through JNA by the library's name when a test drives the app over the real core.
@@ -408,13 +403,6 @@ tasks.withType<Test>().configureEach {
             println("TEST TIME ${result.endTime - result.startTime} ms ${result.resultType} ${test.className}.${test.name}")
         }),
     )
-    providers.gradleProperty("builds.shotsDir").orNull?.let { dir ->
-        systemProperty("builds.shotsDir", dir)
-        listOf("builds.shotsSelect", "builds.shotsBoardSizes").forEach { name ->
-            providers.gradleProperty(name).orNull?.let { systemProperty(name, it) }
-        }
-        outputs.upToDateWhen { false }
-    }
 }
 
 dependencies {

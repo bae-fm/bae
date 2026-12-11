@@ -4,6 +4,6 @@
 # git, so this runs the installed builds in the checkout that the runfiles link
 # to, on this Mac and with no cached result (scripts/BUILD.bazel).
 set -eu
-checkout=$(dirname "$(readlink -f .app-build)")
+checkout=$(dirname "$(readlink -f .shots)")
 cd "$checkout"
 exec "$HOME/.local/bin/builds" shots lint

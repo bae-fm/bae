@@ -5,7 +5,7 @@ load("@rules_shell//shell:sh_binary.bzl", "sh_binary")
 load("//bazel:check_srcs.bzl", "check_srcs")
 
 exports_files([
-    ".app-build",
+    ".shots",
     ".swiftlint.yml",
     "Cargo.toml",
     "Cargo.lock",

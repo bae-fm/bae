@@ -257,8 +257,7 @@ targets:
       base:
         SWIFT_VERSION: "6.2"
         IPHONEOS_DEPLOYMENT_TARGET: "18.0"
-  # The shots host app, which bae-ios/shots-capture.sh builds only for the
-  # shots: it compiles the scenes and bae's look in baeShots and the host half
+  # The shots host app, built only for the shots: it compiles the scenes and bae's look in baeShots and the host half
   # of builds' shots harness over the app's views (baeViews), and shows one
   # scene each launch. It never builds the shipping app.
   baeShotsHost:
@@ -268,8 +267,8 @@ targets:
       - path: baeShots
         excludes:
           - CaptureSceneTests.swift
-      # `builds shots harness ios` writes the harness (bae-ios/shots-capture.sh
-      # and test.sh); a build of the app alone needs none of it.
+      # `builds shots harness ios` writes the harness (test.sh); a build of the
+      # app alone needs none of it.
       - path: shots-harness/host
         optional: true
       - path: shots-harness/shared
@@ -373,8 +372,8 @@ schemes:
         BAE_UI_TESTING_CREATE_LIBRARY: "1"
         BAE_UI_TESTING_LIBRARY_FIXTURE: PlugIns/baeAppTests.xctest/Library/library.json
         BAE_UI_TESTING_LOG: hosted-tests.log
-  # The shots' scheme, which bae-ios/shots-capture.sh runs with the shots
-  # checker's variables; run without them, the capture fails loud.
+  # The shots' scheme, which runs with the shots checker's variables; run
+  # without them, the capture fails loud.
   baeShots:
     build:
       targets:

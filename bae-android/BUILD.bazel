@@ -6,6 +6,7 @@ load("@rules_python//python:defs.bzl", "py_test")
 load("//bazel/android:gradle.bzl", "gradle_build")
 load("//bazel/android:unit_test.bzl", "android_unit_test")
 load("//bazel:check_srcs.bzl", "check_srcs")
+load("//bazel:shots.bzl", "shots_properties", "shots_tags")
 
 MODULES = [
     "app",
@@ -154,6 +155,26 @@ gradle_build(
     for module in MODULES
     for test_class, path, qualified_name in ANDROID_TEST_CLASSES[module]
 ]
+
+# The shot classes of the app's shots package, which draw each board's real
+# composable with the shots harness and write its shots into the test's
+# outputs. `builds shots take` runs it, passing the BUILDS_SHOTS_* variables
+# with --test_env.
+android_unit_test(
+    name = "shots",
+    size = "large",
+    bundle = ":unit_tests_app",
+    bundle_from_module = "../unit_tests",
+    exec_properties = shots_properties({}),
+    module = "app",
+    module_srcs = glob(["app/src/test*/**"]),
+    tags = shots_tags("android"),
+    test_class = " ".join([
+        qualified_names
+        for _, _, qualified_names in ANDROID_TEST_CLASSES["app"]
+        if qualified_names.startswith("fm.bae.app.shots.")
+    ]),
+)
 
 # The package's files, by kind, that bae's checks read (bazel/check_srcs.bzl).
 check_srcs()

@@ -1,10 +1,6 @@
-# The shots checker's settings (`builds shots`): how each platform captures
-# its shots, where it declares them, and how the checker reads the boards.
-# Bazel builds and tests the apps; bazel-L3-shots moves these lines to a file
-# of the checker's own.
-shots-capture mac ./bae-macos/shots-capture.sh
-shots-capture android ./bae-android/shots-capture.sh
-shots-capture ios ./bae-ios/shots-capture.sh
+# The shots checker's settings (`builds shots`): where each platform declares
+# its shots, and how the checker reads the boards. Each platform's Bazel test
+# tagged `shots-<platform>` takes the shots (`builds shots take`).
 shots-declared mac bae-macos/bae/baeShots
 shots-declared android bae-android/app/src/test/java/fm/bae/app/shots
 shots-declared ios bae-ios/bae/baeShots
@@ -18,11 +14,3 @@ shots-body-class android bae-preview-android
 shots-design-only mac AppIcon MacWindow Logo.android Logo.inline Logo.inline-right-to-left Logo.sheep Logo.word Logo.small-32 Logo.small-16 MacRecordLinks.buttons MacProgress.named-only MacPopUpButton.native MacSavePanelFormat.open MacSavePanelFormat.new-format-chosen StatusChip.android
 shots-design-only android AppIcon AndroidKeyboard Logo.inline Logo.inline-right-to-left Logo.sheep Logo.word Logo.small-32 Logo.small-16 Artwork.ring Artwork.shadow-tile Artwork.shadow-bar StatusChip.neutral StatusChip.accent StatusChip.info StatusChip.success StatusChip.warning StatusChip.danger
 shots-design-only ios AppIcon IosKeyboard Logo.inline Logo.inline-right-to-left Logo.sheep Logo.word Logo.small-32 Logo.small-16 Avatar.android-initials Heart.android-hearted Stars.android-number-and-one-star StatusChip.neutral StatusChip.android StatusChip.accent StatusChip.info StatusChip.success StatusChip.warning StatusChip.danger StatusGlyph.android
-shared-shot-display mac
-shots mac builds shots run --app mac --windows --select {select}
-shots android builds shots run --app android --select {select}
-shots ios builds shots run --app ios --select {select}
-
-# builds land still reads the simulator of the iOS shots lane until shots run
-# through Bazel.
-simulator ios com.apple.CoreSimulator.SimDeviceType.iPhone-17

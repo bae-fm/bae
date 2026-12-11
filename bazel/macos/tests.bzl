@@ -5,6 +5,7 @@ load("@rules_apple//apple:macos.bzl", "macos_ui_test", "macos_unit_test")
 load("@rules_apple//apple/internal/testing:macos_rules.bzl", macos_unit_test_rule = "macos_unit_test")
 load("@rules_apple//apple/testing/default_runner:macos_test_runner.bzl", "macos_test_runner")
 load("@rules_swift//swift:swift.bzl", "swift_library")
+load("//bazel:shots.bzl", "shots_properties", "shots_tags")
 load(":python_step.bzl", "python_step")
 load(":ui_test_runner.bzl", "macos_ui_test_runner")
 
@@ -18,6 +19,10 @@ def harness(names):
         The files' labels in the shots harness's repository.
     """
     return ["@shots_harness//:mac/" + name + ".swift" for name in names]
+
+# The name rules_apple's macOS test run gives the bundle it runs
+# (macos_test_runner.template.xctestrun), whatever the target is called.
+_XCTESTRUN_TARGET = "BazelMacOSTests"
 
 def _tags(by_name):
     """A test's tags.
@@ -54,7 +59,8 @@ def bae_mac_test(
         pre_action = None,
         opens_windows = False,
         groups = [],
-        ci = False):
+        ci = False,
+        shots = None):
     """A Mac test bundle hosted in `test_host`, and its `bazel test` target.
 
     `bazel test` runs the bundle's tests in the host through xcodebuild, with
@@ -84,6 +90,10 @@ def bae_mac_test(
         groups: lists of the bundle's test classes, one list for each target
             but the last.
         ci: whether a whole run of the bundle is for CI alone.
+        shots: the type of the bundle whose test takes the Mac shots
+            (bazel/shots.bzl), if it has one. The target `name` then runs that
+            type alone, which Bazel's `timeout` alone limits, and the target
+            `name`Tests runs the bundle's other tests.
     """
     swift_library(
         name = name + "_lib",
@@ -121,6 +131,8 @@ def bae_mac_test(
         post_action_determines_exit_code = True,
     )
 
+    host_args = ["--command_line_args=" + ",".join(command_line_args)] if command_line_args else []
+
     # XCTest stops a test that runs past a minute, the least it allows,
     # reports it failed and goes on with the rest. Swift Testing starts every
     # suite at once unless xcodebuild turns parallel testing off, as the
@@ -133,12 +145,29 @@ def bae_mac_test(
         "--xcodebuild_args=YES",
         "--xcodebuild_args=-default-test-execution-time-allowance",
         "--xcodebuild_args=60",
-    ]
-    if command_line_args:
-        args.append("--command_line_args=" + ",".join(command_line_args))
+    ] + host_args
+
+    if shots:
+        args.append("--xcodebuild_args=-skip-testing:%s/%s" % (_XCTESTRUN_TARGET, shots))
+        # The capture takes every scene in one test, and the renderer's own
+        # tests open windows on the same display, so each runs in a run of
+        # its own.
+        macos_unit_test(
+            name = name,
+            args = host_args + ["--xcodebuild_args=-only-testing:%s/%s" % (_XCTESTRUN_TARGET, shots)],
+            env = env,
+            exec_properties = shots_properties(_display(opens_windows)),
+            infoplists = infoplists,
+            minimum_os_version = "15.0",
+            runner = name + "_runner",
+            tags = _tags(ci) + shots_tags("mac"),
+            test_host = test_host,
+            timeout = timeout,
+            deps = [name + "_lib"],
+        )
 
     macos_unit_test(
-        name = name,
+        name = name + "Tests" if shots else name,
         args = args,
         env = env,
         exec_properties = _display(opens_windows),

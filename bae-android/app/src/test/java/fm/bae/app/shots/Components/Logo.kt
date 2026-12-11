@@ -6,7 +6,7 @@ import org.junit.Test
 
 /**
  * The component shots of `Logo` on Android, which draws only the pair: the sheep over the word. The other forms
- * are marked as drawn for the design only in `.app-build`.
+ * are marked as drawn for the design only in `.shots`.
  */
 class LogoShots : BaeBoardShot() {
     @Test

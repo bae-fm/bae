@@ -451,8 +451,8 @@ targets:
   # `@testable import bae` and reach the app's views; the scene builders
   # (ShotScenes) are its own, and the fixtures are the folder it shares with
   # baeTests. Kept out of the `bae` scheme's test action — it runs only via its
-  # own `baeShots` scheme, which bae-macos/shots-capture.sh runs with an output
-  # directory; run without one it fails loud.
+  # own `baeShots` scheme, which runs with an output directory; run without
+  # one it fails loud.
   baeShots:
     type: bundle.unit-test
     platform: macOS
@@ -464,8 +464,7 @@ targets:
     sources:
       - baeShots
       # The shots harness, which draws the scenes and writes the shots, as
-      # `builds shots harness mac` writes it (bae-macos/shots-capture.sh and
-      # test.sh). A build of the app alone needs none of it.
+      # `builds shots harness mac` writes it (test.sh). A build of the app alone needs none of it.
       - path: shots-harness
         optional: true
       - baeTestSupport
@@ -593,9 +592,8 @@ schemes:
         # The album list's sort as the app starts with it: newest added first.
         "-librarySortCriteria": true
         "<5b7b226669656c64223a7b22646174654164646564223a7b7d7d2c22646972656374696f6e223a7b2264657363656e64696e67223a7b7d7d7d5d>": true
-  # Screenshot capture only. bae-macos/shots-capture.sh runs
-  # `xcodebuild -scheme baeShots test`; the test writes one PNG and element
-  # list per scene.
+  # Screenshot capture only: the test writes one PNG and element list per
+  # scene.
   baeShots:
     build:
       preActions:

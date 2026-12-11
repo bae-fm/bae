@@ -1,4 +1,22 @@
+load("@bazel_skylib//rules:common_settings.bzl", "string_flag")
 load("//bazel:check_srcs.bzl", "check_srcs")
+load(":shots.bzl", "SHOTS_HOSTS")
+
+# The Mac a shots run draws its pictures on (bazel/shots.bzl).
+string_flag(
+    name = "shots_host",
+    build_setting_default = "",
+    values = [""] + SHOTS_HOSTS,
+)
+
+[
+    config_setting(
+        name = "shots_on_" + host,
+        flag_values = {":shots_host": host},
+        visibility = ["//visibility:public"],
+    )
+    for host in SHOTS_HOSTS
+]
 
 exports_files([
     "crates.MODULE.bazel",

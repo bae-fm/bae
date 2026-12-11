@@ -604,7 +604,7 @@ sh_test(
     name = "shots_without_boards",
     srcs = ["check-shots-without-boards.sh"],
     data = [
-        "//:.app-build",
+        "//:.shots",
         "//bazel/srcs:html",
         "//bazel/srcs:kt",
         "//bazel/srcs:swift",
