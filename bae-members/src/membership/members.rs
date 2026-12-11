@@ -74,8 +74,37 @@ coven::read!(
 "#
 );
 
+// The S3 key id the library records for this device's person; no row while it
+// records none, or an account.
+#[cfg(any(test, feature = "test-utils"))]
+coven::read!(
+    OwnAccessKey { access_key_id: Option<String> },
+    r#"
+    SELECT own.access_key_id
+    FROM coven_members AS own
+    WHERE own.is_self
+"#
+);
+
 #[cfg(any(test, feature = "test-utils"))]
 impl Membership {
+    /// The S3 key id the library records for this device's person, live.
+    pub fn subscribe_own_access_key(&self) -> coven::LiveQuery<Option<String>, bae_store::DbError> {
+        self.store
+            .subscribe_optional(OwnAccessKeyParams {})
+            .process(|row| Ok(row.and_then(|row| row.access_key_id)))
+    }
+
+    /// The S3 key id the library records for this device's person.
+    pub async fn own_access_key(&self) -> Result<Option<String>, DbError> {
+        Ok(self
+            .store
+            .read_rows(OwnAccessKeyParams {})
+            .await?
+            .into_iter()
+            .find_map(|row| row.access_key_id))
+    }
+
     /// The devices that can sync.
     pub async fn registered_devices(&self) -> Result<Vec<RegisteredDevice>, DbError> {
         Ok(self

@@ -4,21 +4,13 @@
 use super::*;
 use bae_diagnostics::UiErrorCategory;
 
-/// The S3 key `members` says the library records for this person.
-fn recorded_key(members: &bae_members::membership::Members) -> Option<&str> {
-    match &members.members.iter().find(|member| member.is_self)?.access {
-        Some(coven::MemberAccess::S3AccessKey { access_key_id }) => Some(access_key_id),
-        _ => None,
-    }
-}
-
-/// Wait for the member list to show `key` as the recorded key.
+/// Wait for the library to record `key` for this person.
 async fn recorded_key_becomes(
-    members: &mut coven::LiveQuery<bae_members::membership::Members, bae_store::DbError>,
+    key_recorded: &mut coven::LiveQuery<Option<String>, bae_store::DbError>,
     key: &str,
 ) {
     tokio::time::timeout(bae_util::test_channels::HANG_GUARD, async {
-        while recorded_key(&members.next_inline().await.expect("the store is open").unwrap())
+        while key_recorded.next_inline().await.expect("the store is open").unwrap().as_deref()
             != Some(key)
         {}
     })
@@ -37,8 +29,8 @@ fn uncancelled() -> (tokio::sync::watch::Sender<bool>, tokio::sync::watch::Recei
 async fn a_new_key_is_saved_and_recorded() {
     let (test, _temp) = setup_test_manager().await;
     connect_test_cloud_uploading(&test).await;
-    let mut members = test.library.membership().subscribe_members();
-    recorded_key_becomes(&mut members, "test-key").await;
+    let mut recorded = test.library.membership().subscribe_own_access_key();
+    recorded_key_becomes(&mut recorded, "test-key").await;
 
     let (_cancel, cancelled) = uncancelled();
     let outcome = test
@@ -51,7 +43,7 @@ async fn a_new_key_is_saved_and_recorded() {
         outcome,
         bae_sync_status::AccessKeyOutcome::Saved { replaced: Some("test-key".into()) }
     );
-    recorded_key_becomes(&mut members, "new-key").await;
+    recorded_key_becomes(&mut recorded, "new-key").await;
 }
 
 /// The key the library already records is saved again with no old key to
@@ -87,8 +79,8 @@ async fn a_cancelled_check_changes_nothing() {
         .await;
 
     assert_eq!(outcome, bae_sync_status::AccessKeyOutcome::Cancelled);
-    let members = test.library.membership().members().await.unwrap();
-    assert_eq!(recorded_key(&members), Some("test-key"));
+    let recorded = test.library.membership().own_access_key().await.unwrap();
+    assert_eq!(recorded.as_deref(), Some("test-key"));
 }
 
 /// A check that can't reach storage fails in the network's line, and the
@@ -115,6 +107,6 @@ async fn an_unreachable_storage_fails_the_key_in_its_line() {
     };
     assert_eq!(category, UiErrorCategory::Storage(coven::StorageFailure::Network));
     test.storage.set_online(true);
-    let members = test.library.membership().members().await.unwrap();
-    assert_eq!(recorded_key(&members), Some("test-key"));
+    let recorded = test.library.membership().own_access_key().await.unwrap();
+    assert_eq!(recorded.as_deref(), Some("test-key"));
 }
