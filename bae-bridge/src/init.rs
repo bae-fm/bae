@@ -84,6 +84,11 @@ pub struct BridgeDiagnostics {
     /// process starts, and handed on to the host and everything it builds.
     clock: coven::ClockRef,
     ids: coven::IdSourceRef,
+    /// The in-memory storage at each location the phones' build on a desktop
+    /// host names, which every host built over these diagnostics reaches:
+    /// made once here, on the same clock, and handed down.
+    #[cfg(bae_phone)]
+    memory_locations: Arc<coven::MemoryLocations>,
 }
 
 /// The system wall clock a process runs on, and the UUIDv7 ids that clock
@@ -105,6 +110,13 @@ impl BridgeDiagnostics {
     /// diagnostics it is built over.
     pub(crate) fn sources(&self) -> (coven::ClockRef, coven::IdSourceRef) {
         (self.clock.clone(), self.ids.clone())
+    }
+
+    /// The in-memory storage that every host built over these diagnostics
+    /// keeps its libraries' storage in.
+    #[cfg(bae_phone)]
+    pub(crate) fn memory_locations(&self) -> Arc<coven::MemoryLocations> {
+        self.memory_locations.clone()
     }
 
     #[cfg(test)]
@@ -170,7 +182,13 @@ pub fn configure_diagnostics(
             Diagnostics::noop().reporting_bugs_to(bugs)
         }
     };
-    Arc::new(BridgeDiagnostics { inner, clock, ids })
+    Arc::new(BridgeDiagnostics {
+        inner,
+        #[cfg(bae_phone)]
+        memory_locations: Arc::new(coven::MemoryLocations::new(clock.clone())),
+        clock,
+        ids,
+    })
 }
 
 mirror_enum! {

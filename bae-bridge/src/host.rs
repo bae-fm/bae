@@ -20,6 +20,10 @@ pub struct BridgeHost {
     /// ids that clock times: one pair for the host and each of its libraries.
     clock: coven::ClockRef,
     ids: coven::IdSourceRef,
+    /// The in-memory storage at each location, in which every library this
+    /// host builds keeps its storage.
+    #[cfg(bae_phone)]
+    memory_locations: Arc<coven::MemoryLocations>,
     /// The installation's places for open files, which every library this
     /// host opens shares.
     files: coven::FileBudget,
@@ -274,6 +278,8 @@ impl BridgeHost {
     fn library_builder(&self) -> coven::CovenBuilder {
         let builder = bae_store::store_builder(&self.coven, self.clock.clone(), self.ids.clone())
             .oauth_clients(self.oauth_clients.lock().expect(HOST_LOCK).clone());
+        #[cfg(bae_phone)]
+        let builder = builder.storage_connector(self.memory_locations.clone());
         #[cfg(desktop)]
         {
             builder.oauth_presenter(Arc::new(coven::DesktopOAuthPresenter))
@@ -319,6 +325,7 @@ impl BridgeHost {
         files: coven::FileBudget,
         clock: coven::ClockRef,
         ids: coven::IdSourceRef,
+        #[cfg(bae_phone)] memory_locations: Arc<coven::MemoryLocations>,
         audio_focus: bae_playback::AudioFocus,
     ) -> Result<Arc<Self>, BridgeError> {
         let runtime = tokio::runtime::Builder::new_multi_thread()
@@ -338,6 +345,8 @@ impl BridgeHost {
             coven,
             clock,
             ids,
+            #[cfg(bae_phone)]
+            memory_locations,
             files,
             runtime: Some(runtime),
             oauth_clients: Mutex::new(coven::OAuthClients::new(None, None)),
@@ -396,6 +405,8 @@ impl BridgeHost {
         audio_focus: bae_playback::AudioFocus,
     ) -> Result<Arc<Self>, BridgeError> {
         let (clock, ids) = diagnostics.sources();
+        #[cfg(bae_phone)]
+        let memory_locations = diagnostics.memory_locations();
         let diagnostics = diagnostics.core().clone();
         let files = coven::FileBudget::under_descriptor_limit();
         let coven = coven::Coven::in_memory_sharing(
@@ -403,7 +414,17 @@ impl BridgeHost {
             diagnostics.bug_sink(),
             files.clone(),
         );
-        Self::start(diagnostics, app_dir, coven, files, clock, ids, audio_focus)
+        Self::start(
+            diagnostics,
+            app_dir,
+            coven,
+            files,
+            clock,
+            ids,
+            #[cfg(bae_phone)]
+            memory_locations,
+            audio_focus,
+        )
     }
 }
 
@@ -417,6 +438,8 @@ impl BridgeHost {
         app_dir: Arc<BridgeAppDir>,
     ) -> Result<Arc<Self>, BridgeError> {
         let (clock, ids) = diagnostics.sources();
+        #[cfg(bae_phone)]
+        let memory_locations = diagnostics.memory_locations();
         let diagnostics = diagnostics.core().clone();
         let files = coven::FileBudget::under_descriptor_limit();
         let coven = installation(&diagnostics, app_dir.core(), files.clone())?;
@@ -427,6 +450,8 @@ impl BridgeHost {
             files,
             clock,
             ids,
+            #[cfg(bae_phone)]
+            memory_locations,
             bae_playback::AudioFocus::Unshared,
         )
     }
@@ -444,6 +469,8 @@ impl BridgeHost {
         audio_focus: Box<dyn crate::BridgeAudioFocus>,
     ) -> Result<Arc<Self>, BridgeError> {
         let (clock, ids) = diagnostics.sources();
+        #[cfg(bae_phone)]
+        let memory_locations = diagnostics.memory_locations();
         let diagnostics = diagnostics.core().clone();
         let files = coven::FileBudget::under_descriptor_limit();
         let coven = installation(&diagnostics, app_dir.core(), files.clone())?;
@@ -455,6 +482,8 @@ impl BridgeHost {
             files,
             clock,
             ids,
+            #[cfg(bae_phone)]
+            memory_locations,
             bae_playback::AudioFocus::Shared(Arc::new(audio_focus)),
         )
     }

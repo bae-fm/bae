@@ -122,15 +122,15 @@ rust_library(
         "//bazel/config:phone_host": [
             "//bae-types:bae-types",
             "//bae-util:bae-util",
-            "@crates_bridge//:coven-0.1.0",
-            "@crates_bridge//:reqwest-0.13.5",
-            "@crates_bridge//:serde-1.0.230",
-            "@crates_bridge//:serde_json-1.0.157",
-            "@crates_bridge//:thiserror-2.0.21",
-            "@crates_bridge//:time-0.3.47",
-            "@crates_bridge//:tokio-1.53.3",
-            "@crates_bridge//:tokio-util-0.7.18",
-            "@crates_bridge//:tracing-0.1.44",
+            "@crates//:coven-0.1.0",
+            "@crates//:reqwest-0.13.5",
+            "@crates//:serde-1.0.230",
+            "@crates//:serde_json-1.0.157",
+            "@crates//:thiserror-2.0.21",
+            "@crates//:time-0.3.47",
+            "@crates//:tokio-1.53.3",
+            "@crates//:tokio-util-0.7.18",
+            "@crates//:tracing-0.1.44",
         ],
         "//bazel/config:app_lint": [
             "//bae-types:bae-types",
@@ -161,7 +161,7 @@ rust_library(
             "@crates_bridge//:async-trait-0.1.92",
         ],
         "//bazel/config:phone_host": [
-            "@crates_bridge//:async-trait-0.1.92",
+            "@crates//:async-trait-0.1.92",
         ],
         "//bazel/config:app_lint": [
             "@crates//:async-trait-0.1.92",

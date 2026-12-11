@@ -82,6 +82,11 @@ bae-app-desktop = { workspace = true }
 bae-identify = { workspace = true }
 bae-import = { workspace = true }
 
+# The phones' build on a desktop host (bae-desktop-cfg's `bae_phone`) keeps
+# its libraries' storage in memory (`MemoryLocations`).
+[target.'cfg(bae_phone)'.dependencies]
+coven = { workspace = true, features = ["test-utils"] }
+
 [target.'cfg(target_os = "macos")'.dependencies]
 tracing-oslog = { workspace = true }
 

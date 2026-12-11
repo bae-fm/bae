@@ -63,8 +63,8 @@ rust_library(
             "@crates_bridge//:toml-1.1.8+spec-1.1.0",
         ],
         "//bazel/config:phone_host": [
-            "@crates_bridge//:serde-1.0.230",
-            "@crates_bridge//:toml-1.1.8+spec-1.1.0",
+            "@crates//:serde-1.0.230",
+            "@crates//:toml-1.1.8+spec-1.1.0",
         ],
         "//bazel/config:app_lint": [
             "@crates//:serde-1.0.230",

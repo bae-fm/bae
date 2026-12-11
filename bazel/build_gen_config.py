@@ -41,6 +41,10 @@ def _workspace(wanted):
     return ["--workspace", "--features", ",".join(features)]
 
 
+# The universe of the bridge configurations that an app ships.
+_SHIPPING = {"universe": "crates_bridge", "universe_folder": "bazel/bridge-crates"}
+
+
 def _bridge(name, triples, features, script, **more):
     """The configuration of one bridge script's cargo command."""
     return Config(  # noqa: F821
@@ -48,8 +52,6 @@ def _bridge(name, triples, features, script, **more):
         triples,
         ["-p", "bae-bridge", "--features", features],
         what=f"bae-bridge/{script}, debug",
-        universe="crates_bridge",
-        universe_folder="bazel/bridge-crates",
         **more,
     )
 
@@ -68,14 +70,19 @@ CONFIGS = [
         edges="normal,build,dev",
         what="scripts/clippy-crates.sh --workspace's run over every target on this Mac",
     ),
-    _bridge("macos", [HOST], "oauth-providers,cloudkit,cast,dev-reset,test-keyring", "build-macos.sh"),  # noqa: F821
+    _bridge("macos", [HOST], "oauth-providers,cloudkit,cast,dev-reset,test-keyring", "build-macos.sh", **_SHIPPING),  # noqa: F821
     _bridge(
         "ios",
         ["aarch64-apple-ios", "aarch64-apple-ios-sim"],
         "oauth-providers,cloudkit,cast,test-keyring",
         "build-ios.sh",
+        **_SHIPPING,
     ),
-    _bridge("android", ["aarch64-linux-android", "x86_64-linux-android"], "oauth-providers,cast", "build-android.sh"),
+    _bridge("android", ["aarch64-linux-android", "x86_64-linux-android"], "oauth-providers,cast", "build-android.sh", **_SHIPPING),
+    # The Android app's host tests load this one and no app ships it, so it
+    # takes the workspace's own crates, where coven has `test-utils`: its
+    # libraries keep their storage in memory. The shipping bridges' crates stay
+    # without that feature, which the Mac's would otherwise share with it.
     _bridge("phone_host", [HOST], "oauth-providers,cast", "build-android-host.sh", cfgs=["bae_phone"]),  # noqa: F821
     # Every member's libraries and binaries with the bridge features an app
     # release turns on: all but the two that only Debug builds add. cargo turns
@@ -192,7 +199,7 @@ def EXTRA_FILES(gen):
     features = "".join(
         f'    "{config.name}": "{config.selection[-1]}",\n'
         for config in gen["CONFIGS"]
-        if config.universe == "crates_bridge"
+        if config.selection[:2] == ["-p", "bae-bridge"]
     )
 
     # The build step of each crate that runs bae-fragments-build's, which its

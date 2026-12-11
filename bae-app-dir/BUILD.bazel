@@ -114,11 +114,11 @@ rust_library(
         "//bazel/config:phone_host": [
             "//bae-diagnostics:bae-diagnostics",
             "//bae-util:bae-util",
-            "@crates_bridge//:coven-0.1.0",
-            "@crates_bridge//:tempfile-3.27.0",
-            "@crates_bridge//:thiserror-2.0.21",
-            "@crates_bridge//:tracing-0.1.44",
-            "@crates_bridge//:uuid-1.28.0",
+            "@crates//:coven-0.1.0",
+            "@crates//:tempfile-3.27.0",
+            "@crates//:thiserror-2.0.21",
+            "@crates//:tracing-0.1.44",
+            "@crates//:uuid-1.28.0",
         ],
         "//bazel/config:app_lint": [
             "//bae-diagnostics:bae-diagnostics",

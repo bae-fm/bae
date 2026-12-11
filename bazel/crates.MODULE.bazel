@@ -3,6 +3,7 @@
 crate = use_extension("@rules_rust//crate_universe:extensions.bzl", "crate", dev_dependency = True)
 
 # The third-party crates of scripts/clippy-crates.sh --workspace's run over every target on this Mac;
+# and of bae-bridge/build-android-host.sh, debug;
 # and of scripts/clippy-crates.sh --workspace's run over the libraries and binaries as the apps' releases build them.
 crate.from_cargo(
     name = "crates",
@@ -19,8 +20,7 @@ use_repo(crate, "crates")
 
 # The third-party crates of bae-bridge/build-macos.sh, debug;
 # and of bae-bridge/build-ios.sh, debug;
-# and of bae-bridge/build-android.sh, debug;
-# and of bae-bridge/build-android-host.sh, debug.
+# and of bae-bridge/build-android.sh, debug.
 crate.from_cargo(
     name = "crates_bridge",
     cargo_lockfile = "//bazel/bridge-crates:Cargo.lock",
