@@ -245,15 +245,15 @@ fn composer_windows_follow_the_composers_in_their_ranges() {
             field: BridgeComposerSortField::Name,
             direction: BridgeSortDirection::Ascending,
         }];
-        let first_composer = composer_key_at(&db, &sort, 1)
+        let first_composer = composer_key_at(db, &sort, 1)
             .await
             .unwrap()
             .expect("the second row is the first composer");
         let above = ListWindow::top(1);
         let below = ListWindow { from: Some(first_composer), limit: 50 };
-        let mut above = subscribe_composer_window(&db, &sort, above);
-        let mut below = subscribe_composer_window(&db, &sort, below);
-        let mut count = subscribe_composer_count(&db);
+        let mut above = subscribe_composer_window(db, &sort, above);
+        let mut below = subscribe_composer_window(db, &sort, below);
+        let mut count = subscribe_composer_count(db);
         let id_of = |window: &WindowRead<BridgeComposerSummary>| window.rows[0].0.person_id.clone();
         let initial_above =
             above.next_inline().await.expect("the query stays open").result.unwrap();
