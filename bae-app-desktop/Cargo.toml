@@ -1,5 +1,5 @@
 [package]
-name = "bae-desktop"
+name = "bae-app-desktop"
 version = "0.1.0"
 edition = "2021"
 license = "LicenseRef-UNLICENSED"
@@ -8,13 +8,20 @@ publish = false
 [dependencies]
 # The errors a live settings read ends with.
 bae-store = { workspace = true }
-# The open library the servers start over, and the library manager whose
-# settings and secrets they read and write.
+# The base this root opens and closes a library through, the open library the
+# servers start over, and the library manager whose settings and secrets they
+# read and write.
 bae-app-base = { workspace = true }
 bae-diagnostics = { workspace = true }
 # The MCP and Subsonic servers' settings and the preferences they are read from.
 bae-preferences = { workspace = true }
 bae-util = { workspace = true }
+# The receivers a library opens its casting with, the installation it opens
+# from, the clock, ids and open files it reads, and where playback plays: the
+# root's open takes them to hand to the base's.
+bae-app-dir = { workspace = true }
+bae-cast = { workspace = true }
+coven = { workspace = true }
 bae-mcp = { workspace = true }
 bae-subsonic = { workspace = true }
 tokio = { workspace = true, features = ["rt", "sync"] }
@@ -22,8 +29,10 @@ tracing = { workspace = true }
 thiserror = { workspace = true }
 
 [dev-dependencies]
-# A test library's services, started through the composition root's own step.
+# A test library's services, started through the composition root's own step,
+# and the receivers a test reports in place of a browse.
 bae-app-base = { workspace = true, features = ["test-utils"] }
+bae-cast = { workspace = true, features = ["test-utils"] }
 
 [lints]
 workspace = true

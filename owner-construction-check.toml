@@ -58,7 +58,7 @@ crate_order = [
     "bae-app",
     "bae-subsonic",
     "bae-mcp",
-    "bae-desktop",
+    "bae-app-desktop",
     "bae-bridge",
 ]
 
@@ -696,8 +696,6 @@ task_types = [
 ]
 "bae-app-base/src/opening.rs" = [
     "bootstrap",
-    "bootstrap_prepared",
-    "bootstrap_on_fixture",
     "bootstrap_opening",
     "bootstrap_inner",
     "open_library",
@@ -721,6 +719,7 @@ task_types = [
 "bae-bridge/src/types/picture.rs" = ["BridgePictureTurnSignal::new"]
 "bae-bridge/src/host.rs" = [
     "BridgeHost::open_prepared",
+    "BridgeHost::open",
     "BridgeHost::create_library",
     "BridgeHost::open_app",
     "BridgeHost::open_app_on_fixture",
@@ -994,7 +993,15 @@ task_types = [
     "Wikidata::new",
     "Wikidata::with_interval",
 ]
-"bae-desktop/src/lib.rs" = ["DesktopServices::start"]
+# The desktop root's open, which builds the open library over the base's, and
+# its getters, which hand the bridge the parts it composes.
+"bae-app-desktop/src/lib.rs" = [
+    "bootstrap",
+    "DesktopLibrary::start",
+    "DesktopLibrary::library",
+    "DesktopLibrary::servers",
+]
+"bae-app-desktop/src/servers.rs" = ["DesktopServices::start"]
 "bae-diagnostics/src/lib.rs" = [
     "Diagnostics::noop",
     "Diagnostics::with_transport",

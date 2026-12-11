@@ -1,7 +1,7 @@
 //! Process registrations and the runtime used before a library is open.
-use crate::handle::AppHandle;
+use crate::handle::{root, AppHandle};
 use crate::{BridgeAppDir, BridgeDiagnostics, BridgeError, BridgeOpenError};
-use bae_app_base::{bootstrap, BootstrapError, OpenFailure};
+use bae_app_base::{BootstrapError, LibrarySource, OpenFailure};
 use bae_diagnostics::{AppStartFailureKind, Diagnostics, DiagnosticsError, TelemetryEvent};
 use std::sync::{Arc, Mutex};
 
@@ -55,27 +55,7 @@ impl BridgeHost {
         handle: coven::CovenHandle,
         restore: bool,
     ) -> Result<Arc<crate::AppHandle>, BridgeOpenError> {
-        let discovery = match self.receiver_discovery() {
-            Ok(discovery) => discovery,
-            Err(error) => return self.opened(Err(OpenFailure::Failed(error))),
-        };
-        self.opened(
-            bae_app_base::bootstrap_prepared(
-                self.app_dir.clone(),
-                handle,
-                bae_playback::POSITION_REPORT_INTERVAL_MS,
-                restore,
-                bae_app_base::PlaybackOutput::System(self.audio_focus()),
-                discovery,
-                &self.coven,
-                self.diagnostics.clone(),
-                self.clock.clone(),
-                self.files.clone(),
-                self.ids.clone(),
-                start_handle(self.clone(), self.diagnostics.clone()),
-            )
-            .map_err(OpenFailure::Failed),
-        )
+        self.open(LibrarySource::Prepared(handle), restore)
     }
 
     /// Bootstrap the library `library_id` with this host's sink, its open's
@@ -88,26 +68,12 @@ impl BridgeHost {
         restore_playback: bool,
         opening: &crate::BridgeLibraryOpening,
     ) -> Result<Arc<AppHandle>, BridgeOpenError> {
-        let discovery = match self.receiver_discovery() {
-            Ok(discovery) => discovery,
-            Err(error) => return self.opened(Err(OpenFailure::Failed(error))),
-        };
-        self.opened(bootstrap(
-            self.app_dir.clone(),
+        let source = LibrarySource::Registered {
             library_id,
-            bae_playback::POSITION_REPORT_INTERVAL_MS,
-            restore_playback,
-            bae_app_base::PlaybackOutput::System(self.audio_focus()),
-            discovery,
-            self.diagnostics.clone(),
-            self.clock.clone(),
-            self.files.clone(),
-            self.ids.clone(),
-            &self.coven,
-            self.library_builder(),
-            opening.report(),
-            start_handle(self.clone(), self.diagnostics.clone()),
-        ))
+            builder: self.library_builder(),
+            on_progress: Box::new(opening.report()),
+        };
+        self.open(source, restore_playback)
     }
 
     /// [`Self::open_app`] with the fixture a debug UI test left at `fixture`
@@ -120,25 +86,38 @@ impl BridgeHost {
         restore_playback: bool,
         opening: &crate::BridgeLibraryOpening,
     ) -> Result<Arc<AppHandle>, BridgeOpenError> {
+        let source = LibrarySource::Fixture {
+            path: fixture,
+            library_id,
+            builder: self.library_builder(),
+            on_progress: Box::new(opening.report()),
+        };
+        self.open(source, restore_playback)
+    }
+
+    /// Open the library `source` names through this build's composition root,
+    /// and start the handle over it.
+    fn open(
+        self: &Arc<Self>,
+        source: LibrarySource,
+        restore_playback: bool,
+    ) -> Result<Arc<AppHandle>, BridgeOpenError> {
         let discovery = match self.receiver_discovery() {
             Ok(discovery) => discovery,
             Err(error) => return self.opened(Err(OpenFailure::Failed(error))),
         };
-        self.opened(bae_app_base::bootstrap_on_fixture(
-            fixture,
+        self.opened(root::bootstrap(
+            source,
             self.app_dir.clone(),
-            library_id,
             bae_playback::POSITION_REPORT_INTERVAL_MS,
             restore_playback,
             bae_app_base::PlaybackOutput::System(self.audio_focus()),
             discovery,
+            &self.coven,
             self.diagnostics.clone(),
             self.clock.clone(),
             self.files.clone(),
             self.ids.clone(),
-            &self.coven,
-            self.library_builder(),
-            opening.report(),
             start_handle(self.clone(), self.diagnostics.clone()),
         ))
     }
@@ -281,7 +260,7 @@ impl BridgeHost {
     /// it is discarded from this host's installation.
     pub(crate) async fn remove_open_library(
         &self,
-        library: &bae_app_base::OpenLibrary,
+        library: &root::RootLibrary,
         steps: &crate::screens::ClosingSteps,
     ) -> Result<(), bae_app_base::LibraryRemovalError> {
         library.remove(&self.coven, &|step| steps.core(step)).await
@@ -869,14 +848,15 @@ pub(crate) fn start_handle(
     host: Arc<crate::BridgeHost>,
     diagnostics: Diagnostics,
 ) -> impl FnOnce(
-    bae_app_base::OpenLibrary,
+    root::RootLibrary,
     tokio::runtime::Runtime,
 ) -> Result<AppHandle, bae_app_base::BootstrapError>
        + Send
        + 'static {
-    move |library, runtime| {
+    move |opened, runtime| {
+        let library = root::open_library(&opened);
         // The library is in the host's record from here, until its session
-        // begins to close; an open that fails here drops it again.
+        // begins to close.
         let record = host.library_sessions.open(
             library.store().store_id(),
             Arc::new(library_sessions::OpenLibrary::new(
@@ -887,7 +867,7 @@ pub(crate) fn start_handle(
                 ),
             )),
         );
-        AppHandle::start(library, runtime, diagnostics, host, record)
+        Ok(AppHandle::start(opened, runtime, diagnostics, host, record))
     }
 }
 

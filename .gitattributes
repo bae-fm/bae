@@ -21,6 +21,7 @@
 # //tools/bazel-gen:check_packages the list of packages from the tree; a new
 # crate adds its BUILD.bazel here.
 /bae-app-base/BUILD.bazel linguist-generated
+/bae-app-desktop/BUILD.bazel linguist-generated
 /bae-app-dir/BUILD.bazel linguist-generated
 /bae-app/BUILD.bazel linguist-generated
 /bae-audio-http/BUILD.bazel linguist-generated
@@ -29,7 +30,6 @@
 /bae-cast/BUILD.bazel linguist-generated
 /bae-catalogs/BUILD.bazel linguist-generated
 /bae-desktop-cfg/BUILD.bazel linguist-generated
-/bae-desktop/BUILD.bazel linguist-generated
 /bae-diagnostics/BUILD.bazel linguist-generated
 /bae-fragments-build/BUILD.bazel linguist-generated
 /bae-gen/BUILD.bazel linguist-generated

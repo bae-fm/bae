@@ -43,21 +43,23 @@ impl Home {
 
     fn open(&self, id: coven::StoreId) -> TestApp {
         bootstrap(
+            bae_app_base::LibrarySource::Registered {
+                library_id: id.to_string(),
+                builder: self.library_builder(),
+                on_progress: Box::new(|_| ()),
+            },
             self.app_dir.clone(),
-            id.to_string(),
             200,
             true,
             bae_app_base::PlaybackOutput::Device(Box::new(
                 bae_playback::audio_output::FailingAudioDevice,
             )),
             bae_cast::renderer::RendererDiscovery::reported(Vec::new()),
+            &self.installation,
             bae_diagnostics::Diagnostics::noop(),
             std::sync::Arc::new(coven::SystemClock),
             coven::FileBudget::for_test(),
             std::sync::Arc::new(coven::SequentialIds::new()),
-            &self.installation,
-            self.library_builder(),
-            |_| (),
             TestApp::start,
         )
         .unwrap()
@@ -101,21 +103,23 @@ fn bootstrap_that_fails_leaves_active_pointer() {
     home.open(first).close();
     let second = coven::StoreId(coven::IdSource::new_id(&coven::UuidIds));
     let result = bootstrap(
+        bae_app_base::LibrarySource::Registered {
+            library_id: second.to_string(),
+            builder: home.library_builder(),
+            on_progress: Box::new(|_| ()),
+        },
         home.app_dir.clone(),
-        second.to_string(),
         200,
         true,
         bae_app_base::PlaybackOutput::Device(Box::new(
             bae_playback::audio_output::FailingAudioDevice,
         )),
         bae_cast::renderer::RendererDiscovery::reported(Vec::new()),
+        &home.installation,
         bae_diagnostics::Diagnostics::noop(),
         std::sync::Arc::new(coven::SystemClock),
         coven::FileBudget::for_test(),
         std::sync::Arc::new(coven::SequentialIds::new()),
-        &home.installation,
-        home.library_builder(),
-        |_| (),
         TestApp::start,
     );
     assert!(result.is_err());
@@ -129,21 +133,23 @@ fn bootstrap_that_cannot_compose_the_frontend_leaves_active_pointer() {
     home.open(first).close();
     let second = home.create("Library B");
     let result: Result<(), _> = bootstrap(
+        bae_app_base::LibrarySource::Registered {
+            library_id: second.to_string(),
+            builder: home.library_builder(),
+            on_progress: Box::new(|_| ()),
+        },
         home.app_dir.clone(),
-        second.to_string(),
         200,
         true,
         bae_app_base::PlaybackOutput::Device(Box::new(
             bae_playback::audio_output::FailingAudioDevice,
         )),
         bae_cast::renderer::RendererDiscovery::reported(Vec::new()),
+        &home.installation,
         bae_diagnostics::Diagnostics::noop(),
         std::sync::Arc::new(coven::SystemClock),
         coven::FileBudget::for_test(),
         std::sync::Arc::new(coven::SequentialIds::new()),
-        &home.installation,
-        home.library_builder(),
-        |_| (),
         |library, runtime| {
             runtime.block_on(library.close()).unwrap();
             Err(BootstrapError::Internal("frontend owner failed to start".into()))
@@ -158,21 +164,23 @@ fn bootstrap_that_panics_while_composing_the_frontend_returns_an_error() {
     let home = Home::new();
     let id = home.create("Library A");
     let result: Result<(), _> = bootstrap(
+        bae_app_base::LibrarySource::Registered {
+            library_id: id.to_string(),
+            builder: home.library_builder(),
+            on_progress: Box::new(|_| ()),
+        },
         home.app_dir.clone(),
-        id.to_string(),
         200,
         true,
         bae_app_base::PlaybackOutput::Device(Box::new(
             bae_playback::audio_output::FailingAudioDevice,
         )),
         bae_cast::renderer::RendererDiscovery::reported(Vec::new()),
+        &home.installation,
         bae_diagnostics::Diagnostics::noop(),
         std::sync::Arc::new(coven::SystemClock),
         coven::FileBudget::for_test(),
         std::sync::Arc::new(coven::SequentialIds::new()),
-        &home.installation,
-        home.library_builder(),
-        |_| (),
         |library, runtime| {
             runtime.block_on(library.close()).unwrap();
             panic!("frontend owner panicked")
@@ -229,21 +237,23 @@ fn bootstrap_of_locked_library_leaves_active_pointer() {
         id
     });
     let app = bootstrap(
+        bae_app_base::LibrarySource::Registered {
+            library_id: id.to_string(),
+            builder: home.library_builder().storage_connector(storage),
+            on_progress: Box::new(|_| ()),
+        },
         home.app_dir.clone(),
-        id.to_string(),
         200,
         true,
         bae_app_base::PlaybackOutput::Device(Box::new(
             bae_playback::audio_output::FailingAudioDevice,
         )),
         bae_cast::renderer::RendererDiscovery::reported(Vec::new()),
+        &home.installation,
         bae_diagnostics::Diagnostics::noop(),
         std::sync::Arc::new(coven::SystemClock),
         coven::FileBudget::for_test(),
         std::sync::Arc::new(coven::SequentialIds::new()),
-        &home.installation,
-        home.library_builder().storage_connector(storage),
-        |_| (),
         TestApp::start,
     )
     .unwrap();

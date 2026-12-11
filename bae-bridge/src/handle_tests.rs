@@ -224,7 +224,8 @@ pub(super) fn start_test_handle(
     });
     let handle = Arc::new(
         crate::host::start_handle(test_host(root.path()), bae_diagnostics::Diagnostics::noop())(
-            services, runtime,
+            crate::handle::root::over(services, &runtime),
+            runtime,
         )
         .expect("the bridge handle starts"),
     );

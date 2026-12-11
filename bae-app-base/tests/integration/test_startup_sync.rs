@@ -102,21 +102,23 @@ fn local_startup_returns_while_storage_is_pending_and_reports_its_failure() {
     let startup = bae_util::test_spawn::thread(move || {
         app_tx
             .send(bootstrap(
+                bae_app_base::LibrarySource::Registered {
+                    library_id,
+                    builder,
+                    on_progress: Box::new(|_| ()),
+                },
                 app_dir,
-                library_id,
                 200,
                 true,
                 bae_app_base::PlaybackOutput::Device(Box::new(
                     bae_playback::audio_output::FailingAudioDevice,
                 )),
                 bae_cast::renderer::RendererDiscovery::reported(Vec::new()),
+                &installation,
                 bae_diagnostics::Diagnostics::noop(),
                 std::sync::Arc::new(coven::SystemClock),
                 coven::FileBudget::for_test(),
                 std::sync::Arc::new(coven::SequentialIds::new()),
-                &installation,
-                builder,
-                |_| (),
                 TestApp::start,
             ))
             .unwrap();

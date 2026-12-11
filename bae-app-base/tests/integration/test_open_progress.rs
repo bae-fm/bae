@@ -23,24 +23,26 @@ fn opening_a_library_with_a_migration_to_run_reports_migrating_it() {
     let reported = Arc::new(Mutex::new(Vec::new()));
 
     let opened = bootstrap(
+        bae_app_base::LibrarySource::Registered {
+            library_id: store.to_string(),
+            builder: bae_store::test_devices::test_builder(&installation),
+            on_progress: Box::new({
+                let reported = reported.clone();
+                move |progress| reported.lock().unwrap().push(progress)
+            }),
+        },
         app_dir.clone(),
-        store.to_string(),
         200,
         false,
         bae_app_base::PlaybackOutput::Device(Box::new(
             bae_playback::audio_output::FailingAudioDevice,
         )),
         bae_cast::renderer::RendererDiscovery::reported(Vec::new()),
+        &installation,
         bae_diagnostics::Diagnostics::noop(),
         std::sync::Arc::new(coven::SystemClock),
         coven::FileBudget::for_test(),
         std::sync::Arc::new(coven::SequentialIds::new()),
-        &installation,
-        bae_store::test_devices::test_builder(&installation),
-        {
-            let reported = reported.clone();
-            move |progress| reported.lock().unwrap().push(progress)
-        },
         |library, runtime| -> Result<(), BootstrapError> {
             runtime.block_on(library.close()).unwrap();
             Ok(())

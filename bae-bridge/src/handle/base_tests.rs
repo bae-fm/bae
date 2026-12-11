@@ -138,7 +138,7 @@ fn setting_up_s3_storage_writes_its_steps() {
         crate::host::start_handle(
             crate::handle::tests::test_host(root.path()),
             bae_diagnostics::Diagnostics::noop(),
-        )(services, runtime)
+        )(crate::handle::root::over(services, &runtime), runtime)
         .unwrap(),
     );
     let setup = crate::BridgeLibrarySetup::new(host);

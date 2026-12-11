@@ -7397,8 +7397,8 @@ join that has found its approval can no longer be cancelled. A restore can be
 cancelled until it ends, a join while it opens or connects, and a reset never;
 the apps show Cancel only while it can.
 
-**Closing a library** stops playback, saving where it was, then the desktop's
-servers, identification, import and sync, and then the library's store. A
+**Closing a library** stops the desktop's servers, then playback, saving where
+it was, then identification, import and sync, and then the library's store. A
 close the app shows reports each step as it starts: stopping the desktop's
 servers, stopping playback, stopping identification and import, stopping sync
 once its running pass ends, ending the library's background work, and closing
@@ -7838,13 +7838,16 @@ names each crate's kind. A crate whose parts are of two kinds names both.
   calls it.
 
 `deny.toml` bans every dependency on the interface crates (bae-mcp,
-bae-subsonic, bae-app, bae-cast) and on bae-desktop, the composition root's
-server starter, except these, and a commit that adds another fails the hook's
-`cargo deny check`: bae-desktop depends on bae-mcp and bae-subsonic,
-bae-app-base depends on bae-cast, which it starts, and bae-bridge depends on
-bae-app, bae-desktop and bae-cast, whose casting it passes the apps' calls to.
-The apps' Settings screen reads the servers' status through bae-desktop, which re-exports
-Subsonic's status types for bae-bridge.
+bae-subsonic, bae-app, bae-cast) and on bae-app-desktop, the desktop's
+composition root, except these, and a commit that adds another fails the hook's
+`cargo deny check`: bae-app-desktop depends on bae-mcp and bae-subsonic,
+which it starts, and on bae-cast, whose receivers its open passes to
+bae-app-base; bae-app-base depends on bae-cast, which it starts; and bae-bridge depends on
+bae-app, bae-app-desktop and bae-cast, whose casting it passes the apps' calls
+to. bae-bridge opens and closes each library through one composition root,
+bae-app-desktop in the desktop apps and bae-app-base in the phone apps. The
+apps' Settings screen reads the servers' status through bae-app-desktop, which
+re-exports Subsonic's status types for bae-bridge.
 bae-app-base also does domain work for the library manager beside its
 composition root work.
 
@@ -7872,8 +7875,8 @@ composition root work.
 | bae-local-cache | domain | the local cache: the viewer's tiles and the catalog images found while importing, which this device makes or downloads and never syncs, in one table, `cached_entry`, with a budget for each kind: the tile cache, which cuts a picture's tiles once with bae-pictures and keeps them, and the catalog image cache, which downloads an image once with bae-catalogs and keeps the answer |
 | bae-util | shared | what the other crates build on, with no library vocabulary and nothing else in bae beneath it: content types, duration labels, outbound HTTP and its retries, error text, the natural order of names and the folding library search compares text by, stored images, text encodings, the embedded-server lifecycle, the log subscriber every app installs |
 | bae-types | shared | the domain values the catalogs, identification and the library share: what a pressing is and the words the apps show its facts in, how two pieces of written text name one thing, how a barcode is read, what a track's stored audio resolves to (its segments, where each sits in its file, and the frames a scrub starts at), and a library image as a client takes it |
-| bae-bridge | interface: the apps, and the composition root's entry (`BridgeHost`, `AppHandle::start`) | the uniffi exports for the apps. It declares for uniffi each record that bae-views' reads generate, which bae-views' records macro passes it, beside the types it writes by hand |
-| bae-desktop | composition root: starts the MCP and Subsonic servers | the desktop services a bridge handle starts over the open library: the MCP and Subsonic servers, with their settings read through the library manager and written through the preferences row, and their secrets through bae-preferences |
+| bae-bridge | interface: the apps | the uniffi exports for the apps. It declares for uniffi each record that bae-views' reads generate, which bae-views' records macro passes it, beside the types it writes by hand |
+| bae-app-desktop | composition root of the desktop apps | the root that opens a library through bae-app-base, starts the MCP and Subsonic servers over it and stops them before it closes or removes the library, and the servers' settings, secrets and status: their settings read through the library manager and written through the preferences row, and their secrets through bae-preferences |
 | bae-subsonic | interface: Subsonic clients | the Subsonic server, with its own reads over the domains' fragments; its `stream` and `getCoverArt` serve through bae-audio-http |
 | bae-mcp | interface: agents | the MCP server and its tools, with their JSON shapes |
 | bae-cast | interface over bae-playback: connects speakers to playback, and serves fetching receivers | the AirPlay, Google Cast and UPnP protocols and receiver discovery, which implement the renderer channel and the AirPlay sink that bae-playback defines, and the session server, which serves each track and cover through bae-audio-http under URLs of its own that carry its random key |

@@ -27,7 +27,8 @@ fn an_unfinished_removal_is_reported_and_finished_by_the_host() {
     let host = crate::handle::tests::test_host(root.path());
     let app = Arc::new(
         crate::host::start_handle(host.clone(), bae_diagnostics::Diagnostics::noop())(
-            services, runtime,
+            crate::handle::root::over(services, &runtime),
+            runtime,
         )
         .unwrap(),
     );

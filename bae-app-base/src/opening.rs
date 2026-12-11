@@ -247,8 +247,33 @@ fn classify_open_error(error: bae_store::DbError) -> BootstrapError {
     }
 }
 
-/// Build and start the application for `library_id`, the library registered
-/// under `app_dir`.
+/// The library a [`bootstrap`] opens.
+pub enum LibrarySource {
+    /// The library registered under `library_id`: its store opens through
+    /// `builder`, which supplies the installation's custody, OAuth
+    /// presentation and storage. `on_progress` hears each step opening the
+    /// store runs (rebuilding its indexes, then migrating it) with how much of
+    /// the step is done, on the bootstrap's own thread; an open with neither
+    /// step calls it never.
+    Registered { library_id: String, builder: coven::CovenBuilder, on_progress: OpenProgressReport },
+    /// The live store a create, restore, join or device reset left open. The
+    /// caller keeps the runtime that store was prepared on.
+    Prepared(coven::CovenHandle),
+    /// A [`LibrarySource::Registered`] library with the
+    /// [`crate::LibraryFixture`] at `path` written into it before any of its
+    /// services starts, so each starts on the state the fixture names: what a
+    /// debug UI test opens the app on.
+    #[cfg(any(test, feature = "test-utils", debug_assertions))]
+    Fixture {
+        path: std::path::PathBuf,
+        library_id: String,
+        builder: coven::CovenBuilder,
+        on_progress: OpenProgressReport,
+    },
+}
+
+/// Build and start the application over the library `source` names, one
+/// registered under `app_dir`.
 ///
 /// `position_update_interval_ms` is how much audio an output plays between the
 /// positions it reports (the bridge passes
@@ -259,53 +284,69 @@ fn classify_open_error(error: bae_store::DbError) -> BootstrapError {
 /// pipeline) is running. For an unlocked cloud library, sync attachment starts
 /// on the returned runtime and reports readiness or failure through sync status.
 ///
-/// The cast picker's receivers come from `discovery`, and
-/// `installation`'s keychain keeps this device's pairings with AirPlay
-/// receivers.
+/// The cast picker's receivers come from `discovery`. `installation`
+/// addresses the library's store, and its keychain keeps this device's
+/// pairings with AirPlay receivers.
 ///
-/// `installation` addresses the library's store, and `builder` supplies the
-/// installation's custody, OAuth presentation, and storage.
-/// `on_open_progress` hears each step opening the store runs (rebuilding
-/// its indexes, then migrating it) with how much of the step is done, on the
-/// bootstrap's own thread; an open with neither step calls it never.
+/// A failed open of a registered library says whether a reset from the cloud
+/// loads the library again ([`OpenFailure`]); a prepared store's failure never
+/// offers one.
 ///
-/// A failed open says whether a reset from the cloud loads the library again
-/// ([`OpenFailure`]).
-///
-/// Opening by registered id records the library as this device's active library
-/// only once the open fully completes and the library is unlocked on this device;
-/// a locked or failed open leaves the pointer unchanged.
+/// Opening records the library as this device's active library only once the
+/// open fully completes and the library is unlocked on this device; a locked
+/// or failed open leaves the pointer unchanged.
 ///
 /// A step that fails before `compose` closes the library before the runtime
 /// ends. One that fails after drops the owner `compose` built, whose drop
 /// closes the library first, as the bridge's `AppHandle` does.
 pub fn bootstrap<T, F>(
+    source: LibrarySource,
     app_dir: bae_app_dir::AppDir,
-    library_id: String,
     position_update_interval_ms: u32,
     restore_playback: bool,
     playback_output: PlaybackOutput,
     discovery: bae_cast::renderer::RendererDiscovery,
+    installation: &coven::Coven,
     diagnostics: Diagnostics,
     clock: ClockRef,
     files: coven::FileBudget,
     ids: IdSourceRef,
-
-    installation: &coven::Coven,
-    builder: coven::CovenBuilder,
-    on_open_progress: impl Fn(coven::Progress<coven::OpenStep>) + Send + 'static,
     compose: F,
 ) -> Result<T, OpenFailure>
 where
     T: Send + 'static,
     F: FnOnce(OpenLibrary, tokio::runtime::Runtime) -> Result<T, BootstrapError> + Send + 'static,
 {
-    let store = registered_store(&library_id)?;
-    let store_dir = installation.store_dir(&store);
+    // What to bring up, the store to open, and where a registered library's
+    // storage is read from when its open fails.
+    let (opening, library_id, store, registered_dir) = match source {
+        LibrarySource::Registered { library_id, builder, on_progress } => {
+            let store = registered_store(&library_id)?;
+            (
+                Opening::Stored,
+                store.to_string(),
+                LibraryOpening::Registered { builder, store, on_progress },
+                Some(installation.store_dir(&store)),
+            )
+        }
+        LibrarySource::Prepared(handle) => {
+            (Opening::Stored, handle.store_id().to_string(), LibraryOpening::Open(handle), None)
+        }
+        #[cfg(any(test, feature = "test-utils", debug_assertions))]
+        LibrarySource::Fixture { path, library_id, builder, on_progress } => {
+            let store = registered_store(&library_id)?;
+            (
+                Opening::Fixture(path),
+                store.to_string(),
+                LibraryOpening::Registered { builder, store, on_progress },
+                Some(installation.store_dir(&store)),
+            )
+        }
+    };
     bootstrap_opening(
-        Opening::Stored,
+        opening,
         app_dir,
-        store.to_string(),
+        library_id,
         position_update_interval_ms,
         restore_playback,
         playback_output,
@@ -315,105 +356,18 @@ where
         clock,
         files,
         ids,
-        LibraryOpening::Registered { builder, store, on_progress: Box::new(on_open_progress) },
+        store,
         compose,
-        move |error, runtime| OpenFailure::of(error, &store_dir, runtime),
-    )
-}
-
-/// Start services on the live store returned by creation, restore, or device reset.
-/// The caller retains the runtime on which that store was prepared.
-pub fn bootstrap_prepared<T, F>(
-    app_dir: bae_app_dir::AppDir,
-    handle: coven::CovenHandle,
-    position_update_interval_ms: u32,
-    restore_playback: bool,
-    playback_output: PlaybackOutput,
-    discovery: bae_cast::renderer::RendererDiscovery,
-    installation: &coven::Coven,
-    diagnostics: Diagnostics,
-    clock: ClockRef,
-    files: coven::FileBudget,
-    ids: IdSourceRef,
-    compose: F,
-) -> Result<T, BootstrapError>
-where
-    T: Send + 'static,
-    F: FnOnce(OpenLibrary, tokio::runtime::Runtime) -> Result<T, BootstrapError> + Send + 'static,
-{
-    let id = handle.store_id().to_string();
-    bootstrap_opening(
-        Opening::Stored,
-        app_dir,
-        id,
-        position_update_interval_ms,
-        restore_playback,
-        playback_output,
-        discovery,
-        installation.clone(),
-        diagnostics,
-        clock,
-        files,
-        ids,
-        LibraryOpening::Open(handle),
-        compose,
-        |error, _| error,
-    )
-}
-
-/// [`bootstrap`] with the [`crate::LibraryFixture`] at `fixture`
-/// written into the library before any of its services starts, so each starts
-/// on the state the fixture names: what a debug UI test opens the app on.
-/// The store's open reports its steps to `on_open_progress`, and a failed
-/// open says whether a reset from the cloud loads the library again, as for
-/// [`bootstrap`].
-#[cfg(any(test, feature = "test-utils", debug_assertions))]
-pub fn bootstrap_on_fixture<T, F>(
-    fixture: std::path::PathBuf,
-    app_dir: bae_app_dir::AppDir,
-    library_id: String,
-    position_update_interval_ms: u32,
-    restore_playback: bool,
-    playback_output: PlaybackOutput,
-    discovery: bae_cast::renderer::RendererDiscovery,
-    diagnostics: Diagnostics,
-    clock: ClockRef,
-    files: coven::FileBudget,
-    ids: IdSourceRef,
-
-    installation: &coven::Coven,
-    builder: coven::CovenBuilder,
-    on_open_progress: impl Fn(coven::Progress<coven::OpenStep>) + Send + 'static,
-    compose: F,
-) -> Result<T, OpenFailure>
-where
-    T: Send + 'static,
-    F: FnOnce(OpenLibrary, tokio::runtime::Runtime) -> Result<T, BootstrapError> + Send + 'static,
-{
-    let store = registered_store(&library_id)?;
-    let store_dir = installation.store_dir(&store);
-    bootstrap_opening(
-        Opening::Fixture(fixture),
-        app_dir,
-        store.to_string(),
-        position_update_interval_ms,
-        restore_playback,
-        playback_output,
-        discovery,
-        installation.clone(),
-        diagnostics,
-        clock,
-        files,
-        ids,
-        LibraryOpening::Registered { builder, store, on_progress: Box::new(on_open_progress) },
-        compose,
-        move |error, runtime| OpenFailure::of(error, &store_dir, runtime),
+        move |error, runtime| match registered_dir {
+            Some(store_dir) => OpenFailure::of(error, &store_dir, runtime),
+            None => OpenFailure::Failed(error),
+        },
     )
 }
 
 /// Where an open of a library reports each step it runs, with how much of
 /// it is done: rebuilding indexes, then migrating. Most opens run neither.
-type OpenProgressReport = Box<dyn Fn(coven::Progress<coven::OpenStep>) + Send>;
+pub type OpenProgressReport = Box<dyn Fn(coven::Progress<coven::OpenStep>) + Send>;
 
 /// Either open an existing store or retain a handle returned by creation or restore.
 enum LibraryOpening {

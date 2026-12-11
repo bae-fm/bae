@@ -6,6 +6,10 @@
 /// closes the store; a removal leaves the library and deletes its files.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum ClosingStep {
+    /// Stopping the desktop's servers, which the desktop root runs before it
+    /// closes the library.
+    #[cfg(desktop)]
+    StoppingServers,
     /// Stopping playback, saving where it was.
     StoppingPlayback,
     /// Stopping identification and import, waiting for the file each is on.

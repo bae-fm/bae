@@ -1,5 +1,5 @@
 {
-  "checksum": "1a6baab31324c2327e5c00dfbcfb47705d90f63309d08512bf81f7f3d1f08bfe",
+  "checksum": "fdff6d21482840dc045d6a2db0a091aaee484a7a58f970401099f0f4ae5665d2",
   "conditions": {
     "aarch64-apple-darwin": [
       "aarch64-apple-darwin"
@@ -3714,6 +3714,42 @@
       ],
       "version": "0.0.0-dev"
     },
+    "bae-app-desktop 0.1.0": {
+      "common_attrs": {
+        "deps": [
+          {
+            "id": "coven 0.1.0",
+            "target": "coven"
+          },
+          {
+            "id": "thiserror 2.0.21",
+            "target": "thiserror"
+          },
+          {
+            "id": "tokio 1.53.3",
+            "target": "tokio"
+          },
+          {
+            "id": "tracing 0.1.44",
+            "target": "tracing"
+          }
+        ],
+        "edition": "2021"
+      },
+      "library_target_name": "bae_app_desktop",
+      "license": "LicenseRef-UNLICENSED",
+      "name": "bae-app-desktop",
+      "repository": null,
+      "targets": [
+        {
+          "Library": {
+            "crate_name": "bae_app_desktop",
+            "crate_root": "src/lib.rs"
+          }
+        }
+      ],
+      "version": "0.1.0"
+    },
     "bae-app-dir 0.0.0-dev": {
       "common_attrs": {
         "crate_features": [
@@ -4300,38 +4336,6 @@
         }
       ],
       "version": "0.0.0-dev"
-    },
-    "bae-desktop 0.1.0": {
-      "common_attrs": {
-        "deps": [
-          {
-            "id": "thiserror 2.0.21",
-            "target": "thiserror"
-          },
-          {
-            "id": "tokio 1.53.3",
-            "target": "tokio"
-          },
-          {
-            "id": "tracing 0.1.44",
-            "target": "tracing"
-          }
-        ],
-        "edition": "2021"
-      },
-      "library_target_name": "bae_desktop",
-      "license": "LicenseRef-UNLICENSED",
-      "name": "bae-desktop",
-      "repository": null,
-      "targets": [
-        {
-          "Library": {
-            "crate_name": "bae_desktop",
-            "crate_root": "src/lib.rs"
-          }
-        }
-      ],
-      "version": "0.1.0"
     },
     "bae-desktop-cfg 0.0.0-dev": {
       "common_attrs": {
@@ -35033,13 +35037,13 @@
   "workspace_members": {
     "bae-app 0.0.0-dev": "bae-app",
     "bae-app-base 0.0.0-dev": "bae-app-base",
+    "bae-app-desktop 0.1.0": "bae-app-desktop",
     "bae-app-dir 0.0.0-dev": "bae-app-dir",
     "bae-audio 0.0.0-dev": "bae-audio",
     "bae-audio-http 0.0.0-dev": "bae-audio-http",
     "bae-bridge 0.1.0": "bae-bridge",
     "bae-cast 0.1.0": "bae-cast",
     "bae-catalogs 0.0.0-dev": "bae-catalogs",
-    "bae-desktop 0.1.0": "bae-desktop",
     "bae-desktop-cfg 0.0.0-dev": "bae-desktop-cfg",
     "bae-diagnostics 0.0.0-dev": "bae-diagnostics",
     "bae-fragments-build 0.0.0-dev": "bae-fragments-build",

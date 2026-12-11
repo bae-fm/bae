@@ -321,7 +321,7 @@ pub enum BridgeNotRunningTone {
 
 #[cfg(desktop)]
 mirror_enum! {
-    BridgeNotRunningTone = bae_desktop::NotRunningTone,
+    BridgeNotRunningTone = bae_app_desktop::NotRunningTone,
     from_core: pub(crate) fn,
     variants: { Warning, Danger },
 }
@@ -372,14 +372,14 @@ pub struct BridgeSubsonicView {
 
 #[cfg(desktop)]
 mirror_struct! {
-    BridgeServedAddress = bae_desktop::ServedAddress,
+    BridgeServedAddress = bae_app_desktop::ServedAddress,
     from_core: pub(crate) fn,
     fields: { url, interface },
 }
 
 #[cfg(desktop)]
 mirror_enum! {
-    BridgeSubsonicNotRunning = bae_desktop::NotRunning,
+    BridgeSubsonicNotRunning = bae_app_desktop::NotRunning,
     from_core: pub(crate) fn,
     variants: {
         MissingUsername,
@@ -393,7 +393,7 @@ mirror_enum! {
 
 #[cfg(desktop)]
 mirror_enum! {
-    BridgeSubsonicStatus = bae_desktop::SubsonicStatus,
+    BridgeSubsonicStatus = bae_app_desktop::SubsonicStatus,
     from_core: pub(crate) fn,
     variants: {
         Off,
@@ -404,15 +404,15 @@ mirror_enum! {
 
 #[cfg(desktop)]
 impl BridgeNetworkChoice {
-    pub(crate) fn from_core(choice: bae_desktop::NetworkChoice) -> Self {
-        let bae_desktop::NetworkChoice { interface, address } = choice;
+    pub(crate) fn from_core(choice: bae_app_desktop::NetworkChoice) -> Self {
+        let bae_app_desktop::NetworkChoice { interface, address } = choice;
         Self { interface, address: address.map(|address| address.to_string()) }
     }
 }
 
 #[cfg(desktop)]
 mirror_struct! {
-    BridgeSubsonicView = bae_desktop::SubsonicView,
+    BridgeSubsonicView = bae_app_desktop::SubsonicView,
     from_core: pub(crate) fn,
     fields: {
         status: (BridgeSubsonicStatus),

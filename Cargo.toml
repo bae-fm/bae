@@ -14,7 +14,7 @@ members = [
     "bae-sync-status",
     "bae-records",
     "bae-store",
-    "bae-desktop",
+    "bae-app-desktop",
     "bae-desktop-cfg",
     "bae-fragments-build",
     "bae-gen",
@@ -112,7 +112,7 @@ bae-pictures = { path = "bae-pictures" }
 bae-sync-status = { path = "bae-sync-status" }
 bae-records = { path = "bae-records" }
 bae-store = { path = "bae-store" }
-bae-desktop = { path = "bae-desktop" }
+bae-app-desktop = { path = "bae-app-desktop" }
 bae-desktop-cfg = { path = "bae-desktop-cfg" }
 bae-fragments-build = { path = "bae-fragments-build" }
 bae-schema-manifest = { path = "bae-schema-manifest" }

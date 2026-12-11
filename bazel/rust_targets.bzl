@@ -16,6 +16,9 @@ RUST_TARGETS = {
         "bae-app-base/tests/integration/main.rs": True,
         "bae-app-base/tests/test_playback_cpu.rs": True,
     },
+    "bae-app-desktop": {
+        "bae-app-desktop/src/lib.rs": False,
+    },
     "bae-app-dir": {
         "bae-app-dir/src/lib.rs": False,
     },
@@ -36,9 +39,6 @@ RUST_TARGETS = {
     },
     "bae-catalogs": {
         "bae-catalogs/src/lib.rs": False,
-    },
-    "bae-desktop": {
-        "bae-desktop/src/lib.rs": False,
     },
     "bae-desktop-cfg": {
         "bae-desktop-cfg/src/lib.rs": False,

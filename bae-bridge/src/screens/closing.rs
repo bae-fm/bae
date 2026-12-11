@@ -120,13 +120,6 @@ pub(crate) struct ClosingSteps {
 }
 
 impl ClosingSteps {
-    /// Stop the desktop services, the step every close starts with.
-    #[cfg(desktop)]
-    pub(crate) async fn stop_servers(&self, desktop: &bae_desktop::DesktopServices) {
-        self.step(BridgeClosingStep::StoppingServers);
-        desktop.shutdown().await;
-    }
-
     /// The close runs core's `step`.
     pub(crate) fn core(&self, step: bae_app_base::ClosingStep) {
         self.step(BridgeClosingStep::from_core(step));

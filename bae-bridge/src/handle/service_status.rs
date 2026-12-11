@@ -1,6 +1,6 @@
 mirror_enum! {
     #[cfg(desktop)]
-    crate::types::BridgeServerStatus = bae_desktop::ServerStatus,
+    crate::types::BridgeServerStatus = bae_app_desktop::ServerStatus,
     from_core: pub(super) fn,
     variants: {
         Disabled,
@@ -11,7 +11,7 @@ mirror_enum! {
 
 mirror_enum! {
     #[cfg(desktop)]
-    crate::types::BridgeServerError = bae_desktop::ServerError,
+    crate::types::BridgeServerError = bae_app_desktop::ServerError,
     from_core: pub(super) fn,
     variants: {
         InvalidConfig { detail },

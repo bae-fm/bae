@@ -65,9 +65,7 @@ impl AppHandle {
         self.runtime
             .clone()
             .run_to_completion(self.clone(), "remove library", move || async move {
-                #[cfg(desktop)]
-                steps.stop_servers(&self.desktop).await;
-                let removal = self.host.remove_open_library(&self.library, &steps).await;
+                let removal = self.host.remove_open_library(&self.root, &steps).await;
                 if matches!(removal, Ok(()) | Err(bae_app_base::LibraryRemovalError::Unfinished(_)))
                 {
                     self.session.removed();

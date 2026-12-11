@@ -194,6 +194,7 @@ rust_test(
     data = [
         "//:schema_inputs",
         "//bae-app-base:files",
+        "//bae-app-desktop:files",
         "//bae-app-dir:files",
         "//bae-app:files",
         "//bae-audio-http:files",
@@ -202,7 +203,6 @@ rust_test(
         "//bae-cast:files",
         "//bae-catalogs:files",
         "//bae-desktop-cfg:files",
-        "//bae-desktop:files",
         "//bae-diagnostics:files",
         "//bae-gen:files",
         "//bae-identify:files",

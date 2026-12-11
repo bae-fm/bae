@@ -187,7 +187,7 @@ jobs:
           -p bae-diagnostics -p bae-app-dir -p bae-store -p bae-records -p bae-members \
           -p bae-sync-status -p bae-preferences -p bae-track-audio -p bae-transfers -p bae-views \
           -p bae-identify -p bae-playback -p bae-import -p bae-app -p bae-loc -p bae-theme \
-          -p bae-mcp -p bae-subsonic -p bae-cast -p bae-desktop \
+          -p bae-mcp -p bae-subsonic -p bae-cast -p bae-app-desktop \
           --features bae-app/test-utils || status=1
         # Both feature sets: the defaults, and `cast` (which every shipping build
         # turns on) with the debug Mac app's dev reset, so its tests run too. The

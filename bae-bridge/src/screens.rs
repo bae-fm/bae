@@ -418,7 +418,7 @@ pulled_read! {
     /// The Subsonic server besides the settings: what it is doing, the
     /// networks to choose from, and whether a password is saved.
     SubsonicSubscription:
-        LiveValues<bae_desktop::SubsonicView> => crate::types::BridgeSubsonicView,
+        LiveValues<bae_app_desktop::SubsonicView> => crate::types::BridgeSubsonicView,
     converted by crate::types::BridgeSubsonicView::from_core,
     built by subsonic
 }

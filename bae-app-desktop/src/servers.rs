@@ -1,7 +1,5 @@
-// Laying out rmcp's HTTP service future over `BaeMcpServer` nests the tool
-// dispatch's async state machines deeper than rustc's default query depth of
-// 128; the test build of this crate is where that layout is first computed.
-#![recursion_limit = "256"]
+//! The desktop's servers over an open library: their settings, secrets and
+//! status.
 
 use std::sync::Arc;
 
@@ -9,11 +7,9 @@ use bae_app_base::{LibraryManager, OpenLibrary};
 use bae_diagnostics::Diagnostics;
 use bae_mcp::{Automation, McpServerController};
 use bae_preferences::{McpConfig, PreferencesError, SubsonicNetwork};
+use bae_subsonic::SubsonicView;
 use bae_subsonic::{AddressChanges, SubsonicLibrary, SubsonicServerController};
-pub use bae_subsonic::{
-    NetworkChoice, NotRunning, NotRunningTone, ServedAddress, SubsonicStatus, SubsonicView,
-};
-pub use bae_util::server::{ServerError, ServerStatus};
+use bae_util::server::{ServerError, ServerStatus};
 use bae_util::task_failure::caught;
 use tokio::runtime::Handle;
 
@@ -38,9 +34,14 @@ pub enum DesktopConfigError {
 
 impl DesktopServices {
     /// Start the MCP and Subsonic servers the config enables, and keep them in
-    /// step with later config changes. A panic in either server, a request or
-    /// a config change is reported to `diagnostics`.
-    pub async fn start(library: &OpenLibrary, runtime: Handle, diagnostics: Diagnostics) -> Self {
+    /// step with later config changes. A server that can't run says so in its
+    /// status. A panic in either server, a request or a config change is
+    /// reported to `diagnostics`.
+    pub(crate) async fn start(
+        library: &OpenLibrary,
+        runtime: Handle,
+        diagnostics: Diagnostics,
+    ) -> Self {
         let automation = Automation::new(
             library.store().clone(),
             library.manager().library_path(),
@@ -235,9 +236,8 @@ impl DesktopServices {
             .map_err(|error| DesktopConfigError::Config(PreferencesError::Database(error)))
     }
 
-    /// Stop both hosted servers. They start and stop together with the app, and
-    /// no caller has ever wanted one without the other.
-    pub async fn shutdown(&self) {
+    /// Stop both hosted servers, which only the desktop root's close does.
+    pub(crate) async fn shutdown(&self) {
         self.mcp_controller.shutdown().await;
         self.subsonic_controller.shutdown().await;
     }
@@ -280,5 +280,5 @@ where
 }
 
 #[cfg(test)]
-#[path = "lib_tests.rs"]
+#[path = "servers_tests.rs"]
 mod tests;

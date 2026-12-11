@@ -40,9 +40,7 @@ pub use local_lifecycle::{
 };
 pub use manager::*;
 pub use open_library::OpenLibrary;
-#[cfg(any(test, feature = "test-utils", debug_assertions))]
-pub use opening::bootstrap_on_fixture;
-pub use opening::{bootstrap, bootstrap_prepared, BootstrapError, OpenFailure};
+pub use opening::{bootstrap, BootstrapError, LibrarySource, OpenFailure, OpenProgressReport};
 pub use saved_restore_codes::saved_restore_codes;
 pub use schema::SCHEMA;
 

@@ -322,6 +322,8 @@ impl BridgeClosingStep {
 
     pub(crate) fn from_core(step: bae_app_base::ClosingStep) -> Self {
         match step {
+            #[cfg(desktop)]
+            bae_app_base::ClosingStep::StoppingServers => Self::StoppingServers,
             bae_app_base::ClosingStep::StoppingPlayback => Self::StoppingPlayback,
             #[cfg(desktop)]
             bae_app_base::ClosingStep::StoppingImports => Self::StoppingImports,

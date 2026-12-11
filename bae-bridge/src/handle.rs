@@ -20,13 +20,11 @@ use crate::types::{BridgeCoverSelection, BridgeDiscogsSaveOutcome, BridgeFile};
 #[derive(uniffi::Object)]
 pub struct AppHandle {
     services: AppServices,
-    /// The open library the handle started the interfaces over, which it
-    /// closes or removes.
+    /// The open library the interfaces read.
     library: bae_app_base::OpenLibrary,
-    /// Shared with the work that closes the library, which can outlive the
-    /// handle when the handle is released on its own runtime.
-    #[cfg(desktop)]
-    desktop: std::sync::Arc<bae_desktop::DesktopServices>,
+    /// The composition root's open library, which the handle closes or
+    /// removes.
+    root: root::RootLibrary,
     /// Where the handle's calls run, on the library's runtime.
     runtime: crate::operation_runtime::OperationRuntime,
     /// Where a bug in the handle's work with no caller to fail is reported.
@@ -119,6 +117,7 @@ mod live;
 mod memory;
 mod playback_persistence;
 mod queue_projection;
+pub(crate) mod root;
 mod service_status;
 #[cfg(desktop)]
 mod storage_inspector;
@@ -321,51 +320,21 @@ fn end(ending: Ending, closing: impl std::future::Future<Output = Closing>) -> O
 pub use editing_projection::{bridge_validation_reason_key, shape_release_edit};
 
 impl AppHandle {
-    /// Start the handle over a library `host` opened. `diagnostics` is where
-    /// a panic in the handle's operations and its deliveries to the host is
-    /// reported.
+    /// Start the handle over the library `root` has open for `host`.
+    /// `diagnostics` is where a panic in the handle's operations and its
+    /// deliveries to the host is reported.
     pub(crate) fn start(
-        library: bae_app_base::OpenLibrary,
+        root: root::RootLibrary,
         runtime: tokio::runtime::Runtime,
         diagnostics: bae_diagnostics::Diagnostics,
         host: std::sync::Arc<crate::BridgeHost>,
         record: crate::OpenRecord,
-    ) -> Result<Self, bae_app_base::BootstrapError> {
-        #[cfg(desktop)]
-        let desktop = {
-            let runtime_handle = runtime.handle().clone();
-            let starting = library.clone();
-            let started = runtime.block_on(bae_util::task_failure::joined(
-                "start the desktop services",
-                crate::operation_runtime::spawn(runtime.handle(), "start the desktop services", {
-                    let diagnostics = diagnostics.clone();
-                    move || async move {
-                        bae_desktop::DesktopServices::start(&starting, runtime_handle, diagnostics)
-                            .await
-                    }
-                }),
-            ));
-            match started {
-                Ok(desktop) => std::sync::Arc::new(desktop),
-                // The library is open on the runtime, so it closes before the
-                // runtime ends.
-                Err(failed) => {
-                    let failed = diagnostics.bug(failed);
-                    if let Err(closing) = runtime.block_on(library.close()) {
-                        diagnostics
-                            .report_failure("close the library a failed open left open", &closing);
-                    }
-                    return Err(bae_app_base::BootstrapError::Internal(format!(
-                        "desktop services failed to start: {failed}"
-                    )));
-                }
-            }
-        };
-        Ok(Self {
+    ) -> Self {
+        let library = root::open_library(&root).clone();
+        Self {
             services: AppServices::new(library.clone()),
             library,
-            #[cfg(desktop)]
-            desktop,
+            root,
             runtime: crate::operation_runtime::OperationRuntime::new(
                 runtime.handle().clone(),
                 diagnostics.clone(),
@@ -373,7 +342,7 @@ impl AppHandle {
             diagnostics,
             session: Session(std::sync::Mutex::new(SessionState::Open { runtime, record })),
             host,
-        })
+        }
     }
 
     /// Set S3 up as the library's storage, writing each step coven runs into
@@ -405,23 +374,18 @@ impl AppHandle {
         runtime.run(operation, move || build(self)).await
     }
 
-    /// Closing the library, as its runtime runs it: the desktop services, then
-    /// playback, identification, import, sync, the manager's tasks and the
-    /// store, each step written to `steps` as it starts. It holds the host,
-    /// whose runtime prepared the library's store, until the library has
+    /// Closing the library, as its runtime runs it: the composition root's
+    /// close, each of its steps written to `steps` as it starts. It holds the
+    /// host, whose runtime prepared the library's store, until the library has
     /// closed.
     fn closing(
         &self,
         steps: crate::screens::ClosingSteps,
     ) -> impl std::future::Future<Output = Closing> + Send + 'static {
-        let library = self.library.clone();
-        #[cfg(desktop)]
-        let desktop = self.desktop.clone();
+        let root = self.root.clone();
         let host = self.host.clone();
         async move {
-            #[cfg(desktop)]
-            steps.stop_servers(&desktop).await;
-            let closed = library.close_reporting(&|step| steps.core(step)).await;
+            let closed = root.close_reporting(&|step| steps.core(step)).await;
             drop(host);
             closed
         }
@@ -443,10 +407,9 @@ impl Drop for AppHandle {
 
 #[uniffi::export]
 impl AppHandle {
-    /// Close the library so nothing of this process holds its files: stop the
-    /// desktop services, playback, identification and import, save where
-    /// playback was, stop sync, close the store, then shut the app runtime
-    /// down, waiting for every task on it to end. After a removal deleted the
+    /// Close the library so nothing of this process holds its files: close it
+    /// through the composition root, which stops each of its servers and
+    /// services and closes the store, then shut the app runtime down, waiting for every task on it to end. After a removal deleted the
     /// store only the runtime is left to end. Releasing the handle does the
     /// same; closing it first is how a caller waits for it and hears a
     /// failure.

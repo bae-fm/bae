@@ -874,6 +874,25 @@ dependencies = [
 ]
 
 [[package]]
+name = "bae-app-desktop"
+version = "0.1.0"
+dependencies = [
+ "bae-app-base",
+ "bae-app-dir",
+ "bae-cast",
+ "bae-diagnostics",
+ "bae-mcp",
+ "bae-preferences",
+ "bae-store",
+ "bae-subsonic",
+ "bae-util",
+ "coven",
+ "thiserror 2.0.21",
+ "tokio",
+ "tracing",
+]
+
+[[package]]
 name = "bae-app-dir"
 version = "0.0.0-dev"
 dependencies = [
@@ -931,10 +950,10 @@ dependencies = [
  "async-trait",
  "bae-app",
  "bae-app-base",
+ "bae-app-desktop",
  "bae-app-dir",
  "bae-cast",
  "bae-catalogs",
- "bae-desktop",
  "bae-desktop-cfg",
  "bae-diagnostics",
  "bae-identify",
@@ -1045,22 +1064,6 @@ dependencies = [
  "tokio",
  "tracing",
  "url",
-]
-
-[[package]]
-name = "bae-desktop"
-version = "0.1.0"
-dependencies = [
- "bae-app-base",
- "bae-diagnostics",
- "bae-mcp",
- "bae-preferences",
- "bae-store",
- "bae-subsonic",
- "bae-util",
- "thiserror 2.0.21",
- "tokio",
- "tracing",
 ]
 
 [[package]]

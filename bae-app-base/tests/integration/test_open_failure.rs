@@ -74,21 +74,23 @@ impl Home {
 
     fn open(&self, id: coven::StoreId) -> Result<(), OpenFailure> {
         bootstrap(
+            bae_app_base::LibrarySource::Registered {
+                library_id: id.to_string(),
+                builder: self.library_builder(),
+                on_progress: Box::new(|_| ()),
+            },
             self.app_dir.clone(),
-            id.to_string(),
             200,
             true,
             bae_app_base::PlaybackOutput::Device(Box::new(
                 bae_playback::audio_output::FailingAudioDevice,
             )),
             bae_cast::renderer::RendererDiscovery::reported(Vec::new()),
+            &self.installation,
             bae_diagnostics::Diagnostics::noop(),
             std::sync::Arc::new(coven::SystemClock),
             coven::FileBudget::for_test(),
             std::sync::Arc::new(coven::SequentialIds::new()),
-            &self.installation,
-            self.library_builder(),
-            |_| (),
             |library, runtime| {
                 runtime.block_on(library.close()).unwrap();
                 Ok(())

@@ -1,8 +1,8 @@
-//! `bae_app_base::bootstrap_on_fixture` brings a library up on the state a debug UI
+//! `bae_app_base::bootstrap` over a fixture source brings a library up on the state a debug UI
 //! test names: the fixture is in the library before any service starts, so
 //! the services start on it.
 
-use bae_app_base::bootstrap_on_fixture;
+use bae_app_base::bootstrap;
 use bae_app_base::create_library;
 use bae_app_dir::AppDir;
 use bae_util::test_files::TestFolder;
@@ -55,23 +55,25 @@ fn open(
     installation: &coven::Coven,
 ) -> TestApp {
     let builder = bae_store::test_devices::test_builder(installation);
-    bootstrap_on_fixture(
-        fixture,
+    bootstrap(
+        bae_app_base::LibrarySource::Fixture {
+            path: fixture,
+            library_id: library_id.to_string(),
+            builder,
+            on_progress: Box::new(|_| ()),
+        },
         app_dir.clone(),
-        library_id.to_string(),
         200,
         true,
         bae_app_base::PlaybackOutput::Device(Box::new(
             bae_playback::audio_output::FailingAudioDevice,
         )),
         bae_cast::renderer::RendererDiscovery::reported(Vec::new()),
+        installation,
         bae_diagnostics::Diagnostics::noop(),
         std::sync::Arc::new(coven::SystemClock),
         coven::FileBudget::for_test(),
         std::sync::Arc::new(coven::SequentialIds::new()),
-        installation,
-        builder,
-        |_| (),
         TestApp::start,
     )
     .expect("the library opens on its fixture")
@@ -138,23 +140,25 @@ fn a_library_opens_watching_its_fixtures_folders() {
 fn a_fixture_that_cannot_be_read_fails_the_open() {
     let (dir, app_dir, library_id, _, installation) = library_with_fixture(serde_json::json!({}));
 
-    let failed = bootstrap_on_fixture(
-        dir.path().join("missing.json"),
+    let failed = bootstrap(
+        bae_app_base::LibrarySource::Fixture {
+            path: dir.path().join("missing.json"),
+            library_id,
+            builder: bae_store::test_devices::test_builder(&installation),
+            on_progress: Box::new(|_| ()),
+        },
         app_dir.clone(),
-        library_id,
         200,
         true,
         bae_app_base::PlaybackOutput::Device(Box::new(
             bae_playback::audio_output::FailingAudioDevice,
         )),
         bae_cast::renderer::RendererDiscovery::reported(Vec::new()),
+        &installation,
         bae_diagnostics::Diagnostics::noop(),
         std::sync::Arc::new(coven::SystemClock),
         coven::FileBudget::for_test(),
         std::sync::Arc::new(coven::SequentialIds::new()),
-        &installation,
-        bae_store::test_devices::test_builder(&installation),
-        |_| (),
         TestApp::start,
     );
 
