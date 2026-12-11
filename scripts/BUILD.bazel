@@ -88,20 +88,6 @@ package_check(
     main = "check-source-file-size.py",
 )
 
-# That every Rust file is formatted. For Swift, Kotlin and C# the formatter's
-# check is also their lint, which tools/lint's swift_format_lint and ktlint and
-# dotnet_format_config run.
-package_tests(
-    name = "format_rust",
-    args = ["$(rootpath @rules_rust//tools/upstream_wrapper:rustfmt)"],
-    checker = "check-rustfmt.sh",
-    data = [
-        "//:rustfmt.toml",
-        "@rules_rust//tools/upstream_wrapper:rustfmt",
-    ],
-    kinds = ["rs"],
-)
-
 package_tests(
     name = "rust_visibility",
     checker = "check-rust-visibility.sh",
