@@ -17,7 +17,7 @@ import uniffi.bae_bridge.BridgeLibrary
  * changes nothing.
  */
 @Composable
-internal fun DiscardInstallationDialog(
+fun DiscardInstallationDialog(
     onConfirm: () -> Unit,
     onDismiss: () -> Unit,
 ) {

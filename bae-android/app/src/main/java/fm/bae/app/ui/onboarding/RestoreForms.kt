@@ -44,7 +44,7 @@ import uniffi.bae_bridge.BridgeS3Credentials
  * device adds this device to the person's own library; a code saved on this
  * phone, and a restore over this device's copy, restore the library.
  */
-internal class RestoreText(
+class RestoreText(
     @StringRes val title: Int,
     @StringRes val action: Int,
     /** The heading while it runs; null when the step line above the bar says it. */
@@ -80,7 +80,7 @@ internal class RestoreText(
  * An S3 code without one asks in [S3KeyDialog].
  */
 @Composable
-internal fun RestoreForm(
+fun RestoreForm(
     step: OnboardingStep.OwnCode,
     error: DisplayError?,
     onRestore: (BridgeS3Credentials?) -> Unit,
@@ -106,7 +106,7 @@ internal fun RestoreForm(
 }
 
 /** The access key the person has typed so far into the S3 key dialog. */
-internal class S3KeyInput(
+class S3KeyInput(
     accessKeyId: String = "",
     secretAccessKey: String = "",
 ) {
@@ -120,7 +120,7 @@ internal class S3KeyInput(
  * restore returns here, so the dialog shows the error.
  */
 @Composable
-internal fun S3KeyDialog(
+fun S3KeyDialog(
     text: RestoreText,
     keys: S3KeyInput,
     error: DisplayError?,
@@ -136,7 +136,7 @@ internal fun S3KeyDialog(
 
 /** The parts of [S3KeyDialog]: the two key fields over [error], with Cancel and the code's action. */
 @Composable
-internal fun s3KeyDialogParts(
+fun s3KeyDialogParts(
     text: RestoreText,
     keys: S3KeyInput,
     error: DisplayError?,
@@ -174,7 +174,7 @@ internal fun s3KeyDialogParts(
  * key is saved beside the code. A failed restore returns here, to try again.
  */
 @Composable
-internal fun SavedRestoreForm(
+fun SavedRestoreForm(
     step: OnboardingStep.RestoreSaved,
     error: DisplayError?,
     onRestore: (BridgeS3Credentials?) -> Unit,

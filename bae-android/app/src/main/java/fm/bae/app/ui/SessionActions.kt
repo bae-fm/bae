@@ -5,7 +5,7 @@ import uniffi.bae_bridge.BridgeDeviceReset
 import uniffi.bae_bridge.BridgeLibrary
 
 /** What screens inside an open library ask of the app around it. */
-internal class SessionActions(
+class SessionActions(
     /** The provider sign-in this edition ships, null when it ships none. */
     val oauthProviders: OAuthProviders?,
     val switchLibrary: (BridgeLibrary) -> Unit,

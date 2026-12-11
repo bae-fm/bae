@@ -94,7 +94,7 @@ internal fun PlaylistListContent(
 
 /** The playlists, each opening its page, then [newPlaylistButton] where the person can make one. */
 @Composable
-internal fun PlaylistRows(
+fun PlaylistRows(
     playlists: List<BridgePlaylistSummary>,
     listState: LazyListState,
     onSelectPlaylist: (String) -> Unit,

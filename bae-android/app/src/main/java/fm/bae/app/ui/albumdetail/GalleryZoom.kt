@@ -83,7 +83,7 @@ private const val TWICE = 2f
 private const val TILE_BYTE_BUDGET = 64 * 1024 * 1024
 
 /** One tile of a picture: column [x] and row [y] of level [level], 0 being the picture's own size. */
-internal data class TileKey(
+data class TileKey(
     val level: Int,
     val x: Int,
     val y: Int,
@@ -91,7 +91,7 @@ internal data class TileKey(
 
 /** Where a picture's tiles fall on the picture fitted [size] pixels large, before any zoom, over the copy fitted
  *  to it, [copyPixels] wide. */
-internal class TileGrid(
+class TileGrid(
     val tiles: BridgePictureTiles,
     val size: Size,
     val copyPixels: Int,
@@ -154,7 +154,7 @@ internal class TileGrid(
  * are made.
  */
 @Stable
-internal class GalleryTiles(
+class GalleryTiles(
     private val source: BridgeCoverImageSource,
     private val store: PictureTileStore,
     private val scope: CoroutineScope,
@@ -282,7 +282,7 @@ internal class GalleryTiles(
 }
 
 /** Where the zoomed picture sits on the page: it is drawn [scale] times its fitted size, moved by [offset]. */
-internal data class GalleryZoom(
+data class GalleryZoom(
     val scale: Float,
     val offset: Offset,
 ) {
@@ -475,7 +475,7 @@ private fun ZoomedPicture(
  * Why a gallery picture did not load or zoom, for the notice that says so: what core says when it could not do it
  * ([error], when core said anything to show), and whether trying again can get past it.
  */
-internal class GalleryFailure(
+class GalleryFailure(
     val error: DisplayError?,
     val offersRetry: Boolean,
 ) {
@@ -493,7 +493,7 @@ internal class GalleryFailure(
  * whether trying again can help; a picture file this device cannot decode, which retrying does not mend; and
  * otherwise a bug, which is reported and not retried.
  */
-internal fun galleryFailure(
+fun galleryFailure(
     errors: ErrorDisplays,
     bugs: BugReports,
     operation: String,
@@ -548,7 +548,7 @@ private fun ReadTilesOnScreen(
 
 /** The zoom after [event]: a pinch zooms about the fingers, and a drag pans while zoomed. Null when the event moves
  *  nothing, which a drag at the fitted size does not either. */
-internal fun GalleryZoom.after(
+fun GalleryZoom.after(
     event: PointerEvent,
     page: Size,
     fit: Rect,

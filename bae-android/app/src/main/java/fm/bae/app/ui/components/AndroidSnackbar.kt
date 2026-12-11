@@ -36,7 +36,7 @@ class SnackbarLift {
     /** The tallest bar showing, in pixels; 0 when none is. */
     val height: Int get() = heights.values.maxOrNull() ?: 0
 
-    internal fun report(
+    fun report(
         key: Any,
         pixels: Int,
     ) {

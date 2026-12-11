@@ -74,7 +74,7 @@ private val HEART_MARK_DROP = STARS_MARK_DROP + 2.dp
  * elsewhere, with its words where Play would stand.
  */
 @Composable
-internal fun AndroidAlbumHeader(
+fun AndroidAlbumHeader(
     detail: AlbumPage,
     cover: BridgeImageRef?,
     galleryItemCount: UInt,

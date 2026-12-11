@@ -418,6 +418,10 @@ bazel_dep(name = "rules_android", version = "0.8.2")
 bazel_dep(name = "rules_kotlin", version = "2.4.21")
 bazel_dep(name = "rules_jvm_external", version = "7.2")
 
+# Gazelle with Aspect's Kotlin extension, which writes the Android app's
+# Kotlin targets from each file's imports (bae-android/BUILD.bazel).
+bazel_dep(name = "aspect_gazelle_prebuilt", version = "0.0.30")
+
 # The Android SDK packages of bae-android/gradle.properties (bae.compileSdk,
 # bae.buildToolsVersion), from Google's SDK repository, laid out as an SDK
 # folder with rules_android's SDK targets (bazel/android/sdk.bzl).
@@ -453,9 +457,9 @@ maven = use_extension("@rules_jvm_external//:extensions.bzl", "maven")
 # version, and takes the Android or JVM variant of each multiplatform library.
 # The entries marked below name those versions and variants, as Gradle resolves
 # the full debug build. Pin a change with
-# `REPIN=1 builds bazel run @bae_android_maven//:pin`.
+# `REPIN=1 builds bazel run @maven//:pin`.
 maven.install(
-    name = "bae_android_maven",
+    name = "maven",
     aar_import_bzl_label = "@rules_android//rules:rules.bzl",
     artifacts = [
         "androidx.activity:activity-compose:1.9.3",
@@ -534,6 +538,10 @@ maven.install(
         "androidx.compose.runtime:runtime-annotation-jvm",
         "androidx.window:window-core-jvm",
     ],
+    # The repository is named maven because Gazelle's Kotlin extension
+    # resolves imports only against a repository of that name, and protobuf
+    # adds its Java artifacts to the repository of that name.
+    known_contributing_modules = ["protobuf"],
     lock_file = "//bazel/android:maven_install.json",
     repositories = [
         "https://dl.google.com/android/maven2",
@@ -565,9 +573,9 @@ maven.install(
 # libraries as their Android or JVM variants.
 [
     maven.override(
-        name = "bae_android_maven",
+        name = "maven",
         coordinates = coordinates,
-        target = "@bae_android_maven//:" + target,
+        target = "@maven//:" + target,
     )
     for coordinates, target in [
         ("com.dropbox.differ:differ", "com_dropbox_differ_differ_jvm"),
@@ -581,7 +589,7 @@ maven.install(
     ]
 ]
 
-use_repo(maven, "bae_android_build_maven", "bae_android_maven")
+use_repo(maven, "bae_android_build_maven", "maven")
 
 # The JVM half of the bridge's TLS verifier: the AAR in the git checkout of
 # the rustls-platform-verifier-android crate that the bridge's Cargo.lock

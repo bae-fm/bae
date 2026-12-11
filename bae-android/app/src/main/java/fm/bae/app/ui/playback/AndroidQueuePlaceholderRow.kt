@@ -25,7 +25,7 @@ import fm.bae.app.ui.work.countsLayout
 
 /** A skeleton for a row whose item hasn't loaded yet. */
 @Composable
-internal fun AndroidQueuePlaceholderRow() {
+fun AndroidQueuePlaceholderRow() {
     val missingArt = BaeTheme.surfaces.missingArt
     Row(
         modifier =
@@ -57,7 +57,7 @@ internal fun AndroidQueuePlaceholderRow() {
 
 /** A grey bar of [width] and [height] where a line of text will be. */
 @Composable
-internal fun AndroidPlaceholderLine(
+fun AndroidPlaceholderLine(
     width: Dp,
     height: Dp,
 ) {

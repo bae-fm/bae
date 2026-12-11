@@ -63,7 +63,7 @@ class BaeCorePlayer(
     private val scope: CoroutineScope,
     private val queueUpcomingSource: QueueUpcomingSource = QueueUpcomingSource(appHandle),
 ) : SimpleBasePlayer(applicationLooper) {
-    internal val systemHooks =
+    val systemHooks =
         PlaybackSystemHooks(
             system = system,
             appHandle = appHandle,
@@ -74,7 +74,7 @@ class BaeCorePlayer(
 
     /** One track of the Media3 playlist, from a queue entry or, for the current
      *  track, from the playback value. */
-    internal data class Meta(
+    data class Meta(
         /** Null for the current track's metadata, which is not a queue entry. */
         val entryId: String?,
         val trackId: String,
@@ -98,7 +98,7 @@ class BaeCorePlayer(
         val kind: BridgePlaybackSourceKind,
     )
 
-    internal companion object {
+    companion object {
         /**
          * The MediaSession playlist: the current track, then [entries], which
          * exclude it. A queued entry of the current track is an entry of its
@@ -171,7 +171,7 @@ class BaeCorePlayer(
 
         /** The metadata Media3 shows for [meta]. For a track the library no longer holds, it shows the title core's
          *  catalog gives a removed track, with no artist or album. */
-        internal fun mediaMetadata(
+        fun mediaMetadata(
             meta: Meta,
             durationMs: Long?,
             artworkUri: Uri?,
@@ -218,7 +218,7 @@ class BaeCorePlayer(
         val state: State,
     )
 
-    internal enum class Transport { IDLE, BUFFERING, READY }
+    enum class Transport { IDLE, BUFFERING, READY }
 
     private var transport: Transport = Transport.IDLE
     private var playWhenReady: Boolean = false
@@ -232,7 +232,7 @@ class BaeCorePlayer(
     private var contextLane: ContextLane? = null
 
     /** The context's tail as the queue screen reads it, open while a screen shows it. */
-    internal val upcoming = UpcomingTail(queueUpcomingSource, scope) { publish() }
+    val upcoming = UpcomingTail(queueUpcomingSource, scope) { publish() }
 
     /** Whether the queue screen is showing the context's tail. */
     private var upcomingShown = false
@@ -253,7 +253,7 @@ class BaeCorePlayer(
      * subscription, so one can come before the value that makes its track current; it is folded in once that track
      * is.
      */
-    internal val line: StateFlow<TimelineLine?> = latestLine.asStateFlow()
+    val line: StateFlow<TimelineLine?> = latestLine.asStateFlow()
     private var hasNext: Boolean = false
     private var shuffled: Boolean = false
 

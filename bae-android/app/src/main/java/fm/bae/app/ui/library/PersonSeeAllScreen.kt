@@ -24,7 +24,7 @@ import kotlinx.coroutines.flow.distinctUntilChanged
  * the person's, read in windows as they scroll on screen.
  */
 @Composable
-internal fun PersonSeeAllScreen(
+fun PersonSeeAllScreen(
     session: OpenLibrary,
     seeAll: PersonSeeAll,
     onBack: () -> Unit,

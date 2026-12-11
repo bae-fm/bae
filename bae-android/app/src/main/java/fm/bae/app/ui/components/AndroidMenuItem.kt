@@ -23,7 +23,7 @@ import fm.bae.app.ui.work.countsLayout
  * stars), with the label as what a screen reader reads.
  */
 @Composable
-internal fun AndroidMenuItem(
+fun AndroidMenuItem(
     label: String,
     selected: Boolean,
     onClick: () -> Unit,

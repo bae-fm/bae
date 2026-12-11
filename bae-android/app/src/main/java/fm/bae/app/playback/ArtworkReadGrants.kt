@@ -30,7 +30,7 @@ private const val COVER_GRANT_FLAGS =
  * Media3 calls the session callback on the session's application thread, so
  * every call here runs on that one thread.
  */
-internal class ArtworkReadGrants(
+class ArtworkReadGrants(
     private val context: Context,
 ) {
     private val covers = coversUri(context)

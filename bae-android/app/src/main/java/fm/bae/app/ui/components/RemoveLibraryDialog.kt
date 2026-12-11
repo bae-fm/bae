@@ -14,7 +14,7 @@ import fm.bae.app.ui.work.countsLayout
 import uniffi.bae_bridge.BridgeLibrary
 
 /** What ending a library loses, for the person to confirm. */
-internal sealed interface RemovalLoss {
+sealed interface RemovalLoss {
     /** Whether this device holds changes it hasn't sent, as core found it. */
     data class Counted(
         val holdsUnsent: Boolean,
@@ -29,7 +29,7 @@ internal sealed interface RemovalLoss {
  * when this device holds changes it hasn't sent. Cancel changes nothing.
  */
 @Composable
-internal fun RemoveLibraryDialog(
+fun RemoveLibraryDialog(
     library: BridgeLibrary,
     loss: RemovalLoss,
     onConfirm: () -> Unit,
@@ -47,7 +47,7 @@ internal fun RemoveLibraryDialog(
  * its [loss] is unsent changes, then what ending it does, with Cancel and the ending's button.
  */
 @Composable
-internal fun removeLibraryParts(
+fun removeLibraryParts(
     library: BridgeLibrary,
     loss: RemovalLoss,
     onConfirm: () -> Unit,

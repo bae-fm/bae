@@ -32,7 +32,7 @@ private val logger = BaeLogger("bae.QueueFailures")
  * The queue sheet's failures as the person sees them: the last queue command that failed, shown at
  * the top of the sheet, since the library's banner sits under it.
  */
-internal class QueueFailures(
+class QueueFailures(
     private val context: Context,
     private val bugs: BugReports,
 ) {

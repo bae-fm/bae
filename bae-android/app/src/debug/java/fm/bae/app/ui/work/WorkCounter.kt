@@ -74,7 +74,7 @@ class WorkCounter private constructor(
     fun layoutFrames(): Int = frames.size
 
     @Synchronized
-    internal fun composed(name: String) {
+    fun composed(name: String) {
         compositions.merge(name, 1, Int::plus)
     }
 
@@ -89,7 +89,7 @@ class WorkCounter private constructor(
     }
 
     @Synchronized
-    internal fun placed(
+    fun placed(
         name: String,
         node: Any,
     ) {
@@ -140,7 +140,7 @@ class WorkCounter private constructor(
     companion object {
         /** The counter that counts now, if a test started one. */
         @Volatile
-        internal var running: WorkCounter? = null
+        var running: WorkCounter? = null
             private set
 
         /**
@@ -168,7 +168,7 @@ class WorkCounter private constructor(
          * as `AlbumRow` for `fm.bae.app.ui.library.AlbumRow (AlbumRow.kt:40)`. A function outside `fm.bae.`, and a
          * composable lambda, has none.
          */
-        internal fun functionName(info: String): String? {
+        fun functionName(info: String): String? {
             val qualified = info.substringBefore(" (")
             if (!qualified.startsWith("fm.bae.")) return null
             val name = qualified.substringAfterLast('.')

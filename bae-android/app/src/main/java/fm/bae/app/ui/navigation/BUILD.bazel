@@ -1,0 +1,14 @@
+load("//bazel/android:kotlin.bzl", "kt_jvm_library")
+
+kt_jvm_library(
+    name = "navigation",
+    srcs = [
+        "LibraryDestination.kt",
+        "MembersDestination.kt",
+    ],
+    deps = [
+        "//bae-android/app/src/main/java/fm/bae/app/data",
+        "//bae-android/bridge",
+        "@maven//:androidx_compose_runtime_runtime_android",
+    ],
+)

@@ -14,7 +14,7 @@ import java.util.TimeZone
 fun Context.queueWaitText(wait: BridgeQueueWait): String = coreString(bridgeQueueWaitKey(wait))
 
 /** A retry's clock time ("6:40 PM", "18:40") in [locale]'s short time format, in [zone]. */
-internal fun retryTimeText(
+fun retryTimeText(
     atMs: Long,
     locale: Locale,
     zone: TimeZone = TimeZone.getDefault(),

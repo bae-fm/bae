@@ -1,0 +1,23 @@
+load("//bazel/android:kotlin.bzl", "kt_jvm_library")
+
+kt_jvm_library(
+    name = "appearance",
+    srcs = [
+        "AndroidAnimationScale.kt",
+        "AppearanceColorScheme.kt",
+        "AppearanceStore.kt",
+        "StatusRingIcons.kt",
+        "SymbolIcons.kt",
+        "TabularDigits.kt",
+        "//bae-android/app:theme_palette",  # keep
+    ],
+    deps = [
+        "@android_sdk//:android_jar",
+        "@maven//:androidx_annotation_annotation_jvm",
+        "@maven//:androidx_compose_material3_material3_android",
+        "@maven//:androidx_compose_runtime_runtime_android",
+        "@maven//:androidx_compose_ui_ui_android",
+        "@maven//:androidx_compose_ui_ui_unit_android",
+        "@maven//:org_jetbrains_kotlinx_kotlinx_coroutines_core_jvm",
+    ],
+)

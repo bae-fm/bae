@@ -10,7 +10,7 @@ package fm.bae.app.playback
  * are milliseconds, and an unknown duration is null. [BaeCorePlayer] holds one
  * instance, feeds it the lines, and reads its outputs for the Media3 state.
  */
-internal class PlaybackPositionModel {
+class PlaybackPositionModel {
     /** The line of the track playing; null until core sends one. */
     private var line: TimelineLine? = null
 
@@ -114,7 +114,7 @@ internal class PlaybackPositionModel {
 }
 
 /** The outcome of folding a line into [PlaybackPositionModel]. */
-internal enum class PositionUpdate {
+enum class PositionUpdate {
     /** The position advanced; the player should republish its projection. */
     Applied,
 

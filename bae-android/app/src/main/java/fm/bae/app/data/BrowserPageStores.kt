@@ -20,7 +20,7 @@ import uniffi.bae_bridge.BridgePhoneReleaseFilter
 import uniffi.bae_bridge.BridgePhoneReleaseRow
 import uniffi.bae_bridge.BridgeSortCriterion
 
-internal class PageError(
+class PageError(
     val error: DisplayError,
     val onRetry: () -> Unit,
 ) {
@@ -46,7 +46,7 @@ internal class PageError(
 }
 
 /** What a library list's body draws, from its reads' latest answers. */
-internal sealed interface ListPageState {
+sealed interface ListPageState {
     /** The list's count has not answered yet. */
     data object Waiting : ListPageState
 
@@ -62,16 +62,16 @@ internal sealed interface ListPageState {
 }
 
 /** A library list whose body draws its [state]. */
-internal interface BrowserPageState {
+interface BrowserPageState {
     val state: ListPageState
 }
 
-internal data class AlbumBrowseParameters(
+data class AlbumBrowseParameters(
     val criterion: BridgeSortCriterion,
     val groupByArtist: Boolean,
 )
 
-internal class AlbumPageStore(
+class AlbumPageStore(
     private val library: Library,
     appContext: Context,
     errors: ErrorDisplays,
@@ -92,7 +92,7 @@ internal class AlbumPageStore(
         library.albumList(listOf(parameter.criterion), parameter.groupByArtist)
 }
 
-internal class ArtistPageStore(
+class ArtistPageStore(
     private val library: Library,
     appContext: Context,
     errors: ErrorDisplays,
@@ -105,7 +105,7 @@ internal class ArtistPageStore(
     override fun open(parameter: BridgeArtistSortCriterion) = library.artistList(parameter)
 }
 
-internal class ComposerPageStore(
+class ComposerPageStore(
     private val library: Library,
     appContext: Context,
     errors: ErrorDisplays,
@@ -119,7 +119,7 @@ internal class ComposerPageStore(
 }
 
 /** The download queue as the Downloads screen draws it: its entries in the order queued. */
-internal class DownloadPageStore(
+class DownloadPageStore(
     private val library: Library,
     appContext: Context,
     errors: ErrorDisplays,
@@ -134,7 +134,7 @@ internal class DownloadPageStore(
 }
 
 /** The phones' Releases page: the library's releases under one filter, by album title. */
-internal class PhoneReleasePageStore(
+class PhoneReleasePageStore(
     private val library: Library,
     appContext: Context,
     errors: ErrorDisplays,
@@ -149,12 +149,12 @@ internal class PhoneReleasePageStore(
 }
 
 /** Whose plays History lists: everyone's with a null [person], else those of the person with that member id. */
-internal data class HistoryOf(
+data class HistoryOf(
     val person: String?,
 )
 
 /** History's plays, newest first, under the days they were played. */
-internal class HistoryPageStore(
+class HistoryPageStore(
     private val library: Library,
     appContext: Context,
     errors: ErrorDisplays,
@@ -168,13 +168,13 @@ internal class HistoryPageStore(
 }
 
 /** What a merge's finder searches: the people [text] finds, everyone but [personId]. */
-internal data class PersonMergeSearch(
+data class PersonMergeSearch(
     val personId: String,
     val text: String,
 )
 
 /** The people a merge's finder finds; this store opens a new read for each text. */
-internal class PersonMergePageStore(
+class PersonMergePageStore(
     private val library: Library,
     appContext: Context,
     errors: ErrorDisplays,
@@ -188,13 +188,13 @@ internal class PersonMergePageStore(
 }
 
 /** Which section of whose page a [PersonSectionPageStore] lists. */
-internal data class PersonSectionRequest(
+data class PersonSectionRequest(
     val personId: String,
     val section: BridgePersonSectionKind,
 )
 
 /** The rows of one section of a person's page; each section of a page has a store of its own. */
-internal class PersonSectionPageStore(
+class PersonSectionPageStore(
     private val library: Library,
     appContext: Context,
     errors: ErrorDisplays,
@@ -209,7 +209,7 @@ internal class PersonSectionPageStore(
         library.personSectionList(parameter.personId, parameter.section)
 }
 
-internal class BrowserPageStores(
+class BrowserPageStores(
     private val library: Library,
     private val appContext: Context,
     private val errors: ErrorDisplays,

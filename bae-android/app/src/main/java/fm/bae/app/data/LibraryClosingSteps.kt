@@ -17,7 +17,7 @@ import uniffi.bae_bridge.BridgeLibraryClosing
  * steps are pulled on [host]'s runtime, which runs on after the library's own
  * has ended, in [scope]; a failed pull is a bug, reported to [bugs].
  */
-internal class LibraryClosingSteps(
+class LibraryClosingSteps(
     host: BridgeHost,
     scope: CoroutineScope,
     bugs: BugReports,

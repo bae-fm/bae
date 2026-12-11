@@ -39,7 +39,7 @@ private val DEFAULT_ARTIST_SORT =
  * and each view's scroll. Owned above the stack in [fm.bae.app.activity.LibraryScreen] so they
  * survive while a pushed destination hides the browser.
  */
-internal class LibraryBrowserState {
+class LibraryBrowserState {
     var searchOpen by mutableStateOf(false)
     var searchQuery by mutableStateOf("")
     var mode by mutableStateOf(LibraryBrowserMode.ALBUMS)
@@ -63,7 +63,7 @@ internal class LibraryBrowserState {
 
 /** The library's screen reading [session]: the browser [state] over what the session holds. */
 @Composable
-internal fun AndroidLibraryScreenContainer(
+fun AndroidLibraryScreenContainer(
     session: OpenLibrary,
     state: LibraryBrowserState,
     launchProblems: List<AppProblem>,
@@ -134,7 +134,7 @@ internal fun AndroidLibraryScreenContainer(
  * Activity button, and [person] its place for the person's picture and menu.
  */
 @Composable
-internal fun AndroidLibraryScreen(
+fun AndroidLibraryScreen(
     state: LibraryBrowserState,
     onShuffleLibrary: () -> Unit,
     onLibraries: () -> Unit,

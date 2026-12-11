@@ -11,7 +11,7 @@ import fm.bae.app.ui.work.countsLayout
 
 /** Under a card, saying what its rows do or need: one sentence. */
 @Composable
-internal fun AndroidNote(
+fun AndroidNote(
     text: String,
     modifier: Modifier = Modifier,
 ) {

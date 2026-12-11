@@ -135,7 +135,7 @@ private fun <T> OpenLibrary.update(
  * choice, not the library's.
  */
 @Composable
-internal fun AndroidSettingsPlayback(
+fun AndroidSettingsPlayback(
     pauseBetweenSides: Boolean,
     countdown: BridgeSidePauseCountdown,
     loudness: BridgeLoudness,
@@ -199,7 +199,7 @@ internal fun AndroidSettingsPlayback(
 
 /** The Loudness section: Off, Per track and Per album as radios in one card, and a note on what the last two do. */
 @Composable
-internal fun LoudnessChoices(
+fun LoudnessChoices(
     selected: BridgeLoudness,
     onSelect: (BridgeLoudness) -> Unit,
 ) {
@@ -230,7 +230,7 @@ private val BridgeLoudness.label: Int
  * pausing is off there is no pause to count down, so the row shows dimmed and does nothing.
  */
 @Composable
-internal fun SidePauseCountdownPicker(
+fun SidePauseCountdownPicker(
     pauseBetweenSides: Boolean,
     selected: BridgeSidePauseCountdown,
     onSelect: (BridgeSidePauseCountdown) -> Unit,
@@ -261,7 +261,7 @@ internal fun SidePauseCountdownPicker(
 }
 
 /** How long a countdown choice lasts, in seconds, or null for Never. */
-internal val BridgeSidePauseCountdown.seconds: Int?
+val BridgeSidePauseCountdown.seconds: Int?
     get() =
         when (this) {
             BridgeSidePauseCountdown.OFF -> null
@@ -273,7 +273,7 @@ internal val BridgeSidePauseCountdown.seconds: Int?
         }
 
 /** A countdown choice in words for the current locale, with the platform's plural for the length. */
-internal fun Context.sidePauseCountdownLabel(countdown: BridgeSidePauseCountdown): String {
+fun Context.sidePauseCountdownLabel(countdown: BridgeSidePauseCountdown): String {
     val seconds = countdown.seconds ?: return getString(R.string.settings_resume_never)
     val length =
         MeasureFormat

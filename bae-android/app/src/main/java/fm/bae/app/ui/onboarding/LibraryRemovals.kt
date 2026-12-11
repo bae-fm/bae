@@ -31,7 +31,7 @@ import uniffi.bae_bridge.BridgeOpenProgress
 private val logger = BaeLogger("bae.LibraryRemovals")
 
 /** What [LibraryRemovals] calls on to read how a library stands and remove it. */
-internal class LibraryRemovalsCore(
+class LibraryRemovalsCore(
     /**
      * How the library stands with its storage. The library the host has open
      * answers from its live sync status; any other is read as it last stood,
@@ -106,7 +106,7 @@ internal class LibraryRemovalsCore(
  * [onRemoved] runs once a library is removed; a removal that left the store
  * but not this device's files for it goes to [onFilesRemain].
  */
-internal class LibraryRemovals(
+class LibraryRemovals(
     private val scope: CoroutineScope,
     private val core: LibraryRemovalsCore,
     private val errorDisplay: (BridgeException) -> DisplayError?,

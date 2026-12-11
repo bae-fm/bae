@@ -2,29 +2,18 @@
 # module, so every pull loop is here and nowhere in the app.
 
 load("@bae_android_test_classes//:classes.bzl", "ANDROID_TEST_CLASSES")
-load("@rules_kotlin//kotlin:android.bzl", "kt_android_library")
 load("//bazel:check_srcs.bzl", "check_srcs")
 load("//bazel/android:unit_test.bzl", "android_unit_tests")
-
-kt_android_library(
-    name = "screensubscription",
-    srcs = glob(["src/main/java/**/*.kt"]),
-    custom_package = "fm.bae.screensubscription",
-    visibility = ["//bae-android:__subpackages__"],
-    # A pull's failure is a BridgeException, and a cancelled pull ends it.
-    exports = ["//bae-android/bridge"],
-    deps = ["//bae-android/bridge"],
-)
 
 android_unit_tests(
     name = "unit_tests",
     srcs = glob(["src/test/java/**/*.kt"]),
     custom_package = "fm.bae.screensubscription",
     test_classes = ANDROID_TEST_CLASSES["screensubscription"],
-    module = ":screensubscription",
+    module = "//bae-android/screensubscription/src/main/java/fm/bae/screensubscription",
     deps = [
-        "@bae_android_maven//:junit_junit",
-        "@bae_android_maven//:org_jetbrains_kotlinx_kotlinx_coroutines_test",
+        "@maven//:junit_junit",
+        "@maven//:org_jetbrains_kotlinx_kotlinx_coroutines_test",
     ],
 )
 

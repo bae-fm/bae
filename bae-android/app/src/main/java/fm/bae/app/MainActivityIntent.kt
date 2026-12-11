@@ -8,7 +8,7 @@ import android.content.Intent
  * names for the launcher, brought to the front with its state kept. The
  * playback notification, the widget and a sign-in's return open it.
  */
-internal fun mainActivityIntent(context: Context): Intent =
+fun mainActivityIntent(context: Context): Intent =
     checkNotNull(context.packageManager.getLaunchIntentForPackage(context.packageName)) {
         "the manifest names no launcher activity"
     }.setFlags(Intent.FLAG_ACTIVITY_CLEAR_TOP or Intent.FLAG_ACTIVITY_SINGLE_TOP)

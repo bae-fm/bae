@@ -49,7 +49,7 @@ import uniffi.bae_bridge.LibrarySearchSubscription
  * One value a detail read delivered: the id it was read for, and that item's detail, or none once
  * no such item exists.
  */
-internal data class DetailDelivery<Id, Value>(
+data class DetailDelivery<Id, Value>(
     val id: Id?,
     val value: Value?,
 )
@@ -65,14 +65,14 @@ private fun <Id : Any, Value : Any> requested(
     )
 
 /** The read of one album page part that answers each request with the request it answers. */
-internal typealias AlbumPageRead<Value> =
+typealias AlbumPageRead<Value> =
     DetailRead<BridgeAlbumDetailRequest, Shown<BridgeAlbumDetailRequest, Value>>
 
 /**
  * A detail view's live read: the id it shows changes in place, and each value it is pulled for
  * names the id it answers.
  */
-internal interface DetailRead<Id, Value> : PulledSubscription<DetailDelivery<Id, Value>> {
+interface DetailRead<Id, Value> : PulledSubscription<DetailDelivery<Id, Value>> {
     fun setId(id: Id)
 
     /** Free the read without waiting, from a scope that is already ending. */
@@ -101,7 +101,7 @@ class Library(
     private val handle: AppHandleInterface,
 ) {
     /** The album grid under one sort and grouping: its view and count, each a live read of its own. */
-    internal fun albumList(
+    fun albumList(
         sortCriteria: List<BridgeSortCriterion>,
         groupByArtist: Boolean = false,
     ): ListReads<BridgeAlbumAppearance> =
@@ -119,7 +119,7 @@ class Library(
         )
 
     /** The reads of [list], taking its rows out of the variant of [BridgeListRows] they come in. */
-    internal fun <Row> listReads(
+    fun <Row> listReads(
         list: BridgeList,
         sections: (() -> PulledSubscription<List<BridgeLibraryBrowseSection>>)? = null,
         rows: (BridgeListRows) -> List<Row>,
@@ -149,7 +149,7 @@ class Library(
      * its shown release and its track list, which take the album, the release the person chose on the
      * page and the track it opens at.
      */
-    internal fun albumHead(): DetailRead<String, BridgeAlbumHead> =
+    fun albumHead(): DetailRead<String, BridgeAlbumHead> =
         handle.subscribeAlbumHead().let { read ->
             BridgeDetailRead(
                 set = read::setId,
@@ -167,7 +167,7 @@ class Library(
             )
         }
 
-    internal fun albumTrackList(): AlbumPageRead<BridgeAlbumTrackList> =
+    fun albumTrackList(): AlbumPageRead<BridgeAlbumTrackList> =
         handle.subscribeAlbumTrackList().let { read ->
             BridgeDetailRead(
                 set = read::setId,
@@ -177,7 +177,7 @@ class Library(
         }
 
     /** The shown release's detail, read for the same request as the choices. */
-    internal fun albumRelease(): AlbumPageRead<BridgeRelease> =
+    fun albumRelease(): AlbumPageRead<BridgeRelease> =
         handle.subscribeAlbumRelease().let { read ->
             BridgeDetailRead(
                 set = read::setId,
@@ -187,7 +187,7 @@ class Library(
         }
 
     /** The shown release's storage, read for the release the page shows. */
-    internal fun releaseStorage(): DetailRead<String, Shown<String, BridgeReleaseStorageBand>> =
+    fun releaseStorage(): DetailRead<String, Shown<String, BridgeReleaseStorageBand>> =
         handle.subscribeReleaseStorageBand().let { read ->
             BridgeDetailRead(
                 set = read::setId,
@@ -197,7 +197,7 @@ class Library(
         }
 
     /** An album's Details, read for the release the page shows. */
-    internal fun releaseDetails(): DetailRead<String, BridgeReleaseDetails> =
+    fun releaseDetails(): DetailRead<String, BridgeReleaseDetails> =
         handle.subscribeReleaseDetails().let { read ->
             BridgeDetailRead(
                 set = read::setId,
@@ -207,7 +207,7 @@ class Library(
         }
 
     /** A track's Credits, read for the track the sheet shows. */
-    internal fun trackCredits(): DetailRead<String, BridgeTrackCredits> =
+    fun trackCredits(): DetailRead<String, BridgeTrackCredits> =
         handle.subscribeTrackCredits().let { read ->
             BridgeDetailRead(
                 set = read::setId,
@@ -227,7 +227,7 @@ class Library(
         }
 
     /** The text the person editor's fields show, read for the person and library language it asks. */
-    internal fun personEditText(): DetailRead<BridgePersonEditTextRequest, BridgePersonEditText> =
+    fun personEditText(): DetailRead<BridgePersonEditTextRequest, BridgePersonEditText> =
         handle.subscribePersonEditText().let { read ->
             BridgeDetailRead(
                 set = read::setId,
@@ -237,14 +237,14 @@ class Library(
         }
 
     /** The pictures kept for [personId], in the order they were kept. */
-    internal fun personPictures(personId: String): PulledSubscription<BridgePersonPictures> =
+    fun personPictures(personId: String): PulledSubscription<BridgePersonPictures> =
         handle.subscribePersonPictures(personId).let { pulled(it::next, it::cancel) }
 
     /**
      * The source menus of [personId]'s editor for the library language [language] (none: the library's first), each
      * row as its source answers.
      */
-    internal suspend fun personSourceMenus(
+    suspend fun personSourceMenus(
         personId: String,
         language: String?,
     ): PulledSubscription<BridgePersonSourceMenus> =
@@ -254,11 +254,11 @@ class Library(
      * The pictures the sources of [personId]'s linked records show, each section as its source answers, each picture
      * with whether a copy of it is kept.
      */
-    internal suspend fun personSourcePictures(personId: String): PulledSubscription<BridgePersonSourcePictures> =
+    suspend fun personSourcePictures(personId: String): PulledSubscription<BridgePersonSourcePictures> =
         handle.subscribePersonSourcePictures(personId).let { pulled(it::next, it::cancel) }
 
     /** Whether the library keeps a copy of the source picture at [address] for [personId]. */
-    internal fun keptSourcePicture(
+    fun keptSourcePicture(
         personId: String,
         address: String,
     ): PulledSubscription<Boolean> {
@@ -267,18 +267,18 @@ class Library(
     }
 
     /** Where the search of [catalog]'s artists listed under [name] stands, from searching to the answer. */
-    internal suspend fun catalogArtistSearch(
+    suspend fun catalogArtistSearch(
         catalog: BridgeLookupCatalog,
         name: String,
     ): PulledSubscription<BridgeCatalogSearchState> =
         handle.subscribeCatalogArtistSearch(catalog, name).let { pulled(it::next, it::cancel) }
 
     /** The sections the page of [personId] has, with their counts and how many rows the page shows of each. */
-    internal fun personSections(personId: String): PulledSubscription<BridgePersonSections> =
+    fun personSections(personId: String): PulledSubscription<BridgePersonSections> =
         handle.subscribePersonSections(personId, PHONE_TILES_PER_ROW).let { pulled(it::next, it::cancel) }
 
     /** The bio and links the page of [personId] shows for a device set to the language [deviceLanguage], a tag. */
-    internal fun personShownText(
+    fun personShownText(
         personId: String,
         deviceLanguage: String,
     ): PulledSubscription<BridgePersonShownText> =
@@ -317,7 +317,7 @@ class Library(
             )
         }
 
-    internal fun playlistHead(): DetailRead<String, BridgePlaylistHead> =
+    fun playlistHead(): DetailRead<String, BridgePlaylistHead> =
         handle.subscribePlaylistHead().let { read ->
             BridgeDetailRead(
                 set = read::setId,
@@ -326,7 +326,7 @@ class Library(
             )
         }
 
-    internal fun playlistEntries(): DetailRead<String, BridgePlaylistEntries> =
+    fun playlistEntries(): DetailRead<String, BridgePlaylistEntries> =
         handle.subscribePlaylistEntries().let { read ->
             BridgeDetailRead(
                 set = read::setId,
@@ -336,19 +336,19 @@ class Library(
         }
 
     /** Every playlist this device holds, now and after each change. */
-    internal fun playlists(): PulledSubscription<BridgePlaylistList> {
+    fun playlists(): PulledSubscription<BridgePlaylistList> {
         val read = handle.subscribePlaylists()
         return pulled(read::next, read::cancel)
     }
 
     /** The person's own playlists, now and after each change: where Add to playlist can put a track. */
-    internal fun playlistAddTargets(): PulledSubscription<BridgePlaylistList> {
+    fun playlistAddTargets(): PulledSubscription<BridgePlaylistList> {
         val read = handle.subscribePlaylistAddTargets()
         return pulled(read::next, read::cancel)
     }
 
     /** Whether the person can make a playlist, now and after each change. */
-    internal fun canCreatePlaylist(): PulledSubscription<Boolean> {
+    fun canCreatePlaylist(): PulledSubscription<Boolean> {
         val read = handle.subscribeCanCreatePlaylist()
         return pulled(read::next, read::cancel)
     }
@@ -370,7 +370,7 @@ class Library(
     ): ListReads<BridgeMergeCandidate> = listReads(BridgeList.PersonMerge(personId, text), rows = ::personMergeRows)
 
     /** What merging the people [firstId] and [secondId] shows before anything merges; none once either is gone. */
-    internal fun mergePreview(
+    fun mergePreview(
         firstId: String,
         secondId: String,
     ): PulledSubscription<BridgeMergePreview?> {

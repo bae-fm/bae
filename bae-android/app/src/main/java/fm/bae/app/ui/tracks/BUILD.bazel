@@ -1,0 +1,33 @@
+load("//bazel/android:kotlin.bzl", "kt_jvm_library")
+
+kt_jvm_library(
+    name = "tracks",
+    srcs = [
+        "AddToPlaylist.kt",
+        "NewPlaylistDialog.kt",
+        "PlaylistDialogParts.kt",
+        "PlaylistSharingWords.kt",
+        "TrackActions.kt",
+        "TrackQueueCommand.kt",
+    ],
+    deps = [
+        "//bae-android/app:res",
+        "//bae-android/app/src/debug/java/fm/bae/app/ui/work",
+        "//bae-android/app/src/main/java/fm/bae/app",
+        "//bae-android/app/src/main/java/fm/bae/app/data",
+        "//bae-android/app/src/main/java/fm/bae/app/playback",
+        "//bae-android/app/src/main/java/fm/bae/app/session",
+        "//bae-android/app/src/main/java/fm/bae/app/ui",
+        "//bae-android/app/src/main/java/fm/bae/app/ui/appearance",
+        "//bae-android/app/src/main/java/fm/bae/app/ui/components",
+        "//bae-android/app/src/main/java/fm/bae/app/ui/credits",
+        "//bae-android/app/src/main/java/fm/bae/app/ui/navigation",
+        "//bae-android/bridge",
+        "@maven//:androidx_annotation_annotation_jvm",
+        "@maven//:androidx_compose_foundation_foundation_android",
+        "@maven//:androidx_compose_foundation_foundation_layout_android",
+        "@maven//:androidx_compose_runtime_runtime_android",
+        "@maven//:androidx_compose_ui_ui_android",
+        "@maven//:org_jetbrains_kotlinx_kotlinx_coroutines_core_jvm",
+    ],
+)

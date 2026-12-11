@@ -22,7 +22,7 @@ private val logger = BaeLogger("bae.KeyedRead")
  * read in the log. [onValue] runs when the
  * current read delivers a value.
  */
-internal class KeyedRead<Key, Value>(
+class KeyedRead<Key, Value>(
     private val scope: CoroutineScope,
     private val what: String,
     private val subscribe: suspend (Key) -> PulledSubscription<Value>,

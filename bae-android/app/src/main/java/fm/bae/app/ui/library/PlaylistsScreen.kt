@@ -12,7 +12,7 @@ import fm.bae.app.ui.work.countsLayout
 
 /** The playlists screen: every playlist this device holds, each opening its page, and New playlist. */
 @Composable
-internal fun PlaylistsScreen(
+fun PlaylistsScreen(
     session: OpenLibrary,
     onBack: () -> Unit,
     backLabel: String,

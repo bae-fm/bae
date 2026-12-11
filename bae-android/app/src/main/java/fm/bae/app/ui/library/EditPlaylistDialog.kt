@@ -27,7 +27,7 @@ private val logger = BaeLogger("bae.EditPlaylistDialog")
  * failure shows in the dialog, which stays open. [nameIsBlank] is core's answer to whether a typed name is blank.
  */
 @Composable
-internal fun EditPlaylistDialog(
+fun EditPlaylistDialog(
     session: OpenLibrary,
     playlist: BridgePlaylistSummary,
     onDismiss: () -> Unit,

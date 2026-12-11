@@ -34,7 +34,7 @@ import uniffi.bae_bridge.BridgeDownloadState
 import uniffi.bae_bridge.BridgeDownloadTransferProgress
 
 @Composable
-internal fun AndroidPinningRow(
+fun AndroidPinningRow(
     op: BridgeDownloadOp,
     progress: LatestSource<BridgeDownloadTransferProgress>,
     onCancel: () -> Unit,
@@ -120,7 +120,7 @@ private fun DownloadRowState(
 
 /** "Queued to pin", shown on a queued row and the album-detail control. */
 @Composable
-internal fun PinQueuedText(modifier: Modifier = Modifier) {
+fun PinQueuedText(modifier: Modifier = Modifier) {
     Text(
         text = stringResource(R.string.pin_queued),
         style = ThemeText.detail.style,

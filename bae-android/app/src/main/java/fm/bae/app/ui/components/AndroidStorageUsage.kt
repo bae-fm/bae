@@ -37,7 +37,7 @@ import uniffi.bae_bridge.BridgeDeviceStorage
 import uniffi.bae_bridge.BridgeStorageKind
 
 /** One kind of what the phone keeps, as the bar and legend draw it: [share] of the bar, [size] in the legend. */
-internal data class StorageUsageSegment(
+data class StorageUsageSegment(
     val kind: BridgeStorageKind,
     val label: String,
     val size: String,
@@ -48,7 +48,7 @@ internal data class StorageUsageSegment(
  * The segments for [storage]'s parts, in the order core sends them, each sized in proportion to its bytes over
  * the total. [label] names a kind and [size] writes a byte count.
  */
-internal fun storageUsageSegments(
+fun storageUsageSegments(
     storage: BridgeDeviceStorage,
     label: (BridgeStorageKind) -> String,
     size: (ULong) -> String,
@@ -76,7 +76,7 @@ internal val BridgeStorageKind.accent: AccentChoice
         }
 
 /** The colour a kind is drawn in, its accent's selection step. */
-internal val BridgeStorageKind.color: Color
+val BridgeStorageKind.color: Color
     get() = accent.colors.selection
 
 /**
@@ -85,7 +85,7 @@ internal val BridgeStorageKind.color: Color
  */
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
-internal fun AndroidStorageUsage(
+fun AndroidStorageUsage(
     total: String,
     of: String,
     segments: List<StorageUsageSegment>,
@@ -128,7 +128,7 @@ internal fun AndroidStorageUsage(
 
 /** One kind in the legend: its colour's dot, its name and its size. */
 @Composable
-internal fun AndroidUsageKey(segment: StorageUsageSegment) {
+fun AndroidUsageKey(segment: StorageUsageSegment) {
     Row(
         horizontalArrangement = Arrangement.spacedBy(ThemeSpace.inline),
         verticalAlignment = Alignment.CenterVertically,
@@ -188,7 +188,7 @@ private fun segmentShape(
 ) = RoundedCornerShape(topStart = start, topEnd = end, bottomEnd = end, bottomStart = start)
 
 /** Each share's width of [available], none under [MIN_SEGMENT]: the thin ones are raised to it, the rest shrink. */
-internal fun segmentWidths(
+fun segmentWidths(
     shares: List<Float>,
     available: Dp,
 ): List<Dp> {

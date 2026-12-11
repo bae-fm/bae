@@ -19,7 +19,7 @@ import uniffi.bae_bridge.BridgeWorkSummary
  * head unit renders, and tags each node's artwork with the content URI its
  * bytes are fetched from lazily.
  */
-internal class BrowseNodeFactory(
+class BrowseNodeFactory(
     /** Maps a library image reference (a release/composer/work cover) to the
      *  content URI the browse client fetches its bytes from — the same bytes the
      *  bridge's `fetchLibraryImageBytes` serves. */

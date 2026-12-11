@@ -17,7 +17,7 @@ import fm.bae.app.ui.work.countsLayout
  * names the picture's source.
  */
 @Composable
-internal fun AndroidGalleryCaption(
+fun AndroidGalleryCaption(
     label: String,
     modifier: Modifier = Modifier,
 ) {

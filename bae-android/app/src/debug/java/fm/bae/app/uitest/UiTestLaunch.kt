@@ -36,13 +36,13 @@ class UiTestLaunch(
 }
 
 /** The libraries on this device, with the library [launch] creates when there are none. */
-internal suspend fun initialLibraries(
+suspend fun initialLibraries(
     host: BridgeHost,
     launch: UiTestLaunch?,
 ): BridgeLibraryListing = launch?.initialLibraries(host) ?: host.listLibraries()
 
 /** Open [libraryId], written from [launch]'s fixture when this is the first library the launch opens. */
-internal fun openLibraryHandle(
+fun openLibraryHandle(
     libraryId: String,
     restorePlayback: Boolean,
     host: BridgeHost,

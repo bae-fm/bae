@@ -1,0 +1,31 @@
+load("//bazel/android:kotlin.bzl", "kt_jvm_library")
+
+kt_jvm_library(
+    name = "ui",
+    srcs = [
+        "AppProblem.kt",
+        "BaeTheme.kt",
+        "Countdown.kt",
+        "LocalNowMs.kt",
+        "PreviewData.kt",
+        "ReportVisibleRows.kt",
+        "ScreenRows.kt",
+        "ScreenScope.kt",
+        "SessionActions.kt",
+    ],
+    deps = [
+        "//bae-android/app/src/main/java/fm/bae/app",
+        "//bae-android/app/src/main/java/fm/bae/app/data",
+        "//bae-android/app/src/main/java/fm/bae/app/playback",
+        "//bae-android/app/src/main/java/fm/bae/app/ui/appearance",
+        "//bae-android/bridge",
+        "//bae-android/fastvalues/src/main/java/fm/bae/fastvalues",
+        "@android_sdk//:android_jar",
+        "@maven//:androidx_compose_foundation_foundation_android",
+        "@maven//:androidx_compose_material3_material3_android",
+        "@maven//:androidx_compose_runtime_runtime_android",
+        "@maven//:androidx_compose_ui_ui_android",
+        "@maven//:androidx_compose_ui_ui_unit_android",
+        "@maven//:org_jetbrains_kotlinx_kotlinx_coroutines_core_jvm",
+    ],
+)

@@ -58,7 +58,7 @@ import uniffi.bae_bridge.BridgePlaylistSummary
 
 /** A playlist's page: its header with Play, then its tracks in order. */
 @Composable
-internal fun PlaylistScreen(
+fun PlaylistScreen(
     session: OpenLibrary,
     playlistId: String,
     onBack: () -> Unit,
@@ -199,7 +199,7 @@ internal fun PlaylistPage(
  * playlist's own buttons do as [actions] says.
  */
 @Composable
-internal fun PlaylistContent(
+fun PlaylistContent(
     head: BridgePlaylistHead,
     entries: BridgePlaylistEntries,
     actions: PlaylistEntryActions,
@@ -228,7 +228,7 @@ internal fun PlaylistContent(
  * of their own and its facts, with Play across the page.
  */
 @Composable
-internal fun AndroidPlaylistHeader(
+fun AndroidPlaylistHeader(
     summary: BridgePlaylistSummary,
     onPlay: () -> Unit,
 ) {

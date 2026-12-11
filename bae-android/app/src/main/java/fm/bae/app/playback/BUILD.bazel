@@ -1,0 +1,37 @@
+load("//bazel/android:kotlin.bzl", "kt_jvm_library")
+
+kt_jvm_library(
+    name = "playback",
+    srcs = [
+        "ArtworkReadGrants.kt",
+        "AudioFocus.kt",
+        "BaeCorePlayer.kt",
+        "BaeLibrarySessionCallback.kt",
+        "BrowseId.kt",
+        "BrowseNodeFactory.kt",
+        "BrowseUnavailable.kt",
+        "CoverUris.kt",
+        "DeviceTimeZone.kt",
+        "LibraryBrowseTree.kt",
+        "ListProjection.kt",
+        "LiveBrowseProjection.kt",
+        "PlaybackModels.kt",
+        "PlaybackPositionModel.kt",
+        "PlaybackReadFailures.kt",
+        "PlaybackSystemHooks.kt",
+        "QueueUpcomingSource.kt",
+        "TimelineLine.kt",
+    ],
+    deps = [
+        "//bae-android/app/src/main/java/fm/bae/app",
+        "//bae-android/app/src/main/java/fm/bae/app/data",
+        "//bae-android/bridge",
+        "//bae-android/fastvalues/src/main/java/fm/bae/fastvalues",
+        "//bae-android/screensubscription/src/main/java/fm/bae/screensubscription",
+        "@android_sdk//:android_jar",
+        "@maven//:androidx_media3_media3_common",
+        "@maven//:androidx_media3_media3_session",
+        "@maven//:com_google_guava_guava",
+        "@maven//:org_jetbrains_kotlinx_kotlinx_coroutines_core_jvm",
+    ],
+)

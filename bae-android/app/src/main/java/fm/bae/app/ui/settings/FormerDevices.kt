@@ -21,7 +21,7 @@ import uniffi.bae_bridge.BridgeFormerDeviceState
  * they offer no actions. [count] is the number of former devices that the member's query counts.
  */
 @Composable
-internal fun FormerDevices(
+fun FormerDevices(
     devices: List<BridgeFormerDevice>,
     count: UInt,
 ) {

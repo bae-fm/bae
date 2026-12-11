@@ -36,13 +36,13 @@ internal fun releaseReads(
 }
 
 /** The live reads the page runs for the release it shows, beside the page's own. */
-internal class ReleaseReads(
+class ReleaseReads(
     val storage: StorageRead,
     val details: DetailsRead,
 )
 
 /** The live read of the shown release's storage, and what retries it after it fails. */
-internal class StorageRead(
+class StorageRead(
     val state: State<LiveQueryState<BridgeReleaseStorageBand>>,
     val retry: () -> Unit,
 )
@@ -85,7 +85,7 @@ private fun releaseStorage(
 }
 
 /** The live read of the shown release's details, and what retries it after it fails. */
-internal class DetailsRead(
+class DetailsRead(
     val state: State<LiveQueryState<BridgeReleaseDetails?>>,
     val retry: () -> Unit,
 )
@@ -109,7 +109,8 @@ private fun releaseDetails(
     return remember(query, releaseId) {
         derivedStateOf {
             val state = query.value
-            if (state is LiveQueryState.Answered && state.value != null && state.value.releaseId != releaseId) {
+            val details = (state as? LiveQueryState.Answered)?.value
+            if (details != null && details.releaseId != releaseId) {
                 LiveQueryState.Waiting
             } else {
                 state

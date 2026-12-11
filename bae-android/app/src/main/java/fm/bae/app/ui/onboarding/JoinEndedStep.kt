@@ -17,7 +17,7 @@ import fm.bae.app.ui.work.countsLayout
  * whom to ask for a new invite. OK and Back return to the code screen.
  */
 @Composable
-internal fun JoinEndedStep(
+fun JoinEndedStep(
     step: OnboardingStep.JoinEnded,
     modifier: Modifier = Modifier,
     onBack: () -> Unit,

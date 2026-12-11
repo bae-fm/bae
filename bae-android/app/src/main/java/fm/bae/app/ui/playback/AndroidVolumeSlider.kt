@@ -41,7 +41,7 @@ import kotlin.math.roundToInt
  * [onValueChange], and the level the drag ended on, [onValueChangeFinished].
  */
 @Composable
-internal fun AndroidVolumeSlider(
+fun AndroidVolumeSlider(
     value: Float,
     onValueChange: (Float) -> Unit,
     onValueChangeFinished: () -> Unit,
@@ -86,7 +86,7 @@ internal fun AndroidVolumeSlider(
  * takes no volume from bae, the line saying where its volume is set.
  */
 @Composable
-internal fun AndroidVolumeRow(
+fun AndroidVolumeRow(
     volume: Float,
     isMuted: Boolean,
     onSetMuted: (Boolean) -> Unit,

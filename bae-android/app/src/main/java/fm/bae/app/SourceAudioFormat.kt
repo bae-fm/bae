@@ -23,7 +23,7 @@ private const val HZ_PER_KHZ = 1000.0
  * parts and the lossy/lossless split (`bitsPerSample == null`); this is the UI's
  * locale rendering. Mirrors macOS `BridgeAudioFormat.text`.
  */
-internal fun BridgeAudioFormat.text(
+fun BridgeAudioFormat.text(
     context: Context,
     audioChannelsKey: (Long) -> String?,
 ): String {
@@ -84,7 +84,7 @@ private fun channelsText(
     }
 }
 
-internal fun BridgeSourceAudioDescriptor.text(
+fun BridgeSourceAudioDescriptor.text(
     context: Context,
     audioChannelsKey: (Long) -> String?,
 ): String {
@@ -96,7 +96,7 @@ internal fun BridgeSourceAudioDescriptor.text(
     return parts.joinToString(context.coreString("core.audio.list_separator"))
 }
 
-internal fun BridgeSourceAudioSummary.text(
+fun BridgeSourceAudioSummary.text(
     context: Context,
     audioChannelsKey: (Long) -> String?,
 ): String =

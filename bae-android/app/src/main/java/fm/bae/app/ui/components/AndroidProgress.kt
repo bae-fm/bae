@@ -40,7 +40,7 @@ import fm.bae.fastvalues.ValueFollowing
 import uniffi.bae_bridge.BridgeOpenProgress
 
 /** The maximum width of a standalone progress step on a page. */
-internal val STEP_LINE_MAX_WIDTH = 340.dp
+val STEP_LINE_MAX_WIDTH = 340.dp
 
 /**
  * What shows while a long call runs: [idle] until the call runs a step, then
@@ -52,7 +52,7 @@ internal val STEP_LINE_MAX_WIDTH = 340.dp
  * spinner beside it already says it runs. The step's words take [textColor].
  */
 @Composable
-internal fun <Step : Any> AndroidProgress(
+fun <Step : Any> AndroidProgress(
     steps: LatestSource<Step>?,
     stepKey: (Step) -> String,
     title: (String) -> String,
@@ -97,7 +97,7 @@ internal fun <Step : Any> AndroidProgress(
 
 /** A library open's [steps], each named as core words its key, over a bar of its share done; the rest as above. */
 @Composable
-internal fun AndroidProgress(
+fun AndroidProgress(
     steps: LatestSource<BridgeOpenProgress>?,
     modifier: Modifier = Modifier,
     bar: Boolean = true,
@@ -124,7 +124,7 @@ internal fun AndroidProgress(
  * that screen readers name by [title], as a step that counts nothing shows.
  */
 @Composable
-internal fun AndroidProgress(
+fun AndroidProgress(
     title: String,
     modifier: Modifier = Modifier,
 ) {
@@ -143,7 +143,7 @@ internal fun AndroidProgress(
  * readers name it [description], the line's words.
  */
 @Composable
-internal fun MovingBar(
+fun MovingBar(
     description: String,
     modifier: Modifier = Modifier,
 ) {
@@ -160,7 +160,7 @@ internal fun MovingBar(
 }
 
 /** A call's step over its bar, gone between steps. */
-internal class StepProgressView<Step : Any>(
+class StepProgressView<Step : Any>(
     context: Context,
     bugs: BugReports,
 ) : LinearLayout(context) {

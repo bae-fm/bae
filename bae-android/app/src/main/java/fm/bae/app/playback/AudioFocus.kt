@@ -67,7 +67,7 @@ class AudioFocus(
         audioManager.abandonAudioFocusRequest(focusRequest)
     }
 
-    internal fun onChange(focusChange: Int) {
+    fun onChange(focusChange: Int) {
         _changes.tryEmit(focusChange)
     }
 }

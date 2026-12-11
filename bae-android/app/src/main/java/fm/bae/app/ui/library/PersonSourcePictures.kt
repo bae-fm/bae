@@ -22,7 +22,7 @@ import uniffi.bae_bridge.BridgeSourcePicture
 
 /** The sections of the sources that show pictures, then the one line that names the sources bae cannot reach. */
 @Composable
-internal fun SourceSections(
+fun SourceSections(
     shown: BridgePersonSourcePictures,
     onOpen: (BridgeFetchedSource, BridgeSourcePicture) -> Unit,
 ) {

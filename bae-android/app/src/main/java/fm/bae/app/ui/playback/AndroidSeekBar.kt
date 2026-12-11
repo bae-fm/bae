@@ -48,7 +48,7 @@ private const val ROW_TOP_DP = 4
  * What the seek bar shows: the [0,1] slider fraction and the two clocks core picks, and whether it takes
  * a seek — not while the track's length is unknown, when no fill points at a position.
  */
-internal data class SeekBarState(
+data class SeekBarState(
     val progress: Double,
     val leading: BridgeDurationClock?,
     val trailing: BridgeDurationClock?,
@@ -56,7 +56,7 @@ internal data class SeekBarState(
 )
 
 /** What the bar's labels read of a position, and when they next read something else. */
-internal class SeekBarWords(
+class SeekBarWords(
     private val read: (line: TimelineLine?, positionMs: Long) -> SeekBarState,
     /** The first position of the line after the given one at which the labels change; null once they change no more. */
     val nextChange: (line: TimelineLine, positionMs: Long) -> Long?,
@@ -133,7 +133,7 @@ fun AndroidSeekBarContainer(
  * [line] over the parts of its track [buffered] holds, in the [look] given.
  */
 @Composable
-internal fun AndroidSeekBar(
+fun AndroidSeekBar(
     line: TimelineLine?,
     buffered: LatestSource<BridgeTrackBuffered>?,
     words: SeekBarWords,
@@ -186,15 +186,15 @@ private fun Modifier.seekRowLayout(look: SeekLineLook): Modifier =
  * playhead reaches its next pixel, and one message for the moment the leading clock reads another second. A line
  * that stands posts neither, and nor does a bar that is not on screen.
  */
-internal class PlaybackProgressView(
+class PlaybackProgressView(
     context: Context,
     look: SeekLineLook = SeekLineLook.BAR,
     /** The wall clock, which each of core's lines names its moment on. */
     private val wallNow: () -> Long = System::currentTimeMillis,
 ) : LinearLayout(context) {
-    internal val leadingTextView = ClockLabel(context, negative = true, Gravity.END or Gravity.CENTER_VERTICAL)
-    internal val trailingTextView = ClockLabel(context, negative = false, Gravity.START or Gravity.CENTER_VERTICAL)
-    internal val seekLine: SeekLineView =
+    val leadingTextView = ClockLabel(context, negative = true, Gravity.END or Gravity.CENTER_VERTICAL)
+    val trailingTextView = ClockLabel(context, negative = false, Gravity.START or Gravity.CENTER_VERTICAL)
+    val seekLine: SeekLineView =
         SeekLineView(context, look).apply {
             contentDescription = context.getString(R.string.seek_position)
             onTrackingStarted = { beginTracking() }

@@ -10,7 +10,7 @@ import fm.bae.app.ui.work.countsLayout
  * same card) follows it.
  */
 @Composable
-internal fun AndroidDisclosure(
+fun AndroidDisclosure(
     label: String,
     open: Boolean,
     onToggle: () -> Unit,

@@ -17,11 +17,11 @@ import com.google.zxing.qrcode.QRCodeReader
  * camera pixels from a phone held 25 cm from the screen, and ZXing reads
  * nothing.
  */
-internal const val QR_ANALYSIS_WIDTH = 2560
-internal const val QR_ANALYSIS_HEIGHT = 1440
+const val QR_ANALYSIS_WIDTH = 2560
+const val QR_ANALYSIS_HEIGHT = 1440
 
 /** What one analysis frame came to. */
-internal sealed interface QrFrameOutcome {
+sealed interface QrFrameOutcome {
     data class Found(
         val text: String,
     ) : QrFrameOutcome
@@ -44,7 +44,7 @@ internal sealed interface QrFrameOutcome {
  * Reads a QR code from camera frames. It keeps one copy of the luma plane
  * across frames, so it is confined to the analyzer's thread.
  */
-internal class QrFrameDecoder {
+class QrFrameDecoder {
     private val reader = QRCodeReader()
     private var luma = ByteArray(0)
 

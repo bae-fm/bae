@@ -27,7 +27,7 @@ import fm.bae.app.ui.work.countsLayout
  * wait whose length is known, or a step of a flow, draws a bar instead.
  */
 @Composable
-internal fun AndroidSpinner(
+fun AndroidSpinner(
     text: String,
     modifier: Modifier = Modifier,
     size: Dp = ThemeIcon.large,
@@ -52,7 +52,7 @@ internal fun AndroidSpinner(
  * fill, where the default does not read. Screen readers name it [description].
  */
 @Composable
-internal fun AndroidSpinner(
+fun AndroidSpinner(
     modifier: Modifier = Modifier,
     size: Dp = ThemeIcon.large,
     color: Color = ProgressIndicatorDefaults.circularColor,

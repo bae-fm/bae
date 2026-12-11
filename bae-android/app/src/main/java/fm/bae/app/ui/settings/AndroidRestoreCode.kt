@@ -51,7 +51,7 @@ import uniffi.bae_bridge.BridgeRestoreCodeShare
 private val logger = BaeLogger("bae.RestoreCodeSection")
 
 /** Where the restore code's reveal stands. */
-internal sealed interface RestoreCodeState {
+sealed interface RestoreCodeState {
     /** The screen isn't open: no code is held. */
     data object Closed : RestoreCodeState
 
@@ -78,7 +78,7 @@ internal sealed interface RestoreCodeState {
  * it and Hide masks it again. Closing drops it and cancels a generation still
  * running, so a late result never shows a code for a screen already closed.
  */
-internal class RestoreCodeReveal(
+class RestoreCodeReveal(
     private val scope: CoroutineScope,
     private val generate: suspend () -> BridgeRestoreCodeShare,
     private val errorDisplay: (BridgeException) -> DisplayError?,
@@ -130,7 +130,7 @@ internal class RestoreCodeReveal(
  * scrolls out of a lazy list and back shows the same code and never makes it again. Leaving the screen drops the code.
  */
 @Composable
-internal fun rememberRestoreCodeReveal(
+fun rememberRestoreCodeReveal(
     enabled: Boolean,
     generate: suspend () -> BridgeRestoreCodeShare,
 ): RestoreCodeReveal {
@@ -150,7 +150,7 @@ internal fun rememberRestoreCodeReveal(
  * or why it couldn't be. Adding a device while one is at hand goes through Add device in People instead.
  */
 @Composable
-internal fun AndroidRestoreCode(
+fun AndroidRestoreCode(
     needsS3Key: Boolean,
     state: RestoreCodeState,
     onShow: () -> Unit,

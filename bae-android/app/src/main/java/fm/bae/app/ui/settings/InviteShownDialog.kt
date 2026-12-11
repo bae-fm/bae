@@ -118,7 +118,7 @@ internal fun CancelInviteConfirmDialog(
 }
 
 @Composable
-internal fun cancelInviteParts(
+fun cancelInviteParts(
     invite: BridgeInvite,
     onConfirm: () -> Unit,
     onDismiss: () -> Unit,
@@ -171,7 +171,7 @@ internal fun InviteCodeDialog(
 }
 
 @Composable
-internal fun inviteCodeParts(
+fun inviteCodeParts(
     invite: BridgeInvite,
     providerName: String,
     offline: Boolean,

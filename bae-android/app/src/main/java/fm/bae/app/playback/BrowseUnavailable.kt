@@ -5,7 +5,7 @@ package fm.bae.app.playback
  * failed: the controller is told the library isn't available, or that its
  * request was replaced, rather than that something went wrong reading it.
  */
-internal sealed class BrowseUnavailable(
+sealed class BrowseUnavailable(
     message: String,
 ) : Exception(message) {
     /** The tree's library closed. */

@@ -12,7 +12,7 @@ import uniffi.bae_bridge.BridgeRevealedTrack
 import uniffi.bae_bridge.BridgeTrackGroup
 
 /** The album page as its four reads answer it, showing the first of [releases] with its [trackGroups]. */
-internal fun PreviewData.albumDetail(
+fun PreviewData.albumDetail(
     album: BridgeAlbum = album(),
     releases: List<BridgeRelease> = listOf(release(albumId = album().id)),
     trackGroups: List<BridgeTrackGroup> = listOf(trackGroup()),

@@ -48,7 +48,7 @@ object BaeDiagnostics {
     }
 }
 
-internal fun configuredBuildString(value: String?): String? {
+fun configuredBuildString(value: String?): String? {
     val trimmed = value?.trim() ?: return null
     return trimmed.takeIf { it.isNotEmpty() && !it.startsWith("\$(") }
 }

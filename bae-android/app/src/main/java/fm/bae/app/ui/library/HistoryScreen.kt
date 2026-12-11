@@ -65,7 +65,7 @@ import java.util.TimeZone
  * The end of the top bar names whose plays it shows and opens the choice, which the list's count carries.
  */
 @Composable
-internal fun HistoryScreen(
+fun HistoryScreen(
     session: OpenLibrary,
     onBack: () -> Unit,
     backLabel: String,
@@ -120,7 +120,7 @@ private fun rememberHistoryPage(
 
 /** The choice of whose plays History shows, at the end of the top bar: the current choice with a ⌄. */
 @Composable
-internal fun RowScope.WhoseMenu(
+fun RowScope.WhoseMenu(
     menu: BridgeListCountExtra.History,
     open: Boolean,
     onOpen: (Boolean) -> Unit,
@@ -174,7 +174,7 @@ internal fun WhoseMenuItems(
 
 /** The words an empty History says, naming the person whose plays it shows when it shows one person's. */
 @Composable
-internal fun historyEmptyText(shown: BridgeHistoryShown?): String =
+fun historyEmptyText(shown: BridgeHistoryShown?): String =
     when (shown) {
         is BridgeHistoryShown.Member -> stringResource(R.string.history_empty_person, shown.name)
         else -> stringResource(R.string.history_empty)

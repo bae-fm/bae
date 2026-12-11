@@ -22,7 +22,7 @@ private val logger = BaeLogger("bae.ListBrowserPageStore")
  * list's rows with the failure until every read answers with a value again. When the list's parameters change, such
  * as its sort, the page keeps drawing the reads it has until the new parameters' reads answer or fail.
  */
-internal abstract class ListBrowserPageStore<Parameter, Row>(
+abstract class ListBrowserPageStore<Parameter, Row>(
     private val appContext: Context,
     /** Core's answer to whether a failed read is worth reading again. */
     private val errors: ErrorDisplays,

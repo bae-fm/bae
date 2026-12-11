@@ -40,7 +40,7 @@ private const val GAP_DP = 4f
  * side of it are one animated vector ([crossing]), which Android's render thread plays, so the app runs nothing on
  * each frame while the piece crosses. [bugs] takes the bugs the crossing finds.
  */
-internal class AndroidProgressBarView(
+class AndroidProgressBarView(
     context: Context,
     bugs: BugReports,
 ) : FrameLayout(context) {

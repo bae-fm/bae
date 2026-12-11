@@ -39,6 +39,11 @@
     "androidx.window:window-core-android": -669703811,
     "androidx.window:window-core-jvm": 1481215941,
     "com.google.android.gms:play-services-auth-blockstore": 557501208,
+    "com.google.code.findbugs:jsr305": 495355163,
+    "com.google.code.gson:gson": 597770368,
+    "com.google.errorprone:error_prone_annotations": -1035138750,
+    "com.google.guava:guava": 1943808618,
+    "com.google.j2objc:j2objc-annotations": 2003271689,
     "com.google.zxing:core": -1014652644,
     "io.github.takahirom.roborazzi:roborazzi": -1277687849,
     "io.github.takahirom.roborazzi:roborazzi-compose": 2134173938,
@@ -102,11 +107,11 @@
     "androidx.compose.ui:ui-geometry:aar": 211773741,
     "androidx.compose.ui:ui-graphics-android:aar": 1429540111,
     "androidx.compose.ui:ui-graphics:aar": 381027381,
-    "androidx.compose.ui:ui-test-android:aar": 995543153,
-    "androidx.compose.ui:ui-test-junit4-android:aar": 1210133669,
-    "androidx.compose.ui:ui-test-junit4:aar": -1046711018,
+    "androidx.compose.ui:ui-test-android:aar": -147093024,
+    "androidx.compose.ui:ui-test-junit4-android:aar": -195782992,
+    "androidx.compose.ui:ui-test-junit4:aar": 1472221468,
     "androidx.compose.ui:ui-test-manifest:aar": 1324730011,
-    "androidx.compose.ui:ui-test:aar": -554544264,
+    "androidx.compose.ui:ui-test:aar": 1707541329,
     "androidx.compose.ui:ui-text-android:aar": 381970776,
     "androidx.compose.ui:ui-text:aar": 1809311376,
     "androidx.compose.ui:ui-tooling-android:aar": -2098817622,
@@ -187,14 +192,14 @@
     "androidx.sqlite:sqlite-framework:aar": -1954537390,
     "androidx.sqlite:sqlite:aar": 100577100,
     "androidx.startup:startup-runtime:aar": 1759721100,
-    "androidx.test.espresso:espresso-core:aar": -1090730750,
+    "androidx.test.espresso:espresso-core:aar": -1428935007,
     "androidx.test.espresso:espresso-idling-resource:aar": -419264045,
-    "androidx.test.ext:junit:aar": 1599635395,
-    "androidx.test.services:storage:aar": 495534939,
+    "androidx.test.ext:junit:aar": 527858342,
+    "androidx.test.services:storage:aar": 1842918577,
     "androidx.test:annotation:aar": -1834595495,
-    "androidx.test:core:aar": 1049626102,
+    "androidx.test:core:aar": -271969849,
     "androidx.test:monitor:aar": -1782348567,
-    "androidx.test:runner:aar": 1439443497,
+    "androidx.test:runner:aar": 1805232168,
     "androidx.tracing:tracing-ktx:aar": 1084269742,
     "androidx.tracing:tracing:aar": 1876906133,
     "androidx.transition:transition:aar": 53236217,
@@ -215,7 +220,8 @@
     "com.google.android.gms:play-services-basement:aar": -1581331305,
     "com.google.android.gms:play-services-tasks:aar": 2019902809,
     "com.google.auto.value:auto-value-annotations": 641018093,
-    "com.google.code.findbugs:jsr305": 558032491,
+    "com.google.code.findbugs:jsr305": 870839855,
+    "com.google.code.gson:gson": -1575757252,
     "com.google.errorprone:error_prone_annotation": -733276227,
     "com.google.errorprone:error_prone_annotations": 1014409728,
     "com.google.guava:failureaccess": 1715931538,
@@ -226,12 +232,12 @@
     "com.google.zxing:core": -1315386353,
     "com.ibm.icu:icu4j": -738875849,
     "com.squareup:javawriter": -119987150,
-    "io.github.takahirom.roborazzi:roborazzi-compose:aar": -804131362,
+    "io.github.takahirom.roborazzi:roborazzi-compose:aar": 488384439,
     "io.github.takahirom.roborazzi:roborazzi-core": -487836398,
-    "io.github.takahirom.roborazzi:roborazzi-core-android:aar": -392482939,
+    "io.github.takahirom.roborazzi:roborazzi-core-android:aar": -1061650314,
     "io.github.takahirom.roborazzi:roborazzi-painter": -1577324837,
     "io.github.takahirom.roborazzi:roborazzi-painter-jvm": 549496727,
-    "io.github.takahirom.roborazzi:roborazzi:aar": 13804687,
+    "io.github.takahirom.roborazzi:roborazzi:aar": 27951552,
     "io.sentry:sentry": 784318085,
     "io.sentry:sentry-android-core:aar": 1629071463,
     "io.sentry:sentry-android-ndk:aar": 61546848,
@@ -308,6 +314,9 @@
     "androidx.compose.ui:ui-test-manifest": "androidx.compose.ui:ui-test-manifest:1.11.4",
     "androidx.compose.ui:ui-tooling": "androidx.compose.ui:ui-tooling:1.11.4",
     "androidx.compose.ui:ui-tooling-preview": "androidx.compose.ui:ui-tooling-preview:1.11.4",
+    "com.google.errorprone:error_prone_annotations:2.5.1": "com.google.errorprone:error_prone_annotations:2.36.0",
+    "com.google.guava:guava:32.0.1-jre": "com.google.guava:guava:33.4.8-jre",
+    "com.google.j2objc:j2objc-annotations:2.8": "com.google.j2objc:j2objc-annotations:3.0.0",
     "org.jetbrains.kotlinx:kotlinx-coroutines-android:1.8.0": "org.jetbrains.kotlinx:kotlinx-coroutines-android:1.9.0",
     "org.jetbrains.kotlinx:kotlinx-coroutines-test:1.8.0": "org.jetbrains.kotlinx:kotlinx-coroutines-test:1.9.0"
   },
@@ -1262,9 +1271,15 @@
     },
     "com.google.code.findbugs:jsr305": {
       "shasums": {
-        "jar": "1e7f53fa5b8b5c807e986ba335665da03f18d660802d8bf061823089d1bee468"
+        "jar": "766ad2a0783f2687962c8ad74ceecc38a28b9f72a2d085ee438b7813e928d0c7"
       },
-      "version": "2.0.2"
+      "version": "3.0.2"
+    },
+    "com.google.code.gson:gson": {
+      "shasums": {
+        "jar": "d3999291855de495c94c743761b8ab5176cfeabe281a5ab0d8e8d45326fd703e"
+      },
+      "version": "2.8.9"
     },
     "com.google.errorprone:error_prone_annotation": {
       "shasums": {
@@ -4008,6 +4023,17 @@
       "javax.annotation.concurrent",
       "javax.annotation.meta"
     ],
+    "com.google.code.gson:gson": [
+      "com.google.gson",
+      "com.google.gson.annotations",
+      "com.google.gson.internal",
+      "com.google.gson.internal.bind",
+      "com.google.gson.internal.bind.util",
+      "com.google.gson.internal.reflect",
+      "com.google.gson.internal.sql",
+      "com.google.gson.reflect",
+      "com.google.gson.stream"
+    ],
     "com.google.errorprone:error_prone_annotation": [
       "com.google.errorprone"
     ],
@@ -4797,6 +4823,7 @@
       "com.google.android.gms:play-services-tasks:aar",
       "com.google.auto.value:auto-value-annotations",
       "com.google.code.findbugs:jsr305",
+      "com.google.code.gson:gson",
       "com.google.errorprone:error_prone_annotation",
       "com.google.errorprone:error_prone_annotations",
       "com.google.guava:failureaccess",
@@ -5042,6 +5069,7 @@
       "com.google.android.gms:play-services-tasks:aar",
       "com.google.auto.value:auto-value-annotations",
       "com.google.code.findbugs:jsr305",
+      "com.google.code.gson:gson",
       "com.google.errorprone:error_prone_annotation",
       "com.google.errorprone:error_prone_annotations",
       "com.google.guava:failureaccess",

@@ -94,7 +94,7 @@ enum class StatusGlyphSet {
 }
 
 /** The glyph a status in this tone draws in [set]; none for a tone without one. */
-internal fun StatusTone.glyph(set: StatusGlyphSet): ImageVector? {
+fun StatusTone.glyph(set: StatusGlyphSet): ImageVector? {
     val ring = set == StatusGlyphSet.RING
     return when (this) {
         StatusTone.INFO -> if (ring) StatusRingIcons.Info else SymbolIcons.Info
@@ -244,7 +244,7 @@ internal fun NoticeRing(
 }
 
 /** Where a notice's words start, past its glyph: what a list of notices insets its dividers by. */
-internal val NoticeTextInset = NoticeGlyphSize + ThemeSpace.edge
+val NoticeTextInset = NoticeGlyphSize + ThemeSpace.edge
 
 /**
  * A row piece: a glyph ([lead]) level with the first line of its text, then the text ([content]), then
@@ -252,7 +252,7 @@ internal val NoticeTextInset = NoticeGlyphSize + ThemeSpace.edge
  * line.
  */
 @Composable
-internal fun AndroidItem(
+fun AndroidItem(
     modifier: Modifier = Modifier,
     lead: (@Composable BoxScope.() -> Unit)? = null,
     trail: (@Composable BoxScope.() -> Unit)? = null,

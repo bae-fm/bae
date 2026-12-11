@@ -19,14 +19,14 @@ import fm.bae.app.ui.appearance.ThemeText
 import fm.bae.app.ui.work.countsLayout
 
 /** The picture of a page head, as the album page and the playlist page draw it. */
-internal val HEAD_PICTURE_SIZE = 240.dp
+val HEAD_PICTURE_SIZE = 240.dp
 
 /**
  * The stacked, centred head of a page about one thing, so its buttons never move with the title's length: the
  * [picture], the [title], the [byline] under it, and [actions] across the page.
  */
 @Composable
-internal fun AndroidPageHead(
+fun AndroidPageHead(
     title: String,
     picture: @Composable () -> Unit,
     byline: @Composable () -> Unit,

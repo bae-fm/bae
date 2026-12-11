@@ -21,7 +21,7 @@ import fm.bae.app.ui.appearance.ThemeOpacity
 import fm.bae.app.ui.work.countsLayout
 
 /** The colour of an [AndroidIconButton]'s glyph. */
-internal enum class IconTone {
+enum class IconTone {
     /** The content colour around the button, dimmed while it is disabled. */
     DEFAULT,
 
@@ -45,7 +45,7 @@ internal enum class IconTone {
  * glyph in [tone], for a control inside a line.
  */
 @Composable
-internal fun AndroidIconButton(
+fun AndroidIconButton(
     icon: ImageVector,
     contentDescription: String?,
     onClick: () -> Unit,
@@ -80,7 +80,7 @@ internal fun AndroidIconButton(
 /** An icon button that draws its own [content], such as a glyph that moves; [box] as above. */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-internal fun AndroidIconButton(
+fun AndroidIconButton(
     onClick: () -> Unit,
     modifier: Modifier = Modifier,
     enabled: Boolean = true,
@@ -112,6 +112,6 @@ private fun IconTone.color(): Color =
 private val ICON_BUTTON_BOX = 48.dp
 
 /** The side of the bar's buttons, as the design draws them. */
-internal val ICON_BUTTON_BAR_BOX = 40.dp
+val ICON_BUTTON_BAR_BOX = 40.dp
 
 private val TONAL_DISC = 32.dp

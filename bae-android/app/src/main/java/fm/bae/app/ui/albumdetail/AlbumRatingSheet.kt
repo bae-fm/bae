@@ -43,7 +43,7 @@ internal fun AlbumRatingSheet(
 
 /** The rating sheet's title, with who rated the album as its note when anybody did. */
 @Composable
-internal fun albumRatingHeading(rating: BridgeAlbumRating.Stars): AndroidSheetHeading =
+fun albumRatingHeading(rating: BridgeAlbumRating.Stars): AndroidSheetHeading =
     AndroidSheetHeading(
         title = stringResource(R.string.rate),
         note = rating.raters?.let { LocalContext.current.ratersText(it) },
@@ -54,7 +54,7 @@ internal fun albumRatingHeading(rating: BridgeAlbumRating.Stars): AndroidSheetHe
  * Clear rating. A shot draws it in a sheet's place, because the sheet opens a window.
  */
 @Composable
-internal fun ColumnScope.AlbumRatingChoices(
+fun ColumnScope.AlbumRatingChoices(
     rating: BridgeAlbumRating.Stars,
     onRate: (BridgeStars?) -> Unit,
 ) {

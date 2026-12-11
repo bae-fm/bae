@@ -60,7 +60,7 @@ internal const val SESSION_UP_NEXT_LIMIT = 100
  * around it. Built by [AppSessionHolder] once the handle is open and its store
  * keys are held. Mirrors the macOS `AppService`.
  */
-class OpenLibrary internal constructor(
+class OpenLibrary(
     val libraryId: String,
     val appHandle: OpenLibraryHandle,
     val diagnostics: BridgeDiagnosticsInterface,
@@ -71,11 +71,11 @@ class OpenLibrary internal constructor(
     // Library is always a thin wrapper around appHandle; construct it here rather
     // than requiring callers to pass a separately-constructed instance.
     val library = Library(appHandle)
-    internal val browserPages = BrowserPageStores(library, appContext, runtime.errors, runtime.scope)
-    internal val libraryQueries = LibraryQueryStores(library, runtime.scope)
+    val browserPages = BrowserPageStores(library, appContext, runtime.errors, runtime.scope)
+    val libraryQueries = LibraryQueryStores(library, runtime.scope)
 
     /** This device's person, whose picture ends the library's top bar. */
-    internal val person = PersonStore(appHandle, runtime.scope, runtime.bugs)
+    val person = PersonStore(appHandle, runtime.scope, runtime.bugs)
     val playback: BaeCorePlayer get() = runtime.playback
 
     // Every image the app shows resolves through this store, and its cache entries
@@ -146,15 +146,15 @@ class OpenLibrary internal constructor(
      * from the foreground, so `PlaybackSystemHooks` starts it when playback
      * begins on screen.
      */
-    internal fun screenShown() {
+    fun screenShown() {
         shownScreens.update { it + 1 }
     }
 
-    internal fun screenGone() {
+    fun screenGone() {
         shownScreens.update { it - 1 }
     }
 
-    internal fun wireUp(
+    fun wireUp(
         scope: CoroutineScope,
         started: SessionStartSubscriptions,
     ) {
@@ -444,7 +444,7 @@ class OpenLibrary internal constructor(
     }
 }
 
-internal data class OpenLibraryRuntime(
+data class OpenLibraryRuntime(
     val playback: BaeCorePlayer,
     /** The session's scope, whose bug handler reports any failure nothing caught. */
     val scope: CoroutineScope,

@@ -41,7 +41,7 @@ import uniffi.bae_bridge.BridgeDownloadTransferProgress
  * under it. The bar ends in an accent dot.
  */
 @Composable
-internal fun DownloadProgress(
+fun DownloadProgress(
     progress: LatestSource<BridgeDownloadTransferProgress>,
     label: String?,
     gap: Dp,
@@ -66,7 +66,7 @@ internal fun DownloadProgress(
     )
 }
 
-internal class DownloadProgressView(
+class DownloadProgressView(
     context: Context,
     bugs: BugReports,
 ) : LinearLayout(context) {

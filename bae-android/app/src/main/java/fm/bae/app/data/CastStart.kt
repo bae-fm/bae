@@ -103,11 +103,11 @@ class CastStart(
         val request: BridgeAirPlayCodeRequest get() = asked.request
 
         /** The cast whose dialog this is, which keeps one dialog open across its requests. */
-        internal val attempt: Int get() = asked.attempt
+        val attempt: Int get() = asked.attempt
     }
 
     /** What a receiver of the cast [attempt] asked for. */
-    internal data class Asked(
+    data class Asked(
         val receiver: BridgeCastReceiver,
         val request: BridgeAirPlayCodeRequest,
         val attempt: Int,

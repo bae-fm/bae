@@ -58,7 +58,7 @@ private val timeColumnWidth = positionColumnMinWidth * 1.5f
  * the title, so no label wraps and every row's title starts at the same x.
  */
 @Composable
-internal fun rememberPositionColumnWidth(positionLabels: List<String>): Dp {
+fun rememberPositionColumnWidth(positionLabels: List<String>): Dp {
     val measurer = rememberTextMeasurer()
     val density = LocalDensity.current
     return remember(positionLabels, measurer, density) {
@@ -71,7 +71,7 @@ internal fun rememberPositionColumnWidth(positionLabels: List<String>): Dp {
 }
 
 /** What leads a track row: the track's number on the album page, or when the play began in History. */
-internal sealed interface TrackLead {
+sealed interface TrackLead {
     /** The track's number, in a column [width] wide that every row of the release shares. */
     data class Position(
         val label: String,
@@ -88,7 +88,7 @@ internal sealed interface TrackLead {
  * What a row of a list that draws covers adds: the release's [cover], or the plain tile while the release has none,
  * and, in History, [who] played the track, whose picture ends the row.
  */
-internal class TrackListing(
+class TrackListing(
     val cover: BridgeImageRef?,
     val who: AvatarFace? = null,
 )
@@ -98,7 +98,7 @@ internal class TrackListing(
  * [PLAYING] while it plays. A current track's title is accent, and on a row with a position the number gives way to the
  * play mark while paused and the speaker while it plays.
  */
-internal enum class TrackMark {
+enum class TrackMark {
     NONE,
     CURRENT,
     PLAYING,
@@ -109,7 +109,7 @@ internal enum class TrackMark {
  * the cover; every other list's row has a [listing], and History's a time lead. [line] is the credit line and the
  * album joined by a comma, or null for no line, and [duration] is null while the length is not known.
  */
-internal class TrackRowData(
+class TrackRowData(
     val title: String,
     val line: String?,
     val duration: String?,
@@ -119,7 +119,7 @@ internal class TrackRowData(
 )
 
 /** The line under a track's title in every list but the album page: its credit line and its album joined by a comma. */
-internal fun Context.trackLine(display: BridgeTrackDisplay): String? =
+fun Context.trackLine(display: BridgeTrackDisplay): String? =
     namesLine(listOf(creditLineText(display.artistLine), display.albumTitle)).takeIf { it.isNotEmpty() }
 
 /**
@@ -127,7 +127,7 @@ internal fun Context.trackLine(display: BridgeTrackDisplay): String? =
  * title, its credit line and its album joined by a comma, and its length. [current] marks the playing track, [lead]
  * and [who] are the lead and the listener of the lists that have them.
  */
-internal fun Context.listedTrackRow(
+fun Context.listedTrackRow(
     track: BridgeListedTrack,
     current: Boolean,
     lead: TrackLead? = null,
@@ -151,7 +151,7 @@ internal fun Context.listedTrackRow(
  * with a shadow and rounded corners.
  */
 @Composable
-internal fun AndroidTrackRow(
+fun AndroidTrackRow(
     data: TrackRowData,
     menu: TrackMenuActions?,
     modifier: Modifier = Modifier,
@@ -168,7 +168,7 @@ internal fun AndroidTrackRow(
  * design system's `menu` prop gives it.
  */
 @Composable
-internal fun AndroidTrackRow(
+fun AndroidTrackRow(
     data: TrackRowData,
     menu: TrackMenuActions?,
     menuOpen: Boolean,
@@ -272,7 +272,7 @@ private fun TrackTexts(
  * or the time a History play began.
  */
 @Composable
-internal fun AndroidTrackLead(
+fun AndroidTrackLead(
     lead: TrackLead,
     mark: TrackMark,
 ) {

@@ -102,7 +102,7 @@ private const val SECONDS_PER_HOUR = 3600L
  * seconds, each named in full ("1 hour, 2 minutes"), or "0 seconds" for none.
  */
 @Suppress("SpreadOperator") // MeasureFormat takes its measures as varargs; there are at most three.
-internal fun waitText(
+fun waitText(
     seconds: Long,
     locale: Locale,
 ): String {
@@ -293,7 +293,7 @@ class LocaleErrorDisplays(
  * shows. Any other failure is a bug and propagates to the coroutine scope's
  * bug handler.
  */
-internal suspend fun performBridgeAction(
+suspend fun performBridgeAction(
     logger: BaeLogger,
     operation: String,
     errors: ErrorDisplays,

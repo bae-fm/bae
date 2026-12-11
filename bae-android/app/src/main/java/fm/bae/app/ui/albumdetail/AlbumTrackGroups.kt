@@ -29,7 +29,7 @@ import uniffi.bae_bridge.BridgeTrackGroup
 import uniffi.bae_bridge.BridgeTrackSide
 
 /** One item of the one-column track list: a side's heading, a track, or a side's play time. */
-internal sealed interface TrackListItem {
+sealed interface TrackListItem {
     data class Side(
         val side: BridgeTrackSide,
     ) : TrackListItem

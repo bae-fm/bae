@@ -38,7 +38,7 @@ import uniffi.bae_bridge.BridgeProfile
  * the write has, and shows its failure. [show] shows a failure of the page itself, such as a picked image that
  * cannot be read.
  */
-internal class YouActions(
+class YouActions(
     val errors: ErrorDisplays,
     val rename: suspend (String) -> Unit,
     val setAvatar: suspend (ByteArray?) -> Unit,
@@ -48,7 +48,7 @@ internal class YouActions(
 
 /** The first page with its bar: People and devices. */
 @Composable
-internal fun AndroidSettingsPeople(
+fun AndroidSettingsPeople(
     you: YouActions,
     people: BridgeMembersView,
     selfIsAdmin: Boolean,
@@ -286,7 +286,7 @@ internal fun BridgeHistorySharing.labelRes(): Int =
     }
 
 /** The page as a saveable string, which survives the screen being recreated. */
-internal fun PeoplePage.key(): String =
+fun PeoplePage.key(): String =
     when (this) {
         PeoplePage.People -> "people"
         is PeoplePage.Person -> "person:$memberId"

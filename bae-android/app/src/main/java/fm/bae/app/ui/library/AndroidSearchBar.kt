@@ -40,7 +40,7 @@ import fm.bae.app.ui.work.countsLayout
 private val SEARCH_FIELD_HEIGHT = 56.dp
 
 @Composable
-internal fun AndroidSearchBar(
+fun AndroidSearchBar(
     query: String,
     onQueryChange: (String) -> Unit,
     onClose: () -> Unit,

@@ -26,7 +26,7 @@ internal fun CutOffRetryDialog(
 }
 
 @Composable
-internal fun cutOffRetryParts(
+fun cutOffRetryParts(
     reason: BridgeDeviceCutOff,
     onTryAgain: () -> Unit,
     onDismiss: () -> Unit,

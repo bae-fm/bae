@@ -13,7 +13,7 @@ import fm.bae.app.ui.work.countsLayout
 
 /** The Pinning screen's top bar: back, Retry for the failed pins, and Pause or Resume for the queue. */
 @Composable
-internal fun AndroidPinningBar(
+fun AndroidPinningBar(
     paused: Boolean,
     hasDownloads: Boolean,
     hasFailures: Boolean,

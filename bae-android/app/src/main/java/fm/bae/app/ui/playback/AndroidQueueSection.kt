@@ -28,7 +28,7 @@ import fm.bae.app.ui.work.countsLayout
  * can't, with [onShuffle].
  */
 @Composable
-internal fun AndroidQueueSection(
+fun AndroidQueueSection(
     title: String,
     clearDescription: String,
     onClear: () -> Unit,

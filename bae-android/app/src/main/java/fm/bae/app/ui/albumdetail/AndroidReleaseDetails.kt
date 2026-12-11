@@ -36,7 +36,7 @@ import uniffi.bae_bridge.bridgeCatalogSite
  * What the bridge names for Details: a catalog's name and mark and an audio channel count's words. A test, which has
  * no native library, passes its own.
  */
-internal class DetailsWording(
+class DetailsWording(
     val catalogName: (BridgeCatalog) -> String,
     val catalogSite: (BridgeCatalog) -> BridgeLinkSite,
     val audioChannelsKey: (Long) -> String?,
@@ -54,7 +54,7 @@ internal class DetailsWording(
  * A section with nothing in it is left out. [wording] names what the bridge names.
  */
 @Composable
-internal fun AndroidReleaseDetails(
+fun AndroidReleaseDetails(
     details: BridgeReleaseDetails,
     positionColumnWidth: Dp,
     opens: DetailsOpens,

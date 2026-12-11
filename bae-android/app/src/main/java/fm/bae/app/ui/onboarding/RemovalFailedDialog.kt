@@ -37,7 +37,7 @@ internal fun RemovalFailedDialog(
  * and *Retry* with *Cancel*, or *OK* alone when retrying can't get past the error.
  */
 @Composable
-internal fun removalFailedParts(
+fun removalFailedParts(
     library: BridgeLibrary,
     error: DisplayError,
     onRetry: () -> Unit,

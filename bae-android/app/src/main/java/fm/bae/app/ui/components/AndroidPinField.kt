@@ -51,7 +51,7 @@ private val cellDigit = ThemeText.androidFigure.style.withTabularDigits()
  * with the boxes at its start. A focus request on [modifier] gives the field the keyboard.
  */
 @Composable
-internal fun AndroidPinField(
+fun AndroidPinField(
     digits: Int,
     value: String,
     onValueChange: (String) -> Unit,

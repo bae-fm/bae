@@ -24,7 +24,7 @@ internal fun cloudProviderLabel(provider: BridgeCloudProvider): String =
  * location coven hasn't set up has no account yet.
  */
 @Composable
-internal fun storageLocationLabel(location: BridgeStorageLocation): String {
+fun storageLocationLabel(location: BridgeStorageLocation): String {
     val provider = cloudProviderLabel(storageProvider(location))
     return when (location) {
         is BridgeStorageLocation.S3 -> {

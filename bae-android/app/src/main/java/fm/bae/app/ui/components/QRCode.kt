@@ -71,10 +71,10 @@ fun QRCodeImage(
 }
 
 /** How wide [bitmap], a code with its quiet zone at one pixel per module, is drawn. */
-internal fun qrSide(bitmap: Bitmap): Dp = MINIMUM_MODULE_SIDE * bitmap.width
+fun qrSide(bitmap: Bitmap): Dp = MINIMUM_MODULE_SIDE * bitmap.width
 
 /** [text] as a QR code bitmap at one pixel per module, or null when ZXing rejects it. */
-internal fun encodeQRCode(text: String): Bitmap? =
+fun encodeQRCode(text: String): Bitmap? =
     try {
         val hints =
             mapOf(

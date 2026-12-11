@@ -199,7 +199,7 @@ private fun DeleteSavedCodeDialog(
 
 /** The confirmation's words and its buttons, Cancel and the destructive Delete, apart from the window they show in. */
 @Composable
-internal fun deleteSavedCodeParts(
+fun deleteSavedCodeParts(
     entry: SavedRestoreEntry,
     onConfirm: () -> Unit,
     onDismiss: () -> Unit,
@@ -234,7 +234,7 @@ private fun BridgeUnreadableSavedCode.labelRes(): Int =
     }
 
 /** The entries the saved-codes boards draw: a Dropbox library's code, and one saved for another library. */
-internal val sceneSavedEntries =
+val sceneSavedEntries =
     listOf(
         SavedRestoreEntry.Readable(
             SavedRestoreCode(
@@ -261,7 +261,7 @@ internal val sceneSavedEntries =
  * others, for the `welcome-libraries-saved-codes` screenshot scene.
  */
 @Composable
-internal fun WelcomeSavedCodesScene() {
+fun WelcomeSavedCodesScene() {
     AndroidWelcomeHome(
         libraries = WelcomeLibrariesView(listed = true) { onAdd -> WelcomeLibrariesSceneContent(onAdd) },
         savedCodes = {

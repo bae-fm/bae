@@ -26,7 +26,7 @@ private val logger = BaeLogger("bae.ReleaseUnpin")
  * Unpinning a release from the album page: the release whose confirmation is open, whether an unpin
  * is under way, and why the last one failed. Its files leave this phone; the release stays in the cloud.
  */
-internal class ReleaseUnpin(
+class ReleaseUnpin(
     private val appHandle: AppHandleInterface,
     private val errors: ErrorDisplays,
     private val scope: CoroutineScope,
@@ -96,7 +96,7 @@ internal fun rememberReleaseUnpin(session: OpenLibrary): ReleaseUnpin {
 
 /** Shows why the last unpin failed, and the confirmation while one is open. */
 @Composable
-internal fun ReleaseUnpinShown(unpin: ReleaseUnpin) {
+fun ReleaseUnpinShown(unpin: ReleaseUnpin) {
     unpin.error?.let {
         AndroidNotice(
             error = it,

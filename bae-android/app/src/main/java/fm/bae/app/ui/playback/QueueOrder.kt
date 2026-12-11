@@ -18,7 +18,7 @@ private val logger = BaeLogger("bae.QueueOrder")
  * and until core returns its reorder. When the reorder returns, moved or not, the lane shows core's read
  * again, which shows the order the queue's tables hold.
  */
-internal class QueueOrder {
+class QueueOrder {
     val manual = mutableStateListOf<BridgeQueueEntry>()
     val context = ContextLaneOrder()
 
@@ -164,7 +164,7 @@ private class QueueValue(
  * per row, with the moves of the drag in progress laid over it. A row that is not read yet is
  * null.
  */
-internal class ContextLaneOrder {
+class ContextLaneOrder {
     private var source by mutableStateOf<QueueContext?>(null)
 
     /** Each move of the drag in progress, in order, by displayed position. */
@@ -199,13 +199,13 @@ internal class ContextLaneOrder {
 }
 
 /** Where the sheet draws a row: its [lane], and its [position] among the lane's rows as drawn now. */
-internal data class RowPlace(
+data class RowPlace(
     val lane: BridgeQueueLane,
     val position: Int,
 )
 
 /** A row a drag moved, [entryId], and the [place] it then sits at, as the sheet sends it to core. */
-internal data class LaneDrop(
+data class LaneDrop(
     val entryId: String,
     val place: RowPlace,
 )

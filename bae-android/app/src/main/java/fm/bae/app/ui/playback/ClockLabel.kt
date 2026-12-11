@@ -60,7 +60,7 @@ private fun widestOf(
  * text's own line, as the board draws it, with no padding for taller glyphs, so new words draw the label
  * again and lay nothing out. [negative] makes room for the minus sign of a remaining time.
  */
-internal class ClockLabel(
+class ClockLabel(
     context: Context,
     private val negative: Boolean,
     gravity: Int,

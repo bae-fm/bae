@@ -75,7 +75,7 @@ fun AndroidSidePause(
  * label, and, once the box is cleared, where to turn the pause back on. Close and Play end it.
  */
 @Composable
-internal fun sidePauseParts(
+fun sidePauseParts(
     title: String,
     countdown: BridgeCountdown?,
     keepPausingLabel: String,

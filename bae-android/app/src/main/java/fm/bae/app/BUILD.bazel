@@ -1,0 +1,46 @@
+load("//bazel/android:kotlin.bzl", "kt_jvm_library")
+
+kt_jvm_library(
+    name = "app",
+    srcs = [
+        "AlbumRatingText.kt",
+        "BaeLogger.kt",
+        "BridgeFormat.kt",
+        "BridgeStarsNumber.kt",
+        "BugReports.kt",
+        "ClockText.kt",
+        "CoreWaits.kt",
+        "CreditLineText.kt",
+        "CreditRoleText.kt",
+        "DeviceName.kt",
+        "DisplayError.kt",
+        "ErrorLocalized.kt",
+        "FileSizeText.kt",
+        "ForegroundActivity.kt",
+        "ListText.kt",
+        "Localized.kt",
+        "MainActivityIntent.kt",
+        "MessageLocalized.kt",
+        "NumberText.kt",
+        "OAuthProviders.kt",
+        "OpenLibraryHandle.kt",
+        "PressingText.kt",
+        "QueueWaitText.kt",
+        "RestorePlaybackPref.kt",
+        "ScreenFailure.kt",
+        "SourceAudioFormat.kt",
+        "TransferBatchText.kt",
+        "//bae-android/app:build_config",  # keep
+    ],
+    deps = [
+        "//bae-android/app:res",  # keep
+        "//bae-android/app/src/debug/java/fm/bae/app/uitest",
+        "//bae-android/bridge",
+        "//bae-android/screensubscription/src/main/java/fm/bae/screensubscription",
+        "@android_sdk//:android_jar",
+        "@maven//:androidx_compose_runtime_runtime_android",
+        "@maven//:androidx_compose_ui_ui_android",
+        "@maven//:io_sentry_sentry",
+        "@maven//:org_jetbrains_kotlinx_kotlinx_coroutines_core_jvm",
+    ],
+)

@@ -41,10 +41,10 @@ _junit_suite = rule(
 def android_unit_tests(
         name,
         srcs,
-        module,
         deps,
         test_classes,
         custom_package,
+        module = None,
         resources = [],
         plugins = [],
         manifest_values = {},
@@ -56,7 +56,9 @@ def android_unit_tests(
       name: The runner's name.
       srcs: The module's test sources.
       module: The module's library, whose internal declarations the tests
-        see, as Gradle compiles a module's unit tests.
+        see, as Gradle compiles a module's unit tests. A module of several
+        libraries, such as the app, has none, and its tests see only what
+        the libraries make public.
       deps: The test libraries the tests compile against.
       test_classes: (name, path, qualified names joined with spaces) of each
         test file (test_classes.bzl).
@@ -96,7 +98,7 @@ def android_unit_tests(
     kt_android_local_test(
         name = name,
         srcs = srcs + suite_sources,
-        associates = [module],
+        associates = [module] if module else [],
         custom_package = custom_package,
         data = ["//bazel/android:robolectric_runtimes"],
         manifest_values = manifest_values,

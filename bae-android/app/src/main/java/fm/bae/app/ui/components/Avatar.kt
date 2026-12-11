@@ -23,23 +23,23 @@ import fm.bae.app.ui.work.countsLayout
 import uniffi.bae_bridge.BridgeProfile
 
 /** What an [Avatar] draws: the [initials] that stand in while the person has no [picture]. */
-internal class AvatarFace(
+class AvatarFace(
     val initials: String,
     val picture: ImageContent.Avatar?,
 )
 
 /** The face of [this] person: their picture at the version their profile names, when they have one. */
-internal fun BridgeProfile.face(): AvatarFace {
+fun BridgeProfile.face(): AvatarFace {
     val picture = avatarVersion?.let { ImageContent.Avatar(person = id, version = it) }
     return AvatarFace(initials, picture)
 }
 
 /** The face of a person who may have no profile: a plain tile, with no initials, while there is none. */
-internal fun BridgeProfile?.faceOrTile(): AvatarFace = this?.face() ?: AvatarFace(initials = "", picture = null)
+fun BridgeProfile?.faceOrTile(): AvatarFace = this?.face() ?: AvatarFace(initials = "", picture = null)
 
 /** A person's picture, or their initials in the accent on its tint while they have none. Round. */
 @Composable
-internal fun Avatar(
+fun Avatar(
     face: AvatarFace,
     size: Dp,
     modifier: Modifier = Modifier,

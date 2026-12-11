@@ -37,7 +37,7 @@ import uniffi.bae_bridge.BridgeBootstrapStep
  * while it runs none. A step starting or ending tells [onStepping].
  */
 @Composable
-internal fun BootstrapStepLine(
+fun BootstrapStepLine(
     steps: LatestSource<BridgeBootstrapStep>?,
     modifier: Modifier = Modifier,
     onStepping: (Boolean) -> Unit = {},
@@ -72,7 +72,7 @@ internal fun BootstrapStepLine(
  * names the call itself.
  */
 @Composable
-internal fun StatusLines(status: BridgeBootstrapStatus?) {
+fun StatusLines(status: BridgeBootstrapStatus?) {
     val context = LocalContext.current
     val lines =
         when (status) {
@@ -116,7 +116,7 @@ internal fun StatusLines(status: BridgeBootstrapStatus?) {
  * which before its first report is the reset itself.
  */
 @Composable
-internal fun ResettingScreen(
+fun ResettingScreen(
     status: BridgeBootstrapStatus?,
     steps: LatestSource<BridgeBootstrapStep>?,
     modifier: Modifier = Modifier,

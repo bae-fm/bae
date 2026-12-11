@@ -44,7 +44,7 @@ private val PINNED_PICTURE = 32.dp
  * the albums beneath.
  */
 @Composable
-internal fun AndroidArtistGroupHeading(
+fun AndroidArtistGroupHeading(
     section: BridgeLibraryBrowseSection,
     pinned: Boolean,
     gridPadding: Dp,

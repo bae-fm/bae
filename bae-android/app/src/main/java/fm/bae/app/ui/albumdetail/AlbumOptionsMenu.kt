@@ -21,19 +21,19 @@ import fm.bae.app.ui.components.WIDE_DIALOG_WIDTH
 import fm.bae.app.ui.work.countsLayout
 
 /** The menu's Pin or Unpin item for the release in view. */
-internal class PinMenuItem(
+class PinMenuItem(
     val pinned: Boolean,
     val onClick: () -> Unit,
 )
 
 /** The menu's first group: what plays the release or queues it. */
-internal class PlayMenuActions(
+class PlayMenuActions(
     val onShuffle: () -> Unit,
     val onPlayNext: () -> Unit,
     val onAddToQueue: () -> Unit,
 )
 
-internal sealed interface AlbumRatingAction {
+sealed interface AlbumRatingAction {
     class Rate(
         val onClick: () -> Unit,
     ) : AlbumRatingAction
@@ -51,7 +51,7 @@ internal sealed interface AlbumRatingAction {
  * release's pin, and [onSetPrimaryRelease] is `null` when the release in view already is the album's
  * primary one or the album holds one release.
  */
-internal class AlbumMenuActions(
+class AlbumMenuActions(
     val play: PlayMenuActions?,
     val rating: @Composable () -> AlbumRatingAction?,
     val pin: PinMenuItem?,
@@ -65,7 +65,7 @@ internal class AlbumMenuActions(
  * and primary release actions when they apply.
  */
 @Composable
-internal fun AlbumOptionsMenu(
+fun AlbumOptionsMenu(
     actions: AlbumMenuActions,
     modifier: Modifier = Modifier,
 ) {
@@ -80,7 +80,7 @@ internal fun AlbumOptionsMenu(
 
 /** The menu contents, also drawn by the shots that show an open menu. */
 @Composable
-internal fun AlbumMenuItems(
+fun AlbumMenuItems(
     actions: AlbumMenuActions,
     close: () -> Unit,
 ) {

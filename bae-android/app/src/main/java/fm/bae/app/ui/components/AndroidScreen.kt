@@ -28,7 +28,7 @@ import fm.bae.app.ui.work.countsLayout
  * and the screen's own [actions] at the end, over [content] in a column of [modifier]'s shape.
  */
 @Composable
-internal fun AndroidScreen(
+fun AndroidScreen(
     title: String,
     onBack: () -> Unit,
     modifier: Modifier = Modifier,
@@ -50,7 +50,7 @@ internal fun AndroidScreen(
  * the bar reads [tinted] only when it draws.
  */
 @Composable
-internal fun AndroidTopBar(
+fun AndroidTopBar(
     onBack: () -> Unit,
     modifier: Modifier = Modifier,
     title: String? = null,

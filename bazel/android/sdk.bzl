@@ -4,7 +4,8 @@ Every Mac builds against the same files, laid out as an SDK folder
 (platforms/android-<api>, build-tools/<version>), so an action's inputs and
 command line name no machine's ANDROID_HOME. The repository's BUILD file is
 rules_android's SDK template, which declares the SDK's tools and
-`:sdk`, the android_sdk that bazel/android's toolchain names.
+`:sdk`, the android_sdk that bazel/android's toolchain names, with
+`:android_jar`.
 """
 
 def _android_sdk_impl(rctx):
@@ -35,6 +36,19 @@ def _android_sdk_impl(rctx):
             "__system_image_dirs__": "",
         },
     )
+
+    # Android's jar for code that compiles as a JVM library and is dexed into
+    # the app (bazel/android/kotlin.bzl): the phone provides its classes.
+    rctx.file("BUILD.bazel", """load("@rules_java//java:java_import.bzl", "java_import")
+
+""" + rctx.read("BUILD.bazel") + """
+java_import(
+    name = "android_jar",
+    jars = ["platforms/android-{api}/android.jar"],
+    neverlink = True,
+    visibility = ["//visibility:public"],
+)
+""".format(api = api_levels[0]))
 
 android_sdk = repository_rule(
     implementation = _android_sdk_impl,

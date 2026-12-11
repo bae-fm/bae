@@ -37,7 +37,7 @@ import uniffi.bae_bridge.BridgeProviderSignOut
 import uniffi.bae_bridge.bridgeProviderSignOutKey
 
 /** A removal waiting on the person's confirmation. */
-internal sealed interface PendingRemoval {
+sealed interface PendingRemoval {
     data class Person(
         val member: BridgeMember,
         val name: String,
@@ -52,14 +52,14 @@ internal sealed interface PendingRemoval {
  * The provider step a removed device needs; its own person, who did the step, tells the library it is done when
  * their account holds the library's storage.
  */
-internal data class CutOffStep(
+data class CutOffStep(
     val device: ULong,
     val instruction: BridgeProviderSignOut,
     val offersCutOff: Boolean,
 )
 
 /** A removed device whose cut-off confirmation changed nothing, and why. */
-internal data class CutOffRetry(
+data class CutOffRetry(
     val device: ULong,
     val reason: BridgeDeviceCutOff,
 )
@@ -360,7 +360,7 @@ internal fun JoinRequestDialogContent(
 }
 
 @Composable
-internal fun joinRequestParts(
+fun joinRequestParts(
     name: String,
     confirmation: String,
     onApprove: () -> Unit,

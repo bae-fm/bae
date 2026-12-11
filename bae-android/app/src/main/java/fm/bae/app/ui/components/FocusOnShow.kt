@@ -9,7 +9,7 @@ import androidx.compose.ui.focus.focusRequester
 
 /** Takes the focus as the field enters the screen, so a dialog's one field is ready to type in. */
 @Composable
-internal fun Modifier.focusOnShow(): Modifier {
+fun Modifier.focusOnShow(): Modifier {
     val requester = remember { FocusRequester() }
     LaunchedEffect(requester) { requester.requestFocus() }
     return focusRequester(requester)

@@ -16,7 +16,7 @@ import uniffi.bae_bridge.BridgeImageRef
 
 /** A person's round picture, or an empty round tile for a person with none. */
 @Composable
-internal fun PersonPicture(
+fun PersonPicture(
     picture: BridgeImageRef?,
     size: Dp,
     modifier: Modifier = Modifier,

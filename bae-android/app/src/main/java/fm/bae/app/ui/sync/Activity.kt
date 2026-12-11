@@ -64,7 +64,7 @@ import uniffi.bae_bridge.BridgeActivityLine
  * date, until the person closes it.
  */
 @Composable
-internal fun AndroidActivityButton(
+fun AndroidActivityButton(
     store: SyncActivityStore,
     app: List<AppProblem>,
     dismissed: Set<ActivityProblemId>,
@@ -196,7 +196,7 @@ private fun ActivitySheet(
  * a tap that opens its explanation, then what is moving, or that everything is up to date.
  */
 @Composable
-internal fun AndroidActivity(
+fun AndroidActivity(
     problems: ActivityProblems,
     app: List<AppProblem>,
     lines: TransferLines,

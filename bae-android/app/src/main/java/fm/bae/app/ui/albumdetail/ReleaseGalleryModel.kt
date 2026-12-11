@@ -27,7 +27,7 @@ private val logger = BaeLogger("bae.ReleaseGalleryModel")
  * release), or that the last read failed, as a function so only the drawing that reads it follows each value; [focus]
  * tells core which picture the person turned to.
  */
-internal class GalleryAccess(
+class GalleryAccess(
     val read: () -> LiveValue<BridgeReleaseGallery?>?,
     val focus: (BridgeCoverKey) -> Unit,
 )
@@ -37,7 +37,7 @@ internal class GalleryAccess(
  * that the last read failed. Null before the first value. A failure replaces the value, and the next value replaces
  * the failure.
  */
-internal class ReleaseGalleryModel(
+class ReleaseGalleryModel(
     private val appHandle: AppHandleInterface,
     private val errors: ErrorDisplays,
     private val scope: CoroutineScope,

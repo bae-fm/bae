@@ -30,7 +30,7 @@ import uniffi.bae_bridge.BridgeDownloadQueueActivity
 import uniffi.bae_bridge.BridgeUploadQueueActivity
 
 /** What the Transfers section lists: each line is its own read, and a line shows while its read has a row. */
-internal data class TransferLines(
+data class TransferLines(
     val syncing: Boolean,
     val uploads: BridgeUploadQueueActivity?,
     val pins: BridgeDownloadQueueActivity?,
@@ -91,7 +91,7 @@ internal fun LazyListScope.transferRows(
  * A transfer that moves a batch of releases: how many of them are done, or what holds its queue back, and
  * its [share] of the batch's bytes.
  */
-internal class TransferBatch(
+class TransferBatch(
     val count: String,
     val share: LatestSource<Double>,
 )
@@ -101,7 +101,7 @@ internal class TransferBatch(
  * the batch's share, or a moving bar for a transfer with no batch, such as syncing changes.
  */
 @Composable
-internal fun AndroidTransferLine(
+fun AndroidTransferLine(
     title: String,
     batch: TransferBatch?,
     modifier: Modifier = Modifier,
@@ -131,7 +131,7 @@ internal fun AndroidTransferLine(
  * touch area is the usual 48dp.
  */
 @Composable
-internal fun PausePinning(
+fun PausePinning(
     paused: Boolean,
     onClick: () -> Unit,
 ) {

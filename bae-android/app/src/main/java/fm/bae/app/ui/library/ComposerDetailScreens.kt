@@ -30,7 +30,7 @@ import fm.bae.app.ui.work.countsLayout
 import uniffi.bae_bridge.BridgeWorkDetail
 
 @Composable
-internal fun WorkDetailScreen(
+fun WorkDetailScreen(
     session: OpenLibrary,
     workId: String,
     onBack: () -> Unit,
@@ -78,7 +78,7 @@ internal fun WorkDetailScreen(
 }
 
 @Composable
-internal fun WorkDetailContent(
+fun WorkDetailContent(
     detail: BridgeWorkDetail,
     listState: LazyListState,
     track: TrackActions,

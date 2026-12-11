@@ -12,7 +12,7 @@ package fm.bae.app.playback
  * of its release id first: splitting on the first `:` after the prefix recovers
  * that length, and the release id and track id follow it (colons and all).
  */
-internal sealed interface BrowseId {
+sealed interface BrowseId {
     val mediaId: String
 
     /** The tree root. Its children are the top-level categories. */

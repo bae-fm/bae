@@ -8,7 +8,7 @@ import uniffi.bae_bridge.BridgePlaybackErrorReason
 import uniffi.bae_bridge.BridgeSyncRetryOutcome
 
 /** Nothing a scene does fails, so no failure shows. */
-internal object NothingFails : ErrorDisplays {
+object NothingFails : ErrorDisplays {
     override fun display(reason: BridgePlaybackErrorReason): DisplayError? = null
 
     override fun display(error: BridgeException): DisplayError? = null

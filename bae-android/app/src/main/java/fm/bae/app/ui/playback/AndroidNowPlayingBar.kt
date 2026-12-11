@@ -49,7 +49,7 @@ import uniffi.bae_bridge.BridgeRepeatMode
  * [transport], over the seek row ([progress]) and why a cast ended.
  */
 @Composable
-internal fun AndroidNowPlayingBar(
+fun AndroidNowPlayingBar(
     track: NowPlaying?,
     failure: DisplayError?,
     onExpand: () -> Unit,
@@ -94,7 +94,7 @@ internal fun AndroidNowPlayingBar(
 
 /** The playing track: its cover, title and artists, which open the full player as one TalkBack element. */
 @Composable
-internal fun AndroidNowPlayingTrack(
+fun AndroidNowPlayingTrack(
     track: NowPlaying,
     onExpand: () -> Unit,
     modifier: Modifier = Modifier,
@@ -155,7 +155,7 @@ internal fun AndroidNowPlayingTrack(
 
 /** The bar's controls: the [AndroidTransport], cast, the queue and repeat. */
 @Composable
-internal fun NowPlayingBarControls(
+fun NowPlayingBarControls(
     isPlaying: Boolean,
     waitsOnStorage: Boolean,
     repeatMode: BridgeRepeatMode,

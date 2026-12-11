@@ -39,7 +39,7 @@ private val logger = BaeLogger("bae.SyncStorageRows")
  * line redraws only the section.
  */
 @Composable
-internal fun StorageSection(
+fun StorageSection(
     location: BridgeStorageLocation,
     access: BridgeMemberAccess?,
     keyLine: () -> S3KeyReplacement.Line?,
@@ -98,7 +98,7 @@ private fun S3KeyLineNotice(
 
 /** The rows of [StorageSection]'s card, which the welcome's library details sheet shows too, as they are. */
 @Composable
-internal fun AndroidCloudHome(location: BridgeStorageLocation) {
+fun AndroidCloudHome(location: BridgeStorageLocation) {
     AndroidRow(
         title = stringResource(R.string.settings_provider),
         subtitle = cloudProviderLabel(storageProvider(location)),

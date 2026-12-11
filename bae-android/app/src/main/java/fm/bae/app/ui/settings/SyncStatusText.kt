@@ -14,7 +14,7 @@ import uniffi.bae_bridge.BridgeSyncStatusWord
 import uniffi.bae_bridge.BridgeSyncTone
 
 /** The state in the person's language: core's words for it. */
-internal fun syncStatusText(
+fun syncStatusText(
     context: Context,
     shown: BridgeSyncShown,
 ): String = context.coreString(shown.statusKey)
@@ -54,7 +54,7 @@ internal fun syncCauseText(
     }
 
 /** When sync last finished, as "2 hours ago". */
-internal fun syncLastSyncedText(
+fun syncLastSyncedText(
     moment: java.time.Instant,
     now: java.time.Instant,
 ): CharSequence {
@@ -63,7 +63,7 @@ internal fun syncLastSyncedText(
 }
 
 /** The color a state reads in; none for the ordinary states. */
-internal fun BridgeSyncTone.statusTone(): StatusTone? =
+fun BridgeSyncTone.statusTone(): StatusTone? =
     when (this) {
         BridgeSyncTone.NEUTRAL -> null
         BridgeSyncTone.SUCCESS -> StatusTone.SUCCESS
@@ -75,7 +75,7 @@ internal fun BridgeSyncTone.statusTone(): StatusTone? =
  * The words for the sync state a line holds: core's for a state as read, this app's for a read that failed; none
  * before the first read.
  */
-internal fun syncLineText(
+fun syncLineText(
     context: Context,
     line: SyncLine,
 ): String? =

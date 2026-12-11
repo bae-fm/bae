@@ -50,7 +50,7 @@ import uniffi.bae_bridge.BridgeLibrary
  * open library closes it, and the welcome asks.
  */
 @Composable
-internal fun LibrariesScreen(
+fun LibrariesScreen(
     libraries: StateFlow<LibraryListing>,
     onBack: () -> Unit,
     backLabel: String,
@@ -111,7 +111,7 @@ internal fun LibrariesScreen(
 }
 
 /** What a row of the Libraries screen offers: opening it, its details, and removing it. */
-internal class LibrariesRowActions(
+class LibrariesRowActions(
     val onSwitch: (BridgeLibrary) -> Unit,
     val onDetails: (BridgeLibrary) -> Unit,
     val onRemove: (BridgeLibrary) -> Unit,
@@ -124,7 +124,7 @@ internal class LibrariesRowActions(
  * stay, dimmed and disabled.
  */
 @Composable
-internal fun LibrariesList(
+fun LibrariesList(
     listing: LibraryListing,
     running: RunningRemoval?,
     rows: LibrariesRowActions,

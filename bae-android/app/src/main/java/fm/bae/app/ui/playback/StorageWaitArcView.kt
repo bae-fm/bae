@@ -10,7 +10,7 @@ import fm.bae.app.ui.components.LoopingVectorView
  * the control's [PlayPauseSize], a quarter of a circle from the top, turning anticlockwise once a second while it is
  * in a window, unless the system's animations are off. Android's render thread turns it.
  */
-internal class StorageWaitArcView(
+class StorageWaitArcView(
     context: Context,
     @DrawableRes loop: Int,
     bugs: BugReports,
@@ -23,7 +23,7 @@ internal class StorageWaitArcView(
     }
 
     /** Whether the arc is out to turn: from when the view is attached to a window until it is detached. */
-    internal val isTurning: Boolean
+    val isTurning: Boolean
         get() = isAttachedToWindow
 
     /** Draw in [color], read out as [label]. */

@@ -10,7 +10,7 @@ import java.util.concurrent.CopyOnWriteArrayList
  * front. [fm.bae.app.activity.MainActivity] reports its own resume and pause; everything here
  * runs on the main thread.
  */
-internal object ForegroundActivity {
+object ForegroundActivity {
     private var current: WeakReference<Activity>? = null
     private val resumeListeners = CopyOnWriteArrayList<() -> Unit>()
 

@@ -26,7 +26,7 @@ private const val MAXIMUM_LIST_PAGES = 12
  * [onChanged], that the list changed, with the number of rows unknown. The list's live count tells the tree its
  * first number of rows and each change to it, and says which is the first.
  */
-internal class ListProjection<Row, Item>(
+class ListProjection<Row, Item>(
     private val scope: CoroutineScope,
     private val reads: PageReads<Row>,
     private val item: (Row) -> Item,

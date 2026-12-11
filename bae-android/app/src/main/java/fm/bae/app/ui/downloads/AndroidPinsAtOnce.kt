@@ -20,7 +20,7 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 
 /** Sets how many files a pin fetches at once, reporting a failure to the person. */
-internal fun setDownloadConcurrency(
+fun setDownloadConcurrency(
     session: OpenLibrary,
     option: UInt,
 ) {
@@ -32,7 +32,7 @@ internal fun setDownloadConcurrency(
 /** Shows the concurrency picker under a heading that TalkBack reads. The picker offers 1 up to [limit], selects
  *  [value] and passes each tap to [onSelect]. */
 @Composable
-internal fun AndroidPinsAtOnce(
+fun AndroidPinsAtOnce(
     value: UInt,
     limit: UInt,
     onSelect: (UInt) -> Unit,

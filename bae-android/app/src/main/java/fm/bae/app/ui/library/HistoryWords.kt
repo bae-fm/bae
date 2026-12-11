@@ -20,7 +20,7 @@ internal fun BridgeMemberRef.face(): AvatarFace =
     AvatarFace(initials, avatarVersion?.let { ImageContent.Avatar(person = member, version = it) })
 
 /** The time a play began, as the person's clock shows times. */
-internal fun timeOf(
+fun timeOf(
     context: Context,
     startedAt: Long,
     zone: TimeZone,
@@ -31,7 +31,7 @@ internal fun timeOf(
         .format(Date(startedAt))
 
 /** A day's heading: Today, Yesterday, or the weekday and date. */
-internal fun dayHeading(
+fun dayHeading(
     context: Context,
     day: BridgeDay,
     today: LocalDate,

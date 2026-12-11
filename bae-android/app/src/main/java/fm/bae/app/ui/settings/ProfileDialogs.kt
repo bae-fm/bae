@@ -47,7 +47,7 @@ internal fun ListeningHistoryDialog(
 }
 
 @Composable
-internal fun listeningHistoryParts(
+fun listeningHistoryParts(
     current: BridgeHistorySharing,
     onChoose: (BridgeHistorySharing) -> Unit,
     onDismiss: () -> Unit,
@@ -138,7 +138,7 @@ internal fun RenameProfileDialogContent(
 }
 
 @Composable
-internal fun renameProfileParts(
+fun renameProfileParts(
     draft: String,
     error: DisplayError?,
     saving: Boolean,

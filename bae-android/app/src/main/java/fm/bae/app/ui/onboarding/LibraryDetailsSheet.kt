@@ -62,7 +62,7 @@ internal fun LibraryDetailsSheet(
  * rows after them. A failed read shows its error in place of those two rows.
  */
 @Composable
-internal fun LibraryDetailsRows(
+fun LibraryDetailsRows(
     storage: BridgeStorageLocation,
     standing: StandingRead,
 ) {

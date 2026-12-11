@@ -27,14 +27,14 @@ import uniffi.bae_bridge.BridgeConfig
 import uniffi.bae_bridge.BridgeDeviceStorage
 
 /** The sections Settings opens as a page of its own. */
-internal enum class SettingsPage {
+enum class SettingsPage {
     Appearance,
     Playback,
     About,
 }
 
 /** What each Settings row says under its title: where that setting stands. */
-internal data class SettingsSummaries(
+data class SettingsSummaries(
     val appearance: String,
     /** The library's name and sync state; whichever has been read so far, none before either has. */
     val library: String?,
@@ -137,7 +137,7 @@ internal fun rememberSettingsSummaries(
  * The Storage row's line: the total this phone keeps, "3.9 GB on this phone". None before core has measured it, and
  * none while its last read failed: no total is known then.
  */
-internal fun storageSummary(
+fun storageSummary(
     deviceStorage: LiveValue<BridgeDeviceStorage>?,
     context: Context,
 ): String? =

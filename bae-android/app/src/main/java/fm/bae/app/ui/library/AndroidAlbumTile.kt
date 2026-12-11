@@ -28,7 +28,7 @@ import uniffi.bae_bridge.BridgeImageRef
 
 /** An album's tile opens its page and dims its cover and words when [unplayable]. */
 @Composable
-internal fun AndroidAlbumTile(
+fun AndroidAlbumTile(
     title: String,
     line: String,
     cover: BridgeImageRef?,

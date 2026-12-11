@@ -45,12 +45,12 @@ import uniffi.bae_bridge.BridgeReleasePlayability
 import uniffi.bae_bridge.BridgeReleaseStorageBand
 import uniffi.bae_bridge.BridgeStars
 
-internal data class AlbumPlaybackState(
+data class AlbumPlaybackState(
     val currentTrackId: String?,
     val isPlaying: Boolean,
 )
 
-internal data class AlbumDetailCallbacks(
+data class AlbumDetailCallbacks(
     val onSelectRelease: (String) -> Unit,
     /** Pauses the playing track the page shows. */
     val onPause: () -> Unit,
@@ -88,7 +88,7 @@ private fun rememberShownPage(
  * [detailsOpens] opens.
  */
 @Composable
-internal fun AlbumDetailScreen(
+fun AlbumDetailScreen(
     session: OpenLibrary,
     albumId: String,
     modifier: Modifier = Modifier,
@@ -337,7 +337,7 @@ private fun buildAlbumDetailCallbacks(
  * [details] across the screen's width. The list scrolls with [state].
  */
 @Composable
-internal fun AlbumDetailPage(
+fun AlbumDetailPage(
     detail: AlbumPage,
     cover: BridgeImageRef?,
     playback: AlbumPlaybackState,

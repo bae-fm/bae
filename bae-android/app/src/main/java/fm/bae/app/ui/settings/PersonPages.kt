@@ -33,7 +33,7 @@ import uniffi.bae_bridge.BridgeMemberRole
 
 /** A person's page with its bar, titled with their [name]. */
 @Composable
-internal fun AndroidSettingsPerson(
+fun AndroidSettingsPerson(
     member: BridgeMember,
     selfIsAdmin: Boolean,
     name: String,
@@ -61,7 +61,7 @@ internal fun AndroidSettingsPerson(
 
 /** This person's own devices with their bar. */
 @Composable
-internal fun AndroidSettingsDevices(
+fun AndroidSettingsDevices(
     member: BridgeMember,
     callbacks: MemberCallbacks,
     error: DisplayError?,

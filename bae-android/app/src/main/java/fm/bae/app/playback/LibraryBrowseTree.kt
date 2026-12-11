@@ -26,7 +26,7 @@ private const val ACCESS_ORDER_INITIAL_CAPACITY = 16
 private const val ACCESS_ORDER_LOAD_FACTOR = 0.75f
 private val logger = BaeLogger(TAG)
 
-internal data class BrowseLabels(
+data class BrowseLabels(
     val library: String,
     val albums: String,
     val composers: String,
@@ -78,7 +78,7 @@ private fun ParentInterests.retain(
         }
     }
 
-internal class LibraryBrowseTree<Owner : Any>(
+class LibraryBrowseTree<Owner : Any>(
     /**
      * The open library's handle. The tree makes one-time reads on it and opens its live list queries through
      * [lists].

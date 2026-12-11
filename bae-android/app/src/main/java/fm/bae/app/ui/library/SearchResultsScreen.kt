@@ -40,7 +40,7 @@ import fm.bae.app.yearText
 import uniffi.bae_bridge.BridgeListedTrack
 import uniffi.bae_bridge.BridgeSearchResults
 
-internal fun BridgeSearchResults.hasNoResults(): Boolean = !found
+fun BridgeSearchResults.hasNoResults(): Boolean = !found
 
 /**
  * Library search results for a non-blank query, one section per result kind.

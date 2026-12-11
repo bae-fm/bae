@@ -29,7 +29,7 @@ import fm.bae.app.ui.work.countsLayout
  * the space it is given, so give it the screen's remaining height.
  */
 @Composable
-internal fun AndroidStep(
+fun AndroidStep(
     title: String,
     modifier: Modifier = Modifier,
     text: String? = null,

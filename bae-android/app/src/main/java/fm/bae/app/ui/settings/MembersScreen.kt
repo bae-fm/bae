@@ -60,7 +60,7 @@ private const val TAG = "bae.MembersScreen"
 private val logger = BaeLogger(TAG)
 
 /** The read of the library's people: running, answered, or failed with what to show. */
-internal sealed interface PeopleRead {
+sealed interface PeopleRead {
     data object Loading : PeopleRead
 
     data class Loaded(
@@ -78,7 +78,7 @@ internal sealed interface PeopleRead {
  * are, one subscription that follows membership and profiles; and the page of one person, a subscription keyed by
  * that person's member id.
  */
-internal class MembersModel(
+class MembersModel(
     private val appHandle: AppHandleInterface,
     private val errors: ErrorDisplays,
     private val scope: CoroutineScope,
@@ -230,7 +230,7 @@ internal class MembersModel(
  * devices, and an admin removes anyone's.
  */
 @Composable
-internal fun MembersScreen(
+fun MembersScreen(
     session: OpenLibrary,
     onBack: () -> Unit,
     modifier: Modifier = Modifier,
@@ -347,7 +347,7 @@ private fun memberCallbacks(
 }
 
 /** What this device's person can do to the library's members and their devices. */
-internal class MemberCallbacks(
+class MemberCallbacks(
     val onInvite: () -> Unit,
     val onSetRole: (BridgeMember, BridgeMemberRole) -> Unit,
     val onRemovePerson: (BridgeMember, String) -> Unit,
@@ -358,7 +358,7 @@ internal class MemberCallbacks(
 )
 
 /** What this device's person can do with an invite it has open. */
-internal class InviteCallbacks(
+class InviteCallbacks(
     val onOpen: (BridgeInvite) -> Unit,
     val onDismissRefused: (BridgeRefusedInvite) -> Unit,
 )

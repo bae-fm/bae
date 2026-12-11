@@ -59,7 +59,7 @@ import fm.bae.app.ui.work.countsLayout
 import kotlin.math.roundToInt
 
 /** The header's menus; one is open at a time. */
-internal enum class LibraryHeaderMenu {
+enum class LibraryHeaderMenu {
     /** The heading's own menu, switching between the library's views. */
     VIEWS,
 
@@ -82,7 +82,7 @@ private const val COLLAPSE_ANIMATION_MILLIS = 150
  * Once the scroll stops part way, the heading takes the nearer end, so it never
  * rests half-size; the next scroll follows the position again.
  */
-internal fun headingCollapse(
+fun headingCollapse(
     firstIndex: Int,
     firstOffset: Int,
     distance: Float,
@@ -124,7 +124,7 @@ private fun rememberHeadingCollapse(
  * of a scroll, so it is read in layout and drawing, never in this composable's body.
  */
 @Composable
-internal fun AndroidLibraryHeader(
+fun AndroidLibraryHeader(
     state: LibraryBrowserState,
     collapse: () -> Float,
     onShuffleLibrary: () -> Unit,

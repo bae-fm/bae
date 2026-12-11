@@ -36,7 +36,7 @@ import uniffi.bae_bridge.BridgePlaylistSummary
  * sheet of playlists is open, if any. Only the sheet reads [trackId], so opening the sheet redraws
  * the sheet and not the page.
  */
-internal class TrackPlaylistAdd(
+class TrackPlaylistAdd(
     private val canCreate: LiveValueStore<Boolean>,
 ) {
     /**
@@ -113,7 +113,7 @@ internal fun TrackPlaylistAddShown(
  * or a spinner. The rows read both, so a new answer redraws them and not the sheet.
  */
 @Composable
-internal fun PlaylistAddRows(
+fun PlaylistAddRows(
     targets: () -> List<BridgePlaylistSummary>?,
     loadError: () -> PageError?,
     onNew: () -> Unit,
@@ -165,7 +165,7 @@ internal fun PlaylistAddRows(
 
 /** The read of whether the person can make a playlist, open while the view that shows a create control is on screen. */
 @Composable
-internal fun rememberCanCreatePlaylist(session: OpenLibrary): LiveValueStore<Boolean> {
+fun rememberCanCreatePlaylist(session: OpenLibrary): LiveValueStore<Boolean> {
     val canCreate = session.browserPages.canCreatePlaylist
     DisposableEffect(canCreate) {
         canCreate.activate()

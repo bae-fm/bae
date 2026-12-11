@@ -14,7 +14,7 @@ import kotlinx.coroutines.flow.distinctUntilChanged
 import uniffi.bae_bridge.BridgeSortCriterion
 
 /** The library's views, in the order the heading's menu lists them. */
-internal enum class LibraryBrowserMode(
+enum class LibraryBrowserMode(
     @StringRes val label: Int,
 ) {
     ALBUMS(R.string.library_mode_albums),

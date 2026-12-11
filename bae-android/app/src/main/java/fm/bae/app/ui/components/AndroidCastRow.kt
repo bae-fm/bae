@@ -33,7 +33,7 @@ import uniffi.bae_bridge.BridgeListedCastReceiver
 import uniffi.bae_bridge.BridgeRendererKind
 
 /** Where a row's receiver stands in the list, and what the row offers. */
-internal sealed interface CastReceiverRole {
+sealed interface CastReceiverRole {
     /** Playback is on it; the row offers Disconnect. */
     data class Casting(
         val onDisconnect: () -> Unit,
@@ -46,7 +46,7 @@ internal sealed interface CastReceiverRole {
 }
 
 /** What bae waits on while it connects to a row's receiver. */
-internal enum class CastWait {
+enum class CastWait {
     /** The receiver to answer. */
     CONNECTING,
 
@@ -55,7 +55,7 @@ internal enum class CastWait {
 }
 
 /** Where receivers are listed, which decides how a row ends. */
-internal enum class CastReceiverPlace {
+enum class CastReceiverPlace {
     /** The Play on picker, opened to pick a receiver or stop: the receiver playing ends in Disconnect. */
     PICKER,
 
@@ -70,7 +70,7 @@ internal enum class CastReceiverPlace {
  * receiver ([wait]), the row says what it waits on in place of its kind, with a spinner at its end.
  */
 @Composable
-internal fun AndroidCastRow(
+fun AndroidCastRow(
     receiver: BridgeCastReceiver,
     role: CastReceiverRole,
     place: CastReceiverPlace,
@@ -211,7 +211,7 @@ private fun CastReceiverEnd(
 
 /** The ⋮ menu's items: Details on every row, Disconnect on the receiver cast to. */
 @Composable
-internal fun CastReceiverMenuItems(
+fun CastReceiverMenuItems(
     role: CastReceiverRole,
     onDetails: () -> Unit,
     close: () -> Unit,
@@ -236,7 +236,7 @@ internal fun CastReceiverMenuItems(
 
 /** What the Details sheet shows of a receiver: its type, its model when it states one, and its address. */
 @Composable
-internal fun CastReceiverDetailsRows(receiver: BridgeCastReceiver) {
+fun CastReceiverDetailsRows(receiver: BridgeCastReceiver) {
     AndroidRow(title = stringResource(R.string.cast_receiver_type), subtitle = receiver.kind.productName)
     receiver.model?.let { model ->
         AndroidRow(title = stringResource(R.string.cast_receiver_model), subtitle = model)
@@ -250,7 +250,7 @@ internal fun CastReceiverDetailsRows(receiver: BridgeCastReceiver) {
  * while either is open.
  */
 @Composable
-internal fun CastReceiverRows(
+fun CastReceiverRows(
     place: CastReceiverPlace,
     receivers: List<BridgeListedCastReceiver>,
     listsNothing: Boolean,

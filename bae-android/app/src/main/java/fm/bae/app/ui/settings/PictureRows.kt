@@ -29,7 +29,7 @@ private val logger = BaeLogger("bae.PictureRows")
  * under it. Both draw the current picture and do nothing until the write of a chosen picture returns.
  */
 @Composable
-internal fun PictureRows(
+fun PictureRows(
     you: YouActions,
     profile: BridgeProfile,
 ) {

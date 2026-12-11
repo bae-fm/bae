@@ -191,7 +191,7 @@ private fun ExpandedPlayer(
  * playback shows in place of the track, which is no longer known to be current.
  */
 @Composable
-internal fun AndroidFullPlayer(
+fun AndroidFullPlayer(
     track: fm.bae.app.playback.NowPlaying,
     menu: TrackMenuActions?,
     failure: DisplayError?,
@@ -316,7 +316,7 @@ private fun ExpandedSeekSection(
 }
 
 @Composable
-internal fun ExpandedSecondaryControls(
+fun ExpandedSecondaryControls(
     repeatMode: BridgeRepeatMode,
     onCycleRepeat: () -> Unit,
 ) {

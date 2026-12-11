@@ -96,7 +96,7 @@ private val logger = BaeLogger(TAG)
  * cover, which is drawn from bae's own copy of [cover] until [read] has the pictures.
  */
 @Composable
-internal fun AndroidLightbox(
+fun AndroidLightbox(
     releaseId: String,
     cover: BridgeImageRef?,
     gallery: GalleryAccess,
@@ -123,7 +123,7 @@ internal fun AndroidLightbox(
  * caption and strip at the foot. It holds no window, so a shot can draw it.
  */
 @Composable
-internal fun GalleryViewer(
+fun GalleryViewer(
     releaseId: String,
     cover: BridgeImageRef?,
     gallery: GalleryAccess,

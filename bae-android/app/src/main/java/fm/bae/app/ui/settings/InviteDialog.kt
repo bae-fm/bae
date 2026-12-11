@@ -56,7 +56,7 @@ private val logger = BaeLogger("bae.InviteDialog")
  * [onCreated] receives the new invite's id, for the people screen to show it.
  */
 @Composable
-internal fun InviteDialog(
+fun InviteDialog(
     session: OpenLibrary,
     storage: BridgeStorageLocation?,
     onCreated: (String) -> Unit,
@@ -86,7 +86,7 @@ internal fun InviteDialog(
 }
 
 /** What the person typed for the invited person's access, as the storage asks for it. */
-internal class InviteAccessInput(
+class InviteAccessInput(
     email: String = "",
     accessKeyId: String = "",
     secretAccessKey: String = "",
@@ -123,7 +123,7 @@ internal class InviteAccessInput(
  * [error].
  */
 @Composable
-internal fun AndroidInviteFields(
+fun AndroidInviteFields(
     storage: BridgeStorageLocation?,
     input: InviteAccessInput,
     error: DisplayError?,
@@ -175,7 +175,7 @@ internal fun InviteFormDialog(
 
 /** The form's parts; [input] holds what has been typed, which a shot hands over already filled. */
 @Composable
-internal fun inviteFormParts(
+fun inviteFormParts(
     storage: BridgeStorageLocation?,
     error: DisplayError?,
     busy: Boolean,

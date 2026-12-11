@@ -17,14 +17,14 @@ import fm.bae.app.ui.components.WIDE_DIALOG_WIDTH
 import uniffi.bae_bridge.BridgeSharing
 
 /** The choices of who sees a playlist, in the order the dialog shows them; a new playlist starts on the first. */
-internal val SHARING_CHOICES = listOf(BridgeSharing.PRIVATE, BridgeSharing.HOUSEHOLD)
+val SHARING_CHOICES = listOf(BridgeSharing.PRIVATE, BridgeSharing.HOUSEHOLD)
 
 /**
  * The dialog of a playlist's name and who sees it, under [title], with a [confirmLabel] button, enabled
  * while [canConfirm] is true, that calls [onConfirm]. The New playlist and Edit playlist dialogs share it.
  */
 @Composable
-internal fun playlistDialogParts(
+fun playlistDialogParts(
     title: String,
     confirmLabel: String,
     name: String,

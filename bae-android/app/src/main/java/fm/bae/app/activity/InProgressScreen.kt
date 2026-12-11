@@ -26,7 +26,7 @@ import uniffi.bae_bridge.BridgeSetupProgress
 
 /** The screen of a call in flight, showing how far it has come. */
 @Composable
-internal fun InProgressScreen(
+fun InProgressScreen(
     screen: AppScreen.InProgress,
     modifier: Modifier = Modifier,
 ) {
@@ -112,7 +112,7 @@ private fun LoadingScreen(
  * no step, [title], what the screen waits on, under a spinner.
  */
 @Composable
-internal fun ClosingScreen(
+fun ClosingScreen(
     steps: LatestSource<BridgeClosingProgress>,
     @StringRes title: Int,
     modifier: Modifier = Modifier,
@@ -141,7 +141,7 @@ internal fun ClosingScreen(
  * a spinner.
  */
 @Composable
-internal fun SetupStepScreen(
+fun SetupStepScreen(
     steps: LatestSource<BridgeSetupProgress>,
     @StringRes title: Int,
     modifier: Modifier = Modifier,

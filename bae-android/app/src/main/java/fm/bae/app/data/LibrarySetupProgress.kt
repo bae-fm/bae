@@ -16,7 +16,7 @@ import uniffi.bae_bridge.BridgeSetupProgress
  * each call, and [close] it once the call ends. The steps are pulled on
  * [host]'s runtime, in [scope]; a failed pull is a bug, reported to [bugs].
  */
-internal class LibrarySetupProgress(
+class LibrarySetupProgress(
     host: BridgeHost,
     scope: CoroutineScope,
     bugs: BugReports,

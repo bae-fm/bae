@@ -20,7 +20,7 @@ import fm.bae.app.ui.work.countsLayout
  * making the same call again can get past the failure.
  */
 @Composable
-internal fun FailedScreen(
+fun FailedScreen(
     failure: ScreenFailure,
     modifier: Modifier = Modifier,
     onRetry: (FailedStep) -> Unit,

@@ -46,7 +46,7 @@ import uniffi.bae_bridge.bridgePinSummaryParts
 
 /** The Pinning screen: each pin's progress, pause and retry for the queue, and cancel per item. */
 @Composable
-internal fun DownloadsScreen(
+fun DownloadsScreen(
     session: OpenLibrary,
     modifier: Modifier = Modifier,
     onBack: () -> Unit,
@@ -96,7 +96,7 @@ internal fun DownloadsScreen(
  * [body] under a divider, which fills the rest of the screen.
  */
 @Composable
-internal fun AndroidStoragePinning(
+fun AndroidStoragePinning(
     paused: Boolean,
     hasDownloads: Boolean,
     hasFailures: Boolean,
@@ -185,7 +185,7 @@ private fun BoxScope.DownloadsBody(
 
 /** What the Pinning screen says when nothing is queued. */
 @Composable
-internal fun DownloadsEmpty(modifier: Modifier = Modifier) {
+fun DownloadsEmpty(modifier: Modifier = Modifier) {
     AndroidContentUnavailable(
         message = stringResource(R.string.pinning_empty),
         modifier = modifier.padding(ThemeSpace.page).countsLayout("DownloadsEmpty"),
@@ -204,7 +204,7 @@ private fun queueSummaryText(
 
 /** The queue's summary, then its [count] entries in the order queued, each drawn once [row] has read it. */
 @Composable
-internal fun DownloadsList(
+fun DownloadsList(
     summary: String,
     count: Int,
     row: (Int) -> BridgeDownloadOp?,

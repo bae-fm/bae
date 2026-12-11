@@ -1,0 +1,7 @@
+load("//bazel/android:kotlin.bzl", "kt_jvm_library")
+
+kt_jvm_library(
+    name = "keyring",
+    srcs = ["Keyring.kt"],
+    deps = ["@android_sdk//:android_jar"],
+)

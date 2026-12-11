@@ -56,7 +56,7 @@ private val releaseFilters =
  * list around the rows on screen, and the page keeps the last rows on screen while a newly chosen filter reads.
  */
 @Composable
-internal fun StorageReleasesScreen(
+fun StorageReleasesScreen(
     session: OpenLibrary,
     modifier: Modifier = Modifier,
     onBack: () -> Unit,
@@ -111,7 +111,7 @@ private fun BoxScope.ReleasesBody(page: PhoneReleasePageStore) {
 
 /** The Releases page's bar and filter control, over the [body], which fills the rest of the screen. */
 @Composable
-internal fun AndroidStorageReleases(
+fun AndroidStorageReleases(
     selected: Int,
     onSelect: (Int) -> Unit,
     onBack: () -> Unit,
@@ -140,7 +140,7 @@ internal fun AndroidStorageReleases(
 
 /** The summary line, then the [count] releases, each drawn once [row] has read it. */
 @Composable
-internal fun AndroidReleaseList(
+fun AndroidReleaseList(
     count: Int,
     totalSize: ULong,
     row: (Int) -> BridgePhoneReleaseRow?,

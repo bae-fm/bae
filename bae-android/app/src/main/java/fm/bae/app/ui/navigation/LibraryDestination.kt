@@ -7,20 +7,20 @@ import fm.bae.app.data.PersonSectionRequest
 import uniffi.bae_bridge.BridgePersonLink
 
 /** The library list a person's page was opened from, which its Back names. */
-internal enum class PersonOrigin {
+enum class PersonOrigin {
     ARTISTS,
     COMPOSERS,
     ELSEWHERE,
 }
 
 /** An album page's opening: the album, the release it shows first and the track it scrolls to. */
-internal data class AlbumTarget(
+data class AlbumTarget(
     val albumId: String,
     val initialReleaseId: String? = null,
     val initialTrackId: String? = null,
 )
 
-internal sealed interface LibraryDestination {
+sealed interface LibraryDestination {
     /** A page of the catalog: an album, a work or a person. */
     sealed interface Catalog : LibraryDestination
 
@@ -88,17 +88,17 @@ internal sealed interface LibraryDestination {
  * What a track's menu opens, pushed on the library's stack: an album at one of its releases, a work or
  * a person. [LocalCatalogOpens] gives every list its own.
  */
-internal class CatalogOpens(
+class CatalogOpens(
     val album: (AlbumTarget) -> Unit,
     val work: (workId: String) -> Unit,
     val person: (BridgePersonLink) -> Unit,
 )
 
-internal val LocalCatalogOpens =
+val LocalCatalogOpens =
     staticCompositionLocalOf<CatalogOpens> { error("LibraryScreen provides what a track's menu opens") }
 
 /** A section whose whole list the person opened with See all, with the words that title the screen. */
-internal data class PersonSeeAll(
+data class PersonSeeAll(
     val request: PersonSectionRequest,
     val title: String,
 )

@@ -19,7 +19,7 @@ import fm.bae.app.ui.components.retryAction
 import fm.bae.app.ui.work.countsLayout
 
 /** What the album page shows while it has no album to draw. */
-internal sealed interface AlbumDetailPlaceholder {
+sealed interface AlbumDetailPlaceholder {
     data object Loading : AlbumDetailPlaceholder
 
     /** The read failed; Retry reads it again. */
@@ -32,7 +32,7 @@ internal sealed interface AlbumDetailPlaceholder {
 }
 
 /** The placeholder for [query] while it holds no album, given its failure as [loadError]. */
-internal fun albumDetailPlaceholder(
+fun albumDetailPlaceholder(
     query: LiveQueryState<AlbumPage?>,
     loadError: DisplayError?,
 ): AlbumDetailPlaceholder =

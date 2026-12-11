@@ -21,7 +21,7 @@ import fm.bae.app.ui.work.countsLayout
  * answers: the title reads it, so the arrival recomposes the title alone, not this screen or its bar.
  */
 @Composable
-internal fun AndroidDetailScreen(
+fun AndroidDetailScreen(
     onBack: () -> Unit,
     backLabel: String,
     nowPlayingBar: @Composable () -> Unit,

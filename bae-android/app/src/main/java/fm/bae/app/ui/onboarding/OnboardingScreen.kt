@@ -55,7 +55,7 @@ internal val actionWidth = 220.dp
  * about it, where going back leaves the person, and what the screen does as
  * it opens.
  */
-internal data class RestoreOver(
+data class RestoreOver(
     val libraryId: String,
     val title: String,
     val message: String,
@@ -81,7 +81,7 @@ internal data class RestoreOver(
  * partway; that screen lists no libraries.
  */
 @Composable
-internal fun OnboardingScreen(
+fun OnboardingScreen(
     oauthProvidersError: String?,
     onBootstrapped: (BridgeBootstrapResult) -> Unit,
     restoreOver: RestoreOver?,
@@ -143,7 +143,7 @@ internal fun OnboardingScreen(
  * with what Add library does, and whether it [listed] any: the welcome's layout
  * depends on it.
  */
-internal class WelcomeLibrariesView(
+class WelcomeLibrariesView(
     val listed: Boolean,
     val content: @Composable (onAdd: () -> Unit) -> Unit,
 )
@@ -193,7 +193,7 @@ private fun RestoreStep(
  * of this device's libraries.
  */
 @Composable
-internal fun OnboardingSteps(
+fun OnboardingSteps(
     flow: OnboardingFlow,
     modifier: Modifier = Modifier,
     libraries: WelcomeLibrariesView? = null,
@@ -337,7 +337,7 @@ private fun runningTitle(from: OnboardingStep.Attempt): String? =
  * does what the system's Back does here.
  */
 @Composable
-internal fun OnboardingProgress(
+fun OnboardingProgress(
     step: OnboardingStep.Running,
     onCancel: (() -> Unit)?,
     modifier: Modifier = Modifier,

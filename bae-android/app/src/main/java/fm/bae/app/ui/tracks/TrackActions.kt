@@ -23,7 +23,7 @@ import uniffi.bae_bridge.BridgeListedTrack
  * open its Credits, play its release from it and open its album. Each list adds its own Play and Remove to the menu it
  * builds with [menu].
  */
-internal class TrackActions(
+class TrackActions(
     private val onPlayNext: (trackId: String) -> Unit,
     private val onAddToQueue: (trackId: String) -> Unit,
     /**
@@ -79,7 +79,7 @@ internal class TrackActions(
  * The menu of the playing track [nowPlaying], on every surface that shows it: Play next, Add to queue, Add to
  * playlist…, Credits and Go to album, with no Play and no Remove. A track the library no longer holds has none.
  */
-internal fun TrackActions.nowPlayingMenu(nowPlaying: NowPlaying): TrackMenuActions? {
+fun TrackActions.nowPlayingMenu(nowPlaying: NowPlaying): TrackMenuActions? {
     val shown = nowPlaying.display.library ?: return null
     return menu(
         trackId = nowPlaying.trackId,
@@ -95,7 +95,7 @@ internal fun TrackActions.nowPlayingMenu(nowPlaying: NowPlaying): TrackMenuActio
  * library's stack, as [LocalCatalogOpens] says.
  */
 @Composable
-internal fun rememberTrackActions(
+fun rememberTrackActions(
     session: OpenLibrary,
     afterOpening: () -> Unit = {},
 ): TrackActions {

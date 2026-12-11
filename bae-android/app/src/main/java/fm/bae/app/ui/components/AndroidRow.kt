@@ -44,7 +44,7 @@ import androidx.compose.ui.semantics.onClick as semanticsOnClick
  * What a tap on a row does, drawn at its far end: [CHEVRON] opens a page, [EDIT] a dialog that changes the value,
  * [EXPAND_MORE] shows more rows and [EXPAND_LESS] hides them again.
  */
-internal enum class RowIcon(
+enum class RowIcon(
     val image: ImageVector,
     val size: Dp,
 ) {
@@ -55,7 +55,7 @@ internal enum class RowIcon(
 }
 
 /** Where a row sits in its card. A row given one draws the tile the card would draw behind it. */
-internal enum class RowPlace(
+enum class RowPlace(
     val top: Boolean,
     val bottom: Boolean,
 ) {
@@ -66,7 +66,7 @@ internal enum class RowPlace(
 }
 
 /** A row's switch: whether it is [checked], and what a tap anywhere on the row does, [onChange]. */
-internal class RowSwitch(
+class RowSwitch(
     val checked: Boolean,
     val onChange: (Boolean) -> Unit,
 )
@@ -88,7 +88,7 @@ internal class RowSwitch(
  * the whole row toggles, its title names the switch, and the switch is drawn at the far end.
  */
 @Composable
-internal fun AndroidRow(
+fun AndroidRow(
     title: String,
     modifier: Modifier = Modifier,
     subtitle: String? = null,
@@ -370,7 +370,7 @@ private fun Subtitle(
  * [this] with a zero-width space after each hyphen: Android does not end a line between a hyphen and a digit, which
  * the board's browser does, so a long id would otherwise break in the middle of a group.
  */
-internal fun String.breakableAfterHyphens(): String = replace("-", "-\u200B")
+fun String.breakableAfterHyphens(): String = replace("-", "-\u200B")
 
 private val ONE_LINE_HEIGHT = 56.dp
 private val TWO_LINE_HEIGHT = 72.dp

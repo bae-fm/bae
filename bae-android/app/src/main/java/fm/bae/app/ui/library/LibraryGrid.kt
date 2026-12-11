@@ -62,7 +62,7 @@ internal fun AndroidAlbumGridContainer(
 }
 
 /** How the album grid lays out its albums. The grid's count query reports which layout applies. */
-internal sealed interface AlbumGridLayout {
+sealed interface AlbumGridLayout {
     /** The albums in one run, each card naming the album's artists. */
     data object Flat : AlbumGridLayout
 
@@ -80,7 +80,7 @@ internal sealed interface AlbumGridLayout {
  * live session.
  */
 @Composable
-internal fun AndroidAlbumGrid(
+fun AndroidAlbumGrid(
     count: Int,
     layout: AlbumGridLayout,
     rowAt: (Int) -> BridgeAlbumAppearance?,

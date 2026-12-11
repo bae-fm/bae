@@ -30,7 +30,7 @@ private const val SIDE_MARGIN_MILS = 889
 private const val TOP_MARGIN_MILS = 778
 
 /** The words on a printed restore code, in the app's language. */
-internal class RestoreCodePage(
+class RestoreCodePage(
     val title: String,
     val location: String,
     val printed: String,

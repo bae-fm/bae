@@ -19,7 +19,7 @@ import kotlinx.coroutines.job
  * screen asks for.
  */
 @Composable
-internal fun rememberScreenScope(): CoroutineScope {
+fun rememberScreenScope(): CoroutineScope {
     val handler = LocalBugReports.current.handler
     val reads = LocalCoreWaits.current.readsContext
     val composition = rememberCoroutineScope()

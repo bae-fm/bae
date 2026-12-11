@@ -38,6 +38,16 @@ def app_packages():
         if package.split("/")[0] in _APP_FOLDERS
     ]
 
+def files_under(folder, kind):
+    """The filegroups of `kind` of the package `folder` and every package
+    inside it, for a check that reads a folder whose subfolders are their own
+    packages, such as the Android app's source folders."""
+    return [
+        "//%s:check_srcs_%s" % (package, kind)
+        for package, held in PACKAGES.items()
+        if (package == folder or package.startswith(folder + "/")) and kind in held
+    ]
+
 def check_sh_test(name, script, args = [], data = [], env = {}):
     """The shell checker `script`, with `data` the files it reads."""
     sh_test(

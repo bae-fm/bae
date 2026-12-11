@@ -17,7 +17,7 @@ import uniffi.bae_bridge.BridgeStorageSetupProgress
  * pulled on [host]'s runtime, in [scope]; a failed pull is a bug, reported to
  * [bugs].
  */
-internal class StorageSetupProgress(
+class StorageSetupProgress(
     host: BridgeHost,
     private val scope: CoroutineScope,
     private val bugs: BugReports,

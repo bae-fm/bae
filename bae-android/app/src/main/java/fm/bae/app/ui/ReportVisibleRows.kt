@@ -9,7 +9,7 @@ import kotlinx.coroutines.flow.distinctUntilChanged
 
 /** Tells [page] which rows show, so core reads the window around them. The summary line is row 0. */
 @Composable
-internal fun ReportVisibleRows(
+fun ReportVisibleRows(
     page: ListBrowserPageStore<*, *>,
     listState: LazyListState,
 ) {

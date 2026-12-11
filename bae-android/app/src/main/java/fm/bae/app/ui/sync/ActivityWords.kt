@@ -14,7 +14,7 @@ import uniffi.bae_bridge.BridgeUploadQueueActivity
  * person reads it (nothing for a cancellation), and what holds each queue back. They resolve through
  * the bridge, so the list is handed them rather than making them.
  */
-internal data class ActivityWords(
+data class ActivityWords(
     val failure: DisplayError?,
     val uploadsWait: String?,
     val pinsWait: String?,

@@ -51,7 +51,7 @@ import uniffi.bae_bridge.BridgeException
 private val logger = BaeLogger("bae.AddDeviceDialog")
 
 /** What Add device shows of a pairing's status, as plain values. */
-internal sealed interface AddDeviceFace {
+sealed interface AddDeviceFace {
     /** The code to scan or type: no request has come. */
     data object Code : AddDeviceFace
 
@@ -84,7 +84,7 @@ internal sealed interface AddDeviceFace {
     data object Forgotten : AddDeviceFace
 }
 
-internal fun BridgeAddDeviceStatus.face(): AddDeviceFace =
+fun BridgeAddDeviceStatus.face(): AddDeviceFace =
     when (this) {
         is BridgeAddDeviceStatus.Waiting -> {
             request?.info()?.let { AddDeviceFace.Request(it.deviceName, it.confirmation) } ?: AddDeviceFace.Code
@@ -116,7 +116,7 @@ internal fun BridgeAddDeviceStatus.face(): AddDeviceFace =
  * is in the dialog says so. Closing it ends the pairing.
  */
 @Composable
-internal fun AddDeviceDialog(
+fun AddDeviceDialog(
     appHandle: AppHandleInterface,
     onDismiss: () -> Unit,
 ) {
@@ -209,7 +209,7 @@ internal fun AddDeviceDialog(
  * starts, and any [error].
  */
 @Composable
-internal fun AddDeviceDialogContent(
+fun AddDeviceDialogContent(
     adding: BridgeAddDevice?,
     face: AddDeviceFace,
     error: DisplayError?,
@@ -234,7 +234,7 @@ internal fun AddDeviceDialogContent(
 }
 
 @Composable
-internal fun addDeviceParts(
+fun addDeviceParts(
     adding: BridgeAddDevice?,
     face: AddDeviceFace,
     error: DisplayError?,

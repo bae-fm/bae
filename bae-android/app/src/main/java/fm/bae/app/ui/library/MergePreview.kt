@@ -33,14 +33,14 @@ import uniffi.bae_bridge.BridgeImageRef
 private val CARD_PICTURE = 28.dp
 
 /** One person of the merge preview: their picture, their name and the sections their page has, each with its count. */
-internal class MergeCardShown(
+class MergeCardShown(
     val name: String,
     val picture: BridgeImageRef?,
     val sections: List<MergeLine>,
 )
 
 /** One section line of a card: the section's name and how many it lists. */
-internal class MergeLine(
+class MergeLine(
     val name: String,
     val count: Int,
 )

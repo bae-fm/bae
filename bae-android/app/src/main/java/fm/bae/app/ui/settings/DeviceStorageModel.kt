@@ -23,7 +23,7 @@ private val logger = BaeLogger("bae.DeviceStorageModel")
  * What this phone keeps for the open library, as core measures it: the latest value, or that the last read
  * failed. Null before the first value; a failure replaces the value, and the next value replaces the failure.
  */
-internal class DeviceStorageModel(
+class DeviceStorageModel(
     private val appHandle: AppHandleInterface,
     private val errors: ErrorDisplays,
     private val scope: CoroutineScope,

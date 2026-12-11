@@ -79,7 +79,7 @@ private fun wholeDp(length: Dp): Dp = length.value.roundToInt().dp
  * sits behind the sheep and a pool of light under it, both still.
  */
 @Composable
-internal fun Logo(
+fun Logo(
     size: Dp,
     bob: Boolean,
     glow: Boolean,

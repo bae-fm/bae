@@ -35,7 +35,7 @@ import uniffi.bae_bridge.BridgeTelemetryEvent
 
 /** Per-device settings, reached from the gear in the library top bar. */
 @Composable
-internal fun SettingsScreen(
+fun SettingsScreen(
     session: OpenLibrary,
     onBack: () -> Unit,
     onPush: (LibraryDestination) -> Unit,
@@ -92,7 +92,7 @@ internal fun SettingsScreen(
 
 /** The Settings list: a row for each page. */
 @Composable
-internal fun AndroidSettingsList(
+fun AndroidSettingsList(
     summaries: SettingsSummaries,
     onBack: () -> Unit,
     onOpen: (SettingsPage) -> Unit,
@@ -112,7 +112,7 @@ internal fun AndroidSettingsList(
 
 /** The About page: the sheep over the installed [version]. */
 @Composable
-internal fun AndroidSettingsAbout(
+fun AndroidSettingsAbout(
     version: String,
     modifier: Modifier = Modifier,
     onBack: () -> Unit,
@@ -130,7 +130,7 @@ internal fun AndroidSettingsAbout(
 
 /** The Appearance page: theme, tone and accent. */
 @Composable
-internal fun AndroidSettingsAppearance(
+fun AndroidSettingsAppearance(
     modifier: Modifier = Modifier,
     onBack: () -> Unit,
 ) {

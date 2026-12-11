@@ -26,7 +26,7 @@ fun Modifier.countsOnGloballyPositioned(
 ): Modifier = onGloballyPositioned(action)
 
 @Suppress("UnusedParameter")
-internal fun countsViewMeasure(view: View) = Unit
+fun countsViewMeasure(view: View) = Unit
 
 @Suppress("UnusedParameter")
-internal fun countsViewLayout(view: View) = Unit
+fun countsViewLayout(view: View) = Unit

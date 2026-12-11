@@ -20,7 +20,7 @@ import fm.bae.app.ui.work.countsLayout
  * leaves the screen, which ends the pairing.
  */
 @Composable
-internal fun PairingWaitingStep(
+fun PairingWaitingStep(
     confirmation: String,
     modifier: Modifier = Modifier,
     onBack: () -> Unit,
@@ -45,7 +45,7 @@ internal fun PairingWaitingStep(
  * and what to do. OK and Back return to the code screen.
  */
 @Composable
-internal fun PairingEndedStep(
+fun PairingEndedStep(
     modifier: Modifier = Modifier,
     onBack: () -> Unit,
 ) {

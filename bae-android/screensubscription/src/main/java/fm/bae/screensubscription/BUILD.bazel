@@ -1,0 +1,13 @@
+load("//bazel/android:kotlin.bzl", "kt_jvm_library")
+
+kt_jvm_library(
+    name = "screensubscription",
+    srcs = [
+        "ScreenSubscription.kt",
+        "UnansweredReads.kt",
+    ],
+    deps = [
+        "//bae-android/bridge",
+        "@maven//:org_jetbrains_kotlinx_kotlinx_coroutines_core_jvm",
+    ],
+)

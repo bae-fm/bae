@@ -12,7 +12,7 @@ import fm.bae.app.session.OpenLibrary
  * image cache are keyed on that library's ids.
  */
 @Composable
-internal fun SessionPictures(
+fun SessionPictures(
     session: OpenLibrary,
     content: @Composable () -> Unit,
 ) = CompositionLocalProvider(

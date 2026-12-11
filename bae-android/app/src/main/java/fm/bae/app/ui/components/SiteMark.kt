@@ -60,7 +60,7 @@ internal fun SiteMark(
 
 /** A row that opens a site: the [site]'s mark and its [name] in the accent, with the link named by [tag]. */
 @Composable
-internal fun SiteLinkRow(
+fun SiteLinkRow(
     site: BridgeLinkSite,
     name: String,
     tag: String,
@@ -87,7 +87,7 @@ internal fun SiteLinkRow(
 
 /** The name a link shows for its site, with no web address. */
 @Composable
-internal fun BridgeLinkSite.name(): String =
+fun BridgeLinkSite.name(): String =
     stringResource(
         when (this) {
             BridgeLinkSite.WIKIPEDIA -> R.string.site_wikipedia

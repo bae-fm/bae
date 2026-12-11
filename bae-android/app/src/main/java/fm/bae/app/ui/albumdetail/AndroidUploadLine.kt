@@ -53,7 +53,7 @@ internal fun AndroidUploadLineContainer(
 
 /** The upload line from its [phase] words, so a shot draws it without a call into the bridge. */
 @Composable
-internal fun AndroidUploadLine(
+fun AndroidUploadLine(
     phase: String,
     missing: String?,
     modifier: Modifier = Modifier,

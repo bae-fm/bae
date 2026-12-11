@@ -43,7 +43,7 @@ import uniffi.bae_bridge.BridgePlaylistCover
  * row with an [onClick] opens something.
  */
 @Composable
-internal fun AndroidLibraryRow(
+fun AndroidLibraryRow(
     title: String,
     modifier: Modifier = Modifier,
     subtitle: String? = null,
@@ -79,7 +79,7 @@ internal fun AndroidLibraryRow(
 
 /** The row as above, with a [title] that has links in it, such as a credit's several names. */
 @Composable
-internal fun AndroidLibraryRow(
+fun AndroidLibraryRow(
     title: AnnotatedString,
     modifier: Modifier = Modifier,
     subtitle: String? = null,

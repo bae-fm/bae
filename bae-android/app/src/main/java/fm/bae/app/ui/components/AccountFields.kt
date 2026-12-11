@@ -16,7 +16,7 @@ import fm.bae.app.R
  * else the secret. Typing doesn't move it.
  */
 @Composable
-internal fun AndroidS3KeyFields(
+fun AndroidS3KeyFields(
     accessKeyId: String,
     secretAccessKey: String,
     onAccessKeyIdChange: (String) -> Unit,

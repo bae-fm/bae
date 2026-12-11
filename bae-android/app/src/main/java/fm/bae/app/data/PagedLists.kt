@@ -18,7 +18,7 @@ import uniffi.bae_bridge.BridgeWorkChild
  * The library's lists as a media browser reads them, a page at a time: each page a live read of the rows from the
  * row at its first place, and each list's count.
  */
-internal class PagedLists(
+class PagedLists(
     private val handle: AppHandleInterface,
 ) {
     /**
@@ -39,31 +39,31 @@ internal class PagedLists(
         )
 
     /** The album grid under one sort, flat, a page at a time. */
-    internal fun albumPages(sortCriteria: List<BridgeSortCriterion>): PageReads<BridgeAlbumAppearance> =
+    fun albumPages(sortCriteria: List<BridgeSortCriterion>): PageReads<BridgeAlbumAppearance> =
         pageReads(BridgePagedList.AlbumGrid(sortCriteria), ::albumRows)
 
     /** The composer list under one sort, a page at a time. */
-    internal fun composerPages(sortCriterion: BridgeComposerSortCriterion): PageReads<BridgeComposerSummary> =
+    fun composerPages(sortCriterion: BridgeComposerSortCriterion): PageReads<BridgeComposerSummary> =
         pageReads(BridgePagedList.Composers(listOf(sortCriterion)), ::composerRows)
 
     /** One composer's page rows, a page at a time. */
-    internal fun composerPagePages(personId: String): PageReads<BridgeComposerDetailRow> =
+    fun composerPagePages(personId: String): PageReads<BridgeComposerDetailRow> =
         pageReads(BridgePagedList.ComposerPage(personId), ::composerPageRows)
 
     /** The albums library search lists for [query] as a media browser lists them, in title order. */
-    internal fun searchAlbumPages(query: String): PageReads<BridgeAlbumSearchResult> =
+    fun searchAlbumPages(query: String): PageReads<BridgeAlbumSearchResult> =
         pageReads(BridgePagedList.SearchAlbums(query)) { rows ->
             (rows as? BridgeListRows.SearchAlbums)?.rows ?: error("a search's albums delivered rows of another list")
         }
 
     /** The album [albumId]'s tracks as a media browser lists them: its main release's, in playing order. */
-    internal fun albumTrackPages(albumId: String): PageReads<BridgeBrowseTrack> =
+    fun albumTrackPages(albumId: String): PageReads<BridgeBrowseTrack> =
         pageReads(BridgePagedList.AlbumTracks(albumId)) { rows ->
             (rows as? BridgeListRows.AlbumTracks)?.rows ?: error("an album's tracks delivered rows of another list")
         }
 
     /** The work [workId]'s children as a media browser lists them: its parts, then the releases that perform it. */
-    internal fun workChildPages(workId: String): PageReads<BridgeWorkChild> =
+    fun workChildPages(workId: String): PageReads<BridgeWorkChild> =
         pageReads(BridgePagedList.WorkChildren(workId)) { rows ->
             (rows as? BridgeListRows.WorkChildren)?.rows ?: error("a work's children delivered rows of another list")
         }

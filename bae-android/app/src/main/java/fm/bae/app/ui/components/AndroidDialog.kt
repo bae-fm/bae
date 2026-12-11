@@ -56,23 +56,23 @@ fun DialogHead(
  * Names a dialog's pane by its [title], as the board labels its dialog: TalkBack announces the title when the dialog
  * opens. A dialog with no title has no name.
  */
-internal fun Modifier.dialogPane(title: String?): Modifier = title?.let { semantics { paneTitle = it } } ?: this
+fun Modifier.dialogPane(title: String?): Modifier = title?.let { semantics { paneTitle = it } } ?: this
 
 /** The width, padding included, that the design system gives a dialog whose board states none. */
 private val DIALOG_WIDTH = 312.dp
 
 /** The width, padding included, that the boards give most dialogs that state one. */
-internal val WIDE_DIALOG_WIDTH = 340.dp
+val WIDE_DIALOG_WIDTH = 340.dp
 
 /** The width, padding included, that the boards of a device removal and a device reset give their dialogs. */
-internal val NARROW_DIALOG_WIDTH = 320.dp
+val NARROW_DIALOG_WIDTH = 320.dp
 
 /**
  * One button of a dialog's last row: its [label], what a tap does, and whether it takes a tap now. An
  * action is [destructive] when it loses something, and [filled] when it is what the dialog is for, such as
  * Play after a side ends.
  */
-internal class DialogAction(
+class DialogAction(
     val label: String,
     val onClick: () -> Unit,
     val enabled: Boolean = true,
@@ -87,7 +87,7 @@ internal class DialogAction(
  * keeps the accent.
  */
 @Composable
-internal fun AndroidDialogActions(
+fun AndroidDialogActions(
     action: DialogAction?,
     dismiss: DialogAction?,
 ) {
@@ -122,7 +122,7 @@ internal fun AndroidDialogActions(
  * What a dialog says and offers: its [title], [message] and [content], its [action] and [dismiss] buttons,
  * and the [width] it holds.
  */
-internal class DialogParts(
+class DialogParts(
     val action: DialogAction? = null,
     val dismiss: DialogAction? = null,
     val title: String? = null,
@@ -137,7 +137,7 @@ internal class DialogParts(
  * dialog is [width] wide, padding included, which is 312 unless a board draws it otherwise.
  */
 @Composable
-internal fun AndroidDialog(
+fun AndroidDialog(
     onDismissRequest: () -> Unit,
     action: DialogAction? = null,
     dismiss: DialogAction? = null,
@@ -156,7 +156,7 @@ internal fun AndroidDialog(
 
 /** The dialog [parts] in a window of their own. */
 @Composable
-internal fun AndroidDialog(
+fun AndroidDialog(
     onDismissRequest: () -> Unit,
     parts: DialogParts,
     modifier: Modifier = Modifier,

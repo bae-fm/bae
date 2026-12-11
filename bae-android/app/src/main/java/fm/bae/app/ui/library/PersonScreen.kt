@@ -48,7 +48,7 @@ import uniffi.bae_bridge.BridgeWebLink
  * name as the header scrolls under it; [onSeeAll] opens a section's whole list.
  */
 @Composable
-internal fun PersonScreen(
+fun PersonScreen(
     session: OpenLibrary,
     personId: String,
     onBack: () -> Unit,
@@ -263,7 +263,7 @@ private fun rememberSectionShown(
 
 /** What the question a link to another site asks first says and offers: where the link goes, with Cancel and Open. */
 @Composable
-internal fun openLinkParts(
+fun openLinkParts(
     url: String,
     onOpen: () -> Unit,
     onDismiss: () -> Unit,

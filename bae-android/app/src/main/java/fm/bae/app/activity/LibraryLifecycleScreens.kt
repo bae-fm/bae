@@ -62,7 +62,7 @@ private val logger = BaeLogger("bae.LibraryLifecycleScreens")
  * reset.
  */
 @Composable
-internal fun ResetOfferedScreen(
+fun ResetOfferedScreen(
     libraryId: String,
     error: ScreenFailure?,
     lines: BridgeRecoveryLines,
@@ -167,7 +167,7 @@ internal fun ResetOfferedRecovery(
  * reset didn't finish. Back leaves, keeping the library waiting for it.
  */
 @Composable
-internal fun ResetUnfinishedScreen(
+fun ResetUnfinishedScreen(
     error: ScreenFailure?,
     lines: BridgeRecoveryLines,
     onFinish: () -> Unit,
@@ -230,7 +230,7 @@ internal fun DeletionUnfinishedScreen(
  * library for Reset from cloud.
  */
 @Composable
-internal fun RemovalIncompleteScreen(
+fun RemovalIncompleteScreen(
     error: DisplayError?,
     modifier: Modifier = Modifier,
     onRetry: () -> Unit,

@@ -20,11 +20,11 @@ kt_android_library(
     visibility = ["//bae-android:__subpackages__"],
     exports = [
         ":jna",
-        "@bae_android_maven//:org_jetbrains_kotlinx_kotlinx_coroutines_android",
+        "@maven//:org_jetbrains_kotlinx_kotlinx_coroutines_android",
     ],
     deps = [
         ":jna",
-        "@bae_android_maven//:org_jetbrains_kotlinx_kotlinx_coroutines_android",
+        "@maven//:org_jetbrains_kotlinx_kotlinx_coroutines_android",
     ],
 )
 

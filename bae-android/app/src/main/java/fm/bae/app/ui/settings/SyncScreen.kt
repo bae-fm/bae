@@ -214,7 +214,7 @@ private class SyncFixRunner(
  * storage and its restore code.
  */
 @Composable
-internal fun SyncScreen(
+fun SyncScreen(
     session: OpenLibrary,
     actions: SessionActions,
     modifier: Modifier = Modifier,
@@ -266,7 +266,7 @@ internal fun SyncScreen(
  * [keyLine] reads the line after an S3 key call, which [onDismissKeyLine] dismisses; Replace key calls [onReplaceKey].
  */
 @Composable
-internal fun AndroidSettingsSync(
+fun AndroidSettingsSync(
     line: SyncLine,
     notices: @Composable ColumnScope.() -> Unit,
     location: BridgeStorageLocation?,
@@ -385,7 +385,7 @@ private fun SyncDialogs(
  * fix and when sync last finished, each only when core sends one. Until the status is first read it shows nothing.
  */
 @Composable
-internal fun AndroidSyncStatus(
+fun AndroidSyncStatus(
     line: SyncLine,
     onFix: (BridgeSyncFix) -> Unit,
 ) {

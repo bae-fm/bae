@@ -10,7 +10,7 @@ import androidx.compose.ui.semantics.semantics
 import fm.bae.app.R
 
 /** The item that takes a track out of the list it is in: [label] names the list, and [run] takes it out. */
-internal class TrackRemoval(
+class TrackRemoval(
     @StringRes val label: Int,
     val run: () -> Unit,
 )
@@ -21,7 +21,7 @@ internal class TrackRemoval(
  * is set (every list but the album page) and, under a line, [removal] when the list lets the track be taken out (a
  * playlist of the person's own, the queue).
  */
-internal data class TrackMenuActions(
+data class TrackMenuActions(
     val onPlay: (() -> Unit)?,
     val onPlayNext: () -> Unit,
     val onAddToQueue: () -> Unit,
@@ -70,7 +70,7 @@ internal fun Modifier.menuActionsForScreenReaders(actions: TrackMenuActions): Mo
 
 /** The menu's items, also drawn by the shots that show an open menu. */
 @Composable
-internal fun TrackMenuItems(
+fun TrackMenuItems(
     actions: TrackMenuActions,
     close: () -> Unit,
 ) {

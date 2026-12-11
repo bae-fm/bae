@@ -53,13 +53,13 @@ internal fun fileSizeParts(
 }
 
 /** A byte count as [fileSizeParts] shows it before any language: its [unit] and its number in [tenths]. */
-internal data class RoundedSize(
+data class RoundedSize(
     val unit: Int,
     val tenths: Long,
 )
 
 /** [bytes] in the largest unit that keeps the number at 1 or more, rounded to a tenth of that unit. */
-internal fun roundedSize(bytes: Long): RoundedSize {
+fun roundedSize(bytes: Long): RoundedSize {
     require(bytes >= 0) { "a byte count is not negative" }
     val tenths = Math.multiplyExact(bytes, TENTHS)
     var unit = 0

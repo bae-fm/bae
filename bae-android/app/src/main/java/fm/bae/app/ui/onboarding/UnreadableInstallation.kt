@@ -19,7 +19,7 @@ private val logger = BaeLogger("bae.UnreadableInstallation")
  * too and a join that can resume goes on. [onFailed] hears a discard that
  * failed, which leaves the row in place; [listAgain] runs the listing.
  */
-internal class UnreadableInstallation(
+class UnreadableInstallation(
     private val scope: CoroutineScope,
     private val host: BridgeHostInterface,
     private val onFailed: (BridgeException) -> Unit,

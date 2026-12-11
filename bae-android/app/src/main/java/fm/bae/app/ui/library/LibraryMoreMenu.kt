@@ -108,7 +108,7 @@ internal fun LibraryMoreMenu(
  * the menu's popup.
  */
 @Composable
-internal fun LibraryMoreMenuItems(
+fun LibraryMoreMenuItems(
     state: LibraryBrowserState,
     onShuffleLibrary: () -> Unit,
     onLibraries: () -> Unit,
@@ -220,7 +220,7 @@ private fun <F> SortItems(
 
 /** Group by artist, its check showing whether the grid is grouped. */
 @Composable
-internal fun GroupByArtistItem(
+fun GroupByArtistItem(
     grouped: Boolean,
     onChange: (Boolean) -> Unit,
 ) {

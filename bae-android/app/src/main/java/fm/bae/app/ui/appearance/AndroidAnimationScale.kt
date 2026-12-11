@@ -16,7 +16,7 @@ import androidx.annotation.RequiresApi
 
 /** Reports the current platform setting and its changes on the UI thread until the caller unsubscribes. */
 @MainThread
-internal fun observeAndroidAnimatorScale(
+fun observeAndroidAnimatorScale(
     context: Context,
     onChange: (Float) -> Unit,
 ): () -> Unit =

@@ -26,7 +26,7 @@ private val arcClearance = 8.dp
  * The play/pause control's two sizes: its glyph in the bar and in the full player, and the drawing of the arc around
  * it, whose viewport is the control's box in dp so that the arc's stroke is 2.5dp at both.
  */
-internal enum class PlayPauseSize(
+enum class PlayPauseSize(
     val glyph: Dp,
     @param:DrawableRes val arc: Int,
 ) {
@@ -45,7 +45,7 @@ internal enum class PlayPauseSize(
  * [waitsOnStorage] is true, an arc turns around it.
  */
 @Composable
-internal fun AndroidPlayPause(
+fun AndroidPlayPause(
     isPlaying: Boolean,
     size: PlayPauseSize,
     waitsOnStorage: Boolean,

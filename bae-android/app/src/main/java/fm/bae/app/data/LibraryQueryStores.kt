@@ -31,14 +31,14 @@ import uniffi.bae_bridge.BridgeWorkDetail
 
 private val logger = BaeLogger("bae.LibraryQueryStores")
 
-internal const val SEARCH_DEBOUNCE_MS = 300L
+const val SEARCH_DEBOUNCE_MS = 300L
 
 /**
  * A live read's latest answer for what a screen shows now: nothing yet, the value it last delivered, or that its
  * last read failed. A failure replaces the value, so nothing shows a value that is no longer known to be current;
  * the read goes on, and its next value replaces the failure.
  */
-internal sealed interface LiveQueryState<out Value> {
+sealed interface LiveQueryState<out Value> {
     /** The read has not answered what the screen shows now. */
     data object Waiting : LiveQueryState<Nothing>
 
@@ -52,7 +52,7 @@ internal sealed interface LiveQueryState<out Value> {
 }
 
 /** The value the read last answered with, or null while it waits or after it failed. */
-internal val <Value> LiveQueryState<Value>.answer: Value?
+val <Value> LiveQueryState<Value>.answer: Value?
     get() = (this as? LiveQueryState.Answered)?.value
 
 /**
@@ -63,7 +63,7 @@ internal val <Value> LiveQueryState<Value>.answer: Value?
  * The [UnansweredReads] of [scope] counts each request until its value or a failure arrives, or
  * the read ends.
  */
-internal class DetailQueryStore<Id, Value>(
+class DetailQueryStore<Id, Value>(
     private val scope: CoroutineScope,
     private val open: () -> DetailRead<Id, Value>,
     private val sameItem: (Id, Id) -> Boolean = { a, b -> a == b },
@@ -153,7 +153,7 @@ internal class DetailQueryStore<Id, Value>(
 }
 
 /** One search's results, with the text they answer. */
-internal data class SearchAnswer(
+data class SearchAnswer(
     val query: String,
     val results: BridgeSearchResults,
 )
@@ -164,7 +164,7 @@ internal data class SearchAnswer(
  * screen goes. Only a value answering the query standing now replaces [state], so the last text's
  * results stay until the new text's query answers.
  */
-internal class SearchQueryStore(
+class SearchQueryStore(
     private val library: Library,
     private val scope: CoroutineScope,
 ) {
@@ -245,7 +245,7 @@ internal class SearchQueryStore(
     }
 }
 
-internal class LibraryQueryStores(
+class LibraryQueryStores(
     library: Library,
     scope: CoroutineScope,
 ) {

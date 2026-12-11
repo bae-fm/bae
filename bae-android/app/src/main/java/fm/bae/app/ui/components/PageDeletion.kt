@@ -24,7 +24,7 @@ private val logger = BaeLogger("bae.PageDeletion")
  * [operation] names the delete in the log. When [delete] succeeds, the holder calls [onDeleted] and
  * the page closes; when it fails, the page stays open and shows the error.
  */
-internal class PageDeletion<Target : Any>(
+class PageDeletion<Target : Any>(
     private val operation: String,
     private val errors: ErrorDisplays,
     private val scope: CoroutineScope,
@@ -66,7 +66,7 @@ internal class PageDeletion<Target : Any>(
  * [scope] when the person confirms, and calls [onDeleted] when it succeeds.
  */
 @Composable
-internal fun <Target : Any> rememberPageDeletion(
+fun <Target : Any> rememberPageDeletion(
     errors: ErrorDisplays,
     operation: String,
     scope: CoroutineScope,
@@ -84,7 +84,7 @@ internal fun <Target : Any> rememberPageDeletion(
  * confirmation names. The dialog's buttons call the two functions it receives: confirm, then dismiss.
  */
 @Composable
-internal fun <Target : Any> PageDeletionShown(
+fun <Target : Any> PageDeletionShown(
     deletion: PageDeletion<Target>,
     dialog: @Composable (target: Target, onConfirm: () -> Unit, onDismiss: () -> Unit) -> Unit,
 ) {

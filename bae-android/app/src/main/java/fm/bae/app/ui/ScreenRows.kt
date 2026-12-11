@@ -11,7 +11,7 @@ import fm.bae.app.ui.appearance.ThemeText
 import kotlin.math.ceil
 
 /** The narrowest an album card is: the album grid's adaptive column width. */
-internal val ALBUM_CARD_MIN_WIDTH: Dp = 150.dp
+val ALBUM_CARD_MIN_WIDTH: Dp = 150.dp
 
 /**
  * How many library rows the screen fits, before any row is drawn: the screen's height over the shortest row, one
@@ -19,7 +19,7 @@ internal val ALBUM_CARD_MIN_WIDTH: Dp = 150.dp
  * with that many rows on screen.
  */
 @Composable
-internal fun rememberScreenRows(): Int {
+fun rememberScreenRows(): Int {
     val height = LocalConfiguration.current.screenHeightDp.dp
     val style = ThemeText.rowTitle.style
     val line = with(LocalDensity.current) { style.lineHeight.takeOrElse { style.fontSize }.toDp() }
@@ -32,7 +32,7 @@ internal fun rememberScreenRows(): Int {
  * rows of cards whose cover is a column wide, and one more row for the rows the edges cut.
  */
 @Composable
-internal fun rememberScreenSlots(): Int {
+fun rememberScreenSlots(): Int {
     val configuration = LocalConfiguration.current
     val columns = maxOf(1, (configuration.screenWidthDp.dp / ALBUM_CARD_MIN_WIDTH).toInt())
     val rows = ceil(configuration.screenHeightDp.dp / ALBUM_CARD_MIN_WIDTH).toInt() + 1

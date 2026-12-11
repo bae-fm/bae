@@ -23,7 +23,7 @@ import fm.bae.app.ui.work.countsLayout
  * the whole row selectable. Exactly one of a dialog's rows is [checked].
  */
 @Composable
-internal fun AndroidRadio(
+fun AndroidRadio(
     label: String,
     checked: Boolean,
     onClick: () -> Unit,

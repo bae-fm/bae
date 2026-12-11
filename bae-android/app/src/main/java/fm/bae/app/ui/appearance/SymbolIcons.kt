@@ -13,7 +13,7 @@ import androidx.compose.ui.unit.dp
  * symbols. Other icons use the outline. Icons that point in a
  * reading direction mirror in a right-to-left layout.
  */
-internal object SymbolIcons {
+object SymbolIcons {
     val HeartFilled: ImageVector by lazy { symbol("HeartFilled", mirrored = false, pathData = HEART_OUTER) }
 
     val HeartOutline: ImageVector by lazy {

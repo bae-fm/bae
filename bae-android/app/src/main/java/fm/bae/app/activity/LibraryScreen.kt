@@ -29,7 +29,7 @@ import fm.bae.app.ui.work.countsLayout
 import kotlinx.coroutines.flow.StateFlow
 
 @Composable
-internal fun LibraryScreen(
+fun LibraryScreen(
     session: OpenLibrary,
     libraries: StateFlow<LibraryListing>,
     launchProblems: List<AppProblem>,

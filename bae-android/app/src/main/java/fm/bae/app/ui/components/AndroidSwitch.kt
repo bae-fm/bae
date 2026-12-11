@@ -7,13 +7,13 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.semantics.Role
 
 /** The action and indicator of one switch, rendered together by their container. */
-internal class SwitchControl(
+class SwitchControl(
     val action: Modifier,
     val indicator: @Composable () -> Unit,
 )
 
 @Composable
-internal fun AndroidSwitch(
+fun AndroidSwitch(
     checked: Boolean,
     onCheckedChange: (Boolean) -> Unit,
     content: @Composable (SwitchControl) -> Unit,

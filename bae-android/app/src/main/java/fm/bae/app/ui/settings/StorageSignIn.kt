@@ -37,7 +37,7 @@ private val logger = BaeLogger("bae.StorageSignIn")
  * delete, or a failure the dialog was no longer there to show. The page owns it: Replace key and Sign in to S3 both
  * open the same dialog. Nothing stores the line; it goes when the person dismisses it or the page closes.
  */
-internal class S3KeyReplacement(
+class S3KeyReplacement(
     private val scope: CoroutineScope,
     private val useAccessKey: suspend (String, String, BridgeCancellation) -> BridgeAccessKeyOutcome,
     private val display: (BridgeException) -> DisplayError?,
@@ -216,7 +216,7 @@ internal class S3KeyReplacement(
  * and a tap outside the dialog do what Cancel does.
  */
 @Composable
-internal fun S3KeyDialog(
+fun S3KeyDialog(
     sheet: S3KeyReplacement.Sheet,
     onSave: (accessKeyId: String, secretAccessKey: String) -> Unit,
     onCancel: () -> Unit,
@@ -245,7 +245,7 @@ internal fun S3KeyDialog(
  * Save, on once both hold text.
  */
 @Composable
-internal fun s3KeyDialogParts(
+fun s3KeyDialogParts(
     sheet: S3KeyReplacement.Sheet,
     accessKeyId: String,
     secretAccessKey: String,

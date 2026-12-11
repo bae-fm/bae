@@ -1,0 +1,15 @@
+load("//bazel/android:kotlin.bzl", "kt_jvm_library")
+
+kt_jvm_library(
+    name = "work",
+    srcs = [
+        "CountsLayout.kt",
+        "WorkCounter.kt",
+    ],
+    deps = [
+        "@android_sdk//:android_jar",
+        "@maven//:androidx_compose_runtime_runtime_android",
+        "@maven//:androidx_compose_ui_ui_android",
+        "@maven//:androidx_compose_ui_ui_unit_android",
+    ],
+)

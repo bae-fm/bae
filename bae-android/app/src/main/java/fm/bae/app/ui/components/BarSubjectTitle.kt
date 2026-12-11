@@ -28,13 +28,13 @@ import uniffi.bae_bridge.BridgePlaylistCover
 import uniffi.bae_bridge.BridgePlaylistSummary
 
 /** The tag the bar's title carries, which tests find it by. */
-internal const val BAR_SUBJECT_TAG = "BarSubjectTitle"
+const val BAR_SUBJECT_TAG = "BarSubjectTitle"
 
 /** The side of the small picture the bar shows once the header scrolls under it. */
 private val BAR_PICTURE = 28.dp
 
 /** The picture a page's bar draws for its subject, in the shape the page's header draws it. */
-internal sealed interface BarPicture {
+sealed interface BarPicture {
     /** A person's round picture, an empty round tile for a person with none. */
     data class Round(
         val picture: BridgeImageRef?,
@@ -52,13 +52,13 @@ internal sealed interface BarPicture {
 }
 
 /** What a page shows in its bar as its header scrolls under it: the subject's [name] and its [picture], if any. */
-internal data class BarSubject(
+data class BarSubject(
     val name: String,
     val picture: BarPicture?,
 )
 
 /** What a playlist's page shows in its bar: its name and its picture, or its name alone where it has no cover. */
-internal fun BridgePlaylistSummary.barSubject(): BarSubject =
+fun BridgePlaylistSummary.barSubject(): BarSubject =
     BarSubject(
         name = name,
         picture =
@@ -84,7 +84,7 @@ internal fun BarSubjectSlot(
  */
 @OptIn(ExperimentalComposeUiApi::class)
 @Composable
-internal fun BarSubjectTitle(
+fun BarSubjectTitle(
     subject: BarSubject,
     strength: State<Float>,
 ) {

@@ -13,13 +13,13 @@ import uniffi.bae_bridge.BridgePersonSource
 private const val ADDED_KEY = "added:"
 
 /** A value the person picked from a source's menu, with the [source] it came from: a name, or a bio. */
-internal class PickedText(
+class PickedText(
     val text: String,
     val source: BridgePersonSource,
 )
 
 /** The addresses the person picked from a source's menu for a language's links, with the [source] they came from. */
-internal class PickedLinks(
+class PickedLinks(
     val urls: List<String>,
     val source: BridgePersonSource,
 )
@@ -29,7 +29,7 @@ internal class PickedLinks(
  * each language by its tag), other names renamed or removed by their key, names added, and the text typed in the field
  * that adds one. Save sends the changes as one edit.
  */
-internal data class PersonEditDraft(
+data class PersonEditDraft(
     val renamed: Map<String, String> = emptyMap(),
     val removed: Set<String> = emptySet(),
     val added: List<String?> = emptyList(),

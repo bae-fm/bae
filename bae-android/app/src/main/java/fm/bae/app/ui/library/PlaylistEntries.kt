@@ -31,7 +31,7 @@ import uniffi.bae_bridge.BridgePlaylistEntryRow
 import uniffi.bae_bridge.BridgePlaylistSummary
 
 /** What a playlist's page does: its buttons, and the menu of each entry. */
-internal class PlaylistEntryActions(
+class PlaylistEntryActions(
     /** Play the playlist from the entry [startPositionId] names, or from its first, shuffled or not. */
     val onPlay: (startPositionId: String?) -> Unit,
     val track: TrackActions,
@@ -62,7 +62,7 @@ internal class PlaylistEntryActions(
  * while it runs, and the order the page wrote, which it draws until the write returns. Then the page
  * draws the playlist's rows, in the order the library stores.
  */
-internal class PlaylistReorder(
+class PlaylistReorder(
     private val entries: List<BridgePlaylistEntryRow>,
     private val write: (positionId: String, place: BridgeEntryPlace, onReturned: () -> Unit) -> Unit,
     private val held: MutableState<List<String>?>,
@@ -163,7 +163,7 @@ internal fun rememberPlaylistReorder(
  * The playlist's entries, each with its options menu. The playlist's owner holds a row to lift it and
  * drags it to another place: the rows between make room, and letting go writes the move.
  */
-internal fun LazyListScope.playlistEntries(
+fun LazyListScope.playlistEntries(
     summary: BridgePlaylistSummary,
     actions: PlaylistEntryActions,
     reorder: PlaylistReorder,

@@ -53,14 +53,14 @@ fun AndroidMenu(
  * Material's body large, so the menu's own is that style.
  */
 @Composable
-internal fun ColumnScope.AndroidMenuItemStyle(content: @Composable ColumnScope.() -> Unit) {
+fun ColumnScope.AndroidMenuItemStyle(content: @Composable ColumnScope.() -> Unit) {
     val typography = MaterialTheme.typography
     MaterialTheme(typography = typography.copy(bodyLarge = ThemeText.androidLabel.style)) { content() }
 }
 
 /** One action of a menu: a tap closes the menu with [close], then runs [onClick]. */
 @Composable
-internal fun AndroidMenuAction(
+fun AndroidMenuAction(
     label: String,
     close: () -> Unit,
     onClick: () -> Unit,
@@ -81,7 +81,7 @@ internal fun AndroidMenuAction(
  * words are in the menu's item style, [trailingIcon] ends the row, and a disabled row is dimmed.
  */
 @Composable
-internal fun AndroidMenuEntry(
+fun AndroidMenuEntry(
     text: @Composable () -> Unit,
     onClick: () -> Unit,
     modifier: Modifier = Modifier,
@@ -117,7 +117,7 @@ private val MENU_ITEM_EDGE = 12.dp
 
 /** A group's name over its items, in the secondary colour; a screen reader announces it as a heading. */
 @Composable
-internal fun AndroidMenuHeading(text: String) {
+fun AndroidMenuHeading(text: String) {
     Text(
         text = text,
         style = ThemeText.detail.style,
@@ -132,12 +132,14 @@ internal fun AndroidMenuHeading(text: String) {
 
 /** The line between a menu's groups, with the menu spacing above and below it. */
 @Composable
-internal fun AndroidMenuDivider() =
-    AndroidDivider(modifier = Modifier.padding(vertical = ThemeSpace.related).countsLayout("AndroidMenuDivider"))
+fun AndroidMenuDivider() =
+    AndroidDivider(
+        modifier = Modifier.padding(vertical = ThemeSpace.related).countsLayout("AndroidMenuDivider"),
+    )
 
 /** The menu's corners. */
-internal val AndroidMenuShape = RoundedCornerShape(4.dp)
+val AndroidMenuShape = RoundedCornerShape(4.dp)
 
 /** The menu's colour. */
 @Composable
-internal fun androidMenuColor() = MaterialTheme.colorScheme.surfaceContainerHigh
+fun androidMenuColor() = MaterialTheme.colorScheme.surfaceContainerHigh

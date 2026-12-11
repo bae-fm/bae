@@ -19,7 +19,7 @@ import fm.bae.app.ui.work.countsLayout
  * this device that haven't synced are discarded.
  */
 @Composable
-internal fun DeviceResetDialog(
+fun DeviceResetDialog(
     prepared: PreparedReset,
     onConfirm: () -> Unit,
     onDismiss: () -> Unit,

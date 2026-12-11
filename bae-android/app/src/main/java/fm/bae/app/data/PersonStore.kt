@@ -16,7 +16,7 @@ import uniffi.bae_bridge.BridgeProfile
  * answers, and a failed read is a bug, reported to the person by the snackbar, and leaves the value it had; the
  * screen that draws the picture and the menu draws none while either is null.
  */
-internal class PersonStore(
+class PersonStore(
     private val appHandle: AppHandleInterface,
     private val scope: CoroutineScope,
     private val bugs: BugReports,

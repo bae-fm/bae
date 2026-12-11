@@ -3,7 +3,6 @@
 
 load("@bae_android_test_classes//:classes.bzl", "ANDROID_TEST_CLASSES")
 load("@rules_android//rules:rules.bzl", "aar_import", "android_binary", "android_library")
-load("@rules_kotlin//kotlin:android.bzl", "kt_android_library")
 load("@rules_shell//shell:sh_binary.bzl", "sh_binary")
 load("//bazel:check_srcs.bzl", "check_srcs")
 load("//bazel:shots.bzl", "shots_properties", "shots_tags")
@@ -44,6 +43,8 @@ public final class BuildConfig {
   public static final String BAE_EDITION = "bae";
 }
 EOF""" % MANIFEST_VALUES["versionName"],
+    # The fm.bae.app folder's library compiles it with its own files.
+    visibility = ["//bae-android/app/src/main/java/fm/bae/app:__pkg__"],
 )
 
 # The applicationId that res/xml/shortcuts.xml targets, as a string resource,
@@ -102,7 +103,7 @@ aar_import(
 aar_import(
     name = "rustls_platform_verifier",
     aar = "@rustls_platform_verifier_aar//:rustls-platform-verifier-0.2.0.aar",
-    deps = ["@bae_android_maven//:org_jetbrains_kotlin_kotlin_stdlib"],
+    deps = ["@maven//:org_jetbrains_kotlin_kotlin_stdlib"],
 )
 
 # The bridge and the FFmpeg and libvips libraries it loads, for arm64 phones.
@@ -124,10 +125,13 @@ genrule(
 grep -q 'android:minSdkVersion' $@""" % MANIFEST_VALUES["minSdkVersion"],
 )
 
+# The generated theme, which the appearance folder's library compiles with its
+# own files.
 filegroup(
     name = "theme_palette",
     srcs = ["//bazel/android:theme"],
     output_group = "ThemePalette_kt",
+    visibility = ["//bae-android/app/src/main/java/fm/bae/app/ui/appearance:__pkg__"],
 )
 
 filegroup(
@@ -136,21 +140,16 @@ filegroup(
     output_group = "theme_res",
 )
 
-kt_android_library(
-    name = "app_lib",
-    srcs = glob([
-        "src/main/java/**/*.kt",
-        "src/full/java/**/*.kt",
-        "src/debug/java/**/*.kt",
-    ]) + [
-        ":build_config",
-        ":theme_palette",
-    ],
+# The app's resources and manifest, with the R class that the folders' Kotlin
+# libraries import as fm.bae.app.R. Gazelle writes those libraries, one for
+# each folder of src/main/java, src/debug/java and src/full/java
+# (bae-android/BUILD.bazel).
+android_library(
+    name = "res",
     custom_package = "fm.bae.app",
     # The app's manifest, which the APK and the unit tests merge.
     exports_manifest = 1,
     manifest = ":lib_manifest",
-    plugins = ["//bazel/android:compose_compiler_plugin"],
     resource_files = glob(
         ["src/main/res/**"],
         exclude = [NETWORK_SECURITY_CONFIG],
@@ -160,43 +159,40 @@ kt_android_library(
         "//bazel/android:core_strings",
         "//bazel/android:logo_drawables",
     ],
-    visibility = ["//bae-android:__pkg__"],
-    deps = [
-        ":coven_network",
-        ":full_edition",
-        ":rustls_platform_verifier",
-        "//bae-android/bridge",
-        "//bae-android/fastvalues",
-        "//bae-android/screensubscription",
-        "@bae_android_maven//:androidx_activity_activity_compose",
-        "@bae_android_maven//:androidx_browser_browser",
-        "@bae_android_maven//:androidx_camera_camera_camera2",
-        "@bae_android_maven//:androidx_camera_camera_lifecycle",
-        "@bae_android_maven//:androidx_camera_camera_view",
-        "@bae_android_maven//:androidx_compose_material3_material3",
-        "@bae_android_maven//:androidx_compose_ui_ui",
-        "@bae_android_maven//:androidx_compose_ui_ui_tooling",
-        "@bae_android_maven//:androidx_compose_ui_ui_tooling_preview",
-        "@bae_android_maven//:androidx_compose_ui_ui_test_manifest",
-        "@bae_android_maven//:androidx_core_core_ktx",
-        "@bae_android_maven//:androidx_exifinterface_exifinterface",
-        "@bae_android_maven//:androidx_fragment_fragment",
-        "@bae_android_maven//:androidx_glance_glance_appwidget",
-        "@bae_android_maven//:androidx_glance_glance_material3",
-        "@bae_android_maven//:androidx_lifecycle_lifecycle_process",
-        "@bae_android_maven//:androidx_lifecycle_lifecycle_runtime_compose",
-        "@bae_android_maven//:androidx_lifecycle_lifecycle_runtime_ktx",
-        "@bae_android_maven//:androidx_lifecycle_lifecycle_viewmodel_compose",
-        "@bae_android_maven//:androidx_media3_media3_session",
-        "@bae_android_maven//:com_google_android_gms_play_services_auth_blockstore",
-        "@bae_android_maven//:com_google_zxing_core",
-        "@bae_android_maven//:io_sentry_sentry_android_ndk",
-        "@bae_android_maven//:sh_calvin_reorderable_reorderable_android",
-    ],
+    visibility = ["//bae-android:__subpackages__"],
+    # The widget's info names Glance's loading layout.
+    deps = ["@maven//:androidx_glance_glance_appwidget"],
 )
 
+# The folders whose classes the manifests name: the application, its
+# activities, service, content provider and widget, and the full edition's
+# OAuth redirect. The APK and the unit tests depend on them, and on every
+# folder they import.
+ENTRY_LIBRARIES = [
+    "//bae-android/app/src/full/java/fm/bae/app/oauth",
+    "//bae-android/app/src/main/java/fm/bae/app/activity",
+    "//bae-android/app/src/main/java/fm/bae/app/session",
+]
+
+# The libraries the APK carries that no folder imports: the bridge's JVM
+# halves and Google's Block Store, whose classes coven loads to open a library;
+# CameraX's camera implementation; Fragment at the version whose activity
+# results MainActivity's registerForActivityResult needs, over the older one
+# that Block Store names; Sentry's native crash handler; and, for a debug APK,
+# Compose's preview tooling and the manifest of its test activity.
+RUNTIME_LIBRARIES = [
+    ":coven_network",
+    ":rustls_platform_verifier",
+    "@maven//:androidx_camera_camera_camera2",
+    "@maven//:androidx_compose_ui_ui_test_manifest",
+    "@maven//:androidx_compose_ui_ui_tooling",
+    "@maven//:androidx_fragment_fragment",
+    "@maven//:com_google_android_gms_play_services_auth_blockstore",
+    "@maven//:io_sentry_sentry_android_ndk",
+]
+
 # The APK's own manifest, which names only the package: the manifests of
-# app_lib and the libraries merge into it.
+# :res, :full_edition and the libraries merge into it.
 genrule(
     name = "binary_manifest",
     outs = ["generated/binary/AndroidManifest.xml"],
@@ -215,9 +211,13 @@ android_binary(
     manifest = ":binary_manifest",
     manifest_values = MANIFEST_VALUES,
     resource_files = [NETWORK_SECURITY_CONFIG],
-    deps = [
-        ":app_lib",
+    # The class jars of its folders, which bae-android's screen fields check
+    # reads.
+    visibility = ["//bae-android:__pkg__"],
+    deps = ENTRY_LIBRARIES + RUNTIME_LIBRARIES + [
+        ":full_edition",
         ":jni_libs_arm64",
+        ":res",
     ],
 )
 
@@ -261,7 +261,6 @@ android_unit_tests(
     },
     custom_package = "fm.bae.app",
     manifest_values = MANIFEST_VALUES,
-    module = ":app_lib",
     plugins = ["//bazel/android:compose_compiler_plugin"],
     resources = glob(["src/test/resources/**"]),
     suites = {
@@ -278,16 +277,20 @@ android_unit_tests(
         },
     },
     test_classes = APP_TEST_CLASSES,
-    deps = [
+    deps = ENTRY_LIBRARIES + [
+        ":res",
+        # The network security config that the app's manifest names, which
+        # the APK overrides with its own.
+        ":rustls_platform_verifier",
         "//:android_test_artwork",
-        "@bae_android_maven//:androidx_compose_ui_ui_test_junit4",
-        "@bae_android_maven//:io_github_takahirom_roborazzi_roborazzi",
-        "@bae_android_maven//:io_github_takahirom_roborazzi_roborazzi_compose",
-        "@bae_android_maven//:io_github_takahirom_roborazzi_roborazzi_core_android",
-        "@bae_android_maven//:junit_junit",
-        "@bae_android_maven//:net_java_dev_jna_jna",
-        "@bae_android_maven//:org_jetbrains_kotlinx_kotlinx_coroutines_test",
-        "@bae_android_maven//:org_robolectric_robolectric",
+        "@maven//:androidx_compose_ui_ui_test_junit4",
+        "@maven//:io_github_takahirom_roborazzi_roborazzi",
+        "@maven//:io_github_takahirom_roborazzi_roborazzi_compose",
+        "@maven//:io_github_takahirom_roborazzi_roborazzi_core_android",
+        "@maven//:junit_junit",
+        "@maven//:net_java_dev_jna_jna",
+        "@maven//:org_jetbrains_kotlinx_kotlinx_coroutines_test",
+        "@maven//:org_robolectric_robolectric",
     ],
 )
 

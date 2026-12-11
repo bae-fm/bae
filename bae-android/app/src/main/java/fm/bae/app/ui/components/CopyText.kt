@@ -12,7 +12,7 @@ import androidx.compose.ui.platform.LocalContext
  * has no need of.
  */
 @Composable
-internal fun rememberCopyText(): (String) -> Unit {
+fun rememberCopyText(): (String) -> Unit {
     val context = LocalContext.current
     return remember(context) {
         val clipboard = context.getSystemService(ClipboardManager::class.java)

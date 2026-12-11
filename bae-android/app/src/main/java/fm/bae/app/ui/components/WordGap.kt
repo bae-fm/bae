@@ -12,7 +12,7 @@ import androidx.compose.ui.unit.sp
 private val WORD_GAP = 4.sp
 
 /** This text with [WORD_GAP] after each space: Compose has no word spacing, so the spaces carry letter spacing. */
-internal fun String.withWordGap(): AnnotatedString =
+fun String.withWordGap(): AnnotatedString =
     buildAnnotatedString {
         append(this@withWordGap)
         this@withWordGap.forEachIndexed { index, char ->
@@ -31,7 +31,7 @@ private fun Char.isCodeGap(): Boolean = this == '-' || isWhitespace()
  * groups or run together. The spaces and dashes of the typed text are not drawn, and the cursor keeps
  * its place among the characters that are.
  */
-internal object CodeGroupTransformation : VisualTransformation {
+object CodeGroupTransformation : VisualTransformation {
     override fun filter(text: AnnotatedString): TransformedText {
         val raw = text.text
         val kept = raw.indices.filter { !raw[it].isCodeGap() }

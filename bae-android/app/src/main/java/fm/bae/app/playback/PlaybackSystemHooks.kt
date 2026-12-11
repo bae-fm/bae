@@ -38,7 +38,7 @@ class PlaybackSystem(
  * playback and gives it back once it stops; these hooks only follow what the
  * system does afterwards.
  */
-internal class PlaybackSystemHooks(
+class PlaybackSystemHooks(
     private val system: PlaybackSystem,
     private val appHandle: AppHandleInterface,
     private val scope: CoroutineScope,
@@ -116,7 +116,7 @@ internal class PlaybackSystemHooks(
      * restart music the moment the interrupting app released focus. A permanent
      * loss never auto-resumes.
      */
-    internal fun onAudioFocusChange(focusChange: Int) {
+    fun onAudioFocusChange(focusChange: Int) {
         when (focusChange) {
             AudioManager.AUDIOFOCUS_LOSS -> {
                 resumeOnFocusGain = false

@@ -7,5 +7,4 @@ import uniffi.bae_bridge.AppHandle
  * for the count ([fm.bae.app.session.BaeApp.coreWaits]).
  */
 @Suppress("UnusedParameter")
-internal fun coreUndeliveredChanges(library: AppHandle): ULong =
-    error("a release build counts no undelivered changes and keeps no CoreWaits")
+fun coreUndeliveredChanges(library: AppHandle): ULong = error("a release build counts no undelivered changes and keeps no CoreWaits")

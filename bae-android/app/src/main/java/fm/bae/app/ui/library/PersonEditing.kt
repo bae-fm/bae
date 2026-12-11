@@ -43,13 +43,13 @@ import uniffi.bae_bridge.BridgePersonPictures
 import uniffi.bae_bridge.BridgePersonSourceMenus
 
 /** The field whose source menu is open, with what the sources answer while it is. */
-internal class OpenMenu(
+class OpenMenu(
     val field: EditField,
     val sources: SourcesShown,
 )
 
 /** What the person editor shows of one person, as its reads answer. */
-internal class PersonEditShown(
+class PersonEditShown(
     val head: BridgePersonHead,
     val text: BridgePersonEditText?,
     val pictures: BridgePersonPictures?,
@@ -190,7 +190,7 @@ private sealed interface EditTask {
 }
 
 /** What the editor's controls do. */
-internal class PersonEditActions(
+class PersonEditActions(
     val onClose: () -> Unit,
     val onSave: () -> Unit,
     val onDraft: (PersonEditDraft) -> Unit,
@@ -200,7 +200,7 @@ internal class PersonEditActions(
 )
 
 /** What the editor's picture controls and its link controls do. */
-internal class PictureActions(
+class PictureActions(
     val onBrowse: () -> Unit,
     val onAdd: () -> Unit,
     val onLink: (BridgeLookupCatalog) -> Unit,
@@ -208,7 +208,7 @@ internal class PictureActions(
 
 /** The editor's screen: Close, the title and Save in its bar over the body, or the read's failure. */
 @Composable
-internal fun PersonEditPage(
+fun PersonEditPage(
     shown: PersonEditShown,
     draft: PersonEditDraft,
     failure: DisplayError?,

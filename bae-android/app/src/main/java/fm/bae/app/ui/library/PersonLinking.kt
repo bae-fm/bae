@@ -89,7 +89,7 @@ private fun rememberCatalogSearch(
 
 /** The screen's bar and field over what the search found, or why it found nothing yet. */
 @Composable
-internal fun PersonLinkPage(
+fun PersonLinkPage(
     catalog: BridgeLookupCatalog,
     name: String,
     onNameChange: (String) -> Unit,

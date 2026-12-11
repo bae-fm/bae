@@ -17,7 +17,7 @@ import uniffi.bae_bridge.BridgeOpenProgress
  * The steps are pulled on [host]'s runtime, in [scope]; a failed pull is a bug,
  * reported to [bugs].
  */
-internal class LibraryOpenProgress(
+class LibraryOpenProgress(
     host: BridgeHost,
     scope: CoroutineScope,
     bugs: BugReports,

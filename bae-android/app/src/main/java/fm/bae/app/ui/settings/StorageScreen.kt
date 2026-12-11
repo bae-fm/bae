@@ -30,7 +30,7 @@ private enum class StorageDialog { KeepUpTo, DeleteBeforeReset }
  * Ask before unpinning and, while a reset's data is here, its deletion. It follows core's measurement while it shows.
  */
 @Composable
-internal fun StorageScreen(
+fun StorageScreen(
     session: OpenLibrary,
     onBack: () -> Unit,
     modifier: Modifier = Modifier,

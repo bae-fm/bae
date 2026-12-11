@@ -5,7 +5,7 @@ import android.icu.text.NumberFormat
 import java.util.Locale
 
 /** A whole number in [locale]'s digits; [grouping] false for a year, which has no thousands separator. */
-internal fun integerText(
+fun integerText(
     value: Long,
     locale: Locale,
     grouping: Boolean = true,

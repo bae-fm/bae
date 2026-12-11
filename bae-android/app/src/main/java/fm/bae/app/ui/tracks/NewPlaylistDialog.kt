@@ -27,7 +27,7 @@ private val logger = BaeLogger("bae.NewPlaylistDialog")
  * [nameIsBlank] is core's answer to whether a typed name is blank.
  */
 @Composable
-internal fun NewPlaylistDialog(
+fun NewPlaylistDialog(
     session: OpenLibrary,
     onDismiss: () -> Unit,
     onCreated: (String) -> Unit,

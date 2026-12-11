@@ -31,7 +31,7 @@ import uniffi.bae_bridge.BridgeFetchedSource
 import uniffi.bae_bridge.BridgePersonPicture
 
 /** A picture opened over the pictures screen: a kept one, or one a source shows. */
-internal sealed interface ViewedPicture {
+sealed interface ViewedPicture {
     class Kept(
         val picture: BridgePersonPicture,
     ) : ViewedPicture
@@ -43,7 +43,7 @@ internal sealed interface ViewedPicture {
 }
 
 /** What the person does with the picture they opened. */
-internal enum class PictureAct {
+enum class PictureAct {
     USE_AS_MAIN,
     REMOVE,
     KEEP,
@@ -80,7 +80,7 @@ internal enum class PictureAct {
  * reads Kept, off, once the library holds a copy ([kept] reads that, and a failed read shows with Retry).
  */
 @Composable
-internal fun PersonPictureViewer(
+fun PersonPictureViewer(
     viewed: ViewedPicture,
     kept: () -> LiveValue<Boolean>?,
     onRetryKept: () -> Unit,

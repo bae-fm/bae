@@ -37,7 +37,7 @@ import uniffi.bae_bridge.BridgePersonLink
  * positions) in the [androidx.compose.runtime.saveable.SaveableStateHolder],
  * so revisiting the same destination twice never resurrects stale state.
  */
-internal data class LibraryStackEntry(
+data class LibraryStackEntry(
     val key: Long,
     val destination: LibraryDestination,
 )
@@ -48,7 +48,7 @@ internal data class LibraryStackEntry(
  * Backed by snapshot state so composition reacts to changes. The stack lives
  * only as long as the open-library composition, like all other UI state here.
  */
-internal class LibraryNavigator {
+class LibraryNavigator {
     private var nextKey = 0L
     val entries = mutableStateListOf<LibraryStackEntry>()
     val top: LibraryStackEntry? get() = entries.lastOrNull()
@@ -67,7 +67,7 @@ internal class LibraryNavigator {
 }
 
 @Composable
-internal fun LibraryDestinationScreen(
+fun LibraryDestinationScreen(
     session: OpenLibrary,
     destination: LibraryDestination,
     libraries: StateFlow<LibraryListing>,

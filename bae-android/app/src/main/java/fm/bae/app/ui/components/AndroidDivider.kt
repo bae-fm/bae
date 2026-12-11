@@ -13,7 +13,7 @@ import fm.bae.app.ui.work.countsLayout
  * [thickness] says.
  */
 @Composable
-internal fun AndroidDivider(
+fun AndroidDivider(
     modifier: Modifier = Modifier,
     thickness: Dp = DividerDefaults.Thickness,
     color: Color = DividerDefaults.color,

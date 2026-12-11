@@ -16,7 +16,7 @@ import fm.bae.screensubscription.pulled
 import kotlinx.coroutines.CoroutineScope
 
 /** One live read while its Settings page shows, with Retry if it fails. */
-internal class SettingsRead<Value>(
+class SettingsRead<Value>(
     what: String,
     errors: ErrorDisplays,
     scope: CoroutineScope,

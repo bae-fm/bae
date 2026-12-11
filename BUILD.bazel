@@ -5,9 +5,15 @@ load("@rules_java//java:java_library.bzl", "java_library")
 load("@rules_shell//shell:sh_binary.bzl", "sh_binary")
 load("//bazel:check_srcs.bzl", "check_srcs")
 
+# The Maven lock that Gazelle resolves the Android app's imports against
+# (bae-android/BUILD.bazel). Gazelle reads it from the root's directives only,
+# so the check that Gazelle's BUILD files are current reads this file.
+# gazelle:java_maven_install_file bazel/android/maven_install.json
+
 exports_files([
     ".shots",
     ".swiftlint.yml",
+    "BUILD.bazel",
     "Cargo.toml",
     "Cargo.lock",
     "MODULE.bazel",

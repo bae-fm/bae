@@ -52,7 +52,7 @@ import uniffi.bae_bridge.BridgePersonSource
 import uniffi.bae_bridge.BridgeWebLink
 
 /** What a tap on a row of a person's page opens: an album, a work or another person's page. */
-internal class PersonOpens(
+class PersonOpens(
     val onAlbum: (String) -> Unit,
     val onWork: (String) -> Unit,
     val onPerson: (String) -> Unit,
@@ -62,7 +62,7 @@ internal class PersonOpens(
 private val PERSON_HEAD_PICTURE = 96.dp
 
 /** One section of a person's page: what core says it has, its heading's words, and the rows it lists on the page. */
-internal class PersonSectionShown(
+class PersonSectionShown(
     val section: BridgePersonSection,
     val title: String,
     /** Why the section's rows could not be read, while a read of them stands failed. */
@@ -78,7 +78,7 @@ internal class PersonSectionShown(
  * rows. [state] is the list's scroll, which the bar reads to show the person's small picture and name.
  */
 @Composable
-internal fun PersonPageContent(
+fun PersonPageContent(
     head: BridgePersonHead,
     text: BridgePersonShownText?,
     sections: List<PersonSectionShown>,

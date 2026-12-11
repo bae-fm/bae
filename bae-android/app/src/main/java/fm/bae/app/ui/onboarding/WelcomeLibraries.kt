@@ -19,7 +19,7 @@ import uniffi.bae_bridge.BridgeOpenProgress
 private val logger = BaeLogger("bae.WelcomeLibraries")
 
 /** The libraries on this device as the welcome last read them, or why they couldn't be read. */
-internal sealed interface WelcomeLibrariesList {
+sealed interface WelcomeLibrariesList {
     data object Loading : WelcomeLibrariesList
 
     data class Loaded(
@@ -32,7 +32,7 @@ internal sealed interface WelcomeLibrariesList {
 }
 
 /** How a library stands with its storage, as the details sheet last read it. */
-internal sealed interface StandingRead {
+sealed interface StandingRead {
     data object Loading : StandingRead
 
     data class Loaded(
@@ -45,13 +45,13 @@ internal sealed interface StandingRead {
 }
 
 /** The library whose details the person asked for, with how it stands with its storage. */
-internal data class LibraryDetails(
+data class LibraryDetails(
     val library: BridgeLibrary,
     val standing: StandingRead,
 )
 
 /** A library the person is asked to remove, with what removing it loses. */
-internal data class PendingRemoval(
+data class PendingRemoval(
     val library: BridgeLibrary,
     val loss: RemovalLoss,
 )
@@ -61,7 +61,7 @@ internal data class PendingRemoval(
  * from the welcome, with the steps each reports. [removing] is false while the
  * library is only being opened to count what removing it loses.
  */
-internal data class RunningRemoval(
+data class RunningRemoval(
     val libraryId: String,
     val removing: Boolean,
     val opening: LatestSource<BridgeOpenProgress>?,
@@ -73,7 +73,7 @@ internal data class RunningRemoval(
  * person confirmed, when they had: Retry runs it again from there, and asks
  * again when the failure came before they were asked.
  */
-internal data class FailedRemoval(
+data class FailedRemoval(
     val library: BridgeLibrary,
     val error: DisplayError,
     val confirmed: PendingRemoval?,
@@ -85,14 +85,14 @@ internal data class FailedRemoval(
  * its store but not this device. [removalAsks] carries each library the
  * Libraries screen closed to remove.
  */
-internal class WelcomeLibraryActions(
+class WelcomeLibraryActions(
     val onOpen: (BridgeLibrary) -> Unit,
     val onFilesRemain: (DisplayError?) -> Unit,
     val removalAsks: ReceiveChannel<BridgeLibrary>,
 )
 
 /** Where a removal reports its steps: the open's, when it opens the library, and the removal's own. */
-internal fun interface RemovalSteps {
+fun interface RemovalSteps {
     fun show(
         opening: LatestSource<BridgeOpenProgress>?,
         closing: LatestSource<BridgeClosingProgress>,
@@ -100,7 +100,7 @@ internal fun interface RemovalSteps {
 }
 
 /** What the welcome calls on to list the libraries on this device, and to read and remove one. */
-internal class WelcomeLibrariesCore(
+class WelcomeLibrariesCore(
     val listLibraries: suspend () -> List<BridgeLibrary>,
     val removals: LibraryRemovalsCore,
 )
@@ -112,7 +112,7 @@ internal class WelcomeLibrariesCore(
  * finishes deleting them. [removalAsks] carries each library the Libraries
  * screen closed to remove, which the welcome asks about.
  */
-internal class WelcomeLibraries(
+class WelcomeLibraries(
     scope: CoroutineScope,
     private val core: WelcomeLibrariesCore,
     private val errorDisplay: (BridgeException) -> DisplayError?,

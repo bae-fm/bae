@@ -110,7 +110,7 @@ internal fun AppearanceSection() {
 }
 
 @Composable
-internal fun AndroidAccentPicker(
+fun AndroidAccentPicker(
     selectedAccent: AccentChoice,
     onSelect: (AccentChoice) -> Unit,
 ) {
@@ -193,7 +193,7 @@ private fun <T> AppearancePicker(
     }
 }
 
-internal val AppearanceMode.label: Int
+val AppearanceMode.label: Int
     @StringRes get() =
         when (this) {
             AppearanceMode.SYSTEM -> R.string.appearance_system
@@ -201,7 +201,7 @@ internal val AppearanceMode.label: Int
             AppearanceMode.DARK -> R.string.appearance_dark
         }
 
-internal val SurfaceTone.label: Int
+val SurfaceTone.label: Int
     @StringRes get() =
         when (this) {
             SurfaceTone.NEUTRAL -> R.string.appearance_neutral
@@ -212,7 +212,7 @@ internal val SurfaceTone.label: Int
             SurfaceTone.SAND -> R.string.appearance_sand
         }
 
-internal val AccentChoice.label: Int
+val AccentChoice.label: Int
     @StringRes get() =
         when (this) {
             AccentChoice.BLUE -> R.string.appearance_blue

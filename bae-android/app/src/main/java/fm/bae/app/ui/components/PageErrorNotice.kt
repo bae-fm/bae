@@ -9,7 +9,7 @@ import fm.bae.app.ui.work.countsLayout
 
 /** The quiet notice a list draws where its rows would be when a read of them failed, with Retry when it helps. */
 @Composable
-internal fun PageErrorNotice(
+fun PageErrorNotice(
     failure: PageError,
     modifier: Modifier = Modifier,
 ) {

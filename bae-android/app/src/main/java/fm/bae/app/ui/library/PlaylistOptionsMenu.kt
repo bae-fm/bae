@@ -22,7 +22,7 @@ import fm.bae.app.ui.components.name
 import fm.bae.app.ui.work.countsLayout
 
 /** What only the playlist's owner can do: change it and delete it. */
-internal class PlaylistOwnerActions(
+class PlaylistOwnerActions(
     val onEdit: () -> Unit,
     val onDelete: () -> Unit,
 )
@@ -32,7 +32,7 @@ internal class PlaylistOwnerActions(
  * after a separator, Edit playlist… and Delete playlist….
  */
 @Composable
-internal fun PlaylistOptionsMenu(
+fun PlaylistOptionsMenu(
     onShuffle: () -> Unit,
     owner: PlaylistOwnerActions?,
     modifier: Modifier = Modifier,
@@ -60,7 +60,7 @@ internal fun PlaylistOptionsMenu(
  * tracks.
  */
 @Composable
-internal fun DeletePlaylistDialog(
+fun DeletePlaylistDialog(
     name: String,
     onConfirm: () -> Unit,
     onDismiss: () -> Unit,
@@ -74,7 +74,7 @@ internal fun DeletePlaylistDialog(
 
 /** What the delete confirmation for the playlist named [name] says and offers. */
 @Composable
-internal fun deletePlaylistParts(
+fun deletePlaylistParts(
     name: String,
     onConfirm: () -> Unit,
     onDismiss: () -> Unit,

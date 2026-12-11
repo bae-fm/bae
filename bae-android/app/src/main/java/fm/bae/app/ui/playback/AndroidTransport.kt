@@ -24,7 +24,7 @@ import fm.bae.app.ui.work.countsLayout
  * play glyph, with room between them.
  */
 @Composable
-internal fun AndroidTransport(
+fun AndroidTransport(
     isPlaying: Boolean,
     waitsOnStorage: Boolean,
     onPrevious: () -> Unit,

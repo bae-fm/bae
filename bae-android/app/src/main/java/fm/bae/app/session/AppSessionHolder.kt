@@ -782,7 +782,7 @@ object AppSessionHolder {
      * handle is closed whatever the outcome; a removal that failed leaves the
      * library on the device, and one whose files remain carries its own retry.
      */
-    internal suspend fun removeClosedLibrary(
+    suspend fun removeClosedLibrary(
         host: BridgeHost,
         libraryId: String,
         opening: BridgeLibraryOpening,

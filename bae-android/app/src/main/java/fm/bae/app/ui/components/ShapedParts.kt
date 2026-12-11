@@ -14,7 +14,7 @@ import fm.bae.app.ui.work.countsViewMeasure
  * or lays anything out: a group that lays out nothing, the pill outline a line clips its parts to, and a
  * colored part.
  */
-internal class LayoutlessGroup(
+class LayoutlessGroup(
     context: Context,
 ) : ViewGroup(context) {
     init {
@@ -40,7 +40,7 @@ internal class LayoutlessGroup(
 }
 
 /** Clips a view to a rounded rectangle whose ends are half its height. */
-internal object PillOutline : ViewOutlineProvider() {
+object PillOutline : ViewOutlineProvider() {
     override fun getOutline(
         view: View,
         outline: Outline,
@@ -48,7 +48,7 @@ internal object PillOutline : ViewOutlineProvider() {
 }
 
 /** A view that draws one [shape] in one color, drawn once and then only moved. */
-internal fun colorPart(
+fun colorPart(
     context: Context,
     shape: Int = GradientDrawable.RECTANGLE,
 ): View =
@@ -58,4 +58,4 @@ internal fun colorPart(
     }
 
 /** Sets the color of a part made by [colorPart]. */
-internal fun View.setPartColor(color: Int) = (background as GradientDrawable).setColor(color)
+fun View.setPartColor(color: Int) = (background as GradientDrawable).setColor(color)

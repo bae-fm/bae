@@ -49,7 +49,7 @@ import uniffi.bae_bridge.BridgeRatingSystems
  * stand and open their pages.
  */
 @Composable
-internal fun LibrarySettingsScreen(
+fun LibrarySettingsScreen(
     session: OpenLibrary,
     onBack: () -> Unit,
     modifier: Modifier = Modifier,
@@ -107,7 +107,7 @@ internal fun LibrarySettingsScreen(
  * read returns. [aboveRows] holds the read failures.
  */
 @Composable
-internal fun AndroidSettingsLibrary(
+fun AndroidSettingsLibrary(
     name: String?,
     canRename: Boolean,
     sync: SyncRowSummary,
@@ -181,7 +181,7 @@ private fun LibraryReadFailures(
 }
 
 /** What the Sync row says under its title, and the tone it is in. */
-internal data class SyncRowSummary(
+data class SyncRowSummary(
     val text: String?,
     val tone: StatusTone?,
 )

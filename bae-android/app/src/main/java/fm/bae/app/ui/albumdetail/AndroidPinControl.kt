@@ -62,7 +62,7 @@ internal fun AndroidDownloadControlContainer(
  * the album's menu offers Pin or Unpin for it.
  */
 @Composable
-internal fun AndroidPinControl(
+fun AndroidPinControl(
     status: BridgeReleaseDownloadStatus,
     progress: LatestSource<BridgeDownloadTransferProgress>,
     onCancel: () -> Unit,

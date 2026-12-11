@@ -26,7 +26,7 @@ import uniffi.bae_bridge.BridgeLibrarySetup
  * stream hands the View that draws it. Make one for each call, and [close]
  * it once the call ends.
  */
-internal class LibrarySetupStatus private constructor(
+class LibrarySetupStatus private constructor(
     val setup: BridgeLibrarySetup,
     private val states: PulledSubscription<BridgeBootstrapState>,
     stream: LatestStream<BridgeBootstrapStep>,

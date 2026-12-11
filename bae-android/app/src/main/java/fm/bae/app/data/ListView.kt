@@ -11,7 +11,7 @@ import uniffi.bae_bridge.BridgeLibraryBrowseSection
 import uniffi.bae_bridge.BridgeListCount
 
 /** One delivery of a list's view: the rows of the window core keeps around the rows on screen, the first at [start]. */
-internal data class ListViewDelivery<Row>(
+data class ListViewDelivery<Row>(
     val start: Int,
     val rows: List<Row>,
 ) {
@@ -23,7 +23,7 @@ internal data class ListViewDelivery<Row>(
  * A live read of one list's view: core keeps one window of the list around the rows on screen, which [setVisible]
  * reports.
  */
-internal interface ListViewRead<Row> : PulledSubscription<ListViewDelivery<Row>> {
+interface ListViewRead<Row> : PulledSubscription<ListViewDelivery<Row>> {
     fun setVisible(
         first: Int,
         last: Int,
@@ -31,7 +31,7 @@ internal interface ListViewRead<Row> : PulledSubscription<ListViewDelivery<Row>>
 }
 
 /** The reads of one list, the same for every list: its view, opened with the rows on screen, and its count. */
-internal class ListReads<Row>(
+class ListReads<Row>(
     val view: (first: Int, last: Int) -> ListViewRead<Row>,
     val count: () -> PulledSubscription<BridgeListCount>,
     /** The album grid grouped by artist: each artist's heading with where its albums start. Other lists have none. */
@@ -41,7 +41,7 @@ internal class ListReads<Row>(
 /**
  * The reads of a list a media browser shows a page at a time: each page, read live, and the list's count.
  */
-internal class PageReads<Row>(
+class PageReads<Row>(
     /** The rows at the [limit] places from [offset], none past the list's end, read live. */
     val page: (offset: Int, limit: Int) -> PulledSubscription<List<Row>>,
     val count: () -> PulledSubscription<BridgeListCount>,
@@ -54,7 +54,7 @@ internal class PageReads<Row>(
  * [onFailure] when either read fails. Its owner decides whether a call still counts, since a value can arrive after
  * the owner moved on to other reads.
  */
-internal class OpenList<Row>(
+class OpenList<Row>(
     private val scope: CoroutineScope,
     private val reads: ListReads<Row>,
     private val onChange: () -> Unit,

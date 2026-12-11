@@ -47,4 +47,4 @@ internal object BrowsePaging {
  * What the tree tells Media3 as a parent's number of children, or as a search's number of results, when a change
  * leaves it unknown.
  */
-internal const val UNKNOWN_CHILD_COUNT = Int.MAX_VALUE
+const val UNKNOWN_CHILD_COUNT = Int.MAX_VALUE

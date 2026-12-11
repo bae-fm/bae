@@ -11,7 +11,7 @@ import fm.bae.app.ui.work.countsLayout
 
 /** The line an empty screen or list says, with its [actions] under it when it has any. The caller centres it. */
 @Composable
-internal fun AndroidContentUnavailable(
+fun AndroidContentUnavailable(
     message: String,
     modifier: Modifier = Modifier,
     actions: (@Composable () -> Unit)? = null,

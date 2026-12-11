@@ -16,7 +16,7 @@ import uniffi.bae_bridge.BridgeTrackGroup
  * What the album page's four reads last answered together: the album's head, the choices among its
  * releases, the shown release and the shown release's tracks.
  */
-internal data class AlbumPage(
+data class AlbumPage(
     val head: BridgeAlbumHead,
     val choices: BridgeAlbumReleaseChoices,
     val release: BridgeRelease,
@@ -50,7 +50,7 @@ internal data class AlbumPage(
  * What the page's four reads answer together for [request]: the first failure, else nothing until every read
  * answers [request] (the head, its album), else no page when the library holds no such album.
  */
-internal fun albumPageState(
+fun albumPageState(
     request: BridgeAlbumDetailRequest,
     head: LiveQueryState<BridgeAlbumHead?>,
     choices: LiveQueryState<Shown<BridgeAlbumDetailRequest, BridgeAlbumReleaseChoices>?>,

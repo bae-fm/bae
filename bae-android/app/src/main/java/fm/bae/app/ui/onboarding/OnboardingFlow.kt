@@ -47,7 +47,7 @@ private val logger = BaeLogger(TAG)
  * library, and an invite joins someone's. A restore over this device's copy
  * takes no invite and no pairing code.
  */
-internal sealed interface CodeEntry {
+sealed interface CodeEntry {
     /** A new device, on the welcome screen. */
     data object NewDevice : CodeEntry
 }
@@ -57,7 +57,7 @@ internal sealed interface CodeEntry {
  * this phone, a code read and waiting on the person, or a restore or join
  * running.
  */
-internal sealed interface OnboardingStep {
+sealed interface OnboardingStep {
     /** No code yet: the person scans or types one for [entry]. */
     data class EnterCode(
         val entry: CodeEntry,
@@ -213,13 +213,13 @@ internal sealed interface OnboardingStep {
  * it needs, since the person scanned it to add this device; a typed restore
  * code shows what it read before the person adds.
  */
-internal enum class CodeSource { SCANNED, TYPED }
+enum class CodeSource { SCANNED, TYPED }
 
 /**
  * Where a join starts: an invite's code with the name the person gave, or a
  * join this device has under way, which asks for no name.
  */
-internal sealed interface JoinStart {
+sealed interface JoinStart {
     data class Code(
         val code: String,
         val name: String,
@@ -237,7 +237,7 @@ internal sealed interface JoinStart {
  * restore over this device's copy takes no invite and no pairing code: the
  * code goes to the restore, and core says so.
  */
-internal fun codeReadStep(
+fun codeReadStep(
     code: String,
     info: BridgeCodeInfo,
     entry: CodeEntry,
@@ -281,7 +281,7 @@ internal fun codeReadStep(
  * restore or join says where it stands through. [joins] is what a join asks of
  * core beside the [host].
  */
-internal class OnboardingCore(
+class OnboardingCore(
     val host: BridgeHostInterface,
     val errorDisplay: (BridgeException) -> DisplayError?,
     val newCancellation: () -> BridgeCancellation,
@@ -291,7 +291,7 @@ internal class OnboardingCore(
 )
 
 /** What a join asks of core beside the host: [newControl] makes the control each join runs with. */
-internal class JoinCore(
+class JoinCore(
     val newControl: () -> BridgeJoinControl = ::BridgeJoinControl,
 )
 
@@ -303,7 +303,7 @@ internal class JoinCore(
  * [onBootstrapped]; an invite that ended without letting this device in returns
  * to the code screen with that said.
  */
-internal class OnboardingFlow(
+class OnboardingFlow(
     private val scope: CoroutineScope,
     private val context: Context,
     private val core: OnboardingCore,
@@ -432,7 +432,7 @@ internal class OnboardingFlow(
     }
 
     /** Move from [from] to what [code], which decodes to [info], asks of the person. */
-    internal fun advance(
+    fun advance(
         from: OnboardingStep.EnterCode,
         code: String,
         info: BridgeCodeInfo,

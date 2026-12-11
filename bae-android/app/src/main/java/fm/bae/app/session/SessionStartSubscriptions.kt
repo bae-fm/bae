@@ -19,7 +19,7 @@ import uniffi.bae_bridge.BridgeRecordedStorage
  * storage, the download counts, and whether files move only on unmetered networks. The session goes on pulling
  * the same ones, so a change made while it opens reaches the stores. Closing the library ends them.
  */
-internal class SessionStartSubscriptions(
+class SessionStartSubscriptions(
     val config: StartedSubscription<BridgeConfig>,
     val recordedStorage: StartedSubscription<BridgeRecordedStorage>,
     val downloadCounts: StartedSubscription<BridgeDownloadCounts>,

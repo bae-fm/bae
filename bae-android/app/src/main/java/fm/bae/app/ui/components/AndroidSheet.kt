@@ -18,7 +18,7 @@ import fm.bae.app.ui.appearance.ThemeSpace
 import fm.bae.app.ui.appearance.ThemeText
 import fm.bae.app.ui.work.countsLayout
 
-internal data class AndroidSheetHeading(
+data class AndroidSheetHeading(
     val title: String? = null,
     val note: String? = null,
 )
@@ -32,7 +32,7 @@ internal data class AndroidSheetHeading(
  */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-internal fun AndroidSheet(
+fun AndroidSheet(
     onDismiss: () -> Unit,
     modifier: Modifier = Modifier,
     heading: AndroidSheetHeading = AndroidSheetHeading(),
@@ -55,7 +55,7 @@ internal fun AndroidSheet(
  * [ModalBottomSheet] opens a window the shots don't render.
  */
 @Composable
-internal fun AndroidSheetBody(
+fun AndroidSheetBody(
     heading: AndroidSheetHeading,
     content: @Composable ColumnScope.() -> Unit,
 ) {

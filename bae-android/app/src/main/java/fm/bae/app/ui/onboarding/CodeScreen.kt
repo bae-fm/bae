@@ -380,7 +380,7 @@ private val LIST_TAGLINE_PADDING =
  * that lists restore codes saved for others, drawn by [savedCodes].
  */
 @Composable
-internal fun AndroidWelcomeHome(
+fun AndroidWelcomeHome(
     modifier: Modifier = Modifier,
     libraries: WelcomeLibrariesView? = null,
     savedCodes: @Composable () -> Unit = {},

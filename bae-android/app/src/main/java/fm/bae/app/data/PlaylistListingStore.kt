@@ -14,7 +14,7 @@ import uniffi.bae_bridge.BridgePlaylistSummary
  * sheet's playlists a track can go into. A failure replaces the list until the read answers again, or
  * the failure's retry opens another.
  */
-internal class PlaylistListingStore(
+class PlaylistListingStore(
     open: () -> PulledSubscription<BridgePlaylistList>,
     private val appContext: Context,
     private val errors: ErrorDisplays,

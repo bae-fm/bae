@@ -1,17 +1,100 @@
 # The checks that read every module of the Android app. Each module is its own
 # package: bridge, screensubscription, fastvalues and app.
 
+load("@aspect_gazelle_prebuilt//:def.bzl", "aspect_gazelle")
 load("@rules_python//python:defs.bzl", "py_test")
+load("@rules_shell//shell:sh_test.bzl", "sh_test")
+load("//bazel:check_packages.bzl", "PACKAGES")
 load("//bazel:check_srcs.bzl", "check_srcs")
 load("//bazel/android:class_jars.bzl", "class_jars")
 
+# Gazelle writes one Kotlin library for each folder of Kotlin sources, with the
+# folder's imports as its deps: `builds bazel run //bae-android:gazelle`.
+# The libraries load bazel/android/kotlin.bzl under rules_kotlin's name. A
+# module's tests compile together in its own BUILD file.
+# gazelle:generation_mode create_and_update
+# gazelle:map_kind kt_jvm_library kt_jvm_library //bazel/android:kotlin.bzl
+# The imports no Maven package and no folder provides: Android's own classes,
+# the bridge's bindings, the app's resources, and the coroutines that Gazelle
+# counts as Kotlin's own.
+# gazelle:resolve_regexp kotlin ^android\. @android_sdk//:android_jar
+# gazelle:resolve_regexp kotlin ^org\.json\. @android_sdk//:android_jar
+# gazelle:resolve_regexp kotlin ^uniffi\.bae_bridge\. //bae-android/bridge
+# gazelle:resolve kotlin fm.bae.app.R //bae-android/app:res
+# gazelle:resolve_regexp kotlin ^kotlinx\.coroutines\.android\. @maven//:org_jetbrains_kotlinx_kotlinx_coroutines_android
+# gazelle:resolve_regexp kotlin ^kotlinx\.coroutines\. @maven//:org_jetbrains_kotlinx_kotlinx_coroutines_core_jvm
+# The packages that several Maven artifacts share, each with the artifact
+# that holds the classes the app imports. Gazelle refuses an import of a
+# package that more than one artifact provides.
+# gazelle:resolve kotlin androidx.annotation @maven//:androidx_annotation_annotation_jvm
+# gazelle:resolve kotlin androidx.compose.runtime @maven//:androidx_compose_runtime_runtime_android
+# gazelle:resolve kotlin androidx.compose.ui @maven//:androidx_compose_ui_ui_android
+# gazelle:resolve kotlin androidx.compose.ui.graphics @maven//:androidx_compose_ui_ui_android
+# gazelle:resolve kotlin androidx.compose.ui.graphics.vector @maven//:androidx_compose_ui_ui_android
+# gazelle:resolve kotlin androidx.compose.ui.text @maven//:androidx_compose_ui_ui_android
+# gazelle:resolve kotlin androidx.compose.ui.text.input @maven//:androidx_compose_ui_ui_android
+# gazelle:resolve kotlin androidx.core.content @maven//:androidx_core_core_ktx
+# gazelle:resolve kotlin androidx.core.view @maven//:androidx_core_core_ktx
+# gazelle:resolve kotlin androidx.lifecycle @maven//:androidx_lifecycle_lifecycle_runtime_android
+# gazelle:resolve kotlin androidx.lifecycle.ProcessLifecycleOwner @maven//:androidx_lifecycle_lifecycle_process
+
+# Gazelle reads only the source folders that Bazel's app builds from.
+aspect_gazelle(
+    name = "gazelle",
+    extra_args = [
+        "-index=lazy",
+        "bae-android/app/src/main/java",
+        "bae-android/app/src/debug/java",
+        "bae-android/app/src/full/java",
+        "bae-android/fastvalues/src/main/java",
+        "bae-android/screensubscription/src/main/java",
+    ],
+    languages = ["kotlin"],
+    with_check = True,
+)
+
+# The modules whose source folders Gazelle writes BUILD files for.
+GAZELLE_MODULES = [
+    "bae-android/app",
+    "bae-android/fastvalues",
+    "bae-android/screensubscription",
+]
+
+# What Gazelle reads: the Kotlin sources and BUILD files of each module and
+# its folders, the BUILD files above them with Gazelle's directives, the
+# module files, and the Maven lock.
+GAZELLE_INPUTS = [
+    "//:BUILD.bazel",
+    "//:MODULE.bazel",
+    "//bazel:crates.MODULE.bazel",
+    "//bazel/android:maven_install.json",
+    ":check_srcs_bazel",
+] + [
+    "//%s:check_srcs_%s" % (package, kind)
+    for package, kinds in PACKAGES.items()
+    for module in GAZELLE_MODULES
+    if package == module or package.startswith(module + "/src/")
+    for kind in ("bazel", "kt")
+    if kind in kinds
+]
+
+# The check that Gazelle's BUILD files are current: Gazelle's diff mode over a
+# copy of what it reads.
+sh_test(
+    name = "gazelle_files",
+    srcs = ["//bazel/android:gazelle_check.sh"],
+    args = ["$(rootpath :gazelle.check)"] + [
+        "$(rootpaths %s)" % files
+        for files in GAZELLE_INPUTS
+    ],
+    data = [":gazelle.check"] + GAZELLE_INPUTS,
+    tags = ["check"],
+)
+
+# The class jars of every source folder that the APK compiles.
 class_jars(
     name = "kotlin_classes",
-    libraries = [
-        "//bae-android/app:app_lib",
-        "//bae-android/fastvalues",
-        "//bae-android/screensubscription",
-    ],
+    libraries = ["//bae-android/app"],
 )
 
 # The screen fields that the app's compiled classes read, against the full

@@ -70,7 +70,7 @@ internal fun rememberAlbumHeart(
 }
 
 /** The menu's playback actions for [release], which core offers only for a release this device can play. */
-internal fun playMenuActions(
+fun playMenuActions(
     release: BridgeRelease,
     callbacks: AlbumDetailCallbacks,
 ): PlayMenuActions? =

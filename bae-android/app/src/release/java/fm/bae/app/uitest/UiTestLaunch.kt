@@ -11,14 +11,14 @@ class UiTestLaunch private constructor()
 
 /** The libraries on this device. */
 @Suppress("UnusedParameter")
-internal suspend fun initialLibraries(
+suspend fun initialLibraries(
     host: BridgeHost,
     launch: UiTestLaunch?,
 ): BridgeLibraryListing = host.listLibraries()
 
 /** Open [libraryId]. */
 @Suppress("UnusedParameter")
-internal fun openLibraryHandle(
+fun openLibraryHandle(
     libraryId: String,
     restorePlayback: Boolean,
     host: BridgeHost,

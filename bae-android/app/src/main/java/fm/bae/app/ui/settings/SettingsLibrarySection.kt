@@ -39,7 +39,7 @@ private val logger = BaeLogger("bae.SettingsLibrarySection")
 
 /** A read Settings needs that failed: the failure where its rows would be, and Retry when it can help. */
 @Composable
-internal fun ReadFailure(
+fun ReadFailure(
     error: DisplayError,
     onRetry: () -> Unit,
     modifier: Modifier = Modifier,
@@ -111,7 +111,7 @@ internal fun RenameLibraryDialogContent(
 }
 
 @Composable
-internal fun renameLibraryParts(
+fun renameLibraryParts(
     draft: String,
     error: DisplayError?,
     saving: Boolean,
@@ -149,7 +149,7 @@ internal fun renameLibraryParts(
  * with no storage, which a phone never has, is a reported bug, said in place.
  */
 @Composable
-internal fun libraryDetail(library: BridgeLibrary): LibraryDetail {
+fun libraryDetail(library: BridgeLibrary): LibraryDetail {
     val context = LocalContext.current
     return when (val state = library.state) {
         is BridgeLibraryState.Openable -> {
@@ -192,7 +192,7 @@ internal fun libraryDetail(library: BridgeLibrary): LibraryDetail {
 }
 
 /** The line a library row shows under its name, and the tone it is in. */
-internal data class LibraryDetail(
+data class LibraryDetail(
     val text: String,
     val tone: StatusTone?,
 )

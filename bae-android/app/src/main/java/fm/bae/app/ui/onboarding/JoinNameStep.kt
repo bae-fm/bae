@@ -38,7 +38,7 @@ import fm.bae.app.ui.work.countsLayout
  * core refuses shows as the step's [error].
  */
 @Composable
-internal fun JoinNameStep(
+fun JoinNameStep(
     step: OnboardingStep.JoinName,
     error: DisplayError?,
     onJoin: (String) -> Unit,

@@ -9,6 +9,13 @@ load(":jni_libs.bzl", "android_jni_libs")
 load(":robolectric.bzl", "robolectric_runtimes")
 load("//bazel:check_srcs.bzl", "check_srcs")
 
+# The app's Maven lock, which Gazelle resolves imports against
+# (bae-android/BUILD.bazel), and the script that checks Gazelle's BUILD files.
+exports_files([
+    "gazelle_check.sh",
+    "maven_install.json",
+])
+
 # Kotlin for bae.javaVersion's JVM (bae-android/gradle.properties). A library's
 # dependents compile against its ABI jar, which an edit to a function's body
 # leaves unchanged, so only the edited library compiles again. The standard
@@ -17,8 +24,8 @@ load("//bazel:check_srcs.bzl", "check_srcs")
 define_kt_toolchain(
     name = "kotlin_toolchain",
     experimental_use_abi_jars = True,
-    jvm_runtime = ["@bae_android_maven//:org_jetbrains_kotlin_kotlin_stdlib"],
-    jvm_stdlibs = ["@bae_android_maven//:org_jetbrains_kotlin_kotlin_stdlib"],
+    jvm_runtime = ["@maven//:org_jetbrains_kotlin_kotlin_stdlib"],
+    jvm_stdlibs = ["@maven//:org_jetbrains_kotlin_kotlin_stdlib"],
     jvm_target = "17",
 )
 

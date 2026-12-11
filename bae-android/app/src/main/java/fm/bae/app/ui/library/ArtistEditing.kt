@@ -17,7 +17,7 @@ import fm.bae.app.ui.work.countsLayout
 import uniffi.bae_bridge.BridgeMergeCandidate
 
 /** What the artist page opens over itself, or in its place: nothing, or one step of an edit or a merge. */
-internal sealed interface ArtistTask {
+sealed interface ArtistTask {
     data object None : ArtistTask
 
     /** The person editor, in place of the page. */
@@ -34,7 +34,7 @@ internal sealed interface ArtistTask {
 
 /** The ⋮ button of the artist page's bar, which opens the page's menu. */
 @Composable
-internal fun ArtistOptionsMenu(
+fun ArtistOptionsMenu(
     onEdit: () -> Unit,
     onMerge: () -> Unit,
 ) {

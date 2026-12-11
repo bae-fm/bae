@@ -55,7 +55,7 @@ class ErrorAction(
  * nothing to show, a cancellation, rules nothing out.
  */
 @Composable
-internal fun DisplayError?.retryAction(
+fun DisplayError?.retryAction(
     enabled: Boolean = true,
     onClick: () -> Unit,
 ): ErrorAction? =

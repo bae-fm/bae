@@ -52,7 +52,7 @@ internal fun PersonMenu(
 
 /** The person's picture, which opens their menu. */
 @Composable
-internal fun PersonButton(
+fun PersonButton(
     state: LibraryBrowserState,
     face: AvatarFace,
     isAdmin: Boolean,
@@ -102,7 +102,7 @@ internal fun PersonButton(
  * menu's popup.
  */
 @Composable
-internal fun PersonMenuItems(
+fun PersonMenuItems(
     isAdmin: Boolean,
     onAddDevice: () -> Unit,
     onInvite: () -> Unit,

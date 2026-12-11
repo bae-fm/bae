@@ -106,7 +106,7 @@ internal fun LibraryPageContent(
 
 /** Shows the centred notice in the list's place when bae could not read the list, with Retry reopening its reads. */
 @Composable
-internal fun LibraryReadFailed(pageError: PageError) {
+fun LibraryReadFailed(pageError: PageError) {
     ListPlaceholder(modifier = Modifier.countsLayout("LibraryReadFailed")) {
         AndroidNotice(
             title = stringResource(R.string.library_read_failed),
@@ -144,7 +144,7 @@ private fun RetryIndicator(
 
 /** Stands in for rows as one viewport-sized [LazyColumn] item, so the pull still reaches [PullToRefreshBox]. */
 @Composable
-internal fun ListPlaceholder(
+fun ListPlaceholder(
     modifier: Modifier = Modifier,
     content: @Composable () -> Unit,
 ) {

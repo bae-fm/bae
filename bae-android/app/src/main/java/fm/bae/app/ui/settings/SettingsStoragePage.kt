@@ -38,7 +38,7 @@ import uniffi.bae_bridge.BridgeStorageKind
 
 /** The Storage page over what the phone keeps, and the changes it asks for. */
 @Composable
-internal fun AndroidSettingsStorage(
+fun AndroidSettingsStorage(
     storage: BridgeDeviceStorage,
     asksBeforeUnpinning: Boolean,
     onBack: () -> Unit,
@@ -158,7 +158,7 @@ internal fun rememberByteFormat(): (ULong) -> String {
 
 /** How much audio the cache keeps: a radio row for each of [limits], [selected] checked. */
 @Composable
-internal fun keepUpToParts(
+fun keepUpToParts(
     limits: List<BridgeCacheLimit>,
     selected: BridgeCacheLimitChoice,
     onSelect: (BridgeCacheLimitChoice) -> Unit,
@@ -184,7 +184,7 @@ internal fun keepUpToParts(
 
 /** The question before deleting the [bytes] the reset kept. */
 @Composable
-internal fun deleteBeforeResetParts(
+fun deleteBeforeResetParts(
     bytes: ULong,
     onConfirm: () -> Unit,
     onDismiss: () -> Unit,

@@ -72,7 +72,7 @@ fun CastButton(session: OpenLibrary) {
 
 /** The bar's Play on glyph, in the accent while a receiver plays. */
 @Composable
-internal fun CastBarButton(
+fun CastBarButton(
     casting: Boolean,
     modifier: Modifier = Modifier,
     onClick: () -> Unit,
@@ -127,11 +127,11 @@ private fun CastPickerSheet(
 }
 
 @Composable
-internal fun castPickerHeading(): AndroidSheetHeading = AndroidSheetHeading(stringResource(R.string.cast_picker_title))
+fun castPickerHeading(): AndroidSheetHeading = AndroidSheetHeading(stringResource(R.string.cast_picker_title))
 
 /** The Play on picker's notices and receivers, using the current cast state. */
 @Composable
-internal fun CastPickerContent(
+fun CastPickerContent(
     receivers: List<BridgeListedCastReceiver>,
     listsNothing: Boolean,
     attemptState: CastStart.AttemptState?,

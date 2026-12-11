@@ -6,7 +6,7 @@ import uniffi.bae_bridge.BridgeSharing
 
 /** Who sees a playlist, in the words the listening history setting uses. */
 @StringRes
-internal fun BridgeSharing.labelRes(): Int =
+fun BridgeSharing.labelRes(): Int =
     when (this) {
         BridgeSharing.PRIVATE -> R.string.playlist_sharing_private
         BridgeSharing.HOUSEHOLD -> R.string.playlist_sharing_household

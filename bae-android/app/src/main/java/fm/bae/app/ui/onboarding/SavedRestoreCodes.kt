@@ -23,7 +23,7 @@ private val logger = BaeLogger("bae.SavedRestoreCodes")
  * what it says read off it once: the library's name as one of the person's
  * devices last saw it, and where the library is stored.
  */
-internal class SavedRestoreCode(
+class SavedRestoreCode(
     val code: BridgeSavedRestoreCode,
     val info: BridgeSavedRestoreCodeInfo,
 ) {
@@ -37,7 +37,7 @@ internal class SavedRestoreCode(
  * code to restore from, or one bae can't read, which the person can only
  * delete. Either is deleted by its library id.
  */
-internal sealed interface SavedRestoreEntry {
+sealed interface SavedRestoreEntry {
     val libraryId: String
 
     data class Readable(
@@ -62,7 +62,7 @@ internal sealed interface SavedRestoreEntry {
 }
 
 /** The saved codes as last read, or why they couldn't be read. */
-internal sealed interface SavedCodesList {
+sealed interface SavedCodesList {
     data object Loading : SavedCodesList
 
     data class Loaded(
@@ -82,7 +82,7 @@ internal sealed interface SavedCodesList {
  * library, its storage and every device's copy stay. coven holds the codes;
  * this reads them each time the welcome shows them, and again after a delete.
  */
-internal class SavedRestoreCodes(
+class SavedRestoreCodes(
     private val scope: CoroutineScope,
     private val host: BridgeHostInterface,
     private val errorDisplay: (BridgeException) -> DisplayError?,

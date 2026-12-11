@@ -17,7 +17,7 @@ import fm.bae.fastvalues.PixelGlide
  * at its start and moves under its end. Where the stretch starts changes rarely, and only [place] lays
  * it out then; [reach] moves the end.
  */
-internal class HeldStretch(
+class HeldStretch(
     context: Context,
     private val lineHeight: Int,
 ) {

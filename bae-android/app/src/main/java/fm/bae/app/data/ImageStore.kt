@@ -492,7 +492,7 @@ private class SharedLoads<T>(
  *
  * Runs on the caller's thread — [ImageStore] only calls it off the main one.
  */
-internal fun decodeBytes(
+fun decodeBytes(
     bytes: ByteArray,
     size: DecodeSize,
 ): Bitmap? =
@@ -544,7 +544,7 @@ private fun decodeOptions(
  * decodes, and slots whose target is non-positive (measured before layout gave
  * them bounds), read the source at full resolution.
  */
-internal fun sampleSize(
+fun sampleSize(
     width: Int,
     height: Int,
     size: DecodeSize,

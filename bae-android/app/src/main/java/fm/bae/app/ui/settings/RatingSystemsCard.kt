@@ -101,7 +101,7 @@ private fun RatingSystemRow(
 }
 
 /** The system's name in Library settings: Hidden is the choice named None. */
-internal val BridgeRatingSystem.label: Int
+val BridgeRatingSystem.label: Int
     @StringRes get() =
         when (this) {
             BridgeRatingSystem.STARS -> R.string.rating_system_stars

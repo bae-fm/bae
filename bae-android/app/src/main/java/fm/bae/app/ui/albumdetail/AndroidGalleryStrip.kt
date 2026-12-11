@@ -75,7 +75,7 @@ private const val TILE_SHARE = 0.16f
  * at the centre. A source whose list this device has not stored is its name with the spinner in place of thumbnails.
  */
 @Composable
-internal fun AndroidGalleryStrip(
+fun AndroidGalleryStrip(
     groups: List<GalleryGroup>,
     shown: BridgeCoverKey?,
     onShow: (Int) -> Unit,

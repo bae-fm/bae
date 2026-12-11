@@ -8,7 +8,7 @@ import kotlin.coroutines.cancellation.CancellationException
  * Runs at most [width] decodes at once. Among the decodes that wait, the one of the highest turn starts first, and
  * the oldest among equals. A request's turn is read each time a place is free, so it may change while it waits.
  */
-internal class DecodeQueue(
+class DecodeQueue(
     private val width: Int,
 ) {
     private class Waiting(

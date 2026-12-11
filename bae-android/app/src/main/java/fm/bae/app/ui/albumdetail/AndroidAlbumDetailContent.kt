@@ -18,7 +18,7 @@ import fm.bae.app.ui.work.countsLayout
  * [ThemeSpace.edge], and the release's details span the screen's width.
  */
 @Composable
-internal fun AndroidAlbumDetailContent(
+fun AndroidAlbumDetailContent(
     state: LazyListState,
     modifier: Modifier = Modifier,
     content: LazyListScope.() -> Unit,
@@ -32,7 +32,7 @@ internal fun AndroidAlbumDetailContent(
 }
 
 /** One block of the page: the board spaces them 8 dp apart, while the track rows below touch. */
-internal fun LazyListScope.block(content: @Composable () -> Unit) {
+fun LazyListScope.block(content: @Composable () -> Unit) {
     item { PageBlock(content = content) }
 }
 

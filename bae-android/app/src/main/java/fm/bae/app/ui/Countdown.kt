@@ -17,7 +17,7 @@ private const val MILLIS_PER_SECOND = 1_000L
  * Whole seconds from [nowMs] until [deadlineMs], rounded up so a countdown never
  * reads 0 before its deadline, and never below 0.
  */
-internal fun countdownSecondsLeft(
+fun countdownSecondsLeft(
     deadlineMs: Long,
     nowMs: Long,
 ): Long = (maxOf(0L, deadlineMs - nowMs) + MILLIS_PER_SECOND - 1) / MILLIS_PER_SECOND
@@ -48,7 +48,7 @@ internal fun rememberCountdownNow(
  * again as each whole second before the moment passes.
  */
 @Composable
-internal fun rememberCountdownLine(
+fun rememberCountdownLine(
     countdown: BridgeCountdown,
     nowMs: () -> Long,
 ): String {

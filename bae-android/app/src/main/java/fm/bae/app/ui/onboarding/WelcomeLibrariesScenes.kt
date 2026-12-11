@@ -18,7 +18,7 @@ import uniffi.bae_bridge.BridgeStorageLocation
  * synced, for the `welcome-libraries` screenshot scene.
  */
 @Composable
-internal fun WelcomeLibrariesScene() {
+fun WelcomeLibrariesScene() {
     AndroidWelcomeHome(
         libraries = WelcomeLibrariesView(listed = true) { onAdd -> WelcomeLibrariesSceneContent(onAdd) },
         modifier = Modifier.countsLayout("WelcomeLibrariesScene"),
@@ -30,7 +30,7 @@ internal fun WelcomeLibrariesScene() {
  * leaving step, for the `welcome-removing` screenshot scene.
  */
 @Composable
-internal fun WelcomeRemovingScene() {
+fun WelcomeRemovingScene() {
     AndroidWelcomeHome(
         libraries =
             WelcomeLibrariesView(listed = true) { onAdd -> WelcomeLibrariesSceneContent(onAdd, sceneLeavingRemoval()) },
@@ -39,7 +39,7 @@ internal fun WelcomeRemovingScene() {
 }
 
 /** The removal of the scenes' synced library, at its step that leaves the library. */
-internal fun sceneLeavingRemoval() =
+fun sceneLeavingRemoval() =
     RunningRemoval(
         libraryId = "lib-1",
         removing = true,
@@ -55,14 +55,14 @@ internal fun sceneLeavingRemoval() =
     )
 
 /** The library whose unfinished join the damaged-join screenshot scenes show as unreadable. */
-internal const val SCENE_UNREADABLE_JOIN = "3b9e07d4-51a2-4c8f-b6e3-0f2d9a7c4e81"
+const val SCENE_UNREADABLE_JOIN = "3b9e07d4-51a2-4c8f-b6e3-0f2d9a7c4e81"
 
 /**
  * The same welcome with an unfinished join this phone can't read after the
  * libraries, for the `welcome-libraries-damaged-join` screenshot scenes.
  */
 @Composable
-internal fun WelcomeDamagedJoinScene() {
+fun WelcomeDamagedJoinScene() {
     AndroidWelcomeHome(
         libraries =
             WelcomeLibrariesView(listed = true) { onAdd ->
@@ -78,7 +78,7 @@ internal fun WelcomeDamagedJoinScene() {
  * [unreadableInstallation] it is given.
  */
 @Composable
-internal fun WelcomeLibrariesSceneContent(
+fun WelcomeLibrariesSceneContent(
     onAdd: () -> Unit,
     running: RunningRemoval? = null,
     unreadableInstallation: String? = null,

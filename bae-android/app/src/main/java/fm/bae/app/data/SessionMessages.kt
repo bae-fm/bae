@@ -23,7 +23,7 @@ private const val RETRY_SYNC = "retry sync"
  * failure core doesn't rule a retry out for, the Retry that runs it again.
  * Without [retry] the snackbar only dismisses.
  */
-internal data class SessionMessage(
+data class SessionMessage(
     val error: DisplayError,
     val retry: (() -> Unit)?,
 )
@@ -35,7 +35,7 @@ internal data class SessionMessage(
  * Messages wait here until the snackbar host takes them, so one sent while no
  * screen shows is shown once one does.
  */
-class SessionMessages internal constructor(
+class SessionMessages(
     /**
      * The session's scope, so an action and its Retry outlive the screen they
      * started on; its bug handler reports what isn't an expected failure.
@@ -45,7 +45,7 @@ class SessionMessages internal constructor(
 ) {
     private val channel = Channel<SessionMessage>(Channel.UNLIMITED)
 
-    internal val messages: Flow<SessionMessage> = channel.receiveAsFlow()
+    val messages: Flow<SessionMessage> = channel.receiveAsFlow()
 
     /**
      * A failure core reported with no screen of its own, shown until

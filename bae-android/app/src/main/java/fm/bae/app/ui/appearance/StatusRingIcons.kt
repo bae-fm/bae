@@ -12,7 +12,7 @@ import androidx.compose.ui.unit.dp
  * design system draws them (`RING_DRAWING` in its shared components, whose `viewBox` is `2 2 20 20`), so an icon is
  * as wide as its ring.
  */
-internal object StatusRingIcons {
+object StatusRingIcons {
     val Info: ImageVector by lazy {
         ring("Info", "M10.9 10h2.2v7.5h-2.2zM12 5.8a1.3 1.3 0 1 0 0 2.6 1.3 1.3 0 1 0 0-2.6z")
     }

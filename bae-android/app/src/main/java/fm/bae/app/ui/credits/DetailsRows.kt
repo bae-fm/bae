@@ -49,7 +49,7 @@ import uniffi.bae_bridge.BridgeWorksHeading
 // core's, and add no grouping or filtering.
 
 /** What a tap on a name, a work or a catalog opens. */
-internal class DetailsOpens(
+class DetailsOpens(
     val person: (BridgePersonLink) -> Unit,
     val work: (String) -> Unit,
     val catalog: (BridgeReleaseRecord) -> Unit,
@@ -57,7 +57,7 @@ internal class DetailsOpens(
 
 /** What a tap on a name, a work or a catalog of Details opens: [openPerson] and [openWork] push a page. */
 @Composable
-internal fun rememberDetailsOpens(
+fun rememberDetailsOpens(
     openPerson: (BridgePersonLink) -> Unit,
     openWork: (String) -> Unit,
 ): DetailsOpens {
@@ -71,7 +71,7 @@ internal fun rememberDetailsOpens(
  * The tracks a row covers as the person reads them: `Track 10`, `Tracks 1 to 6`, `Tracks 1, 3, and 7`. Core gives a
  * row that covers every track no tracks at all, so a row that has them says them.
  */
-internal fun Context.trackRunsText(tracks: BridgeCoveredTracks): String =
+fun Context.trackRunsText(tracks: BridgeCoveredTracks): String =
     when (tracks) {
         is BridgeCoveredTracks.One -> {
             getString(R.string.track_one, tracks.position)
@@ -110,7 +110,7 @@ internal fun DetailsSection(
  * from each side. [indent] sets a part of a work in by its depth.
  */
 @Composable
-internal fun DetailsRow(
+fun DetailsRow(
     name: AnnotatedString,
     role: AnnotatedString?,
     tracks: String?,
@@ -168,7 +168,7 @@ internal fun DetailsRow(
 }
 
 /** A work's title, which opens its page when tapped, in [styles] when given. */
-internal fun workTitle(
+fun workTitle(
     title: String,
     workId: String,
     open: (String) -> Unit,
@@ -229,7 +229,7 @@ internal fun DetailsCreditsSection(
 }
 
 /** The words that head a section of credits or works, as core heads it. */
-internal fun BridgeCreditsSection.titleRes(): Int =
+fun BridgeCreditsSection.titleRes(): Int =
     when (this) {
         is BridgeCreditsSection.Musicians -> {
             R.string.release_details_musicians
@@ -286,7 +286,7 @@ private fun DetailsCredits(
 
 /** [names] as the person's language lists them, each name that has a page opening it with [open]. */
 @Composable
-internal fun linkedNames(
+fun linkedNames(
     names: List<BridgeNameLink>,
     open: (BridgePersonLink) -> Unit,
     styles: TextLinkStyles? = null,

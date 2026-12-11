@@ -35,7 +35,7 @@ import uniffi.bae_bridge.bridgeAirplayCodeMessageKey
  * whatever is on screen. The person's code goes to [onPair]; Cancel, Back and a tap outside go to [onCancel].
  */
 @Composable
-internal fun CastCodeDialog(
+fun CastCodeDialog(
     sheet: CastStart.CodeSheet,
     onPair: (String) -> Unit,
     onCancel: () -> Unit,
@@ -87,7 +87,7 @@ internal val BridgeAirPlayCodeRequest.digits: Int?
  * Pair is on once the PIN has all its digits, or the password has any text.
  */
 @Composable
-internal fun castCodeDialogParts(
+fun castCodeDialogParts(
     receiver: String,
     message: String,
     request: BridgeAirPlayCodeRequest,

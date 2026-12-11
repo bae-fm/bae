@@ -48,7 +48,7 @@ private const val PERCENT = 100.0
  * new [fraction] only sets `translationX` on the parts it moves, so a position that changes on every frame
  * draws nothing again and lays nothing out. Only a change to the held parts lays them out.
  */
-internal class SeekLineView(
+class SeekLineView(
     context: Context,
     val look: SeekLineLook,
 ) : ViewGroup(context) {

@@ -29,7 +29,7 @@ import fm.bae.app.ui.work.countsLayout
  * dividers. A child that [joinsTileAbove] shares the tile above it, with no gap.
  */
 @Composable
-internal fun AndroidCard(
+fun AndroidCard(
     modifier: Modifier = Modifier,
     content: @Composable () -> Unit,
 ) {
@@ -136,7 +136,7 @@ private object JoinsTileAbove : ParentDataModifier {
 }
 
 /** Makes this child of an [AndroidCard] share the tile of the child above it, with no gap between them. */
-internal fun Modifier.joinsTileAbove(): Modifier = this.then(JoinsTileAbove)
+fun Modifier.joinsTileAbove(): Modifier = this.then(JoinsTileAbove)
 
 /** The corner between two tiles. */
 private val INNER_RADIUS = 4.dp

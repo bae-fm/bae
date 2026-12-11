@@ -36,7 +36,7 @@ private const val SCALE_WAIT_MS = 2_000L
  * The render thread plays a drawing only when a view's own render node draws it, so the drawing is in a view, never
  * in a Compose layer.
  */
-internal open class LoopingVectorView(
+open class LoopingVectorView(
     context: Context,
     @param:DrawableRes private val loop: Int,
     private val bugs: BugReports,
@@ -61,7 +61,7 @@ internal open class LoopingVectorView(
     private val bounds = Rect()
 
     /** Whether the drawing loops now: its animations started on the render thread, and not yet put back at rest. */
-    internal var isLooping = false
+    var isLooping = false
         private set
 
     init {

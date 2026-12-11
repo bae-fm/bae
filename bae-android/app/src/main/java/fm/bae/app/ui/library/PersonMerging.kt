@@ -91,7 +91,7 @@ internal fun PersonMergeScreen(
 
 /** The merge screen as it draws: its bar, the field, and under it [found], what the field finds. */
 @Composable
-internal fun PersonMergePage(
+fun PersonMergePage(
     personName: String,
     text: String,
     onTextChange: (String) -> Unit,
@@ -147,7 +147,7 @@ private fun ColumnScope.MergeCandidates(
 
 /** [count] people a merge could take, each drawn from [rowAt] once its row is read, with its page's sections. */
 @Composable
-internal fun ColumnScope.MergeCandidateRows(
+fun ColumnScope.MergeCandidateRows(
     count: Int,
     rowAt: (Int) -> BridgeMergeCandidate?,
     listState: LazyListState,
@@ -203,7 +203,7 @@ internal fun PersonMergeDialog(
 }
 
 /** What the merge dialog's preview read has answered: nothing yet, the preview, or why it failed. */
-internal sealed interface MergePreviewRead {
+sealed interface MergePreviewRead {
     data object Waiting : MergePreviewRead
 
     data class Answered(
@@ -239,7 +239,7 @@ private fun rememberMergePreview(
 
 /** What the merge dialog says and offers; the shots draw it in place. */
 @Composable
-internal fun personMergeParts(
+fun personMergeParts(
     personName: String,
     otherName: String,
     read: MergePreviewRead,

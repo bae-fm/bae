@@ -10,7 +10,7 @@ private val deviceNameLogger = BaeLogger("bae.DeviceName")
  * The name other members see for this device: the one the person gave it in
  * system settings, or its maker and model when the system keeps none.
  */
-internal fun deviceName(context: Context): String {
+fun deviceName(context: Context): String {
     val named = Settings.Global.getString(context.contentResolver, Settings.Global.DEVICE_NAME)
     if (!named.isNullOrBlank()) return named
     val model = "${Build.MANUFACTURER} ${Build.MODEL}"

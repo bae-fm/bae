@@ -20,7 +20,7 @@ import java.util.Locale
  * It lives with one open session: [start] when the session is wired up,
  * [stop] before its handle closes, which also cancels a call still running.
  */
-internal class SortLanguage(
+class SortLanguage(
     private val context: Context,
     scope: CoroutineScope,
     private val set: suspend (tag: String) -> Unit,

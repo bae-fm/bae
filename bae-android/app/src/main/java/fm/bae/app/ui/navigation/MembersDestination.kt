@@ -4,7 +4,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.setValue
 
 /** The pages of People and devices: the first, a person's, and this person's own devices. */
-internal sealed interface PeoplePage {
+sealed interface PeoplePage {
     data object People : PeoplePage
 
     data class Person(
@@ -15,7 +15,7 @@ internal sealed interface PeoplePage {
 }
 
 /** The dialog the person's menu asks the People and devices screen to open at once. */
-internal enum class MembersOpening(
+enum class MembersOpening(
     /** The page that holds the dialog's button. */
     val page: PeoplePage,
 ) {

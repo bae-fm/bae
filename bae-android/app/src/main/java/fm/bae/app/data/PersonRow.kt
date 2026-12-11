@@ -5,7 +5,7 @@ import uniffi.bae_bridge.BridgePersonMember
 import uniffi.bae_bridge.BridgePersonWork
 
 /** One row of a section of a person's page: an album, a work of the Works section, or a member of a band. */
-internal sealed interface PersonRow {
+sealed interface PersonRow {
     /** A stable key for the row across deliveries. */
     val key: String
 

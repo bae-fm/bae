@@ -9,7 +9,7 @@ import java.util.Locale
  * a second, so rendering each frame's clock would format the same text again many times a second. Each
  * label keeps its own `ClockText`.
  */
-internal class ClockText {
+class ClockText {
     private var rendered: Rendered? = null
 
     private class Rendered(

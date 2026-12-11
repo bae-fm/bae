@@ -1,0 +1,18 @@
+load("//bazel/android:kotlin.bzl", "kt_jvm_library")
+
+kt_jvm_library(
+    name = "fastvalues",
+    srcs = [
+        "LatestSource.kt",
+        "LatestValues.kt",
+        "PixelGlide.kt",
+        "ValueFollowing.kt",
+    ],
+    deps = [
+        "//bae-android/bridge",
+        "//bae-android/screensubscription/src/main/java/fm/bae/screensubscription",
+        "@android_sdk//:android_jar",
+        "@maven//:androidx_annotation_annotation_jvm",
+        "@maven//:org_jetbrains_kotlinx_kotlinx_coroutines_core_jvm",
+    ],
+)

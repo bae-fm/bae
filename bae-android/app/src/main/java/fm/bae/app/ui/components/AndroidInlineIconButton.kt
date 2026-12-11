@@ -17,7 +17,7 @@ import fm.bae.app.ui.work.countsLayout
  * glyph is [ThemeIcon.medium] wide, and its touch area overhangs the row's padding.
  */
 @Composable
-internal fun AndroidInlineIconButton(
+fun AndroidInlineIconButton(
     icon: ImageVector,
     contentDescription: String,
     onClick: () -> Unit,

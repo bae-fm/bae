@@ -42,7 +42,7 @@ import uniffi.bae_bridge.BridgeLibraryState
 private val librariesWidth = 400.dp
 
 /** What the library list asks of the screen showing it. */
-internal class WelcomeLibrariesCallbacks(
+class WelcomeLibrariesCallbacks(
     val onOpen: (BridgeLibrary) -> Unit,
     val onDetails: (BridgeLibrary) -> Unit,
     val onRemove: (BridgeLibrary) -> Unit,
@@ -60,7 +60,7 @@ internal class WelcomeLibrariesCallbacks(
  * discard.
  */
 @Composable
-internal fun AndroidWelcomeLibraries(
+fun AndroidWelcomeLibraries(
     libraries: WelcomeLibraries,
     onOpen: (BridgeLibrary) -> Unit,
     onAdd: () -> Unit,
@@ -91,7 +91,7 @@ internal fun AndroidWelcomeLibraries(
 
 /** The details sheet, the removal's confirmation and its failure, each while [removals] has one to show. */
 @Composable
-internal fun LibraryRemovalDialogs(removals: LibraryRemovals) {
+fun LibraryRemovalDialogs(removals: LibraryRemovals) {
     removals.failed?.let { failure ->
         RemovalFailedDialog(
             library = failure.library,
@@ -117,7 +117,7 @@ internal fun LibraryRemovalDialogs(removals: LibraryRemovals) {
  * and Add library stay buttons, dimmed and disabled.
  */
 @Composable
-internal fun WelcomeLibrariesContent(
+fun WelcomeLibrariesContent(
     list: WelcomeLibrariesList,
     running: RunningRemoval?,
     callbacks: WelcomeLibrariesCallbacks,
@@ -217,7 +217,7 @@ private fun WelcomeLibraryRow(
  * alone.
  */
 @Composable
-internal fun LibraryRowEnd(
+fun LibraryRowEnd(
     library: BridgeLibrary,
     busy: Boolean,
     onDetails: (BridgeLibrary) -> Unit,
@@ -297,7 +297,7 @@ private fun LibraryMenu(
  * the ⋮ was.
  */
 @Composable
-internal fun RunningLibraryRow(
+fun RunningLibraryRow(
     library: BridgeLibrary,
     running: RunningRemoval,
     modifier: Modifier = Modifier,

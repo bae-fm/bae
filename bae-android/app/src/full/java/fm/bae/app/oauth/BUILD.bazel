@@ -1,0 +1,16 @@
+load("//bazel/android:kotlin.bzl", "kt_jvm_library")
+
+kt_jvm_library(
+    name = "oauth",
+    srcs = [
+        "OAuthRedirectActivity.kt",
+        "OAuthSignIn.kt",
+    ],
+    deps = [
+        "//bae-android/app/src/main/java/fm/bae/app",
+        "//bae-android/bridge",
+        "@android_sdk//:android_jar",
+        "@maven//:androidx_browser_browser",
+        "@maven//:org_jetbrains_kotlinx_kotlinx_coroutines_core_jvm",
+    ],
+)

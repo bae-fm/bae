@@ -23,7 +23,7 @@ private val logger = BaeLogger("bae.StorageSetupRunner")
  * provider again, or a new S3 access key): each one's steps are [steps] while
  * it runs, pulled in [scope]; its failure goes to [onError].
  */
-internal class StorageSetupRunner(
+class StorageSetupRunner(
     private val context: Context,
     private val session: OpenLibrary,
     private val scope: CoroutineScope,

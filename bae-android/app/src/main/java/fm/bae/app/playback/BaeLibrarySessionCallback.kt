@@ -35,7 +35,7 @@ private val logger = BaeLogger(TAG)
  * A connected controller's package can read cover URIs ([ArtworkReadGrants]).
  */
 @androidx.annotation.OptIn(androidx.media3.common.util.UnstableApi::class)
-internal class BaeLibrarySessionCallback(
+class BaeLibrarySessionCallback(
     private val tree: LibraryBrowseTree<MediaSession.ControllerInfo>,
     private val artworkGrants: ArtworkReadGrants,
     private val scope: CoroutineScope,
@@ -73,7 +73,7 @@ internal class BaeLibrarySessionCallback(
         return children
     }
 
-    internal fun getChildren(
+    fun getChildren(
         browser: MediaSession.ControllerInfo,
         parentId: String,
         page: Int,
@@ -240,7 +240,7 @@ internal class BaeLibrarySessionCallback(
      * a spoken query resolved to the library's top playable track; the first
      * that names no track decides the whole request.
      */
-    internal suspend fun resolve(mediaItems: List<MediaItem>): PlayRequest {
+    suspend fun resolve(mediaItems: List<MediaItem>): PlayRequest {
         val tracks = mutableListOf<MediaItem>()
         for (item in mediaItems) {
             when (val one = resolve(item)) {
@@ -303,7 +303,7 @@ private fun browseErrorCode(error: BridgeException): Int =
     }
 
 /** What a controller's request to play resolves to. */
-internal sealed interface PlayRequest {
+sealed interface PlayRequest {
     /** Items each naming a track by its browse id, for the player. */
     data class Tracks(
         val items: List<MediaItem>,

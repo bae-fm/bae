@@ -31,7 +31,7 @@ import fm.bae.app.ui.work.countsLayout
  * chosen option means, under the buttons in smaller secondary text.
  */
 @Composable
-internal fun AndroidSegmentedControl(
+fun AndroidSegmentedControl(
     options: List<String>,
     selected: Int,
     onSelect: (Int) -> Unit,

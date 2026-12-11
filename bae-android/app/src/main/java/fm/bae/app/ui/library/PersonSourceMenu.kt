@@ -22,10 +22,10 @@ import uniffi.bae_bridge.BridgeTextMenu
 import uniffi.bae_bridge.BridgeTextRowState
 
 /** The fields of the editor that take a value from a source's menu. */
-internal enum class EditField { NAME, BIO, LINKS }
+enum class EditField { NAME, BIO, LINKS }
 
 /** The state of the sources' menus read, which the menu reads where it draws; none while the read waits to start. */
-internal class SourcesShown(
+class SourcesShown(
     val state: () -> LiveValue<BridgePersonSourceMenus>?,
     val onRetry: () -> Unit,
 )
@@ -62,7 +62,7 @@ internal fun List<String>.orLine(): String {
  * the field's value came from ([checked]) shows a ✓, and picking a row hands the source and its text to [onPick].
  */
 @Composable
-internal fun ColumnScope.TextMenuItems(
+fun ColumnScope.TextMenuItems(
     sources: SourcesShown,
     field: EditField,
     menu: (BridgePersonSourceMenus) -> BridgeTextMenu,

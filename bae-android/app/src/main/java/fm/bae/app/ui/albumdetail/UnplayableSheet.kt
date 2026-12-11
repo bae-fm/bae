@@ -31,7 +31,7 @@ internal fun UnplayableSheet(
 
 /** The heading that names the device holding a release this device can't play. */
 @Composable
-internal fun unavailableReleaseHeading(device: BridgeMessage): AndroidSheetHeading =
+fun unavailableReleaseHeading(device: BridgeMessage): AndroidSheetHeading =
     AndroidSheetHeading(
         title = stringResource(R.string.release_not_on_this_device),
         note = LocalContext.current.coreString(device),

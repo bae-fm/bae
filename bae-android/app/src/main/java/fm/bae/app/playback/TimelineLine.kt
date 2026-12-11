@@ -8,7 +8,7 @@ import uniffi.bae_bridge.BridgeTimelinePoint
  * [positionMs] is negative while the pregap plays, [durationMs] is null when the length is unknown, and [seeks]
  * counts the seeks by the seek bar playback has taken of the track.
  */
-internal data class TimelineLine(
+data class TimelineLine(
     val trackId: String,
     val positionMs: Long,
     val durationMs: Long?,
@@ -71,7 +71,7 @@ internal data class TimelineLine(
  * A seek to [positionMs] of [trackId] that waits for playback to take it, which a line says by counting
  * [takenAtSeeks] seeks.
  */
-internal data class SeekDrop(
+data class SeekDrop(
     val trackId: String,
     val positionMs: Long,
     private val takenAtSeeks: Long,

@@ -41,7 +41,7 @@ import fm.bae.app.ui.work.countsLayout
  * uploads release files, so there is no pause.
  */
 @Composable
-internal fun TransfersScreen(
+fun TransfersScreen(
     session: OpenLibrary,
     modifier: Modifier = Modifier,
     onBack: () -> Unit,
@@ -63,7 +63,7 @@ internal fun TransfersScreen(
 
 /** The Transfers page over the values it shows and the changes it asks for. */
 @Composable
-internal fun AndroidSettingsTransfers(
+fun AndroidSettingsTransfers(
     unmeteredOnly: LiveValue<Boolean>,
     concurrency: UInt,
     limit: UInt,

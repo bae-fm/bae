@@ -117,7 +117,7 @@ private fun Context.durationWord(
  * the locale's minus sign. The spread passes at most three measures to ICU's varargs entry point.
  */
 @Suppress("SpreadOperator")
-internal fun clockText(
+fun clockText(
     clock: BridgeDurationClock,
     locale: Locale,
 ): String {

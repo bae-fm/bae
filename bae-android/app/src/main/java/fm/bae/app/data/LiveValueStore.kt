@@ -16,7 +16,7 @@ private val logger = BaeLogger("bae.LiveValueStore")
  * until the read answers again. Views that are on screen together share the read: it opens with the
  * first [activate] and ends with the last [deactivate].
  */
-internal class LiveValueStore<Value>(
+class LiveValueStore<Value>(
     private val openRead: () -> PulledSubscription<Value>,
     private val scope: CoroutineScope,
 ) {

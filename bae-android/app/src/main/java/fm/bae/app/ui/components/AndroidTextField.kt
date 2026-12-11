@@ -26,7 +26,7 @@ import fm.bae.app.ui.appearance.ThemeText
 import fm.bae.app.ui.work.countsLayout
 
 /** What an [AndroidTextField] holds. */
-internal enum class TextFieldKind {
+enum class TextFieldKind {
     /** One line of text. */
     PLAIN,
 
@@ -44,7 +44,7 @@ internal enum class TextFieldKind {
  * its own keyboard.
  */
 @Composable
-internal fun AndroidTextField(
+fun AndroidTextField(
     value: String,
     onValueChange: (String) -> Unit,
     label: String,

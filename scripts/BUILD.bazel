@@ -15,6 +15,7 @@ load(
     "checker_program",
     "checker_py_test",
     "crate_check",
+    "files_under",
     "package_check",
     "package_tests",
 )
@@ -470,9 +471,8 @@ sh_test(
     data = [
         "loc-orphans-allowlist.txt",
         ":loc_orphans_checker",
-        "//bae-android/app:check_srcs_kt",
         "//bae-android/app:check_srcs_xml",
-    ],
+    ] + files_under("bae-android/app", "kt"),
     tags = ["check"],
 )
 

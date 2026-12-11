@@ -146,7 +146,7 @@ private fun rememberKeptRead(
  * sections, or a read's failure.
  */
 @Composable
-internal fun PersonPicturesPage(
+fun PersonPicturesPage(
     pictures: BridgePersonPictures?,
     failure: () -> LiveValue.Failed?,
     onRetry: () -> Unit,
@@ -203,7 +203,7 @@ internal fun KeptPictureGrid(
 }
 
 /** A tap that opens a picture, which leaves the tile's own words, such as its chip, as they are. */
-internal fun Modifier.opens(open: () -> Unit): Modifier =
+fun Modifier.opens(open: () -> Unit): Modifier =
     pointerInput(open) { detectTapGestures { open() } }
         .semantics(mergeDescendants = false) {
             onClick {

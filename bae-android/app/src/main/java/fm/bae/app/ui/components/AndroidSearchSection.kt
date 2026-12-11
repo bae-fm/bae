@@ -23,7 +23,7 @@ import fm.bae.app.ui.work.countsLayout
  * that lists more than it shows gives [onSeeAll], which See all at the end of the heading calls.
  */
 @Composable
-internal fun AndroidSearchSection(
+fun AndroidSearchSection(
     title: String,
     modifier: Modifier = Modifier,
     count: Int? = null,

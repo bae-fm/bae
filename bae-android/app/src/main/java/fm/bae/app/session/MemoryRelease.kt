@@ -21,7 +21,7 @@ import kotlinx.coroutines.launch
  * running, so none reaches a closed handle. A release that fails is a bug,
  * which [scope]'s handler reports.
  */
-internal class MemoryRelease(
+class MemoryRelease(
     private val context: Context,
     scope: CoroutineScope,
     private val release: suspend () -> Unit,

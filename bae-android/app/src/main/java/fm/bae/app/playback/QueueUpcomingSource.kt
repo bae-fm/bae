@@ -19,8 +19,8 @@ private val logger = BaeLogger("bae.QueueUpcoming")
 
 /** Opens the reads of the context's upcoming tracks as a list, in the order the lane reads in: its own, or the shuffled
  *  one when `shuffled`. */
-class QueueUpcomingSource internal constructor(
-    internal val reads: (shuffled: Boolean) -> ListReads<BridgeQueueEntry>,
+class QueueUpcomingSource(
+    val reads: (shuffled: Boolean) -> ListReads<BridgeQueueEntry>,
 ) {
     constructor(handle: AppHandleInterface) : this(reads = { shuffled -> Library(handle).upcomingList(shuffled) })
 }
@@ -39,7 +39,7 @@ private fun Library.upcomingList(shuffled: Boolean): ListReads<BridgeQueueEntry>
  * the new order's count and first rows arrive. A failed read ends the list, and the tail keeps its error in [failure]
  * until [retry] opens the list again.
  */
-internal class UpcomingTail(
+class UpcomingTail(
     private val source: QueueUpcomingSource,
     private val scope: CoroutineScope,
     private val onChange: () -> Unit,

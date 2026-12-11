@@ -44,12 +44,12 @@ fun Modifier.countsOnGloballyPositioned(
     }
 
 /** Counts a measure of [view] under its class's name, in the counter that runs. */
-internal fun countsViewMeasure(view: View) {
+fun countsViewMeasure(view: View) {
     WorkCounter.running?.measured(view.javaClass.simpleName, view)
 }
 
 /** Counts a layout of [view] under its class's name, in the counter that runs. */
-internal fun countsViewLayout(view: View) {
+fun countsViewLayout(view: View) {
     WorkCounter.running?.placed(view.javaClass.simpleName, view)
 }
 

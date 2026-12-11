@@ -15,20 +15,20 @@ import uniffi.bae_bridge.BridgeReleasePicture
 
 /** One picture the gallery draws: [key] identifies it among the gallery's pictures, [name] says what it shows, and
  *  [content] says where its bytes come from, none when it has none to draw. */
-internal class GalleryPicture(
+class GalleryPicture(
     val key: BridgeCoverKey,
     val name: String,
     val content: ImageContent?,
 )
 
 /** One source's pictures under its [name]. */
-internal class GalleryGroup(
+class GalleryGroup(
     val name: String,
     val pictures: List<GalleryPicture>,
 )
 
 /** The gallery's groups, worded for this app, and their pictures in the order the person swipes through them. */
-internal class GalleryPictures(
+class GalleryPictures(
     val groups: List<GalleryGroup>,
 ) {
     val pictures: List<GalleryPicture> = groups.flatMap { it.pictures }
@@ -38,7 +38,7 @@ internal class GalleryPictures(
  * [gallery], which core hands to a phone with its groups chosen and counted: each group's name and each picture's
  * name in the app's language.
  */
-internal fun Context.galleryPictures(
+fun Context.galleryPictures(
     gallery: BridgeReleaseGallery,
     typeKey: (BridgeCoverImageType) -> String,
     bugs: BugReports,

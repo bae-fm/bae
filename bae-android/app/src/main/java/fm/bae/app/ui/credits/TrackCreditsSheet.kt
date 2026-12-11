@@ -28,7 +28,7 @@ import fm.bae.app.ui.work.countsLayout
 import uniffi.bae_bridge.BridgeTrackCredits
 
 /** The track whose Credits sheet is open: its id and its title, which head the sheet. */
-internal data class TrackCreditsTarget(
+data class TrackCreditsTarget(
     val trackId: String,
     val title: String,
 )
@@ -38,7 +38,7 @@ internal data class TrackCreditsTarget(
  * performs, then the Musicians and Production credits that cover it. It reads them live while it is open.
  */
 @Composable
-internal fun TrackCreditsSheet(
+fun TrackCreditsSheet(
     session: OpenLibrary,
     target: TrackCreditsTarget,
     opens: DetailsOpens,
@@ -82,7 +82,7 @@ internal fun TrackCreditsSheet(
 
 /** A track's [credits] as the sheet lists them: each section core gives, in core's order. No row names tracks. */
 @Composable
-internal fun AndroidTrackCredits(
+fun AndroidTrackCredits(
     credits: BridgeTrackCredits,
     opens: DetailsOpens,
 ) {

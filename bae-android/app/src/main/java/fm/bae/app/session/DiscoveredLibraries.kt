@@ -26,7 +26,7 @@ sealed interface LibraryListing {
  * Replaced by each listing, including one that failed, so the screen never
  * shows an earlier list as current.
  */
-internal class DiscoveredLibraries {
+class DiscoveredLibraries {
     private val state = MutableStateFlow<LibraryListing>(LibraryListing.Unlisted)
     val libraries: StateFlow<LibraryListing> = state.asStateFlow()
 
