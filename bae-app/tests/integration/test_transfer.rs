@@ -14,18 +14,18 @@ use std::path::Path;
 // Helpers
 // ---------------------------------------------------------------------------
 
-async fn setup(tmp: &TestFolder) -> bae_library::test_libraries::TestLibrary {
-    bae_library::test_libraries::open_test_library(tmp.path()).await
+async fn setup(tmp: &TestFolder) -> bae_app_base::test_libraries::TestLibrary {
+    bae_app_base::test_libraries::open_test_library(tmp.path()).await
 }
 
-async fn setup_with_cloud(tmp: &TestFolder) -> bae_library::test_libraries::TestLibrary {
-    let (library, storage) = bae_library::test_libraries::storage_library(
+async fn setup_with_cloud(tmp: &TestFolder) -> bae_app_base::test_libraries::TestLibrary {
+    let (library, storage) = bae_app_base::test_libraries::storage_library(
         tmp.path(),
         bae_catalogs::fake_catalogs::FakeCatalogs::offline().providers(),
         bae_util::http::Http::for_test(),
     )
     .await;
-    bae_library::test_libraries::connect_storage(library.manager(), library.store(), &storage)
+    bae_app_base::test_libraries::connect_storage(library.manager(), library.store(), &storage)
         .await;
     library
 }
@@ -33,7 +33,7 @@ async fn setup_with_cloud(tmp: &TestFolder) -> bae_library::test_libraries::Test
 /// Get a Remote (cloud-only, not pinned) release whose files sit in `cloud`:
 /// create it Local, attach its files, and finish the uploads.
 async fn create_remote_release(
-    mgr: &bae_library::test_libraries::TestLibrary,
+    mgr: &bae_app_base::test_libraries::TestLibrary,
     db: &bae_store::Store,
     folder: &TestFolder,
     source_dir: &Path,
@@ -70,7 +70,7 @@ async fn collect_progress(mut rx: bae_transfers::TransferProgressFeed) -> Vec<Tr
 /// pin ending it in its write. Returns the events the pin reported and how it
 /// ended.
 async fn pin_with_events(
-    library: &bae_library::test_libraries::TestLibrary,
+    library: &bae_app_base::test_libraries::TestLibrary,
     release_id: &str,
 ) -> (Vec<TransferProgress>, Result<bae_transfers::Finished, bae_transfers::TransferError>) {
     let transfers = library.transfers();
@@ -158,7 +158,7 @@ async fn test_cover_file_stored_via_local_files_is_readable() {
 
     // No cover row yet → no bytes.
     assert!(
-        bae_library::test_libraries::read_cover_image_bytes(&mgr, &release_id).await.is_none(),
+        bae_app_base::test_libraries::read_cover_image_bytes(&mgr, &release_id).await.is_none(),
         "no cover before one is stored"
     );
 
@@ -171,7 +171,7 @@ async fn test_cover_file_stored_via_local_files_is_readable() {
         .unwrap();
 
     // read_image_bytes serves it from coven's local store, byte-for-byte.
-    let read = bae_library::test_libraries::read_cover_image_bytes(&mgr, &release_id)
+    let read = bae_app_base::test_libraries::read_cover_image_bytes(&mgr, &release_id)
         .await
         .expect("cover resolves to bytes once stored");
     assert_eq!(read, bytes, "the stored cover reads back byte-for-byte");

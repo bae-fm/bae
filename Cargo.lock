@@ -787,13 +787,13 @@ dependencies = [
 name = "bae-app"
 version = "0.0.0-dev"
 dependencies = [
+ "bae-app-base",
  "bae-app-dir",
  "bae-catalogs",
  "bae-desktop-cfg",
  "bae-diagnostics",
  "bae-identify",
  "bae-import",
- "bae-library",
  "bae-local-cache",
  "bae-members",
  "bae-pictures",
@@ -816,6 +816,59 @@ dependencies = [
  "time",
  "tokio",
  "tracing",
+ "uuid",
+]
+
+[[package]]
+name = "bae-app-base"
+version = "0.0.0-dev"
+dependencies = [
+ "async-trait",
+ "axum",
+ "bae-app-dir",
+ "bae-audio",
+ "bae-catalogs",
+ "bae-desktop-cfg",
+ "bae-diagnostics",
+ "bae-fragments-build",
+ "bae-identify",
+ "bae-import",
+ "bae-local-cache",
+ "bae-members",
+ "bae-pictures",
+ "bae-playback",
+ "bae-preferences",
+ "bae-records",
+ "bae-schema-manifest",
+ "bae-store",
+ "bae-sync-status",
+ "bae-track-audio",
+ "bae-transfers",
+ "bae-types",
+ "bae-util",
+ "bae-views",
+ "coven",
+ "ffmpeg-next",
+ "getrandom 0.2.17",
+ "hex",
+ "image",
+ "keyring-core",
+ "libc",
+ "lofty",
+ "rand 0.9.2",
+ "reqwest",
+ "serde",
+ "serde_json",
+ "serial_test",
+ "thiserror 2.0.21",
+ "time",
+ "tokio",
+ "tokio-util",
+ "toml",
+ "tracing",
+ "tracing-subscriber",
+ "unicode-normalization",
+ "url",
  "uuid",
 ]
 
@@ -876,6 +929,7 @@ version = "0.1.0"
 dependencies = [
  "async-trait",
  "bae-app",
+ "bae-app-base",
  "bae-app-dir",
  "bae-cast",
  "bae-catalogs",
@@ -884,7 +938,6 @@ dependencies = [
  "bae-diagnostics",
  "bae-identify",
  "bae-import",
- "bae-library",
  "bae-loc",
  "bae-local-cache",
  "bae-members",
@@ -925,11 +978,11 @@ dependencies = [
  "aes-gcm",
  "async-trait",
  "axum",
+ "bae-app-base",
  "bae-audio-http",
  "bae-catalogs",
  "bae-diagnostics",
  "bae-import",
- "bae-library",
  "bae-playback",
  "bae-preferences",
  "bae-records",
@@ -996,8 +1049,8 @@ dependencies = [
 name = "bae-desktop"
 version = "0.1.0"
 dependencies = [
+ "bae-app-base",
  "bae-diagnostics",
- "bae-library",
  "bae-mcp",
  "bae-preferences",
  "bae-store",
@@ -1114,59 +1167,6 @@ dependencies = [
 ]
 
 [[package]]
-name = "bae-library"
-version = "0.0.0-dev"
-dependencies = [
- "async-trait",
- "axum",
- "bae-app-dir",
- "bae-audio",
- "bae-catalogs",
- "bae-desktop-cfg",
- "bae-diagnostics",
- "bae-fragments-build",
- "bae-identify",
- "bae-import",
- "bae-local-cache",
- "bae-members",
- "bae-pictures",
- "bae-playback",
- "bae-preferences",
- "bae-records",
- "bae-schema-manifest",
- "bae-store",
- "bae-sync-status",
- "bae-track-audio",
- "bae-transfers",
- "bae-types",
- "bae-util",
- "bae-views",
- "coven",
- "ffmpeg-next",
- "getrandom 0.2.17",
- "hex",
- "image",
- "keyring-core",
- "libc",
- "lofty",
- "rand 0.9.2",
- "reqwest",
- "serde",
- "serde_json",
- "serial_test",
- "thiserror 2.0.21",
- "time",
- "tokio",
- "tokio-util",
- "toml",
- "tracing",
- "tracing-subscriber",
- "unicode-normalization",
- "url",
- "uuid",
-]
-
-[[package]]
 name = "bae-loc"
 version = "0.1.0"
 dependencies = [
@@ -1201,13 +1201,13 @@ name = "bae-mcp"
 version = "0.1.0"
 dependencies = [
  "axum",
+ "bae-app-base",
  "bae-catalogs",
  "bae-desktop-cfg",
  "bae-diagnostics",
  "bae-fragments-build",
  "bae-identify",
  "bae-import",
- "bae-library",
  "bae-members",
  "bae-mirror",
  "bae-preferences",
@@ -1390,6 +1390,7 @@ name = "bae-subsonic"
 version = "0.1.0"
 dependencies = [
  "axum",
+ "bae-app-base",
  "bae-audio",
  "bae-audio-http",
  "bae-catalogs",
@@ -1397,7 +1398,6 @@ dependencies = [
  "bae-fragments-build",
  "bae-identify",
  "bae-import",
- "bae-library",
  "bae-preferences",
  "bae-records",
  "bae-store",

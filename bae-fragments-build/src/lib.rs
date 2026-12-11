@@ -156,7 +156,7 @@ fn check_crate(
 
 /// Whether a library's schema holds the views of `crate_name`'s fragments
 /// that read no value from outside (spec/bae.md, Appendix A): only when
-/// bae-library's `schema.toml` lists a part of the crate, as for a domain's
+/// bae-app-base's `schema.toml` lists a part of the crate, as for a domain's
 /// crate. The fragments of a crate it lists no part of, as an interface's,
 /// are WITH entries of the statements that spread them.
 fn views_of(members: &Members, crate_name: &str) -> Views {

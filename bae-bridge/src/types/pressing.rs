@@ -1,4 +1,4 @@
-//! What a pressing is, as a surface renders it: the typed facts bae-library reads
+//! What a pressing is, as a surface renders it: the typed facts the core reads
 //! out of both catalogs (`bae_types::pressing`), and the words each is shown
 //! in. A surface never sees a catalog's raw text — a country crosses as its
 //! ISO 3166-1 code, which the platform names in the reader's language; every

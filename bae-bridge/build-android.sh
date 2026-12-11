@@ -99,7 +99,7 @@ LOC_STAGING="$(mktemp -d)"
 trap 'rm -rf "$GENERATED_BINDINGS" "$LOC_STAGING"' EXIT
 mkdir -p "$BINDINGS_DIR"
 # The generator is its own host-only package so this build doesn't compile
-# bae-library again.
+# bae-app-base again.
 ./scripts/cargo.sh build -p bae-uniffi-bindgen
 BINDGEN="target/debug/uniffi-bindgen"
 "$BINDGEN" generate \

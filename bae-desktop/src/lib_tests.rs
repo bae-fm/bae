@@ -5,7 +5,7 @@ use crate::{NotRunning, SubsonicStatus};
 #[test]
 #[expect(clippy::disallowed_methods, reason = "test code: it takes the runtime the test runs on")]
 fn desktop_initialization_does_not_reenter_the_owned_runtime() {
-    let (runtime, library, _tmp) = bae_library::test_libraries::runtime_with_open_library();
+    let (runtime, library, _tmp) = bae_app_base::test_libraries::runtime_with_open_library();
 
     runtime.block_on(async {
         let desktop =
@@ -17,7 +17,7 @@ fn desktop_initialization_does_not_reenter_the_owned_runtime() {
 
 #[test]
 fn desktop_controller_calls_do_not_reenter_the_owned_runtime() {
-    let (runtime, library, _tmp) = bae_library::test_libraries::runtime_with_open_library();
+    let (runtime, library, _tmp) = bae_app_base::test_libraries::runtime_with_open_library();
     let desktop = runtime.block_on(DesktopServices::start(
         library,
         runtime.handle().clone(),
@@ -37,7 +37,7 @@ fn desktop_controller_calls_do_not_reenter_the_owned_runtime() {
 #[test]
 #[expect(clippy::disallowed_methods, reason = "test code: it takes the runtime the test runs on")]
 fn the_subsonic_switch_stays_on_while_the_server_cannot_run() {
-    let (runtime, library, _tmp) = bae_library::test_libraries::runtime_with_open_library();
+    let (runtime, library, _tmp) = bae_app_base::test_libraries::runtime_with_open_library();
     runtime.block_on(async {
         let desktop = DesktopServices::start(
             library.clone(),

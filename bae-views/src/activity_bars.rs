@@ -1,8 +1,8 @@
-//! The rows that bae-library builds each Activity transfer line's bar from: the share of the
+//! The rows that bae-app-base builds each Activity transfer line's bar from: the share of the
 //! line's batch whose bytes are done, and each file or release that bae is
 //! uploading or downloading now with its share of the batch. Each line's bar
 //! has its own read. How far a file or release has got changes with every
-//! byte and is in no table: a watcher in bae-library adds it to its line's
+//! byte and is in no table: a watcher in bae-app-base adds it to its line's
 //! rows and sends the line's bar.
 
 use bae_store::DbError;

@@ -1,11 +1,11 @@
 //! bae's schema as data: each crate's `schema.toml` names its SQL files, host
-//! tables, SQL functions, collations and hooks, and bae-library's names the crates whose
+//! tables, SQL functions, collations and hooks, and bae-app-base's names the crates whose
 //! parts make the migration. A crate's `build.rs` calls [`emit_crate`] or
 //! [`emit_library`], which write the Rust the crate includes from `OUT_DIR`:
 //! `SCHEMA_PARTS` and the function and collation statics, or `SCHEMA`.
 //!
 //! The files are read here, without linking bae's crates, because every
-//! domain crate depends on bae-store and bae-library on every domain crate.
+//! domain crate depends on bae-store and bae-app-base on every domain crate.
 //! The generated text names each path relative to its crate, since a build
 //! folder cloned from another checkout resolves an absolute path to the
 //! checkout it was cloned from (see `bae-desktop-cfg`).
@@ -137,7 +137,7 @@ struct BeforeCommit {
     tables: Vec<String>,
 }
 
-/// bae-library's `schema.toml`: the crates whose parts make the migration, in
+/// bae-app-base's `schema.toml`: the crates whose parts make the migration, in
 /// order.
 #[derive(Deserialize)]
 #[serde(deny_unknown_fields)]
@@ -372,10 +372,10 @@ fn write_test_part(
     Ok(())
 }
 
-/// The Rust bae-library includes for its `schema.toml`'s `text`: `SCHEMA`,
+/// The Rust bae-app-base includes for its `schema.toml`'s `text`: `SCHEMA`,
 /// the migration's parts in crate order.
 pub fn library_schema(text: &str) -> Result<String, ManifestError> {
-    let file = "bae-library/schema.toml";
+    let file = "bae-app-base/schema.toml";
     let manifest: LibraryFile = parse(file, text)?;
     if let Some(unlisted) =
         manifest.desktop_only.iter().find(|name| !manifest.crates.contains(name))
@@ -421,7 +421,7 @@ pub fn emit_crate() {
     emit(|text| crate_schema(&crate_name, text));
 }
 
-/// The build script of bae-library: write `OUT_DIR/schema.rs` from the
+/// The build script of bae-app-base: write `OUT_DIR/schema.rs` from the
 /// crate's `schema.toml`.
 pub fn emit_library() {
     emit(library_schema);

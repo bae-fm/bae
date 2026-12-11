@@ -288,10 +288,10 @@ impl DatabaseFault for bae_store::DbError {
     }
 }
 
-impl DatabaseFault for bae_library::LibraryError {
+impl DatabaseFault for bae_app_base::LibraryError {
     fn database_fault(self) -> String {
         match self {
-            bae_library::LibraryError::Database(inner) => inner.to_string(),
+            bae_app_base::LibraryError::Database(inner) => inner.to_string(),
             other => other.to_string(),
         }
     }
@@ -425,7 +425,7 @@ pub fn bridge_playback_error_reason_line(
 // crosses through a `From` impl.
 //
 // Record converters exhaustively destructure their core input(s) — no `..` in
-// any struct or enum-variant pattern — so a new bae-library field fails the build
+// any struct or enum-variant pattern — so a new core field fails the build
 // here instead of silently never crossing the bridge. A dropped field is named
 // explicitly (`field: _`), with a comment when the drop isn't obvious. Fields of
 // external-crate types (coven's `StorageConfig`, …) are exempt — the
@@ -571,13 +571,13 @@ impl From<bae_store::live_query::LiveQueryError<bae_import::ImportError>> for Br
 /// (keyring vs cloud credentials vs network vs membership vs …) becomes the
 /// `BridgeErrorCategory` the UI renders a localized line for; the error chain
 /// rides along as opaque diagnostic detail.
-impl From<bae_library::LibraryError> for BridgeError {
-    fn from(error: bae_library::LibraryError) -> Self {
+impl From<bae_app_base::LibraryError> for BridgeError {
+    fn from(error: bae_app_base::LibraryError) -> Self {
         // A sign-in the person dismissed, or a setup they cancelled before
         // its point of no return, which coven undid.
         if matches!(
             error,
-            bae_library::LibraryError::StorageSetup(
+            bae_app_base::LibraryError::StorageSetup(
                 coven::StorageSetupError::OAuth(coven::OAuthError::Cancelled)
                     | coven::StorageSetupError::Cancelled
             )

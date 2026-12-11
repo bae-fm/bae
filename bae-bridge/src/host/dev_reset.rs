@@ -100,7 +100,7 @@ impl BridgeHost {
         let creator = crate::from_app::name(&profile.creator_name)?;
         tracing::info!(name = %profile.library_name, "dev reset: creating the library");
         let created = Arc::new(crate::OpenedLibrary::new(
-            bae_library::create_library(
+            bae_app_base::create_library(
                 self.library_builder(),
                 name,
                 creator,

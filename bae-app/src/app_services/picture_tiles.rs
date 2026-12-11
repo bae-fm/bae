@@ -51,7 +51,7 @@ impl AppServices {
     pub async fn picture_tiles(
         &self,
         picture: TiledPicture,
-    ) -> Result<Pyramid, bae_library::LibraryError> {
+    ) -> Result<Pyramid, bae_app_base::LibraryError> {
         let manager = self.library.manager();
         match picture {
             TiledPicture::Gallery { release_id, source } => {
@@ -73,7 +73,7 @@ impl AppServices {
         level: u32,
         x: u32,
         y: u32,
-    ) -> Result<Vec<u8>, bae_library::LibraryError> {
+    ) -> Result<Vec<u8>, bae_app_base::LibraryError> {
         let manager = self.library.manager();
         match picture {
             TiledPicture::Gallery { release_id, source } => {

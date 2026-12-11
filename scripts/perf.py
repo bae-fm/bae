@@ -142,17 +142,17 @@ SCENARIOS: tuple[Scenario, ...] = (
     ),
     Scenario(
         "library-create",
-        test_command("bae-library", ("--test", "integration"), ("test_library_create_cost::",)),
+        test_command("bae-app-base", ("--test", "integration"), ("test_library_create_cost::",)),
         "creating a library",
     ),
     Scenario(
         "library-restore",
-        test_command("bae-library", ("--test", "integration"), ("test_restore_cost::",)),
+        test_command("bae-app-base", ("--test", "integration"), ("test_restore_cost::",)),
         "restoring a library on a new device",
     ),
     Scenario(
         "playback-cpu",
-        test_command("bae-library", ("--test", "test_playback_cpu"), ()),
+        test_command("bae-app-base", ("--test", "test_playback_cpu"), ()),
         "steady-state playback CPU",
     ),
 )

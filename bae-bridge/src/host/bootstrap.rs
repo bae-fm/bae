@@ -6,13 +6,13 @@ use crate::BridgeCancellation;
 /// or ask it to check for approval often while its waiting screen shows.
 #[derive(uniffi::Object)]
 pub struct BridgeJoinControl {
-    control: bae_library::JoinControl,
+    control: bae_app_base::JoinControl,
 }
 #[uniffi::export]
 impl BridgeJoinControl {
     #[uniffi::constructor]
     pub fn new() -> Arc<Self> {
-        Arc::new(Self { control: bae_library::JoinControl::new() })
+        Arc::new(Self { control: bae_app_base::JoinControl::new() })
     }
     pub fn cancel(&self) {
         self.control.cancel();
@@ -30,7 +30,7 @@ impl BridgeHost {
     pub(super) async fn saved_restore_codes_now(
         &self,
     ) -> Result<Vec<coven::SavedRestoreEntry>, BridgeError> {
-        bae_library::saved_restore_codes(&self.coven, &self.diagnostics)
+        bae_app_base::saved_restore_codes(&self.coven, &self.diagnostics)
             .await
             .map_err(|error| BridgeError::categorized(error.category(), error))
     }
@@ -93,7 +93,7 @@ impl BridgeHost {
         self.operations
             .clone()
             .run_to_completion(self.clone(), "restore library", move || async move {
-                match bae_library::restore_from_code(
+                match bae_app_base::restore_from_code(
                     self.library_builder(),
                     &code,
                     credentials.map(BridgeS3Credentials::into_core),
@@ -139,7 +139,7 @@ impl BridgeHost {
                 "restore library over this device",
                 move || async move {
                     self.closed(store).await?;
-                    match bae_library::restore_replacing_device(
+                    match bae_app_base::restore_replacing_device(
                         self.library_builder(),
                         store,
                         &code,
@@ -176,7 +176,7 @@ impl BridgeHost {
         cancellation: Arc<BridgeCancellation>,
     ) -> Result<BridgeBootstrapResult, BridgeError> {
         let store = crate::from_app::store(&library_id)?;
-        let cancellable = bae_library::replacement_cancellable(by.into_core());
+        let cancellable = bae_app_base::replacement_cancellable(by.into_core());
         let (cancel, _cancel_on_drop) = cancellation.watched();
         let steps = crate::screens::SetupFeed::new(Some(setup.clone())).steps();
         self.operations
@@ -186,7 +186,7 @@ impl BridgeHost {
                 "finish replacing this device's copy",
                 move || async move {
                     self.closed(store).await?;
-                    match bae_library::resume_replacement(
+                    match bae_app_base::resume_replacement(
                         self.library_builder(),
                         store,
                         |status| steps.bootstrap(status, cancellable),
@@ -223,7 +223,7 @@ impl BridgeHost {
                 "sign in again and finish the reset",
                 move || async move {
                     self.closed(store).await?;
-                    match bae_library::finish_reset_signed_in(
+                    match bae_app_base::finish_reset_signed_in(
                         &self.coven,
                         self.library_builder(),
                         store,
@@ -253,7 +253,7 @@ impl BridgeHost {
         self.operations
             .clone()
             .run_to_completion(self.clone(), "restore saved library", move || async move {
-                match bae_library::restore_from_saved_code(
+                match bae_app_base::restore_from_saved_code(
                     self.library_builder(),
                     &saved.saved,
                     credentials.map(BridgeS3Credentials::into_core),
@@ -293,14 +293,14 @@ impl BridgeHost {
         self.operations
             .clone()
             .run("BridgeHost.join_with_invite", move || async move {
-                let joined = bae_library::join_with_invite(
+                let joined = bae_app_base::join_with_invite(
                     self.library_builder(),
                     &code,
                     joiner,
                     &device_name,
                     self.clock.clone(),
                     |status| {
-                        let cancellable = bae_library::join_cancellable(&status);
+                        let cancellable = bae_app_base::join_cancellable(&status);
                         steps.bootstrap(status, cancellable)
                     },
                     &control.control,
@@ -331,14 +331,14 @@ impl BridgeHost {
         self.operations
             .clone()
             .run("BridgeHost.join_with_pairing", move || async move {
-                let paired = bae_library::join_with_pairing(
+                let paired = bae_app_base::join_with_pairing(
                     self.library_builder(),
                     &code,
                     credentials.map(BridgeS3Credentials::into_core),
                     &device_name,
                     self.clock.clone(),
                     |status| {
-                        let cancellable = bae_library::join_cancellable(&status);
+                        let cancellable = bae_app_base::join_cancellable(&status);
                         steps.bootstrap(status, cancellable)
                     },
                     &control.control,
@@ -357,7 +357,7 @@ impl BridgeHost {
         self.operations
             .clone()
             .run("BridgeHost.unfinished_joins", move || async move {
-                bae_library::unfinished_joins(&self.library_builder(), &self.diagnostics)
+                bae_app_base::unfinished_joins(&self.library_builder(), &self.diagnostics)
                     .await
                     .map(|joins| {
                         joins
@@ -379,7 +379,7 @@ impl BridgeHost {
         self.operations
             .clone()
             .run("BridgeHost.unfinished_join_for", move || async move {
-                bae_library::unfinished_join_for(
+                bae_app_base::unfinished_join_for(
                     &self.library_builder(),
                     &library_id,
                     &self.diagnostics,
@@ -406,7 +406,7 @@ impl BridgeHost {
         self.operations
             .clone()
             .run("BridgeHost.discard_unfinished_installation", move || async move {
-                bae_library::discard_unfinished_installation(
+                bae_app_base::discard_unfinished_installation(
                     &self.library_builder(),
                     store,
                     &self.diagnostics,
@@ -430,11 +430,11 @@ impl BridgeHost {
         self.operations
             .clone()
             .run("BridgeHost.resume_join", move || async move {
-                let joined = bae_library::resume_join(
+                let joined = bae_app_base::resume_join(
                     || self.library_builder(),
                     &join.join,
                     |status| {
-                        let cancellable = bae_library::join_cancellable(&status);
+                        let cancellable = bae_app_base::join_cancellable(&status);
                         steps.bootstrap(status, cancellable)
                     },
                     &control.control,
@@ -454,7 +454,7 @@ impl BridgeHost {
         self.operations
             .clone()
             .run("BridgeHost.unfinished_restores", move || async move {
-                bae_library::unfinished_restores(&self.library_builder(), &self.diagnostics)
+                bae_app_base::unfinished_restores(&self.library_builder(), &self.diagnostics)
                     .await
                     .map(|restores| {
                         restores
@@ -483,7 +483,7 @@ impl BridgeHost {
         self.operations
             .clone()
             .run_to_completion(self.clone(), "finish restoring library", move || async move {
-                match bae_library::resume_restore(
+                match bae_app_base::resume_restore(
                     || self.library_builder(),
                     &restore.restore,
                     |status| steps.bootstrap(status, true),
@@ -537,7 +537,7 @@ impl BridgeDeviceReset {
             .clone()
             .run_to_completion(self.clone(), "reset device", move || async move {
                 self.host.closed(self.store).await?;
-                match bae_library::reset_device(
+                match bae_app_base::reset_device(
                     self.host.library_builder(),
                     self.store,
                     &self.device_name,

@@ -17,10 +17,10 @@ fn an_unfinished_removal_is_reported_and_finished_by_the_host() {
         .enable_all()
         .build()
         .unwrap();
-    let (library, root) = bae_library::test_libraries::setup_fresh_library(&runtime);
+    let (library, root) = bae_app_base::test_libraries::setup_fresh_library(&runtime);
     root.create_folder(library.manager().library_path().join("cache"));
     let services = runtime.block_on(async move {
-        bae_library::test_libraries::start_services(&library)
+        bae_app_base::test_libraries::start_services(&library)
             .await
             .expect("the test library's services start")
     });

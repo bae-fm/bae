@@ -572,7 +572,7 @@ pub struct BridgeDurationClock {
     pub seconds: u32,
 }
 
-/// Mirror of bae-library's `DurationUnits` — a duration named in words ("39 min",
+/// Mirror of bae-util's `DurationUnits` — a duration named in words ("39 min",
 /// "3 hr", "3 hr, 42 min"), which is what a release's total playing time reads
 /// as. Distinct from [`BridgeDurationClock`], which counts time rather than
 /// naming an amount of it, and which always has minutes and seconds.
@@ -714,7 +714,7 @@ mirror_enum! {
 #[path = "library_playback_tests.rs"]
 mod source_audio_bridge_tests;
 
-/// Mirror of bae-library's `AudioFormat`. The UI composes "FLAC · 44.1 kHz ·
+/// Mirror of bae-types' `AudioFormat`. The UI composes "FLAC · 44.1 kHz ·
 /// 16-bit · Stereo" from these parts: the codec is a proper noun, the channel
 /// count maps to a localized word (`bridge_audio_channels_key`), and numbers
 /// format per locale.

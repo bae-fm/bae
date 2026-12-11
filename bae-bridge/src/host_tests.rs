@@ -143,7 +143,7 @@ fn another_call_under_way_crosses_as_that_call() {
     let home = bae_util::test_files::TestFolder::new();
     let store = coven::StoreId("00000000-0000-4000-8000-000000000001".parse().unwrap());
     let refused =
-        bae_library::RestoreFromCodeError::Restore(Box::new(coven::BootstrapError::Directory(
+        bae_app_base::RestoreFromCodeError::Restore(Box::new(coven::BootstrapError::Directory(
             coven::BootstrapDirectoryError::Lock(coven::StoreLockError::BootstrapPending(store)),
         )));
 
@@ -232,7 +232,7 @@ fn a_closed_library_whose_handle_is_still_held_is_read_closed() {
     let standing = caller.block_on(host.clone().library_standing(id)).unwrap();
 
     let closed = caller
-        .block_on(bae_library::closed_library_standing(&host.coven, store, &host.diagnostics))
+        .block_on(bae_app_base::closed_library_standing(&host.coven, store, &host.diagnostics))
         .unwrap();
     assert_eq!(standing, crate::BridgeLibraryStanding::from_core(closed));
     drop(app);
@@ -271,7 +271,7 @@ fn a_standing_asked_during_a_close_waits_for_it_then_reads_the_closed_store() {
     let standing = caller.block_on(standing).unwrap().unwrap();
 
     let closed = caller
-        .block_on(bae_library::closed_library_standing(&host.coven, store, &host.diagnostics))
+        .block_on(bae_app_base::closed_library_standing(&host.coven, store, &host.diagnostics))
         .unwrap();
     assert_eq!(standing, crate::BridgeLibraryStanding::from_core(closed));
     drop(app);

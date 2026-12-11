@@ -175,7 +175,7 @@ pub(crate) struct AutomationInternalFailure {
     pub detail: String,
 }
 
-/// Mirrors bae-library's `identify::signals::DiscIdSignal`.
+/// Mirrors bae-identify's `DiscIdSignal`.
 #[derive(Debug, Clone, Serialize)]
 #[serde(rename_all = "snake_case", tag = "kind")]
 pub(crate) enum AutomationDiscIdSignal {
@@ -231,7 +231,7 @@ pub(crate) struct AutomationAudioOrigin {
     pub not_cd_rate: Option<u32>,
 }
 
-/// Mirrors bae-library's `identify::signals::BarcodeSignal`, each code once.
+/// Mirrors bae-identify's `BarcodeSignal`, each code once.
 #[derive(Debug, Clone, Serialize)]
 #[serde(rename_all = "snake_case", tag = "kind")]
 pub(crate) enum AutomationBarcodeSignal {
@@ -241,7 +241,7 @@ pub(crate) enum AutomationBarcodeSignal {
     Absent,
 }
 
-/// Mirrors bae-library's `identify::signals::TextSignal`.
+/// Mirrors bae-identify's `TextSignal`.
 #[derive(Debug, Clone, Serialize)]
 #[serde(rename_all = "snake_case", tag = "kind")]
 pub(crate) enum AutomationTextSignal {
@@ -250,7 +250,7 @@ pub(crate) enum AutomationTextSignal {
     Failed { failure: AutomationInternalFailure },
 }
 
-/// Mirrors bae-library's `identify::signals::Signals`.
+/// Mirrors bae-identify's `Signals`.
 #[derive(Debug, Clone, Serialize)]
 pub(crate) struct AutomationSignals {
     pub origin: AutomationAudioOrigin,
@@ -526,7 +526,7 @@ pub(crate) enum AutomationCoverSelection {
     Local { path: String },
 }
 
-/// Mirrors bae-library's `import::ImportStart`.
+/// Mirrors bae-import's `ImportStart`.
 #[derive(Debug, Clone, Serialize)]
 #[serde(rename_all = "snake_case", tag = "kind")]
 pub(crate) enum AutomationImportStarted {
@@ -537,7 +537,7 @@ pub(crate) enum AutomationImportStarted {
     WhenPickStored,
 }
 
-/// Mirrors bae-library's `import::PrepareStep`.
+/// Mirrors bae-import's `PrepareStep`.
 #[derive(Debug, Clone, Copy, Serialize)]
 #[serde(rename_all = "snake_case")]
 pub(crate) enum AutomationPrepareStep {
@@ -546,7 +546,7 @@ pub(crate) enum AutomationPrepareStep {
     LookingUpPeople,
 }
 
-/// Mirrors bae-library's `import::ImportPhase`.
+/// Mirrors bae-import's `ImportPhase`.
 #[derive(Debug, Clone, Copy, Serialize)]
 #[serde(rename_all = "snake_case")]
 pub(crate) enum AutomationImportPhase {
@@ -555,7 +555,7 @@ pub(crate) enum AutomationImportPhase {
     Finalizing,
 }
 
-/// Mirrors bae-library's `import::CandidateImportStatus`, with the running
+/// Mirrors bae-import's `CandidateImportStatus`, with the running
 /// attempt's progress.
 #[derive(Debug, Clone, Serialize)]
 #[serde(rename_all = "snake_case", tag = "kind")]
@@ -580,7 +580,7 @@ pub(crate) struct AutomationImportedRelease {
     pub album_id: String,
 }
 
-/// Mirrors bae-library's `import::ImportStep`.
+/// Mirrors bae-import's `ImportStep`.
 #[derive(Debug, Clone, Copy, Serialize)]
 #[serde(rename_all = "snake_case", tag = "kind")]
 pub(crate) enum AutomationImportStep {
@@ -766,7 +766,7 @@ pub(crate) struct AutomationReleaseExport {
     pub release_id: String,
 }
 
-/// A queued export's state, mirroring bae-library's `OutputState`.
+/// A queued export's state, mirroring bae-transfers' `OutputState`.
 #[derive(Debug, Clone, Serialize)]
 #[serde(rename_all = "snake_case")]
 pub(crate) enum AutomationOutputState {
@@ -775,7 +775,7 @@ pub(crate) enum AutomationOutputState {
     Failed { error: String },
 }
 
-/// Mirrors bae-library's `OutputKind`; a save carries its preset's name.
+/// Mirrors bae-transfers' `OutputKind`; a save carries its preset's name.
 #[derive(Debug, Clone, Serialize)]
 #[serde(tag = "type", rename_all = "snake_case")]
 pub(crate) enum AutomationOutputKind {

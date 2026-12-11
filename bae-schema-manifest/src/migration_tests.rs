@@ -12,7 +12,7 @@ fn read(files: &BTreeMap<PathBuf, String>, path: &Path) -> Result<String, Manife
 fn library() -> BTreeMap<PathBuf, String> {
     files(&[
         (
-            "bae-library/schema.toml",
+            "bae-app-base/schema.toml",
             "crates = [\"bae-store\", \"bae-a\", \"bae-b\"]\ndesktop_only = [\"bae-b\"]\n",
         ),
         (

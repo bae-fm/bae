@@ -18,7 +18,7 @@ bae-fragments-build = { workspace = true }
 
 [dependencies]
 # The open library the tools are built over.
-bae-library = { workspace = true }
+bae-app-base = { workspace = true }
 # The library's records its answers carry.
 bae-records = { workspace = true }
 # The identify views its answers carry.
@@ -56,7 +56,7 @@ tracing = { workspace = true }
 
 [dev-dependencies]
 # The test libraries the tools are driven over.
-bae-library = { workspace = true, features = ["test-utils"] }
+bae-app-base = { workspace = true, features = ["test-utils"] }
 # The import runs the import tests land releases with.
 bae-import = { workspace = true, features = ["test-utils"] }
 # The tests read the album cards that bae-identify's test-only code builds in

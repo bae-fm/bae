@@ -5,8 +5,8 @@
 
 use std::sync::Arc;
 
+use bae_app_base::{LibraryManager, OpenLibrary};
 use bae_diagnostics::Diagnostics;
-use bae_library::{LibraryManager, OpenLibrary};
 use bae_mcp::{Automation, McpServerController};
 use bae_preferences::{McpConfig, PreferencesError, SubsonicNetwork};
 use bae_subsonic::{AddressChanges, SubsonicServerController};

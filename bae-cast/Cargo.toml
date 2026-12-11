@@ -7,7 +7,7 @@ publish = false
 
 [dependencies]
 # The open library the controller and the session server start over.
-bae-library = { workspace = true }
+bae-app-base = { workspace = true }
 # The store errors a setting write fails with.
 bae-store = { workspace = true }
 # The track audio and covers the session server serves, and the cover refs
@@ -134,7 +134,7 @@ rcgen = { workspace = true }
 coven = { workspace = true, features = ["test-utils"] }
 # The test libraries the session tests open and play, with their services
 # started through the composition root's own step.
-bae-library = { workspace = true, features = ["test-utils"] }
+bae-app-base = { workspace = true, features = ["test-utils"] }
 # The bug reporter that keeps what it is handed.
 bae-diagnostics = { workspace = true, features = ["test-utils"] }
 # The AirPlay sender's wake a test rings itself.

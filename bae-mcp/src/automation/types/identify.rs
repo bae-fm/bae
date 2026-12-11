@@ -1,9 +1,9 @@
 //! The identify pipeline's shapes as an MCP client reads them, mirroring
-//! bae-library's `identify::IdentifyStateView`.
+//! bae-identify's `IdentifyStateView`.
 
 use super::*;
 
-/// Mirrors bae-library's `identify::NotAskedReason`.
+/// Mirrors bae-identify's `NotAskedReason`.
 #[derive(Debug, Clone, Copy, Serialize)]
 #[serde(rename_all = "snake_case")]
 pub(crate) enum AutomationNotAskedReason {
@@ -13,7 +13,7 @@ pub(crate) enum AutomationNotAskedReason {
     NoCatalog,
 }
 
-/// Mirrors bae-library's `identify::LookupView`.
+/// Mirrors bae-identify's `LookupView`.
 #[derive(Debug, Clone, Serialize)]
 #[serde(rename_all = "snake_case", tag = "kind")]
 pub(crate) enum AutomationLookupState {
@@ -33,7 +33,7 @@ pub(crate) enum AutomationLookupState {
     },
 }
 
-/// Mirrors bae-library's `identify::FolderCheck`.
+/// Mirrors bae-identify's `FolderCheck`.
 #[derive(Debug, Clone, Serialize)]
 #[serde(rename_all = "snake_case", tag = "kind")]
 pub(crate) enum AutomationFolderCheck {
@@ -41,7 +41,7 @@ pub(crate) enum AutomationFolderCheck {
     MediumDisagrees { folder: AutomationMediumConflict },
 }
 
-/// Mirrors bae-library's `identify::MediumConflict`.
+/// Mirrors bae-identify's `MediumConflict`.
 #[derive(Debug, Clone, Copy, Serialize)]
 #[serde(rename_all = "snake_case")]
 pub(crate) enum AutomationMediumConflict {
@@ -49,14 +49,14 @@ pub(crate) enum AutomationMediumConflict {
     NotCdAudio,
 }
 
-/// Mirrors bae-library's `identify::ProviderCell`.
+/// Mirrors bae-identify's `ProviderCell`.
 #[derive(Debug, Clone, Serialize)]
 pub(crate) struct AutomationProviderCell {
     pub source: AutomationLookupCatalog,
     pub lookup: AutomationLookupState,
 }
 
-/// Mirrors bae-library's `identify::SignalValueRow`.
+/// Mirrors bae-identify's `SignalValueRow`.
 #[derive(Debug, Clone, Serialize)]
 pub(crate) struct AutomationSignalValueRow {
     pub value: String,
@@ -65,7 +65,7 @@ pub(crate) struct AutomationSignalValueRow {
     pub cells: Vec<AutomationProviderCell>,
 }
 
-/// Mirrors bae-library's `identify::DiscIdStepView`.
+/// Mirrors bae-identify's `DiscIdStepView`.
 #[derive(Debug, Clone, Serialize)]
 #[serde(rename_all = "snake_case", tag = "kind")]
 pub(crate) enum AutomationDiscIdStep {
@@ -79,14 +79,14 @@ pub(crate) enum AutomationDiscIdStep {
     },
 }
 
-/// Mirrors bae-library's `identify::DiscIdRow`.
+/// Mirrors bae-identify's `DiscIdRow`.
 #[derive(Debug, Clone, Serialize)]
 pub(crate) struct AutomationDiscIdRow {
     pub disc_id: String,
     pub lookup: AutomationLookupState,
 }
 
-/// Mirrors bae-library's `identify::BarcodeStepView`.
+/// Mirrors bae-identify's `BarcodeStepView`.
 #[derive(Debug, Clone, Serialize)]
 #[serde(rename_all = "snake_case", tag = "kind")]
 pub(crate) enum AutomationBarcodeStep {
@@ -95,7 +95,7 @@ pub(crate) enum AutomationBarcodeStep {
     Rows { scanning: bool, rows: Vec<AutomationSignalValueRow> },
 }
 
-/// Mirrors bae-library's `identify::IsrcStepView`.
+/// Mirrors bae-identify's `IsrcStepView`.
 #[derive(Debug, Clone, Serialize)]
 #[serde(rename_all = "snake_case", tag = "kind")]
 pub(crate) enum AutomationIsrcStep {
@@ -104,13 +104,13 @@ pub(crate) enum AutomationIsrcStep {
     Read { shown: String, more_count: u32, isrcs: Vec<String>, lookup: AutomationLookupState },
 }
 
-/// Mirrors bae-library's `identify::CatalogCandidateView`.
+/// Mirrors bae-identify's `CatalogCandidateView`.
 #[derive(Debug, Clone, Serialize)]
 pub(crate) struct AutomationCatalogCandidate {
     pub value: String,
 }
 
-/// Mirrors bae-library's `identify::CatalogStepView`.
+/// Mirrors bae-identify's `CatalogStepView`.
 #[derive(Debug, Clone, Serialize)]
 #[serde(rename_all = "snake_case", tag = "kind")]
 pub(crate) enum AutomationCatalogStep {
@@ -123,7 +123,7 @@ pub(crate) enum AutomationCatalogStep {
     },
 }
 
-/// Mirrors bae-library's `identify::SearchStepView`.
+/// Mirrors bae-identify's `SearchStepView`.
 #[derive(Debug, Clone, Serialize)]
 #[serde(rename_all = "snake_case", tag = "kind")]
 pub(crate) enum AutomationSearchStep {
@@ -132,7 +132,7 @@ pub(crate) enum AutomationSearchStep {
     Searched { album: String, artist: String, cells: Vec<AutomationProviderCell> },
 }
 
-/// Mirrors bae-library's `identify::IdentifyRunView`.
+/// Mirrors bae-identify's `IdentifyRunView`.
 #[derive(Debug, Clone, Serialize)]
 pub(crate) struct AutomationIdentifyRun {
     pub providers: Vec<AutomationLookupCatalog>,
@@ -143,7 +143,7 @@ pub(crate) struct AutomationIdentifyRun {
     pub search: AutomationSearchStep,
 }
 
-/// Mirrors bae-library's `identify::RowAgreements`, with the release id it
+/// Mirrors bae-identify's `RowAgreements`, with the release id it
 /// belongs to.
 #[derive(Debug, Clone, Serialize)]
 pub(crate) struct AutomationAgreements {
@@ -181,7 +181,7 @@ pub(crate) enum AutomationIdentifyFailure {
     Cover { source: AutomationCatalog, failure: AutomationLookupFailure },
 }
 
-/// Mirrors bae-library's `identify::IdentifyStateView`.
+/// Mirrors bae-identify's `IdentifyStateView`.
 #[derive(Debug, Clone, Serialize)]
 #[serde(rename_all = "snake_case", tag = "kind")]
 pub(crate) enum AutomationIdentifyState {

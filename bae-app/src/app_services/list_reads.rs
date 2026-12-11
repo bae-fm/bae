@@ -362,7 +362,7 @@ impl AppServices {
         reads: ListReads,
         visible: bae_views::list_view::Visible,
     ) -> bae_views::list_view::ListViewHandle {
-        let stop = bae_library::CancellationToken::new();
+        let stop = bae_app_base::CancellationToken::new();
         let (handle, run) = bae_views::list_view::ListView::open(reads, visible, stop.clone());
         let on_panic = {
             let stop = stop.clone();
@@ -734,7 +734,7 @@ impl AppServices {
 /// write at or before its last row and one each time the list's view moves
 /// it.
 pub(super) fn list_window<Row: Clone + PartialEq + Send + 'static>(
-    manager: &bae_library::LibraryManager,
+    manager: &bae_app_base::LibraryManager,
     query: coven::ReconfigurableLiveQuery<
         bae_store::ListWindow,
         bae_store::WindowRead<Row>,
@@ -750,7 +750,7 @@ pub(super) fn list_window<Row: Clone + PartialEq + Send + 'static>(
 /// How many rows a list has, as its first value at once, then one each
 /// time a write moves it.
 pub(super) fn list_rows(
-    manager: &bae_library::LibraryManager,
+    manager: &bae_app_base::LibraryManager,
     query: coven::LiveQuery<u64, bae_store::DbError>,
 ) -> bae_store::live_query::LiveValues<bae_views::ListCount> {
     manager.values_until_closed(query.process(|rows| {
@@ -761,7 +761,7 @@ pub(super) fn list_rows(
 /// How many rows of a list come before the row at a key, as one live query
 /// whose key the caller changes without a new subscription.
 pub(super) fn list_position(
-    manager: &bae_library::LibraryManager,
+    manager: &bae_app_base::LibraryManager,
     query: coven::ReconfigurableLiveQuery<
         bae_store::list_windows::OrderKey,
         u64,

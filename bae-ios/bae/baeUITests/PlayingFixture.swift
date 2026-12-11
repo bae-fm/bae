@@ -2,7 +2,7 @@ import XCTest
 
 /// The album playback is on as the app opens its library, which holds no
 /// other: one WAV file of silent CD audio for each of `tracks`, which the
-/// launch writes. bae-library's `LibraryFixture` reads it, and the app writes
+/// launch writes. bae-app-base's `LibraryFixture` reads it, and the app writes
 /// it straight into the library's tables as it opens the library, before any
 /// of its services starts.
 struct PlayingFixture {

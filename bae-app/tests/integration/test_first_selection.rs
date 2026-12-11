@@ -11,11 +11,11 @@
 //! It prints the time of the first value and of each selection, and their
 //! statements, steps and footprints, as costs.
 
-use bae_import::CandidateKey;
-use bae_library::{
+use bae_app_base::{
     FixtureAlbum, FixtureCandidate, FixtureCandidateState, FixtureTracks, FixtureWatchedFolder,
     LibraryFixture,
 };
+use bae_import::CandidateKey;
 use std::time::{Duration, Instant};
 
 const ALBUMS: usize = 10_000;
@@ -60,7 +60,7 @@ fn fixture(root: &std::path::Path) -> LibraryFixture {
 async fn the_import_pane_first_selection() {
     let temp = bae_util::test_files::TestFolder::new();
     let library = temp.create_folder("library");
-    let test_library = bae_library::test_libraries::open_test_library(&library).await;
+    let test_library = bae_app_base::test_libraries::open_test_library(&library).await;
     test_library.preferences().set_identify_automatically(false).await.unwrap();
     let root = temp.path().join("watched");
     test_library.manager().write_fixture(&fixture(&root)).await.expect("write the fixture");

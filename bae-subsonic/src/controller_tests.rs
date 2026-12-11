@@ -2,12 +2,12 @@ use super::*;
 use std::sync::{Arc, Mutex};
 
 use crate::{NotRunningTone, ServedAddress, SubsonicStatus};
-use bae_library::OpenLibrary;
+use bae_app_base::OpenLibrary;
 use bae_util::test_files::TestFolder;
 
 async fn test_manager() -> (OpenLibrary, TestFolder) {
-    let (library, temp) = bae_library::test_libraries::setup_test_library().await;
-    let library = bae_library::test_libraries::start_services(&library)
+    let (library, temp) = bae_app_base::test_libraries::setup_test_library().await;
+    let library = bae_app_base::test_libraries::start_services(&library)
         .await
         .expect("the test library's services start");
     (library, temp)

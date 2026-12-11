@@ -111,7 +111,7 @@ type Shown<S, L, V> = Box<dyn Fn(&S, &L) -> Option<V> + Send + Sync>;
 /// the library, which end when cancelled or dropped, and end the asks.
 pub struct AnswerWatch<S, L, V> {
     pulls: tokio::sync::Mutex<Pull<S, L>>,
-    stop: bae_library::CancellationToken,
+    stop: bae_app_base::CancellationToken,
     shown: Shown<S, L, V>,
 }
 
@@ -145,7 +145,7 @@ impl<S: Clone + Send + Sync + 'static, L: Clone + Send + 'static, V> AnswerWatch
     /// read, turned into answers by `shown`.
     pub(super) fn new(
         mut snapshots: tokio::sync::watch::Receiver<S>,
-        stop: bae_library::CancellationToken,
+        stop: bae_app_base::CancellationToken,
         panics: tokio::sync::oneshot::Receiver<Bug>,
         library: impl LibraryRead<S, L> + 'static,
         shown: impl Fn(&S, &L) -> Option<V> + Send + Sync + 'static,
@@ -265,7 +265,7 @@ mod tests {
         let (on_panic, panics) = ask_panics();
         let watch = AnswerWatch::new(
             snapshots,
-            bae_library::CancellationToken::new(),
+            bae_app_base::CancellationToken::new(),
             panics,
             AnsweredOnce(Some(10)),
             |snapshot: &u32, read: &u32| Some(snapshot + read),

@@ -86,7 +86,7 @@ class LibraryScreenOnCoreTest {
         const val OLDEST_ALBUM = "Paper Lanterns"
         const val NEWEST_ALBUM = "Low Tide Hours"
 
-        /** The library's two albums, as bae-library's `LibraryFixture` reads them, the newest last. */
+        /** The library's two albums, as bae-app-base's `LibraryFixture` reads them, the newest last. */
         val FIXTURE =
             """
             {

@@ -270,7 +270,7 @@ pub struct BridgeLoadProgress {
 }
 
 /// A step closing or removing the open library runs, in the order they run.
-/// Mirrors `bae_library::ClosingStep`, after the desktop's own first
+/// Mirrors `bae_app_base::ClosingStep`, after the desktop's own first
 /// step.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, uniffi::Enum)]
 pub enum BridgeClosingStep {
@@ -320,16 +320,16 @@ impl BridgeClosingStep {
         }
     }
 
-    pub(crate) fn from_core(step: bae_library::ClosingStep) -> Self {
+    pub(crate) fn from_core(step: bae_app_base::ClosingStep) -> Self {
         match step {
-            bae_library::ClosingStep::StoppingPlayback => Self::StoppingPlayback,
+            bae_app_base::ClosingStep::StoppingPlayback => Self::StoppingPlayback,
             #[cfg(desktop)]
-            bae_library::ClosingStep::StoppingImports => Self::StoppingImports,
-            bae_library::ClosingStep::StoppingSync => Self::StoppingSync,
-            bae_library::ClosingStep::FinishingWork => Self::FinishingWork,
-            bae_library::ClosingStep::ClosingStore => Self::ClosingStore,
-            bae_library::ClosingStep::LeavingLibrary => Self::LeavingLibrary,
-            bae_library::ClosingStep::DeletingFiles => Self::DeletingFiles,
+            bae_app_base::ClosingStep::StoppingImports => Self::StoppingImports,
+            bae_app_base::ClosingStep::StoppingSync => Self::StoppingSync,
+            bae_app_base::ClosingStep::FinishingWork => Self::FinishingWork,
+            bae_app_base::ClosingStep::ClosingStore => Self::ClosingStore,
+            bae_app_base::ClosingStep::LeavingLibrary => Self::LeavingLibrary,
+            bae_app_base::ClosingStep::DeletingFiles => Self::DeletingFiles,
         }
     }
 }
@@ -413,12 +413,12 @@ impl BridgeBootstrapResult {
     /// A join's outcome: the library, with what failed once it was
     /// published, or the invite ended without letting this device in.
     pub(crate) fn joined(
-        result: Result<Option<bae_library::JoinedLibrary>, bae_library::RestoreFromCodeError>,
+        result: Result<Option<bae_app_base::JoinedLibrary>, bae_app_base::RestoreFromCodeError>,
         host: Arc<crate::BridgeHost>,
     ) -> Result<Self, BridgeError> {
         match result {
-            Ok(Some(bae_library::JoinedLibrary::Loaded(handle))) => Ok(Self::opened(handle, host)),
-            Ok(Some(bae_library::JoinedLibrary::Published { handle, failure })) => {
+            Ok(Some(bae_app_base::JoinedLibrary::Loaded(handle))) => Ok(Self::opened(handle, host)),
+            Ok(Some(bae_app_base::JoinedLibrary::Published { handle, failure })) => {
                 Ok(Self::Published {
                     library: Arc::new(crate::OpenedLibrary::new(handle, host)),
                     error: BridgeError::categorized(
@@ -434,7 +434,7 @@ impl BridgeBootstrapResult {
     /// A pairing's outcome: the library, or the pairing ended without
     /// letting this device in.
     pub(crate) fn paired(
-        result: Result<Option<coven::CovenHandle>, bae_library::RestoreFromCodeError>,
+        result: Result<Option<coven::CovenHandle>, bae_app_base::RestoreFromCodeError>,
         host: Arc<crate::BridgeHost>,
     ) -> Result<Self, BridgeError> {
         match result {
@@ -444,13 +444,13 @@ impl BridgeBootstrapResult {
         }
     }
     pub(crate) fn failure(
-        error: bae_library::RestoreFromCodeError,
+        error: bae_app_base::RestoreFromCodeError,
         host: Arc<crate::BridgeHost>,
     ) -> Result<Self, BridgeError> {
         let category = error.category();
         match error {
-            bae_library::RestoreFromCodeError::Cancelled => Err(BridgeError::Cancelled),
-            bae_library::RestoreFromCodeError::Restore(error) => match *error {
+            bae_app_base::RestoreFromCodeError::Cancelled => Err(BridgeError::Cancelled),
+            bae_app_base::RestoreFromCodeError::Restore(error) => match *error {
                 coven::BootstrapError::JoinRequestSent => Ok(Self::JoinRequestSent),
                 coven::BootstrapError::Directory(coven::BootstrapDirectoryError::Lock(
                     coven::StoreLockError::BootstrapPending(_),

@@ -14,8 +14,8 @@
 use std::net::{Ipv4Addr, SocketAddr};
 use std::sync::Arc;
 
+use bae_app_base::OpenLibrary;
 use bae_diagnostics::{Diagnostics, ReportedTask};
-use bae_library::OpenLibrary;
 use bae_preferences::{SubsonicConfig, SubsonicCredential, SubsonicNetwork};
 use bae_util::server::{ServerController, ServerError, ServerStatus};
 use tokio::sync::{watch, Mutex};

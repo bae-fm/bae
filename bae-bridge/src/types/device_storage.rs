@@ -1,7 +1,7 @@
 //! What this device keeps for the open library, as Settings → Storage shows
 //! it. Mirrors `DeviceStorage`.
 
-use bae_library::{DeviceStorage, StorageKind, StoragePart};
+use bae_app_base::{DeviceStorage, StorageKind, StoragePart};
 use bae_records::CacheLimit;
 
 /// What the device keeps, with each part's bytes: the page draws the bar's

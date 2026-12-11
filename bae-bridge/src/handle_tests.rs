@@ -143,7 +143,7 @@ impl TestHandle {
 /// drops.
 pub(super) fn fresh_test_library() -> (
     tokio::runtime::Runtime,
-    bae_library::test_libraries::TestLibrary,
+    bae_app_base::test_libraries::TestLibrary,
     bae_util::test_files::TestFolder,
 ) {
     fresh_test_library_asking(&bae_catalogs::fake_catalogs::FakeCatalogs::offline())
@@ -155,7 +155,7 @@ pub(super) fn fresh_test_library_asking(
     fakes: &bae_catalogs::fake_catalogs::FakeCatalogs,
 ) -> (
     tokio::runtime::Runtime,
-    bae_library::test_libraries::TestLibrary,
+    bae_app_base::test_libraries::TestLibrary,
     bae_util::test_files::TestFolder,
 ) {
     let root = bae_util::test_files::TestFolder::new();
@@ -165,15 +165,15 @@ pub(super) fn fresh_test_library_asking(
         .build()
         .expect("test runtime");
     let app_dir = bae_app_dir::AppDir::under_home(root.path()).unwrap();
-    let sources = bae_library::test_libraries::TestSources::system();
+    let sources = bae_app_base::test_libraries::TestSources::system();
     let (_installation, handle) =
         runtime.block_on(bae_store::test_fixtures::kept_store::blank_store_in(
-            bae_library::SCHEMA,
+            bae_app_base::SCHEMA,
             &app_dir.coven_app_dir(),
             &sources,
             |builder| builder,
         ));
-    let library = runtime.block_on(bae_library::test_libraries::test_library_from_handle(
+    let library = runtime.block_on(bae_app_base::test_libraries::test_library_from_handle(
         handle,
         root.path(),
         fakes.providers(),
@@ -214,11 +214,11 @@ pub(crate) fn create_opened_library(
 /// directory under `root`, as the app starts one.
 pub(super) fn start_test_handle(
     runtime: tokio::runtime::Runtime,
-    library: bae_library::test_libraries::TestLibrary,
+    library: bae_app_base::test_libraries::TestLibrary,
     root: bae_util::test_files::TestFolder,
 ) -> TestHandle {
     let services = runtime.block_on(async move {
-        bae_library::test_libraries::start_services(&library)
+        bae_app_base::test_libraries::start_services(&library)
             .await
             .expect("the test library's services start")
     });
@@ -727,18 +727,18 @@ fn dropping_a_handle_closes_its_library_before_its_runtime_ends() {
         .build()
         .expect("test runtime");
     let directory = bae_util::test_files::TestFolder::new();
-    let (library, storage) = runtime.block_on(bae_library::test_libraries::storage_library(
+    let (library, storage) = runtime.block_on(bae_app_base::test_libraries::storage_library(
         directory.path(),
         bae_catalogs::fake_catalogs::FakeCatalogs::offline().providers(),
         bae_util::http::Http::for_test(),
     ));
     runtime.block_on(async {
-        bae_library::test_libraries::connect_storage(library.manager(), library.store(), &storage)
+        bae_app_base::test_libraries::connect_storage(library.manager(), library.store(), &storage)
             .await;
         library.store().set_uploads_paused(false).await.expect("resume sync");
         library.manager().attach_and_start_sync_at_startup().await;
         let mut status = library.manager().subscribe_sync_status();
-        bae_library::followed::value_matching(&mut status, |value| {
+        bae_app_base::followed::value_matching(&mut status, |value| {
             value.running() && value.coven.state == coven::SyncState::Synced
         })
         .await;
@@ -793,7 +793,7 @@ fn reopening_a_library_released_on_its_runtime_waits_for_its_close() {
     assert!(
         matches!(
             &read,
-            Err(bae_library::LibraryError::Database(bae_store::DbError::Coven(error)))
+            Err(bae_app_base::LibraryError::Database(bae_store::DbError::Coven(error)))
                 if matches!(**error, coven::CovenError::Database(coven::DbError::StoreClosed))
         ),
         "the released handle's store is closed: {read:?}"

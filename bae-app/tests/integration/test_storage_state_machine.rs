@@ -3,7 +3,7 @@
 //! A release becomes Remote when attached, including while uploads are pending.
 //! Pins independently keep its audio available offline; covers remain shared.
 
-use bae_library::test_libraries::move_to_this_device_and_wait;
+use bae_app_base::test_libraries::move_to_this_device_and_wait;
 use bae_store::Store;
 use bae_util::test_channels::HANG_GUARD;
 use bae_util::test_files::TestFolder;
@@ -17,8 +17,8 @@ use std::sync::Arc;
 
 async fn setup_manager(
     tmp: &TestFolder,
-) -> (bae_library::test_libraries::TestLibrary, Arc<MemoryStorage>) {
-    bae_library::test_libraries::storage_library(
+) -> (bae_app_base::test_libraries::TestLibrary, Arc<MemoryStorage>) {
+    bae_app_base::test_libraries::storage_library(
         tmp.path(),
         bae_catalogs::fake_catalogs::FakeCatalogs::offline().providers(),
         bae_util::http::Http::for_test(),
@@ -28,9 +28,9 @@ async fn setup_manager(
 
 async fn setup_with_cloud(
     tmp: &TestFolder,
-) -> (bae_library::test_libraries::TestLibrary, Arc<MemoryStorage>) {
+) -> (bae_app_base::test_libraries::TestLibrary, Arc<MemoryStorage>) {
     let (library, storage) = setup_manager(tmp).await;
-    bae_library::test_libraries::connect_storage(library.manager(), library.store(), &storage)
+    bae_app_base::test_libraries::connect_storage(library.manager(), library.store(), &storage)
         .await;
     (library, storage)
 }
@@ -40,7 +40,7 @@ async fn setup_with_cloud(
 /// [(file_id, original_filename, plaintext)]).
 async fn create_remote_cloud_only_release(
     db: &Store,
-    mgr: &bae_library::test_libraries::TestLibrary,
+    mgr: &bae_app_base::test_libraries::TestLibrary,
     folder: &TestFolder,
     source_dir: &std::path::Path,
     files: &[(&str, &[u8])],
@@ -49,7 +49,7 @@ async fn create_remote_cloud_only_release(
         db,
         mgr,
         folder,
-        bae_library::test_libraries::TEST_RELEASE_FOLDER,
+        bae_app_base::test_libraries::TEST_RELEASE_FOLDER,
         source_dir,
         files,
     )
@@ -60,7 +60,7 @@ async fn create_remote_cloud_only_release(
 /// folder `folder_name`.
 async fn create_remote_cloud_only_release_in_folder(
     db: &Store,
-    mgr: &bae_library::test_libraries::TestLibrary,
+    mgr: &bae_app_base::test_libraries::TestLibrary,
     folder: &TestFolder,
     folder_name: &str,
     source_dir: &std::path::Path,
@@ -309,7 +309,7 @@ async fn detaching_audio_updates_summary_and_original_paths() {
         let path = mgr.manager().file_local_path(file_id).await.unwrap().unwrap();
         assert_eq!(
             path,
-            new_path.join(bae_library::test_libraries::TEST_RELEASE_FOLDER).join(name),
+            new_path.join(bae_app_base::test_libraries::TEST_RELEASE_FOLDER).join(name),
             "device-local path names the new copy"
         );
     }
@@ -366,7 +366,7 @@ async fn detaching_audio_with_a_missing_file_fails_leaving_summary_remote() {
 
     // Remove the SECOND file's file from the cloud so its cache-miss read 404s.
     // `files` carries `(file_id, original_filename, plaintext)`.
-    bae_library::test_libraries::remove_uploaded_file(mgr.manager(), &cloud, &files[1].0).await;
+    bae_app_base::test_libraries::remove_uploaded_file(mgr.manager(), &cloud, &files[1].0).await;
 
     let new_path = tmp.create_folder("exported");
     let result =
@@ -459,7 +459,7 @@ async fn storage_subscription_delivers_actions_when_storage_is_set_up() {
     let before = next_storage_release(&values, &release_id).await;
     assert!(before.storage_actions.is_empty(), "no storage → no storage actions");
 
-    bae_library::test_libraries::connect_storage(mgr.manager(), mgr.store(), &cloud).await;
+    bae_app_base::test_libraries::connect_storage(mgr.manager(), mgr.store(), &cloud).await;
     // The disk's answer for the release's originals is a value of its own,
     // and may land before or after storage's.
     tokio::time::timeout(HANG_GUARD, async {

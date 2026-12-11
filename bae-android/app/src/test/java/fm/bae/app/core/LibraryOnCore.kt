@@ -33,7 +33,7 @@ import java.io.File
 /**
  * A library the real core opens for a test: the bridge built for this machine as the phones' build
  * (bae-bridge/build-android-host.sh), its keys in memory and its home in [folder], on [fixture], which core writes
- * into the library before its services start (bae-library's `LibraryFixture`). With [waits], the session counts its
+ * into the library before its services start (bae-app-base's `LibraryFixture`). With [waits], the session counts its
  * reads, its calls and its undelivered changes there, as a debug build's session counts them in the app's.
  *
  * Closing it disposes the session as the app does and closes core, and fails the test when core reported a bug.

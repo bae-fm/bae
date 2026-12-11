@@ -1,0 +1,190 @@
+[package]
+name = "bae-app-base"
+version = "0.0.0-dev"
+authors = ["dima"]
+edition = "2021"
+license = "LicenseRef-UNLICENSED"
+publish = false
+# The crates that depend on this one receive its fragments through this key.
+links = "bae_app_base_sql"
+
+[lib]
+name = "bae_app_base"
+path = "src/lib.rs"
+
+[build-dependencies]
+# Checks the crate's read fragments against the schema and writes the Rust they include.
+bae-fragments-build = { workspace = true }
+# Sets the `desktop` cfg for the crate's desktop-only code.
+bae-desktop-cfg = { workspace = true }
+# Writes the schema this crate declares from its `schema.toml`.
+bae-schema-manifest = { workspace = true }
+
+[dependencies]
+bae-app-dir = { workspace = true }
+bae-audio = { workspace = true }
+bae-catalogs = { workspace = true }
+# The local cache: the tiles the viewer zooms library and import pictures
+# from and the catalog images, which Storage counts and Clear cache empties.
+bae-local-cache = { workspace = true }
+# The copies and tiles cut from a library picture.
+bae-pictures = { workspace = true }
+bae-sync-status = { workspace = true }
+bae-store = { workspace = true }
+bae-members = { workspace = true }
+bae-records = { workspace = true }
+bae-diagnostics = { workspace = true }
+bae-playback = { workspace = true }
+bae-preferences = { workspace = true }
+bae-track-audio = { workspace = true }
+# The transfer queues and storage transitions the manager drives and its
+# reads show.
+bae-transfers = { workspace = true }
+bae-types = { workspace = true }
+bae-util = { workspace = true }
+# The library views' part of the library's schema, which a library's store is
+# created, opened and restored on.
+bae-views = { workspace = true }
+coven = { workspace = true }
+serde = { workspace = true, features = ["derive"] }
+serde_json = { workspace = true }
+# Reads the dev reset's profile file.
+toml = { workspace = true, optional = true }
+tokio = { workspace = true, features = ["full"] }
+thiserror = { workspace = true }
+# The S3 endpoint a library connects to, parsed for coven's location.
+url = { workspace = true }
+uuid = { workspace = true, features = ["v4", "v5"] }
+time = { workspace = true }
+async-trait = { workspace = true }
+tokio-util = { workspace = true, features = ["io"] }
+rand = { workspace = true }
+tracing = { workspace = true }
+
+[target.'cfg(target_arch = "wasm32")'.dependencies]
+getrandom = { workspace = true, features = ["js"] }
+
+# Saving and exporting a release write its tags, and import and the release
+# editor are the desktop's: a phone browses, plays and casts.
+[target.'cfg(not(any(target_os = "ios", target_os = "android", bae_phone)))'.dependencies]
+# Import: watched folders, candidates, identification and the import that
+# writes a release into the store, and the release-edit model.
+bae-import = { workspace = true }
+# The identify reducer, its view and its verdicts, which only the desktop
+# import pipeline drives.
+bae-identify = { workspace = true }
+lofty = { workspace = true }
+
+[dev-dependencies]
+# The uploader a cover test names, as hex.
+hex = { workspace = true }
+# The open-file limit the import open-files test lowers, and the CPU time the
+# playback CPU test reads.
+libc = { workspace = true }
+# The sign-in test parses the address a provider's sign-in presents.
+reqwest = { workspace = true }
+# The test codec helpers (WAV reader, whole-buffer encoder), and the
+# instrumentation bae-app-base's unit tests read: probe counts, buffer ranges and
+# reads.
+bae-audio = { workspace = true, features = ["test-utils", "test-instrumentation"] }
+# An app directory at a path the test picks.
+bae-app-dir = { workspace = true, features = ["test-utils"] }
+# Test databases with bae's schema and the rows db's fixtures seed them with.
+bae-sync-status = { workspace = true, features = ["test-utils"] }
+bae-store = { workspace = true, features = ["test-utils"] }
+bae-members = { workspace = true, features = ["test-utils"] }
+bae-records = { workspace = true, features = ["test-utils"] }
+# The capture devices and manual clock the playback tests run on.
+bae-playback = { workspace = true, features = ["test-utils"] }
+# A new library's preferences, built without a library.
+bae-preferences = { workspace = true, features = ["test-utils"] }
+# What the import tests read back of an identify run.
+bae-identify = { workspace = true, features = ["test-utils"] }
+# The fixture audio and the import service's test seams the library's import
+# tests drive.
+bae-import = { workspace = true, features = ["test-utils"] }
+# The library's views, which the tests read the library's state back
+# through.
+bae-views = { workspace = true, features = ["test-utils"] }
+# A queue entry started without a worker, and a release's transition read
+# back.
+bae-transfers = { workspace = true, features = ["test-utils"] }
+# What a decode's windows read, for the playback tests.
+bae-track-audio = { workspace = true, features = ["test-utils"] }
+# The bug reporter and telemetry transport that record what they are handed.
+bae-diagnostics = { workspace = true, features = ["test-utils"] }
+# The test transport, for bae-app-base's own unit tests.
+bae-util = { workspace = true, features = ["test-utils"] }
+# The pressing values bae-app-base's unit tests build their fixtures from.
+bae-types = { workspace = true, features = ["test-utils"] }
+# The catalog clients' test constructors, the catalog fakes and documents,
+# and the requests the rate limiter queued and admitted, which its unit tests
+# read.
+bae-catalogs = { workspace = true, features = ["test-utils", "test-instrumentation"] }
+tokio = { workspace = true, features = ["test-util"] }
+# The log output of the bench examples and of the tests that time a
+# library's creation and restore.
+tracing-subscriber = { workspace = true, features = ["env-filter"] }
+serial_test = { workspace = true }
+# The local HTTP servers tests stand in for catalogs and cover archives with.
+axum = { workspace = true, features = ["http1", "tokio", "json", "form"] }
+# coven's deterministic clock/id fakes for bae's tests (off in production
+# builds), and the S3 prefix emptying the bench examples delete their library
+# from storage with.
+coven = { workspace = true, features = ["test-utils", "dev-tools"] }
+# Builds the native keychain refusal coven wraps in `KeychainError`, for the
+# tests of how a missing keychain entitlement is reported.
+keyring-core = { workspace = true }
+# Decodes the stored covers and pictures the tests check, and builds the
+# images they import.
+image = { workspace = true, features = ["jpeg", "png", "gif", "webp"] }
+
+# An artist credit test compares names with their combining marks set aside.
+[target.'cfg(not(any(target_os = "ios", target_os = "android", bae_phone)))'.dev-dependencies]
+unicode-normalization = { workspace = true }
+
+# The scrub-point test reads a FLAC's frames straight off FFmpeg's demuxer.
+[target.'cfg(any(target_os = "macos", target_os = "linux", target_os = "windows", target_os = "android", target_os = "ios"))'.dev-dependencies]
+ffmpeg-next = { workspace = true, features = ["codec", "format", "software-resampling"] }
+
+# bae-app-base's integration tests, one binary of modules (tests/integration/).
+[[test]]
+name = "integration"
+path = "tests/integration/main.rs"
+required-features = ["test-utils"]
+
+# Its own binary: it reads the process's CPU time, and runs in the release
+# profile.
+[[test]]
+name = "test_playback_cpu"
+path = "tests/test_playback_cpu.rs"
+required-features = ["test-utils"]
+
+[features]
+default = []
+# Enables OAuth cloud providers (Dropbox, OneDrive) through coven. Off
+# by default → S3-only, matching the baeium build; the bae build turns it
+# on. bae-app-base's own oauth call sites (provider sign-in and setup) gate on this,
+# and bae-store's calls they make.
+oauth-providers = ["bae-store/oauth-providers", "bae-sync-status/oauth-providers"]
+# A debug app's dev reset: the profile it recreates its library from. Debug
+# macOS bridge builds turn it on; release builds leave it out.
+dev-reset = ["bae-app-dir/dev-reset", "dep:toml"]
+# Forwards coven's test-utils so bae-app-base's own integration tests get the
+# re-exported clock/id fakes (FixedClock, …), bae-app-dir's so the fixtures
+# can put an app directory at a test's path, bae-store's, bae-records', bae-members' and
+# bae-sync-status's so they get their test databases and the rows they seed, bae-playback's so they get its capture
+# devices and manual clock, bae-preferences' so they get a new
+# library's preferences without a library, bae-track-audio's so they read a
+# decode's windows back, bae-transfers' so they follow a whole queue and
+# start an entry without a worker, bae-util's so they get its test
+# transport, bae-audio's so they get its
+# test codec helpers, bae-import's so they get the fixture audio and the import
+# service's test seams, bae-types' so they get the pressing values their
+# fixtures are built from, bae-catalogs's so they get the catalog clients'
+# test constructors, and bae-local-cache's so they get the tile cache's and the
+# image cache's.
+test-utils = ["coven/test-utils", "bae-app-dir/test-utils", "bae-sync-status/test-utils", "bae-store/test-utils", "bae-members/test-utils", "bae-records/test-utils", "bae-import/test-utils", "bae-playback/test-utils", "bae-preferences/test-utils", "bae-track-audio/test-utils", "bae-transfers/test-utils", "bae-util/test-utils", "bae-audio/test-utils", "bae-types/test-utils", "bae-catalogs/test-utils", "bae-local-cache/test-utils"]
+
+[lints]
+workspace = true

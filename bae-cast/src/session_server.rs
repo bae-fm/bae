@@ -16,9 +16,9 @@ use axum::http::{HeaderMap, StatusCode};
 use axum::response::{IntoResponse, Response};
 use axum::routing::get;
 use axum::Router;
+use bae_app_base::OpenLibrary;
 use bae_audio_http::StreamForm;
 use bae_diagnostics::{Diagnostics, ReportedTask};
-use bae_library::OpenLibrary;
 use bae_playback::renderer::{
     CoverUrlProvider, MediaUrlProvider, RendererFlavor, RendererMediaSource, RendererStreamFormat,
     TRANSCODE_BITRATE_KBPS,

@@ -401,7 +401,7 @@ async fn musicbrainz_id_surfaces_when_present() {
         .await
         .unwrap();
 
-    let services = bae_library::test_libraries::start_services(&library)
+    let services = bae_app_base::test_libraries::start_services(&library)
         .await
         .expect("the test library's services start");
     let router = bae_subsonic::router(services, credential(), bae_diagnostics::Diagnostics::noop());
@@ -469,7 +469,7 @@ async fn seed_lossy_release_within(
 ) -> (OpenLibrary, String, Vec<TestFolder>) {
     let fakes = bae_catalogs::fake_catalogs::FakeCatalogs::offline();
     let (library, _album_dir, db_temp) =
-        bae_library::test_libraries::setup_test_library_with_album_dir_within(
+        bae_app_base::test_libraries::setup_test_library_with_album_dir_within(
             fakes.providers(),
             bae_util::http::Http::for_test(),
             files,
@@ -520,7 +520,7 @@ async fn seed_lossy_release_within(
         .unwrap();
     let mut rx = import.subscribe_import(import_id);
     let (release_id, _album) = bae_import::test_imports::wait_for_import_complete(&mut rx).await;
-    let services = bae_library::test_libraries::start_services(&library)
+    let services = bae_app_base::test_libraries::start_services(&library)
         .await
         .expect("the test library's services start");
     (services, release_id, vec![db_temp, temp])
@@ -607,7 +607,7 @@ async fn an_album_prints_its_credit_line_and_lists_every_credited_artist() {
         .insert_album_with_release_and_tracks(&album, &credits, &release, &[], &[], &[])
         .await
         .unwrap();
-    let services = bae_library::test_libraries::start_services(&library)
+    let services = bae_app_base::test_libraries::start_services(&library)
         .await
         .expect("the test library's services start");
     let router = bae_subsonic::router(services, credential(), bae_diagnostics::Diagnostics::noop());
@@ -639,7 +639,7 @@ async fn an_album_prints_its_credit_line_and_lists_every_credited_artist() {
 #[tokio::test(flavor = "multi_thread")]
 async fn a_stored_wav_is_served_as_audio_wav() {
     let fakes = bae_catalogs::fake_catalogs::FakeCatalogs::offline();
-    let (library, _db_temp) = bae_library::test_libraries::setup_test_library_with(
+    let (library, _db_temp) = bae_app_base::test_libraries::setup_test_library_with(
         fakes.providers(),
         bae_util::http::Http::for_test(),
     )
@@ -682,7 +682,7 @@ async fn a_stored_wav_is_served_as_audio_wav() {
         .unwrap();
     let mut rx = import.subscribe_import("wav".to_string());
     let (release, _album) = bae_import::test_imports::wait_for_import_complete(&mut rx).await;
-    let services = bae_library::test_libraries::start_services(&library)
+    let services = bae_app_base::test_libraries::start_services(&library)
         .await
         .expect("the test library's services start");
     let router = bae_subsonic::router(services, credential(), bae_diagnostics::Diagnostics::noop());

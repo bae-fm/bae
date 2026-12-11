@@ -10,15 +10,15 @@
 //! (as `bae-mcp` does) — it binds the listener and runs `axum::serve` on the
 //! [`router`] itself, so it can report a bind failure before it reports the
 //! server running. [`router`] stays public as the seam the integration tests
-//! drive. Nothing in `bae-library` depends on this crate.
+//! drive. Nothing in `bae-app-base` depends on this crate.
 //!
 //! Implemented from the Subsonic API doc (subsonic.org) and the OpenSubsonic
 //! spec (opensubsonic.netlify.app) only.
 
 use axum::extract::FromRef;
 use axum::Router;
+use bae_app_base::OpenLibrary;
 use bae_diagnostics::Diagnostics;
-use bae_library::OpenLibrary;
 use bae_preferences::SubsonicCredential;
 use tokio::sync::watch;
 

@@ -197,7 +197,7 @@ jobs:
 
     - name: Clippy (full feature set)
       run: |
-        tools/typed-lints/clippy.sh -p bae-library --features oauth-providers -- -D warnings
+        tools/typed-lints/clippy.sh -p bae-app-base --features oauth-providers -- -D warnings
         tools/typed-lints/clippy.sh -p bae-app --features oauth-providers -- -D warnings
         tools/typed-lints/clippy.sh -p bae-bridge --features oauth-providers,cloudkit -- -D warnings
 

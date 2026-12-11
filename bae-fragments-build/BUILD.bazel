@@ -190,6 +190,7 @@ rust_test(
     aliases = {},
     data = [
         "//:schema_inputs",
+        "//bae-app-base:files",
         "//bae-app-dir:files",
         "//bae-app:files",
         "//bae-audio-http:files",
@@ -204,7 +205,6 @@ rust_test(
         "//bae-gen:files",
         "//bae-identify:files",
         "//bae-import:files",
-        "//bae-library:files",
         "//bae-loc:files",
         "//bae-local-cache:files",
         "//bae-mcp:files",

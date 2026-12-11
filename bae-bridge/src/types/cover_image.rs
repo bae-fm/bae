@@ -33,7 +33,7 @@ pub enum BridgeCoverImageSource {
 
 /// One version of a file on disk: its absolute path, and the size and
 /// modification time (nanoseconds since the Unix epoch) that tell the bytes
-/// there from whatever is written at that path later. Mirror of bae-library's
+/// there from whatever is written at that path later. Mirror of bae-import's
 /// `FileVersion`.
 #[derive(Debug, Clone, PartialEq, Eq, uniffi::Record)]
 pub struct BridgeFileVersion {

@@ -19,7 +19,7 @@ pub(super) struct Fixture {
     automation: Automation,
     store: bae_store::Store,
     tables: bae_import::tables::ImportTables,
-    library: bae_library::OpenLibrary,
+    library: bae_app_base::OpenLibrary,
     tmp: bae_util::test_files::TestFolder,
 }
 
@@ -71,10 +71,10 @@ impl Fixture {
 
 pub(super) async fn automation_over() -> Fixture {
     let tmp = bae_util::test_files::TestFolder::new();
-    let library = bae_library::test_libraries::open_test_library(tmp.path()).await;
+    let library = bae_app_base::test_libraries::open_test_library(tmp.path()).await;
     let store = library.store().clone();
     let tables = bae_import::tables::ImportTables::new(store.clone());
-    let open = bae_library::test_libraries::start_services(&library)
+    let open = bae_app_base::test_libraries::start_services(&library)
         .await
         .expect("the test library's services start");
     let automation = Automation::new(open.clone());
@@ -523,7 +523,7 @@ mod release_album {
     #[tokio::test(flavor = "multi_thread")]
     async fn release_album_set_moves_the_release_into_the_album_it_names() {
         let fakes = bae_catalogs::fake_catalogs::FakeCatalogs::offline();
-        let (library, imported) = bae_library::test_libraries::imported_release_setup_with(
+        let (library, imported) = bae_app_base::test_libraries::imported_release_setup_with(
             &fakes,
             bae_catalogs::test_releases::discogs_test_release(
                 "album-set-moved",
@@ -556,7 +556,7 @@ mod release_album {
             .await
             .expect("the release's own album");
         assert_ne!(moved_from, picked_album);
-        let open = bae_library::test_libraries::start_services(&library)
+        let open = bae_app_base::test_libraries::start_services(&library)
             .await
             .expect("the test library's services start");
         let automation = Automation::new(open);
@@ -607,9 +607,9 @@ mod release_album {
 /// lands.
 mod disagreeing_source_ids {
     use super::*;
+    use bae_app_base::test_libraries::{ImportedRelease, TestLibrary};
     use bae_catalogs::credits::ArtistCredit;
     use bae_import::{Credited, PersonAssignment};
-    use bae_library::test_libraries::{ImportedRelease, TestLibrary};
 
     /// A library release of one track, imported, and the automation over it.
     /// `seed` gives the catalogs the answers the test's credits need: the
@@ -619,7 +619,7 @@ mod disagreeing_source_ids {
     ) -> (TestLibrary, ImportedRelease, Automation) {
         let fakes = bae_catalogs::fake_catalogs::FakeCatalogs::offline();
         seed(&fakes);
-        let (library, imported) = bae_library::test_libraries::imported_release_setup_with(
+        let (library, imported) = bae_app_base::test_libraries::imported_release_setup_with(
             &fakes,
             bae_catalogs::test_releases::discogs_test_release(
                 "conflicting-ids",
@@ -637,7 +637,7 @@ mod disagreeing_source_ids {
         )
         .await
         .expect("import the release the edit lands on");
-        let open = bae_library::test_libraries::start_services(&library)
+        let open = bae_app_base::test_libraries::start_services(&library)
             .await
             .expect("the test library's services start");
         (library, imported, Automation::new(open))
@@ -793,7 +793,7 @@ mod disagreeing_source_ids {
 mod library_pressing {
     use super::disagreeing_source_ids::imported_release;
     use super::*;
-    use bae_library::test_libraries::TestLibrary;
+    use bae_app_base::test_libraries::TestLibrary;
     use bae_types::pressing::{DiscogsDetail, MediaCount, Medium, PressingFacts};
 
     async fn facts(library: &TestLibrary, release_id: &str) -> PressingFacts {

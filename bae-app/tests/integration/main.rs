@@ -36,14 +36,14 @@ pub(crate) async fn release_storage(
 /// `source_dir` inside `folder`, register the `DbFile` rows and bae's device-local paths. No uploads
 /// queued — the test drives the transition itself. Returns (release_id, files).
 pub(crate) async fn create_local_release(
-    mgr: &bae_library::LibraryManager,
+    mgr: &bae_app_base::LibraryManager,
     folder: &bae_util::test_files::TestFolder,
     source_dir: &std::path::Path,
     files: &[(&str, &[u8])],
 ) -> (String, Vec<(String, Vec<u8>)>) {
     create_local_release_in_folder(
         mgr,
-        bae_library::test_libraries::TEST_RELEASE_FOLDER,
+        bae_app_base::test_libraries::TEST_RELEASE_FOLDER,
         folder,
         source_dir,
         files,
@@ -54,7 +54,7 @@ pub(crate) async fn create_local_release(
 /// [`create_local_release`] for a release imported from the folder
 /// `folder_name`.
 pub(crate) async fn create_local_release_in_folder(
-    mgr: &bae_library::LibraryManager,
+    mgr: &bae_app_base::LibraryManager,
     folder_name: &str,
     folder: &bae_util::test_files::TestFolder,
     source_dir: &std::path::Path,
@@ -78,11 +78,11 @@ pub(crate) async fn create_local_release_in_folder(
     }
     let album = bae_records::DbAlbum {
         title: "Album Title".to_string(),
-        ..bae_library::test_libraries::test_album()
+        ..bae_app_base::test_libraries::test_album()
     };
     let release = bae_records::DbRelease {
         source_folder_name: Some(folder_name.to_string()),
-        ..bae_library::test_libraries::test_release(&album.id)
+        ..bae_app_base::test_libraries::test_release(&album.id)
     };
     let release_id = release.id.clone();
     let credit = bae_records::DbAlbumPerson::new_test(&album.id, &person_id);

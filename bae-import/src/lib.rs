@@ -4,7 +4,7 @@
 
 // Import is desktop-only: a phone browses, plays and casts, and neither imports
 // nor edits a release's metadata, so no phone build includes this crate, and a
-// phone's library holds none of its tables (bae-library's schema.toml).
+// phone's library holds none of its tables (bae-app-base's schema.toml).
 // The pane's SQL names bae-playback's preview row (`PreviewedWindow`), so the
 // crate links with no Rust path naming it.
 extern crate bae_playback as _;

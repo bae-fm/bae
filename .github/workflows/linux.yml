@@ -95,7 +95,7 @@ jobs:
     - name: Run Clippy
       run: |
         tools/typed-lints/clippy.sh --workspace -- -D warnings
-        tools/typed-lints/clippy.sh -p bae-library --tests --features bae-library/test-utils -- -D warnings
+        tools/typed-lints/clippy.sh -p bae-app-base --tests --features bae-app-base/test-utils -- -D warnings
         tools/typed-lints/clippy.sh -p bae-util --tests --features bae-util/test-utils -- -D warnings
         tools/typed-lints/clippy.sh -p bae-audio --tests --features test-utils,test-instrumentation -- -D warnings
         tools/typed-lints/clippy.sh -p bae-types --tests --features bae-types/test-utils -- -D warnings
@@ -132,12 +132,12 @@ jobs:
         cargo check --workspace --lib --bins
         --features bae-bridge/oauth-providers,bae-bridge/cloudkit,bae-bridge/cast
 
-    - name: Dead-code (bae-app, bae-library, the crates below them and bae-cast, lib only)
+    - name: Dead-code (bae-app, bae-app-base, the crates below them and bae-cast, lib only)
       # Each crate's production code alone, so an item only its tests use fails
       # as dead code. The flag goes to the one crate: RUSTFLAGS would recompile
       # every dependency for this one check.
       run: |
-        cargo rustc -p bae-library --lib --profile check -- -D warnings
+        cargo rustc -p bae-app-base --lib --profile check -- -D warnings
         cargo rustc -p bae-util --lib --profile check -- -D warnings
         cargo rustc -p bae-audio --lib --profile check -- -D warnings
         cargo rustc -p bae-types --lib --profile check -- -D warnings
@@ -211,14 +211,14 @@ jobs:
       run: |
         status=0
         RUSTDOCFLAGS="-D warnings" cargo doc --workspace --no-deps || status=1
-        cargo test --doc --no-fail-fast --workspace --features bae-library/test-utils || status=1
+        cargo test --doc --no-fail-fast --workspace --features bae-app-base/test-utils || status=1
         cargo test --doc --no-fail-fast -p bae-bridge --features cast || status=1
         exit $status
 
-    - name: Run bae-library tests
+    - name: Run bae-app-base tests
       if: ${{ !cancelled() && steps.nextest.conclusion == 'success' }}
       run: |
-        cargo nextest run --no-fail-fast -p bae-library --features bae-library/test-utils
+        cargo nextest run --no-fail-fast -p bae-app-base --features bae-app-base/test-utils
 
   avalonia:
     # The Avalonia skeleton on Linux, in its own job for the disk, and the

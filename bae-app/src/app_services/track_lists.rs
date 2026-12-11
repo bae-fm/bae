@@ -18,7 +18,7 @@ pub enum PickList {
 /// order, or the action itself.
 #[derive(Debug)]
 pub enum PickedTracksError<E> {
-    Order(bae_library::LibraryError),
+    Order(bae_app_base::LibraryError),
     Action(E),
 }
 
@@ -33,7 +33,7 @@ impl AppServices {
         list: PickList,
         anchor_id: String,
         target_id: String,
-    ) -> Result<Vec<String>, bae_library::LibraryError> {
+    ) -> Result<Vec<String>, bae_app_base::LibraryError> {
         match list {
             PickList::Release => {
                 Ok(self.library.records().track_ids_between(anchor_id, target_id).await?)
@@ -52,7 +52,7 @@ impl AppServices {
         &self,
         list: PickList,
         track_ids: Vec<String>,
-    ) -> Result<Vec<String>, bae_library::LibraryError> {
+    ) -> Result<Vec<String>, bae_app_base::LibraryError> {
         match list {
             PickList::Release => {
                 Ok(self.library.records().picked_tracks_in_order(track_ids).await?)
@@ -68,7 +68,7 @@ impl AppServices {
         &self,
         list: PickList,
         track_ids: Vec<String>,
-    ) -> Result<bae_records::TrackList, bae_library::LibraryError> {
+    ) -> Result<bae_records::TrackList, bae_app_base::LibraryError> {
         match list {
             PickList::Release => {
                 Ok(bae_records::TrackList::Picked(track_ids.into_iter().collect()))

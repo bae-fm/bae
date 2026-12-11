@@ -10,7 +10,7 @@ pub fn bridge_candidate_key_text(candidate_key: Vec<u8>) -> String {
 }
 
 /// Whether one of a candidate's audio files can back a sheet's binding. Mirror
-/// of bae-library's `SheetBindingOffer`. Core decides from stored scan facts, so no
+/// of bae-import's `SheetBindingOffer`. Core decides from stored scan facts, so no
 /// UI reads a codec to work out what it may offer.
 #[derive(Debug, Clone, PartialEq, Eq, uniffi::Enum)]
 pub enum BridgeSheetBindingOffer {
@@ -93,7 +93,7 @@ pub fn bridge_catalogs() -> Vec<crate::types::BridgeCatalog> {
     bae_catalogs::catalog::Catalog::ALL.map(crate::types::BridgeCatalog::from_core).to_vec()
 }
 
-/// Phase-0 preparation step, mirroring bae-library's `PrepareStep`. The UI
+/// Phase-0 preparation step, mirroring bae-import's `PrepareStep`. The UI
 /// localizes each variant via its catalog key (`bridge_prepare_step_key`).
 #[derive(Debug, Clone, Copy, PartialEq, Eq, uniffi::Enum)]
 pub enum BridgePrepareStep {
@@ -112,7 +112,7 @@ impl BridgePrepareStep {
     }
 }
 
-/// Running phase, mirroring bae-library's `ImportPhase`. Localized via
+/// Running phase, mirroring bae-import's `ImportPhase`. Localized via
 /// `bridge_import_phase_key`.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, uniffi::Enum)]
 pub enum BridgeImportPhase {
@@ -131,7 +131,7 @@ impl BridgeImportPhase {
     }
 }
 
-/// Which step of an import is in progress, mirroring bae-library's `ImportStep`.
+/// Which step of an import is in progress, mirroring bae-import's `ImportStep`.
 #[derive(Debug, Clone, PartialEq, Eq, uniffi::Enum)]
 pub enum BridgeImportStep {
     Preparing { step: BridgePrepareStep },

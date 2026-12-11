@@ -208,7 +208,7 @@ fn each_outbox_delivery_writes_both_streams_whole() {
     reason = "test code: it builds the stream its test feeds, as the screens module does"
 )]
 fn each_activity_line_writes_its_bar_under_its_number() {
-    use bae_library::{ActivityBarChange, ActivityLine};
+    use bae_app_base::{ActivityBarChange, ActivityLine};
     let values = StreamValues::new();
     let writer = StreamWriter::new(values.clone());
     write_activity_bar(&writer, ActivityBarChange { line: ActivityLine::Uploads, bar: Ok(0.25) });

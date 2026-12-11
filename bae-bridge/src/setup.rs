@@ -141,7 +141,7 @@ impl BridgeInviteInfo {
 }
 #[uniffi::export]
 pub fn decode_code_info(code: String) -> Result<BridgeCodeInfo, BridgeError> {
-    Ok(match bae_library::sync::decode_code_info(&code).map_err(BridgeError::config)? {
+    Ok(match bae_app_base::sync::decode_code_info(&code).map_err(BridgeError::config)? {
         coven::CodeInfo::Pairing(pairing) => {
             BridgeCodeInfo::Pairing { metadata: BridgeCodeMetadata::from_core(pairing.metadata) }
         }
@@ -200,7 +200,7 @@ impl OpenedLibrary {
     ) -> Result<Arc<crate::AppHandle>, crate::BridgeOpenError> {
         let mut held = self.handle.lock().unwrap_or_else(std::sync::PoisonError::into_inner);
         let handle = held.as_ref().ok_or_else(|| crate::BridgeOpenError::Failed {
-            error: BridgeError::from(bae_library::LibraryError::Internal(
+            error: BridgeError::from(bae_app_base::LibraryError::Internal(
                 "this library was already opened".to_string(),
             )),
         })?;

@@ -26,7 +26,7 @@ async fn playing_app_services_asking(
 ) -> (AppServices, Vec<String>, TestFolder) {
     let temp_dir = TestFolder::new();
     let db =
-        Store::new_test(bae_library::SCHEMA, temp_dir.path(), Arc::new(coven::SystemClock)).await;
+        Store::new_test(bae_app_base::SCHEMA, temp_dir.path(), Arc::new(coven::SystemClock)).await;
     let records = bae_records::test_fixtures::test_records(&db);
 
     let artist = DbPerson {
@@ -71,7 +71,7 @@ async fn playing_app_services_asking(
     // process-global WASAPI device enumerator is left dangling once the first
     // actor thread that made it exits (the enumerator dies with that thread's
     // COM apartment), and the test builds one player per case.
-    let library = bae_library::test_libraries::TestLibrary::open(
+    let library = bae_app_base::test_libraries::TestLibrary::open(
         db,
         bae_app_dir::AppDir::under_home(temp_dir.path()).unwrap(),
         catalogs.providers(),

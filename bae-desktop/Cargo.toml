@@ -10,7 +10,7 @@ publish = false
 bae-store = { workspace = true }
 # The open library the servers start over, and the library manager whose
 # settings and secrets they read and write.
-bae-library = { workspace = true }
+bae-app-base = { workspace = true }
 bae-diagnostics = { workspace = true }
 # The MCP and Subsonic servers' settings and the preferences they are read from.
 bae-preferences = { workspace = true }
@@ -23,7 +23,7 @@ thiserror = { workspace = true }
 
 [dev-dependencies]
 # A test library's services, started through the composition root's own step.
-bae-library = { workspace = true, features = ["test-utils"] }
+bae-app-base = { workspace = true, features = ["test-utils"] }
 
 [lints]
 workspace = true

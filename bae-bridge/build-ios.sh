@@ -176,7 +176,7 @@ COMPLETION_STAMP="$SWIFT_BINDINGS_DIR/.generation-complete"
 mkdir -p "$SWIFT_BINDINGS_DIR"
 rm -f "$COMPLETION_STAMP"
 # The generator is its own host-only package so this build doesn't compile
-# bae-library again.
+# bae-app-base again.
 ./bae-bridge/ios-host-cargo.sh build --target-dir "$IOS_TARGET_DIR" -p bae-uniffi-bindgen
 BINDGEN="$IOS_TARGET_DIR/debug/uniffi-bindgen"
 CANCELLABLE_CONFIG="$IOS_TARGET_DIR/swift-cancellable.toml"

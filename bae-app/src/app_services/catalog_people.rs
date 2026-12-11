@@ -26,7 +26,7 @@ impl AppServices {
         let session = self.person_catalog_session().await?;
         let name = name.to_string();
         let (sender, states) = tokio::sync::watch::channel(CatalogPeopleState::Searching);
-        let stop = bae_library::CancellationToken::new();
+        let stop = bae_app_base::CancellationToken::new();
         let (on_panic, panics) = ask_panics();
         self.library.manager().spawn_stoppable_task(
             "search the catalogs for a typed name",

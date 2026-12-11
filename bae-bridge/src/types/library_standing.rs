@@ -20,10 +20,10 @@ pub enum BridgeStandingState {
 }
 
 impl BridgeLibraryStanding {
-    pub(crate) fn from_core(standing: bae_library::LibraryStanding) -> Self {
+    pub(crate) fn from_core(standing: bae_app_base::LibraryStanding) -> Self {
         let state = match standing.state {
-            bae_library::StandingState::UnsentChanges => BridgeStandingState::UnsentChanges,
-            bae_library::StandingState::Sync(shown) => {
+            bae_app_base::StandingState::UnsentChanges => BridgeStandingState::UnsentChanges,
+            bae_app_base::StandingState::Sync(shown) => {
                 BridgeStandingState::Sync { shown: BridgeSyncShown::from_core(shown) }
             }
         };

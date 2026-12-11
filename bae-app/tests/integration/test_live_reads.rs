@@ -2,7 +2,7 @@
 //! the library's state as writes, transfers and transitions change it, and
 //! moves to another id or view in place.
 
-use bae_library::test_libraries::{
+use bae_app_base::test_libraries::{
     insert_local_release_with_files, insert_release, insert_release_with_queued_uploads,
     storage_library, test_album, test_release, TestLibrary,
 };
@@ -47,7 +47,7 @@ async fn queued_upload_library(
     folder: &str,
 ) -> (TestLibrary, Arc<MemoryStorage>, TestFolder, DbRelease, String) {
     let (library, storage, dir) = open_library().await;
-    bae_library::test_libraries::connect_storage(library.manager(), library.store(), &storage)
+    bae_app_base::test_libraries::connect_storage(library.manager(), library.store(), &storage)
         .await;
     let release = insert_release_with_queued_uploads(
         &library,
@@ -249,7 +249,7 @@ async fn the_storage_band_offers_storage_once_storage_is_set_up() {
             }
         };
     actions_until(|actions| actions.is_empty()).await;
-    bae_library::test_libraries::connect_storage(manager.manager(), manager.store(), &storage)
+    bae_app_base::test_libraries::connect_storage(manager.manager(), manager.store(), &storage)
         .await;
     assert_eq!(
         actions_until(|actions| !actions.is_empty()).await,
@@ -262,7 +262,7 @@ async fn the_storage_band_offers_storage_once_storage_is_set_up() {
 #[tokio::test]
 async fn a_pin_reaches_the_storage_view_without_a_sync_cycle() {
     let (manager, storage, temp_dir) = open_library().await;
-    bae_library::test_libraries::connect_storage(manager.manager(), manager.store(), &storage)
+    bae_app_base::test_libraries::connect_storage(manager.manager(), manager.store(), &storage)
         .await;
     let release = insert_local_release_with_files(
         &manager,
@@ -373,7 +373,7 @@ async fn a_storage_window_moves_in_place_and_the_count_is_its_own() {
 #[tokio::test(flavor = "multi_thread", worker_threads = 2)]
 async fn a_move_to_this_device_entry_reaches_the_reads() {
     let (manager, storage, dir) = open_library().await;
-    bae_library::test_libraries::connect_storage(manager.manager(), manager.store(), &storage)
+    bae_app_base::test_libraries::connect_storage(manager.manager(), manager.store(), &storage)
         .await;
     let (release_id, _files) = crate::create_local_release(
         manager.manager(),

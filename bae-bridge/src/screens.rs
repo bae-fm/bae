@@ -427,7 +427,7 @@ pulled_read! {
     /// What this device keeps for the library: coven's byte measurements and
     /// the catalog image cache's, now and after each change.
     DeviceStorageSubscription:
-        LiveValues<bae_library::DeviceStorage> => crate::types::BridgeDeviceStorage,
+        LiveValues<bae_app_base::DeviceStorage> => crate::types::BridgeDeviceStorage,
     converted by crate::types::BridgeDeviceStorage::from_core,
     built by device_storage
 }
@@ -478,7 +478,7 @@ pulled_read! {
     /// one its pop-up shows chosen: the format the person selected while a
     /// row holds it, else the format the last save used. One read for as long
     /// as the panel is open, whose selection moves in place.
-    SaveChoiceSubscription: bae_library::LiveSaveChoice => Vec<crate::types::BridgeSaveChoiceRow>,
+    SaveChoiceSubscription: bae_app_base::LiveSaveChoice => Vec<crate::types::BridgeSaveChoiceRow>,
     converted by |rows: Vec<bae_preferences::SaveChoiceRow>| {
         rows.iter().map(crate::types::BridgeSaveChoiceRow::from_core).collect::<Vec<_>>()
     },

@@ -5,7 +5,7 @@ use std::sync::Arc;
 /// A handle over a fresh library holding `fixture`, built the way the app
 /// builds one.
 fn bridge_handle_holding(
-    fixture: &bae_library::LibraryFixture,
+    fixture: &bae_app_base::LibraryFixture,
 ) -> crate::handle::tests::TestHandle {
     bridge_handle_holding_asking(fixture, &bae_catalogs::fake_catalogs::FakeCatalogs::offline())
 }
@@ -13,7 +13,7 @@ fn bridge_handle_holding(
 /// [`bridge_handle_holding`] over a library asking `fakes`, the test's own
 /// seeded catalogs.
 fn bridge_handle_holding_asking(
-    fixture: &bae_library::LibraryFixture,
+    fixture: &bae_app_base::LibraryFixture,
     fakes: &bae_catalogs::fake_catalogs::FakeCatalogs,
 ) -> crate::handle::tests::TestHandle {
     let (runtime, library, root) = crate::handle::tests::fresh_test_library_asking(fakes);
@@ -26,13 +26,13 @@ fn bridge_handle_holding_asking(
 /// longer holds it.
 #[test]
 fn delete_album_takes_the_album_out_of_the_grid() {
-    let album = |title: &str| bae_library::FixtureAlbum {
+    let album = |title: &str| bae_app_base::FixtureAlbum {
         title: title.to_string(),
         artists: vec!["Artist Name".to_string()],
-        tracks: bae_library::FixtureTracks::OneDisc(vec!["Track Title".to_string()]),
+        tracks: bae_app_base::FixtureTracks::OneDisc(vec!["Track Title".to_string()]),
         cover: None,
     };
-    let handle = bridge_handle_holding(&bae_library::LibraryFixture {
+    let handle = bridge_handle_holding(&bae_app_base::LibraryFixture {
         albums: vec![album("Deleted Album"), album("Kept Album")],
         watched_folders: Vec::new(),
         playing: None,
@@ -83,7 +83,7 @@ fn delete_album_takes_the_album_out_of_the_grid() {
 /// view's rows come as queue entries.
 #[test]
 fn the_upcoming_list_of_an_idle_queue_is_empty() {
-    let handle = bridge_handle_holding(&bae_library::LibraryFixture {
+    let handle = bridge_handle_holding(&bae_app_base::LibraryFixture {
         albums: Vec::new(),
         watched_folders: Vec::new(),
         playing: None,
@@ -114,7 +114,7 @@ fn setting_up_s3_storage_writes_its_steps() {
         .enable_all()
         .build()
         .unwrap();
-    let (library, storage) = runtime.block_on(bae_library::test_libraries::storage_library(
+    let (library, storage) = runtime.block_on(bae_app_base::test_libraries::storage_library(
         root.path(),
         bae_catalogs::fake_catalogs::FakeCatalogs::offline().providers(),
         bae_util::http::Http::for_test(),
@@ -125,7 +125,7 @@ fn setting_up_s3_storage_writes_its_steps() {
         panic!("the memory provider uses S3 configuration");
     };
     let services = runtime.block_on(async move {
-        bae_library::test_libraries::start_services(&library)
+        bae_app_base::test_libraries::start_services(&library)
             .await
             .expect("the test library's services start")
     });
@@ -178,16 +178,16 @@ fn setting_up_s3_storage_writes_its_steps() {
 /// kept name, which an edit then renames.
 #[test]
 fn a_merge_picker_finds_the_other_artists_and_a_merge_leaves_one() {
-    let album = |title: &str, artist: &str| bae_library::FixtureAlbum {
+    let album = |title: &str, artist: &str| bae_app_base::FixtureAlbum {
         title: title.to_string(),
         artists: vec![artist.to_string()],
-        tracks: bae_library::FixtureTracks::OneDisc(vec!["Track Title".to_string()]),
+        tracks: bae_app_base::FixtureTracks::OneDisc(vec!["Track Title".to_string()]),
         cover: None,
     };
     let fakes = bae_catalogs::fake_catalogs::FakeCatalogs::offline();
     fakes.seed_musicbrainz_artist_absent("mb-record");
     let handle = bridge_handle_holding_asking(
-        &bae_library::LibraryFixture {
+        &bae_app_base::LibraryFixture {
             albums: vec![
                 album("First Album", "Artist Name A"),
                 album("Second Album", "Artist Name B"),

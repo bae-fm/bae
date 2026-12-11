@@ -344,7 +344,7 @@ pub enum BridgeSheetBoundAudio {
 }
 
 /// What a track sheet describes, with the facts its header shows about it.
-/// Mirror of bae-library's `SheetBound`.
+/// Mirror of bae-import's `SheetBound`.
 ///
 /// Core's sheet binding enriched with the container facts its header renders.
 #[cfg(desktop)]
@@ -376,7 +376,7 @@ pub enum BridgeSheetBound {
     RefusedTiming,
 }
 
-/// One of the folder's images, as the gallery shows it. Mirror of bae-library's
+/// One of the folder's images, as the gallery shows it. Mirror of bae-import's
 /// `MappingImage`.
 #[cfg(desktop)]
 #[derive(Debug, Clone, uniffi::Record)]
@@ -483,7 +483,7 @@ pub enum BridgeTrackAudition {
     Unsaved,
 }
 
-/// One row in the files section. Mirror of bae-library's `MappingFileRow`.
+/// One row in the files section. Mirror of bae-import's `MappingFileRow`.
 #[cfg(desktop)]
 #[derive(Debug, Clone, uniffi::Enum)]
 pub enum BridgeMappingFileRow {
@@ -807,7 +807,7 @@ impl BridgeValidationReason {
 }
 
 mirror_enum! {
-    /// Kept here, not as a `From` in bae-library, so bae-library stays unaware of
+    /// Kept here, not as a `From` in bae-types, so bae-types stays unaware of
     /// bridge types.
     BridgeValidationReason = bae_types::edit_validation::EditValidationError,
     from_core: pub(crate) fn,
@@ -818,7 +818,7 @@ mirror_enum! {
 /// Outcome of shaping a raw edit form (`shape_release_edit`). `Valid` carries
 /// the savable wire edit; `Invalid` carries the typed reason it can't be saved.
 /// The editor enables Save on `Valid` and renders the localized reason on
-/// `Invalid` — bae-library decides which reason, the UI localizes it.
+/// `Invalid` — the core decides which reason, the UI localizes it.
 #[derive(Debug, Clone, uniffi::Enum)]
 pub enum BridgeShapeResult {
     Valid { edit: BridgeReleaseUserEdit },

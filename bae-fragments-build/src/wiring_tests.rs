@@ -4,7 +4,7 @@
 use super::read_file;
 use std::path::{Path, PathBuf};
 
-/// The crates of the library's schema: every crate bae-library's
+/// The crates of the library's schema: every crate bae-app-base's
 /// `schema.toml` lists.
 fn schema_crates(root: &Path) -> Vec<String> {
     bae_schema_manifest::members(&|path| read_file(&root.join(path))).unwrap().crates

@@ -29,7 +29,7 @@ enum AppRuntime {
     }
 
     /// The JSON file naming the state a UI test opens the app on, which
-    /// bae-library's `LibraryFixture` reads. A relative path names a file
+    /// bae-app-base's `LibraryFixture` reads. A relative path names a file
     /// in the app's bundle, which a sandboxed app can read: the hosted
     /// tests' bundle, which the app's bundle holds, carries its own fixture
     /// (bae-ios/bae/project.yml).

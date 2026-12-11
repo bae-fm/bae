@@ -6,7 +6,7 @@ pub enum MetadataSourceSwitchError {
     #[error(transparent)]
     Preference(#[from] bae_preferences::PreferencesError),
     #[error(transparent)]
-    Searches(#[from] bae_library::LibraryError),
+    Searches(#[from] bae_app_base::LibraryError),
 }
 
 // Each delegate macro takes the method's attributes, such as its `cfg`,
@@ -45,7 +45,7 @@ macro_rules! delegate_async {
 macro_rules! delegate_view {
     ($(#[$meta:meta])* $name:ident => $target:ident($($arg:ident: $ty:ty),* $(,)?) -> $ok:ty) => {
         $(#[$meta])*
-        pub async fn $name(&self, $($arg: $ty),*) -> Result<$ok, bae_library::LibraryError> {
+        pub async fn $name(&self, $($arg: $ty),*) -> Result<$ok, bae_app_base::LibraryError> {
             Ok(self.library.views().$target($($arg),*).await?)
         }
     };
@@ -55,16 +55,16 @@ macro_rules! delegate_view {
 macro_rules! delegate_lib {
     ($(#[$meta:meta])* $field:ident, $name:ident => $target:ident($($arg:ident: $ty:ty),* $(,)?) -> $ok:ty) => {
         $(#[$meta])*
-        pub async fn $name(&self, $($arg: $ty),*) -> Result<$ok, bae_library::LibraryError> {
+        pub async fn $name(&self, $($arg: $ty),*) -> Result<$ok, bae_app_base::LibraryError> {
             Ok(self.library.$field().$target($($arg),*).await?)
         }
     };
 }
 
 /// A credit name a person entered, refused when blank.
-pub fn credit_name(name: &str) -> Result<bae_store::EnteredName, bae_library::LibraryError> {
+pub fn credit_name(name: &str) -> Result<bae_store::EnteredName, bae_app_base::LibraryError> {
     bae_store::EnteredName::parse(name).map_err(|bae_store::BlankName| {
-        bae_library::LibraryError::Edit(
+        bae_app_base::LibraryError::Edit(
             bae_types::edit_validation::EditValidationError::EmptyPersonName,
         )
     })
@@ -73,7 +73,7 @@ pub fn credit_name(name: &str) -> Result<bae_store::EnteredName, bae_library::Li
 /// The apps' library service: the calls the apps make on the open library.
 #[derive(Clone)]
 pub struct AppServices {
-    library: bae_library::OpenLibrary,
+    library: bae_app_base::OpenLibrary,
 }
 
 impl std::fmt::Debug for AppServices {
@@ -83,14 +83,14 @@ impl std::fmt::Debug for AppServices {
 }
 
 impl AppServices {
-    pub fn new(library: bae_library::OpenLibrary) -> Self {
+    pub fn new(library: bae_app_base::OpenLibrary) -> Self {
         AppServices { library }
     }
 
     /// Close the library these calls go to, as the composition root closes
     /// it, for a test that holds only this service.
     #[cfg(any(test, feature = "test-utils"))]
-    pub async fn close_for_test(&self) -> Result<(), bae_library::LibraryError> {
+    pub async fn close_for_test(&self) -> Result<(), bae_app_base::LibraryError> {
         self.library.close().await
     }
 
@@ -109,9 +109,9 @@ impl AppServices {
     pub fn spawn_library_task(
         &self,
         task_name: &'static str,
-        stop: bae_library::CancellationToken,
+        stop: bae_app_base::CancellationToken,
         task: impl std::future::Future<Output = ()> + Send + 'static,
-    ) -> Result<(), bae_library::LibraryError> {
+    ) -> Result<(), bae_app_base::LibraryError> {
         self.library.manager().spawn_stoppable_task(task_name, stop, task, |_| {})
     }
 
@@ -136,7 +136,7 @@ impl AppServices {
     /// the format `selected` chosen: that format while a row holds it, else
     /// the one the last save used. To select another format, set it on the
     /// same read.
-    pub fn subscribe_save_choice(&self, selected: String) -> bae_library::LiveSaveChoice {
+    pub fn subscribe_save_choice(&self, selected: String) -> bae_app_base::LiveSaveChoice {
         self.library.manager().subscribe_save_choice(selected)
     }
 
@@ -234,7 +234,7 @@ impl AppServices {
     delegate_async!(secrets, set_mcp_token => set_mcp_token(token: String) -> Result<(), bae_preferences::SecretError>);
     delegate_async!(preferences, set_cast_enabled => set_cast_enabled(enabled: bool) -> Result<(), bae_preferences::PreferencesError>);
     delegate_async!(preferences, set_cast_transcode_format => set_cast_transcode_format(format: bae_preferences::CastTranscodeFormat) -> Result<(), bae_preferences::PreferencesError>);
-    pub fn store_key_state(&self) -> Result<coven::StoreKeyState, bae_library::LibraryError> {
+    pub fn store_key_state(&self) -> Result<coven::StoreKeyState, bae_app_base::LibraryError> {
         Ok(self.library.store().store_key_state()?)
     }
     delegate_async!(preferences, set_max_concurrent_uploads => set_max_concurrent_uploads(n: u32) -> Result<(), bae_preferences::PreferencesError>);
@@ -268,7 +268,7 @@ impl AppServices {
                 source,
             )
             .await
-            .map_err(bae_library::LibraryError::from)?;
+            .map_err(bae_app_base::LibraryError::from)?;
         }
         Ok(())
     }
@@ -284,10 +284,10 @@ impl AppServices {
     pub async fn rename_library(
         &self,
         name: &bae_store::EnteredName,
-    ) -> Result<(), bae_library::LibraryError> {
+    ) -> Result<(), bae_app_base::LibraryError> {
         Ok(self.library.membership().rename_store(name.as_str()).await?)
     }
-    pub async fn unlock_store_key(&self) -> Result<(), bae_library::LibraryError> {
+    pub async fn unlock_store_key(&self) -> Result<(), bae_app_base::LibraryError> {
         self.library.store().unlock_store_key().await?;
         Ok(())
     }
@@ -302,13 +302,13 @@ impl AppServices {
     ) -> Result<coven::UnsentWork, bae_store::live_query::LiveQueryError> {
         self.library.manager().copy_behind().await
     }
-    delegate_async!(manager, retry_now => retry_now() -> Result<impl std::future::Future<Output = bae_sync_status::SyncRetryOutcome> + Send + 'static, bae_library::LibraryError>);
-    delegate_async!(manager, reconnect_sync => reconnect_sync() -> Result<(), bae_library::LibraryError>);
+    delegate_async!(manager, retry_now => retry_now() -> Result<impl std::future::Future<Output = bae_sync_status::SyncRetryOutcome> + Send + 'static, bae_app_base::LibraryError>);
+    delegate_async!(manager, reconnect_sync => reconnect_sync() -> Result<(), bae_app_base::LibraryError>);
     delegate_sync!(store, cancel_storage_setup => cancel_storage_setup() -> coven::SetupCancellation);
     pub async fn dismiss_undone_storage_setup(
         &self,
         operation: coven::OperationId,
-    ) -> Result<(), bae_library::LibraryError> {
+    ) -> Result<(), bae_app_base::LibraryError> {
         Ok(self.library.sync_status().acknowledge_undone_storage_setup(operation).await?)
     }
     delegate_async!(transfers, set_downloads_paused => set_downloads_paused(paused: bool) -> Result<(), bae_transfers::TransferError>);
@@ -336,7 +336,7 @@ impl AppServices {
         person_id: &str,
         bytes: Vec<u8>,
         origin_url: Option<String>,
-    ) -> Result<String, bae_library::LibraryError> {
+    ) -> Result<String, bae_app_base::LibraryError> {
         Ok(self
             .library
             .records()
@@ -361,30 +361,30 @@ impl AppServices {
         self.library.records().read_image_bytes(image, pixels, self.library.files()).await
     }
 
-    delegate_async!(manager, read_gallery_bytes => read_gallery_bytes(release_id: &str, source: &bae_records::GallerySource, pixels: u32) -> Result<Vec<u8>, bae_library::LibraryError>);
-    delegate_async!(#[cfg(desktop)] manager, read_release_document => read_release_document(release_id: &str, file_id: &str) -> Result<String, bae_library::LibraryError>);
+    delegate_async!(manager, read_gallery_bytes => read_gallery_bytes(release_id: &str, source: &bae_records::GallerySource, pixels: u32) -> Result<Vec<u8>, bae_app_base::LibraryError>);
+    delegate_async!(#[cfg(desktop)] manager, read_release_document => read_release_document(release_id: &str, file_id: &str) -> Result<String, bae_app_base::LibraryError>);
 
     /// Resolve a mix of album and track IDs into track IDs. An album expands to the
     /// tracks of its primary release, its lowest-ordered one.
     pub async fn resolve_to_track_ids(
         &self,
         ids: &[String],
-    ) -> Result<Vec<String>, bae_library::LibraryError> {
+    ) -> Result<Vec<String>, bae_app_base::LibraryError> {
         self.library.records().track_ids_of_albums_and_tracks(ids).await?.map_err(
             |bae_records::UnknownTrackSource(id)| {
-                bae_library::LibraryError::TrackMapping(format!(
+                bae_app_base::LibraryError::TrackMapping(format!(
                     "ID not found as album or track: {id}"
                 ))
             },
         )
     }
-    delegate_async!(#[cfg(desktop)] manager, change_cover => change_cover(release_id: &str, selection: bae_library::CoverSelection) -> Result<(), bae_library::LibraryError>);
+    delegate_async!(#[cfg(desktop)] manager, change_cover => change_cover(release_id: &str, selection: bae_app_base::CoverSelection) -> Result<(), bae_app_base::LibraryError>);
     delegate_lib!(records, set_album_primary_release => set_album_primary_release(album_id: &str, primary_release_id: &str) -> ());
     delegate_async!(transfers, unpin_releases => unpin_releases(release_ids: &[String]) -> Result<(), bae_transfers::TransferError>);
-    delegate_async!(manager, clear_cache => clear_cache() -> Result<(), bae_library::LibraryError>);
-    delegate_async!(manager, set_cache_limit => set_cache_limit(limit: bae_records::CacheLimit) -> Result<(), bae_library::LibraryError>);
-    delegate_async!(manager, delete_data_from_before_reset => delete_data_from_before_reset() -> Result<(), bae_library::LibraryError>);
-    delegate_values_of!(manager, subscribe_device_storage => subscribe_device_storage() -> bae_library::DeviceStorage);
+    delegate_async!(manager, clear_cache => clear_cache() -> Result<(), bae_app_base::LibraryError>);
+    delegate_async!(manager, set_cache_limit => set_cache_limit(limit: bae_records::CacheLimit) -> Result<(), bae_app_base::LibraryError>);
+    delegate_async!(manager, delete_data_from_before_reset => delete_data_from_before_reset() -> Result<(), bae_app_base::LibraryError>);
+    delegate_values_of!(manager, subscribe_device_storage => subscribe_device_storage() -> bae_app_base::DeviceStorage);
     delegate_async!(transfers, upload_releases => upload_releases(release_ids: &[String]) -> Result<bae_transfers::UploadReleasesOutcome, bae_transfers::TransferError>);
     delegate_async!(#[cfg(desktop)] transfers, move_releases_to_this_device => move_releases_to_this_device(release_ids: Vec<String>, folder: &std::path::Path) -> Result<(), bae_transfers::TransferError>);
     delegate_lib!(records, delete_release => delete_requested_release(release_id: &str) -> ());
@@ -396,7 +396,7 @@ impl AppServices {
         &self,
         data: bae_sync_status::S3ConfigData,
         steps: bae_store::StorageSetupSteps<'_>,
-    ) -> Result<coven::StorageSetup, bae_library::LibraryError> {
+    ) -> Result<coven::StorageSetup, bae_app_base::LibraryError> {
         let setup = self.library.sync_status().save_s3_config(data, steps).await?;
         self.library.diagnostics().event(bae_diagnostics::TelemetryEvent::CloudProviderConnected {
             provider: coven::CloudProvider::S3,
@@ -454,10 +454,10 @@ impl AppServices {
     pub async fn cancel_invite(
         &self,
         invite: &coven::InviteId,
-    ) -> Result<(), bae_library::LibraryError> {
+    ) -> Result<(), bae_app_base::LibraryError> {
         match self.library.membership().cancel_invite(invite).await {
             Err(error @ coven::SyncError::InvitationChanged) => {
-                Err(bae_library::LibraryError::InviteJoining(error))
+                Err(bae_app_base::LibraryError::InviteJoining(error))
             }
             result => Ok(result?),
         }
@@ -471,7 +471,7 @@ impl AppServices {
     pub async fn use_cloudkit(
         &self,
         steps: bae_store::StorageSetupSteps<'_>,
-    ) -> Result<coven::StorageSetup, bae_library::LibraryError> {
+    ) -> Result<coven::StorageSetup, bae_app_base::LibraryError> {
         let setup = self.library.sync_status().use_cloudkit(steps).await?;
         self.library.diagnostics().event(bae_diagnostics::TelemetryEvent::CloudProviderConnected {
             provider: coven::CloudProvider::CloudKit,
@@ -485,7 +485,7 @@ impl AppServices {
     pub async fn sign_in_again(
         &self,
         steps: bae_store::StorageSetupSteps<'_>,
-    ) -> Result<coven::StorageSetup, bae_library::LibraryError> {
+    ) -> Result<coven::StorageSetup, bae_app_base::LibraryError> {
         let provider =
             self.library.store().storage_config().await?.map(|storage| storage.provider());
         let setup = self.library.sync_status().sign_in_again(steps).await?;
@@ -502,7 +502,7 @@ impl AppServices {
         &self,
         storage: coven::StorageConfig,
         steps: bae_store::StorageSetupSteps<'_>,
-    ) -> Result<coven::StorageSetup, bae_library::LibraryError> {
+    ) -> Result<coven::StorageSetup, bae_app_base::LibraryError> {
         let provider = storage.provider();
         let setup = self.library.sync_status().setup_oauth_storage(storage, steps).await?;
         self.library
@@ -519,9 +519,9 @@ impl AppServices {
     pub async fn get_album_id_for_release(
         &self,
         release_id: &str,
-    ) -> Result<String, bae_library::LibraryError> {
+    ) -> Result<String, bae_app_base::LibraryError> {
         self.library.records().find_album_id_for_release(release_id).await?.ok_or_else(|| {
-            bae_library::LibraryError::ReleaseMissing { release_id: release_id.to_string() }
+            bae_app_base::LibraryError::ReleaseMissing { release_id: release_id.to_string() }
         })
     }
     delegate_async!(#[cfg(desktop)] release_editor, open_release_edit => open_release_edit(release_id: &str) -> Result<bae_import::ReleaseEditForm, bae_import::ReleaseEditError>);
@@ -770,7 +770,7 @@ impl AppServices {
     delegate_lib!(store, is_sync_paused => uploads_paused() -> bool);
 
     delegate_sync!(transfers, watch_outbox_transfers => watch_outbox_transfers() -> bae_transfers::OutboxTransfersWatch);
-    delegate_sync!(manager, watch_activity_bars => watch_activity_bars() -> bae_library::ActivityBarsWatch);
+    delegate_sync!(manager, watch_activity_bars => watch_activity_bars() -> bae_app_base::ActivityBarsWatch);
     delegate_sync!(transfers, watch_upload_file_transfers => watch_upload_file_transfers() -> bae_transfers::FileTransfersWatch);
     delegate_sync!(transfers, watch_pin_file_transfers => watch_pin_file_transfers() -> bae_transfers::FileTransfersWatch);
 

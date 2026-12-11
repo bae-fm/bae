@@ -66,7 +66,7 @@ pub(crate) fn test_controller_timing_replies_with(
     discovery: RendererDiscovery,
     reply_timer: Arc<dyn ReplyTimer>,
 ) -> (tokio::runtime::Runtime, Arc<CastController>, OpenLibrary, bae_util::test_files::TestFolder) {
-    let (runtime, library, tmp) = bae_library::test_libraries::runtime_with_open_library();
+    let (runtime, library, tmp) = bae_app_base::test_libraries::runtime_with_open_library();
     let controller = CastController::start_serving_on(
         library.clone(),
         runtime.handle().clone(),
@@ -737,17 +737,17 @@ struct CastToFake {
     track_ids: Vec<String>,
     first_load: serde_json::Value,
     _controller: Arc<CastController>,
-    _library: bae_library::test_libraries::TestLibrary,
+    _library: bae_app_base::test_libraries::TestLibrary,
     _device: bae_util::test_files::TestFolder,
     _album_dir: bae_util::test_files::TestFolder,
     _library_files: bae_util::test_files::TestFolder,
 }
 
 fn cast_a_release_to_a_fake_chromecast() -> CastToFake {
-    let runtime = bae_library::test_libraries::multi_thread_runtime();
+    let runtime = bae_app_base::test_libraries::multi_thread_runtime();
     let device = bae_util::test_files::TestFolder::new();
     let (library, imported) = runtime
-        .block_on(bae_library::test_libraries::imported_release_setup(
+        .block_on(bae_app_base::test_libraries::imported_release_setup(
             bae_catalogs::test_releases::discogs_test_release(
                 "cast-queue",
                 "Album Title",
@@ -768,7 +768,7 @@ fn cast_a_release_to_a_fake_chromecast() -> CastToFake {
         ))
         .expect("import the release that is cast");
     let open = runtime
-        .block_on(bae_library::test_libraries::start_services(&library))
+        .block_on(bae_app_base::test_libraries::start_services(&library))
         .expect("the test library's services start");
     let controller = CastController::start_serving_on(
         open.clone(),

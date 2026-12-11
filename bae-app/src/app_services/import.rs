@@ -68,7 +68,7 @@ impl AppServices {
     pub async fn identify_release_for_lookup(
         &self,
         release_id: String,
-    ) -> Result<(), bae_library::LibraryError> {
+    ) -> Result<(), bae_app_base::LibraryError> {
         Ok(self.library.import().identify_release(release_id).await?)
     }
 
@@ -78,7 +78,7 @@ impl AppServices {
         &self,
         release_id: String,
         edit: bae_identify::LookupChoiceEdit,
-    ) -> Result<(), bae_library::LibraryError> {
+    ) -> Result<(), bae_app_base::LibraryError> {
         Ok(self.library.import().edit_release_lookup_choices(release_id, edit).await?)
     }
 

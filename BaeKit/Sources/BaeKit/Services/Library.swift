@@ -2,7 +2,7 @@ import Foundation
 
 /// Library reads — album/release lookups, pagination, search,
 /// storage-summary listing, prefetching release detail, resolving
-/// queue-input ids to flat track-id lists. The read side of bae-library's
+/// queue-input ids to flat track-id lists. The read side of the core's
 /// catalog, narrow to what view layers ask for — plus the library page's
 /// own display-preference writes (`setLibraryFullWidth`, `setAlbumHeadDetail`).
 public final class Library: Sendable, Observable {

@@ -23,7 +23,7 @@ tools = ["bae-uniffi-bindgen"]
 test_support_features = ["test-utils", "test-instrumentation"]
 
 # The crates in dependency order: each depends, dev-dependencies included,
-# only on crates before it. bae-views sits below bae-library because the
+# only on crates before it. bae-views sits below bae-app-base because the
 # library's tests read the views.
 crate_order = [
     "bae-desktop-cfg",
@@ -53,7 +53,7 @@ crate_order = [
     "bae-import",
     "bae-transfers",
     "bae-views",
-    "bae-library",
+    "bae-app-base",
     "bae-app",
     "bae-subsonic",
     "bae-cast",
@@ -72,7 +72,7 @@ capability_types = [
     "bae_playback::airplay_output::AirPlaySink",
     "bae_playback::airplay_output::AirPlayStreamControl",
     "bae_app::app_services::AppServices",
-    "bae_library::open_library::OpenLibrary",
+    "bae_app_base::open_library::OpenLibrary",
     "bae_import::extraction::analyzer::ArtworkAnalyzer",
     "bae_bridge::types::events_and_transfers::ArtworkAnalyzerCallback",
     "bae_track_audio::data_source::AudioDataReader",
@@ -105,7 +105,7 @@ capability_types = [
     "bae_import::identify_service::IdentifyService",
     "bae_import::service::ImportService",
     "bae_import::handle::ImportServiceHandle",
-    "bae_library::manager::LibraryManager",
+    "bae_app_base::manager::LibraryManager",
     "lru::LruCache",
     "bae_mcp::McpServerController",
     "bae_playback::renderer::media_source::MediaUrlProvider",
@@ -196,7 +196,7 @@ non_owner_types = [
     # bridge: the joined library's handle, with what failed once it was
     # published.
     "bae_bridge::types::bootstrap::BridgeBootstrapResult",
-    "bae_library::bootstrap::JoinedLibrary",
+    "bae_app_base::bootstrap::JoinedLibrary",
     # The paired transfer feeds hand the app the streams they write.
     "bae_bridge::fast_value_stream::BridgeOutboxFeeds",
     "bae_bridge::types::events_and_transfers::BridgeMoveToThisDeviceFeeds",
@@ -417,11 +417,11 @@ task_types = [
     # One subscriber's watch on the outbox's transfers.
     "bae_transfers::outbox_watch::OutboxTransfersWatch",
     # One subscriber's watch on every Activity transfer line's bar.
-    "bae_library::activity_bars::ActivityBarsWatch",
+    "bae_app_base::activity_bars::ActivityBarsWatch",
     # One subscriber's watch on the Uploading line's bar.
-    "bae_library::activity_bars::UploadBarWatch",
+    "bae_app_base::activity_bars::UploadBarWatch",
     # One subscriber's watch on the bar of one download line.
-    "bae_library::activity_bars::DownloadBarWatch",
+    "bae_app_base::activity_bars::DownloadBarWatch",
     # The bridge's object a release editor's form is in, which the app holds.
     "bae_bridge::handle::release_edit::BridgeReleaseEditForm",
     # One apply of a catalog release that a screen shows: where it writes the
@@ -663,11 +663,11 @@ task_types = [
 # Opens the library manager and the transfers over the store, and starts the
 # services that run while a library is open: its tables, views and cast
 # picker, playback, and on desktop the import service and the release editor.
-"bae-library/src/assembly.rs" = ["open_library_manager", "release_editor", "start_library_services"]
+"bae-app-base/src/assembly.rs" = ["open_library_manager", "release_editor", "start_library_services"]
 # The open library's constructor builds it from the parts the composition root
 # started, and its getters hand each interface the composition root starts the
 # parts of the library it composes.
-"bae-library/src/open_library.rs" = [
+"bae-app-base/src/open_library.rs" = [
     "OpenLibrary::new",
     "OpenLibrary::manager",
     "OpenLibrary::store",
@@ -693,7 +693,7 @@ task_types = [
     "OpenLibrary::providers",
     "OpenLibrary::remote_images",
 ]
-"bae-library/src/opening.rs" = [
+"bae-app-base/src/opening.rs" = [
     "bootstrap",
     "bootstrap_prepared",
     "bootstrap_on_fixture",
@@ -789,12 +789,12 @@ task_types = [
 # The UI-test fixture seeds the library through the tables of the store it was
 # opened on. It exists only in debug and test builds, like the test fixtures
 # listed here.
-"bae-library/src/manager/fixture/import_list.rs" = [
+"bae-app-base/src/manager/fixture/import_list.rs" = [
     "LibraryManager::write_fixture_watched_folders",
     "LibraryManager::write_fixture_candidate_state",
     "LibraryManager::store_fixture_verdict",
 ]
-"bae-library/src/manager/fixture/playing.rs" = ["LibraryManager::write_resume_point"]
+"bae-app-base/src/manager/fixture/playing.rs" = ["LibraryManager::write_resume_point"]
 # The move-to-this-device's task: its running op holds the abort a cancel or a pause
 # uses.
 "bae-transfers/src/transfers/locality.rs" = ["Transfers::start_move_to_this_device"]
@@ -1047,14 +1047,14 @@ task_types = [
     "run_watcher_with_starter",
 ]
 "bae-import/src/watching/root_removal.rs" = ["ServiceRootRemovalBackend::new"]
-"bae-library/src/bootstrap.rs" = [
+"bae-app-base/src/bootstrap.rs" = [
     "JoinControl::new",
     "create_library",
     "join_with_invite",
     "join_with_pairing",
     "resume_join",
 ]
-"bae-library/src/manager/service.rs" = ["LibraryManager::new"]
+"bae-app-base/src/manager/service.rs" = ["LibraryManager::new"]
 "bae-transfers/src/transfers/pin_transfer.rs" = [
     "ReleaseTransfer::new",
     # A pin's task: its running op holds the abort a cancel uses.

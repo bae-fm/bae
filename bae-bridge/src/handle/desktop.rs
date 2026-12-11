@@ -203,7 +203,7 @@ forward! {
         /// Change the cover art for an album's release: a library image, one of
         /// the release's embedded pictures, or a remote cover fetched and stored.
         fn change_cover(release_id: String, selection: BridgeCoverSelection) -> () {
-            use bae_library::CoverSelection;
+            use bae_app_base::CoverSelection;
 
             let core_selection = match selection {
                 BridgeCoverSelection::ReleaseImage { file_id } => {

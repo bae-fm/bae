@@ -37,7 +37,7 @@ fn internal_import_failure_retains_its_category() {
 /// damage, coven's work under way as busy.
 #[test]
 fn store_internal_and_refused_failures_keep_their_category() {
-    use bae_library::LibraryError;
+    use bae_app_base::LibraryError;
     let busy = || bae_store::DbError::from(coven::DbError::ClaimPending);
     let cases: [(BridgeError, BridgeErrorCategory); 6] = [
         (
@@ -72,7 +72,7 @@ fn store_internal_and_refused_failures_keep_their_category() {
 /// app words that refusal rather than a generic import failure.
 #[test]
 fn an_import_refusal_inside_a_library_error_crosses_as_itself() {
-    use bae_library::LibraryError;
+    use bae_app_base::LibraryError;
     let cases = [
         (
             ImportError::MetadataTrackCount { folder_tracks: 10, release_tracks: 12 },
@@ -185,7 +185,7 @@ async fn actual_artwork_data_failure_reaches_the_bridge_with_its_detail() {
         stream.write_all(response.as_bytes()).await.unwrap();
         stream.shutdown().await.unwrap();
     });
-    let (store, _store_dir) = bae_store::test_fixtures::temp_db(bae_library::SCHEMA).await;
+    let (store, _store_dir) = bae_store::test_fixtures::temp_db(bae_app_base::SCHEMA).await;
     let error = ImportError::from(
         bae_local_cache::images::RemoteImageCache::for_test(
             bae_util::http::Http::for_test().serve("images.example", &origin),

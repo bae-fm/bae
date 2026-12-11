@@ -1,7 +1,7 @@
 //! The values a screen pulls from a watch channel: what the channel holds
 //! once there is a value to answer with, then each change.
 
-use bae_library::CancellationToken;
+use bae_app_base::CancellationToken;
 use tokio::sync::watch;
 
 /// How a pull turns what a channel holds into the value it answers with.

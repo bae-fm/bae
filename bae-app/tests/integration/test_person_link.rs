@@ -6,7 +6,7 @@ use bae_catalogs::catalog::LookupCatalog;
 async fn a_link_whose_source_is_unreachable_fails_naming_the_person() {
     let dir = bae_util::test_files::TestFolder::new();
     let fakes = bae_catalogs::fake_catalogs::FakeCatalogs::offline();
-    let library = bae_library::test_libraries::open_test_library_with(
+    let library = bae_app_base::test_libraries::open_test_library_with(
         dir.path(),
         fakes.providers(),
         bae_util::http::Http::for_test(),

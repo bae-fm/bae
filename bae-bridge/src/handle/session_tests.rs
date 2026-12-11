@@ -119,7 +119,7 @@ fn a_close_that_fails_is_reported_as_a_bug_and_returned() {
     let (diagnostics, reports) = reporting();
 
     let closed = session.end(
-        async { Err(bae_library::LibraryError::Internal("the store did not close".to_string())) },
+        async { Err(bae_app_base::LibraryError::Internal("the store did not close".to_string())) },
         &diagnostics,
     );
 

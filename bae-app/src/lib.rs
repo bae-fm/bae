@@ -1,5 +1,5 @@
 //! The apps' library service: [`AppServices`], which the bridge's exports
-//! call, over the [`bae_library::OpenLibrary`] the composition root opened,
+//! call, over the [`bae_app_base::OpenLibrary`] the composition root opened,
 //! and the live reads the screens pull over the library and its views.
 
 mod app_services;

@@ -11,7 +11,7 @@ import java.util.concurrent.atomic.AtomicReference
 
 /**
  * A debug build's launch for an interaction test ([BaeApp.uiTestLaunch]): the launch stands for [device], and the
- * first library it opens is written from the `LibraryFixture` JSON at [fixturePath] (bae-library), so a later open
+ * first library it opens is written from the `LibraryFixture` JSON at [fixturePath] (bae-app-base), so a later open
  * finds the library already holding it.
  */
 class UiTestLaunch(

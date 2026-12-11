@@ -22,7 +22,7 @@ pub struct AppHandle {
     services: AppServices,
     /// The open library the handle started the interfaces over, which it
     /// closes or removes.
-    library: bae_library::OpenLibrary,
+    library: bae_app_base::OpenLibrary,
     /// Shared with the work that closes the library, which can outlive the
     /// handle when the handle is released on its own runtime.
     #[cfg(desktop)]
@@ -175,7 +175,7 @@ impl SessionState {
     }
 }
 
-type Closing = Result<(), bae_library::LibraryError>;
+type Closing = Result<(), bae_app_base::LibraryError>;
 
 /// What closing a released handle's library is reported as.
 const CLOSE_RELEASED: &str = "close the library its handle released";
@@ -201,7 +201,7 @@ impl Session {
         );
         let (ending, under_way) = state.ending();
         let ended = end(ending, closing).unwrap_or_else(|| {
-            Err(bae_library::LibraryError::Internal("the library is already closed".to_string()))
+            Err(bae_app_base::LibraryError::Internal("the library is already closed".to_string()))
         });
         drop(under_way);
         if let Err(error) = &ended {
@@ -329,14 +329,14 @@ impl AppHandle {
     /// session's ids come from, and `device_secrets` where this device keeps
     /// its pairings with AirPlay receivers.
     pub(crate) fn start(
-        library: bae_library::OpenLibrary,
+        library: bae_app_base::OpenLibrary,
         runtime: tokio::runtime::Runtime,
         diagnostics: bae_diagnostics::Diagnostics,
         #[cfg(feature = "cast")] ids: coven::IdSourceRef,
         #[cfg(feature = "cast")] device_secrets: coven::Coven,
         host: std::sync::Arc<crate::BridgeHost>,
         record: crate::OpenRecord,
-    ) -> Result<Self, bae_library::BootstrapError> {
+    ) -> Result<Self, bae_app_base::BootstrapError> {
         #[cfg(desktop)]
         let desktop = {
             let runtime_handle = runtime.handle().clone();
@@ -360,7 +360,7 @@ impl AppHandle {
                         diagnostics
                             .report_failure("close the library a failed open left open", &closing);
                     }
-                    return Err(bae_library::BootstrapError::Internal(format!(
+                    return Err(bae_app_base::BootstrapError::Internal(format!(
                         "desktop services failed to start: {failed}"
                     )));
                 }

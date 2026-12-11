@@ -1,13 +1,13 @@
 [workspace]
 members = [
     "bae-app",
+    "bae-app-base",
     "bae-app-dir",
     "bae-audio",
     "bae-audio-http",
     "bae-bridge",
     "bae-catalogs",
     "bae-cast",
-    "bae-library",
     "bae-local-cache",
     "bae-members",
     "bae-pictures",
@@ -101,11 +101,11 @@ thiserror = "2"
 
 # The workspace's own crates.
 bae-app = { path = "bae-app" }
+bae-app-base = { path = "bae-app-base" }
 bae-app-dir = { path = "bae-app-dir" }
 bae-audio = { path = "bae-audio" }
 bae-cast = { path = "bae-cast" }
 bae-catalogs = { path = "bae-catalogs" }
-bae-library = { path = "bae-library" }
 bae-local-cache = { path = "bae-local-cache" }
 bae-members = { path = "bae-members" }
 bae-pictures = { path = "bae-pictures" }
@@ -231,7 +231,7 @@ debug = "line-tables-only"
 
 # Line tables are enough debuginfo for a debug build: backtraces and panics
 # keep their file:line, and every workspace rlib and test binary shrinks
-# several-fold. Full DWARF made the bae-library rlib 0.6 GB, plus a test binary
+# several-fold. Full DWARF made the bae-app-base rlib 0.6 GB, plus a test binary
 # of the same size, in every checkout's target dir. Local-variable inspection
 # under lldb is what this gives up.
 [profile.dev]

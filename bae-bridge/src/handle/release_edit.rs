@@ -136,7 +136,7 @@ impl BridgeReleaseEditForm {
             .inner
             .clone()
             .with_sheet_place(sheet_file_id, place.into_core())
-            .map_err(bae_library::LibraryError::from)?;
+            .map_err(bae_app_base::LibraryError::from)?;
         Ok(Self::of(form))
     }
 

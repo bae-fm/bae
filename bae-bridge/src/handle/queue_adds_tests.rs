@@ -4,11 +4,11 @@
 /// the album's track ids in order.
 fn handle_over_one_album(tracks: &[&str]) -> (super::super::tests::TestHandle, Vec<String>) {
     let (runtime, library, root) = super::super::tests::fresh_test_library();
-    let fixture = bae_library::LibraryFixture {
-        albums: vec![bae_library::FixtureAlbum {
+    let fixture = bae_app_base::LibraryFixture {
+        albums: vec![bae_app_base::FixtureAlbum {
             title: "Album Title".to_string(),
             artists: vec!["Artist Name".to_string()],
-            tracks: bae_library::FixtureTracks::OneDisc(
+            tracks: bae_app_base::FixtureTracks::OneDisc(
                 tracks.iter().map(|title| title.to_string()).collect(),
             ),
             cover: None,

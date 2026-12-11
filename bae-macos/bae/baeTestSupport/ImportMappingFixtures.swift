@@ -473,7 +473,7 @@ extension MappingFixtures {
         store.selectedCandidates[candidateKey]?.draft.mapping
     }
 
-    /// Whether bae-library can shape what the pane would commit into a savable
+    /// Whether the core can shape what the pane would commit into a savable
     /// release — the only thing standing between the commit bar's button and an
     /// import.
     @MainActor

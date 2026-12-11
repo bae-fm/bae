@@ -3,7 +3,7 @@
 
 use crate::{BridgeError, BridgeS3Profile, BridgeSaveSyncConfig};
 
-/// A dev library's profile. Mirrors `bae_library::dev_reset::DevResetProfile`.
+/// A dev library's profile. Mirrors `bae_app_base::dev_reset::DevResetProfile`.
 #[derive(uniffi::Record)]
 pub struct BridgeDevResetProfile {
     pub library_name: String,
@@ -17,14 +17,14 @@ pub struct BridgeDevResetProfile {
 /// Read the dev profile at `path`, which must be mode 600.
 #[uniffi::export]
 pub fn read_dev_reset_profile(path: String) -> Result<BridgeDevResetProfile, BridgeError> {
-    let bae_library::dev_reset::DevResetProfile {
+    let bae_app_base::dev_reset::DevResetProfile {
         library_name,
         creator_name,
         s3,
         discogs_token,
         identify_automatically,
         import_when_identified,
-    } = bae_library::dev_reset::DevResetProfile::read(std::path::Path::new(&path))
+    } = bae_app_base::dev_reset::DevResetProfile::read(std::path::Path::new(&path))
         .map_err(profile_error)?;
     Ok(BridgeDevResetProfile {
         library_name: library_name.into_string(),
@@ -44,7 +44,7 @@ pub fn read_dev_reset_profile(path: String) -> Result<BridgeDevResetProfile, Bri
 }
 
 /// Every profile failure is a configuration error.
-fn profile_error(error: bae_library::dev_reset::DevResetProfileError) -> BridgeError {
+fn profile_error(error: bae_app_base::dev_reset::DevResetProfileError) -> BridgeError {
     BridgeError::config(&error)
 }
 

@@ -597,7 +597,7 @@ fn every_kind_of_fact() -> bae_types::pressing::PressingFacts {
 fn a_database_fault_is_not_prefixed_twice() {
     let fault = || bae_store::DbError::unreadable("a folder scan column", "invalid");
     let expected = fault().to_string();
-    let error = bae_library::LibraryError::Database(fault());
+    let error = bae_app_base::LibraryError::Database(fault());
     let BridgeError::Diagnostic { detail, .. } = BridgeError::from(error) else {
         panic!("diagnostic")
     };

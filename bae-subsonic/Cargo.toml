@@ -16,7 +16,7 @@ bae-fragments-build = { workspace = true }
 
 [dependencies]
 # The open library the router and the controller start over.
-bae-library = { workspace = true }
+bae-app-base = { workspace = true }
 # The library's views the endpoints list and search, and the shapes they show.
 bae-views = { workspace = true }
 # The credit lines the API flattens into names, and the pressing values the
@@ -62,7 +62,7 @@ bae-import = { workspace = true, features = ["test-utils"] }
 # The catalog fakes and releases the server tests seed.
 bae-catalogs = { workspace = true, features = ["test-utils"] }
 # A test library's services, started through the composition root's own step.
-bae-library = { workspace = true, features = ["test-utils"] }
+bae-app-base = { workspace = true, features = ["test-utils"] }
 # The bug reporter that keeps what it is handed.
 bae-diagnostics = { workspace = true, features = ["test-utils"] }
 # The stable fixture ids the server tests name rows by.

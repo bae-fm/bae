@@ -1,7 +1,7 @@
 //! The Storage Manager's list as the integration tests read it: a window of
 //! its rows, its count and its selection, each a live read of its own.
 
-use bae_library::LibraryManager;
+use bae_app_base::LibraryManager;
 use bae_store::live_query::LiveValues;
 use bae_store::ListWindow;
 use bae_views::album_detail::StorageRow;

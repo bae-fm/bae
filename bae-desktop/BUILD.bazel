@@ -44,8 +44,8 @@ rust_library(
     }),
     deps = select({
         "//bazel/config:dev": [
+            "//bae-app-base:bae-app-base",
             "//bae-diagnostics:bae-diagnostics",
-            "//bae-library:bae-library",
             "//bae-mcp:bae-mcp",
             "//bae-preferences:bae-preferences",
             "//bae-store:bae-store",
@@ -56,8 +56,8 @@ rust_library(
             "@crates//:tracing-0.1.44",
         ],
         "//bazel/config:macos": [
+            "//bae-app-base:bae-app-base",
             "//bae-diagnostics:bae-diagnostics",
-            "//bae-library:bae-library",
             "//bae-mcp:bae-mcp",
             "//bae-preferences:bae-preferences",
             "//bae-store:bae-store",
@@ -68,8 +68,8 @@ rust_library(
             "@crates_bridge//:tracing-0.1.44",
         ],
         "//bazel/config:app_lint": [
+            "//bae-app-base:bae-app-base",
             "//bae-diagnostics:bae-diagnostics",
-            "//bae-library:bae-library",
             "//bae-mcp:bae-mcp",
             "//bae-preferences:bae-preferences",
             "//bae-store:bae-store",
@@ -106,14 +106,14 @@ rust_test(
     name = "unit_tests",
     crate = ":bae-desktop",
     deps = [
-        "//bae-library:bae-library",
+        "//bae-app-base:bae-app-base",
     ],
     proc_macro_deps = [],
     aliases = {},
     data = [
+        "//bae-app-base:files",
         "//bae-desktop:files",
         "//bae-diagnostics:files",
-        "//bae-library:files",
         "//bae-mcp:files",
         "//bae-preferences:files",
         "//bae-store:files",

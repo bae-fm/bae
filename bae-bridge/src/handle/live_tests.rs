@@ -39,10 +39,10 @@ impl Drop for DropSignal {
 /// the receivers that say when it started and when it ended.
 fn waiting_feed(
     app: &AppHandle,
-) -> (bae_library::CancellationToken, mpsc::Receiver<()>, mpsc::Receiver<()>) {
+) -> (bae_app_base::CancellationToken, mpsc::Receiver<()>, mpsc::Receiver<()>) {
     let (started_tx, started) = mpsc::channel();
     let (ended_tx, ended) = mpsc::channel();
-    let stop = bae_library::CancellationToken::new();
+    let stop = bae_app_base::CancellationToken::new();
     app.deliver_until(stop.clone(), move |_| async move {
         let _ended = DropSignal(ended_tx);
         started_tx.send(()).expect("the test waits for the start");
@@ -139,7 +139,7 @@ fn a_feed_that_panics_is_reported_and_others_go_on() {
     let app =
         open_library_reporting(&root, crate::BridgeDiagnostics::reporting_bugs_to(reports.clone()));
 
-    app.deliver_until(bae_library::CancellationToken::new(), move |_| async move {
+    app.deliver_until(bae_app_base::CancellationToken::new(), move |_| async move {
         panic!("{message}");
     });
     let (operation, _) =

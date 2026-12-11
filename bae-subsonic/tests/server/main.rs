@@ -10,11 +10,11 @@ use axum::body::{to_bytes, Body};
 use axum::http::header::{CONTENT_LENGTH, CONTENT_RANGE, CONTENT_TYPE, RANGE};
 use axum::http::{Request, StatusCode};
 use axum::Router;
+use bae_app_base::OpenLibrary;
 use bae_catalogs::catalog::Catalog;
 use bae_catalogs::discogs::models::DiscogsRelease;
 use bae_import::release_candidate::CandidateSource;
 use bae_import::{ImportCommand, ImportDestination, ReleaseFileScope};
-use bae_library::OpenLibrary;
 use bae_preferences::SubsonicCredential;
 use bae_records::{DbAlbum, DbPerson, DbRelease, DbTrack};
 use bae_subsonic::token;
@@ -84,13 +84,13 @@ async fn call_with_range(router: &Router, method: &str, qs: &str, range: Option<
     Resp { status, content_type, content_length, content_range, body }
 }
 
-async fn new_library() -> (bae_library::test_libraries::TestLibrary, TestFolder) {
-    bae_library::test_libraries::setup_test_library().await
+async fn new_library() -> (bae_app_base::test_libraries::TestLibrary, TestFolder) {
+    bae_app_base::test_libraries::setup_test_library().await
 }
 
 async fn new_services() -> (OpenLibrary, TestFolder) {
     let (library, temp) = new_library().await;
-    let services = bae_library::test_libraries::start_services(&library)
+    let services = bae_app_base::test_libraries::start_services(&library)
         .await
         .expect("the test library's services start");
     (services, temp)
@@ -107,7 +107,7 @@ fn cue_fixture(name: &str) -> std::path::PathBuf {
 /// A seeded library plus the ids a test addresses it by.
 struct Library {
     services: OpenLibrary,
-    library: bae_library::test_libraries::TestLibrary,
+    library: bae_app_base::test_libraries::TestLibrary,
     per_track_release: String,
     /// The folder the per-track release was imported from, which holds its
     /// originals on this device.
@@ -126,7 +126,7 @@ struct Library {
 /// tests read what those imports wrote, so each test needs both.
 async fn seed_library() -> Library {
     let fakes = bae_catalogs::fake_catalogs::FakeCatalogs::offline();
-    let (library, db_temp) = bae_library::test_libraries::setup_test_library_with(
+    let (library, db_temp) = bae_app_base::test_libraries::setup_test_library_with(
         fakes.providers(),
         bae_util::http::Http::for_test(),
     )
@@ -218,7 +218,7 @@ async fn seed_library() -> Library {
     let (cue_release, _cue_album) =
         bae_import::test_imports::wait_for_import_complete(&mut cue_rx).await;
 
-    let services = bae_library::test_libraries::start_services(&library)
+    let services = bae_app_base::test_libraries::start_services(&library)
         .await
         .expect("the test library's services start");
     Library {

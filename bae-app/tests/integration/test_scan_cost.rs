@@ -102,7 +102,7 @@ async fn measure(shape: Shape, count: usize, list_open: bool) {
     let root = temp.create_folder("watched");
     write_folders(&temp, &root, shape, count);
     let library = temp.create_folder("library");
-    let test_library = bae_library::test_libraries::open_test_library(&library).await;
+    let test_library = bae_app_base::test_libraries::open_test_library(&library).await;
     test_library.preferences().set_identify_automatically(false).await.unwrap();
     let services = bae_app::test_services::start_services(&test_library)
         .await

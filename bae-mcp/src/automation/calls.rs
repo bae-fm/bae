@@ -2,7 +2,7 @@ use super::*;
 
 impl Automation {
     /// The tools over `library`, which they call through its domains.
-    pub fn new(library: bae_library::OpenLibrary) -> Self {
+    pub fn new(library: bae_app_base::OpenLibrary) -> Self {
         Self { library }
     }
 

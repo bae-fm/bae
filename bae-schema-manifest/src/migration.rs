@@ -98,10 +98,10 @@ impl Members {
 /// relative to the workspace.
 pub(crate) type Reader<'a> = &'a dyn Fn(&Path) -> Result<String, ManifestError>;
 
-/// The members of the library's migration, from bae-library's `schema.toml`.
+/// The members of the library's migration, from bae-app-base's `schema.toml`.
 pub fn members(reader: Reader<'_>) -> Result<Members, ManifestError> {
-    let file = PathBuf::from("bae-library/schema.toml");
-    let manifest: LibraryFile = parse("bae-library/schema.toml", &reader(&file)?)?;
+    let file = PathBuf::from("bae-app-base/schema.toml");
+    let manifest: LibraryFile = parse("bae-app-base/schema.toml", &reader(&file)?)?;
     Ok(Members {
         crates: manifest.crates,
         desktop_only: manifest.desktop_only,
@@ -119,7 +119,7 @@ pub fn migration(reader: Reader<'_>, desktop: bool) -> Result<Migration, Manifes
         functions: Vec::new(),
         collations: Vec::new(),
         host_tables: Vec::new(),
-        files: vec![PathBuf::from("bae-library/schema.toml")],
+        files: vec![PathBuf::from("bae-app-base/schema.toml")],
         parts: Vec::new(),
         test_parts: Vec::new(),
     };

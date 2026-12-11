@@ -128,7 +128,7 @@ impl ClosingSteps {
     }
 
     /// The close runs core's `step`.
-    pub(crate) fn core(&self, step: bae_library::ClosingStep) {
+    pub(crate) fn core(&self, step: bae_app_base::ClosingStep) {
         self.step(BridgeClosingStep::from_core(step));
     }
 

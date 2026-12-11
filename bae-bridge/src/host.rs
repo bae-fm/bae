@@ -1,8 +1,8 @@
 //! Process registrations and the runtime used before a library is open.
 use crate::handle::AppHandle;
 use crate::{BridgeAppDir, BridgeDiagnostics, BridgeError, BridgeOpenError};
+use bae_app_base::{bootstrap, BootstrapError, OpenFailure};
 use bae_diagnostics::{AppStartFailureKind, Diagnostics, DiagnosticsError, TelemetryEvent};
-use bae_library::{bootstrap, BootstrapError, OpenFailure};
 use std::sync::{Arc, Mutex};
 
 const HOST_LOCK: &str = "host registrations lock";
@@ -56,12 +56,12 @@ impl BridgeHost {
         restore: bool,
     ) -> Result<Arc<crate::AppHandle>, BridgeOpenError> {
         self.opened(
-            bae_library::bootstrap_prepared(
+            bae_app_base::bootstrap_prepared(
                 self.app_dir.clone(),
                 handle,
                 bae_playback::POSITION_REPORT_INTERVAL_MS,
                 restore,
-                bae_library::PlaybackOutput::System(self.audio_focus()),
+                bae_app_base::PlaybackOutput::System(self.audio_focus()),
                 self.diagnostics.clone(),
                 self.clock.clone(),
                 self.files.clone(),
@@ -87,7 +87,7 @@ impl BridgeHost {
             library_id,
             bae_playback::POSITION_REPORT_INTERVAL_MS,
             restore_playback,
-            bae_library::PlaybackOutput::System(self.audio_focus()),
+            bae_app_base::PlaybackOutput::System(self.audio_focus()),
             self.diagnostics.clone(),
             self.clock.clone(),
             self.files.clone(),
@@ -109,13 +109,13 @@ impl BridgeHost {
         restore_playback: bool,
         opening: &crate::BridgeLibraryOpening,
     ) -> Result<Arc<AppHandle>, BridgeOpenError> {
-        self.opened(bae_library::bootstrap_on_fixture(
+        self.opened(bae_app_base::bootstrap_on_fixture(
             fixture,
             self.app_dir.clone(),
             library_id,
             bae_playback::POSITION_REPORT_INTERVAL_MS,
             restore_playback,
-            bae_library::PlaybackOutput::System(self.audio_focus()),
+            bae_app_base::PlaybackOutput::System(self.audio_focus()),
             self.diagnostics.clone(),
             self.clock.clone(),
             self.files.clone(),
@@ -214,7 +214,7 @@ impl BridgeHost {
         &self,
         steps: &crate::screens::SetupSteps,
     ) -> Result<(), BridgeError> {
-        Ok(bae_library::finish_removals(
+        Ok(bae_app_base::finish_removals(
             &self.app_dir,
             &self.coven,
             &self.diagnostics,
@@ -231,8 +231,8 @@ impl BridgeHost {
         &self,
         store: coven::StoreId,
         steps: &crate::screens::ClosingSteps,
-    ) -> Result<(), bae_library::LibraryRemovalError> {
-        bae_library::remove_unopenable_library(
+    ) -> Result<(), bae_app_base::LibraryRemovalError> {
+        bae_app_base::remove_unopenable_library(
             &self.app_dir,
             &self.coven,
             &self.diagnostics,
@@ -248,8 +248,8 @@ impl BridgeHost {
         &self,
         store: coven::StoreId,
         steps: &crate::screens::ClosingSteps,
-    ) -> Result<(), bae_library::LibraryRemovalError> {
-        bae_library::finish_deletion(
+    ) -> Result<(), bae_app_base::LibraryRemovalError> {
+        bae_app_base::finish_deletion(
             &self.app_dir,
             &self.coven,
             self.library_builder(),
@@ -265,9 +265,9 @@ impl BridgeHost {
     /// it is discarded from this host's installation.
     pub(crate) async fn remove_open_library(
         &self,
-        library: &bae_library::OpenLibrary,
+        library: &bae_app_base::OpenLibrary,
         steps: &crate::screens::ClosingSteps,
-    ) -> Result<(), bae_library::LibraryRemovalError> {
+    ) -> Result<(), bae_app_base::LibraryRemovalError> {
         library.remove(&self.coven, &|step| steps.core(step)).await
     }
 
@@ -516,7 +516,7 @@ impl BridgeHost {
         self.operations
             .clone()
             .run("BridgeHost.unfinished_removal", move || async move {
-                let removal = bae_library::UnfinishedRemoval::find(
+                let removal = bae_app_base::UnfinishedRemoval::find(
                     &self.app_dir,
                     &self.coven,
                     &self.diagnostics,
@@ -550,7 +550,7 @@ impl BridgeHost {
             .clone()
             .run("BridgeHost.unsent_before_removal", move || async move {
                 self.closed(store).await?;
-                Ok(!bae_library::unsent_before_removal(
+                Ok(!bae_app_base::unsent_before_removal(
                     builder,
                     store,
                     report,
@@ -581,7 +581,7 @@ impl BridgeHost {
             .run("BridgeHost.library_standing", move || async move {
                 self.closed(store).await?;
                 Ok(crate::BridgeLibraryStanding::from_core(
-                    bae_library::closed_library_standing(&self.coven, store, &self.diagnostics)
+                    bae_app_base::closed_library_standing(&self.coven, store, &self.diagnostics)
                         .await?,
                 ))
             })
@@ -668,13 +668,13 @@ impl BridgeHost {
         let steps = crate::screens::SetupFeed::new(Some(setup.clone())).steps();
         let name = match name {
             Some(name) => crate::from_app::name(&name)?,
-            None => bae_library::library_name::generate_library_name(),
+            None => bae_app_base::library_name::generate_library_name(),
         };
         self.operations
             .clone()
             .run_to_completion(self.clone(), "create library", move || async move {
                 steps.uncounted(crate::types::BridgeSetupStep::CreatingLibrary);
-                let handle = bae_library::create_library(
+                let handle = bae_app_base::create_library(
                     builder,
                     name,
                     creator,
@@ -720,7 +720,7 @@ impl BridgeHost {
 #[cfg(any(target_os = "android", bae_phone))]
 #[uniffi::export]
 pub fn set_temporary_directory(directory: String) -> Result<(), BridgeError> {
-    bae_library::set_temporary_directory(std::path::Path::new(&directory))
+    bae_app_base::set_temporary_directory(std::path::Path::new(&directory))
         .map_err(|error| BridgeError::categorized(error.category(), error))
 }
 
@@ -854,9 +854,9 @@ pub(crate) fn start_handle(
     host: Arc<crate::BridgeHost>,
     diagnostics: Diagnostics,
 ) -> impl FnOnce(
-    bae_library::OpenLibrary,
+    bae_app_base::OpenLibrary,
     tokio::runtime::Runtime,
-) -> Result<AppHandle, bae_library::BootstrapError>
+) -> Result<AppHandle, bae_app_base::BootstrapError>
        + Send
        + 'static {
     move |library, runtime| {

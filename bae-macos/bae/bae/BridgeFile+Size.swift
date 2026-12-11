@@ -2,7 +2,7 @@ import BaeKit
 import Foundation
 
 extension BridgeFile {
-    /// File size formatted for the current locale, e.g. "35 MB". bae-library emits
+    /// File size formatted for the current locale, e.g. "35 MB". The core emits
     /// the raw byte count; the UI formats it.
     var fileSizeText: String {
         fileSize.fileSizeText

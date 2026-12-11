@@ -61,7 +61,7 @@ filegroup(
         "//bae-gen:schema_files",
         "//bae-identify:schema_files",
         "//bae-import:schema_files",
-        "//bae-library:schema_files",
+        "//bae-app-base:schema_files",
         "//bae-loc:schema_files",
         "//bae-local-cache:schema_files",
         "//bae-mcp:schema_files",

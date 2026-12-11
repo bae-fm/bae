@@ -2,7 +2,7 @@
 //! server the receiver fetches audio from, with the URL providers that mint
 //! its media links.
 //!
-//! The cast *session* lives in bae-library's playback service (cast is a renderer
+//! The cast *session* lives in bae-playback's service (cast is a renderer
 //! behind the one queue), which drives a device only through the interfaces it
 //! defines: a Cast or UPnP device as a `RendererLink`, an AirPlay receiver as
 //! an `AirPlaySink`. This crate owns everything behind them: the Google Cast
@@ -36,8 +36,8 @@ use std::collections::HashSet;
 use std::sync::{Arc, Mutex, MutexGuard};
 use std::time::Duration;
 
+use bae_app_base::OpenLibrary;
 use bae_diagnostics::{lock_or_crash, Diagnostics, ReportedTask, Unfinished};
-use bae_library::OpenLibrary;
 use bae_playback::renderer::{RendererFlavor, RendererLink};
 use bae_playback::{PlaybackProgress, RemotePlayback};
 use bae_util::task_failure::{caught, caught_sync, TaskFailed};

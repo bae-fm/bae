@@ -92,7 +92,7 @@ fn reported_raop_receiver(port: u16, flags: &str) -> ReportedRenderer {
 struct Casting<R> {
     runtime: tokio::runtime::Runtime,
     controller: Arc<CastController>,
-    library: bae_library::OpenLibrary,
+    library: bae_app_base::OpenLibrary,
     receiver: Arc<Mutex<R>>,
     /// The receiver's id, which the cast names.
     id: &'static str,

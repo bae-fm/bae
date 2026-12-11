@@ -11,7 +11,7 @@ impl AppHandle {
     /// reported; the library's other work goes on.
     pub(super) fn deliver_until<Fut>(
         &self,
-        stop: bae_library::CancellationToken,
+        stop: bae_app_base::CancellationToken,
         body: impl FnOnce(&AppServices) -> Fut + Send + 'static,
     ) where
         Fut: std::future::Future<Output = ()> + Send + 'static,

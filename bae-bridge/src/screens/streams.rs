@@ -9,7 +9,7 @@ use std::pin::Pin;
 use std::sync::Arc;
 
 use bae_app::AppServices;
-use bae_library::CancellationToken;
+use bae_app_base::CancellationToken;
 
 use crate::fast_value_stream::{BridgeOutboxFeeds, FastValueStream, StreamValues, StreamWriter};
 use crate::operation_runtime::OperationRuntime;
@@ -237,12 +237,12 @@ pub(crate) fn activity_bars(runtime: OperationRuntime, run: impl RunFeed) -> Arc
 /// Write one line's bar under the line's key. A failed read takes the line's
 /// bar from the stream and tells the stream's puller the error; the line's
 /// next read writes the bar again.
-fn write_activity_bar(writer: &StreamWriter, change: bae_library::ActivityBarChange) {
+fn write_activity_bar(writer: &StreamWriter, change: bae_app_base::ActivityBarChange) {
     use crate::types::BridgeActivityLine;
     let line = match change.line {
-        bae_library::ActivityLine::Uploads => BridgeActivityLine::Uploads,
-        bae_library::ActivityLine::Pins => BridgeActivityLine::Pins,
-        bae_library::ActivityLine::MovingToThisDevice => BridgeActivityLine::MovingToThisDevice,
+        bae_app_base::ActivityLine::Uploads => BridgeActivityLine::Uploads,
+        bae_app_base::ActivityLine::Pins => BridgeActivityLine::Pins,
+        bae_app_base::ActivityLine::MovingToThisDevice => BridgeActivityLine::MovingToThisDevice,
     };
     let key = line.stream_key();
     match change.bar {
@@ -348,7 +348,7 @@ pub(crate) fn import_percents(
     })
 }
 
-// Gated on the target, not on `desktop`: bae-library gates `mod export` itself on
+// Gated on the target, not on `desktop`: bae-transfers gates `mod export` itself on
 // the target.
 #[cfg(desktop)]
 /// The stream [`AppHandle::feed_export_percents`](crate::AppHandle::feed_export_percents) hands out.

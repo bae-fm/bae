@@ -3,11 +3,11 @@
 //! above it.
 
 use crate::AppServices;
-use bae_library::test_libraries::TestLibrary;
-use bae_library::ServicesStartError;
+use bae_app_base::test_libraries::TestLibrary;
+use bae_app_base::ServicesStartError;
 
 /// The apps' library service over `library`, opened with playback on a
 /// device that plays nothing and no stored queue restored.
 pub async fn start_services(library: &TestLibrary) -> Result<AppServices, ServicesStartError> {
-    Ok(AppServices::new(bae_library::test_libraries::start_services(library).await?))
+    Ok(AppServices::new(bae_app_base::test_libraries::start_services(library).await?))
 }

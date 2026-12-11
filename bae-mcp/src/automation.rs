@@ -1,5 +1,6 @@
 //! The MCP server's tools: each tool's inputs and answers, and what each calls.
 
+use bae_app_base::LibraryError;
 use bae_catalogs::catalog::{Catalog, LookupCatalog};
 use bae_catalogs::records::MetadataRef;
 use bae_catalogs::remote_image::RemoteCover;
@@ -13,7 +14,6 @@ use bae_import::{
     CoverSelection, GroupedSearchResults, ImportError, ImportInFlight, ImportPhase, ImportStep,
     PrepareStep, TrackUserEdit,
 };
-use bae_library::LibraryError;
 use bae_preferences::McpConfig;
 use bae_records::ImageRef;
 use bae_records::LibraryStatus;
@@ -38,5 +38,5 @@ pub(crate) use types::*;
 
 #[derive(Clone)]
 pub struct Automation {
-    library: bae_library::OpenLibrary,
+    library: bae_app_base::OpenLibrary,
 }

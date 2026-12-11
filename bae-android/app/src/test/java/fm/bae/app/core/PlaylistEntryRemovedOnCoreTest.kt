@@ -114,7 +114,7 @@ class PlaylistEntryRemovedOnCoreTest {
         const val KEPT = "Two Lamps above Brindle Cut"
         const val REMOVED = "Footpath past the Tile Kiln"
 
-        /** One album, and the playlist [PLAYLIST] of its two tracks, as bae-library's `LibraryFixture` reads them. */
+        /** One album, and the playlist [PLAYLIST] of its two tracks, as bae-app-base's `LibraryFixture` reads them. */
         val FIXTURE =
             """
             {

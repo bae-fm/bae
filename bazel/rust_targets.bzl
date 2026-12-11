@@ -8,6 +8,14 @@ RUST_TARGETS = {
         "bae-app/src/lib.rs": False,
         "bae-app/tests/integration/main.rs": True,
     },
+    "bae-app-base": {
+        "bae-app-base/build.rs": False,
+        "bae-app-base/examples/restore_bench.rs": True,
+        "bae-app-base/examples/sync_bench.rs": True,
+        "bae-app-base/src/lib.rs": False,
+        "bae-app-base/tests/integration/main.rs": True,
+        "bae-app-base/tests/test_playback_cpu.rs": True,
+    },
     "bae-app-dir": {
         "bae-app-dir/src/lib.rs": False,
     },
@@ -52,14 +60,6 @@ RUST_TARGETS = {
     "bae-import": {
         "bae-import/build.rs": False,
         "bae-import/src/lib.rs": False,
-    },
-    "bae-library": {
-        "bae-library/build.rs": False,
-        "bae-library/examples/restore_bench.rs": True,
-        "bae-library/examples/sync_bench.rs": True,
-        "bae-library/src/lib.rs": False,
-        "bae-library/tests/integration/main.rs": True,
-        "bae-library/tests/test_playback_cpu.rs": True,
     },
     "bae-loc": {
         "bae-loc/src/bin/loc-gen.rs": False,

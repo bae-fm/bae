@@ -18,7 +18,7 @@ use std::path::Path;
 /// A library at `dir` with automatic identification off, so nothing but the
 /// test acts on the candidates.
 pub(crate) async fn open(dir: &Path) -> AppServices {
-    let library = bae_library::test_libraries::open_test_library(dir).await;
+    let library = bae_app_base::test_libraries::open_test_library(dir).await;
     library.preferences().set_identify_automatically(false).await.unwrap();
     bae_app::test_services::start_services(&library)
         .await

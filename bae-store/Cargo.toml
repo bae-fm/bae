@@ -62,7 +62,7 @@ uuid = { workspace = true }
 [features]
 default = []
 # The OAuth cloud providers' (Dropbox, OneDrive) sign-in and folder calls
-# through coven; bae-library's feature of the same name turns it on.
+# through coven; bae-app-base's feature of the same name turns it on.
 oauth-providers = []
 # Test stores on a schema, the rows and fixtures tests seed them with, and
 # the store-level harness two-device sync tests run on, for the tests of every

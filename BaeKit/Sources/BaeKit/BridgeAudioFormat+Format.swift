@@ -4,7 +4,7 @@ extension BridgeAudioFormat {
     /// One-line descriptor composed for the current locale, e.g.
     /// "FLAC · 44.1 kHz · 16-bit · Stereo" (lossless) or
     /// "MP3 · 320 kbps · 44.1 kHz · Stereo" (lossy). The codec is a proper noun;
-    /// the channel word is localized; numbers use the locale's formatter. bae-library
+    /// the channel word is localized; numbers use the locale's formatter. The core
     /// owns the parts and the lossy/lossless split (`bitsPerSample == nil`); this
     /// is the UI's locale rendering of them.
     public var text: String {

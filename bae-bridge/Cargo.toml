@@ -27,7 +27,7 @@ bae-app = { workspace = true }
 bae-pictures = { workspace = true }
 # The bootstrap that opens a library, and the open library the handle starts
 # the interfaces over.
-bae-library = { workspace = true }
+bae-app-base = { workspace = true }
 bae-app-dir = { workspace = true }
 # The library's records and the store the bridge mirrors.
 bae-sync-status = { workspace = true }
@@ -51,7 +51,7 @@ bae-catalogs = { workspace = true }
 bae-types = { workspace = true }
 bae-util = { workspace = true }
 bae-mirror = { workspace = true }
-# Boundary records mirror the same coven instance used by bae-library.
+# Boundary records mirror the same coven instance used by bae-app-base.
 coven = { workspace = true }
 uniffi = { workspace = true, features = ["tokio"] }
 tokio = { workspace = true, features = ["full"] }
@@ -99,7 +99,7 @@ bae-loc = { workspace = true }
 # The apps' library service's test-only calls.
 bae-app = { workspace = true, features = ["test-utils"] }
 # A test library's services, started through the composition root's own step.
-bae-library = { workspace = true, features = ["test-utils"] }
+bae-app-base = { workspace = true, features = ["test-utils"] }
 # The fixture audio the import list tests scan.
 bae-import = { workspace = true, features = ["test-utils"] }
 # The tests read the cards the identify rules fold in memory.
@@ -127,9 +127,9 @@ keyring-core = { workspace = true }
 [features]
 default = []
 # Enables the OAuth cloud-provider surface (sign-in + the desktop/host OAuth
-# flows) via bae-library/coven. Off by default → the baeium build; the bae
+# flows) via bae-app-base/coven. Off by default → the baeium build; the bae
 # build turns it on.
-oauth-providers = ["bae-app/oauth-providers", "bae-library/oauth-providers"]
+oauth-providers = ["bae-app/oauth-providers", "bae-app-base/oauth-providers"]
 cloudkit = []
 # Casting to network receivers: the device picker, the session, and the
 # host-reported discovery seam. Off by default; every shipping platform turns it
@@ -146,7 +146,7 @@ multicast = ["cast", "bae-cast/multicast"]
 test-keyring = ["coven/in-memory-keychain", "bae-app-dir/test-utils"]
 # A debug app's dev reset, which recreates its library from a profile file.
 # Debug macOS builds turn it on.
-dev-reset = ["bae-library/dev-reset"]
+dev-reset = ["bae-app-base/dev-reset"]
 
 [lints]
 workspace = true

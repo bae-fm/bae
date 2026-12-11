@@ -12,7 +12,7 @@ use std::sync::Arc;
 use std::sync::Mutex;
 
 use bae_app::WatchedValues;
-use bae_library::CancellationToken;
+use bae_app_base::CancellationToken;
 use tokio::sync::watch;
 
 use crate::fast_value_stream::{FastValueStream, ProgressStream, ProgressWriter};

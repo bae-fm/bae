@@ -27,7 +27,7 @@ impl Library {
         bae_util::test_logs::install();
         let temp = TestFolder::new();
         let db = bae_store::Store::new_test(
-            bae_library::SCHEMA,
+            bae_app_base::SCHEMA,
             temp.path(),
             Arc::new(coven::SystemClock),
         )
@@ -43,14 +43,14 @@ impl Library {
             Arc::new(bae_catalogs::discogs::client::Discogs::new(http.clone())),
             Arc::new(bae_catalogs::wikidata::Wikidata::new(http)),
         );
-        let library = bae_library::test_libraries::TestLibrary::open(
+        let library = bae_app_base::test_libraries::TestLibrary::open(
             db.clone(),
             bae_app_dir::AppDir::under_home(temp.path()).unwrap(),
             providers,
             bae_util::http::Http::for_test(),
         )
         .await;
-        let open = bae_library::test_libraries::start_services(&library)
+        let open = bae_app_base::test_libraries::start_services(&library)
             .await
             .expect("the test library's services start");
         let import = open.import().clone();

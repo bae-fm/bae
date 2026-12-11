@@ -16,7 +16,7 @@
 use std::collections::{BTreeMap, BTreeSet, HashMap};
 use std::sync::{Arc, Mutex, MutexGuard, PoisonError};
 
-use bae_library::CancellationToken;
+use bae_app_base::CancellationToken;
 use tokio::sync::Notify;
 use tokio::time::{Duration, Instant};
 

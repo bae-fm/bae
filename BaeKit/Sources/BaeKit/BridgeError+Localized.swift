@@ -2,7 +2,7 @@ import Foundation
 
 extension BridgeErrorCategory {
     /// The user-facing line for this category, resolved from the generated
-    /// `Core` string table via the key bae-library owns, with the counts and
+    /// `Core` string table via the key the core owns, with the counts and
     /// disc numbers a category carries formatted for the current locale. The underlying Rust error chain travels separately as
     /// opaque `detail` and is never translated.
     public var localizedLine: String {
@@ -48,7 +48,7 @@ extension BridgeErrorCategory {
 
 extension BridgeEntityKind {
     /// The "… not found" line for this entity, resolved from the generated
-    /// `Core` string table via the key bae-library owns.
+    /// `Core` string table via the key the core owns.
     public var notFoundLine: String {
         localizedCoreString(bridgeEntityNotFoundKey(entity: self))
     }

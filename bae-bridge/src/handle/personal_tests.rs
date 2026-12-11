@@ -4,7 +4,7 @@ use super::*;
 /// value is what is stored.
 async fn playlists_now(store: &bae_store::Store) -> Vec<bae_views::playlists::PlaylistSummary> {
     let views = bae_views::LibraryViews::new(store.clone());
-    bae_library::followed::query_matching(&mut views.subscribe_playlists(), |_| true)
+    bae_app_base::followed::query_matching(&mut views.subscribe_playlists(), |_| true)
         .await
         .playlists
 }
@@ -18,17 +18,17 @@ fn profiles_ratings_playlists_and_history_use_the_same_store() {
         .enable_all()
         .build()
         .unwrap();
-    let (library, storage) = runtime.block_on(bae_library::test_libraries::storage_library(
+    let (library, storage) = runtime.block_on(bae_app_base::test_libraries::storage_library(
         root.path(),
         bae_catalogs::fake_catalogs::FakeCatalogs::offline().providers(),
         bae_util::http::Http::for_test(),
     ));
-    runtime.block_on(bae_library::test_libraries::connect_storage(
+    runtime.block_on(bae_app_base::test_libraries::connect_storage(
         library.manager(),
         library.store(),
         &storage,
     ));
-    let made = runtime.block_on(bae_library::test_libraries::own_profile(library.profiles()));
+    let made = runtime.block_on(bae_app_base::test_libraries::own_profile(library.profiles()));
     let store = library.store().clone();
     let records = library.records().clone();
     let profiles = bae_members::Profiles::new(store.clone(), coven::FileBudget::for_test());

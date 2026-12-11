@@ -1,4 +1,4 @@
-use bae_library::test_libraries::{connect_storage, own_profile, storage_library};
+use bae_app_base::test_libraries::{connect_storage, own_profile, storage_library};
 use bae_members::profiles::AvatarError;
 
 /// A PNG of `width` by `height` pixels in one color.
@@ -58,7 +58,7 @@ async fn a_profile_names_each_new_avatar_at_once() {
             .filter(|candidate| candidate.id == profile.id)
             .and_then(|candidate| candidate.avatar.clone())
     };
-    let listed = bae_library::followed::query_matching(&mut listing, |listed| {
+    let listed = bae_app_base::followed::query_matching(&mut listing, |listed| {
         own_avatar(listed).is_some_and(|avatar| avatar.version == second.file.0.to_string())
     })
     .await;

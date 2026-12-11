@@ -29,7 +29,7 @@ pub enum PersonCatalogError {
     #[error(transparent)]
     Image(#[from] bae_local_cache::images::ImageCacheError),
     #[error(transparent)]
-    Library(#[from] bae_library::LibraryError),
+    Library(#[from] bae_app_base::LibraryError),
     /// The language is no language tag.
     #[error(transparent)]
     InvalidLanguage(#[from] bae_util::name_key::InvalidLanguage),
@@ -167,7 +167,7 @@ impl AppServices {
         };
         let session = self.person_catalog_session().await?;
         let (sender, states) = tokio::sync::watch::channel(SourcesSnapshot::asking(&request));
-        let stop = bae_library::CancellationToken::new();
+        let stop = bae_app_base::CancellationToken::new();
         let (on_panic, panics) = ask_panics();
         self.library.manager().spawn_stoppable_task(
             "ask a person's sources",
@@ -188,7 +188,7 @@ impl AppServices {
         let session = self.person_catalog_session().await?;
         let name = name.to_string();
         let (sender, states) = tokio::sync::watch::channel(CatalogSearchState::Searching);
-        let stop = bae_library::CancellationToken::new();
+        let stop = bae_app_base::CancellationToken::new();
         self.library.manager().spawn_stoppable_task(
             "search a catalog for a person",
             stop.clone(),
@@ -216,7 +216,7 @@ impl AppServices {
         let fill = match records
             .linked_person_to_fill(person_id, catalog, record_id)
             .await
-            .map_err(bae_library::LibraryError::from)?
+            .map_err(bae_app_base::LibraryError::from)?
         {
             Some(target) => {
                 let languages = self
@@ -224,7 +224,7 @@ impl AppServices {
                     .profiles()
                     .library_languages()
                     .await
-                    .map_err(bae_library::LibraryError::from)?;
+                    .map_err(bae_app_base::LibraryError::from)?;
                 let fills = records
                     .fetch_people_fills(
                         session,
@@ -234,7 +234,7 @@ impl AppServices {
                         vec![target],
                     )
                     .await
-                    .map_err(bae_library::LibraryError::from)?;
+                    .map_err(bae_app_base::LibraryError::from)?;
                 Some(bae_records::PeopleFillsWrite::new(
                     fills,
                     &**self.library.ids(),
@@ -246,7 +246,7 @@ impl AppServices {
         Ok(records
             .link_person_catalog_record(person_id, catalog, record_id, fill)
             .await
-            .map_err(bae_library::LibraryError::from)?)
+            .map_err(bae_app_base::LibraryError::from)?)
     }
 
     /// The bytes of the picture a source shows at `url`, which core fetches

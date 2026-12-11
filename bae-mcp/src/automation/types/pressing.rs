@@ -1,6 +1,6 @@
-//! What a pressing is, as automation reads and writes it: bae-library's typed
+//! What a pressing is, as automation reads and writes it: bae-types' typed
 //! facts, serialized in the keys bae stores them under. The values cross
-//! as bae-library's own types, so a key outside a vocabulary fails to parse
+//! as bae-types' own types, so a key outside a vocabulary fails to parse
 //! rather than turning into text; the schemas below list each vocabulary's
 //! keys for a client to read.
 

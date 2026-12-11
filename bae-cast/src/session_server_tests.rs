@@ -34,7 +34,7 @@ fn a_cover_url_names_the_release_and_the_covers_version() {
 /// the port.
 #[test]
 fn the_server_answers_only_its_key_and_stops() {
-    let (runtime, library, _tmp) = bae_library::test_libraries::runtime_with_open_library();
+    let (runtime, library, _tmp) = bae_app_base::test_libraries::runtime_with_open_library();
 
     runtime.block_on(async move {
         let server =

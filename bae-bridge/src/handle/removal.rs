@@ -24,9 +24,9 @@ impl BridgeLibraryRemoval {
     /// How a removal ended: done, stopped after the store was deleted with
     /// this device's files left, or failed with nothing deleted.
     pub(crate) fn from_core(
-        removal: Result<(), bae_library::LibraryRemovalError>,
+        removal: Result<(), bae_app_base::LibraryRemovalError>,
     ) -> Result<Self, BridgeError> {
-        use bae_library::LibraryRemovalError as E;
+        use bae_app_base::LibraryRemovalError as E;
         match removal {
             Ok(()) => Ok(Self::Removed),
             Err(error @ E::Unfinished(_)) => Ok(Self::Unfinished {
@@ -68,7 +68,7 @@ impl AppHandle {
                 #[cfg(desktop)]
                 steps.stop_servers(&self.desktop).await;
                 let removal = self.host.remove_open_library(&self.library, &steps).await;
-                if matches!(removal, Ok(()) | Err(bae_library::LibraryRemovalError::Unfinished(_)))
+                if matches!(removal, Ok(()) | Err(bae_app_base::LibraryRemovalError::Unfinished(_)))
                 {
                     self.session.removed();
                 }

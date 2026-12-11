@@ -16,7 +16,7 @@ fn one_track(folder: &bae_util::test_files::TestFolder, dir: &std::path::Path) {
 #[tokio::test(flavor = "multi_thread")]
 async fn a_held_release_is_read_by_detail_and_found_by_search() {
     let fakes = bae_catalogs::fake_catalogs::FakeCatalogs::offline();
-    let (library, imported) = bae_library::test_libraries::imported_release_setup_with(
+    let (library, imported) = bae_app_base::test_libraries::imported_release_setup_with(
         &fakes,
         bae_catalogs::test_releases::discogs_test_release(
             "read-held",
@@ -29,7 +29,7 @@ async fn a_held_release_is_read_by_detail_and_found_by_search() {
     )
     .await
     .expect("import the release");
-    let open = bae_library::test_libraries::start_services(&library)
+    let open = bae_app_base::test_libraries::start_services(&library)
         .await
         .expect("the test library's services start");
     let automation = Automation::new(open);
