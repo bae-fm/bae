@@ -329,6 +329,46 @@ def exec_properties(name):
     return json.dumps({"cpu_count": str(CPU_COUNT[name])})
 
 
+def link_alias(lib):
+    """The name a crate's link-only libraries know its rlib by: they ship under
+    the rlib's own crate name."""
+    return lib["name"].replace("-", "_") + "_rlib"
+
+
+def link_root(lib):
+    """The source of a crate's static and shared libraries, which only link its
+    rlib, so the crate compiles once. The linker keeps the rlib's exported
+    symbols in each."""
+    return rule(
+        "genrule",
+        [
+            ("name", '"link_root"'),
+            ("outs", '["link.rs"]'),
+            ("cmd", json.dumps(f"echo 'pub use {link_alias(lib)}::*;' > $@")),
+        ],
+    )
+
+
+def link_library(kind, suffix, package, lib, compatible):
+    name = package["name"]
+    return rule(
+        kind,
+        [
+            ("name", json.dumps(lib["name"] + suffix)),
+            ("crate_name", json.dumps(lib["name"].replace("-", "_"))),
+            ("srcs", '["link.rs"]'),
+            ("crate_root", '"link.rs"'),
+            ("edition", json.dumps(package["edition"])),
+            ("version", json.dumps(package["version"])),
+            ("deps", starlark_list([f'":{name}"'], 4)),
+            ("aliases", render_aliases({f'":{name}"': link_alias(lib)})),
+            ("lint_config", '":lints"'),
+            ("target_compatible_with", compatible),
+            ("tags", '["manual"]'),
+        ],
+    )
+
+
 def render(name, builds):
     package = MEMBERS[name]
     configs_building = {c.name for c in CONFIGS if name in builds[c.name]}
@@ -424,26 +464,19 @@ def render(name, builds):
             ("target_compatible_with", compatible),
         ]
         body.append(rule(kind, [("name", json.dumps(name))] + shared))
-        if "staticlib" in crate_types:
-            loads.add(("@rules_rust//rust:defs.bzl", "rust_static_library"))
-            body.append(
-                rule(
-                    "rust_static_library",
-                    [("name", json.dumps(lib["name"] + "_static"))]
-                    + shared
-                    + [("tags", '["manual"]')],
-                )
+        links = [
+            (suffix, link_rule)
+            for crate_type, suffix, link_rule in (
+                ("staticlib", "_static", "rust_static_library"),
+                ("cdylib", "_shared", "rust_shared_library"),
             )
-        if "cdylib" in crate_types:
-            loads.add(("@rules_rust//rust:defs.bzl", "rust_shared_library"))
-            body.append(
-                rule(
-                    "rust_shared_library",
-                    [("name", json.dumps(lib["name"] + "_shared"))]
-                    + shared
-                    + [("tags", '["manual"]')],
-                )
-            )
+            if crate_type in crate_types
+        ]
+        if links:
+            body.append(link_root(lib))
+        for suffix, link_rule in links:
+            loads.add(("@rules_rust//rust:defs.bzl", link_rule))
+            body.append(link_library(link_rule, suffix, package, lib, compatible))
     self_label = f'":{name}"' if lib else None
     for target in bins:
         loads.add(("@rules_rust//rust:defs.bzl", "rust_binary"))
