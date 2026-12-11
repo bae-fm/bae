@@ -2,6 +2,7 @@ package fm.bae.fastvalues
 
 import androidx.annotation.VisibleForTesting
 import fm.bae.screensubscription.ScreenSubscription
+import fm.bae.screensubscription.UnansweredReads
 import fm.bae.screensubscription.pulled
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
@@ -106,7 +107,16 @@ class LatestStream<V : Any> private constructor(
         val stream = open()
         fed = true
         // A stream answers only once a value is due, so it owes the app no value while nothing moves.
-        val pulls = ScreenSubscription.ofChanges(pulled(stream::next, stream::cancel), scope, ::take, onError)
+        // How many values core sends while a call runs depends on how long the call takes, so an interaction test,
+        // which has the answers held, is handed none, and counts the same work in every run.
+        val reads = scope.coroutineContext[UnansweredReads]
+        val pulls =
+            ScreenSubscription.ofChanges(
+                pulled(stream::next, stream::cancel),
+                scope,
+                { changes -> if (reads?.holdsAnswers != true) take(changes) },
+                onError,
+            )
         // The feed's end reaches the Views on the main thread, as each pulled value does, even once its scope ends.
         return LatestFeed(pulls) { scope.launch(NonCancellable + Dispatchers.Main.immediate) { empty() } }
     }

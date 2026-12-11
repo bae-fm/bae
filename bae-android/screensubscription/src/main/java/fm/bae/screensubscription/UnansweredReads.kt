@@ -26,6 +26,9 @@ class UnansweredReads : AbstractCoroutineContextElement(Key) {
     /** How many reads wait for their answer now. */
     val count: Int @Synchronized get() = waiting.size
 
+    /** Whether an interaction test has the answers held. */
+    val holdsAnswers: Boolean @Synchronized get() = held != null
+
     /** From now on, each answer that arrives waits until [releaseAnswer] hands it on. */
     @Synchronized
     fun holdAnswers() {

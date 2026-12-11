@@ -7994,7 +7994,9 @@ depend on how busy the machine is. An interaction test therefore has the app
 hold each answer that arrives, a live read's or a save's, and take them one at a
 time, in the order the app asked, each once the app has nothing left to compose,
 lay out or animate. A value that answers nothing, such as a change of a live
-read that has already answered, is not held.
+read that has already answered, is not held. The app takes no value of a fast
+stream, such as a library close's steps, while a test counts this way: how many
+values core sends depends on how long the call that sends them takes.
 
 A write's call returns before core runs the live queries the write changed, so
 a debug build of core counts those changes in each open library for the apps:

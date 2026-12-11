@@ -8,9 +8,6 @@ internal object LibraryScreenBudgets {
     private const val EMITS_NO_NODE = "emits no node in this interaction or returns a value; it runs with each run of its caller"
     private const val MEASURED_OVER_DEFAULT = "the count measured in this interaction; no reason for work over the default is known"
 
-    private const val VARIES_WITH_REMOVAL_STEPS =
-        "the highest count measured: the removal reports its steps as a latest value, and how many reach the screen varies"
-
     val noRootNode: List<WorkBudgets.NoRootNode> =
         listOf(
             WorkBudgets.NoRootNode("AndroidMenuItemStyle", Interaction.LEAVE_OPEN_LIBRARY, 1, EMITS_NO_NODE),
@@ -100,17 +97,15 @@ internal object LibraryScreenBudgets {
             WorkBudgets.Exception("AndroidIconButton", Interaction.OPEN_LIBRARIES, Work.COMPOSITIONS, 6, MEASURED_OVER_DEFAULT),
             WorkBudgets.Exception("AndroidMenu", Interaction.OPEN_LIBRARIES, Work.COMPOSITIONS, 2, MEASURED_OVER_DEFAULT),
             WorkBudgets.Exception("AndroidIconButton", Interaction.SWITCH_LIBRARY, Work.COMPOSITIONS, 5, MEASURED_OVER_DEFAULT),
-            WorkBudgets.Exception("AndroidProgress", Interaction.SWITCH_LIBRARY, Work.COMPOSITIONS, 5, MEASURED_OVER_DEFAULT),
+            WorkBudgets.Exception("AndroidProgress", Interaction.SWITCH_LIBRARY, Work.COMPOSITIONS, 3, MEASURED_OVER_DEFAULT),
             WorkBudgets.Exception("AndroidIconButton", Interaction.LEAVE_OPEN_LIBRARY, Work.COMPOSITIONS, 2, MEASURED_OVER_DEFAULT),
             WorkBudgets.Exception("AndroidMenu", Interaction.LEAVE_OPEN_LIBRARY, Work.COMPOSITIONS, 2, MEASURED_OVER_DEFAULT),
-            WorkBudgets.Exception("AndroidProgress", Interaction.LEAVE_OPEN_LIBRARY, Work.COMPOSITIONS, 6, MEASURED_OVER_DEFAULT),
+            WorkBudgets.Exception("AndroidProgress", Interaction.LEAVE_OPEN_LIBRARY, Work.COMPOSITIONS, 4, MEASURED_OVER_DEFAULT),
             WorkBudgets.Exception("AndroidRow", Interaction.LEAVE_OPEN_LIBRARY, Work.COMPOSITIONS, 4, MEASURED_OVER_DEFAULT),
             WorkBudgets.Exception("AndroidWelcomeLibraries", Interaction.LEAVE_OPEN_LIBRARY, Work.COMPOSITIONS, 3, MEASURED_OVER_DEFAULT),
             WorkBudgets.Exception("WelcomeLibrariesContent", Interaction.LEAVE_OPEN_LIBRARY, Work.COMPOSITIONS, 3, MEASURED_OVER_DEFAULT),
-            WorkBudgets.Exception("AndroidCard", Interaction.CONFIRM_LIBRARY_REMOVAL, Work.MEASURES, 8, VARIES_WITH_REMOVAL_STEPS),
-            WorkBudgets.Exception("AndroidCard", Interaction.CONFIRM_LIBRARY_REMOVAL, Work.PLACEMENTS, 8, VARIES_WITH_REMOVAL_STEPS),
             WorkBudgets.Exception("AndroidIconButton", Interaction.CONFIRM_LIBRARY_REMOVAL, Work.COMPOSITIONS, 2, MEASURED_OVER_DEFAULT),
-            WorkBudgets.Exception("AndroidProgress", Interaction.CONFIRM_LIBRARY_REMOVAL, Work.COMPOSITIONS, 7, MEASURED_OVER_DEFAULT),
+            WorkBudgets.Exception("AndroidProgress", Interaction.CONFIRM_LIBRARY_REMOVAL, Work.COMPOSITIONS, 3, MEASURED_OVER_DEFAULT),
             WorkBudgets.Exception("AndroidRow", Interaction.CONFIRM_LIBRARY_REMOVAL, Work.COMPOSITIONS, 4, MEASURED_OVER_DEFAULT),
             WorkBudgets.Exception(
                 "AndroidWelcomeLibraries",
@@ -131,9 +126,9 @@ internal object LibraryScreenBudgets {
 
     val frameExceptions: List<WorkBudgets.FrameException> =
         listOf(
-            WorkBudgets.FrameException(Interaction.SWITCH_LIBRARY, 6, MEASURED_OVER_DEFAULT),
-            WorkBudgets.FrameException(Interaction.LEAVE_OPEN_LIBRARY, 9, MEASURED_OVER_DEFAULT),
+            WorkBudgets.FrameException(Interaction.SWITCH_LIBRARY, 4, MEASURED_OVER_DEFAULT),
+            WorkBudgets.FrameException(Interaction.LEAVE_OPEN_LIBRARY, 7, MEASURED_OVER_DEFAULT),
             WorkBudgets.FrameException(Interaction.OPEN_ADD_LIBRARY, 33, MEASURED_OVER_DEFAULT),
-            WorkBudgets.FrameException(Interaction.CONFIRM_LIBRARY_REMOVAL, 5, MEASURED_OVER_DEFAULT),
+            WorkBudgets.FrameException(Interaction.CONFIRM_LIBRARY_REMOVAL, 3, MEASURED_OVER_DEFAULT),
         )
 }

@@ -38,6 +38,7 @@ import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.job
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.plus
 import kotlinx.coroutines.withContext
 import uniffi.bae_bridge.AppHandle
 import uniffi.bae_bridge.BridgeBootstrapResult
@@ -254,6 +255,9 @@ data class PreparedReset(
     val warningKey: String,
 )
 
+/** The scope a call's steps are pulled in: this one, with the waits a debug build counts. */
+private fun CoroutineScope.counting(app: BaeApp): CoroutineScope = this + app.coreWaits.readsContext
+
 /**
  * Opens libraries and produces the lifecycle [AppScreen]. Bridge calls run off
  * the main thread; the resulting [OpenLibrary] holds the app-scoped services
@@ -412,7 +416,7 @@ object AppSessionHolder {
         val app = context.applicationContext as BaeApp
         try {
             val handle =
-                LibraryOpenProgress(app.host, appScope, app.bugs).use { progress ->
+                LibraryOpenProgress(app.host, appScope.counting(app), app.bugs).use { progress ->
                     onScreen(AppScreen.Opening(progress.steps))
                     withContext(Dispatchers.IO) {
                         // The "Restore on launch" preference (default on): off
@@ -595,7 +599,7 @@ object AppSessionHolder {
         onScreen: (AppScreen) -> Unit,
     ) {
         val app = context.applicationContext as BaeApp
-        LibraryClosingSteps(app.host, appScope, app.bugs).use { closing ->
+        LibraryClosingSteps(app.host, appScope.counting(app), app.bugs).use { closing ->
             onScreen(AppScreen.Closing(closing.steps, AppScreen.LoadingWork.CLOSING))
             open.dispose(closing.closing)
         }
@@ -813,7 +817,7 @@ object AppSessionHolder {
         val app = context.applicationContext as BaeApp
         val removal =
             try {
-                LibraryClosingSteps(app.host, appScope, app.bugs).use { removal ->
+                LibraryClosingSteps(app.host, appScope.counting(app), app.bugs).use { removal ->
                     onScreen(AppScreen.Closing(removal.steps, AppScreen.LoadingWork.REMOVING))
                     app.host.finishDeletion(libraryId, removal.closing)
                 }
@@ -848,7 +852,7 @@ object AppSessionHolder {
     ) {
         val app = context.applicationContext as BaeApp
         try {
-            LibrarySetupProgress(app.host, appScope, app.bugs).use { finishing ->
+            LibrarySetupProgress(app.host, appScope.counting(app), app.bugs).use { finishing ->
                 onScreen(AppScreen.FinishingRemovals(finishing.steps))
                 app.host.finishRemovals(finishing.setup)
             }
