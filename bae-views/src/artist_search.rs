@@ -419,12 +419,9 @@ impl LibraryViews {
     }
 }
 
-/// One delivery of an artist search window: the artists it holds, each
-/// beside its image and its other names.
-pub fn resolve_artist_search_window(read: WindowRead<DbArtistSearchRow>) -> crate::ListWindowValue {
-    crate::ListWindowValue::of(read, |rows| {
-        crate::ListRows::ArtistSearch(rows.into_iter().map(|row| row.into_result().0).collect())
-    })
+/// The artist a search row found, beside its image and other names.
+pub fn found_artist(row: DbArtistSearchRow) -> crate::album_detail::ArtistSearchResult {
+    row.into_result().0
 }
 
 /// The key of the artist ranked `rank` with the name key `name` and the id

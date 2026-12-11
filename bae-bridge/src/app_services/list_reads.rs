@@ -6,9 +6,9 @@
 //! domains' other reads.
 
 use super::*;
+use crate::lists::view::ListReads;
 use bae_store::list_windows::OrderKey;
 use bae_store::{DbError, ListWindow};
-use bae_views::list_view::ListReads;
 use std::future::Future;
 
 impl AppServices {
@@ -169,7 +169,7 @@ impl AppServices {
     pub fn artist_search_list(&self, query: Option<bae_views::LibrarySearchQuery>) -> ListReads {
         self.artist_search_reads(
             query.map(bae_views::ArtistSearchRequest::finding),
-            bae_views::artist_search::resolve_artist_search_window,
+            crate::lists::resolve_artist_search_window,
         )
     }
 
@@ -183,7 +183,7 @@ impl AppServices {
     ) -> ListReads {
         self.artist_search_reads(
             query.map(|query| bae_views::ArtistSearchRequest { query, excluding: Some(person_id) }),
-            bae_views::person_merge::resolve_person_merge_window,
+            crate::lists::resolve_person_merge_window,
         )
     }
 
@@ -194,7 +194,7 @@ impl AppServices {
         request: Option<bae_views::ArtistSearchRequest>,
         resolve: fn(
             bae_store::list_windows::WindowRead<bae_views::DbArtistSearchRow>,
-        ) -> bae_views::ListWindowValue,
+        ) -> crate::lists::ListWindowValue,
     ) -> ListReads {
         let (window_request, position_request) = (request.clone(), request.clone());
         list_reads(
@@ -228,9 +228,14 @@ impl AppServices {
         &self,
         sort: &[bae_views::AlbumSortCriterion],
         page: bae_store::ListPage,
-    ) -> bae_store::live_query::LiveValues<bae_views::ListRows> {
+    ) -> bae_store::live_query::LiveValues<crate::lists::ListRows> {
         let manager = self.library.manager();
-        manager.values_until_closed(self.library.views().subscribe_album_page(sort, page))
+        manager.values_until_closed(
+            self.library
+                .views()
+                .subscribe_album_page(sort, page)
+                .process(|rows| Ok(crate::lists::ListRows::Albums(rows))),
+        )
     }
 
     /// One page of the composer list under `sort`.
@@ -238,9 +243,14 @@ impl AppServices {
         &self,
         sort: &[bae_views::ComposerSortCriterion],
         page: bae_store::ListPage,
-    ) -> bae_store::live_query::LiveValues<bae_views::ListRows> {
+    ) -> bae_store::live_query::LiveValues<crate::lists::ListRows> {
         let manager = self.library.manager();
-        manager.values_until_closed(self.library.views().subscribe_composer_page(sort, page))
+        manager.values_until_closed(
+            self.library
+                .views()
+                .subscribe_composer_page(sort, page)
+                .process(|rows| Ok(crate::lists::ListRows::Composers(rows))),
+        )
     }
 
     /// One page of the rows of `person_id`'s composer page.
@@ -248,10 +258,13 @@ impl AppServices {
         &self,
         person_id: &str,
         page: bae_store::ListPage,
-    ) -> bae_store::live_query::LiveValues<bae_views::ListRows> {
+    ) -> bae_store::live_query::LiveValues<crate::lists::ListRows> {
         let manager = self.library.manager();
         manager.values_until_closed(
-            self.library.views().subscribe_composer_detail_page(person_id, page),
+            self.library
+                .views()
+                .subscribe_composer_detail_page(person_id, page)
+                .process(|rows| Ok(crate::lists::ListRows::ComposerPage(rows))),
         )
     }
 
@@ -325,9 +338,14 @@ impl AppServices {
         &self,
         album_id: &str,
         page: bae_store::ListPage,
-    ) -> bae_store::live_query::LiveValues<bae_views::ListRows> {
+    ) -> bae_store::live_query::LiveValues<crate::lists::ListRows> {
         let manager = self.library.manager();
-        manager.values_until_closed(self.library.views().subscribe_album_track_page(album_id, page))
+        manager.values_until_closed(
+            self.library
+                .views()
+                .subscribe_album_track_page(album_id, page)
+                .process(|rows| Ok(crate::lists::ListRows::AlbumTracks(rows))),
+        )
     }
 
     /// One page of the work `work_id`'s children.
@@ -335,9 +353,14 @@ impl AppServices {
         &self,
         work_id: &str,
         page: bae_store::ListPage,
-    ) -> bae_store::live_query::LiveValues<bae_views::ListRows> {
+    ) -> bae_store::live_query::LiveValues<crate::lists::ListRows> {
         let manager = self.library.manager();
-        manager.values_until_closed(self.library.views().subscribe_work_child_page(work_id, page))
+        manager.values_until_closed(
+            self.library
+                .views()
+                .subscribe_work_child_page(work_id, page)
+                .process(|rows| Ok(crate::lists::ListRows::WorkChildren(rows))),
+        )
     }
 
     /// One page of the albums library search's `query` lists; no query
@@ -346,9 +369,14 @@ impl AppServices {
         &self,
         query: Option<bae_views::LibrarySearchQuery>,
         page: bae_store::ListPage,
-    ) -> bae_store::live_query::LiveValues<bae_views::ListRows> {
+    ) -> bae_store::live_query::LiveValues<crate::lists::ListRows> {
         let manager = self.library.manager();
-        manager.values_until_closed(self.library.views().subscribe_search_album_page(query, page))
+        manager.values_until_closed(
+            self.library
+                .views()
+                .subscribe_search_album_page(query, page)
+                .process(|rows| Ok(crate::lists::ListRows::SearchAlbums(rows))),
+        )
     }
 
     /// Open the view of the list `reads` reads, with the rows `visible` on
@@ -360,10 +388,10 @@ impl AppServices {
     pub fn open_list_view(
         &self,
         reads: ListReads,
-        visible: bae_views::list_view::Visible,
-    ) -> bae_views::list_view::ListViewHandle {
+        visible: crate::lists::view::Visible,
+    ) -> crate::lists::view::ListViewHandle {
         let stop = bae_app_base::CancellationToken::new();
-        let (handle, run) = bae_views::list_view::ListView::open(reads, visible, stop.clone());
+        let (handle, run) = crate::lists::view::ListView::open(reads, visible, stop.clone());
         let on_panic = {
             let stop = stop.clone();
             move |_reported: bae_util::task_failure::Bug| stop.cancel()
@@ -382,8 +410,8 @@ impl AppServices {
 /// reads the key at a position once.
 pub(super) fn list_reads<KeyAt>(
     services: &AppServices,
-    window: impl Fn(&AppServices, ListWindow) -> bae_views::LiveListWindow + Send + Sync + 'static,
-    position: impl Fn(&AppServices, OrderKey) -> bae_views::LiveListPosition + Send + Sync + 'static,
+    window: impl Fn(&AppServices, ListWindow) -> crate::lists::LiveListWindow + Send + Sync + 'static,
+    position: impl Fn(&AppServices, OrderKey) -> crate::lists::LiveListPosition + Send + Sync + 'static,
     key_at: impl Fn(AppServices, u64) -> KeyAt + Send + Sync + 'static,
 ) -> ListReads
 where
@@ -410,11 +438,11 @@ impl AppServices {
         sort: &[bae_views::AlbumSortCriterion],
         group_by_artist: bool,
         window: bae_store::ListWindow,
-    ) -> bae_views::LiveListWindow {
+    ) -> crate::lists::LiveListWindow {
         list_window(
             self.library.manager(),
             self.library.views().subscribe_album_window(sort, group_by_artist, window),
-            bae_views::album::resolve_album_window,
+            crate::lists::resolve_album_window,
         )
     }
 
@@ -423,13 +451,13 @@ impl AppServices {
     pub fn subscribe_album_count(
         &self,
         group_by_artist: bool,
-    ) -> bae_store::live_query::LiveValues<bae_views::ListCount> {
+    ) -> bae_store::live_query::LiveValues<crate::lists::ListCount> {
         self.library.manager().values_until_closed(
             self.library.views().subscribe_album_count(group_by_artist).process(|counts| {
-                Ok(bae_views::ListCount {
+                Ok(crate::lists::ListCount {
                     rows: counts.rows,
                     items: counts.albums,
-                    extra: bae_views::ListCountExtra::AlbumGrid {
+                    extra: crate::lists::ListCountExtra::AlbumGrid {
                         can_shuffle: counts.can_shuffle,
                         grouped: counts.grouped,
                         every_card_shows_artist_line: counts.every_card_shows_artist_line,
@@ -445,7 +473,7 @@ impl AppServices {
         sort: &[bae_views::AlbumSortCriterion],
         group_by_artist: bool,
         key: bae_store::list_windows::OrderKey,
-    ) -> bae_views::LiveListPosition {
+    ) -> crate::lists::LiveListPosition {
         list_position(
             self.library.manager(),
             self.library.views().subscribe_album_position(sort, group_by_artist, key),
@@ -457,18 +485,18 @@ impl AppServices {
         &self,
         sort: &[bae_views::ArtistSortCriterion],
         window: bae_store::ListWindow,
-    ) -> bae_views::LiveListWindow {
+    ) -> crate::lists::LiveListWindow {
         list_window(
             self.library.manager(),
             self.library.views().subscribe_artist_window(sort, window),
-            bae_views::artist::resolve_artist_window,
+            |read| crate::lists::ListWindowValue::of(read, crate::lists::ListRows::Artists),
         )
     }
 
     /// How many artists the list has.
     pub fn subscribe_artist_count(
         &self,
-    ) -> bae_store::live_query::LiveValues<bae_views::ListCount> {
+    ) -> bae_store::live_query::LiveValues<crate::lists::ListCount> {
         list_rows(self.library.manager(), self.library.views().subscribe_artist_count())
     }
 
@@ -477,7 +505,7 @@ impl AppServices {
         &self,
         sort: &[bae_views::ArtistSortCriterion],
         key: bae_store::list_windows::OrderKey,
-    ) -> bae_views::LiveListPosition {
+    ) -> crate::lists::LiveListPosition {
         list_position(
             self.library.manager(),
             self.library.views().subscribe_artist_position(sort, key),
@@ -489,18 +517,18 @@ impl AppServices {
         &self,
         sort: &[bae_views::ComposerSortCriterion],
         window: bae_store::ListWindow,
-    ) -> bae_views::LiveListWindow {
+    ) -> crate::lists::LiveListWindow {
         list_window(
             self.library.manager(),
             self.library.views().subscribe_composer_window(sort, window),
-            bae_views::composer::resolve_composer_window,
+            |read| crate::lists::ListWindowValue::of(read, crate::lists::ListRows::Composers),
         )
     }
 
     /// How many composers the list has.
     pub fn subscribe_composer_count(
         &self,
-    ) -> bae_store::live_query::LiveValues<bae_views::ListCount> {
+    ) -> bae_store::live_query::LiveValues<crate::lists::ListCount> {
         list_rows(self.library.manager(), self.library.views().subscribe_composer_count())
     }
 
@@ -509,7 +537,7 @@ impl AppServices {
         &self,
         sort: &[bae_views::ComposerSortCriterion],
         key: bae_store::list_windows::OrderKey,
-    ) -> bae_views::LiveListPosition {
+    ) -> crate::lists::LiveListPosition {
         list_position(
             self.library.manager(),
             self.library.views().subscribe_composer_position(sort, key),
@@ -521,11 +549,11 @@ impl AppServices {
         &self,
         person_id: &str,
         window: bae_store::ListWindow,
-    ) -> bae_views::LiveListWindow {
+    ) -> crate::lists::LiveListWindow {
         list_window(
             self.library.manager(),
             self.library.views().subscribe_composer_detail_window(person_id, window),
-            bae_views::composer_detail::resolve_composer_detail_window,
+            crate::lists::resolve_composer_detail_window,
         )
     }
 
@@ -534,7 +562,7 @@ impl AppServices {
         &self,
         person_id: &str,
         parts: bae_views::composer_detail::PageParts,
-    ) -> bae_store::live_query::LiveValues<bae_views::ListCount> {
+    ) -> bae_store::live_query::LiveValues<crate::lists::ListCount> {
         list_rows(
             self.library.manager(),
             self.library.views().subscribe_composer_detail_count(person_id, parts),
@@ -548,7 +576,7 @@ impl AppServices {
         person_id: &str,
         parts: bae_views::composer_detail::PageParts,
         key: bae_store::list_windows::OrderKey,
-    ) -> bae_views::LiveListPosition {
+    ) -> crate::lists::LiveListPosition {
         list_position(
             self.library.manager(),
             self.library.views().subscribe_composer_detail_position(person_id, parts, key),
@@ -561,11 +589,11 @@ impl AppServices {
         person_id: &str,
         kind: &bae_views::person_page::PersonSectionKind,
         window: bae_store::ListWindow,
-    ) -> bae_views::LiveListWindow {
+    ) -> crate::lists::LiveListWindow {
         list_window(
             self.library.manager(),
             self.library.views().subscribe_person_album_window(person_id, kind, window),
-            bae_views::person_page::resolve_person_album_window,
+            crate::lists::resolve_person_album_window,
         )
     }
 
@@ -574,11 +602,11 @@ impl AppServices {
         &self,
         person_id: &str,
         window: bae_store::ListWindow,
-    ) -> bae_views::LiveListWindow {
+    ) -> crate::lists::LiveListWindow {
         list_window(
             self.library.manager(),
             self.library.views().subscribe_person_works_window(person_id, window),
-            bae_views::person_page::resolve_person_works_window,
+            |read| crate::lists::ListWindowValue::of(read, crate::lists::ListRows::PersonWorks),
         )
     }
 
@@ -588,11 +616,11 @@ impl AppServices {
         person_id: &str,
         side: bae_views::person_members::MembershipSide,
         window: bae_store::ListWindow,
-    ) -> bae_views::LiveListWindow {
+    ) -> crate::lists::LiveListWindow {
         list_window(
             self.library.manager(),
             self.library.views().subscribe_person_member_window(person_id, side, window),
-            bae_views::person_members::resolve_person_member_window,
+            |read| crate::lists::ListWindowValue::of(read, crate::lists::ListRows::PersonMembers),
         )
     }
 
@@ -603,7 +631,7 @@ impl AppServices {
         person_id: &str,
         side: bae_views::person_members::MembershipSide,
         key: bae_store::list_windows::OrderKey,
-    ) -> bae_views::LiveListPosition {
+    ) -> crate::lists::LiveListPosition {
         list_position(
             self.library.manager(),
             self.library.views().subscribe_person_member_position(person_id, side, key),
@@ -617,7 +645,7 @@ impl AppServices {
         person_id: &str,
         kind: &bae_views::person_page::PersonSectionKind,
         key: bae_store::list_windows::OrderKey,
-    ) -> bae_views::LiveListPosition {
+    ) -> crate::lists::LiveListPosition {
         list_position(
             self.library.manager(),
             self.library.views().subscribe_person_album_position(person_id, kind, key),
@@ -629,12 +657,19 @@ impl AppServices {
         &self,
         person_id: &str,
         kind: &bae_views::person_page::PersonSectionKind,
-    ) -> bae_store::live_query::LiveValues<bae_views::ListCount> {
+    ) -> bae_store::live_query::LiveValues<crate::lists::ListCount> {
         match kind {
-            bae_views::person_page::PersonSectionKind::Works => self
-                .library
-                .manager()
-                .values_until_closed(self.library.views().subscribe_person_works_count(person_id)),
+            bae_views::person_page::PersonSectionKind::Works => {
+                self.library.manager().values_until_closed(
+                    self.library.views().subscribe_person_works_count(person_id).process(|count| {
+                        Ok(crate::lists::ListCount {
+                            rows: count.rows,
+                            items: count.works,
+                            extra: crate::lists::ListCountExtra::None,
+                        })
+                    }),
+                )
+            }
             bae_views::person_page::PersonSectionKind::Members
             | bae_views::person_page::PersonSectionKind::MemberOf => list_rows(
                 self.library.manager(),
@@ -653,7 +688,7 @@ impl AppServices {
     pub fn subscribe_artist_search_count(
         &self,
         query: Option<bae_views::LibrarySearchQuery>,
-    ) -> bae_store::live_query::LiveValues<bae_views::ListCount> {
+    ) -> bae_store::live_query::LiveValues<crate::lists::ListCount> {
         self.subscribe_artist_request_count(query.map(bae_views::ArtistSearchRequest::finding))
     }
 
@@ -663,7 +698,7 @@ impl AppServices {
         &self,
         person_id: String,
         query: Option<bae_views::LibrarySearchQuery>,
-    ) -> bae_store::live_query::LiveValues<bae_views::ListCount> {
+    ) -> bae_store::live_query::LiveValues<crate::lists::ListCount> {
         self.subscribe_artist_request_count(
             query.map(|query| bae_views::ArtistSearchRequest { query, excluding: Some(person_id) }),
         )
@@ -682,7 +717,7 @@ impl AppServices {
     fn subscribe_artist_request_count(
         &self,
         request: Option<bae_views::ArtistSearchRequest>,
-    ) -> bae_store::live_query::LiveValues<bae_views::ListCount> {
+    ) -> bae_store::live_query::LiveValues<crate::lists::ListCount> {
         list_rows(
             self.library.manager(),
             self.library.views().subscribe_artist_search_count(request),
@@ -694,7 +729,7 @@ impl AppServices {
         &self,
         query: Option<bae_views::ArtistSearchRequest>,
         key: bae_store::list_windows::OrderKey,
-    ) -> bae_views::LiveListPosition {
+    ) -> crate::lists::LiveListPosition {
         list_position(
             self.library.manager(),
             self.library.views().subscribe_artist_search_position(query, key),
@@ -706,7 +741,7 @@ impl AppServices {
     pub fn subscribe_search_album_count(
         &self,
         query: Option<bae_views::LibrarySearchQuery>,
-    ) -> bae_store::live_query::LiveValues<bae_views::ListCount> {
+    ) -> bae_store::live_query::LiveValues<crate::lists::ListCount> {
         list_rows(self.library.manager(), self.library.views().subscribe_search_album_count(query))
     }
 
@@ -714,7 +749,7 @@ impl AppServices {
     pub fn subscribe_album_track_count(
         &self,
         album_id: &str,
-    ) -> bae_store::live_query::LiveValues<bae_views::ListCount> {
+    ) -> bae_store::live_query::LiveValues<crate::lists::ListCount> {
         list_rows(
             self.library.manager(),
             self.library.views().subscribe_album_track_count(album_id),
@@ -725,7 +760,7 @@ impl AppServices {
     pub fn subscribe_work_child_count(
         &self,
         work_id: &str,
-    ) -> bae_store::live_query::LiveValues<bae_views::ListCount> {
+    ) -> bae_store::live_query::LiveValues<crate::lists::ListCount> {
         list_rows(self.library.manager(), self.library.views().subscribe_work_child_count(work_id))
     }
 }
@@ -740,9 +775,9 @@ pub(super) fn list_window<Row: Clone + PartialEq + Send + 'static>(
         bae_store::WindowRead<Row>,
         bae_store::DbError,
     >,
-    resolve: fn(bae_store::WindowRead<Row>) -> bae_views::ListWindowValue,
-) -> bae_views::LiveListWindow {
-    bae_views::LiveListWindow::new(manager.until_closed(query), move |_read, window| {
+    resolve: fn(bae_store::WindowRead<Row>) -> crate::lists::ListWindowValue,
+) -> crate::lists::LiveListWindow {
+    crate::lists::LiveListWindow::new(manager.until_closed(query), move |_read, window| {
         Some(resolve(window))
     })
 }
@@ -752,9 +787,9 @@ pub(super) fn list_window<Row: Clone + PartialEq + Send + 'static>(
 pub(super) fn list_rows(
     manager: &bae_app_base::LibraryManager,
     query: coven::LiveQuery<u64, bae_store::DbError>,
-) -> bae_store::live_query::LiveValues<bae_views::ListCount> {
+) -> bae_store::live_query::LiveValues<crate::lists::ListCount> {
     manager.values_until_closed(query.process(|rows| {
-        Ok(bae_views::ListCount { rows, items: rows, extra: bae_views::ListCountExtra::None })
+        Ok(crate::lists::ListCount { rows, items: rows, extra: crate::lists::ListCountExtra::None })
     }))
 }
 
@@ -767,9 +802,9 @@ pub(super) fn list_position(
         u64,
         bae_store::DbError,
     >,
-) -> bae_views::LiveListPosition {
-    bae_views::LiveListPosition::new(manager.until_closed(query), |read, rows_before| {
-        Some(bae_views::ListPosition { key: read.request.clone(), rows_before })
+) -> crate::lists::LiveListPosition {
+    crate::lists::LiveListPosition::new(manager.until_closed(query), |read, rows_before| {
+        Some(crate::lists::ListPosition { key: read.request.clone(), rows_before })
     })
 }
 

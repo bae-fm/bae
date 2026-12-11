@@ -419,7 +419,7 @@ async fn detaching_audio_whose_names_write_as_one_is_refused() {
 // ---------------------------------------------------------------------------
 
 async fn next_storage_release(
-    subscription: &bae_views::LiveListWindow,
+    subscription: &bae_bridge::lists::LiveListWindow,
     release_id: &str,
 ) -> bae_views::album_detail::ReleaseSummary {
     loop {

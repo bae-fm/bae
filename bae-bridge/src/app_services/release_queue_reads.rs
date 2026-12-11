@@ -8,7 +8,7 @@ use super::*;
 
 impl AppServices {
     /// The reads of the download queue, in the order queued.
-    pub fn download_list(&self) -> bae_views::list_view::ListReads {
+    pub fn download_list(&self) -> crate::lists::view::ListReads {
         super::list_reads::list_reads(
             self,
             |services, window| services.subscribe_download_window(window),
@@ -27,18 +27,18 @@ impl AppServices {
     pub fn subscribe_download_window(
         &self,
         window: bae_store::ListWindow,
-    ) -> bae_views::LiveListWindow {
+    ) -> crate::lists::LiveListWindow {
         super::list_reads::list_window(
             self.library.manager(),
             self.library.transfers().subscribe_download_window(window),
-            |read| bae_views::ListWindowValue::of(read, bae_views::ListRows::Downloads),
+            |read| crate::lists::ListWindowValue::of(read, crate::lists::ListRows::Downloads),
         )
     }
 
     /// How many entries the download queue holds.
     pub fn subscribe_download_count(
         &self,
-    ) -> bae_store::live_query::LiveValues<bae_views::ListCount> {
+    ) -> bae_store::live_query::LiveValues<crate::lists::ListCount> {
         super::list_reads::list_rows(
             self.library.manager(),
             self.library.transfers().subscribe_download_row_count(),
@@ -49,7 +49,7 @@ impl AppServices {
     pub fn subscribe_download_position(
         &self,
         key: bae_store::list_windows::OrderKey,
-    ) -> bae_views::LiveListPosition {
+    ) -> crate::lists::LiveListPosition {
         super::list_reads::list_position(
             self.library.manager(),
             self.library.transfers().subscribe_download_position(key),

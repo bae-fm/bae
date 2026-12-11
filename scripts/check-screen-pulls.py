@@ -14,8 +14,8 @@ each is refused:
   defined elsewhere is built elsewhere, since its fields are its module's. A
   `FastValueStream` is defined beside its writer in `fast_value_stream.rs`, so
   it is exempt from the definition check, and so are the values of the apps'
-  library service (`app_services`, `live_reads`, `watched_values`), which the
-  screens' pull objects wrap and no app pulls from. clippy.toml refuses building one
+  library service (`app_services`, `live_reads`, `lists`, `watched_values`),
+  which the screens' pull objects wrap and no app pulls from. clippy.toml refuses building one
   outside `screens` and `fast_value_stream.rs`.
 - An app reading a subscription other than through its helper. Each app pulls
   through one helper file (`APPS`); any other `.next(` member call in the
@@ -48,15 +48,20 @@ BRIDGE_ROOT = "bae-bridge/src"
 SCREENS_FILE = "bae-bridge/src/screens.rs"
 SCREENS_DIR = "bae-bridge/src/screens/"
 STREAM_FILE = "bae-bridge/src/fast_value_stream.rs"
-# The apps' library service and its live reads: Rust values the screens' pull
-# objects wrap, which no app pulls from, so a `next` method defined here is no
-# pull object.
+# The apps' library service, its live reads and its lists: Rust values the
+# screens' pull objects wrap, which no app pulls from, so a `next` method
+# defined here is no pull object.
 LIBRARY_SERVICE_FILES = (
     "bae-bridge/src/app_services.rs",
     "bae-bridge/src/live_reads.rs",
+    "bae-bridge/src/lists.rs",
     "bae-bridge/src/watched_values.rs",
 )
-LIBRARY_SERVICE_DIRS = ("bae-bridge/src/app_services/", "bae-bridge/src/live_reads/")
+LIBRARY_SERVICE_DIRS = (
+    "bae-bridge/src/app_services/",
+    "bae-bridge/src/live_reads/",
+    "bae-bridge/src/lists/",
+)
 
 # The callback interfaces the bridge may declare: platform services core
 # calls, none of which carries a value a screen shows.

@@ -497,13 +497,10 @@ async fn an_imported_artist_is_searchable_with_its_picture() {
             bae_store::ListWindow::top(50),
         );
     let found = search.next_inline().await.expect("the artist search stays open").result.unwrap();
-    let bae_views::ListRows::ArtistSearch(rows) =
-        bae_views::artist_search::resolve_artist_search_window(found).rows
-    else {
-        panic!("an artist search window holds artists");
-    };
-    let result = rows
+    let result = found
+        .rows
         .into_iter()
+        .map(|(row, _key)| bae_views::artist_search::found_artist(row))
         .find(|result| {
             result.artist.discogs_artist_id.as_deref() == Some(&track_person_id.to_string())
         })

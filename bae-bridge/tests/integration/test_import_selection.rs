@@ -56,7 +56,7 @@ async fn tab_counts_until(
     tokio::time::timeout(HANG_GUARD, async {
         loop {
             let count = counts.next().await.expect("the list's count answers");
-            let bae_views::ListCountExtra::Import { tabs, .. } = count.extra else {
+            let bae_bridge::lists::ListCountExtra::Import { tabs, .. } = count.extra else {
                 panic!("an import list's count carries the tab counts: {count:?}");
             };
             if accept(&tabs) {

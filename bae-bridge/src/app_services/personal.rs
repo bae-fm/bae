@@ -110,7 +110,7 @@ impl AppServices {
     pub fn history_list(
         &self,
         filter: bae_views::history::HistoryFilter,
-    ) -> bae_views::list_view::ListReads {
+    ) -> crate::lists::view::ListReads {
         super::list_reads::list_reads(
             self,
             move |services, window| services.subscribe_history_window(filter, window),
@@ -126,11 +126,11 @@ impl AppServices {
         &self,
         filter: bae_views::history::HistoryFilter,
         window: bae_store::ListWindow,
-    ) -> bae_views::LiveListWindow {
+    ) -> crate::lists::LiveListWindow {
         super::list_reads::list_window(
             self.library.manager(),
             self.library.views().subscribe_history_window(filter, window),
-            bae_views::history::resolve_history_window,
+            |read| crate::lists::ListWindowValue::of(read, crate::lists::ListRows::History),
         )
     }
 
@@ -139,12 +139,12 @@ impl AppServices {
     pub fn subscribe_history_count(
         &self,
         filter: bae_views::history::HistoryFilter,
-    ) -> bae_store::live_query::LiveValues<bae_views::ListCount> {
+    ) -> bae_store::live_query::LiveValues<crate::lists::ListCount> {
         self.library.manager().values_until_closed(
             self.library
                 .views()
                 .subscribe_history_count(filter)
-                .process(|count| Ok(bae_views::history::resolve_history_count(count))),
+                .process(|count| Ok(crate::lists::resolve_history_count(count))),
         )
     }
 
@@ -153,7 +153,7 @@ impl AppServices {
         &self,
         filter: bae_views::history::HistoryFilter,
         key: bae_store::list_windows::OrderKey,
-    ) -> bae_views::LiveListPosition {
+    ) -> crate::lists::LiveListPosition {
         super::list_reads::list_position(
             self.library.manager(),
             self.library.views().subscribe_history_position(filter, key),

@@ -80,11 +80,10 @@ impl LibraryViews {
         &self,
         sort: &[ComposerSortCriterion],
         page: ListPage,
-    ) -> coven::LiveQuery<crate::ListRows, bae_store::DbError> {
+    ) -> coven::LiveQuery<Vec<DbComposerSummary>, bae_store::DbError> {
         let sort = composer_sort(sort);
         self.store.subscribe(composer_page_read(&sort, page)).process(|rows| {
-            let rows = rows.into_iter().map(ListedComposer::into_summary);
-            Ok(crate::ListRows::Composers(rows.collect::<Result<_, DbError>>()?))
+            rows.into_iter().map(ListedComposer::into_summary).collect::<Result<_, DbError>>()
         })
     }
 
@@ -189,10 +188,10 @@ impl LibraryViews {
         &self,
         work_id: &str,
         page: ListPage,
-    ) -> coven::LiveQuery<crate::ListRows, bae_store::DbError> {
+    ) -> coven::LiveQuery<Vec<WorkChild>, bae_store::DbError> {
         let work_id = work_id.to_string();
         self.store.subscribe(work_child_page_read(&work_id, page)).process(|rows| {
-            Ok(work_child_rows(rows.into_iter().map(work_child_of).collect::<Result<_, _>>()?))
+            Ok(shown_work_children(rows.into_iter().map(work_child_of).collect::<Result<_, _>>()?))
         })
     }
 
@@ -209,23 +208,16 @@ impl LibraryViews {
     }
 }
 
-/// One delivery of a composer list window as the list shows it.
-pub fn resolve_composer_window(read: WindowRead<DbComposerSummary>) -> crate::ListWindowValue {
-    crate::ListWindowValue::of(read, crate::ListRows::Composers)
-}
-
 /// A work's children as a media browser lists them.
-fn work_child_rows(rows: Vec<DbWorkChild>) -> crate::ListRows {
-    crate::ListRows::WorkChildren(
-        rows.into_iter()
-            .map(|child| match child {
-                DbWorkChild::Part(work) => WorkChild::Part(work),
-                DbWorkChild::Release(release) => {
-                    WorkChild::Release(WorkReleaseSummary::from_raw(release))
-                }
-            })
-            .collect(),
-    )
+fn shown_work_children(rows: Vec<DbWorkChild>) -> Vec<WorkChild> {
+    rows.into_iter()
+        .map(|child| match child {
+            DbWorkChild::Part(work) => WorkChild::Part(work),
+            DbWorkChild::Release(release) => {
+                WorkChild::Release(WorkReleaseSummary::from_raw(release))
+            }
+        })
+        .collect()
 }
 
 /// One delivery of the work detail as the detail view shows it.

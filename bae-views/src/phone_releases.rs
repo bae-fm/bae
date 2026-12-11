@@ -281,21 +281,6 @@ fn phone_row_of(
     })
 }
 
-/// One delivery of the phones' list's window as the list shows it.
-pub fn resolve_phone_release_window(read: WindowRead<PhoneReleaseRow>) -> crate::ListWindowValue {
-    crate::ListWindowValue::of(read, crate::ListRows::PhoneReleases)
-}
-
-/// The phones' list's count as the list shows it: its releases and their
-/// files' total size.
-pub fn resolve_phone_release_count(counts: PhoneReleaseCounts) -> crate::ListCount {
-    crate::ListCount {
-        rows: counts.releases,
-        items: counts.releases,
-        extra: crate::ListCountExtra::Storage { total_size: counts.total_size, searching: false },
-    }
-}
-
 impl LibraryViews {
     /// Follow one window of the phones' list under `filter`: the releases from
     /// a key of its order on, each with its album's title and credits, its

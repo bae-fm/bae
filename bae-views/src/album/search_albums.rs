@@ -103,16 +103,14 @@ impl LibraryViews {
         &self,
         query: Option<crate::LibrarySearchQuery>,
         page: ListPage,
-    ) -> coven::LiveQuery<crate::ListRows, bae_store::DbError> {
+    ) -> coven::LiveQuery<Vec<AlbumSearchResult>, bae_store::DbError> {
         let pattern = query.map(|query| search_pattern(query.as_str()));
         let read =
             coven::Maybe::new(pattern, |pattern| search_albums_read(pattern.clone(), LISTED, page));
         self.store.subscribe(read).process(|rows| {
             let rows = rows.map(|(_, rows)| rows).unwrap_or_default();
             let albums = rows.into_iter().map(|row| row.shown).collect();
-            Ok(crate::ListRows::SearchAlbums(
-                album_summaries(albums)?.into_iter().map(AlbumSearchResult::from_raw).collect(),
-            ))
+            Ok(album_summaries(albums)?.into_iter().map(AlbumSearchResult::from_raw).collect())
         })
     }
 

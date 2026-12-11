@@ -2,13 +2,11 @@
 //! its rows, its count and its selection, each a live read of its own.
 
 use bae_app_base::LibraryManager;
+use bae_bridge::lists::{ListCount, ListRows, ListWindowValue, LiveListWindow};
 use bae_store::live_query::LiveValues;
 use bae_store::ListWindow;
 use bae_views::album_detail::StorageRow;
-use bae_views::{
-    LibraryViews, ListCount, ListRows, ListWindowValue, LiveListWindow, StorageFilter,
-    StorageSortCriterion, StorageSortField,
-};
+use bae_views::{LibraryViews, StorageFilter, StorageSortCriterion, StorageSortField};
 
 /// The list ordered by album title, ascending.
 pub(crate) fn by_title() -> StorageSortCriterion {
@@ -40,7 +38,7 @@ pub(crate) fn storage_window(
 ) -> LiveListWindow {
     LiveListWindow::new(
         manager.until_closed(views.subscribe_storage_window(sort, filter, "", window)),
-        |_, read| Some(bae_views::storage::resolve_storage_window(read)),
+        |_, read| Some(bae_bridge::lists::resolve_storage_window(read)),
     )
 }
 
@@ -53,7 +51,7 @@ pub(crate) fn storage_count(
     manager.values_until_closed(
         views
             .subscribe_storage_count(filter, "")
-            .process(|counts| Ok(bae_views::storage::resolve_storage_count(counts))),
+            .process(|counts| Ok(bae_bridge::lists::resolve_storage_count(counts))),
     )
 }
 

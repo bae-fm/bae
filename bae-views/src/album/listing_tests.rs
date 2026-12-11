@@ -366,10 +366,7 @@ async fn grouped_by_title(db: &Store) -> Vec<String> {
 }
 
 /// The titles of the album grid's rows a page of it delivers.
-fn page_titles(rows: crate::ListRows) -> Vec<String> {
-    let crate::ListRows::Albums(rows) = rows else {
-        panic!("the album grid's page holds albums");
-    };
+fn page_titles(rows: Vec<crate::album_detail::AlbumAppearance>) -> Vec<String> {
     rows.into_iter().map(|row| row.album.title).collect()
 }
 

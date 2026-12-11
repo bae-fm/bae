@@ -184,7 +184,7 @@ pub struct AlbumAppearance {
 }
 
 impl AlbumAppearance {
-    pub(crate) fn from_raw(raw: DbAlbumAppearance) -> AlbumAppearance {
+    pub fn from_raw(raw: DbAlbumAppearance) -> AlbumAppearance {
         AlbumAppearance {
             album: AlbumSummary::from_raw(raw.album),
             display_artist_line: raw.display_artist_line,

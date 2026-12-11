@@ -22,6 +22,7 @@ mod host;
 // the device's time zone.
 mod host_calls;
 mod init;
+pub mod lists;
 pub mod live_reads;
 mod local_time_zone;
 mod oauth;

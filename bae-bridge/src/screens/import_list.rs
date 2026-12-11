@@ -58,7 +58,7 @@ impl ImportList {
         Ok(crate::screens::list_view(
             self.services.open_list_view(
                 self.services.import_list_reads(request.into_core()?),
-                bae_views::list_view::Visible::new(first, last),
+                crate::lists::view::Visible::new(first, last),
             ),
             self.runtime.clone(),
         ))

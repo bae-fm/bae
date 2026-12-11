@@ -14,21 +14,10 @@ pub struct MergeCandidate {
     pub sections: Vec<PersonSectionKind>,
 }
 
-/// One delivery of the merge finder's window: the people it holds, each with
-/// the sections of their page.
-pub fn resolve_person_merge_window(
-    read: bae_store::list_windows::WindowRead<DbArtistSearchRow>,
-) -> crate::ListWindowValue {
-    crate::ListWindowValue::of(read, |rows| {
-        crate::ListRows::PersonMerge(
-            rows.into_iter()
-                .map(|row| {
-                    let (found, sections) = row.into_result();
-                    MergeCandidate { found, sections }
-                })
-                .collect(),
-        )
-    })
+/// A person the merge finder found, each with the sections of their page.
+pub fn merge_candidate(row: DbArtistSearchRow) -> MergeCandidate {
+    let (found, sections) = row.into_result();
+    MergeCandidate { found, sections }
 }
 
 /// A section of a page as the merge preview shows it: its kind and how many

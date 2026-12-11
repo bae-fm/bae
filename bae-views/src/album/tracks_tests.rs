@@ -33,10 +33,7 @@ async fn paged_album() -> (LibraryViews, bae_store::Store, bae_util::test_files:
 
 /// Each track's id and title in one delivery of a page of the album's
 /// tracks.
-fn tracks_of(rows: crate::ListRows) -> Vec<(String, String)> {
-    let crate::ListRows::AlbumTracks(rows) = rows else {
-        panic!("a page of an album's tracks holds tracks");
-    };
+fn tracks_of(rows: Vec<bae_members::profiles::ListedTrack>) -> Vec<(String, String)> {
     rows.into_iter().map(|track| (track.track_id, track.display.title)).collect()
 }
 

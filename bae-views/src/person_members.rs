@@ -206,11 +206,6 @@ impl LibraryViews {
     }
 }
 
-/// One delivery of a membership section's window as the page shows it.
-pub fn resolve_person_member_window(read: WindowRead<PersonMember>) -> crate::ListWindowValue {
-    crate::ListWindowValue::of(read, crate::ListRows::PersonMembers)
-}
-
 /// The two values a membership section's order `key` holds.
 fn member_key_values(key: &OrderKey) -> Result<[SortValue; 2], DbError> {
     key.values_array()

@@ -78,13 +78,13 @@ fn a_larger_screen_grows_the_window() {
 /// first row, each a live read.
 mod artists {
     use super::*;
+    use crate::lists::{LiveListPosition, LiveListWindow};
     use bae_records::test_fixtures::library::RecordsFixture;
     use bae_records::test_fixtures::test_records;
     use bae_store::live_query::CancellableLiveQuery;
     use bae_store::test_fixtures::temp_db;
     use bae_store::Store;
     use bae_util::test_channels::HANG_GUARD;
-    use tokio_util::sync::CancellationToken;
 
     fn artist(at: usize) -> String {
         format!("6b2d4f60-8a1c-4e3b-9d5f-7a9c1e3b5d{at:02}")
@@ -93,7 +93,7 @@ mod artists {
     /// One hundred artists, "Artist Name 000" to "Artist Name 099", each
     /// with an album and its release.
     async fn hundred_people() -> (Store, bae_util::test_files::TestFolder) {
-        let (db, dir) = temp_db(crate::TEST_SCHEMA).await;
+        let (db, dir) = temp_db(bae_app_base::SCHEMA).await;
         let mut library = RecordsFixture::new();
         for at in 0..100 {
             let album = format!("6b2d4f60-8a1c-4e3b-9d5f-7a9c1e3b6d{at:02}");
@@ -126,21 +126,21 @@ mod artists {
     /// The artist list's reads under its default sort, which cancelling
     /// `closing` cancels, as closing the library cancels its reads.
     fn reads(db: &Store, closing: &CancellationToken) -> ListReads {
-        let views = crate::LibraryViews::new(db.clone());
+        let views = bae_views::LibraryViews::new(db.clone());
         let (for_window, for_position) = (views.clone(), views.clone());
         let (window_closing, position_closing) = (closing.clone(), closing.clone());
         ListReads {
             window: Box::new(move |window| {
-                crate::LiveListWindow::new(
+                LiveListWindow::new(
                     live(for_window.subscribe_artist_window(&[], window), &window_closing),
-                    |_, read| Some(crate::artist::resolve_artist_window(read)),
+                    |_, read| Some(ListWindowValue::of(read, ListRows::Artists)),
                 )
             }),
             position: Box::new(move |key| {
-                crate::LiveListPosition::new(
+                LiveListPosition::new(
                     live(for_position.subscribe_artist_position(&[], key), &position_closing),
                     |read, rows_before| {
-                        Some(crate::ListPosition { key: read.request.clone(), rows_before })
+                        Some(ListPosition { key: read.request.clone(), rows_before })
                     },
                 )
             }),

@@ -526,7 +526,7 @@ async fn the_works_list_counts_works_as_its_items() {
         .unwrap()
         .unwrap();
 
-    assert_eq!((count.rows, count.items), (2, 1));
+    assert_eq!((count.rows, count.works), (2, 1));
 }
 
 /// The Works section shows the rows that cover its first five works with the

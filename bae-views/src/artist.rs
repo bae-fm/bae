@@ -60,11 +60,6 @@ impl LibraryViews {
     }
 }
 
-/// One delivery of an artist list window as the list shows it.
-pub fn resolve_artist_window(read: WindowRead<DbArtistSummary>) -> crate::ListWindowValue {
-    crate::ListWindowValue::of(read, crate::ListRows::Artists)
-}
-
 // Each artist the artist list shows (`artist_listing`), with its count of the
 // albums whose credit lists (`album_people`) show it, and its image's
 // version. A track's credits (`track_people`) list no artist. Various Artists

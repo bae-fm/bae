@@ -5,8 +5,7 @@
 
 use super::*;
 #[cfg(any(test, feature = "test-utils"))]
-use crate::album_detail::StoragePage;
-use crate::album_detail::StorageRow;
+use crate::album_detail::{StoragePage, StorageRow};
 use bae_store::statement_rows;
 pub(crate) use order::{StorageList, StorageScope};
 use reads::*;
@@ -250,26 +249,6 @@ pub struct StorageCounts {
     /// Whether the search text narrows the list: it is a library search, not
     /// blank.
     pub searching: bool,
-}
-
-/// The Storage Manager list's count as the list shows it: its releases,
-/// their files' total size, and whether a search narrows it.
-pub fn resolve_storage_count(counts: StorageCounts) -> crate::ListCount {
-    crate::ListCount {
-        rows: counts.rows,
-        items: counts.rows,
-        extra: crate::ListCountExtra::Storage {
-            total_size: counts.total_size,
-            searching: counts.searching,
-        },
-    }
-}
-
-/// One delivery of a Storage Manager window as the list shows it.
-pub fn resolve_storage_window(read: WindowRead<DbStorageRow>) -> crate::ListWindowValue {
-    crate::ListWindowValue::of(read, |rows| {
-        crate::ListRows::Storage(rows.into_iter().map(StorageRow::from_raw).collect())
-    })
 }
 
 /// The selection read's answer for the releases `asked`: what the list holds

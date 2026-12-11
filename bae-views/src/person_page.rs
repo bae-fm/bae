@@ -10,7 +10,6 @@ use crate::album::{
     AlbumAppearanceRow, AlbumCardRow, PersonAlbumCountParams, PersonAlbumKeyAtParams,
     PersonAlbumTopParams, PersonAlbumWindowParams, PersonAlbumsBeforeParams,
 };
-use crate::album_detail::AlbumAppearance;
 use bae_store::list_windows::SortValue;
 use bae_store::statement_optional;
 use bae_types::credit_role::{CreditRole, CreditedAs};
@@ -45,9 +44,12 @@ fn person_work_of(row: DbComposerDetailRow) -> Result<PersonWork, DbError> {
     }
 }
 
-/// One delivery of the *Works* section's window as the page shows it.
-pub fn resolve_person_works_window(read: WindowRead<PersonWork>) -> crate::ListWindowValue {
-    crate::ListWindowValue::of(read, crate::ListRows::PersonWorks)
+/// How long the Works list of a person's page is: its rows, which include the
+/// parts beneath each work, and how many of them are works.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub struct WorksCount {
+    pub rows: u64,
+    pub works: u64,
 }
 
 /// What a person's page shows above its sections.
@@ -444,18 +446,14 @@ impl LibraryViews {
     pub fn subscribe_person_works_count(
         &self,
         artist: &str,
-    ) -> coven::LiveQuery<crate::ListCount, bae_store::DbError> {
+    ) -> coven::LiveQuery<WorksCount, bae_store::DbError> {
         self.store
             .subscribe_row(crate::composer_detail::ComposerPageLengthParams {
                 artist: artist.to_string(),
                 max_section: crate::composer_detail::PageParts::WorksOnly.max_section(),
             })
             .process(|row| {
-                Ok(crate::ListCount {
-                    rows: list_count(row.entries)?,
-                    items: list_count(row.works)?,
-                    extra: crate::ListCountExtra::None,
-                })
+                Ok(WorksCount { rows: list_count(row.entries)?, works: list_count(row.works)? })
             })
     }
 
@@ -649,13 +647,6 @@ impl LibraryViews {
             })
             .await
     }
-}
-
-/// One delivery of an album section's window as the page shows it.
-pub fn resolve_person_album_window(read: WindowRead<DbAlbumAppearance>) -> crate::ListWindowValue {
-    crate::ListWindowValue::of(read, |rows| {
-        crate::ListRows::Albums(rows.into_iter().map(AlbumAppearance::from_raw).collect())
-    })
 }
 
 /// The three values an album section's order `key` holds.

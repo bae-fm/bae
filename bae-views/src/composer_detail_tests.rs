@@ -186,12 +186,12 @@ async fn each_part_of_the_page_opens_its_heading() {
     write_page(&db).await;
     let views = LibraryViews::new(db.clone());
     let mut live = views.subscribe_composer_detail_window(COMPOSER, top_window());
-    let window = crate::composer_detail::resolve_composer_detail_window(
-        live.next_inline().await.expect("the query stays open").result.unwrap(),
-    );
-    let crate::ListRows::ComposerPage(rows) = window.rows else {
-        panic!("a composer's page window holds its page's rows");
-    };
+    let window = live.next_inline().await.expect("the query stays open").result.unwrap();
+    let rows: Vec<_> = window
+        .rows
+        .into_iter()
+        .map(|(row, _key)| crate::composer_detail::composer_detail_row_of(row))
+        .collect();
     let count = views
         .subscribe_composer_detail_count(COMPOSER, PageParts::Whole)
         .next_inline()

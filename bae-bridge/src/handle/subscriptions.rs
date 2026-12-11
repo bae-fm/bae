@@ -48,7 +48,7 @@ impl AppHandle {
             }
         };
         Ok(crate::screens::list_view(
-            services.open_list_view(reads, bae_views::list_view::Visible::new(first, last)),
+            services.open_list_view(reads, crate::lists::view::Visible::new(first, last)),
             self.runtime.clone(),
         ))
     }

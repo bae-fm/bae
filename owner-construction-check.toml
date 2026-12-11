@@ -286,9 +286,9 @@ task_types = [
     "bae_bridge::cancellation::CancelOnDrop",
     # A screen's live read of the library, for as long as the screen shows it,
     # and the bridge's subscription the app holds over each one.
-    "bae_views::list_view::ListView",
-    "bae_views::browse::LiveListPosition",
-    "bae_views::browse::LiveListWindow",
+    "bae_bridge::lists::view::ListView",
+    "bae_bridge::lists::LiveListPosition",
+    "bae_bridge::lists::LiveListWindow",
     "bae_bridge::live_reads::album_selection::LiveAlbumSelection",
     "bae_views::search::LiveLibrarySearch",
     "bae_bridge::live_reads::LiveReleaseFiles",
@@ -626,7 +626,7 @@ task_types = [
 "bae_import::identification::handle::ShownCandidate" = "bae_import::identification::handle::IdentificationHandle"
 # The screen's handle on one list's view: the rows on screen it sends the
 # view's task, and the window's rows the task sends back.
-"bae_views::list_view::ListViewHandle" = "bae_views::list_view::ListView"
+"bae_bridge::lists::view::ListViewHandle" = "bae_bridge::lists::view::ListView"
 # One request a rate limiter let through, settled against the limiter.
 "bae_catalogs::rate_limiter::Admitted" = "bae_catalogs::rate_limiter::RateLimiter"
 # One reader of a sparse buffer, with its own slot in the buffer's demands.

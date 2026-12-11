@@ -3,10 +3,10 @@
 //! the same objects for every list.
 
 use super::PulledRead;
+use crate::lists::view::{ListViewHandle, ListViewValue, Visible};
 use crate::types::{
     BridgeError, BridgeList, BridgeListCount, BridgeListCountExtra, BridgeListRows, BridgeListView,
 };
-use bae_views::list_view::{ListViewHandle, ListViewValue, Visible};
 
 impl PulledRead for ListViewHandle {
     type Value = ListViewValue;
@@ -43,7 +43,7 @@ pulled_read! {
     /// write leaves them, none past the list's end, as a media browser shows
     /// them.
     ListPageSubscription:
-        bae_store::live_query::LiveValues<bae_views::ListRows> => BridgeListRows,
+        bae_store::live_query::LiveValues<crate::lists::ListRows> => BridgeListRows,
     converted by BridgeListRows::from_core,
     built by list_page
 }
@@ -153,7 +153,7 @@ pulled_read! {
     /// Read live how many rows a list has, with the values its count carries
     /// (`BridgeListCountExtra`).
     ListCountSubscription:
-        bae_store::live_query::LiveValues<bae_views::ListCount> => BridgeListCount,
+        bae_store::live_query::LiveValues<crate::lists::ListCount> => BridgeListCount,
     converted by BridgeListCount::from_core,
     built by list_count
 }
@@ -206,73 +206,73 @@ impl BridgeListView {
 }
 
 impl BridgeListRows {
-    pub(crate) fn from_core(rows: bae_views::ListRows) -> Self {
+    pub(crate) fn from_core(rows: crate::lists::ListRows) -> Self {
         match rows {
-            bae_views::ListRows::Albums(rows) => BridgeListRows::Albums {
+            crate::lists::ListRows::Albums(rows) => BridgeListRows::Albums {
                 rows: rows
                     .into_iter()
                     .map(crate::types::BridgeAlbumAppearance::from_core)
                     .collect(),
             },
-            bae_views::ListRows::Artists(rows) => BridgeListRows::Artists {
+            crate::lists::ListRows::Artists(rows) => BridgeListRows::Artists {
                 rows: rows.into_iter().map(crate::types::BridgeArtistSummary::from_core).collect(),
             },
-            bae_views::ListRows::Composers(rows) => BridgeListRows::Composers {
+            crate::lists::ListRows::Composers(rows) => BridgeListRows::Composers {
                 rows: rows
                     .into_iter()
                     .map(crate::types::BridgeComposerSummary::from_core)
                     .collect(),
             },
-            bae_views::ListRows::ComposerPage(rows) => BridgeListRows::ComposerPage {
+            crate::lists::ListRows::ComposerPage(rows) => BridgeListRows::ComposerPage {
                 rows: rows
                     .into_iter()
                     .map(crate::types::BridgeComposerDetailRow::from_core)
                     .collect(),
             },
-            bae_views::ListRows::PersonWorks(rows) => BridgeListRows::PersonWorks {
+            crate::lists::ListRows::PersonWorks(rows) => BridgeListRows::PersonWorks {
                 rows: rows.into_iter().map(crate::types::BridgePersonWork::from_core).collect(),
             },
-            bae_views::ListRows::PersonMembers(rows) => BridgeListRows::PersonMembers {
+            crate::lists::ListRows::PersonMembers(rows) => BridgeListRows::PersonMembers {
                 rows: rows.into_iter().map(crate::types::BridgePersonMember::from_core).collect(),
             },
-            bae_views::ListRows::Downloads(rows) => BridgeListRows::Downloads {
+            crate::lists::ListRows::Downloads(rows) => BridgeListRows::Downloads {
                 rows: rows.into_iter().map(crate::types::BridgeDownloadOp::from_core).collect(),
             },
-            bae_views::ListRows::Upcoming(rows) => BridgeListRows::Upcoming {
+            crate::lists::ListRows::Upcoming(rows) => BridgeListRows::Upcoming {
                 rows: rows.into_iter().map(crate::types::BridgeQueueEntry::from_core).collect(),
             },
-            bae_views::ListRows::ArtistSearch(rows) => BridgeListRows::ArtistSearch {
+            crate::lists::ListRows::ArtistSearch(rows) => BridgeListRows::ArtistSearch {
                 rows: rows
                     .into_iter()
                     .map(crate::types::BridgeArtistSearchResult::from_core)
                     .collect(),
             },
-            bae_views::ListRows::PersonMerge(rows) => BridgeListRows::PersonMerge {
+            crate::lists::ListRows::PersonMerge(rows) => BridgeListRows::PersonMerge {
                 rows: rows.into_iter().map(crate::types::BridgeMergeCandidate::from_core).collect(),
             },
-            bae_views::ListRows::PhoneReleases(rows) => BridgeListRows::PhoneReleases {
+            crate::lists::ListRows::PhoneReleases(rows) => BridgeListRows::PhoneReleases {
                 rows: rows.into_iter().map(crate::BridgePhoneReleaseRow::from_core).collect(),
             },
-            bae_views::ListRows::Storage(rows) => BridgeListRows::Storage {
+            crate::lists::ListRows::Storage(rows) => BridgeListRows::Storage {
                 rows: rows.into_iter().map(crate::types::BridgeStorageRow::from_core).collect(),
             },
-            bae_views::ListRows::AlbumTracks(rows) => BridgeListRows::AlbumTracks {
+            crate::lists::ListRows::AlbumTracks(rows) => BridgeListRows::AlbumTracks {
                 rows: rows.into_iter().map(crate::types::BridgeBrowseTrack::from_core).collect(),
             },
-            bae_views::ListRows::WorkChildren(rows) => BridgeListRows::WorkChildren {
+            crate::lists::ListRows::WorkChildren(rows) => BridgeListRows::WorkChildren {
                 rows: rows.into_iter().map(crate::types::BridgeWorkChild::from_core).collect(),
             },
-            bae_views::ListRows::SearchAlbums(rows) => BridgeListRows::SearchAlbums {
+            crate::lists::ListRows::SearchAlbums(rows) => BridgeListRows::SearchAlbums {
                 rows: rows
                     .into_iter()
                     .map(crate::types::BridgeAlbumSearchResult::from_core)
                     .collect(),
             },
-            bae_views::ListRows::History(rows) => BridgeListRows::History {
+            crate::lists::ListRows::History(rows) => BridgeListRows::History {
                 rows: rows.into_iter().map(crate::types::BridgeHistoryPlay::from_core).collect(),
             },
             #[cfg(desktop)]
-            bae_views::ListRows::Import(items) => BridgeListRows::Import {
+            crate::lists::ListRows::Import(items) => BridgeListRows::Import {
                 items: items
                     .into_iter()
                     .map(crate::types::BridgeImportListItem::from_core)
@@ -283,13 +283,13 @@ impl BridgeListRows {
 }
 
 impl BridgeListCount {
-    pub(crate) fn from_core(count: bae_views::ListCount) -> Self {
+    pub(crate) fn from_core(count: crate::lists::ListCount) -> Self {
         Self {
             rows: count.rows,
             items: count.items,
             extra: match count.extra {
-                bae_views::ListCountExtra::None => BridgeListCountExtra::None,
-                bae_views::ListCountExtra::AlbumGrid {
+                crate::lists::ListCountExtra::None => BridgeListCountExtra::None,
+                crate::lists::ListCountExtra::AlbumGrid {
                     can_shuffle,
                     grouped,
                     every_card_shows_artist_line,
@@ -298,10 +298,10 @@ impl BridgeListCount {
                     grouped,
                     every_card_shows_artist_line,
                 },
-                bae_views::ListCountExtra::Storage { total_size, searching } => {
+                crate::lists::ListCountExtra::Storage { total_size, searching } => {
                     BridgeListCountExtra::Storage { total_size, searching }
                 }
-                bae_views::ListCountExtra::History { members, shown } => {
+                crate::lists::ListCountExtra::History { members, shown } => {
                     BridgeListCountExtra::History {
                         members: members
                             .into_iter()
@@ -311,7 +311,7 @@ impl BridgeListCount {
                     }
                 }
                 #[cfg(desktop)]
-                bae_views::ListCountExtra::Import { narrowed, tabs } => {
+                crate::lists::ListCountExtra::Import { narrowed, tabs } => {
                     let bae_import::TriageTabCounts { pending, done, skipped } = tabs;
                     BridgeListCountExtra::Import {
                         narrowed: narrowed.map(crate::types::BridgeNarrowedCount::from_core),

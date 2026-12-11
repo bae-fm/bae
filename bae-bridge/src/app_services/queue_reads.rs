@@ -41,7 +41,7 @@ impl AppServices {
 
     /// The reads of the tracks after the playing one, in the context lane's
     /// order, or in its shuffled order when `shuffled` is true.
-    pub fn upcoming_list(&self, shuffled: bool) -> bae_views::list_view::ListReads {
+    pub fn upcoming_list(&self, shuffled: bool) -> crate::lists::view::ListReads {
         super::list_reads::list_reads(
             self,
             move |services, window| services.subscribe_upcoming_window(shuffled, window),
@@ -61,11 +61,11 @@ impl AppServices {
         &self,
         shuffled: bool,
         window: bae_store::ListWindow,
-    ) -> bae_views::LiveListWindow {
+    ) -> crate::lists::LiveListWindow {
         super::list_reads::list_window(
             self.library.manager(),
             bae_playback::tables::subscribe_upcoming_window(self.library.store(), shuffled, window),
-            |read| bae_views::ListWindowValue::of(read, bae_views::ListRows::Upcoming),
+            |read| crate::lists::ListWindowValue::of(read, crate::lists::ListRows::Upcoming),
         )
     }
 
@@ -73,7 +73,7 @@ impl AppServices {
     pub fn subscribe_upcoming_count(
         &self,
         shuffled: bool,
-    ) -> bae_store::live_query::LiveValues<bae_views::ListCount> {
+    ) -> bae_store::live_query::LiveValues<crate::lists::ListCount> {
         super::list_reads::list_rows(
             self.library.manager(),
             bae_playback::tables::subscribe_upcoming_count(self.library.store(), shuffled),
@@ -85,7 +85,7 @@ impl AppServices {
         &self,
         shuffled: bool,
         key: bae_store::list_windows::OrderKey,
-    ) -> bae_views::LiveListPosition {
+    ) -> crate::lists::LiveListPosition {
         super::list_reads::list_position(
             self.library.manager(),
             bae_playback::tables::subscribe_upcoming_position(self.library.store(), shuffled, key),

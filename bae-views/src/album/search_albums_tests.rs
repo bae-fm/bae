@@ -37,10 +37,7 @@ fn window_query() -> Option<crate::LibrarySearchQuery> {
 
 /// Each album's title in one delivery of a page of the albums a search
 /// lists.
-fn titles_of(rows: crate::ListRows) -> Vec<String> {
-    let crate::ListRows::SearchAlbums(rows) = rows else {
-        panic!("a page of a search's albums holds albums");
-    };
+fn titles_of(rows: Vec<crate::album_detail::AlbumSearchResult>) -> Vec<String> {
     rows.into_iter().map(|album| album.title).collect()
 }
 
@@ -50,7 +47,7 @@ fn page(
     query: Option<crate::LibrarySearchQuery>,
     offset: u64,
     limit: u64,
-) -> bae_store::live_query::LiveValues<crate::ListRows> {
+) -> bae_store::live_query::LiveValues<Vec<crate::album_detail::AlbumSearchResult>> {
     crate::test_pages::page_values(
         views.subscribe_search_album_page(query, bae_store::ListPage { offset, limit }),
     )

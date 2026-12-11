@@ -34,7 +34,6 @@ pub mod history;
 mod invites;
 mod library_search;
 mod list_sort;
-pub mod list_view;
 pub use invites::{InviteEntry, OpenInvite, RefusedInvite};
 mod models;
 mod name_keys;

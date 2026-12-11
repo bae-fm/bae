@@ -12,7 +12,7 @@ impl AppServices {
     /// window's rows at once, again after each write the window reads, and
     /// again each time the view moves the window; the position of a key; and
     /// the key at a position.
-    pub fn import_list_reads(&self, request: ImportListRequest) -> bae_views::list_view::ListReads {
+    pub fn import_list_reads(&self, request: ImportListRequest) -> crate::lists::view::ListReads {
         let (for_position, for_key) = (request.clone(), request.clone());
         super::list_reads::list_reads(
             self,
@@ -30,14 +30,14 @@ impl AppServices {
         &self,
         request: ImportListRequest,
         window: bae_store::ListWindow,
-    ) -> bae_views::LiveListWindow {
-        bae_views::LiveListWindow::new(
+    ) -> crate::lists::LiveListWindow {
+        crate::lists::LiveListWindow::new(
             self.library.import().subscribe_list_window(request, window),
             |_read, read: bae_import::ImportWindow| {
                 let (items, keys) = read.rows.into_iter().unzip();
-                Some(bae_views::ListWindowValue {
+                Some(crate::lists::ListWindowValue {
                     window: read.window,
-                    rows: bae_views::ListRows::Import(items),
+                    rows: crate::lists::ListRows::Import(items),
                     keys,
                 })
             },
@@ -50,13 +50,13 @@ impl AppServices {
     pub fn import_list_count(
         &self,
         request: ImportListRequest,
-    ) -> LiveValues<bae_views::ListCount> {
+    ) -> LiveValues<crate::lists::ListCount> {
         self.library.import().values_until_closed(
             self.library.import().subscribe_list_count(request).process(|count| {
-                Ok(bae_views::ListCount {
+                Ok(crate::lists::ListCount {
                     rows: count.rows,
                     items: count.rows,
-                    extra: bae_views::ListCountExtra::Import {
+                    extra: crate::lists::ListCountExtra::Import {
                         narrowed: count.narrowed,
                         tabs: count.tabs,
                     },
@@ -71,11 +71,11 @@ impl AppServices {
         &self,
         request: ImportListRequest,
         key: bae_store::list_windows::OrderKey,
-    ) -> bae_views::LiveListPosition {
-        bae_views::LiveListPosition::new(
+    ) -> crate::lists::LiveListPosition {
+        crate::lists::LiveListPosition::new(
             self.library.import().subscribe_list_position(request, key),
             |read, rows_before| {
-                Some(bae_views::ListPosition { key: read.request.clone(), rows_before })
+                Some(crate::lists::ListPosition { key: read.request.clone(), rows_before })
             },
         )
     }

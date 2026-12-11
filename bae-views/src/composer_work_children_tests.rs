@@ -17,10 +17,7 @@ const BETA_RELEASE: &str = "6d1f0b3a-2c4e-4f7a-9b1d-5e8c7a6b4c32";
 
 /// Each child's id in one delivery of a page of a work's children: a part's
 /// work id, or a release's id.
-fn children_of(rows: crate::ListRows) -> Vec<String> {
-    let crate::ListRows::WorkChildren(rows) = rows else {
-        panic!("a page of a work's children holds children");
-    };
+fn children_of(rows: Vec<crate::album_detail::WorkChild>) -> Vec<String> {
     rows.into_iter()
         .map(|child| match child {
             crate::album_detail::WorkChild::Part(work) => work.work.id,

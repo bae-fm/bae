@@ -134,7 +134,7 @@ impl StorageRow {
     /// The release and its album arrive pre-joined from SQL, each with its
     /// cover's version; each half maps to its own summary projection, so the
     /// release row carries its own art and the album its primary release's.
-    pub(crate) fn from_raw(raw: DbStorageRow) -> StorageRow {
+    pub fn from_raw(raw: DbStorageRow) -> StorageRow {
         let cover = cover_ref(&raw.release.id, raw.release_cover_version);
         StorageRow {
             cancel_only: raw.release.actions.offered.cancel_only,

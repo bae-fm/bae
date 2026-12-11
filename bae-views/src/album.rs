@@ -42,18 +42,17 @@ impl LibraryViews {
         &self,
         album_id: &str,
         page: ListPage,
-    ) -> coven::LiveQuery<crate::ListRows, bae_store::DbError> {
+    ) -> coven::LiveQuery<Vec<bae_members::profiles::ListedTrack>, bae_store::DbError> {
         let statement = AlbumTrackPageParams {
             album: album_id.to_string(),
             offset: bae_store::list_windows::sql_bound(page.offset),
             limit: bae_store::list_windows::sql_bound(page.limit),
         };
         self.store.subscribe(statement).process(|rows| {
-            Ok(crate::ListRows::AlbumTracks(
-                rows.into_iter()
-                    .map(|row| bae_members::profiles::ListedTrack::of_row(row.shown_track))
-                    .collect(),
-            ))
+            Ok(rows
+                .into_iter()
+                .map(|row| bae_members::profiles::ListedTrack::of_row(row.shown_track))
+                .collect())
         })
     }
 
@@ -136,15 +135,16 @@ impl LibraryViews {
         &self,
         sort: &[AlbumSortCriterion],
         page: ListPage,
-    ) -> coven::LiveQuery<crate::ListRows, bae_store::DbError> {
+    ) -> coven::LiveQuery<Vec<crate::album_detail::AlbumAppearance>, bae_store::DbError> {
         let (first, order) = AlbumOrder::flat(sort);
         self.store.subscribe(album_page_read(first, &order, page)).process(|cards| {
-            Ok(album_rows(
-                cards
-                    .into_iter()
-                    .map(|card| AlbumAppearanceRow::of(card, None)?.process(false))
-                    .collect::<Result<_, _>>()?,
-            ))
+            cards
+                .into_iter()
+                .map(|card| {
+                    let row = AlbumAppearanceRow::of(card, None)?.process(false)?;
+                    Ok(crate::album_detail::AlbumAppearance::from_raw(row))
+                })
+                .collect()
         })
     }
 
@@ -231,18 +231,6 @@ impl LibraryViews {
     pub async fn get_album_count(&self) -> Result<u64, DbError> {
         self.store.read(|sql| Ok(album_counts_on(&sql, false)?.albums)).await
     }
-}
-
-/// One delivery of an album grid window as the grid shows it.
-pub fn resolve_album_window(read: WindowRead<DbAlbumAppearance>) -> crate::ListWindowValue {
-    crate::ListWindowValue::of(read, album_rows)
-}
-
-/// The album grid's rows as the grid shows them.
-fn album_rows(rows: Vec<DbAlbumAppearance>) -> crate::ListRows {
-    crate::ListRows::Albums(
-        rows.into_iter().map(crate::album_detail::AlbumAppearance::from_raw).collect(),
-    )
 }
 
 // The track `track` of the release `release`, as playback shows a track.

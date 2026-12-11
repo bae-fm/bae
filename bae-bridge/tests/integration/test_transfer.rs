@@ -90,7 +90,7 @@ async fn pin_with_events(
 }
 
 async fn expect_storage_state(
-    subscription: &bae_views::LiveListWindow,
+    subscription: &bae_bridge::lists::LiveListWindow,
     release_id: &str,
     expected: ReleaseStorageState,
 ) {

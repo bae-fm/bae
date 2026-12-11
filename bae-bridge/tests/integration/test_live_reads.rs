@@ -282,7 +282,7 @@ async fn a_pin_reaches_the_storage_view_without_a_sync_cycle() {
         bae_views::StorageFilter::All,
         50,
     );
-    let pinned = |value: &bae_views::ListWindowValue| {
+    let pinned = |value: &bae_bridge::lists::ListWindowValue| {
         crate::storage_list::storage_rows(value)
             .iter()
             .find(|row| row.release.id == release.id)
@@ -309,7 +309,9 @@ async fn a_pin_reaches_the_storage_view_without_a_sync_cycle() {
     }
 }
 
-async fn next_storage_value(values: &bae_views::LiveListWindow) -> bae_views::ListWindowValue {
+async fn next_storage_value(
+    values: &bae_bridge::lists::LiveListWindow,
+) -> bae_bridge::lists::ListWindowValue {
     tokio::time::timeout(HANG_GUARD, values.next())
         .await
         .expect("the storage window delivers")
@@ -325,7 +327,7 @@ async fn a_storage_window_moves_in_place_and_the_count_is_its_own() {
     let (manager, _storage, _temp_dir) = open_library().await;
     seed_albums(&manager, 3).await;
     let views = views(&manager);
-    let titles = |value: &bae_views::ListWindowValue| {
+    let titles = |value: &bae_bridge::lists::ListWindowValue| {
         crate::storage_list::storage_rows(value)
             .iter()
             .map(|row| row.album.title.clone())
@@ -359,7 +361,7 @@ async fn a_storage_window_moves_in_place_and_the_count_is_its_own() {
     assert_eq!(counted.items, counted.rows);
     assert_eq!(
         counted.extra,
-        bae_views::ListCountExtra::Storage {
+        bae_bridge::lists::ListCountExtra::Storage {
             total_size: views.get_storage_total_size(local).await.unwrap(),
             searching: false,
         }
@@ -407,7 +409,7 @@ async fn a_move_to_this_device_entry_reaches_the_reads() {
         }
     };
     let row_shows = |status: StorageRowStatus| {
-        move |value: &bae_views::ListWindowValue| {
+        move |value: &bae_bridge::lists::ListWindowValue| {
             crate::storage_list::storage_rows(value).iter().any(|row| row.status == status)
         }
     };

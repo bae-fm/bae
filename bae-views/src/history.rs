@@ -420,21 +420,6 @@ fn history_key_at_on(
     })
 }
 
-/// History's count as the list shows it: its plays, and its menu of whose
-/// plays.
-pub fn resolve_history_count(count: HistoryCount) -> crate::ListCount {
-    crate::ListCount {
-        rows: count.plays,
-        items: count.plays,
-        extra: crate::ListCountExtra::History { members: count.members, shown: count.shown },
-    }
-}
-
-/// One delivery of History's window as the screen shows it.
-pub fn resolve_history_window(read: WindowRead<HistoryRow>) -> crate::ListWindowValue {
-    crate::ListWindowValue::of(read, crate::ListRows::History)
-}
-
 impl LibraryViews {
     /// The tracks of History's plays under `filter` from `anchor` to `target`
     /// in its order, newest play first, each track once at its first play.

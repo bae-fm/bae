@@ -15,14 +15,14 @@
 //! holds the list's reads. The screen holds a [`ListViewHandle`]: it sends
 //! the rows on screen through it and receives the window's rows.
 
-use crate::{ListRows, ListWindowValue, LiveListPosition, LiveListWindow};
+use super::{ListPosition, ListRows, ListWindowValue, LiveListPosition, LiveListWindow};
+use bae_app_base::CancellationToken;
 use bae_store::list_windows::OrderKey;
 use bae_store::live_query::LiveQueryError;
 use bae_store::ListWindow;
 use std::future::Future;
 use std::pin::Pin;
 use tokio::sync::{mpsc, watch};
-use tokio_util::sync::CancellationToken;
 
 /// The rows a screen shows: the positions of its first and last row on
 /// screen, `first` at most `last`.
@@ -127,7 +127,7 @@ fn start_at(position: u64, limit: u64, placed: Option<&Placed<'_>>) -> Move {
 /// What wakes the view: an answer of one of its reads.
 enum Answer {
     Window(Result<ListWindowValue, LiveQueryError>),
-    Position(Result<crate::ListPosition, LiveQueryError>),
+    Position(Result<ListPosition, LiveQueryError>),
 }
 
 /// One list read for its screen: the window core keeps around the rows on
@@ -417,5 +417,5 @@ impl Drop for ListViewHandle {
 }
 
 #[cfg(test)]
-#[path = "list_view_tests.rs"]
+#[path = "view_tests.rs"]
 mod tests;

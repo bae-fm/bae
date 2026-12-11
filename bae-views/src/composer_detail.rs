@@ -81,10 +81,16 @@ impl LibraryViews {
         &self,
         person_id: &str,
         page: ListPage,
-    ) -> coven::LiveQuery<crate::ListRows, bae_store::DbError> {
+    ) -> coven::LiveQuery<Vec<ComposerDetailRow>, bae_store::DbError> {
         let person_id = person_id.to_string();
         self.store.subscribe(composer_page_read(&person_id, page)).process(|rows| {
-            Ok(composer_detail_rows(rows.into_iter().map(row_of_entry).collect::<Result<_, _>>()?))
+            Ok(rows
+                .into_iter()
+                .map(row_of_entry)
+                .collect::<Result<Vec<_>, _>>()?
+                .into_iter()
+                .map(composer_detail_row_of)
+                .collect())
         })
     }
 
@@ -135,21 +141,9 @@ impl LibraryViews {
     }
 }
 
-/// One delivery of a composer's page's window as the page shows it.
-pub fn resolve_composer_detail_window(
-    read: WindowRead<DbComposerDetailRow>,
-) -> crate::ListWindowValue {
-    crate::ListWindowValue::of(read, composer_detail_rows)
-}
-
-/// A composer's page's rows as the page shows them.
-pub(crate) fn composer_detail_rows(rows: Vec<DbComposerDetailRow>) -> crate::ListRows {
-    crate::ListRows::ComposerPage(rows.into_iter().map(composer_detail_row_of).collect())
-}
-
 /// A row of a composer's page as its read found it, with the heading it
 /// opens.
-fn composer_detail_row_of(raw: DbComposerDetailRow) -> ComposerDetailRow {
+pub fn composer_detail_row_of(raw: DbComposerDetailRow) -> ComposerDetailRow {
     let DbComposerDetailRow { entry, group: _, opens_heading, item } = raw;
     let item = match item {
         DbComposerDetailItem::Work { work, part } => ComposerDetailItem::Work { work, part },
