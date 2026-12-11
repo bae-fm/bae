@@ -55,12 +55,18 @@ bazel_dep(name = "rules_rust", version = "0.75.0")
 # rules_rust also gives every compile the C toolchain's files and every
 # transitive build script's out dir and compile data, which only a link reads:
 # a compile that does not link gets neither.
+#
+# A crate may compile on a platform other than the one that links it and runs
+# its build script. The exec-groups patch gives each its own exec group, and
+# records rustc's link where the compiling platform has no C toolchain for the
+# target.
 single_version_override(
     module_name = "rules_rust",
     patch_strip = 1,
     patches = [
         "//bazel/patches:rules_rust-failed-build-script-runfiles.patch",
         "//bazel/patches:rules_rust-compiles-stage-what-they-read.patch",
+        "//bazel/patches:rules_rust-exec-groups.patch",
     ],
 )
 
@@ -69,6 +75,7 @@ bazel_dep(name = "rules_cc", version = "0.2.29")
 bazel_dep(name = "bazel_skylib", version = "1.9.2")
 bazel_dep(name = "rules_python", version = "2.5.2")
 bazel_dep(name = "rules_shell", version = "0.6.1")
+bazel_dep(name = "toolchains_llvm", version = "1.14.0")
 
 # A hermetic Python for the bridge's generator config (tomllib needs 3.11).
 python = use_extension("@rules_python//python/extensions:python.bzl", "python")
@@ -84,9 +91,112 @@ use_repo(apple_cc_configure, "local_config_apple_cc", "local_config_apple_cc_too
 
 register_toolchains("@local_config_apple_cc_toolchains//:all")
 
-# rust-toolchain.toml's channel, pinned by checksum, with the standard library
-# of every platform the bridge builds for.
+# The Mac first, since a step runs on the first platform that has its
+# toolchains: Linux then takes only the steps whose Rust toolchain runs nowhere
+# else, which is every compile under //bazel/rust:rust_exec=linux. The host
+# platform goes by the label Bazel itself appends it under: by another, Bazel
+# lists it twice and crashes.
+register_execution_platforms(
+    "@bazel_tools//tools:host_platform",
+    "//bazel/platforms:linux_arm64",
+)
+
+# The C toolchain for Linux targets, which Xcode's is not for: clang and lld
+# against a pinned Debian sysroot, run on Linux to link what compiles there
+# (proc macros), and on a Mac to build for Linux. Only the targets for Linux
+# are registered, so Xcode's stays the one toolchain for Apple targets. The one
+# that runs on a Mac resolves only under rust_exec=macos: under linux the Mac
+# comes first, and would otherwise take the C steps of Linux targets.
+http_archive = use_repo_rule("@bazel_tools//tools/build_defs/repo:http.bzl", "http_archive")
+
+http_archive(
+    name = "linux_arm64_sysroot",
+    # The systemd units, which nothing compiles or links against, have names
+    # that are no Bazel labels (they hold a backslash).
+    build_file_content = """filegroup(
+    name = "sysroot",
+    srcs = glob(
+        ["*/**"],
+        exclude = ["lib/systemd/**"],
+    ),
+    visibility = ["//visibility:public"],
+)""",
+    sha256 = "278c36fe3a785d7f89fbe3f46956899a3bd49fe665f68dc667d6f626a951fcd6",
+    type = "tar.xz",
+    # Chromium's bullseye arm64 sysroot, which its server names by checksum.
+    url = "https://commondatastorage.googleapis.com/chrome-linux-sysroot/278c36fe3a785d7f89fbe3f46956899a3bd49fe665f68dc667d6f626a951fcd6",
+)
+
+llvm = use_extension("@toolchains_llvm//toolchain/extensions:llvm.bzl", "llvm")
+
+[
+    (
+        llvm.toolchain(
+            name = name,
+            distribution = distribution,
+            exec_arch = "aarch64",
+            exec_os = exec_os,
+            llvm_version = "22.1.8",
+            # The sysroot has libstdc++.so and no libstdc++.a, which the
+            # toolchain's default links.
+            stdlib = {"linux-aarch64": "dynamic-stdc++"},
+            target_settings = target_settings,
+        ),
+        llvm.sysroot(
+            name = name,
+            label = "@@+http_archive+linux_arm64_sysroot//:sysroot",
+            targets = ["linux-aarch64"],
+        ),
+    )
+    for name, exec_os, distribution, target_settings in [
+        (
+            "llvm_linux",
+            "linux",
+            "LLVM-22.1.8-Linux-ARM64.tar.xz",
+            {},
+        ),
+        (
+            "llvm_macos",
+            "darwin",
+            "LLVM-22.1.8-macOS-ARM64.tar.xz",
+            {"linux-aarch64": ["@@//bazel/rust:rust_exec_macos"]},
+        ),
+    ]
+]
+
+use_repo(llvm, "llvm_linux", "llvm_macos")
+
+register_toolchains(
+    "@llvm_macos//:cc-toolchain-aarch64-linux",
+    "@llvm_linux//:cc-toolchain-aarch64-linux",
+)
+
+# rust-toolchain.toml's channel, pinned by checksum.
+RUST_SHA256S = {
+    "cargo-1.100.1-aarch64-apple-darwin.tar.xz": "cac3f5071773bce283547d7077c6503762d416f30eaf6cfdb0fca7664bd1887f",
+    "cargo-1.100.1-aarch64-unknown-linux-gnu.tar.xz": "c1996df187de68a3b637a211424ad17988c78eed483199067333081f38989ee9",
+    "clippy-1.100.1-aarch64-apple-darwin.tar.xz": "0eb73a6b5b7c6cbf44da39f0da017b23442a500b4ba565ea880af48df10bde82",
+    "clippy-1.100.1-aarch64-unknown-linux-gnu.tar.xz": "36a39a923464d01444ec50b61704abbeefff2f226ad1b0b12e3081f6852aad9c",
+    "llvm-tools-1.100.1-aarch64-apple-darwin.tar.xz": "82033b7ab7a1dfbf4a34e7520cc8d1c743561db5ddd26b0c555bf624dc30790f",
+    "llvm-tools-1.100.1-aarch64-unknown-linux-gnu.tar.xz": "9d5ffafd47bbdc409ec6e8ae7c8ed12f9b056da495d4af9d1d0ebd9f7e6ca9fa",
+    "rust-std-1.100.1-aarch64-apple-darwin.tar.xz": "8095a1b29a4ea8cc9233515a47aacc7708c2ff79a5b9b914242ce4dff1627b84",
+    "rust-std-1.100.1-aarch64-apple-ios-sim.tar.xz": "4e9d34e7b0beac7b0eec7299b9eac24b9ca8f75a72a164096f19c31f675823a7",
+    "rust-std-1.100.1-aarch64-apple-ios.tar.xz": "48dc655243512242e75aa4d7c4006ae7d137acc25e0d03c340a029ff33f6dddc",
+    "rust-std-1.100.1-aarch64-linux-android.tar.xz": "d9daf1a486f35c2fa586ec6404c523bdbb45fc5de4bb491a7e5f8c0f6b798e64",
+    "rust-std-1.100.1-aarch64-unknown-linux-gnu.tar.xz": "0d3133492cb063e54073458f05dc59d7ec05a944f6942f47854b6aef74b6ec26",
+    "rust-std-1.100.1-x86_64-linux-android.tar.xz": "2d102317b894f02d8624bec3905b17d7b6025e689b1cd8f697fa1eaedd7e84b5",
+    "rustc-1.100.1-aarch64-apple-darwin.tar.xz": "48a4996564c1abca4cc127fb6c4a074fa3f30a5a4e28541352410507dd994201",
+    "rustc-1.100.1-aarch64-unknown-linux-gnu.tar.xz": "1c195c642704e29d908f784e4df6b3fd90bc792f8ac8a1b222b1dfa36c8f9e40",
+    "rustfmt-1.100.1-aarch64-apple-darwin.tar.xz": "714c9d5f41eaaaf4b436b0880eec137a19daf98966514eeba435fdb040ea18e1",
+    "rustfmt-1.100.1-aarch64-unknown-linux-gnu.tar.xz": "c6a64e6b7fd254fb1aa30c64dc41df583f55a3366f42831b1a2d3103701eeea4",
+}
+
 rust = use_extension("@rules_rust//rust:extensions.bzl", "rust")
+
+# The compilers that run on the Mac, for every platform the bridge builds for
+# and for Linux, and rustfmt and rust-analyzer. The stable rustfmt of the
+# channel, as the commit hook ran it before Bazel; rules_rust's default is a
+# nightly.
 rust.toolchain(
     edition = "2021",
     # rustc's default on Apple targets is -Csplit-debuginfo=packed, which runs
@@ -110,25 +220,54 @@ rust.toolchain(
         "aarch64-apple-ios-sim",
         "aarch64-linux-android",
         "x86_64-linux-android",
+        "aarch64-unknown-linux-gnu",
     ],
-    sha256s = {
-        "cargo-1.100.1-aarch64-apple-darwin.tar.xz": "cac3f5071773bce283547d7077c6503762d416f30eaf6cfdb0fca7664bd1887f",
-        "clippy-1.100.1-aarch64-apple-darwin.tar.xz": "0eb73a6b5b7c6cbf44da39f0da017b23442a500b4ba565ea880af48df10bde82",
-        "llvm-tools-1.100.1-aarch64-apple-darwin.tar.xz": "82033b7ab7a1dfbf4a34e7520cc8d1c743561db5ddd26b0c555bf624dc30790f",
-        "rust-std-1.100.1-aarch64-apple-darwin.tar.xz": "8095a1b29a4ea8cc9233515a47aacc7708c2ff79a5b9b914242ce4dff1627b84",
-        "rust-std-1.100.1-aarch64-apple-ios.tar.xz": "48dc655243512242e75aa4d7c4006ae7d137acc25e0d03c340a029ff33f6dddc",
-        "rust-std-1.100.1-aarch64-apple-ios-sim.tar.xz": "4e9d34e7b0beac7b0eec7299b9eac24b9ca8f75a72a164096f19c31f675823a7",
-        "rust-std-1.100.1-aarch64-linux-android.tar.xz": "d9daf1a486f35c2fa586ec6404c523bdbb45fc5de4bb491a7e5f8c0f6b798e64",
-        "rust-std-1.100.1-x86_64-linux-android.tar.xz": "2d102317b894f02d8624bec3905b17d7b6025e689b1cd8f697fa1eaedd7e84b5",
-        "rustc-1.100.1-aarch64-apple-darwin.tar.xz": "48a4996564c1abca4cc127fb6c4a074fa3f30a5a4e28541352410507dd994201",
-        "rustfmt-1.100.1-aarch64-apple-darwin.tar.xz": "714c9d5f41eaaaf4b436b0880eec137a19daf98966514eeba435fdb040ea18e1",
-    },
-    # The stable rustfmt of the channel, as the commit hook ran it before
-    # Bazel; rules_rust's default is a nightly.
+    sha256s = RUST_SHA256S,
+    # The Mac compiles, unless //bazel/rust:rust_exec names Linux.
+    target_settings = ["@@//bazel/rust:rust_exec_macos"],
     rustfmt_version = "1.100.1",
     versions = ["1.100.1"],
 )
-use_repo(rust, "rust_toolchains")
+
+# The compilers that run on Linux, selected by //bazel/rust:rust_exec=linux:
+# rustc compiles for Linux, and for the Mac, whose links and build scripts a Mac
+# runs (the rules_rust patch). The set's name is rules_rust's own for its
+# platform. Every call names its target's constraints, which rules_rust
+# otherwise leaves empty, so a toolchain would serve any target.
+rust.repository_set(
+    name = "rust_linux_aarch64",
+    edition = "2021",
+    exec_compatible_with = [
+        "@platforms//os:linux",
+        "@platforms//cpu:aarch64",
+    ],
+    exec_triple = "aarch64-unknown-linux-gnu",
+    rustfmt_version = "1.100.1",
+    sha256s = RUST_SHA256S,
+    target_compatible_with = [
+        "@platforms//cpu:aarch64",
+        "@platforms//os:linux",
+    ],
+    target_settings = ["@@//bazel/rust:rust_exec_linux"],
+    target_triple = "aarch64-unknown-linux-gnu",
+    versions = ["1.100.1"],
+)
+
+rust.repository_set(
+    name = "rust_linux_aarch64",
+    target_compatible_with = [
+        "@platforms//cpu:aarch64",
+        "@platforms//os:osx",
+    ],
+    target_triple = "aarch64-apple-darwin",
+)
+
+use_repo(
+    rust,
+    "rust_linux_aarch64__aarch64-unknown-linux-gnu__stable_tools",
+    "rust_macos_aarch64__aarch64-apple-darwin__stable_tools",
+    "rust_toolchains",
+)
 
 register_toolchains("@rust_toolchains//:all")
 
@@ -371,7 +510,6 @@ bazel_dep(name = "rules_java", version = "9.3.0")
 java_toolchains = use_extension("@rules_java//java:extensions.bzl", "toolchains")
 use_repo(java_toolchains, "remote_java_tools", "remotejdk17_macos_aarch64")
 
-http_archive = use_repo_rule("@bazel_tools//tools/build_defs/repo:http.bzl", "http_archive")
 http_file = use_repo_rule("@bazel_tools//tools/build_defs/repo:http.bzl", "http_file")
 
 # The versions the checks ran before Bazel; the release files, pinned by

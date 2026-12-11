@@ -84,6 +84,7 @@ PACKAGES = {
     "bazel/macos": ["any", "bazel", "py", "sh"],
     "bazel/patches": ["any", "bazel"],
     "bazel/platforms": ["any", "bazel"],
+    "bazel/rust": ["any", "bazel"],
     "bazel/srcs": ["any", "bazel"],
     "bazel/swift-deps": ["any", "bazel", "swift"],
     "design/mocks": ["any", "bazel", "html", "json", "md", "toml", "txt"],

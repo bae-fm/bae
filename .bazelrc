@@ -24,6 +24,14 @@ build --compilation_mode=dbg
 # settings are universal, so the exec configuration keeps those.
 build --incompatible_exclude_starlark_flags_from_exec_config
 
+# A build script runs where its C toolchain does, which may be a platform that
+# no registered Rust toolchain accepts (the Mac, under rust_exec=linux): the
+# rules_rust patch has it run the rustc and cargo of the platform it runs on
+# (//bazel/rust:run_rust_toolchain).
+# --incompatible_auto_exec_groups stays off: with it on, the default exec group
+# would resolve no toolchain, and Bazel would build proc macros for the host
+# platform, the Mac, which rustc on Linux cannot load.
+
 # Each Rust library's dependents and clippy start from its .rmeta while its
 # .rlib compiles. The two come from two runs of rustc, which must give the
 # crate the same hash. MODULE.bazel turns pipelining off for a crate whose two
