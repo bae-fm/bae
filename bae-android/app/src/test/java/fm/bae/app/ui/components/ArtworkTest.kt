@@ -1,24 +1,25 @@
 package fm.bae.app.ui.components
 
 import android.app.Application
+import android.graphics.Color
+import android.view.View
+import androidx.activity.ComponentActivity
 import androidx.compose.foundation.layout.size
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.test.assertIsDisplayed
-import androidx.compose.ui.test.junit4.v2.createComposeRule
+import androidx.compose.ui.test.junit4.v2.createAndroidComposeRule
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.unit.dp
+import androidx.core.view.drawToBitmap
 import fm.bae.app.BaeRobolectricTestRunner
-import fm.bae.app.data.DecodeSize
-import fm.bae.app.data.ImageContent
 import fm.bae.app.data.ImageStore
 import fm.bae.app.data.LocalImageStore
 import fm.bae.app.data.TestImages
 import fm.bae.app.ui.TestTheme
 import kotlinx.coroutines.Dispatchers
 import org.junit.Assert.assertEquals
-import org.junit.Assert.assertNotNull
 import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -37,7 +38,7 @@ import java.io.IOException
 @GraphicsMode(GraphicsMode.Mode.NATIVE)
 class ArtworkTest {
     @get:Rule
-    val compose = createComposeRule()
+    val compose = createAndroidComposeRule<ComponentActivity>()
 
     private val cover = BridgeImageRef(id = "rel-1", version = "1", imageType = BridgeLibraryImageType.COVER)
 
@@ -48,7 +49,7 @@ class ArtworkTest {
             store {
                 reads += 1
                 if (reads == 1) throw IOException("download failed")
-                TestImages.png(64)
+                TestImages.gradientPng(64, Color.RED, Color.RED)
             }
         show(store, cover)
 
@@ -56,8 +57,9 @@ class ArtworkTest {
         compose.waitForIdle()
 
         assertEquals(2, reads)
-        // The slot is 64 dp on a screen of one pixel to the dp, and the store keeps only a decode that succeeded.
-        assertNotNull(store.cachedImage(ImageContent.LibraryImage(cover), DecodeSize.FitTo(64)))
+        // The cover is flat red and stands at the screen's top left.
+        val screen = compose.runOnIdle { compose.activity.findViewById<View>(android.R.id.content).drawToBitmap() }
+        assertEquals(Color.RED, screen.getPixel(32, 32))
         compose.onNodeWithContentDescription(FAILED).assertDoesNotExist()
     }
 
