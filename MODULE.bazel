@@ -292,13 +292,23 @@ use_repo(
     "swiftpkg_swift_collections",
 )
 
-# The shots harness that builds carries, from this Mac's agent-instructions
-# checkout, which `builds shots harness` copies it from.
-shots_harness = use_repo_rule("//bazel:shots-harness.bzl", "shots_harness")
+# The shots harness, the code of agent-instructions that bae's tests and shots
+# hosts compile, at one commit for every Mac. Move the pin when
+# agent-instructions lands harness changes bae needs.
+#
+# To build against a harness change before it lands, copy
+# bazel/shots-harness.BUILD to BUILD.bazel and make an empty REPO.bazel in
+# scripts/shots/harness of an agent-instructions worktree, pass
+# `--override_repository=shots_harness=<worktree>/scripts/shots/harness` to
+# `builds bazel`, and delete the two files afterwards.
+git_repository = use_repo_rule("@bazel_tools//tools/build_defs/repo:git.bzl", "git_repository")
 
-shots_harness(
+git_repository(
     name = "shots_harness",
     build_file = "//bazel:shots-harness.BUILD",
+    commit = "ca751738107c31dcdbda119ce4f9da34600d1bec",
+    remote = "https://github.com/hideselfview/agent-instructions.git",
+    strip_prefix = "scripts/shots/harness",
 )
 
 # ---- bae's checks (BUILD.bazel's //:format, scripts/BUILD.bazel, tools/lint) ----
