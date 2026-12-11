@@ -58,6 +58,7 @@ cargo_build_script(
         "//bazel/config:app_lint": [
             "default",
             "oauth-providers",
+            "test-utils",
         ],
         "//conditions:default": [],
     }),
@@ -215,6 +216,7 @@ rust_library(
         "//bazel/config:app_lint": [
             "default",
             "oauth-providers",
+            "test-utils",
         ],
         "//conditions:default": [],
     }),

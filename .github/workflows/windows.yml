@@ -165,7 +165,7 @@ jobs:
         if: ${{ !cancelled() && steps.bridge.conclusion == 'success' }}
         uses: taiki-e/install-action@nextest
 
-      - name: Run the unit tests of bae-app, bae-app-base, the crates below them and bae-cast (Windows)
+      - name: Run the unit tests of bae-bridge, bae-app-base, the crates below them and bae-cast (Windows)
         # The only place bae's Rust actually EXECUTES on Windows. Windows-only
         # code paths (the atomic-write directory handling, path semantics) shipped
         # broken while CI merely compiled them; this is the regression gate. The

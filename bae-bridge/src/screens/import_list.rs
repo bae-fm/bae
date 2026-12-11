@@ -15,7 +15,7 @@ use crate::types::BridgeError;
 /// request.
 #[derive(uniffi::Object)]
 pub struct ImportList {
-    services: bae_app::AppServices,
+    services: crate::AppServices,
     runtime: crate::operation_runtime::OperationRuntime,
     /// Where the next bulk action reports how far it has got: the stream
     /// [`Self::selection_action_progress`] last handed out.
@@ -23,7 +23,7 @@ pub struct ImportList {
 }
 
 pub(crate) fn import_list(
-    services: bae_app::AppServices,
+    services: crate::AppServices,
     runtime: crate::operation_runtime::OperationRuntime,
 ) -> std::sync::Arc<ImportList> {
     std::sync::Arc::new(ImportList {
@@ -120,7 +120,7 @@ pulled_read! {
     /// actions they offer. `set_selected` changes the rows without opening a
     /// new read.
     ImportSelectionSubscription:
-        bae_app::live_reads::LiveImportSelection => crate::types::BridgeSelectionSummary,
+        crate::live_reads::LiveImportSelection => crate::types::BridgeSelectionSummary,
     converted by crate::types::BridgeSelectionSummary::from_core,
     built by import_selection
 }

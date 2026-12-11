@@ -3,11 +3,6 @@
 the target is a test, a bench or an example, code that never ships."""
 
 RUST_TARGETS = {
-    "bae-app": {
-        "bae-app/build.rs": False,
-        "bae-app/src/lib.rs": False,
-        "bae-app/tests/integration/main.rs": True,
-    },
     "bae-app-base": {
         "bae-app-base/build.rs": False,
         "bae-app-base/examples/restore_bench.rs": True,
@@ -32,6 +27,7 @@ RUST_TARGETS = {
     "bae-bridge": {
         "bae-bridge/build.rs": False,
         "bae-bridge/src/lib.rs": False,
+        "bae-bridge/tests/integration/main.rs": True,
     },
     "bae-cast": {
         "bae-cast/build.rs": False,

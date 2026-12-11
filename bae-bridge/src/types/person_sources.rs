@@ -54,8 +54,8 @@ macro_rules! field_menu_types {
         }
 
         impl $menu {
-            fn from_core(menu: bae_app::FieldMenu<$value>) -> Self {
-                use bae_app::MenuState;
+            fn from_core(menu: crate::FieldMenu<$value>) -> Self {
+                use crate::MenuState;
                 Self {
                     rows: menu
                         .rows
@@ -97,7 +97,7 @@ pub struct BridgePersonSourceMenus {
 }
 
 impl BridgePersonSourceMenus {
-    pub(crate) fn from_core(menus: bae_app::SourceMenus) -> Self {
+    pub(crate) fn from_core(menus: crate::SourceMenus) -> Self {
         Self {
             name: BridgeTextMenu::from_core(menus.name),
             bio: BridgeTextMenu::from_core(menus.bio),
@@ -154,8 +154,8 @@ pub struct BridgePersonSourcePictures {
 }
 
 impl BridgePersonSourcePictures {
-    pub(crate) fn from_core(pictures: bae_app::SourcePictureSections) -> Self {
-        use bae_app::PicturesState;
+    pub(crate) fn from_core(pictures: crate::SourcePictureSections) -> Self {
+        use crate::PicturesState;
         Self {
             sections: pictures
                 .sections
@@ -306,8 +306,8 @@ impl BridgeCatalogPeopleState {
     }
 }
 
-impl From<bae_app::PersonCatalogError> for crate::types::BridgeError {
-    fn from(error: bae_app::PersonCatalogError) -> Self {
+impl From<crate::PersonCatalogError> for crate::types::BridgeError {
+    fn from(error: crate::PersonCatalogError) -> Self {
         crate::types::BridgeError::categorized(error.category(), error)
     }
 }

@@ -196,7 +196,6 @@ rust_test(
         "//bae-app-base:files",
         "//bae-app-desktop:files",
         "//bae-app-dir:files",
-        "//bae-app:files",
         "//bae-audio-http:files",
         "//bae-audio:files",
         "//bae-bridge:files",

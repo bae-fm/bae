@@ -5,7 +5,7 @@
 //! hard-linked from one copy, so reading the disk costs the same at every
 //! size and the growth left is bae's. Run explicitly, in the release profile:
 //!
-//!   scripts/cargo.sh test --release -p bae-app --features test-utils \
+//!   scripts/cargo.sh test --release -p bae-bridge --features test-utils \
 //!     --test integration -- test_scan_cost:: --ignored --nocapture --test-threads 1
 //!
 //! `flat_folders` lists every release folder at the top of the watched
@@ -15,7 +15,7 @@
 //! 5,000, 10,000 and 20,000 folders, or the sizes `SCAN_SIZES` lists
 //! (`SCAN_SIZES=5000,20000`).
 
-use bae_app::AppServices;
+use bae_bridge::AppServices;
 use bae_import::{ImportListView, ScanEvent};
 use bae_store::ListWindow;
 use bae_util::test_files::TestFolder;
@@ -104,7 +104,7 @@ async fn measure(shape: Shape, count: usize, list_open: bool) {
     let library = temp.create_folder("library");
     let test_library = bae_app_base::test_libraries::open_test_library(&library).await;
     test_library.preferences().set_identify_automatically(false).await.unwrap();
-    let services = bae_app::test_services::start_services(&test_library)
+    let services = bae_bridge::test_services::start_services(&test_library)
         .await
         .expect("the test library's services start");
     let mut events = services.every_scan_event_for_test();

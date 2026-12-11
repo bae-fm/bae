@@ -4,7 +4,7 @@
 async fn resolving_an_unknown_id_fails_naming_it() {
     let dir = bae_util::test_files::TestFolder::new();
     let library = bae_app_base::test_libraries::open_test_library(dir.path()).await;
-    let services = bae_app::test_services::start_services(&library)
+    let services = bae_bridge::test_services::start_services(&library)
         .await
         .expect("the test library's services start");
 

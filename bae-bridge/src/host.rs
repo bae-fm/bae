@@ -865,7 +865,7 @@ pub(crate) fn start_handle(
         let record = host.library_sessions.open(
             library.store().store_id(),
             Arc::new(library_sessions::OpenLibrary::new(
-                bae_app::AppServices::new(library.clone()),
+                crate::AppServices::new(library.clone()),
                 crate::operation_runtime::OperationRuntime::new(
                     runtime.handle().clone(),
                     diagnostics.clone(),

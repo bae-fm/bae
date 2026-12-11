@@ -49,7 +49,7 @@ pulled_read! {
     /// request with `set_request`. The subscription returns no files until
     /// `set_request` names a release.
     ReleaseFilesSubscription:
-        bae_app::live_reads::LiveReleaseFiles => crate::types::BridgeReleaseFilesSnapshot,
+        crate::live_reads::LiveReleaseFiles => crate::types::BridgeReleaseFilesSnapshot,
     converted by crate::types::BridgeReleaseFilesSnapshot::from_core,
     built by release_files
 }

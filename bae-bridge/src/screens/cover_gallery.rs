@@ -20,7 +20,7 @@ pulled_read! {
     /// at another candidate or cover. The subscription delivers nothing until
     /// `set_candidate` names a candidate.
     CoverGallerySubscription:
-        bae_app::live_reads::LiveCoverGallery => crate::types::BridgeCoverGallerySnapshot,
+        crate::live_reads::LiveCoverGallery => crate::types::BridgeCoverGallerySnapshot,
     converted by crate::types::BridgeCoverGallerySnapshot::from_core,
     built by cover_gallery
 }

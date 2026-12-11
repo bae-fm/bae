@@ -89,11 +89,11 @@ impl From<bae_playback::PlayError> for super::BridgeError {
     }
 }
 
-impl From<bae_app::PlayPlaylistError> for super::BridgeError {
-    fn from(error: bae_app::PlayPlaylistError) -> Self {
+impl From<crate::PlayPlaylistError> for super::BridgeError {
+    fn from(error: crate::PlayPlaylistError) -> Self {
         match error {
-            bae_app::PlayPlaylistError::Entries(error) => error.into(),
-            bae_app::PlayPlaylistError::Play(error) => error.into(),
+            crate::PlayPlaylistError::Entries(error) => error.into(),
+            crate::PlayPlaylistError::Play(error) => error.into(),
         }
     }
 }

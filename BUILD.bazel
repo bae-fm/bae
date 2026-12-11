@@ -54,7 +54,6 @@ exports_files([
 filegroup(
     name = "schema_inputs",
     srcs = ["owner-construction-check.toml"] + [
-        "//bae-app:schema_files",
         "//bae-app-desktop:schema_files",
         "//bae-app-dir:schema_files",
         "//bae-audio:schema_files",

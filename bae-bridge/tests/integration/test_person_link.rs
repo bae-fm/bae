@@ -18,7 +18,7 @@ async fn a_link_whose_source_is_unreachable_fails_naming_the_person() {
         .await
         .unwrap();
     fakes.seed_discogs_artist_refused("4242");
-    let services = bae_app::test_services::start_services(&library)
+    let services = bae_bridge::test_services::start_services(&library)
         .await
         .expect("the test library's services start");
     let person = bae_records::DbPerson {

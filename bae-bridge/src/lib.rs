@@ -6,6 +6,7 @@ extern crate bae_mirror;
 #[cfg(feature = "cast")]
 mod airplay_prompt;
 mod app_dir;
+mod app_services;
 #[cfg(any(test, not(desktop)))]
 mod audio_focus;
 mod bridge_utils;
@@ -21,6 +22,7 @@ mod host;
 // the device's time zone.
 mod host_calls;
 mod init;
+pub mod live_reads;
 mod local_time_zone;
 mod oauth;
 mod operation_runtime;
@@ -28,11 +30,15 @@ mod screens;
 mod setup;
 #[cfg(desktop)]
 mod signals;
+#[cfg(all(desktop, any(test, feature = "test-utils")))]
+pub mod test_services;
 mod types;
+mod watched_values;
 
 #[cfg(feature = "cast")]
 pub use airplay_prompt::*;
 pub use app_dir::*;
+pub use app_services::*;
 #[cfg(any(test, not(desktop)))]
 pub use audio_focus::*;
 pub use cancellation::BridgeCancellation;
@@ -47,3 +53,4 @@ pub use oauth::*;
 pub use screens::*;
 pub use setup::*;
 pub use types::*;
+pub use watched_values::WatchedValues;

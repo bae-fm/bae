@@ -52,7 +52,7 @@ macro_rules! live_query_read {
 
 live_query_read!(LiveValues<T> => T, over [T: Clone + PartialEq + Send + Sync + 'static]);
 
-impl<W, V> PulledRead for bae_app::WatchedValues<W, V>
+impl<W, V> PulledRead for crate::WatchedValues<W, V>
 where
     W: Send + Sync + 'static,
     V: Send + 'static,
@@ -60,16 +60,16 @@ where
     type Value = V;
 
     async fn next(&self) -> Result<V, BridgeError> {
-        bae_app::WatchedValues::next(self).await.map_err(|_ended| BridgeError::Cancelled)
+        crate::WatchedValues::next(self).await.map_err(|_ended| BridgeError::Cancelled)
     }
 
     async fn cancel(&self) -> Result<(), BridgeError> {
-        bae_app::WatchedValues::cancel(self);
+        crate::WatchedValues::cancel(self);
         Ok(())
     }
 }
 
-impl<S, L, V> PulledRead for bae_app::AnswerWatch<S, L, V>
+impl<S, L, V> PulledRead for crate::AnswerWatch<S, L, V>
 where
     S: Clone + Send + Sync + 'static,
     L: Clone + PartialEq + Send + Sync + 'static,
@@ -78,11 +78,11 @@ where
     type Value = V;
 
     async fn next(&self) -> Result<V, BridgeError> {
-        bae_app::AnswerWatch::next(self).await.map_err(BridgeError::from)
+        crate::AnswerWatch::next(self).await.map_err(BridgeError::from)
     }
 
     async fn cancel(&self) -> Result<(), BridgeError> {
-        bae_app::AnswerWatch::cancel(self);
+        crate::AnswerWatch::cancel(self);
         Ok(())
     }
 }
@@ -94,62 +94,62 @@ live_query_read!(
 
 #[cfg(desktop)]
 live_query_read!(
-    bae_app::live_reads::LiveImportCandidate
-        => bae_app::live_reads::DetailSnapshot<bae_import::ImportCandidateHead, bae_import::CandidateKey>
+    crate::live_reads::LiveImportCandidate
+        => crate::live_reads::DetailSnapshot<bae_import::ImportCandidateHead, bae_import::CandidateKey>
 );
 
 #[cfg(desktop)]
 live_query_read!(
-    bae_app::live_reads::LiveImportCandidateSummary
-        => bae_app::live_reads::DetailSnapshot<bae_import::CandidateDraftSummary, bae_import::CandidateKey>
+    crate::live_reads::LiveImportCandidateSummary
+        => crate::live_reads::DetailSnapshot<bae_import::CandidateDraftSummary, bae_import::CandidateKey>
 );
 
 #[cfg(desktop)]
 live_query_read!(
-    bae_app::live_reads::LiveImportCandidateAlbumArtists
-        => bae_app::live_reads::DetailSnapshot<bae_import::ArtistField, bae_import::CandidateKey>
+    crate::live_reads::LiveImportCandidateAlbumArtists
+        => crate::live_reads::DetailSnapshot<bae_import::ArtistField, bae_import::CandidateKey>
 );
 
 #[cfg(desktop)]
 live_query_read!(
-    bae_app::live_reads::LiveImportCandidateTracks
-        => bae_app::live_reads::DetailSnapshot<Vec<bae_import::TrackTableSide>, bae_import::CandidateKey>
+    crate::live_reads::LiveImportCandidateTracks
+        => crate::live_reads::DetailSnapshot<Vec<bae_import::TrackTableSide>, bae_import::CandidateKey>
 );
 
 #[cfg(desktop)]
 live_query_read!(
-    bae_app::live_reads::LiveImportCandidateFiles
-        => bae_app::live_reads::DetailSnapshot<Vec<bae_import::MappingFileRow>, bae_import::CandidateKey>
+    crate::live_reads::LiveImportCandidateFiles
+        => crate::live_reads::DetailSnapshot<Vec<bae_import::MappingFileRow>, bae_import::CandidateKey>
 );
 
 #[cfg(desktop)]
 live_query_read!(
-    bae_app::live_reads::LiveImportCandidateImages
-        => bae_app::live_reads::DetailSnapshot<Vec<bae_import::MappingImage>, bae_import::CandidateKey>
+    crate::live_reads::LiveImportCandidateImages
+        => crate::live_reads::DetailSnapshot<Vec<bae_import::MappingImage>, bae_import::CandidateKey>
 );
 
 #[cfg(desktop)]
 live_query_read!(
-    bae_app::live_reads::LiveInvalidCandidateHead
-        => bae_app::live_reads::DetailSnapshot<bae_import::triage::InvalidRow, bae_import::CandidateKey>
+    crate::live_reads::LiveInvalidCandidateHead
+        => crate::live_reads::DetailSnapshot<bae_import::triage::InvalidRow, bae_import::CandidateKey>
 );
 
 #[cfg(desktop)]
 live_query_read!(
-    bae_app::live_reads::LiveInvalidCandidateFiles
-        => bae_app::live_reads::DetailSnapshot<Vec<bae_import::MappingFile>, bae_import::CandidateKey>
+    crate::live_reads::LiveInvalidCandidateFiles
+        => crate::live_reads::DetailSnapshot<Vec<bae_import::MappingFile>, bae_import::CandidateKey>
 );
 
 #[cfg(desktop)]
 live_query_read!(
-    bae_app::live_reads::LiveImportCandidateFiledAlbum
-        => bae_app::live_reads::DetailSnapshot<bae_import::DraftAlbum, bae_import::CandidateKey>
+    crate::live_reads::LiveImportCandidateFiledAlbum
+        => crate::live_reads::DetailSnapshot<bae_import::DraftAlbum, bae_import::CandidateKey>
 );
 
 #[cfg(desktop)]
 live_query_read!(
-    bae_app::live_reads::LiveImportCandidateLeftOut
-        => bae_app::live_reads::DetailSnapshot<bae_import::LeftOutAudio, bae_import::CandidateKey>
+    crate::live_reads::LiveImportCandidateLeftOut
+        => crate::live_reads::DetailSnapshot<bae_import::LeftOutAudio, bae_import::CandidateKey>
 );
 
 /// A screen's read as the app pulls it: `$object` holds `$inner`, a
@@ -743,7 +743,7 @@ pulled_read! {
     /// one live query while it is open, and the app sets the alerts it
     /// raised on it as it raises them; it starts with none.
     FolderScansSubscription:
-        bae_app::live_reads::LiveFolderScans => crate::types::BridgeFolderScans,
+        crate::live_reads::LiveFolderScans => crate::types::BridgeFolderScans,
     converted by crate::types::BridgeFolderScans::from_core,
     built by folder_scans
 }

@@ -9,7 +9,7 @@
 //! folder's file has, so each write stores rows of its own, as a real scan's
 //! folders do. Run explicitly:
 //!
-//!   scripts/cargo.sh test -p bae-app --features test-utils --test integration \
+//!   scripts/cargo.sh test -p bae-bridge --features test-utils --test integration \
 //!     -- test_import_live_query_reruns:: --ignored --nocapture
 //!
 //! It prints each query's runs over the writes: all of them, those a write
@@ -143,7 +143,7 @@ async fn a_scan_leaves_the_open_candidate_pane_alone() {
     let test_library = bae_app_base::test_libraries::open_test_library(&library).await;
     let tables = bae_import::tables::ImportTables::new(test_library.store().clone());
     test_library.preferences().set_identify_automatically(false).await.unwrap();
-    let services = bae_app::test_services::start_services(&test_library)
+    let services = bae_bridge::test_services::start_services(&test_library)
         .await
         .expect("the test library's services start");
 
@@ -344,7 +344,7 @@ async fn a_scan_leaves_the_open_cover_gallery_alone() {
     let test_library = bae_app_base::test_libraries::open_test_library(&library).await;
     let tables = bae_import::tables::ImportTables::new(test_library.store().clone());
     test_library.preferences().set_identify_automatically(false).await.unwrap();
-    let services = bae_app::test_services::start_services(&test_library)
+    let services = bae_bridge::test_services::start_services(&test_library)
         .await
         .expect("the test library's services start");
 
@@ -444,7 +444,7 @@ async fn a_write_marks_only_the_pane_read_whose_rows_it_changes() {
     let test_library = bae_app_base::test_libraries::open_test_library(&library).await;
     let tables = bae_import::tables::ImportTables::new(test_library.store().clone());
     test_library.preferences().set_identify_automatically(false).await.unwrap();
-    let services = bae_app::test_services::start_services(&test_library)
+    let services = bae_bridge::test_services::start_services(&test_library)
         .await
         .expect("the test library's services start");
 

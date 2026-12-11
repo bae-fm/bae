@@ -11,7 +11,7 @@ use std::sync::Arc;
 #[cfg(test)]
 use std::sync::Mutex;
 
-use bae_app::WatchedValues;
+use crate::WatchedValues;
 use bae_app_base::CancellationToken;
 use tokio::sync::watch;
 

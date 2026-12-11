@@ -23,7 +23,7 @@ async fn a_profile_names_each_new_avatar_at_once() {
     .await;
     let profiles = library.profiles().clone();
     connect_storage(library.manager(), library.store(), &storage).await;
-    let services = bae_app::test_services::start_services(&library).await.unwrap();
+    let services = bae_bridge::test_services::start_services(&library).await.unwrap();
     let profile = own_profile(library.profiles()).await;
     assert_eq!(library.profiles().avatar(profile.id).await.unwrap(), None);
     let first_source = solid_png(16, 16, [120, 40, 200]);
@@ -89,7 +89,7 @@ async fn an_oversized_avatar_is_stored_as_a_downscaled_jpeg() {
     )
     .await;
     connect_storage(library.manager(), library.store(), &storage).await;
-    let services = bae_app::test_services::start_services(&library).await.unwrap();
+    let services = bae_bridge::test_services::start_services(&library).await.unwrap();
     let profile = own_profile(library.profiles()).await;
     let edge = bae_util::stored_image::STORED_MAX_EDGE;
     let photo = png(image::RgbImage::from_fn(edge * 5, edge * 10 / 3, |x, y| {
@@ -123,7 +123,7 @@ async fn a_png_avatar_is_stored_as_covers_are() {
     )
     .await;
     connect_storage(library.manager(), library.store(), &storage).await;
-    let services = bae_app::test_services::start_services(&library).await.unwrap();
+    let services = bae_bridge::test_services::start_services(&library).await.unwrap();
     let profile = own_profile(library.profiles()).await;
     let picked = solid_png(16, 16, [120, 40, 200]);
 
@@ -147,7 +147,7 @@ async fn an_undecodable_avatar_is_refused() {
     )
     .await;
     connect_storage(library.manager(), library.store(), &storage).await;
-    let services = bae_app::test_services::start_services(&library).await.unwrap();
+    let services = bae_bridge::test_services::start_services(&library).await.unwrap();
     let profile = own_profile(library.profiles()).await;
 
     let error = services

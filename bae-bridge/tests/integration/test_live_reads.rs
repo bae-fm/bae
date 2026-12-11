@@ -143,7 +143,7 @@ async fn album_detail_delivers_while_sync_shaped_load_runs() {
         }
     }));
 
-    let values = bae_app::live_reads::subscribe_album_head(manager.manager(), &views(&manager));
+    let values = bae_bridge::live_reads::subscribe_album_head(manager.manager(), &views(&manager));
     values.set(Some(album.id.clone())).unwrap();
     let delivered = tokio::time::timeout(HANG_GUARD, async {
         loop {
@@ -183,7 +183,7 @@ async fn album_detail_moves_between_albums_on_one_subscription() {
         insert_release(manager.records(), &test_release(&album.id)).await;
         albums.push(album);
     }
-    let values = bae_app::live_reads::subscribe_album_head(manager.manager(), &views(&manager));
+    let values = bae_bridge::live_reads::subscribe_album_head(manager.manager(), &views(&manager));
     let next_for = |id: Option<String>| {
         let values = &values;
         async move {
@@ -228,7 +228,7 @@ async fn the_storage_band_offers_storage_once_storage_is_set_up() {
     )
     .await;
     let values =
-        bae_app::live_reads::subscribe_release_storage_band(manager.manager(), &views(&manager));
+        bae_bridge::live_reads::subscribe_release_storage_band(manager.manager(), &views(&manager));
     values.set(Some(release.id.clone())).unwrap();
     let actions_until =
         |accept: fn(&[bae_types::release_storage::ReleaseStorageAction]) -> bool| {
@@ -386,7 +386,7 @@ async fn a_move_to_this_device_entry_reaches_the_reads() {
     manager.transfers().drain_uploads_expecting_work().await.unwrap();
 
     let views = views(&manager);
-    let band = bae_app::live_reads::subscribe_release_storage_band(manager.manager(), &views);
+    let band = bae_bridge::live_reads::subscribe_release_storage_band(manager.manager(), &views);
     band.set(Some(release_id.clone())).unwrap();
     let storage_browse = crate::storage_list::storage_top(
         manager.manager(),
@@ -397,7 +397,7 @@ async fn a_move_to_this_device_entry_reaches_the_reads() {
     );
     let waiting = Some(bae_views::album_detail::MoveToThisDeviceStatus::Queued);
     let release_shows = |status: Option<bae_views::album_detail::MoveToThisDeviceStatus>| {
-        move |snapshot: &bae_app::live_reads::DetailSnapshot<
+        move |snapshot: &bae_bridge::live_reads::DetailSnapshot<
             bae_views::release_storage_band::ReleaseStorageBand,
         >| {
             snapshot.value.as_ref().is_some_and(|band| {
@@ -446,7 +446,7 @@ async fn a_move_to_this_device_entry_reaches_the_reads() {
 
 /// Follow the inspector until it shows a value `accept` takes.
 async fn inspector_until(
-    inspector: &bae_app::live_reads::LiveDetail<bae_views::storage_inspector::StorageInspector>,
+    inspector: &bae_bridge::live_reads::LiveDetail<bae_views::storage_inspector::StorageInspector>,
     accept: impl Fn(&bae_views::storage_inspector::StorageInspector) -> bool,
 ) -> bae_views::storage_inspector::StorageInspector {
     tokio::time::timeout(HANG_GUARD, async {
@@ -468,7 +468,7 @@ async fn inspector_until(
 async fn the_inspector_shows_each_files_upload_and_its_missing_original() {
     let (manager, _storage, temp, release, file_id) = queued_upload_library("inspected").await;
     let inspector =
-        bae_app::live_reads::subscribe_storage_inspector(manager.manager(), &views(&manager));
+        bae_bridge::live_reads::subscribe_storage_inspector(manager.manager(), &views(&manager));
     inspector.set(Some(release.id.clone())).unwrap();
     use bae_views::storage_inspector::StorageInspectorTransfer;
     let waiting = inspector_until(&inspector, |value| {
@@ -499,7 +499,7 @@ async fn the_inspector_shows_each_files_upload_and_its_missing_original() {
 async fn the_inspector_shows_the_error_an_upload_met() {
     let (manager, storage, _temp, release, file_id) = queued_upload_library("refused").await;
     let inspector =
-        bae_app::live_reads::subscribe_storage_inspector(manager.manager(), &views(&manager));
+        bae_bridge::live_reads::subscribe_storage_inspector(manager.manager(), &views(&manager));
     inspector.set(Some(release.id.clone())).unwrap();
     storage
         .set_faults(coven::Faults {

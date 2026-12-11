@@ -8,7 +8,7 @@ pulled_read! {
     /// points it at another release or picture. The subscription delivers nothing until
     /// `set_release` names a release.
     ReleaseGallerySubscription:
-        bae_app::live_reads::LiveReleaseGallery => crate::types::BridgeReleaseGallerySnapshot,
+        crate::live_reads::LiveReleaseGallery => crate::types::BridgeReleaseGallerySnapshot,
     converted by crate::types::BridgeReleaseGallerySnapshot::from_core,
     built by release_gallery
 }

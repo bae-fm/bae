@@ -28,10 +28,10 @@ pub enum BridgeTrackList {
 }
 
 impl BridgeTrackList {
-    pub(crate) fn into_core(self) -> Result<bae_app::PickList, BridgeError> {
+    pub(crate) fn into_core(self) -> Result<crate::PickList, BridgeError> {
         use bae_views::track_lists::TrackListScope;
         let scope = match self {
-            Self::Release => return Ok(bae_app::PickList::Release),
+            Self::Release => return Ok(crate::PickList::Release),
             Self::Playlist { playlist_id } => TrackListScope::Playlist { playlist_id },
             Self::UpNext => TrackListScope::UpNext,
             Self::Upcoming => TrackListScope::Upcoming,
@@ -45,18 +45,18 @@ impl BridgeTrackList {
             Self::Work { work_id } => TrackListScope::Work { work_id },
             Self::ComposerCredits { person_id } => TrackListScope::ComposerCredits { person_id },
         };
-        Ok(bae_app::PickList::Scope(scope))
+        Ok(crate::PickList::Scope(scope))
     }
 }
 
-impl<E> From<bae_app::PickedTracksError<E>> for BridgeError
+impl<E> From<crate::PickedTracksError<E>> for BridgeError
 where
     BridgeError: From<E>,
 {
-    fn from(error: bae_app::PickedTracksError<E>) -> Self {
+    fn from(error: crate::PickedTracksError<E>) -> Self {
         match error {
-            bae_app::PickedTracksError::Order(error) => error.into(),
-            bae_app::PickedTracksError::Action(error) => error.into(),
+            crate::PickedTracksError::Order(error) => error.into(),
+            crate::PickedTracksError::Action(error) => error.into(),
         }
     }
 }

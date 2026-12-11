@@ -98,7 +98,7 @@ pulled_read! {
     /// live. `set_selected` changes the selection without opening a new read,
     /// and the selection starts empty.
     StorageSelectionSubscription:
-        bae_app::live_reads::LiveStorageSelection => BridgeStorageSelection,
+        crate::live_reads::LiveStorageSelection => BridgeStorageSelection,
     converted by BridgeStorageSelection::from_core,
     built by storage_selection
 }

@@ -44,7 +44,7 @@ impl BridgeCoverImageSource {
     /// The picture this source names, as the viewer zooms it: a library
     /// release's cover or image file, or on a desktop a catalog's image or a
     /// picture of the import list.
-    pub(crate) fn into_tiled(self) -> Result<bae_app::TiledPicture, BridgeError> {
+    pub(crate) fn into_tiled(self) -> Result<crate::TiledPicture, BridgeError> {
         match self {
             Self::Library { image } => {
                 if !matches!(image.image_type, BridgeLibraryImageType::Cover) {
@@ -53,24 +53,22 @@ impl BridgeCoverImageSource {
                         image.id
                     )));
                 }
-                Ok(bae_app::TiledPicture::Gallery {
+                Ok(crate::TiledPicture::Gallery {
                     release_id: image.id.clone(),
                     source: bae_records::GallerySource::Cover(image),
                 })
             }
             Self::ReleaseImage { release_id, source } => {
-                Ok(bae_app::TiledPicture::Gallery { release_id, source: source.into_core() })
+                Ok(crate::TiledPicture::Gallery { release_id, source: source.into_core() })
             }
             #[cfg(desktop)]
-            Self::Remote { image } => Ok(bae_app::TiledPicture::Outside(
-                bae_app::OutsidePicture::Catalog(image.into_core()),
-            )),
-            #[cfg(desktop)]
-            import @ (Self::Local { .. } | Self::Embedded { .. }) => {
-                Ok(bae_app::TiledPicture::Outside(bae_app::OutsidePicture::Import(
-                    import.into_picture()?,
-                )))
+            Self::Remote { image } => {
+                Ok(crate::TiledPicture::Outside(crate::OutsidePicture::Catalog(image.into_core())))
             }
+            #[cfg(desktop)]
+            import @ (Self::Local { .. } | Self::Embedded { .. }) => Ok(
+                crate::TiledPicture::Outside(crate::OutsidePicture::Import(import.into_picture()?)),
+            ),
             #[cfg(not(desktop))]
             Self::Remote { .. } | Self::Local { .. } | Self::Embedded { .. } => {
                 Err(BridgeError::internal(

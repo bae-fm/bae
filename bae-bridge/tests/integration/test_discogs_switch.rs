@@ -4,10 +4,10 @@ use bae_preferences::{DiscogsValidation, SourceAvailability};
 /// A library at `dir` holding a Discogs key Discogs accepted.
 async fn library_with_a_key(
     dir: &std::path::Path,
-) -> (bae_app_base::test_libraries::TestLibrary, bae_app::AppServices) {
+) -> (bae_app_base::test_libraries::TestLibrary, bae_bridge::AppServices) {
     let library = bae_app_base::test_libraries::open_test_library(dir).await;
     library.catalogs().store_discogs_key("the-key", DiscogsValidation::Valid).await.unwrap();
-    let services = bae_app::test_services::start_services(&library)
+    let services = bae_bridge::test_services::start_services(&library)
         .await
         .expect("the test library's services start");
     (library, services)
@@ -48,7 +48,7 @@ async fn a_refused_switch_keeps_the_key() {
 async fn switching_discogs_on_without_a_key_waits_for_one() {
     let dir = bae_util::test_files::TestFolder::new();
     let library = bae_app_base::test_libraries::open_test_library(dir.path()).await;
-    let services = bae_app::test_services::start_services(&library).await.unwrap();
+    let services = bae_bridge::test_services::start_services(&library).await.unwrap();
     services.set_metadata_source_enabled(LookupCatalog::Discogs, false).await.unwrap();
 
     services.set_metadata_source_enabled(LookupCatalog::Discogs, true).await.unwrap();

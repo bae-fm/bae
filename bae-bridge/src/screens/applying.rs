@@ -16,7 +16,7 @@ pub struct BridgeCatalogApply {
     id: bae_import::CatalogApplyId,
     /// Where the apply writes its steps: the row `id` names.
     steps: bae_import::CatalogApplySteps,
-    services: bae_app::AppServices,
+    services: crate::AppServices,
     /// Where the subscription's pulls run.
     runtime: OperationRuntime,
 }
@@ -24,7 +24,7 @@ pub struct BridgeCatalogApply {
 /// A new apply over `services`' library, its subscription pulled on
 /// `runtime`.
 pub(crate) fn catalog_apply(
-    services: bae_app::AppServices,
+    services: crate::AppServices,
     runtime: OperationRuntime,
 ) -> Arc<BridgeCatalogApply> {
     let id = services.new_catalog_apply_id();

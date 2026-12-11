@@ -1,5 +1,5 @@
 {
-  "checksum": "fdff6d21482840dc045d6a2db0a091aaee484a7a58f970401099f0f4ae5665d2",
+  "checksum": "6b7132f9b5d3f5fdb6fb2a13f2b9d0aed118d68df62060ec73c32750464a3cf3",
   "conditions": {
     "aarch64-apple-darwin": [
       "aarch64-apple-darwin"
@@ -3486,82 +3486,6 @@
       ],
       "version": "0.5.6"
     },
-    "bae-app 0.0.0-dev": {
-      "build_script_attrs": {},
-      "common_attrs": {
-        "crate_features": [
-          "default",
-          "test-utils"
-        ],
-        "deps": [
-          {
-            "id": "coven 0.1.0",
-            "target": "coven"
-          },
-          {
-            "id": "futures-util 0.3.34",
-            "target": "futures_util"
-          },
-          {
-            "id": "thiserror 2.0.21",
-            "target": "thiserror"
-          },
-          {
-            "id": "time 0.3.47",
-            "target": "time"
-          },
-          {
-            "id": "tokio 1.53.3",
-            "target": "tokio"
-          },
-          {
-            "id": "tracing 0.1.44",
-            "target": "tracing"
-          },
-          {
-            "id": "uuid 1.28.0",
-            "target": "uuid"
-          }
-        ],
-        "deps_dev": [
-          {
-            "id": "image 0.25.10",
-            "target": "image"
-          },
-          {
-            "id": "keyring-core 1.0.1",
-            "target": "keyring_core"
-          },
-          {
-            "id": "serde_json 1.0.157",
-            "target": "serde_json"
-          }
-        ],
-        "edition": "2021",
-        "extra_deps": [
-          ":build_script_build"
-        ]
-      },
-      "library_target_name": "bae_app",
-      "license": "LicenseRef-UNLICENSED",
-      "name": "bae-app",
-      "repository": null,
-      "targets": [
-        {
-          "Library": {
-            "crate_name": "bae_app",
-            "crate_root": "src/lib.rs"
-          }
-        },
-        {
-          "BuildScript": {
-            "crate_name": "build_script_build",
-            "crate_root": "build.rs"
-          }
-        }
-      ],
-      "version": "0.0.0-dev"
-    },
     "bae-app-base 0.0.0-dev": {
       "build_script_attrs": {
         "links": "bae_app_base_sql"
@@ -3961,6 +3885,10 @@
               "target": "coven"
             },
             {
+              "id": "futures-util 0.3.34",
+              "target": "futures_util"
+            },
+            {
               "id": "libsqlite3-sys 0.40.0",
               "target": "libsqlite3_sys"
             },
@@ -3991,6 +3919,10 @@
             {
               "id": "url 2.5.9",
               "target": "url"
+            },
+            {
+              "id": "uuid 1.28.0",
+              "target": "uuid"
             }
           ],
           "selects": {
@@ -4027,6 +3959,10 @@
           }
         },
         "deps_dev": [
+          {
+            "id": "image 0.25.10",
+            "target": "image"
+          },
           {
             "id": "keyring-core 1.0.1",
             "target": "keyring_core"
@@ -35035,7 +34971,6 @@
     "tower 0.5.3"
   ],
   "workspace_members": {
-    "bae-app 0.0.0-dev": "bae-app",
     "bae-app-base 0.0.0-dev": "bae-app-base",
     "bae-app-desktop 0.1.0": "bae-app-desktop",
     "bae-app-dir 0.0.0-dev": "bae-app-dir",

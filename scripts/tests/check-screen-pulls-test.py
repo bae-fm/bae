@@ -162,6 +162,25 @@ class ScreenPullTests(unittest.TestCase):
                 ],
             )
 
+    def test_a_value_of_the_library_service_with_next_passes(self) -> None:
+        with tempfile.TemporaryDirectory() as directory:
+            root = Path(directory)
+            self.copied_tree(root)
+            self.write(
+                root,
+                f"{CHECK.BRIDGE_ROOT}/live_reads/fixture_read.rs",
+                "pub struct LiveFixture {\n"
+                "    inner: LiveValues<Vec<Rating>>,\n"
+                "}\n"
+                "\n"
+                "impl LiveFixture {\n"
+                "    pub async fn next(&self) -> Result<Vec<Rating>, LiveQueryError> {\n"
+                "        todo!()\n"
+                "    }\n"
+                "}\n",
+            )
+            self.assertEqual(CHECK.check(root), [])
+
     def test_a_swift_screen_pulling_itself_fails(self) -> None:
         with tempfile.TemporaryDirectory() as directory:
             root = Path(directory)

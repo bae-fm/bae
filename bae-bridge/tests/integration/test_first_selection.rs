@@ -4,7 +4,7 @@
 //! library holds 10,000 albums of 10 tracks and one watched folder of 1,000
 //! identified candidates. Run explicitly in Debug:
 //!
-//!   BUILDS_CARGO_HOST=local scripts/cargo.sh test -p bae-app --features test-utils \
+//!   BUILDS_CARGO_HOST=local scripts/cargo.sh test -p bae-bridge --features test-utils \
 //!     --test integration -- test_first_selection:: --ignored --nocapture
 //!
 //! `scripts/perf.sh run first-selection` runs it in the release profile.
@@ -64,7 +64,7 @@ async fn the_import_pane_first_selection() {
     test_library.preferences().set_identify_automatically(false).await.unwrap();
     let root = temp.path().join("watched");
     test_library.manager().write_fixture(&fixture(&root)).await.expect("write the fixture");
-    let services = bae_app::test_services::start_services(&test_library)
+    let services = bae_bridge::test_services::start_services(&test_library)
         .await
         .expect("the test library's services start");
 

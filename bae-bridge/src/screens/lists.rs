@@ -104,7 +104,7 @@ pulled_read! {
     /// The source menus of a person's editor for the library language it
     /// shows, as each source answers.
     PersonSourceMenusSubscription:
-        bae_app::PersonSourceMenusWatch
+        crate::PersonSourceMenusWatch
             => crate::types::BridgePersonSourceMenus,
     converted by crate::types::BridgePersonSourceMenus::from_core,
     built by person_source_menus
@@ -114,7 +114,7 @@ pulled_read! {
     /// The pictures the sources of a person's linked records show, as each
     /// source answers.
     PersonSourcePicturesSubscription:
-        bae_app::PersonSourcePicturesWatch
+        crate::PersonSourcePicturesWatch
             => crate::types::BridgePersonSourcePictures,
     converted by crate::types::BridgePersonSourcePictures::from_core,
     built by person_source_pictures
@@ -133,7 +133,7 @@ pulled_read! {
     /// Where a search of a catalog's artists stands, from searching to the
     /// answer.
     CatalogArtistSearchSubscription:
-        bae_app::CatalogSearchWatch
+        crate::CatalogSearchWatch
             => crate::types::BridgeCatalogSearchState,
     converted by crate::types::BridgeCatalogSearchState::from_core,
     built by catalog_artist_search
@@ -143,7 +143,7 @@ pulled_read! {
     /// Where the catalogs' search for a name typed into an artist picker
     /// stands, from searching to the people the library doesn't hold.
     CatalogPeopleSubscription:
-        bae_app::CatalogPeopleWatch
+        crate::CatalogPeopleWatch
             => crate::types::BridgeCatalogPeopleState,
     converted by crate::types::BridgeCatalogPeopleState::from_core,
     built by catalog_people

@@ -13,7 +13,9 @@ each is refused:
   `screens/`). An object the app pulls is a type with a `next` method; one
   defined elsewhere is built elsewhere, since its fields are its module's. A
   `FastValueStream` is defined beside its writer in `fast_value_stream.rs`, so
-  it is exempt from the definition check. clippy.toml refuses building one
+  it is exempt from the definition check, and so are the values of the apps'
+  library service (`app_services`, `live_reads`, `watched_values`), which the
+  screens' pull objects wrap and no app pulls from. clippy.toml refuses building one
   outside `screens` and `fast_value_stream.rs`.
 - An app reading a subscription other than through its helper. Each app pulls
   through one helper file (`APPS`); any other `.next(` member call in the
@@ -46,6 +48,15 @@ BRIDGE_ROOT = "bae-bridge/src"
 SCREENS_FILE = "bae-bridge/src/screens.rs"
 SCREENS_DIR = "bae-bridge/src/screens/"
 STREAM_FILE = "bae-bridge/src/fast_value_stream.rs"
+# The apps' library service and its live reads: Rust values the screens' pull
+# objects wrap, which no app pulls from, so a `next` method defined here is no
+# pull object.
+LIBRARY_SERVICE_FILES = (
+    "bae-bridge/src/app_services.rs",
+    "bae-bridge/src/live_reads.rs",
+    "bae-bridge/src/watched_values.rs",
+)
+LIBRARY_SERVICE_DIRS = ("bae-bridge/src/app_services/", "bae-bridge/src/live_reads/")
 
 # The callback interfaces the bridge may declare: platform services core
 # calls, none of which carries a value a screen shows.
@@ -152,6 +163,10 @@ def is_generated(relative: str) -> bool:
     return Path(relative).name.startswith("bae_bridge")
 
 
+def in_library_service(relative: str) -> bool:
+    return relative in LIBRARY_SERVICE_FILES or relative.startswith(LIBRARY_SERVICE_DIRS)
+
+
 def in_screens(relative: str) -> bool:
     return relative == SCREENS_FILE or relative.startswith(SCREENS_DIR)
 
@@ -244,7 +259,7 @@ def check_bridge(root: Path) -> list[str]:
                     f"{relative}:{line}: callback interface {name} is not a "
                     "listed platform service; a screen pulls its values"
                 )
-        if in_screens(relative):
+        if in_screens(relative) or in_library_service(relative):
             continue
         for line, name in pulled_types(tokens):
             if relative == STREAM_FILE and name == "FastValueStream":

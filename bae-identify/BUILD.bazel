@@ -41,6 +41,7 @@ cargo_build_script(
         ],
         "//bazel/config:app_lint": [
             "default",
+            "test-utils",
         ],
         "//conditions:default": [],
     }),
@@ -118,6 +119,7 @@ rust_library(
         ],
         "//bazel/config:app_lint": [
             "default",
+            "test-utils",
         ],
         "//conditions:default": [],
     }),

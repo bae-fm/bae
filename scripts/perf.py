@@ -120,24 +120,24 @@ SCENARIOS: tuple[Scenario, ...] = (
     ),
     Scenario(
         "scan",
-        test_command("bae-app", ("--test", "integration"), ("test_scan_cost::",)),
+        test_command("bae-bridge", ("--test", "integration"), ("test_scan_cost::",)),
         "a first scan of 1,000 and 5,000 folders, flat, in one tree and with the list open",
         env=(("SCAN_SIZES", "1000,5000"),),
     ),
     Scenario(
         "scan-10k",
-        test_command("bae-app", ("--test", "integration"), ("test_scan_cost::flat_folders",)),
+        test_command("bae-bridge", ("--test", "integration"), ("test_scan_cost::flat_folders",)),
         "a first scan of 10,000 flat folders, without and with the import list open",
         env=(("SCAN_SIZES", "10000"),),
     ),
     Scenario(
         "import-live-query-reruns",
-        test_command("bae-app", ("--test", "integration"), ("test_import_live_query_reruns::",)),
+        test_command("bae-bridge", ("--test", "integration"), ("test_import_live_query_reruns::",)),
         "how often the import screen's live queries rerun during a scan",
     ),
     Scenario(
         "first-selection",
-        test_command("bae-app", ("--test", "integration"), ("test_first_selection::",)),
+        test_command("bae-bridge", ("--test", "integration"), ("test_first_selection::",)),
         "the import pane's first value and its first and second selection in a fresh store",
     ),
     Scenario(

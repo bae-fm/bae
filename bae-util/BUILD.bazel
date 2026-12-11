@@ -50,6 +50,7 @@ cargo_build_script(
         ],
         "//bazel/config:app_lint": [
             "default",
+            "test-utils",
         ],
         "//conditions:default": [],
     }),
@@ -129,6 +130,7 @@ rust_library(
         ],
         "//bazel/config:app_lint": [
             "default",
+            "test-utils",
         ],
         "//conditions:default": [],
     }),
@@ -281,6 +283,7 @@ rust_library(
             "@crates//:reqwest-0.13.5",
             "@crates//:serde-1.0.230",
             "@crates//:sha2-0.10.9",
+            "@crates//:tempfile-3.27.0",
             "@crates//:thiserror-2.0.21",
             "@crates//:time-0.3.47",
             "@crates//:tokio-1.53.3",

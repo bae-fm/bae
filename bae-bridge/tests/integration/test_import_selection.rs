@@ -3,7 +3,7 @@
 //! and a bulk action runs in core over the selected keys the list shows, in
 //! the order it shows them.
 
-use bae_app::AppServices;
+use bae_bridge::AppServices;
 use bae_import::selection::SingleSelection;
 use bae_import::{
     Admission, CandidateAction, CandidateKey, CandidateRuntimeChange, CandidateRuntimeSnapshot,
@@ -20,7 +20,7 @@ use std::path::Path;
 pub(crate) async fn open(dir: &Path) -> AppServices {
     let library = bae_app_base::test_libraries::open_test_library(dir).await;
     library.preferences().set_identify_automatically(false).await.unwrap();
-    bae_app::test_services::start_services(&library)
+    bae_bridge::test_services::start_services(&library)
         .await
         .expect("the test library's services start")
 }

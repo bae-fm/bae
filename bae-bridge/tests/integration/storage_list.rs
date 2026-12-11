@@ -71,8 +71,8 @@ pub(crate) fn storage_selection(
     manager: &LibraryManager,
     views: &LibraryViews,
     filter: StorageFilter,
-) -> bae_app::live_reads::LiveStorageSelection {
-    bae_app::live_reads::LiveStorageSelection::new(
+) -> bae_bridge::live_reads::LiveStorageSelection {
+    bae_bridge::live_reads::LiveStorageSelection::new(
         manager.until_closed(views.subscribe_storage_selection(filter, "", Default::default())),
         |read, projection| {
             Some(bae_views::storage::resolve_storage_selection(read.request, projection))

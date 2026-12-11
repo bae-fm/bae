@@ -42,7 +42,7 @@ macro_rules! detail_subscription {
             snapshot: $snapshot,
             value: $bridge_value,
             id: $id = $core_id,
-            read: bae_app::live_reads::LiveDetail<<$bridge_value as DetailValue>::Core, $core_id>,
+            read: crate::live_reads::LiveDetail<<$bridge_value as DetailValue>::Core, $core_id>,
         }
     };
     (
@@ -61,7 +61,7 @@ macro_rules! detail_subscription {
             snapshot: $snapshot,
             value: $record,
             id: $id = $core_id,
-            read: bae_app::live_reads::LiveDetail<$record, $core_id>,
+            read: crate::live_reads::LiveDetail<$record, $core_id>,
             core: $record,
             converted by std::convert::identity,
         }
@@ -113,7 +113,7 @@ macro_rules! detail_subscription {
             $(#[cfg($cfg)])?
             /// A read that shows nothing until `set_id` names an item.
             $object: $read => $snapshot,
-            converted by |snapshot: bae_app::live_reads::DetailSnapshot<$core, $core_id>| $snapshot {
+            converted by |snapshot: crate::live_reads::DetailSnapshot<$core, $core_id>| $snapshot {
                 id: snapshot.id.map(<$id>::from),
                 value: snapshot.value.map($convert),
             },
@@ -267,7 +267,7 @@ detail_subscription! {
     snapshot: BridgeInvalidCandidateHeadSnapshot,
     value: crate::types::BridgeInvalidCandidate,
     id: Vec<u8> = bae_import::CandidateKey,
-    read: bae_app::live_reads::LiveInvalidCandidateHead,
+    read: crate::live_reads::LiveInvalidCandidateHead,
 }
 
 detail_subscription! {
@@ -277,7 +277,7 @@ detail_subscription! {
     snapshot: BridgeInvalidCandidateImagesSnapshot,
     value: crate::types::BridgeCandidateImages,
     id: Vec<u8> = bae_import::CandidateKey,
-    read: bae_app::live_reads::LiveImportCandidateImages,
+    read: crate::live_reads::LiveImportCandidateImages,
 }
 
 detail_subscription! {
@@ -287,7 +287,7 @@ detail_subscription! {
     snapshot: BridgeInvalidCandidateFilesSnapshot,
     value: crate::types::BridgeInvalidCandidateFiles,
     id: Vec<u8> = bae_import::CandidateKey,
-    read: bae_app::live_reads::LiveInvalidCandidateFiles,
+    read: crate::live_reads::LiveInvalidCandidateFiles,
 }
 
 detail_subscription! {
@@ -297,7 +297,7 @@ detail_subscription! {
     snapshot: BridgeImportCandidateHeadSnapshot,
     value: crate::types::BridgeImportCandidateHead,
     id: Vec<u8> = bae_import::CandidateKey,
-    read: bae_app::live_reads::LiveImportCandidate,
+    read: crate::live_reads::LiveImportCandidate,
 }
 
 detail_subscription! {
@@ -307,7 +307,7 @@ detail_subscription! {
     snapshot: BridgeImportCandidateSummarySnapshot,
     value: crate::types::BridgeCandidateDraftSummary,
     id: Vec<u8> = bae_import::CandidateKey,
-    read: bae_app::live_reads::LiveImportCandidateSummary,
+    read: crate::live_reads::LiveImportCandidateSummary,
 }
 
 detail_subscription! {
@@ -317,7 +317,7 @@ detail_subscription! {
     snapshot: BridgeImportCandidateAlbumArtistsSnapshot,
     value: crate::types::BridgeArtistField,
     id: Vec<u8> = bae_import::CandidateKey,
-    read: bae_app::live_reads::LiveImportCandidateAlbumArtists,
+    read: crate::live_reads::LiveImportCandidateAlbumArtists,
 }
 
 detail_subscription! {
@@ -327,7 +327,7 @@ detail_subscription! {
     snapshot: BridgeImportCandidateTracksSnapshot,
     value: crate::types::BridgeCandidateTracks,
     id: Vec<u8> = bae_import::CandidateKey,
-    read: bae_app::live_reads::LiveImportCandidateTracks,
+    read: crate::live_reads::LiveImportCandidateTracks,
 }
 
 detail_subscription! {
@@ -337,7 +337,7 @@ detail_subscription! {
     snapshot: BridgeImportCandidateFilesSnapshot,
     value: crate::types::BridgeCandidateUnplayedFiles,
     id: Vec<u8> = bae_import::CandidateKey,
-    read: bae_app::live_reads::LiveImportCandidateFiles,
+    read: crate::live_reads::LiveImportCandidateFiles,
 }
 
 detail_subscription! {
@@ -347,7 +347,7 @@ detail_subscription! {
     snapshot: BridgeImportCandidateImagesSnapshot,
     value: crate::types::BridgeCandidateImages,
     id: Vec<u8> = bae_import::CandidateKey,
-    read: bae_app::live_reads::LiveImportCandidateImages,
+    read: crate::live_reads::LiveImportCandidateImages,
 }
 
 detail_subscription! {
@@ -357,7 +357,7 @@ detail_subscription! {
     snapshot: BridgeImportCandidateFiledAlbumSnapshot,
     value: crate::types::BridgeDraftAlbum,
     id: Vec<u8> = bae_import::CandidateKey,
-    read: bae_app::live_reads::LiveImportCandidateFiledAlbum,
+    read: crate::live_reads::LiveImportCandidateFiledAlbum,
 }
 
 detail_subscription! {
@@ -367,7 +367,7 @@ detail_subscription! {
     snapshot: BridgeImportCandidateLeftOutSnapshot,
     value: crate::types::BridgeLeftOutAudio,
     id: Vec<u8> = bae_import::CandidateKey,
-    read: bae_app::live_reads::LiveImportCandidateLeftOut,
+    read: crate::live_reads::LiveImportCandidateLeftOut,
 }
 
 detail_subscription! {

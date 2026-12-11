@@ -9,7 +9,7 @@ pulled_read! {
     /// person moves to another image. The subscription delivers nothing until
     /// `set_request` names a candidate.
     FolderImagesSubscription:
-        bae_app::live_reads::LiveFolderImages => crate::types::BridgeFolderImagesSnapshot,
+        crate::live_reads::LiveFolderImages => crate::types::BridgeFolderImagesSnapshot,
     converted by crate::types::BridgeFolderImagesSnapshot::from_core,
     built by folder_images
 }

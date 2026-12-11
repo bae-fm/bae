@@ -24,13 +24,13 @@ pub(crate) trait OpenStanding: Send + Sync {
 /// An open library as its host's record holds it, to answer for its
 /// standing: its services, and the runtime its calls run on.
 pub(crate) struct OpenLibrary {
-    services: bae_app::AppServices,
+    services: crate::AppServices,
     runtime: crate::operation_runtime::OperationRuntime,
 }
 
 impl OpenLibrary {
     pub(crate) fn new(
-        services: bae_app::AppServices,
+        services: crate::AppServices,
         runtime: crate::operation_runtime::OperationRuntime,
     ) -> Self {
         Self { services, runtime }

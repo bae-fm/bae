@@ -8,7 +8,7 @@ use std::future::Future;
 use std::pin::Pin;
 use std::sync::Arc;
 
-use bae_app::AppServices;
+use crate::AppServices;
 use bae_app_base::CancellationToken;
 
 use crate::fast_value_stream::{BridgeOutboxFeeds, FastValueStream, StreamValues, StreamWriter};

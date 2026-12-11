@@ -67,6 +67,7 @@ rust_library(
         ],
         "//bazel/config:app_lint": [
             "default",
+            "test-utils",
         ],
         "//conditions:default": [],
     }),
@@ -125,6 +126,7 @@ rust_library(
             "@crates//:coven-0.1.0",
             "@crates//:tempfile-3.27.0",
             "@crates//:thiserror-2.0.21",
+            "@crates//:tokio-1.53.3",
             "@crates//:tracing-0.1.44",
             "@crates//:uuid-1.28.0",
         ],

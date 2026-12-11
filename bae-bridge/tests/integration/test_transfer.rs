@@ -279,7 +279,7 @@ async fn the_storage_band_follows_a_releases_pin() {
     )
     .await;
     let views = bae_views::LibraryViews::new(mgr.store().clone());
-    let release = bae_app::live_reads::subscribe_release_storage_band(mgr.manager(), &views);
+    let release = bae_bridge::live_reads::subscribe_release_storage_band(mgr.manager(), &views);
     release.set(Some(release_id.clone())).unwrap();
     let shown = |pinned: bool| {
         let release = &release;
@@ -478,7 +478,7 @@ async fn selected_releases_leave_the_local_list_with_their_upload() {
 /// Wait for the next value of `selection` in which the list holds `count` of
 /// the selected releases, and return what it holds.
 async fn next_held_with(
-    selection: &bae_app::live_reads::LiveStorageSelection,
+    selection: &bae_bridge::live_reads::LiveStorageSelection,
     count: usize,
 ) -> bae_views::HeldStorageSelection {
     next_selection_with(selection, |value| {
@@ -492,7 +492,7 @@ async fn next_held_with(
 /// Wait for the next value of `selection` that `holds` accepts, and return
 /// it.
 async fn next_selection_with(
-    selection: &bae_app::live_reads::LiveStorageSelection,
+    selection: &bae_bridge::live_reads::LiveStorageSelection,
     holds: impl Fn(&bae_views::StorageSelection) -> bool,
 ) -> bae_views::StorageSelection {
     loop {

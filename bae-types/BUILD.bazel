@@ -68,6 +68,7 @@ rust_library(
         ],
         "//bazel/config:app_lint": [
             "default",
+            "test-utils",
         ],
         "//conditions:default": [],
     }),

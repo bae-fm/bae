@@ -784,42 +784,6 @@ dependencies = [
 ]
 
 [[package]]
-name = "bae-app"
-version = "0.0.0-dev"
-dependencies = [
- "bae-app-base",
- "bae-app-dir",
- "bae-catalogs",
- "bae-desktop-cfg",
- "bae-diagnostics",
- "bae-identify",
- "bae-import",
- "bae-local-cache",
- "bae-members",
- "bae-pictures",
- "bae-playback",
- "bae-preferences",
- "bae-records",
- "bae-store",
- "bae-sync-status",
- "bae-track-audio",
- "bae-transfers",
- "bae-types",
- "bae-util",
- "bae-views",
- "coven",
- "futures-util",
- "image",
- "keyring-core",
- "serde_json",
- "thiserror 2.0.21",
- "time",
- "tokio",
- "tracing",
- "uuid",
-]
-
-[[package]]
 name = "bae-app-base"
 version = "0.0.0-dev"
 dependencies = [
@@ -948,7 +912,6 @@ name = "bae-bridge"
 version = "0.1.0"
 dependencies = [
  "async-trait",
- "bae-app",
  "bae-app-base",
  "bae-app-desktop",
  "bae-app-dir",
@@ -974,6 +937,8 @@ dependencies = [
  "bae-util",
  "bae-views",
  "coven",
+ "futures-util",
+ "image",
  "keyring-core",
  "libsqlite3-sys",
  "serde_json",
@@ -988,6 +953,7 @@ dependencies = [
  "tracing-subscriber",
  "uniffi",
  "url",
+ "uuid",
 ]
 
 [[package]]

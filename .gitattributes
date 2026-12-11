@@ -23,7 +23,6 @@
 /bae-app-base/BUILD.bazel linguist-generated
 /bae-app-desktop/BUILD.bazel linguist-generated
 /bae-app-dir/BUILD.bazel linguist-generated
-/bae-app/BUILD.bazel linguist-generated
 /bae-audio-http/BUILD.bazel linguist-generated
 /bae-audio/BUILD.bazel linguist-generated
 /bae-bridge/BUILD.bazel linguist-generated

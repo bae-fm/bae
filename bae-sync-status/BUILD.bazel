@@ -56,6 +56,7 @@ cargo_build_script(
         "//bazel/config:app_lint": [
             "default",
             "oauth-providers",
+            "test-utils",
         ],
         "//conditions:default": [],
     }),
@@ -84,6 +85,8 @@ cargo_build_script(
             "//bae-store:bae-store",
         ],
         "//bazel/config:app_lint": [
+            "//bae-members:bae-members",
+            "//bae-records:bae-records",
             "//bae-store:bae-store",
         ],
         "//conditions:default": [],
@@ -161,6 +164,7 @@ rust_library(
         "//bazel/config:app_lint": [
             "default",
             "oauth-providers",
+            "test-utils",
         ],
         "//conditions:default": [],
     }),
@@ -229,6 +233,8 @@ rust_library(
         ],
         "//bazel/config:app_lint": [
             "//bae-diagnostics:bae-diagnostics",
+            "//bae-members:bae-members",
+            "//bae-records:bae-records",
             "//bae-store:bae-store",
             "//bae-types:bae-types",
             "//bae-util:bae-util",

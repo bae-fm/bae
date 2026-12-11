@@ -11,7 +11,6 @@ PACKAGES = {
     "bae-android/bridge": ["any", "bazel", "kts"],
     "bae-android/fastvalues": ["any", "bazel", "kt", "kts"],
     "bae-android/screensubscription": ["any", "bazel", "kt", "kts"],
-    "bae-app": ["any", "bazel", "cargo", "rs", "toml"],
     "bae-app-base": ["any", "bazel", "cargo", "html", "json", "rs", "toml"],
     "bae-app-desktop": ["any", "bazel", "cargo", "rs", "toml"],
     "bae-app-dir": ["any", "bazel", "cargo", "rs", "toml"],

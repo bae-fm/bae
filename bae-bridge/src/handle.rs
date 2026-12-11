@@ -1,4 +1,4 @@
-use bae_app::AppServices;
+use crate::AppServices;
 use bae_playback::QueueEntryId;
 use std::sync::PoisonError;
 use tracing::info;

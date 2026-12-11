@@ -459,11 +459,11 @@ impl From<bae_store::live_query::LiveQueryError> for BridgeError {
 
 /// A watch of an outside answer ends as its library read does, or with the
 /// bug its asks panicked with, which their task has reported.
-impl From<bae_app::AnswerWatchError> for BridgeError {
-    fn from(error: bae_app::AnswerWatchError) -> Self {
+impl From<crate::AnswerWatchError> for BridgeError {
+    fn from(error: crate::AnswerWatchError) -> Self {
         match error {
-            bae_app::AnswerWatchError::Read(error) => error.into(),
-            bae_app::AnswerWatchError::AskPanicked(bug) => {
+            crate::AnswerWatchError::Read(error) => error.into(),
+            crate::AnswerWatchError::AskPanicked(bug) => {
                 Self::unfinished(bae_util::task_failure::TaskFailed::Panicked(bug))
             }
         }
@@ -538,11 +538,11 @@ impl From<bae_app_dir::AppDirError> for BridgeError {
 
 /// A metadata source's switch failed on its preference or on the searches it
 /// closes, each crossing as that error does.
-impl From<bae_app::MetadataSourceSwitchError> for BridgeError {
-    fn from(error: bae_app::MetadataSourceSwitchError) -> Self {
+impl From<crate::MetadataSourceSwitchError> for BridgeError {
+    fn from(error: crate::MetadataSourceSwitchError) -> Self {
         match error {
-            bae_app::MetadataSourceSwitchError::Preference(error) => error.into(),
-            bae_app::MetadataSourceSwitchError::Searches(error) => error.into(),
+            crate::MetadataSourceSwitchError::Preference(error) => error.into(),
+            crate::MetadataSourceSwitchError::Searches(error) => error.into(),
         }
     }
 }

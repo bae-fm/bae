@@ -64,6 +64,7 @@ rust_library(
         ],
         "//bazel/config:app_lint": [
             "default",
+            "test-utils",
         ],
         "//conditions:default": [],
     }),
@@ -140,7 +141,10 @@ rust_library(
             "//bae-diagnostics:bae-diagnostics",
             "//bae-types:bae-types",
             "//bae-util:bae-util",
+            "@crates//:axum-0.8.9",
             "@crates//:coven-0.1.0",
+            "@crates//:image-0.25.10",
+            "@crates//:rand-0.9.2",
             "@crates//:reqwest-0.13.5",
             "@crates//:serde-1.0.230",
             "@crates//:serde_json-1.0.157",

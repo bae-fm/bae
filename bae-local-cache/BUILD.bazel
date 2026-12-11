@@ -39,7 +39,9 @@ cargo_build_script(
         "//bazel/config:ios": [],
         "//bazel/config:android": [],
         "//bazel/config:phone_host": [],
-        "//bazel/config:app_lint": [],
+        "//bazel/config:app_lint": [
+            "test-utils",
+        ],
         "//conditions:default": [],
     }),
     deps = [
@@ -107,7 +109,9 @@ rust_library(
         "//bazel/config:ios": [],
         "//bazel/config:android": [],
         "//bazel/config:phone_host": [],
-        "//bazel/config:app_lint": [],
+        "//bazel/config:app_lint": [
+            "test-utils",
+        ],
         "//conditions:default": [],
     }),
     deps = select({
