@@ -20,6 +20,11 @@ SWIFT_COPTS = [
 
 MINIMUM_OS = "18.0"
 
+# The app's Swift builds only for iOS: an iOS rule's transition builds it for
+# an iOS platform, and a build for the Mac skips it instead of compiling it
+# against the Mac's SDK.
+IOS_ONLY = ["@platforms//os:ios"]
+
 # A simulator test runs in one of the simulator devices builds keeps booted,
 # which builds leases to it alone (//bazel/ios:simulator_runner). The scheduler
 # runs it only where a device is free, which it reads from the action's
@@ -64,6 +69,7 @@ swift_library(
     copts = SWIFT_COPTS,
     module_name = "bae",
     deps = ["//BaeKit"],
+    target_compatible_with = IOS_ONLY,
 )
 
 # The app's Swift but its @main and the delegate that only @main uses, which
@@ -80,6 +86,7 @@ swift_library(
     copts = SWIFT_COPTS,
     module_name = "baeViews",
     deps = ["//BaeKit"],
+    target_compatible_with = IOS_ONLY,
 )
 
 # bae/Info.plist with the values of project.yml's Debug settings, which Xcode
@@ -145,6 +152,7 @@ swift_library(
     copts = SWIFT_COPTS,
     module_name = "baeKitTests",
     deps = ["//BaeKit"],
+    target_compatible_with = IOS_ONLY,
 )
 
 # Each view test puts a view in a window and reads its layers, with no wait:
@@ -171,6 +179,7 @@ swift_library(
     ],
     copts = SWIFT_COPTS,
     module_name = "baeUITests",
+    target_compatible_with = IOS_ONLY,
 )
 
 # A test launches the app (3 to 13 s, with the idle wait after XCTest's
@@ -225,6 +234,7 @@ swift_library(
         ":bae_lib",
         "//BaeKit",
     ],
+    target_compatible_with = IOS_ONLY,
 )
 
 # The bundle's Info.plist waits for the app to open its library before the
@@ -303,6 +313,7 @@ swift_library(
         ":baeViews",
         "//BaeKit",
     ],
+    target_compatible_with = IOS_ONLY,
 )
 
 ios_application(
@@ -330,6 +341,7 @@ swift_library(
     ],
     copts = SWIFT_COPTS,
     module_name = "baeShots",
+    target_compatible_with = IOS_ONLY,
 )
 
 ios_ui_test(
