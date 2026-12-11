@@ -141,7 +141,7 @@ class InviteInteractionTest {
         val counter =
             compose.counting {
                 compose.onAllNodesWithText("Cancel invite").onLast().performClick()
-                compose.waitUntilShows(hasText("Invited").not())
+                compose.waitUntilGone(hasText("Invited"))
             }
 
         compose.onNodeWithText("Invited").assertDoesNotExist()

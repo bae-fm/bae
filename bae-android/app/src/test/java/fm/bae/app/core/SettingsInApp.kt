@@ -62,6 +62,9 @@ internal fun InAppRule.waitForText(text: String): SemanticsNodeInteraction {
 /** Waits until a node matches [matcher], as core's answer shows it. */
 internal fun InAppRule.waitUntilShows(matcher: SemanticsMatcher) = waitUntilAtLeastOneExists(matcher, HANG_GUARD_MS)
 
+/** Waits until no node matches [matcher], as core's answer takes it from the screen. */
+internal fun InAppRule.waitUntilGone(matcher: SemanticsMatcher) = waitUntilDoesNotExist(matcher, HANG_GUARD_MS)
+
 /**
  * Taps the switch row named [title] and waits until the row shows the other state, as core's answer or the device's
  * saved choice gives it; returns the state the row shows then.
