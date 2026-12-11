@@ -69,7 +69,11 @@ fn router_over(open: &OpenLibrary) -> Router {
         open.files().clone(),
         open.track_streams().clone(),
     );
-    bae_subsonic::router(served, credential(), bae_diagnostics::Diagnostics::noop())
+    bae_subsonic::router_following(
+        served,
+        tokio::sync::watch::Sender::new(credential()).subscribe(),
+        bae_diagnostics::Diagnostics::noop(),
+    )
 }
 
 async fn call(router: &Router, method: &str, qs: &str) -> Resp {

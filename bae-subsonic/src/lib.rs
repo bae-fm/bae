@@ -8,9 +8,9 @@
 //! The desktop apps drive the server through [`SubsonicServerController`],
 //! which runs its lifecycle on the shared `bae_util::server::ServerController`
 //! (as `bae-mcp` does) — it binds the listener and runs `axum::serve` on the
-//! [`router`] itself, so it can report a bind failure before it reports the
-//! server running. [`router`] stays public as the seam the integration tests
-//! drive. Nothing in `bae-app-base` depends on this crate.
+//! [`router_following`] itself, so it can report a bind failure before it
+//! reports the server running. [`router_following`] is public as the seam the
+//! integration tests drive. Nothing in `bae-app-base` depends on this crate.
 //!
 //! Implemented from the Subsonic API doc (subsonic.org) and the OpenSubsonic
 //! spec (opensubsonic.netlify.app) only.
@@ -88,20 +88,10 @@ impl FromRef<AppState> for watch::Receiver<SubsonicCredential> {
 /// Build the Subsonic router: every endpoint under `/rest/`, behind the
 /// salted-token auth middleware. Each endpoint is reachable both as `/rest/<n>`
 /// and `/rest/<n>.view` — Subsonic clients append `.view` to the method name.
-/// It accepts the one `credential`, which is also the seam integration tests
-/// drive it with. A request whose handling panics is reported to `diagnostics`
-/// and answered with a Subsonic error document.
-pub fn router(
-    library: SubsonicLibrary,
-    credential: SubsonicCredential,
-    diagnostics: Diagnostics,
-) -> Router {
-    router_following(library, watch::Sender::new(credential).subscribe(), diagnostics)
-}
-
-/// The router, accepting whatever credential `credential` holds as each
-/// request arrives. [`SubsonicServerController`] mounts this on a listener, so
-/// a changed username or password applies to the next sign-in.
+/// It accepts whatever credential `credential` holds as each request arrives:
+/// [`SubsonicServerController`] mounts it on a listener, so a changed username
+/// or password applies to the next sign-in. A request whose handling panics is
+/// reported to `diagnostics` and answered with a Subsonic error document.
 pub fn router_following(
     library: SubsonicLibrary,
     credential: watch::Receiver<SubsonicCredential>,
