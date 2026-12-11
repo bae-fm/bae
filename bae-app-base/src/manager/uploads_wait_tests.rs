@@ -4,7 +4,6 @@
 use super::*;
 use crate::manager::tests::*;
 use bae_records::{PausedBy, UploadQueueWait};
-use bae_views::UploadQueueRun;
 
 /// The name of the file whose missing original the move of `release_id`
 /// waits for, as the release's Storage Manager row says.
@@ -64,7 +63,7 @@ async fn upload_queue_until(
     manager: &LibraryManager,
     accept: impl Fn(&UploadQueueRun) -> bool,
 ) -> UploadQueueRun {
-    let mut queue = views(manager).subscribe_storage_upload_queue();
+    let mut queue = subscribe_upload_queue_run(manager);
     let run =
         crate::followed::query_matching(&mut queue, |queue| queue.as_ref().is_some_and(&accept))
             .await

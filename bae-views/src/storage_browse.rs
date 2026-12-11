@@ -1,5 +1,5 @@
 //! What the Storage Manager shows beside its list's windows, count and
-//! positions: its selection and, apart, each transfer queue holding work.
+//! positions: its selection.
 
 /// The Storage Manager's answer for a selection of releases.
 #[derive(Debug, Clone)]
@@ -35,19 +35,4 @@ pub struct HeldStorageSelection {
 pub struct StorageSoleRelease {
     pub release_id: String,
     pub album_title: String,
-}
-
-/// The upload queue while it holds files, and what holds it back.
-#[derive(Debug, Clone, PartialEq, Eq)]
-pub struct UploadQueueRun {
-    pub wait: Option<bae_records::UploadQueueWait>,
-}
-
-/// A queue that works through one release at a time, while it holds work:
-/// what holds it back, and the release it runs, if any; how fast that goes,
-/// or how far, arrives apart, keyed by the release.
-#[derive(Debug, Clone, PartialEq, Eq)]
-pub struct ReleaseQueueRun {
-    pub wait: Option<bae_transfers::QueueWait>,
-    pub active: Option<String>,
 }

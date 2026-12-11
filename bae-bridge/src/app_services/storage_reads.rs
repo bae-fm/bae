@@ -101,29 +101,29 @@ impl AppServices {
     /// The upload queue the Storage Manager shows, while it holds a file.
     pub fn subscribe_storage_upload_queue(
         &self,
-    ) -> bae_store::live_query::LiveValues<Option<bae_views::UploadQueueRun>> {
-        self.library
-            .manager()
-            .values_until_closed(self.library.views().subscribe_storage_upload_queue())
+    ) -> bae_store::live_query::LiveValues<Option<crate::types::BridgeUploadQueueRun>> {
+        self.library.manager().values_until_closed(
+            crate::reads::storage_queues::subscribe_upload_queue(self.library.store()),
+        )
     }
 
     /// The download queue the Storage Manager shows, while it holds work.
     pub fn subscribe_storage_download_queue(
         &self,
-    ) -> bae_store::live_query::LiveValues<Option<bae_views::ReleaseQueueRun>> {
-        self.library
-            .manager()
-            .values_until_closed(self.library.views().subscribe_storage_download_queue())
+    ) -> bae_store::live_query::LiveValues<Option<crate::types::BridgeReleaseQueueRun>> {
+        self.library.manager().values_until_closed(
+            crate::reads::storage_queues::subscribe_download_queue(self.library.store()),
+        )
     }
 
     /// The export and save queue the Storage Manager shows, while it holds
     /// work.
     pub fn subscribe_storage_output_queue(
         &self,
-    ) -> bae_store::live_query::LiveValues<Option<bae_views::ReleaseQueueRun>> {
-        self.library
-            .manager()
-            .values_until_closed(self.library.views().subscribe_storage_output_queue())
+    ) -> bae_store::live_query::LiveValues<Option<crate::types::BridgeReleaseQueueRun>> {
+        self.library.manager().values_until_closed(
+            crate::reads::storage_queues::subscribe_output_queue(self.library.store()),
+        )
     }
 
     /// The reads of the phones' Releases page under `filter`.

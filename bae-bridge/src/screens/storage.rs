@@ -38,34 +38,6 @@ pub struct BridgeStorageSoleRelease {
     pub album_title: String,
 }
 
-/// The upload queue while it holds files. Mirrors `UploadQueueRun`.
-#[derive(Debug, Clone, PartialEq, Eq, uniffi::Record)]
-pub struct BridgeUploadQueueRun {
-    /// What holds the queue back.
-    pub wait: Option<crate::types::BridgeUploadQueueWait>,
-}
-
-/// A one-release-at-a-time queue while it holds work. Mirrors
-/// `ReleaseQueueRun`.
-#[derive(Debug, Clone, PartialEq, Eq, uniffi::Record)]
-pub struct BridgeReleaseQueueRun {
-    /// What holds the queue back.
-    pub wait: Option<crate::types::BridgeQueueWait>,
-    pub active: Option<String>,
-}
-
-impl BridgeUploadQueueRun {
-    fn from_core(run: bae_views::UploadQueueRun) -> Self {
-        Self { wait: run.wait.map(crate::types::BridgeUploadQueueWait::from_core) }
-    }
-}
-
-impl BridgeReleaseQueueRun {
-    fn from_core(run: bae_views::ReleaseQueueRun) -> Self {
-        Self { wait: run.wait.map(crate::types::BridgeQueueWait::from_core), active: run.active }
-    }
-}
-
 impl BridgeStorageSelection {
     fn from_core(selection: bae_views::StorageSelection) -> Self {
         Self {
@@ -118,9 +90,9 @@ pulled_read! {
     /// The upload queue the Storage Manager shows, read live: a value while the
     /// queue holds a file, none otherwise.
     StorageUploadQueueSubscription:
-        bae_store::live_query::LiveValues<Option<bae_views::UploadQueueRun>>
-            => Option<BridgeUploadQueueRun>,
-    converted by |run: Option<bae_views::UploadQueueRun>| run.map(BridgeUploadQueueRun::from_core),
+        bae_store::live_query::LiveValues<Option<crate::types::BridgeUploadQueueRun>>
+            => Option<crate::types::BridgeUploadQueueRun>,
+    converted by |run| run,
     built by storage_upload_queue
 }
 
@@ -128,9 +100,9 @@ pulled_read! {
     /// The download queue the Storage Manager shows, read live: a value while
     /// the queue holds work, none otherwise.
     StorageDownloadQueueSubscription:
-        bae_store::live_query::LiveValues<Option<bae_views::ReleaseQueueRun>>
-            => Option<BridgeReleaseQueueRun>,
-    converted by |run: Option<bae_views::ReleaseQueueRun>| run.map(BridgeReleaseQueueRun::from_core),
+        bae_store::live_query::LiveValues<Option<crate::types::BridgeReleaseQueueRun>>
+            => Option<crate::types::BridgeReleaseQueueRun>,
+    converted by |run| run,
     built by storage_download_queue
 }
 
@@ -138,9 +110,9 @@ pulled_read! {
     /// The export and save queue the Storage Manager shows, read live: a value
     /// while the queue holds work, none otherwise.
     StorageOutputQueueSubscription:
-        bae_store::live_query::LiveValues<Option<bae_views::ReleaseQueueRun>>
-            => Option<BridgeReleaseQueueRun>,
-    converted by |run: Option<bae_views::ReleaseQueueRun>| run.map(BridgeReleaseQueueRun::from_core),
+        bae_store::live_query::LiveValues<Option<crate::types::BridgeReleaseQueueRun>>
+            => Option<crate::types::BridgeReleaseQueueRun>,
+    converted by |run| run,
     built by storage_output_queue
 }
 

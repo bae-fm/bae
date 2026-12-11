@@ -588,7 +588,6 @@ async fn a_release_sorts_as_pinning_while_the_download_queue_holds_it() {
 /// runs; a queue holding only a failed entry holds none.
 #[tokio::test]
 async fn the_storage_list_carries_the_queues_holding_work() {
-    use bae_views::{ReleaseQueueRun, UploadQueueRun};
     let (test, temp_dir) = setup_test_manager().await;
     let manager = test.library.manager();
     let transfers = test.library.transfers();

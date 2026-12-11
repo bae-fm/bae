@@ -57,9 +57,14 @@ coven::fragment!(
 );
 
 impl DownloadQueueWork {
-    /// What holds the queue back, and the release it runs.
-    pub fn into_run(self) -> Result<(Option<QueueWait>, Option<String>), bae_store::DbError> {
-        Ok((self.hold.wait()?, self.download_active))
+    /// What holds the queue back; `None` when nothing does.
+    pub fn wait(&self) -> Result<Option<QueueWait>, bae_store::DbError> {
+        self.hold.wait()
+    }
+
+    /// The release the queue runs, if it runs one.
+    pub fn active_release(&self) -> Option<&str> {
+        self.download_active.as_deref()
     }
 }
 
@@ -79,9 +84,14 @@ coven::fragment!(
 );
 
 impl OutputQueueWork {
-    /// What holds the queue back, and the release it runs.
-    pub fn into_run(self) -> (Option<QueueWait>, Option<String>) {
-        (QueueWait::of(self.output_paused, None), self.output_active)
+    /// What holds the queue back; `None` when nothing does.
+    pub fn wait(&self) -> Option<QueueWait> {
+        QueueWait::of(self.output_paused, None)
+    }
+
+    /// The release the queue runs, if it runs one.
+    pub fn active_release(&self) -> Option<&str> {
+        self.output_active.as_deref()
     }
 }
 

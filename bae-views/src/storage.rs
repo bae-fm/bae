@@ -202,42 +202,6 @@ impl LibraryViews {
             })
             .process(|_, found| Ok(storage_selection_of(found)))
     }
-
-    /// Follow the upload queue the Storage Manager shows: present while the
-    /// queue holds a file, with what holds it back.
-    pub fn subscribe_storage_upload_queue(
-        &self,
-    ) -> coven::LiveQuery<Option<crate::UploadQueueRun>, bae_store::DbError> {
-        self.store.subscribe_optional(StorageUploadQueueParams {}).process(|row| {
-            row.map(|StorageUploadQueueRow { held }| {
-                Ok(crate::UploadQueueRun { wait: held.wait()? })
-            })
-            .transpose()
-        })
-    }
-
-    /// Follow the download queue (pins and moves to this device) the Storage
-    /// Manager shows: present while the queue holds an entry waiting or
-    /// running, with what holds it back and the release it runs.
-    pub fn subscribe_storage_download_queue(
-        &self,
-    ) -> coven::LiveQuery<Option<crate::ReleaseQueueRun>, bae_store::DbError> {
-        self.store.subscribe_optional(StorageDownloadQueueParams {}).process(|row| {
-            row.map(|StorageDownloadQueueRow { work }| Ok(release_queue_run(work.into_run()?)))
-                .transpose()
-        })
-    }
-
-    /// Follow the export and save queue the Storage Manager shows: present
-    /// while the queue holds an entry waiting or running, with what holds it
-    /// back and the release it runs.
-    pub fn subscribe_storage_output_queue(
-        &self,
-    ) -> coven::LiveQuery<Option<crate::ReleaseQueueRun>, bae_store::DbError> {
-        self.store.subscribe_optional(StorageOutputQueueParams {}).process(|row| {
-            Ok(row.map(|StorageOutputQueueRow { work }| release_queue_run(work.into_run())))
-        })
-    }
 }
 
 /// How many releases the Storage Manager list holds, their files' total size,
@@ -258,13 +222,6 @@ pub fn resolve_storage_selection(
     held: Option<crate::HeldStorageSelection>,
 ) -> crate::StorageSelection {
     crate::StorageSelection { asked: asked.iter().cloned().collect(), held }
-}
-
-/// A queue that works through one release at a time, as its read gives it.
-fn release_queue_run(
-    (wait, active): (Option<bae_transfers::QueueWait>, Option<String>),
-) -> crate::ReleaseQueueRun {
-    crate::ReleaseQueueRun { wait, active }
 }
 
 #[cfg(any(test, feature = "test-utils"))]

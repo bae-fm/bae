@@ -1,6 +1,5 @@
 //! What the Storage Manager reads beside its windows, counts and positions:
-//! its selection, the releases between two of them, every release it lists,
-//! and each transfer queue holding work.
+//! its selection, the releases between two of them and every release it lists.
 
 // The releases among `selected` (a JSON array of ids) that the list under a
 // filter and a search keeps, by release id, each with its album's title, what
@@ -79,38 +78,5 @@ coven::read!(
       AND (:search IS NULL OR entry.album_id IN (
                SELECT found.album_id
                FROM @crate::album_search::AlbumsFound(pattern: :search) AS found))
-"#
-);
-
-// What holds the upload queue back, in a row while the queue holds a file and
-// none otherwise.
-coven::read!(
-    StorageUploadQueue,
-    r#"
-    SELECT held.*
-    FROM @bae_records::records::queued_uploads::UploadQueueHeld AS held
-    WHERE EXISTS (SELECT 1 FROM coven_upload_queue)
-"#
-);
-
-// What holds the download queue back and the release it runs, in a row while
-// the queue holds an entry waiting or running and none otherwise.
-coven::read!(
-    StorageDownloadQueue,
-    r#"
-    SELECT work.*
-    FROM @bae_transfers::queue_counts::DownloadQueueWork AS work
-    WHERE work.download_working
-"#
-);
-
-// What holds the export and save queue back and the release it runs, in a row
-// while the queue holds an entry waiting or running and none otherwise.
-coven::read!(
-    StorageOutputQueue,
-    r#"
-    SELECT work.*
-    FROM @bae_transfers::queue_counts::OutputQueueWork AS work
-    WHERE work.output_working
 "#
 );
