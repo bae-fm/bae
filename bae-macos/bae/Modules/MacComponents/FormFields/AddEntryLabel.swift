@@ -1,4 +1,5 @@
 import BaeKit
+import BaeKitViews
 import SwiftUI
 
 /// The words every list of the release editor adds an entry with: a plus and

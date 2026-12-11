@@ -1,4 +1,5 @@
 import BaeKit
+import BaeKitViews
 import SwiftUI
 
 /// The alert the editor shows once core refuses a save because it deletes

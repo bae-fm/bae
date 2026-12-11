@@ -1,5 +1,6 @@
 import AppKit
 import BaeKit
+import BaeKitViews
 import SwiftUI
 
 /// Measures the heights of the rows that the column widths do not give, in

@@ -59,41 +59,41 @@ ALLOWED_OUTPUTS = {
         "BaeKit/Sources/BaeKit/BaeDiagnostics.swift",
         "public static func disabled",
     ),
-    ("BaeKit/Sources/BaeKit/Services/Cast.swift", "public static func stub"),
+    ("BaeKit/Sources/BaeKitServices/Cast.swift", "public static func stub"),
     (
-        "BaeKit/Sources/BaeKit/Services/Downloads.swift",
+        "BaeKit/Sources/BaeKitServices/Downloads.swift",
         "public static func stub",
     ),
     (
-        "BaeKit/Sources/BaeKit/Services/ImageStore.swift",
+        "BaeKit/Sources/BaeKitServices/ImageStore.swift",
         "public static func stub",
     ),
     (
-        "BaeKit/Sources/BaeKit/Services/Library.swift",
+        "BaeKit/Sources/BaeKitServices/Library.swift",
         "public static func stub",
     ),
     (
-        "BaeKit/Sources/BaeKit/Services/Playback.swift",
+        "BaeKit/Sources/BaeKitServices/Playback.swift",
         "public static func stub",
     ),
     (
-        "BaeKit/Sources/BaeKit/Services/PreviewAudio.swift",
+        "BaeKit/Sources/BaeKitServices/PreviewAudio.swift",
         "public static func stub",
     ),
     (
-        "BaeKit/Sources/BaeKit/Services/LibrarySetup.swift",
+        "BaeKit/Sources/BaeKitServices/LibrarySetup.swift",
         "public static func live",
     ),
     (
-        "BaeKit/Sources/BaeKit/Services/LibrarySetup.swift",
+        "BaeKit/Sources/BaeKitServices/LibrarySetup.swift",
         "public static func stub",
     ),
     (
-        "BaeKit/Sources/BaeKit/Services/MembershipStore.swift",
+        "BaeKit/Sources/BaeKitServices/MembershipStore.swift",
         "public static func stub",
     ),
-    ("BaeKit/Sources/BaeKit/Services/Queue.swift", "public static func stub"),
-    ("BaeKit/Sources/BaeKit/Services/Sync.swift", "public static func stub"),
+    ("BaeKit/Sources/BaeKitServices/Queue.swift", "public static func stub"),
+    ("BaeKit/Sources/BaeKitServices/Sync.swift", "public static func stub"),
     # The import screen, in another module, draws the list on screen.
     (
         "bae-macos/bae/Modules/MacServices/ImportListSlot.swift",
@@ -234,7 +234,7 @@ final class Owner {
 
 def swift_files(root: Path) -> list[Path]:
     source_roots = (
-        root / "BaeKit" / "Sources" / "BaeKit",
+        root / "BaeKit" / "Sources",
         root / "bae-ios" / "bae" / "bae",
         root / "bae-macos" / "bae" / "Modules",
     )
@@ -242,7 +242,7 @@ def swift_files(root: Path) -> list[Path]:
         path
         for source_root in source_roots
         for path in source_root.rglob("*.swift")
-        if not path.name.startswith("bae_bridge_")
+        if not path.name.startswith("bae_bridge_") and "BaeBridge" not in path.parts
     )
 
 

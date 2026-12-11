@@ -1,4 +1,5 @@
 import BaeKit
+import BaeKitViews
 import SwiftUI
 
 /// What opens a section of the person editor: a label (Pictures, Other

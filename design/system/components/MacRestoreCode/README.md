@@ -7,4 +7,4 @@ The library's restore code in Settings, in a box of its own: masked until the pe
 | `shown` | The code starts shown. Show and Hide switch it. |
 | `s3` | A second note says that an S3 library also needs its access key and secret. |
 
-**In the code:** macOS: BaeKit's `MacRestoreCode` (`BaeKit/Sources/BaeKit/Views/MacRestoreCode.swift`).
+**In the code:** macOS: BaeKit's `MacRestoreCode` (`BaeKit/Sources/BaeKitViews/MacRestoreCode.swift`).

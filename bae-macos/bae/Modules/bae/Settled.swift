@@ -1,3 +1,7 @@
+import BaeKitServices
+import BaeKitStore
+import BaeKitViews
+
 #if DEBUG
     import AppKit
     import BaeKit
@@ -14,7 +18,10 @@
         /// shows; nil once it has settled. `window` is the window the test
         /// acts in, with its sheets and child windows, and `core` the open
         /// library's service, nil where the window reads fixtures.
-        static func unsettled(window: NSWindow, core: BaeKit.AppService?)
+        static func unsettled(
+            window: NSWindow,
+            core: BaeKitServices.AppService?
+        )
             -> String?
         {
             let windows = shown(from: window)

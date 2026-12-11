@@ -1,4 +1,5 @@
 import BaeKit
+import BaeKitViews
 import SwiftUI
 
 /// One line of a Details row: words, and the page they open when the library

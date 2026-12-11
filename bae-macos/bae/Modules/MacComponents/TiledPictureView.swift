@@ -1,5 +1,6 @@
 import AppKit
 import BaeKit
+import BaeKitServices
 import Foundation
 
 /// The picture's tiles, which a tiled layer draws on its own threads as they

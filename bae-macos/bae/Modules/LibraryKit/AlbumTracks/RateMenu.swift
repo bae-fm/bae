@@ -1,4 +1,5 @@
 import BaeKit
+import BaeKitViews
 import SwiftUI
 
 /// A Rate submenu, in a track's menu and an album's: the five ratings from

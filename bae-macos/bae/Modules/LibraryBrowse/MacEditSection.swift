@@ -1,4 +1,5 @@
 import BaeKit
+import BaeKitViews
 import SwiftUI
 
 /// A label that opens a section of the person editor, in tertiary text. With

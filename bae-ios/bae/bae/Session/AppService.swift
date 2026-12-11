@@ -1,12 +1,14 @@
 import BaeKit
+import BaeKitServices
+import BaeKitStore
 import SwiftUI
 
-/// The iPhone's `AppService`: the shared `BaeKit.AppService` base, which
+/// The iPhone's `AppService`: the shared `BaeKitServices.AppService` base, which
 /// shows its errors in the session's alerts. Named to shadow the base, as the
 /// macOS app's is. One per open library: a switch builds a fresh one with
 /// fresh stores.
 @MainActor
-final class AppService: BaeKit.AppService, @unchecked Sendable {
+final class AppService: BaeKitServices.AppService, @unchecked Sendable {
     /// What the library's screens tell the person: errors and how many
     /// tracks an add put in the queue.
     let messages: SessionMessages

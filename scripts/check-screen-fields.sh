@@ -20,7 +20,12 @@ mac)
         --fields bae-bridge/swift-bindings-macos/screen-fields.json \
         --tree "$XCODE_MACOS_UNSIGNED_TREE" \
         --bindings-module BaeBridge \
-        --sources bae-macos/bae/Modules BaeKit/Sources/BaeKit
+        --sources bae-macos/bae/Modules \
+            BaeKit/Sources/BaeKit \
+            BaeKit/Sources/BaeKitConcurrency \
+            BaeKit/Sources/BaeKitStore \
+            BaeKit/Sources/BaeKitServices \
+            BaeKit/Sources/BaeKitViews
     ;;
 ios)
     source scripts/xcode-trees.sh
@@ -28,7 +33,12 @@ ios)
         --fields bae-bridge/swift-bindings-ios/screen-fields.json \
         --tree "$XCODE_IOS_TREE" \
         --bindings-module BaeBridge \
-        --sources bae-ios/bae/bae BaeKit/Sources/BaeKit
+        --sources bae-ios/bae/bae \
+            BaeKit/Sources/BaeKit \
+            BaeKit/Sources/BaeKitConcurrency \
+            BaeKit/Sources/BaeKitStore \
+            BaeKit/Sources/BaeKitServices \
+            BaeKit/Sources/BaeKitViews
     ;;
 android)
     edition="${2:-full}"

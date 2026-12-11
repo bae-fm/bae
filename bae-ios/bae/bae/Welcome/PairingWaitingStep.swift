@@ -1,4 +1,6 @@
 import BaeKit
+import BaeKitStore
+import BaeKitViews
 import SwiftUI
 
 /// This iPhone waiting to be added from another of the person's devices:

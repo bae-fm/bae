@@ -24,7 +24,7 @@ public enum HistoryWords {
         }
         let today = calendar.startOfDay(for: now)
         if calendar.isDate(date, inSameDayAs: today) {
-            return String(localized: "Today", table: "History", bundle: .module)
+            return String(localized: "Today", table: "History", bundle: .baeKit)
         }
         guard
             let yesterday = calendar.date(byAdding: .day, value: -1, to: today)
@@ -35,7 +35,7 @@ public enum HistoryWords {
             return String(
                 localized: "Yesterday",
                 table: "History",
-                bundle: .module
+                bundle: .baeKit
             )
         }
         return date.formatted(date: .complete, time: .omitted)

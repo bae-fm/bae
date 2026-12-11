@@ -1,4 +1,6 @@
 import BaeKit
+import BaeKitStore
+import BaeKitViews
 import SwiftUI
 
 /// A release's upload or pin in the Storage Manager's inspector: how many of

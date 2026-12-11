@@ -1,4 +1,5 @@
 import BaeKit
+import BaeKitViews
 import SwiftUI
 
 /// A track's credits, the sheet that the Credits item of the track's menu

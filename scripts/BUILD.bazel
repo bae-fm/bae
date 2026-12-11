@@ -51,11 +51,15 @@ CARGO = "@rules_rust//rust/toolchain:current_cargo_files"
 
 RUSTC = "@rules_rust//rust/toolchain:current_rustc_files"
 
-# The packages whose Swift names keys of the Mac app's catalog.
-MAC_LOC_PACKAGES = ["BaeKit"] + [
+# The packages whose Swift names keys of the Mac app's catalog: BaeKit's and
+# the Mac app's.
+MAC_LOC_PACKAGES = [
     package
     for package, kinds in PACKAGES.items()
-    if (package == "bae-macos/bae" or package.startswith("bae-macos/bae/")) and "swift" in kinds
+    if (
+        package == "BaeKit" or package.startswith("BaeKit/") or
+        package == "bae-macos/bae" or package.startswith("bae-macos/bae/")
+    ) and "swift" in kinds
 ]
 
 # ---- The checks ----

@@ -1,4 +1,6 @@
 import BaeKit
+import BaeKitStore
+import BaeKitViews
 import SwiftUI
 
 /// What a library's row offers beyond opening it: Details…, for a library

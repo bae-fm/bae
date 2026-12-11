@@ -1,4 +1,6 @@
 import BaeKit
+import BaeKitServices
+import BaeKitViews
 import SwiftUI
 
 /// The mini player over the library screen and its pages: what plays, with

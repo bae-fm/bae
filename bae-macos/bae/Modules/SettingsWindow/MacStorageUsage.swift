@@ -1,4 +1,5 @@
 import BaeKit
+import BaeKitViews
 import SwiftUI
 
 /// How much this Mac keeps: the total, one bar split by kind, and a line for

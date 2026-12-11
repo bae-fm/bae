@@ -3,7 +3,7 @@ import SwiftUI
 public enum AppearanceMode: String, CaseIterable, Sendable {
     case system, light, dark
 
-    var colorScheme: ColorScheme? {
+    public var colorScheme: ColorScheme? {
         switch self {
         case .system: nil
         case .light: .light

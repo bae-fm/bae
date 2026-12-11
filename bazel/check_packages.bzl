@@ -5,7 +5,12 @@ file it holds (bazel/check_srcs.bzl)."""
 PACKAGES = {
     "": ["any", "bazel", "cargo", "html", "json", "lock", "md", "py", "sh", "toml"],
     ".github": ["any", "bazel", "rs", "yml"],
-    "BaeKit": ["any", "bazel", "json", "swift", "swift_format", "xcstrings"],
+    "BaeKit": ["any", "bazel", "swift", "swift_format"],
+    "BaeKit/Sources/BaeKit": ["any", "bazel", "json", "swift", "xcstrings"],
+    "BaeKit/Sources/BaeKitConcurrency": ["any", "bazel", "swift"],
+    "BaeKit/Sources/BaeKitServices": ["any", "bazel", "swift"],
+    "BaeKit/Sources/BaeKitStore": ["any", "bazel", "swift"],
+    "BaeKit/Sources/BaeKitViews": ["any", "bazel", "swift"],
     "bae-android": ["any", "bazel", "editorconfig", "kts", "sh", "yml"],
     "bae-android/app": ["any", "bazel", "kt", "kts", "sh", "xml"],
     "bae-android/app/src/debug/java/fm/bae/app/ui/work": ["any", "bazel", "kt"],

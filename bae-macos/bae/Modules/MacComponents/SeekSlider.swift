@@ -1,5 +1,6 @@
 import AppKit
 import BaeKit
+import BaeKitStore
 import OSLog
 
 private let seekSliderLogger = Logger.bae("SeekSlider")

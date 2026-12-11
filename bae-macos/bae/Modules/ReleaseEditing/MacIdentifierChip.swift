@@ -1,5 +1,6 @@
 import AppKit
 import BaeKit
+import BaeKitViews
 import SwiftUI
 
 // The pieces the identifier band is built from.

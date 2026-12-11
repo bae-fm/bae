@@ -1,4 +1,5 @@
 import BaeKit
+import BaeKitServices
 
 /// One picture of a release's gallery, worded and ready for the pager and
 /// the strip to draw.

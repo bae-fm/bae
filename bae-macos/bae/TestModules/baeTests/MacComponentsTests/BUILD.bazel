@@ -12,7 +12,9 @@ bae_swift_test_library(
     ],
     module_name = "MacComponentsTests",
     deps = [
-        "//BaeKit",
+        "//BaeKit/Sources/BaeKit",
+        "//BaeKit/Sources/BaeKitServices",
+        "//BaeKit/Sources/BaeKitStore",
         "//bae-macos/bae/Modules/MacComponents",
         "//bae-macos/bae/Modules/MacServices",
         "//bae-macos/bae/TestModules/baeTestSupport",

@@ -17,7 +17,6 @@ load("//bazel/macos:tests.bzl", "bae_mac_test", "bae_mac_ui_test")
 #
 # gazelle:map_kind swift_library bae_swift_library //bazel/macos:swift.bzl
 # gazelle:map_kind swift_test bae_swift_test_library //bazel/macos:swift.bzl
-# gazelle:resolve swift BaeKit //BaeKit
 # gazelle:resolve swift BoardScan //BaeKit:BoardScan
 # gazelle:resolve swift OrderedCollections @swiftpkg_swift_collections//:OrderedCollections
 # gazelle:resolve swift ShotsHarness //bae-macos/bae:ShotsHarness

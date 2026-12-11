@@ -1,4 +1,5 @@
 import BaeKit
+import BaeKitStore
 
 @testable import ReleaseEditing
 

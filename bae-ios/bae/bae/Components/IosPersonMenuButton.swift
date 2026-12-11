@@ -1,4 +1,5 @@
 import BaeKit
+import BaeKitViews
 import SwiftUI
 
 /// The person's picture at the end of a library screen's bar, 32 points

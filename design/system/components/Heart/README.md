@@ -4,4 +4,4 @@ A rating in a library whose rating system is Heart, read-only: one heart, filled
 
 On macOS (`set="mac"`) it is the SF Symbol `heart.fill` or `heart` at `size` points, in a square frame of that size, as the app draws it. On Android it is the Material symbol `favorite`, filled or its outline.
 
-**In the code:** macOS and iOS: BaeKit's `Heart` (`BaeKit/Sources/BaeKit/Views/Heart.swift`). Android: `Heart` (`ui/components/Heart.kt`).
+**In the code:** macOS and iOS: BaeKit's `Heart` (`BaeKit/Sources/BaeKitViews/Heart.swift`). Android: `Heart` (`ui/components/Heart.kt`).

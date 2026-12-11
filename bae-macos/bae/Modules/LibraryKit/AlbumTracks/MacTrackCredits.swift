@@ -1,4 +1,6 @@
 import BaeKit
+import BaeKitServices
+import BaeKitViews
 import SwiftUI
 
 /// A track's Credits, the popover its menu's Credits item opens: the track's

@@ -1,4 +1,5 @@
 import BaeKit
+import BaeKitViews
 import SwiftUI
 
 /// The library's restore code on the Sync page: the code in a list, hidden

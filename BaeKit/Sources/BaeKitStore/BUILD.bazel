@@ -1,0 +1,27 @@
+load("//BaeKit:swift.bzl", "baekit_swift_library")
+
+baekit_swift_library(
+    name = "BaeKitStore",
+    srcs = [
+        "AlbumDetail.swift",
+        "Config.swift",
+        "DownloadStore.swift",
+        "DownloadStore+LatestFeed.swift",
+        "FastValueGlide.swift",
+        "LatestValues.swift",
+        "OutboxStore.swift",
+        "QueuePlaybackContext.swift",
+        "Recorded.swift",
+        "ReleaseDetail.swift",
+        "ReleaseSummary.swift",
+        "ScreenSubscription.swift",
+        "SearchResults.swift",
+        "Track.swift",
+        "TrackGroup.swift",
+        "UnansweredCount.swift",
+        "ValueFollowing.swift",
+    ],
+    module_name = "BaeKitStore",
+    visibility = ["//visibility:public"],
+    deps = ["//BaeKit/Sources/BaeKit"],
+)

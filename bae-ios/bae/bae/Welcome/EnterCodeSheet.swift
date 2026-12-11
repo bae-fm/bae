@@ -1,4 +1,6 @@
 import BaeKit
+import BaeKitServices
+import BaeKitViews
 import SwiftUI
 
 /// The sheet over the welcome that asks for a restore code or an invite:

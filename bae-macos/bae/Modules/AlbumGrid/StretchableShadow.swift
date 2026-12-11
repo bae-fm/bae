@@ -1,5 +1,6 @@
 import AppKit
 import BaeKit
+import BaeKitViews
 import MacComponents
 
 /// A shadow as one picture that stretches to any face: a rounded face with

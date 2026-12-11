@@ -1,3 +1,5 @@
+@testable import BaeKitServices
+@testable import BaeKitStore
 import Foundation
 import SwiftUI
 import UIKit

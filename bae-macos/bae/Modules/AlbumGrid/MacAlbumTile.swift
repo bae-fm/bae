@@ -1,5 +1,6 @@
 import AppKit
 import BaeKit
+import BaeKitServices
 import MacComponents
 
 /// One album tile of the grid, the design system's `MacAlbumTile`, drawn

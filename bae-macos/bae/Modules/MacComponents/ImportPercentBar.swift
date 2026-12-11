@@ -1,5 +1,6 @@
 import AppKit
 import BaeKit
+import BaeKitStore
 import SwiftUI
 
 /// A bar that glides to each import percent of one candidate the stream

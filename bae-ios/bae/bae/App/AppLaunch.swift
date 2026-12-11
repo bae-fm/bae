@@ -1,4 +1,5 @@
 import BaeKit
+import BaeKitServices
 
 /// What launch brought up: the process-lifetime host and what launch found
 /// wrong that no library changes, or why bae could not start.

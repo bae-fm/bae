@@ -1,4 +1,5 @@
 import BaeKit
+import BaeKitViews
 import SwiftUI
 
 /// The place pop-up of a CUE sheet's caption: which of the release's sides

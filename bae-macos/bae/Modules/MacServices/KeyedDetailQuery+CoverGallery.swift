@@ -1,4 +1,6 @@
 import BaeKit
+import BaeKitServices
+import BaeKitStore
 import Foundation
 
 extension KeyedDetailQuery

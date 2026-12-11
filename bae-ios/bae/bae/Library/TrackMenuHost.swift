@@ -1,4 +1,6 @@
 import BaeKit
+import BaeKitServices
+import BaeKitViews
 import SwiftUI
 
 /// What a track's menu opens over its screen: the track's Credits and the

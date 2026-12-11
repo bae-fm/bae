@@ -1,4 +1,6 @@
 import BaeKit
+import BaeKitServices
+import BaeKitViews
 import SwiftUI
 
 /// The pictures of a person in the pictures sheet: a section of the kept

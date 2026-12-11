@@ -1,5 +1,6 @@
 import AppKit
 import BaeKit
+import BaeKitStore
 import Foundation
 import ObjectiveC
 

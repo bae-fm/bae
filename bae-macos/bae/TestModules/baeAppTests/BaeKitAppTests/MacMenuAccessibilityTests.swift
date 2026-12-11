@@ -4,6 +4,7 @@ import SwiftUI
 import Testing
 
 @testable import BaeKit
+@testable import BaeKitViews
 @testable import ShotsHarness
 @testable import bae
 @testable import baeAppTestSupport

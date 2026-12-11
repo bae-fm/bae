@@ -1,4 +1,6 @@
 import BaeKit
+import BaeKitServices
+import BaeKitViews
 import SwiftUI
 
 /// The S3 key sheet that Replace key and Sign in to S3 open: a new key for

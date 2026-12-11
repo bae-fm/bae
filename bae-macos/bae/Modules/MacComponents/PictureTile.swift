@@ -1,4 +1,5 @@
 import BaeKit
+import BaeKitViews
 import SwiftUI
 
 /// One picture of a person: a tile of the picture, 72 points across unless

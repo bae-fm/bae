@@ -1,5 +1,8 @@
 #if DEBUG
 import BaeKit
+import BaeKitServices
+import BaeKitStore
+import BaeKitViews
 import UIKit
 
 /// Whether the app has settled after an interaction, for a hosted test
@@ -13,7 +16,7 @@ enum Settled {
     /// shows; nil once it has settled. `windows` are the windows the test
     /// acts in, and `core` the open library's service, nil where the
     /// windows read fixtures.
-    static func unsettled(windows: [UIWindow], core: BaeKit.AppService?) -> String? {
+    static func unsettled(windows: [UIWindow], core: BaeKitServices.AppService?) -> String? {
         if let view = windows.lazy.compactMap(awaitingLayout).first {
             return "\(type(of: view)) waits to lay out"
         }

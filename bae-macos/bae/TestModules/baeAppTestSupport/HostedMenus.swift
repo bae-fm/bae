@@ -2,6 +2,7 @@ import AppKit
 import Testing
 
 @testable import BaeKit
+@testable import BaeKitViews
 @testable import baeTestSupport
 
 /// bae's menu controls in a hosted view tree. A menu control is a SwiftUI

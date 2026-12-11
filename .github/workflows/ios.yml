@@ -241,7 +241,7 @@ jobs:
     - name: Check Swift formatting
       if: ${{ inputs.edition == 'full' && !cancelled() }}
       run: |
-        find bae-ios/bae/bae BaeKit/Sources/BaeKit -name "*.swift" \
+        find bae-ios/bae/bae BaeKit/Sources -path BaeKit/Sources/BaeBridge -prune -o -name "*.swift" \
           -not -name 'bae_bridge_*.swift' -print0 \
           | xargs -0 xcrun swift-format lint -s
 
@@ -254,7 +254,8 @@ jobs:
       run: |
         brew install swiftlint
         swiftlint lint --strict --config .swiftlint.yml \
-          bae-ios/bae/bae BaeKit/Sources/BaeKit
+          bae-ios/bae/bae \
+          BaeKit/Sources/BaeKit BaeKit/Sources/BaeKitConcurrency BaeKit/Sources/BaeKitStore BaeKit/Sources/BaeKitServices BaeKit/Sources/BaeKitViews
 
     - name: Dead code check (periphery)
       if: ${{ inputs.edition == 'full' && !cancelled() && steps.build_ios.conclusion == 'success' }}

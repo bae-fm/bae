@@ -12,7 +12,9 @@ bae_swift_test_library(
     ],
     module_name = "SettingsWindowAppTests",
     deps = [
-        "//BaeKit",
+        "//BaeKit/Sources/BaeKit",
+        "//BaeKit/Sources/BaeKitServices",
+        "//BaeKit/Sources/BaeKitViews",
         "//bae-macos/bae:ShotsHarness",
         "//bae-macos/bae/Modules/ImportWindow",
         "//bae-macos/bae/Modules/LibraryKit/AlbumTracks",

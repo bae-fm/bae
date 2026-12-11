@@ -51,8 +51,8 @@ APPS = (
         ".swift",
         ("BaeKit/Sources", "bae-macos/bae/Modules", "bae-ios/bae/bae"),
         (
-            "BaeKit/Sources/BaeKit/Services/Store/LatestValues.swift",
-            "BaeKit/Sources/BaeKit/Services/Store/DownloadStore+LatestFeed.swift",
+            "BaeKit/Sources/BaeKitStore/LatestValues.swift",
+            "BaeKit/Sources/BaeKitStore/DownloadStore+LatestFeed.swift",
         ),
     ),
     AppSources(

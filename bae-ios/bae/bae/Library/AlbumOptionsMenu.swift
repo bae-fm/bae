@@ -1,4 +1,7 @@
 import BaeKit
+import BaeKitServices
+import BaeKitStore
+import BaeKitViews
 import SwiftUI
 
 /// What the album's menu does to the release in view and to the album.

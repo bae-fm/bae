@@ -1,4 +1,5 @@
 import BaeKit
+import BaeKitViews
 
 /// The person page's menu: edit the person, or merge them with another.
 struct PersonMenu: MacMenuPart {

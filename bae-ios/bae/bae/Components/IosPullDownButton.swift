@@ -1,4 +1,5 @@
 import BaeKit
+import BaeKitViews
 import SwiftUI
 
 /// A pull-down button in a bar, as iOS draws one: the choice it shows and a

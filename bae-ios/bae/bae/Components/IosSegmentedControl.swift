@@ -1,4 +1,5 @@
 import BaeKit
+import BaeKitViews
 import SwiftUI
 
 /// A segmented control, as UISegmentedControl draws one: its `options` on the

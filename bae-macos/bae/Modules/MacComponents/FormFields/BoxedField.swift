@@ -1,4 +1,5 @@
 import BaeKit
+import BaeKitViews
 import SwiftUI
 
 /// A text field in the shared boxed chrome: the field's height, inset,

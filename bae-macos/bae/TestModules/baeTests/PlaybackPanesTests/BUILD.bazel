@@ -13,7 +13,8 @@ bae_swift_test_library(
     ],
     module_name = "PlaybackPanesTests",
     deps = [
-        "//BaeKit",
+        "//BaeKit/Sources/BaeKit",
+        "//BaeKit/Sources/BaeKitServices",
         "//bae-macos/bae:ShotsHarness",
         "//bae-macos/bae/Modules/MacServices",
         "//bae-macos/bae/Modules/PlaybackPanes",

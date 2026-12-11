@@ -1,5 +1,6 @@
 import AppKit
 import BaeKit
+import BaeKitStore
 import SwiftUI
 
 /// The app's one progress bar, built from Core Animation layers that draw

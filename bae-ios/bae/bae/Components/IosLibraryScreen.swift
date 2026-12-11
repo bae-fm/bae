@@ -1,4 +1,5 @@
 import BaeKit
+import BaeKitViews
 import SwiftUI
 
 /// A library screen on an iPhone: the bar with its actions (`trailing`: the

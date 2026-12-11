@@ -8,7 +8,8 @@ bae_swift_test_library(
     ],
     module_name = "MacServicesAppTests",
     deps = [
-        "//BaeKit",
+        "//BaeKit/Sources/BaeKit",
+        "//BaeKit/Sources/BaeKitViews",
         "//bae-macos/bae:ShotsHarness",
         "//bae-macos/bae/Modules/MacServices",
         "//bae-macos/bae/TestModules/baeAppTestSupport",

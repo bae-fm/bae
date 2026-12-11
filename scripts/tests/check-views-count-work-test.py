@@ -52,7 +52,7 @@ class ViewsCountWorkTests(unittest.TestCase):
         self.assertEqual(self.violations({VIEWS: COUNTED}), [])
 
     def test_a_baekit_view_without_the_property_fails(self) -> None:
-        kit = "BaeKit/Sources/BaeKit/Views/Row.swift"
+        kit = "BaeKit/Sources/BaeKitViews/Row.swift"
         found = self.violations(
             {kit: COUNTED.replace("    @CountsBody(Row.self) private var countsBody\n", "")}
         )

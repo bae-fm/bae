@@ -1,4 +1,5 @@
 import BaeKit
+import BaeKitStore
 import Foundation
 
 /// Values a test's stand-in core records from any thread.

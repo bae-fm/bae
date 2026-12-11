@@ -84,7 +84,10 @@ bae_swift_library(
     module_name = "MacServices",
     visibility = ["//visibility:public"],
     deps = [
-        "//BaeKit",
+        "//BaeKit/Sources/BaeKit",
+        "//BaeKit/Sources/BaeKitConcurrency",
+        "//BaeKit/Sources/BaeKitServices",
+        "//BaeKit/Sources/BaeKitStore",
         "@swiftpkg_sparkle//:Sparkle",
         "@swiftpkg_swift_collections//:OrderedCollections",
     ],

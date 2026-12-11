@@ -1,3 +1,5 @@
+@testable import BaeKitServices
+
 #if BAE_OAUTH_PROVIDERS
     import AppKit
     import BaeKit

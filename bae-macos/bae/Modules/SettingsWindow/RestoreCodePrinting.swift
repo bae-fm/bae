@@ -1,5 +1,6 @@
 import AppKit
 import BaeKit
+import BaeKitViews
 import SwiftUI
 
 /// Prints a `RestoreCodePage` through the system's print panel.

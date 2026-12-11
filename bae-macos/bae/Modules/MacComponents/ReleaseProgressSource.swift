@@ -1,4 +1,5 @@
 import BaeKit
+import BaeKitStore
 
 /// The progress of one release's transfer that the stream hands a native
 /// view: its upload, its download to be kept, or its download into the

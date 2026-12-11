@@ -1,4 +1,5 @@
 import BaeKit
+import BaeKitViews
 import SwiftUI
 
 /// The Pinning screen's choice of how many releases pin at once: Pins at

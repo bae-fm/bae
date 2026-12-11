@@ -1,4 +1,6 @@
 import BaeKit
+import BaeKitStore
+import BaeKitViews
 import SwiftUI
 
 /// A restore running: the step it is on over a bar of how much of it is

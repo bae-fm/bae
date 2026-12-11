@@ -1,6 +1,9 @@
 import AlbumTracks
 import AppKit
 import BaeKit
+import BaeKitServices
+import BaeKitStore
+import BaeKitViews
 import LibraryKit
 import MacComponents
 import MacServices

@@ -3,6 +3,7 @@ import SwiftUI
 import Testing
 
 @testable import BaeKit
+@testable import BaeKitViews
 
 /// A menu taller than the screen: its panel fits the screen, and its lines
 /// scroll.

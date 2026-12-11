@@ -55,31 +55,31 @@ HOSTED_ROOT = (
 # Each view, by file and name, that counts its body runs only, with what its
 # parent reads of its body.
 BODY_ONLY = {
-    f"{BAEKIT}BaeKit/Views/AppearanceControls.swift:AppearanceControls": OWN_ROW,
-    f"{BAEKIT}BaeKit/Views/CastTranscodeFormatPicker.swift:CastTranscodeFormatPicker": (
+    f"{BAEKIT}BaeKitViews/AppearanceControls.swift:AppearanceControls": OWN_ROW,
+    f"{BAEKIT}BaeKitViews/CastTranscodeFormatPicker.swift:CastTranscodeFormatPicker": (
         OWN_ROW
     ),
-    f"{BAEKIT}BaeKit/Views/CloudProviderConnectedSection.swift:"
+    f"{BAEKIT}BaeKitViews/CloudProviderConnectedSection.swift:"
     "CloudProviderConnectedSection": OWN_ROW,
-    f"{BAEKIT}BaeKit/Views/CloudProviderConnectedSection.swift:"
+    f"{BAEKIT}BaeKitViews/CloudProviderConnectedSection.swift:"
     "OpenFolderInBrowserRow": OWN_ROW,
-    f"{BAEKIT}BaeKit/Views/MacRestoreCode.swift:MacRestoreCode": SECTION,
-    f"{BAEKIT}BaeKit/Views/MacLayer.swift:ModalHosted": (
+    f"{BAEKIT}BaeKitViews/MacRestoreCode.swift:MacRestoreCode": SECTION,
+    f"{BAEKIT}BaeKitViews/MacLayer.swift:ModalHosted": (
         "its body is the root of a hosting view, and the counting layout there "
         "makes the album grid build its cards again on a resize"
     ),
-    f"{BAEKIT}BaeKit/Views/MacRow.swift:MacRow": OWN_ROW,
-    f"{BAEKIT}BaeKit/Views/MacSection.swift:MacSection": SECTION,
-    f"{BAEKIT}BaeKit/Views/PauseBetweenSidesToggle.swift:PauseBetweenSidesToggle": (
+    f"{BAEKIT}BaeKitViews/MacRow.swift:MacRow": OWN_ROW,
+    f"{BAEKIT}BaeKitViews/MacSection.swift:MacSection": SECTION,
+    f"{BAEKIT}BaeKitViews/PauseBetweenSidesToggle.swift:PauseBetweenSidesToggle": (
         OWN_ROW
     ),
-    f"{BAEKIT}BaeKit/Views/SidePauseCountdownPicker.swift:SidePauseCountdownPicker": (
+    f"{BAEKIT}BaeKitViews/SidePauseCountdownPicker.swift:SidePauseCountdownPicker": (
         OWN_ROW
     ),
-    f"{BAEKIT}BaeKit/Views/TransferConcurrencyPicker.swift:TransferConcurrencyPicker": (
+    f"{BAEKIT}BaeKitViews/TransferConcurrencyPicker.swift:TransferConcurrencyPicker": (
         OWN_ROW
     ),
-    f"{BAEKIT}BaeKit/Views/QueueAddBadge.swift:QueueAddBadge": (
+    f"{BAEKIT}BaeKitViews/QueueAddBadge.swift:QueueAddBadge": (
         "its badge comes and goes with a transition of its own"
     ),
     f"{IOS}Components/IosFullPlayer.swift:IosFullPlayer": HOSTED_ROOT,

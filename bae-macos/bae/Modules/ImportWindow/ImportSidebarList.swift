@@ -1,4 +1,5 @@
 import BaeKit
+import BaeKitViews
 import SwiftUI
 
 /// The sidebar's layout: a header on the surface, a divider, then the content;

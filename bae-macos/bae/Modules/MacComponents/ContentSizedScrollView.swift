@@ -1,4 +1,5 @@
 import BaeKit
+import BaeKitViews
 import SwiftUI
 
 /// A scroll view as tall as its content, up to `maxHeight`, where it

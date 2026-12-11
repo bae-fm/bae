@@ -1,4 +1,7 @@
 import BaeKit
+import BaeKitServices
+import BaeKitStore
+import BaeKitViews
 import Foundation
 import MacServices
 import SwiftUI

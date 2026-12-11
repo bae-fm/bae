@@ -9,4 +9,4 @@ A row the person clicks reads as one button named by its words: one with `chevro
 
 `info` adds an ⓘ after the name, named “About ” and the label. `infoLabel` names it when the label says more than what the tip explains: “About Discogs” on “Search Discogs”.
 
-**In the code:** macOS: BaeKit's `MacRow` (`BaeKit/Sources/BaeKit/Views/MacRow.swift`).
+**In the code:** macOS: BaeKit's `MacRow` (`BaeKit/Sources/BaeKitViews/MacRow.swift`).

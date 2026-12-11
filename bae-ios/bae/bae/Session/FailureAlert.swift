@@ -1,4 +1,5 @@
 import BaeKit
+import BaeKitViews
 import SwiftUI
 
 /// A failure as an alert over the whole screen: a bug, which asks for the

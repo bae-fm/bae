@@ -23,8 +23,8 @@ BOUNDARY = importlib.util.module_from_spec(SPEC)
 sys.modules[SPEC.name] = BOUNDARY
 SPEC.loader.exec_module(BOUNDARY)
 
-SWIFT_ATTACH = "BaeKit/Sources/BaeKit/Services/Store/LatestValues.swift"
-SWIFT_DOWNLOAD_ATTACH = "BaeKit/Sources/BaeKit/Services/Store/DownloadStore+LatestFeed.swift"
+SWIFT_ATTACH = "BaeKit/Sources/BaeKitStore/LatestValues.swift"
+SWIFT_DOWNLOAD_ATTACH = "BaeKit/Sources/BaeKitStore/DownloadStore+LatestFeed.swift"
 SWIFT_ATTACH_API = f"{SWIFT_ATTACH}, {SWIFT_DOWNLOAD_ATTACH}"
 KOTLIN_ATTACH = "bae-android/fastvalues/src/main/java/fm/bae/fastvalues/LatestValues.kt"
 SWIFT_VIEW = "bae-macos/bae/Modules/Views/FixtureStream.swift"

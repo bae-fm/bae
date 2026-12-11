@@ -1,8 +1,9 @@
 import AppKit
-@_spi(Testing) import BaeKit
+import BaeKit
 import SwiftUI
 import Testing
 
+@_spi(Testing) @testable import BaeKitViews
 @testable import baeTestSupport
 
 /// The logo's sheep and word float as two repeating Core Animation animations

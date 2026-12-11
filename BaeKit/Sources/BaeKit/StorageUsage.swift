@@ -47,16 +47,16 @@ extension BridgeStorageKind {
     public var title: String {
         switch self {
         case .pinned:
-            String(localized: "Pinned", table: "Storage", bundle: .module)
+            String(localized: "Pinned", table: "Storage", bundle: .baeKit)
         case .cache:
-            String(localized: "Cache", table: "Storage", bundle: .module)
+            String(localized: "Cache", table: "Storage", bundle: .baeKit)
         case .library:
-            String(localized: "Library", table: "Storage", bundle: .module)
+            String(localized: "Library", table: "Storage", bundle: .baeKit)
         case .beforeReset:
             String(
                 localized: "From before the reset",
                 table: "Storage",
-                bundle: .module
+                bundle: .baeKit
             )
         }
     }

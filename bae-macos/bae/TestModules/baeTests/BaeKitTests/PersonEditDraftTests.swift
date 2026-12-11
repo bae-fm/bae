@@ -1,4 +1,5 @@
 import BaeKit
+import BaeKitServices
 import Testing
 
 @Suite("A person editor's draft")

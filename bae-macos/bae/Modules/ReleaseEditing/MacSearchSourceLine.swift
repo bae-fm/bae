@@ -1,4 +1,5 @@
 import BaeKit
+import BaeKitViews
 import SwiftUI
 
 /// One catalog that a typed search still waits on, set in from the results'

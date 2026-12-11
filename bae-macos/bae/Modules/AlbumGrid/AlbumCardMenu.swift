@@ -1,5 +1,6 @@
 import AppKit
 import BaeKit
+import BaeKitViews
 
 /// The bulk-action menu a grid card presents: how many albums it targets and
 /// its actions, each already bound to those targets. Built by the grid from

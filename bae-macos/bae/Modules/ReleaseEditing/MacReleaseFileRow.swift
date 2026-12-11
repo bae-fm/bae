@@ -1,4 +1,5 @@
 import BaeKit
+import BaeKitViews
 import SwiftUI
 
 /// One file of a release on one line: its name in mono, the damage after the

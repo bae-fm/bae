@@ -1,4 +1,5 @@
 import BaeKit
+import BaeKitViews
 import SwiftUI
 
 /// A CUE sheet's caption, the design system's MacImportSheetCaption: the

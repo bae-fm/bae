@@ -1,5 +1,6 @@
 import AppKit
 import BaeKit
+import BaeKitViews
 import SwiftUI
 
 /// The pill of choices the design draws for a few exclusive options: a `tile`

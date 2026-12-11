@@ -1,4 +1,6 @@
 import BaeKit
+import BaeKitStore
+import BaeKitViews
 import SwiftUI
 
 /// The line a restore or join shows while it runs: the open's step, when it

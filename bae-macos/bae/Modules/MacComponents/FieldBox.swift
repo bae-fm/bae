@@ -1,4 +1,5 @@
 import BaeKit
+import BaeKitViews
 import SwiftUI
 
 /// A box of labelled field rows on the sheet: the design's box, with a

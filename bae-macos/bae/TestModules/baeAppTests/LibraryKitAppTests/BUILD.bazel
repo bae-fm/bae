@@ -9,7 +9,7 @@ bae_swift_test_library(
     ],
     module_name = "LibraryKitAppTests",
     deps = [
-        "//BaeKit",
+        "//BaeKit/Sources/BaeKit",
         "//bae-macos/bae:ShotsHarness",
         "//bae-macos/bae/Modules/LibraryKit/AlbumTracks",
         "//bae-macos/bae/Modules/LibraryKit/PageHeading",

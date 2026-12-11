@@ -1,4 +1,5 @@
 import BaeKit
+import BaeKitViews
 import SwiftUI
 
 /// Text someone may want to paste elsewhere, such as the address a Subsonic

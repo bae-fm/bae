@@ -1,4 +1,5 @@
 import BaeKit
+import BaeKitViews
 import SwiftUI
 
 /// The welcome screen's content, in an `IosScreen` with no title: the logo

@@ -3,6 +3,7 @@ import Observation
 import Testing
 
 @testable import BaeKit
+@testable import BaeKitStore
 @testable import ShotsHarness
 
 /// A wait for a count reads it on the main thread, while the count changes

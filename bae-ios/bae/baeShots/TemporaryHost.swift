@@ -1,4 +1,5 @@
 import BaeKit
+import BaeKitServices
 
 /// A host over a fresh bae directory in a temporary folder, whose keys stay
 /// in an in-memory keychain, for the opens, closes and resets a scene shows: it

@@ -1,4 +1,5 @@
 import BaeKit
+import BaeKitViews
 import Testing
 
 /// What a notice's Details opens: the line it shows, or the line it leaves out,

@@ -11,7 +11,7 @@ bae_swift_test_library(
     ],
     module_name = "AlbumGridTests",
     deps = [
-        "//BaeKit",
+        "//BaeKit/Sources/BaeKit",
         "//bae-macos/bae/Modules/AlbumGrid",
         "//bae-macos/bae/Modules/MacComponents",
         "//bae-macos/bae/TestModules/baeTestSupport",

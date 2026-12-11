@@ -1,4 +1,5 @@
 import BaeKit
+import BaeKitServices
 import Foundation
 
 /// An image the lightbox shows; the strip and the stage each draw it at their

@@ -1,3 +1,5 @@
+import BaeKitViews
+
 // periphery:ignore:all - baeAppTests makes the recorder, starts and stops it
 // and reads what it records.
 #if DEBUG

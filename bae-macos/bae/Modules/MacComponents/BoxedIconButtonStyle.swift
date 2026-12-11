@@ -1,4 +1,5 @@
 import BaeKit
+import BaeKitViews
 import SwiftUI
 
 /// An icon button boxed in the push button's fill, so it reads as a button

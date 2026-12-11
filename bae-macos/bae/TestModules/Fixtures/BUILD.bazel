@@ -63,8 +63,10 @@ bae_swift_test_library(
     module_name = "Fixtures",
     visibility = ["//visibility:public"],
     deps = [
-        "//BaeKit",
         "//BaeKit:BoardScan",
+        "//BaeKit/Sources/BaeKit",
+        "//BaeKit/Sources/BaeKitServices",
+        "//BaeKit/Sources/BaeKitStore",
         "//bae-macos/bae:ShotsHarness",
         "//bae-macos/bae/Modules/LibraryKit",
         "//bae-macos/bae/Modules/LibraryScreen",

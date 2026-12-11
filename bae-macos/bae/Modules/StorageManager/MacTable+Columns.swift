@@ -1,5 +1,6 @@
 import AppKit
 import BaeKit
+import BaeKitViews
 import OSLog
 import StorageCells
 import SwiftUI

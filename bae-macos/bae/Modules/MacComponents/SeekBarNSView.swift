@@ -1,5 +1,6 @@
 import AppKit
 import BaeKit
+import BaeKitStore
 
 /// What the time labels are worked out from: the seconds their clocks read,
 /// or none while nothing plays, and the two settings that change the words.

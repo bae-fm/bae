@@ -37,7 +37,9 @@ bae_swift_test_library(
     ],
     module_name = "MacServicesTests",
     deps = [
-        "//BaeKit",
+        "//BaeKit/Sources/BaeKit",
+        "//BaeKit/Sources/BaeKitServices",
+        "//BaeKit/Sources/BaeKitStore",
         "//bae-macos/bae:ShotsHarness",
         "//bae-macos/bae/Modules/MacServices",
         "//bae-macos/bae/TestModules/Fixtures",

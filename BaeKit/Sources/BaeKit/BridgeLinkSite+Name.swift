@@ -15,7 +15,7 @@ extension BridgeLinkSite {
         case .soundCloud: "SoundCloud"
         case .facebook: "Facebook"
         case .website:
-            String(localized: "Website", table: "Person", bundle: .module)
+            String(localized: "Website", table: "Person", bundle: .baeKit)
         }
     }
 }

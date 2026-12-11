@@ -1,4 +1,5 @@
 import BaeKit
+import BaeKitViews
 import SwiftUI
 
 /// The stacked, centred head of a page about one thing, so its buttons never

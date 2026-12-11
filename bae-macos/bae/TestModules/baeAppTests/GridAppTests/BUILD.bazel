@@ -19,7 +19,9 @@ bae_swift_test_library(
     ],
     module_name = "GridAppTests",
     deps = [
-        "//BaeKit",
+        "//BaeKit/Sources/BaeKit",
+        "//BaeKit/Sources/BaeKitServices",
+        "//BaeKit/Sources/BaeKitStore",
         "//bae-macos/bae:ShotsHarness",
         "//bae-macos/bae/Modules/AlbumGrid",
         "//bae-macos/bae/Modules/LibraryKit",

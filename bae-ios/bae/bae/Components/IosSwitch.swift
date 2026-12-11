@@ -1,4 +1,5 @@
 import BaeKit
+import BaeKitViews
 import SwiftUI
 
 /// A switch at the end of an `IosRow`, for a setting that is on or off: on in

@@ -11,7 +11,7 @@ extension [String] {
                     : String(
                         localized: "\(line), \(part.element)",
                         table: "Person",
-                        bundle: .module
+                        bundle: .baeKit
                     )
             }
     }

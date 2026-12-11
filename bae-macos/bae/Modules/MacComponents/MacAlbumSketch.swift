@@ -1,4 +1,5 @@
 import BaeKit
+import BaeKitViews
 import SwiftUI
 
 /// A sketch of the open album's head with no cover, for the Detail setting in

@@ -1,5 +1,6 @@
 import AppKit
 import BaeKit
+import BaeKitViews
 import SwiftUI
 
 /// A window showing one SwiftUI view. Closing it tells its owner, which lets

@@ -12,7 +12,9 @@ bae_swift_library(
     module_name = "PageHeading",
     visibility = ["//visibility:public"],
     deps = [
-        "//BaeKit",
+        "//BaeKit/Sources/BaeKit",
+        "//BaeKit/Sources/BaeKitServices",
+        "//BaeKit/Sources/BaeKitViews",
         "//bae-macos/bae/Modules/AlbumGrid",
         "//bae-macos/bae/Modules/LibraryKit",
         "//bae-macos/bae/Modules/MacComponents",

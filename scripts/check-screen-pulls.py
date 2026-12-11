@@ -109,7 +109,7 @@ APPS = (
         "swift",
         ".swift",
         ("BaeKit/Sources", "bae-macos/bae/Modules", "bae-ios/bae/bae"),
-        "BaeKit/Sources/BaeKit/Services/Store/ScreenSubscription.swift",
+        "BaeKit/Sources/BaeKitStore/ScreenSubscription.swift",
     ),
     AppSources(
         "kotlin",
@@ -134,7 +134,7 @@ APPS = (
 # `.next(` calls in app code whose receiver is not a subscription, by file
 # and receiver, with what the receiver is.
 OTHER_NEXT_CALLS: dict[tuple[str, str], str] = {
-    ("BaeKit/Sources/BaeKit/Services/MediaControlService.swift", "actions"): (
+    ("BaeKit/Sources/BaeKitServices/MediaControlService.swift", "actions"): (
         "the media keys' next-track command"
     ),
 }
@@ -142,13 +142,13 @@ OTHER_NEXT_CALLS: dict[tuple[str, str], str] = {
 # `for await` loops in Swift app code whose sequence is not a subscription, by
 # file and the sequence's first name, with what the sequence is.
 OTHER_FOR_AWAITS: dict[tuple[str, str], str] = {
-    ("BaeKit/Sources/BaeKit/Services/CastStart.swift", "asks"): (
+    ("BaeKit/Sources/BaeKitServices/CastStart.swift", "asks"): (
         "the requests for a receiver's code that a cast's prompt sends its start"
     ),
-    ("BaeKit/Sources/BaeKit/Services/DeviceStorageStore.swift", "cancelled"): (
+    ("BaeKit/Sources/BaeKitServices/DeviceStorageStore.swift", "cancelled"): (
         "a stream that never yields, which holds the task until it is cancelled"
     ),
-    ("BaeKit/Sources/BaeKit/Services/MembershipStore.swift", "cancelled"): (
+    ("BaeKit/Sources/BaeKitServices/MembershipStore.swift", "cancelled"): (
         "a stream that never yields, which holds the task until it is cancelled"
     ),
     ("bae-macos/bae/Modules/MacServices/LibraryNameStore.swift", "cancelled"): (
@@ -157,7 +157,7 @@ OTHER_FOR_AWAITS: dict[tuple[str, str], str] = {
     ("bae-ios/bae/bae/Library/LiveReadContainer.swift", "asks"): (
         "Retry's asks to open a read again, which a read container's task reads"
     ),
-    ("BaeKit/Sources/BaeKit/Services/StorageReconnection.swift", "NotificationCenter"): (
+    ("BaeKit/Sources/BaeKitServices/StorageReconnection.swift", "NotificationCenter"): (
         "the system's notifications, awaited for one"
     ),
 }

@@ -1,4 +1,5 @@
 import BaeKit
+import BaeKitViews
 import SwiftUI
 
 /// A screen with nothing to show: its one sentence (`title`) centred in what

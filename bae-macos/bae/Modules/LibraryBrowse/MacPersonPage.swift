@@ -1,5 +1,7 @@
 import AppKit
 import BaeKit
+import BaeKitServices
+import BaeKitViews
 import LibraryKit
 import MacComponents
 import MacServices

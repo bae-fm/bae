@@ -1,4 +1,5 @@
 import BaeKit
+import BaeKitViews
 import SwiftUI
 
 /// The commit bar's trailing action: `Import`, or `Retry import` after a

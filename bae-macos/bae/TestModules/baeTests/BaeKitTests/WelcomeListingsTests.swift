@@ -1,4 +1,5 @@
 import BaeKit
+import BaeKitServices
 import Testing
 
 @testable import baeTestSupport

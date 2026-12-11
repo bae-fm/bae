@@ -1,0 +1,90 @@
+import BaeKit
+import Foundation
+import Observation
+import os.log
+
+private let logger = Logger.bae("StorageReconnection")
+
+/// A reconnect of the library's recorded storage: its steps while it runs and
+/// its failure after. The Sync page comes back on its own once the location
+/// is connected.
+@MainActor
+@Observable
+public final class StorageReconnection {
+    /// Where the reconnect stands.
+    public enum State {
+        /// No reconnect runs, and the last one ended with nothing to say: it
+        /// signed in, or the person cancelled it.
+        case idle
+        /// A reconnect runs, and `steps` follows its setup.
+        case running(Task<Void, Never>, steps: StorageSetupFollowing)
+        /// The last reconnect failed, for this reason.
+        case failed(DisplayError)
+    }
+
+    public private(set) var state = State.idle
+
+    public init() {}
+
+    public var isRunning: Bool {
+        if case .running = state { return true }
+        return false
+    }
+
+    /// The steps of the reconnect that runs.
+    public var steps: StorageSetupFollowing? {
+        if case .running(_, let steps) = state { return steps }
+        return nil
+    }
+
+    /// Why the last reconnect failed.
+    public var error: DisplayError? {
+        if case .failed(let error) = state { return error }
+        return nil
+    }
+
+    /// Run `operation`, once `notification` has been posted when one is
+    /// given. A reconnect that already runs is left to finish.
+    public func run(
+        sync: Sync,
+        after notification: Notification.Name? = nil,
+        _ operation:
+            @escaping (BridgeLibrarySetup) async throws -> BridgeStorageSetup
+    ) {
+        guard !isRunning else {
+            logger.debug("A reconnect already runs")
+            return
+        }
+        let following = sync.followStorageSetup()
+        // The task starts on the main actor once this call returns, so its
+        // end always follows the running state.
+        let task = Task {
+            do {
+                if let notification {
+                    for await _ in NotificationCenter.default.notifications(
+                        named: notification
+                    ) {
+                        break
+                    }
+                }
+                _ = try await operation(following.setup)
+                state = .idle
+            }
+            catch is CancellationError {
+                logger.debug("Signing in to storage again cancelled")
+                state = .idle
+            }
+            catch {
+                logger.error(
+                    "Signing in to storage again failed: \(String(reflecting: error))"
+                )
+                state = DisplayError(error).map { .failed($0) } ?? .idle
+            }
+        }
+        state = .running(task, steps: following)
+    }
+
+    public func cancel() {
+        if case .running(let task, _) = state { task.cancel() }
+    }
+}

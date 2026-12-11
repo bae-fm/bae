@@ -14,7 +14,8 @@ bae_swift_test_library(
     ],
     module_name = "ImportWindowTests",
     deps = [
-        "//BaeKit",
+        "//BaeKit/Sources/BaeKit",
+        "//BaeKit/Sources/BaeKitViews",
         "//bae-macos/bae/Modules/ImportWindow",
         "//bae-macos/bae/Modules/ImportWindow/DocumentViewer",
         "//bae-macos/bae/Modules/MacServices",

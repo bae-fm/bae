@@ -1,5 +1,6 @@
 import AppKit
 import BaeKit
+import BaeKitStore
 import SwiftUI
 
 /// A bar of a release transfer's progress: the stream hands it each new

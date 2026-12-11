@@ -1,4 +1,5 @@
 import BaeKit
+import BaeKitViews
 import SwiftUI
 
 /// About: bae's logo, 96 points wide, over the version installed.

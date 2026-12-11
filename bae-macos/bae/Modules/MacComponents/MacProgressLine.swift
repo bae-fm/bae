@@ -1,4 +1,5 @@
 import BaeKit
+import BaeKitViews
 import SwiftUI
 
 /// A line of progress: the phase, a bar filling the rest of the line, and an

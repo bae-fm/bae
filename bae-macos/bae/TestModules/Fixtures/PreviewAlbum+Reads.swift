@@ -1,4 +1,5 @@
 import BaeKit
+import BaeKitStore
 
 // What a shot album's four reads return, for the fixtures and tests that
 // answer those reads with it.

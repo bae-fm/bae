@@ -19,7 +19,10 @@ bae_swift_library(
     module_name = "LibraryKit",
     visibility = ["//visibility:public"],
     deps = [
-        "//BaeKit",
+        "//BaeKit/Sources/BaeKit",
+        "//BaeKit/Sources/BaeKitServices",
+        "//BaeKit/Sources/BaeKitStore",
+        "//BaeKit/Sources/BaeKitViews",
         "//bae-macos/bae/Modules/AlbumGrid",
         "//bae-macos/bae/Modules/LibraryKit/AlbumTracks",
         "//bae-macos/bae/Modules/LibraryKit/PictureGallery",

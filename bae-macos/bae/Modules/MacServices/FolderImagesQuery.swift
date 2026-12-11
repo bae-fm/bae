@@ -1,4 +1,5 @@
 import BaeKit
+import BaeKitStore
 import Foundation
 
 /// Reads the images the lightbox of a candidate's folder shows through one

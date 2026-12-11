@@ -16,7 +16,10 @@ bae_swift_library(
     module_name = "StorageCells",
     visibility = ["//visibility:public"],
     deps = [
-        "//BaeKit",
+        "//BaeKit/Sources/BaeKit",
+        "//BaeKit/Sources/BaeKitServices",
+        "//BaeKit/Sources/BaeKitStore",
+        "//BaeKit/Sources/BaeKitViews",
         "//bae-macos/bae/Modules/MacComponents",
     ],
 )

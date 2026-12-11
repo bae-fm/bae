@@ -1,5 +1,6 @@
 import AppKit
 import BaeKit
+import BaeKitServices
 import Foundation
 
 @testable import ShotsHarness
@@ -83,7 +84,7 @@ extension Wait {
     static func untilSettled(
         _ what: @autoclosure () -> String = "the app to settle",
         window: NSWindow,
-        core: BaeKit.AppService?,
+        core: BaeKitServices.AppService?,
         within seconds: Double = 5,
         file: StaticString = #filePath,
         line: UInt = #line,

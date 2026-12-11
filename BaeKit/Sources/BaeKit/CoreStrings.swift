@@ -28,7 +28,7 @@ public func localizedCoreString(_ key: String, _ arguments: CVarArg...)
     let format = NSLocalizedString(
         key,
         tableName: "Core",
-        bundle: .module,
+        bundle: .baeKit,
         comment: ""
     )
     guard !arguments.isEmpty else { return format }

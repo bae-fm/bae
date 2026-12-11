@@ -1,4 +1,5 @@
 import BaeKit
+import BaeKitViews
 import SwiftUI
 
 /// Every catalog that describes a release, as a wrapped row of links to each

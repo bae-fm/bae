@@ -1,4 +1,5 @@
 import BaeKit
+import BaeKitViews
 import SwiftUI
 
 /// A picture of a person opened from the pictures sheet, full screen on the

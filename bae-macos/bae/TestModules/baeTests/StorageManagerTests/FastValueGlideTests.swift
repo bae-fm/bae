@@ -1,5 +1,6 @@
 import AppKit
 import BaeKit
+import BaeKitStore
 import QuartzCore
 import Testing
 

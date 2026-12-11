@@ -10,7 +10,9 @@ bae_swift_library(
     module_name = "PictureGallery",
     visibility = ["//visibility:public"],
     deps = [
-        "//BaeKit",
+        "//BaeKit/Sources/BaeKit",
+        "//BaeKit/Sources/BaeKitServices",
+        "//BaeKit/Sources/BaeKitViews",
         "//bae-macos/bae/Modules/MacComponents",
         "//bae-macos/bae/Modules/MacServices",
     ],

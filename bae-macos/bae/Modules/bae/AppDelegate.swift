@@ -1,5 +1,8 @@
 import AppKit
 import BaeKit
+import BaeKitConcurrency
+import BaeKitServices
+import BaeKitViews
 import MacComponents
 import MacServices
 import WelcomeScreen

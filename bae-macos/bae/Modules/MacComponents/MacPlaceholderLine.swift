@@ -1,4 +1,5 @@
 import BaeKit
+import BaeKitViews
 import SwiftUI
 
 /// A grey bar where a line of text will be, or with a `radius` of a picture's

@@ -1,4 +1,5 @@
 import BaeKit
+import BaeKitViews
 import SwiftUI
 
 /// One part of `IosStorageUsage`'s key: its colour's dot, its `title` in

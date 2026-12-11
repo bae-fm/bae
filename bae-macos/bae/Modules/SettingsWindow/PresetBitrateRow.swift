@@ -1,4 +1,5 @@
 import BaeKit
+import BaeKitViews
 import SwiftUI
 
 /// The bitrate row for lossy presets: a pop-up of the bitrates the format's

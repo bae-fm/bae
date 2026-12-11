@@ -1,0 +1,264 @@
+import BaeKit
+
+#if canImport(AppKit)
+    import SwiftUI
+
+    /// Sizes of a bae popover, from the design system's `MacPopover`: a
+    /// face 10 points rounded, its arrow 14 wide and 7 long.
+    public enum MacPopoverMetrics {
+        static let cornerRadius: CGFloat = 10
+        static let arrowWidth: CGFloat = 14
+        public static let arrowLength: CGFloat = 7
+        /// The board's shadow, 0 10px 30px: a blur of 30 and 10 points down.
+        static let shadowBlur: CGFloat = 30
+        static let shadowOffset: CGFloat = 10
+        /// Room around the face, for its shadow: what `ShadowedFace` needs to
+        /// draw it.
+        public static let shadowRoom = ShadowedFace.shadowRoom(
+            blur: shadowBlur,
+            offset: shadowOffset
+        )
+        /// The gap between the anchor and the arrow's tip.
+        static let gap: CGFloat = 2
+    }
+
+    /// Where a popover sits and where its arrow points, which change as the
+    /// content grows and the popover moves to stay on the screen.
+    @MainActor
+    @Observable
+    final class MacPopoverModel {
+        /// The side of the popover that carries the arrow.
+        var arrowSide: Edge
+        /// The arrow's centre, along that side from its top or left end.
+        var arrowOffset: CGFloat = 0
+        /// What the popover shows, drawn again when the view that opened it
+        /// has new state to show.
+        var content: AnyView
+
+        init(arrowSide: Edge, content: AnyView) {
+            self.arrowSide = arrowSide
+            self.content = content
+        }
+    }
+
+    /// The popover's outline: a rounded rectangle with an arrow on one side.
+    struct MacPopoverOutline: Shape {
+        let arrowSide: Edge
+        let arrowOffset: CGFloat
+
+        func path(in rect: CGRect) -> Path {
+            let length = MacPopoverMetrics.arrowLength
+            let half = MacPopoverMetrics.arrowWidth / 2
+            var body = rect
+            switch arrowSide {
+            case .top:
+                body.origin.y += length
+                body.size.height -= length
+            case .bottom: body.size.height -= length
+            case .leading:
+                body.origin.x += length
+                body.size.width -= length
+            case .trailing: body.size.width -= length
+            }
+            let rounded = Path(
+                roundedRect: body,
+                cornerRadius: MacPopoverMetrics.cornerRadius,
+                style: .continuous
+            )
+            var arrow = Path()
+            switch arrowSide {
+            case .top:
+                let x = rect.minX + arrowOffset
+                arrow.move(to: CGPoint(x: x - half, y: body.minY + 1))
+                arrow.addLine(to: CGPoint(x: x, y: rect.minY))
+                arrow.addLine(to: CGPoint(x: x + half, y: body.minY + 1))
+            case .bottom:
+                let x = rect.minX + arrowOffset
+                arrow.move(to: CGPoint(x: x - half, y: body.maxY - 1))
+                arrow.addLine(to: CGPoint(x: x, y: rect.maxY))
+                arrow.addLine(to: CGPoint(x: x + half, y: body.maxY - 1))
+            case .leading:
+                let y = rect.minY + arrowOffset
+                arrow.move(to: CGPoint(x: body.minX + 1, y: y - half))
+                arrow.addLine(to: CGPoint(x: rect.minX, y: y))
+                arrow.addLine(to: CGPoint(x: body.minX + 1, y: y + half))
+            case .trailing:
+                let y = rect.minY + arrowOffset
+                arrow.move(to: CGPoint(x: body.maxX - 1, y: y - half))
+                arrow.addLine(to: CGPoint(x: rect.maxX, y: y))
+                arrow.addLine(to: CGPoint(x: body.maxX - 1, y: y + half))
+            }
+            arrow.closeSubpath()
+            return rounded.union(arrow)
+        }
+    }
+
+    /// A popover's face: bae's raised colour with a hairline edge and an
+    /// arrow, around the content.
+    struct MacPopoverFace: View {
+        @CountsBody(MacPopoverFace.self)
+        private var countsBody
+
+        let model: MacPopoverModel
+
+        var body: some View {
+            let outline = MacPopoverOutline(
+                arrowSide: model.arrowSide,
+                arrowOffset: model.arrowOffset
+            )
+            model.content
+                .clipShape(
+                    RoundedRectangle(
+                        cornerRadius: MacPopoverMetrics.cornerRadius,
+                        style: .continuous
+                    )
+                )
+                .padding(arrowEdges, MacPopoverMetrics.arrowLength)
+                .background {
+                    // The body's shadow below it, rasterized with its face
+                    // (`ShadowedFace`), the hairline outside the face as the
+                    // board's `0 0 0 1px` ring is, then the face with its
+                    // arrow over the hairline's inner half.
+                    ZStack {
+                        ShadowedFace(
+                            cornerRadius: MacPopoverMetrics.cornerRadius,
+                            blur: MacPopoverMetrics.shadowBlur,
+                            offset: MacPopoverMetrics.shadowOffset
+                        )
+                        .padding(arrowEdges, MacPopoverMetrics.arrowLength)
+                        outline.stroke(Theme.hairline, lineWidth: 2)
+                        outline.fill(Theme.surfaceElevated)
+                    }
+                }
+                .padding(MacPopoverMetrics.shadowRoom)
+                .countsLayout(countsBody)
+        }
+
+        private var arrowEdges: Edge.Set {
+            switch model.arrowSide {
+            case .top: .top
+            case .bottom: .bottom
+            case .leading: .leading
+            case .trailing: .trailing
+            }
+        }
+    }
+#endif
+
+#if canImport(AppKit)
+    /// A popover's face drawn in place, for captures and shots; the app's
+    /// popovers draw it in a panel.
+    public struct MacPopoverInPlace<Content: View>: View {
+        @CountsBody(MacPopoverInPlace.self)
+        private var countsBody
+
+        let arrowSide: Edge
+        let arrowOffset: CGFloat
+        let content: Content
+
+        public init(
+            arrowSide: Edge = .top,
+            arrowOffset: CGFloat = 40,
+            @ViewBuilder content: () -> Content
+        ) {
+            self.arrowSide = arrowSide
+            self.arrowOffset = arrowOffset
+            self.content = content()
+        }
+
+        public var body: some View {
+            let model = MacPopoverModel(
+                arrowSide: arrowSide,
+                content: AnyView(content)
+            )
+            model.arrowOffset = arrowOffset
+            return MacPopoverFace(model: model).countsLayout(countsBody)
+        }
+    }
+
+    /// What presents a bae popover from a view while `isPresented`: the
+    /// stand-in for SwiftUI's `popover`, which macOS draws in a system
+    /// colour. The content keeps the environment it would have had in a
+    /// system popover.
+    private struct MacPopover<Popover: View>: ViewModifier {
+        @Binding
+        var isPresented: Bool
+        let arrowEdge: Edge
+        let takesKeyboard: Bool
+        let popover: () -> Popover
+
+        @Environment(\.self)
+        private var environment
+        @State
+        private var anchor = MacMenuAnchor()
+        @State
+        private var session: MacPopoverSession?
+
+        func body(content: Content) -> some View {
+            content
+                .background(MacMenuAnchorView(anchor: anchor))
+                .background(refreshed())
+                .onChange(of: isPresented, initial: true) { _, presented in
+                    if presented {
+                        present()
+                    }
+                    else {
+                        session?.close()
+                    }
+                }
+                .onDisappear { session?.close() }
+        }
+
+        /// Hands an open popover the content for the state this view has now.
+        private func refreshed() -> some View {
+            session?.update(shown())
+            return Color.clear
+        }
+
+        private func shown() -> AnyView {
+            AnyView(
+                popover().transformEnvironment(\.self) { $0 = environment }
+            )
+        }
+
+        private func present() {
+            guard session == nil else { return }
+            guard let window = anchor.window else {
+                isPresented = false
+                return
+            }
+            session = MacPopoverSession(
+                content: shown(),
+                over: window,
+                anchor: anchor,
+                edge: arrowEdge,
+                takesKeyboard: takesKeyboard
+            ) {
+                session = nil
+                isPresented = false
+            }
+        }
+    }
+
+    extension View {
+        /// bae's popover, in bae's colours with macOS's shape and arrow, open
+        /// on `arrowEdge` of this view while `isPresented`. A popover that
+        /// opens on hover leaves the keyboard where it is, with
+        /// `takesKeyboard` false.
+        public func macPopover<Content: View>(
+            isPresented: Binding<Bool>,
+            arrowEdge: Edge = .bottom,
+            takesKeyboard: Bool = true,
+            @ViewBuilder content: @escaping () -> Content
+        ) -> some View {
+            modifier(
+                MacPopover(
+                    isPresented: isPresented,
+                    arrowEdge: arrowEdge,
+                    takesKeyboard: takesKeyboard,
+                    popover: content
+                )
+            )
+        }
+    }
+#endif

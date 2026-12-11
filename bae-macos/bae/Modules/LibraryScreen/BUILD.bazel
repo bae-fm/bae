@@ -6,7 +6,10 @@ bae_swift_library(
     module_name = "LibraryScreen",
     visibility = ["//visibility:public"],
     deps = [
-        "//BaeKit",
+        "//BaeKit/Sources/BaeKit",
+        "//BaeKit/Sources/BaeKitConcurrency",
+        "//BaeKit/Sources/BaeKitServices",
+        "//BaeKit/Sources/BaeKitViews",
         "//bae-macos/bae/Modules/AlbumGrid",
         "//bae-macos/bae/Modules/AlbumPage",
         "//bae-macos/bae/Modules/LibraryBrowse",

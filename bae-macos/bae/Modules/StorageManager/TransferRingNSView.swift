@@ -1,5 +1,6 @@
 import AppKit
 import BaeKit
+import BaeKitStore
 import SwiftUI
 
 /// A ring that fills as far as one file's transfer has come: the stream hands

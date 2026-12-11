@@ -10,10 +10,10 @@ extension BridgeGalleryGroupKind {
             String(
                 localized: "Your files",
                 table: "Gallery",
-                bundle: .module
+                bundle: .baeKit
             )
         case .embedded:
-            String(localized: "Embedded", table: "Gallery", bundle: .module)
+            String(localized: "Embedded", table: "Gallery", bundle: .baeKit)
         #if os(macOS)
             case .catalog(let sourceName):
                 sourceName

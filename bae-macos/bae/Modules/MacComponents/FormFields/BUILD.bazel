@@ -9,5 +9,8 @@ bae_swift_library(
     ],
     module_name = "FormFields",
     visibility = ["//visibility:public"],
-    deps = ["//BaeKit"],
+    deps = [
+        "//BaeKit/Sources/BaeKit",
+        "//BaeKit/Sources/BaeKitViews",
+    ],
 )

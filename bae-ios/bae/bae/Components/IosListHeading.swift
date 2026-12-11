@@ -1,4 +1,5 @@
 import BaeKit
+import BaeKitViews
 import SwiftUI
 
 /// A heading over a run of rows in a plain list, such as Albums on an

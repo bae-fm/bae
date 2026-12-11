@@ -9,7 +9,10 @@ bae_swift_test_library(
     ],
     module_name = "AlbumPageAppTests",
     deps = [
-        "//BaeKit",
+        "//BaeKit/Sources/BaeKit",
+        "//BaeKit/Sources/BaeKitServices",
+        "//BaeKit/Sources/BaeKitStore",
+        "//BaeKit/Sources/BaeKitViews",
         "//bae-macos/bae:ShotsHarness",
         "//bae-macos/bae/Modules/AlbumPage",
         "//bae-macos/bae/Modules/MacServices",

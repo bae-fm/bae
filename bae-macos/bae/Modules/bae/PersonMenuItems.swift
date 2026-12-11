@@ -1,4 +1,5 @@
 import BaeKit
+import BaeKitViews
 
 /// The items of the person's menu: Set up a cloud home… first while the
 /// library has none, Add device… and, for an admin, Invite someone…, then

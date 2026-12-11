@@ -1,4 +1,5 @@
 import BaeKit
+import BaeKitViews
 import SwiftUI
 
 /// One kind in a storage legend: its colour's dot, its name and its size.

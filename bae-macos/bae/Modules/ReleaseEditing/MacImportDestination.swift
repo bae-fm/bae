@@ -1,4 +1,5 @@
 import BaeKit
+import BaeKitViews
 import SwiftUI
 
 /// Where an import goes, as one pop-up of two choices: this Mac or the cloud.

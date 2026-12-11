@@ -5,7 +5,8 @@ bae_swift_test_library(
     srcs = ["MacWelcomeResizeTests.swift"],
     module_name = "WelcomeScreenAppTests",
     deps = [
-        "//BaeKit",
+        "//BaeKit/Sources/BaeKit",
+        "//BaeKit/Sources/BaeKitServices",
         "//bae-macos/bae/Modules/MacComponents",
         "//bae-macos/bae/Modules/MacServices",
         "//bae-macos/bae/Modules/WelcomeScreen",

@@ -1,4 +1,5 @@
 import BaeKit
+import BaeKitViews
 import ImportConfirmation
 import MacComponents
 import MacServices

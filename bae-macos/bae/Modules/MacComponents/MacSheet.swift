@@ -1,4 +1,5 @@
 import BaeKit
+import BaeKitViews
 import SwiftUI
 
 /// The board's sheet is a dialog named by its title. A sheet with no title

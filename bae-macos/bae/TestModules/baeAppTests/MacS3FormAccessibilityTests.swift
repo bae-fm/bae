@@ -1,6 +1,7 @@
 import AppKit
 import ApplicationServices
 import BaeKit
+import BaeKitServices
 import SwiftUI
 import Testing
 

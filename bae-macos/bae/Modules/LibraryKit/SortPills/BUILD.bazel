@@ -9,7 +9,8 @@ bae_swift_library(
     module_name = "SortPills",
     visibility = ["//visibility:public"],
     deps = [
-        "//BaeKit",
+        "//BaeKit/Sources/BaeKit",
+        "//BaeKit/Sources/BaeKitViews",
         "//bae-macos/bae/Modules/MacServices",
     ],
 )

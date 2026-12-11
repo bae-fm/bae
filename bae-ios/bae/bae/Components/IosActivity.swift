@@ -1,4 +1,5 @@
 import BaeKit
+import BaeKitViews
 import SwiftUI
 
 /// What the Activity sheet shows under its bar: Needs attention, with a row

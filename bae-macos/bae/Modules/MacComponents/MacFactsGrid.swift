@@ -1,4 +1,5 @@
 import BaeKit
+import BaeKitViews
 import SwiftUI
 
 /// Label and value pairs in two columns: each label in the secondary colour

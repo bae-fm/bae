@@ -1,4 +1,5 @@
 import BaeKit
+import BaeKitViews
 import SwiftUI
 
 /// The alert when playback pauses at the end of a side or disc: `title`,

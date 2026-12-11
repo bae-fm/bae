@@ -8,7 +8,9 @@ bae_swift_test_library(
     ],
     module_name = "StorageManagerTests",
     deps = [
-        "//BaeKit",
+        "//BaeKit/Sources/BaeKit",
+        "//BaeKit/Sources/BaeKitServices",
+        "//BaeKit/Sources/BaeKitStore",
         "//bae-macos/bae/Modules/MacComponents",
         "//bae-macos/bae/Modules/StorageManager",
     ],

@@ -1,4 +1,5 @@
 import BaeKit
+import BaeKitViews
 import SwiftUI
 
 /// One button of an `IosNotice`: its words and what it does, dimmed and

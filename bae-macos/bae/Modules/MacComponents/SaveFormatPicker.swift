@@ -1,5 +1,7 @@
 import AppKit
 import BaeKit
+import BaeKitServices
+import BaeKitStore
 import Combine
 import MacServices
 import Observation

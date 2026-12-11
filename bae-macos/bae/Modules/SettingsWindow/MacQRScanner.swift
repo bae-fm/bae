@@ -1,5 +1,6 @@
 import AVFoundation
 import BaeKit
+import BaeKitViews
 import MacComponents
 import MacServices
 import SwiftUI

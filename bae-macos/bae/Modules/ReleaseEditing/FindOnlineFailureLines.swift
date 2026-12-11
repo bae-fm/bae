@@ -1,4 +1,5 @@
 import BaeKit
+import BaeKitViews
 import SwiftUI
 
 /// The catalogs behind the failures no cell of the band shows, each with its

@@ -1,4 +1,5 @@
 import BaeKit
+import BaeKitStore
 
 /// A count that a test's closures raise from any thread and the test reads
 /// and waits for.

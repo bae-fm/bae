@@ -5,5 +5,5 @@ bae_swift_library(
     srcs = ["SignalBadgeStyle.swift"],
     module_name = "SearchSignals",
     visibility = ["//visibility:public"],
-    deps = ["//BaeKit"],
+    deps = ["//BaeKit/Sources/BaeKit"],
 )

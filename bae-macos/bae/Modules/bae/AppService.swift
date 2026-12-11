@@ -1,5 +1,7 @@
 import AppKit
 import BaeKit
+import BaeKitServices
+import BaeKitStore
 import LibraryKit
 import MacServices
 import ReleaseEditing
@@ -8,7 +10,7 @@ import os.log
 
 private let logger = Logger.bae("AppService")
 
-/// macOS `AppService`: the shared `BaeKit.AppService` base plus the desktop-only
+/// macOS `AppService`: the shared `BaeKitServices.AppService` base plus the desktop-only
 /// stores and services (import / export / preview / release editing / Discogs /
 /// automation) that must not live in the cross-platform package. Named to shadow
 /// the base so the many `@Environment(AppService.self)` view reads stay
@@ -17,7 +19,7 @@ private let logger = Logger.bae("AppService")
 /// One `AppService` per unlocked library: when the user switches libraries, a
 /// fresh instance (with fresh stores and `uiStore`) is built.
 @MainActor
-final class AppService: BaeKit.AppService, @unchecked Sendable {
+final class AppService: BaeKitServices.AppService, @unchecked Sendable {
     /// Import-flow session state — folder candidates and the preview audio
     /// state. Mixed-writer: core drives scan/identify and preview state through
     /// retained values; views drive user-set fields (mode, selectedCover).

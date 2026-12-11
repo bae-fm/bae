@@ -1,3 +1,5 @@
+import BaeKitServices
+
 #if BAE_OAUTH_PROVIDERS
     import BaeKit
     import Observation

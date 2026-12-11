@@ -3,6 +3,9 @@ import Foundation
 import Testing
 
 @testable import BaeKit
+@testable import BaeKitServices
+@testable import BaeKitStore
+@testable import BaeKitViews
 @testable import ImportWindow
 @testable import MacServices
 @testable import ShotsHarness

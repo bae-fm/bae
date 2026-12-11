@@ -1,4 +1,5 @@
 import BaeKit
+import BaeKitStore
 import SwiftUI
 
 /// The lightbox over a candidate's folder images. The lightbox keeps only the

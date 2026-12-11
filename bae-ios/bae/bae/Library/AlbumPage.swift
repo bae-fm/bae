@@ -1,4 +1,7 @@
 import BaeKit
+import BaeKitServices
+import BaeKitStore
+import BaeKitViews
 import SwiftUI
 
 /// The album page below its bar, for the release it shows: its head with

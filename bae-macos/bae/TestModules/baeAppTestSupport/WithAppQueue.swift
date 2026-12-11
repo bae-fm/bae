@@ -1,4 +1,5 @@
 import BaeKit
+import BaeKitServices
 import SwiftUI
 
 /// Gives `content` the app's own queue service, which its window installs.

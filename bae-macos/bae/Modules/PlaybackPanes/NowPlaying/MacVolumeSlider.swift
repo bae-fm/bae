@@ -1,5 +1,7 @@
 import AppKit
 import BaeKit
+import BaeKitServices
+import BaeKitViews
 import MacComponents
 import OSLog
 import SwiftUI

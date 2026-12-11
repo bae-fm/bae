@@ -1,5 +1,6 @@
 import AppKit
 import BaeKit
+import BaeKitViews
 import Combine
 import SwiftUI
 

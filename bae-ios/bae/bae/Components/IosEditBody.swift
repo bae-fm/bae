@@ -1,4 +1,5 @@
 import BaeKit
+import BaeKitViews
 import SwiftUI
 
 /// The person editor's body: its fields, section labels, kept pictures, other

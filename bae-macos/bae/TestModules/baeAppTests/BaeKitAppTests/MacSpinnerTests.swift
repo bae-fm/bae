@@ -3,6 +3,7 @@ import SwiftUI
 import Testing
 
 @testable import BaeKit
+@testable import BaeKitViews
 @testable import baeTestSupport
 
 @MainActor

@@ -18,7 +18,7 @@ extension BridgeCatalogSays {
                     String(
                         localized: "\(begin) to \(end)",
                         table: "Person",
-                        bundle: .module
+                        bundle: .baeKit
                     )
                 }
                 else {

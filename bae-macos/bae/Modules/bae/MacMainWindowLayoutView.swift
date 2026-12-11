@@ -1,6 +1,7 @@
 import AlbumGrid
 import AppKit
 import BaeKit
+import BaeKitViews
 import MacComponents
 import PlaybackPanes
 import SwiftUI

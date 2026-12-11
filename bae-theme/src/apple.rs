@@ -39,7 +39,7 @@ fn write_swift(out: &mut String, theme: &Theme) -> std::fmt::Result {
     out.push_str(
         "}\n\n/// One accent's colours: text and glyphs in each appearance, its swatch in\n\
          /// the picker and what is drawn on it, and the fill behind white labels.\n\
-         struct AccentColors: Sendable {\n    let dark: Color\n    let fill: Color\n    let light: Color\n    let onFill: Color\n    let selection: Color\n}\n",
+         public struct AccentColors: Sendable {\n    public let dark: Color\n    public let fill: Color\n    public let light: Color\n    public let onFill: Color\n    public let selection: Color\n}\n",
     );
 
     out.push_str(
@@ -54,7 +54,7 @@ fn write_swift(out: &mut String, theme: &Theme) -> std::fmt::Result {
     out.push_str("        }\n    }\n}\n");
 
     out.push_str(
-        "\nextension AccentChoice {\n    var colors: AccentColors {\n        switch self {\n",
+        "\nextension AccentChoice {\n    public var colors: AccentColors {\n        switch self {\n",
     );
     for accent in &theme.accents {
         writeln!(out, "        case .{}:", accent.name)?;

@@ -9,7 +9,9 @@ bae_swift_library(
     module_name = "ImportPreview",
     visibility = ["//visibility:public"],
     deps = [
-        "//BaeKit",
+        "//BaeKit/Sources/BaeKit",
+        "//BaeKit/Sources/BaeKitServices",
+        "//BaeKit/Sources/BaeKitViews",
         "//bae-macos/bae/Modules/MacComponents",
     ],
 )

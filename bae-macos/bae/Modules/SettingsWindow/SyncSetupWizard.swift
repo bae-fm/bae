@@ -1,6 +1,8 @@
 // A modal wizard, so sync is either fully configured or not at all.
 
 import BaeKit
+import BaeKitServices
+import BaeKitViews
 import MacComponents
 import MacServices
 import SwiftUI

@@ -1,4 +1,5 @@
 import BaeKit
+import BaeKitStore
 import SwiftUI
 
 /// A ring that fills as far as a stream of fractions has come, in the

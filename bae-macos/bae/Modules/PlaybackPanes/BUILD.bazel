@@ -22,7 +22,11 @@ bae_swift_library(
     module_name = "PlaybackPanes",
     visibility = ["//visibility:public"],
     deps = [
-        "//BaeKit",
+        "//BaeKit/Sources/BaeKit",
+        "//BaeKit/Sources/BaeKitConcurrency",
+        "//BaeKit/Sources/BaeKitServices",
+        "//BaeKit/Sources/BaeKitStore",
+        "//BaeKit/Sources/BaeKitViews",
         "//bae-macos/bae/Modules/LibraryBrowse",
         "//bae-macos/bae/Modules/LibraryKit/AlbumTracks",
         "//bae-macos/bae/Modules/MacComponents",

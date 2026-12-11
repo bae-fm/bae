@@ -1,4 +1,5 @@
 import BaeKit
+import BaeKitViews
 import SwiftUI
 
 /// A release's pictures, full screen on the image viewer's black: Close at

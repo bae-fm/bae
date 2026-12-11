@@ -1,4 +1,5 @@
 import BaeKit
+import BaeKitViews
 import SwiftUI
 
 /// One row of a `FieldColumn`: the label, then the field, with the note

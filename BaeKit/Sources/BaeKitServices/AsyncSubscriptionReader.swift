@@ -1,0 +1,64 @@
+import BaeKit
+import BaeKitStore
+import Foundation
+import Observation
+
+/// The live read of a subscription that an async call opens, such as what the
+/// sources a person's records lead to answer or where a catalog's search
+/// stands: it opens the subscription in a task and delivers each value.
+@MainActor
+@Observable
+public final class AsyncSubscriptionReader<Value: Sendable> {
+    /// The latest value; `nil` until the read delivers its first.
+    public private(set) var value: Value?
+
+    public init() {}
+
+    @ObservationIgnored
+    private var stop: (() -> Void)?
+    @ObservationIgnored
+    private var opening: Task<Void, Never>?
+
+    /// Read what `subscribe` opens, ending the read before. The value stays
+    /// until the new read delivers its first, so a screen keeps drawing the
+    /// last answer.
+    public func open(
+        _ subscribe: @escaping @Sendable () async throws -> PulledValues<Value>,
+        onError: @escaping @MainActor (any Error) -> Void
+    ) {
+        endRead()
+        opening = Task { [weak self] in
+            do {
+                let values = try await subscribe()
+                let subscription = ScreenSubscription(
+                    values,
+                    onValue: { self?.value = $0 },
+                    onError: onError
+                )
+                if Task.isCancelled {
+                    // A newer read took this one's place; end only this one.
+                    subscription.stop()
+                }
+                else {
+                    self?.stop = { subscription.stop() }
+                }
+            }
+            catch {
+                if !Task.isCancelled { onError(error) }
+            }
+        }
+    }
+
+    /// End the read and forget the value.
+    public func close() {
+        endRead()
+        value = nil
+    }
+
+    private func endRead() {
+        opening?.cancel()
+        opening = nil
+        stop?()
+        stop = nil
+    }
+}

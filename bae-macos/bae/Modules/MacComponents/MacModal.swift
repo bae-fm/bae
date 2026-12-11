@@ -1,4 +1,5 @@
 import BaeKit
+import BaeKitViews
 import SwiftUI
 
 /// A scrim over the window with the content in the sheet face. A sheet that

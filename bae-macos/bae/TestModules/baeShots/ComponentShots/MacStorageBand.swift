@@ -1,4 +1,5 @@
 import BaeKit
+import BaeKitStore
 import SwiftUI
 
 @testable import AlbumPage

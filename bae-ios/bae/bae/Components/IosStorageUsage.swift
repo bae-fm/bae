@@ -1,4 +1,5 @@
 import BaeKit
+import BaeKitViews
 import SwiftUI
 
 /// The head of the Storage settings: the total on this iPhone at the title's

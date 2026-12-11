@@ -1,4 +1,5 @@
 import BaeKit
+import BaeKitViews
 import SwiftUI
 
 /// A paragraph cut at `lines` lines, with **More** under it only when the

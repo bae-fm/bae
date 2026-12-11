@@ -3,6 +3,8 @@ import SwiftUI
 import Testing
 
 @testable import BaeKit
+@testable import BaeKitServices
+@testable import BaeKitStore
 @testable import ImportPreview
 @testable import MacComponents
 @testable import NowPlaying

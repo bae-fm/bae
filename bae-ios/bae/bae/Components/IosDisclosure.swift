@@ -1,4 +1,5 @@
 import BaeKit
+import BaeKitViews
 import SwiftUI
 
 /// A disclosure group in its own list, as SwiftUI's `DisclosureGroup` draws

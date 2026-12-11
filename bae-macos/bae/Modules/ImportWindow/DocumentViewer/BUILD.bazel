@@ -5,5 +5,8 @@ bae_swift_library(
     srcs = ["DocumentViewerView.swift"],
     module_name = "DocumentViewer",
     visibility = ["//visibility:public"],
-    deps = ["//BaeKit"],
+    deps = [
+        "//BaeKit/Sources/BaeKit",
+        "//BaeKit/Sources/BaeKitViews",
+    ],
 )

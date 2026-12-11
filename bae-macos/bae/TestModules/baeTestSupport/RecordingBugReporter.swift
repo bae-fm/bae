@@ -1,4 +1,5 @@
 import BaeKit
+import BaeKitStore
 
 /// A bug reporter a test reads: it keeps the operation of each bug reported
 /// to it, in the order they came, from whatever thread found it.

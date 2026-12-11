@@ -27,7 +27,7 @@ public final class ImageTurn: @unchecked Sendable {
     }
 
     /// The turn asked now.
-    var current: BridgePictureTurn {
+    public var current: BridgePictureTurn {
         lock.withLock { asked }
     }
 
@@ -56,27 +56,27 @@ public final class ImageTurn: @unchecked Sendable {
 
 /// The turn of one load: the highest any request waiting on it asks. The
 /// load's read in core and its decode both wait in this turn.
-final class LoadTurn: @unchecked Sendable {
+public final class LoadTurn: @unchecked Sendable {
     /// What core's read of the load's picture watches.
-    let signal: BridgePictureTurnSignal
+    public let signal: BridgePictureTurnSignal
     private let lock = NSLock()
     /// What each waiting request asks, by its place in the load. Guarded by
     /// `lock`.
     private var asks: [ObjectIdentifier: ImageTurn] = [:]
 
-    init(_ first: BridgePictureTurn) {
+    public init(_ first: BridgePictureTurn) {
         signal = BridgePictureTurnSignal(turn: first)
     }
 
-    var current: BridgePictureTurn { signal.turn() }
+    public var current: BridgePictureTurn { signal.turn() }
 
-    func add(_ waiter: ObjectIdentifier, asking turn: ImageTurn) {
+    public func add(_ waiter: ObjectIdentifier, asking turn: ImageTurn) {
         lock.withLock { asks[waiter] = turn }
         turn.follow(by: waiter) { [weak self] in self?.publish() }
         publish()
     }
 
-    func remove(_ waiter: ObjectIdentifier) {
+    public func remove(_ waiter: ObjectIdentifier) {
         let turn = lock.withLock { asks.removeValue(forKey: waiter) }
         turn?.unfollow(by: waiter)
         publish()

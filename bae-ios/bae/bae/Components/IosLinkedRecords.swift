@@ -1,4 +1,5 @@
 import BaeKit
+import BaeKitViews
 import SwiftUI
 
 /// The catalog records a person is linked to, last in the editor: a chip for

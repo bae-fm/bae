@@ -8129,6 +8129,19 @@ are modules of their own:
 
 Another folder uses a declaration only when the declaration is `public`.
 
+BaeKit, the Swift that the Mac and iPhone apps share, compiles the same way:
+one module for each folder of `BaeKit/Sources` but `BaeBridge`, the bridge's
+generated bindings, which `BaeKit/BUILD.bazel` builds for each platform. Each
+folder imports only folders above it in this list:
+
+| Folder | Contains |
+|---|---|
+| BaeKit | the bridge's types, which it exports, and the words and values the apps show of them; the theme; logging and crash reports; image loading; and `Bundle.baeKit`, the bundle of BaeKit's strings and pictures |
+| BaeKitConcurrency | the tasks that a view or service starts and cancels |
+| BaeKitStore | the screens' subscriptions to live queries, the latest values of the fast-changing ones, and the records that the stores read |
+| BaeKitServices | the services and stores that open the library and run playback, sync, import, cast and the screens' reads and writes |
+| BaeKitViews | the design system's components and the views that both apps draw |
+
 The tests and the shots compile the same way, from the folders in
 `bae-macos/bae/TestModules`, all of which are test-only code. A folder of
 `baeTests` and `baeAppTests` contains the tests of one folder of the app or of

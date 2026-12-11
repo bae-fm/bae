@@ -24,7 +24,10 @@ bae_swift_test_library(
     ],
     module_name = "ReleaseEditingAppTests",
     deps = [
-        "//BaeKit",
+        "//BaeKit/Sources/BaeKit",
+        "//BaeKit/Sources/BaeKitServices",
+        "//BaeKit/Sources/BaeKitStore",
+        "//BaeKit/Sources/BaeKitViews",
         "//bae-macos/bae:ShotsHarness",
         "//bae-macos/bae/Modules/MacComponents",
         "//bae-macos/bae/Modules/MacComponents/FormFields",

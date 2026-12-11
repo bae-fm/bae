@@ -1,6 +1,9 @@
 import AlbumGrid
 import AlbumPage
 import BaeKit
+import BaeKitConcurrency
+import BaeKitServices
+import BaeKitViews
 import LibraryBrowse
 import LibraryKit
 import MacServices

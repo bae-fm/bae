@@ -1,4 +1,5 @@
 import BaeKit
+import BaeKitViews
 import SwiftUI
 
 /// A glyph button with its label for VoiceOver and its help for the pointer.

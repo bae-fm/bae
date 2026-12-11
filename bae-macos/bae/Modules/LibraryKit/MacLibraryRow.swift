@@ -1,4 +1,5 @@
 import BaeKit
+import BaeKitViews
 import MacComponents
 import PictureGallery
 import SwiftUI

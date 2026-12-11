@@ -4,6 +4,7 @@ import Testing
 import os
 
 @testable import BaeKit
+@testable import BaeKitServices
 @testable import ShotsHarness
 @testable import baeTestSupport
 

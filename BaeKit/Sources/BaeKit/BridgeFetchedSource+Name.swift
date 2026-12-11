@@ -11,7 +11,7 @@ extension BridgeFetchedSource {
             String(
                 localized: "Wikimedia Commons",
                 table: "Person",
-                bundle: .module
+                bundle: .baeKit
             )
         }
     }

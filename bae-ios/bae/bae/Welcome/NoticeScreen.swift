@@ -1,4 +1,5 @@
 import BaeKit
+import BaeKitViews
 import SwiftUI
 
 /// A notice that fills the screen, centred, as a failed open or a recovery

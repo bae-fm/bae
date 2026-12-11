@@ -57,6 +57,15 @@ SIGNING = {
     "signing": "1",
 }
 
+# BaeKit's modules, which the app's, tests' and shots' files import.
+BAEKIT = [
+    "//BaeKit/Sources/BaeKit",
+    "//BaeKit/Sources/BaeKitConcurrency",
+    "//BaeKit/Sources/BaeKitServices",
+    "//BaeKit/Sources/BaeKitStore",
+    "//BaeKit/Sources/BaeKitViews",
+]
+
 # The device types the app runs on: xcodegen's default for an iOS app, which
 # project.yml keeps.
 FAMILIES = [
@@ -69,7 +78,7 @@ swift_library(
     srcs = glob(["bae/**/*.swift"]),
     copts = SWIFT_COPTS,
     module_name = "bae",
-    deps = ["//BaeKit"],
+    deps = BAEKIT,
     target_compatible_with = IOS_ONLY,
 )
 
@@ -86,7 +95,7 @@ swift_library(
     ),
     copts = SWIFT_COPTS,
     module_name = "baeViews",
-    deps = ["//BaeKit"],
+    deps = BAEKIT,
     target_compatible_with = IOS_ONLY,
 )
 
@@ -152,7 +161,7 @@ swift_library(
     srcs = glob(["baeKitTests/**/*.swift"]),
     copts = SWIFT_COPTS,
     module_name = "baeKitTests",
-    deps = ["//BaeKit"],
+    deps = BAEKIT,
     target_compatible_with = IOS_ONLY,
 )
 
@@ -233,8 +242,7 @@ swift_library(
     module_name = "baeAppTests",
     deps = [
         ":bae_lib",
-        "//BaeKit",
-    ],
+    ] + BAEKIT,
     target_compatible_with = IOS_ONLY,
 )
 
@@ -312,8 +320,7 @@ swift_library(
     module_name = "baeShotsHost",
     deps = [
         ":baeViews",
-        "//BaeKit",
-    ],
+    ] + BAEKIT,
     target_compatible_with = IOS_ONLY,
 )
 

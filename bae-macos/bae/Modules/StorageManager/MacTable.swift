@@ -1,5 +1,8 @@
 import AppKit
 import BaeKit
+import BaeKitServices
+import BaeKitStore
+import BaeKitViews
 import MacComponents
 import OSLog
 import StorageCells

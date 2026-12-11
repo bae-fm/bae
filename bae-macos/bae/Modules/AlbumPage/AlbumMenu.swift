@@ -1,5 +1,6 @@
 import AlbumTracks
 import BaeKit
+import BaeKitViews
 
 /// The album page's menu: shuffle and queue the album, which Play beside it
 /// starts; rate it under the library's rating system; edit the release shown,

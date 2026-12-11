@@ -1,5 +1,6 @@
 import AlbumGrid
 import BaeKit
+import BaeKitViews
 import SwiftUI
 
 /// The artist and composer modes' two panes: the master list at a fixed

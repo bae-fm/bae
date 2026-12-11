@@ -1,4 +1,5 @@
 import BaeKit
+import BaeKitViews
 import SwiftUI
 
 /// A transfer that stopped, at the top of the Storage Manager's inspector:

@@ -1,4 +1,5 @@
 import BaeKit
+import BaeKitViews
 import SwiftUI
 
 /// A queue lane's heading: its `title`, Clear named for the lane it clears

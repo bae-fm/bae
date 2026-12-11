@@ -1,4 +1,5 @@
 import BaeKit
+import BaeKitViews
 import SwiftUI
 
 /// The 48pt circle on the tile colour that plays and pauses; while the track

@@ -1,4 +1,5 @@
 import BaeKit
+import BaeKitServices
 import Foundation
 
 /// The pictures the gallery boards draw, from the boards' own notation:

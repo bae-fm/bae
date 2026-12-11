@@ -1,5 +1,7 @@
 import AppKit
 import BaeKit
+import BaeKitServices
+import BaeKitViews
 import SwiftUI
 
 @testable import Playlists

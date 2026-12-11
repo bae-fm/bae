@@ -1,5 +1,6 @@
 import AlbumGrid
 import BaeKit
+import BaeKitViews
 import SwiftUI
 
 /// A person's or a work's page as the Library shows it: a card with the

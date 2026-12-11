@@ -1,4 +1,5 @@
 import BaeKit
+import BaeKitViews
 
 /// The Heart item of an album's menu and of a track's menu under the Heart
 /// rating system: Add heart, or Remove heart on one the person hearted.

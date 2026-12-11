@@ -1,4 +1,4 @@
-@_spi(Testing) import BaeKit
+@_spi(Testing) import BaeKitViews
 import SwiftUI
 import XCTest
 

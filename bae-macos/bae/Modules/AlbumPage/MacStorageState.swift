@@ -1,4 +1,5 @@
 import BaeKit
+import BaeKitViews
 import SwiftUI
 
 /// A release's storage at rest: the word Local, Pinned or In cloud,

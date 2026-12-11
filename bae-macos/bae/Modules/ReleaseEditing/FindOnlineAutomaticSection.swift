@@ -1,4 +1,6 @@
 import BaeKit
+import BaeKitServices
+import BaeKitViews
 import MacServices
 import SearchSignals
 import SwiftUI

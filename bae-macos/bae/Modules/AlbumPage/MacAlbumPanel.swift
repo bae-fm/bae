@@ -1,6 +1,9 @@
 import AlbumGrid
 import AlbumTracks
 import BaeKit
+import BaeKitServices
+import BaeKitStore
+import BaeKitViews
 import MacComponents
 import MacServices
 import SwiftUI

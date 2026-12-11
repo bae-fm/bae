@@ -1,0 +1,13 @@
+load("//BaeKit:swift.bzl", "baekit_swift_library")
+
+baekit_swift_library(
+    name = "BaeKitConcurrency",
+    srcs = [
+        "CancellableTaskSlot.swift",
+        "DetachedWork.swift",
+        "Task+UntilCancelled.swift",
+    ],
+    module_name = "BaeKitConcurrency",
+    visibility = ["//visibility:public"],
+    deps = ["//BaeKit/Sources/BaeKit"],
+)

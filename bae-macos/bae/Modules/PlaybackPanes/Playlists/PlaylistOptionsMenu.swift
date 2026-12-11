@@ -1,4 +1,5 @@
 import BaeKit
+import BaeKitViews
 
 /// The menu of a playlist's page: Shuffle, then, on the person's own
 /// playlist, edit it or delete it.
