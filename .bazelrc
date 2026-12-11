@@ -24,6 +24,12 @@ build --compilation_mode=dbg
 # settings are universal, so the exec configuration keeps those.
 build --incompatible_exclude_starlark_flags_from_exec_config
 
+# Each Rust library's dependents and clippy start from its .rmeta while its
+# .rlib compiles. The two come from two runs of rustc, which must give the
+# crate the same hash. MODULE.bazel turns pipelining off for a crate whose two
+# runs would give it different hashes.
+build --@rules_rust//rust/settings:pipelined_compilation=true
+
 # What development uses of the Rust code: line tables in our own crates (the
 # workspace's and coven's) for backtraces, every crate from the crate
 # universes (both) at opt-level 3, and debug assertions on in every crate.

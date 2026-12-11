@@ -122,6 +122,14 @@ include("//bazel:crates.MODULE.bazel")
 
 crate = use_extension("@rules_rust//crate_universe:extensions.bzl", "crate", dev_dependency = True)
 
+# coven-sync draws a random build id as it compiles (const_random!, for
+# PendingRecord::BUILD), so a run for its .rmeta and a run for its .rlib would
+# give the crate two hashes, and no crate above it would link. It compiles once.
+crate.annotation(
+    crate = "coven-sync",
+    disable_pipelining = True,
+)
+
 # coven's Android library, the class that takes the platform's network
 # callbacks (fm.coven:coven-network), as an AAR in the Maven folder of the
 # coven-foundation crate's sources, which the Android app packages
