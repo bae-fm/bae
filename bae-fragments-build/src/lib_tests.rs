@@ -226,3 +226,21 @@ coven::read!(
 "##;
     desktop_build_of("bae-interface", interface, &[desk]).unwrap();
 }
+
+/// A phone build is given no fragment of a desktop-only crate, which it does
+/// not depend on, and checks no call against the desktop schema.
+#[test]
+fn a_phone_build_checks_no_call_that_only_a_desktop_build_compiles() {
+    let sources = |path: &str| match path {
+        "src/lib.rs" => Ok(r##"#[cfg(desktop)]
+coven::read!(
+    EveryScan,
+    r#"SELECT scans.* FROM @bae_desk::Scans AS scans"#
+);
+"##
+        .to_owned()),
+        _ => Err(std::io::ErrorKind::NotFound.into()),
+    };
+    let checked = check_crate("bae-interface", false, &two_device_workspace, &sources, &[]);
+    assert_eq!(checked.err(), None);
+}

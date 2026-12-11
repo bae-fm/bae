@@ -5,12 +5,13 @@
 //! call that reads a table of a domain whose homes don't hold the call's file.
 //!
 //! The schema is every crate's SQL in migration order, on top of coven's
-//! readable objects, as a library's migration makes it. A crate that a
-//! phone's library holds is checked against the phone's schema too, but for a
-//! call that only a desktop build compiles, such as one under
-//! `#[cfg(desktop)]`. The crate
-//! ships the compiled reads of the schema of the device its build targets: the
-//! phone's for iOS and Android, the desktop's for every other target.
+//! readable objects, as a library's migration makes it. A desktop build
+//! checks a crate against the desktop's schema, and against the phone's too
+//! when a phone's library holds the crate, but for a call that only a desktop
+//! build compiles, such as one under `#[cfg(desktop)]`. A phone build checks
+//! against the phone's schema alone. The crate ships the compiled reads of the
+//! schema of the device its build targets: the phone's for iOS and Android,
+//! the desktop's for every other target.
 
 mod domains;
 mod fingerprints;
@@ -88,9 +89,10 @@ struct Checked {
     schema_files: Vec<PathBuf>,
 }
 
-/// Compile the crate `crate_name`, whose folder is `crate_dir` in the
-/// workspace `root`, against the library's schema for each kind of device the
-/// crate is built for, and refuse a call that reads another domain's table.
+/// Compile the crate `crate_name` against the library's schema for each kind of
+/// device that this build checks, and refuse a call that reads another domain's
+/// table. A desktop build checks both kinds that the crate is built for, and a
+/// phone build the phone's.
 /// The output is that of the device the build targets: a desktop's when
 /// `desktop_build`, else a phone's.
 /// `manifests` are the fragments of the crates it depends on. `workspace`
@@ -113,7 +115,10 @@ fn check_crate(
     let mut schema_files: Vec<PathBuf> = Vec::new();
     let mut failures = Vec::new();
     for desktop in [true, false] {
-        if !desktop && !members.on_phone(crate_name) {
+        // A phone build doesn't depend on the desktop-only crates, so it has
+        // none of the fragments that desktop builds' calls spread.
+        let checked = if desktop { desktop_build } else { members.on_phone(crate_name) };
+        if !checked {
             continue;
         }
         let migration = migration(workspace, desktop).map_err(|error| error.to_string())?;
