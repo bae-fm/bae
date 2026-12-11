@@ -5,7 +5,7 @@ import SwiftUI
 
 extension ShotScene {
     /// `MacRadio`, checked and not, and with no note.
-    static let macRadioScenes: [ShotScene] = [
+    public static let macRadioScenes: [ShotScene] = [
         radio("mac.component.radio.checked", note: "Your Apple Account."),
         radio(
             "mac.component.radio.unchecked",

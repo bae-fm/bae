@@ -6,7 +6,7 @@ import SwiftUI
 extension ShotScene {
     /// `MacWelcomeLibraries`, the list of this Mac's libraries with Add
     /// library… under it, across the board's wide column.
-    static let macWelcomeLibrariesScenes: [ShotScene] = [
+    public static let macWelcomeLibrariesScenes: [ShotScene] = [
         welcomeLibraries(
             "mac.component.welcome-libraries.open",
             height: 190

@@ -6,7 +6,7 @@ import SwiftUI
 extension ShotScene {
     /// `MacRestoreCode` hidden, shown, and for an S3 library, whose key the
     /// code does not carry.
-    static let macRestoreCodeScenes: [ShotScene] = [
+    public static let macRestoreCodeScenes: [ShotScene] = [
         restoreCode(
             "mac.component.restore-code.hidden",
             height: 150,

@@ -9,12 +9,20 @@ import UniformTypeIdentifiers
 /// and the window goes to the import tab, where its releases appear as the
 /// scan finds them.
 @MainActor
-struct ImportFolderEntry {
+public struct ImportFolderEntry {
     let importer: Importer
     let uiStore: UiStore
 
+    public init(
+        importer: Importer,
+        uiStore: UiStore
+    ) {
+        self.importer = importer
+        self.uiStore = uiStore
+    }
+
     /// What the folder picker handed back: a folder, or why there is none.
-    func take(_ result: Result<URL, any Error>) {
+    public func take(_ result: Result<URL, any Error>) {
         switch result {
         case .success(let url):
             take(url)
@@ -26,7 +34,7 @@ struct ImportFolderEntry {
     /// Take in the folder at `url`. Only a folder can be imported; anything
     /// else is said so rather than ignored.
     @discardableResult
-    func take(_ url: URL) -> Task<Void, Never>? {
+    public func take(_ url: URL) -> Task<Void, Never>? {
         var isDirectory: ObjCBool = false
         guard
             FileManager.default.fileExists(
@@ -53,7 +61,7 @@ struct ImportFolderEntry {
 
     /// Take in every folder dropped on the window, each as if it were chosen.
     /// Declines a drop that holds anything but files.
-    func take(dropped providers: [NSItemProvider]) -> Bool {
+    public func take(dropped providers: [NSItemProvider]) -> Bool {
         let fileURL = UTType.fileURL.identifier
         guard !providers.isEmpty,
             providers.allSatisfy({

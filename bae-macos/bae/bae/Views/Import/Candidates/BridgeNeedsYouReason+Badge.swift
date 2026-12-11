@@ -4,7 +4,7 @@ import Foundation
 extension BridgeNeedsYouReason {
     /// The few words the row's badge says about why the folder waits on the
     /// person.
-    var badgeLabel: String {
+    public var badgeLabel: String {
         switch self {
         case .matches(let count):
             String(localized: "\(Int(count)) matches")
@@ -21,7 +21,7 @@ extension BridgeNeedsYouReason {
 extension BridgeNeedsYouReason {
     /// The one plain sentence the Find online page opens with, saying what
     /// happened.
-    var sentence: String {
+    public var sentence: String {
         switch self {
         case .matches(let count):
             String(
@@ -46,7 +46,7 @@ extension BridgeNeedsYouReason {
 extension BridgeNeedsYouReason {
     /// Whether the lookup offered releases to pick from, which decides how
     /// keeping the folder's own draft is worded: none of these, or keep mine.
-    var offeredReleases: Bool {
+    public var offeredReleases: Bool {
         switch self {
         case .matches, .noTracklist:
             true

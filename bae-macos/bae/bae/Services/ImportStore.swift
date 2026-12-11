@@ -17,11 +17,11 @@ private let importStoreLogger = Logger.bae("ImportStore")
 /// sessions (a folder path or `reidentify:{releaseId}`), so the cross-type
 /// helpers below look a candidate up by key without knowing its source.
 @Observable
-class ImportStore {
+public class ImportStore {
     /// An empty store, made on the main actor, where the streams it holds
     /// are made and read.
     @MainActor
-    init() {}
+    public init() {}
 
     /// Everything the chrome around the list shows: the watched folders and
     /// whether Found has groups to fold. `nil` until
@@ -32,20 +32,20 @@ class ImportStore {
     /// same thing as the one before it: every verdict the sweep commits
     /// re-delivers this whole value, and an equal write would still invalidate
     /// everything reading it.
-    private(set) var summary: BridgeImportQueueSummary?
+    public private(set) var summary: BridgeImportQueueSummary?
 
     /// Where each watched folder's scan stands, from the folder scans' own
     /// subscription: a scan moves its found count with every folder it walks,
     /// which moves nothing the list shows. The value is `nil` until core
     /// sends the first folder scans. Core's query sends a value only when it
     /// changed, so `applyFolderScans` writes each delivery as it arrives.
-    private(set) var folderScans: BridgeFolderScans?
+    public private(set) var folderScans: BridgeFolderScans?
 
     /// The folders bae is scanning, each with how many folders its scan has
     /// stored, from their own subscription: each folder a scan walks raises
     /// its count, and that change leaves the folder scans as they are. The
     /// list is empty until the first delivery.
-    private(set) var scanningFolders: [BridgeScanningFolder] = []
+    public private(set) var scanningFolders: [BridgeScanningFolder] = []
 
     /// Every scan alert this store raised while the app runs. The folder
     /// scans' query takes them in its request and lists no alert for them.
@@ -116,7 +116,8 @@ class ImportStore {
     ///
     /// Written through `applyPendingFilterEntries`, which drops a delivery
     /// that counts the same as the one before it.
-    private(set) var pendingFilterEntries: [BridgePendingFilterEntry] = []
+    public private(set) var pendingFilterEntries: [BridgePendingFilterEntry] =
+        []
 
     /// Take a delivery's filter entries, unless they count what the held ones
     /// do.
@@ -146,17 +147,17 @@ class ImportStore {
     /// core could not store, or a read the pane depends on. Tells no one
     /// until the app wires in its error surface.
     @ObservationIgnored
-    var onFailure: @MainActor @Sendable (Error) -> Void = { _ in }
+    public var onFailure: @MainActor @Sendable (Error) -> Void = { _ in }
 
     /// Library releases' catalog searches — one per release editor that
     /// opened its search.
     /// Keyed by `reidentify:{releaseId}` so identify events route the same
     /// way folder events do. The sheet inserts on open and removes on dismiss.
-    var reIdentifyCandidates: OrderedDictionary<Data, Candidate> = [:]
+    public var reIdentifyCandidates: OrderedDictionary<Data, Candidate> = [:]
 
     /// Whether bae watches any folder for imports; `nil` until the first
     /// summary arrives.
-    var hasWatchedFolders: Bool? {
+    public var hasWatchedFolders: Bool? {
         summary?.hasWatchedFolders
     }
 
@@ -164,18 +165,18 @@ class ImportStore {
     /// have ended, out of how many there are, whoever started them — for the
     /// filter row's ring and the progress line it opens. `nil` before the
     /// counts' live query has delivered; `(0, 0)` once nothing is running.
-    var identificationProgress: (identified: UInt32, total: UInt32)?
+    public var identificationProgress: (identified: UInt32, total: UInt32)?
 
     /// How many imports are waiting or running, whoever started them, for the
     /// filter row's import indicator. Zero shows nothing.
-    var importsInFlight: UInt32 = 0
+    public var importsInFlight: UInt32 = 0
 
-    var previewState: BridgePreviewState = .idle
+    public var previewState: BridgePreviewState = .idle
 
     /// How far through its step each running import is, which the stream
     /// hands the native bars.
     @ObservationIgnored
-    let importPercents = LatestStream<UInt32>.importPercents()
+    public let importPercents = LatestStream<UInt32>.importPercents()
 
     /// Look up a candidate by key across both source dicts. Used when the
     /// caller doesn't know (or doesn't care about) the candidate's source —
@@ -185,7 +186,7 @@ class ImportStore {
     }
 
     /// The effective cover resolved by core for this row.
-    func sidebarCover(for row: BridgeTriageRow) -> ImageContent? {
+    public func sidebarCover(for row: BridgeTriageRow) -> ImageContent? {
         row.cover.map(ImageContent.init(bridge:))
     }
 
@@ -278,7 +279,7 @@ class ImportStore {
 
     /// The candidate the pane draws for the selected `key`: its own, or, until
     /// both reads of `key` have returned, the one drawn before it.
-    func candidateShown(whileSelecting key: Data) -> Candidate? {
+    public func candidateShown(whileSelecting key: Data) -> Candidate? {
         setAsideCandidates.shown(own: selectedCandidates[key])
     }
 
@@ -307,7 +308,9 @@ class ImportStore {
     /// The folder that failed validation the pane draws for the selected
     /// `key`: its own, or, until its three reads have returned, the one drawn
     /// before it.
-    func invalidCandidateShown(whileSelecting key: Data) -> InvalidFolder? {
+    public func invalidCandidateShown(whileSelecting key: Data)
+        -> InvalidFolder?
+    {
         setAsideFolders.shown(own: selectedInvalidCandidates[key])
     }
 
@@ -346,13 +349,13 @@ class ImportStore {
     }
 
     /// Whether a metadata source is being read into this candidate's draft.
-    func isApplyingMetadata(forKey key: Data) -> Bool {
+    public func isApplyingMetadata(forKey key: Data) -> Bool {
         metadataApplicationSession(forKey: key) != nil
     }
 
     /// The pick this candidate is waiting on, for the row it was made on to
     /// name what the read waits on.
-    func loadingPick(forKey key: Data) -> LoadingPick? {
+    public func loadingPick(forKey key: Data) -> LoadingPick? {
         guard let session = metadataApplicationSession(forKey: key),
             case .pick(let link) = session.application
         else { return nil }
@@ -360,7 +363,7 @@ class ImportStore {
     }
 
     /// How this candidate's last pick failed, on the pressing it was about.
-    func releaseSelectionFailure(
+    public func releaseSelectionFailure(
         forKey key: Data
     ) -> ReleaseSelectionFailure? {
         guard case .failed(let failure) = picks[key]?.state
@@ -371,7 +374,7 @@ class ImportStore {
     /// Start one pick, before its bridge command is dispatched. Replacing a
     /// pick drops the older session, and dropping that session cancels the
     /// read it had running.
-    func beginMetadataApplication(
+    public func beginMetadataApplication(
         key: Data,
         application: MetadataApplication,
         apply: (any CatalogApplySource)?
@@ -390,7 +393,7 @@ class ImportStore {
 
     /// The pick landed: core holds the draft it read, so the pane goes back to
     /// the draft.
-    func metadataApplicationSucceeded(
+    public func metadataApplicationSucceeded(
         key: Data,
         session: CandidateMetadataApplicationSession
     ) {
@@ -405,7 +408,7 @@ class ImportStore {
     /// already own the candidate by the time an older command returns. A
     /// catalog release that failed to load says so on its own row; any other
     /// failure is the pane's to state, or was told already, and the pick ends.
-    func metadataApplicationFailed(
+    public func metadataApplicationFailed(
         key: Data,
         session: CandidateMetadataApplicationSession,
         error: DisplayError?
@@ -475,19 +478,20 @@ extension ImportStore {
 
     /// Move the candidate's pane as the person, or a command they ran,
     /// asked. The pane holds where it stands; nothing is written.
-    func movePane(_ paneMove: PaneMove, forKey key: Data) {
+    public func movePane(_ paneMove: PaneMove, forKey key: Data) {
         mutateCandidate(forKey: key) { $0.pane.apply(paneMove) }
     }
 
     /// The typed-search form as the person left it.
-    func commitSearchForm(_ form: CandidateSearchState, forKey key: Data) {
+    public func commitSearchForm(_ form: CandidateSearchState, forKey key: Data)
+    {
         mutateCandidate(forKey: key) { $0.pane.search = form }
     }
 
     /// Tell the person about a failure no pane states: a pane command whose
     /// failure core could not store, or a read the pane depends on.
     @MainActor
-    func reportFailure(_ error: Error) {
+    public func reportFailure(_ error: Error) {
         onFailure(error)
     }
 }

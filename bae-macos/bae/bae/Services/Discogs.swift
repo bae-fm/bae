@@ -6,13 +6,13 @@ import Foundation
 /// storing and reports the outcome so the UI can keep a rejected draft;
 /// `revalidate` re-checks a key saved offline. A key goes when the switch is
 /// turned off, which core handles.
-final class Discogs: Sendable, Observable {
-    let saveDiscogsToken:
+public final class Discogs: Sendable, Observable {
+    public let saveDiscogsToken:
         @Sendable (_ token: String) async throws -> BridgeDiscogsSaveOutcome
-    let revalidateDiscogsToken: @Sendable () async throws -> Void
-    let getDiscogsToken: @Sendable () async throws -> String?
+    public let revalidateDiscogsToken: @Sendable () async throws -> Void
+    public let getDiscogsToken: @Sendable () async throws -> String?
 
-    init(
+    public init(
         saveDiscogsToken:
             @escaping @Sendable (String) async throws ->
             BridgeDiscogsSaveOutcome = { _ in
@@ -29,7 +29,7 @@ final class Discogs: Sendable, Observable {
         self.getDiscogsToken = getDiscogsToken
     }
 
-    convenience init(handle: any AppHandleProtocol) {
+    public convenience init(handle: any AppHandleProtocol) {
         self.init(
             saveDiscogsToken: { try await handle.saveDiscogsToken(token: $0) },
             revalidateDiscogsToken: {

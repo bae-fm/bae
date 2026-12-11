@@ -11,12 +11,12 @@ import SwiftUI
 /// Every row has the hover fill, the slot for the track's rating after it,
 /// and, where the list lets the person pick tracks, the picked fill.
 /// `TrackRowView` and the lists own what moves them.
-struct MacTrackRow: View {
+public struct MacTrackRow: View {
     @CountsBody(MacTrackRow.self)
     private var countsBody
 
     /// What leads the row.
-    enum Lead {
+    public enum Lead {
         /// The track's position, Play under the pointer (Pause on the
         /// current track while it plays), and the speaker on the current
         /// track, in a column `width` wide.
@@ -34,7 +34,7 @@ struct MacTrackRow: View {
     }
 
     /// Where the row is in the owner's drag of a row.
-    enum Lift {
+    public enum Lift {
         case resting
         /// Left faint in its place.
         case lifted
@@ -43,7 +43,7 @@ struct MacTrackRow: View {
     }
 
     /// Where the row is drawn, which sets what else it shows.
-    enum Place {
+    public enum Place {
         /// The album page, whose header shows the cover.
         case album
         /// A list other than the album page: a playlist, the queue,
@@ -54,7 +54,7 @@ struct MacTrackRow: View {
 
     /// What a row of a list other than the album page shows besides the
     /// album page's.
-    struct Listed {
+    public struct Listed {
         /// The cover; nil draws the placeholder.
         var cover: BridgeImageRef?
         /// The person the row names before its length, with their picture.
@@ -95,23 +95,23 @@ struct MacTrackRow: View {
     /// glyph that take the number's place.
     static let leadingSlotMinWidth: CGFloat = 22
     /// The cover's size.
-    static let coverSize: CGFloat = 40
+    public static let coverSize: CGFloat = 40
     /// A row with a cover is as tall as the album page's two-line row.
-    static let listedHeight: CGFloat = 52
+    public static let listedHeight: CGFloat = 52
     /// The space between a row's columns.
-    static let gap = ThemeSpace.group
+    public static let gap = ThemeSpace.group
     /// A row's inset from its fill's edges.
-    static let inset = ThemeSpace.related
+    public static let inset = ThemeSpace.related
     /// How far a hanging lead reaches into the margin left of its list: its
     /// width and the gap after it.
-    static func hang(leadWidth: CGFloat) -> CGFloat {
+    public static func hang(leadWidth: CGFloat) -> CGFloat {
         leadWidth + gap
     }
 
     private static let durationWidth: CGFloat = 32
     private static let removeWidth: CGFloat = 20
 
-    init(
+    public init(
         lead: Lead,
         title: String,
         subtitle: String?,
@@ -137,7 +137,7 @@ struct MacTrackRow: View {
         self.rating = rating
     }
 
-    var body: some View {
+    public var body: some View {
         Group {
             // VoiceOver reads a row's pieces in the board's order: number, title,
             // artists, length. Read loose, they sort by position, and the title,
@@ -267,7 +267,7 @@ struct MacTrackRow: View {
 
 extension MacTrackRow {
     /// A track of an album's list.
-    init(
+    public init(
         track: Track,
         /// The artist to show, or `nil` for none — core's decision.
         artist: String?,
@@ -306,7 +306,7 @@ extension MacTrackRow {
     /// A track of a list other than the album page: its cover, its title over
     /// its credit line and album, its length and rating, with `lead` before
     /// the cover.
-    init(
+    public init(
         listed track: BridgeListedTrack,
         lead: Lead = .none,
         isCurrent: Bool,

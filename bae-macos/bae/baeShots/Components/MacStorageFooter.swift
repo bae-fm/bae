@@ -8,7 +8,7 @@ extension ShotScene {
     /// moving, and with two held back. An export has no rate in the app: its
     /// queue counts the percent written, where the component says
     /// "18 MB/s".
-    static let macStorageFooterScenes: [ShotScene] = [
+    public static let macStorageFooterScenes: [ShotScene] = [
         storageFooter(
             "mac.component.storage-footer.releases-only",
             queues: PreviewData.PreviewStorageQueues(

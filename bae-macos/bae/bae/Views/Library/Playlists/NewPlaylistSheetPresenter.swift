@@ -4,7 +4,7 @@ import SwiftUI
 extension View {
     /// Show the New playlist sheet over this view while `UiStore` holds its
     /// state, and open the playlist it makes in the side pane.
-    func newPlaylistSheet() -> some View {
+    public func newPlaylistSheet() -> some View {
         modifier(NewPlaylistSheetPresenter())
     }
 }

@@ -8,7 +8,7 @@ extension ShotScene {
     /// `MacSavePanelFormat` closed, on FLAC. Its open rows are the design's
     /// only: AppKit draws the menu in a window of its own, which a shot
     /// can't open.
-    static let macSavePanelFormatScenes: [ShotScene] = [
+    public static let macSavePanelFormatScenes: [ShotScene] = [
         component(
             "mac.component.save-panel-format.closed",
             width: wideColumn,

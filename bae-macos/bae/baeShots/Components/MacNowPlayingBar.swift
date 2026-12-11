@@ -7,7 +7,7 @@ extension ShotScene {
     /// `MacNowPlayingBar`: playing, waiting on the cloud, with nothing
     /// played, with no cover, casting to a receiver that takes the volume and
     /// to one that does not, and with the queue open.
-    static let macNowPlayingBarScenes: [ShotScene] = {
+    public static let macNowPlayingBarScenes: [ShotScene] = {
         let playing = BarLoad(
             held: [BridgeTrackSpan(start: 0, end: 0.6)],
             progress: 102.0 / 303.0

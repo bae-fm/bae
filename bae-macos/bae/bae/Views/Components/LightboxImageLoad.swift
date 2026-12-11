@@ -12,7 +12,9 @@ private let logger = Logger.bae("LightboxImageLoad")
 /// waits for the image watches `phase`.
 @MainActor
 @Observable
-final class LightboxImageLoad {
+public final class LightboxImageLoad {
+    public init() {}
+
     enum Phase {
         /// No image yet: its bytes are being found or decoded.
         case loading

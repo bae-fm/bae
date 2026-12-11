@@ -6,38 +6,39 @@ import Foundation
 /// out to a folder, pause/resume the queue, and cancel a release's export.
 /// Mirrors `Downloads`, wrapping the corresponding `handle.*` methods. The queue itself lives in the core; the Storage Manager's
 /// inspector reads a release's entry in it.
-final class Outputs: Sendable, Observable {
+public final class Outputs: Sendable, Observable {
     /// Enqueue a verbatim release export to `targetDir`. It joins the serial
     /// output queue; the worker drains it one release at a time. The queue
     /// arrives through its live read, and each export's percent through its
     /// transfers.
-    let enqueueExport:
+    public let enqueueExport:
         @Sendable (_ releaseId: String, _ targetDir: URL) async throws ->
             Void
     /// Enqueue a release-level save to `targetDir` under `presetId`. The preset
     /// is captured whole at enqueue, so a later config edit can't drift it.
-    let enqueueReleaseSave:
+    public let enqueueReleaseSave:
         @Sendable (
             _ releaseId: String, _ targetDir: URL, _ presetId: String
         ) async throws -> Void
     /// Pause or resume the output queue. In-flight work finishes; the queue
     /// stops starting new operations until resumed.
-    let setOutputsPaused: @Sendable (_ paused: Bool) async throws -> Void
+    public let setOutputsPaused: @Sendable (_ paused: Bool) async throws -> Void
     /// Cancel a release's export — drops a queued/failed entry or aborts the
     /// in-flight one (a partial copy never lands its destination file).
-    let cancelOutput: @Sendable (_ releaseId: String) async throws -> Void
+    public let cancelOutput:
+        @Sendable (_ releaseId: String) async throws -> Void
     /// A preset for a new format as core makes it, under an id of its own,
     /// its number written in the digits of the app's language.
-    let newSavePreset:
+    public let newSavePreset:
         @Sendable (_ existing: [BridgeSavePreset]) throws -> BridgeSavePreset
     /// Subscribe to the live query of one save preset, by id, for the
     /// preset's edit sheet.
-    let subscribeSavePreset:
+    public let subscribeSavePreset:
         @Sendable (_ id: String) throws -> SavePresetSubscription
     /// The save formats in the order a save panel's menu lists them, read
     /// live, with the one its pop-up shows chosen for the format the person
     /// selected: that format while a row holds it, else the last used one.
-    let subscribeSaveChoice:
+    public let subscribeSaveChoice:
         @Sendable (_ selected: String) throws -> SaveChoiceRead
     /// Add a save preset after the others. When another preset already has
     /// the name, core returns taken and saves nothing.
@@ -50,30 +51,30 @@ final class Outputs: Sendable, Observable {
     /// The id of each format the person adds, sent once core has saved it.
     /// An event, not state: each open save panel chooses the format when it
     /// hears it.
-    var addedSavePresets: AnyPublisher<String, Never> {
+    public var addedSavePresets: AnyPublisher<String, Never> {
         addedSavePresetSubject.eraseToAnyPublisher()
     }
     /// Replace the save preset with the preset's id. When another preset
     /// already has the name, core returns taken and saves nothing.
-    let replaceSavePreset:
+    public let replaceSavePreset:
         @Sendable (_ preset: BridgeSavePreset) async throws ->
             BridgeSavePresetWrite
     /// Delete the save preset with the id.
-    let deleteSavePreset: @Sendable (_ id: String) async throws -> Void
+    public let deleteSavePreset: @Sendable (_ id: String) async throws -> Void
     /// Set the one file name pattern every save names its files by.
-    let setFilenamePieces:
+    public let setFilenamePieces:
         @Sendable (_ pieces: [BridgeSaveFilenamePiece]) async throws -> Void
     /// Set whether each saved file embeds the release's cover.
-    let setSaveEmbedCover: @Sendable (_ on: Bool) async throws -> Void
+    public let setSaveEmbedCover: @Sendable (_ on: Bool) async throws -> Void
     /// Set whether a release save writes the cover as cover.jpg in its folder.
-    let setSaveCoverFile: @Sendable (_ on: Bool) async throws -> Void
+    public let setSaveCoverFile: @Sendable (_ on: Bool) async throws -> Void
     /// Set whether each saved file carries ReplayGain tags.
-    let setSaveLoudnessTags: @Sendable (_ on: Bool) async throws -> Void
+    public let setSaveLoudnessTags: @Sendable (_ on: Bool) async throws -> Void
     /// Set the folder name pattern a release save names its folder by.
-    let setFolderPieces:
+    public let setFolderPieces:
         @Sendable (_ pieces: [BridgeSaveFolderPiece]) async throws -> Void
 
-    init(
+    public init(
         newSavePreset:
             @escaping @Sendable ([BridgeSavePreset]) throws -> BridgeSavePreset,
         enqueueExport:
@@ -148,7 +149,7 @@ final class Outputs: Sendable, Observable {
 
     /// Add `preset` after the other formats. When core saves it, every open
     /// save panel hears the add and chooses the format.
-    func addSavePreset(_ preset: BridgeSavePreset) async throws
+    public func addSavePreset(_ preset: BridgeSavePreset) async throws
         -> BridgeSavePresetWrite
     {
         let result = try await writeAddSavePreset(preset)
@@ -160,11 +161,11 @@ final class Outputs: Sendable, Observable {
 
     /// The text the app's language writes 0 as: core writes the number of a
     /// new format's name ("FLAC (2)") in that language's digits.
-    static var zeroDigit: String {
+    public static var zeroDigit: String {
         (0 as Int).formatted()
     }
 
-    convenience init(handle: any AppHandleProtocol, host: BridgeHost) {
+    public convenience init(handle: any AppHandleProtocol, host: BridgeHost) {
         self.init(
             newSavePreset: {
                 try host.newSavePreset(
@@ -224,7 +225,7 @@ final class Outputs: Sendable, Observable {
 
 /// A save panel's read of the format its pop-up shows: the values core
 /// answers, and the call that moves the selection the answer is for.
-struct SaveChoiceRead: Sendable {
-    let values: PulledValues<[BridgeSaveChoiceRow]>
-    let select: @Sendable (_ presetId: String) throws -> Void
+public struct SaveChoiceRead: Sendable {
+    public let values: PulledValues<[BridgeSaveChoiceRow]>
+    public let select: @Sendable (_ presetId: String) throws -> Void
 }

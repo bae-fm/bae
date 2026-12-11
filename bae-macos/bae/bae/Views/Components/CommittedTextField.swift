@@ -23,10 +23,12 @@ final class EditingCommitRequest {
 /// Commits and unfocuses active fields, waiting for their writes rather than
 /// relying on SwiftUI's focus-change order.
 @MainActor
-final class EditingCommitCommands {
+public final class EditingCommitCommands {
+    public init() {}
+
     fileprivate let requests = PassthroughSubject<EditingCommitRequest, Never>()
 
-    func commitActiveEdits() async {
+    public func commitActiveEdits() async {
         let request = EditingCommitRequest()
         requests.send(request)
         await request.perform()
@@ -35,12 +37,12 @@ final class EditingCommitCommands {
 
 /// A text field for a value stored elsewhere, whose draft exists only while
 /// focused and commits on blur, Return, or a pause in typing.
-struct CommittedTextField: View {
+public struct CommittedTextField: View {
     @CountsBody(CommittedTextField.self)
     private var countsBody
 
     /// What the placeholder is for.
-    enum PlaceholderRole {
+    public enum PlaceholderRole {
         /// Says what goes here, and stays while the empty field is focused.
         case hint
         /// A fact sheet's mark for "nothing here": gone the moment the field
@@ -76,6 +78,38 @@ struct CommittedTextField: View {
     /// Send the typed value to wherever it lives.
     let onCommit: @MainActor (String) async -> Void
 
+    public init(
+        placeholder: String,
+        value: String,
+        name: String? = nil,
+        chrome: FieldChrome.Style = .boxed,
+        fillsWidth: Bool = false,
+        emptyMinWidth: CGFloat? = nil,
+        font: NSFont = ThemeText.body.nsFont,
+        textColor: NSColor = NSColor(Theme.textPrimary),
+        placeholderRole: PlaceholderRole = .hint,
+        invalid: Bool = false,
+        secret: Bool = false,
+        filter: @escaping @MainActor (String) -> String = { $0 },
+        editingCommands: EditingCommitCommands? = nil,
+        onCommit: @escaping @MainActor (String) async -> Void
+    ) {
+        self.placeholder = placeholder
+        self.value = value
+        self.name = name
+        self.chrome = chrome
+        self.fillsWidth = fillsWidth
+        self.emptyMinWidth = emptyMinWidth
+        self.font = font
+        self.textColor = textColor
+        self.placeholderRole = placeholderRole
+        self.invalid = invalid
+        self.secret = secret
+        self.filter = filter
+        self.editingCommands = editingCommands
+        self.onCommit = onCommit
+    }
+
     /// How long a pause counts as "done typing".
     static let commitDelay: Duration = .milliseconds(400)
 
@@ -94,7 +128,7 @@ struct CommittedTextField: View {
     private var suppressNextBlurCommit = false
 
     @ViewBuilder
-    var body: some View {
+    public var body: some View {
         Group {
             if let editingCommands {
                 configuredField

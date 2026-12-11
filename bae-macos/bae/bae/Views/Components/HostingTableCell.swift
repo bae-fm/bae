@@ -5,10 +5,10 @@ import SwiftUI
 /// An `NSTableCellView` that draws its content through a single reused
 /// `NSHostingView`. Dequeued per column so SwiftUI cell views (covers, badges,
 /// labels) render inside the `NSTableView`.
-final class HostingTableCell: NSTableCellView {
+public final class HostingTableCell: NSTableCellView {
     private var hosting: NSHostingView<AnyView>?
 
-    static func dequeue(
+    public static func dequeue(
         from table: NSTableView,
         identifier: NSUserInterfaceItemIdentifier,
         owner: Any
@@ -23,7 +23,7 @@ final class HostingTableCell: NSTableCellView {
         return cell
     }
 
-    func host(_ content: some View) {
+    public func host(_ content: some View) {
         let wrapped = AnyView(content)
         if let hosting {
             hosting.rootView = wrapped

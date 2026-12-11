@@ -7,7 +7,7 @@ import SwiftUI
 /// browses does: the accent's tint behind the row, its text and glyphs
 /// keeping their own colours. AppKit's own selection fills the row with the
 /// system accent, which is not the app's, and turns the row's text white.
-final class BrowsedTableRowView: NSTableRowView {
+public final class BrowsedTableRowView: NSTableRowView {
     private let tint: NSColor
     private let alternate: Bool
     private let roundsSelection: Bool
@@ -15,7 +15,7 @@ final class BrowsedTableRowView: NSTableRowView {
     /// A row whose selection is `accent`'s tint. Odd `stripedRow` indexes
     /// use the hover tint. `roundsSelection` draws the selection as the
     /// row's own rounded shape, as a table in a full-width style needs.
-    init(
+    public init(
         accent: AccentChoice,
         stripedRow: Int? = nil,
         roundsSelection: Bool = false
@@ -27,11 +27,11 @@ final class BrowsedTableRowView: NSTableRowView {
     }
 
     @available(*, unavailable)
-    required init?(coder: NSCoder) {
+    public required init?(coder: NSCoder) {
         fatalError("init(coder:) has not been implemented")
     }
 
-    override func drawBackground(in dirtyRect: NSRect) {
+    public override func drawBackground(in dirtyRect: NSRect) {
         guard alternate else { return }
         NSColor(Theme.hover).setFill()
         NSBezierPath(
@@ -45,7 +45,7 @@ final class BrowsedTableRowView: NSTableRowView {
     /// AppKit's own selection, its shape kept and its colour replaced by
     /// the tint: the shape follows the table's style, inset and rounded in
     /// an inset table, and joins neighbouring selected rows.
-    override func drawSelection(in dirtyRect: NSRect) {
+    public override func drawSelection(in dirtyRect: NSRect) {
         if roundsSelection {
             tint.setFill()
             NSBezierPath(
@@ -68,5 +68,7 @@ final class BrowsedTableRowView: NSTableRowView {
 
     /// The tint lies behind the row's own colours, so its cells draw as on
     /// any other row.
-    override var interiorBackgroundStyle: NSView.BackgroundStyle { .normal }
+    public override var interiorBackgroundStyle: NSView.BackgroundStyle {
+        .normal
+    }
 }

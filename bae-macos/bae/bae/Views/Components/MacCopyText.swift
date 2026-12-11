@@ -53,7 +53,7 @@ struct MacCopyText: View {
 
 /// A `MacCopyText` that follows the pointer: its copy button shows while the
 /// pointer is over it.
-struct HoverCopyText: View {
+public struct HoverCopyText: View {
     @CountsBody(HoverCopyText.self)
     private var countsBody
 
@@ -64,7 +64,17 @@ struct HoverCopyText: View {
     @State
     private var hovering = false
 
-    var body: some View {
+    public init(
+        text: String,
+        after: String? = nil,
+        copy: @escaping @MainActor (String) -> Void
+    ) {
+        self.text = text
+        self.after = after
+        self.copy = copy
+    }
+
+    public var body: some View {
         MacCopyText(text: text, after: after, hover: hovering, copy: copy)
             .onHover { hovering = $0 }
             .countsLayout(countsBody)

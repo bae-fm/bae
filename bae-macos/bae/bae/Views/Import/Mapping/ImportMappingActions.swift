@@ -4,7 +4,7 @@ import Foundation
 /// What the mapping table's rows call back into. One table, one set of actions:
 /// the left half's decisions about the folder, and the right half's about the
 /// tracklist being committed.
-struct ImportMappingActions {
+public struct ImportMappingActions {
     /// Associate a sheet's FILE reference with audio: sheet id, reference,
     /// and audio id, or `nil` to clear that reference.
     let bindSheet: (String, String, String?) -> Void
@@ -16,7 +16,7 @@ struct ImportMappingActions {
     let openDocument: (String, String) -> Void
     /// Open the folder's images in the lightbox at the image whose file id
     /// it gets, the one the person clicked.
-    let openImages: (String) -> Void
+    public let openImages: (String) -> Void
     /// Audition the exact source window carried by a mapping row.
     let preview: (BridgePreviewTarget) -> Void
     /// Stop whatever is auditioning.
@@ -49,7 +49,15 @@ extension ImportMappingActions {
 }
 
 /// What the commit bar calls back into.
-struct ImportCommitActions {
+public struct ImportCommitActions {
     let confirmImport: () -> Void
     let viewInLibrary: (String) -> Void
+
+    public init(
+        confirmImport: @escaping () -> Void,
+        viewInLibrary: @escaping (String) -> Void
+    ) {
+        self.confirmImport = confirmImport
+        self.viewInLibrary = viewInLibrary
+    }
 }

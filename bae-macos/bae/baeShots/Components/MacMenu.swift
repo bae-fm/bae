@@ -5,7 +5,7 @@ import SwiftUI
 
 extension ShotScene {
     /// `MacMenu`, one shot for each row of its preview.
-    static let macMenuScenes: [ShotScene] = [
+    public static let macMenuScenes: [ShotScene] = [
         component("mac.component.menu.open", height: 140) {
             MacMenuInPlace(
                 {

@@ -4,15 +4,16 @@ import Foundation
 /// Automation server settings and credentials, used by the Automation settings
 /// tab. Token values are returned only for copy/rotate actions and are not kept
 /// in observable state.
-final class Automation: Sendable, Observable {
-    let setMcpServerConfig:
+public final class Automation: Sendable, Observable {
+    public let setMcpServerConfig:
         @Sendable (_ enabled: Bool, _ portText: String) async throws -> Void
-    let getMcpServerStatus: @Sendable () async throws -> BridgeServerStatus
-    let getMcpToken: @Sendable () async throws -> String
-    let generateMcpToken: @Sendable () async throws -> String
-    let setMcpToken: @Sendable (_ token: String) async throws -> Void
+    public let getMcpServerStatus:
+        @Sendable () async throws -> BridgeServerStatus
+    public let getMcpToken: @Sendable () async throws -> String
+    public let generateMcpToken: @Sendable () async throws -> String
+    public let setMcpToken: @Sendable (_ token: String) async throws -> Void
 
-    init(
+    public init(
         setMcpServerConfig:
             @escaping @Sendable (Bool, String) async throws -> Void,
         getMcpServerStatus:
@@ -29,7 +30,7 @@ final class Automation: Sendable, Observable {
         self.setMcpToken = setMcpToken
     }
 
-    convenience init(handle: any AppHandleProtocol) {
+    public convenience init(handle: any AppHandleProtocol) {
         self.init(
             setMcpServerConfig: {
                 guard let port = UInt16($1), port > 0 else {

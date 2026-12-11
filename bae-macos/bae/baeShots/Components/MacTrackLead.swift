@@ -6,7 +6,7 @@ import SwiftUI
 extension ShotScene {
     /// `MacTrackLead`: the number, Play under the pointer, the speaker on the
     /// current track and Pause under the pointer on it.
-    static let macTrackLeadScenes: [ShotScene] = [
+    public static let macTrackLeadScenes: [ShotScene] = [
         trackLead("mac.component.track-lead.number"),
         trackLead("mac.component.track-lead.hover", hover: true),
         trackLead("mac.component.track-lead.current", current: true),

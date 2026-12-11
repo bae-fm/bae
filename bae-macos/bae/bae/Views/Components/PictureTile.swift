@@ -7,7 +7,7 @@ import SwiftUI
 /// person's page shows; another `chip` says where the picture came from.
 /// A selected tile has `selectionRing` behind it, outside any button that
 /// holds the tile, so the button's box stays the tile's.
-struct PictureTile: View {
+public struct PictureTile: View {
     @CountsBody(PictureTile.self)
     private var countsBody
 
@@ -19,6 +19,20 @@ struct PictureTile: View {
     @Environment(\.accentChoice)
     private var accent
 
+    public init(
+        image: BridgeImageRef?,
+        isMain: Bool = false,
+        round: Bool = false,
+        size: CGFloat = Self.defaultSize,
+        chip: LocalizedStringKey? = nil
+    ) {
+        self.image = image
+        self.isMain = isMain
+        self.round = round
+        self.size = size
+        self.chip = chip
+    }
+
     /// The chip the tile shows: Main on the main picture, else `chip`.
     private var label: LocalizedStringKey? {
         Self.chipLabel(isMain: isMain, chip: chip)
@@ -26,7 +40,7 @@ struct PictureTile: View {
 
     /// The chip a tile of these values shows, which a button around the tile
     /// reads to VoiceOver as its value.
-    static func chipLabel(
+    public static func chipLabel(
         isMain: Bool,
         chip: LocalizedStringKey?
     ) -> LocalizedStringKey? {
@@ -34,12 +48,12 @@ struct PictureTile: View {
     }
 
     /// The side of a tile that names no size.
-    static let defaultSize: CGFloat = 72
+    public static let defaultSize: CGFloat = 72
 
     /// How far the selection ring reaches outside the tile.
-    static let ring: CGFloat = 3
+    public static let ring: CGFloat = 3
 
-    var body: some View {
+    public var body: some View {
         Artwork(imageRef: image, pointSize: size, cornerRadius: nil)
             .frame(width: size, height: size)
             .clipShape(PictureTileShape(round: round))
@@ -69,7 +83,7 @@ extension PictureTile {
     /// The selection ring of a `size` tile of the shape `round` names: the
     /// accent, `ring` wide, just outside the tile, hidden while the tile is
     /// not `selected`.
-    static func selectionRing(
+    public static func selectionRing(
         _ selected: Bool,
         round: Bool,
         size: CGFloat

@@ -14,7 +14,7 @@ private struct LabelsShown: Equatable {
 /// A seek slider between its time labels, moving along a playback line: the
 /// render server runs the fill, and a timer changes the labels at each second
 /// they show.
-final class SeekBarNSView: NSView {
+public final class SeekBarNSView: NSView {
     private let elapsedField: TickingLabel
     private let slider: SeekSlider
     private let durationField: TickingLabel

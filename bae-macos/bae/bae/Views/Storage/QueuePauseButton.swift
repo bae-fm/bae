@@ -2,7 +2,7 @@ import BaeKit
 import SwiftUI
 
 /// A transfer queue the person can pause whole.
-enum StorageQueueKind {
+public enum StorageQueueKind {
     case uploads
     /// Pinning and moving to This Mac: one queue.
     case downloads
@@ -11,17 +11,27 @@ enum StorageQueueKind {
 
 /// The button that pauses a transfer queue whole, or resumes it while it is
 /// paused, surfacing a failure in the window it sits in.
-struct QueuePauseButton: View {
+public struct QueuePauseButton: View {
     @CountsBody(QueuePauseButton.self)
     private var countsBody
 
-    enum Placement {
+    public enum Placement {
         case activity, footer
     }
 
     let queue: StorageQueueKind
     let paused: Bool
     let placement: Placement
+
+    public init(
+        queue: StorageQueueKind,
+        paused: Bool,
+        placement: Placement
+    ) {
+        self.queue = queue
+        self.paused = paused
+        self.placement = placement
+    }
     @Environment(Sync.self)
     private var sync
     @Environment(Downloads.self)
@@ -31,7 +41,7 @@ struct QueuePauseButton: View {
     @Environment(UiStore.self)
     private var uiStore
 
-    var body: some View {
+    public var body: some View {
         MacIconButton(
             symbol: paused ? "play.fill" : "pause.fill",
             label: pauseLabel,

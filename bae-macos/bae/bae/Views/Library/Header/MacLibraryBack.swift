@@ -4,7 +4,7 @@ import SwiftUI
 /// The Back of the Library's heading, which goes back to what `session` says
 /// and is named for it. It reads the title of the place it goes back to
 /// itself, so the Library's body doesn't redraw as that title changes.
-struct MacLibraryBack: View {
+public struct MacLibraryBack: View {
     @CountsBody(MacLibraryBack.self)
     private var countsBody
 
@@ -17,7 +17,9 @@ struct MacLibraryBack: View {
     @State
     private var reader = BackTitleReader()
 
-    var body: some View {
+    public init() {}
+
+    public var body: some View {
         let mode = uiStore.libraryBrowserMode
         let target = session.backTarget(in: mode)
         let step = session.backStep(in: mode)

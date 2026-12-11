@@ -4,7 +4,7 @@ import SwiftUI
 @testable import bae
 
 extension ShotScene {
-    static let macReleaseFieldsScenes: [ShotScene] = [
+    public static let macReleaseFieldsScenes: [ShotScene] = [
         releaseFieldsScene(
             "mac.component.release-fields.filled",
             release(

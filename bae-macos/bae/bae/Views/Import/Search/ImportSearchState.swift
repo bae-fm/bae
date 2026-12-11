@@ -4,7 +4,7 @@ import BaeKit
 /// run, the typed search, and the surrounding flags. The editable form fields
 /// (search bindings) and the actions stay separate; this is the read-only
 /// display state.
-struct ImportSearchState {
+public struct ImportSearchState: Sendable {
     /// What identification shows for the candidate, as core's runtime read
     /// says; `nil` until that read answers.
     let identifyState: IdentifyState?
@@ -46,7 +46,7 @@ struct ImportSearchState {
 
     /// Whether the offered rows are several pressings of one album, which
     /// the folder can be linked to with its pressing unknown.
-    var offersSharedAlbum: Bool {
+    public var offersSharedAlbum: Bool {
         identifyState?.offersSharedAlbum ?? false
     }
 

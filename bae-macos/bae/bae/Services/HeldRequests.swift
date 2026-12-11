@@ -6,7 +6,7 @@ import Foundation
 /// listens waits for the next listener, as a navigation may switch to the
 /// section that shows it before that section's view mounts; a later request
 /// replaces it, and the next listener takes it once.
-final class HeldRequests<Request>: @unchecked Sendable {
+public final class HeldRequests<Request>: @unchecked Sendable {
     private let listening: Listening<Request>
 
     /// Each listener gets the request waiting for one, if any, then the
@@ -15,7 +15,7 @@ final class HeldRequests<Request>: @unchecked Sendable {
     ///
     /// Built once, so every read of it is the same publisher. It holds the
     /// listeners' state and not this object, so nothing holds itself.
-    let requests: AnyPublisher<Request, Never>
+    public let requests: AnyPublisher<Request, Never>
 
     init() {
         let listening = Listening<Request>()

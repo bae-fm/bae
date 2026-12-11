@@ -5,7 +5,7 @@ import SwiftUI
 
 extension ShotScene {
     /// `MacSearchField` as a search, a filter and an inline filter.
-    static let macSearchFieldScenes: [ShotScene] = [
+    public static let macSearchFieldScenes: [ShotScene] = [
         searchField("mac.component.search-field.search", kind: .search),
         searchField(
             "mac.component.search-field.search-typed",

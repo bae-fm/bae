@@ -7,12 +7,12 @@ private let logger = Logger.bae("QRScanner")
 
 /// A live camera QR-code scanner that calls `onScan` with the first decoded
 /// code, or explains why the camera isn't available.
-struct MacQRScanner: View {
+public struct MacQRScanner: View {
     @CountsBody(MacQRScanner.self)
     private var countsBody
 
     /// What the scanner shows: the camera's picture, or why there is none.
-    enum CameraState {
+    public enum CameraState {
         case requesting
         case ready(CameraCapture)
         case denied
@@ -33,7 +33,7 @@ struct MacQRScanner: View {
     @State
     private var state: CameraState
 
-    var body: some View {
+    public var body: some View {
         Group {
             switch state {
             case .requesting:
@@ -157,7 +157,7 @@ struct MacQRScanner: View {
 
 /// Owns the capture session and runs its blocking start/stop calls in order,
 /// so closing the scanner can't leave the camera running.
-final class CameraCapture: @unchecked Sendable {
+public final class CameraCapture: @unchecked Sendable {
     let session: AVCaptureSession
     let output: AVCaptureVideoDataOutput
 
@@ -190,7 +190,7 @@ final class CameraCapture: @unchecked Sendable {
 
 /// A sheet hosting `MacQRScanner` over a screen whose paste field stays the
 /// fallback.
-struct CodeScannerSheet: View {
+public struct CodeScannerSheet: View {
     @CountsBody(CodeScannerSheet.self)
     private var countsBody
 
@@ -199,7 +199,17 @@ struct CodeScannerSheet: View {
     /// A state to hold instead of asking for the camera, for a shot.
     var showing: MacQRScanner.CameraState?
 
-    var body: some View {
+    public init(
+        onScan: @escaping (String) -> Void,
+        onDismiss: @escaping () -> Void,
+        showing: MacQRScanner.CameraState? = nil
+    ) {
+        self.onScan = onScan
+        self.onDismiss = onDismiss
+        self.showing = showing
+    }
+
+    public var body: some View {
         MacSheet("Scan a code", width: 400) {
             MacQRScanner(onScan: onScan, showing: showing)
                 .frame(height: 300)

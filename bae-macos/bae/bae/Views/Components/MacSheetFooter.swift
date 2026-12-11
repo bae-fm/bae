@@ -5,14 +5,14 @@ import SwiftUI
 /// right. With a `lead`, that button sits on the left instead, for an action
 /// beside the flow rather than a step of it ("New folder…", "Use my key
 /// instead", Close beside Decline and Approve).
-struct MacSheetFooter<Lead: View, Trailing: View>: View {
+public struct MacSheetFooter<Lead: View, Trailing: View>: View {
     @CountsBody(MacSheetFooter.self)
     private var countsBody
 
     private let lead: Lead
     private let trailing: Trailing
 
-    init(
+    public init(
         @ViewBuilder lead: () -> Lead,
         @ViewBuilder trailing: () -> Trailing
     ) {
@@ -20,7 +20,7 @@ struct MacSheetFooter<Lead: View, Trailing: View>: View {
         self.trailing = trailing()
     }
 
-    var body: some View {
+    public var body: some View {
         // swiftlint:disable:next redundant_discardable_let
         let _ = countsBody
         HStack(spacing: ThemeSpace.related) {
@@ -35,7 +35,7 @@ struct MacSheetFooter<Lead: View, Trailing: View>: View {
 }
 
 extension MacSheetFooter where Lead == EmptyView {
-    init(@ViewBuilder _ trailing: () -> Trailing) {
+    public init(@ViewBuilder _ trailing: () -> Trailing) {
         self.init(lead: { EmptyView() }, trailing: trailing)
     }
 }

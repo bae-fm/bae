@@ -8,7 +8,7 @@ import SwiftUI
 
 extension ShotScene {
     /// Glass Harbor, in the cloud unless `status` says otherwise.
-    static func glassHarborRow(
+    public static func glassHarborRow(
         _ number: Int,
         status: BridgeStorageRowStatus = .inStorage,
         picture: BridgeImageRef? = nil
@@ -52,7 +52,7 @@ extension ShotScene {
     /// The three releases the design system's previews list: Copper Sky on
     /// one device, Field Recordings uploading, Glass Harbor in the cloud,
     /// as releases 1 to 3, each with its cover, which `coverStore()` serves.
-    static func threeReleases() -> [BridgeStorageRow] {
+    public static func threeReleases() -> [BridgeStorageRow] {
         [
             copperSkyRow(1, picture: cover("Copper Sky")),
             fieldRecordingsRow(2, picture: cover("Field Recordings")),
@@ -61,7 +61,7 @@ extension ShotScene {
     }
 
     /// Field Recordings, its upload moving unless `upload` says otherwise.
-    static func fieldRecordingsRow(
+    public static func fieldRecordingsRow(
         _ number: Int,
         upload: BridgeReleaseUpload = ShotScene.shotUpload(
             queued: 0,
@@ -89,12 +89,12 @@ extension ShotScene {
     /// The outbox with the upload of `releaseId`, `fraction` of its 902 MB
     /// sent.
     @MainActor
-    static func uploadingOutbox(_ releaseId: String) -> OutboxStore {
+    public static func uploadingOutbox(_ releaseId: String) -> OutboxStore {
         uploadingOutbox(releaseId, fraction: 0.62)
     }
 
     @MainActor
-    static func uploadingOutbox(
+    public static func uploadingOutbox(
         _ releaseId: String,
         fraction: Double
     ) -> OutboxStore {
@@ -116,7 +116,7 @@ extension ShotScene {
     }
 
     /// A track as the album panel lists it.
-    static func browseTrack(
+    public static func browseTrack(
         _ id: String,
         _ title: String,
         position: String,
@@ -147,7 +147,7 @@ extension ShotScene {
     }
 
     /// The four images the lightbox's strip lists.
-    static let lightboxImages = [
+    public static let lightboxImages = [
         "Low Tide Hours", "Low Tide Hours back", "Low Tide Hours disc",
         "Low Tide Hours booklet",
     ]
@@ -157,7 +157,7 @@ extension ShotScene {
         "cover.jpg", "back.jpg", "disc.jpg", "booklet.jpg",
     ]
 
-    static func lightboxItems() -> [GalleryPicture] {
+    public static func lightboxItems() -> [GalleryPicture] {
         zip(lightboxImages, lightboxNames)
             .map { image, name in
                 GalleryPicture(
@@ -173,11 +173,11 @@ extension ShotScene {
     }
 
     /// The lightbox's four images as one group, *Your files*.
-    static func lightboxGroups() -> [LightboxGroup<GalleryPicture>] {
+    public static func lightboxGroups() -> [LightboxGroup<GalleryPicture>] {
         [LightboxGroup(title: "Your files", items: lightboxItems())]
     }
 
-    static func playlistSummary(
+    public static func playlistSummary(
         owner: String,
         sharing: BridgeSharing,
         yours: Bool
@@ -275,7 +275,7 @@ extension ShotScene {
 
     /// What the import views read from the environment, with the stand-ins
     /// the other import shots use.
-    static func importStores<Content: View>(
+    public static func importStores<Content: View>(
         _ content: Content,
         syncs: Bool = false
     ) -> some View {
@@ -288,7 +288,7 @@ extension ShotScene {
     /// and the position core numbers it by. By default the album's artists
     /// are its artists. `artist` is the artist cell the row draws. `listedSeconds` is
     /// the length the source lists when it differs from the audio's.
-    static func mappingTrack(
+    public static func mappingTrack(
         file: String,
         position: String,
         title: String,
@@ -315,7 +315,7 @@ extension ShotScene {
         )
     }
 
-    static func previewTarget(_ name: String) -> BridgePreviewTarget {
+    public static func previewTarget(_ name: String) -> BridgePreviewTarget {
         BridgePreviewTarget(
             path: Data(name.utf8),
             name: name,
@@ -326,7 +326,7 @@ extension ShotScene {
 
     /// The pictures of the tiles and the preview: every image file is the
     /// release's cover.
-    static func coverImages() -> ImageStore {
+    public static func coverImages() -> ImageStore {
         ImageStore(
             fetchLibraryImageBytes: { image, _ in
                 try BoardArtwork.data(named: image.id)
@@ -345,7 +345,7 @@ extension ShotScene {
 
     /// The gallery's picture for the image file `name` of the release; the
     /// release's cover when `isCover`.
-    static func coverPicture(
+    public static func coverPicture(
         _ name: String,
         isCover: Bool = false
     ) -> GalleryPicture {
@@ -364,13 +364,13 @@ extension ShotScene {
     }
 
     /// A draft that names nothing yet.
-    static func blankEdit() -> BridgeRawReleaseEdit {
+    public static func blankEdit() -> BridgeRawReleaseEdit {
         PreviewData.blankDraft(files: [])
     }
 
     /// Mara Quill as a credit the library has no artist for, as the
     /// pane's read answers the field: the artist is new.
-    static let newArtists = BridgeArtistField(
+    public static let newArtists = BridgeArtistField(
         standing: .new,
         credits: [
             BridgeStandingCredit(
@@ -381,7 +381,7 @@ extension ShotScene {
     )
 
     /// The library album the records name.
-    static let libraryAlbum = BridgeDraftAlbum.named(
+    public static let libraryAlbum = BridgeDraftAlbum.named(
         albumId: "album-low-tide-hours",
         line: .titleAndPeople(
             title: "Low Tide Hours",
@@ -389,16 +389,16 @@ extension ShotScene {
         )
     )
 
-    static let inertAlbumActions = DraftAlbumActions(
+    public static let inertAlbumActions = DraftAlbumActions(
         pick: { _ in },
         search: { _ in .fixed([]) }
     )
 
-    static func artistSearch() -> ArtistSearchOpener {
+    public static func artistSearch() -> ArtistSearchOpener {
         PreviewData.artistAssignmentsLibrary().artistSearch
     }
 
-    static func pressing(
+    public static func pressing(
         label: String = "Harbor Records",
         catalog: String = "HR-1042",
         barcode: String? = nil,
@@ -422,7 +422,7 @@ extension ShotScene {
     }
 
     /// The id a catalog gives its record of the pressing `releaseId`.
-    static func recordId(
+    public static func recordId(
         _ releaseId: String,
         _ catalog: BridgeLookupCatalog
     ) -> String {
@@ -430,7 +430,7 @@ extension ShotScene {
     }
 
     /// The record `source` holds of the pressing `releaseId`.
-    static func record(
+    public static func record(
         _ source: BridgeLookupCatalog,
         releaseId: String,
         year: Int32?,
@@ -448,7 +448,7 @@ extension ShotScene {
     }
 
     /// What picking the pressing `releaseId` links the folder to.
-    static func pick(
+    public static func pick(
         _ releaseId: String,
         _ source: BridgeLookupCatalog
     ) -> BridgePressingLink {
@@ -464,7 +464,7 @@ extension ShotScene {
     /// A pressing of Low Tide Hours as the catalogs `sources` list it, whose
     /// records agree: its year, Harbor Records and the catalog number, in
     /// the format `facts` states.
-    static func pressing(
+    public static func pressing(
         releaseId: String,
         year: Int32?,
         label: String = "Harbor Records",
@@ -499,7 +499,7 @@ extension ShotScene {
 
     /// The 1992 CD, which both catalogs list and the folder's Disc ID and
     /// barcode agree with.
-    static func cdPressing(
+    public static func cdPressing(
         chosen: Bool = false,
         inLibrary: Bool = false,
         barcode: String? = "0 41234 56789 2",
@@ -523,7 +523,7 @@ extension ShotScene {
 
     /// A pressing the folder's own text agrees with in nothing but, where
     /// given, the notes of its records.
-    static func agreesInNothing(
+    public static func agreesInNothing(
         notes: [BridgeTextStatement] = []
     ) -> BridgeAgreements {
         BridgeAgreements(
@@ -538,7 +538,7 @@ extension ShotScene {
     }
 
     /// What the folder's own text agrees with about a pressing.
-    static func agreements(
+    public static func agreements(
         catalog: Bool = false,
         notes: [BridgeTextStatement] = []
     ) -> BridgeAgreements {
@@ -553,7 +553,7 @@ extension ShotScene {
         )
     }
 
-    static let sampleBarcode = "0 41234 56789 2"
+    public static let sampleBarcode = "0 41234 56789 2"
 
     /// The album's cover, which the catalog serves under the title `name`.
     static func lowTideHoursCover(named name: String = "Low Tide Hours")
@@ -575,7 +575,7 @@ extension ShotScene {
 
     /// Low Tide Hours by Mara Quill on Harbor Records, as the catalogs
     /// `sources` list it, with `pressings` under it.
-    static func lowTideHoursGroup(
+    public static func lowTideHoursGroup(
         titles: [String] = ["Low Tide Hours"],
         sources: [BridgeCatalog] = [.musicBrainz, .discogs],
         pressings: [BridgePressing] = []
@@ -611,12 +611,12 @@ extension ShotScene {
     }
 
     /// The preview's wide column.
-    static let wideColumn: CGFloat = 842
+    public static let wideColumn: CGFloat = 842
 
     /// What the list's column shows beyond its two rows: the text typed and
     /// the count it narrows to, the work that runs, and the filter that is
     /// on.
-    struct ColumnState {
+    public struct ColumnState {
         var tab: BridgeTriageTab = .pending
         var typed = ""
         var narrowed: BridgeNarrowedCount?
@@ -634,7 +634,7 @@ extension ShotScene {
         }
     }
 
-    static let columnCounts = BridgeTriageTabCounts(
+    public static let columnCounts = BridgeTriageTabCounts(
         pending: 14,
         done: 31,
         skipped: 2
@@ -643,7 +643,7 @@ extension ShotScene {
     /// The store the column reads: a watched folder, and the work `state`
     /// says runs.
     @MainActor
-    static func columnStore(_ state: ColumnState) -> ImportStore {
+    public static func columnStore(_ state: ColumnState) -> ImportStore {
         let store = ImportStore()
         store.applySummary(
             PreviewData.importQueueSummary(
@@ -670,7 +670,7 @@ extension ShotScene {
         return store
     }
 
-    static func coverStore() -> ImageStore {
+    public static func coverStore() -> ImageStore {
         ImageStore(
             fetchLibraryImageBytes: { image, _ in
                 try BoardArtwork.data(named: image.id)
@@ -678,7 +678,7 @@ extension ShotScene {
         )
     }
 
-    static func castReceiver(
+    public static func castReceiver(
         _ name: String,
         _ kind: BridgeRendererKind,
         takesVolume: Bool = true
@@ -693,7 +693,7 @@ extension ShotScene {
         )
     }
 
-    static func storageState(
+    public static func storageState(
         _ id: String,
         _ state: BridgeReleaseStorageState
     ) -> ShotScene {
@@ -703,7 +703,7 @@ extension ShotScene {
     }
 
     /// A release's upload with `queued` files waiting and `uploading` moving.
-    static func shotUpload(
+    public static func shotUpload(
         queued: UInt32,
         uploading: UInt32,
         missing: String? = nil
@@ -719,11 +719,11 @@ extension ShotScene {
         )
     }
 
-    static let moveFailure = "The network connection was lost."
+    public static let moveFailure = "The network connection was lost."
 
     /// A file of a release, named `name`: audio when it has an `audio`
     /// format, else the `kind` it names.
-    static func releaseFile(
+    public static func releaseFile(
         _ name: String,
         audio: BridgeAudioFormat? = nil,
         size: UInt64,
@@ -743,20 +743,20 @@ extension ShotScene {
         )
     }
 
-    static let leavingLibrary = BridgeClosingProgress(
+    public static let leavingLibrary = BridgeClosingProgress(
         step: .leavingLibrary,
         key: "core.library.closing_step.leaving_library"
     )
 
     /// Home music's open failing, in a way a reset from the cloud can fix.
-    static let homeMusicOpenFailure = LoadError(
+    public static let homeMusicOpenFailure = LoadError(
         .libraryOpen(libraryId: PreviewData.homeMusic.id, offersReset: true),
         PreviewData.displayErrorWithDetail
     )
 
     /// A library whose name bae cannot read, as the boards draw it: its
     /// store id under the fixed title.
-    static let unreadableLibrary = BridgeLibrary(
+    public static let unreadableLibrary = BridgeLibrary(
         id: "6f1c2a9e-4b7d-4e21-9a0c-3d5e8b2f7c14",
         name: nil,
         path: "/Users/preview/Music/bae/6f1c2a9e-4b7d-4e21-9a0c-3d5e8b2f7c14",

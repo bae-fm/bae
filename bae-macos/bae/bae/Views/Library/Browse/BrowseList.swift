@@ -4,7 +4,10 @@ import SwiftUI
 /// The composer/artist browser's master list: virtualized rows over a
 /// `PaginatedList`; each row on screen keeps the list loading that row until
 /// the row leaves the screen.
-struct BrowseList<Row: Identifiable & Sendable & Equatable, RowView: View>: View
+public struct BrowseList<
+    Row: Identifiable & Sendable & Equatable,
+    RowView: View
+>: View
 where Row.ID: Sendable {
     @CountsBody(BrowseList.self)
     private var countsBody
@@ -21,7 +24,7 @@ where Row.ID: Sendable {
     @State
     private var fit = ListScreenFit()
 
-    init(
+    public init(
         list: PaginatedList<Row>,
         kept: KeptScroll? = nil,
         row: @escaping (Int) -> RowView
@@ -32,7 +35,7 @@ where Row.ID: Sendable {
         _position = State(initialValue: ScrollPosition(y: kept?.offset ?? 0))
     }
 
-    var body: some View {
+    public var body: some View {
         // A scroll view of a lazy stack, not a `List`: a macOS `List` insets
         // each row by about 8 points at the sides and 4 above and below, and
         // draws dividers, none of which the boards draw.

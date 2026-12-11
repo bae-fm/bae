@@ -25,9 +25,11 @@ private final class RefusesActions: NSObject, CALayerDelegate {
 /// lays the section out at that final width once, before the slide, and reads
 /// each anchor's frame there.
 @MainActor
-final class SlideFills {
+public final class SlideFills {
+    public init() {}
+
     /// The window's view, whose coordinates the layers use.
-    weak var host: NSView?
+    public weak var host: NSView?
 
     private final class Fill {
         weak var anchor: SlideFillAnchorView?
@@ -41,7 +43,7 @@ final class SlideFills {
     }
 
     /// Where the fills report a bug in their own bookkeeping.
-    var bugReporter: (any BridgeBugReporter)?
+    public var bugReporter: (any BridgeBugReporter)?
     private let refusesActions = RefusesActions()
     private var fills: [ObjectIdentifier: Fill] = [:]
     /// Where each anchor stands at the width the section has once the pane
@@ -51,7 +53,7 @@ final class SlideFills {
     #if DEBUG
         /// The recorder of a test, which counts how far the end of a slide
         /// moves each fill.
-        var recorder: MotionRecorderHandle?
+        public var recorder: MotionRecorderHandle?
     #endif
 
     /// An anchor stands at `frame` in the host's coordinates now.
@@ -80,7 +82,7 @@ final class SlideFills {
     /// Tells each anchor to report where it stands, for a frame that moved
     /// it with no layout of its own: a section centred in the window moves
     /// its card when the width changes and the card keeps its size.
-    func resync() {
+    public func resync() {
         for fill in fills.values {
             fill.anchor?.report()
         }
@@ -118,7 +120,7 @@ final class SlideFills {
 
     /// Runs `layout`, which lays the section out at the width the pane leaves
     /// it, and returns where each anchor stands there.
-    func measure(_ layout: () -> Void) -> [ObjectIdentifier: CGRect] {
+    public func measure(_ layout: () -> Void) -> [ObjectIdentifier: CGRect] {
         measured = [:]
         layout()
         resync()
@@ -140,7 +142,7 @@ final class SlideFills {
 
     /// Moves each fill that `final` places from where its layer stands to
     /// there, on `spring` beginning at `begin`.
-    func slide(
+    public func slide(
         to final: [ObjectIdentifier: CGRect],
         spring: Spring,
         begin: CFTimeInterval,
@@ -179,7 +181,7 @@ final class SlideFills {
 
     /// The pane has stopped: each fill stands where its anchor does, and a
     /// fill whose anchor has left the window goes.
-    func settle() {
+    public func settle() {
         for (id, fill) in Array(fills) {
             fill.driven = false
             guard let anchor = fill.anchor, let frame = anchor.frameInHost
@@ -261,23 +263,31 @@ extension EnvironmentValues {
     /// The window's fills, nil outside the main window, where a fill draws
     /// itself.
     @Entry
-    var slideFills: SlideFills?
+    public var slideFills: SlideFills?
 }
 
 /// A fill in the shape of a rounded rectangle, which the main window draws as
 /// a layer that moves on the pane's spring, and any other host draws itself.
-struct SlideFillBackground: View {
+public struct SlideFillBackground: View {
     @CountsBody(SlideFillBackground.self)
     private var countsBody
 
     let fill: ThemeSurface
     let radius: CGFloat
+
+    public init(
+        fill: ThemeSurface,
+        radius: CGFloat
+    ) {
+        self.fill = fill
+        self.radius = radius
+    }
     @Environment(\.slideFills)
     private var fills
     @Environment(\.self)
     private var environment
 
-    var body: some View {
+    public var body: some View {
         Group {
             if let fills {
                 SlideFillAnchor(
@@ -313,14 +323,16 @@ private struct SlideFillAnchor: NSViewRepresentable {
 
 /// The page's background, which the main window draws behind its sections
 /// and any other host draws itself.
-struct PageBackground: View {
+public struct PageBackground: View {
+
+    public init() {}
     @CountsBody(PageBackground.self)
     private var countsBody
 
     @Environment(\.slideFills)
     private var fills
 
-    var body: some View {
+    public var body: some View {
         Group {
             if fills == nil {
                 Rectangle().fill(Theme.background).ignoresSafeArea()

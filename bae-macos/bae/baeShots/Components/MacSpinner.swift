@@ -5,7 +5,7 @@ import SwiftUI
 
 extension ShotScene {
     /// `MacSpinner`, alone and with words.
-    static let macSpinnerScenes: [ShotScene] = [
+    public static let macSpinnerScenes: [ShotScene] = [
         component("mac.component.spinner.alone", height: 50) {
             MacSpinner()
         },

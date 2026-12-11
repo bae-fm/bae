@@ -6,7 +6,7 @@ import SwiftUI
 extension ShotScene {
     /// `MacPressingTable`: two albums' pressings with a column for the Disc ID
     /// and the barcode, and without identifier columns.
-    static let macPressingTableScenes: [ShotScene] = [
+    public static let macPressingTableScenes: [ShotScene] = [
         pressingTableScene(
             "mac.component.pressing-table.identifier-columns",
             kinds: [.discId, .barcode]

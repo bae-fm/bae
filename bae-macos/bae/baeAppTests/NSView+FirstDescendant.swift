@@ -3,7 +3,7 @@ import AppKit
 extension NSView {
     /// The first view of type `View` in this view's tree, this view first and
     /// each view's subviews in order.
-    func firstDescendant<View: NSView>(ofType type: View.Type) -> View? {
+    public func firstDescendant<View: NSView>(ofType type: View.Type) -> View? {
         if let view = self as? View {
             return view
         }

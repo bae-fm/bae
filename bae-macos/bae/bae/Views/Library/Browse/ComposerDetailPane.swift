@@ -2,14 +2,16 @@ import BaeKit
 import SwiftUI
 
 /// The composer mode's detail pane: the picked composer's person page.
-struct ComposerDetailPane: View {
+public struct ComposerDetailPane: View {
+
+    public init() {}
     @CountsBody(ComposerDetailPane.self)
     private var countsBody
 
     @Environment(LibraryBrowseSession.self)
     private var session
 
-    var body: some View {
+    public var body: some View {
         Group {
             if let personId = session.selectedComposerId {
                 MacPersonPage(personId: personId)

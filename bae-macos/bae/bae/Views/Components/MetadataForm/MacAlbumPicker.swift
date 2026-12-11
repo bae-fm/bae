@@ -3,11 +3,19 @@ import SwiftUI
 
 /// What the album row does: pick a library album for the release to file
 /// under, or leave it to the album its records name, and find albums to pick.
-struct DraftAlbumActions {
+public struct DraftAlbumActions {
     /// Record what the person picked: a library album, a new album, or the
     /// release's own album.
     let pick: (BridgeAlbumPick) -> Void
     let search: AlbumSearchOpener
+
+    public init(
+        pick: @escaping (BridgeAlbumPick) -> Void,
+        search: @escaping AlbumSearchOpener
+    ) {
+        self.pick = pick
+        self.search = search
+    }
 }
 
 /// The library album a draft files under — an import's or a library

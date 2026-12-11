@@ -6,7 +6,7 @@ import SwiftUI
 extension ShotScene {
     /// `MacImportTrackRow` in the mapping table that holds it, one track on
     /// its own flat side, in the preview's 820pt column.
-    static let macImportTrackRowScenes: [ShotScene] = [
+    public static let macImportTrackRowScenes: [ShotScene] = [
         trackRowScene(
             "mac.component.import-track-row.track",
             saltRoad

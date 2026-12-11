@@ -291,10 +291,10 @@ extension ImportOperations {
 
 /// Import-flow operations: watched-folder management, scan, identify,
 /// candidate search, signal dismissal, file-tag shot, and commit.
-final class Importer: Sendable, Observable {
+public final class Importer: Sendable, Observable {
     private let operations: ImportOperations
 
-    init(
+    public init(
         candidateSourceFolders:
             @escaping @Sendable (Data) async throws -> [Data] = { _ in
                 throw StubError.notImplemented
@@ -505,17 +505,17 @@ final class Importer: Sendable, Observable {
 }
 
 extension Importer {
-    func candidateSourceFolders(_ key: Data) async throws -> [Data] {
+    public func candidateSourceFolders(_ key: Data) async throws -> [Data] {
         try await operations.candidateSourceFolders(key)
     }
 
-    func combineFolder(
+    public func combineFolder(
         _ key: BridgeFolderReleaseDecisionKey
     ) async throws -> Data {
         try await operations.combineFolder(key)
     }
 
-    func separateCandidate(_ key: Data) async throws {
+    public func separateCandidate(_ key: Data) async throws {
         try await operations.separateCandidate(key)
     }
 
@@ -525,15 +525,15 @@ extension Importer {
         try await operations.addWatchedFolder(path)
     }
 
-    func removeWatchedFolder(_ path: Data) async throws {
+    public func removeWatchedFolder(_ path: Data) async throws {
         try await operations.removeWatchedFolder(path)
     }
 
-    func refreshWatchedFolder(_ path: Data) async throws {
+    public func refreshWatchedFolder(_ path: Data) async throws {
         try await operations.refreshWatchedFolder(path)
     }
 
-    func setSheetBinding(
+    public func setSheetBinding(
         _ candidateKey: Data,
         _ sheetFileId: String,
         _ fileReference: String,
@@ -550,7 +550,7 @@ extension Importer {
     /// Link the candidate to the release a pick names, claiming every source
     /// that pick carried, and read its draft from it, each network read it
     /// waits on written to `apply`'s stream.
-    func applyCandidateExternalMetadata(
+    public func applyCandidateExternalMetadata(
         _ candidateKey: Data,
         link: BridgePressingLink,
         apply: BridgeCatalogApply?
@@ -564,13 +564,13 @@ extension Importer {
 
     /// A new apply of a catalog release, for the row that shows what it
     /// waits on; `nil` where no bridge is behind the importer.
-    func catalogApply() -> (any CatalogApplySource)? {
+    public func catalogApply() -> (any CatalogApplySource)? {
         operations.catalogApply()
     }
 
     /// Read the candidate's files' own tags into its draft, a pane command:
     /// its failure is stated on the pane.
-    func applyCandidateFileMetadata(_ candidateKey: Data) async throws
+    public func applyCandidateFileMetadata(_ candidateKey: Data) async throws
         -> BridgePaneOutcome
     {
         try await operations.applyCandidateFileMetadata(candidateKey)
@@ -578,7 +578,7 @@ extension Importer {
 
     /// Keep the candidate's own draft over what its lookup offered, a pane
     /// command that goes back to the draft; its failure is stated on the pane.
-    func keepCandidateDraft(_ candidateKey: Data) async throws
+    public func keepCandidateDraft(_ candidateKey: Data) async throws
         -> BridgePaneOutcome
     {
         try await operations.keepCandidateDraft(candidateKey)
@@ -588,7 +588,7 @@ extension Importer {
     /// of, its pressing unknown, taking what they agree on into its draft — a
     /// pane command that goes back to the draft; its failure is stated on the
     /// pane.
-    func linkCandidateSharedAlbum(_ candidateKey: Data) async throws
+    public func linkCandidateSharedAlbum(_ candidateKey: Data) async throws
         -> BridgePaneOutcome
     {
         try await operations.linkCandidateSharedAlbum(candidateKey)
@@ -596,17 +596,19 @@ extension Importer {
 
     /// Unlink the candidate from its release, a pane command whose failure is
     /// stated on the pane. The draft stays as it is.
-    func unlinkCandidateRelease(_ candidateKey: Data) async throws
+    public func unlinkCandidateRelease(_ candidateKey: Data) async throws
         -> BridgePaneOutcome
     {
         try await operations.unlinkCandidateRelease(candidateKey)
     }
 
-    func clearCandidateMetadata(_ candidateKey: Data) async throws -> UInt64 {
+    public func clearCandidateMetadata(_ candidateKey: Data) async throws
+        -> UInt64
+    {
         try await operations.clearCandidateMetadata(candidateKey)
     }
 
-    func setSheetPlace(
+    public func setSheetPlace(
         _ candidateKey: Data,
         _ sheetFileId: String,
         _ place: BridgeSheetPlace
@@ -616,13 +618,13 @@ extension Importer {
 
     /// Re-identify a library release, asking about what core holds for this
     /// session.
-    func autoIdentifyRelease(_ releaseId: String) async throws {
+    public func autoIdentifyRelease(_ releaseId: String) async throws {
         try await operations.autoIdentifyRelease(releaseId)
     }
 
     /// Make one change to what a library release's session asks about; core
     /// identifies it again from the changed choices.
-    func editReleaseLookupChoices(
+    public func editReleaseLookupChoices(
         _ releaseId: String,
         _ edit: BridgeLookupChoiceEdit
     ) async throws {
@@ -631,14 +633,14 @@ extension Importer {
 
     /// End a library release's re-identify session: its identification stops
     /// and core forgets what it asked about.
-    func endReleaseIdentification(_ releaseId: String) async throws {
+    public func endReleaseIdentification(_ releaseId: String) async throws {
         try await operations.endReleaseIdentification(releaseId)
     }
 
     /// Submit a candidate's typed search: every configured provider is asked
     /// at once and each answer lands on the candidate's runtime, which the
     /// pane already watches. Clears the failure the pane states.
-    func startCandidateSearch(
+    public func startCandidateSearch(
         _ candidateKey: Data,
         _ query: BridgeSearchQuery
     ) async throws {
@@ -646,19 +648,19 @@ extension Importer {
     }
 
     /// Re-ask only the providers whose part of the search failed.
-    func retryCandidateSearch(_ candidateKey: Data) async throws {
+    public func retryCandidateSearch(_ candidateKey: Data) async throws {
         try await operations.retryCandidateSearch(candidateKey)
     }
 
     /// Open one live read of the images a candidate folder's lightbox shows;
     /// `nil` where no bridge is behind the importer.
-    func folderImages() -> FolderImagesQuery? {
+    public func folderImages() -> FolderImagesQuery? {
         operations.folderImages()
     }
 
     /// Open the live read of a candidate's cover picker, which shows nothing
     /// until a request names the candidate.
-    func coverGallery() -> KeyedDetailQuery<
+    public func coverGallery() -> KeyedDetailQuery<
         BridgeCoverGallery, GalleryRequest<Data>
     > {
         operations.coverGallery()
@@ -666,7 +668,7 @@ extension Importer {
 
     /// Make one change to what a candidate's identification asks about; core
     /// applies it to the choices it holds and starts the run that reads them.
-    func editCandidateLookupChoices(
+    public func editCandidateLookupChoices(
         _ candidateKey: Data,
         _ edit: BridgeLookupChoiceEdit
     ) async throws -> BridgePaneOutcome {
@@ -680,35 +682,36 @@ extension Importer {
     /// Re-asking the providers that failed is this same command: every lookup
     /// goes out again, and core's response cache answers the ones that had
     /// already succeeded.
-    func rerunIdentifyForCandidate(_ candidateKey: Data) {
+    public func rerunIdentifyForCandidate(_ candidateKey: Data) {
         operations.rerunIdentifyForCandidate(candidateKey)
     }
 
     /// Take every candidate off the identification queue.
-    func cancelAllIdentification() async throws {
+    public func cancelAllIdentification() async throws {
         try await operations.cancelAllIdentification()
     }
 
     /// Stop identifying one candidate — take it off the identification
     /// queue, ending its run if one started — storing nothing, and put its
     /// pane back on the draft.
-    func cancelCandidateIdentification(_ candidateKey: Data) async throws {
+    public func cancelCandidateIdentification(_ candidateKey: Data) async throws
+    {
         try await operations.cancelCandidateIdentification(candidateKey)
     }
 
     /// Cancel every import that has not begun writing its release.
-    func cancelAllImports() {
+    public func cancelAllImports() {
         operations.cancelAllImports()
     }
 
     /// Show identification's results: the stored verdict as it stood when
     /// there is one, a run started when there is none.
-    func identifyAutomatically(_ candidateKey: Data) async throws {
+    public func identifyAutomatically(_ candidateKey: Data) async throws {
         try await operations.identifyAutomatically(candidateKey)
     }
 
     /// Record the cover this candidate commits with.
-    func setCandidateCover(
+    public func setCandidateCover(
         _ candidateKey: Data,
         _ cover: BridgeCoverSelection
     ) async throws {
@@ -716,7 +719,7 @@ extension Importer {
     }
 
     /// Record one album-level metadata field as the user left it.
-    func setCandidateEditField(
+    public func setCandidateEditField(
         _ candidateKey: Data,
         _ field: BridgeCandidateEditField,
         _ value: String
@@ -725,7 +728,7 @@ extension Importer {
     }
 
     /// Record this candidate's label rows as the user left them.
-    func setCandidateLabels(
+    public func setCandidateLabels(
         _ candidateKey: Data,
         _ labels: [BridgeRawLabelEdit]
     ) async throws {
@@ -734,7 +737,7 @@ extension Importer {
 
     /// Record what the person picked for the album this candidate files
     /// under: a library album, a new album, or the album its release names.
-    func setCandidateAlbum(
+    public func setCandidateAlbum(
         _ candidateKey: Data,
         _ pick: BridgeAlbumPick
     ) async throws {
@@ -742,7 +745,7 @@ extension Importer {
     }
 
     /// The text of the candidate's document `fileId`, decoded by core.
-    func readCandidateDocument(
+    public func readCandidateDocument(
         _ candidateKey: Data,
         _ fileId: String
     ) async throws -> String {
@@ -750,7 +753,7 @@ extension Importer {
     }
 
     /// Record this candidate's barcode rows as the person left them.
-    func setCandidateBarcodes(
+    public func setCandidateBarcodes(
         _ candidateKey: Data,
         _ barcodes: [String]
     ) async throws {
@@ -758,7 +761,7 @@ extension Importer {
     }
 
     /// Record one choice of what this candidate's pressing is.
-    func setCandidatePressingFact(
+    public func setCandidatePressingFact(
         _ candidateKey: Data,
         _ fact: BridgePressingFactEdit
     ) async throws {
@@ -766,7 +769,7 @@ extension Importer {
     }
 
     /// Replace the ordered album artists this candidate commits with.
-    func setCandidateAlbumPeople(
+    public func setCandidateAlbumPeople(
         _ candidateKey: Data,
         _ assignments: [BridgeCredited]
     ) async throws {
@@ -774,7 +777,7 @@ extension Importer {
     }
 
     /// Record one mapping-table row as the user left it.
-    func setCandidateTrackEdit(
+    public func setCandidateTrackEdit(
         _ candidateKey: Data,
         _ track: BridgeRawTrackEdit
     ) async throws {
@@ -782,12 +785,14 @@ extension Importer {
     }
 
     /// Commit a candidate from what core stores for it, a pane command.
-    func startImport(_ candidateKey: Data) async throws -> BridgePaneOutcome {
+    public func startImport(_ candidateKey: Data) async throws
+        -> BridgePaneOutcome
+    {
         try await operations.startImport(candidateKey)
     }
 
     @MainActor
-    func setIdentifyAutomatically(_ enabled: Bool) async throws {
+    public func setIdentifyAutomatically(_ enabled: Bool) async throws {
         try await operations.setIdentifyAutomatically(enabled)
     }
 
@@ -795,7 +800,7 @@ extension Importer {
     /// Find online header's checkboxes and the Settings ones. Throws when core
     /// refuses, which is when it would leave nothing to ask.
     @MainActor
-    func setMetadataSourceEnabled(
+    public func setMetadataSourceEnabled(
         _ source: BridgeLookupCatalog,
         _ enabled: Bool
     ) async throws {
@@ -804,38 +809,41 @@ extension Importer {
 
     /// Import what an automatic run identifies as needing nothing, or stop.
     @MainActor
-    func setImportWhenIdentified(_ enabled: Bool) async throws {
+    public func setImportWhenIdentified(_ enabled: Bool) async throws {
         try await operations.setImportWhenIdentified(enabled)
     }
 
     /// Where an import goes: this device or the cloud.
     @MainActor
-    func setImportDestination(_ destination: BridgeImportDestination)
+    public func setImportDestination(_ destination: BridgeImportDestination)
         async throws
     {
         try await operations.setImportDestination(destination)
     }
 
-    convenience init(handle: any AppHandleProtocol) {
+    public convenience init(handle: any AppHandleProtocol) {
         self.init(operations: .live(handle: handle))
     }
 
     /// What one candidate has in flight, for a screen to pull; `nil` where
     /// no bridge is behind the importer.
-    func subscribeCandidateRuntime(_ key: Data) -> CandidateRuntimeSubscription?
+    public func subscribeCandidateRuntime(_ key: Data)
+        -> CandidateRuntimeSubscription?
     {
         operations.subscribeCandidateRuntime(key)
     }
 
     /// The match cards of the identify state one candidate's pane shows, for
     /// a screen to pull; `nil` where no bridge is behind the importer.
-    func subscribeCandidateCards(_ key: Data) -> CandidateCardsSubscription? {
+    public func subscribeCandidateCards(_ key: Data)
+        -> CandidateCardsSubscription?
+    {
         operations.subscribeCandidateCards(key)
     }
 
     /// The head of the search one candidate holds, for a screen to pull; `nil` where no bridge is behind
     /// the importer.
-    func subscribeCandidateSearchHead(_ key: Data)
+    public func subscribeCandidateSearchHead(_ key: Data)
         -> CandidateSearchHeadSubscription?
     {
         operations.subscribeCandidateSearchHead(key)
@@ -843,7 +851,7 @@ extension Importer {
 
     /// Each source's part of the typed search one candidate holds, for a screen to pull; `nil` where no bridge is behind
     /// the importer.
-    func subscribeCandidateSearchSources(_ key: Data)
+    public func subscribeCandidateSearchSources(_ key: Data)
         -> CandidateSearchSourcesSubscription?
     {
         operations.subscribeCandidateSearchSources(key)
@@ -851,7 +859,7 @@ extension Importer {
 
     /// The match cards of the typed search one candidate holds, for a screen to pull; `nil` where no bridge is behind
     /// the importer.
-    func subscribeCandidateSearchCards(_ key: Data)
+    public func subscribeCandidateSearchCards(_ key: Data)
         -> CandidateSearchCardsSubscription?
     {
         operations.subscribeCandidateSearchCards(key)

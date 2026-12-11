@@ -107,7 +107,7 @@ extension ShotScenes {
 extension View {
     /// What the Import section reads: its store, the list's slot and the
     /// selection in it, and what each candidate has in flight.
-    func importSectionEnvironment(
+    public func importSectionEnvironment(
         store: ImportStore,
         slot: ImportListSlot,
         runtimes: [Data: CandidateIdentifyRead]

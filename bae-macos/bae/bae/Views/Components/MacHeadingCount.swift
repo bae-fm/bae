@@ -5,11 +5,11 @@ import SwiftUI
 /// in the same size at the body's weight, as the boards head a list's
 /// sections. Each board settles the gap between them (`spacing`) and the
 /// count's colour (`countTone`).
-struct MacHeadingCount: View {
+public struct MacHeadingCount: View {
     @CountsBody(MacHeadingCount.self)
     private var countsBody
 
-    enum CountTone {
+    public enum CountTone {
         case secondaryText, tertiaryText
     }
 
@@ -20,7 +20,21 @@ struct MacHeadingCount: View {
     /// Whether VoiceOver reads the title as a heading.
     var titleIsHeader = false
 
-    var body: some View {
+    public init(
+        title: Text,
+        count: Text?,
+        spacing: CGFloat = ThemeSpace.compact,
+        countTone: CountTone = CountTone.secondaryText,
+        titleIsHeader: Bool = false
+    ) {
+        self.title = title
+        self.count = count
+        self.spacing = spacing
+        self.countTone = countTone
+        self.titleIsHeader = titleIsHeader
+    }
+
+    public var body: some View {
         HStack(alignment: .firstTextBaseline, spacing: spacing) {
             title
                 .themeText(.heading)

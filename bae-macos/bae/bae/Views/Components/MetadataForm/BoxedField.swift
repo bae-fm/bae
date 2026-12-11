@@ -7,7 +7,7 @@ import SwiftUI
 /// system's own. A field under a visible label has no placeholder, since the
 /// label names it; its label names it to assistive technology.
 /// `multiline` is for a field of several lines; `invalid` turns its edge red.
-struct BoxedField<Focus: Hashable>: View {
+public struct BoxedField<Focus: Hashable>: View {
     @CountsBody(BoxedField.self)
     private var countsBody
 
@@ -36,7 +36,7 @@ struct BoxedField<Focus: Hashable>: View {
     /// the boards draw a code field.
     private static var multilineMinHeight: CGFloat { 3 * 20 }
 
-    var body: some View {
+    public var body: some View {
         Group {
             let chrome = FieldChrome(
                 focused: isFocused,
@@ -112,7 +112,7 @@ struct BoxedField<Focus: Hashable>: View {
     }
 
     /// A field that owns its focus.
-    init(
+    public init(
         placeholder: LocalizedStringKey? = nil,
         text: Binding<String>,
         font: ThemeText = .body,
@@ -132,7 +132,7 @@ struct BoxedField<Focus: Hashable>: View {
 
     /// A field whose focus the caller owns: it is focused when `focus` holds
     /// `value`.
-    init(
+    public init(
         placeholder: LocalizedStringKey? = nil,
         text: Binding<String>,
         focus: FocusState<Focus>.Binding,

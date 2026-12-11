@@ -5,10 +5,10 @@ import BaeKit
 /// What a release editor shows beside its form in previews, shots and tests:
 /// each part core reads with a query of its own, and what the form answers on
 /// its own.
-struct PreviewReleaseParts: Sendable {
+public struct PreviewReleaseParts: Sendable {
     var head: BridgeReleaseEditHead
     var images: [BridgeReleaseImage]?
-    var sides: [BridgeTrackTableSide]?
+    public var sides: [BridgeTrackTableSide]?
     var files: [BridgeMappingFileRow]?
     var album: BridgeDraftAlbum
     var albumPeople: BridgeArtistField?

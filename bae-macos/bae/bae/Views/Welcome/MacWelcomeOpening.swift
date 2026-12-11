@@ -3,16 +3,24 @@ import SwiftUI
 
 /// A device reset the opening screen follows: the counted step it runs and
 /// where it stands.
-struct MacWelcomeOpeningReset {
+public struct MacWelcomeOpeningReset {
     let steps: LatestSource<BridgeBootstrapStep>
     let status: BridgeBootstrapStatus
+
+    public init(
+        steps: LatestSource<BridgeBootstrapStep>,
+        status: BridgeBootstrapStatus
+    ) {
+        self.steps = steps
+        self.status = status
+    }
 }
 
 /// What the main window shows while a call runs and no screen is ready: the
 /// step it is on over a bar of how much of it is done, or `title` while no
 /// step runs. `leading` is the call that came first (a close, a setup call),
 /// then the library's open, then a device reset with where it stands.
-struct MacWelcomeOpening<Leading: ProgressStep>: View {
+public struct MacWelcomeOpening<Leading: ProgressStep>: View {
     @CountsBody(MacWelcomeOpening.self)
     private var countsBody
 
@@ -21,7 +29,19 @@ struct MacWelcomeOpening<Leading: ProgressStep>: View {
     let opening: LatestSource<BridgeOpenProgress>?
     let reset: MacWelcomeOpeningReset?
 
-    var body: some View {
+    public init(
+        title: LocalizedStringResource,
+        leading: LatestSource<Leading>?,
+        opening: LatestSource<BridgeOpenProgress>?,
+        reset: MacWelcomeOpeningReset?
+    ) {
+        self.title = title
+        self.leading = leading
+        self.opening = opening
+        self.reset = reset
+    }
+
+    public var body: some View {
         MacProgressContainer(steps: leading, look: .stage) {
             MacProgressContainer(steps: opening, look: .stage) {
                 if let reset {

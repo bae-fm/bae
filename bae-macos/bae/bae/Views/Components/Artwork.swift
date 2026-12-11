@@ -5,15 +5,15 @@ import SwiftUI
 
 private let logger = Logger.bae("Artwork")
 
-struct Artwork: View {
+public struct Artwork: View {
     @CountsBody(Artwork.self)
     private var countsBody
 
-    enum Shadow {
+    public enum Shadow {
         case tile
         case bar
 
-        var metrics: (blur: CGFloat, y: CGFloat) {
+        public var metrics: (blur: CGFloat, y: CGFloat) {
             switch self {
             case .tile: (14, 9)
             case .bar: (8, 4)
@@ -55,7 +55,7 @@ struct Artwork: View {
     @State
     private var imageTurn: ImageTurn
 
-    init(
+    public init(
         content: ImageContent?,
         contentMode: ContentMode = .fill,
         pointSize: CGFloat,
@@ -85,7 +85,7 @@ struct Artwork: View {
         lastLoad.content == content ? lastLoad.state : .pending(.empty)
     }
 
-    var body: some View {
+    public var body: some View {
         artwork
             .contentShape(Rectangle())
             .task(id: LoadRequest(content: content, attempt: attempt)) {
@@ -139,8 +139,8 @@ struct Artwork: View {
 
     /// The space between an open album's ring and its art, and the ring's
     /// width.
-    static let ringGap: CGFloat = 4.5
-    static let ringWidth: CGFloat = 3
+    public static let ringGap: CGFloat = 4.5
+    public static let ringWidth: CGFloat = 3
 
     private var artwork: some View {
         let radius = cornerRadius ?? 0
@@ -291,7 +291,7 @@ enum PlaceholderReason {
     case failed
 }
 
-struct ImagePlaceholderView: View {
+public struct ImagePlaceholderView: View {
     @CountsBody(ImagePlaceholderView.self)
     private var countsBody
 
@@ -300,7 +300,7 @@ struct ImagePlaceholderView: View {
     /// Asks for a failed load again.
     let retry: () -> Void
 
-    var body: some View {
+    public var body: some View {
         placeholder
             .countsLayout(countsBody)
     }
@@ -328,16 +328,16 @@ struct ImagePlaceholderView: View {
     }
 
     /// The retry's help text and its name for VoiceOver.
-    static var retryHelp: String {
+    public static var retryHelp: String {
         String(localized: "Could not load the image. Click to try again.")
     }
-    static var retryLabel: String {
+    public static var retryLabel: String {
         String(localized: "Try loading the image again")
     }
 
     /// Whether art of `pointSize` points draws its retry icon at the
     /// medium icon size, not the large.
-    static func usesCompactChrome(pointSize: CGFloat) -> Bool {
+    public static func usesCompactChrome(pointSize: CGFloat) -> Bool {
         pointSize < 56
     }
 
@@ -350,7 +350,7 @@ struct ImagePlaceholderView: View {
 
 extension Artwork {
     /// A curated library image; a nil ref renders the default placeholder.
-    init(
+    public init(
         imageRef: BridgeImageRef?,
         contentMode: ContentMode = .fill,
         pointSize: CGFloat,

@@ -4,7 +4,7 @@ import SwiftUI
 @testable import bae
 
 extension ShotScene {
-    static let macImportRowScenes: [ShotScene] = [
+    public static let macImportRowScenes: [ShotScene] = [
         component(
             "mac.component.import-row.default",
             width: 420,

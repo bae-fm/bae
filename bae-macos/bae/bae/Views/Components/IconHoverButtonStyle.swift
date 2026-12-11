@@ -5,12 +5,20 @@ import SwiftUI
 /// over this one. A button that is on (shuffle, repeat, an open queue, an
 /// active cast) draws its glyph in the accent on an accent tint, which hover
 /// leaves as it is.
-struct IconHoverButtonStyle: ButtonStyle {
+public struct IconHoverButtonStyle: ButtonStyle {
     var isOn = false
     /// Draws the glyph in tertiary text at rest.
     var faint = false
 
-    func makeBody(configuration: Configuration) -> some View {
+    public init(
+        isOn: Bool = false,
+        faint: Bool = false
+    ) {
+        self.isOn = isOn
+        self.faint = faint
+    }
+
+    public func makeBody(configuration: Configuration) -> some View {
         Hovering(configuration: configuration, isOn: isOn, faint: faint)
     }
 

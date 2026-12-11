@@ -5,7 +5,7 @@ extension BridgeCandidateAction {
     /// What the action is called. The name carries no count: a surface that
     /// states how many folders the action applies to draws that number of its
     /// own, beside the name.
-    var label: String {
+    public var label: String {
         switch self {
         case .import: String(localized: "Import")
         case .identify: String(localized: "Identify selected")
@@ -27,13 +27,13 @@ extension BridgeCandidateAction {
     /// The name with the number of folders it applies to, for a surface with
     /// nowhere to put that number separately: a menu item, a progress title,
     /// a confirmation's commit button.
-    func label(count: Int) -> String {
+    public func label(count: Int) -> String {
         String(localized: "\(label) (\(count))")
     }
 
     /// What the action is called in one row's menu, where it names that row's
     /// candidate rather than a selection.
-    var rowLabel: String {
+    public var rowLabel: String {
         switch self {
         case .identify: String(localized: "Identify")
         case .cancelIdentification: String(localized: "Stop identifying")
@@ -49,7 +49,7 @@ extension BridgeCandidateAction {
 
     /// Whether the action replaces what a person may have chosen, so a
     /// surface asks before it runs.
-    var needsConfirmation: Bool {
+    public var needsConfirmation: Bool {
         switch self {
         case .resetToFileMetadata, .clearMetadata: true
         case .import, .identify, .cancelIdentification, .cancelImport,

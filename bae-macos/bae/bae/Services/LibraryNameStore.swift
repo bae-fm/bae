@@ -10,10 +10,10 @@ private let logger = Logger.bae("LibraryNameStore")
 /// as it stands when the sheet opens.
 @MainActor
 @Observable
-final class LibraryNameStore {
+public final class LibraryNameStore {
     /// The name the screen following it shows, or nil before its first
     /// value and once no screen follows it.
-    private(set) var name: String?
+    public private(set) var name: String?
 
     @ObservationIgnored
     private let subscribe: @MainActor () -> PulledValues<String>
@@ -26,7 +26,7 @@ final class LibraryNameStore {
     @ObservationIgnored
     private var followers = 0
 
-    convenience init(
+    public convenience init(
         handle: AppHandle,
         showError: @escaping @MainActor (any Error) -> Void
     ) {
@@ -37,7 +37,7 @@ final class LibraryNameStore {
         )
     }
 
-    init(
+    public init(
         subscribe: @escaping @MainActor () -> PulledValues<String>,
         current: @escaping @Sendable () async throws -> String,
         showError: @escaping @MainActor (any Error) -> Void
@@ -49,7 +49,7 @@ final class LibraryNameStore {
 
     /// Follow the name until the calling task is cancelled: a screen runs it
     /// while it shows the name.
-    func follow() async {
+    public func follow() async {
         followers += 1
         let pulls = ScreenSubscription(
             subscribe(),
@@ -71,7 +71,7 @@ final class LibraryNameStore {
     }
 
     /// The name as it stands now, for an editor that starts from it.
-    func current() async throws -> String {
+    public func current() async throws -> String {
         try await readCurrent()
     }
 

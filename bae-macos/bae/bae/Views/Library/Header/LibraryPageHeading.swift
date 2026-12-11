@@ -3,15 +3,24 @@ import SwiftUI
 
 /// The library's heading over its pages other than the album grid, which
 /// collapses as the page's scroll views stand (`LibraryPageScrolls`).
-struct LibraryPageHeading: NSViewRepresentable {
+public struct LibraryPageHeading: NSViewRepresentable {
     let content: LibraryHeadingContent
     let scrolls: LibraryPageScrolls
 
-    func makeNSView(context: Context) -> LibraryPageHeadingNSView {
+    public init(
+        content: LibraryHeadingContent,
+        scrolls: LibraryPageScrolls
+    ) {
+        self.content = content
+        self.scrolls = scrolls
+    }
+
+    public func makeNSView(context: Context) -> LibraryPageHeadingNSView {
         LibraryPageHeadingNSView(scrolls: scrolls)
     }
 
-    func updateNSView(_ view: LibraryPageHeadingNSView, context: Context) {
+    public func updateNSView(_ view: LibraryPageHeadingNSView, context: Context)
+    {
         view.heading.show(
             content,
             hosted: context.environment.hostedEnvironment
@@ -22,7 +31,7 @@ struct LibraryPageHeading: NSViewRepresentable {
         #endif
     }
 
-    func sizeThatFits(
+    public func sizeThatFits(
         _ proposal: ProposedViewSize,
         nsView: LibraryPageHeadingNSView,
         context: Context
@@ -39,8 +48,8 @@ struct LibraryPageHeading: NSViewRepresentable {
 /// that leads, and lays the heading out there. A scroll that moves the
 /// collapse changes the heading's height, which the Library lays out again;
 /// it changes no SwiftUI view's input.
-final class LibraryPageHeadingNSView: NSView {
-    override var isFlipped: Bool { true }
+public final class LibraryPageHeadingNSView: NSView {
+    public override var isFlipped: Bool { true }
 
     let heading = LibraryHeadingNSView()
     private let scrolls: LibraryPageScrolls
@@ -61,11 +70,11 @@ final class LibraryPageHeadingNSView: NSView {
         heading.height(collapse: scrolls.collapse)
     }
 
-    override var intrinsicContentSize: NSSize {
+    public override var intrinsicContentSize: NSSize {
         NSSize(width: NSView.noIntrinsicMetric, height: height)
     }
 
-    override func layout() {
+    public override func layout() {
         super.layout()
         heading.collapse = scrolls.collapse
         heading.frame = bounds

@@ -8,7 +8,7 @@ extension ShotScene {
     /// each tone's SF Symbol at the large icon role, in the role's weight or
     /// the weight the row names. The preview's Android, Ring and Inline rows
     /// are Android's glyphs.
-    static let statusGlyphScenes: [ShotScene] = [
+    public static let statusGlyphScenes: [ShotScene] = [
         component("mac.component.status-glyph.macos", height: 60) {
             StatusGlyphRow().themeIcon(.large)
         },

@@ -8,7 +8,7 @@ extension ShotScene {
     /// Dropbox asking bae to wait. The
     /// preview's remedy line, what bae does next, has no line in the view:
     /// the cause is the one line core gives.
-    static let macSyncStatusScenes: [ShotScene] = [
+    public static let macSyncStatusScenes: [ShotScene] = [
         syncStatus("mac.component.sync-status.status", height: 100),
         syncStatus(
             "mac.component.sync-status.no-tone",

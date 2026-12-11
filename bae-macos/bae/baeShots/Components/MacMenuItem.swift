@@ -5,7 +5,7 @@ import SwiftUI
 
 extension ShotScene {
     /// `MacMenuItem`, one shot for each row of its preview.
-    static let macMenuItemScenes: [ShotScene] = [
+    public static let macMenuItemScenes: [ShotScene] = [
         component("mac.component.menu-item.plain", height: 100) {
             MacMenuInPlace {
                 MacMenuItem("Only me") {}

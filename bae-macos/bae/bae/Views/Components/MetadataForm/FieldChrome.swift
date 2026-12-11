@@ -4,8 +4,8 @@ import SwiftUI
 /// The shared text-field chrome, `.boxed` for grouped cards (`.boxedMultiline`
 /// for one that holds several lines) and `.inline` for running text or table
 /// cells, with the same padding in every state.
-struct FieldChrome: ViewModifier {
-    enum Style {
+public struct FieldChrome: ViewModifier {
+    public enum Style {
         case boxed
         /// The boxed well for text that runs over several lines: it grows
         /// with its text, which sits `ThemeSpace.related` below its top.
@@ -19,7 +19,7 @@ struct FieldChrome: ViewModifier {
     var invalid = false
 
     /// How far an inline field's text sits inside its chrome.
-    static let inlineHorizontalPadding = ThemeSpace.compact
+    public static let inlineHorizontalPadding = ThemeSpace.compact
     static let inlineVerticalPadding = ThemeSpace.line
     /// An inline field is at least as tall as the board's, which no spacing
     /// token names.
@@ -31,7 +31,17 @@ struct FieldChrome: ViewModifier {
     @State
     private var cursorPushed = false
 
-    func body(content: Content) -> some View {
+    public init(
+        focused: Bool,
+        style: Style,
+        invalid: Bool = false
+    ) {
+        self.focused = focused
+        self.style = style
+        self.invalid = invalid
+    }
+
+    public func body(content: Content) -> some View {
         content
             .padding(.horizontal, horizontalPadding)
             .padding(.vertical, verticalPadding)
@@ -76,7 +86,7 @@ struct FieldChrome: ViewModifier {
     }
 
     /// How far a style's text sits inside its chrome, on each side.
-    static func padding(of style: Style) -> NSSize {
+    public static func padding(of style: Style) -> NSSize {
         switch style {
         case .boxed: NSSize(width: ThemeSpace.fieldInset, height: 0)
         case .boxedMultiline:

@@ -4,7 +4,7 @@ import Foundation
 /// Reads the images the lightbox of a candidate's folder shows through one
 /// live query. `setRequest` changes the candidate and the image shown, and
 /// each value carries the request it answers.
-struct FolderImagesQuery: Sendable {
+public struct FolderImagesQuery: Sendable {
     let setRequest: @Sendable (BridgeFolderImagesRequest?) throws -> Void
     let values: PulledValues<BridgeFolderImagesSnapshot>
 

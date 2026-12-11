@@ -6,7 +6,7 @@ import SwiftUI
 /// from the window's edges, its content padded by the section gap. Beside the
 /// artists or composers list it is the page of `MacBrowseSplit`; opened in
 /// place it fills the Library's column under the heading.
-struct MacLibraryPage<Content: View>: View {
+public struct MacLibraryPage<Content: View>: View {
     @CountsBody(MacLibraryPage.self)
     private var countsBody
 
@@ -17,7 +17,15 @@ struct MacLibraryPage<Content: View>: View {
     @ViewBuilder
     let content: Content
 
-    var body: some View {
+    public init(
+        besideList: Bool = true,
+        @ViewBuilder content: () -> Content
+    ) {
+        self.besideList = besideList
+        self.content = content()
+    }
+
+    public var body: some View {
         Group {
             let card =
                 content

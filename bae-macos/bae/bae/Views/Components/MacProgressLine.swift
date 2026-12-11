@@ -4,7 +4,7 @@ import SwiftUI
 /// A line of progress: the phase, a bar filling the rest of the line, and an
 /// optional count ("112 / 130"), in the surrounding font. The bar is a fill
 /// the line is given, or one set straight from a fast stream.
-struct MacProgressLine<Label: View, Bar: View>: View {
+public struct MacProgressLine<Label: View, Bar: View>: View {
     @CountsBody(MacProgressLine.self)
     private var countsBody
 
@@ -15,7 +15,7 @@ struct MacProgressLine<Label: View, Bar: View>: View {
     /// The words VoiceOver reads for the bar: the phase, as text.
     let barName: String
 
-    init(
+    public init(
         bar: Bar,
         detail: String? = nil,
         barName: String,
@@ -27,7 +27,7 @@ struct MacProgressLine<Label: View, Bar: View>: View {
         self.label = label()
     }
 
-    var body: some View {
+    public var body: some View {
         // The phase at its own width and the bar filling the rest, with the
         // count if all three fit; without the count if two fit; otherwise
         // the phase takes all the room but the bar's least width and
@@ -77,7 +77,7 @@ struct MacProgressLine<Label: View, Bar: View>: View {
 extension MacProgressLine where Bar == ProgressTrackBar {
     /// A line whose bar fills to `progress`: 0...1 for a determinate fill,
     /// nil for the indeterminate marching pill.
-    init(
+    public init(
         progress: Double?,
         detail: String? = nil,
         barName: String,
@@ -93,7 +93,7 @@ extension MacProgressLine where Bar == ProgressTrackBar {
 }
 
 extension MacProgressLine where Label == Text, Bar == ProgressTrackBar {
-    init(_ label: String, progress: Double?, detail: String? = nil) {
+    public init(_ label: String, progress: Double?, detail: String? = nil) {
         self.init(progress: progress, detail: detail, barName: label) {
             Text(label)
         }
@@ -101,7 +101,7 @@ extension MacProgressLine where Label == Text, Bar == ProgressTrackBar {
 }
 
 extension MacProgressLine where Label == Text {
-    init(_ label: String, bar: Bar) {
+    public init(_ label: String, bar: Bar) {
         self.init(bar: bar, barName: label) { Text(label) }
     }
 }

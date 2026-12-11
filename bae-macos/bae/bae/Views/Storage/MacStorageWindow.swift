@@ -5,14 +5,14 @@ import SwiftUI
 /// fit, and which the window keeps while no library is open. The height is
 /// the content's: under the 52-point title bar and toolbar, the smallest
 /// window is 400 points tall, as its board draws it.
-enum StorageManagerWindowSize {
-    static let minimumWidth: CGFloat = 700
-    static let minimumHeight: CGFloat = 348
+public enum StorageManagerWindowSize {
+    public static let minimumWidth: CGFloat = 700
+    public static let minimumHeight: CGFloat = 348
 }
 
 /// The Storage Manager window: the release list, and beside it, while the
 /// inspector is shown, the `Inspector` it hosts.
-struct MacStorageWindow<Inspector: View>: View {
+public struct MacStorageWindow<Inspector: View>: View {
     @CountsBody(MacStorageWindow.self)
     private var countsBody
 
@@ -60,7 +60,7 @@ struct MacStorageWindow<Inspector: View>: View {
     /// What the window shows beside the list while the inspector is shown.
     private let inspector: () -> Inspector
 
-    init(
+    public init(
         initialFilter: BridgeStorageFilter = .all,
         initialSearch: String = "",
         initialSelection: Set<String> = [],
@@ -76,7 +76,7 @@ struct MacStorageWindow<Inspector: View>: View {
         self.inspector = inspector
     }
 
-    var body: some View {
+    public var body: some View {
         HSplitView {
             releaseList
                 .frame(minWidth: 440, maxHeight: .infinity)
@@ -215,7 +215,7 @@ struct MacStorageWindow<Inspector: View>: View {
 extension MacStorageWindow where Inspector == StorageInspector {
     /// The window with the storage inspector, which opens on the details of
     /// `initialSelectedFileId` for the release it first shows.
-    init(
+    public init(
         initialSearch: String = "",
         initialSelection: Set<String> = [],
         initialInspectorPresented: Bool = false,

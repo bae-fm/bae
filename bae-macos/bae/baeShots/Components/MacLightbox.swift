@@ -7,7 +7,7 @@ import SwiftUI
 extension ShotScene {
     /// `MacLightbox` over the cover, with the thumbnail strip and the arrows:
     /// at rest, and when the image could not load.
-    static let macLightboxScenes: [ShotScene] = [
+    public static let macLightboxScenes: [ShotScene] = [
         lightbox("mac.component.lightbox.resting"),
         lightbox("mac.component.lightbox.loading", state: .loading),
         lightbox("mac.component.lightbox.failed", state: .failed),

@@ -237,7 +237,7 @@ extension PreviewData {
     /// heading, as the boards list them with their lengths. The release
     /// editor's boards open "Northbound" instead, by passing its title,
     /// year, catalog number and tracks (a title and seconds each).
-    static func boardAlbumDetail(
+    public static func boardAlbumDetail(
         title: String = "Low Tide Hours",
         year: Int32 = 1992,
         catalogNumber: String = "HR-1042",

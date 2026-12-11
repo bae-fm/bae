@@ -7,7 +7,7 @@ extension ShotScene {
     /// `MacCastPopover`: over a receiver cast to, with long names, with
     /// nothing cast to, while a cast connects, while the receiver's owner
     /// decides, and with no receivers.
-    static let macCastPopoverScenes: [ShotScene] = [
+    public static let macCastPopoverScenes: [ShotScene] = [
         castPopover(
             "mac.component.cast-popover.casting",
             casting: castReceiver("Living Room", .cast),
@@ -61,7 +61,7 @@ extension ShotScene {
 
     /// The rows the picker lists: `casting` first when there is one, then
     /// `found`.
-    static func listedReceivers(
+    public static func listedReceivers(
         casting: BridgeCastReceiver?,
         found: [BridgeCastReceiver]
     ) -> [BridgeListedCastReceiver] {

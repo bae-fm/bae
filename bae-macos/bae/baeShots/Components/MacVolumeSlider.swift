@@ -6,7 +6,7 @@ import SwiftUI
 extension ShotScene {
     /// `MacVolumeSlider` at 70 %, silent and full, and the line that says
     /// where a receiver without volume sets it.
-    static let macVolumeSliderScenes: [ShotScene] = [
+    public static let macVolumeSliderScenes: [ShotScene] = [
         volumeSlider("mac.component.volume-slider.resting", volume(0.7)),
         volumeSlider("mac.component.volume-slider.silent", volume(0)),
         volumeSlider("mac.component.volume-slider.full", volume(1)),

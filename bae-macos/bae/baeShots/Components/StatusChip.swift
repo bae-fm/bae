@@ -5,7 +5,7 @@ import SwiftUI
 
 extension ShotScene {
     /// `StatusChip` in each tone.
-    static let statusChipScenes: [ShotScene] = [
+    public static let statusChipScenes: [ShotScene] = [
         statusChip("mac.component.status-chip.neutral", .neutral),
         statusChip("mac.component.status-chip.accent", .accent),
         statusChip("mac.component.status-chip.info", .info),

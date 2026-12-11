@@ -9,7 +9,7 @@ import SwiftUI
 /// There is no source⇄confirm layout flip. The table is the same table before
 /// and after a metadata source is selected — selecting one fills its BECOMES
 /// column in place.
-struct ImportMappingPane: View {
+public struct ImportMappingPane: View {
     @CountsBody(ImportMappingPane.self)
     private var countsBody
 
@@ -41,7 +41,53 @@ struct ImportMappingPane: View {
     let onDropCoverImage: (String) -> Void
     let onNavigateToPlacement: (Data) -> Void
 
-    var body: some View {
+    public init(
+        candidate: Candidate,
+        isApplyingMetadata: Bool,
+        libraryStatus: BridgeLibraryStatus?,
+        hasCoverOptions: Bool,
+        coverContent: ImageContent?,
+        editActions: ReleaseFieldWriter,
+        editingCommands: EditingCommitCommands,
+        endEditing: @escaping @MainActor () async -> Void,
+        importDestination: Binding<BridgeImportDestination>,
+        mappingActions: ImportMappingActions,
+        commitActions: ImportCommitActions,
+        albumActions: DraftAlbumActions,
+        onMovePane: @escaping (Data, PaneMove) -> Void,
+        onIdentify: @escaping () -> Void,
+        onSearchForRelease: @escaping () -> Void,
+        onResetToFileMetadata: @escaping () -> Void,
+        onClearMetadata: @escaping () -> Void,
+        onUnlink: @escaping () -> Void,
+        onEditCover: @escaping () -> Void,
+        onDropCoverImage: @escaping (String) -> Void,
+        onNavigateToPlacement: @escaping (Data) -> Void
+    ) {
+        self.candidate = candidate
+        self.isApplyingMetadata = isApplyingMetadata
+        self.libraryStatus = libraryStatus
+        self.hasCoverOptions = hasCoverOptions
+        self.coverContent = coverContent
+        self.editActions = editActions
+        self.editingCommands = editingCommands
+        self.endEditing = endEditing
+        _importDestination = importDestination
+        self.mappingActions = mappingActions
+        self.commitActions = commitActions
+        self.albumActions = albumActions
+        self.onMovePane = onMovePane
+        self.onIdentify = onIdentify
+        self.onSearchForRelease = onSearchForRelease
+        self.onResetToFileMetadata = onResetToFileMetadata
+        self.onClearMetadata = onClearMetadata
+        self.onUnlink = onUnlink
+        self.onEditCover = onEditCover
+        self.onDropCoverImage = onDropCoverImage
+        self.onNavigateToPlacement = onNavigateToPlacement
+    }
+
+    public var body: some View {
         ScrollView {
             VStack(alignment: .leading, spacing: ThemeSpace.group) {
                 MacImportFolderLine(

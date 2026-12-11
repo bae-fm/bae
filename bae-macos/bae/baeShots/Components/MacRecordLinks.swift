@@ -6,7 +6,7 @@ import SwiftUI
 extension ShotScene {
     /// `MacRecordLinks`, the catalogs a release is described by: two and seven
     /// that wrap. The buttons row is a release card's, whose own shots draw it.
-    static let macRecordLinksScenes: [ShotScene] = [
+    public static let macRecordLinksScenes: [ShotScene] = [
         component("mac.component.record-links.two-catalogs", height: 50) {
             MacRecordLinks(records: PreviewData.releaseRecordsPair)
                 .frame(width: 380, alignment: .leading)

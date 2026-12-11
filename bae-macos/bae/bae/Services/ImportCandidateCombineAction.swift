@@ -10,11 +10,19 @@ import Foundation
 /// ImportSelection selects the combined release, and the action reveals it.
 /// A failure leaves the selection as it was, for another attempt.
 @MainActor
-struct ImportCandidateCombineAction {
+public struct ImportCandidateCombineAction {
     let selection: ImportSelection
     let uiStore: UiStore
 
-    func run() async {
+    public init(
+        selection: ImportSelection,
+        uiStore: UiStore
+    ) {
+        self.selection = selection
+        self.uiStore = uiStore
+    }
+
+    public func run() async {
         do {
             let key = try await selection.combine()
             try Task.checkCancellation()

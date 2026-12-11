@@ -95,7 +95,7 @@ extension PreviewData {
     )
 
     /// Every lookup answered empty.
-    static let identifyRunNothingFound = BridgeIdentifyRun(
+    public static let identifyRunNothingFound = BridgeIdentifyRun(
         providers: [.musicBrainz, .discogs],
         discId: .read(discs: [
             BridgeDiscIdRow(
@@ -128,7 +128,7 @@ extension PreviewData {
     )
 
     /// Settled, with the Disc ID and the barcode both matched.
-    static let identifyRunFound = BridgeIdentifyRun(
+    public static let identifyRunFound = BridgeIdentifyRun(
         providers: [.musicBrainz, .discogs],
         discId: .read(discs: [
             BridgeDiscIdRow(
@@ -159,7 +159,7 @@ extension PreviewData {
     /// The identifier band as its component board draws it: a Disc ID MusicBrainz
     /// matched twice, a barcode only Discogs matched once, no catalog number
     /// and no ISRC.
-    static let identifyRunBandBoard = BridgeIdentifyRun(
+    public static let identifyRunBandBoard = BridgeIdentifyRun(
         providers: [.musicBrainz, .discogs],
         discId: .read(discs: [
             BridgeDiscIdRow(

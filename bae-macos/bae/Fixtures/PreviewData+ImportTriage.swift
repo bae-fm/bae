@@ -56,7 +56,7 @@ extension PreviewData {
         name: "Album Title Five"
     )
 
-    static let importTabDisagreementCandidate = importTabFolder(
+    public static let importTabDisagreementCandidate = importTabFolder(
         path: "Album Title Six - Remaster",
         name: "Album Title Six - Remaster"
     )
@@ -141,14 +141,14 @@ extension PreviewData {
         )
 
     /// No draft yet: the row shows its folder and the folder's image.
-    static let triageRowUnidentified = triageRow(
+    public static let triageRowUnidentified = triageRow(
         for: importTabUnidentifiedCandidate,
         placement: .pending,
         cover: .local(file: previewArtFile("Front.png"))
     )
 
     /// A draft read off the folder's tags.
-    static let triageRowPrefilledFromTags = triageRow(
+    public static let triageRowPrefilledFromTags = triageRow(
         for: importTabTaggedCandidate,
         placement: .pending,
         cover: .local(file: previewArtFile("Front.png")),
@@ -216,7 +216,7 @@ extension PreviewData {
     )
 
     @MainActor
-    static let triageRowIdentified = triageRow(
+    public static let triageRowIdentified = triageRow(
         for: importTabCandidate,
         placement: .pending,
         metadataProvenance: .externalRelease(
@@ -306,7 +306,7 @@ extension PreviewData {
 
     /// A Done row: the row it was in Found, read from a catalog, its
     /// import status naming the release imported from it.
-    static let triageRowDoneImported = triageRow(
+    public static let triageRowDoneImported = triageRow(
         for: importTabDoneCandidate,
         placement: .done,
         cover: .local(file: previewArtFile("Front.png")),
@@ -333,7 +333,7 @@ extension PreviewData {
     )
 
     /// A Done row read off its files' tags.
-    static let triageRowDoneFromTags = triageRow(
+    public static let triageRowDoneFromTags = triageRow(
         for: folderCandidates[0],
         placement: .done,
         importStatus: .complete(
@@ -465,7 +465,7 @@ extension PreviewData {
 
     /// A shot row's live state whose row offers each of `actions` for
     /// itself.
-    static func triageLive(
+    public static func triageLive(
         _ actions: [BridgeCandidateAction],
         identifying: BridgeIdentifyingStep? = nil,
         badge: BridgeRowBadge? = nil,
@@ -537,7 +537,7 @@ extension PreviewData {
     )
 
     @MainActor
-    static func importTabScene() -> ImportPreviewFixture {
+    public static func importTabScene() -> ImportPreviewFixture {
         let store = ImportStore()
         store.applySummary(importTabSummary)
         let rows = importTabRowsByKey()

@@ -7,7 +7,7 @@ import SwiftUI
 extension ShotScene {
     /// `MacLibraryHeading`, one shot for each row of its preview: the
     /// library's heading view at a collapse.
-    static let macLibraryHeadingScenes: [ShotScene] = [
+    public static let macLibraryHeadingScenes: [ShotScene] = [
         libraryHeading(
             "mac.component.library-heading.controls",
             collapse: 1,

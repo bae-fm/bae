@@ -4,7 +4,7 @@ import SwiftUI
 @testable import bae
 
 extension ShotScene {
-    static let macBulkActionRowScenes: [ShotScene] = [
+    public static let macBulkActionRowScenes: [ShotScene] = [
         bulkActionRowScene(
             "mac.component.bulk-action-row.applies",
             action: .identify,

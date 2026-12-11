@@ -4,7 +4,7 @@ import Foundation
 extension BridgeSyncShown {
     /// Why the state is what it is, in the person's language and this Mac's
     /// terms.
-    var causeLine: String? {
+    public var causeLine: String? {
         cause?.macLine
     }
 }
@@ -12,7 +12,7 @@ extension BridgeSyncShown {
 extension BridgeSyncCause {
     /// Core's words for the cause, but for those that name the device: the
     /// Mac words those, with the keychain where the saved keys live.
-    var macLine: String {
+    public var macLine: String {
         switch self {
         case .message(let message, _):
             message.localizedLine

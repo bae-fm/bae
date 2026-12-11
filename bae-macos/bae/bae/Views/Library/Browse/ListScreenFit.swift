@@ -7,7 +7,9 @@ import SwiftUI
 /// measures in state: a resize step reaches the list, not the view that
 /// holds this.
 @MainActor
-final class ListScreenFit {
+public final class ListScreenFit {
+    public init() {}
+
     private var height: CGFloat = 0
     private var rowHeight: CGFloat?
 
@@ -42,7 +44,7 @@ final class ListScreenFit {
 extension View {
     /// Measure this list's height on screen, and size `list`'s window to the
     /// rows `fit` says the screen fits.
-    func measuresScreen<Row: Identifiable & Sendable & Equatable>(
+    public func measuresScreen<Row: Identifiable & Sendable & Equatable>(
         into fit: ListScreenFit,
         of list: PaginatedList<Row>
     ) -> some View where Row.ID: Sendable {
@@ -55,7 +57,7 @@ extension View {
 
     /// Measure this row's height into `fit`, which keeps the shortest and
     /// sizes `list`'s window to it.
-    func measuresRow<Row: Identifiable & Sendable & Equatable>(
+    public func measuresRow<Row: Identifiable & Sendable & Equatable>(
         into fit: ListScreenFit,
         of list: PaginatedList<Row>
     ) -> some View where Row.ID: Sendable {

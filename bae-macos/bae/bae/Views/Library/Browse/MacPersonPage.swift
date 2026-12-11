@@ -7,11 +7,15 @@ import SwiftUI
 /// the round picture and name, the bio, the person's links down the right,
 /// and the sections that apply, each with its count. A section's See all
 /// shows its whole list in the page's place.
-struct MacPersonPage: View {
+public struct MacPersonPage: View {
     @CountsBody(MacPersonPage.self)
     private var countsBody
 
     let personId: String
+
+    public init(personId: String) {
+        self.personId = personId
+    }
 
     @Environment(Library.self)
     private var library
@@ -38,7 +42,7 @@ struct MacPersonPage: View {
     /// the board pads it on the right, where the page's menu ends.
     private static var sidebarWidth: CGFloat { 174 }
 
-    var body: some View {
+    public var body: some View {
         // The clear base keeps the card's size while no value has arrived.
         ZStack(alignment: .topLeading) {
             Color.clear

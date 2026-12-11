@@ -18,15 +18,23 @@ import SwiftUI
 /// the list, `dropping` draws it in the accent while tracks dragged over it
 /// would go into it when let go (a playlist in the side pane), and `loading`
 /// is the row before it has arrived.
-struct MacLibraryRow: View {
+public struct MacLibraryRow: View {
     @CountsBody(MacLibraryRow.self)
     private var countsBody
 
     /// A ✕ button's removal: the name of what it removes, which the button's
     /// accessibility label reads, and what it does.
-    struct Removal {
+    public struct Removal {
         let name: String
         let action: () -> Void
+
+        public init(
+            name: String,
+            action: @escaping () -> Void
+        ) {
+            self.name = name
+            self.action = action
+        }
 
         var label: String { String(localized: "Remove \(name)") }
     }
@@ -51,7 +59,43 @@ struct MacLibraryRow: View {
     var credit = false
     var part = false
 
-    var body: some View {
+    public init(
+        picture: BridgeImageRef? = nil,
+        playlistCover: BridgePlaylistCover? = nil,
+        remotePicture: String? = nil,
+        title: String? = nil,
+        subtitle: String? = nil,
+        trailing: String? = nil,
+        chip: String? = nil,
+        chevron: Bool = false,
+        remove: Removal? = nil,
+        hover: Bool = false,
+        selected: Bool = false,
+        dropping: Bool = false,
+        loading: Bool = false,
+        bleed: Bool = false,
+        credit: Bool = false,
+        part: Bool = false
+    ) {
+        self.picture = picture
+        self.playlistCover = playlistCover
+        self.remotePicture = remotePicture
+        self.title = title
+        self.subtitle = subtitle
+        self.trailing = trailing
+        self.chip = chip
+        self.chevron = chevron
+        self.remove = remove
+        self.hover = hover
+        self.selected = selected
+        self.dropping = dropping
+        self.loading = loading
+        self.bleed = bleed
+        self.credit = credit
+        self.part = part
+    }
+
+    public var body: some View {
         content
             // A credit has no fill to pad: its words start at the row's edge.
             .padding(.horizontal, credit ? 0 : ThemeSpace.related)
@@ -78,7 +122,8 @@ struct MacLibraryRow: View {
 
     /// The height of a row with a cover: the cover and the padding above and
     /// below it.
-    static let coveredHeight = ThemeSize.rowArtwork + 2 * ThemeSpace.related
+    public static let coveredHeight =
+        ThemeSize.rowArtwork + 2 * ThemeSpace.related
 
     /// How far the fill reaches past the row's layout on each side (negative:
     /// short of it): a bleed row reaches `related` on both, and a part starts
@@ -221,7 +266,7 @@ struct MacLibraryRow: View {
 
 /// A `MacLibraryRow` that opens something, and so fills under the pointer.
 /// A loading row cannot be pressed.
-struct MacLibraryRowButton: View {
+public struct MacLibraryRowButton: View {
     @CountsBody(MacLibraryRowButton.self)
     private var countsBody
 
@@ -244,7 +289,39 @@ struct MacLibraryRowButton: View {
     @State
     private var hovering = false
 
-    var body: some View {
+    public init(
+        picture: BridgeImageRef? = nil,
+        playlistCover: BridgePlaylistCover? = nil,
+        remotePicture: String? = nil,
+        title: String? = nil,
+        subtitle: String? = nil,
+        trailing: String? = nil,
+        chevron: Bool = false,
+        selected: Bool = false,
+        dropping: Bool = false,
+        loading: Bool = false,
+        bleed: Bool = false,
+        part: Bool = false,
+        showsHover: Bool = false,
+        action: @escaping () -> Void
+    ) {
+        self.picture = picture
+        self.playlistCover = playlistCover
+        self.remotePicture = remotePicture
+        self.title = title
+        self.subtitle = subtitle
+        self.trailing = trailing
+        self.chevron = chevron
+        self.selected = selected
+        self.dropping = dropping
+        self.loading = loading
+        self.bleed = bleed
+        self.part = part
+        self.showsHover = showsHover
+        self.action = action
+    }
+
+    public var body: some View {
         let reach = MacLibraryRow.fillReach(bleed: bleed, part: part)
         Button(action: action) {
             MacLibraryRow(

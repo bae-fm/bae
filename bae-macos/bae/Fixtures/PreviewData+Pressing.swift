@@ -6,7 +6,7 @@ extension PreviewData {
     /// What a fixture's pressing is: a country by its ISO code or a
     /// region, and its media. Every other fact is unstated unless a
     /// fixture names it.
-    static func pressingFacts(
+    public static func pressingFacts(
         country: String? = nil,
         region: BridgeRegion? = nil,
         media: [BridgeMediaCount] = [],
@@ -25,7 +25,7 @@ extension PreviewData {
     }
 
     /// `count` of one medium.
-    static func media(_ medium: BridgeMedium, _ count: UInt32 = 1)
+    public static func media(_ medium: BridgeMedium, _ count: UInt32 = 1)
         -> [BridgeMediaCount]
     {
         [BridgeMediaCount(medium: medium, count: count)]

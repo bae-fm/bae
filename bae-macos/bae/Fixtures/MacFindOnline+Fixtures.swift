@@ -10,7 +10,7 @@ extension MacFindOnline {
     /// A pane with inert form bindings and callbacks, so a shot states
     /// only its situation.
     @MainActor
-    static func preview(
+    public static func preview(
         state: ImportSearchState,
         searchArtist: String = "",
         searchAlbum: String = "",

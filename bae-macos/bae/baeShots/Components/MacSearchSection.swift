@@ -6,7 +6,7 @@ import SwiftUI
 
 extension ShotScene {
     /// `MacSearchSection`, one shot for each row of its preview.
-    static let macSearchSectionScenes: [ShotScene] = [
+    public static let macSearchSectionScenes: [ShotScene] = [
         component(
             "mac.component.search-section.default",
             page: true,

@@ -5,7 +5,7 @@ import SwiftUI
 /// scrolls. Until the content has been measured it takes the height its
 /// container proposes; `onMeasure` hears each height measured, for a caller
 /// that hides the view until then.
-struct ContentSizedScrollView<Content: View>: View {
+public struct ContentSizedScrollView<Content: View>: View {
     @CountsBody(ContentSizedScrollView.self)
     private var countsBody
 
@@ -14,10 +14,20 @@ struct ContentSizedScrollView<Content: View>: View {
     @ViewBuilder
     let content: Content
 
+    public init(
+        maxHeight: CGFloat,
+        onMeasure: @escaping (CGFloat) -> Void = { _ in },
+        @ViewBuilder content: () -> Content
+    ) {
+        self.maxHeight = maxHeight
+        self.onMeasure = onMeasure
+        self.content = content()
+    }
+
     @State
     private var contentHeight: CGFloat?
 
-    var body: some View {
+    public var body: some View {
         ScrollView {
             content
                 .onGeometryChange(for: CGFloat.self, of: { $0.size.height }) {

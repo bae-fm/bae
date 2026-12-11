@@ -4,7 +4,7 @@ import SwiftUI
 /// (spec/words.md): a file or folder name keeps its start and its extension or
 /// date; a title, a person's name or a sentence keeps its start and loses its
 /// end.
-enum LineCut {
+public enum LineCut {
     case fileName
     case prose
 
@@ -19,7 +19,7 @@ enum LineCut {
 extension View {
     /// Limits the view to one line and cuts the text with "…" where `cut`
     /// says.
-    func cutLine(_ cut: LineCut) -> some View {
+    public func cutLine(_ cut: LineCut) -> some View {
         lineLimit(1).truncationMode(cut.truncation)
     }
 }

@@ -5,7 +5,7 @@ import SwiftUI
 
 extension ShotScene {
     /// `MacTextField`, a label beside a boxed field, with the note under it.
-    static let macTextFieldScenes: [ShotScene] = [
+    public static let macTextFieldScenes: [ShotScene] = [
         textField("mac.component.text-field.resting"),
         textField("mac.component.text-field.focused", state: .focused),
         textField("mac.component.text-field.selected", state: .selected),

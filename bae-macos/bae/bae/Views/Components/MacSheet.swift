@@ -19,7 +19,7 @@ private struct SheetName: ViewModifier {
 /// A sheet's face: its title in bold at the top, the line under it in
 /// secondary text, then its content and its footer. The line is what the
 /// sheet asks for or reports, as an alert's message is.
-struct MacSheet<Content: View, Footer: View>: View {
+public struct MacSheet<Content: View, Footer: View>: View {
     @CountsBody(MacSheet.self)
     private var countsBody
 
@@ -33,7 +33,7 @@ struct MacSheet<Content: View, Footer: View>: View {
     private let content: Content
     private let footer: Footer
 
-    init(
+    public init(
         _ title: LocalizedStringKey,
         message: LocalizedStringKey? = nil,
         width: CGFloat,
@@ -53,7 +53,7 @@ struct MacSheet<Content: View, Footer: View>: View {
 
     /// A sheet titled with text that is not a localized key, such as a
     /// person's name.
-    init(
+    public init(
         verbatim title: String,
         message: LocalizedStringKey? = nil,
         width: CGFloat,
@@ -73,7 +73,7 @@ struct MacSheet<Content: View, Footer: View>: View {
 
     /// A sheet whose title and line the caller words, such as a title that
     /// names a receiver over a line core localized.
-    init(
+    public init(
         title: Text,
         message: Text,
         width: CGFloat,
@@ -90,7 +90,7 @@ struct MacSheet<Content: View, Footer: View>: View {
 
     /// A sheet titled with text the caller words, with no line under the
     /// title.
-    init(
+    public init(
         title: Text,
         width: CGFloat,
         @ViewBuilder content: () -> Content,
@@ -105,7 +105,7 @@ struct MacSheet<Content: View, Footer: View>: View {
     }
 
     /// A sheet whose fields name the task, such as the save format editor.
-    init(
+    public init(
         width: CGFloat,
         @ViewBuilder content: () -> Content,
         @ViewBuilder footer: () -> Footer
@@ -130,7 +130,7 @@ struct MacSheet<Content: View, Footer: View>: View {
         self.footer = footer()
     }
 
-    var body: some View {
+    public var body: some View {
         // The boards' sheet: the title starts 18 points below the top edge,
         // the body starts 12 points below the title, the body's parts have 10
         // points between them, and the footer has its own 4 above its

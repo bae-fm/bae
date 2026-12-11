@@ -65,7 +65,7 @@ enum AppHostedWindow {
 /// view reads them.
 @MainActor
 struct AppStores {
-    let importStore: ImportStore
+    public let importStore: ImportStore
     let uiStore: UiStore
     let importer: Importer
     let importList: ImportListSlot

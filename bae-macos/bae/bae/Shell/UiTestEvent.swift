@@ -14,7 +14,7 @@
     /// | `sidePaneMoved`    | the side pane's spring began, which the recorder times |
     /// | `scrollRested`     | a scroll of the grid came to rest             |
     /// | `trackRevealed`    | a revealed track's row showed in full view    |
-    enum UiTestEvent: Equatable, Sendable {
+    public enum UiTestEvent: Equatable, Sendable {
         case sidePaneMoved
         case scrollRested
         case trackRevealed
@@ -22,7 +22,7 @@
         /// Announces the event once the main loop has finished the pass that
         /// is running, so a test that wakes on it finds the pass the change
         /// drew.
-        func emit(to recorder: MotionRecorder?) {
+        public func emit(to recorder: MotionRecorder?) {
             DispatchQueue.main.async {
                 MainActor.assumeIsolated {
                     recorder?.announce(self)

@@ -5,7 +5,7 @@ import SwiftUI
 
 extension ShotScene {
     /// `MacStorageToolbar`, in the window's title bar.
-    static let macStorageToolbarScenes: [ShotScene] = [
+    public static let macStorageToolbarScenes: [ShotScene] = [
         ShotScene(
             id: "mac.component.storage-toolbar.default",
             size: storageToolbarSize,

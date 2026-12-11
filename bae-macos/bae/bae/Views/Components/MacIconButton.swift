@@ -2,11 +2,11 @@ import BaeKit
 import SwiftUI
 
 /// A glyph button with its label for VoiceOver and its help for the pointer.
-struct MacIconButton: View {
+public struct MacIconButton: View {
     @CountsBody(MacIconButton.self)
     private var countsBody
 
-    enum Look {
+    public enum Look {
         case hover(active: Bool, faint: Bool, hitSize: CGFloat)
         case boxed(small: Bool)
         case borderless
@@ -26,7 +26,7 @@ struct MacIconButton: View {
     let look: Look
     let press: Press
 
-    init(
+    public init(
         symbol: String,
         label: LocalizedStringKey,
         help: LocalizedStringKey? = nil,
@@ -48,7 +48,7 @@ struct MacIconButton: View {
         )
     }
 
-    init(
+    public init(
         symbol: String,
         label: LocalizedStringKey,
         help: LocalizedStringKey? = nil,
@@ -107,7 +107,9 @@ struct MacIconButton: View {
         )
     }
 
-    static func remove(_ name: String, action: @escaping () -> Void) -> Self {
+    public static func remove(_ name: String, action: @escaping () -> Void)
+        -> Self
+    {
         Self(
             symbol: "xmark.circle.fill",
             label: "Remove \(name)",
@@ -119,7 +121,7 @@ struct MacIconButton: View {
         )
     }
 
-    var body: some View {
+    public var body: some View {
         Group {
             switch press {
             case .action(let role, let action):

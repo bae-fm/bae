@@ -154,7 +154,9 @@ extension PreviewData {
     /// What the library holds for the imported Northbound, as its editor
     /// opens on it: the form's values, and the draft with each track beside
     /// the file it plays from and the files no track plays.
-    static func northboundRelease(cover: BridgeImageRef) -> PreviewReleaseEdit {
+    public static func northboundRelease(cover: BridgeImageRef)
+        -> PreviewReleaseEdit
+    {
         let edit = northboundEdit()
         let draft = PreviewReleaseParts(
             head: BridgeReleaseEditHead(
@@ -207,7 +209,7 @@ extension PreviewData {
     // MARK: - Low Tide Hours
 
     /// Low Tide Hours' five files.
-    static let lowTideHoursTracks = [
+    public static let lowTideHoursTracks = [
         BoardTrack(
             file: "01 Harbor Lights.flac",
             title: "Harbor Lights",
@@ -600,7 +602,7 @@ extension PreviewData {
     /// A folder no catalog has: the title and artist its files' tags give,
     /// which the run's title search asked by, and the catalog number its rip
     /// log states.
-    struct NotFoundFolder {
+    struct NotFoundFolder: Sendable {
         let folder: BoardFolder
         let album: String
         let artist: String

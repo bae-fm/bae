@@ -7,7 +7,7 @@ private let logger = Logger.bae("InviteCodeSheet")
 /// One of this device's open invites, shown again. While it shows, this
 /// device syncs every few seconds, so the invite's request arrives soon after
 /// it is sent. It closes when the invite ends.
-struct InviteCodeSheet: View {
+public struct InviteCodeSheet: View {
     @CountsBody(InviteCodeSheet.self)
     private var countsBody
 
@@ -34,6 +34,14 @@ struct InviteCodeSheet: View {
     @State
     private var confirmingCancel = false
 
+    public init(
+        inviteId: String,
+        onDismiss: @escaping () -> Void
+    ) {
+        self.inviteId = inviteId
+        self.onDismiss = onDismiss
+    }
+
     /// The invite as its read last answered, once it has answered for this
     /// sheet's invite.
     private var read: Shown<String, BridgeInvite?>? {
@@ -42,7 +50,7 @@ struct InviteCodeSheet: View {
 
     private var invite: BridgeInvite? { read?.value }
 
-    var body: some View {
+    public var body: some View {
         // A stack, not a group: it is on screen before the read answers, so
         // its appearance starts the read.
         ZStack {

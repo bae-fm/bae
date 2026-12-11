@@ -6,7 +6,7 @@ import SwiftUI
 extension ShotScene {
     /// `MacWelcomeWindow`: the window's chrome with nothing in it, 600 by
     /// 260 as the preview draws it.
-    static let macWelcomeWindowScenes: [ShotScene] = [
+    public static let macWelcomeWindowScenes: [ShotScene] = [
         ShotScene(
             id: "mac.component.welcome-window.window",
             size: CGSize(width: 600, height: 260),

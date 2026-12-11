@@ -127,7 +127,7 @@ final class PreviewQueueList: @unchecked Sendable {
 extension PreviewData {
     // MARK: - Queue
 
-    static let queueEntries: [BridgeQueueEntry] = [
+    public static let queueEntries: [BridgeQueueEntry] = [
         BridgeQueueEntry(
             entryId: "e-01",
             track: BridgeListedTrack(
@@ -290,7 +290,7 @@ extension PlaybackStore {
     /// Say the volume, mute and repeat mode as core's playback value and
     /// queue status do, with nothing queued.
     @MainActor
-    func showSettings(
+    public func showSettings(
         volume: Float,
         isMuted: Bool,
         repeatMode: BridgeRepeatMode

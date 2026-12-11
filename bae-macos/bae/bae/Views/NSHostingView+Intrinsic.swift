@@ -5,7 +5,7 @@ extension NSHostingView where Content == AnyView {
     /// A hosting view that sizes itself to its content and draws under no
     /// safe area.
     @MainActor
-    static func intrinsic() -> NSHostingView<AnyView> {
+    public static func intrinsic() -> NSHostingView<AnyView> {
         let view = NSHostingView(rootView: AnyView(EmptyView()))
         view.sizingOptions = [.intrinsicContentSize]
         view.safeAreaRegions = []
@@ -15,7 +15,7 @@ extension NSHostingView where Content == AnyView {
     /// A hosting view that takes the frame its parent gives and draws under
     /// no safe area.
     @MainActor
-    static func fixed() -> NSHostingView<AnyView> {
+    public static func fixed() -> NSHostingView<AnyView> {
         let view = NSHostingView(rootView: AnyView(EmptyView()))
         view.sizingOptions = []
         view.safeAreaRegions = []

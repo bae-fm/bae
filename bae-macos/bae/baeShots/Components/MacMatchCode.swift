@@ -5,7 +5,7 @@ import SwiftUI
 
 extension ShotScene {
     /// `MacMatchCode`, one shot for each row of its preview.
-    static let macMatchCodeScenes: [ShotScene] = [
+    public static let macMatchCodeScenes: [ShotScene] = [
         // `MacMatchCode` with the line that says what this device waits for.
         component("mac.component.match-code.waiting", height: 110) {
             MacMatchCode(

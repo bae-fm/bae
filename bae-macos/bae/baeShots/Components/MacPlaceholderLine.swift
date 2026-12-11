@@ -6,7 +6,7 @@ import SwiftUI
 extension ShotScene {
     /// `MacPlaceholderLine`: a line, a shorter one, a table cell's and a
     /// picture's.
-    static let macPlaceholderLineScenes: [ShotScene] = [
+    public static let macPlaceholderLineScenes: [ShotScene] = [
         component("mac.component.placeholder-line.line", height: 40) {
             MacPlaceholderLine(width: 140, height: 12)
         },

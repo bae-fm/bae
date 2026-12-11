@@ -5,7 +5,7 @@ import SwiftUI
 
 extension ShotScene {
     /// `MacCastRow` in the cast popover.
-    static let macCastRowScenes: [ShotScene] = [
+    public static let macCastRowScenes: [ShotScene] = [
         component("mac.component.cast-row.receivers", height: 270) {
             ShotBox {
                 popoverRow(

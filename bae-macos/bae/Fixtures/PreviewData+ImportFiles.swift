@@ -5,11 +5,11 @@ import Foundation
 
 /// A release a shot candidate is picked as: the values the shots
 /// spread over the candidate's link, its row and its cover.
-struct PreviewPickedRelease {
+public struct PreviewPickedRelease: Sendable {
     var releaseId: String
     var source: BridgeLookupCatalog
     var title: String
-    var defaultCover: BridgeCoverChoice?
+    public var defaultCover: BridgeCoverChoice?
 }
 
 extension PreviewData {
@@ -156,7 +156,7 @@ extension PreviewData {
         )
     )
 
-    static let releaseDetailBridge = PreviewPickedRelease(
+    public static let releaseDetailBridge = PreviewPickedRelease(
         releaseId: "rel-123",
         source: .musicBrainz,
         title: "Album Title One",
@@ -168,7 +168,7 @@ extension PreviewData {
 
     /// Editor seed for the confirming shots — the raw release edit the
     /// prefetch's seed projects into.
-    static let confirmEditValues = editMetadataDraft(trackCount: 9)
+    public static let confirmEditValues = editMetadataDraft(trackCount: 9)
 
     /// Per-track audio candidate (nine FLAC files) plus one cover image, two
     /// documents, and a sheet describing nothing yet — the file-per-track

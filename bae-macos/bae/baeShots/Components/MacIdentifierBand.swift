@@ -4,7 +4,7 @@ import SwiftUI
 @testable import bae
 
 extension ShotScene {
-    static let macIdentifierBandScenes: [ShotScene] = [
+    public static let macIdentifierBandScenes: [ShotScene] = [
         identifierBandScene(
             "mac.component.identifier-band.found",
             PreviewData.identifyRunBandBoard

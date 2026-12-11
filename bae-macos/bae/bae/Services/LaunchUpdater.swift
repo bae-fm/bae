@@ -2,13 +2,13 @@ import Sparkle
 
 /// What bae asks of its updater at launch.
 @MainActor
-protocol LaunchUpdater {
+public protocol LaunchUpdater {
     func startUpdater()
     func checkForUpdatesInBackground()
 }
 
 extension SPUStandardUpdaterController: LaunchUpdater {
-    func checkForUpdatesInBackground() {
+    public func checkForUpdatesInBackground() {
         updater.checkForUpdatesInBackground()
     }
 }
@@ -18,7 +18,7 @@ extension SPUStandardUpdaterController: LaunchUpdater {
 /// an unstarted updater, whatever `SUEnableAutomaticChecks` says, and its
 /// `canCheckForUpdates` stays false.
 @MainActor
-func startSelfUpdates(of updater: some LaunchUpdater, build: BuildKind) {
+public func startSelfUpdates(of updater: some LaunchUpdater, build: BuildKind) {
     guard build == .release else { return }
     updater.startUpdater()
     updater.checkForUpdatesInBackground()

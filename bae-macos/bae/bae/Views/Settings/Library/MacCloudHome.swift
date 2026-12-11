@@ -6,22 +6,34 @@ import SwiftUI
 /// with its Replace key…, Open in browser where the provider has a folder
 /// page, and under the box the line after the last key call. With `bare`, the
 /// provider's rows alone, for a box that holds other rows too.
-struct MacCloudHome: View {
+public struct MacCloudHome: View {
     @CountsBody(MacCloudHome.self)
     private var countsBody
 
     /// What a full cloud home adds to the provider's rows on S3.
-    struct Key {
+    public struct Key {
         /// The access key ID this Mac uses.
         var id: String
         /// The page's line after the last key call, until `onDismissLine`.
         var line: S3KeyReplacement.Line?
         var onReplace: () -> Void
         var onDismissLine: () -> Void
+
+        public init(
+            id: String,
+            line: S3KeyReplacement.Line?,
+            onReplace: @escaping () -> Void,
+            onDismissLine: @escaping () -> Void
+        ) {
+            self.id = id
+            self.line = line
+            self.onReplace = onReplace
+            self.onDismissLine = onDismissLine
+        }
     }
 
     /// How much of the cloud home to draw.
-    enum Shown {
+    public enum Shown {
         /// The provider's rows alone, for a box that holds other rows too.
         case bare
         /// The section: heading, rows, the key where `key` has one, Open in
@@ -32,7 +44,15 @@ struct MacCloudHome: View {
     let location: BridgeStorageLocation
     var shown = Shown.section(key: nil)
 
-    var body: some View {
+    public init(
+        location: BridgeStorageLocation,
+        shown: Shown = .section(key: nil)
+    ) {
+        self.location = location
+        self.shown = shown
+    }
+
+    public var body: some View {
         // swiftlint:disable:next redundant_discardable_let
         let _ = countsBody
         switch shown {

@@ -3,7 +3,7 @@ import SwiftUI
 
 /// The status banners above the confirm form: already in the library, the
 /// import's failure, and the commit-time error, each only when it applies.
-struct ImportConfirmationBanners: View {
+public struct ImportConfirmationBanners: View {
     @CountsBody(ImportConfirmationBanners.self)
     private var countsBody
 
@@ -18,7 +18,25 @@ struct ImportConfirmationBanners: View {
     let onRetry: () -> Void
     let onViewInLibrary: (String) -> Void
 
-    var body: some View {
+    public init(
+        libraryStatus: BridgeLibraryStatus?,
+        importStatus: BridgeCandidateImportStatus?,
+        error: String?,
+        failure: BridgeError?,
+        canEdit: Bool,
+        onRetry: @escaping () -> Void,
+        onViewInLibrary: @escaping (String) -> Void
+    ) {
+        self.libraryStatus = libraryStatus
+        self.importStatus = importStatus
+        self.error = error
+        self.failure = failure
+        self.canEdit = canEdit
+        self.onRetry = onRetry
+        self.onViewInLibrary = onViewInLibrary
+    }
+
+    public var body: some View {
         Group {
             if let libStatus = libraryStatus {
                 if libStatus.releaseInLibrary {

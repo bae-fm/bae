@@ -5,11 +5,13 @@ import SwiftUI
 /// line in the accent colour over the gap between two rows, which ignores
 /// clicks.
 /// The list places it over the gap, so it takes no room and no row moves.
-struct MacQueueInsertLine: View {
+public struct MacQueueInsertLine: View {
+
+    public init() {}
     @CountsBody(MacQueueInsertLine.self)
     private var countsBody
 
-    var body: some View {
+    public var body: some View {
         Rectangle()
             .fill(Theme.accent)
             .frame(height: 2)

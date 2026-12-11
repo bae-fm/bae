@@ -3,7 +3,7 @@ import SwiftUI
 
 /// Reads the stores for `MacQueuePanel`: the tab and what starts the pane's
 /// top come off the `UiStore`, and each tab's content reads its own.
-struct MacQueuePanelContainer: View {
+public struct MacQueuePanelContainer: View {
     @CountsBody(MacQueuePanelContainer.self)
     private var countsBody
 
@@ -16,7 +16,17 @@ struct MacQueuePanelContainer: View {
     let onClose: () -> Void
     let onInsertTracks: ([String], Int) -> Void
 
-    var body: some View {
+    public init(
+        initialHoveredEntry: String?,
+        onClose: @escaping () -> Void,
+        onInsertTracks: @escaping ([String], Int) -> Void
+    ) {
+        self.initialHoveredEntry = initialHoveredEntry
+        self.onClose = onClose
+        self.onInsertTracks = onInsertTracks
+    }
+
+    public var body: some View {
         MacQueuePanel(
             tab: uiStore.sidePaneTab,
             onSelectTab: { uiStore.selectSidePaneTab($0) },

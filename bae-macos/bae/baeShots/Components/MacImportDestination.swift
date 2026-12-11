@@ -5,7 +5,7 @@ import SwiftUI
 
 extension ShotScene {
     /// `MacImportDestination`, the pop-up of where an import goes.
-    static let macImportDestinationScenes: [ShotScene] = [
+    public static let macImportDestinationScenes: [ShotScene] = [
         component("mac.component.import-destination.this-mac", height: 60) {
             MacImportDestination(destination: .constant(.thisDevice))
         },

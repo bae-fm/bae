@@ -14,7 +14,7 @@ import SwiftUI
 /// This Mac as words, and Moving to This Mac… as a chip. A release whose upload
 /// waits on a missing original shows Queued to upload, beside the notice that
 /// names the file.
-struct MacStorageChip: View {
+public struct MacStorageChip: View {
     @CountsBody(MacStorageChip.self)
     private var countsBody
 
@@ -24,7 +24,19 @@ struct MacStorageChip: View {
     let status: BridgeStorageRowStatus
     var long = false
 
-    var body: some View {
+    public init(
+        releaseId: String,
+        upload: BridgeReleaseUpload?,
+        status: BridgeStorageRowStatus,
+        long: Bool = false
+    ) {
+        self.releaseId = releaseId
+        self.upload = upload
+        self.status = status
+        self.long = long
+    }
+
+    public var body: some View {
         Group {
             switch status {
             case .downloadFailed(let error), .moveToThisDeviceFailed(let error):

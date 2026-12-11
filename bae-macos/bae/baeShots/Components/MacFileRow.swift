@@ -7,7 +7,7 @@ extension ShotScene {
     /// `MacFileRow`, a file of the inspector at rest, waiting, moving,
     /// selected, the file a move stopped on because its original changed,
     /// and the file an upload waits for because its original is missing.
-    static let macFileRowScenes: [ShotScene] = [
+    public static let macFileRowScenes: [ShotScene] = [
         fileRow(
             "mac.component.file-row.at-rest",
             inspectorFile(

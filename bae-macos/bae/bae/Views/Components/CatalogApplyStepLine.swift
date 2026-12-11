@@ -5,7 +5,7 @@ import SwiftUI
 /// over a progress bar that shows no fraction. The line reads the step from
 /// `apply`. While the apply waits on no read, the line stays in the layout
 /// with no height and draws nothing.
-struct CatalogApplyStepLine: View {
+public struct CatalogApplyStepLine: View {
     @CountsBody(CatalogApplyStepLine.self)
     private var countsBody
 
@@ -15,7 +15,15 @@ struct CatalogApplyStepLine: View {
     /// no step takes none.
     var space = EdgeInsets()
 
-    var body: some View {
+    public init(
+        apply: (any CatalogApplySource)?,
+        space: EdgeInsets = EdgeInsets()
+    ) {
+        self.apply = apply
+        self.space = space
+    }
+
+    public var body: some View {
         SubscriptionReader(
             id: apply.map(ObjectIdentifier.init),
             subscribe: { apply?.stepValues() },

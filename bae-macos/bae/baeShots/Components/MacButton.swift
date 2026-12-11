@@ -5,7 +5,7 @@ import SwiftUI
 
 extension ShotScene {
     /// `MacButton`: the sizes, the kinds, off, and the icon button.
-    static let macButtonScenes: [ShotScene] = [
+    public static let macButtonScenes: [ShotScene] = [
         component("mac.component.button.sizes", height: 60) {
             HStack(spacing: 8) {
                 MacButton("Small", kind: .primary) {}

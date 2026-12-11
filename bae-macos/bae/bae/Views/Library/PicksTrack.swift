@@ -10,7 +10,7 @@ extension View {
     /// clears the picks. A drag carries the picked tracks and the list, whose
     /// order core puts them in where it takes them. `drags` is false in a
     /// list whose rows move by dragging them.
-    func picksTrack(
+    public func picksTrack(
         _ trackId: String,
         in list: BridgeTrackList,
         drags: Bool = true
@@ -20,7 +20,7 @@ extension View {
 
     /// Clears the picks of the list this view draws when it appears and when
     /// it goes, so a pick never outlives its list.
-    func clearsPicksWhenShown() -> some View {
+    public func clearsPicksWhenShown() -> some View {
         modifier(ClearsPicksWhenShown())
     }
 }

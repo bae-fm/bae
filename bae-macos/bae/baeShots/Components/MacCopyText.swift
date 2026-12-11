@@ -5,7 +5,7 @@ import SwiftUI
 
 extension ShotScene {
     /// `MacCopyText` in a Subsonic address row.
-    static let macCopyTextScenes: [ShotScene] = [
+    public static let macCopyTextScenes: [ShotScene] = [
         copyText(
             "mac.component.copy-text.one-address",
             [("http://192.168.1.20:4533", nil)],

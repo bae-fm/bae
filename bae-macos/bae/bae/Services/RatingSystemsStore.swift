@@ -11,13 +11,14 @@ private let logger = Logger.bae("RatingSystemsStore")
 /// its rating already shown by the library's system.
 @MainActor
 @Observable
-final class RatingSystemsStore {
+public final class RatingSystemsStore {
     /// The systems, or nil before the first value and once the tab no longer
     /// follows them.
-    private(set) var systems: BridgeRatingSystems?
+    public private(set) var systems: BridgeRatingSystems?
     /// The system the person chose for albums or for tracks, until its write
     /// returns.
-    private(set) var pending: [BridgeRatedItems: BridgeRatingSystem] = [:]
+    public private(set) var pending: [BridgeRatedItems: BridgeRatingSystem] =
+        [:]
 
     @ObservationIgnored
     private let subscribe: @MainActor () -> PulledValues<BridgeRatingSystems>
@@ -28,7 +29,7 @@ final class RatingSystemsStore {
     @ObservationIgnored
     private let showError: @MainActor (any Error) -> Void
 
-    convenience init(
+    public convenience init(
         handle: AppHandle,
         showError: @escaping @MainActor (any Error) -> Void
     ) {
@@ -43,7 +44,7 @@ final class RatingSystemsStore {
 
     /// `systems` is what the store holds before the tab follows it, which a
     /// shot sets so that its first draw already shows them.
-    init(
+    public init(
         systems: BridgeRatingSystems? = nil,
         subscribe: @escaping @MainActor () -> PulledValues<BridgeRatingSystems>,
         setSystem:
@@ -59,7 +60,7 @@ final class RatingSystemsStore {
 
     /// Follow the systems until the calling task is cancelled: the one view
     /// that shows them runs it.
-    func follow() async {
+    public func follow() async {
         let pulls = ScreenSubscription(
             subscribe(),
             onValue: { [weak self] systems in self?.systems = systems },
@@ -78,7 +79,8 @@ final class RatingSystemsStore {
     /// Show the ratings of `items` with `system`, for everyone in the
     /// library. Only an admin can: the library refuses anyone else's change.
     /// A choice for `items` waits out an earlier one for the same items.
-    func choose(_ items: BridgeRatedItems, _ system: BridgeRatingSystem) {
+    public func choose(_ items: BridgeRatedItems, _ system: BridgeRatingSystem)
+    {
         guard pending[items] == nil else { return }
         pending[items] = system
         // The write belongs to the person's choice, not to the tab: the

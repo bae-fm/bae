@@ -5,7 +5,7 @@ import SwiftUI
 /// sizes itself to the window gives `size`, its size for each window size: the
 /// modal's layout asks it at each size the window takes, so a resize of the
 /// window reaches no view of the sheet.
-struct MacModal<Content: View>: View {
+public struct MacModal<Content: View>: View {
     @CountsBody(MacModal.self)
     private var countsBody
 
@@ -15,7 +15,7 @@ struct MacModal<Content: View>: View {
     @FocusState
     private var focused: Bool
 
-    init(
+    public init(
         onDismiss: @escaping () -> Void,
         size: (@Sendable (CGSize) -> CGSize)? = nil,
         @ViewBuilder content: @escaping () -> Content
@@ -25,7 +25,7 @@ struct MacModal<Content: View>: View {
         self.content = content
     }
 
-    var body: some View {
+    public var body: some View {
         ZStack {
             MacScrim()
                 .onTapGesture { onDismiss() }

@@ -102,7 +102,7 @@ private struct CastRefusalAlert: View {
 
 extension View {
     /// Hosts the shared alert when the error belongs to this window.
-    func errorAlert(_ uiStore: UiStore, in window: ErrorAlertWindow)
+    public func errorAlert(_ uiStore: UiStore, in window: ErrorAlertWindow)
         -> some View
     {
         background { ErrorAlert(uiStore: uiStore, window: window) }
@@ -116,7 +116,7 @@ extension View {
     /// alert. Each button calls `dismiss`, which asks core to clear the
     /// failure, and the alert closes when `PlaybackStore.failure` is `nil`
     /// again.
-    func playbackFailureAlert(
+    public func playbackFailureAlert(
         _ playbackStore: PlaybackStore,
         pairAgain: @escaping @MainActor (BridgeCastReceiver) -> Void,
         dismiss: @escaping @MainActor () -> Void
@@ -132,14 +132,14 @@ extension View {
 
     /// Shows why the receiver of the last cast refused it, titled with the
     /// receiver's name, until the person dismisses it or casts again.
-    func castRefusalAlert(_ castStart: CastStart) -> some View {
+    public func castRefusalAlert(_ castStart: CastStart) -> some View {
         background { CastRefusalAlert(castStart: castStart) }
     }
 
     /// An alert titled `title` for whichever failure `error` holds, shaped like
     /// the shared one: core's line, the concrete fault under it, and "Copy
     /// details" for the whole chain. Dismissing it clears `error`.
-    func errorAlert(
+    public func errorAlert(
         _ title: LocalizedStringKey,
         error: Binding<DisplayError?>
     ) -> some View {

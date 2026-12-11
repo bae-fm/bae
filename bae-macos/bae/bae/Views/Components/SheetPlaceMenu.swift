@@ -4,7 +4,7 @@ import SwiftUI
 /// The place pop-up of a CUE sheet's caption: which of the release's sides
 /// and discs the sheet's tracks are on, each named by its heading, or
 /// Ignored.
-struct SheetPlaceMenu: View {
+public struct SheetPlaceMenu: View {
     @CountsBody(SheetPlaceMenu.self)
     private var countsBody
 
@@ -18,7 +18,17 @@ struct SheetPlaceMenu: View {
     @State
     private var hovering = false
 
-    var body: some View {
+    public init(
+        choices: [BridgeSheetSideChoice],
+        assigned: BridgeSheetSideChoice?,
+        onAssign: @escaping (BridgeSheetPlace) -> Void
+    ) {
+        self.choices = choices
+        self.assigned = assigned
+        self.onAssign = onAssign
+    }
+
+    public var body: some View {
         MacButton(
             kind: .plain,
             menu: {

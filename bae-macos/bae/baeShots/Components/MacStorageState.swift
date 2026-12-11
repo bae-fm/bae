@@ -5,7 +5,7 @@ import SwiftUI
 
 extension ShotScene {
     /// `MacStorageState`, a release's storage at rest.
-    static let macStorageStateScenes: [ShotScene] = [
+    public static let macStorageStateScenes: [ShotScene] = [
         storageState("mac.component.storage-state.local", .onOneDevice),
         storageState(
             "mac.component.storage-state.pinned",

@@ -10,7 +10,7 @@ extension PreviewData {
     // MARK: - Album cards
 
     /// Two pressings of one album, the later one carried by both sources.
-    static let exactPressings: [BridgePressing] = [
+    public static let exactPressings: [BridgePressing] = [
         BridgePressing(
             releases: [
                 BridgeMetadataResult(
@@ -87,7 +87,7 @@ extension PreviewData {
         ),
     ]
 
-    static let searchGroupExactBridge = BridgeReleaseGroup(
+    public static let searchGroupExactBridge = BridgeReleaseGroup(
         id: "group-preview",
         titles: ["Album Title"],
         artists: [.named("Artist Name")],
@@ -118,12 +118,12 @@ extension PreviewData {
         ]
     )
 
-    static let searchGroupExact = ReleaseGroup(
+    public static let searchGroupExact = ReleaseGroup(
         bridge: searchGroupExactBridge
     )
 
     /// What the folder's text agrees with about each exact-album pressing.
-    static let searchAgreementsExact: [String: BridgeAgreements] = [
+    public static let searchAgreementsExact: [String: BridgeAgreements] = [
         "rel-123": BridgeAgreements(
             discId: true,
             barcode: false,
@@ -435,7 +435,7 @@ extension PreviewData {
     ]
 
     /// Settled OCR/text signals — catalogs plus cover free-text.
-    static let settledSignals = Signals(
+    public static let settledSignals = Signals(
         bridge: BridgeSignals(
             text: .settled(
                 catalogs: ["WPCR-80001"],
@@ -475,7 +475,7 @@ extension PreviewData {
     }
 
     /// A settled search over both providers, with results.
-    static let manualSearchRun = TypedSearch(
+    public static let manualSearchRun = TypedSearch(
         head: BridgeTypedSearchHead(
             query: .general(artist: "Artist Name", album: "Album Title One"),
             unusableBarcode: nil,
@@ -489,7 +489,7 @@ extension PreviewData {
     )
 
     /// MusicBrainz has landed; Discogs is still out.
-    static let searchRunInFlight = TypedSearch(
+    public static let searchRunInFlight = TypedSearch(
         head: BridgeTypedSearchHead(
             query: .general(artist: "Artist Name", album: "Album Title One"),
             unusableBarcode: nil,
@@ -518,9 +518,9 @@ extension PreviewData {
     // MARK: - Pane states
 
     /// Find online before an automatic run starts.
-    static let searchStateIdle = searchState(identifyState: .idle)
+    public static let searchStateIdle = searchState(identifyState: .idle)
 
-    static let searchStateTriangulating = searchState(
+    public static let searchStateTriangulating = searchState(
         identifyState: .triangulating(
             run: identifyRunInFlight,
             narrowedOutCount: 0
@@ -531,7 +531,7 @@ extension PreviewData {
     )
 
     /// The terminal Found verdict: one album, both sources cross-linked.
-    static let searchStateFoundExact = searchState(
+    public static let searchStateFoundExact = searchState(
         identifyState: .found(
             run: identifyRunFound,
             trackCount: 11,
@@ -590,7 +590,7 @@ extension PreviewData {
     )
 
     /// The Disc ID and the barcode named different albums, all offered.
-    static let bridgeDisagreementState = BridgeIdentifyState.found(
+    public static let bridgeDisagreementState = BridgeIdentifyState.found(
         run: identifyRunFound,
         trackCount: 11,
         narrowedOutCount: 0,
@@ -599,7 +599,7 @@ extension PreviewData {
     )
 
     /// Both signals ran and neither source knew them.
-    static let searchStateNotFound = searchState(
+    public static let searchStateNotFound = searchState(
         identifyState: .notFoundAnywhere(run: identifyRunNothingFound),
         signals: settledSignals
     )
@@ -613,13 +613,13 @@ extension PreviewData {
     )
 
     /// The folder carries nothing to look up and nothing to offer.
-    static let searchStateNoSignals = searchState(
+    public static let searchStateNoSignals = searchState(
         identifyState: .manualOnly(trackCount: 9, run: nil),
         signals: settledSignals
     )
 
     /// Nothing to look up on its own, but catalog numbers to activate.
-    static let searchStateAwaitingCatalog = searchState(
+    public static let searchStateAwaitingCatalog = searchState(
         identifyState: .manualOnly(
             trackCount: 9,
             run: identifyRunAwaitingCatalog
@@ -756,7 +756,7 @@ extension PreviewData {
     )
 
     /// The pane's state with everything but the given parts left default.
-    static func searchState(
+    public static func searchState(
         identifyState: IdentifyState,
         groups: [ReleaseGroup] = [],
         agreements: [String: BridgeAgreements] = [:],

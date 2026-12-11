@@ -5,7 +5,7 @@ import SwiftUI
 
 extension ShotScene {
     /// `MacHairline`, one shot for each row of its preview.
-    static let macHairlineScenes: [ShotScene] = [
+    public static let macHairlineScenes: [ShotScene] = [
         component("mac.component.hairline.default", page: true, height: 60) {
             MacHairline()
                 .frame(maxWidth: .infinity, maxHeight: .infinity)

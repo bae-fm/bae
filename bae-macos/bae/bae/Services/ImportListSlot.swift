@@ -9,7 +9,7 @@ import Observation
 /// Periphery, the dead-code check, treats the compiler's generated `==` as
 /// writing these properties without reading them, so a `periphery:ignore`
 /// comment above each property makes Periphery skip it.
-struct ImportListNarrowing: Equatable {
+public struct ImportListNarrowing: Equatable {
     // periphery:ignore
     let tab: BridgeTriageTab
     // periphery:ignore
@@ -17,13 +17,13 @@ struct ImportListNarrowing: Equatable {
     // periphery:ignore
     let pendingFilter: BridgePendingFilter
 
-    init(of view: BridgeImportListView) {
+    public init(of view: BridgeImportListView) {
         tab = view.tab
         filterText = view.filterText
         pendingFilter = view.pendingFilter
     }
 
-    init(
+    public init(
         tab: BridgeTriageTab,
         filterText: String,
         pendingFilter: BridgePendingFilter
@@ -69,10 +69,10 @@ enum ImportListSlotError: Error {
 
 @MainActor
 @Observable
-final class ImportListSlot {
+public final class ImportListSlot {
     /// The list on screen, once the slot has read one.
     private(set) var current: ShownImportList?
-    private(set) var sortOrder: BridgeImportListOrder
+    public private(set) var sortOrder: BridgeImportListOrder
     /// The row each opening of the list puts on top: its first selected row,
     /// or its top. The table scrolls to each position `openings` sends. A
     /// table not shown then finds the opening in `place`.
@@ -85,7 +85,7 @@ final class ImportListSlot {
     /// here rather than by the table so the import tab finds it again after
     /// another tab was shown. Nothing draws from it.
     @ObservationIgnored
-    var place: ImportListPlace?
+    public var place: ImportListPlace?
     @ObservationIgnored
     private let defaults: UserDefaults
     private static let sortPreferenceKey = "importCandidateSortOrder"
@@ -105,7 +105,7 @@ final class ImportListSlot {
     /// The keys of the rows the person selected, which the table draws its
     /// highlight from and each change of the view and the folds passes to
     /// core.
-    let selection: ImportSelection
+    public let selection: ImportSelection
     /// Where the selection's values go beside the selection the panes read.
     @ObservationIgnored
     private let onSelection:
@@ -140,7 +140,7 @@ final class ImportListSlot {
     /// tab must render this rather than its "add a folder" prompt. Nil is the
     /// only state in which the absence of folders means the person has not
     /// added any.
-    private(set) var loadFailure: DisplayError?
+    public private(set) var loadFailure: DisplayError?
 
     init(
         importStore: ImportStore,
@@ -182,30 +182,30 @@ final class ImportListSlot {
 
     /// Build the list and read its first rows. Called once the app's
     /// subscriptions start, and again when a change follows a failed read.
-    func startLoad() {
+    public func startLoad() {
         reloadTask?.cancel()
         reloadTask = Task { [weak self] in
             await self?.reload()
         }
     }
 
-    func setTab(_ tab: BridgeTriageTab) {
+    public func setTab(_ tab: BridgeTriageTab) {
         uiStore.setImportCandidateTab(tab)
         updateView { $0.tab = tab }
     }
 
-    func setFilterText(_ text: String) {
+    public func setFilterText(_ text: String) {
         uiStore.setImportCandidateFilterText(text)
         updateView { $0.filterText = text }
     }
 
     /// Narrow Found's rows to one filter entry.
-    func setPendingFilter(_ filter: BridgePendingFilter) {
+    public func setPendingFilter(_ filter: BridgePendingFilter) {
         uiStore.setImportCandidatePendingFilter(filter)
         updateView { $0.pendingFilter = filter }
     }
 
-    func setSortOrder(_ order: BridgeImportListOrder) {
+    public func setSortOrder(_ order: BridgeImportListOrder) {
         sortOrder = order
         defaults.setEncoded(order, forKey: Self.sortPreferenceKey)
         updateView { $0.order = order }
@@ -218,7 +218,7 @@ final class ImportListSlot {
     /// was read under `narrowing`, the filter the field holds now; nil when
     /// the list was read for another filter or has not counted yet, so the
     /// field shows a count only next to the filter core counted it for.
-    func narrowedCount(
+    public func narrowedCount(
         under narrowing: ImportListNarrowing
     ) -> BridgeNarrowedCount? {
         guard let current,
@@ -236,7 +236,7 @@ final class ImportListSlot {
 
     /// How many rows each tab holds, which core sends with the list's count.
     /// The value is `nil` until core sends the count.
-    var tabCounts: BridgeTriageTabCounts? {
+    public var tabCounts: BridgeTriageTabCounts? {
         list?.importCount?.tabs
     }
 
@@ -248,7 +248,7 @@ extension ImportListSlot {
     /// Navigate to the first candidate the identification count is still
     /// waiting on, as core finds it when asked. `nil` when nothing is.
     /// Asked while the slot reads its first list, it waits for that list.
-    func revealFirstIdentifying() async throws
+    public func revealFirstIdentifying() async throws
         -> (candidateKey: Data, position: Int)?
     {
         let current = try await firstShown()
@@ -292,7 +292,7 @@ extension ImportListSlot {
     /// `ImportListSlotError.noList`. Cancelling the caller cancels the
     /// reveal: until the new list is on screen, the slot changes neither the
     /// view nor the selection.
-    func revealCandidate(_ candidateKey: Data) async throws -> Int? {
+    public func revealCandidate(_ candidateKey: Data) async throws -> Int? {
         let reveal = enqueue {
             [self] () async -> Result<Int?, any Error> in
             do {
@@ -588,7 +588,7 @@ extension ImportListSlot {
 extension ImportListSlot {
     /// Fold one group open or shut. Its entries leave the list when it folds,
     /// so this changes what every later position holds.
-    func setGroupExpanded(
+    public func setGroupExpanded(
         _ group: BridgeFolderReleaseDecisionKey,
         _ expanded: Bool
     ) {
@@ -596,7 +596,7 @@ extension ImportListSlot {
     }
 
     /// Fold every group open or shut as one change.
-    func setAllGroupsExpanded(_ expanded: Bool) {
+    public func setAllGroupsExpanded(_ expanded: Bool) {
         foldGroups { _ in expanded ? .allOpen : .allFolded }
     }
 
@@ -624,7 +624,7 @@ extension ImportListSlot {
     /// shows, as core places it under the view's filters and folds: `nil`
     /// when the place's row is not a candidate's, or the view does not show
     /// the candidate. The slot reports a failed read and answers `nil`.
-    func position(ofPlace place: ImportListPlace) async -> Int? {
+    public func position(ofPlace place: ImportListPlace) async -> Int? {
         guard case .candidate(let candidateKey) = place.row, let current
         else { return nil }
         do {
@@ -646,13 +646,13 @@ extension ImportListSlot {
 
 extension ImportListSlot {
     /// Make `candidateKey` the whole selection.
-    func selectOnly(_ candidateKey: Data) {
+    public func selectOnly(_ candidateKey: Data) {
         selection.select([candidateKey])
     }
 
     /// Make `edit`, the change a click or key made, to the selection. Core
     /// reads the rows a Shift-click adds in the list the slot shows.
-    func editSelection(_ edit: ImportListSelectionRequest.Edit) {
+    public func editSelection(_ edit: ImportListSelectionRequest.Edit) {
         selection.edit(edit)
     }
 }
@@ -660,7 +660,7 @@ extension ImportListSlot {
 extension PaginatedList<BridgeImportListItem> {
     /// Whether the text filter or the filter entry narrows the list, as the
     /// list's count says; `false` until core delivers the count.
-    var isNarrowed: Bool {
+    public var isNarrowed: Bool {
         narrowed != nil
     }
 

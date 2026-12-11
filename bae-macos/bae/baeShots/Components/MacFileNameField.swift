@@ -6,7 +6,7 @@ import SwiftUI
 extension ShotScene {
     /// `MacFileNameField`: the file name pattern with its preview, the folder
     /// pattern, and a pattern the name can't be made from.
-    static let macFileNameFieldScenes: [ShotScene] = [
+    public static let macFileNameFieldScenes: [ShotScene] = [
         component("mac.component.file-name-field.file-name", height: 200) {
             ShotBox {
                 MacFileNameField(

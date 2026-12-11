@@ -15,14 +15,16 @@ import SwiftUI
 /// Mounted once at the root of the window's content. The monitor reads the
 /// clicked window off each event, so popovers and sheets get the same
 /// behaviour against their own fields.
-struct FieldClickAwayMonitor: NSViewRepresentable {
-    func makeNSView(context _: Context) -> MonitorView { MonitorView() }
-    func updateNSView(_: MonitorView, context _: Context) {}
+public struct FieldClickAwayMonitor: NSViewRepresentable {
 
-    final class MonitorView: NSView {
+    public init() {}
+    public func makeNSView(context _: Context) -> MonitorView { MonitorView() }
+    public func updateNSView(_: MonitorView, context _: Context) {}
+
+    public final class MonitorView: NSView {
         private var monitor: Any?
 
-        override func viewDidMoveToWindow() {
+        public override func viewDidMoveToWindow() {
             super.viewDidMoveToWindow()
             if window == nil {
                 removeMonitor()

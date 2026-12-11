@@ -7,7 +7,7 @@ import SwiftUI
 extension ShotScene {
     /// `MacTitleBar` over the library, 1100pt wide as the main window's
     /// preview draws it.
-    static let macTitleBarScenes: [ShotScene] = [
+    public static let macTitleBarScenes: [ShotScene] = [
         titleBar("mac.component.title-bar.library", section: .library),
         titleBar("mac.component.title-bar.import", section: .importing),
         titleBar(

@@ -7,7 +7,7 @@ import SwiftUI
 ///
 /// `Import` is never disabled; an edit core cannot save is refused at commit
 /// and the pane states why.
-struct ImportConfirmationCardAction: View {
+public struct ImportConfirmationCardAction: View {
     @CountsBody(ImportConfirmationCardAction.self)
     private var countsBody
 
@@ -15,7 +15,15 @@ struct ImportConfirmationCardAction: View {
     let importStatus: BridgeCandidateImportStatus?
     let onConfirmImport: () -> Void
 
-    var body: some View {
+    public init(
+        importStatus: BridgeCandidateImportStatus?,
+        onConfirmImport: @escaping () -> Void
+    ) {
+        self.importStatus = importStatus
+        self.onConfirmImport = onConfirmImport
+    }
+
+    public var body: some View {
         MacButton(verbatim: Self.title(importStatus), kind: .primary) {
             onConfirmImport()
         }

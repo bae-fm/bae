@@ -5,7 +5,7 @@ import SwiftUI
 
 extension ShotScene {
     /// `MacWelcomeHome` in the welcome window, 690 by 600.
-    static let macWelcomeHomeScenes: [ShotScene] = [
+    public static let macWelcomeHomeScenes: [ShotScene] = [
         ShotScene(
             id: "mac.component.welcome-home.libraries",
             size: WelcomeWindow.size,

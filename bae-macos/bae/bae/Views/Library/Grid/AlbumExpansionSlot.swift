@@ -101,13 +101,13 @@ struct AlbumExpansionShowingKey: PreferenceKey {
 
 extension View {
     /// Tells the grid's detail slot which album this detail draws.
-    func albumExpansionShowing(_ albumId: String?) -> some View {
+    public func albumExpansionShowing(_ albumId: String?) -> some View {
         preference(key: AlbumExpansionShowingKey.self, value: albumId)
     }
 
     /// Tells the grid's detail slot whether this detail still reads what it
     /// shows.
-    func albumExpansionReading(_ reading: Bool) -> some View {
+    public func albumExpansionReading(_ reading: Bool) -> some View {
         preference(key: AlbumExpansionReadingKey.self, value: reading)
     }
 }

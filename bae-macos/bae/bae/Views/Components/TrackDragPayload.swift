@@ -3,9 +3,17 @@ import BaeKit
 /// The tracks a drag of several picked tracks carries, in no order, and the
 /// list they were picked in, whose order core puts them in where it takes
 /// them.
-struct DraggedTracks: Equatable {
-    let list: BridgeTrackList
-    let trackIds: [String]
+public struct DraggedTracks: Equatable {
+    public let list: BridgeTrackList
+    public let trackIds: [String]
+
+    public init(
+        list: BridgeTrackList,
+        trackIds: [String]
+    ) {
+        self.list = list
+        self.trackIds = trackIds
+    }
 }
 
 /// Encoding for the track ids a track row carries in a drag of several picked
@@ -14,12 +22,12 @@ struct DraggedTracks: Equatable {
 /// `String` per view, so the lines join with a newline — track ids are UUIDs,
 /// so a newline never occurs inside one — and the marker tells a drag of
 /// several tracks from a dragged track's id or an album drag.
-enum TrackDragPayload {
+public enum TrackDragPayload {
     private static let marker = "bae-tracks"
 
     /// What a row drags: the track's id alone, or, when it is among several
     /// picked tracks, all of `targets`, picked in `list`.
-    static func encode(_ targets: [String], from list: BridgeTrackList)
+    public static func encode(_ targets: [String], from list: BridgeTrackList)
         -> String
     {
         precondition(!targets.isEmpty, "a drag carries at least one track")
@@ -30,7 +38,7 @@ enum TrackDragPayload {
     /// The tracks `payload` carries, or nil for a string no drag of several
     /// tracks made. A string that carries the marker and is not a whole drag
     /// of several tracks throws.
-    static func tracks(in payload: String) throws -> DraggedTracks? {
+    public static func tracks(in payload: String) throws -> DraggedTracks? {
         let lines =
             payload.split(separator: "\n", omittingEmptySubsequences: true)
             .map(String.init)

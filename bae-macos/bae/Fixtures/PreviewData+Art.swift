@@ -7,7 +7,7 @@ import Foundation
 
 extension PreviewData {
     /// A temporary PNG for a fixture that supplies its own image name.
-    static func previewArtPath(_ name: String) -> String {
+    public static func previewArtPath(_ name: String) -> String {
         // swiftlint:disable:next force_try
         return try! writeGradient(named: name).path
     }
@@ -38,7 +38,7 @@ extension PreviewData {
 
     /// `previewArtPath`'s file at the version on disk, as core's scan
     /// reports a folder's image.
-    static func previewArtFile(_ name: String) -> BridgeFileVersion {
+    public static func previewArtFile(_ name: String) -> BridgeFileVersion {
         // swiftlint:disable:next force_try
         return try! artVersion(at: URL(fileURLWithPath: previewArtPath(name)))
     }
@@ -67,7 +67,7 @@ extension PreviewData {
     /// An image store that loads library covers and the images the scan read,
     /// reading each scanned file where core would make a copy of it. Before
     /// it reads one for a slot of some pixels, it runs `beforeScannedFile`.
-    static func artImageStore(
+    public static func artImageStore(
         beforeScannedFile:
             @escaping @Sendable (_ pixels: UInt32) async throws -> Void = {
                 _ in

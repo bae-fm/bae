@@ -5,7 +5,7 @@ import SwiftUI
 
 extension ShotScene {
     /// `MacProgressLine`, a phase, a bar and a count on one line.
-    static let macProgressLineScenes: [ShotScene] = [
+    public static let macProgressLineScenes: [ShotScene] = [
         component("mac.component.progress-line.with-a-count", height: 50) {
             MacProgressLine(
                 "Identifying",

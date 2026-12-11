@@ -5,7 +5,7 @@ import SwiftUI
 
 extension ShotScene {
     /// `MacSectionTabs` on each section.
-    static let macSectionTabsScenes: [ShotScene] = [
+    public static let macSectionTabsScenes: [ShotScene] = [
         component("mac.component.section-tabs.library", width: 224, height: 60)
         {
             MacSectionTabs(selection: .library, onSelect: { _ in })

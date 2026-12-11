@@ -42,7 +42,7 @@ struct RecordArrow: View {
 extension BridgeTriageReading {
     /// The album title and credits the row shows; `nil` for an
     /// `unidentified` row, which shows its folder.
-    var album: BridgeAlbumLine? {
+    public var album: BridgeAlbumLine? {
         switch self {
         case .unidentified: nil
         case .prefilled(let album), .identified(let album, _),

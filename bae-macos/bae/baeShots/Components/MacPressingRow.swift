@@ -4,7 +4,7 @@ import SwiftUI
 @testable import bae
 
 extension ShotScene {
-    static let macPressingRowScenes: [ShotScene] = [
+    public static let macPressingRowScenes: [ShotScene] = [
         pressingRowScene("mac.component.pressing-row.plain", clubCdPressing()),
         pressingRowScene(
             "mac.component.pressing-row.matches",

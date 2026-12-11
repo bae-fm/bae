@@ -2,7 +2,7 @@ import AppKit
 import BaeKit
 
 /// How a person pointed at rows of the list.
-enum SelectionGesture {
+public enum SelectionGesture {
     /// A plain click or arrow key: select exactly what it names.
     case replace
     /// Command held: add and take out, keeping the rest.
@@ -13,7 +13,7 @@ enum SelectionGesture {
 
 extension SelectionGesture {
     /// The gesture the keys held down make of a change to the list's rows.
-    init(_ modifiers: NSEvent.ModifierFlags) {
+    public init(_ modifiers: NSEvent.ModifierFlags) {
         if modifiers.contains(.command) {
             self = .toggle
         }
@@ -32,7 +32,7 @@ extension SelectionGesture {
 /// The table's own selection only proposes rows by position, some of them
 /// headers or rows whose page has not loaded, and ImportListSelectionRequest
 /// says what that proposal means for the kept keys.
-struct ImportListSelectionRequest {
+public struct ImportListSelectionRequest {
     /// The rows the table proposes to have selected.
     let proposed: IndexSet
     /// The rows the table highlights now.
@@ -48,16 +48,32 @@ struct ImportListSelectionRequest {
     /// header and for a row whose page has not landed.
     let key: (Int) -> Data?
 
+    public init(
+        proposed: IndexSet,
+        current: IndexSet,
+        gesture: SelectionGesture,
+        target: Int?,
+        anchor: Data?,
+        key: @escaping (Int) -> Data?
+    ) {
+        self.proposed = proposed
+        self.current = current
+        self.gesture = gesture
+        self.target = target
+        self.anchor = anchor
+        self.key = key
+    }
+
     /// The rows a Shift-click spans, by the keys at its two ends: core reads
     /// every row between them, loaded or not.
-    struct Run: Equatable {
+    public struct Run: Equatable, Sendable {
         let from: Data
         let to: Data
     }
 
     /// A change to the kept keys. `ImportSelection.edit` makes it to the
     /// keys the selection holds when the change arrives.
-    enum Edit: Equatable {
+    public enum Edit: Equatable {
         /// Select exactly these keys.
         case only(Set<Data>)
         /// Add `add` and take out `remove`, keeping every other key, then
@@ -66,7 +82,7 @@ struct ImportListSelectionRequest {
     }
 
     /// What the proposal asks of the kept keys.
-    enum Answer: Equatable {
+    public enum Answer: Equatable {
         /// It lands on nothing that can be selected: a header, a row still
         /// loading.
         case rejected
@@ -76,7 +92,7 @@ struct ImportListSelectionRequest {
         case change(Edit, anchor: Data?)
     }
 
-    var answer: Answer {
+    public var answer: Answer {
         let proposedKeys = Set(proposed.compactMap(key))
         guard proposed.isEmpty || !proposedKeys.isEmpty else {
             return .rejected

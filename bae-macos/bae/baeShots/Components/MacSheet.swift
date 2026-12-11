@@ -5,7 +5,7 @@ import SwiftUI
 
 extension ShotScene {
     /// `MacSheet`, one shot for each row of its preview.
-    static let macSheetScenes: [ShotScene] = [
+    public static let macSheetScenes: [ShotScene] = [
         // A real sheet is a window of its own, which a component's shot of
         // its view alone leaves out, so these rows are shot in a window the
         // size of the row's cell on the preview.

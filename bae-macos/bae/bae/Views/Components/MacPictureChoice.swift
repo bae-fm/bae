@@ -7,7 +7,7 @@ import SwiftUI
 /// accent ring. Clicking a picture or its name chooses the option. VoiceOver
 /// reads the options as one radio group named `label`, one radio button for
 /// each option, with the chosen one selected.
-struct MacPictureChoice<Value: Hashable, Picture: View>: View {
+public struct MacPictureChoice<Value: Hashable, Picture: View>: View {
     @CountsBody(MacPictureChoice.self)
     private var countsBody
 
@@ -29,13 +29,29 @@ struct MacPictureChoice<Value: Hashable, Picture: View>: View {
     @State
     private var frames: [Int: CGRect] = [:]
 
+    public init(
+        label: String,
+        values: [Value],
+        selected: Value,
+        title: @escaping (Value) -> String,
+        onSelect: @escaping (Value) -> Void,
+        @ViewBuilder picture: @escaping (Value) -> Picture
+    ) {
+        self.label = label
+        self.values = values
+        self.selected = selected
+        self.title = title
+        self.onSelect = onSelect
+        self.picture = picture
+    }
+
     private static var space: String { "picture-choice" }
 
     /// From a picture's edge to the inside of its ring.
     private static var ringGap: CGFloat { 2 }
     private static var ringWidth: CGFloat { 2 }
 
-    var body: some View {
+    public var body: some View {
         HStack(alignment: .top, spacing: ThemeSpace.section) {
             ForEach(Array(values.enumerated()), id: \.offset) { index, value in
                 option(index, value)

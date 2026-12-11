@@ -6,7 +6,7 @@ import SwiftUI
 /// the bar each new share of its key, up to four a second, and the bar glides
 /// to it with no SwiftUI update. Before the stream holds the key, the bar is
 /// empty.
-final class ShareBarNSView: ProgressTrackNSView {
+public final class ShareBarNSView: ProgressTrackNSView {
     private lazy var following = ValueFollowing<Double> {
         [weak self] share, arrival in
         self?.show(share ?? 0, arrival: arrival)
@@ -23,25 +23,34 @@ final class ShareBarNSView: ProgressTrackNSView {
 
 /// SwiftUI's view of a transfer line's bar: it gives the bar its key of the
 /// stream and the accent the person chose, never a value.
-struct ShareBar: NSViewRepresentable {
+public struct ShareBar: NSViewRepresentable {
     @Environment(\.accentChoice)
     private var accent
     @Environment(\.colorScheme)
     private var colorScheme
     let share: LatestSource<Double>
 
-    func makeNSView(context _: Context) -> ShareBarNSView {
+    public init(
+        share: LatestSource<Double>
+    ) {
+        self.share = share
+    }
+
+    public func makeNSView(context _: Context) -> ShareBarNSView {
         let view = ShareBarNSView(progress: 0, accent: fill)
         view.follow(share)
         return view
     }
 
-    func updateNSView(_ view: ShareBarNSView, context _: Context) {
+    public func updateNSView(_ view: ShareBarNSView, context _: Context) {
         view.accent = fill
         view.follow(share)
     }
 
-    static func dismantleNSView(_ view: ShareBarNSView, coordinator _: ()) {
+    public static func dismantleNSView(
+        _ view: ShareBarNSView,
+        coordinator _: ()
+    ) {
         view.stopFollowing()
     }
 
@@ -49,7 +58,7 @@ struct ShareBar: NSViewRepresentable {
         NSColor(accent.color(in: colorScheme))
     }
 
-    func sizeThatFits(
+    public func sizeThatFits(
         _ proposal: ProposedViewSize,
         nsView _: ShareBarNSView,
         context _: Context

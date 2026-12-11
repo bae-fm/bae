@@ -3,7 +3,7 @@ import SwiftUI
 
 /// A person's picture: their avatar once the profile has one, else their
 /// initials in the accent on the strong accent tint. Round.
-struct Avatar: View {
+public struct Avatar: View {
     @CountsBody(Avatar.self)
     private var countsBody
 
@@ -16,7 +16,19 @@ struct Avatar: View {
     /// face of a button is not decorative: the button's name needs it.
     var isDecorative = true
 
-    var body: some View {
+    public init(
+        initials: String,
+        picture: (person: String, version: String)? = nil,
+        size: CGFloat,
+        isDecorative: Bool = true
+    ) {
+        self.initials = initials
+        self.picture = picture
+        self.size = size
+        self.isDecorative = isDecorative
+    }
+
+    public var body: some View {
         ZStack {
             Circle().fill(Theme.accentStrong)
             Text(verbatim: initials)
@@ -43,7 +55,7 @@ struct Avatar: View {
 extension Avatar {
     /// A person's picture from their profile: the avatar their profile names,
     /// or their initials while it names none.
-    init(
+    public init(
         profile: BridgeProfile,
         size: CGFloat,
         isDecorative: Bool = true

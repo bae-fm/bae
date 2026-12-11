@@ -44,7 +44,7 @@ extension PreviewData {
 
     /// The run after nothing answered, as the failure boards draw it: no
     /// Disc ID, barcode or catalog number to show, and the title search's chip.
-    static let identifyRunFailureBoard = BridgeIdentifyRun(
+    public static let identifyRunFailureBoard = BridgeIdentifyRun(
         providers: [.musicBrainz, .discogs],
         discId: .absent,
         barcode: .absent,
@@ -61,7 +61,7 @@ extension PreviewData {
 
     /// Find online with its run found: the identifiers' chips as the board
     /// draws them, and two catalog numbers offered behind "+2 more".
-    static let searchStateFoundBoard = searchState(
+    public static let searchStateFoundBoard = searchState(
         identifyState: .found(
             run: identifyRunPressingBoard(
                 catalogCandidates: Array(catalogCandidates.prefix(2))
@@ -129,7 +129,7 @@ extension PreviewData {
     }
 
     /// The pane over the pressing boards' album.
-    static func searchStatePressingBoard(
+    public static func searchStatePressingBoard(
         setAsideEurope: Bool,
         usIsBeingRead: Bool = false,
         narrowedOutCount: UInt32 = 0,

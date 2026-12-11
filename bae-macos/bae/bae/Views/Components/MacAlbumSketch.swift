@@ -6,11 +6,17 @@ import SwiftUI
 /// lines in words when `level` is More, then Play, Details and ⋯ as plain
 /// shapes. It is the board's sketch: the head drawn at its own size, then
 /// shrunk into a box of 112 by 52 points.
-struct MacAlbumSketch: View {
+public struct MacAlbumSketch: View {
     @CountsBody(MacAlbumSketch.self)
     private var countsBody
 
     let level: BridgeAlbumHeadDetail
+
+    public init(
+        level: BridgeAlbumHeadDetail
+    ) {
+        self.level = level
+    }
 
     @Environment(\.accentChoice)
     private var accent
@@ -37,7 +43,7 @@ struct MacAlbumSketch: View {
         length: .minutesOnly(minutes: 52)
     )
 
-    var body: some View {
+    public var body: some View {
         VStack(alignment: .leading, spacing: ThemeSpace.compact) {
             bar(width: 104, height: 14, fill: Theme.textPrimary)
             bar(width: 68, height: 7, fill: Theme.textSecondary)

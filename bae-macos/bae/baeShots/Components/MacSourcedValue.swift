@@ -4,7 +4,7 @@ import SwiftUI
 @testable import bae
 
 extension ShotScene {
-    static let macSourcedValueScenes: [ShotScene] = [
+    public static let macSourcedValueScenes: [ShotScene] = [
         sourcedValueScene(
             "mac.component.sourced-value.one-record",
             [StatedValue(value: "1992", catalogs: [])]

@@ -2,7 +2,7 @@ import BaeKit
 import Foundation
 
 /// The services the mapping pane's actions drive.
-struct ImportMappingServices {
+public struct ImportMappingServices {
     let importer: Importer
     /// Where a failed command's line lands, on the candidate whose pane ran
     /// it. Nothing about the table is held here — every edit is a row core
@@ -20,6 +20,24 @@ struct ImportMappingServices {
     /// Surface a failed call to the user: a line the caller worded around
     /// core's, with core's diagnostic behind it.
     let onError: (DisplayError) -> Void
+
+    public init(
+        importer: Importer,
+        importStore: ImportStore,
+        endEditing: @escaping @MainActor () async -> Void,
+        previewAudio: PreviewAudio,
+        openDocument: @escaping (Data, String, String) -> Void,
+        openImages: @escaping (Data, String) -> Void,
+        onError: @escaping (DisplayError) -> Void
+    ) {
+        self.importer = importer
+        self.importStore = importStore
+        self.endEditing = endEditing
+        self.previewAudio = previewAudio
+        self.openDocument = openDocument
+        self.openImages = openImages
+        self.onError = onError
+    }
 }
 
 /// What the mapping table's controls do to a candidate.
@@ -27,10 +45,10 @@ struct ImportMappingServices {
 /// Separate from the views so the pane's behaviour — what excluding a file
 /// leaves behind, what naming a row changes, what assigning a cue to a disc
 /// re-reads — is exercised without a view hierarchy.
-enum ImportMappingFlow {
+public enum ImportMappingFlow {
     /// Move the pane as the person asked. Moving starts nothing.
     @MainActor
-    static func movePane(
+    public static func movePane(
         _ paneMove: PaneMove,
         forKey key: Data,
         services: ImportMappingServices
@@ -42,7 +60,7 @@ enum ImportMappingFlow {
     /// that takes: the stored verdict as it stood, picked row and all, when
     /// there is one, and a run started when there is none.
     @MainActor
-    static func identify(
+    public static func identify(
         _ candidate: Candidate,
         services: ImportMappingServices
     ) {
@@ -58,7 +76,7 @@ enum ImportMappingFlow {
     /// read and applied in one command — there is no surface to review them on
     /// first, so nothing here decides whether the read is worth applying.
     @MainActor
-    static func resetToFileMetadata(
+    public static func resetToFileMetadata(
         key: Data,
         services: ImportMappingServices
     ) {
@@ -72,7 +90,7 @@ enum ImportMappingFlow {
     }
 
     @MainActor
-    static func clearMetadata(
+    public static func clearMetadata(
         key: Data,
         services: ImportMappingServices
     ) {
@@ -84,7 +102,7 @@ enum ImportMappingFlow {
     /// Unlink the candidate from its release, a pane command: its failure is
     /// stated on the pane, from what core stored. The draft stays as it is.
     @MainActor
-    static func unlink(key: Data, services: ImportMappingServices) {
+    public static func unlink(key: Data, services: ImportMappingServices) {
         Task { @MainActor in
             await services.endEditing()
             do { _ = try await services.importer.unlinkCandidateRelease(key) }
@@ -119,7 +137,7 @@ enum ImportMappingFlow {
 
 extension ImportMappingFlow {
     @MainActor
-    static func actions(
+    public static func actions(
         key: Data,
         services: ImportMappingServices
     ) -> ImportMappingActions {

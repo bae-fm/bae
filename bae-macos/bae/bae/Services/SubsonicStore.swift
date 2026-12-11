@@ -7,11 +7,11 @@ import Foundation
 /// sidebar and the Activity panel.
 @MainActor
 @Observable
-final class SubsonicStore {
-    private(set) var view: BridgeSubsonicView
+public final class SubsonicStore {
+    public private(set) var view: BridgeSubsonicView
 
     /// Before core's first word, the server is taken to be off.
-    init(
+    public init(
         view: BridgeSubsonicView = BridgeSubsonicView(
             status: .off,
             networks: [],

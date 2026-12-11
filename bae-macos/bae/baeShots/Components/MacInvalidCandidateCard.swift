@@ -6,7 +6,7 @@ import SwiftUI
 extension ShotScene {
     /// `MacInvalidCandidateCard`: a folder its tags name, with its own
     /// cover, and one they name nothing, by its folder's name.
-    static let macInvalidCandidateCardScenes: [ShotScene] = [
+    public static let macInvalidCandidateCardScenes: [ShotScene] = [
         component(
             "mac.component.invalid-candidate-card.tagged",
             width: cardWidth,

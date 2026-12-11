@@ -3,14 +3,22 @@ import SwiftUI
 
 /// The round button back to the page before, at a page's top left, named for
 /// that page to VoiceOver, or plain Back while the page's title is unknown.
-struct MacBackButton: View {
+public struct MacBackButton: View {
     @CountsBody(MacBackButton.self)
     private var countsBody
 
     let backTitle: String?
     let onBack: () -> Void
 
-    var body: some View {
+    public init(
+        backTitle: String?,
+        onBack: @escaping () -> Void
+    ) {
+        self.backTitle = backTitle
+        self.onBack = onBack
+    }
+
+    public var body: some View {
         Button(action: onBack) {
             Image(systemName: "chevron.backward")
                 .themeIcon(.small)

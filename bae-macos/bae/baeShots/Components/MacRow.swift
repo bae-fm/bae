@@ -5,7 +5,7 @@ import SwiftUI
 
 extension ShotScene {
     /// `MacRow`, one shot for each row of its preview.
-    static let macRowScenes: [ShotScene] = [
+    public static let macRowScenes: [ShotScene] = [
         component("mac.component.row.label", width: 580, height: 70) {
             ShotBox {
                 MacRow("Sync") {}

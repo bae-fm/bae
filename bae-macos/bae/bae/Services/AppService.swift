@@ -255,7 +255,9 @@ final class AppService: BaeKit.AppService, @unchecked Sendable {
         revalidateDiscogsToken()
     }
 
-    func installEnvironment<Content: View>(_ content: Content) -> some View {
+    public func installEnvironment<Content: View>(_ content: Content)
+        -> some View
+    {
         installSharedEnvironment(content.installsListedTrackActions())
             .environment(importStore)
             .environment(desktopSubscriptions.importList)

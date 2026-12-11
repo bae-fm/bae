@@ -4,7 +4,7 @@ import SwiftUI
 @testable import bae
 
 extension ShotScene {
-    static let macCoverTileScenes: [ShotScene] = [
+    public static let macCoverTileScenes: [ShotScene] = [
         coverTileScene("mac.component.cover-tile.resting", name: "cover.jpg"),
         coverTileScene(
             "mac.component.cover-tile.selected",

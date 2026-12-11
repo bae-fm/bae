@@ -5,7 +5,7 @@ import SwiftUI
 
 extension ShotScene {
     /// `MacProgress`, a step's name over its bar. Its Named only row, a bar with no words, is the design's only.
-    static let macProgressScenes: [ShotScene] = [
+    public static let macProgressScenes: [ShotScene] = [
         component(
             "mac.component.progress.length-unknown",
             width: 842,

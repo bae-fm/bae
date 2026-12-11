@@ -7,7 +7,7 @@ import SwiftUI
 extension BridgeDeviceStorage {
     /// A library with pinned releases, a cache and the library's own
     /// records.
-    static let previewUsual = make(
+    public static let previewUsual = make(
         [
             (.pinned, 6_100_000_000), (.cache, 1_800_000_000),
             (.library, 420_000_000),
@@ -15,7 +15,7 @@ extension BridgeDeviceStorage {
     )
 
     /// The same, with data a reset left behind.
-    static let previewBeforeReset = make(
+    public static let previewBeforeReset = make(
         [
             (.pinned, 6_100_000_000), (.cache, 1_800_000_000),
             (.library, 420_000_000), (.beforeReset, 960_000_000),
@@ -23,12 +23,12 @@ extension BridgeDeviceStorage {
     )
 
     /// A library with nothing pinned.
-    static let previewNothingPinned = make(
+    public static let previewNothingPinned = make(
         [(.cache, 1_800_000_000), (.library, 420_000_000)]
     )
 
     /// What core measured as `parts`, with the choices the cache offers.
-    static func make(
+    public static func make(
         _ parts: [(BridgeStorageKind, UInt64)]
     ) -> BridgeDeviceStorage {
         let limit: (BridgeCacheLimitChoice, UInt64) -> BridgeCacheLimit = {

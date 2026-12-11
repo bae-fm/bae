@@ -7,7 +7,7 @@ extension ShotScene {
     private static let fieldLabelWidth: CGFloat = 90
 
     /// `MacFieldRow`, a boxed field with the label on its text line.
-    static let macFieldRowScenes: [ShotScene] = [
+    public static let macFieldRowScenes: [ShotScene] = [
         component("mac.component.field-row.field", height: 90) {
             ShotBox {
                 MacFieldRow("Name", labelWidth: fieldLabelWidth) { nameField() }

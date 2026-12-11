@@ -3,14 +3,20 @@ import SwiftUI
 
 /// A box of labelled field rows on the sheet: the design's box, with a
 /// `FieldBoxDivider` between rows.
-struct FieldBox<Rows: View>: View {
+public struct FieldBox<Rows: View>: View {
     @CountsBody(FieldBox.self)
     private var countsBody
 
     @ViewBuilder
     let rows: Rows
 
-    var body: some View {
+    public init(
+        @ViewBuilder rows: () -> Rows
+    ) {
+        self.rows = rows()
+    }
+
+    public var body: some View {
         VStack(spacing: 0) {
             rows
         }
@@ -20,11 +26,13 @@ struct FieldBox<Rows: View>: View {
 }
 
 /// The line between two rows of a `FieldBox`, inset to the rows' text.
-struct FieldBoxDivider: View {
+public struct FieldBoxDivider: View {
+
+    public init() {}
     @CountsBody(FieldBoxDivider.self)
     private var countsBody
 
-    var body: some View {
+    public var body: some View {
         Divider()
             .padding(.horizontal, ThemeSpace.group)
             .opacity(0.6)
@@ -34,7 +42,7 @@ struct FieldBoxDivider: View {
 
 /// One row of a `FieldBox`: its label in a column `labelWidth` wide with the
 /// text at its leading edge, then the field and, under the field, the note.
-struct FieldBoxRow<Field: View>: View {
+public struct FieldBoxRow<Field: View>: View {
     @CountsBody(FieldBoxRow.self)
     private var countsBody
 
@@ -43,7 +51,7 @@ struct FieldBoxRow<Field: View>: View {
     let note: LocalizedStringKey?
     private let field: Field
 
-    init(
+    public init(
         _ label: LocalizedStringKey,
         labelWidth: CGFloat,
         note: LocalizedStringKey? = nil,
@@ -55,7 +63,7 @@ struct FieldBoxRow<Field: View>: View {
         self.field = field()
     }
 
-    var body: some View {
+    public var body: some View {
         HStack(alignment: .top, spacing: ThemeSpace.group) {
             Text(label)
                 .frame(width: labelWidth, alignment: .leading)

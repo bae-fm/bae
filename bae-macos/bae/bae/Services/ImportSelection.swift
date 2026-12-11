@@ -8,9 +8,9 @@ private let importSelectionLogger = Logger.bae("ImportSelection")
 /// A bulk action over the selection while it runs: what it does, and the
 /// stream of how far it has got, which only the native line drawing it
 /// reads.
-struct RunningSelectionAction {
-    let action: BridgeCandidateAction
-    let progress: LatestSource<BridgeSelectionActionProgress>
+public struct RunningSelectionAction {
+    public let action: BridgeCandidateAction
+    public let progress: LatestSource<BridgeSelectionActionProgress>
 }
 
 /// The calls the selection makes, as values a test can replace. Each goes to
@@ -102,19 +102,19 @@ struct ImportSelectionOperations: Sendable {
 /// ones the list shows.
 @MainActor
 @Observable
-final class ImportSelection {
+public final class ImportSelection {
     /// The keys of the rows the person selected. A row the list hides by a
     /// change to the row itself keeps its key here.
-    private(set) var keys: Set<Data> = []
+    public private(set) var keys: Set<Data> = []
     /// What the selected rows hold and which actions they offer, as core
     /// last said.
-    private(set) var summary = BridgeSelectionSummary(
+    public private(set) var summary = BridgeSelectionSummary(
         count: 0,
         single: nil,
         offers: []
     )
     /// The running bulk action, while one runs.
-    private(set) var running: RunningSelectionAction?
+    public private(set) var running: RunningSelectionAction?
     @ObservationIgnored
     private var task: Task<Void, Never>?
     @ObservationIgnored
@@ -142,7 +142,7 @@ final class ImportSelection {
         self.operations = operations
     }
 
-    var isRunning: Bool { task != nil || running != nil }
+    public var isRunning: Bool { task != nil || running != nil }
 
     /// Read what the selected rows hold through `query`, on a list the
     /// selection starts empty on.
@@ -175,7 +175,7 @@ final class ImportSelection {
     /// Make `keys` the selection. A read for a Shift-click or Select All
     /// that core has not answered yet stops, because the newer choice
     /// replaces it.
-    func select(_ keys: Set<Data>) {
+    public func select(_ keys: Set<Data>) {
         keysRead.cancel()
         replace(keys)
     }
@@ -198,7 +198,7 @@ final class ImportSelection {
 
     /// Select every row the list shows, whether or not its page has loaded,
     /// once core reads their keys.
-    func selectAll() {
+    public func selectAll() {
         readKeys(adding: false) { operations, request in
             try await operations.allKeys(request)
         }
@@ -251,7 +251,7 @@ final class ImportSelection {
         select(keys.subtracting(left))
     }
 
-    func sourceFolders() async throws -> [Data] {
+    public func sourceFolders() async throws -> [Data] {
         try await operations.sourceFolders(try shownRequest(), keys.inByteOrder)
     }
 
@@ -269,7 +269,7 @@ final class ImportSelection {
     /// Read the one selected release as the releases it is made of, and
     /// select them.
     @discardableResult
-    func separate() async throws -> [Data] {
+    public func separate() async throws -> [Data] {
         let separated = try await operations.separate(
             try shownRequest(),
             keys.inByteOrder
@@ -282,7 +282,7 @@ final class ImportSelection {
     /// in the order the list shows them, after `before`. Once it ends, the
     /// app shows one error that lists every row it failed on.
     @discardableResult
-    func start(
+    public func start(
         _ action: BridgeCandidateAction,
         uiStore: UiStore,
         before: @escaping @MainActor () async -> Void
@@ -297,7 +297,7 @@ final class ImportSelection {
         return task
     }
 
-    func cancel() { task?.cancel() }
+    public func cancel() { task?.cancel() }
 
     func perform(
         _ action: BridgeCandidateAction,

@@ -7,7 +7,9 @@ private let albumGridListsLogger = Logger.bae("AlbumGridLists")
 
 /// A list the album grid can draw, with the order it reads its albums in:
 /// the album browse slot's list as the slot shows it.
-typealias AlbumGridSource = BrowseListSlot<AlbumList, BridgeSortCriterion>
+public typealias AlbumGridSource = BrowseListSlot<
+    AlbumList, BridgeSortCriterion
+>
     .Shown
 
 @MainActor

@@ -5,7 +5,7 @@ import SwiftUI
 
 extension ShotScene {
     /// `MacImportBulk`, one shot for each row of its preview.
-    static let macImportBulkScenes: [ShotScene] =
+    public static let macImportBulkScenes: [ShotScene] =
         [
             component(
                 "mac.component.import-bulk.several",

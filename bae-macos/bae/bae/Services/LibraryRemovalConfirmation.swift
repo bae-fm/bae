@@ -1,20 +1,20 @@
 import BaeKit
 import Foundation
 
-enum LibraryRemovalConfirmation {
+public enum LibraryRemovalConfirmation {
     /// What ends a library on this Mac: a synced library is removed, and a
     /// never-synced one, which exists only here, is deleted.
-    enum Ending {
+    public enum Ending {
         case remove
         case delete
 
-        init(syncs: Bool) {
+        public init(syncs: Bool) {
             self = syncs ? .remove : .delete
         }
 
         /// A library that can't open is removed: whether it has a cloud copy
         /// can't be read.
-        init(of library: BridgeLibrary) {
+        public init(of library: BridgeLibrary) {
             if case .openable(let storage) = library.state {
                 self.init(syncs: storage != nil)
             }
@@ -25,7 +25,7 @@ enum LibraryRemovalConfirmation {
 
         /// The button that ends the library, in a row and in the
         /// confirmation.
-        var action: String {
+        public var action: String {
             switch self {
             case .remove: String(localized: "Remove")
             case .delete: String(localized: "Delete")
@@ -33,7 +33,7 @@ enum LibraryRemovalConfirmation {
         }
 
         /// The menu item that asks to end the library.
-        var menuItem: String {
+        public var menuItem: String {
             switch self {
             case .remove: String(localized: "Remove…")
             case .delete: String(localized: "Delete…")
@@ -44,7 +44,7 @@ enum LibraryRemovalConfirmation {
     /// A synced library stays in storage and on the person's other devices. A
     /// never-synced library has no other copy: it is deleted for good, while
     /// indexed audio files stay in the user's folders.
-    static func message(syncs: Bool) -> String {
+    public static func message(syncs: Bool) -> String {
         guard syncs else {
             return String(
                 localized:
@@ -58,7 +58,7 @@ enum LibraryRemovalConfirmation {
     }
 
     /// The confirmation's question, naming the library.
-    static func title(for library: BridgeLibrary) -> String {
+    public static func title(for library: BridgeLibrary) -> String {
         switch Ending(of: library) {
         case .remove:
             String(localized: "Remove \(library.title) from this Mac?")
@@ -69,7 +69,7 @@ enum LibraryRemovalConfirmation {
     /// Whether the confirmation leads with a warning that changes this Mac
     /// hasn't sent will be lost: only when the bridge found some. A library
     /// that couldn't be counted says so in its message instead.
-    static func warnsOfUnsent(_ loss: RemovalLoss) -> Bool {
+    public static func warnsOfUnsent(_ loss: RemovalLoss) -> Bool {
         switch loss {
         case .counted(let holdsUnsent): holdsUnsent
         case .uncounted: false
@@ -80,7 +80,10 @@ enum LibraryRemovalConfirmation {
     /// isn't open, losing `loss`. A library that can't open is deleted from
     /// this Mac without leaving, so storage plays no part, and whether it has
     /// a cloud copy can't be read.
-    static func message(for library: BridgeLibrary, losing loss: RemovalLoss)
+    public static func message(
+        for library: BridgeLibrary,
+        losing loss: RemovalLoss
+    )
         -> String
     {
         switch loss {

@@ -4,7 +4,7 @@ import SwiftUI
 /// A completed import: the saved release's editable metadata and files, with
 /// the source folder's images as its scan read them. It cannot change the
 /// candidate, which holds no draft once imported.
-struct ImportedReleasePane: View {
+public struct ImportedReleasePane: View {
     @CountsBody(ImportedReleasePane.self)
     private var countsBody
 
@@ -15,6 +15,24 @@ struct ImportedReleasePane: View {
     let onViewInLibrary: (String) -> Void
     let onOpenImages: (String) -> Void
     let onPlayTrack: (String) -> Void
+
+    public init(
+        candidate: Candidate,
+        releaseId: String,
+        albumId: String,
+        editCommands: ReleaseEditCommands,
+        onViewInLibrary: @escaping (String) -> Void,
+        onOpenImages: @escaping (String) -> Void,
+        onPlayTrack: @escaping (String) -> Void
+    ) {
+        self.candidate = candidate
+        self.releaseId = releaseId
+        self.albumId = albumId
+        self.editCommands = editCommands
+        self.onViewInLibrary = onViewInLibrary
+        self.onOpenImages = onOpenImages
+        self.onPlayTrack = onPlayTrack
+    }
 
     /// The height the loading and failed states hold.
     private static let placeholderHeight: CGFloat = 280
@@ -31,7 +49,7 @@ struct ImportedReleasePane: View {
     @State
     private var loadError: DisplayError?
 
-    var body: some View {
+    public var body: some View {
         VStack(alignment: .leading, spacing: ThemeSpace.group) {
             MacImportFolderLine(
                 tab: candidate.tab,
@@ -126,7 +144,7 @@ extension ImportedReleasePane {
 }
 
 /// A candidate being imported, shown read-only while the import runs.
-struct ImportingCandidatePane: View {
+public struct ImportingCandidatePane: View {
     @CountsBody(ImportingCandidatePane.self)
     private var countsBody
 
@@ -134,9 +152,19 @@ struct ImportingCandidatePane: View {
     let step: BridgeImportStep
     let coverContent: ImageContent?
 
+    public init(
+        candidate: Candidate,
+        step: BridgeImportStep,
+        coverContent: ImageContent?
+    ) {
+        self.candidate = candidate
+        self.step = step
+        self.coverContent = coverContent
+    }
+
     private static let coverSize: CGFloat = 200
 
-    var body: some View {
+    public var body: some View {
         ScrollView {
             VStack(alignment: .leading, spacing: ThemeSpace.group) {
                 MacImportFolderLine(

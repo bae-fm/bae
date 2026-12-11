@@ -5,7 +5,7 @@ import SwiftUI
 
 extension ShotScene {
     /// `MacPlayPause`: paused, playing, and waiting for the track to arrive.
-    static let macPlayPauseScenes: [ShotScene] = [
+    public static let macPlayPauseScenes: [ShotScene] = [
         playPause(
             "mac.component.play-pause.paused",
             playing: false,

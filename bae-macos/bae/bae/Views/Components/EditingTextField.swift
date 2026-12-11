@@ -19,18 +19,18 @@ extension EditingField {
 /// A secure field (`NSSecureTextField`) says the same with overrides of its
 /// own: its class is AppKit's, and Swift adds overrides to a class only
 /// through a subclass of it.
-class EditingTextField: FocusingTextField, EditingField {
+public class EditingTextField: FocusingTextField, EditingField {
     /// Called with `true` when the field takes its editor and `false` when
     /// the editing ends.
-    var onEditingChange: ((Bool) -> Void)?
+    public var onEditingChange: ((Bool) -> Void)?
 
-    override func becomeFirstResponder() -> Bool {
+    public override func becomeFirstResponder() -> Bool {
         let became = super.becomeFirstResponder()
         if became { onEditingChange?(true) }
         return became
     }
 
-    override func textDidEndEditing(_ notification: Notification) {
+    public override func textDidEndEditing(_ notification: Notification) {
         super.textDidEndEditing(notification)
         onEditingChange?(false)
     }

@@ -5,7 +5,7 @@ import SwiftUI
 
 extension ShotScene {
     /// `MacSegmentedControl`: two choices, three, and off.
-    static let macSegmentedControlScenes: [ShotScene] = [
+    public static let macSegmentedControlScenes: [ShotScene] = [
         component("mac.component.segmented-control.two-choices", height: 60) {
             MacSegmentedControl(
                 selectedIndex: .constant(1),

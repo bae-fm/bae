@@ -5,7 +5,7 @@ extension BridgeInvalidReason {
     /// The localized failure reason, resolved from the generated `Core` string
     /// table via the key the core owns, with the name or the count of damaged
     /// files where the reason carries one.
-    var localizedText: String {
+    public var localizedText: String {
         let key = bridgeInvalidReasonKey(reason: self)
         switch self {
         case .sameName(let name):
@@ -22,21 +22,21 @@ extension BridgeInvalidReason {
 
 extension BridgeAudioDamage {
     /// Why the audio file can't be played, in the user's language.
-    var localizedText: String {
+    public var localizedText: String {
         localizedCoreString(bridgeAudioDamageKey(damage: self))
     }
 }
 
 extension BridgeSingleSelection {
     /// The selected candidate's key, when the one selected row is one.
-    var candidateKey: Data? {
+    public var candidateKey: Data? {
         guard case .candidate(let key) = self else { return nil }
         return key
     }
 
     /// The selected folder's key, when the one selected row failed
     /// validation.
-    var invalidCandidateKey: Data? {
+    public var invalidCandidateKey: Data? {
         guard case .invalidCandidate(let key) = self else { return nil }
         return key
     }

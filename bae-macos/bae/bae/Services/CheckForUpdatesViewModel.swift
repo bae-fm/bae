@@ -6,15 +6,15 @@ import Sparkle
 /// app menu's and the About pane's "Check for Updates" items.
 @MainActor
 @Observable
-final class CheckForUpdatesViewModel {
-    private(set) var canCheckForUpdates = false
+public final class CheckForUpdatesViewModel {
+    public private(set) var canCheckForUpdates = false
 
     @ObservationIgnored
     private let updater: SPUUpdater
     @ObservationIgnored
     private var canCheckSubscription: AnyCancellable?
 
-    init(updater: SPUUpdater) {
+    public init(updater: SPUUpdater) {
         self.updater = updater
         canCheckSubscription = updater.publisher(for: \.canCheckForUpdates)
             .sink { [weak self] canCheck in
@@ -22,7 +22,7 @@ final class CheckForUpdatesViewModel {
             }
     }
 
-    func checkForUpdates() {
+    public func checkForUpdates() {
         updater.checkForUpdates()
     }
 }

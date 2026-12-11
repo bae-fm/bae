@@ -7,7 +7,7 @@ extension ShotScene {
     /// `MacS3Form` with the preview's endpoint, region, bucket and key typed
     /// in, the reason a failed setup gives under the field it names, and the
     /// words at the top for a key the service refused.
-    static let macS3FormScenes: [ShotScene] = [
+    public static let macS3FormScenes: [ShotScene] = [
         s3Form("mac.component.s3-form.none", failing: nil),
         s3Form("mac.component.s3-form.region", failing: .regionMismatch),
         s3Form("mac.component.s3-form.bucket", failing: .containerNotFound),
@@ -40,7 +40,7 @@ extension ShotScene {
     }
 
     @MainActor
-    static func s3Fields(
+    public static func s3Fields(
         failing failure: BridgeStorageFailure?
     ) -> S3SetupFields {
         let fields = S3SetupFields()

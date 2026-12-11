@@ -3,12 +3,12 @@ import SwiftUI
 
 /// The sheet that says a device or a person joins only through a cloud
 /// home: Cancel, or Set up a cloud home…, which opens the setup.
-struct CloudHomeFirstSheet: View {
+public struct CloudHomeFirstSheet: View {
     @CountsBody(CloudHomeFirstSheet.self)
     private var countsBody
 
     /// What the person asked for.
-    enum Reason {
+    public enum Reason {
         case addDevice
         case invite
     }
@@ -17,7 +17,17 @@ struct CloudHomeFirstSheet: View {
     let onCancel: () -> Void
     let onSetUp: () -> Void
 
-    var body: some View {
+    public init(
+        reason: Reason,
+        onCancel: @escaping () -> Void,
+        onSetUp: @escaping () -> Void
+    ) {
+        self.reason = reason
+        self.onCancel = onCancel
+        self.onSetUp = onSetUp
+    }
+
+    public var body: some View {
         MacSheet(title, message: message, width: 420) {
             EmptyView()
         } footer: {

@@ -7,19 +7,19 @@ import SwiftUI
 /// inspector's, read for one release in core.
 @MainActor
 @Observable
-final class OutputStore {
+public final class OutputStore {
     /// The latest percent of each exporting release.
     nonisolated let percents: LatestStream<UInt8>
 
     /// A store whose stream the subscription fills, or, for a shot, a
     /// stream holding fixed percents.
-    init(percents: LatestStream<UInt8> = .exportPercents()) {
+    public init(percents: LatestStream<UInt8> = .exportPercents()) {
         self.percents = percents
     }
 
     /// The percent of an exporting release, which the stream hands the native
     /// views.
-    nonisolated func exportProgress(forRelease releaseId: String)
+    public nonisolated func exportProgress(forRelease releaseId: String)
         -> LatestSource<UInt8>
     {
         percents.source(for: releaseId)

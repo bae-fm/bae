@@ -3,7 +3,7 @@ import SwiftUI
 
 /// A section of an album's Details or of a track's Credits: its heading over
 /// its rows.
-struct MacCreditSection<Rows: View>: View {
+public struct MacCreditSection<Rows: View>: View {
     @CountsBody(MacCreditSection.self)
     private var countsBody
 
@@ -11,7 +11,15 @@ struct MacCreditSection<Rows: View>: View {
     @ViewBuilder
     let rows: () -> Rows
 
-    var body: some View {
+    public init(
+        title: LocalizedStringKey,
+        @ViewBuilder rows: @escaping () -> Rows
+    ) {
+        self.title = title
+        self.rows = rows
+    }
+
+    public var body: some View {
         VStack(alignment: .leading, spacing: 0) {
             Text(title)
                 .themeText(.heading)
@@ -25,7 +33,7 @@ struct MacCreditSection<Rows: View>: View {
 
 extension BridgeCreditsSection {
     /// The heading over the section's rows.
-    var heading: LocalizedStringKey {
+    public var heading: LocalizedStringKey {
         switch self {
         case .musicians: "Musicians"
         case .works(let heading, _): heading == .work ? "Work" : "Works"

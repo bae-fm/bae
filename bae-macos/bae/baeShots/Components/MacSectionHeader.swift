@@ -5,7 +5,7 @@ import SwiftUI
 
 extension ShotScene {
     /// `MacSectionHeader`, one shot for each row of its preview.
-    static let macSectionHeaderScenes: [ShotScene] = [
+    public static let macSectionHeaderScenes: [ShotScene] = [
         component(
             "mac.component.section-header.default",
             page: true,

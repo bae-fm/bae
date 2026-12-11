@@ -6,7 +6,7 @@ import SwiftUI
 /// A track row's lead, before the title: the track's number at rest, Play
 /// under the pointer (Pause on the current track while it plays), and the
 /// speaker, in the accent colour, on the current track.
-struct MacTrackLead: View {
+public struct MacTrackLead: View {
     @CountsBody(MacTrackLead.self)
     private var countsBody
 
@@ -27,7 +27,7 @@ struct MacTrackLead: View {
 
     /// A track's position as the track list draws it, on one line: the list
     /// measures every one to size the leads' number column.
-    static func number(_ text: String) -> some View {
+    public static func number(_ text: String) -> some View {
         Text(text)
             .themeText(.detail)
             .monospacedDigit()
@@ -35,7 +35,7 @@ struct MacTrackLead: View {
             .fixedSize()
     }
 
-    var body: some View {
+    public var body: some View {
         let isCurrentPlaying = isCurrent && isPlaying
         // Every state stays in the layout, opacity-toggled, so the row's size
         // never changes.

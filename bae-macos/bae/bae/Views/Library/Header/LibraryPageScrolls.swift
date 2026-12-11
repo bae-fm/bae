@@ -13,7 +13,9 @@ private let libraryPageScrollsLogger = Logger.bae("LibraryPageScrolls")
 /// keeps; a pane that appears beside it, such as a detail, leads once it
 /// moves.
 @MainActor
-final class LibraryPageScrolls {
+public final class LibraryPageScrolls {
+    public init() {}
+
     /// The page's scroll views, the one that leads first.
     private var scrolls: [HeldPageScroll] = []
     /// Runs when another scroll view leads, or the one that leads moves.
@@ -103,7 +105,7 @@ extension EnvironmentValues {
     /// The scroll views that the heading over the Library's page follows;
     /// nil where no heading follows a page.
     @Entry
-    var libraryPageScrolls: LibraryPageScrolls?
+    public var libraryPageScrolls: LibraryPageScrolls?
 }
 
 extension View {
@@ -112,7 +114,9 @@ extension View {
     /// `ScrollView`. With `kept`, the scroll view keeps each place it stands
     /// there, and leads the heading as it appears, at the scroll it keeps.
     /// No-op where no heading follows a page (`libraryPageScrolls`).
-    func collapsesLibraryHeading(keeping kept: KeptScroll? = nil) -> some View {
+    public func collapsesLibraryHeading(keeping kept: KeptScroll? = nil)
+        -> some View
+    {
         background(LibraryScrollFollower(kept: kept))
     }
 }

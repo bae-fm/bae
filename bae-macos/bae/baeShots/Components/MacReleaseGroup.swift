@@ -6,7 +6,7 @@ import SwiftUI
 extension ShotScene {
     /// `MacReleaseGroup`: the album over its one pressing, picked, and over
     /// three, the last in the library.
-    static let macReleaseGroupScenes: [ShotScene] = [
+    public static let macReleaseGroupScenes: [ShotScene] = [
         releaseGroupScene(
             "mac.component.release-group.one-pressing",
             lowTideHoursGroup(pressings: [

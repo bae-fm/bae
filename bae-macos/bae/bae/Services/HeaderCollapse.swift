@@ -8,20 +8,20 @@ import Foundation
 /// the very top; past that distance it is compact. The album grid collapses
 /// its heading by its own offset, and the heading over the other pages by the
 /// offset of the scroll view it follows (`LibraryPageScrolls`).
-enum HeaderCollapse {
+public enum HeaderCollapse {
     /// Scroll distance over which the heading scrubs between its end states
     /// at the top of the content.
     static let trackDistance: Double = 64
 
     /// How far the heading collapses with the content scrolled `offset`
     /// points from its top.
-    static func progress(atOffset offset: Double) -> Double {
+    public static func progress(atOffset offset: Double) -> Double {
         min(max(offset / trackDistance, 0), 1)
     }
 
     /// A measure of the heading at `collapse`, in a straight line from
     /// `full` at 0 to `collapsed` at 1.
-    static func between(
+    public static func between(
         _ full: CGFloat,
         _ collapsed: CGFloat,
         at collapse: CGFloat

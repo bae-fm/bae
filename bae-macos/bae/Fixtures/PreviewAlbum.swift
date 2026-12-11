@@ -6,10 +6,10 @@ import Foundation
 /// A shot album as its page's four reads return it together: the album,
 /// its releases, each release's tracks by side, and the release the page
 /// shows.
-struct PreviewAlbum {
-    var album: BridgeAlbum
+public struct PreviewAlbum: Sendable {
+    public var album: BridgeAlbum
     /// The album's releases in album order, the primary release first.
-    var releases: [BridgeRelease]
+    public var releases: [BridgeRelease]
     /// Each release's tracks by side, in the order of `releases`.
     var releaseTrackGroups: [[BridgeTrackGroup]]
     var rating: BridgeAlbumRating
@@ -29,7 +29,7 @@ struct PreviewAlbum {
     }
 
     /// The release the page shows.
-    var shownRelease: BridgeRelease {
+    public var shownRelease: BridgeRelease {
         get { releases[shownReleaseIndex] }
         set { releases[shownReleaseIndex] = newValue }
     }
@@ -41,7 +41,7 @@ struct PreviewAlbum {
     }
 
     /// The shown release's tracks in playing order.
-    var tracks: [BridgeTrack] {
+    public var tracks: [BridgeTrack] {
         trackGroups.flatMap(\.tracks)
     }
 }

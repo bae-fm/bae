@@ -7,7 +7,7 @@ import SwiftUI
 extension ImportListSlot {
     /// A slot over a fixed set of items, for shots and tests, with the
     /// fixtures' pending filter entries.
-    static func preview(
+    public static func preview(
         importStore: ImportStore,
         uiStore: UiStore,
         items: [BridgeImportListItem],

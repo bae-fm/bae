@@ -4,7 +4,7 @@ import SwiftUI
 /// The message of a pane with nothing to show: a title, a line under it where
 /// there is something to add, and `actions` under that where the person can
 /// act on it, centred in the space the pane has.
-struct MacContentUnavailable<Actions: View>: View {
+public struct MacContentUnavailable<Actions: View>: View {
     @CountsBody(MacContentUnavailable.self)
     private var countsBody
 
@@ -13,7 +13,7 @@ struct MacContentUnavailable<Actions: View>: View {
     @ViewBuilder
     let actions: () -> Actions
 
-    init(
+    public init(
         title: LocalizedStringKey,
         description: LocalizedStringKey? = nil,
         @ViewBuilder actions: @escaping () -> Actions
@@ -25,7 +25,7 @@ struct MacContentUnavailable<Actions: View>: View {
 
     /// A title that is already in the person's language, such as one that
     /// names a person.
-    init(
+    public init(
         verbatimTitle title: String,
         @ViewBuilder actions: @escaping () -> Actions
     ) {
@@ -34,7 +34,7 @@ struct MacContentUnavailable<Actions: View>: View {
         self.actions = actions
     }
 
-    var body: some View {
+    public var body: some View {
         Group {
             if let description {
                 ContentUnavailableView {
@@ -59,7 +59,10 @@ struct MacContentUnavailable<Actions: View>: View {
 }
 
 extension MacContentUnavailable where Actions == EmptyView {
-    init(title: LocalizedStringKey, description: LocalizedStringKey? = nil) {
+    public init(
+        title: LocalizedStringKey,
+        description: LocalizedStringKey? = nil
+    ) {
         self.init(
             title: title,
             description: description,

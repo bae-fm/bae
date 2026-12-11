@@ -3,7 +3,7 @@ import SwiftUI
 
 /// Where one release field's settled value goes: a candidate draft persists
 /// each field, a persisted-release session updates its working form.
-struct ReleaseFieldWriter {
+public struct ReleaseFieldWriter {
     let setField: @MainActor (BridgeCandidateEditField, String) async -> Void
     /// Every label row, after one is typed into, added or removed.
     let setLabels: @MainActor ([BridgeRawLabelEdit]) async -> Void
@@ -13,7 +13,7 @@ struct ReleaseFieldWriter {
     let setPressingFact: @MainActor (BridgePressingFactEdit) async -> Void
     let setAlbumPeople: @MainActor ([BridgeCredited]) async -> Void
 
-    init(
+    public init(
         setField:
             @escaping @MainActor (
                 BridgeCandidateEditField, String
@@ -137,7 +137,7 @@ extension BridgeCredited {
     }
 
     /// A typed name in a new place of a credit list.
-    static func typed(_ name: String) -> Self {
+    public static func typed(_ name: String) -> Self {
         BridgeCredited(
             artist: .credit(
                 credit: BridgeArtistCredit(

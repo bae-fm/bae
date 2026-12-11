@@ -5,19 +5,19 @@ import SwiftUI
 /// over a fixed-width column, its value beside it, selectable. Its content is
 /// `MacFact` rows. `wide` draws a 140-point label column and body-sized text,
 /// as an album's credits do.
-struct MacFactsGrid<Facts: View>: View {
+public struct MacFactsGrid<Facts: View>: View {
     @CountsBody(MacFactsGrid.self)
     private var countsBody
 
     let wide: Bool
     let facts: () -> Facts
 
-    init(wide: Bool = false, @ViewBuilder facts: @escaping () -> Facts) {
+    public init(wide: Bool = false, @ViewBuilder facts: @escaping () -> Facts) {
         self.wide = wide
         self.facts = facts
     }
 
-    var body: some View {
+    public var body: some View {
         Grid(
             alignment: .leadingFirstTextBaseline,
             horizontalSpacing: ThemeSpace.group,
@@ -40,14 +40,14 @@ extension EnvironmentValues {
 }
 
 /// One label and value pair of a `MacFactsGrid`.
-struct MacFact<Value: View>: View {
+public struct MacFact<Value: View>: View {
     @CountsBody(MacFact.self)
     private var countsBody
 
     let label: Text
     let value: () -> Value
 
-    init(
+    public init(
         _ label: LocalizedStringKey,
         @ViewBuilder value: @escaping () -> Value
     ) {
@@ -56,7 +56,7 @@ struct MacFact<Value: View>: View {
     }
 
     /// A label already in the person's language.
-    init(
+    public init(
         verbatim label: String,
         @ViewBuilder value: @escaping () -> Value
     ) {
@@ -70,7 +70,7 @@ struct MacFact<Value: View>: View {
     /// The labels' column.
     private var labelWidth: CGFloat { wide ? 140 : 84 }
 
-    var body: some View {
+    public var body: some View {
         // swiftlint:disable:next redundant_discardable_let
         let _ = countsBody
         GridRow {

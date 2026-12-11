@@ -5,15 +5,15 @@ private let albumCardSize: CGFloat = 200
 private let gridSpacing = ThemeSpace.page
 
 /// The grid's columns at one available width.
-struct AlbumGridMetrics {
+public struct AlbumGridMetrics {
     /// The width a row spans: every column and the gaps between them.
     let rowWidth: CGFloat
     let columnCount: Int
     let cardWidth: CGFloat
     /// The space left of the library's capped column, which centres it.
-    let leadingInset: CGFloat
+    public let leadingInset: CGFloat
 
-    init(width: CGFloat, fullWidth: Bool) {
+    public init(width: CGFloat, fullWidth: Bool) {
         let column =
             fullWidth ? width : min(width, LibraryContentContainer.maxWidth)
         leadingInset = max(0, (width - column) / 2)

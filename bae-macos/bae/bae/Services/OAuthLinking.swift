@@ -41,11 +41,11 @@
     ///   "onedrive": { "client_id": "<client-id>" }
     /// }
     /// ```
-    struct OAuthLinking {
+    public struct OAuthLinking {
         let clients: BridgeOAuthClients
 
         /// Load the bundled config, or nil when none is bundled.
-        static func load() throws -> OAuthLinking? {
+        public static func load() throws -> OAuthLinking? {
             guard
                 let url = Bundle.main.url(
                     forResource: "oauth-creds",
@@ -104,7 +104,7 @@
 
         /// Register the applications with the host, once at launch, before any
         /// restore, join or sign-in runs.
-        func register(host: BridgeHost) {
+        public func register(host: BridgeHost) {
             host.setOauthClients(clients: clients)
         }
     }

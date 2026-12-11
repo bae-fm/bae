@@ -4,7 +4,7 @@ import SwiftUI
 extension View {
     /// Dims the words of an album card whose release this Mac can't play;
     /// `names` also tells VoiceOver so, on the card's title.
-    func unplayableAlbumText(
+    public func unplayableAlbumText(
         _ isUnplayable: Bool,
         names: Bool = false
     ) -> some View {

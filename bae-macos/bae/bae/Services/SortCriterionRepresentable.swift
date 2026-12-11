@@ -3,12 +3,13 @@ import Foundation
 
 /// A sortable field the pill row can label and enumerate. Its name is a
 /// catalog resource, so a field written as a bare literal is still translated.
-protocol SortCriterionField: Hashable, CaseIterable where AllCases == [Self] {
+public protocol SortCriterionField: Hashable, CaseIterable
+where AllCases == [Self] {
     var displayName: LocalizedStringResource { get }
 }
 
 /// A field+direction criterion the pill row renders and mutates.
-protocol SortCriterionRepresentable: Equatable {
+public protocol SortCriterionRepresentable: Equatable {
     associatedtype Field: SortCriterionField
     var field: Field { get }
     var direction: BridgeSortDirection { get set }
@@ -26,7 +27,7 @@ extension Array where Element: SortCriterionRepresentable {
     /// Re-point the criterion sorting by `field` at `replacement`, keeping its
     /// place and direction; a no-op when `field` is absent or `replacement` is
     /// already used.
-    mutating func replaceField(
+    public mutating func replaceField(
         _ field: Element.Field,
         with replacement: Element.Field
     ) {

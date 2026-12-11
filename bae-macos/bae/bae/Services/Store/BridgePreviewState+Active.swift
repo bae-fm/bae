@@ -1,12 +1,12 @@
 import BaeKit
 
-struct ActivePreview {
-    let target: BridgePreviewTarget
-    let isPlaying: Bool
+public struct ActivePreview {
+    public let target: BridgePreviewTarget
+    public let isPlaying: Bool
 }
 
 extension BridgePreviewState {
-    var active: ActivePreview? {
+    public var active: ActivePreview? {
         switch self {
         case .idle:
             nil

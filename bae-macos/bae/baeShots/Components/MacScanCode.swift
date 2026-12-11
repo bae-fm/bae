@@ -6,7 +6,7 @@ import SwiftUI
 extension ShotScene {
     /// `MacScanCode`, the QR code of a short code with the buttons that copy
     /// and share it.
-    static let macScanCodeScenes: [ShotScene] = [
+    public static let macScanCodeScenes: [ShotScene] = [
         component("mac.component.scan-code.default", page: true, height: 330) {
             MacScanCode(
                 instruction:

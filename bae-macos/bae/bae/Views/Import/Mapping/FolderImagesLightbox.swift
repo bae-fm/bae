@@ -6,7 +6,7 @@ import SwiftUI
 /// image the lightbox shows and which images come before and after it.
 @MainActor
 @Observable
-final class FolderImagesLightbox {
+public final class FolderImagesLightbox {
     /// The images and the shown image, as core's read last returned them.
     private(set) var images: BridgeFolderImages?
     private let candidateKey: Data
@@ -20,7 +20,7 @@ final class FolderImagesLightbox {
 
     /// Follow the images of the candidate at `candidateKey`, showing the
     /// image whose file id is `focusedImage`.
-    init(
+    public init(
         candidateKey: Data,
         focusedImage: String,
         query: FolderImagesQuery,
@@ -41,7 +41,7 @@ final class FolderImagesLightbox {
     }
 
     /// Where the lightbox stands, once core's read has answered.
-    var place: LightboxPlace<LightboxItem>? {
+    public var place: LightboxPlace<LightboxItem>? {
         guard let images, let focus = images.focus else { return nil }
         return LightboxPlace(
             items: images.images.map(LightboxItem.init(image:)),
@@ -53,7 +53,7 @@ final class FolderImagesLightbox {
     }
 
     /// Show the image whose file id is `fileId`.
-    func focus(_ fileId: String) {
+    public func focus(_ fileId: String) {
         guard fileId != focusedImage else { return }
         focusedImage = fileId
         show()

@@ -5,7 +5,7 @@ import SwiftUI
 
 extension ShotScene {
     /// `MacReleasePicker` over two releases and over three.
-    static let macReleasePickerScenes: [ShotScene] = [
+    public static let macReleasePickerScenes: [ShotScene] = [
         releasePicker(
             "mac.component.release-picker.two-releases",
             ["CD", "LP"],

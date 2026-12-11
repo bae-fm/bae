@@ -17,12 +17,12 @@ extension PreviewData {
 
     /// A release every catalog describes: what a MusicBrainz release with
     /// a full set of url-rels seeds.
-    static var releaseRecordsEveryCatalog: [BridgeReleaseRecord] {
+    public static var releaseRecordsEveryCatalog: [BridgeReleaseRecord] {
         bridgeCatalogs().map { record($0, "key-1") }
     }
 
     /// The record of `catalog`'s page for the release `key`.
-    static func record(
+    public static func record(
         _ catalog: BridgeCatalog,
         _ key: String
     ) -> BridgeReleaseRecord {

@@ -7,7 +7,9 @@ import Observation
 /// decides what the picked set plays, queues or adds, and in what order: the
 /// ids go to core in no order.
 @Observable
-final class PickedTracks {
+public final class PickedTracks {
+    public init() {}
+
     private(set) var ids: Set<String> = []
     private(set) var anchorId: String?
     /// The read of the range a shift-click picks, while core reads it. Any
@@ -16,18 +18,18 @@ final class PickedTracks {
     @ObservationIgnored
     private(set) var rangeRead: Task<Void, Never>?
 
-    func contains(_ id: String) -> Bool {
+    public func contains(_ id: String) -> Bool {
         ids.contains(id)
     }
 
     /// Pick the row if it is not picked and unpick it if it is, and make it
     /// the anchor.
-    func toggle(_ id: String) {
+    public func toggle(_ id: String) {
         set(id, picked: !ids.contains(id))
     }
 
     /// Set the row's membership and make it the anchor.
-    func set(_ id: String, picked: Bool) {
+    public func set(_ id: String, picked: Bool) {
         rangeRead?.cancel()
         if picked {
             ids.insert(id)
@@ -43,7 +45,7 @@ final class PickedTracks {
     /// make it the anchor. When `readRange` fails, pick nothing and pass the
     /// error to `onFailure`.
     @MainActor
-    func extend(
+    public func extend(
         to targetId: String,
         readRange:
             @escaping @Sendable (_ anchorId: String, _ targetId: String)
@@ -68,7 +70,7 @@ final class PickedTracks {
         }
     }
 
-    func clear() {
+    public func clear() {
         rangeRead?.cancel()
         ids = []
         anchorId = nil
@@ -77,7 +79,7 @@ final class PickedTracks {
     /// What a row's menu acts on: the whole set when the row is among
     /// several picked, otherwise the row alone. Opening a menu leaves the
     /// picks as they are.
-    func targets(for clickedId: String) -> [String] {
+    public func targets(for clickedId: String) -> [String] {
         guard ids.contains(clickedId), ids.count > 1 else {
             return [clickedId]
         }
@@ -89,17 +91,35 @@ final class PickedTracks {
 /// picks, and what a menu on several picked tracks does, each action taking
 /// the picked ids in no order. The picks themselves are the page's, in
 /// `UiStore`.
-struct TrackPicking {
+public struct TrackPicking {
     /// Pick the rows from the anchor to the row `targetId`, as core reads
     /// them.
-    let onExtend: (_ targetId: String) -> Void
-    let actions: PickedTrackActions
+    public let onExtend: (_ targetId: String) -> Void
+    public let actions: PickedTrackActions
+
+    public init(
+        onExtend: @escaping (_ targetId: String) -> Void,
+        actions: PickedTrackActions
+    ) {
+        self.onExtend = onExtend
+        self.actions = actions
+    }
 }
 
 /// What a track menu does with several picked tracks, which it sends to core
 /// in no order.
-struct PickedTrackActions {
-    let onPlay: ([String]) -> Void
-    let onAddNext: ([String]) -> Void
-    let onAddToQueue: ([String]) -> Void
+public struct PickedTrackActions {
+    public let onPlay: ([String]) -> Void
+    public let onAddNext: ([String]) -> Void
+    public let onAddToQueue: ([String]) -> Void
+
+    public init(
+        onPlay: @escaping ([String]) -> Void,
+        onAddNext: @escaping ([String]) -> Void,
+        onAddToQueue: @escaping ([String]) -> Void
+    ) {
+        self.onPlay = onPlay
+        self.onAddNext = onAddNext
+        self.onAddToQueue = onAddToQueue
+    }
 }

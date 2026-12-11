@@ -11,7 +11,7 @@ import SwiftUI
 // one of them unreadable.
 // Generic placeholder names throughout.
 extension PreviewData {
-    static let welcomeLibraries: [BridgeLibrary] = [
+    public static let welcomeLibraries: [BridgeLibrary] = [
         BridgeLibrary(
             id: "lib-01",
             name: "My Library",
@@ -81,7 +81,7 @@ extension PreviewData {
     ]
 
     /// A library stored in the person's Dropbox.
-    static let homeMusic = BridgeLibrary(
+    public static let homeMusic = BridgeLibrary(
         id: "lib-home-music",
         name: "Home music",
         path: "/Users/preview/Music/bae/Home music",
@@ -101,7 +101,7 @@ extension PreviewData {
 
     /// What a Dropbox library last stood at when this Mac closed it: synced
     /// two hours ago.
-    static let standingSynced = BridgeLibraryStanding(
+    public static let standingSynced = BridgeLibraryStanding(
         state: .sync(
             shown: BridgeSyncShown(
                 status: .synced,
@@ -119,7 +119,7 @@ extension PreviewData {
     /// The sync status of a library that is synced, or, with no cloud home,
     /// of one that is only on this Mac.
     @MainActor
-    static func syncStatus(hasCloudHome: Bool) -> SyncStatusStore {
+    public static func syncStatus(hasCloudHome: Bool) -> SyncStatusStore {
         SyncStatusStore(
             snapshot: BridgeSyncStatusSnapshot(
                 shown: hasCloudHome ? .fixtureSynced : .fixtureNotSynced,
@@ -131,7 +131,7 @@ extension PreviewData {
     }
 
     /// The same library holding changes this Mac never uploaded.
-    static let standingUnsent = BridgeLibraryStanding(
+    public static let standingUnsent = BridgeLibraryStanding(
         state: .unsentChanges,
         lastSynced: ShotClock.moment(secondsAgo: 2 * 3_600)
     )
@@ -139,7 +139,7 @@ extension PreviewData {
     /// A `LibrarySetup` whose reads serve the fixtures above — the
     /// populated welcome shots inject it, so no shot ever touches
     /// the real library directory or keychain.
-    static func welcomeSetup() -> LibrarySetup {
+    public static func welcomeSetup() -> LibrarySetup {
         .stub(
             libraries: welcomeLibraries,
             savedCodes: PreviewSavedRestoreCode.entries
@@ -150,7 +150,7 @@ extension PreviewData {
     /// `step`, a removal started on them stays at that step and never
     /// ends.
     @MainActor
-    static func welcomeRemovals(
+    public static func welcomeRemovals(
         stoppedAt step: BridgeClosingProgress? = nil
     ) -> LibraryRemovals {
         LibraryRemovals(

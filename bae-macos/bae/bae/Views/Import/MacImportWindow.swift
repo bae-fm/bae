@@ -1,13 +1,17 @@
 import BaeKit
 import SwiftUI
 
-struct MacImportWindow: View {
+public struct MacImportWindow: View {
     @CountsBody(MacImportWindow.self)
     private var countsBody
 
     /// End the window's active field edit before a metadata source replaces
     /// the candidate draft.
     let endEditing: () -> Void
+
+    public init(endEditing: @escaping () -> Void) {
+        self.endEditing = endEditing
+    }
 
     @Environment(Importer.self)
     var importer
@@ -76,7 +80,7 @@ struct MacImportWindow: View {
         endEditing()
     }
 
-    var body: some View {
+    public var body: some View {
         VStack(spacing: 0) {
             ZStack {
                 if let failure = listSlot.loadFailure {

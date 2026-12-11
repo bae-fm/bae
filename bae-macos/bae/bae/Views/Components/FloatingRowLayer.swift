@@ -7,11 +7,13 @@ import SwiftUI
 /// SwiftUI state carries the pointer's position, so a step of the drag runs no
 /// SwiftUI body.
 @MainActor
-final class FloatingRowPointer {
+public final class FloatingRowPointer {
+    public init() {}
+
     fileprivate weak var view: FloatingRowNSView?
 
     /// The row's top is now `top`, in the layer's space.
-    func follow(top: CGFloat) {
+    public func follow(top: CGFloat) {
         view?.follow(top: top)
     }
 }
@@ -20,9 +22,9 @@ final class FloatingRowPointer {
 /// the person drags, the row follows the pointer (`FloatingRowPointer`);
 /// after the release, it glides into the slot it lands in and tells its owner
 /// it has settled.
-struct FloatingRowLayer: NSViewRepresentable {
+public struct FloatingRowLayer: NSViewRepresentable {
     /// What floats now.
-    struct Row {
+    public struct Row {
         /// Names the dragged row: another id replaces the copy.
         let id: String
         /// The row as drawn, which the layer hosts.
@@ -35,6 +37,20 @@ struct FloatingRowLayer: NSViewRepresentable {
         /// The top the row glides to after its release; nil while the
         /// pointer holds it.
         let settlingTop: CGFloat?
+
+        public init(
+            id: String,
+            content: AnyView,
+            height: CGFloat,
+            top: CGFloat,
+            settlingTop: CGFloat?
+        ) {
+            self.id = id
+            self.content = content
+            self.height = height
+            self.top = top
+            self.settlingTop = settlingTop
+        }
     }
 
     /// The floating row, or nil while none floats.
@@ -43,13 +59,23 @@ struct FloatingRowLayer: NSViewRepresentable {
     /// The row's glide into its slot has ended.
     let onSettled: @MainActor () -> Void
 
-    func makeNSView(context _: Context) -> FloatingRowNSView {
+    public init(
+        row: Row?,
+        pointer: FloatingRowPointer,
+        onSettled: @escaping @MainActor () -> Void
+    ) {
+        self.row = row
+        self.pointer = pointer
+        self.onSettled = onSettled
+    }
+
+    public func makeNSView(context _: Context) -> FloatingRowNSView {
         let view = FloatingRowNSView()
         pointer.view = view
         return view
     }
 
-    func updateNSView(_ view: FloatingRowNSView, context: Context) {
+    public func updateNSView(_ view: FloatingRowNSView, context: Context) {
         pointer.view = view
         view.onSettled = onSettled
         view.show(
@@ -63,7 +89,7 @@ struct FloatingRowLayer: NSViewRepresentable {
 
 /// The AppKit view of `FloatingRowLayer`: it fills the rows it floats over
 /// and takes no event.
-final class FloatingRowNSView: NSView {
+public final class FloatingRowNSView: NSView {
     var onSettled: (@MainActor () -> Void)?
 
     private var hosting: NSHostingView<AnyView>?
@@ -75,11 +101,11 @@ final class FloatingRowNSView: NSView {
     private var glide = 0
 
     // The top-left origin of the rows the layer floats over.
-    override var isFlipped: Bool { true }
+    public override var isFlipped: Bool { true }
 
-    override func hitTest(_: NSPoint) -> NSView? { nil }
+    public override func hitTest(_: NSPoint) -> NSView? { nil }
 
-    override func layout() {
+    public override func layout() {
         super.layout()
         hosting?.setFrameSize(NSSize(width: bounds.width, height: rowHeight))
     }

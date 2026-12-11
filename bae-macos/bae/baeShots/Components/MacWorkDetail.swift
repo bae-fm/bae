@@ -6,7 +6,7 @@ import SwiftUI
 
 extension ShotScene {
     /// `MacWorkDetail`: a work with one release and one recording.
-    static let macWorkDetailScenes: [ShotScene] = [
+    public static let macWorkDetailScenes: [ShotScene] = [
         component(
             "mac.component.work-detail.default",
             page: true,

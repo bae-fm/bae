@@ -8,7 +8,7 @@ extension ShotScene {
     /// `MacPlaylistPage` for the person's own playlist shared with everyone
     /// and kept private, with its menu open, and for one another person
     /// shared.
-    static let macPlaylistPageScenes: [ShotScene] = [
+    public static let macPlaylistPageScenes: [ShotScene] = [
         playlistPage(
             "mac.component.playlist-page.only-me",
             summary: playlistSummary(

@@ -22,7 +22,7 @@ struct HoverPlate: View {
 extension View {
     /// A button that is only its words, with its `HoverPlate`: the button lays
     /// out as its words.
-    func hoverPlate(
+    public func hoverPlate(
         _ hovering: Bool,
         cornerRadius: CGFloat = ThemeRadius.control
     ) -> some View {

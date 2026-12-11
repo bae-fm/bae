@@ -4,10 +4,10 @@ import SwiftUI
 /// Presentation strings for a signal, all derived from the pre-shaped fields
 /// core sends. Kept as a caseless namespace so the ledger's group labels and the
 /// notes closing a result list word a signal the same way.
-enum SignalBadgeStyle {
+public enum SignalBadgeStyle {
     /// The identifying signals, as a failure line or the
     /// run's lookup row name them.
-    enum Signal {
+    public enum Signal {
         case discId
         case barcode
         case catalog
@@ -15,7 +15,7 @@ enum SignalBadgeStyle {
     }
 
     /// The signal's name on its own — a row label.
-    static func label(for kind: Signal) -> String {
+    public static func label(for kind: Signal) -> String {
         switch kind {
         case .discId: String(localized: "Disc ID")
         case .barcode: String(localized: "Barcode")
@@ -27,7 +27,7 @@ enum SignalBadgeStyle {
     /// The signal's name inside a sentence — "Discogs barcode results are
     /// missing from this list." A proper noun keeps its capitals; the rest
     /// are common nouns.
-    static func sentenceLabel(for kind: Signal) -> String {
+    public static func sentenceLabel(for kind: Signal) -> String {
         switch kind {
         case .discId: String(localized: "Disc ID")
         case .barcode: String(localized: "barcode")
@@ -38,7 +38,7 @@ enum SignalBadgeStyle {
 
     /// The same, for a step a provider was asked: the identifiers, or the
     /// title the run searched by.
-    static func sentenceLabel(for step: BridgeLookupStep) -> String {
+    public static func sentenceLabel(for step: BridgeLookupStep) -> String {
         switch step {
         case .discId: sentenceLabel(for: Signal.discId)
         case .barcode: sentenceLabel(for: Signal.barcode)

@@ -6,7 +6,7 @@ import SwiftUI
 extension ShotScene {
     /// `MacTrackRow`, a track in an album's list, under each rating system, and
     /// a track in each list that has a cover.
-    static let macTrackRowScenes: [ShotScene] = [
+    public static let macTrackRowScenes: [ShotScene] = [
         trackRow(
             "mac.component.track-row.resting",
             track: PreviewData.previewTrack(

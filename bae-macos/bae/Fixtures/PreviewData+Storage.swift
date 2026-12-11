@@ -166,7 +166,7 @@ extension PreviewData {
 
     /// A release with files in the shots' upload queue: what its row
     /// reads of its upload, and each of its files' uploads by file id.
-    struct PreviewReleaseUpload {
+    public struct PreviewReleaseUpload {
         let releaseId: String
         let upload: BridgeReleaseUpload
         let files: [String: BridgeFileUpload]
@@ -174,14 +174,14 @@ extension PreviewData {
 
     /// The transfer queues a fixture holds work in: each queue's value, `nil`
     /// while it holds none, as each queue's own read answers.
-    struct PreviewStorageQueues {
+    public struct PreviewStorageQueues: Sendable {
         let uploads: BridgeUploadQueueRun?
         let downloads: BridgeReleaseQueueRun?
         let outputs: BridgeReleaseQueueRun?
     }
 
     /// One count of a transfer summary, as core words it.
-    static func transferCount(
+    public static func transferCount(
         _ key: String,
         _ count: UInt64,
         _ stage: BridgeTransferStage
@@ -249,7 +249,7 @@ extension PreviewData {
     static let defaultUploads = [uploadingRelease, queuedRelease]
 
     /// `rows`, each release's row reading its upload among `uploads`.
-    static func storageRows(
+    public static func storageRows(
         _ rows: [BridgeStorageRow],
         uploading uploads: [PreviewReleaseUpload]
     ) -> [BridgeStorageRow] {
@@ -312,7 +312,7 @@ extension PreviewData {
     /// A release summary, built through the wire type so `ReleaseSummary`'s
     /// real projection runs.
     @MainActor
-    static func storageRelease(
+    public static func storageRelease(
         id: String = "rel-store-1",
         albumId: String = "album-store-1",
         media: [BridgeMediaCount] = PreviewData.media(.cd),
@@ -340,7 +340,7 @@ extension PreviewData {
 
     /// Dense rows spanning the names, media, storage states, file counts,
     /// and sizes the whole-screen shots must keep readable.
-    static let storageRows: [BridgeStorageRow] = {
+    public static let storageRows: [BridgeStorageRow] = {
         let titles = [
             "Album Title with an Intentionally Long Descriptive Subtitle",
             "B",

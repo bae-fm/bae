@@ -5,7 +5,7 @@ import SwiftUI
 
 extension ShotScene {
     /// `MacSidePaneHeader`, one shot for each row of its preview.
-    static let macSidePaneHeaderScenes: [ShotScene] = [
+    public static let macSidePaneHeaderScenes: [ShotScene] = [
         sidePaneHeader("mac.component.side-pane-header.queue", .queue),
         sidePaneHeader(
             "mac.component.side-pane-header.playlists",

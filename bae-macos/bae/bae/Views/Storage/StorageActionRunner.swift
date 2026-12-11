@@ -25,7 +25,7 @@ import SwiftUI
 /// release it can't act on, and the Storage Manager window shows the refusal.
 @MainActor
 @Observable
-final class StorageActionRunner {
+public final class StorageActionRunner {
     private let releaseEditor: ReleaseEditor
     private let sync: Sync
     private let downloads: Downloads
@@ -216,7 +216,7 @@ final class StorageActionRunner {
 
     /// Prompt for the folder a local release's files move into. Returns
     /// the chosen directory, or nil when the user cancels the panel.
-    static func promptMoveToThisDeviceDestination() -> URL? {
+    public static func promptMoveToThisDeviceDestination() -> URL? {
         let panel = NSOpenPanel()
         panel.canChooseDirectories = true
         panel.canChooseFiles = false

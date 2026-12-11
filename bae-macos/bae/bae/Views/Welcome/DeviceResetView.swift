@@ -9,12 +9,12 @@ import SwiftUI
 /// that stopped partway, once finishing it failed, and signing in again
 /// first when the provider refused the sign-in the reset kept. Cancel
 /// leaves the first without resetting; Close leaves the second waiting.
-struct DeviceResetView: View {
+public struct DeviceResetView: View {
     @CountsBody(DeviceResetView.self)
     private var countsBody
 
     /// Why the screen asks for a reset.
-    enum Prompt {
+    public enum Prompt {
         /// This device's copy can't be used; resetting discards its unsynced
         /// edits, which the warning says before the person chooses.
         case offered
@@ -33,7 +33,19 @@ struct DeviceResetView: View {
     @State
     private var confirming = false
 
-    var body: some View {
+    public init(
+        prompt: Prompt,
+        error: LoadError?,
+        onReset: @escaping () -> Void,
+        onCancel: @escaping () -> Void
+    ) {
+        self.prompt = prompt
+        self.error = error
+        self.onReset = onReset
+        self.onCancel = onCancel
+    }
+
+    public var body: some View {
         Group {
             switch prompt {
             case .offered: offered

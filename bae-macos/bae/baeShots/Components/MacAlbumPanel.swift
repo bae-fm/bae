@@ -8,7 +8,7 @@ extension ShotScene {
     /// `MacAlbumPanel` for "Low Tide Hours", the first track playing: at
     /// rest, with a CD and an LP, rated by the person and by Ana, rated under the Heart and None systems, on another
     /// Mac's disk, and with no cover.
-    static let macAlbumPanelScenes: [ShotScene] = [
+    public static let macAlbumPanelScenes: [ShotScene] = [
         albumPanel("mac.component.album-panel.resting", detail: panelDetail()),
         albumPanel(
             "mac.component.album-panel.two-releases",

@@ -4,7 +4,7 @@ import SwiftUI
 @testable import bae
 
 extension ShotScene {
-    static let macAlbumPickerScenes: [ShotScene] = [
+    public static let macAlbumPickerScenes: [ShotScene] = [
         albumPickerScene("mac.component.album-picker.new-album", .new),
         albumPickerScene(
             "mac.component.album-picker.library-album",

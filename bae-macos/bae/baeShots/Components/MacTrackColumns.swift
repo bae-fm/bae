@@ -8,7 +8,7 @@ extension ShotScene {
     /// `MacTrackColumns`, one shot for each row of its preview: two tracks,
     /// one in each column, then the same under its side's heading, then a
     /// side of nine tracks split five over four and one of eight kept whole.
-    static let macTrackColumnsScenes: [ShotScene] = [
+    public static let macTrackColumnsScenes: [ShotScene] = [
         component(
             "mac.component.track-columns.default",
             width: 580,

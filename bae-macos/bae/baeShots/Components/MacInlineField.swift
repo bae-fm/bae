@@ -4,7 +4,7 @@ import SwiftUI
 @testable import bae
 
 extension ShotScene {
-    static let macInlineFieldScenes: [ShotScene] = [
+    public static let macInlineFieldScenes: [ShotScene] = [
         inlineFieldScene(
             "mac.component.inline-field.value",
             placeholder: "—",

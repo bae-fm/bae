@@ -5,7 +5,7 @@ import Foundation
 
 extension ImportSelectionOperations {
     /// The inert operations with the ones a test watches replaced.
-    static func stub(
+    public static func stub(
         keysBetween:
             @escaping @Sendable (
                 BridgeImportListRequest,
@@ -54,7 +54,7 @@ extension ImportSelectionOperations {
 extension ImportSelection {
     /// A selection over `operations` on a list showing Found, as the sidebar
     /// shows it once it has read its first list.
-    static func onList(
+    public static func onList(
         operations: ImportSelectionOperations = .inert
     ) -> ImportSelection {
         let selection = ImportSelection(operations: operations)

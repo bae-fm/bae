@@ -5,7 +5,7 @@ import SwiftUI
 
 extension ShotScene {
     /// `MacNotice` in each tone and layout.
-    static let macNoticeScenes: [ShotScene] = [
+    public static let macNoticeScenes: [ShotScene] = [
         notice("mac.component.notice.neutral", height: 70) {
             MacNotice(
                 title: "This library has no albums yet.",

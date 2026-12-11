@@ -6,7 +6,7 @@ import SwiftUI
 extension ShotScene {
     /// `MacNested`: the Discogs key's field and the notice about it, under
     /// the switch they belong to.
-    static let macNestedScenes: [ShotScene] = [
+    public static let macNestedScenes: [ShotScene] = [
         component(
             "mac.component.nested.field-and-notice",
             width: 580,

@@ -29,7 +29,7 @@ extension EnvironmentValues {
 extension View {
     /// Marks this view as `trackId`'s row, which a reveal naming the track
     /// scrolls into view and then flashes.
-    func revealsAsTrackRow(_ trackId: String) -> some View {
+    public func revealsAsTrackRow(_ trackId: String) -> some View {
         modifier(RevealsAsTrackRow(trackId: trackId))
     }
 }

@@ -10,7 +10,7 @@ extension ShotScene {
     /// show. With `waitsOnStorage`, the track waits on a download and the bar
     /// draws the waiting arc. With `queueOpen`, the queue is open and the bar
     /// draws its Queue button active.
-    static let macMainWindowScenes: [ShotScene] = [
+    public static let macMainWindowScenes: [ShotScene] = [
         ShotScene(
             id: "mac.component.main-window.library",
             size: CGSize(width: 1100, height: 520),

@@ -8,7 +8,7 @@ extension ShotScene {
     /// rows that add how many wait ahead or what holds the queue (`ahead`,
     /// `wait`) show what the rows without them show: the component draws
     /// neither, and neither does the app.
-    static let macStorageChipScenes: [ShotScene] = [
+    public static let macStorageChipScenes: [ShotScene] = [
         storageChip("mac.component.storage-chip.at-rest") {
             statusChip(.onOneDevice)
             statusChip(.pinned)

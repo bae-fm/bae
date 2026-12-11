@@ -5,7 +5,7 @@ import SwiftUI
 
 extension ShotScene {
     /// `MacContentUnavailable`, one shot for each row of its preview.
-    static let macContentUnavailableScenes: [ShotScene] = [
+    public static let macContentUnavailableScenes: [ShotScene] = [
         component(
             "mac.component.content-unavailable.default",
             page: true,

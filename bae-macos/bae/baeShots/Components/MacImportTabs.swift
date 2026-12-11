@@ -4,7 +4,7 @@ import SwiftUI
 @testable import bae
 
 extension ShotScene {
-    static let macImportTabsScenes: [ShotScene] = [
+    public static let macImportTabsScenes: [ShotScene] = [
         importTabsScene("mac.component.import-tabs.found-open"),
         importTabsScene("mac.component.import-tabs.imported-open", tab: .done),
         importTabsScene(

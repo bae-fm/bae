@@ -9,12 +9,20 @@ private let logger = Logger.bae("InvitePersonSheet")
 /// long the invite lasts. The invited person types their own name when they
 /// join. `onCreated` receives the new invite's id, for People to show its
 /// code.
-struct InvitePersonSheet: View {
+public struct InvitePersonSheet: View {
     @CountsBody(InvitePersonSheet.self)
     private var countsBody
 
     let onCreated: (String) -> Void
     let onDismiss: () -> Void
+
+    public init(
+        onCreated: @escaping (String) -> Void,
+        onDismiss: @escaping () -> Void
+    ) {
+        self.onCreated = onCreated
+        self.onDismiss = onDismiss
+    }
 
     @Environment(Sync.self)
     private var sync
@@ -54,7 +62,7 @@ struct InvitePersonSheet: View {
             )
     }
 
-    var body: some View {
+    public var body: some View {
         Group {
             if let storage {
                 InvitePersonSheetContent(

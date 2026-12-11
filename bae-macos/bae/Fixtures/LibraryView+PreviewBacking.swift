@@ -11,19 +11,19 @@ import SwiftUI
 /// A shot's or test's library: its reads, the reads of a release's files,
 /// the person page's reads and writes, and the browse session over the
 /// library.
-struct LibraryBacking {
-    let library: Library
+public struct LibraryBacking {
+    public let library: Library
     var storageReads = StorageReads()
-    var albumDetailsReads = AlbumDetailsReads()
+    public var albumDetailsReads = AlbumDetailsReads()
     var personEditorReads = PersonEditorReads()
     var personWrites = PersonWrites()
     var personSources = PersonSources()
-    let session: LibraryBrowseSession
+    public let session: LibraryBrowseSession
 }
 
 extension View {
     /// Install `backing`'s library, file reads and browse session.
-    func libraryEnvironment(_ backing: LibraryBacking) -> some View {
+    public func libraryEnvironment(_ backing: LibraryBacking) -> some View {
         environment(backing.library)
             .environment(backing.storageReads)
             .environment(backing.albumDetailsReads)
@@ -36,19 +36,20 @@ extension View {
 extension LibraryView {
     /// The playlists read of a library with none: the library window reads
     /// them whenever it opens, as the app's does.
-    static let noPlaylists: @Sendable () -> PulledValues<BridgePlaylistList> = {
-        .fixed(BridgePlaylistList(playlists: [], count: 0))
-    }
+    public static let noPlaylists:
+        @Sendable () -> PulledValues<BridgePlaylistList> = {
+            .fixed(BridgePlaylistList(playlists: [], count: 0))
+        }
 
     /// The Add to playlist targets of a library with no playlists.
-    static let noPlaylistAddTargets:
+    public static let noPlaylistAddTargets:
         @Sendable () -> PulledValues<BridgePlaylistList> = {
             .fixed(BridgePlaylistList(playlists: [], count: 0))
         }
 
     /// The read of whether the person can make a playlist, for a person with
     /// a profile.
-    static let canCreatePlaylist: @Sendable () -> PulledValues<Bool> = {
+    public static let canCreatePlaylist: @Sendable () -> PulledValues<Bool> = {
         .fixed(true)
     }
 
@@ -56,7 +57,7 @@ extension LibraryView {
     /// what it showed, and a `LibraryBrowseSession` that reads it, so the
     /// work page's shots render through the production `LibraryView` body.
     @MainActor
-    static func previewWorkBacking(
+    public static func previewWorkBacking(
         uiStore: UiStore,
         workDetail: BridgeWorkDetail
     ) -> LibraryBacking {

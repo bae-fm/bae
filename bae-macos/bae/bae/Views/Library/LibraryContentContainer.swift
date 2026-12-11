@@ -13,7 +13,7 @@ enum LibraryContentContainer {
 extension View {
     /// Centers this view in the library's capped column, or spans the full
     /// width when `Config.libraryFullWidth` lifts the cap.
-    func libraryContentContainer(fullWidth: Bool) -> some View {
+    public func libraryContentContainer(fullWidth: Bool) -> some View {
         frame(
             maxWidth: fullWidth ? .infinity : LibraryContentContainer.maxWidth
         )

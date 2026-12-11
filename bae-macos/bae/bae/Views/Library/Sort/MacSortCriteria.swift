@@ -3,14 +3,20 @@ import SwiftUI
 
 /// One library mode's sort criteria as pills, with a "+" menu that appends an
 /// unused field; precedence is the order the pills were added.
-struct MacSortCriteria<Criterion: SortCriterionRepresentable>: View {
+public struct MacSortCriteria<Criterion: SortCriterionRepresentable>: View {
     @CountsBody(MacSortCriteria.self)
     private var countsBody
 
     @Binding
     var criteria: [Criterion]
 
-    var body: some View {
+    public init(
+        criteria: Binding<[Criterion]>
+    ) {
+        _criteria = criteria
+    }
+
+    public var body: some View {
         HStack(spacing: ThemeSpace.related) {
             ForEach($criteria, id: \.field) { $criterion in
                 let field = criterion.field

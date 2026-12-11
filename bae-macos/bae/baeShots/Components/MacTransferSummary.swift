@@ -6,7 +6,7 @@ import SwiftUI
 extension ShotScene {
     /// `MacTransferSummary`, an upload and a pin, each with one file moving,
     /// two waiting and four done, in core's words for each.
-    static let macTransferSummaryScenes: [ShotScene] = [
+    public static let macTransferSummaryScenes: [ShotScene] = [
         component(
             "mac.component.transfer-summary.default",
             width: wideColumn,

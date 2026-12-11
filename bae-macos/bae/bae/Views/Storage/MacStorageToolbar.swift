@@ -5,13 +5,25 @@ import SwiftUI
 /// the Filter field and the Inspector button. `off` draws each in its own off
 /// state, for the window with no library open, where none of them does
 /// anything.
-struct MacStorageToolbar: ViewModifier {
+public struct MacStorageToolbar: ViewModifier {
     let filter: Binding<BridgeStorageFilter>
     let search: Binding<String>
     let inspectorPresented: Binding<Bool>
     var off = false
 
-    func body(content: Content) -> some View {
+    public init(
+        filter: Binding<BridgeStorageFilter>,
+        search: Binding<String>,
+        inspectorPresented: Binding<Bool>,
+        off: Bool = false
+    ) {
+        self.filter = filter
+        self.search = search
+        self.inspectorPresented = inspectorPresented
+        self.off = off
+    }
+
+    public func body(content: Content) -> some View {
         content
             .toolbar {
                 ToolbarItem(placement: .principal) {

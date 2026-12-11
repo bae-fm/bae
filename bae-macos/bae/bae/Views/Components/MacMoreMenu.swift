@@ -6,12 +6,12 @@ import SwiftUI
 /// round on a dark fill, for a place on a cover; `boxed` draws it on the
 /// push button's fill, beside a page's Play. `label` names it to screen
 /// readers.
-struct MacMoreMenu: View {
+public struct MacMoreMenu: View {
     @CountsBody(MacMoreMenu.self)
     private var countsBody
 
     /// How the button looks.
-    enum Look {
+    public enum Look {
         case plain
         case boxed
         case overlay
@@ -26,7 +26,7 @@ struct MacMoreMenu: View {
     @State
     private var isHovered = false
 
-    init(
+    public init(
         look: Look = .plain,
         label: Text = Text("More"),
         isOpen: Binding<Bool>? = nil,
@@ -38,7 +38,7 @@ struct MacMoreMenu: View {
         self.items = items
     }
 
-    var body: some View {
+    public var body: some View {
         Group {
             switch look {
             case .plain:

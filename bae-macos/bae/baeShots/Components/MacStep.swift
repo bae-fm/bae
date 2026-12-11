@@ -5,7 +5,7 @@ import SwiftUI
 
 extension ShotScene {
     /// `MacStep`, one shot for each row of its preview.
-    static let macStepScenes: [ShotScene] = [
+    public static let macStepScenes: [ShotScene] = [
         component("mac.component.step.with-a-code", width: 580, height: 376) {
             MacStep("Tell Ana this code") {
                 MacMatchCode(

@@ -7,7 +7,7 @@ import SwiftUI
 /// distance from its box, however long the longest label is. With
 /// `labelWidth`, the labels' column is that wide, as a board that sets it
 /// draws it.
-struct FieldColumn<Rows: View>: View {
+public struct FieldColumn<Rows: View>: View {
     @CountsBody(FieldColumn.self)
     private var countsBody
 
@@ -15,7 +15,7 @@ struct FieldColumn<Rows: View>: View {
     let rowSpacing: CGFloat
     private let rows: Rows
 
-    init(
+    public init(
         labelWidth: CGFloat? = nil,
         rowSpacing: CGFloat = ThemeSpace.related,
         @ViewBuilder rows: () -> Rows
@@ -25,7 +25,7 @@ struct FieldColumn<Rows: View>: View {
         self.rows = rows()
     }
 
-    var body: some View {
+    public var body: some View {
         Grid(
             alignment: .leading,
             horizontalSpacing: ThemeSpace.group,

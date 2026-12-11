@@ -88,7 +88,7 @@ extension PreviewData {
     /// Folders that failed validation, listed under Skipped: one whose
     /// tags name the release and whose own cover decodes, one with only
     /// its folder's name to go by, and one with no audio at all.
-    static let invalidCandidates: [BridgeInvalidCandidate] = [
+    public static let invalidCandidates: [BridgeInvalidCandidate] = [
         BridgeInvalidCandidate(
             candidateKey: Data("/Music/Downloads/Half Copied".utf8),
             folderPath: Data("/Music/Downloads/Half Copied".utf8),
@@ -126,7 +126,7 @@ extension PreviewData {
 
     private static let releaseQueueRoot = "/Music/Incoming"
 
-    static let releaseQueueGroupKey = BridgeFolderReleaseDecisionKey(
+    public static let releaseQueueGroupKey = BridgeFolderReleaseDecisionKey(
         watchedFolderPath: Data(releaseQueueRoot.utf8),
         relativeFolder: Data("Collection".utf8)
     )

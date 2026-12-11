@@ -13,7 +13,7 @@ import SwiftUI
 /// bottom of what opens it. Its padding above the first row equals its
 /// padding under the last line, and the labels, the note and the Add row
 /// start where the rows' pictures start.
-struct MacPickList<Picked: View, Suggested: View, Found: View>: View {
+public struct MacPickList<Picked: View, Suggested: View, Found: View>: View {
     @CountsBody(MacPickList.self)
     private var countsBody
 
@@ -40,7 +40,29 @@ struct MacPickList<Picked: View, Suggested: View, Found: View>: View {
     @ViewBuilder
     let found: Found
 
-    var body: some View {
+    public init(
+        query: Binding<String>,
+        placeholder: LocalizedStringKey,
+        fieldLabel: LocalizedStringKey,
+        note: String?,
+        add: String?,
+        onAdd: @escaping () -> Void,
+        @ViewBuilder picked: () -> Picked,
+        @ViewBuilder suggested: () -> Suggested,
+        @ViewBuilder found: () -> Found
+    ) {
+        _query = query
+        self.placeholder = placeholder
+        self.fieldLabel = fieldLabel
+        self.note = note
+        self.add = add
+        self.onAdd = onAdd
+        self.picked = picked()
+        self.suggested = suggested()
+        self.found = found()
+    }
+
+    public var body: some View {
         VStack(alignment: .leading, spacing: 0) {
             picked
             suggested

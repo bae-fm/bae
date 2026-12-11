@@ -8,7 +8,7 @@ private let logger = Logger.bae("WelcomeView")
 /// choose, the code sheets over it, and restore from a saved code, each with
 /// its own state. A flow's `@State` starts fresh every time it appears, since
 /// every flow is entered from the chooser, so nothing leaks between flows.
-struct WelcomeView: View {
+public struct WelcomeView: View {
     @CountsBody(WelcomeView.self)
     private var countsBody
 
@@ -33,7 +33,7 @@ struct WelcomeView: View {
     let launchProblems: LaunchProblems
     let canDeleteActiveLibrary: Bool
 
-    enum Mode {
+    public enum Mode {
         case choose
         /// The step that asks the creator's name, then creates a library.
         case create
@@ -69,7 +69,7 @@ struct WelcomeView: View {
     @State
     private var resumed = false
 
-    init(
+    public init(
         onLibraryReady:
             @escaping @MainActor (OpenedLibrary, BridgeError?) -> Void,
         onOpenLibrary: @escaping (String) -> Void,
@@ -92,7 +92,7 @@ struct WelcomeView: View {
         _mode = State(initialValue: initialMode)
     }
 
-    var body: some View {
+    public var body: some View {
         Group {
             switch mode {
             case .choose:

@@ -5,7 +5,7 @@ import SwiftUI
 /// What the library's heading shows: Back, when the Library has somewhere to
 /// go back to, then the view's name and the view's controls, which a page
 /// opened in place leaves out.
-struct LibraryHeadingContent {
+public struct LibraryHeadingContent {
     /// The Back the heading shows first. The Library passes `MacLibraryBack`,
     /// which shows nothing while there is nowhere to go back to.
     let back: AnyView
@@ -13,6 +13,14 @@ struct LibraryHeadingContent {
     /// after the view's name; nil over a page opened in place, where the
     /// heading shows Back alone.
     let controls: AnyView?
+
+    public init(
+        back: AnyView,
+        controls: AnyView?
+    ) {
+        self.back = back
+        self.controls = controls
+    }
 }
 
 /// The library's collapsing heading, sized between full and compact by the
@@ -23,22 +31,22 @@ struct LibraryHeadingContent {
 /// placed by their frames in a row that lines the name and the controls up on
 /// the name's baseline and centres Back on the row's height, so a scroll that
 /// collapses the heading changes no SwiftUI view.
-final class LibraryHeadingNSView: NSView {
+public final class LibraryHeadingNSView: NSView {
     /// The row's inset from each side, which lines it up with the album art:
     /// the container's padding plus the card's inset.
     private static let horizontalPadding =
         LibraryContentContainer.horizontalPadding + ThemeSpace.compact
 
-    override var isFlipped: Bool { true }
+    public override var isFlipped: Bool { true }
 
     /// 0 at full size, 1 collapsed.
-    var collapse: CGFloat = 0 {
+    public var collapse: CGFloat = 0 {
         didSet {
             if collapse != oldValue { needsLayout = true }
         }
     }
     /// Runs when what the heading shows changes its height.
-    var onResize: () -> Void = {}
+    public var onResize: () -> Void = {}
 
     /// Back, the name and the controls, in the order they read.
     private let row = HeadingRow()
@@ -57,7 +65,7 @@ final class LibraryHeadingNSView: NSView {
     #if DEBUG
         /// The recording of a UI test, which reads where the row stands on
         /// each layout pass of the album grid.
-        var recorder: MotionRecorderHandle? {
+        public var recorder: MotionRecorderHandle? {
             didSet { recorder?.heading = row }
         }
     #endif
@@ -80,7 +88,10 @@ final class LibraryHeadingNSView: NSView {
     required init?(coder: NSCoder) { nil }
 
     /// Shows `content`, drawn with `hosted`, or no heading for nil.
-    func show(_ content: LibraryHeadingContent?, hosted: HostedEnvironment) {
+    public func show(
+        _ content: LibraryHeadingContent?,
+        hosted: HostedEnvironment
+    ) {
         self.content = content
         defer { contentResized() }
         guard let content else {
@@ -125,18 +136,18 @@ final class LibraryHeadingNSView: NSView {
     }
 
     /// The heading's height at `collapse`: its paddings and its row.
-    func height(collapse: CGFloat) -> CGFloat {
+    public func height(collapse: CGFloat) -> CGFloat {
         guard content != nil else { return 0 }
         return top(collapse) + lineUp(collapse: collapse).height
             + bottom(collapse)
     }
 
-    override func viewDidChangeBackingProperties() {
+    public override func viewDidChangeBackingProperties() {
         super.viewDidChangeBackingProperties()
         contentResized()
     }
 
-    override func layout() {
+    public override func layout() {
         super.layout()
         guard content != nil else { return }
         let scale = window?.backingScaleFactor

@@ -5,7 +5,7 @@ import BaeKit
 /// the value's name in the accent, on the accent's tint, with the chip's
 /// small corners and no ×. A name pattern's field draws each value as one, in
 /// its text; VoiceOver reads it by the value's name.
-final class MacToken: NSTextAttachmentCell {
+public final class MacToken: NSTextAttachmentCell {
     private let label: String
     private let accent: NSColor
 
@@ -20,14 +20,14 @@ final class MacToken: NSTextAttachmentCell {
 
     private static var font: NSFont { ThemeText.body.nsFont }
 
-    init(_ label: String, accent: NSColor) {
+    public init(_ label: String, accent: NSColor) {
         self.label = label
         self.accent = accent
         super.init(textCell: "")
     }
 
     @available(*, unavailable)
-    required init(coder _: NSCoder) {
+    public required init(coder _: NSCoder) {
         fatalError()
     }
 
@@ -38,7 +38,7 @@ final class MacToken: NSTextAttachmentCell {
         )
     }
 
-    override func cellSize() -> NSSize {
+    public override func cellSize() -> NSSize {
         NSSize(
             width: ceil(attributedLabel.size().width) + 2 * Self.padding
                 + 2 * Self.margin,
@@ -48,7 +48,7 @@ final class MacToken: NSTextAttachmentCell {
 
     /// The chip sits on the text's line: its bottom is the font's descender
     /// below the baseline.
-    override func cellBaselineOffset() -> NSPoint {
+    public override func cellBaselineOffset() -> NSPoint {
         NSPoint(x: 0, y: Self.font.descender - (Self.height - lineHeight) / 2)
     }
 
@@ -56,7 +56,7 @@ final class MacToken: NSTextAttachmentCell {
         Self.font.ascender - Self.font.descender
     }
 
-    override func draw(withFrame cellFrame: NSRect, in _: NSView?) {
+    public override func draw(withFrame cellFrame: NSRect, in _: NSView?) {
         let chip = cellFrame.insetBy(dx: Self.margin, dy: 0)
         let tint = accent.withAlphaComponent(ThemeOpacity.tint)
         tint.setFill()
@@ -81,7 +81,7 @@ final class MacToken: NSTextAttachmentCell {
         )
     }
 
-    override func draw(
+    public override func draw(
         withFrame cellFrame: NSRect,
         in controlView: NSView?,
         characterIndex _: Int,
@@ -90,7 +90,7 @@ final class MacToken: NSTextAttachmentCell {
         draw(withFrame: cellFrame, in: controlView)
     }
 
-    override func accessibilityLabel() -> String? {
+    public override func accessibilityLabel() -> String? {
         label
     }
 }

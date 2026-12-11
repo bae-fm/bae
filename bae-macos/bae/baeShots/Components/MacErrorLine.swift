@@ -5,7 +5,7 @@ import SwiftUI
 
 extension ShotScene {
     /// `MacErrorLine`: one line, and a message that wraps.
-    static let macErrorLineScenes: [ShotScene] = [
+    public static let macErrorLineScenes: [ShotScene] = [
         component("mac.component.error-line.error", height: 50) {
             MacErrorLine("The pattern needs at least one value.")
         },

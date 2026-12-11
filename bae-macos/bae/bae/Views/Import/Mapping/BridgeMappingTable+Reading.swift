@@ -7,7 +7,7 @@ import Foundation
 
 extension BridgeTrackTableRun {
     /// The rows this run draws, in table order.
-    var rows: [BridgeTrackTableRow] {
+    public var rows: [BridgeTrackTableRow] {
         switch self {
         case .track(let row): [row]
         case .sheet(_, let rows): rows

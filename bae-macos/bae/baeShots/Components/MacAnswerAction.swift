@@ -5,7 +5,7 @@ import SwiftUI
 
 extension ShotScene {
     /// `MacAnswerAction`, each way to answer a folder that waits on the person.
-    static let macAnswerActionScenes: [ShotScene] = [
+    public static let macAnswerActionScenes: [ShotScene] = [
         answerAction(
             "mac.component.answer-action.none-of-these",
             title: "None of these",

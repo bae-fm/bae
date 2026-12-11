@@ -5,7 +5,7 @@ import SwiftUI
 
 extension ShotScene {
     /// `MacNote`, a loose paragraph between boxes.
-    static let macNoteScenes: [ShotScene] = [
+    public static let macNoteScenes: [ShotScene] = [
         component("mac.component.note.default", page: true, height: 72) {
             MacNote(
                 "A shared folder is required to invite people to the library."

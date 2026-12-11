@@ -5,7 +5,7 @@ import SwiftUI
 
 extension ShotScene {
     /// `MacSwitch`, on and off.
-    static let macSwitchScenes: [ShotScene] = [
+    public static let macSwitchScenes: [ShotScene] = [
         component("mac.component.switch.on", height: 50) {
             MacSwitch("Restore on launch", isOn: .constant(true))
         },

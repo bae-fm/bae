@@ -5,7 +5,7 @@ import SwiftUI
 
 extension ShotScene {
     /// `MacReleaseFiles`, one shot for each row of its preview.
-    static let macReleaseFilesScenes: [ShotScene] = [
+    public static let macReleaseFilesScenes: [ShotScene] = [
         releaseFilesScene(
             "mac.component.release-files.files",
             height: 120,

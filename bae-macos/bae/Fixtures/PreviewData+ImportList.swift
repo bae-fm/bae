@@ -6,8 +6,8 @@ import Foundation
 /// One import-tab shot: the store both halves of the tab read, and the
 /// list items each tab holds. A canvas asks for the slot its `UiStore`'s
 /// tab names, which is what a live list would have delivered.
-struct ImportPreviewFixture {
-    let store: ImportStore
+public struct ImportPreviewFixture {
+    public let store: ImportStore
     let itemsByTab: [BridgeTriageTab: [BridgeImportListItem]]
     /// How many rows each tab holds, as core sends them with the import
     /// list's count.
@@ -34,7 +34,7 @@ struct ImportPreviewFixture {
 /// computes the stable keys in production; these mirror the same shapes so
 /// a canvas addresses its rows the way the app does.
 extension PreviewData {
-    static func candidateItem(
+    public static func candidateItem(
         _ row: BridgeTriageRow
     ) -> BridgeImportListItem {
         candidateItem(row, header: nil)
@@ -42,7 +42,7 @@ extension PreviewData {
 
     /// `row` listed under the group header `header`, the group's last member
     /// the list shows when `last`, or in no group.
-    static func candidateItem(
+    public static func candidateItem(
         _ row: BridgeTriageRow,
         header: BridgeImportGroupHeader?,
         last: Bool = false
@@ -74,7 +74,7 @@ extension PreviewData {
 
     /// The header of the group `key` names. `showsNoMember` is what core
     /// sends for a folded header or one that keeps no release.
-    static func groupHeader(
+    public static func groupHeader(
         key: BridgeFolderReleaseDecisionKey,
         name: String,
         expanded: Bool = true,
@@ -190,7 +190,7 @@ extension PreviewData {
     /// disagree, selected together, holding `importTabPairSelection` for
     /// `combinable`.
     @MainActor
-    static func selectedImportTabPair(
+    public static func selectedImportTabPair(
         combinable: Bool = false
     ) -> ImportSelection {
         let selection = ImportSelection()

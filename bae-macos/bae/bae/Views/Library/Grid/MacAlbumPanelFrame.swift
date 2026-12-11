@@ -3,13 +3,13 @@ import SwiftUI
 
 /// The panel's frame as it looks in one environment: its fill, its border
 /// and its corners.
-struct MacAlbumPanelFrame: Equatable {
-    let fill: CGColor
-    let border: CGColor
-    let borderWidth: CGFloat
-    let cornerRadius: CGFloat
+public struct MacAlbumPanelFrame: Equatable, Sendable {
+    public let fill: CGColor
+    public let border: CGColor
+    public let borderWidth: CGFloat
+    public let cornerRadius: CGFloat
 
-    init(in environment: EnvironmentValues) {
+    public init(in environment: EnvironmentValues) {
         fill =
             Theme.surfaceElevated.resolve(in: environment)
             .resolve(in: environment).cgColor
@@ -20,10 +20,10 @@ struct MacAlbumPanelFrame: Equatable {
 }
 
 /// The frame of a panel that does not draw its own.
-struct MacAlbumPanelFrameKey: PreferenceKey {
-    static let defaultValue: MacAlbumPanelFrame? = nil
+public struct MacAlbumPanelFrameKey: PreferenceKey {
+    public static let defaultValue: MacAlbumPanelFrame? = nil
 
-    static func reduce(
+    public static func reduce(
         value: inout MacAlbumPanelFrame?,
         nextValue: () -> MacAlbumPanelFrame?
     ) {

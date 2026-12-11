@@ -1,7 +1,7 @@
 import BaeKit
 import SwiftUI
 
-struct LibraryView: View {
+public struct LibraryView: View {
     @CountsBody(LibraryView.self)
     private var countsBody
 
@@ -32,7 +32,9 @@ struct LibraryView: View {
     @State
     private var retryRead = CancellableTaskSlot()
 
-    var body: some View {
+    public init() {}
+
+    public var body: some View {
         VStack(spacing: 0) {
             if !showsAlbumGrid {
                 libraryHeader

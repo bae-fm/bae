@@ -11,7 +11,7 @@ private let lightboxCloseButtonDiameter: CGFloat = 36
 private let lightboxStageTopInset =
     lightboxCloseButtonDiameter + 2 * ThemeSpace.group
 
-struct MacLightbox<Item: LightboxImage>: View {
+public struct MacLightbox<Item: LightboxImage>: View {
     @CountsBody(MacLightbox.self)
     private var countsBody
 
@@ -22,6 +22,18 @@ struct MacLightbox<Item: LightboxImage>: View {
     /// Show the image `id` names.
     let onSelect: (Item.ID) -> Void
     let onDismiss: () -> Void
+
+    public init(
+        place: LightboxPlace<Item>,
+        load: LightboxImageLoad,
+        onSelect: @escaping (Item.ID) -> Void,
+        onDismiss: @escaping () -> Void
+    ) {
+        self.place = place
+        self.load = load
+        self.onSelect = onSelect
+        self.onDismiss = onDismiss
+    }
 
     @Environment(ImageStore.self)
     private var imageStore
@@ -41,7 +53,7 @@ struct MacLightbox<Item: LightboxImage>: View {
     @FocusState
     private var focused: Bool
 
-    var body: some View {
+    public var body: some View {
         ZStack {
             Theme.backdrop
                 .ignoresSafeArea()

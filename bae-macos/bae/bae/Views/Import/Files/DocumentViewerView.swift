@@ -2,7 +2,7 @@ import BaeKit
 import SwiftUI
 
 /// The document panel shared by file rows and source chips.
-struct DocumentViewerView: View {
+public struct DocumentViewerView: View {
     @CountsBody(DocumentViewerView.self)
     private var countsBody
 
@@ -10,7 +10,17 @@ struct DocumentViewerView: View {
     let text: String
     let onClose: () -> Void
 
-    var body: some View {
+    public init(
+        name: String,
+        text: String,
+        onClose: @escaping () -> Void
+    ) {
+        self.name = name
+        self.text = text
+        self.onClose = onClose
+    }
+
+    public var body: some View {
         VStack(spacing: 0) {
             HStack {
                 Text(name)

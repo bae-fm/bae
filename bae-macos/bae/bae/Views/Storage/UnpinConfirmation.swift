@@ -2,10 +2,18 @@ import BaeKit
 import SwiftUI
 
 /// The releases an Unpin alert is asking about.
-struct PendingUnpin: Equatable {
+public struct PendingUnpin: Equatable {
     let releaseIds: [String]
     /// The album's title when the alert is about one release.
     let title: String?
+
+    public init(
+        releaseIds: [String],
+        title: String?
+    ) {
+        self.releaseIds = releaseIds
+        self.title = title
+    }
 
     /// The alert's title: the release by name when it is one, else how many.
     var alertTitle: String {
@@ -93,7 +101,7 @@ struct UnpinConfirmation: ViewModifier {
 extension View {
     /// Ask before Unpin removes the releases `pending` names; see
     /// `UnpinConfirmation`.
-    func unpinConfirmation(
+    public func unpinConfirmation(
         pending: Binding<PendingUnpin?>,
         onAnswer: @escaping (PendingUnpin, UnpinAsk.Answer) -> Void
     ) -> some View {

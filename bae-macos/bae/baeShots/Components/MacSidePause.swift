@@ -7,7 +7,7 @@ extension ShotScene {
     /// `MacSidePause`, the card that hangs from the top of the window: the
     /// side's end with the countdown running, the side's end without one, and
     /// the end of a disc.
-    static let macSidePauseScenes: [ShotScene] = [
+    public static let macSidePauseScenes: [ShotScene] = [
         sidePause(
             "mac.component.side-pause.counting-down",
             ended: .sided(sideLetter: "A"),

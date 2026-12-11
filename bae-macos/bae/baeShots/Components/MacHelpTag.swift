@@ -6,7 +6,7 @@ import SwiftUI
 extension ShotScene {
     /// `MacHelpTag`, one shot for each row of its preview: the tag showing
     /// under the control, and the control alone.
-    static let macHelpTagScenes: [ShotScene] = [
+    public static let macHelpTagScenes: [ShotScene] = [
         component("mac.component.help-tag.showing", height: 90) {
             helpTagged(showing: true)
         },

@@ -4,7 +4,7 @@ import SwiftUI
 /// The rows of a receiver list, wherever bae lists them: the one playback is
 /// cast to first, then the rest, the receiver of the cast `connecting` saying
 /// so on its row.
-struct MacCastRows: View {
+public struct MacCastRows: View {
     @CountsBody(MacCastRows.self)
     private var countsBody
 
@@ -14,7 +14,21 @@ struct MacCastRows: View {
     let onCast: (BridgeCastReceiver) -> Void
     let onDisconnect: () -> Void
 
-    var body: some View {
+    public init(
+        place: MacCastRow.Place,
+        receivers: [BridgeListedCastReceiver],
+        connecting: CastStart.Connecting?,
+        onCast: @escaping (BridgeCastReceiver) -> Void,
+        onDisconnect: @escaping () -> Void
+    ) {
+        self.place = place
+        self.receivers = receivers
+        self.connecting = connecting
+        self.onCast = onCast
+        self.onDisconnect = onDisconnect
+    }
+
+    public var body: some View {
         ForEach(receivers, id: \.receiver.id) { listed in
             MacCastRow(
                 receiver: listed.receiver,
@@ -46,12 +60,12 @@ struct MacCastRows: View {
 /// its receiver when clicked. While bae connects to the receiver, the row
 /// says what it waits on in italic in place of its kind, with a spinner at
 /// its end.
-struct MacCastRow: View {
+public struct MacCastRow: View {
     @CountsBody(MacCastRow.self)
     private var countsBody
 
     /// Where receivers are listed, which decides how a row ends.
-    enum Place {
+    public enum Place {
         /// The Play on popover, opened to pick a receiver or stop.
         case picker
         /// Settings → Playback.
@@ -83,7 +97,7 @@ struct MacCastRow: View {
     @State
     private var showsDetails = false
 
-    var body: some View {
+    public var body: some View {
         Group {
             switch role {
             case .casting:

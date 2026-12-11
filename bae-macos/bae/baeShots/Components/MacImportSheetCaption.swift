@@ -5,7 +5,7 @@ import SwiftUI
 
 extension ShotScene {
     /// `MacImportSheetCaption`, one shot for each row of its preview.
-    static let macImportSheetCaptionScenes: [ShotScene] = [
+    public static let macImportSheetCaptionScenes: [ShotScene] = [
         component(
             "mac.component.import-sheet-caption.default",
             page: true,

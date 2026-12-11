@@ -5,7 +5,7 @@ import SwiftUI
 
 extension ShotScene {
     /// `Stars`, rated four, not rated and as the number and one star.
-    static let starsScenes: [ShotScene] = [
+    public static let starsScenes: [ShotScene] = [
         component("mac.component.stars.rated", height: 40) {
             Stars(value: 4, size: 16)
         },

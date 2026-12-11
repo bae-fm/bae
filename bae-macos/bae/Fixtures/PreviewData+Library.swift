@@ -18,7 +18,7 @@ extension PreviewData {
 
 extension PreviewData {
     /// A catalog cover's selection and image point to the same image set.
-    static func catalogCoverChoice(
+    public static func catalogCoverChoice(
         _ image: BridgeRemoteImageSet,
         source: BridgeCatalog
     ) -> BridgeCoverChoice {

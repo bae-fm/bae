@@ -5,7 +5,7 @@ import SwiftUI
 
 extension ShotScene {
     /// `MacArtistAlbumTile`, one shot for each row of its preview.
-    static let macArtistAlbumTileScenes: [ShotScene] = [
+    public static let macArtistAlbumTileScenes: [ShotScene] = [
         artistAlbumTileScene("mac.component.artist-album-tile.default"),
         artistAlbumTileScene(
             "mac.component.artist-album-tile.unplayable",

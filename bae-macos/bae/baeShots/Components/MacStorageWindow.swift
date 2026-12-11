@@ -8,7 +8,7 @@ extension ShotScene {
     /// stand-in, open on a selected release; the Cloud filter and a search; a search that
     /// matches nothing; and, with no library open, the window the app shows
     /// in its place.
-    static let macStorageWindowScenes: [ShotScene] = [
+    public static let macStorageWindowScenes: [ShotScene] = [
         ShotScene(
             id: "mac.component.storage-window.release-list",
             size: storageWindowSize,

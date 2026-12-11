@@ -203,7 +203,7 @@ extension String {
     /// Whether the string starts with `prefix`, ignoring case by the rules of
     /// `locale` (in Turkish "I" matches "ı" and "İ" matches "i"). An empty
     /// prefix is a prefix of everything.
-    func hasPrefixIgnoringCase(
+    public func hasPrefixIgnoringCase(
         _ prefix: String,
         locale: Locale = .current
     ) -> Bool {

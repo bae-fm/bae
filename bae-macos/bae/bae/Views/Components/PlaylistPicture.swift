@@ -3,14 +3,22 @@ import SwiftUI
 
 /// A playlist's picture: one cover filling the square, or four covers as a
 /// 2×2 square. A missing cover draws the missing-art tile in its place.
-struct PlaylistPicture: View {
+public struct PlaylistPicture: View {
     @CountsBody(PlaylistPicture.self)
     private var countsBody
 
     let cover: BridgePlaylistCover
     let size: CGFloat
 
-    var body: some View {
+    public init(
+        cover: BridgePlaylistCover,
+        size: CGFloat
+    ) {
+        self.cover = cover
+        self.size = size
+    }
+
+    public var body: some View {
         Group {
             switch cover {
             case .single(let cover):

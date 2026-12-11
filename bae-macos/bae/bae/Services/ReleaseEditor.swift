@@ -7,7 +7,7 @@ private let logger = Logger.bae("ReleaseEditor")
 /// How an album picker follows the library albums a text finds: one live
 /// read for each text, of the albums library search lists for it, which core
 /// reads again after each write that changes them.
-typealias AlbumSearchOpener =
+public typealias AlbumSearchOpener =
     @Sendable (_ text: String) -> PulledValues<[BridgeAlbumSearchResult]>
 
 /// Release-level mutations and the cover lookups the editor needs.
@@ -17,7 +17,7 @@ typealias AlbumSearchOpener =
 /// reading one of a release's documents, and the lookups of the covers the
 /// catalogs offer a release's or a candidate's picker.
 @MainActor
-final class ReleaseEditor: Observable {
+public final class ReleaseEditor: Observable {
     let changeCover:
         @Sendable (
             _ releaseId: String, _ selection: BridgeCoverSelection
@@ -27,13 +27,14 @@ final class ReleaseEditor: Observable {
             BridgeUploadReleasesOutcome
     /// Queue the releases to move to This Mac into a folder of their own each
     /// below `folder`.
-    let moveReleasesToThisDevice:
+    public let moveReleasesToThisDevice:
         @Sendable (_ releaseIds: [String], _ folder: URL) async throws -> Void
-    let deleteRelease: @Sendable (_ releaseId: String) async throws -> Void
+    public let deleteRelease:
+        @Sendable (_ releaseId: String) async throws -> Void
     /// Open a form of the caller's own on a release: the release's values
     /// as the library holds them, the draft read that follows the form, and
     /// the form's commands.
-    let openReleaseEdit:
+    public let openReleaseEdit:
         @Sendable (_ releaseId: String) async throws -> OpenedReleaseEdit
     /// The text of the release's document `fileId`, decoded by core.
     let readReleaseDocument:
@@ -41,15 +42,15 @@ final class ReleaseEditor: Observable {
             String
     /// Look up what the catalogs the candidate links to offer its cover
     /// picker, which core stores for the open picker's live read.
-    let refreshCandidateCovers:
+    public let refreshCandidateCovers:
         @Sendable (_ candidateKey: Data) async throws -> Void
     /// Look up what the catalogs offer the release's cover picker, which core
     /// stores for the open picker's live read.
-    let refreshReleaseCovers:
+    public let refreshReleaseCovers:
         @Sendable (_ releaseId: String) async throws -> Void
     /// Opens the live read of a release's gallery, which shows nothing until a
     /// request names the release.
-    let releaseGallery:
+    public let releaseGallery:
         @Sendable () -> KeyedDetailQuery<
             BridgeReleaseGallery, GalleryRequest<String>
         >
@@ -58,9 +59,9 @@ final class ReleaseEditor: Observable {
     let catalogApply: @Sendable () -> (any CatalogApplySource)?
     /// Opens the live read of the albums that match an album picker's text;
     /// each text gets its own read.
-    let albumSearch: AlbumSearchOpener
+    public let albumSearch: AlbumSearchOpener
 
-    init(
+    public init(
         changeCover:
             @escaping @Sendable (String, BridgeCoverSelection)
             async throws -> Void = { _, _ in },
@@ -114,7 +115,7 @@ final class ReleaseEditor: Observable {
         self.albumSearch = albumSearch
     }
 
-    convenience init(
+    public convenience init(
         handle: any AppHandleProtocol,
         bugReporter: any BridgeBugReporter
     ) {
@@ -253,7 +254,7 @@ final class ReleaseEditor: Observable {
     }
 
     /// The commands a release editor sends core beyond its form.
-    func editCommands() -> ReleaseEditCommands {
+    public func editCommands() -> ReleaseEditCommands {
         ReleaseEditCommands(
             open: openReleaseEdit,
             albumSearch: albumSearch,
@@ -263,7 +264,7 @@ final class ReleaseEditor: Observable {
 
     /// Move Local releases to Cloud. While core admits each, its row reads
     /// the transfer running; once admitted, its files waiting in the queue.
-    func moveReleasesToCloud(_ releaseIds: [String]) async throws {
+    public func moveReleasesToCloud(_ releaseIds: [String]) async throws {
         switch try await moveReleasesToCloudAction(releaseIds) {
         case .complete:
             return
@@ -272,7 +273,7 @@ final class ReleaseEditor: Observable {
         }
     }
 
-    func moveReleaseToCloud(_ releaseId: String) async throws {
+    public func moveReleaseToCloud(_ releaseId: String) async throws {
         try await moveReleasesToCloud([releaseId])
     }
 

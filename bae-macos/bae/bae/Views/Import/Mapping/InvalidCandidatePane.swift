@@ -6,7 +6,7 @@ import SwiftUI
 /// tags call the release — and, where a release's Import would be, why it
 /// can't be imported — then its images and every other file it holds, each
 /// damaged one marked with why.
-struct InvalidCandidatePane: View {
+public struct InvalidCandidatePane: View {
     @CountsBody(InvalidCandidatePane.self)
     private var countsBody
 
@@ -14,9 +14,19 @@ struct InvalidCandidatePane: View {
     let mappingActions: ImportMappingActions
     let onNavigateToPlacement: () -> Void
 
+    public init(
+        detail: InvalidFolder,
+        mappingActions: ImportMappingActions,
+        onNavigateToPlacement: @escaping () -> Void
+    ) {
+        self.detail = detail
+        self.mappingActions = mappingActions
+        self.onNavigateToPlacement = onNavigateToPlacement
+    }
+
     private var invalid: BridgeInvalidCandidate { detail.head }
 
-    var body: some View {
+    public var body: some View {
         ScrollView {
             VStack(alignment: .leading, spacing: ThemeSpace.group) {
                 MacImportFolderLine(

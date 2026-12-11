@@ -7,12 +7,12 @@ import Foundation
 /// writes the new order whole or not at all and a language it already has
 /// costs nothing, so each notification is simply passed on.
 @MainActor
-final class SortLanguage {
+public final class SortLanguage {
     private let set: @Sendable (_ tag: String) async throws -> Void
     private let languages: () -> [String]
     private let showError: @MainActor (Error) -> Void
 
-    init(
+    public init(
         set: @escaping @Sendable (String) async throws -> Void,
         languages: @escaping () -> [String] = { Locale.preferredLanguages },
         showError: @escaping @MainActor (Error) -> Void
@@ -22,7 +22,7 @@ final class SortLanguage {
         self.showError = showError
     }
 
-    convenience init(
+    public convenience init(
         handle: any AppHandleProtocol,
         showError: @escaping @MainActor (Error) -> Void
     ) {
@@ -33,7 +33,7 @@ final class SortLanguage {
     }
 
     /// Apply the language now and after each change of the system's.
-    func start() {
+    public func start() {
         apply()
         // The center keeps the observer for the app's life, as this object is.
         NotificationCenter.default.addObserver(

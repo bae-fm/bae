@@ -6,7 +6,7 @@ import SwiftUI
 /// the fields show: the ID while it is empty, else the secret. `above` is what
 /// the sheet says about the key it was given, such as why S3 storage refused
 /// it.
-struct MacS3KeyFields<Above: View>: View {
+public struct MacS3KeyFields<Above: View>: View {
     @CountsBody(MacS3KeyFields.self)
     private var countsBody
 
@@ -24,7 +24,7 @@ struct MacS3KeyFields<Above: View>: View {
     @FocusState
     private var focused: Field?
 
-    init(
+    public init(
         accessKey: Binding<String>,
         secretKey: Binding<String>,
         @ViewBuilder above: () -> Above = { EmptyView() }
@@ -34,7 +34,7 @@ struct MacS3KeyFields<Above: View>: View {
         self.above = above()
     }
 
-    var body: some View {
+    public var body: some View {
         VStack(
             alignment: .leading,
             spacing: ThemeSpace.related + ThemeSpace.line

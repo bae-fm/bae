@@ -5,7 +5,7 @@ import SwiftUI
 
 extension ShotScene {
     /// `MacTransferLine` in the Activity panel's 332pt column.
-    static let macTransferLineScenes: [ShotScene] = [
+    public static let macTransferLineScenes: [ShotScene] = [
         transferLine(
             "mac.component.transfer-line.syncing",
             title: "Syncing changes",

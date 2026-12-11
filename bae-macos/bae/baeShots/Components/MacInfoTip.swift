@@ -5,7 +5,7 @@ import SwiftUI
 
 extension ShotScene {
     /// `MacInfoTip`, one shot for each row of its preview.
-    static let macInfoTipScenes: [ShotScene] = [
+    public static let macInfoTipScenes: [ShotScene] = [
         component("mac.component.info-tip.after-a-row-name", height: 90) {
             ShotBox {
                 SettingToggleRow(

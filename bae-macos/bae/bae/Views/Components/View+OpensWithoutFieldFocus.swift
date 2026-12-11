@@ -7,7 +7,7 @@ extension View {
     /// keyboard to the window's first field when the window becomes key,
     /// unless the window names another view to take it first: a plain view
     /// here, so the first field takes it only when the person asks.
-    func opensWithoutFieldFocus() -> some View {
+    public func opensWithoutFieldFocus() -> some View {
         background(FirstToTakeTheKeyboard())
     }
 }

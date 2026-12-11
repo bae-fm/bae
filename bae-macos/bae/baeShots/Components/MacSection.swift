@@ -5,7 +5,7 @@ import SwiftUI
 
 extension ShotScene {
     /// `MacSection`, one shot for each row of its preview.
-    static let macSectionScenes: [ShotScene] = [
+    public static let macSectionScenes: [ShotScene] = [
         component("mac.component.section.default", page: true, height: 110) {
             ShotForm(afterSection: true) {
                 MacSection("People") {

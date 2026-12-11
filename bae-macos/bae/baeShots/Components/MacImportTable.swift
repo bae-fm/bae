@@ -4,7 +4,7 @@ import SwiftUI
 @testable import bae
 
 extension ShotScene {
-    static let macImportTableScenes: [ShotScene] =
+    public static let macImportTableScenes: [ShotScene] =
         [
             component(
                 "mac.component.import-table.default",

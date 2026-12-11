@@ -3,7 +3,7 @@ import SwiftUI
 
 /// Which images the editor's Images section draws, and what a click on one
 /// does.
-enum EditorImages {
+public enum EditorImages {
     /// The images of the folder the release was imported from, as the scan
     /// read them, which open in the folder's lightbox.
     case folder([BridgeMappingImage]?, open: (String) -> Void)
@@ -16,7 +16,7 @@ enum EditorImages {
 /// tracks, with the catalog search that applies a release onto them, laid
 /// out as the import pane lays out a folder's draft. The library's Edit…
 /// sheet and the import pane of an imported folder both show it.
-struct ReleaseEditorView: View {
+public struct ReleaseEditorView: View {
     @CountsBody(ReleaseEditorView.self)
     private var countsBody
 
@@ -28,6 +28,20 @@ struct ReleaseEditorView: View {
     let images: EditorImages
     /// The save landed; receives the album the release is on after it.
     let onSaved: @MainActor @Sendable (String) -> Void
+
+    public init(
+        session: ReleaseMetadataEditSession,
+        displayName: String,
+        onPlayTrack: ((String) -> Void)? = nil,
+        images: EditorImages,
+        onSaved: @escaping @MainActor @Sendable (String) -> Void
+    ) {
+        self.session = session
+        self.displayName = displayName
+        self.onPlayTrack = onPlayTrack
+        self.images = images
+        self.onSaved = onSaved
+    }
 
     /// The draft, or the catalog search opened on one of its sections.
     @State
@@ -49,7 +63,7 @@ struct ReleaseEditorView: View {
         bridgeReidentifyKey(releaseId: session.releaseId)
     }
 
-    var body: some View {
+    public var body: some View {
         Group {
             if session.isLoaded {
                 MacReleaseEditor(

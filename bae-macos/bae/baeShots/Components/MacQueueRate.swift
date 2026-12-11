@@ -6,7 +6,7 @@ import SwiftUI
 extension ShotScene {
     /// `MacQueueRate`, a queue's rate and a queue held back. An export has
     /// no rate: its queue counts the percent written.
-    static let macQueueRateScenes: [ShotScene] = [
+    public static let macQueueRateScenes: [ShotScene] = [
         queueRate("mac.component.queue-rate.uploads", .uploads),
         queueRate("mac.component.queue-rate.pins", .downloads),
         queueRate("mac.component.queue-rate.exports", .outputs),

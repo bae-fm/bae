@@ -50,7 +50,7 @@ struct SettingsWindowLayout<Pane: View>: View {
 /// "การทำงานอัตโนมัติ" in Thai — so the width that fits English hides a pane
 /// somewhere else. A list has no edge to run past: it scrolls, and every pane
 /// stays reachable in every language however many there come to be.
-struct MacSettingsWindow: View {
+public struct MacSettingsWindow: View {
     @CountsBody(MacSettingsWindow.self)
     private var countsBody
 
@@ -60,10 +60,24 @@ struct MacSettingsWindow: View {
     let onRenameLibrary: () -> Void
     let onRemoveLibrary: () -> Void
 
+    public init(
+        checkForUpdatesViewModel: CheckForUpdatesViewModel,
+        onResetDevice: @escaping () -> Void,
+        onRestoreFromCode: @escaping () -> Void,
+        onRenameLibrary: @escaping () -> Void,
+        onRemoveLibrary: @escaping () -> Void
+    ) {
+        self.checkForUpdatesViewModel = checkForUpdatesViewModel
+        self.onResetDevice = onResetDevice
+        self.onRestoreFromCode = onRestoreFromCode
+        self.onRenameLibrary = onRenameLibrary
+        self.onRemoveLibrary = onRemoveLibrary
+    }
+
     @Environment(SettingsNavigation.self)
     private var navigation
 
-    var body: some View {
+    public var body: some View {
         SettingsWindowLayout(navigation: navigation) {
             pane(for: navigation.selectedTab)
         }

@@ -5,7 +5,7 @@ import SwiftUI
 /// five stars down to one, each drawn as the stars, with the person's own
 /// checked, then Clear rating. An album's leads with a disabled line of who
 /// rated it.
-struct RateMenu: MacMenuPart {
+public struct RateMenu: MacMenuPart {
     /// The stars the person gave the track or album, if they did.
     let stars: BridgeStars?
     /// Who rated the album, named on the line at the top of the submenu;
@@ -14,7 +14,17 @@ struct RateMenu: MacMenuPart {
     /// Rate with these stars, or clear the rating with none.
     let onRate: (BridgeStars?) -> Void
 
-    var entries: [MacMenuEntry] {
+    public init(
+        stars: BridgeStars?,
+        raters: [BridgeRater]? = nil,
+        onRate: @escaping (BridgeStars?) -> Void
+    ) {
+        self.stars = stars
+        self.raters = raters
+        self.onRate = onRate
+    }
+
+    public var entries: [MacMenuEntry] {
         var items: [MacMenuEntry] = []
         if let raters {
             items.append(

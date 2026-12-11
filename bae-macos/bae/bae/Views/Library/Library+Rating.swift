@@ -4,7 +4,7 @@ extension Library {
     /// Sets the person's rating on the album or a track to these stars, or
     /// clears it when stars is nil. When the write fails, `uiStore` shows the
     /// error.
-    func rate(
+    public func rate(
         _ target: BridgeRatingTarget,
         _ stars: BridgeStars?,
         showingErrorsIn uiStore: UiStore
@@ -24,7 +24,7 @@ extension Library {
 
     /// Turns the person's heart on the album or a track on or off, returning
     /// once the write does. When the write fails, `uiStore` shows the error.
-    func setHearted(
+    public func setHearted(
         _ target: BridgeRatingTarget,
         _ hearted: Bool,
         showingErrorsIn uiStore: UiStore

@@ -2,14 +2,22 @@ import BaeKit
 import SwiftUI
 
 /// Confirmation for moving a local release to cloud storage.
-struct MoveToCloudConfirmSheet: View {
+public struct MoveToCloudConfirmSheet: View {
     @CountsBody(MoveToCloudConfirmSheet.self)
     private var countsBody
 
     let onConfirm: () -> Void
     let onCancel: () -> Void
 
-    var body: some View {
+    public init(
+        onConfirm: @escaping () -> Void,
+        onCancel: @escaping () -> Void
+    ) {
+        self.onConfirm = onConfirm
+        self.onCancel = onCancel
+    }
+
+    public var body: some View {
         VStack(alignment: .leading, spacing: 10) {
             Text("Move to cloud")
                 .themeText(.heading)

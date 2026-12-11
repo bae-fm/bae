@@ -8,7 +8,7 @@ extension BridgeFolderCheck {
     /// operands — so this is the one place they're interpolated for the
     /// current locale. `nil` for audio no CD holds whose rate is not at hand,
     /// which a sentence stating the rate cannot be written without.
-    var localizedText: String? {
+    public var localizedText: String? {
         let template = localizedCoreString(
             bridgeFolderCheckKey(folderCheck: self)
         )

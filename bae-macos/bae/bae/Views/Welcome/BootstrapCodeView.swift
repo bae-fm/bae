@@ -4,7 +4,7 @@ import SwiftUI
 /// Restores a library over this device's copy, or from a code saved in iCloud
 /// Keychain. The code is typed, pasted or scanned, or is the saved one; it
 /// is read when the person chooses Restore. coven runs any provider sign-in in the browser.
-struct BootstrapCodeView: View {
+public struct BootstrapCodeView: View {
     @CountsBody(BootstrapCodeView.self)
     private var countsBody
 
@@ -35,13 +35,13 @@ struct BootstrapCodeView: View {
         }
     }
 
-    init(form: BootstrapCodeForm, onBack: @escaping () -> Void) {
+    public init(form: BootstrapCodeForm, onBack: @escaping () -> Void) {
         _form = State(initialValue: form)
         screen = Screen(form.entry)
         self.onBack = onBack
     }
 
-    var body: some View {
+    public var body: some View {
         codeForm
             .onAppear { form.begin() }
             // Leaving stops a restore.

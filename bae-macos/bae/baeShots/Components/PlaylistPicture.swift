@@ -5,7 +5,7 @@ import SwiftUI
 
 extension ShotScene {
     /// `PlaylistPicture`: four releases' covers, fewer than four, and none.
-    static let playlistPictureScenes: [ShotScene] = [
+    public static let playlistPictureScenes: [ShotScene] = [
         component(
             "mac.component.playlist-picture.four-releases",
             height: 136,

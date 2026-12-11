@@ -4,7 +4,7 @@ import SwiftUI
 @testable import bae
 
 extension ShotScene {
-    static let macFindOnlineScenes: [ShotScene] = [
+    public static let macFindOnlineScenes: [ShotScene] = [
         component(
             "mac.component.find-online.default",
             width: 842,

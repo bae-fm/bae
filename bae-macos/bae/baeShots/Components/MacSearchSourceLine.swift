@@ -5,7 +5,7 @@ import SwiftUI
 
 extension ShotScene {
     /// `MacSearchSourceLine`, a catalog a typed search still waits on.
-    static let macSearchSourceLineScenes: [ShotScene] = [
+    public static let macSearchSourceLineScenes: [ShotScene] = [
         component("mac.component.search-source-line.searching", height: 40) {
             MacSearchSourceLine(
                 catalog: "Discogs",

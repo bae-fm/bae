@@ -8,7 +8,7 @@ extension PreviewData {
     // MARK: - The boards' scenes
 
     /// What an import board lists and which folder it opens.
-    enum ImportBoard {
+    public enum ImportBoard {
         /// The Found tab, Northbound as `northbound` has it, and `opening`
         /// opened in the pane; with none, the pane asks for a folder.
         case found(northbound: NorthboundStanding, opening: FoundPane?)
@@ -30,7 +30,7 @@ extension PreviewData {
     }
 
     /// The folder a Found board opens, as its pane shows it.
-    enum FoundPane {
+    public enum FoundPane {
         /// Northbound on its draft, or on its running import when the list
         /// has it importing.
         case northbound
@@ -62,7 +62,7 @@ extension PreviewData {
     /// counts, identify progress and imports running as the board shows
     /// them, the opened folder's read in the store, and what it has in
     /// flight.
-    struct ImportBoardScene {
+    public struct ImportBoardScene {
         let fixture: ImportPreviewFixture
         let selection: ImportSelection
         let runtimes: [Data: CandidateIdentifyRead]
@@ -215,7 +215,7 @@ extension PreviewData {
 
     /// What a selection of five folders offers, two of them ready to
     /// import: every action the card lists, with how many it applies to.
-    static let fiveFolderSelectionSummary = BridgeSelectionSummary(
+    public static let fiveFolderSelectionSummary = BridgeSelectionSummary(
         count: 5,
         single: nil,
         offers: [
@@ -268,7 +268,7 @@ extension PreviewData {
     }
 
     @MainActor
-    static func importBoardScene(_ board: ImportBoard) throws
+    public static func importBoardScene(_ board: ImportBoard) throws
         -> ImportBoardScene
     {
         let store = ImportStore()

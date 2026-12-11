@@ -5,7 +5,7 @@ import SwiftUI
 
 extension ShotScene {
     /// `MacFormHeading`, a ruled heading over a part of a form.
-    static let macFormHeadingScenes: [ShotScene] = [
+    public static let macFormHeadingScenes: [ShotScene] = [
         component("mac.component.form-heading.heading", width: 580, height: 50)
         {
             MacFormHeading(title: "Release")

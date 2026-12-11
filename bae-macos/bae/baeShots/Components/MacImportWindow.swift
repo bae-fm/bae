@@ -6,7 +6,7 @@ import SwiftUI
 extension ShotScene {
     /// `MacImportWindow` with a folder picked and with none, over the
     /// preview's list of two rows.
-    static let macImportWindowScenes: [ShotScene] = [
+    public static let macImportWindowScenes: [ShotScene] = [
         component(
             "mac.component.import-window.folder-picked",
             width: 1_000,

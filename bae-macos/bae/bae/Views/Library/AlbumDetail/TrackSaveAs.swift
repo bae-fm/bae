@@ -6,17 +6,29 @@ import OSLog
 /// put the file and in which format, and saves the track there. The album
 /// page and every other track list's menu share it.
 @MainActor
-struct TrackSaveAs {
+public struct TrackSaveAs {
     let export: TrackSave
     let configStore: ConfigStore
     let outputs: Outputs
     /// Open the settings page that sets the save formats.
     let openFormats: @MainActor () -> Void
 
+    public init(
+        export: TrackSave,
+        configStore: ConfigStore,
+        outputs: Outputs,
+        openFormats: @escaping @MainActor () -> Void
+    ) {
+        self.export = export
+        self.configStore = configStore
+        self.outputs = outputs
+        self.openFormats = openFormats
+    }
+
     /// Save `trackId`. Core renders the suggested stem from the library's one
     /// filename pattern; a failure throws rather than falling back to a raw
     /// title. Returns without saving when the person cancels the panel.
-    func run(trackId: String) async throws {
+    public func run(trackId: String) async throws {
         let stem = try await export.suggestedName(trackId)
         let panel = TrackSavePanel.make(
             suggestedStem: stem,

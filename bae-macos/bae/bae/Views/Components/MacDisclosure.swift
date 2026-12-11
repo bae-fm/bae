@@ -5,7 +5,7 @@ import SwiftUI
 /// box, the chevron centred in the leading column so it has room to turn,
 /// pointing forward and turning down when open. The label and the rows it shows
 /// start on that column's edge, as `MacItem`'s text does.
-struct MacDisclosure<Label: View, Content: View>: View {
+public struct MacDisclosure<Label: View, Content: View>: View {
     @CountsBody(MacDisclosure.self)
     private var countsBody
 
@@ -16,7 +16,17 @@ struct MacDisclosure<Label: View, Content: View>: View {
     @ViewBuilder
     let label: Label
 
-    var body: some View {
+    public init(
+        isExpanded: Binding<Bool>,
+        @ViewBuilder content: () -> Content,
+        @ViewBuilder label: () -> Label
+    ) {
+        _isExpanded = isExpanded
+        self.content = content()
+        self.label = label()
+    }
+
+    public var body: some View {
         // swiftlint:disable:next redundant_discardable_let
         let _ = countsBody
         Section {

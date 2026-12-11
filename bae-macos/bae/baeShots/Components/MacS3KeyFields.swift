@@ -7,7 +7,7 @@ extension ShotScene {
     /// `MacS3KeyFields` empty, typed in and refused. The ID field takes the
     /// focus while it is empty and the secret field once the ID is typed, so
     /// the preview's "ID focused" with both typed has no state of the view.
-    static let macS3KeyFieldsScenes: [ShotScene] = [
+    public static let macS3KeyFieldsScenes: [ShotScene] = [
         s3KeyFields("mac.component.s3-key-fields.empty", height: 130),
         s3KeyFields(
             "mac.component.s3-key-fields.typed",

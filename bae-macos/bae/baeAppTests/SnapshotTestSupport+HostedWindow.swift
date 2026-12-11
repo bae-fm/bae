@@ -19,7 +19,7 @@ extension SnapshotTestSupport {
     /// controls every time. First responders and sent events do not need a
     /// key window.
     @MainActor
-    static func withHostedWindow<V: View, Value>(
+    public static func withHostedWindow<V: View, Value>(
         _ view: V,
         size: NSSize,
         sizing: NSHostingSizingOptions? = nil,
@@ -198,7 +198,7 @@ extension SnapshotTestSupport {
     /// in a pool of its own. The wait ends on the windows' own state, not on
     /// a stretch with no notices.
     @MainActor
-    static func untilWindows(
+    public static func untilWindows(
         file: StaticString = #filePath,
         line: UInt = #line,
         _ condition: @MainActor () -> Bool
@@ -217,7 +217,7 @@ extension SnapshotTestSupport {
     /// server finishes it, and tells the app with notices, and the window
     /// of an ended sheet leaves the screen after it leaves its parent.
     @MainActor
-    static func untilSheet(
+    public static func untilSheet(
         on window: NSWindow,
         attached: Bool,
         file: StaticString = #filePath,

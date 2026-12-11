@@ -5,17 +5,29 @@ import SwiftUI
 /// The pill of choices the design draws for a few exclusive options: a `tile`
 /// track 28 high, the chosen option on a raised fill. `off` dims the whole
 /// control while none of its options can be chosen.
-struct MacSegmentedControl: View {
+public struct MacSegmentedControl: View {
     @CountsBody(MacSegmentedControl.self)
     private var countsBody
 
-    struct Segment {
+    public struct Segment {
         let label: String
         let systemImage: String?
         /// Whether the segment is the chosen one.
         var isSelected = false
         /// What choosing the segment does.
         var choose: () -> Void = {}
+
+        public init(
+            label: String,
+            systemImage: String?,
+            isSelected: Bool = false,
+            choose: @escaping () -> Void = {}
+        ) {
+            self.label = label
+            self.systemImage = systemImage
+            self.isSelected = isSelected
+            self.choose = choose
+        }
     }
 
     let segments: [Segment]
@@ -30,7 +42,7 @@ struct MacSegmentedControl: View {
     private var frames: [Int: CGRect] = [:]
 
     /// A control whose chosen segment is the one at `selectedIndex`.
-    init(
+    public init(
         selectedIndex: Binding<Int>,
         segments: [Segment],
         off: Bool = false,
@@ -53,7 +65,7 @@ struct MacSegmentedControl: View {
 
     /// A control whose segments each say whether they are chosen and what
     /// choosing them does.
-    init(
+    public init(
         segments: [Segment],
         off: Bool = false,
         fillsWidth: Bool = false
@@ -63,7 +75,7 @@ struct MacSegmentedControl: View {
         self.fillsWidth = fillsWidth
     }
 
-    var body: some View {
+    public var body: some View {
         HStack(spacing: 0) {
             ForEach(Array(segments.enumerated()), id: \.offset) {
                 index,
@@ -131,7 +143,7 @@ struct MacSegmentedControl: View {
 extension MacSegmentedControl {
     /// A control whose options each stand for a tag: an option is chosen
     /// when its own tag is the selection.
-    init(
+    public init(
         selection: Binding<String>,
         options: [(tag: String, label: String)]
     ) {

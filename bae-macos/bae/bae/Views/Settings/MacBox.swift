@@ -2,7 +2,7 @@ import BaeKit
 import SwiftUI
 
 /// The measures of a settings box's rows and of the space between sections.
-enum RowMetrics {
+public enum RowMetrics {
     /// The least height of a row, the design system's `size-row`.
     static let height: CGFloat = 40
     /// A row's side inset.
@@ -10,7 +10,7 @@ enum RowMetrics {
     /// The space over and under a row's content.
     static let padding = ThemeSpace.related + ThemeSpace.line
     /// The space between a section and the one above.
-    static let sectionGap: CGFloat = 14
+    public static let sectionGap: CGFloat = 14
     /// Where a box puts a row of text that is not nested.
     static let placement = MacRowPlacement(
         insets: EdgeInsets(
@@ -39,31 +39,31 @@ extension ContainerValues {
     /// row of buttons such as Invite… (set by `MacSheetFooter`) or a notice
     /// such as the line after a key call (set by `noticeFooter`).
     @Entry
-    var isBlockFooter = false
+    public var isBlockFooter = false
 
     /// Whether the view sits over its section's box, as the boards draw a
     /// notice about the section: set by `aboveBox`.
     @Entry
-    var isAboveBox = false
+    public var isAboveBox = false
 }
 
 extension View {
     /// Places a filled notice in a settings box as the boards do: no space
     /// above it, 12 below, and the line above it kept; the notice has its own
     /// padding.
-    func settingsNoticeRow() -> some View {
+    public func settingsNoticeRow() -> some View {
         settingsRowInset(0).padding(.bottom, ThemeSpace.group)
     }
 
     /// Sets the space over and under this row's content, for a row that holds
     /// a field.
-    func settingsRowInset(_ inset: CGFloat) -> some View {
+    public func settingsRowInset(_ inset: CGFloat) -> some View {
         containerValue(\.rowVerticalInset, inset)
     }
 
     /// Lets this row be as short as its content: a notice has its own padding
     /// and is not taller than its words, as the board's is.
-    func settingsRowAsTallAsContent() -> some View {
+    public func settingsRowAsTallAsContent() -> some View {
         containerValue(\.rowMinHeight, 0)
     }
 }
@@ -71,7 +71,7 @@ extension View {
 extension View {
     /// Draws this view as its section's footer notice: as wide as the box,
     /// not inset like a note.
-    func noticeFooter() -> some View {
+    public func noticeFooter() -> some View {
         containerValue(\.isBlockFooter, true)
     }
 }
@@ -79,7 +79,7 @@ extension View {
 extension View {
     /// Draws this view over its section's box, not as a row in it, with no
     /// space between: a notice about what the box holds.
-    func aboveBox() -> some View {
+    public func aboveBox() -> some View {
         containerValue(\.isAboveBox, true)
     }
 }
@@ -91,7 +91,7 @@ extension View {
     /// so the style sets it; a box outside a form sets it itself. A row reads
     /// its placement from where its box declares its rows, not from where
     /// the box puts it, so this goes round that declaration.
-    func settingsRowControls() -> some View {
+    public func settingsRowControls() -> some View {
         labeledContentStyle(SettingsLabeledContentStyle())
             .environment(\.macRowPlacement, RowMetrics.placement)
     }
@@ -99,14 +99,14 @@ extension View {
 
 /// Rows on the surface with a line between each and the next, as a settings
 /// form draws a section's, for a box that is not part of a form: a popover's.
-struct MacBox<Content: View>: View {
+public struct MacBox<Content: View>: View {
     @CountsBody(MacBox.self)
     private var countsBody
 
     private let empty: LocalizedStringResource?
     private let content: Content
 
-    init(
+    public init(
         empty: LocalizedStringResource? = nil,
         @ViewBuilder content: () -> Content
     ) {
@@ -114,7 +114,7 @@ struct MacBox<Content: View>: View {
         self.content = content()
     }
 
-    var body: some View {
+    public var body: some View {
         Group(subviews: content) { rows in
             if let empty, rows.isEmpty {
                 Text(empty)
@@ -133,7 +133,7 @@ struct MacBox<Content: View>: View {
 
 /// A box's title: secondary text, so it reads apart from the rows under it.
 extension View {
-    func settingsSectionTitle() -> some View {
+    public func settingsSectionTitle() -> some View {
         themeText(.strong)
             .foregroundStyle(Theme.textSecondary)
             .padding(.horizontal, ThemeSpace.inline)
@@ -143,7 +143,7 @@ extension View {
 
 /// A `MacBox` under its title, for a section that is not part of a form:
 /// a popover's.
-struct SettingsTitledBox<Content: View>: View {
+public struct SettingsTitledBox<Content: View>: View {
     @CountsBody(SettingsTitledBox.self)
     private var countsBody
 
@@ -151,10 +151,18 @@ struct SettingsTitledBox<Content: View>: View {
     @ViewBuilder
     let content: Content
 
-    /// The space between a section and the one above.
-    static var sectionGap: CGFloat { RowMetrics.sectionGap }
+    public init(
+        title: Text?,
+        @ViewBuilder content: () -> Content
+    ) {
+        self.title = title
+        self.content = content()
+    }
 
-    var body: some View {
+    /// The space between a section and the one above.
+    public static var sectionGap: CGFloat { RowMetrics.sectionGap }
+
+    public var body: some View {
         VStack(alignment: .leading, spacing: 0) {
             if let title {
                 title.settingsSectionTitle()
@@ -167,13 +175,19 @@ struct SettingsTitledBox<Content: View>: View {
 
 /// Rows on the surface, a line between each and the next unless
 /// the next belongs to it.
-struct MacBoxRows: View {
+public struct MacBoxRows: View {
     @CountsBody(MacBoxRows.self)
     private var countsBody
 
     let rows: [Subview]
 
-    var body: some View {
+    public init(
+        rows: [Subview]
+    ) {
+        self.rows = rows
+    }
+
+    public var body: some View {
         VStack(alignment: .leading, spacing: 0) {
             ForEach(Array(rows.enumerated()), id: \.offset) { index, row in
                 let join = row.containerValues.rowJoin

@@ -5,7 +5,7 @@ import SwiftUI
 
 extension ShotScene {
     /// `MacSettingsSidebar`, one shot for each row of its preview.
-    static let macSettingsSidebarScenes: [ShotScene] = [
+    public static let macSettingsSidebarScenes: [ShotScene] = [
         sidebar(
             "mac.component.settings-sidebar.open-pane",
             tab: .library,

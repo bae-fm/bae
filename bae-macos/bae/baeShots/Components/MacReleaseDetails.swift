@@ -6,7 +6,7 @@ import SwiftUI
 extension ShotScene {
     /// `MacReleaseDetails`, one shot for each row of its preview: the sheet at
     /// the preview's size, a link under the pointer, the sections a release leaves out, and a release with no credits.
-    static let macReleaseDetailsScenes: [ShotScene] = [
+    public static let macReleaseDetailsScenes: [ShotScene] = [
         releaseDetails("mac.component.release-details.resting"),
         releaseDetails(
             "mac.component.release-details.a-link-under-the-pointer",

@@ -5,7 +5,7 @@ import SwiftUI
 
 extension ShotScene {
     /// `MacArtistAlbumGrid`, one shot for each row of its preview.
-    static let macArtistAlbumGridScenes: [ShotScene] = [
+    public static let macArtistAlbumGridScenes: [ShotScene] = [
         component(
             "mac.component.artist-album-grid.three-albums",
             width: wideColumn,

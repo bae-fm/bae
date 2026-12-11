@@ -4,7 +4,7 @@ import SwiftUI
 extension BridgeSubsonicNotRunning {
     /// Why the server isn't running, as a line of the alert the Activity
     /// panel's row opens.
-    func line(names: NetworkNames) -> String {
+    public func line(names: NetworkNames) -> String {
         switch self {
         case .missingUsername:
             String(localized: "The server needs a username to start.")
@@ -24,7 +24,7 @@ extension BridgeSubsonicNotRunning {
 
 extension BridgeNotRunningTone {
     /// The color the server not running reads in.
-    var statusTone: StatusTone {
+    public var statusTone: StatusTone {
         switch self {
         case .warning: .warning
         case .danger: .danger

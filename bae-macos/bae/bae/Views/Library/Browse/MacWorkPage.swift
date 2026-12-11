@@ -3,18 +3,24 @@ import SwiftUI
 
 /// A work's page as the Library shows it opened in place: the work's read
 /// while it shows, and its detail once the read arrives.
-struct MacWorkPage: View {
+public struct MacWorkPage: View {
     @CountsBody(MacWorkPage.self)
     private var countsBody
 
     let workId: String
+
+    public init(
+        workId: String
+    ) {
+        self.workId = workId
+    }
 
     @Environment(LibraryProjectionStore.self)
     private var libraryProjections
     @Environment(UiStore.self)
     private var uiStore
 
-    var body: some View {
+    public var body: some View {
         ScrollView {
             if let workDetail = libraryProjections.work.value {
                 MacWorkDetail(

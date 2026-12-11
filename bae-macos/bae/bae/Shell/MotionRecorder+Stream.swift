@@ -40,7 +40,7 @@
 
         /// Says why the window is not recorded, to the log and to the test
         /// that reads `failure`.
-        func fail(_ reason: String) {
+        public func fail(_ reason: String) {
             log.error("the window is not recorded: \(reason)")
             failure = reason
         }
@@ -180,7 +180,7 @@
             return CGImageDestinationFinalize(destination)
         }
 
-        nonisolated func stream(
+        public nonisolated func stream(
             _ stream: SCStream,
             didOutputSampleBuffer buffer: CMSampleBuffer,
             of type: SCStreamOutputType

@@ -11,7 +11,7 @@ private let logger = Logger.bae("MacPinField")
 /// digits only, keeps leading zeros and stops at `digits`. With an `error`,
 /// every box is red and the error is the line under them. Disabled, the field
 /// dims and takes nothing.
-struct MacPinField: View {
+public struct MacPinField: View {
     @CountsBody(MacPinField.self)
     private var countsBody
 
@@ -33,10 +33,22 @@ struct MacPinField: View {
     @State
     private var focused = false
 
+    public init(
+        digits: Int,
+        value: Binding<String>,
+        error: String? = nil,
+        focusesOnAppear: Bool = false
+    ) {
+        self.digits = digits
+        _value = value
+        self.error = error
+        self.focusesOnAppear = focusesOnAppear
+    }
+
     /// A box's size, as the design draws it.
     private static let cellSize = CGSize(width: 40, height: 48)
 
-    var body: some View {
+    public var body: some View {
         VStack(alignment: .leading, spacing: ThemeSpace.inline) {
             HStack(spacing: ThemeSpace.related) {
                 ForEach(Array(0..<digits), id: \.self) { index in

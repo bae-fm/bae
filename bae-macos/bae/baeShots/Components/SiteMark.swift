@@ -6,7 +6,7 @@ import SwiftUI
 extension ShotScene {
     /// `SiteMark`, one shot for each site's mark and one for a site that has
     /// none of its own, which draws the globe.
-    static let siteMarkScenes: [ShotScene] = [
+    public static let siteMarkScenes: [ShotScene] = [
         siteMark("mac.component.site-mark.wikipedia", .wikipedia),
         siteMark("mac.component.site-mark.wikidata", .wikidata),
         siteMark("mac.component.site-mark.discogs", .discogs),

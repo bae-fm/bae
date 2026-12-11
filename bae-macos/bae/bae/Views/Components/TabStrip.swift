@@ -4,9 +4,17 @@ import SwiftUI
 
 /// One tab of a `TabStrip`: what it selects and the name assistive
 /// technology reads for it.
-struct TabStripTab<Tab: Hashable>: Equatable {
-    let tab: Tab
-    let name: String
+public struct TabStripTab<Tab: Hashable>: Equatable {
+    public let tab: Tab
+    public let name: String
+
+    public init(
+        tab: Tab,
+        name: String
+    ) {
+        self.tab = tab
+        self.name = name
+    }
 }
 
 /// This model holds a strip's tabs, the selected one and the press action.
@@ -14,13 +22,13 @@ struct TabStripTab<Tab: Hashable>: Equatable {
 /// assistive technology which tab is selected and where it is.
 @MainActor
 @Observable
-final class TabStripModel<Tab: Hashable> {
-    var tabs: [TabStripTab<Tab>]
-    var selection: Tab
+public final class TabStripModel<Tab: Hashable> {
+    public var tabs: [TabStripTab<Tab>]
+    public var selection: Tab
     /// Each tab's frame in the strip's top-left origin space, which places
     /// its element for assistive technology.
     var frames: [Tab: CGRect] = [:]
-    var onSelect: (Tab) -> Void
+    public var onSelect: (Tab) -> Void
 
     init(
         tabs: [TabStripTab<Tab>],
@@ -39,7 +47,7 @@ final class TabStripModel<Tab: Hashable> {
 extension View {
     /// Reports this view's frame as `tab`'s, so the strip places the tab's
     /// element over it.
-    func tabStripFrame<Tab: Hashable>(
+    public func tabStripFrame<Tab: Hashable>(
         _ tab: Tab,
         in model: TabStripModel<Tab>
     ) -> some View {
@@ -56,7 +64,7 @@ extension View {
 /// button with the tab-button subrole, the role AppKit's own tab views give
 /// their tabs, which SwiftUI cannot give a custom control. The drawing marks
 /// each tab's frame with `tabStripFrame`.
-struct TabStrip<Tab: Hashable, Drawing: View>: NSViewRepresentable {
+public struct TabStrip<Tab: Hashable, Drawing: View>: NSViewRepresentable {
     /// The window's environment, which the hosted drawing would otherwise
     /// not get: a hosting view inside a representable starts with a fresh
     /// one.
@@ -71,7 +79,21 @@ struct TabStrip<Tab: Hashable, Drawing: View>: NSViewRepresentable {
     @ViewBuilder
     let drawing: (TabStripModel<Tab>) -> Drawing
 
-    func makeNSView(context _: Context) -> TabStripView<Tab> {
+    public init(
+        tabs: [TabStripTab<Tab>],
+        selection: Tab,
+        onSelect: @escaping (Tab) -> Void,
+        fillsWidth: Bool = false,
+        @ViewBuilder drawing: @escaping (TabStripModel<Tab>) -> Drawing
+    ) {
+        self.tabs = tabs
+        self.selection = selection
+        self.onSelect = onSelect
+        self.fillsWidth = fillsWidth
+        self.drawing = drawing
+    }
+
+    public func makeNSView(context _: Context) -> TabStripView<Tab> {
         TabStripView(
             model: TabStripModel(
                 tabs: tabs,
@@ -81,7 +103,7 @@ struct TabStrip<Tab: Hashable, Drawing: View>: NSViewRepresentable {
         )
     }
 
-    func updateNSView(_ view: TabStripView<Tab>, context _: Context) {
+    public func updateNSView(_ view: TabStripView<Tab>, context _: Context) {
         if view.model.tabs != tabs { view.model.tabs = tabs }
         view.model.selection = selection
         view.model.onSelect = onSelect
@@ -92,7 +114,7 @@ struct TabStrip<Tab: Hashable, Drawing: View>: NSViewRepresentable {
         )
     }
 
-    func sizeThatFits(
+    public func sizeThatFits(
         _ proposal: ProposedViewSize,
         nsView view: TabStripView<Tab>,
         context _: Context
@@ -103,13 +125,13 @@ struct TabStrip<Tab: Hashable, Drawing: View>: NSViewRepresentable {
     }
 }
 
-final class TabStripView<Tab: Hashable>: NSView {
+public final class TabStripView<Tab: Hashable>: NSView {
     let model: TabStripModel<Tab>
     private let drawing: NSHostingView<AnyView>
     /// One element per tab, made again when the tabs change.
     private var elements: [TabStripElement<Tab>] = []
 
-    override var isFlipped: Bool { true }
+    public override var isFlipped: Bool { true }
 
     @MainActor
     init(model: TabStripModel<Tab>) {
@@ -145,22 +167,24 @@ final class TabStripView<Tab: Hashable>: NSView {
         drawing.rootView = AnyView(content)
     }
 
-    override var intrinsicContentSize: NSSize { drawing.fittingSize }
+    public override var intrinsicContentSize: NSSize { drawing.fittingSize }
 
     /// The tab at `index` in the strip, while the strip has one there.
     func tab(at index: Int) -> TabStripTab<Tab>? {
         model.tabs.indices.contains(index) ? model.tabs[index] : nil
     }
 
-    override func isAccessibilityElement() -> Bool { true }
+    public override func isAccessibilityElement() -> Bool { true }
 
-    override func accessibilityRole() -> NSAccessibility.Role? { .tabGroup }
+    public override func accessibilityRole() -> NSAccessibility.Role? {
+        .tabGroup
+    }
 
-    override func accessibilityChildren() -> [Any]? { tabElements }
+    public override func accessibilityChildren() -> [Any]? { tabElements }
 
-    override func accessibilityTabs() -> [Any]? { tabElements }
+    public override func accessibilityTabs() -> [Any]? { tabElements }
 
-    override func accessibilityContents() -> [Any]? { tabElements }
+    public override func accessibilityContents() -> [Any]? { tabElements }
 
     /// The tab elements for the model's tabs as they are now: one per
     /// place in the strip, each reading the tab at its place.

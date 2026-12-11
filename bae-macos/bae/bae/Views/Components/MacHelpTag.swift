@@ -5,7 +5,7 @@ import SwiftUI
 /// control: SwiftUI's `.help` on the control. `showing` draws those words
 /// under the control in place of the system's tag, which a shot cannot
 /// capture.
-struct MacHelpTag<Content: View>: View {
+public struct MacHelpTag<Content: View>: View {
     @CountsBody(MacHelpTag.self)
     private var countsBody
 
@@ -14,12 +14,22 @@ struct MacHelpTag<Content: View>: View {
     @ViewBuilder
     let content: () -> Content
 
+    public init(
+        text: String,
+        showing: Bool = false,
+        @ViewBuilder content: @escaping () -> Content
+    ) {
+        self.text = text
+        self.showing = showing
+        self.content = content
+    }
+
     /// How far in from the control's left edge the tag's corner sits.
     private static var inset: CGFloat { 10 }
     /// The gap between the control and the tag.
     private static var gap: CGFloat { 6 }
 
-    var body: some View {
+    public var body: some View {
         Group {
             if showing {
                 // VoiceOver reads the system's tag with its control. The drawn

@@ -5,7 +5,7 @@ import SwiftUI
 
 extension ShotScene {
     /// `MacBackButton`, back to the page before.
-    static let macBackButtonScenes: [ShotScene] = [
+    public static let macBackButtonScenes: [ShotScene] = [
         component("mac.component.back-button.default", page: true, height: 60) {
             MacBackButton(backTitle: "Playlists", onBack: {})
         }

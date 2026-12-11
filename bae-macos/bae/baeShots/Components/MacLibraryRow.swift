@@ -6,7 +6,7 @@ import SwiftUI
 extension ShotScene {
     /// `MacLibraryRow`'s states: a search album, an artist at rest,
     /// hovered, selected and loading, on a page, and a credit.
-    static let macLibraryRowScenes: [ShotScene] = [
+    public static let macLibraryRowScenes: [ShotScene] = [
         libraryRow(
             "mac.component.library-row.search-album",
             title: "Low Tide Hours",

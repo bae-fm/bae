@@ -6,16 +6,16 @@
     /// connecting the chosen location. It owns the feature-gated bridge calls
     /// so the shared package never compiles against APIs absent from the
     /// baeium bridge. coven presents the sign-in and keeps the tokens.
-    final class CloudSyncSetup: Sendable, Observable {
+    public final class CloudSyncSetup: Sendable, Observable {
         let signIn: @Sendable (BridgeCloudProvider) async throws -> Void
         /// Sign in again to the open library's provider, with the access its
         /// location needs, and reconnect that location under this device's
         /// name.
-        let signInAgain:
+        public let signInAgain:
             @Sendable (BridgeLibrarySetup) async throws -> BridgeStorageSetup
         /// Connect a signed-in provider location, registering this device under
         /// its name.
-        let connect:
+        public let connect:
             @Sendable (BridgeStorageLocation, BridgeLibrarySetup) async throws
                 ->
                 BridgeStorageSetup
@@ -32,12 +32,12 @@
             @Sendable (String) async throws -> BridgeStorageFolder
         #if BAE_CLOUDKIT
             /// Use the signed-in Apple account's iCloud.
-            let useCloudKit:
+            public let useCloudKit:
                 @Sendable (BridgeLibrarySetup) async throws ->
                     BridgeStorageSetup
         #endif
 
-        init(handle: any AppHandleProtocol) {
+        public init(handle: any AppHandleProtocol) {
             signIn = { try await handle.signIn(provider: $0) }
             signInAgain = {
                 try await handle.signInAgain(setup: $0)
@@ -67,7 +67,7 @@
         /// The folder choice for a provider, signing in and listing through
         /// these calls.
         @MainActor
-        func folderBrowser(
+        public func folderBrowser(
             _ provider: StorageFolderBrowser.Provider
         ) -> StorageFolderBrowser {
             let dropboxSharedFolders = dropboxSharedFolders

@@ -3,7 +3,7 @@ import SwiftUI
 
 /// The six digits two devices both show while one lets the other in, large
 /// and centred so the person can read them aloud and check they match.
-struct MacMatchCode: View {
+public struct MacMatchCode: View {
     @CountsBody(MacMatchCode.self)
     private var countsBody
 
@@ -15,7 +15,17 @@ struct MacMatchCode: View {
     /// beside a spinner.
     var waiting: String?
 
-    var body: some View {
+    public init(
+        code: String,
+        dialog: Bool = false,
+        waiting: String? = nil
+    ) {
+        self.code = code
+        self.dialog = dialog
+        self.waiting = waiting
+    }
+
+    public var body: some View {
         VStack(spacing: ThemeSpace.edge) {
             // The tracking is set on the `Text` itself: a selectable text
             // drops the tracking of the view around it.

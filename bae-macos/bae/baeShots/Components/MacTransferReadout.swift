@@ -6,7 +6,7 @@ import SwiftUI
 extension ShotScene {
     /// `MacTransferReadout`, its bytes and rate and its bar read from the
     /// transfer's stream by native views, as the app draws them.
-    static let macTransferReadoutScenes: [ShotScene] = [
+    public static let macTransferReadoutScenes: [ShotScene] = [
         component(
             "mac.component.transfer-readout.upload",
             width: wideColumn,

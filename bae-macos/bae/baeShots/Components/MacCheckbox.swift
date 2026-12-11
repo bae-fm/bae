@@ -5,7 +5,7 @@ import SwiftUI
 
 extension ShotScene {
     /// `MacCheckbox`, off and on, and with its label in the detail type.
-    static let macCheckboxScenes: [ShotScene] = [
+    public static let macCheckboxScenes: [ShotScene] = [
         component("mac.component.checkbox.off", height: 40) {
             MacCheckbox("Group by artist", isOn: .constant(false))
                 .themeText(.body)

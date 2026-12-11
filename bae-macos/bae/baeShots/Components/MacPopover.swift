@@ -7,7 +7,7 @@ extension ShotScene {
     /// `MacPopover`, one shot for each row of its preview: hanging below its
     /// control, opening above it, with no padding for content that pads
     /// itself, and with its arrow in the middle.
-    static let macPopoverScenes: [ShotScene] = [
+    public static let macPopoverScenes: [ShotScene] = [
         popover("mac.component.popover.default", arrowSide: .top),
         popover("mac.component.popover.above", arrowSide: .bottom),
         popover("mac.component.popover.flush", arrowSide: .top, padded: false),

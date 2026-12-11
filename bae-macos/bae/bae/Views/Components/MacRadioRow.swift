@@ -5,7 +5,7 @@ import SwiftUI
 /// its row, as the board draws it, and one radio button for VoiceOver over it
 /// that reads `accessibilityLabel`, is selected when `checked` and makes the
 /// choice when pressed.
-struct MacRadioRow: View {
+public struct MacRadioRow: View {
     @CountsBody(MacRadioRow.self)
     private var countsBody
 
@@ -15,7 +15,21 @@ struct MacRadioRow: View {
     let checked: Bool
     let choose: () -> Void
 
-    var body: some View {
+    public init(
+        title: Text,
+        note: Text? = nil,
+        accessibilityLabel: String,
+        checked: Bool,
+        choose: @escaping () -> Void
+    ) {
+        self.title = title
+        self.note = note
+        self.accessibilityLabel = accessibilityLabel
+        self.checked = checked
+        self.choose = choose
+    }
+
+    public var body: some View {
         // swiftlint:disable:next redundant_discardable_let
         let _ = countsBody
         Button {

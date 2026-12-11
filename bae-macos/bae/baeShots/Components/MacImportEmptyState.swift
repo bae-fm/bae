@@ -5,7 +5,7 @@ import SwiftUI
 
 extension ShotScene {
     /// `MacImportEmptyState` before a Discogs key is added and after.
-    static let macImportEmptyStateScenes: [ShotScene] = [
+    public static let macImportEmptyStateScenes: [ShotScene] = [
         importEmptyState(
             "mac.component.import-empty-state.no-discogs-key",
             discogsUsable: false

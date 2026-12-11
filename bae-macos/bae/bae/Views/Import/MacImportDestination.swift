@@ -4,14 +4,20 @@ import SwiftUI
 /// Where an import goes, as one pop-up of two choices: this Mac or the cloud.
 /// The one stored choice, shown beside Import on the card, on the bulk pane's
 /// Import row and in Settings.
-struct MacImportDestination: View {
+public struct MacImportDestination: View {
     @CountsBody(MacImportDestination.self)
     private var countsBody
 
     @Binding
     var destination: BridgeImportDestination
 
-    var body: some View {
+    public init(
+        destination: Binding<BridgeImportDestination>
+    ) {
+        _destination = destination
+    }
+
+    public var body: some View {
         MacPopUpButton("Import to", selection: $destination) {
             for choice in BridgeImportDestination.choices {
                 MacPopUpOption(choice.titleResource, value: choice)
@@ -29,7 +35,7 @@ extension BridgeImportDestination {
     }
 
     /// The choice's name as the pop-up shows it, for the row's spoken name.
-    var title: String {
+    public var title: String {
         String(localized: titleResource)
     }
 

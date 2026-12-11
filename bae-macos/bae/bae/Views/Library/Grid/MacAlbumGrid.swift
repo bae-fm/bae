@@ -5,7 +5,7 @@ import os.log
 
 private let albumGridLogger = Logger.bae("MacAlbumGrid")
 
-struct MacAlbumGrid<ExpansionContent: View>: View {
+public struct MacAlbumGrid<ExpansionContent: View>: View {
     @CountsBody(MacAlbumGrid.self)
     private var countsBody
 
@@ -43,6 +43,31 @@ struct MacAlbumGrid<ExpansionContent: View>: View {
     var heading: LibraryHeadingContent?
     @ViewBuilder
     let expansionContent: (_ albumId: String) -> ExpansionContent
+
+    public init(
+        source: AlbumGridSource,
+        fullWidth: Bool,
+        selection: AlbumGridSelection,
+        onPlay: @escaping ([String]) -> Void,
+        onAddToQueue: @escaping ([String]) -> Void,
+        onAddNext: @escaping ([String]) -> Void,
+        onDeleteAlbum: @escaping (String) -> Void,
+        state: AlbumGridState? = nil,
+        heading: LibraryHeadingContent? = nil,
+        @ViewBuilder expansionContent:
+            @escaping (_ albumId: String) -> ExpansionContent
+    ) {
+        self.source = source
+        self.fullWidth = fullWidth
+        self.selection = selection
+        self.onPlay = onPlay
+        self.onAddToQueue = onAddToQueue
+        self.onAddNext = onAddNext
+        self.onDeleteAlbum = onDeleteAlbum
+        self.state = state
+        self.heading = heading
+        self.expansionContent = expansionContent
+    }
 
     @State
     private var ownState = AlbumGridState()
@@ -167,7 +192,7 @@ struct MacAlbumGrid<ExpansionContent: View>: View {
         openPlace?.sectionId
     }
 
-    var body: some View {
+    public var body: some View {
         // swiftlint:disable:next redundant_discardable_let
         let _ = connectViewport()
         AlbumGridView(

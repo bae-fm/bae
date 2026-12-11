@@ -6,7 +6,7 @@ import Foundation
 @MainActor
 extension PreviewData {
     /// A store whose track stands at `positionMs` of `durationMs`.
-    static func playbackStore(
+    public static func playbackStore(
         positionMs: Int64,
         durationMs: UInt64
     ) -> PlaybackStore {
@@ -28,7 +28,7 @@ extension PreviewData {
     }
 
     /// A seek bar's track standing at `positionMs` of `durationMs`.
-    static func trackLine(
+    public static func trackLine(
         positionMs: Int64,
         durationMs: UInt64
     ) -> PlaybackLine {
@@ -43,7 +43,7 @@ extension PreviewData {
     }
 
     /// The parts of the preview track held by the same track's buffer.
-    static func trackBuffered(_ ranges: [BridgeTrackSpan])
+    public static func trackBuffered(_ ranges: [BridgeTrackSpan])
         -> LatestSource<BridgeTrackBuffered>
     {
         LatestStream.trackBuffered(

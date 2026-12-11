@@ -5,7 +5,7 @@ import SwiftUI
 
 extension ShotScene {
     /// `MacSeekBar`, with what is held in one stretch, in two, and off.
-    static let macSeekBarScenes: [ShotScene] = [
+    public static let macSeekBarScenes: [ShotScene] = [
         seekBar(
             "mac.component.seek-bar.playing",
             held: [BridgeTrackSpan(start: 0, end: 0.6)]

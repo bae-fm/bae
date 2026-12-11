@@ -7,7 +7,7 @@ import Foundation
 /// folder the scan found them in and the folders their files come from, each
 /// as coven's bytes for its path; re-identify candidates carry the existing
 /// library release id.
-enum CandidateSource: Equatable {
+public enum CandidateSource: Equatable, Sendable {
     case folder(
         watchedFolderPath: Data,
         folders: CandidateFolders
@@ -17,7 +17,7 @@ enum CandidateSource: Equatable {
 
 /// The folders a folder candidate's files come from, as its read reports
 /// them: one folder, or the parts of a release that combines several.
-enum CandidateFolders: Equatable {
+public enum CandidateFolders: Equatable, Sendable {
     case one(folderPath: Data)
     case several(parts: [BridgeReleasePart])
 
@@ -33,13 +33,13 @@ enum CandidateFolders: Equatable {
 
 // MARK: - SearchTab
 
-enum SearchTab: Hashable, CaseIterable {
+public enum SearchTab: Hashable, CaseIterable, Sendable {
     case general
     case catalogNumber
     case barcode
 
     /// The tab's place among the segments of the search form.
-    var segment: Int {
+    public var segment: Int {
         guard let index = Self.allCases.firstIndex(of: self) else {
             preconditionFailure("\(self) is missing from SearchTab.allCases")
         }
@@ -47,7 +47,7 @@ enum SearchTab: Hashable, CaseIterable {
     }
 
     /// The label of the tab's segment in the search form.
-    var title: String {
+    public var title: String {
         switch self {
         case .general: String(localized: "General")
         case .catalogNumber: String(localized: "Catalog #")
@@ -56,7 +56,7 @@ enum SearchTab: Hashable, CaseIterable {
     }
 }
 
-enum CandidateMetadataPresentation: Equatable {
+public enum CandidateMetadataPresentation: Equatable, Sendable {
     case draft
     case findOnline
 
@@ -69,7 +69,7 @@ enum CandidateMetadataPresentation: Equatable {
 }
 
 /// Which section of the Find online page is open.
-enum FindOnlineSection: Equatable {
+public enum FindOnlineSection: Equatable, Sendable {
     /// Identification: the run's ledger and what it matched.
     case automatic
     /// The typed search: its form and what it turned up.
@@ -78,7 +78,7 @@ enum FindOnlineSection: Equatable {
 
 /// Every way the person, or a command they ran, moves the pane between the
 /// draft and the Find online page.
-enum PaneMove: Equatable {
+public enum PaneMove: Equatable {
     /// Identification's results.
     case automatic
     /// The typed search.
@@ -96,15 +96,15 @@ enum PaneMove: Equatable {
 /// Where the pane stands: the draft, or the Find online page. The section
 /// of the Find online page stays while the draft shows, so the page opens on
 /// it again.
-struct CandidatePanePosition: Equatable {
+public struct CandidatePanePosition: Equatable {
     var presentation: CandidateMetadataPresentation
-    var findOnlineSection: FindOnlineSection
+    public var findOnlineSection: FindOnlineSection
 }
 
 /// What one metadata application reads the draft from: a picked release,
 /// which the candidate is then linked to, or the files' own tags, which leave
 /// the link as it is.
-enum MetadataApplication: Equatable, Sendable {
+public enum MetadataApplication: Equatable, Sendable {
     case pick(BridgePressingLink)
     case fileTags
 }
@@ -112,14 +112,14 @@ enum MetadataApplication: Equatable, Sendable {
 /// The pick a person made on a row while core reads it: the release the row
 /// shows first, which identifies that row, and the apply that holds the step
 /// core's read is at.
-struct LoadingPick {
-    let pressing: BridgeLookupRef
+public struct LoadingPick: Sendable {
+    public let pressing: BridgeLookupRef
     /// `nil` when no bridge runs the read, as in a shot or a test.
-    let apply: (any CatalogApplySource)?
+    public let apply: (any CatalogApplySource)?
 }
 
 /// Whose read a pick is, which says what its row can name.
-enum PickReading {
+public enum PickReading {
     /// A person's pick, whose apply's row holds each network read it waits
     /// on while it waits; `nil` where no bridge is behind the pick.
     case followed((any CatalogApplySource)?)
@@ -131,7 +131,7 @@ enum PickReading {
 /// One metadata application, from its click until the read it dispatched
 /// ends. The store owns it under the candidate's key; dropping that entry
 /// cancels the read.
-final class CandidateMetadataApplicationSession: Equatable,
+public final class CandidateMetadataApplicationSession: Equatable,
     @unchecked Sendable
 {
     let application: MetadataApplication
@@ -147,7 +147,7 @@ final class CandidateMetadataApplicationSession: Equatable,
         self.apply = apply
     }
 
-    func install(_ task: Task<Void, Never>) {
+    public func install(_ task: Task<Void, Never>) {
         precondition(self.task == nil)
         self.task = task
     }
@@ -156,7 +156,7 @@ final class CandidateMetadataApplicationSession: Equatable,
         task?.cancel()
     }
 
-    static func == (
+    public static func == (
         lhs: CandidateMetadataApplicationSession,
         rhs: CandidateMetadataApplicationSession
     ) -> Bool {
@@ -170,12 +170,26 @@ final class CandidateMetadataApplicationSession: Equatable,
 /// into it. What the search turned up is not here — every configured provider
 /// answers it separately, so the run lives on the candidate's runtime and the
 /// pane draws it as each provider lands.
-struct CandidateSearchState: Equatable {
-    var searchArtist: String = ""
-    var searchAlbum: String = ""
-    var searchCatalog: String = ""
-    var searchBarcode: String = ""
-    var activeTab: SearchTab = .general
+public struct CandidateSearchState: Equatable, Sendable {
+    public var searchArtist: String = ""
+    public var searchAlbum: String = ""
+    public var searchCatalog: String = ""
+    public var searchBarcode: String = ""
+    public var activeTab: SearchTab = .general
+
+    public init(
+        searchArtist: String = "",
+        searchAlbum: String = "",
+        searchCatalog: String = "",
+        searchBarcode: String = "",
+        activeTab: SearchTab = .general
+    ) {
+        self.searchArtist = searchArtist
+        self.searchAlbum = searchAlbum
+        self.searchCatalog = searchCatalog
+        self.searchBarcode = searchBarcode
+        self.activeTab = activeTab
+    }
 }
 
 // MARK: - CandidatePaneState
@@ -184,7 +198,7 @@ struct CandidateSearchState: Equatable {
 /// moved it and what they typed in the search form. Only the screen has this
 /// state, so the pane holds it and no table stores it; showing another
 /// candidate forgets it.
-struct CandidatePaneState: Equatable {
+struct CandidatePaneState: Equatable, Sendable {
     /// The surface the person moved the pane to; `nil` until they move it,
     /// while the pane stands where core says it opens.
     var presentation: CandidateMetadataPresentation?
@@ -219,7 +233,7 @@ struct CandidatePaneState: Equatable {
 extension BridgePaneFailure {
     /// The banner's line: what the command was doing, where saying so helps,
     /// and why it failed.
-    var line: String? {
+    public var line: String? {
         guard let displayed = DisplayError(error) else { return nil }
         let why = displayed.line
         switch command {
@@ -253,35 +267,35 @@ extension BridgePaneFailure {
 /// candidate, and for a candidate that holds no draft: a re-identify session,
 /// or one this device imported a release from, whose folder's images the
 /// images read still returns.
-struct CandidateDraft: Equatable {
+public struct CandidateDraft: Equatable, Sendable {
     /// The draft's values, its cover choice, link and linked records, and the
     /// tallies of its tracks.
-    var summary: BridgeCandidateDraftSummary?
+    public var summary: BridgeCandidateDraftSummary?
     /// The draft's album artists, each with how it stands to the library;
     /// `nil` when the draft names none.
-    var albumArtists: BridgeArtistField?
+    public var albumArtists: BridgeArtistField?
     /// The draft's tracks on the track table's sides.
-    var tracks: BridgeCandidateTracks?
+    public var tracks: BridgeCandidateTracks?
     /// The files no track plays from, and the CUE sheets that carve no track.
-    var files: BridgeCandidateUnplayedFiles?
+    public var files: BridgeCandidateUnplayedFiles?
     /// The images of the candidate's folder.
-    var images: BridgeCandidateImages?
+    public var images: BridgeCandidateImages?
     /// The library album an import of the draft files under.
-    var filedAlbum: BridgeDraftAlbum?
+    public var filedAlbum: BridgeDraftAlbum?
     /// The audio an import of the draft leaves out; `nil` where it takes all
     /// the folder's audio.
-    var leftOut: BridgeLeftOutAudio?
+    public var leftOut: BridgeLeftOutAudio?
 }
 
 /// A scanned import candidate, including all dynamic state the UI needs while
 /// the user works through identification and import.
-struct Candidate: Equatable, Identifiable {
-    let source: CandidateSource
+public struct Candidate: Equatable, Identifiable, Sendable {
+    public let source: CandidateSource
     /// The key core names the candidate by: its folder's path bytes, or
     /// its grouping's or re-identify session's key. Used as the dictionary
     /// key.
-    let key: Data
-    let displayName: String
+    public let key: Data
+    public let displayName: String
 
     /// Core's identity of the audio files behind a file-metadata preview.
     /// A pick is a claim about the audio it was made about.
@@ -294,25 +308,25 @@ struct Candidate: Equatable, Identifiable {
     ///
     /// The pane keeps no copy of any of it. A control writes through the
     /// importer, core commits, and the next value of this lands here.
-    var head: BridgeImportCandidateHead?
+    public var head: BridgeImportCandidateHead?
     /// The candidate's draft and what goes with it, as core's reads return it
     /// for this key, one read for each part. Every part is `nil` for a
     /// re-identify session, and once this device imported the candidate's
     /// files, when it holds no draft, except the folder's images.
-    var draft = CandidateDraft()
+    public var draft = CandidateDraft()
     /// Where the queue places this candidate, with what the pane states
     /// beside it — read by key alongside the folder. `nil` for a re-identify
     /// session, which has no scanned folder and so no place in the queue.
     var placement: BridgeCandidatePanePlacement?
     /// What is running for this candidate right now and the commands it
     /// offers with it, read with its head. `nil` for a re-identify session.
-    var live: BridgeCandidateLiveState?
+    public var live: BridgeCandidateLiveState?
     /// What the pane holds of this candidate while it shows it.
     var pane = CandidatePaneState()
     /// Where the pane stands: the surface the person moved it to, or else
     /// the one core says it opens on, with the section of the Find online
     /// page the person last opened.
-    var panePosition: CandidatePanePosition {
+    public var panePosition: CandidatePanePosition {
         CandidatePanePosition(
             presentation: pane.presentation
                 ?? opensOn.map {
@@ -324,24 +338,24 @@ struct Candidate: Equatable, Identifiable {
     /// The draft, or the Find online page, occupying the metadata slot.
     /// Opening the page never replaces the stored draft; applying a result
     /// does.
-    var metadataPresentation: CandidateMetadataPresentation {
+    public var metadataPresentation: CandidateMetadataPresentation {
         panePosition.presentation
     }
-    var search: CandidateSearchState { pane.search }
+    public var search: CandidateSearchState { pane.search }
     /// The last command this pane ran, when it failed, as core stored it.
     /// Shown in the banner until the pane's next command clears it.
-    var error: String? { paneFailure?.line }
+    public var error: String? { paneFailure?.line }
 
-    var id: Data {
+    public var id: Data {
         key
     }
 
     /// Where this candidate's import stands for the pane: running now, or
     /// what the last one left.
-    var importStatus: BridgeCandidateImportStatus? { head?.importStatus }
+    public var importStatus: BridgeCandidateImportStatus? { head?.importStatus }
     /// Each folder's path, as coven's bytes for it; none for a library
     /// release being identified again.
-    var sourceFolderPaths: [Data] {
+    public var sourceFolderPaths: [Data] {
         switch source {
         case .folder(_, .one(let folderPath)):
             [folderPath]
@@ -353,7 +367,7 @@ struct Candidate: Equatable, Identifiable {
     }
 
     /// A folder candidate, and the folders its files come from.
-    init(folder: BridgeFolderCandidate, folders: CandidateFolders) {
+    public init(folder: BridgeFolderCandidate, folders: CandidateFolders) {
         source = .folder(
             watchedFolderPath: folder.watchedFolderPath,
             folders: folders
@@ -365,7 +379,7 @@ struct Candidate: Equatable, Identifiable {
 
     /// The reads of a selected candidate: the folder with where the queue
     /// places it, and the parts of its draft.
-    init(
+    public init(
         head: BridgeImportCandidateHead,
         draft: CandidateDraft
     ) {
@@ -399,7 +413,7 @@ struct Candidate: Equatable, Identifiable {
     /// search state. Its run's identify state comes from the candidate-runtime
     /// signal under the same key, which is how the existing `MacFindOnline`
     /// UI renders unchanged.
-    init(
+    public init(
         reIdentifyKey: Data,
         releaseId: String,
         displayName: String
@@ -416,19 +430,19 @@ struct Candidate: Equatable, Identifiable {
     /// The folder's images, once this device imported its files: the
     /// gallery the imported folder's pane shows beside the library release;
     /// `nil` when the folder holds no image.
-    var importedImages: [BridgeMappingImage]? {
+    public var importedImages: [BridgeMappingImage]? {
         guard case .imported = head?.stage else { return nil }
         return draft.images?.images
     }
 
     /// The cover this candidate commits with.
-    var cover: BridgeCoverChoice? {
+    public var cover: BridgeCoverChoice? {
         draft.summary?.cover
     }
 
     /// The last import of this candidate that failed, as it survives a
     /// relaunch.
-    var failure: BridgeError? {
+    public var failure: BridgeError? {
         guard case .drafting(let failure, _, _) = head?.stage else {
             return nil
         }
@@ -453,18 +467,18 @@ struct Candidate: Equatable, Identifiable {
     }
 
     /// Whether the applied external release is already in the library.
-    var pickedLibraryStatus: BridgeLibraryStatus? {
+    public var pickedLibraryStatus: BridgeLibraryStatus? {
         draft.summary?.pickedLibraryStatus
     }
 
     /// Every catalog that describes the release the candidate is linked
     /// to, in the order core lists them; `nil` while it is linked to none.
-    var records: [BridgeReleaseRecord]? {
+    public var records: [BridgeReleaseRecord]? {
         draft.summary?.records
     }
 
     /// The tab the queue places this candidate on.
-    var tab: BridgeTriageTab? {
+    public var tab: BridgeTriageTab? {
         switch placement {
         case .pending: .pending
         case .skipped: .skipped
@@ -475,19 +489,19 @@ struct Candidate: Equatable, Identifiable {
 
     /// The check against the folder this candidate's found release did not
     /// pass, stated beside its Import.
-    var folderCheck: BridgeFolderCheck? {
+    public var folderCheck: BridgeFolderCheck? {
         guard case .pending(let folderCheck) = placement else { return nil }
         return folderCheck
     }
 
-    var metadataDraftIsBlank: Bool {
+    public var metadataDraftIsBlank: Bool {
         draft.summary?.metadataDraftIsBlank ?? true
     }
 
     /// What the candidate is linked to in the catalogs: the pressing picked,
     /// or the album whose pressing is unknown, whatever its draft was read
     /// from since.
-    var releaseLink: BridgeReleaseLink? {
+    public var releaseLink: BridgeReleaseLink? {
         draft.summary?.releaseLink
     }
 }

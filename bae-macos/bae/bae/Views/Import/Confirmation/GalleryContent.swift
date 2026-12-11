@@ -4,25 +4,25 @@ import Foundation
 /// One picture of a gallery: what the Change cover sheet's tiles, its
 /// preview and the lightbox draw, with the text that names it. The group it
 /// is in names its source, so the name says only what the picture shows.
-struct GalleryPicture: LightboxImage {
+public struct GalleryPicture: LightboxImage, Sendable {
     /// Identifies the picture among the gallery's pictures.
-    let id: BridgeCoverKey
-    let image: ImageContent
+    public let id: BridgeCoverKey
+    public let image: ImageContent
     /// What the picture shows.
-    let label: String
+    public let label: String
     /// The line under the name of an embedded picture: how many audio files
     /// hold it. Other pictures have none.
-    let countLine: String?
+    public let countLine: String?
     /// What saving the picture as the cover selects; none for the saved cover
     /// itself.
-    let selection: BridgeCoverSelection?
+    public let selection: BridgeCoverSelection?
     /// Whether this picture is the release's saved cover.
-    let isCover: Bool
+    public let isCover: Bool
     /// The name of the group the picture is in, which the preview says it
     /// comes from.
-    let sourceLabel: String
+    public let sourceLabel: String
 
-    static func == (lhs: GalleryPicture, rhs: GalleryPicture) -> Bool {
+    public static func == (lhs: GalleryPicture, rhs: GalleryPicture) -> Bool {
         lhs.id == rhs.id && lhs.isCover == rhs.isCover
             && lhs.label == rhs.label && lhs.sourceLabel == rhs.sourceLabel
     }
@@ -31,41 +31,41 @@ struct GalleryPicture: LightboxImage {
 /// The picture a gallery shows, with its place among all its pictures
 /// counted from zero, how many there are, and the pictures around it, as
 /// core's read returns them.
-struct GalleryShown: Equatable {
-    let picture: GalleryPicture
-    let position: Int
-    let total: Int
-    let neighbors: LightboxNeighbors<BridgeCoverKey>?
+public struct GalleryShown: Equatable {
+    public let picture: GalleryPicture
+    public let position: Int
+    public let total: Int
+    public let neighbors: LightboxNeighbors<BridgeCoverKey>?
 }
 
 /// One section of the Change cover sheet: the pictures of one source under its
 /// name, with the count core's read gave it. A section `waits` while this
 /// device has no stored list of the catalog's pictures: it holds at most the
 /// saved cover.
-struct GallerySection: Equatable, Identifiable {
-    let title: String
-    let items: [GalleryPicture]
-    let count: Int
+public struct GallerySection: Equatable, Identifiable {
+    public let title: String
+    public let items: [GalleryPicture]
+    public let count: Int
     var waiting = false
 
-    var id: String { title }
+    public var id: String { title }
 }
 
 /// What a gallery draws, as core's read returns it: each source's pictures in
 /// the order the sheet, the strip and the arrows walk them, and the picture
 /// shown with its place.
-struct GalleryContent: Equatable {
-    var groups: [GallerySection]
+public struct GalleryContent: Equatable {
+    public var groups: [GallerySection]
     /// The catalogs whose list is still to arrive and that have no picture,
     /// which only the lightbox's strip names, each with a spinner.
     var pending: [String] = []
     /// Whether a catalog links the release or candidate.
-    var catalogLinked: Bool
+    public var catalogLinked: Bool
     /// Whether a catalog's list of pictures is still to arrive.
-    var isWaiting: Bool
+    public var isWaiting: Bool
     /// Whether the lightbox shows its strip.
     var showsStrip: Bool
-    var shown: GalleryShown?
+    public var shown: GalleryShown?
 
     static var empty: GalleryContent {
         GalleryContent(
@@ -78,7 +78,7 @@ struct GalleryContent: Equatable {
     }
 
     /// Where the lightbox stands, or nothing while the gallery shows none.
-    var place: LightboxPlace<GalleryPicture>? {
+    public var place: LightboxPlace<GalleryPicture>? {
         shown.map {
             LightboxPlace(
                 groups: groups.map {

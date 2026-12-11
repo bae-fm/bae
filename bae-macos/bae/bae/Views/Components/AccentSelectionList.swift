@@ -8,7 +8,7 @@ import SwiftUI
 /// white. Clicking a row chooses it; the up and down arrows move the choice
 /// while the list has the keyboard focus, and VoiceOver reads the chosen row
 /// as selected.
-struct AccentSelectionList<Row, ID: Hashable, Content: View>: View {
+public struct AccentSelectionList<Row, ID: Hashable, Content: View>: View {
     @CountsBody(AccentSelectionList.self)
     private var countsBody
 
@@ -19,10 +19,22 @@ struct AccentSelectionList<Row, ID: Hashable, Content: View>: View {
     @ViewBuilder
     let content: (Row) -> Content
 
+    public init(
+        rows: [Row],
+        id: KeyPath<Row, ID>,
+        selection: Binding<ID?>,
+        @ViewBuilder content: @escaping (Row) -> Content
+    ) {
+        self.rows = rows
+        self.id = id
+        self._selection = selection
+        self.content = content
+    }
+
     @FocusState
     private var focused: Bool
 
-    var body: some View {
+    public var body: some View {
         ScrollViewReader { proxy in
             ScrollView {
                 LazyVStack(spacing: 0) {

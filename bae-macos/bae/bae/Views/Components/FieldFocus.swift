@@ -4,12 +4,14 @@ import AppKit
 /// the field is in a window, else as soon as it is put in one, by the
 /// `FocusingTextField` it is attached to.
 @MainActor
-final class FieldFocus {
+public final class FieldFocus {
+    public init() {}
+
     private weak var field: NSTextField?
     private var pending = false
 
     /// Take the keyboard now, or once the field is in a window.
-    func request() {
+    public func request() {
         pending = true
         serve()
     }
@@ -32,12 +34,12 @@ final class FieldFocus {
 /// A text field that serves its focus's request as soon as it is put in a
 /// window: SwiftUI installs a representable's field before the field has
 /// one.
-class FocusingTextField: NSTextField {
-    var focus: FieldFocus? {
+public class FocusingTextField: NSTextField {
+    public var focus: FieldFocus? {
         didSet { focus?.attach(self) }
     }
 
-    override func viewDidMoveToWindow() {
+    public override func viewDidMoveToWindow() {
         super.viewDidMoveToWindow()
         focus?.serve()
     }

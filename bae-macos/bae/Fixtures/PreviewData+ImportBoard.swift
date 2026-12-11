@@ -12,7 +12,7 @@ extension PreviewData {
 
     /// Every folder the import boards list or open, with the path it sits at
     /// below the watched folder and the name the pane's folder line gives it.
-    enum BoardFolder {
+    public enum BoardFolder: Sendable {
         case fieldRecordings, fieldRecordingsDisc2, lowTideHours, copperSky
         case untitled07, smallHours, winterKitchen, northbound
         case longWeekend, paperLanterns
@@ -87,8 +87,8 @@ extension PreviewData {
     // MARK: - Files and tracks
 
     /// One audio file of a board folder and the track it becomes.
-    struct BoardTrack {
-        let file: String
+    public struct BoardTrack: Sendable {
+        public let file: String
         let title: String
         let seconds: UInt64
 
@@ -144,7 +144,7 @@ extension PreviewData {
     }
 
     /// The folder's image file `name`, drawn as the artwork `art`.
-    static func boardImage(_ name: String, art: String) throws
+    public static func boardImage(_ name: String, art: String) throws
         -> BridgeMappingImage
     {
         BridgeMappingImage(
@@ -154,7 +154,7 @@ extension PreviewData {
         )
     }
 
-    struct NorthboundImages {
+    public struct NorthboundImages {
         let cover: BridgeMappingImage
         let back: BridgeMappingImage
         var gallery: [BridgeMappingImage] { [cover, back] }
@@ -193,18 +193,18 @@ extension PreviewData {
         }
     }
 
-    static let northboundTitle = "Northbound"
+    public static let northboundTitle = "Northbound"
     static let northboundArtist = "Mara Quill"
     static let northboundSummary = BridgeAlbumLine.titleAndPeople(
         title: northboundTitle,
         artistLine: .named(northboundArtist)
     )
 
-    static func northboundCover() throws -> BridgeMappingImage {
+    public static func northboundCover() throws -> BridgeMappingImage {
         try boardImage("cover.jpg", art: northboundTitle)
     }
 
-    static func northboundImages(cover: BridgeMappingImage) throws
+    public static func northboundImages(cover: BridgeMappingImage) throws
         -> NorthboundImages
     {
         NorthboundImages(
@@ -228,7 +228,8 @@ extension PreviewData {
 
     /// A board draft's album artist `name`, picked from the library, as the
     /// pane's read answers the field: the artist is in the library.
-    static func boardLibraryArtists(_ name: String) -> BridgeArtistField {
+    public static func boardLibraryArtists(_ name: String) -> BridgeArtistField
+    {
         BridgeArtistField(
             standing: .library,
             credits: [
@@ -243,14 +244,14 @@ extension PreviewData {
     // MARK: - Drafts
 
     /// One track row of a board draft, bound to the file it plays from.
-    struct BoardTrackRow {
+    public struct BoardTrackRow {
         let id: String
         let title: String
         let fileId: String
     }
 
     /// A draft of `title` by `artist` with `tracks`, each bound to its file.
-    static func boardEdit(
+    public static func boardEdit(
         title: String,
         artist: String,
         year: String,

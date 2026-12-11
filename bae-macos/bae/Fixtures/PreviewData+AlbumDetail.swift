@@ -9,7 +9,7 @@ import SwiftUI
 
 extension PreviewData {
     /// The shot albums by id.
-    static let albumDetails: [String: PreviewAlbum] = Dictionary(
+    public static let albumDetails: [String: PreviewAlbum] = Dictionary(
         uniqueKeysWithValues: albumDetailList.map { ($0.album.id, $0) }
     )
 
@@ -34,7 +34,7 @@ extension PreviewData {
 
     /// One `Track` for the `TrackRowView` shots. `displayArtist` non-nil
     /// exercises the compilation row (core sets it only for compilations).
-    static func previewTrack(
+    public static func previewTrack(
         id: String = "t-preview",
         title: String = "Track Title",
         position: String = "1",
@@ -124,7 +124,7 @@ extension PreviewData {
         )
     }
 
-    static let previewReleaseAudioFormat = BridgeAudioFormat(
+    public static let previewReleaseAudioFormat = BridgeAudioFormat(
         codec: "FLAC",
         sampleRateHz: 44_100,
         bitsPerSample: 16,
@@ -183,7 +183,7 @@ extension View {
     /// `ConfigStore`), and a new `PlaybackStore` and `UiStore`. The helper rebuilds no part of
     /// the view.
     @MainActor
-    func albumDetailPreviewEnvironment() -> some View {
+    public func albumDetailPreviewEnvironment() -> some View {
         // Each call builds its own library over the same shot albums:
         // the missing-environment audit resolves a call's return type,
         // and no local binding inside an environment modifier.
@@ -218,7 +218,7 @@ extension View {
 
 extension BridgeReleaseStorageBand {
     /// The storage of a release on this Mac with nothing under way.
-    static let resting = BridgeReleaseStorageBand(
+    public static let resting = BridgeReleaseStorageBand(
         storageState: .onOneDevice,
         storageActions: [],
         upload: nil,

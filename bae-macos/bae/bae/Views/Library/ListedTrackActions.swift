@@ -6,7 +6,7 @@ import SwiftUI
 /// recordings and a composer's track credits. The window installs the real
 /// ones for its lists (`installsListedTrackActions`); a view drawn outside
 /// the window, in a preview or a shot, gets ones that do nothing.
-struct ListedTrackActions {
+public struct ListedTrackActions {
     /// Put the tracks picked together in a list, which core puts in the
     /// list's order, in Up next after the playing track, or at the end of the
     /// queue.
@@ -16,7 +16,7 @@ struct ListedTrackActions {
     /// list's order.
     let playPicked: (BridgeTrackList, [String]) -> Void
     /// The tracks picked together in the list on screen.
-    let picks: PickedTracks
+    public let picks: PickedTracks
     /// Pick the rows of a list from the last pick to the row of the track,
     /// as core reads them from the list.
     let extendPicks: (BridgeTrackList, _ targetId: String) -> Void
@@ -64,7 +64,7 @@ struct ListedTrackActions {
 extension EnvironmentValues {
     /// What a list's track menu does with a track.
     @Entry
-    var listedTrackActions = ListedTrackActions.none
+    public var listedTrackActions = ListedTrackActions.none
 
 }
 
@@ -72,7 +72,7 @@ extension View {
     /// Gives the lists in this view the window's track actions. The view
     /// must sit inside the environment that holds the playback, queue,
     /// library and window state the actions use.
-    func installsListedTrackActions() -> some View {
+    public func installsListedTrackActions() -> some View {
         modifier(InstallsListedTrackActions())
     }
 }

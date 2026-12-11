@@ -2,8 +2,8 @@ import BaeKit
 import SwiftUI
 
 /// The side pane's size, which the main window lays its content out beside.
-enum MacSidePaneLayout {
-    static let width: CGFloat = 420
+public enum MacSidePaneLayout {
+    public static let width: CGFloat = 420
 }
 
 /// The side pane docked at the window's right. Its top holds the tabs, centred,

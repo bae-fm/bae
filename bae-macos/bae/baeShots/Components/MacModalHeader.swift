@@ -5,7 +5,7 @@ import SwiftUI
 
 extension ShotScene {
     /// `MacModalHeader`, a sheet's title with its second line and button.
-    static let macModalHeaderScenes: [ShotScene] = [
+    public static let macModalHeaderScenes: [ShotScene] = [
         component("mac.component.modal-header.default", width: 544, height: 80)
         {
             MacModalHeader(

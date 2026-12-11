@@ -275,7 +275,7 @@ extension View {
         /// The primary window's values for a shot of its content, which
         /// has no Settings window to open and no menu to search or select
         /// all from.
-        func mainWindowPreviewEnvironment() -> some View {
+        public func mainWindowPreviewEnvironment() -> some View {
             self.mainWindowEnvironment(
                 bugReports: BugReports(CoreBugReporter()),
                 openSettingsWindow: OpenSettingsWindowAction {

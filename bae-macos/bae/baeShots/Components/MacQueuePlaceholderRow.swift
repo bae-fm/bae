@@ -6,7 +6,7 @@ import SwiftUI
 
 extension ShotScene {
     /// `MacQueuePlaceholderRow`, the skeleton of an entry that is loading.
-    static let macQueuePlaceholderRowScenes: [ShotScene] = [
+    public static let macQueuePlaceholderRowScenes: [ShotScene] = [
         component("mac.component.queue-placeholder-row.not-loaded", height: 80)
         {
             MacQueuePlaceholderRow()

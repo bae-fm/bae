@@ -4,7 +4,7 @@ extension CGFloat {
     /// The value rounded by `rule` to whole pixels of a screen with `scale`
     /// pixels per point; the value as it is with no screen (nil), which has
     /// no pixels to round to.
-    func inWholePixels(
+    public func inWholePixels(
         at scale: CGFloat?,
         _ rule: FloatingPointRoundingRule = .toNearestOrAwayFromZero
     ) -> CGFloat {

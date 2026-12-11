@@ -5,7 +5,7 @@ import SwiftUI
 
 extension ShotScene {
     /// `MacImportImages`, one shot for each row of its preview.
-    static let macImportImagesScenes: [ShotScene] = [
+    public static let macImportImagesScenes: [ShotScene] = [
         importImagesScene(
             "mac.component.import-images.several",
             names: ["cover", "back", "disc"]

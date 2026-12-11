@@ -4,7 +4,7 @@ import SwiftUI
 /// The lightbox the main window shows over its content: over a candidate's
 /// folder images, or over every picture of a library release, which its
 /// gallery state reads as the Change cover sheet does.
-enum PresentedLightbox {
+public enum PresentedLightbox {
     case folder(FolderImagesLightbox)
     case release(CoverGalleryState)
 

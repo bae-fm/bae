@@ -16,7 +16,7 @@ final class RecordingBugReporter: BridgeBugReporter {
 extension BugReports {
     /// The reporter a test gives the views it hosts, when it reads none of
     /// what they report.
-    static func recording() -> BugReports {
+    public static func recording() -> BugReports {
         BugReports(RecordingBugReporter())
     }
 }

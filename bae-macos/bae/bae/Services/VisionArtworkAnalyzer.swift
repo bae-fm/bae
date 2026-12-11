@@ -12,7 +12,9 @@ private let logger = Logger.bae("VisionArtworkAnalyzer")
 /// `perform`. Rust calls it from `spawn_blocking`, one call per image and
 /// several images at once: each call builds its own requests and handler, and
 /// the one `CIContext` they share is safe to use from several threads.
-final class VisionArtworkAnalyzer: ArtworkAnalyzerCallback {
+public final class VisionArtworkAnalyzer: ArtworkAnalyzerCallback {
+    public init() {}
+
     /// An image whose long side is under this many pixels is enlarged to it
     /// before Vision reads it. A sweep of one Vision pass per setting over a
     /// real library's 1,639 artwork scans chose this: enlarging to 800 with
@@ -34,7 +36,7 @@ final class VisionArtworkAnalyzer: ArtworkAnalyzerCallback {
 
     /// An image nothing is printed on reads as empty; one that can't be
     /// decoded, prepared or read throws, so core says the image went unread.
-    func analyze(image: Data) throws -> BridgeArtworkAnalysis {
+    public func analyze(image: Data) throws -> BridgeArtworkAnalysis {
         guard let decoded = decode(data: image) else {
             logger.error(
                 "analyze could not decode an image of \(image.count) bytes"

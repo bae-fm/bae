@@ -6,7 +6,7 @@ import SwiftUI
 extension ShotScene {
     #if BAE_OAUTH_PROVIDERS
         /// `MacFolderPicker` as its preview draws it, above the setup footer.
-        static let macFolderPickerScenes: [ShotScene] = [
+        public static let macFolderPickerScenes: [ShotScene] = [
             folderPicker(
                 "mac.component.folder-picker.naming",
                 dropbox(["Family", "Music", "Photos"]),
@@ -47,7 +47,7 @@ extension ShotScene {
             ),
         ]
 
-        static func dropbox(_ names: [String]) -> FolderListing {
+        public static func dropbox(_ names: [String]) -> FolderListing {
             FolderListing(
                 provider: .dropbox,
                 path: [],
@@ -64,7 +64,7 @@ extension ShotScene {
             )
         }
 
-        static func oneDrive(_ names: [String]) -> FolderListing {
+        public static func oneDrive(_ names: [String]) -> FolderListing {
             func folder(_ name: String) -> BridgeStorageFolder {
                 BridgeStorageFolder(
                     name: name,
@@ -84,7 +84,7 @@ extension ShotScene {
         }
 
         /// The folders a provider lists, and the path to them.
-        struct FolderListing {
+        public struct FolderListing {
             let provider: StorageFolderBrowser.Provider
             let path: [BridgeStorageFolder]
             let folders: [BridgeStorageFolder]
@@ -123,6 +123,6 @@ extension ShotScene {
             }
         }
     #else
-        static let macFolderPickerScenes: [ShotScene] = []
+        public static let macFolderPickerScenes: [ShotScene] = []
     #endif
 }

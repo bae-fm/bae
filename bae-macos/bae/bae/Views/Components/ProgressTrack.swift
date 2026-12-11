@@ -217,15 +217,15 @@ private func spansByStart(
 /// The shared progress bar: a fill for 0...1, or for `nil` a marching pill
 /// animated by Core Animation so nothing ticks the view hierarchy. A new
 /// fraction changes one layer's width (`ProgressTrackLayers`).
-class ProgressTrackNSView: NSView {
+public class ProgressTrackNSView: NSView {
     /// Height of the drawn track and of the view, as the design system's
     /// progress bar draws it.
-    static let trackHeight: CGFloat = 4
+    public static let trackHeight: CGFloat = 4
 
     var height: CGFloat { Self.trackHeight }
 
     /// The fraction the bar shows, set at once.
-    var progress: Double? {
+    public var progress: Double? {
         get { shown }
         set { show(newValue, arrival: .current) }
     }
@@ -233,7 +233,7 @@ class ProgressTrackNSView: NSView {
     private var shown: Double?
 
     /// Show a fast value's fraction: a pushed one glides the fill there.
-    func show(_ fraction: Double?, arrival: FastValueArrival) {
+    public func show(_ fraction: Double?, arrival: FastValueArrival) {
         guard fraction != shown else { return }
         shown = fraction
         bar.show(fraction: fraction, arrival: arrival)
@@ -251,20 +251,20 @@ class ProgressTrackNSView: NSView {
     /// system's piece stands with its motion off.
     private static let stillStart: CGFloat = 0.38
 
-    var accent: NSColor {
+    public var accent: NSColor {
         didSet { needsDisplay = true }
     }
 
     /// Whether the marching pill stands still where the design system's
     /// still piece stands, as it does while the environment's `clockNow`
     /// stops time in a shot.
-    var holdsStill = false {
+    public var holdsStill = false {
         didSet {
             if holdsStill != oldValue { updateIndeterminateLayer() }
         }
     }
 
-    init(
+    public init(
         progress: Double?,
         accent: NSColor
     ) {
@@ -280,22 +280,22 @@ class ProgressTrackNSView: NSView {
     }
 
     @available(*, unavailable)
-    required init?(coder _: NSCoder) {
+    public required init?(coder _: NSCoder) {
         fatalError()
     }
 
-    override func isAccessibilityElement() -> Bool { true }
+    public override func isAccessibilityElement() -> Bool { true }
 
-    override func accessibilityRole() -> NSAccessibility.Role? {
+    public override func accessibilityRole() -> NSAccessibility.Role? {
         .progressIndicator
     }
 
     /// The percent done; none while the length is unknown.
-    override func accessibilityValue() -> Any? {
+    public override func accessibilityValue() -> Any? {
         progress.map { Int(AccessibilityPercentage.percent(for: $0)) }
     }
 
-    override var intrinsicContentSize: NSSize {
+    public override var intrinsicContentSize: NSSize {
         NSSize(width: NSView.noIntrinsicMetric, height: height)
     }
 
@@ -308,18 +308,18 @@ class ProgressTrackNSView: NSView {
         )
     }
 
-    override var wantsUpdateLayer: Bool { true }
+    public override var wantsUpdateLayer: Bool { true }
 
     /// Colors the layers; runs when the accent or the appearance changes,
     /// never for a new fraction.
-    override func updateLayer() {
+    public override func updateLayer() {
         bar.applyColors(accent: accent, appearance: effectiveAppearance)
         effectiveAppearance.performAsCurrentDrawingAppearance {
             indeterminatePill.backgroundColor = accent.cgColor
         }
     }
 
-    override func layout() {
+    public override func layout() {
         super.layout()
         bar.place(in: trackRect)
         updateIndeterminateLayer()
@@ -369,19 +369,19 @@ class ProgressTrackNSView: NSView {
 
 /// The progress bar of a playback position: its fill runs along the playback
 /// line, and screen readers hear the percent it has reached.
-final class PlaybackTrackNSView: ProgressTrackNSView {
-    var fill: BarFill = .stands(0) {
+public final class PlaybackTrackNSView: ProgressTrackNSView {
+    public var fill: BarFill = .stands(0) {
         didSet { bar.show(fill) }
     }
 
     private let clock: any LineClock
 
-    init(accent: NSColor, clock: any LineClock) {
+    public init(accent: NSColor, clock: any LineClock) {
         self.clock = clock
         super.init(progress: 0, accent: accent)
     }
 
-    override func accessibilityValue() -> Any? {
+    public override func accessibilityValue() -> Any? {
         Int(
             AccessibilityPercentage.percent(
                 for: fill.share(at: clock.mediaTime)
@@ -390,14 +390,14 @@ final class PlaybackTrackNSView: ProgressTrackNSView {
     }
 
     /// A view back in a window places its fill again, with its animation.
-    override func viewDidMoveToWindow() {
+    public override func viewDidMoveToWindow() {
         super.viewDidMoveToWindow()
         needsLayout = true
     }
 }
 
 /// SwiftUI wrapper for a bar on its own; `MacProgressLine` draws one with text.
-struct ProgressTrackBar: NSViewRepresentable {
+public struct ProgressTrackBar: NSViewRepresentable {
     @Environment(\.accentChoice)
     private var accent
     @Environment(\.colorScheme)
@@ -407,13 +407,19 @@ struct ProgressTrackBar: NSViewRepresentable {
     /// 0...1 for a determinate fill; nil for the indeterminate marching pill.
     var progress: Double?
 
-    func makeNSView(context _: Context) -> ProgressTrackNSView {
+    public init(
+        progress: Double? = nil
+    ) {
+        self.progress = progress
+    }
+
+    public func makeNSView(context _: Context) -> ProgressTrackNSView {
         let view = ProgressTrackNSView(progress: progress, accent: fill)
         view.holdsStill = clockNow != nil
         return view
     }
 
-    func updateNSView(_ view: ProgressTrackNSView, context _: Context) {
+    public func updateNSView(_ view: ProgressTrackNSView, context _: Context) {
         view.accent = fill
         view.holdsStill = clockNow != nil
         view.progress = progress
@@ -423,7 +429,7 @@ struct ProgressTrackBar: NSViewRepresentable {
         NSColor(accent.color(in: colorScheme))
     }
 
-    func sizeThatFits(
+    public func sizeThatFits(
         _ proposal: ProposedViewSize,
         nsView _: ProgressTrackNSView,
         context _: Context

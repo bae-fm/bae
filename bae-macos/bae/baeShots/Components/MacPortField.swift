@@ -5,7 +5,7 @@ import SwiftUI
 
 extension ShotScene {
     /// `MacPortField` in a row, and with a port the server can't use.
-    static let macPortFieldScenes: [ShotScene] = [
+    public static let macPortFieldScenes: [ShotScene] = [
         component("mac.component.port-field.port", height: 90) {
             ShotBox {
                 LabeledContent("Port") {

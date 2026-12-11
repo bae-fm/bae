@@ -5,7 +5,7 @@ import SwiftUI
 
 extension ShotScene {
     /// `MacStepper`, named by what it counts.
-    static let macStepperScenes: [ShotScene] = [
+    public static let macStepperScenes: [ShotScene] = [
         component("mac.component.stepper.default", height: 40) {
             MacStepper(label: "Number of CD", value: .constant(1))
         },

@@ -6,7 +6,9 @@ extension View {
     /// A board boxes a button by its fill, which can reach past the layout.
     /// Put it outside the button style: a style that sets its own box
     /// (`accentPlain`) overrides one set inside it.
-    func accessibilityBox(leading: CGFloat, trailing: CGFloat) -> some View {
+    public func accessibilityBox(leading: CGFloat, trailing: CGFloat)
+        -> some View
+    {
         contentShape(
             .accessibility,
             ReachedRectangle(leading: leading, trailing: trailing)

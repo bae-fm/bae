@@ -2,5 +2,5 @@ import BaeKit
 import Foundation
 
 extension BridgeOutputOp {
-    var titleText: String { BridgeQueuedRelease.titleText(release) }
+    public var titleText: String { BridgeQueuedRelease.titleText(release) }
 }

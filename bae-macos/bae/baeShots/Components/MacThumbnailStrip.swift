@@ -7,7 +7,7 @@ import SwiftUI
 extension ShotScene {
     /// `MacThumbnailStrip` of the lightbox's four images, on the first, and of
     /// two sources, one of which waits for its list.
-    static let macThumbnailStripScenes: [ShotScene] = [
+    public static let macThumbnailStripScenes: [ShotScene] = [
         thumbnailStrip(
             "mac.component.thumbnail-strip.first",
             groups: lightboxGroups()

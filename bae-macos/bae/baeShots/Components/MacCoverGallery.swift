@@ -4,7 +4,7 @@ import SwiftUI
 @testable import bae
 
 extension ShotScene {
-    static let macCoverGalleryScenes: [ShotScene] = [
+    public static let macCoverGalleryScenes: [ShotScene] = [
         component(
             "mac.component.cover-gallery.resting",
             width: 842,
@@ -55,7 +55,7 @@ extension ShotScene {
 
     /// The pictures the gallery draws: the release's cover, named `cover`, and
     /// its image files, and the covers its Discogs release serves.
-    static func coverGalleryImages(of cover: String = "Low Tide Hours")
+    public static func coverGalleryImages(of cover: String = "Low Tide Hours")
         -> ImageStore
     {
         ImageStore(

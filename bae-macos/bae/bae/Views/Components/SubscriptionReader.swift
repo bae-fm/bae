@@ -15,7 +15,7 @@ import SwiftUI
 ///
 /// The reader's task hangs on a stack that wraps `content`: a view that draws
 /// nothing before the first value would not start it.
-struct SubscriptionReader<
+public struct SubscriptionReader<
     ID: Hashable,
     Source: PulledSubscription,
     Content: View
@@ -38,7 +38,7 @@ struct SubscriptionReader<
     @State
     private var subscription: ScreenSubscription<Source>?
 
-    init(
+    public init(
         id: ID,
         subscribe: @escaping () -> Source?,
         keepsLast: Bool,
@@ -52,7 +52,7 @@ struct SubscriptionReader<
     }
 
     /// A reader whose `content` needs only the value.
-    init(
+    public init(
         id: ID,
         subscribe: @escaping () -> Source?,
         @ViewBuilder content: @escaping (Source.Value?) -> Content
@@ -62,7 +62,7 @@ struct SubscriptionReader<
         }
     }
 
-    var body: some View {
+    public var body: some View {
         VStack(spacing: 0) {
             content(latest)
         }

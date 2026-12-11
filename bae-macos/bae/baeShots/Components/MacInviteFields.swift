@@ -5,7 +5,7 @@ import SwiftUI
 
 extension ShotScene {
     /// `MacInviteFields` for each storage, with no sheet round them.
-    static let macInviteFieldsScenes: [ShotScene] = [
+    public static let macInviteFieldsScenes: [ShotScene] = [
         inviteFields("mac.component.invite-fields.s3-their-key", .s3),
         inviteFields(
             "mac.component.invite-fields.s3-my-key",

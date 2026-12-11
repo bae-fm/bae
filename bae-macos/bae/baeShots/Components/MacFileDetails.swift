@@ -7,7 +7,7 @@ extension ShotScene {
     /// `MacFileDetails`, an audio file's with its folder and format and a
     /// log's with neither. The audio file's kind reads "FLAC audio": the
     /// component says "Audio".
-    static let macFileDetailsScenes: [ShotScene] = [
+    public static let macFileDetailsScenes: [ShotScene] = [
         component(
             "mac.component.file-details.audio-file",
             width: 842,

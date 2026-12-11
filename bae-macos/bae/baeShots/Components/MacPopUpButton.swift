@@ -6,7 +6,7 @@ import SwiftUI
 extension ShotScene {
     /// `MacPopUpButton` at rest, off, and open: the menu drawn in place over
     /// the button, the chosen item on the button's line.
-    static let macPopUpButtonScenes: [ShotScene] = [
+    public static let macPopUpButtonScenes: [ShotScene] = [
         component("mac.component.pop-up-button.resting", height: 50) {
             popUp()
         },

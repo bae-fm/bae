@@ -5,7 +5,7 @@ import SwiftUI
 
 extension ShotScene {
     /// `MacCloseButton`, one shot for each row of its preview.
-    static let macCloseButtonScenes: [ShotScene] = [
+    public static let macCloseButtonScenes: [ShotScene] = [
         component("mac.component.close-button.close", height: 60) {
             MacCloseButton(onClose: {})
         }

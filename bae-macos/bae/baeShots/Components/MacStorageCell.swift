@@ -6,7 +6,7 @@ import SwiftUI
 extension ShotScene {
     /// `MacStorageCell`: an artist, a size at the end of its column, and
     /// the storage column pinned, uploading and failed to pin.
-    static let macStorageCellScenes: [ShotScene] = [
+    public static let macStorageCellScenes: [ShotScene] = [
         storageCell(
             "mac.component.storage-cell.text",
             glassHarborRow(1),

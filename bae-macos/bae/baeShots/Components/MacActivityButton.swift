@@ -6,7 +6,7 @@ import SwiftUI
 extension ShotScene {
     /// `MacActivityButton` as the title bar shows it while bytes move, while
     /// a problem is listed and while a queue is held.
-    static let macActivityButtonScenes: [ShotScene] = [
+    public static let macActivityButtonScenes: [ShotScene] = [
         activityButton(
             "mac.component.activity-button.moving",
             movingActivity

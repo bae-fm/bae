@@ -3,7 +3,7 @@ import SystemConfiguration
 /// The names System Settings gives the machine's network interfaces: the name
 /// of the network service on an interface (Wi-Fi, a VPN), else the
 /// interface's own localized name, else its BSD name.
-struct NetworkNames: Sendable {
+public struct NetworkNames: Sendable {
     private let byInterface: [String: String]
 
     init(byInterface: [String: String] = [:]) {
@@ -11,7 +11,7 @@ struct NetworkNames: Sendable {
     }
 
     /// The names as the system has them now.
-    static func current() -> NetworkNames {
+    public static func current() -> NetworkNames {
         var names: [String: String] = [:]
         for interface in SCNetworkInterfaceCopyAll() as? [SCNetworkInterface]
             ?? []
@@ -41,7 +41,7 @@ struct NetworkNames: Sendable {
     }
 
     /// What to call the interface named `bsdName`.
-    func name(of bsdName: String) -> String {
+    public func name(of bsdName: String) -> String {
         byInterface[bsdName] ?? bsdName
     }
 }

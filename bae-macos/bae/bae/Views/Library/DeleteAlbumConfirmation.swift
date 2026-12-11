@@ -40,9 +40,9 @@ struct DeleteAlbumConfirmation: ViewModifier {
 }
 
 /// The alert that asks before one release of an album is deleted.
-enum DeleteReleaseConfirmation {
+public enum DeleteReleaseConfirmation {
     /// The alert; Delete runs `onDelete`.
-    static func alert(
+    public static func alert(
         onDelete: @escaping @MainActor () -> Void
     ) -> (MacAlertWords, [MacAlertButton]) {
         (
@@ -67,7 +67,7 @@ enum DeleteReleaseConfirmation {
 extension View {
     /// Ask before deleting the album `albumId` names; see
     /// `DeleteAlbumConfirmation`.
-    func deleteAlbumConfirmation(
+    public func deleteAlbumConfirmation(
         albumId: Binding<String?>,
         onDelete: @escaping (String) -> Void
     ) -> some View {

@@ -5,7 +5,7 @@ import SwiftUI
 
 extension ShotScene {
     /// `MacActivity` at the width the 360pt panel's 14pt inset leaves it.
-    static let macActivityScenes: [ShotScene] = [
+    public static let macActivityScenes: [ShotScene] = [
         activityPanel("mac.component.activity.up-to-date", height: 90),
         activityPanel(
             "mac.component.activity.transfers",

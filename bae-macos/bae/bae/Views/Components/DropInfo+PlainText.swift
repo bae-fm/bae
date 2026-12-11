@@ -12,7 +12,7 @@ extension DropInfo {
     /// something else, is a bug: the drop reports it to `bugReporter`,
     /// logs it, hands `failed` the line that says something went wrong, and
     /// writes none of what it carried.
-    func loadPlainText(
+    public func loadPlainText(
         bugReporter: any BridgeBugReporter,
         failed: @escaping @MainActor (DisplayError) -> Void,
         then receive: @escaping @MainActor ([String]) -> Void

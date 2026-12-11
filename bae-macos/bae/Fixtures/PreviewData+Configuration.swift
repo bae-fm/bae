@@ -8,7 +8,7 @@ extension PreviewData {
 
     /// The choices the Add menus of a shot's pressing offer. The menus are
     /// closed in every shot, so one fixed set stands for each draft's.
-    static let pressingOffers = BridgePressingOffers(
+    public static let pressingOffers = BridgePressingOffers(
         media: [.cd, .vinyl, .cassette],
         discogsDetails: [.lp, .remastered]
     )
@@ -110,7 +110,7 @@ extension PreviewData {
     )
 
     /// A release of `trackCount` tracks as its editor opens on it.
-    static func releaseEdit(trackCount: Int) -> PreviewReleaseEdit {
+    public static func releaseEdit(trackCount: Int) -> PreviewReleaseEdit {
         let edit = editMetadataDraft(trackCount: trackCount)
         let format = BridgeAudioFormat(
             codec: "FLAC",
@@ -185,7 +185,7 @@ extension PreviewData {
 
     /// An editor over a library holding `release`.
     @MainActor
-    static func releaseEditor(
+    public static func releaseEditor(
         holding release: PreviewReleaseEdit = releaseEdit(trackCount: 5)
     ) -> ReleaseEditor {
         ReleaseEditor(
@@ -195,11 +195,11 @@ extension PreviewData {
         )
     }
 
-    static func artistCredit(_ name: String) -> BridgeCredited {
+    public static func artistCredit(_ name: String) -> BridgeCredited {
         .typed(name)
     }
 
-    static func pickedArtist(
+    public static func pickedArtist(
         _ name: String,
         personId: String
     ) -> BridgeCredited {
@@ -256,9 +256,9 @@ extension PreviewData {
 
 /// A release as its editor opens on it in previews, shots and tests: the
 /// values of the form the editor holds, and the parts beside them.
-struct PreviewReleaseEdit: Sendable {
-    var values: BridgeRawReleaseEdit
-    var draft: PreviewReleaseParts
+public struct PreviewReleaseEdit: Sendable {
+    public var values: BridgeRawReleaseEdit
+    public var draft: PreviewReleaseParts
     /// Whether a save deletes a track that has a rating, a play or a
     /// playlist entry, which core refuses unless the person accepted.
     var deletesTrackData = false
@@ -267,7 +267,7 @@ struct PreviewReleaseEdit: Sendable {
 /// A release's library as an editor's form commands meet it: opening reads
 /// what it holds, and a save becomes that, or never finishes in a library
 /// that holds its saves.
-actor PreviewReleaseLibrary {
+public actor PreviewReleaseLibrary {
     /// What the library held before anything was saved to it.
     nonisolated let opening: PreviewReleaseEdit
     /// Whether a save never finishes, so an editor stays on its wait.
@@ -669,7 +669,7 @@ actor PreviewReleaseEditSession {
 extension PreviewData {
     /// A new shot ConfigStore for each shot scene.
     @MainActor
-    static func configStore(
+    public static func configStore(
         storage: BridgeStorageLocation? = nil
     ) -> ConfigStore {
         makeConfigStore(libraryFullWidth: false, storage: storage)
@@ -681,7 +681,7 @@ extension PreviewData {
     ///
     /// `canChange` is derived the way core derives it, so a fixture cannot
     /// show a switch as movable that core would refuse to move.
-    static func lookupCatalogs(
+    public static func lookupCatalogs(
         musicBrainz: BridgeSourceAvailability = .on,
         discogs: BridgeSourceAvailability = .on
     ) -> [BridgeLookupCatalogSetting] {
@@ -716,7 +716,7 @@ extension PreviewData {
     /// report, while `discogs` states the case of a reachable source the
     /// person has switched off.
     @MainActor
-    static func makeConfigStore(
+    public static func makeConfigStore(
         libraryFullWidth: Bool,
         albumHeadDetail: BridgeAlbumHeadDetail = .less,
         pauseBetweenSides: Bool = false,
@@ -808,16 +808,16 @@ extension PreviewData {
 
     /// The file name pattern a new library starts with, for seeding
     /// shot configs (mirrors bae-preferences' default).
-    static let exportFilenamePieces: [BridgeSaveFilenamePiece] = [
+    public static let exportFilenamePieces: [BridgeSaveFilenamePiece] = [
         .value(value: .trackNumber), .text(text: " "),
         .value(value: .title),
     ]
     /// The folder name pattern a new library starts with.
-    static let exportFolderPieces: [BridgeSaveFolderPiece] = [
+    public static let exportFolderPieces: [BridgeSaveFolderPiece] = [
         .value(value: .artist), .text(text: " - "), .value(value: .album),
     ]
     /// The cover and loudness settings a new library starts with: all on.
-    static let saveExtras = BridgeSaveExtras(
+    public static let saveExtras = BridgeSaveExtras(
         embedCover: true,
         coverFile: true,
         loudnessTags: true

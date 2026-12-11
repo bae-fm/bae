@@ -4,7 +4,7 @@ import SwiftUI
 @testable import bae
 
 extension ShotScene {
-    static let macCoverPreviewScenes: [ShotScene] = [
+    public static let macCoverPreviewScenes: [ShotScene] = [
         coverPreviewScene("mac.component.cover-preview.first", position: 1),
         coverPreviewScene(
             "mac.component.cover-preview.saved-cover",

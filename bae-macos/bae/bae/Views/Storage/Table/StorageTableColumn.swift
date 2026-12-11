@@ -7,7 +7,7 @@ import SwiftUI
 /// Identifiers and seed metadata for the storage columns, each with the
 /// field core sorts it by. The widths are the standard layout's; the person
 /// resizes, reorders and hides columns, which `StorageTableLayout` keeps.
-enum StorageTableColumn: String, CaseIterable, Codable {
+public enum StorageTableColumn: String, CaseIterable, Codable, Sendable {
     case release
     case artist
     case media
@@ -79,24 +79,24 @@ enum StorageTableColumn: String, CaseIterable, Codable {
         }
     }
 
-    var title: String { spec.title }
-    var width: CGFloat { spec.width }
-    var minWidth: CGFloat { spec.minWidth }
-    var sortField: BridgeStorageSortField { spec.sortField }
+    public var title: String { spec.title }
+    public var width: CGFloat { spec.width }
+    public var minWidth: CGFloat { spec.minWidth }
+    public var sortField: BridgeStorageSortField { spec.sortField }
 
     /// Whether the person can hide the column. The release column names each
     /// row, so it always shows: the table never runs out of columns.
-    var hideable: Bool { self != .release }
+    public var hideable: Bool { self != .release }
 }
 
 /// `NSSortDescriptor.key` values for the columns: the column raw value,
 /// mapped back to a `BridgeStorageSortField` when the user clicks a header.
-func sortField(forDescriptorKey key: String) -> BridgeStorageSortField? {
+public func sortField(forDescriptorKey key: String) -> BridgeStorageSortField? {
     StorageTableColumn(rawValue: key)?.sortField
 }
 
 /// Files and Size read right-aligned (numeric); the rest are leading.
-func cellAlignment(_ column: StorageTableColumn) -> Alignment {
+public func cellAlignment(_ column: StorageTableColumn) -> Alignment {
     switch column {
     case .files, .size: .trailing
     default: .leading

@@ -5,9 +5,9 @@ import Foundation
 /// One preset the user can pick in a save flow: its display name, the file
 /// extension its codec produces (as core gives it), and its id. Built from the
 /// configured presets, every one of which a track and a release save offer.
-struct SaveFormatChoice {
+public struct SaveFormatChoice {
     let title: String
-    let extensionName: String
+    public let extensionName: String
     let presetId: String
 
     static func choices(presets: [BridgeSavePreset]) -> [SaveFormatChoice] {
@@ -23,16 +23,16 @@ struct SaveFormatChoice {
 
 /// A resolved release-save destination: the chosen folder plus the preset to
 /// render with.
-struct ReleaseSaveTarget {
-    let targetDir: URL
-    let presetId: String
+public struct ReleaseSaveTarget {
+    public let targetDir: URL
+    public let presetId: String
 }
 
 /// Destination pickers for release-level output. Export chooses a folder only
 /// (verbatim, no format); save chooses a folder plus a preset. Both seed and
 /// write back `lastOutputFolder` (per-device UI memory, not synced config).
 /// Returns `nil` when the user cancels, so the caller enqueues nothing.
-enum OutputTarget {
+public enum OutputTarget {
     /// UserDefaults key for the last folder a release output was written to.
     /// Per-device UI convenience, not synced config — it only seeds the picker.
     private static let lastOutputFolderKey = "lastOutputFolder"
@@ -40,7 +40,7 @@ enum OutputTarget {
     /// Verbatim export: a plain folder dialog, no format anywhere. Returns the
     /// chosen directory.
     @MainActor
-    static func resolveExportDir() -> URL? {
+    public static func resolveExportDir() -> URL? {
         let panel = makeFolderPanel()
         guard panel.runModal() == .OK, let url = panel.url else {
             return nil
@@ -57,7 +57,7 @@ enum OutputTarget {
     /// Edit Formats… can open Settings in front of it. Returns the chosen
     /// folder plus preset id.
     @MainActor
-    static func resolveReleaseSave(
+    public static func resolveReleaseSave(
         configStore: ConfigStore,
         outputs: Outputs,
         openFormats: @escaping @MainActor () -> Void

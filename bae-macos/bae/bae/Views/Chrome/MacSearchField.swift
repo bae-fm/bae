@@ -2,7 +2,7 @@ import BaeKit
 import SwiftUI
 
 /// How a `MacSearchField` is drawn.
-enum MacSearchFieldKind {
+public enum MacSearchFieldKind {
     /// The title bar's rounded field.
     case search
     /// A toolbar's 160-point field, as the Storage Manager's.
@@ -14,7 +14,7 @@ enum MacSearchFieldKind {
 
 /// A search or filter field: the magnifier, then the text. A search field
 /// rings itself in the accent while it has focus. A disabled field is dimmed.
-struct MacSearchField: View {
+public struct MacSearchField: View {
     @CountsBody(MacSearchField.self)
     private var countsBody
 
@@ -25,10 +25,24 @@ struct MacSearchField: View {
     var focused: FocusState<Bool>.Binding
     var onEscape: () -> Void = {}
 
+    public init(
+        kind: MacSearchFieldKind = .search,
+        text: Binding<String>,
+        prompt: LocalizedStringKey,
+        focused: FocusState<Bool>.Binding,
+        onEscape: @escaping () -> Void = {}
+    ) {
+        self.kind = kind
+        _text = text
+        self.prompt = prompt
+        self.focused = focused
+        self.onEscape = onEscape
+    }
+
     @Environment(\.isEnabled)
     private var isEnabled
 
-    var body: some View {
+    public var body: some View {
         HStack(
             spacing: kind == .filter ? ThemeSpace.compact : ThemeSpace.related
         ) {

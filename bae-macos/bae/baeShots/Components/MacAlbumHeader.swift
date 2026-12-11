@@ -8,7 +8,7 @@ extension ShotScene {
     /// without its help tag,
     /// rated, rated under the Heart and None systems, with its menu open,
     /// and with no year.
-    static let macAlbumHeaderScenes: [ShotScene] = [
+    public static let macAlbumHeaderScenes: [ShotScene] = [
         albumHeader("mac.component.album-header.resting", panelDetail()),
         albumHeader(
             "mac.component.album-header.two-releases",

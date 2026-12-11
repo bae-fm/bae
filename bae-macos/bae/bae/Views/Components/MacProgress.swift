@@ -16,7 +16,7 @@ extension BridgeCatalogApplyStep: ProgressStep {
 /// sheet, left-aligned in primary text. `stage` is the line of a screen the
 /// call fills: the name centred over the bar in primary text. `note` is the
 /// name alone, as a row's note.
-enum StepProgressLook {
+public enum StepProgressLook {
     case line
     case stage
     case note
@@ -208,19 +208,19 @@ private struct StepProgressBar<Step: ProgressStep>: NSViewRepresentable {
 /// A step's name over a bar, in the pane or sheet it runs in: the name in
 /// primary text, the bar 4pt high under it. The view draws the values its
 /// container passes it; the container reads the stream that moves the bar.
-struct MacProgress<Bar: View>: View {
+public struct MacProgress<Bar: View>: View {
     @CountsBody(MacProgress.self)
     private var countsBody
 
     let title: String
     let bar: Bar
 
-    init(title: String, bar: Bar) {
+    public init(title: String, bar: Bar) {
         self.title = title
         self.bar = bar
     }
 
-    var body: some View {
+    public var body: some View {
         VStack(alignment: .leading, spacing: ThemeSpace.related) {
             Text(title)
                 .cutLine(.prose)
@@ -243,7 +243,7 @@ struct MacProgress<Bar: View>: View {
 /// title. With no call to follow, `idle` alone. Whether a step
 /// runs is read from the call's stream as the line starts to follow it, and
 /// set as the native line tells a step starting or ending.
-struct MacProgressContainer<Step: ProgressStep, Idle: View>: View {
+public struct MacProgressContainer<Step: ProgressStep, Idle: View>: View {
     @CountsBody(MacProgressContainer.self)
     private var countsBody
 
@@ -254,7 +254,7 @@ struct MacProgressContainer<Step: ProgressStep, Idle: View>: View {
     @State
     private var stepping: Bool
 
-    init(
+    public init(
         steps: LatestSource<Step>?,
         look: StepProgressLook = .line,
         titled: @escaping (Step) -> String = { $0.title },
@@ -267,7 +267,7 @@ struct MacProgressContainer<Step: ProgressStep, Idle: View>: View {
         _stepping = State(initialValue: steps?.holdsValue ?? false)
     }
 
-    var body: some View {
+    public var body: some View {
         VStack(alignment: .leading, spacing: 0) {
             if !stepping || steps == nil {
                 idle
@@ -290,6 +290,6 @@ struct MacProgressContainer<Step: ProgressStep, Idle: View>: View {
 }
 
 /// How wide a call's line is where it stands alone, on a loading screen.
-enum StepProgressLayout {
-    static let width: CGFloat = 360
+public enum StepProgressLayout {
+    public static let width: CGFloat = 360
 }

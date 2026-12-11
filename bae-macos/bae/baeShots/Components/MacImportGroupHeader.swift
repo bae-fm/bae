@@ -5,7 +5,7 @@ import SwiftUI
 
 extension ShotScene {
     /// `MacImportGroupHeader`, one shot for each row of its preview.
-    static let macImportGroupHeaderScenes: [ShotScene] = [
+    public static let macImportGroupHeaderScenes: [ShotScene] = [
         component(
             "mac.component.import-group-header.default",
             width: 842,

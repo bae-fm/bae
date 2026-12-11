@@ -4,7 +4,7 @@ import SwiftUI
 /// Shows the pictures that core reads for a library release or a candidate,
 /// each source in a section of its own, and the catalog lookup whose pictures
 /// core stores.
-struct CoverSheetView: View {
+public struct CoverSheetView: View {
     @CountsBody(CoverSheetView.self)
     private var countsBody
 
@@ -24,7 +24,7 @@ struct CoverSheetView: View {
     @State
     private var covers: CoverGalleryState
 
-    init(
+    public init(
         owner: CoverGalleryOwner,
         opensOn focus: BridgeCoverKey? = nil,
         selectedCover: BridgeCoverSelection? = nil,
@@ -48,7 +48,7 @@ struct CoverSheetView: View {
         _covers = State(initialValue: covers)
     }
 
-    var body: some View {
+    public var body: some View {
         MacCoverGallery(
             content: covers.content,
             onFocus: { covers.focus($0) },

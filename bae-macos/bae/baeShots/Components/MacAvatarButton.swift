@@ -6,7 +6,7 @@ import SwiftUI
 extension ShotScene {
     /// `MacAvatarButton`, one shot for each row of its preview: the person's
     /// initials and their picture.
-    static let macAvatarButtonScenes: [ShotScene] = [
+    public static let macAvatarButtonScenes: [ShotScene] = [
         avatarButton("mac.component.avatar-button.initials", picture: false),
         avatarButton("mac.component.avatar-button.picture", picture: true),
     ]

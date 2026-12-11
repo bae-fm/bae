@@ -5,7 +5,7 @@ import SwiftUI
 
 extension ShotScene {
     /// `MacPageHeading`, one shot for each row of its preview.
-    static let macPageHeadingScenes: [ShotScene] = [
+    public static let macPageHeadingScenes: [ShotScene] = [
         component(
             "mac.component.page-heading.pane",
             width: 500,

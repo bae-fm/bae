@@ -4,7 +4,7 @@ import SwiftUI
 @testable import bae
 
 extension ShotScene {
-    static let macIdentifyBarScenes: [ShotScene] = [
+    public static let macIdentifyBarScenes: [ShotScene] = [
         identifyBarScene(
             "mac.component.identify-bar.import",
             row: .importing(commitControls())

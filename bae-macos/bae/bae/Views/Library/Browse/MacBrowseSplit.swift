@@ -4,7 +4,7 @@ import SwiftUI
 /// The artist and composer modes' two panes: the master list at a fixed
 /// width, inset and on the background colour, with no rule beside it, and the
 /// detail pane filling the rest as a `MacLibraryPage`.
-struct MacBrowseSplit<ListPane: View, Detail: View>: View {
+public struct MacBrowseSplit<ListPane: View, Detail: View>: View {
     @CountsBody(MacBrowseSplit.self)
     private var countsBody
 
@@ -15,7 +15,15 @@ struct MacBrowseSplit<ListPane: View, Detail: View>: View {
     @ViewBuilder
     let detail: Detail
 
-    var body: some View {
+    public init(
+        @ViewBuilder list: () -> ListPane,
+        @ViewBuilder detail: () -> Detail
+    ) {
+        self.list = list()
+        self.detail = detail()
+    }
+
+    public var body: some View {
         HStack(spacing: 0) {
             list
                 .safeAreaPadding(.horizontal, ThemeSpace.related)

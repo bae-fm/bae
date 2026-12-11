@@ -6,7 +6,7 @@ import SwiftUI
 extension ShotScene {
     /// `MacTransport`: paused, playing, waiting on storage, with shuffle on
     /// and with repeat on.
-    static let macTransportScenes: [ShotScene] = [
+    public static let macTransportScenes: [ShotScene] = [
         transport("mac.component.transport.paused"),
         transport("mac.component.transport.playing", playing: true),
         transport(

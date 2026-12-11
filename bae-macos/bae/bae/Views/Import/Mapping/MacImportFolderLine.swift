@@ -3,7 +3,7 @@ import SwiftUI
 
 /// The folder the pane is about: the queue tab it is on, which goes there, a
 /// glyph that reveals it in Finder, and its selectable name.
-struct MacImportFolderLine: View {
+public struct MacImportFolderLine: View {
     @CountsBody(MacImportFolderLine.self)
     private var countsBody
 
@@ -16,7 +16,7 @@ struct MacImportFolderLine: View {
     let folderPaths: [Data]
     let onNavigateToPlacement: () -> Void
 
-    static func label(for tab: BridgeTriageTab) -> String {
+    public static func label(for tab: BridgeTriageTab) -> String {
         return switch tab {
         case .pending: String(localized: "Found")
         case .done: String(localized: "Imported")
@@ -24,7 +24,7 @@ struct MacImportFolderLine: View {
         }
     }
 
-    var body: some View {
+    public var body: some View {
         HStack(spacing: ThemeSpace.related) {
             if let tab {
                 Button(action: onNavigateToPlacement) {

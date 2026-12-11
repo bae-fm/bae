@@ -5,7 +5,7 @@ import SwiftUI
 
 extension ShotScene {
     /// `MacReleaseCell`, a release's cover and title.
-    static let macReleaseCellScenes: [ShotScene] = [
+    public static let macReleaseCellScenes: [ShotScene] = [
         component(
             "mac.component.release-cell.default",
             page: true,

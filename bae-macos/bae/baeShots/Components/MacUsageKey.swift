@@ -8,7 +8,7 @@ extension ShotScene {
     /// kinds take. The component's fifth row, a kind the legend has no
     /// colour for, has no kind in the app: the app's four kinds are the
     /// rows above.
-    static let macUsageKeyScenes: [ShotScene] = [
+    public static let macUsageKeyScenes: [ShotScene] = [
         usageKey("mac.component.usage-key.pinned", .pinned, "6.1 GB"),
         usageKey("mac.component.usage-key.cache", .cache, "1.8 GB"),
         usageKey("mac.component.usage-key.library", .library, "420 MB"),

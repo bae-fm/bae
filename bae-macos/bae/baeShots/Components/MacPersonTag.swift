@@ -6,7 +6,7 @@ import SwiftUI
 extension ShotScene {
     /// `MacPersonTag` as a history row ends in it, and as a playlist header's
     /// owner line.
-    static let macPersonTagScenes: [ShotScene] = [
+    public static let macPersonTagScenes: [ShotScene] = [
         personTag("mac.component.person-tag.resting"),
         personTag("mac.component.person-tag.strong", strong: true),
     ]

@@ -7,7 +7,7 @@ extension ShotScene {
     /// `MacImportFilterRow`: resting, with text typed, while a batch
     /// identifies, while imports run, while folders scan, with a filter on,
     /// and with all of it at once.
-    static let macImportFilterRowScenes: [ShotScene] = [
+    public static let macImportFilterRowScenes: [ShotScene] = [
         filterRowScene(
             "mac.component.import-filter-row.resting",
             ColumnState()

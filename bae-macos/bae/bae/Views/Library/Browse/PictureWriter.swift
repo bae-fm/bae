@@ -6,11 +6,13 @@ import UniformTypeIdentifiers
 /// Runs the writes of one person's pictures for the view that shows them and
 /// stops them when that view goes away. A failed write shows its error.
 @MainActor
-final class PictureWriter {
+public final class PictureWriter {
+    public init() {}
+
     private var tasks: [Task<Void, Never>] = []
 
     /// Run `body` on the person `personId`.
-    func write(
+    public func write(
         _ writes: PersonWrites,
         _ personId: String,
         _ uiStore: UiStore,
@@ -33,7 +35,7 @@ final class PictureWriter {
 
     /// Open the system's picker; the picked file joins the kept pictures, and
     /// `onAdded` gets its id.
-    func addPicture(
+    public func addPicture(
         _ writes: PersonWrites,
         _ personId: String,
         _ uiStore: UiStore,
@@ -53,7 +55,7 @@ final class PictureWriter {
         }
     }
 
-    func cancel() {
+    public func cancel() {
         for task in tasks { task.cancel() }
         tasks = []
     }

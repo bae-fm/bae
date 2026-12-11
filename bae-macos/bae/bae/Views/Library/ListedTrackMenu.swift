@@ -10,7 +10,7 @@ extension View {
     /// can. `picksIn` is the list the person picks several tracks in: the
     /// menu of a row among them acts on all of them, and core orders them as
     /// the list shows them.
-    func listedTrackMenu(
+    public func listedTrackMenu(
         _ track: BridgeListedTrack,
         play: (() -> Void)? = nil,
         removal: TrackRemoval? = nil,
@@ -28,7 +28,7 @@ extension View {
     /// view, which has no Play or removal; nothing opens while `track` is
     /// `nil`.
     @ViewBuilder
-    func playingTrackMenu(_ track: BridgeListedTrack?) -> some View {
+    public func playingTrackMenu(_ track: BridgeListedTrack?) -> some View {
         if let track {
             modifier(ListedTrackMenu(track: track, kind: .playing))
         }
@@ -39,7 +39,8 @@ extension View {
 
     /// Opens the track's album at the track on a double-click of this row, in
     /// a list where no double-click plays.
-    func opensAlbumOnDoubleClick(_ track: BridgeListedTrack) -> some View {
+    public func opensAlbumOnDoubleClick(_ track: BridgeListedTrack) -> some View
+    {
         modifier(OpensAlbumOnDoubleClick(track: track))
     }
 }

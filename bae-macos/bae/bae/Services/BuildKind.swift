@@ -4,12 +4,12 @@
 /// reverse. The build script gives a dev build the bridge's `dev-reset`
 /// feature, and the Swift condition `BAE_DEV_RESET` follows it
 /// (bae-bridge/build-macos.sh).
-enum BuildKind: Equatable {
+public enum BuildKind: Equatable, Sendable {
     case dev
     case release
 
     /// The build this process is.
-    static let current: BuildKind = {
+    public static let current: BuildKind = {
         #if BAE_DEV_RESET
             .dev
         #else

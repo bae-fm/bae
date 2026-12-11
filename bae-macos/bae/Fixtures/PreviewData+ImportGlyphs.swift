@@ -15,7 +15,7 @@ extension PreviewData {
     )
 
     /// The draft was read from a catalog record.
-    static let triageRowReadFromRecord = triageRow(
+    public static let triageRowReadFromRecord = triageRow(
         for: glyphCandidate("Release Folder Fifteen"),
         placement: .pending,
         cover: .local(file: previewArtFile("Front.png")),

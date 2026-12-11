@@ -6,7 +6,7 @@ import SwiftUI
 extension ShotScene {
     /// `MacPictureChoice`, one shot for each row of its preview: each option's
     /// picture is a slot, as the preview's are.
-    static let macPictureChoiceScenes: [ShotScene] = [
+    public static let macPictureChoiceScenes: [ShotScene] = [
         pictureChoice("mac.component.picture-choice.second-chosen", .more),
         pictureChoice("mac.component.picture-choice.first-chosen", .less),
     ]

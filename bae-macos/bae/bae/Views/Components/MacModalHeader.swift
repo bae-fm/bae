@@ -4,7 +4,7 @@ import SwiftUI
 /// A modal's header: the title (22 point with `large`), a second line under
 /// it where the modal has one, and `buttons` at the trailing edge, with a
 /// divider under them.
-struct MacModalHeader<Buttons: View>: View {
+public struct MacModalHeader<Buttons: View>: View {
     @CountsBody(MacModalHeader.self)
     private var countsBody
 
@@ -14,7 +14,7 @@ struct MacModalHeader<Buttons: View>: View {
     @ViewBuilder
     var buttons: () -> Buttons
 
-    init(
+    public init(
         title: LocalizedStringKey,
         subtitle: String? = nil,
         large: Bool = false,
@@ -28,7 +28,7 @@ struct MacModalHeader<Buttons: View>: View {
 
     /// A header titled with words that are not the app's own, such as an
     /// album's title.
-    init(
+    public init(
         verbatim title: String,
         subtitle: String? = nil,
         large: Bool = false,
@@ -40,7 +40,7 @@ struct MacModalHeader<Buttons: View>: View {
         self.buttons = buttons
     }
 
-    var body: some View {
+    public var body: some View {
         VStack(spacing: 0) {
             content
             MacHairline()

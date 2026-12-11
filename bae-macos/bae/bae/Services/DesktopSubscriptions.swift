@@ -584,9 +584,9 @@ final class InvalidCandidateSelectionObservation {
 }
 
 @MainActor
-final class DesktopSubscriptions {
+public final class DesktopSubscriptions {
     /// The import sidebar's paged list, installed in the view environment.
-    let importList: ImportListSlot
+    public let importList: ImportListSlot
 
     private let appHandle: AppHandle
     private let importStore: ImportStore
@@ -597,7 +597,7 @@ final class DesktopSubscriptions {
     private let uiStore: UiStore
     private let bugReporter: any BridgeBugReporter
     /// The import list's selection, installed in the view environment.
-    let importSelection: ImportSelection
+    public let importSelection: ImportSelection
     /// The import counts' pulls, which stop when this is dropped.
     private var importCounts: ScreenSubscription<ImportCountsSubscription>?
     private var folderScans: ScreenSubscription<FolderScansSubscription>?
@@ -607,7 +607,7 @@ final class DesktopSubscriptions {
     /// The fast streams' feeds, which stop with these subscriptions.
     private var feeds: [LatestFeed] = []
 
-    init(
+    public init(
         appHandle: AppHandle,
         importStore: ImportStore,
         outputStore: OutputStore,
@@ -739,7 +739,7 @@ final class DesktopSubscriptions {
             )
     }
 
-    func start() {
+    public func start() {
         precondition(folderScans == nil)
         startFeeds()
         let scans = appHandle.subscribeFolderScans()

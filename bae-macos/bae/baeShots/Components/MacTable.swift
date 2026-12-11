@@ -8,7 +8,7 @@ extension ShotScene {
     /// second selected; the same in the room the inspector leaves the table,
     /// which keeps every column at its width and scrolls; and the three rows
     /// with two more whose releases have not loaded yet.
-    static let macTableScenes: [ShotScene] = [
+    public static let macTableScenes: [ShotScene] = [
         storageTable(
             "mac.component.table.rows",
             size: CGSize(width: fullTableWidth, height: 150),

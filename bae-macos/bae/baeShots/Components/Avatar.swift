@@ -5,7 +5,7 @@ import SwiftUI
 
 extension ShotScene {
     /// `Avatar`: a person's initials, and their picture.
-    static let avatarScenes: [ShotScene] = [
+    public static let avatarScenes: [ShotScene] = [
         component("mac.component.avatar.initials", height: 48) {
             Avatar(initials: "MQ", size: 32)
         },

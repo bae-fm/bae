@@ -1,12 +1,12 @@
 import BaeKit
 import SwiftUI
 
-enum StableOptionalTextForeground {
+public enum StableOptionalTextForeground {
     case primary
     case secondary
 }
 
-struct StableOptionalText: View {
+public struct StableOptionalText: View {
     @CountsBody(StableOptionalText.self)
     private var countsBody
 
@@ -15,7 +15,7 @@ struct StableOptionalText: View {
     let foreground: StableOptionalTextForeground
     let lineLimit: Int?
 
-    init(
+    public init(
         text: String?,
         role: ThemeText,
         foreground: StableOptionalTextForeground = .primary,
@@ -27,7 +27,7 @@ struct StableOptionalText: View {
         self.lineLimit = lineLimit
     }
 
-    var body: some View {
+    public var body: some View {
         ZStack(alignment: .leading) {
             // One line of the role's text, so the view keeps its height with
             // no text.

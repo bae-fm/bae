@@ -7,7 +7,7 @@ import SwiftUI
 /// the pairing's status: a new device's request replaces the code with the
 /// number to compare, and once the device is in the sheet says so. Closing
 /// it ends the pairing.
-struct AddDevicePairingSheet: View {
+public struct AddDevicePairingSheet: View {
     @CountsBody(AddDevicePairingSheet.self)
     private var countsBody
 
@@ -20,7 +20,13 @@ struct AddDevicePairingSheet: View {
     @State
     private var pairing = AddDevicePairing()
 
-    var body: some View {
+    public init(
+        onDismiss: @escaping () -> Void
+    ) {
+        self.onDismiss = onDismiss
+    }
+
+    public var body: some View {
         AddDeviceSheetContent(
             phase: pairing.phase,
             face: pairing.face(in: store),

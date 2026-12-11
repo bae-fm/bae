@@ -4,7 +4,7 @@ import SwiftUI
 @testable import bae
 
 extension ShotScene {
-    static let macReleaseIdentityScenes: [ShotScene] = [
+    public static let macReleaseIdentityScenes: [ShotScene] = [
         identityScene("mac.component.release-identity.filled") {
             identity(
                 lowTideEdit(),

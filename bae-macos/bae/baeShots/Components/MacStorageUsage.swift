@@ -6,7 +6,7 @@ import SwiftUI
 extension ShotScene {
     /// `MacStorageUsage`, with and without data a reset left, and with
     /// nothing pinned.
-    static let macStorageUsageScenes: [ShotScene] = [
+    public static let macStorageUsageScenes: [ShotScene] = [
         storageUsage(
             "mac.component.storage-usage.usual",
             .previewUsual,

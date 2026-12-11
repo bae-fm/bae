@@ -6,7 +6,7 @@ extension PreviewData {
     /// An editor's session on `releaseId`, opened on a library holding it as
     /// `release` (or on `library`).
     @MainActor
-    static func releaseEditSession(
+    public static func releaseEditSession(
         releaseId: String = "release-preview",
         release: PreviewReleaseEdit,
         library: PreviewReleaseLibrary? = nil

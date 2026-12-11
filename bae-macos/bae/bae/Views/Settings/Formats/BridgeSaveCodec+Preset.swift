@@ -3,15 +3,15 @@ import Foundation
 
 extension BridgeSaveCodec {
     /// The format this codec saves as, as core reads it.
-    var format: BridgeSaveFormat { bridgeSaveCodecFormat(codec: self) }
+    public var format: BridgeSaveFormat { bridgeSaveCodecFormat(codec: self) }
 
     /// This codec under another format, as core carries its setting over.
-    func switched(to format: BridgeSaveFormat) -> BridgeSaveCodec {
+    public func switched(to format: BridgeSaveFormat) -> BridgeSaveCodec {
         bridgeSaveCodecSwitchedTo(codec: self, format: format)
     }
 
     /// The lossless family's bit depth; nil for lossy codecs.
-    var bitDepth: BridgeSaveBitDepth? {
+    public var bitDepth: BridgeSaveBitDepth? {
         switch self {
         case .flac(let bitDepth), .wav(let bitDepth), .aiff(let bitDepth):
             bitDepth
@@ -21,7 +21,7 @@ extension BridgeSaveCodec {
     }
 
     /// The lossy family's bitrate; nil for lossless codecs.
-    var bitrateKbps: UInt32? {
+    public var bitrateKbps: UInt32? {
         switch self {
         case .mp3(let bitrateKbps), .aac(let bitrateKbps),
             .opusOgg(let bitrateKbps):
@@ -31,7 +31,7 @@ extension BridgeSaveCodec {
         }
     }
 
-    func with(bitDepth: BridgeSaveBitDepth) -> BridgeSaveCodec {
+    public func with(bitDepth: BridgeSaveBitDepth) -> BridgeSaveCodec {
         switch self {
         case .flac: .flac(bitDepth: bitDepth)
         case .wav: .wav(bitDepth: bitDepth)
@@ -40,7 +40,7 @@ extension BridgeSaveCodec {
         }
     }
 
-    func with(bitrateKbps: UInt32) -> BridgeSaveCodec {
+    public func with(bitrateKbps: UInt32) -> BridgeSaveCodec {
         switch self {
         case .mp3: .mp3(bitrateKbps: bitrateKbps)
         case .aac: .aac(bitrateKbps: bitrateKbps)
@@ -50,5 +50,5 @@ extension BridgeSaveCodec {
     }
 
     /// The extension of the files this codec writes, as core gives it.
-    var fileExtension: String { bridgeSaveCodecExtension(codec: self) }
+    public var fileExtension: String { bridgeSaveCodecExtension(codec: self) }
 }

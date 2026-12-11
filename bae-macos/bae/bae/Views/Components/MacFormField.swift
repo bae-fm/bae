@@ -4,7 +4,7 @@ import SwiftUI
 /// A labelled control in a sheet's form: the label above the control and an
 /// optional note under it, all on the form's one left edge. A text field
 /// inside it runs the form's width; any other control keeps its own width.
-struct MacFormField<Control: View>: View {
+public struct MacFormField<Control: View>: View {
     @CountsBody(MacFormField.self)
     private var countsBody
 
@@ -12,7 +12,7 @@ struct MacFormField<Control: View>: View {
     let note: Text?
     private let control: Control
 
-    init(
+    public init(
         _ label: LocalizedStringKey,
         note: Text? = nil,
         @ViewBuilder control: () -> Control
@@ -22,7 +22,7 @@ struct MacFormField<Control: View>: View {
         self.control = control()
     }
 
-    var body: some View {
+    public var body: some View {
         VStack(alignment: .leading, spacing: ThemeSpace.inline) {
             Text(label)
                 .themeText(.body)

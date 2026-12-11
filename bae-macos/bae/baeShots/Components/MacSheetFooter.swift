@@ -5,7 +5,7 @@ import SwiftUI
 
 extension ShotScene {
     /// `MacSheetFooter`, a sheet's last row.
-    static let macSheetFooterScenes: [ShotScene] = [
+    public static let macSheetFooterScenes: [ShotScene] = [
         component("mac.component.sheet-footer.plain", width: 842, height: 60) {
             MacSheetFooter {
                 MacButton("Cancel") {}

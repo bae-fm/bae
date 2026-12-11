@@ -5,7 +5,7 @@ import SwiftUI
 
 extension ShotScene {
     /// `MacAlert`, one shot for each row of its preview.
-    static let macAlertScenes: [ShotScene] = [
+    public static let macAlertScenes: [ShotScene] = [
         component(
             "mac.component.alert.default",
             width: 600,

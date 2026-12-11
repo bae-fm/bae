@@ -5,7 +5,7 @@ import SwiftUI
 
 extension ShotScene {
     /// `MacStepActions`, one shot for each row of its preview.
-    static let macStepActionsScenes: [ShotScene] = [
+    public static let macStepActionsScenes: [ShotScene] = [
         component("mac.component.step-actions.two-buttons", height: 60) {
             MacStepActions {
                 MacButton("Cancel") {}

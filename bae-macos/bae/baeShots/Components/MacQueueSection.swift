@@ -5,7 +5,7 @@ import SwiftUI
 
 extension ShotScene {
     /// `MacQueueSection`, a lane's heading or a day's.
-    static let macQueueSectionScenes: [ShotScene] = [
+    public static let macQueueSectionScenes: [ShotScene] = [
         playingFrom("mac.component.queue-section.playing-from"),
         playingFrom(
             "mac.component.queue-section.playing-from-shuffled",

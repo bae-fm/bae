@@ -7,7 +7,7 @@ extension ShotScene {
     /// `Logo`, the sheep over the word: at rest, and floating over its glow. The
     /// app draws no other form, so the preview's other rows draw for the design
     /// only.
-    static let logoScenes: [ShotScene] = [
+    public static let logoScenes: [ShotScene] = [
         component("mac.component.logo.pair", height: 180) {
             Logo(size: 120, bob: false, glow: false)
         },

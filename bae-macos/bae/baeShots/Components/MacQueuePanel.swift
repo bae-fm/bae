@@ -5,7 +5,7 @@ import SwiftUI
 
 extension ShotScene {
     /// `MacQueuePanel`, one shot for each row of its preview.
-    static let macQueuePanelScenes: [ShotScene] = [
+    public static let macQueuePanelScenes: [ShotScene] = [
         // `MacQueuePanel`, docked at the window's right: with a track playing,
         // paused, with a track that has no cover or no album, and with an
         // empty queue.
@@ -75,7 +75,7 @@ extension ShotScene {
 
     /// One of Mara Quill's tracks in the queue, as the boards list it, with
     /// its album's cover unless `covered` is false.
-    static func queueEntry(
+    public static func queueEntry(
         _ title: String,
         album: String,
         duration: UInt64,

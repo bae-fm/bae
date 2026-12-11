@@ -4,7 +4,7 @@ import SwiftUI
 @testable import bae
 
 extension ShotScene {
-    static let macIdentifierChipScenes: [ShotScene] = [
+    public static let macIdentifierChipScenes: [ShotScene] = [
         identifierChipScene("mac.component.identifier-chip.off") {
             MacIdentifierChip(
                 label: "Barcode",

@@ -28,14 +28,26 @@ struct AddToPlaylistMenu: MacMenuPart {
 /// What a track's menu needs to offer Add to playlist: the playlists the
 /// person can add to, whether they can make one, and what choosing one, or New playlist…, does with the
 /// tracks the menu acts on, given in no order.
-struct TrackPlaylistChoices {
+public struct TrackPlaylistChoices {
     let targets: BridgePlaylistList?
     let canCreate: Bool
     let onAdd: (_ trackIds: [String], _ playlistId: String) -> Void
     let onNewPlaylist: (_ trackIds: [String]) -> Void
 
+    public init(
+        targets: BridgePlaylistList?,
+        canCreate: Bool,
+        onAdd: @escaping (_ trackIds: [String], _ playlistId: String) -> Void,
+        onNewPlaylist: @escaping (_ trackIds: [String]) -> Void
+    ) {
+        self.targets = targets
+        self.canCreate = canCreate
+        self.onAdd = onAdd
+        self.onNewPlaylist = onNewPlaylist
+    }
+
     /// No playlists: the menu offers none.
-    static var none: TrackPlaylistChoices {
+    public static var none: TrackPlaylistChoices {
         TrackPlaylistChoices(
             targets: nil,
             canCreate: false,

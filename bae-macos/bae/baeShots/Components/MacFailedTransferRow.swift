@@ -7,7 +7,7 @@ extension ShotScene {
     /// `MacFailedTransferRow`: a pin and a move to This Mac that failed, an
     /// upload held by a missing original, and a move to the cloud that
     /// failed because an original changed.
-    static let macFailedTransferRowScenes: [ShotScene] = [
+    public static let macFailedTransferRowScenes: [ShotScene] = [
         failedTransferRow(
             "mac.component.failed-transfer-row.pin",
             entry: .download(failedDownload(.pin), onRetry: {}),

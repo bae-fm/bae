@@ -5,11 +5,11 @@ import SwiftUI
 /// files that move to and from storage, then what this Mac keeps of them,
 /// then getting releases in and out, then the servers and automation around
 /// it, then the app itself.
-enum SettingsTab: Hashable, CaseIterable {
+public enum SettingsTab: Hashable, CaseIterable {
     case appearance, library, playback, transfers, storage, importing, formats,
         subsonic, automation, about
 
-    var title: LocalizedStringKey {
+    public var title: LocalizedStringKey {
         switch self {
         case .appearance: "Appearance"
         case .library: "Library"
@@ -27,17 +27,19 @@ enum SettingsTab: Hashable, CaseIterable {
 
 @MainActor
 @Observable
-final class SettingsNavigation {
-    var selectedTab: SettingsTab = .appearance
+public final class SettingsNavigation {
+    public init() {}
 
-    func open(_ tab: SettingsTab, present: () -> Void) {
+    public var selectedTab: SettingsTab = .appearance
+
+    public func open(_ tab: SettingsTab, present: () -> Void) {
         selectedTab = tab
         present()
     }
 
     /// Moves the chosen pane `step` panes down the sidebar's list, stopping at
     /// its ends.
-    func step(by step: Int) {
+    public func step(by step: Int) {
         let tabs = SettingsTab.allCases
         guard let index = tabs.firstIndex(of: selectedTab) else {
             preconditionFailure("SettingsTab.allCases holds every tab")

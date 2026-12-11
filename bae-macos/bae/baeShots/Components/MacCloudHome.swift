@@ -6,7 +6,7 @@ import SwiftUI
 extension ShotScene {
     /// `MacCloudHome` for each provider, with the key replaced, with a
     /// Dropbox folder not yet known, and bare in a box beside another row.
-    static let macCloudHomeScenes: [ShotScene] = [
+    public static let macCloudHomeScenes: [ShotScene] = [
         cloudHome(
             "mac.component.cloud-home.s3",
             s3Home,

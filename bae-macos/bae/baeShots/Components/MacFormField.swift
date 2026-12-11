@@ -6,7 +6,7 @@ import SwiftUI
 extension ShotScene {
     /// `MacFormField`, one shot for each row of its preview: a label over a
     /// control, with a note under the control.
-    static let macFormFieldScenes: [ShotScene] = [
+    public static let macFormFieldScenes: [ShotScene] = [
         formField("mac.component.form-field.default", note: nil),
         formField(
             "mac.component.form-field.note",

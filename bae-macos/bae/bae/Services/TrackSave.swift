@@ -3,17 +3,18 @@ import Foundation
 
 /// Single-track save to a chosen output path under a preset. Used by the
 /// release-detail "Save as…" affordance.
-final class TrackSave: Sendable, Observable {
-    let saveTrack:
+public final class TrackSave: Sendable, Observable {
+    public let saveTrack:
         @Sendable (
             _ trackId: String, _ outputPath: URL, _ presetId: String
         ) async throws -> Void
     /// The default filename stem (no extension) the save panel pre-fills for a
     /// track, rendered by core from the library's one filename pattern, the
     /// same in every format. Reads only the database — no audio or cover.
-    let suggestedName: @Sendable (_ trackId: String) async throws -> String
+    public let suggestedName:
+        @Sendable (_ trackId: String) async throws -> String
 
-    init(
+    public init(
         saveTrack:
             @escaping @Sendable (String, URL, String)
             async throws -> Void = { _, _, _ in },
@@ -24,7 +25,7 @@ final class TrackSave: Sendable, Observable {
         self.suggestedName = suggestedName
     }
 
-    convenience init(handle: any AppHandleProtocol) {
+    public convenience init(handle: any AppHandleProtocol) {
         self.init(
             saveTrack: {
                 try await handle.saveTrack(

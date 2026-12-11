@@ -515,7 +515,7 @@ extension PreviewData {
     /// its table. Keyed to `folderCandidates`' first, so the row the
     /// sidebar selects and the pane behind it are the same folder.
     @MainActor
-    static let importTabCandidate: Candidate = paneFixture(
+    public static let importTabCandidate: Candidate = paneFixture(
         folder: mappingFolder(
             name: "Album Title One",
             files: bridgeCandidateFiles
@@ -586,7 +586,7 @@ extension BridgeMediumSide {
 extension BridgeSheetSideChoice {
     /// The disc `number` of a release whose mediums are not records or
     /// cassettes, named as core names it.
-    static func disc(_ number: UInt32) -> BridgeSheetSideChoice {
+    public static func disc(_ number: UInt32) -> BridgeSheetSideChoice {
         BridgeSheetSideChoice(
             side: .firstOf(number),
             heading: .disc(disc: number)
@@ -595,7 +595,7 @@ extension BridgeSheetSideChoice {
 
     /// The choices of a release of `count` discs that are not records or
     /// cassettes, each named as its disc, as core offers them.
-    static func discs(_ count: UInt32) -> [BridgeSheetSideChoice] {
+    public static func discs(_ count: UInt32) -> [BridgeSheetSideChoice] {
         (1...count).map(disc)
     }
 }

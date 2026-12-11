@@ -5,7 +5,7 @@ import SwiftUI
 
 extension ShotScene {
     /// `MacDisclosure` in a settings form.
-    static let macDisclosureScenes: [ShotScene] = [
+    public static let macDisclosureScenes: [ShotScene] = [
         component("mac.component.disclosure.closed", height: 90) {
             ShotForm {
                 MacDisclosure(isExpanded: .constant(false)) {

@@ -5,7 +5,7 @@ import SwiftUI
 /// side or disc the sheet is on, CUE, the sheet's name as a button that
 /// opens it in the viewer, then the audio its FILE lines are bound to. Each
 /// surface gives the place and the audio as it offers them.
-struct MacImportSheetCaption<Place: View, Audio: View>: View {
+public struct MacImportSheetCaption<Place: View, Audio: View>: View {
     @CountsBody(MacImportSheetCaption.self)
     private var countsBody
 
@@ -18,10 +18,22 @@ struct MacImportSheetCaption<Place: View, Audio: View>: View {
 
     @State
     private var hoveringName = false
+
+    public init(
+        name: String,
+        onOpen: @escaping () -> Void,
+        @ViewBuilder place: () -> Place,
+        @ViewBuilder audio: () -> Audio
+    ) {
+        self.name = name
+        self.onOpen = onOpen
+        self.place = place()
+        self.audio = audio()
+    }
     @Environment(\.layoutDirection)
     private var layoutDirection
 
-    var body: some View {
+    public var body: some View {
         HStack(spacing: ThemeSpace.related) {
             place
             // A format name, so it is not translated.

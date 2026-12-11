@@ -38,10 +38,10 @@ extension InsetCell {
     }
 }
 
-final class InsetTextFieldCell: NSTextFieldCell, InsetCell {
-    var insets = NSSize.zero
+public final class InsetTextFieldCell: NSTextFieldCell, InsetCell {
+    public var insets = NSSize.zero
 
-    override func drawInterior(
+    public override func drawInterior(
         withFrame cellFrame: NSRect,
         in controlView: NSView
     ) {
@@ -52,7 +52,7 @@ final class InsetTextFieldCell: NSTextFieldCell, InsetCell {
             )
     }
 
-    override func edit(
+    public override func edit(
         withFrame rect: NSRect,
         in controlView: NSView,
         editor textObj: NSText,
@@ -69,7 +69,7 @@ final class InsetTextFieldCell: NSTextFieldCell, InsetCell {
             )
     }
 
-    override func select(
+    public override func select(
         withFrame rect: NSRect,
         in controlView: NSView,
         editor textObj: NSText,
@@ -145,7 +145,7 @@ extension NSTextField {
     /// Makes the field the editor of a boxed field: no bezel, background or
     /// ring of its own, one line, its text inset by the cell, which
     /// the chrome around it pads.
-    func useAsBoxedEditor(cell: NSTextFieldCell) {
+    public func useAsBoxedEditor(cell: NSTextFieldCell) {
         cell.isEditable = true
         cell.isSelectable = true
         self.cell = cell
@@ -161,7 +161,7 @@ extension NSTextField {
     }
 
     /// The placeholder in the tertiary colour, in `font`.
-    func setBoxedPlaceholder(_ placeholder: String, font: NSFont) {
+    public func setBoxedPlaceholder(_ placeholder: String, font: NSFont) {
         placeholderAttributedString = NSAttributedString(
             string: placeholder,
             attributes: [

@@ -6,7 +6,7 @@ import SwiftUI
 
 extension ShotScene {
     /// `MacAlbumTile`, one shot for each row of its preview.
-    static let macAlbumTileScenes: [ShotScene] = [
+    public static let macAlbumTileScenes: [ShotScene] = [
         albumTileScene("mac.component.album-tile.resting"),
         albumTileScene("mac.component.album-tile.unplayable", unplayable: true),
         albumTileScene("mac.component.album-tile.hover", hover: true),
@@ -16,11 +16,6 @@ extension ShotScene {
         albumTileScene("mac.component.album-tile.no-year", year: nil),
         albumTileScene("mac.component.album-tile.no-artists", artist: nil),
     ]
-
-    /// The cover a scene's albums show: placeholder art named after the album.
-    static func cover(_ title: String) -> BridgeImageRef {
-        BridgeImageRef(id: title, version: "1", imageType: .cover)
-    }
 
     private static func albumTileScene(
         _ id: String,

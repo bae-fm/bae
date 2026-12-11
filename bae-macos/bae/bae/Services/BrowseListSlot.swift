@@ -8,7 +8,7 @@ private let logger = Logger.bae("BrowseListSlot")
 /// A list a slot keeps open between mode switches: it reads its first rows
 /// when asked, and stops reading when the slot replaces it.
 @MainActor
-protocol WarmList: AnyObject {
+public protocol WarmList: AnyObject {
     func replace(_ old: Self?)
     func loadInitial() async
     func cancel()
@@ -25,24 +25,24 @@ extension PaginatedList: WarmList {}
 /// vs `ensureLoaded()`.
 @MainActor
 @Observable
-final class BrowseListSlot<
+public final class BrowseListSlot<
     List: WarmList,
     Criterion: SortCriterionRepresentable & Codable
 > {
     /// A list the slot shows, with the sort criteria it reads.
-    struct Shown {
-        let list: List
-        let sortCriteria: [Criterion]
+    public struct Shown {
+        public let list: List
+        public let sortCriteria: [Criterion]
     }
 
     /// The list the slot shows, once its first rows have arrived. Its
     /// criteria differ from `sortCriteria` until the list the new criteria
     /// make replaces it.
-    private(set) var shown: Shown?
+    public private(set) var shown: Shown?
     /// The sort criteria the person chose, which the next list reads.
-    private(set) var sortCriteria: [Criterion]
+    public private(set) var sortCriteria: [Criterion]
 
-    var list: List? { shown?.list }
+    public var list: List? { shown?.list }
 
     private var reloadTask: Task<Void, Never>?
 
@@ -50,7 +50,7 @@ final class BrowseListSlot<
     private let defaultsKey: String
     private let makeList: ([Criterion]) -> List
 
-    init(
+    public init(
         defaults: UserDefaults = .standard,
         defaultsKey: String,
         defaultCriteria: [Criterion],
@@ -67,7 +67,7 @@ final class BrowseListSlot<
     }
 
     /// Replace the sort criteria, persist them, and rebuild the list.
-    func setSortCriteria(_ criteria: [Criterion]) {
+    public func setSortCriteria(_ criteria: [Criterion]) {
         sortCriteria = criteria
         defaults.setEncoded(criteria, forKey: defaultsKey)
         startLoad()
@@ -76,7 +76,7 @@ final class BrowseListSlot<
     /// Cancel any in-flight rebuild and start a fresh one. The eager-load
     /// entry point (the session calls it at construction for albums) and
     /// the tail of `setSortCriteria`.
-    func startLoad() {
+    public func startLoad() {
         reloadTask?.cancel()
         reloadTask = Task { [weak self] in
             await self?.reload()
@@ -86,7 +86,7 @@ final class BrowseListSlot<
     /// Load the list the first time its mode is shown; a no-op afterward,
     /// so a remount that re-fires this finds a warm list and does nothing.
     /// Runs in the caller's task so SwiftUI cancellation applies.
-    func ensureLoaded() async {
+    public func ensureLoaded() async {
         guard list == nil else {
             return
         }

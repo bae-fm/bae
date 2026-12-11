@@ -171,11 +171,15 @@ struct MacPictureSources: View {
 }
 
 /// A picture a source shows at an address, as core fetches it.
-struct RemotePicture: View {
+public struct RemotePicture: View {
     @CountsBody(RemotePicture.self)
     private var countsBody
 
     let address: String
+
+    public init(address: String) {
+        self.address = address
+    }
 
     @Environment(PersonSources.self)
     private var sources
@@ -187,7 +191,7 @@ struct RemotePicture: View {
     @State
     private var image: NSImage?
 
-    var body: some View {
+    public var body: some View {
         Group {
             if let image {
                 Image(nsImage: image).resizable().scaledToFill()

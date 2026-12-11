@@ -7,8 +7,8 @@ import SwiftUI
 /// the failure shows: the welcome screen, the Activity panel, or the reset
 /// screen. The screen's button runs the step again where it can; a step it
 /// can't says what the person can do next.
-struct LoadError: Equatable {
-    enum Step: Equatable {
+public struct LoadError: Equatable {
+    public enum Step: Equatable {
         /// Opening the library `libraryId`. `offersReset` says whether the
         /// failure offers Reset from cloud in place of Retry: core failed the
         /// open with an error that a reset from the cloud fixes.
@@ -27,7 +27,7 @@ struct LoadError: Equatable {
         #endif
 
         /// What failed.
-        var title: String {
+        public var title: String {
             switch self {
             case .libraryOpen:
                 String(localized: "Could not open")
@@ -45,7 +45,7 @@ struct LoadError: Equatable {
         /// What the person can do next, for a step no button on the screen
         /// runs again. A failed open's row offers Retry or Reset from cloud,
         /// and a failed listing or reset offers Retry.
-        var advice: String? {
+        public var advice: String? {
             switch self {
             case .libraryOpen, .libraryList, .deviceReset:
                 nil
@@ -60,10 +60,10 @@ struct LoadError: Equatable {
         }
     }
 
-    let step: Step
-    let error: DisplayError
+    public let step: Step
+    public let error: DisplayError
 
-    init(_ step: Step, _ error: DisplayError) {
+    public init(_ step: Step, _ error: DisplayError) {
         self.step = step
         self.error = error
     }
@@ -71,7 +71,7 @@ struct LoadError: Equatable {
     /// Whether the welcome's notice of this failure offers Retry: making
     /// the same call again can get past it, and the step is one the welcome
     /// runs again, listing this Mac's libraries or resetting the library.
-    var offersRetry: Bool {
+    public var offersRetry: Bool {
         switch step {
         case .libraryList, .deviceReset: return error.offersRetry
         case .libraryOpen: return false
@@ -82,7 +82,7 @@ struct LoadError: Equatable {
     }
 
     /// The failure as the Activity panel lists it.
-    var problem: AppProblem {
+    public var problem: AppProblem {
         AppProblem(
             id: .libraryLoad,
             title: step.title,
@@ -92,7 +92,7 @@ struct LoadError: Equatable {
     }
 
     /// Fails when core says the error has nothing to show: a cancellation.
-    init?(_ step: Step, _ error: any Error) {
+    public init?(_ step: Step, _ error: any Error) {
         guard let error = DisplayError(error) else { return nil }
         self.init(step, error)
     }
@@ -101,7 +101,7 @@ struct LoadError: Equatable {
     /// show, which offers Sign in again when core failed it as
     /// `BridgeErrorCategory.signedOut`. Fails when core says the error has
     /// nothing to show: a cancellation.
-    init?(
+    public init?(
         resetOf libraryId: String,
         notice: String?,
         failedWith error: any Error
@@ -129,7 +129,7 @@ struct LoadError: Equatable {
     /// The failed open of `libraryId`, which offers Reset from cloud when
     /// core failed it as `BridgeOpenError.ResetFromCloud`. Fails when core
     /// says the error has nothing to show: a cancellation.
-    init?(openOf libraryId: String, failedWith error: any Error) {
+    public init?(openOf libraryId: String, failedWith error: any Error) {
         guard let shown = DisplayError(error) else { return nil }
         let offersReset =
             if case BridgeOpenError.ResetFromCloud = error { true }
@@ -147,5 +147,5 @@ extension EnvironmentValues {
     /// The failure of the last step that opened or removed a library
     /// while another stays open, for the Activity panel to list.
     @Entry
-    var libraryLoadError: LoadError?
+    public var libraryLoadError: LoadError?
 }

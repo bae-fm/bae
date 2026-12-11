@@ -3,17 +3,17 @@ import SwiftUI
 
 /// The label that heads a section of search results, such as Albums or
 /// Tracks.
-struct MacSearchSection: View {
+public struct MacSearchSection: View {
     @CountsBody(MacSearchSection.self)
     private var countsBody
 
     let title: LocalizedStringKey
 
-    init(_ title: LocalizedStringKey) {
+    public init(_ title: LocalizedStringKey) {
         self.title = title
     }
 
-    var body: some View {
+    public var body: some View {
         MacEyebrow(title)
             .frame(maxWidth: .infinity, alignment: .leading)
             .padding(.horizontal, ThemeSpace.related)

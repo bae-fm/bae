@@ -5,7 +5,7 @@ import SwiftUI
 /// composer's track credit. A double-click opens the track's album at the
 /// track, and the person picks tracks together, drags them out and opens the
 /// track menu on it as in every track list.
-struct PageTrackRow: View {
+public struct PageTrackRow: View {
     @CountsBody(PageTrackRow.self)
     private var countsBody
 
@@ -22,7 +22,15 @@ struct PageTrackRow: View {
     @State
     private var hovering = false
 
-    var body: some View {
+    public init(
+        track: BridgeListedTrack,
+        list: BridgeTrackList
+    ) {
+        self.track = track
+        self.list = list
+    }
+
+    public var body: some View {
         MacTrackRow(
             listed: track,
             isCurrent: playbackStore.nowPlaying.trackId == track.trackId,

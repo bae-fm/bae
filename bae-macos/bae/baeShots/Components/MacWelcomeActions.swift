@@ -5,7 +5,7 @@ import SwiftUI
 
 extension ShotScene {
     /// `MacWelcomeActions`, the first choices on a Mac with no library.
-    static let macWelcomeActionsScenes: [ShotScene] = [
+    public static let macWelcomeActionsScenes: [ShotScene] = [
         component(
             "mac.component.welcome-actions.resting",
             width: 244,

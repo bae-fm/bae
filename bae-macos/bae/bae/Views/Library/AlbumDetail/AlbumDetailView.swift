@@ -5,11 +5,15 @@ import SwiftUI
 
 // MARK: - AlbumDetailView (wiring view)
 
-struct AlbumDetailView: View {
+public struct AlbumDetailView: View {
     @CountsBody(AlbumDetailView.self)
     private var countsBody
 
     let albumId: String
+
+    public init(albumId: String) {
+        self.albumId = albumId
+    }
     @Environment(Playback.self)
     var playback
     @Environment(Queue.self)
@@ -74,7 +78,7 @@ struct AlbumDetailView: View {
         )
     }
 
-    var body: some View {
+    public var body: some View {
         Group {
             if let detail = albumRead.value {
                 let selectedDetail = detail.shownRelease

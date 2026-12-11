@@ -5,7 +5,7 @@ import SwiftUI
 
 extension ShotScene {
     /// `MacReleaseCard`: one title, and two titles in one line.
-    static let macReleaseCardScenes: [ShotScene] = [
+    public static let macReleaseCardScenes: [ShotScene] = [
         releaseCardScene(
             "mac.component.release-card.default",
             lowTideHoursGroup()

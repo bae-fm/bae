@@ -8,7 +8,7 @@ import SwiftUI
 /// Discogs Key while Discogs can't be asked. A library with albums has simply
 /// credited nobody this mode lists, and importing more is not the answer, so
 /// that is all it says.
-struct LibraryEmptyState: View {
+public struct LibraryEmptyState: View {
     @CountsBody(LibraryEmptyState.self)
     private var countsBody
 
@@ -18,12 +18,20 @@ struct LibraryEmptyState: View {
     /// albums mode itself, which is empty only when the library is.
     var nothingCredited: LocalizedStringKey?
 
+    public init(
+        title: LocalizedStringKey,
+        nothingCredited: LocalizedStringKey? = nil
+    ) {
+        self.title = title
+        self.nothingCredited = nothingCredited
+    }
+
     @Environment(UiStore.self)
     private var uiStore
     @Environment(LibraryBrowseSession.self)
     private var session
 
-    var body: some View {
+    public var body: some View {
         Group {
             switch (session.albumTotal, nothingCredited) {
             case (0, _), (_, nil):
@@ -57,17 +65,17 @@ struct LibraryEmptyState: View {
 }
 
 /// A pane with nothing to show, saying so in a centred title alone.
-struct PlaceholderTitle: View {
+public struct PlaceholderTitle: View {
     @CountsBody(PlaceholderTitle.self)
     private var countsBody
 
     let title: LocalizedStringKey
 
-    init(_ title: LocalizedStringKey) {
+    public init(_ title: LocalizedStringKey) {
         self.title = title
     }
 
-    var body: some View {
+    public var body: some View {
         Text(title)
             .themeText(.contentTitle)
             .multilineTextAlignment(.center)

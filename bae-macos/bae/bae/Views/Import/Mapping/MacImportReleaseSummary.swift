@@ -3,8 +3,8 @@ import SwiftUI
 
 /// The release identity shown throughout import: title, artist, the edition
 /// and copy lines, and the source-audio facts observed by the scan.
-struct ImportReleaseSummary {
-    let title: String
+public struct ImportReleaseSummary {
+    public let title: String
     let titleIsPlaceholder: Bool
     let artist: String?
     /// What the release prints: its year, each label with its catalog
@@ -16,7 +16,7 @@ struct ImportReleaseSummary {
     let sourceAudio: BridgeSourceAudioSummary?
 
     /// The candidate's draft, from its `summary`, with the folder's audio.
-    init(summary: BridgeCandidateDraftSummary) {
+    public init(summary: BridgeCandidateDraftSummary) {
         let values = summary.metadataDraft
         titleIsPlaceholder = values.albumTitle.isEmpty
         title =
@@ -41,7 +41,7 @@ struct ImportReleaseSummary {
     }
 
     /// The album a list row's reading names.
-    init(album: BridgeAlbumLine) {
+    public init(album: BridgeAlbumLine) {
         if let albumTitle = album.title {
             titleIsPlaceholder = false
             title = albumTitle
@@ -58,7 +58,7 @@ struct ImportReleaseSummary {
 
     /// A folder that failed validation, as its tags call the release: the
     /// album title, and the artist under it.
-    init(tags: BridgeSkippedTags) {
+    public init(tags: BridgeSkippedTags) {
         titleIsPlaceholder = false
         title = tags.albumTitle
         artist = tags.artist?.text
@@ -75,11 +75,11 @@ struct ImportReleaseSummary {
 
 /// An import release summary, scaled for the sidebar or the card, with the
 /// caller's accessory after the title.
-struct MacImportReleaseSummary<TitleAccessory: View>: View {
+public struct MacImportReleaseSummary<TitleAccessory: View>: View {
     @CountsBody(MacImportReleaseSummary.self)
     private var countsBody
 
-    enum Style {
+    public enum Style {
         case sidebar
         case card
     }
@@ -89,7 +89,17 @@ struct MacImportReleaseSummary<TitleAccessory: View>: View {
     @ViewBuilder
     let titleAccessory: () -> TitleAccessory
 
-    var body: some View {
+    public init(
+        summary: ImportReleaseSummary,
+        style: Style,
+        @ViewBuilder titleAccessory: @escaping () -> TitleAccessory
+    ) {
+        self.summary = summary
+        self.style = style
+        self.titleAccessory = titleAccessory
+    }
+
+    public var body: some View {
         VStack(alignment: .leading, spacing: ThemeSpace.line) {
             titleLine
             artistLine
@@ -143,7 +153,7 @@ struct MacImportReleaseSummary<TitleAccessory: View>: View {
 }
 
 extension MacImportReleaseSummary where TitleAccessory == EmptyView {
-    init(summary: ImportReleaseSummary, style: Style) {
+    public init(summary: ImportReleaseSummary, style: Style) {
         self.init(summary: summary, style: style) { EmptyView() }
     }
 }

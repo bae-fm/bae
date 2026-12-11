@@ -5,7 +5,7 @@ import SwiftUI
 
 extension ShotScene {
     /// `MacMoreMenu`, one shot for each row of its preview.
-    static let macMoreMenuScenes: [ShotScene] = [
+    public static let macMoreMenuScenes: [ShotScene] = [
         // `MacMoreMenu` open: its menu drawn in place 4 points under the button,
         // the item the pointer is on highlighted.
         component("mac.component.more-menu.open", height: 150) {

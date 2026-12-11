@@ -7,7 +7,7 @@ extension ShotScene {
     /// `MacReleaseFileTable`, a release's files as a table of name, audio
     /// format, size and kind, sorted by name and by size, largest first. The
     /// Storage sheet draws the Files heading over the table.
-    static let macReleaseFileTableScenes: [ShotScene] = [
+    public static let macReleaseFileTableScenes: [ShotScene] = [
         releaseFileTable(
             "mac.component.release-file-table.files",
             [harborLightsFile, longWayHomeFile, coverFile, cueFile, logFile],

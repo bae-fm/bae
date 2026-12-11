@@ -3,13 +3,19 @@ import SwiftUI
 
 /// The words every list of the release editor adds an entry with: a plus and
 /// the words, in the accent.
-struct AddEntryLabel: View {
+public struct AddEntryLabel: View {
     @CountsBody(AddEntryLabel.self)
     private var countsBody
 
     let words: String
 
-    var body: some View {
+    public init(
+        words: String
+    ) {
+        self.words = words
+    }
+
+    public var body: some View {
         HStack(spacing: ThemeSpace.line) {
             Image(systemName: "plus")
                 .themeIcon(.small)

@@ -6,7 +6,7 @@ import SwiftUI
 extension ShotScene {
     /// `MacFactsGrid`: a file's facts, fewer facts, a value that wraps, and
     /// a file's facts in the wide look.
-    static let macFactsGridScenes: [ShotScene] = [
+    public static let macFactsGridScenes: [ShotScene] = [
         component(
             "mac.component.facts-grid.file-facts",
             width: 580,

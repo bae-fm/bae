@@ -4,7 +4,7 @@ import SwiftUI
 @testable import bae
 
 extension ShotScene {
-    static let macReleaseFileRowScenes: [ShotScene] = [
+    public static let macReleaseFileRowScenes: [ShotScene] = [
         releaseFileRow(
             "mac.component.release-file-row.opens",
             name: "rip.log",

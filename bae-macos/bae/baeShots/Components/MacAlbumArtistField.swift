@@ -4,7 +4,7 @@ import SwiftUI
 @testable import bae
 
 extension ShotScene {
-    static let macAlbumArtistFieldScenes: [ShotScene] = [
+    public static let macAlbumArtistFieldScenes: [ShotScene] = [
         albumArtistFieldScene(
             "mac.component.album-artist-field.library-artist",
             artist: .own(

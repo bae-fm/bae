@@ -5,7 +5,7 @@ import SwiftUI
 /// the list's query returned there, or as a placeholder until that row's page
 /// lands. It reads the list itself, so it follows the row as the query
 /// answers again.
-struct StorageListCell: View {
+public struct StorageListCell: View {
     @CountsBody(StorageListCell.self)
     private var countsBody
 
@@ -13,7 +13,17 @@ struct StorageListCell: View {
     let position: Int
     let column: StorageTableColumn
 
-    var body: some View {
+    public init(
+        list: StorageList,
+        position: Int,
+        column: StorageTableColumn
+    ) {
+        self.list = list
+        self.position = position
+        self.column = column
+    }
+
+    public var body: some View {
         content
             .countsLayout(countsBody)
     }

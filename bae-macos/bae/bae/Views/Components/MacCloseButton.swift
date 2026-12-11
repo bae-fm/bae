@@ -2,13 +2,19 @@ import BaeKit
 import SwiftUI
 
 /// The close control shared by docked panes and expanded detail cards.
-struct MacCloseButton: View {
+public struct MacCloseButton: View {
     @CountsBody(MacCloseButton.self)
     private var countsBody
 
     let onClose: () -> Void
 
-    var body: some View {
+    public init(
+        onClose: @escaping () -> Void
+    ) {
+        self.onClose = onClose
+    }
+
+    public var body: some View {
         Button(action: onClose) {
             Image(systemName: "xmark")
                 .themeIcon(.medium)

@@ -5,7 +5,7 @@ import SwiftUI
 
 extension ShotScene {
     /// `MacErrorDetails`, one shot for each row of its preview.
-    static let macErrorDetailsScenes: [ShotScene] = [
+    public static let macErrorDetailsScenes: [ShotScene] = [
         component(
             "mac.component.error-details.causes",
             width: 320,

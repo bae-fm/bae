@@ -3,7 +3,7 @@ import SwiftUI
 
 extension BridgePendingBadge {
     /// The few words the badge says about why the row waits on the person.
-    var label: String {
+    public var label: String {
         switch self {
         case .needsYou(let reason):
             reason.badgeLabel
@@ -18,7 +18,7 @@ extension BridgePendingBadge {
 }
 
 extension BridgeBadgeTone {
-    var statusTone: StatusTone {
+    public var statusTone: StatusTone {
         switch self {
         case .attention: .warning
         case .failure: .danger

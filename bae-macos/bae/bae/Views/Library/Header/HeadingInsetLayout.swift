@@ -3,11 +3,17 @@ import SwiftUI
 /// Places its one child in the library's capped column: as wide as the
 /// container, less the inset on each side, which `inset` gives for the
 /// container's width.
-struct HeadingInsetLayout: Layout {
+public struct HeadingInsetLayout: Layout {
     /// The space left of the capped column at a container width.
     let inset: (CGFloat) -> CGFloat
 
-    func sizeThatFits(
+    public init(
+        inset: @escaping (CGFloat) -> CGFloat
+    ) {
+        self.inset = inset
+    }
+
+    public func sizeThatFits(
         proposal: ProposedViewSize,
         subviews: Subviews,
         cache: inout ()
@@ -24,7 +30,7 @@ struct HeadingInsetLayout: Layout {
         return CGSize(width: width, height: size.height)
     }
 
-    func placeSubviews(
+    public func placeSubviews(
         in bounds: CGRect,
         proposal: ProposedViewSize,
         subviews: Subviews,

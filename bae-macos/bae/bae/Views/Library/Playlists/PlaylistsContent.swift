@@ -3,7 +3,9 @@ import SwiftUI
 
 /// The side pane's Playlists tab: every playlist this device holds, each a
 /// place to drop tracks, or the open playlist's page.
-struct PlaylistsContent: View {
+public struct PlaylistsContent: View {
+
+    public init() {}
     @CountsBody(PlaylistsContent.self)
     private var countsBody
 
@@ -12,7 +14,7 @@ struct PlaylistsContent: View {
     @Environment(UiStore.self)
     private var uiStore
 
-    var body: some View {
+    public var body: some View {
         Group {
             if let playlistId = uiStore.openPlaylistId {
                 MacPlaylistPage(head: openHead(playlistId))

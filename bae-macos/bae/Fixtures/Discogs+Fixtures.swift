@@ -5,5 +5,5 @@ import SwiftUI
 @testable import bae
 
 extension Discogs {
-    static func stub() -> Discogs { Discogs() }
+    public static func stub() -> Discogs { Discogs() }
 }

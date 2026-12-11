@@ -6,7 +6,7 @@ import SwiftUI
 /// and never stores. Beside the list the picked picture shows large with where
 /// it is from and its actions: a kept picture offers Remove and Use as main, a
 /// source's picture offers Keep.
-struct MacPictureGallery: View {
+public struct MacPictureGallery: View {
     @CountsBody(MacPictureGallery.self)
     private var countsBody
 
@@ -17,13 +17,13 @@ struct MacPictureGallery: View {
 
     /// A picture the person picked: one the person keeps, or one a source
     /// shows at an address.
-    enum Pick: Hashable {
+    public enum Pick: Hashable {
         case kept(pictureId: String)
         case source(SourcePicture)
     }
 
     /// A picture a source shows: the source and its address.
-    struct SourcePicture: Hashable {
+    public struct SourcePicture: Hashable {
         let source: BridgeFetchedSource
         let url: String
     }
@@ -48,7 +48,7 @@ struct MacPictureGallery: View {
 
     /// The sheet for the person `personId`; `pick` is the picture it starts
     /// on, for a shot.
-    init(
+    public init(
         personId: String,
         personName: String,
         pick: Pick? = nil,
@@ -62,7 +62,7 @@ struct MacPictureGallery: View {
         _added = State(initialValue: added)
     }
 
-    var body: some View {
+    public var body: some View {
         VStack(spacing: 0) {
             MacModalHeader(title: "Pictures", large: true) {
                 MacButton("Add picture…") {
@@ -127,7 +127,7 @@ struct MacPictureGallery: View {
 
     /// The sheet's size in a window of size `window`: its own, kept inside the
     /// window.
-    nonisolated static func modalSize(in window: CGSize) -> CGSize {
+    public nonisolated static func modalSize(in window: CGSize) -> CGSize {
         CGSize(
             width: min(1100, window.width),
             height: min(760, window.height)

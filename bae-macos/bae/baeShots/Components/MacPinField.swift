@@ -5,7 +5,7 @@ import SwiftUI
 
 extension ShotScene {
     /// `MacPinField`, one box per digit of a receiver's PIN.
-    static let macPinFieldScenes: [ShotScene] = [
+    public static let macPinFieldScenes: [ShotScene] = [
         pinField("mac.component.pin-field.empty", value: ""),
         pinField("mac.component.pin-field.focused", value: "48", focused: true),
         pinField("mac.component.pin-field.filled", value: "4821"),

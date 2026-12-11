@@ -7,7 +7,7 @@
     /// Where the album grid stands at one moment, in points from the
     /// window's top left: what a layout pass sets, and what a sample reads
     /// on screen.
-    protocol GridFacts: Sendable {
+    public protocol GridFacts: Sendable {
         /// The moment, on `CACurrentMediaTime`'s clock.
         var time: Double { get }
         /// How far the grid's content is scrolled.
@@ -33,7 +33,7 @@
 
     extension MotionRecorder {
         /// A step of the side pane as it opens.
-        enum PaneStep: Sendable, Equatable {
+        public enum PaneStep: Sendable, Equatable {
             /// The display came to the frame after the one that starts the
             /// slide.
             case slideShown
@@ -49,56 +49,116 @@
         }
 
         /// The spring of the motion that runs at a pass.
-        struct PassSpring: Sendable {
+        public struct PassSpring: Sendable {
             /// When the spring began, on `CACurrentMediaTime`'s clock.
-            let start: Double
+            public let start: Double
+
+            public init(
+                start: Double
+            ) {
+                self.start = start
+            }
         }
 
         /// One layout pass of the album grid: the facts it set. The frames
         /// the person sees are drawn from these.
-        struct Pass: GridFacts {
-            let time: Double
-            let offset: Double
-            let motion: Bool
+        public struct Pass: GridFacts {
+            public let time: Double
+            public let offset: Double
+            public let motion: Bool
             /// The running motion's spring, nil when no motion runs.
-            let spring: PassSpring?
-            let visible: CGRect
+            public let spring: PassSpring?
+            public let visible: CGRect
             /// What the grid keeps where it is on screen: "album <id>" or
             /// "detail", empty for none.
-            let anchor: String
-            let content: Double
-            var heading: CGRect?
-            let pinned: CGRect?
-            let slots: [String: CGRect]
-            let opacities: [String: Double]
+            public let anchor: String
+            public let content: Double
+            public var heading: CGRect?
+            public let pinned: CGRect?
+            public let slots: [String: CGRect]
+            public let opacities: [String: Double]
             /// The height each detail slot's content lays out at, by the
             /// slot's name.
             let contentHeights: [String: Double]
-            let stack: [String]
+            public let stack: [String]
+
+            public init(
+                time: Double,
+                offset: Double,
+                motion: Bool,
+                spring: PassSpring?,
+                visible: CGRect,
+                anchor: String,
+                content: Double,
+                heading: CGRect? = nil,
+                pinned: CGRect?,
+                slots: [String: CGRect],
+                opacities: [String: Double],
+                contentHeights: [String: Double],
+                stack: [String]
+            ) {
+                self.time = time
+                self.offset = offset
+                self.motion = motion
+                self.spring = spring
+                self.visible = visible
+                self.anchor = anchor
+                self.content = content
+                self.heading = heading
+                self.pinned = pinned
+                self.slots = slots
+                self.opacities = opacities
+                self.contentHeights = contentHeights
+                self.stack = stack
+            }
         }
 
         /// What the window showed of the album grid at one display frame,
         /// read from the presentation layers: the place and opacity at which
         /// the screen draws each slot, whatever layout pass or animation put
         /// it there.
-        struct Sample: GridFacts {
-            let time: Double
-            let offset: Double
-            let motion: Bool
-            let visible: CGRect
-            let content: Double
-            var heading: CGRect?
-            let pinned: CGRect?
-            let slots: [String: CGRect]
-            let opacities: [String: Double]
-            let stack: [String]
+        public struct Sample: GridFacts {
+            public let time: Double
+            public let offset: Double
+            public let motion: Bool
+            public let visible: CGRect
+            public let content: Double
+            public var heading: CGRect?
+            public let pinned: CGRect?
+            public let slots: [String: CGRect]
+            public let opacities: [String: Double]
+            public let stack: [String]
+
+            public init(
+                time: Double,
+                offset: Double,
+                motion: Bool,
+                visible: CGRect,
+                content: Double,
+                heading: CGRect? = nil,
+                pinned: CGRect?,
+                slots: [String: CGRect],
+                opacities: [String: Double],
+                stack: [String]
+            ) {
+                self.time = time
+                self.offset = offset
+                self.motion = motion
+                self.visible = visible
+                self.content = content
+                self.heading = heading
+                self.pinned = pinned
+                self.slots = slots
+                self.opacities = opacities
+                self.stack = stack
+            }
         }
 
         /// An event the app announced, and how many passes the grid had
         /// recorded by then.
-        struct Announcement: Sendable {
-            let event: UiTestEvent
-            let passes: Int
+        public struct Announcement: Sendable {
+            public let event: UiTestEvent
+            public let passes: Int
         }
 
         /// One tick of the window's clock, which the display link calls once
@@ -114,7 +174,7 @@
 
         /// One picture of the window.
         struct Frame: Sendable {
-            let time: Double
+            public let time: Double
             let file: URL
         }
     }

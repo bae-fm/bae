@@ -5,7 +5,7 @@ import SwiftUI
 
 extension ShotScene {
     /// `MacQueueInsertLine`, where a dragged track will land.
-    static let macQueueInsertLineScenes: [ShotScene] = [
+    public static let macQueueInsertLineScenes: [ShotScene] = [
         component(
             "mac.component.queue-insert-line.default",
             page: true,

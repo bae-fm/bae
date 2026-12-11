@@ -5,12 +5,12 @@ extension EnvironmentValues {
     /// The text of the link the pointer is over, for a shot to draw a link
     /// as it is under the pointer, which the system gives no shot.
     @Entry
-    var pointerOverLink: String?
+    public var pointerOverLink: String?
 }
 
 /// Text that opens a page or a file: in the colour of the text around it, or
 /// in `tint`, and underlined under the pointer.
-struct MacLinkText: View {
+public struct MacLinkText: View {
     @CountsBody(MacLinkText.self)
     private var countsBody
 
@@ -23,7 +23,17 @@ struct MacLinkText: View {
     @State
     private var isHovering = false
 
-    var body: some View {
+    public init(
+        text: String,
+        tint: Color? = nil,
+        action: @escaping () -> Void
+    ) {
+        self.text = text
+        self.tint = tint
+        self.action = action
+    }
+
+    public var body: some View {
         Button(action: action) {
             Text(verbatim: text)
                 .underline(isHovering || pointerOverLink == text)

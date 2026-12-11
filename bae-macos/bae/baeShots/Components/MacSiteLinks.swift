@@ -6,7 +6,7 @@ import SwiftUI
 extension ShotScene {
     /// `MacSiteLinks`, one shot for each row of its preview: a few sites,
     /// every catalog, and one site.
-    static let macSiteLinksScenes: [ShotScene] = [
+    public static let macSiteLinksScenes: [ShotScene] = [
         siteLinks(
             "mac.component.site-links.a-few-sites",
             height: 80,

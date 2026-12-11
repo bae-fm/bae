@@ -6,7 +6,7 @@ import SwiftUI
 extension ShotScene {
     /// `Artwork`: a cover, the tile of a release with none, and a round
     /// picture.
-    static let artworkScenes: [ShotScene] = [
+    public static let artworkScenes: [ShotScene] = [
         component(
             "mac.component.artwork.cover",
             height: 136,

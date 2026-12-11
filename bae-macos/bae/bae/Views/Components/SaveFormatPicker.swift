@@ -23,8 +23,8 @@ private let logger = Logger.bae("SaveFormatPicker")
 /// is unique in core, but `NSPopUpButton.addItems(withTitles:)` keeps one item
 /// per title and the id is what a save needs.
 @MainActor
-final class SaveFormatPicker: NSObject {
-    let popup: NSPopUpButton
+public final class SaveFormatPicker: NSObject {
+    public let popup: NSPopUpButton
 
     private let openFormats: @MainActor () -> Void
     private let onChange: @MainActor (SaveFormatChoice) -> Void
@@ -36,14 +36,14 @@ final class SaveFormatPicker: NSObject {
     private var addedSubscription: AnyCancellable?
 
     /// The id of the format the panel saves with: the one it draws chosen.
-    var selectedPresetId: String { selectedChoice.presetId }
+    public var selectedPresetId: String { selectedChoice.presetId }
 
     /// The format the panel saves with, as the pop-up draws it.
-    var selectedChoice: SaveFormatChoice { choices[chosenIndex] }
+    public var selectedChoice: SaveFormatChoice { choices[chosenIndex] }
 
     /// Starts with the last used format alone, as the saving read holds it, until the
     /// read answers with every format.
-    init(
+    public init(
         configStore: ConfigStore,
         outputs: Outputs,
         frame: NSRect,
@@ -65,7 +65,7 @@ final class SaveFormatPicker: NSObject {
     }
 
     /// Stop following core: the panel is closed.
-    func stop() {
+    public func stop() {
         subscription = nil
         addedSubscription = nil
     }

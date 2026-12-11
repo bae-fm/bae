@@ -17,14 +17,14 @@ extension Spring {
 }
 
 /// A value a layer's property moves by on top of its model value.
-enum AdditiveOffset: Equatable {
+public enum AdditiveOffset: Equatable {
     case point(CGPoint)
     case size(CGSize)
     case number(CGFloat)
 
     /// Whether the offset moves the property by less than a hundredth of a
     /// point, which no frame shows.
-    var isNone: Bool {
+    public var isNone: Bool {
         switch self {
         case .point(let point):
             abs(point.x) < 0.01 && abs(point.y) < 0.01
@@ -60,7 +60,7 @@ extension CALayer {
     /// where the layer stands, at the speed it has. Until `begin` the layer
     /// stands at the offset. `key` names the animation, apart from every
     /// other one of the layer.
-    func addSpring(
+    public func addSpring(
         _ spring: Spring,
         of keyPath: String,
         by offset: AdditiveOffset,

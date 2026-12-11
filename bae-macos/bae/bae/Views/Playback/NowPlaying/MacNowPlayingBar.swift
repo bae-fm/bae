@@ -270,7 +270,7 @@ extension MacNowPlayingBar {
         }
     }
 
-    var volumeControls: MacVolumeSlider.Controls {
+    public var volumeControls: MacVolumeSlider.Controls {
         if let receiverWithoutVolume {
             return .setOnReceiver(receiverWithoutVolume)
         }

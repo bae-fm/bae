@@ -33,7 +33,7 @@ extension AccessibilityTree.Node {
 
     /// The centre of the element's frame in the window's coordinates.
     @MainActor
-    func center(in window: NSWindow) -> NSPoint {
+    public func center(in window: NSWindow) -> NSPoint {
         NSPoint(x: x + width / 2, y: window.frame.height - y - height / 2)
     }
 }

@@ -7,16 +7,26 @@ private let logger = Logger.bae("NowPlayingNavigationAction")
 /// queue's now-playing card: the playing track's row, on the release core
 /// says it is on.
 @MainActor
-struct NowPlayingNavigationAction {
+public struct NowPlayingNavigationAction {
     let playbackStore: PlaybackStore
     let uiStore: UiStore
     let bugReporter: any BridgeBugReporter
 
+    public init(
+        playbackStore: PlaybackStore,
+        uiStore: UiStore,
+        bugReporter: any BridgeBugReporter
+    ) {
+        self.playbackStore = playbackStore
+        self.uiStore = uiStore
+        self.bugReporter = bugReporter
+    }
+
     /// Enabled while a track loads, plays or is paused and the library
     /// holds it; a removed track has no album to reveal.
-    var isEnabled: Bool { target != nil }
+    public var isEnabled: Bool { target != nil }
 
-    func perform() {
+    public func perform() {
         guard case (let trackId, let display)? = target else {
             reportNoTarget()
             return

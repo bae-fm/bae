@@ -4,13 +4,13 @@ import BaeKit
 /// `release` identifies that row by the release the row shows first. The
 /// failure does not belong to the candidate's metadata draft or to the search
 /// as a whole.
-struct ReleaseSelectionFailure: Equatable {
+public struct ReleaseSelectionFailure: Equatable, Sendable {
     let release: BridgeLookupRef
-    let error: DisplayError
+    public let error: DisplayError
 
     /// Whether `pressing` is the row the person picked when the selection
     /// failed.
-    func matches(_ pressing: Pressing) -> Bool {
+    public func matches(_ pressing: Pressing) -> Bool {
         pressing.link.record == release
     }
 }

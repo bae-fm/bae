@@ -8,17 +8,17 @@ private let logger = Logger.bae("UiStore")
 
 // MARK: - Navigation types
 
-enum MainSection {
+public enum MainSection {
     case library
     case importing
 }
 
-enum LibraryBrowserMode: CaseIterable {
+public enum LibraryBrowserMode: CaseIterable {
     case albums
     case artists
     case composers
 
-    var displayName: String {
+    public var displayName: String {
         switch self {
         case .albums: String(localized: "Albums")
         case .artists: String(localized: "Artists")
@@ -29,12 +29,12 @@ enum LibraryBrowserMode: CaseIterable {
 
 /// The tabs of the side pane docked beside the library: the queue, the
 /// playlists and the plays.
-enum SidePaneTab: CaseIterable {
+public enum SidePaneTab: CaseIterable {
     case queue
     case playlists
     case history
 
-    var title: String {
+    public var title: String {
         switch self {
         case .queue: String(localized: "Queue")
         case .playlists: String(localized: "Playlists")
@@ -45,7 +45,7 @@ enum SidePaneTab: CaseIterable {
 
 /// A page the Library shows in place of what it showed: a person's or a
 /// work's.
-enum LibraryPage: Hashable {
+public enum LibraryPage: Hashable {
     case person(String)
     case work(String)
 }
@@ -53,21 +53,21 @@ enum LibraryPage: Hashable {
 /// A request to show an album in the album grid, by a navigation such as Go
 /// to Now Playing rather than a click on its card, and the track in it whose
 /// row to show, if any.
-struct AlbumReveal: Equatable, Sendable {
-    let albumId: String
+public struct AlbumReveal: Equatable, Sendable {
+    public let albumId: String
     /// The track whose row the grid scrolls into view and then flashes, or
     /// `nil` for the album alone.
-    let trackId: String?
+    public let trackId: String?
 }
 
 /// The windows that can host the app's shared error alert. The app opens one
 /// window of each kind.
-enum ErrorAlertWindow: String {
+public enum ErrorAlertWindow: String {
     case main = "bae.main-window"
     case settings = "bae.settings-window"
     case storageManager = "bae.storage-manager-window"
 
-    var identifier: NSUserInterfaceItemIdentifier {
+    public var identifier: NSUserInterfaceItemIdentifier {
         NSUserInterfaceItemIdentifier(rawValue)
     }
 
@@ -95,12 +95,12 @@ enum ErrorAlertWindow: String {
     }
 }
 
-struct WindowError: Identifiable {
-    let id = UUID()
-    let error: DisplayError
+public struct WindowError: Identifiable {
+    public let id = UUID()
+    public let error: DisplayError
     /// The alert's title, which says what failed when the window the alert
     /// is in doesn't: "Error" when none.
-    var title: String?
+    public var title: String?
     var window: ErrorAlertWindow?
 }
 
@@ -109,37 +109,37 @@ struct WindowError: Identifiable {
 /// Shared UI-originated state. Views read properties, call methods to mutate.
 /// Views never write fields directly. Core never produces this data.
 @Observable
-class UiStore: @unchecked Sendable {
+public class UiStore: @unchecked Sendable {
     // ── Navigation ─────────────────────────────────────────────────────
 
-    var activeSection: MainSection = .library
-    var libraryBrowserMode: LibraryBrowserMode = .albums
+    public var activeSection: MainSection = .library
+    public var libraryBrowserMode: LibraryBrowserMode = .albums
     /// The New playlist sheet's state while it is open.
-    var newPlaylistSheet: NewPlaylistSheetState?
-    private(set) var selectedAlbumId: String?
+    public var newPlaylistSheet: NewPlaylistSheetState?
+    public private(set) var selectedAlbumId: String?
     /// The pages the Library shows in place of what it showed, the first one
     /// opened first. The last one fills the Library, and Back closes it. Only
     /// a person's or a work's page opens here.
-    private(set) var libraryPages: [LibraryPage] = []
+    public private(set) var libraryPages: [LibraryPage] = []
     /// The tracks picked on the open album's page.
-    let pickedTracks = PickedTracks()
+    public let pickedTracks = PickedTracks()
     /// Whether the side pane is docked beside the content.
-    private(set) var showSidePane: Bool = false
+    public private(set) var showSidePane: Bool = false
     /// The side pane's tab, which it keeps while it is closed.
-    private(set) var sidePaneTab: SidePaneTab = .queue
+    public private(set) var sidePaneTab: SidePaneTab = .queue
     /// The playlist open in the side pane's Playlists tab, which the tab
     /// shows again whenever the person comes back to it; `nil` shows the
     /// list of playlists.
-    private(set) var openPlaylistId: String?
+    public private(set) var openPlaylistId: String?
     /// Whose plays History shows: a person's member id, or `nil` for
     /// everyone's. History keeps the choice while the pane shows another
     /// tab.
-    private(set) var historyPerson: String?
+    public private(set) var historyPerson: String?
 
     /// The requests to show an album in the album grid, which the grid takes
     /// as they come.
     @ObservationIgnored
-    let albumReveals = HeldRequests<AlbumReveal>()
+    public let albumReveals = HeldRequests<AlbumReveal>()
     /// The track whose row flashes, sent once the grid has shown the row a
     /// reveal names, so the flash is seen where the row is.
     var trackFlashes: AnyPublisher<String, Never> {
@@ -153,24 +153,24 @@ class UiStore: @unchecked Sendable {
     /// Release selected within a given album: one the user picked other than
     /// the album's primary, or the one a navigation named. Missing key means
     /// the primary release.
-    var selectedReleaseIdByAlbum: [String: String] = [:]
+    public var selectedReleaseIdByAlbum: [String: String] = [:]
 
     // ── Import candidate list ───────────────────────────────────────────
 
     /// The requests to show an import candidate in the candidate list, by
     /// its key, which the list takes as they come.
     @ObservationIgnored
-    let importCandidateReveals = HeldRequests<Data>()
+    public let importCandidateReveals = HeldRequests<Data>()
 
     /// The candidate list sidebar's active tab and filters. UI-originated
     /// session state — surviving a remount so the sidebar doesn't reset to its
     /// defaults on every import-tab switch, and gone at relaunch, where a
     /// filter still hiding rows would read as rows gone missing.
-    var importCandidateTab: BridgeTriageTab = .pending
-    var importCandidateFilterText: String = ""
-    var importCandidatePendingFilter: BridgePendingFilter = .all
+    public var importCandidateTab: BridgeTriageTab = .pending
+    public var importCandidateFilterText: String = ""
+    public var importCandidatePendingFilter: BridgePendingFilter = .all
 
-    private(set) var refreshingWatchedFolders: Set<Data> = []
+    public private(set) var refreshingWatchedFolders: Set<Data> = []
 
     // ── Find online notices ─────────────────────────────────────────────
 
@@ -178,67 +178,67 @@ class UiStore: @unchecked Sendable {
     /// states is about the app, not any one candidate, so putting it away in
     /// one candidate's pane holds for every pane. Never persisted: a new
     /// launch says it again.
-    private(set) var discogsNoticeDismissed = false
+    public private(set) var discogsNoticeDismissed = false
 
     // ── Overlays ────────────────────────────────────────────────────────
 
     /// The lightbox over a candidate's folder images or a release's pictures,
     /// while it is open.
-    private(set) var lightbox: PresentedLightbox?
+    public private(set) var lightbox: PresentedLightbox?
     /// The open modals, the first presented at the bottom. The window draws
     /// each modal over the one before it, which stays open beneath: the
     /// release editor's Change cover opens over the editor.
-    private(set) var modalStack: [PresentedModal] = []
+    public private(set) var modalStack: [PresentedModal] = []
     /// The system sheet open on the window, which macOS hangs from the
     /// window and dims the window behind, as the boards' sheets show.
-    private(set) var sheet: PresentedSheet?
+    public private(set) var sheet: PresentedSheet?
     /// The document open in the viewer. It has a layer of its own, over the
     /// modal: a document opened from the release editor's modal leaves the
     /// editor open beneath it.
-    private(set) var document: OpenDocument?
-    private(set) var isImportFolderPickerPresented = false
+    public private(set) var document: OpenDocument?
+    public private(set) var isImportFolderPickerPresented = false
 
     // ── Errors ──────────────────────────────────────────────────────────
 
-    let errorAlertGroup = UUID()
+    public let errorAlertGroup = UUID()
     @MainActor
     private var windowError: WindowError?
     #if DEBUG
         @MainActor
         // periphery:ignore - read by baeTests
-        var lastError: DisplayError? { windowError?.error }
+        public var lastError: DisplayError? { windowError?.error }
     #endif
 
     // ── Search ─────────────────────────────────────────────────────────
 
-    var showSearchPopover: Bool = false
+    public var showSearchPopover: Bool = false
 
     /// Title-bar search popover results. Populated by the title bar's
     /// debounced query task and cleared on dismissal. Lives here because
     /// search is a UI-session concern: the user types into a transient
     /// popover and the result lives only as long as that popover does.
-    var searchResults: SearchResults?
+    public var searchResults: SearchResults?
 
-    nonisolated init() {}
+    public nonisolated init() {}
 
     // MARK: - Navigation methods
 
-    func navigateToLibraryRoot() {
+    public func navigateToLibraryRoot() {
         activeSection = .library
     }
 
     /// Open the New playlist sheet, whose playlist starts with the tracks
     /// `sheet` holds.
-    func presentNewPlaylist(_ sheet: NewPlaylistSheetState) {
+    public func presentNewPlaylist(_ sheet: NewPlaylistSheetState) {
         newPlaylistSheet = sheet
     }
 
-    func setLibraryBrowserMode(_ mode: LibraryBrowserMode) {
+    public func setLibraryBrowserMode(_ mode: LibraryBrowserMode) {
         libraryPages = []
         libraryBrowserMode = mode
     }
 
-    func navigateToAlbum(
+    public func navigateToAlbum(
         _ albumId: String,
         trackId: String? = nil,
         releaseId: String? = nil
@@ -253,87 +253,87 @@ class UiStore: @unchecked Sendable {
         albumReveals.send(AlbumReveal(albumId: albumId, trackId: trackId))
     }
 
-    func navigateToImport() {
+    public func navigateToImport() {
         activeSection = .importing
     }
 
     /// Go to the import tab with `candidateKey` selected alone, scrolled to
     /// wherever the list places it.
-    func navigateToImportCandidate(_ candidateKey: Data) {
+    public func navigateToImportCandidate(_ candidateKey: Data) {
         activeSection = .importing
         importCandidateReveals.send(candidateKey)
     }
 
     /// Flash `trackId`'s row, once the grid has shown it.
-    func flashTrack(_ trackId: String) {
+    public func flashTrack(_ trackId: String) {
         flashes.send(trackId)
     }
 
-    func selectAlbum(_ albumId: String?) {
+    public func selectAlbum(_ albumId: String?) {
         selectedAlbumId = albumId
     }
 
-    func closeAlbumDetail() {
+    public func closeAlbumDetail() {
         selectedAlbumId = nil
     }
 
-    func selectRelease(_ releaseId: String, inAlbum albumId: String) {
+    public func selectRelease(_ releaseId: String, inAlbum albumId: String) {
         selectedReleaseIdByAlbum[albumId] = releaseId
     }
 
-    func clearSelectedRelease(inAlbum albumId: String) {
+    public func clearSelectedRelease(inAlbum albumId: String) {
         selectedReleaseIdByAlbum.removeValue(forKey: albumId)
     }
 
-    func switchSection(_ section: MainSection) {
+    public func switchSection(_ section: MainSection) {
         activeSection = section
     }
 
-    func setSidePanePresented(_ presented: Bool) {
+    public func setSidePanePresented(_ presented: Bool) {
         showSidePane = presented
     }
 
-    func toggleSidePane() {
+    public func toggleSidePane() {
         showSidePane.toggle()
     }
 
     /// Show the side pane on `tab`.
-    func openSidePane(_ tab: SidePaneTab) {
+    public func openSidePane(_ tab: SidePaneTab) {
         sidePaneTab = tab
         showSidePane = true
     }
 
-    func selectSidePaneTab(_ tab: SidePaneTab) {
+    public func selectSidePaneTab(_ tab: SidePaneTab) {
         sidePaneTab = tab
     }
 
     /// Open the playlist `playlistId`'s page in the side pane, on its
     /// Playlists tab.
-    func openPlaylist(_ playlistId: String) {
+    public func openPlaylist(_ playlistId: String) {
         openPlaylistId = playlistId
         openSidePane(.playlists)
     }
 
     /// Show the plays of the person with member id `person` in History, or
     /// everyone's for `nil`.
-    func showHistory(of person: String?) {
+    public func showHistory(of person: String?) {
         historyPerson = person
     }
 
     /// Go back from the open playlist to the list of playlists.
-    func closePlaylist() {
+    public func closePlaylist() {
         openPlaylistId = nil
     }
 
     /// Go back to the list of playlists when the open playlist is
     /// `playlistId`, as when the person deletes it.
-    func closePlaylist(_ playlistId: String) {
+    public func closePlaylist(_ playlistId: String) {
         if openPlaylistId == playlistId {
             openPlaylistId = nil
         }
     }
 
-    func setImportCandidateTab(_ tab: BridgeTriageTab) {
+    public func setImportCandidateTab(_ tab: BridgeTriageTab) {
         importCandidateTab = tab
     }
 
@@ -345,7 +345,7 @@ class UiStore: @unchecked Sendable {
         importCandidatePendingFilter = filter
     }
 
-    func setWatchedFolderRefreshing(_ path: Data, _ refreshing: Bool) {
+    public func setWatchedFolderRefreshing(_ path: Data, _ refreshing: Bool) {
         if refreshing {
             refreshingWatchedFolders.insert(path)
         }
@@ -360,7 +360,7 @@ class UiStore: @unchecked Sendable {
     /// drop, a caught Swift error). Core errors crossing the bridge use the
     /// typed overload.
     @MainActor
-    func showError(_ message: String) {
+    public func showError(_ message: String) {
         showError(DisplayError(line: message))
     }
 
@@ -368,7 +368,7 @@ class UiStore: @unchecked Sendable {
     /// opens when none is open, under `title`, which says what failed when
     /// that window doesn't show it.
     @MainActor
-    func showError(_ error: DisplayError, title: String? = nil) {
+    public func showError(_ error: DisplayError, title: String? = nil) {
         windowError = WindowError(
             error: error,
             title: title,
@@ -377,33 +377,33 @@ class UiStore: @unchecked Sendable {
     }
 
     @MainActor
-    func showError(_ error: DisplayError, in window: ErrorAlertWindow) {
+    public func showError(_ error: DisplayError, in window: ErrorAlertWindow) {
         windowError = WindowError(error: error, window: window)
     }
 
     /// Surface a caught error. An error core says has no line — a cancellation —
     /// is dropped rather than raised as an alert with nothing in it.
     @MainActor
-    func showError(_ error: any Error) {
+    public func showError(_ error: any Error) {
         guard let displayed = DisplayError(error) else { return }
         showError(displayed)
     }
 
     @MainActor
-    func showError(_ error: any Error, in window: ErrorAlertWindow) {
+    public func showError(_ error: any Error, in window: ErrorAlertWindow) {
         guard let displayed = DisplayError(error) else { return }
         showError(displayed, in: window)
     }
 
     @MainActor
-    func error(in window: ErrorAlertWindow) -> WindowError? {
+    public func error(in window: ErrorAlertWindow) -> WindowError? {
         guard let windowError, windowError.window == window else { return nil }
         return windowError
     }
 
     /// An error that arrived with every window closed waits for a window.
     @MainActor
-    func placePendingError() {
+    public func placePendingError() {
         guard var error = windowError, error.window == nil,
             let window = ErrorAlertWindow.frontmost()
         else { return }
@@ -412,7 +412,7 @@ class UiStore: @unchecked Sendable {
     }
 
     @MainActor
-    func dismissError(_ id: UUID) {
+    public func dismissError(_ id: UUID) {
         guard windowError?.id == id else { return }
         clearError()
     }
@@ -425,7 +425,7 @@ class UiStore: @unchecked Sendable {
     // MARK: - Overlay methods
 
     /// Open a modal over the ones already open.
-    func presentModal(@ViewBuilder content: @escaping () -> some View) {
+    public func presentModal(@ViewBuilder content: @escaping () -> some View) {
         modalStack.append(
             PresentedModal(size: nil) { AnyView(content()) }
         )
@@ -435,7 +435,7 @@ class UiStore: @unchecked Sendable {
     /// to the window: `size` gives the sheet's size for the window's, which
     /// the modal's own layout asks at each size the window takes, so a resize
     /// reaches no view of the sheet.
-    func presentSizedModal(
+    public func presentSizedModal(
         size: @escaping @Sendable (CGSize) -> CGSize,
         @ViewBuilder content: @escaping () -> some View
     ) {
@@ -445,12 +445,12 @@ class UiStore: @unchecked Sendable {
     }
 
     /// Open a system sheet on the window.
-    func presentSheet(@ViewBuilder content: @escaping () -> some View) {
+    public func presentSheet(@ViewBuilder content: @escaping () -> some View) {
         sheet = PresentedSheet { AnyView(content()) }
     }
 
     /// Close the system sheet.
-    func dismissSheet() {
+    public func dismissSheet() {
         sheet = nil
     }
 
@@ -461,7 +461,7 @@ class UiStore: @unchecked Sendable {
     /// Read the document `name` with `read` and show it in the viewer; a
     /// read that fails shows on the app's alert, naming the file.
     @MainActor
-    func openDocument(
+    public func openDocument(
         name: String,
         read: @escaping @Sendable () async throws -> String
     ) {
@@ -482,60 +482,60 @@ class UiStore: @unchecked Sendable {
         }
     }
 
-    func dismissDocument() {
+    public func dismissDocument() {
         document = nil
     }
 
     @MainActor
-    func presentLightbox(_ lightbox: PresentedLightbox) {
+    public func presentLightbox(_ lightbox: PresentedLightbox) {
         self.lightbox?.close()
         self.lightbox = lightbox
     }
 
     @MainActor
-    func closeLightbox() {
+    public func closeLightbox() {
         lightbox?.close()
         lightbox = nil
     }
 
     /// Close the modal on top; the ones beneath stay open.
-    func dismissModal() {
+    public func dismissModal() {
         _ = modalStack.popLast()
     }
 
     /// Close every open modal.
-    func dismissAllModals() {
+    public func dismissAllModals() {
         modalStack.removeAll()
     }
 
-    func setImportFolderPickerPresented(_ presented: Bool) {
+    public func setImportFolderPickerPresented(_ presented: Bool) {
         isImportFolderPickerPresented = presented
     }
 
     // MARK: - Find online notice methods
 
-    func dismissDiscogsNotice() {
+    public func dismissDiscogsNotice() {
         discogsNoticeDismissed = true
     }
 }
 
 /// A document open in the viewer: the file's name and its text.
-struct OpenDocument: Equatable {
-    let name: String
-    let text: String
+public struct OpenDocument: Equatable {
+    public let name: String
+    public let text: String
 }
 
 /// A modal on the stack: its content, and for a sheet that sizes itself to the
 /// window, the size it takes for each window size.
-struct PresentedModal {
-    let size: (@Sendable (CGSize) -> CGSize)?
-    let content: () -> AnyView
+public struct PresentedModal {
+    public let size: (@Sendable (CGSize) -> CGSize)?
+    public let content: () -> AnyView
 }
 
 /// A system sheet on the window: its content.
-struct PresentedSheet: Identifiable {
-    let id = UUID()
-    let content: () -> AnyView
+public struct PresentedSheet: Identifiable {
+    public let id = UUID()
+    public let content: () -> AnyView
 }
 
 // MARK: - Library pages
@@ -543,13 +543,13 @@ struct PresentedSheet: Identifiable {
 extension UiStore {
     /// Open the page of the person `personId` in the Library, in place of
     /// what it shows. One page shows any credited person.
-    func openPerson(_ personId: String) {
+    public func openPerson(_ personId: String) {
         openLibraryPage(.person(personId))
     }
 
     /// Open the page of the work `workId` in the Library, in place of what it
     /// shows.
-    func openWork(_ workId: String) {
+    public func openWork(_ workId: String) {
         openLibraryPage(.work(workId))
     }
 
@@ -563,7 +563,7 @@ extension UiStore {
     /// Close `page`, which fills the Library, so that it shows what it showed
     /// before the page opened. A page that no longer fills the Library stays,
     /// and the log says so.
-    func closeLibraryPage(_ page: LibraryPage) {
+    public func closeLibraryPage(_ page: LibraryPage) {
         guard libraryPages.last == page else {
             logger.error(
                 "close of \(String(describing: page)) skipped: it no longer fills the Library"

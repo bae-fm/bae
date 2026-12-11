@@ -7,7 +7,7 @@ import SwiftUI
 /// step's own content (a field, a code) and its buttons in `MacStepActions`,
 /// a section apart. The welcome window has no title bar text, so the headline
 /// is the only place that says where you are.
-struct MacStep<Content: View>: View {
+public struct MacStep<Content: View>: View {
     @CountsBody(MacStep.self)
     private var countsBody
 
@@ -15,7 +15,7 @@ struct MacStep<Content: View>: View {
     let text: String?
     private let content: Content
 
-    init(
+    public init(
         _ title: String,
         text: String? = nil,
         @ViewBuilder content: () -> Content
@@ -28,7 +28,7 @@ struct MacStep<Content: View>: View {
     /// The widest the headline and its line grow.
     private static var headWidth: CGFloat { 440 }
 
-    var body: some View {
+    public var body: some View {
         VStack(spacing: ThemeSpace.section) {
             VStack(spacing: ThemeSpace.compact) {
                 BalancedText(
@@ -118,17 +118,17 @@ private struct BalancedText: NSViewRepresentable {
 
 /// A step's buttons, side by side and centred under what they act on, the
 /// default on the right: list it last.
-struct MacStepActions<Content: View>: View {
+public struct MacStepActions<Content: View>: View {
     @CountsBody(MacStepActions.self)
     private var countsBody
 
     private let content: Content
 
-    init(@ViewBuilder content: () -> Content) {
+    public init(@ViewBuilder content: () -> Content) {
         self.content = content()
     }
 
-    var body: some View {
+    public var body: some View {
         HStack(spacing: ThemeSpace.related) {
             content
         }

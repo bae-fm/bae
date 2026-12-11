@@ -4,7 +4,7 @@ import SwiftUI
 @testable import bae
 
 extension ShotScene {
-    static let macNarrowedOutScenes: [ShotScene] = [
+    public static let macNarrowedOutScenes: [ShotScene] = [
         narrowedOutScene(
             "mac.component.narrowed-out.closed",
             isExpanded: false

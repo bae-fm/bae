@@ -3,7 +3,7 @@ import SwiftUI
 
 /// The sites that have a mark of their own. A website at any other address
 /// draws the globe.
-enum SiteMarkKind: String, CaseIterable {
+public enum SiteMarkKind: String, CaseIterable {
     case wikipedia
     case wikidata
     case discogs
@@ -22,7 +22,7 @@ enum SiteMarkKind: String, CaseIterable {
     case youtube
     case website
 
-    init(catalog: BridgeCatalog) {
+    public init(catalog: BridgeCatalog) {
         switch catalog {
         case .musicBrainz: self = .musicbrainz
         case .discogs: self = .discogs
@@ -38,7 +38,7 @@ enum SiteMarkKind: String, CaseIterable {
         }
     }
 
-    init(site: BridgeLinkSite) {
+    public init(site: BridgeLinkSite) {
         switch site {
         case .wikipedia: self = .wikipedia
         case .wikidata: self = .wikidata

@@ -7,7 +7,7 @@ extension ShotScene {
     /// `MacSortPill` ascending, descending and removable, and
     /// `MacSortCriteria` with every field in use; `MacLibraryHeading` with
     /// its controls.
-    static let macSortPillScenes: [ShotScene] = [
+    public static let macSortPillScenes: [ShotScene] = [
         sortPill("mac.component.sort-pill.up", .ascending),
         sortPill("mac.component.sort-pill.down", .descending),
         sortPill(

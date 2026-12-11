@@ -6,7 +6,7 @@ import SwiftUI
 extension ShotScene {
     /// `MacProgressRing`, which draws a file moving to the cloud and a file
     /// pinned to this Mac alike, in the accent.
-    static let macProgressRingScenes: [ShotScene] = [
+    public static let macProgressRingScenes: [ShotScene] = [
         component("mac.component.progress-ring.progress", height: 40) {
             MacProgressRing(
                 source: OutboxStore(

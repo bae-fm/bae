@@ -6,7 +6,7 @@ import SwiftUI
 
 extension ShotScene {
     /// `MacBrowseSplit`: the list and the page's card, each a plain slot.
-    static let macBrowseSplitScenes: [ShotScene] = [
+    public static let macBrowseSplitScenes: [ShotScene] = [
         component(
             "mac.component.browse-split.default",
             width: 1_000,

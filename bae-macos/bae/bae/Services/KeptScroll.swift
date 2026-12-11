@@ -5,11 +5,13 @@ import Foundation
 /// built again when the person comes back starts where it was left, and the
 /// first list built starts at its top.
 @MainActor
-final class KeptScroll {
-    private(set) var offset: Double = 0
+public final class KeptScroll {
+    public init() {}
+
+    public private(set) var offset: Double = 0
 
     /// The list scrolled to `offset`, which it keeps.
-    func scrolled(to offset: Double) {
+    public func scrolled(to offset: Double) {
         self.offset = offset
     }
 }

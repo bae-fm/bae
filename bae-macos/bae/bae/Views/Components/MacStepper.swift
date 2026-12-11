@@ -3,7 +3,7 @@ import SwiftUI
 
 /// The system's stepper beside a count it changes, from 1 to 99, with its
 /// label hidden and named by what it counts (`label`).
-struct MacStepper: View {
+public struct MacStepper: View {
     @CountsBody(MacStepper.self)
     private var countsBody
 
@@ -14,7 +14,17 @@ struct MacStepper: View {
     /// reads a file.
     var off = false
 
-    var body: some View {
+    public init(
+        label: String,
+        value: Binding<Int>,
+        off: Bool = false
+    ) {
+        self.label = label
+        _value = value
+        self.off = off
+    }
+
+    public var body: some View {
         Stepper(value: $value, in: 1...99) {
             EmptyView()
         }

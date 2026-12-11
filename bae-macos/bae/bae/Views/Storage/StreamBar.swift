@@ -5,7 +5,7 @@ import SwiftUI
 /// A bar of a release transfer's progress: the stream hands it each new
 /// value of the release, up to four a second, and the bar glides to it with no
 /// SwiftUI update. Before the stream names the release the bar is empty.
-final class StreamBarNSView: ProgressTrackNSView {
+public final class StreamBarNSView: ProgressTrackNSView {
     private lazy var uploads = ValueFollowing<BridgeReleaseUploadTransfer> {
         [weak self] transfer, arrival in
         self?.show(transfer?.bar.fraction ?? 0, arrival: arrival)
@@ -46,25 +46,34 @@ final class StreamBarNSView: ProgressTrackNSView {
 
 /// SwiftUI's place for a release transfer's bar: it hands the bar its stream
 /// and fill, never a value. The bar fills with the window's accent.
-struct StreamBar: NSViewRepresentable {
+public struct StreamBar: NSViewRepresentable {
     @Environment(\.accentChoice)
     private var accent
     @Environment(\.colorScheme)
     private var colorScheme
     let stream: ReleaseProgressSource
 
-    func makeNSView(context _: Context) -> StreamBarNSView {
+    public init(
+        stream: ReleaseProgressSource
+    ) {
+        self.stream = stream
+    }
+
+    public func makeNSView(context _: Context) -> StreamBarNSView {
         let view = StreamBarNSView(progress: 0, accent: fill)
         view.follow(stream)
         return view
     }
 
-    func updateNSView(_ view: StreamBarNSView, context _: Context) {
+    public func updateNSView(_ view: StreamBarNSView, context _: Context) {
         view.accent = fill
         view.follow(stream)
     }
 
-    static func dismantleNSView(_ view: StreamBarNSView, coordinator _: ()) {
+    public static func dismantleNSView(
+        _ view: StreamBarNSView,
+        coordinator _: ()
+    ) {
         view.stopFollowing()
     }
 
@@ -72,7 +81,7 @@ struct StreamBar: NSViewRepresentable {
         NSColor(accent.color(in: colorScheme))
     }
 
-    func sizeThatFits(
+    public func sizeThatFits(
         _ proposal: ProposedViewSize,
         nsView _: StreamBarNSView,
         context _: Context

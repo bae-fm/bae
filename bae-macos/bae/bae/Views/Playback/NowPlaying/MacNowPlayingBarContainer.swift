@@ -9,7 +9,7 @@ private let logger = Logger.bae("MacNowPlayingBarContainer")
 /// queue's shuffle, the queue panel, or the bar's settings. A new playback
 /// line never re-evaluates it: it hands the bar the store, whose line only the
 /// seek bar's view reads.
-struct MacNowPlayingBarContainer: View {
+public struct MacNowPlayingBarContainer: View {
     @CountsBody(MacNowPlayingBarContainer.self)
     private var countsBody
 
@@ -29,7 +29,13 @@ struct MacNowPlayingBarContainer: View {
     var bugReports
     let onDropToQueue: ([String]) -> Void
 
-    var body: some View {
+    public init(
+        onDropToQueue: @escaping ([String]) -> Void
+    ) {
+        self.onDropToQueue = onDropToQueue
+    }
+
+    public var body: some View {
         let np = playbackStore.nowPlaying
         let library = np.display?.library
         let cover: ImageContent? =

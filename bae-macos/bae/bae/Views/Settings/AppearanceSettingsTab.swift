@@ -50,7 +50,7 @@ struct AppearanceSettingsTab: View {
 
 extension BridgeAlbumHeadDetail {
     /// The words Appearance names this choice by.
-    var title: String {
+    public var title: String {
         switch self {
         case .less: String(localized: "album-head-detail.less")
         case .more: String(localized: "album-head-detail.more")

@@ -23,7 +23,7 @@ private let providerOptions: [BridgeCloudProvider] = availableCloudProviders()
 /// short form or sign-in and folder choice, then the restore code, which is
 /// where setup ends for every provider. Success records the location coven
 /// connected.
-struct SyncSetupWizard: View {
+public struct SyncSetupWizard: View {
     @CountsBody(SyncSetupWizard.self)
     private var countsBody
 
@@ -57,7 +57,7 @@ struct SyncSetupWizard: View {
         parentHeight.map { $0 - sheetHang }
     }
 
-    init(onDone: @escaping () -> Void) {
+    public init(onDone: @escaping () -> Void) {
         self.onDone = onDone
         if let only = providerOptions.first, providerOptions.count == 1 {
             _step = State(initialValue: .configure(only))
@@ -69,7 +69,7 @@ struct SyncSetupWizard: View {
 
         // periphery:ignore - called by baeShots
         /// The wizard on the screen `staging` names.
-        init(staging: SyncSetupWizardStaging) {
+        public init(staging: SyncSetupWizardStaging) {
             onDone = {}
             self.staging = staging
             _choice = State(initialValue: staging.choice)
@@ -79,7 +79,7 @@ struct SyncSetupWizard: View {
         }
     #endif
 
-    var body: some View {
+    public var body: some View {
         MacSheet(verbatim: headerTitle, message: headerMessage, width: 460) {
             Group {
                 switch step {
@@ -481,7 +481,7 @@ struct SetupStep<Fields: View, Leading: View>: View {
 #if DEBUG
     /// What a shot stages in `SyncSetupWizard` in place of the person's steps.
     @MainActor
-    struct SyncSetupWizardStaging {
+    public struct SyncSetupWizardStaging {
         /// What a provider's own screen holds.
         enum Provider {
             /// Dropbox or OneDrive's sign-in or folder choice, as it stands.

@@ -5,7 +5,7 @@ import SwiftUI
 
 extension ShotScene {
     /// `MacIconButton`, one shot for each row of its preview.
-    static let macIconButtonScenes: [ShotScene] = [
+    public static let macIconButtonScenes: [ShotScene] = [
         component("mac.component.icon-button.resting", height: 60) {
             MacIconButton(symbol: "shuffle", label: "Shuffle") {}
         },

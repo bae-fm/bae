@@ -7,7 +7,7 @@ import SwiftUI
 extension ShotScene {
     /// `MacArtistGroupHeading` over the artist's two albums, as the grouped
     /// grid lays them out: the heading on its own line, the tiles under it.
-    static let macArtistGroupHeadingScenes: [ShotScene] = [
+    public static let macArtistGroupHeadingScenes: [ShotScene] = [
         headingScene(
             "mac.component.artist-group-heading.default",
             picture: cover("Mara Quill")

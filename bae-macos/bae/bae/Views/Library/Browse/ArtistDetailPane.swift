@@ -2,14 +2,16 @@ import BaeKit
 import SwiftUI
 
 /// The artist mode's detail pane: the selected artist's person page.
-struct ArtistDetailPane: View {
+public struct ArtistDetailPane: View {
+
+    public init() {}
     @CountsBody(ArtistDetailPane.self)
     private var countsBody
 
     @Environment(LibraryBrowseSession.self)
     private var session
 
-    var body: some View {
+    public var body: some View {
         Group {
             if let personId = session.selectedArtistId {
                 MacPersonPage(personId: personId)

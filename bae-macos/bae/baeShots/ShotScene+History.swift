@@ -38,10 +38,6 @@ extension ShotScene {
         },
     ]
 
-    /// The shot people: Ana on this Mac, and Ben.
-    static let anaMemberId = "4a1f2c3d-0000-4000-8000-000000000001"
-    static let benMemberId = "4a1f2c3d-0000-4000-8000-000000000002"
-
     /// The window with the side pane on History, showing `plays`, the plays
     /// of the person with member id `person` when one is picked, and a
     /// track's menu open at `menuAt` when it is given.

@@ -70,16 +70,26 @@ private final class SelectedAlbums {
 /// A section of a person's page opened to its whole list in the page's
 /// place: the person and the section, with the words its title and its Back
 /// button use.
-struct PersonSeeAll {
-    let personId: String
-    let personName: String
-    let section: BridgePersonSectionKind
+public struct PersonSeeAll {
+    public let personId: String
+    public let personName: String
+    public let section: BridgePersonSectionKind
+
+    public init(
+        personId: String,
+        personName: String,
+        section: BridgePersonSectionKind
+    ) {
+        self.personId = personId
+        self.personName = personName
+        self.section = section
+    }
 }
 
 // MARK: - LibraryBackTarget
 
 /// What the Library's Back goes back to.
-enum LibraryBackTarget: Hashable {
+public enum LibraryBackTarget: Hashable {
     /// A section of a person's page shown as its whole list, which goes back
     /// to the page.
     case seeAll(personName: String)
@@ -93,7 +103,7 @@ enum LibraryBackTarget: Hashable {
 /// The one step of Back, taken from what the Library showed when the button
 /// drew: the step names its page, so a Back that drew before the Library
 /// changed closes that page or none.
-enum LibraryBackStep: Equatable {
+public enum LibraryBackStep: Equatable {
     /// Close the whole list a section of the person's page shows.
     case endSeeAll
     /// Close the page that fills the Library.
@@ -119,37 +129,38 @@ enum LibraryBackStep: Equatable {
 /// renders its delivered values.
 @MainActor
 @Observable
-final class LibraryBrowseSession {
-    let albumGrouping: AlbumGrouping
-    let albums: BrowseListSlot<AlbumList, BridgeSortCriterion>
-    let composers: BrowseListSlot<ComposerList, BridgeComposerSortCriterion>
-    let artists: BrowseListSlot<ArtistList, BridgeArtistSortCriterion>
+public final class LibraryBrowseSession {
+    public let albumGrouping: AlbumGrouping
+    public let albums: BrowseListSlot<AlbumList, BridgeSortCriterion>
+    public let composers:
+        BrowseListSlot<ComposerList, BridgeComposerSortCriterion>
+    public let artists: BrowseListSlot<ArtistList, BridgeArtistSortCriterion>
 
     /// Album-grid multi-selection, a browsing-session concern owned here (the
     /// Storage Manager precedent) and passed down to the grid.
-    let albumSelection: AlbumGridSelection
+    public let albumSelection: AlbumGridSelection
     /// What the album grid keeps while the library is out of view.
-    var albumGrid = AlbumGridState()
+    public var albumGrid = AlbumGridState()
     /// What the artists list keeps of its scroll while it is out of view.
-    let artistsScroll = KeptScroll()
+    public let artistsScroll = KeptScroll()
     /// What the composers list keeps of its scroll while it is out of view.
-    let composersScroll = KeptScroll()
+    public let composersScroll = KeptScroll()
     /// The composers browser's detail-pane target. Views read it and call the
     /// `select…` methods below to change it — they never assign it directly.
     /// The composer the composers list picked, which the detail pane shows.
     /// The session keeps it, so the selection survives a remount of the
     /// library.
-    private(set) var selectedComposerId: String?
+    public private(set) var selectedComposerId: String?
     /// The selected artist in the artists browser, or `nil` before any
     /// selection. Views read it and call `selectArtist(_:)`.
-    private(set) var selectedArtistId: String?
+    public private(set) var selectedArtistId: String?
     /// The section of the selected person's page open to its whole list, or
     /// `nil` while the page shows.
-    private(set) var seeAll: PersonSeeAll?
+    public private(set) var seeAll: PersonSeeAll?
     @ObservationIgnored
     private let uiStore: UiStore
 
-    init(
+    public init(
         library: Library,
         uiStore: UiStore
     ) {
@@ -224,15 +235,15 @@ final class LibraryBrowseSession {
     /// Whether the library holds a track to shuffle, as the album list's
     /// count says it, or `nil` before it has counted. The Playback menu
     /// enables Shuffle Library while this is true.
-    var canShuffle: Bool? {
+    public var canShuffle: Bool? {
         albums.list?.canShuffle
     }
 
-    func start() {
+    public func start() {
         albums.startLoad()
     }
 
-    func setGroupAlbumsByArtist(_ enabled: Bool) {
+    public func setGroupAlbumsByArtist(_ enabled: Bool) {
         albumGrouping.setByArtist(enabled)
         albums.startLoad()
     }
@@ -240,12 +251,12 @@ final class LibraryBrowseSession {
     // MARK: - Detail-pane selection
 
     /// Select the composer a click in the composers list picked.
-    func selectComposer(_ personId: String) {
+    public func selectComposer(_ personId: String) {
         seeAll = nil
         selectedComposerId = personId
     }
 
-    func selectArtist(_ personId: String) {
+    public func selectArtist(_ personId: String) {
         seeAll = nil
         selectedArtistId = personId
     }
@@ -253,7 +264,7 @@ final class LibraryBrowseSession {
     // MARK: - Back
 
     /// Open a section of the selected person's page to its whole list.
-    func openSeeAll(_ seeAll: PersonSeeAll) {
+    public func openSeeAll(_ seeAll: PersonSeeAll) {
         self.seeAll = seeAll
     }
 
@@ -288,7 +299,7 @@ final class LibraryBrowseSession {
     /// when there is nothing to go back to: the person while a section's whole
     /// list shows, else what the Library showed before the page that fills it
     /// opened, else the list a picked person was picked from.
-    func backTarget(in mode: LibraryBrowserMode) -> LibraryBackTarget? {
+    public func backTarget(in mode: LibraryBrowserMode) -> LibraryBackTarget? {
         if let seeAll = shownSeeAll(in: mode) {
             return .seeAll(personName: seeAll.personName)
         }
@@ -314,7 +325,7 @@ final class LibraryBrowseSession {
     /// the Library to what it showed before, from a person picked beside a
     /// list to the list. `nil` when there is none: the albums view with no
     /// page open.
-    func backStep(in mode: LibraryBrowserMode) -> LibraryBackStep? {
+    public func backStep(in mode: LibraryBrowserMode) -> LibraryBackStep? {
         if shownSeeAll(in: mode) != nil { return .endSeeAll }
         if let page = uiStore.libraryPages.last { return .close(page) }
         switch mode {
@@ -326,7 +337,7 @@ final class LibraryBrowseSession {
     }
 
     /// Take `step`.
-    func goBack(_ step: LibraryBackStep) {
+    public func goBack(_ step: LibraryBackStep) {
         switch step {
         case .endSeeAll:
             seeAll = nil

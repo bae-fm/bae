@@ -8,7 +8,7 @@ import SwiftUI
 ///
 /// A popover is hosted in a window of its own, so the view takes its read and
 /// its navigation as values, not from the environment.
-struct MacTrackCredits: View {
+public struct MacTrackCredits: View {
     @CountsBody(MacTrackCredits.self)
     private var countsBody
 
@@ -22,6 +22,20 @@ struct MacTrackCredits: View {
     let onOpenWork: (String) -> Void
     let onClose: () -> Void
 
+    public init(
+        reads: AlbumDetailsReads,
+        trackId: String,
+        onOpen: @escaping (BridgePersonLink) -> Void,
+        onOpenWork: @escaping (String) -> Void,
+        onClose: @escaping () -> Void
+    ) {
+        self.reads = reads
+        self.trackId = trackId
+        self.onOpen = onOpen
+        self.onOpenWork = onOpenWork
+        self.onClose = onClose
+    }
+
     @State
     private var credits: BridgeTrackCredits?
     @State
@@ -29,7 +43,7 @@ struct MacTrackCredits: View {
     @State
     private var reader: DetailReader<BridgeTrackCredits>?
 
-    var body: some View {
+    public var body: some View {
         // A stack, so the popover has a view for the read to start from
         // before the first value arrives.
         VStack(alignment: .leading, spacing: 0) {

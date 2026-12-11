@@ -5,7 +5,7 @@ extension TrackPlaylistChoices {
     /// choosing one does: it adds the tracks picked in `list` to the end of
     /// the playlist, or starts a playlist with them. When a write fails,
     /// `uiStore` shows the error.
-    static func of(
+    public static func of(
         targets: BridgePlaylistList?,
         canCreate: Bool,
         list: BridgeTrackList,

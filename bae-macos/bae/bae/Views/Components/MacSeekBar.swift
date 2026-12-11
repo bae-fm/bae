@@ -5,7 +5,7 @@ import SwiftUI
 /// Both seek bars draw their entire timeline from their playback line.
 /// SwiftUI hands the native view each new line, appearance, preferences and
 /// callbacks; the view and the render server move along the line.
-struct MacSeekBar: NSViewRepresentable {
+public struct MacSeekBar: NSViewRepresentable {
     @Environment(\.accentChoice)
     private var accent
     @Environment(\.colorScheme)
@@ -24,7 +24,23 @@ struct MacSeekBar: NSViewRepresentable {
     let onSeek: (Double) -> Void
     let onToggleRemainingTime: (() -> Void)?
 
-    func makeNSView(context _: Context) -> SeekBarNSView {
+    public init(
+        line: PlaybackLine?,
+        buffered: LatestSource<BridgeTrackBuffered>? = nil,
+        showRemainingTime: Bool,
+        showsIdleClock: Bool = false,
+        onSeek: @escaping (Double) -> Void,
+        onToggleRemainingTime: (() -> Void)?
+    ) {
+        self.line = line
+        self.buffered = buffered
+        self.showRemainingTime = showRemainingTime
+        self.showsIdleClock = showsIdleClock
+        self.onSeek = onSeek
+        self.onToggleRemainingTime = onToggleRemainingTime
+    }
+
+    public func makeNSView(context _: Context) -> SeekBarNSView {
         let view = SeekBarNSView(
             showsRemainingTimeToggle: onToggleRemainingTime != nil,
             accent: NSColor(accent.color(in: colorScheme)),
@@ -34,11 +50,12 @@ struct MacSeekBar: NSViewRepresentable {
         return view
     }
 
-    func updateNSView(_ view: SeekBarNSView, context _: Context) {
+    public func updateNSView(_ view: SeekBarNSView, context _: Context) {
         apply(to: view)
     }
 
-    static func dismantleNSView(_ view: SeekBarNSView, coordinator _: ()) {
+    public static func dismantleNSView(_ view: SeekBarNSView, coordinator _: ())
+    {
         view.stopFollowing()
     }
 

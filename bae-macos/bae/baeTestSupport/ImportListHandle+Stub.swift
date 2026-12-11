@@ -9,7 +9,7 @@ extension ImportListHandle {
     /// A handle over `items` whose reads are the given stand-ins, and change
     /// nothing otherwise: a view opens at the top and hides nothing, and no
     /// candidate is found.
-    static func stub(
+    public static func stub(
         items: [BridgeImportListItem] = [],
         queries:
             (

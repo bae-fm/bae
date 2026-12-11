@@ -4,7 +4,7 @@ extension BridgeUnwatchedReason {
     /// What the alert and the list's hover text say of the watched folder
     /// named `folder`: where the system stopped bae from watching, and when
     /// bae reads new changes there.
-    func words(folder: String) -> String {
+    public func words(folder: String) -> String {
         switch cause {
         case .limitReached:
             localizedCoreString(

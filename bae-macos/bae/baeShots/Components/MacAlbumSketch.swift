@@ -5,7 +5,7 @@ import SwiftUI
 
 extension ShotScene {
     /// `MacAlbumSketch`, one shot for each row of its preview.
-    static let macAlbumSketchScenes: [ShotScene] = [
+    public static let macAlbumSketchScenes: [ShotScene] = [
         component("mac.component.album-sketch.less", height: 60) {
             MacAlbumSketch(level: .less)
         },

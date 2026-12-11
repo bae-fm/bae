@@ -2,7 +2,7 @@ import BaeKit
 import SwiftUI
 
 /// Whose pictures a gallery shows, with the live read that returns them.
-enum CoverGalleryOwner {
+public enum CoverGalleryOwner {
     case release(
         id: String,
         open: () -> KeyedDetailQuery<
@@ -23,13 +23,13 @@ enum CoverGalleryOwner {
 /// with the picture it shows and its place.
 @MainActor
 @Observable
-final class CoverGalleryState {
-    private(set) var content = GalleryContent.empty
-    private(set) var isRefreshing = true
+public final class CoverGalleryState {
+    public private(set) var content = GalleryContent.empty
+    public private(set) var isRefreshing = true
     /// Why the last lookup of the catalogs' pictures failed.
-    private(set) var failure: DisplayError?
+    public private(set) var failure: DisplayError?
     /// Why the live read failed.
-    private(set) var readFailure: DisplayError?
+    public private(set) var readFailure: DisplayError?
     /// The picture the person focused last; none until they focus one, which
     /// core answers with the owner's own cover.
     private var focused: BridgeCoverKey?
@@ -48,7 +48,7 @@ final class CoverGalleryState {
         let stop: () -> Void
     }
 
-    init(
+    public init(
         owner: CoverGalleryOwner,
         focus: BridgeCoverKey? = nil,
         onFailure: ((DisplayError) -> Void)? = nil,
@@ -61,32 +61,32 @@ final class CoverGalleryState {
     }
 
     /// Follow the owner's gallery, then look the catalogs up again.
-    func open() async {
+    public func open() async {
         if reading == nil { follow() }
         await refresh()
     }
 
     /// Follow the owner's gallery and look the catalogs up, for a screen that
     /// has no view task to do it in.
-    func start() {
+    public func start() {
         refreshTask = Task { await open() }
     }
 
-    func cancel() {
+    public func cancel() {
         refreshTask?.cancel()
         reading?.stop()
         reading = nil
     }
 
     /// Show the picture `key` names.
-    func focus(_ key: BridgeCoverKey) {
+    public func focus(_ key: BridgeCoverKey) {
         guard key != focused else { return }
         focused = key
         reading?.show()
     }
 
     /// Look the catalogs up again, after a lookup failed.
-    func retry() {
+    public func retry() {
         refreshTask?.cancel()
         refreshTask = Task { await refresh() }
     }

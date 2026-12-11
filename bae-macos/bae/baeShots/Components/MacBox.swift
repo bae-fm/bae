@@ -5,7 +5,7 @@ import SwiftUI
 
 extension ShotScene {
     /// `MacBox`, one shot for each row of its preview.
-    static let macBoxScenes: [ShotScene] = [
+    public static let macBoxScenes: [ShotScene] = [
         component("mac.component.box.empty", width: 580, height: 108) {
             MacBox(empty: "No shared folders yet") {}
         },

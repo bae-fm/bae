@@ -3,13 +3,19 @@ import SwiftUI
 
 /// Every catalog that describes a release, as a wrapped row of links to each
 /// catalog's page, in the order core lists them.
-struct MacRecordLinks: View {
+public struct MacRecordLinks: View {
     @CountsBody(MacRecordLinks.self)
     private var countsBody
 
     let records: [BridgeReleaseRecord]
 
-    var body: some View {
+    public init(
+        records: [BridgeReleaseRecord]
+    ) {
+        self.records = records
+    }
+
+    public var body: some View {
         FlowLayout(spacing: 12, rowSpacing: 4) {
             ForEach(records, id: \.catalog) { record in
                 ReleaseRecordLink(record: record)

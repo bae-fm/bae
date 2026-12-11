@@ -2,7 +2,7 @@ import BaeKit
 import SwiftUI
 
 /// A name opens its person's page.
-struct MacNameText: View {
+public struct MacNameText: View {
     @CountsBody(MacNameText.self)
     private var countsBody
 
@@ -10,7 +10,17 @@ struct MacNameText: View {
     var linkTint: Color?
     let onOpen: (BridgePersonLink) -> Void
 
-    var body: some View {
+    public init(
+        person: BridgeNameLink,
+        linkTint: Color? = nil,
+        onOpen: @escaping (BridgePersonLink) -> Void
+    ) {
+        self.person = person
+        self.linkTint = linkTint
+        self.onOpen = onOpen
+    }
+
+    public var body: some View {
         MacLinkText(text: person.name, tint: linkTint) { onOpen(person.link) }
             .countsLayout(countsBody)
     }
@@ -18,7 +28,7 @@ struct MacNameText: View {
 
 /// The names of a row as one sentence, joined as the viewer's language joins
 /// a list, with each name that has a page a link inside the text.
-struct MacPeopleText: View {
+public struct MacPeopleText: View {
     @CountsBody(MacPeopleText.self)
     private var countsBody
 
@@ -32,10 +42,24 @@ struct MacPeopleText: View {
     var linkColor: Color = Theme.textPrimary
     let onOpen: (BridgePersonLink) -> Void
 
+    public init(
+        people: [BridgeNameLink],
+        lead: String? = nil,
+        wordColor: Color = Theme.textPrimary,
+        linkColor: Color = Theme.textPrimary,
+        onOpen: @escaping (BridgePersonLink) -> Void
+    ) {
+        self.people = people
+        self.lead = lead
+        self.wordColor = wordColor
+        self.linkColor = linkColor
+        self.onOpen = onOpen
+    }
+
     @Environment(\.pointerOverLink)
     private var pointerOverLink
 
-    var body: some View {
+    public var body: some View {
         LinkedNamesText(
             people: people,
             lead: lead,

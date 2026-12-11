@@ -6,7 +6,7 @@ import SwiftUI
 /// out `code` as text and nothing else. The code's text is never shown beside
 /// the QR code. `code` is not always what the QR code holds: a QR code can
 /// carry what a person typing the text does not need to.
-struct MacScanCode: View {
+public struct MacScanCode: View {
     @CountsBody(MacScanCode.self)
     private var countsBody
 
@@ -14,7 +14,17 @@ struct MacScanCode: View {
     let qr: String
     let code: String
 
-    var body: some View {
+    public init(
+        instruction: LocalizedStringKey,
+        qr: String,
+        code: String
+    ) {
+        self.instruction = instruction
+        self.qr = qr
+        self.code = code
+    }
+
+    public var body: some View {
         VStack(spacing: ThemeSpace.edge) {
             Text(instruction)
                 .themeText(.body)

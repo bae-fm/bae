@@ -6,7 +6,7 @@ import SwiftUI
 
 extension ShotScene {
     /// `MacSearchCard`, one shot for each row of its preview.
-    static let macSearchCardScenes: [ShotScene] = [
+    public static let macSearchCardScenes: [ShotScene] = [
         searchCard(
             "mac.component.search-card.results",
             height: 240,

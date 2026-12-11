@@ -5,7 +5,7 @@ import SwiftUI
 
 extension ShotScene {
     /// `MacImportFolderLine`, one shot for each row of its preview.
-    static let macImportFolderLineScenes: [ShotScene] = [
+    public static let macImportFolderLineScenes: [ShotScene] = [
         component(
             "mac.component.import-folder-line.default",
             page: true,

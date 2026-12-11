@@ -5,7 +5,7 @@ import SwiftUI
 
 extension ShotScene {
     /// `Heart`, hearted and not hearted.
-    static let heartScenes: [ShotScene] = [
+    public static let heartScenes: [ShotScene] = [
         component("mac.component.heart.hearted", height: 40) {
             Heart(on: true, size: 16)
         },

@@ -3,17 +3,17 @@ import Foundation
 
 /// The text pools extracted from one candidate's files, which feed the search
 /// form's autocomplete.
-struct Signals: Equatable {
-    let text: BridgeTextSignal
+public struct Signals: Equatable, Sendable {
+    public let text: BridgeTextSignal
 
-    init(bridge: BridgeSignals) {
+    public init(bridge: BridgeSignals) {
         text = bridge.text
     }
 }
 
 extension BridgeTextSignal {
     /// The catalog numbers, for the catalog-search autocomplete.
-    var catalogValues: [String] {
+    public var catalogValues: [String] {
         switch self {
         case .scanning(let catalogs, _),
             .settled(let catalogs, _):
@@ -23,7 +23,7 @@ extension BridgeTextSignal {
         }
     }
 
-    var freeText: [String] {
+    public var freeText: [String] {
         switch self {
         case .scanning(_, let freeText),
             .settled(_, let freeText):
@@ -34,14 +34,14 @@ extension BridgeTextSignal {
     }
 
     /// How bae broke reading the text off the folder, where it did.
-    var failure: BridgeInternalFailure? {
+    public var failure: BridgeInternalFailure? {
         if case .failed(let failure) = self {
             return failure
         }
         return nil
     }
 
-    var isScanning: Bool {
+    public var isScanning: Bool {
         if case .scanning = self {
             return true
         }

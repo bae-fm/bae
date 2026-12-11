@@ -6,7 +6,7 @@ import SwiftUI
 extension ShotScene {
     /// `MacImportSidebar` on each tab, with text typed, while work runs and
     /// with no match.
-    static let macImportSidebarScenes: [ShotScene] = [
+    public static let macImportSidebarScenes: [ShotScene] = [
         sidebarScene("mac.component.import-sidebar.found", ColumnState()),
         sidebarScene(
             "mac.component.import-sidebar.imported-open",

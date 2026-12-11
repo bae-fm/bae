@@ -5,11 +5,11 @@ import Foundation
 /// catalogs that state it. Core names the catalogs only where the records
 /// state the fact differently, so a value no catalog is named for is shown
 /// as stated.
-struct StatedValue: Equatable {
-    let value: String
+public struct StatedValue: Equatable, Sendable {
+    public let value: String
     /// The catalogs' names as one list ("MusicBrainz and Discogs"); empty
     /// where core names none.
-    let catalogs: String
+    public let catalogs: String
 
     init(value: String, catalogs: [BridgeLookupCatalog]) {
         self.value = value
@@ -26,7 +26,7 @@ extension BridgeYearStatement {
 }
 
 extension BridgeTextStatement {
-    var stated: StatedValue {
+    public var stated: StatedValue {
         StatedValue(value: text, catalogs: catalogs)
     }
 }
@@ -41,7 +41,7 @@ extension PressingText {
     /// The values one fact has, each as stated, joined by the catalog's
     /// separator for alternatives: an album's titles, "Low Tide Hours / Low
     /// Tide Hours (Remastered)".
-    static func alternatives(_ values: [String]) -> String {
+    public static func alternatives(_ values: [String]) -> String {
         values.joined(
             separator: localizedCoreString(
                 "core.pressing.alternatives_separator"

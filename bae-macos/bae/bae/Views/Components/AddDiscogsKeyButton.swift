@@ -10,7 +10,9 @@ import SwiftUI
 /// Present while core says Discogs can't be used — no key, or one Discogs
 /// rejected — the same condition the Find online bar shows on. Saving a key
 /// changes the config core sends, so the button goes as soon as it is saved.
-struct AddDiscogsKeyButton: View {
+public struct AddDiscogsKeyButton: View {
+
+    public init() {}
     @CountsBody(AddDiscogsKeyButton.self)
     private var countsBody
 
@@ -21,7 +23,7 @@ struct AddDiscogsKeyButton: View {
     @Environment(\.openSettingsWindow)
     private var openSettings
 
-    var body: some View {
+    public var body: some View {
         Group {
             if !configStore.config.discogsUsable {
                 MacButton(

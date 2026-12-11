@@ -62,7 +62,7 @@ extension PreviewData {
 
     /// How Northbound stands in the Found tab: running its import, or
     /// identified and waiting.
-    enum NorthboundStanding {
+    public enum NorthboundStanding {
         case importing
         case identified
 

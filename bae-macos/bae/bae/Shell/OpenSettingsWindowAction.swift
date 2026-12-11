@@ -5,11 +5,17 @@ private let openSettingsLogger = Logger.bae("OpenSettingsWindowAction")
 
 /// Opens the settings window, or brings it forward when it is open; the
 /// application installs it in the primary window's views.
-struct OpenSettingsWindowAction {
+public struct OpenSettingsWindowAction {
     let open: @MainActor () -> Void
 
+    public init(
+        open: @escaping @MainActor () -> Void
+    ) {
+        self.open = open
+    }
+
     @MainActor
-    func callAsFunction() {
+    public func callAsFunction() {
         open()
     }
 }
@@ -17,7 +23,7 @@ struct OpenSettingsWindowAction {
 extension EnvironmentValues {
     /// A test hosts views without the application's windows.
     @Entry
-    var openSettingsWindow = OpenSettingsWindowAction {
+    public var openSettingsWindow = OpenSettingsWindowAction {
         openSettingsLogger.warning(
             "Settings asked for in a host without a settings window"
         )

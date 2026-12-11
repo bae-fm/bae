@@ -5,7 +5,7 @@ import SwiftUI
 
 extension ShotScene {
     /// `MacItem`, one shot for each row of its preview.
-    static let macItemScenes: [ShotScene] = [
+    public static let macItemScenes: [ShotScene] = [
         // `MacItem` among a list's rows, with a failed transfer's notice between
         // two files.
         component("mac.component.item.among-rows-with-a-notice", height: 210) {

@@ -11,7 +11,7 @@ import Foundation
 extension PreviewData {
     // MARK: - Membership
 
-    static let previewStorage = BridgeStorageLocation.s3(
+    public static let previewStorage = BridgeStorageLocation.s3(
         bucket: "preview-bucket",
         region: "us-east-1",
         endpoint: nil,
@@ -161,7 +161,7 @@ extension PreviewData {
 
     /// A restore code shaped like coven's: `CVR1-` and uppercase base32,
     /// the one the restore-code board shows.
-    static let restoreCode =
+    public static let restoreCode =
         "CVR1-UJZDEGXDNCF32EPF3DHODZDOCIS2JHTLGMXGEDN73U55XTPLPFT"
         + "7V4SEH2KVJ72CEUVW75EFR6EDT4SYWB5WKH7DNSIPZZ7FK4ZRI3R2WYO"
         + "JFLJOOA7LQSAJ2XUID5ZZZZG6ZDMEN4KHVDGAJGXBENYJQWX6HH7566T"
@@ -216,7 +216,7 @@ extension PreviewData {
     /// the Library settings shot shows the storage, its sync and the
     /// people.
     @MainActor
-    static func connectedConfigStore(
+    public static func connectedConfigStore(
         storage: BridgeStorageLocation,
         storageAccess: BridgeMemberAccess? = nil
     ) -> ConfigStore {

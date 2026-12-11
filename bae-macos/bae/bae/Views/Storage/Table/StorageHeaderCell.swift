@@ -6,7 +6,7 @@ import SwiftUI
 /// the detail text and secondary colour, the sort's chevron after it, a
 /// hairline between columns, and no fill of AppKit's own. A column at the
 /// right packs the title and the chevron against its right edge.
-final class StorageHeaderCell: NSTableHeaderCell {
+public final class StorageHeaderCell: NSTableHeaderCell {
     /// The header's text is this far in from its column's edge, or from the
     /// hairline at that edge.
     private static let padding = ThemeSpace.compact
@@ -15,11 +15,11 @@ final class StorageHeaderCell: NSTableHeaderCell {
 
     /// The sort descriptor key of this header's column, which the table's
     /// sort names when it sorts by the column.
-    var sortKey: String?
+    public var sortKey: String?
 
     private var titleFont: NSFont { ThemeText.detail.nsFont }
 
-    override init(textCell: String) {
+    public override init(textCell: String) {
         super.init(textCell: textCell)
         font = ThemeText.detail.nsFont
         textColor = NSColor(Theme.textSecondary)
@@ -28,7 +28,7 @@ final class StorageHeaderCell: NSTableHeaderCell {
     }
 
     @available(*, unavailable)
-    required init(coder: NSCoder) {
+    public required init(coder: NSCoder) {
         fatalError("init(coder:) has not been implemented")
     }
 
@@ -43,7 +43,10 @@ final class StorageHeaderCell: NSTableHeaderCell {
         return sort.ascending
     }
 
-    override func draw(withFrame cellFrame: NSRect, in controlView: NSView) {
+    public override func draw(
+        withFrame cellFrame: NSRect,
+        in controlView: NSView
+    ) {
         // The first column has no column before it to be separated from.
         let divider = cellFrame.minX > 1 ? ThemeSpace.hairline : 0
         NSColor(Theme.hairline).setFill()

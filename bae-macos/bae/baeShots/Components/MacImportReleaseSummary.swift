@@ -6,7 +6,7 @@ import SwiftUI
 extension ShotScene {
     /// `MacImportReleaseSummary`: identified, from the files' own tags, with
     /// no title yet, with files that disagree and with long values.
-    static let macImportReleaseSummaryScenes: [ShotScene] = [
+    public static let macImportReleaseSummaryScenes: [ShotScene] = [
         releaseSummaryScene("mac.component.import-release-summary.identified") {
             releaseSummary(
                 PreviewData.northboundEdit(),

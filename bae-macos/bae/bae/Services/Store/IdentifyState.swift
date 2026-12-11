@@ -21,7 +21,7 @@ import Foundation
 /// `narrowedOutCount` is how many rows are behind the disclosure, on every
 /// card — pressings, not cards: two sources' records of one pressing are one
 /// release to pick.
-enum IdentifyState: Equatable {
+public enum IdentifyState: Equatable, Sendable {
     case idle
     /// On the identification queue, its run not started. Only a run in
     /// flight says so; a stored verdict never does.
@@ -72,7 +72,7 @@ enum IdentifyState: Equatable {
     )
 
     // One case per bridge variant, copied field for field.
-    init(bridge: BridgeIdentifyState) {
+    public init(bridge: BridgeIdentifyState) {
         switch bridge {
         case .idle: self = .idle
         case .triangulating(let run, let narrowedOutCount):
@@ -112,7 +112,7 @@ enum IdentifyState: Equatable {
 
     /// How many rows the signals' agreement left out of the matches — what
     /// the pane's disclosure counts.
-    var narrowedOutCount: UInt32 {
+    public var narrowedOutCount: UInt32 {
         switch self {
         case .found(_, _, let count, _, _): count
         case .failed(_, _, let count, _): count
@@ -123,7 +123,7 @@ enum IdentifyState: Equatable {
 
     /// The check against the folder the found release failed, which says
     /// why nothing was picked.
-    var folderCheck: BridgeFolderCheck? {
+    public var folderCheck: BridgeFolderCheck? {
         switch self {
         case .found(_, _, _, let folderCheck, _): folderCheck
         case .idle, .queued, .triangulating, .notFoundAnywhere, .manualOnly,
@@ -134,7 +134,7 @@ enum IdentifyState: Equatable {
 
     /// Whether the offered rows are several pressings of one album, which
     /// the folder can be linked to with its pressing unknown.
-    var offersSharedAlbum: Bool {
+    public var offersSharedAlbum: Bool {
         switch self {
         case .found(_, _, _, _, let offers): offers
         case .failed(_, _, _, let offers): offers
@@ -145,7 +145,7 @@ enum IdentifyState: Equatable {
     }
 
     /// The run as its ledger, while there is one to lay out.
-    var run: BridgeIdentifyRun? {
+    public var run: BridgeIdentifyRun? {
         switch self {
         case .triangulating(let run, _): run
         case .found(let run, _, _, _, _): run

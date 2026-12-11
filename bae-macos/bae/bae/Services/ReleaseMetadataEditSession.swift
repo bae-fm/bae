@@ -68,7 +68,7 @@ struct SavedReleaseEdit: Sendable {
 /// A form an editor just opened on a release: its values, what it answers on
 /// its own, the reads of the parts the editor shows beside it, and the
 /// commands the form takes.
-struct OpenedReleaseEdit: Sendable {
+public struct OpenedReleaseEdit: Sendable {
     /// The values of the form as it opened.
     let values: BridgeRawReleaseEdit
     /// What the form answers on its own as it opened.
@@ -81,7 +81,7 @@ struct OpenedReleaseEdit: Sendable {
 
 /// What a release editor asks core to do beyond its form, each by release
 /// id.
-struct ReleaseEditCommands {
+public struct ReleaseEditCommands {
     /// Open a form of the editor's own: the release as the library holds
     /// it, with nothing edited, applied or picked.
     let open: @Sendable (String) async throws -> OpenedReleaseEdit
@@ -103,7 +103,7 @@ struct ReleaseEditCommands {
 /// when someone merges an artist, renames the album or picks a cover.
 @MainActor
 @Observable
-final class ReleaseMetadataEditSession {
+public final class ReleaseMetadataEditSession {
     private enum Operation {
         case saving
         case cancelling
@@ -118,7 +118,7 @@ final class ReleaseMetadataEditSession {
         case applying((any CatalogApplySource)?)
     }
 
-    let releaseId: String
+    public let releaseId: String
     /// The values of the form the editor holds, as its last command left
     /// them.
     private(set) var values: BridgeRawReleaseEdit
@@ -142,7 +142,7 @@ final class ReleaseMetadataEditSession {
     var asksToDeleteTrackData = false
     /// The form's release is gone from the library, so the editor has
     /// nothing to edit and closes.
-    private(set) var releaseGone = false
+    public private(set) var releaseGone = false
     let editingCommands = EditingCommitCommands()
 
     private var operation: Operation?
@@ -158,7 +158,7 @@ final class ReleaseMetadataEditSession {
     /// The last change made to the form; the next waits for it.
     private var lastChange: Task<Void, Never>?
 
-    init(
+    public init(
         releaseId: String,
         opened: OpenedReleaseEdit,
         commands: ReleaseEditCommands
@@ -328,7 +328,7 @@ final class ReleaseMetadataEditSession {
 
     /// Stop the editor's work and the reads of its parts: the editor no
     /// longer shows.
-    func cancelTasks() {
+    public func cancelTasks() {
         operationSerial += 1
         operationTask?.cancel()
         operationTask = nil

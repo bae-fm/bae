@@ -24,7 +24,9 @@
     /// has the recorder record that window.
     @MainActor
     @Observable
-    final class MotionRecorder: NSObject, SCStreamOutput, SCStreamDelegate {
+    public final class MotionRecorder: NSObject, SCStreamOutput,
+        SCStreamDelegate
+    {
         @ObservationIgnored
         let folder: URL
         /// The stream of the window's pictures while it runs.
@@ -74,12 +76,12 @@
         /// window's environment gives them with the recorder
         /// (`motionRecorder(_:)`).
         @ObservationIgnored
-        let viewWork = ViewWorkCounter()
+        public let viewWork = ViewWorkCounter()
 
         /// Work of the window, other than a SwiftUI view's own (`viewWork`),
         /// that a test counts: SwiftUI's input to the window's AppKit views,
         /// and the grid's updates of its album tiles.
-        enum Work: Hashable {
+        public enum Work: Hashable {
             /// The main window gave its hosting views new roots.
             case windowRoots
             /// The album grid's SwiftUI view gave its AppKit view new input,
@@ -111,13 +113,13 @@
 
         /// When each of the side pane's springs began, on
         /// `CACurrentMediaTime`'s clock.
-        var paneBegins: [CFTimeInterval] {
+        public var paneBegins: [CFTimeInterval] {
             access(keyPath: \.paneBegins)
             return storedPaneBegins
         }
 
         /// What the side pane has done so far as it opened, in order.
-        var paneSteps: [PaneStep] {
+        public var paneSteps: [PaneStep] {
             access(keyPath: \.paneSteps)
             return storedPaneSteps
         }
@@ -149,7 +151,7 @@
         }
 
         /// The events the app has announced, in order.
-        var events: [Announcement] {
+        public var events: [Announcement] {
             access(keyPath: \.events)
             return storedEvents
         }
@@ -162,7 +164,7 @@
         }
 
         /// The title of each album the grid has drawn, by album id.
-        var titles: [String: String] {
+        public var titles: [String: String] {
             access(keyPath: \.titles)
             return storedTitles
         }
@@ -175,13 +177,13 @@
         /// The view that stands where the library's heading draws its words
         /// and controls, which each pass reads the place of.
         @ObservationIgnored
-        weak var heading: NSView?
+        public weak var heading: NSView?
 
         /// How many album grids in the window take samples now: a window
         /// on another section shows none, and takes no samples.
         private(set) var samplingGrids = 0
 
-        init(folder: URL) throws {
+        public init(folder: URL) throws {
             self.folder = folder
             super.init()
             try FileManager.default.createDirectory(
@@ -205,7 +207,7 @@
 
         /// Records the facts of one layout pass, with the place of the
         /// heading.
-        func pass(_ pass: Pass) {
+        public func pass(_ pass: Pass) {
             var pass = pass
             if let heading, let window = heading.window {
                 pass.heading = Self.fromTop(
@@ -217,13 +219,13 @@
         }
 
         /// A grid in the window starts or stops taking samples.
-        func gridSamples(_ sampling: Bool) {
+        public func gridSamples(_ sampling: Bool) {
             samplingGrids += sampling ? 1 : -1
         }
 
         /// Records a sample of the grid at a display frame, with the place
         /// at which the screen draws the heading.
-        func sample(_ sample: Sample) {
+        public func sample(_ sample: Sample) {
             var sample = sample
             do {
                 sample.heading = try Self.shown(heading)
@@ -237,7 +239,9 @@
 
         /// `inWindow`, a rect in `window`'s base coordinates, in points from
         /// the window's top left, as the recording gives every place.
-        static func fromTop(_ inWindow: CGRect, in window: NSWindow) -> CGRect {
+        public static func fromTop(_ inWindow: CGRect, in window: NSWindow)
+            -> CGRect
+        {
             CGRect(
                 x: inWindow.minX,
                 y: window.frame.height - inWindow.maxY,
@@ -248,10 +252,16 @@
 
         /// A view whose layer, or whose window's content, the recording
         /// cannot place on screen.
-        struct Unplaced: Error, CustomStringConvertible {
+        public struct Unplaced: Error, CustomStringConvertible {
             let what: String
 
-            var description: String { what }
+            public init(
+                what: String
+            ) {
+                self.what = what
+            }
+
+            public var description: String { what }
         }
 
         /// Where the screen draws `view` now, in points from the window's top
@@ -260,7 +270,7 @@
         /// no view, a view in no window, and a view that the window has not
         /// displayed yet, which has no layer or no presentation and is not
         /// on screen.
-        static func shown(_ view: NSView?) throws -> CGRect? {
+        public static func shown(_ view: NSView?) throws -> CGRect? {
             guard let view, let window = view.window else { return nil }
             guard let content = window.contentView else {
                 throw Unplaced(what: "the window has no content view")
@@ -289,7 +299,7 @@
         /// Records that a tick of the window's clock ran its followers from
         /// `began` until now, in the display link's callback for a display
         /// frame of `frame` seconds.
-        func tick(began: CFTimeInterval, frame: CFTimeInterval) {
+        public func tick(began: CFTimeInterval, frame: CFTimeInterval) {
             let tick = Tick(
                 began: began,
                 seconds: CACurrentMediaTime() - began,
@@ -299,50 +309,50 @@
         }
 
         /// Records that `count` fills slid on springs that began at `begin`.
-        func fillsSlid(count: Int, begin: CFTimeInterval) {
+        public func fillsSlid(count: Int, begin: CFTimeInterval) {
             withMutation(keyPath: \.fillSlides) {
                 storedFillSlides.append(FillSlide(count: count, begin: begin))
             }
         }
 
         /// Records that an anchor told the window where its fill stands.
-        func fillReported() {
+        public func fillReported() {
             withMutation(keyPath: \.fillReports) { storedFillReports += 1 }
         }
 
         /// Records how far the end of a slide moved a fill.
-        func fillSettled(moved: CGFloat) {
+        public func fillSettled(moved: CGFloat) {
             withMutation(keyPath: \.fillSettles) {
                 storedFillSettles.append(moved)
             }
         }
 
         /// Records that a side pane spring began at `time`.
-        func paneBegan(at time: CFTimeInterval) {
+        public func paneBegan(at time: CFTimeInterval) {
             withMutation(keyPath: \.paneBegins) {
                 storedPaneBegins.append(time)
             }
         }
 
         /// Records that the side pane did `step`.
-        func pane(_ step: PaneStep) {
+        public func pane(_ step: PaneStep) {
             withMutation(keyPath: \.paneSteps) { storedPaneSteps.append(step) }
         }
 
         /// Records which title an album's cards show.
-        func title(_ title: String, ofAlbum albumId: String) {
+        public func title(_ title: String, ofAlbum albumId: String) {
             guard storedTitles[albumId] != title else { return }
             withMutation(keyPath: \.titles) { storedTitles[albumId] = title }
         }
 
         /// Records that the window did `work` once. A test reads the counts
         /// once the work is over, so no read observes them.
-        func did(_ work: Work) {
+        public func did(_ work: Work) {
             storedWork[work, default: 0] += 1
         }
 
         /// How many times the window has done `work`.
-        func count(of work: Work) -> Int {
+        public func count(of work: Work) -> Int {
             storedWork[work] ?? 0
         }
 

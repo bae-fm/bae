@@ -1,7 +1,7 @@
 import BaeKit
 import SwiftUI
 
-struct PreviewOverlay: View {
+public struct PreviewOverlay: View {
     @CountsBody(PreviewOverlay.self)
     private var countsBody
 
@@ -11,7 +11,15 @@ struct PreviewOverlay: View {
     let name: String
     let isPlaying: Bool
 
-    var body: some View {
+    public init(
+        name: String,
+        isPlaying: Bool
+    ) {
+        self.name = name
+        self.isPlaying = isPlaying
+    }
+
+    public var body: some View {
         MacModal(
             onDismiss: {
                 previewAudio.previewStop()

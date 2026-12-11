@@ -4,7 +4,7 @@ extension BridgeLibraryBrowseSection {
     /// An artist's group of `albumCount` albums from `firstPosition`, whose
     /// cards show an artist line as `artistLines` says, each by default, with
     /// no picture and the album count line core delivers.
-    static func fixture(
+    public static func fixture(
         _ id: String,
         title: String,
         firstPosition: UInt64,

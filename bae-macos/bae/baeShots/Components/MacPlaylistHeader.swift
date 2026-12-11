@@ -7,7 +7,7 @@ import SwiftUI
 extension ShotScene {
     /// `MacPlaylistHeader`: the person's own playlist shared with everyone
     /// and private, another person's, and the options menu open.
-    static let macPlaylistHeaderScenes: [ShotScene] = [
+    public static let macPlaylistHeaderScenes: [ShotScene] = [
         playlistHeader(
             "mac.component.playlist-header.only-me",
             summary: playlistSummary(

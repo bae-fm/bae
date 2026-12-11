@@ -9,7 +9,9 @@ import SwiftUI
 /// what it left, and its first frame shows the rows as they were.
 @MainActor
 @Observable
-final class AlbumGridState {
+public final class AlbumGridState {
+    public init() {}
+
     /// Where the grid's scroll stands, and the slot it keeps on top.
     @ObservationIgnored
     let viewport = AlbumGridViewport()

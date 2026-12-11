@@ -7,7 +7,7 @@ extension ShotScene {
     /// `MacSettingsWindow`'s frame with only the heading of its pane: the
     /// Library pane, a page pushed over it, the Library pane while sync is
     /// offline, which marks its row, and the Save as pane in front.
-    static let macSettingsWindowScenes: [ShotScene] = [
+    public static let macSettingsWindowScenes: [ShotScene] = [
         ShotScene(
             id: "mac.component.settings-window.a-pane",
             size: settingsWindowSize,
@@ -86,7 +86,7 @@ extension ShotScene {
     /// The Library pane as the window opens it: the tab over a library
     /// whose storage is Dropbox.
     @MainActor
-    static func libraryPane(
+    public static func libraryPane(
         _ fixture: LibrarySettingsTabPreviewFixture =
             LibrarySettingsTabPreviewFixture(
                 storage: PreviewData.previewDropboxStorage

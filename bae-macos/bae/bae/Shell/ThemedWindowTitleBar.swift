@@ -5,7 +5,7 @@ import SwiftUI
 extension View {
     /// Lets a titled window show its themed backing behind its native toolbar.
     /// Apply to the window's root view.
-    func themedWindowTitleBar() -> some View {
+    public func themedWindowTitleBar() -> some View {
         background(ThemedWindowTitleBar().allowsHitTesting(false))
     }
 }

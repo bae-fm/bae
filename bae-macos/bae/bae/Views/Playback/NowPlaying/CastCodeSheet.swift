@@ -6,7 +6,7 @@ import SwiftUI
 /// or a password field, and core's line under the field when the last code
 /// was wrong. Once the person presses Pair, the field and Pair turn off and
 /// the sheet shows Pairing… until core asks again or the cast ends.
-struct CastCodeSheet: View {
+public struct CastCodeSheet: View {
     @CountsBody(CastCodeSheet.self)
     private var countsBody
 
@@ -24,7 +24,7 @@ struct CastCodeSheet: View {
     private var editedSinceAsked = false
 
     /// The sheet for `sheet`, its field holding `typed`.
-    init(
+    public init(
         sheet: CastStart.CodeSheet,
         typed: String = "",
         onPair: @escaping (String) -> Void,
@@ -36,7 +36,7 @@ struct CastCodeSheet: View {
         _code = State(initialValue: typed)
     }
 
-    var body: some View {
+    public var body: some View {
         MacSheet(
             title: Text("Pair with \(sheet.receiver.name)"),
             message: Text(

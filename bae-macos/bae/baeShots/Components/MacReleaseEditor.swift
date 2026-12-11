@@ -5,7 +5,7 @@ import SwiftUI
 
 extension ShotScene {
     /// Every editor state uses the same Northbound pressing and its CUE image.
-    static let macReleaseEditorScenes: [ShotScene] = [
+    public static let macReleaseEditorScenes: [ShotScene] = [
         editorScene(
             "mac.component.release-editor.import",
             actionRow: .importing(commitControls())
