@@ -1,0 +1,82 @@
+name: Release libvips
+
+# Builds the libvips dists that bae's Bazel build downloads
+# (bazel/deps/dists.bzl) and publishes them as the release of the pushed tag,
+# libvips-<the release scripts/bae-libvips-release names>. GitHub's runners
+# build them because a dist's binaries record the folder it was built in, which
+# on a runner names no person. bazel/deps/dists.bzl takes the release's name
+# and each archive's SHA-256.
+
+on:
+  push:
+    tags:
+      - 'libvips-v*'
+
+jobs:
+  dist:
+    name: ${{ matrix.target }}
+    strategy:
+      matrix:
+        include:
+          - target: macos
+            archive: libvips-macos-arm64
+            runner: macos-26
+          - target: android-aarch64
+            archive: libvips-android-aarch64
+            runner: ubuntu-latest
+          - target: android-x86_64
+            archive: libvips-android-x86_64
+            runner: ubuntu-latest
+    runs-on: ${{ matrix.runner }}
+    steps:
+      - uses: actions/checkout@v6
+
+      - name: Check the tag against the pinned release
+        run: |
+          pinned="libvips-$(cat scripts/bae-libvips-release)"
+          if [[ "$GITHUB_REF_NAME" != "$pinned" ]]; then
+            echo "The tag is $GITHUB_REF_NAME, and scripts/bae-libvips-release names $pinned." >&2
+            exit 1
+          fi
+
+      - name: Setup Android toolchain
+        if: startsWith(matrix.target, 'android-')
+        uses: ./.github/actions/setup-android
+
+      - name: Build the dist
+        env:
+          TARGET: ${{ matrix.target }}
+          ARCHIVE: ${{ matrix.archive }}
+        run: |
+          dist="$RUNNER_TEMP/libvips/dist"
+          ./scripts/build-libvips.sh "$TARGET" "$dist"
+          COPYFILE_DISABLE=1 tar -C "$dist" -czf "$ARCHIVE.tar.gz" include lib VERSION
+
+      - uses: actions/upload-artifact@v7
+        with:
+          name: ${{ matrix.archive }}
+          path: ${{ matrix.archive }}.tar.gz
+          if-no-files-found: error
+
+  release:
+    name: Publish
+    needs: dist
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/download-artifact@v8
+        with:
+          merge-multiple: true
+
+      - name: Create the release
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+        # Not the repo's latest release, which is an app's download.
+        run: |
+          gh release create "$GITHUB_REF_NAME" --verify-tag --latest=false \
+            --title "$GITHUB_REF_NAME" \
+            --notes "bae's builds download these archives of libvips and the libraries it loads, which scripts/build-libvips.sh built at this tag. libvips, GLib, libexif, proxy-libintl and (on Android) libiconv are under LGPL-2.1 or later. scripts/build-libvips.sh and scripts/libvips/deps/subprojects name each source archive." \
+            ./*.tar.gz
+          sha256sum ./*.tar.gz
