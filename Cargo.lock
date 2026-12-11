@@ -919,6 +919,7 @@ dependencies = [
  "bae-catalogs",
  "bae-desktop-cfg",
  "bae-diagnostics",
+ "bae-fragments-build",
  "bae-identify",
  "bae-import",
  "bae-loc",

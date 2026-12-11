@@ -238,7 +238,7 @@ coven::fragment!(
 // in a Musicians or Production role. Each row names no tracks, because every
 // row covers this track.
 coven::fragment!(
-    TrackCreditsCovering on tracks with pages(person_id TEXT, page TEXT, picture TEXT) { credit_rows: String },
+    TrackCreditsCovering complete on tracks with pages(person_id TEXT, page TEXT, picture TEXT) { credit_rows: String },
     r#"
     WITH shown AS (SELECT @parent.id AS id, @parent.release_id AS release_id)
     SELECT COALESCE(MAX(grouped.credit_rows), '[]') AS credit_rows

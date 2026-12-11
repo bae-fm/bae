@@ -68,18 +68,20 @@ pub fn subscribe_release_storage_band(
 /// credits by section and its works.
 pub fn subscribe_release_details(
     library: &LibraryManager,
-    library_views: &LibraryViews,
-) -> crate::live_reads::LiveDetail<bae_views::album_detail::ReleaseDetails> {
-    detail_read(library, library_views.subscribe_release_details(None), |details| details)
+    store: &bae_store::Store,
+) -> crate::live_reads::LiveDetail<crate::types::BridgeReleaseDetails> {
+    let query = crate::reads::release_details::subscribe_release_details(store, None);
+    detail_read(library, query, |details| details)
 }
 
 /// A track's Credits as they change, read for the track id the subscription
 /// is set to.
 pub fn subscribe_track_credits(
     library: &LibraryManager,
-    library_views: &LibraryViews,
-) -> crate::live_reads::LiveDetail<bae_views::album_detail::TrackCredits> {
-    detail_read(library, library_views.subscribe_track_credits(None), |credits| credits)
+    store: &bae_store::Store,
+) -> crate::live_reads::LiveDetail<crate::types::BridgeTrackCredits> {
+    let query = crate::reads::release_details::subscribe_track_credits(store, None);
+    detail_read(library, query, |credits| credits)
 }
 
 /// The header of the person page as it changes: the person the read is set

@@ -6,8 +6,7 @@ use super::*;
 use crate::live_reads;
 use crate::live_reads::LiveDetail;
 use bae_views::album_detail::{
-    AlbumDetailRequest, AlbumHead, AlbumRelease, AlbumTrackList, ReleaseDetails, TrackCredits,
-    WorkDetail,
+    AlbumDetailRequest, AlbumHead, AlbumRelease, AlbumTrackList, WorkDetail,
 };
 
 impl AppServices {
@@ -47,14 +46,14 @@ impl AppServices {
 
     /// An album's Details as they change; see
     /// [`live_reads::subscribe_release_details`].
-    pub fn subscribe_release_details(&self) -> LiveDetail<ReleaseDetails> {
-        live_reads::subscribe_release_details(self.library.manager(), self.library.views())
+    pub fn subscribe_release_details(&self) -> LiveDetail<crate::types::BridgeReleaseDetails> {
+        live_reads::subscribe_release_details(self.library.manager(), self.library.store())
     }
 
     /// A track's Credits as they change; see
     /// [`live_reads::subscribe_track_credits`].
-    pub fn subscribe_track_credits(&self) -> LiveDetail<TrackCredits> {
-        live_reads::subscribe_track_credits(self.library.manager(), self.library.views())
+    pub fn subscribe_track_credits(&self) -> LiveDetail<crate::types::BridgeTrackCredits> {
+        live_reads::subscribe_track_credits(self.library.manager(), self.library.store())
     }
 
     /// The person page's header as it changes; see

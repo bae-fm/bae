@@ -4,6 +4,7 @@ version = "0.1.0"
 edition = "2021"
 license = "LicenseRef-UNLICENSED"
 publish = false
+links = "bae_bridge_sql"
 
 [package.metadata.cargo-machete]
 # libsqlite3-sys is a link/build dependency (bundled SQLite with the session
@@ -17,6 +18,8 @@ crate-type = ["lib", "staticlib", "cdylib"]
 [build-dependencies]
 # Sets the `desktop` cfg for the crate's desktop-only code.
 bae-desktop-cfg = { workspace = true }
+# Checks the apps' reads against the schema and writes the Rust they include.
+bae-fragments-build = { workspace = true }
 
 [dependencies]
 async-trait = { workspace = true }

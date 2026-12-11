@@ -652,7 +652,7 @@ pub enum BridgeSourceAudioLayout {
     Cue,
 }
 
-#[derive(Debug, Clone, uniffi::Record)]
+#[derive(Debug, Clone, PartialEq, uniffi::Record)]
 pub struct BridgeSourceAudioDescriptor {
     pub layout: BridgeSourceAudioLayout,
     pub format: BridgeAudioFormat,
@@ -660,7 +660,7 @@ pub struct BridgeSourceAudioDescriptor {
 
 /// A release's audio: one format — a lossy one at the release's average
 /// bitrate — or the facts its files disagree on.
-#[derive(Debug, Clone, uniffi::Enum)]
+#[derive(Debug, Clone, PartialEq, uniffi::Enum)]
 pub enum BridgeSourceAudioSummary {
     Uniform { descriptor: BridgeSourceAudioDescriptor },
     Mixed { differences: Vec<BridgeSourceAudioDifference> },
@@ -668,7 +668,7 @@ pub enum BridgeSourceAudioSummary {
 
 /// One fact a release's files disagree on, and its values, each once. A
 /// surface lists the values with its locale's list formatter.
-#[derive(Debug, Clone, uniffi::Enum)]
+#[derive(Debug, Clone, PartialEq, uniffi::Enum)]
 pub enum BridgeSourceAudioDifference {
     Layout { layouts: Vec<BridgeSourceAudioLayout> },
     Codec { codecs: Vec<String> },
@@ -718,7 +718,7 @@ mod source_audio_bridge_tests;
 /// 16-bit · Stereo" from these parts: the codec is a proper noun, the channel
 /// count maps to a localized word (`bridge_audio_channels_key`), and numbers
 /// format per locale.
-#[derive(Debug, Clone, uniffi::Record)]
+#[derive(Debug, Clone, PartialEq, uniffi::Record)]
 pub struct BridgeAudioFormat {
     pub codec: String,
     pub sample_rate_hz: i64,

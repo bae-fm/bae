@@ -1,7 +1,6 @@
 //! The release detail: its track artists, its files and its number among its
 //! album's releases.
 
-use crate::test_details::{read_details, runs_in, Runs};
 use crate::*;
 use bae_records::test_fixtures::aggregate_ordering::*;
 use bae_records::test_fixtures::library::RecordsFixture;
@@ -236,25 +235,33 @@ async fn a_release_lists_its_credits_by_role_and_artist_with_the_tracks_each_cov
     );
 }
 
+/// The first and last position text of each run of a row's tracks.
+type Runs = Vec<(String, String)>;
+
 /// A credit row of Details: its role, its names and the first and last track
 /// of each run it covers.
 type CreditRowRead = (CreditedAs, Vec<String>, Runs);
 
-/// The credit rows of the release's Details, section after section.
+/// The credit rows of the release's Details, in the order records gives them
+/// within each section: Musicians, then Production, then Other.
 async fn credit_rows(db: &bae_store::Store, release: &str) -> Vec<CreditRowRead> {
-    use crate::album_detail::CreditsSection;
-    read_details(db, release)
-        .await
-        .credit_sections
+    use bae_types::credit_role::CreditSection;
+    let rows =
+        db.read_rows(super::CreditRowsOfParams { release: release.to_string() }).await.unwrap();
+    let mut credits = bae_records::records::details_rows::details_credits_of_json(
+        &rows.first().expect("the release").credit_rows,
+    )
+    .unwrap();
+    credits.sort_by_key(|credit| match credit.section {
+        CreditSection::Musicians => 0,
+        CreditSection::Production => 1,
+        CreditSection::Other => 2,
+    });
+    credits
         .into_iter()
-        .flat_map(|section| match section {
-            CreditsSection::Musicians { credits }
-            | CreditsSection::Production { credits }
-            | CreditsSection::Other { credits } => credits,
-            CreditsSection::Works { .. } => Vec::new(),
-        })
         .map(|credit| {
-            let runs = credit.tracks.as_ref().map(runs_in).unwrap_or_default();
+            let runs =
+                credit.runs().iter().map(|run| (run.first.text(), run.last.text())).collect();
             (credit.role, credit.people.into_iter().map(|person| person.name).collect(), runs)
         })
         .collect()
@@ -628,8 +635,8 @@ async fn long_release(count: u32) -> (bae_store::Store, bae_util::test_files::Te
     (db, tmp)
 }
 
-/// Reading what the album page shows of a long release, its whole detail and
-/// its Details takes work in proportion to its tracks and files. Each bound is a few times the steps the read takes
+/// Reading what the album page shows of a long release and its whole detail
+/// takes work in proportion to its tracks and files. Each bound is a few times the steps the read takes
 /// on 40 tracks, and far under what a read that goes over every file or
 /// credit once for each of them takes.
 #[tokio::test]
@@ -648,12 +655,8 @@ async fn a_long_release_reads_in_proportion_to_its_length() {
     page.next_inline().await.expect("the query stays open").result.unwrap().unwrap();
     let page_steps = work.take().app_read_steps;
 
-    let mut details = views.subscribe_release_details(Some(MANY_CREDITS_RELEASE.to_string()));
-    details.next_inline().await.expect("the query stays open").result.unwrap().unwrap();
-    let details_steps = work.take().app_read_steps;
-
     assert!(
-        page_steps < 5_000 && detail_steps < 150_000 && details_steps < 250_000,
-        "the page took {page_steps} steps, the detail {detail_steps} and Details {details_steps}"
+        page_steps < 5_000 && detail_steps < 150_000,
+        "the page took {page_steps} steps and the detail {detail_steps}"
     );
 }

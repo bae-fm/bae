@@ -103,7 +103,7 @@ coven::fragment!(
 // The works a track performs, as a JSON array of rows in the order the track
 // performs them, each with its composers ([`WorkComposerPeople`]).
 coven::fragment!(
-    TrackWorkRows on tracks with pages(person_id TEXT, page TEXT, picture TEXT) { work_rows: String },
+    TrackWorkRows complete on tracks with pages(person_id TEXT, page TEXT, picture TEXT) { work_rows: String },
     r#"
     SELECT COALESCE(json_group_array(json_object(
                'work_id', work.id, 'title', work.title,
@@ -142,7 +142,7 @@ coven::fragment!(
 // side is lettered among all of its release's mediums, so the places are those
 // of every track of the track's release.
 coven::fragment!(
-    TrackPlaceOf on tracks {
+    TrackPlaceOf complete on tracks {
         struct TrackPlaceDocument {
             side_kind: String,
             side_ordinal: i64,
@@ -190,60 +190,25 @@ coven::fragment!(
 "#
 );
 
-impl ReleaseSections {
-    /// The release's credit rows and work rows, read from their documents.
-    pub fn decoded(
-        &self,
-    ) -> Result<
-        (Vec<super::details_rows::DbDetailsCredit>, Vec<super::details_rows::DbDetailsWork>),
-        bae_store::DbError,
-    > {
-        Ok((
-            super::details_rows::details_credits_of_json(&self.credit_rows)?,
-            super::details_rows::details_works_of_json(&self.work_rows)?,
-        ))
+/// The place on its release of the track `track`, from the JSON object of
+/// [`TrackSections`]' `shown_place` column; a track with no place on its
+/// release fails.
+pub fn position_of_place_json(
+    track: &str,
+    json: Option<&str>,
+) -> Result<bae_types::mediums::TrackPosition, bae_store::DbError> {
+    #[derive(serde::Deserialize)]
+    struct Place {
+        side_kind: String,
+        side_ordinal: u32,
+        number: u32,
     }
-}
-
-/// A track's Credits as its fragment reads them.
-#[derive(Debug, Clone, PartialEq, Eq)]
-pub struct DbTrackSections {
-    pub track_id: String,
-    pub title: String,
-    /// The track's position label on its release: "A1", or its number.
-    pub position_text: String,
-    pub works: Vec<super::details_rows::DbTrackWork>,
-    pub credits: Vec<super::details_rows::DbDetailsCredit>,
-}
-
-impl TrackSections {
-    /// The track's title, works and credit rows, read from their documents.
-    pub fn decoded(&self) -> Result<DbTrackSections, bae_store::DbError> {
-        let track = &self.sections_track_id;
-        let unreadable = |reason: String| {
-            bae_store::DbError::unreadable(format!("the place of track {track}"), reason)
-        };
-        let place = self
-            .shown_place
-            .as_ref()
-            .ok_or_else(|| unreadable("the track has no place on its release".to_string()))?
-            .track_place
-            .clone();
-        let narrowed = |value: i64| {
-            u32::try_from(value).map_err(|_error| unreadable(format!("place value {value}")))
-        };
-        let position = super::release_tracks::track_position_of(
-            &place.side_kind,
-            narrowed(place.side_ordinal)?,
-            narrowed(place.number)?,
-        )
-        .map_err(unreadable)?;
-        Ok(DbTrackSections {
-            track_id: self.sections_track_id.clone(),
-            title: self.track_title.clone(),
-            position_text: position.text(),
-            works: super::details_rows::track_works_of_json(&self.work_rows.work_rows)?,
-            credits: super::details_rows::details_credits_of_json(&self.credit_rows.credit_rows)?,
-        })
-    }
+    let what = format!("the place of track {track}");
+    let json = json.ok_or_else(|| {
+        bae_store::DbError::unreadable(&what, "the track has no place on its release")
+    })?;
+    let place: Place = serde_json::from_str(json)
+        .map_err(|error| bae_store::DbError::unreadable_json(&what, json, error))?;
+    super::release_tracks::track_position_of(&place.side_kind, place.side_ordinal, place.number)
+        .map_err(|reason| bae_store::DbError::unreadable(&what, reason))
 }

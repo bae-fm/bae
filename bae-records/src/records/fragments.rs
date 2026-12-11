@@ -104,26 +104,13 @@ impl MediaOfRelease {
 // What an album's page says above its releases of the records that hold them,
 // by the album: its credits ([`AlbumCredits`]).
 coven::fragment!(
-    DetailedAlbum,
+    DetailedAlbum complete,
     r#"
     SELECT album.id AS detailed_album_id,
            @crate::records::fragments::AlbumCredits(parent: album) AS album_credits
     FROM albums AS album
 "#
 );
-
-impl DetailedAlbum {
-    /// The album's credits, in list order.
-    pub fn into_credits(self) -> Result<Vec<crate::credits::LibraryCredit>, DbError> {
-        let credits = self.album_credits.ok_or_else(|| {
-            DbError::unreadable(
-                format!("the credits of album {}", self.detailed_album_id),
-                None::<String>,
-            )
-        })?;
-        crate::records::read::credits_from_json(&credits.credits)
-    }
-}
 
 // The ids of the album's releases in album order (the primary release first),
 // as a JSON array.

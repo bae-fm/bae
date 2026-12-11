@@ -126,7 +126,7 @@ impl FactColumns {
 
 /// The labels [`ReleaseLabels`] wrote into its document `json`, each with its
 /// catalog number.
-pub(super) fn labels_of_json(json: &str) -> Result<Vec<ReleaseLabel>, bae_store::DbError> {
+pub fn labels_of_json(json: &str) -> Result<Vec<ReleaseLabel>, bae_store::DbError> {
     document("a release's labels", json)
 }
 
@@ -137,7 +137,7 @@ pub(super) fn barcodes_of_json(json: &str) -> Result<Vec<String>, bae_store::DbE
 
 /// A release's facts from its key columns' values and the documents
 /// [`ReleaseDiscogsDetails`] and [`ReleaseMedia`] wrote.
-pub(super) fn facts_of_columns(
+pub fn facts_of_columns(
     country: Option<String>,
     region: Option<String>,
     status: Option<&str>,

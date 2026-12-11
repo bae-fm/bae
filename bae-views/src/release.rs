@@ -75,6 +75,20 @@ coven::read!(
 "#
 );
 
+// The credit rows of the release `release`'s Details, from records' sections.
+#[cfg(test)]
+coven::read!(
+    CreditRowsOf(release: String) { credit_rows: String },
+    r#"
+    SELECT sections.credit_rows
+    FROM @bae_records::records::work_fragments::ReleaseSections(
+        release: :release,
+        pages: (SELECT page.person_id, page.page, page.picture
+                FROM @crate::person_pages::PersonPages AS page)) AS sections
+    WHERE sections.sections_release_id = :release
+"#
+);
+
 /// The release's detail rows; `None` when the release doesn't exist.
 pub(crate) fn find_release_detail_rows_on(
     sql: &ReadContext<'_>,

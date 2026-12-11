@@ -3,6 +3,10 @@ uniffi::setup_scaffolding!();
 #[macro_use]
 extern crate bae_mirror;
 
+// The macro `bae_bridge_records`, which declares for uniffi each record that
+// the bridge's own reads generate.
+coven::records!();
+
 #[cfg(feature = "cast")]
 mod airplay_prompt;
 mod app_dir;
@@ -27,6 +31,7 @@ pub mod live_reads;
 mod local_time_zone;
 mod oauth;
 mod operation_runtime;
+pub mod reads;
 mod screens;
 mod setup;
 #[cfg(desktop)]

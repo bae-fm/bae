@@ -129,40 +129,6 @@ coven::fragment!(
 "#
 );
 
-/// What a release's Details state of the release itself.
-#[derive(Debug, Clone, PartialEq)]
-pub struct DbReleasePressing {
-    pub release: DbRelease,
-    /// The release's tracks added up: how long they play.
-    pub total_duration_ms: u64,
-    /// The audio of the release's files; `None` when nothing read them.
-    pub source_audio: Option<crate::source_audio::SourceAudioSummary>,
-    /// Every catalog's description of the release, in the order surfaces
-    /// list catalogs.
-    pub records: Vec<bae_catalogs::records::ReleaseRecord>,
-    /// The version of the release's cover; `None` when it has none.
-    pub cover_version: Option<String>,
-}
-
-impl ReleasePressing {
-    /// The release the row states.
-    pub fn decoded(self) -> Result<DbReleasePressing, DbError> {
-        let source_audio = self
-            .audio_summary
-            .as_deref()
-            .map(crate::source_audio::SourceAudioSummary::of_stored_json)
-            .transpose()
-            .map_err(|reason| DbError::unreadable("a release's audio", reason))?;
-        Ok(DbReleasePressing {
-            release: self.held.release()?,
-            total_duration_ms: total_duration_ms_of(self.total_duration.total_duration_ms)?,
-            source_audio,
-            records: super::read::records_of_json(self.described.records_json())?,
-            cover_version: self.cover.and_then(|cover| cover.version),
-        })
-    }
-}
-
 // What the album page shows of the release it shows, a row for each release:
 // its row's columns, how long its tracks play, its number in its album, how
 // many of its files are images bae can show, and its cover. Where its audio

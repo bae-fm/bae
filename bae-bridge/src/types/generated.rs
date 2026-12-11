@@ -28,3 +28,4 @@ macro_rules! remote_records {
 }
 
 bae_views::bae_views_records!(remote_records);
+bae_bridge_records!(remote_records);

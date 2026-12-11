@@ -41,10 +41,10 @@ pub mod person_editor;
 pub mod person_members;
 pub mod person_merge;
 pub mod person_page;
+pub mod person_pages;
 pub mod phone_releases;
 pub mod playlists;
 pub mod release;
-pub(crate) mod release_details;
 #[cfg(desktop)]
 mod release_files;
 mod release_gallery;
@@ -147,9 +147,6 @@ mod person_page_tests;
 #[cfg(test)]
 #[path = "lib_tests.rs"]
 mod tests;
-
-#[cfg(test)]
-mod test_details;
 
 #[cfg(test)]
 mod test_people;
