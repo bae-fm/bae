@@ -7,7 +7,8 @@ bazel_dep(name = "rules_apple", version = "5.5.0")
 
 # rules_apple's macOS test runner writes an xctestrun with no
 # ProductModuleName, and without it xcodebuild's -only-testing matches no
-# Swift Testing suite. Its Info.plist check refuses the iOS shots host's
+# Swift Testing suite; bae's runner names the bundle's module, or the module
+# that a filter of the form Module.Suite names. Its Info.plist check refuses the iOS shots host's
 # version, 0.0-dev, which the boards draw in About and Settings. Its macOS
 # runner writes the host's arguments into the xctestrun unescaped, so an
 # argument with a < (a default's plist data) breaks it. Its iOS test runner

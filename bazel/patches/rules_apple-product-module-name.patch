@@ -1,12 +1,29 @@
 diff --git a/apple/testing/default_runner/macos_test_runner.template.sh b/apple/testing/default_runner/macos_test_runner.template.sh
-index 2cf1c0a..19c56e1 100644
 --- a/apple/testing/default_runner/macos_test_runner.template.sh
 +++ b/apple/testing/default_runner/macos_test_runner.template.sh
-@@ -222,6 +222,7 @@ declare -r sed_delim=$'\001'
+@@ -103,6 +103,17 @@
+ # List of substitutions for the xctestrun template. This list is different
+ # depending on whether the test is running with or without a test host.
+ XCTESTRUN_TEST_BUNDLE_PATH="__TESTROOT__/$TEST_BUNDLE_NAME.xctest"
++
++# The module whose Swift Testing suites a filter names: the bundle's own, or
++# the module that a filter of the form `Module.Suite[/test]` names, whose
++# prefix the filter then drops. A bundle links several test modules, and the
++# filter of a suite in another module than the bundle's names that module.
++XCTESTRUN_PRODUCT_MODULE_NAME="$TEST_BUNDLE_NAME"
++if [[ "${TESTBRIDGE_TEST_ONLY:-}" =~ ^([A-Za-z_][A-Za-z0-9_]*)\.([^,]+)$ ]]; then
++  XCTESTRUN_PRODUCT_MODULE_NAME="${BASH_REMATCH[1]}"
++  TESTBRIDGE_TEST_ONLY="${BASH_REMATCH[2]}"
++fi
++
+ if [[ -n "$TEST_HOST_PATH" ]]; then
+   XCTESTRUN_TEST_HOST_BINARY="__TESTROOT__/$TEST_HOST_NAME.app/Contents/MacOS/$TEST_HOST_NAME"
+   if [[ "$(sw_vers -productVersion | cut -d. -f1)" -ge 26 ]]; then
+@@ -222,6 +233,7 @@
  # Replace the substitution values into the xctestrun file.
  /usr/bin/sed \
    -e "s${sed_delim}BAZEL_TEST_BUNDLE_PATH${sed_delim}$XCTESTRUN_TEST_BUNDLE_PATH${sed_delim}g" \
-+  -e "s${sed_delim}BAZEL_PRODUCT_MODULE_NAME${sed_delim}$TEST_BUNDLE_NAME${sed_delim}g" \
++  -e "s${sed_delim}BAZEL_PRODUCT_MODULE_NAME${sed_delim}$XCTESTRUN_PRODUCT_MODULE_NAME${sed_delim}g" \
    -e "s${sed_delim}BAZEL_TEST_HOST_BASED${sed_delim}$XCTESTRUN_TEST_HOST_BASED${sed_delim}g" \
    -e "s${sed_delim}BAZEL_TEST_HOST_BINARY${sed_delim}$XCTESTRUN_TEST_HOST_BINARY${sed_delim}g" \
    -e "s${sed_delim}BAZEL_TEST_HOST_PATH${sed_delim}$XCTESTRUN_TEST_HOST_PATH${sed_delim}g" \
