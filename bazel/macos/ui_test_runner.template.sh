@@ -43,6 +43,11 @@ runner="$root/$bundle_name-Runner.app"
 cp -R "$developer/Platforms/MacOSX.platform/Developer/Library/Xcode/Agents/XCTRunner.app" "$runner"
 chmod -R u+w "$runner"
 mv "$runner/Contents/MacOS/XCTRunner" "$runner/Contents/MacOS/$bundle_name-Runner"
+# XCTRunner also has an arm64e slice, which macOS launches on Apple silicon,
+# and an arm64e process cannot load the arm64 bundle. Keep only the slice of
+# the destination's architecture.
+lipo "$runner/Contents/MacOS/$bundle_name-Runner" -thin "$(uname -m)" \
+    -output "$runner/Contents/MacOS/$bundle_name-Runner"
 runner_id="$(/usr/libexec/PlistBuddy -c 'Print :CFBundleIdentifier' "$root/$bundle_name.xctest/Contents/Info.plist").xctrunner"
 plutil -replace CFBundleExecutable -string "$bundle_name-Runner" "$runner/Contents/Info.plist"
 plutil -replace CFBundleIdentifier -string "$runner_id" "$runner/Contents/Info.plist"
