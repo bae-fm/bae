@@ -1,9 +1,7 @@
 //! Resolved album types.
 //!
 //! The album page's head and track list ([`AlbumHead`] and [`AlbumTrackList`])
-//! and the album's summary and rating. The release choices are the record
-//! `BridgeAlbumReleaseChoices`, which their read generates
-//! (`crate::album::detail`).
+//! and the album's summary and rating.
 
 use super::*;
 use crate::DbAlbumAppearance;

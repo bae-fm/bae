@@ -18,8 +18,8 @@ impl AppServices {
     /// [`live_reads::subscribe_album_release_choices`].
     pub fn subscribe_album_release_choices(
         &self,
-    ) -> LiveDetail<bae_views::album::detail::BridgeAlbumReleaseChoices, AlbumDetailRequest> {
-        live_reads::subscribe_album_release_choices(self.library.manager(), self.library.views())
+    ) -> LiveDetail<crate::types::BridgeAlbumReleaseChoices, AlbumDetailRequest> {
+        live_reads::subscribe_album_release_choices(self.library.manager(), self.library.store())
     }
 
     /// The release the album page shows as it changes; see

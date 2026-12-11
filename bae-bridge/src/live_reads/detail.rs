@@ -18,12 +18,13 @@ pub fn subscribe_album_head(
 /// chose and the track the page opens at.
 pub fn subscribe_album_release_choices(
     library: &LibraryManager,
-    library_views: &LibraryViews,
+    store: &bae_store::Store,
 ) -> crate::live_reads::LiveDetail<
-    bae_views::album::detail::BridgeAlbumReleaseChoices,
+    crate::types::BridgeAlbumReleaseChoices,
     bae_views::album_detail::AlbumDetailRequest,
 > {
-    detail_read(library, library_views.subscribe_album_release_choices(None), |choices| choices)
+    let query = crate::reads::album_release_choices::subscribe_album_release_choices(store);
+    detail_read(library, query, |choices| choices)
 }
 
 /// The release the album page shows as it changes, read for the request the

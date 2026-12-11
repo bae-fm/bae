@@ -1,8 +1,6 @@
-//! These tests check that the album page's head, release choices and track
-//! list are three reads of one statement each, that the choices show the
-//! release the request chose, the one that holds its track or the primary
-//! one, that the track list reveals the requested track, and that each read
-//! returns no album after the test deletes the album.
+//! These tests check that the album page's head and track list are reads of
+//! one statement each, that the track list reveals the requested track, and
+//! that each read returns no album after the test deletes the album.
 
 use crate::album_detail::AlbumDetailRequest;
 use bae_records::test_fixtures::live_query::*;
@@ -17,8 +15,8 @@ fn request(chosen: Option<&str>, track: Option<&str>) -> AlbumDetailRequest {
     }
 }
 
-/// An album's page reads its head, its release choices and its track list in
-/// one statement each, whatever the number of its releases.
+/// An album's page reads its head and its track list in one statement each,
+/// whatever the number of its releases.
 #[tokio::test]
 async fn each_read_of_the_album_page_is_one_statement() {
     let (db, _temp) =
@@ -28,12 +26,6 @@ async fn each_read_of_the_album_page_is_one_statement() {
 
     let head = views.find_album_head(ALBUM_A).await.unwrap().expect("the album has releases");
     assert_eq!(log.take().len(), 1);
-    let choices = views
-        .find_album_release_choices(&request(None, None))
-        .await
-        .unwrap()
-        .expect("the album has releases");
-    assert_eq!(log.take().len(), 1);
     views
         .find_album_track_list(&request(None, None))
         .await
@@ -42,49 +34,6 @@ async fn each_read_of_the_album_page_is_one_statement() {
     assert_eq!(log.take().len(), 1);
 
     assert_eq!(head.album.primary_release_id, RELEASE_Z);
-    assert_eq!(choices.releases.len(), 3);
-    assert!(choices.shows_release_choices, "an album of three releases offers a choice");
-}
-
-/// An album of one release offers no choice between releases.
-#[tokio::test]
-async fn an_album_of_one_release_shows_no_release_choices() {
-    let (db, _temp) = live_db(crate::TEST_SCHEMA).await;
-    let choices = crate::LibraryViews::new(db.clone())
-        .find_album_release_choices(&AlbumDetailRequest::album(ALBUM_ID.to_string()))
-        .await
-        .unwrap()
-        .expect("the album has a release");
-    assert_eq!(choices.releases.len(), 1);
-    assert!(!choices.shows_release_choices);
-}
-
-/// The album page shows the release its request chose while the album holds
-/// it, and the primary release otherwise, with the release's place in the
-/// album's order and whether it can become the primary release.
-#[tokio::test]
-async fn the_choices_show_the_chosen_release_or_the_primary_one() {
-    let (db, _temp) =
-        bae_records::test_fixtures::aggregate_ordering::aggregate_db(crate::TEST_SCHEMA).await;
-    let mut live = crate::LibraryViews::new(db.clone())
-        .subscribe_album_release_choices(Some(request(Some(RELEASE_B), None)));
-    let requests = live.requests();
-    let chosen = live.next_inline().await.expect("the query stays open").result.unwrap().unwrap();
-    assert_eq!(chosen.shown_release_index, 2, "the album orders its releases Z, A, B");
-    assert_eq!(chosen.releases[2].id, RELEASE_B);
-    assert!(chosen.shown_release_can_become_primary);
-
-    requests.set(Some(request(Some("release-of-no-album"), None))).unwrap();
-    let primary = tokio::time::timeout(HANG_GUARD, live.next_inline())
-        .await
-        .expect("a new request reruns the query")
-        .expect("the query stays open")
-        .result
-        .unwrap()
-        .unwrap();
-    assert_eq!(primary.shown_release_index, 0);
-    assert_eq!(primary.releases[0].id, RELEASE_Z);
-    assert!(!primary.shown_release_can_become_primary);
 }
 
 /// A request that names a track shows the release that holds the track and
@@ -155,12 +104,9 @@ async fn each_read_delivers_absence_after_deletion() {
     let (db, _temp) = live_db(crate::TEST_SCHEMA).await;
     let views = crate::LibraryViews::new(db.clone());
     let mut head = views.subscribe_album_head(Some(ALBUM_ID.to_string()));
-    let mut choices = views
-        .subscribe_album_release_choices(Some(AlbumDetailRequest::album(ALBUM_ID.to_string())));
     let mut track_list =
         views.subscribe_album_track_list(Some(AlbumDetailRequest::album(ALBUM_ID.to_string())));
     assert!(head.next_inline().await.expect("the query stays open").result.unwrap().is_some());
-    assert!(choices.next_inline().await.expect("the query stays open").result.unwrap().is_some());
     assert!(track_list
         .next_inline()
         .await
@@ -173,13 +119,6 @@ async fn each_read_delivers_absence_after_deletion() {
     let deleted = tokio::time::timeout(HANG_GUARD, head.next_inline())
         .await
         .expect("deleting the album's one release reruns the head")
-        .expect("the query stays open")
-        .result
-        .unwrap();
-    assert!(deleted.is_none());
-    let deleted = tokio::time::timeout(HANG_GUARD, choices.next_inline())
-        .await
-        .expect("deleting the album's one release reruns the choices")
         .expect("the query stays open")
         .result
         .unwrap();

@@ -80,65 +80,6 @@ async fn release_detail_files_are_in_case_insensitive_natural_order() {
     );
 }
 
-/// A release's number is its place among its album's releases, counted from
-/// 1 by album order and then id, on the album page and on each release's
-/// page alike, and moving a release first renumbers them.
-#[tokio::test]
-async fn a_releases_number_is_its_place_in_its_album() {
-    let (db, _tmp) = aggregate_db(crate::TEST_SCHEMA).await;
-    let views = crate::LibraryViews::new(db.clone());
-    // Places 0, 1, 1: the two at place 1 go by id.
-    let expected = [
-        ("8aa66d48-65a0-42e4-8c1d-e7481e8c1861", 1),
-        ("0252dedb-ee39-4547-8803-438dbeb57a64", 2),
-        ("64e79a1f-404a-4c34-809a-a3cb44bf1942", 3),
-    ];
-
-    let numbers = |name: &crate::album_detail::ReleaseName| match name {
-        crate::album_detail::ReleaseName::Numbered(number) => *number,
-        other => panic!("a release with no name, year or media shows its number: {other:?}"),
-    };
-    let worded_numbers = |name: &crate::album_detail::WordedReleaseName| match name {
-        crate::album_detail::WordedReleaseName::Numbered { number } => *number,
-        other => panic!("a release with no name, year or media shows its number: {other:?}"),
-    };
-    let check = |expected: Vec<(&'static str, i64)>| {
-        let views = views.clone();
-        async move {
-            let album = views
-                .find_album_release_choices(&crate::album_detail::AlbumDetailRequest::album(
-                    ALBUM_A.to_string(),
-                ))
-                .await
-                .unwrap()
-                .expect("the album has releases");
-            for (release_id, number) in &expected {
-                let on_album_page = album
-                    .releases
-                    .iter()
-                    .find(|release| release.id == *release_id)
-                    .expect("the album page lists the release");
-                assert_eq!(
-                    worded_numbers(&on_album_page.name),
-                    *number,
-                    "{release_id} on the album"
-                );
-                let on_release_page = views
-                    .find_release_detail(release_id)
-                    .await
-                    .unwrap()
-                    .expect("the release exists");
-                assert_eq!(numbers(&on_release_page.name), *number, "{release_id} on its page");
-            }
-        }
-    };
-    check(expected.to_vec()).await;
-
-    // The last release moves first: the others follow it.
-    test_records(&db).set_album_primary_release(ALBUM_A, expected[2].0).await.unwrap();
-    check(vec![(expected[2].0, 1), (expected[0].0, 2), (expected[1].0, 3)]).await;
-}
-
 const CREDIT_ALBUM: &str = "a7c1e5d2-3b4f-4c68-9d0e-1f2a3b4c5d01";
 const CREDIT_RELEASE: &str = "a7c1e5d2-3b4f-4c68-9d0e-1f2a3b4c5d02";
 const CREDITED_WORK: &str = "a7c1e5d2-3b4f-4c68-9d0e-1f2a3b4c5d03";
