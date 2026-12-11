@@ -861,6 +861,8 @@ coven::read!(
 
 mod held_queues;
 #[cfg(test)]
+mod queue_runs_tests;
+#[cfg(test)]
 #[path = "mod_tests.rs"]
 mod tests;
 
