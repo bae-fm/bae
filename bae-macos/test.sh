@@ -32,18 +32,18 @@
 # `--bundle baeShots` (after the action flag) names the tests of the shot
 # scenes' bundle instead: `builds app-build --test <Class>` builds that bundle
 # with the `macos-shots-tests` step and runs a class declared under
-# bae-macos/bae/baeShots through `--run-only` (`.app-build`'s `test mac:shots`
-# line), since the `bae` scheme never runs that bundle and the `macos-tests`
-# step never builds it.
+# bae-macos/bae/TestModules/baeShots through `--run-only` (`.app-build`'s
+# `test mac:shots` line), since the `bae` scheme never runs that bundle and the
+# `macos-tests` step never builds it.
 # `--bundle baeAppTests` names the tests that open or use a window (the album
 # grid's motion tests, and the focus, key, click, menu and accessibility tests),
 # which run inside one fully started bae of the `baeApp` scheme, each in a
 # window of its own on a virtual display: `builds app-build --test <Class>` runs
 # a class declared under
-# bae-macos/bae/baeAppTests through it (`.app-build`'s `test mac:app` line), on
-# a build host only. Before the run this script writes the library the host
-# opens under /tmp/bae-app-tests: 40 albums of 8 tracks, the oldest of 60, and
-# a watched folder of 200 import candidates.
+# bae-macos/bae/TestModules/baeAppTests through it (`.app-build`'s
+# `test mac:app` line), on a build host only. Before the run this script
+# writes the library the host opens under /tmp/bae-app-tests: 40 albums of 8
+# tracks, the oldest of 60, and a watched folder of 200 import candidates.
 # `--bundle baeAppPlayingTests`, `--bundle baeAppClosingTests`, `--bundle
 # baeAppShortLibraryTests` and `--bundle baeAppLibraryChangeTests` name the tests
 # that need a bae of their own: the first opens on a library playing an album
@@ -57,8 +57,9 @@
 # `baeApp` scheme and the `test mac:app-library-change` line).
 # `--bundle baeUITests` names the UI tests, which the `bae` scheme builds with
 # baeTests: `builds app-build --test <Class>` runs a class declared under
-# bae-macos/bae/baeUITests through it (`.app-build`'s `test mac:ui` line), on a
-# build host only, since the UI tests open the app's windows.
+# bae-macos/bae/TestModules/baeUITests through it (`.app-build`'s
+# `test mac:ui` line), on a build host only, since the UI tests open the app's
+# windows.
 #
 # Usage: bae-macos/test.sh [--bridge-built] [--build-only | --run-only] [--bundle baeTests|baeAppTests|baeAppPlayingTests|baeAppClosingTests|baeAppShortLibraryTests|baeAppLibraryChangeTests|baeUITests|baeShots] [<Type>[/<test>] ...]
 set -euo pipefail

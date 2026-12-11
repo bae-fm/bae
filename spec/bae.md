@@ -8097,6 +8097,56 @@ A tap waits for the screen's pushes, pops and presentations to end, since
 UIKit presents nothing over a presentation that has not ended. The run turns
 UIKit's animations off, so each of them ends at once.
 
+### 11.9 The Mac app's Swift modules
+
+The Mac app, its tests and its shots compile as one Swift module for each
+folder of Swift files, so an edit compiles its own module again and the
+modules that import it, and no other. Gazelle writes each folder's BUILD file
+from its files' imports (`builds bazel run //:swift_gazelle`), and the check
+`//:swift_gazelle_files` fails when a BUILD file differs from what Gazelle
+writes. A module takes its folder's name.
+
+The app's folders in `bae-macos/bae/Modules` import each other in no loop;
+each imports only folders above it in this list, and a folder's subfolders
+are modules of their own:
+
+| Folder | Contains |
+|---|---|
+| MacServices | the app's state and services: navigation, the stores the screens read, the actions they run, and the values the lightbox and the sort pills show |
+| MacComponents | the design system's components and the views the screens share, with FormFields, the fields' chrome |
+| AlbumGrid | the album grid, its motion, and the library heading it pins |
+| LibraryKit | what the library's pages share: the library session and track lists, with AlbumTracks (track rows and their menus), PageHeading, PictureGallery and SortPills |
+| ReleaseEditing | the release editor, and the identify search and mapping that import and the album page both show, with ImportConfirmation (the cover gallery and the confirmation banners) and SearchSignals |
+| LibraryBrowse | the artist, composer, person and work pages |
+| StorageManager | the Storage manager, with StorageCells, its table's cells |
+| ImportWindow | the import window's candidate list and its panes, with DocumentViewer and ImportPreview |
+| AlbumPage | the album page |
+| PlaybackPanes | the side pane's queue and history, with NowPlaying (the now playing bar) and Playlists |
+| SettingsWindow | the settings window |
+| WelcomeScreen | the welcome screen |
+| LibraryScreen | the library's view, which shows the album grid, the album page and the library's other pages |
+| bae | the app: its delegate, windows, menus and main window |
+
+Another folder uses a declaration only when the declaration is `public`.
+
+The tests and the shots compile the same way, from the folders in
+`bae-macos/bae/TestModules`, all of which are test-only code. A folder of
+`baeTests` and `baeAppTests` contains the tests of one folder of the app or of
+BaeKit, such as `baeTests/AlbumGridTests`, or, in `baeAppTests`, the tests
+that use the whole library window: `GridAppTests`, of its motion, and
+`EventsAppTests`, of the menus, keys and clicks that reach several screens.
+The bundle's own folder contains the tests of the app's own folder. A test run names a Swift Testing
+suite of another folder than the bundle's own by that folder's module, such as
+`--test_filter=ImportWindowTests.ImportCandidateActionOfferTests`. The test
+bundles and the shots import ShotsHarness, the shots harness; Fixtures and
+baeTestSupport, the fixtures and the tests' waits and readers; and, in the
+bundles of the started bae, baeAppTestSupport, the windows the tests open and
+the checks of their motion. Each bundle links every folder of its tests
+(`bae-macos/bae/BUILD.bazel`). The shots' scenes of components, in
+`baeShots/ComponentShots`, and of screens, in `baeShots`, both import
+`baeShots/ShotStaging`, which builds the windows, boxes and screens that the
+scenes show.
+
 ---
 ## Appendix A. Schema
 
