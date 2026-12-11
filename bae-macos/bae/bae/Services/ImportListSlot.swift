@@ -76,8 +76,11 @@ final class ImportListSlot {
     /// The row each opening of the list puts on top: its first selected row,
     /// or its top. The table scrolls to each position `openings` sends. A
     /// table not shown then finds the opening in `place`.
+    var openings: AnyPublisher<Int, Never> {
+        opened.eraseToAnyPublisher()
+    }
     @ObservationIgnored
-    let openings = PassthroughSubject<Int, Never>()
+    private let opened = PassthroughSubject<Int, Never>()
     /// Where the person is in the list, as the table last recorded it. Held
     /// here rather than by the table so the import tab finds it again after
     /// another tab was shown. Nothing draws from it.
@@ -228,7 +231,7 @@ final class ImportListSlot {
     /// top, and the table shown scrolls there.
     private func open(at position: Int) {
         place = ImportListPlace(row: .atPosition, position: position, offset: 0)
-        openings.send(position)
+        opened.send(position)
     }
 
     /// How many rows each tab holds, which core sends with the list's count.

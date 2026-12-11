@@ -142,8 +142,11 @@ class UiStore: @unchecked Sendable {
     let albumReveals = HeldRequests<AlbumReveal>()
     /// The track whose row flashes, sent once the grid has shown the row a
     /// reveal names, so the flash is seen where the row is.
+    var trackFlashes: AnyPublisher<String, Never> {
+        flashes.eraseToAnyPublisher()
+    }
     @ObservationIgnored
-    let trackFlashes = PassthroughSubject<String, Never>()
+    private let flashes = PassthroughSubject<String, Never>()
 
     // ── Shared selections ───────────────────────────────────────────────
 
@@ -263,7 +266,7 @@ class UiStore: @unchecked Sendable {
 
     /// Flash `trackId`'s row, once the grid has shown it.
     func flashTrack(_ trackId: String) {
-        trackFlashes.send(trackId)
+        flashes.send(trackId)
     }
 
     func selectAlbum(_ albumId: String?) {
