@@ -131,28 +131,6 @@ coven::read!(
 "#
 );
 
-// What the page of the album `album` shows of the release it shows (the one
-// that holds the track `track`, else `chosen`, else the primary release;
-// `track` and `chosen` name nothing when empty), its album's year and where its
-// audio is; no row for an album the library does not hold or that has no
-// releases.
-coven::read!(
-    AlbumReleaseOf(album: String, chosen: String, track: String),
-    r#"
-    SELECT release.*, facts.*, storage.*
-    FROM @bae_records::records::release_detail::ShownReleaseOfAlbum(
-        album: :album, chosen: :chosen, track: :track) AS shown
-    JOIN @bae_records::records::release_detail::AlbumReleaseOrder(album: :album) AS ordered
-      ON ordered.ordered_index = shown.shown_release_index
-    JOIN @bae_records::records::release_detail::AlbumPageRelease AS release
-      ON release.page_release_id = ordered.ordered_id
-    JOIN @bae_records::records::release_detail::ReleaseAlbumFacts AS facts
-      ON facts.album_id = :album
-    JOIN @bae_records::release_storage::ReleaseBandStorage AS storage
-      ON storage.release_id = ordered.ordered_id
-"#
-);
-
 // The tracks, by side, of the release `release`, each with the rating it shows,
 // beside its album's compilation flag; no row for a release the library does not hold.
 coven::read!(
@@ -171,14 +149,6 @@ coven::read!(
 
 fn choices_read(request: &AlbumDetailRequest) -> AlbumReleaseChoicesOfParams {
     AlbumReleaseChoicesOfParams {
-        album: request.album_id.clone(),
-        chosen: request.chosen_release_id.clone().unwrap_or_default(),
-        track: request.track_id.clone().unwrap_or_default(),
-    }
-}
-
-fn release_read(request: &AlbumDetailRequest) -> AlbumReleaseOfParams {
-    AlbumReleaseOfParams {
         album: request.album_id.clone(),
         chosen: request.chosen_release_id.clone().unwrap_or_default(),
         track: request.track_id.clone().unwrap_or_default(),
@@ -209,15 +179,6 @@ fn head_of(row: Option<AlbumHeadOfRow>) -> Result<Option<AlbumHead>, DbError> {
         })
     })
     .transpose()
-}
-
-/// What the page shows of the shown release, from its row.
-fn release_of(row: AlbumReleaseOfRow) -> Result<crate::album_detail::AlbumRelease, DbError> {
-    Ok(crate::album_detail::AlbumRelease::from_raw(
-        row.release.decoded()?,
-        row.facts.year()?,
-        crate::album_detail::ReleasePlayability::of(row.storage.other_device()?),
-    ))
 }
 
 /// The shown release's tracks as their row reads, beside the track the request
@@ -425,31 +386,6 @@ impl LibraryViews {
                 })
                 .transpose()
                 .map(Option::flatten)
-            })
-    }
-
-    /// Follow the release the page of the album `initial` names shows, or
-    /// none: the one that holds the track the request names, else the one it
-    /// chose, else the primary release. The page moves to another album or
-    /// release through the request handle.
-    pub fn subscribe_album_release(
-        &self,
-        initial: Option<AlbumDetailRequest>,
-    ) -> coven::ReconfigurableLiveQuery<
-        Option<AlbumDetailRequest>,
-        Option<crate::album_detail::AlbumRelease>,
-        bae_store::DbError,
-    > {
-        self.store
-            .subscribe_reconfigurable(initial, |request| {
-                Ok(coven::Maybe::new(request.clone(), release_read))
-            })
-            .process(|_, rows| {
-                let row = rows
-                    .map(|(_, rows)| at_most_one::<AlbumReleaseOfParams, _>(rows))
-                    .transpose()?
-                    .flatten();
-                row.map(release_of).transpose()
             })
     }
 }

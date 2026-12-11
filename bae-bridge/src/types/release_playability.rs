@@ -3,21 +3,13 @@
 
 use super::{BridgeFormerDeviceState, BridgeMessage, BridgeMessageArg};
 
-/// Whether this device can play a release now, and why not. Mirrors
-/// `bae_views::album_detail::ReleasePlayability`.
+/// Whether this device can play a release now, and why not: the audio of a
+/// release on another device only plays here once that device moves it to the
+/// cloud.
 #[derive(Debug, Clone, PartialEq, Eq, uniffi::Enum)]
 pub enum BridgeReleasePlayability {
     Playable,
     OnOtherDevice { device: BridgeOtherDevice },
-}
-
-mirror_enum! {
-    BridgeReleasePlayability = bae_views::album_detail::ReleasePlayability,
-    from_core: pub fn,
-    variants: {
-        Playable,
-        OnOtherDevice(device: (BridgeOtherDevice)),
-    },
 }
 
 /// The other device a release's audio is on. Mirrors

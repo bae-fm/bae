@@ -87,31 +87,6 @@ async fn the_choices_show_the_chosen_release_or_the_primary_one() {
     assert!(!primary.shown_release_can_become_primary);
 }
 
-/// The release read follows the release the request chose, or the primary
-/// one.
-#[tokio::test]
-async fn the_release_read_shows_the_shown_release() {
-    let (db, _temp) =
-        bae_records::test_fixtures::aggregate_ordering::aggregate_db(crate::TEST_SCHEMA).await;
-    let mut live = crate::LibraryViews::new(db.clone())
-        .subscribe_album_release(Some(request(Some(RELEASE_B), None)));
-    let requests = live.requests();
-    let shown = |release: Option<crate::album_detail::AlbumRelease>| {
-        release.expect("the album has releases").id
-    };
-    let first = live.next_inline().await.expect("the query stays open").result.unwrap();
-    assert_eq!(shown(first), RELEASE_B);
-
-    requests.set(Some(request(None, None))).unwrap();
-    let primary = tokio::time::timeout(HANG_GUARD, live.next_inline())
-        .await
-        .expect("a new request reruns the query")
-        .expect("the query stays open")
-        .result
-        .unwrap();
-    assert_eq!(shown(primary), RELEASE_Z);
-}
-
 /// A request that names a track shows the release that holds the track and
 /// names the track in its track list, and a track the album does not hold
 /// reveals nothing and still reads the album.
@@ -184,8 +159,6 @@ async fn each_read_delivers_absence_after_deletion() {
         .subscribe_album_release_choices(Some(AlbumDetailRequest::album(ALBUM_ID.to_string())));
     let mut track_list =
         views.subscribe_album_track_list(Some(AlbumDetailRequest::album(ALBUM_ID.to_string())));
-    let mut release =
-        views.subscribe_album_release(Some(AlbumDetailRequest::album(ALBUM_ID.to_string())));
     assert!(head.next_inline().await.expect("the query stays open").result.unwrap().is_some());
     assert!(choices.next_inline().await.expect("the query stays open").result.unwrap().is_some());
     assert!(track_list
@@ -195,8 +168,6 @@ async fn each_read_delivers_absence_after_deletion() {
         .result
         .unwrap()
         .is_some());
-
-    assert!(release.next_inline().await.expect("the query stays open").result.unwrap().is_some());
 
     delete_release(&test_records(&db), RELEASE_ID).await;
     let deleted = tokio::time::timeout(HANG_GUARD, head.next_inline())
@@ -216,13 +187,6 @@ async fn each_read_delivers_absence_after_deletion() {
     let deleted = tokio::time::timeout(HANG_GUARD, track_list.next_inline())
         .await
         .expect("deleting the album's one release reruns the track list")
-        .expect("the query stays open")
-        .result
-        .unwrap();
-    assert!(deleted.is_none());
-    let deleted = tokio::time::timeout(HANG_GUARD, release.next_inline())
-        .await
-        .expect("deleting the album's one release reruns the release")
         .expect("the query stays open")
         .result
         .unwrap();

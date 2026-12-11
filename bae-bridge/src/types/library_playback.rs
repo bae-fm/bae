@@ -1,6 +1,5 @@
 use super::{
     BridgeCoverChoice, BridgeCoverLabel, BridgeCreditLine, BridgeLookupCatalog, BridgeMediaCount,
-    BridgeReleaseName, BridgeReleasePlayability,
 };
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq, uniffi::Enum)]
@@ -413,43 +412,6 @@ pub struct BridgeReleaseUpload {
     /// The name of the file whose missing original its move waits for,
     /// while none of its files is being sent.
     pub missing: Option<String>,
-}
-
-#[derive(Debug, Clone, uniffi::Record)]
-pub struct BridgeRelease {
-    pub id: String,
-    pub album_id: String,
-    /// What a list of the album's releases calls this one.
-    pub name: BridgeReleaseName,
-    /// The release's edition line as the parts a surface joins with
-    /// `core.audio.list_separator`: its year when it differs from its
-    /// album's, each label with its catalog numbers, then where it was
-    /// released. Empty when the release states none of them. Carried rather
-    /// than asked for, as are the media and the details, so a surface draws
-    /// the release with no call into the bridge, as Android's preview
-    /// renderer has to.
-    pub edition_terms: Vec<crate::types::BridgeFactTerm>,
-    /// The release's media, worded.
-    pub media_terms: Vec<crate::types::BridgeFactTerm>,
-    /// The pressing's details line, as
-    /// [`crate::types::bridge_pressing_details`] words it.
-    pub pressing_details: Vec<crate::types::BridgeFactTerm>,
-    /// How many images the release's gallery shows. The album page opens the
-    /// gallery only when it shows one.
-    pub gallery_item_count: u32,
-    /// Whether this device can play the release now, and why not.
-    pub playability: BridgeReleasePlayability,
-    /// Whether the release's page offers Play, Shuffle, Play next and Add to
-    /// queue: exactly when this device can play it.
-    pub offers_playback: bool,
-    /// Total playing time across all tracks, as the words it reads in, or `None`
-    /// when no track reports a length. The raw sum does not cross: with the
-    /// milliseconds in hand a UI could name the total its own way, which is how
-    /// the three platforms came to disagree about it.
-    pub total_duration: Option<BridgeDurationUnits>,
-    /// Reference to this release's own cover (image id + version), or `None` when
-    /// it has no cover.
-    pub cover: Option<BridgeImageRef>,
 }
 
 /// The side or disc a release's tracks sit on, which every screen, error and

@@ -92,44 +92,6 @@ impl BridgeTrackGroup {
     }
 }
 
-impl BridgeRelease {
-    pub(crate) fn from_core(release: bae_views::album_detail::AlbumRelease) -> Self {
-        let bae_views::album_detail::AlbumRelease {
-            id,
-            album_id,
-            name,
-            cover,
-            distinct_year,
-            labels,
-            facts,
-            total_duration_ms,
-            playability,
-            offers_playback,
-            gallery_item_count,
-        } = release;
-        let facts = crate::types::BridgePressingFacts::from_core(facts);
-        let edition_terms = crate::types::bridge_edition_terms(
-            distinct_year.map(|year| crate::types::BridgeFactTerm::Year { year }),
-            bae_types::pressing::edition_labels(&labels),
-            facts.area.clone(),
-        );
-        BridgeRelease {
-            id,
-            album_id,
-            name: bae_views::album_detail::WordedReleaseName::from(name),
-            edition_terms,
-            media_terms: crate::types::bridge_media_terms(facts.media.clone()),
-            pressing_details: crate::types::bridge_pressing_details(facts),
-            gallery_item_count,
-            playability: crate::types::BridgeReleasePlayability::from_core(playability),
-            offers_playback,
-            total_duration: bae_util::duration::DurationUnits::from_millis(total_duration_ms)
-                .map(crate::types::BridgeDurationUnits::from_core),
-            cover,
-        }
-    }
-}
-
 mirror_struct! {
     BridgeAlbumSearchResult = bae_views::album_detail::AlbumSearchResult,
     from_core: pub(crate) fn,

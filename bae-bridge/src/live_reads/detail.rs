@@ -30,12 +30,13 @@ pub fn subscribe_album_release_choices(
 /// subscription is set to: its detail.
 pub fn subscribe_album_release(
     library: &LibraryManager,
-    library_views: &LibraryViews,
+    store: &bae_store::Store,
 ) -> crate::live_reads::LiveDetail<
-    bae_views::album_detail::AlbumRelease,
+    crate::types::BridgeRelease,
     bae_views::album_detail::AlbumDetailRequest,
 > {
-    detail_read(library, library_views.subscribe_album_release(None), |release| release)
+    let query = crate::reads::album_release::subscribe_album_release(store);
+    detail_read(library, query, |release| release)
 }
 
 /// The track list of the album page as it changes, read for the request the

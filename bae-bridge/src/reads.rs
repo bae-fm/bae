@@ -2,6 +2,7 @@
 //! record the read generates for the app.
 
 pub mod admin_changes;
+pub mod album_release;
 pub mod artist_list;
 pub mod composer_list;
 pub mod invites;

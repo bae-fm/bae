@@ -4,9 +4,7 @@
 use crate::*;
 use bae_records::test_fixtures::aggregate_ordering::*;
 use bae_records::test_fixtures::library::RecordsFixture;
-use bae_records::test_fixtures::long_release::{
-    write_long_release, MANY_CREDITS_ALBUM, MANY_CREDITS_RELEASE,
-};
+use bae_records::test_fixtures::long_release::{write_long_release, MANY_CREDITS_RELEASE};
 use bae_records::test_fixtures::*;
 use bae_store::test_fixtures::query_plan::query_plan;
 use bae_store::test_fixtures::temp_db;
@@ -584,12 +582,12 @@ async fn the_track_list_finds_a_tracks_stars_by_the_ratings_key() {
     );
 }
 
-/// Reading what the album page shows of a long release and its whole detail
-/// takes work in proportion to its tracks and files. Each bound is a few times the steps the read takes
-/// on 40 tracks, and far under what a read that goes over every file or
-/// credit once for each of them takes.
+/// Reading a long release's whole detail takes work in proportion to its tracks
+/// and files: a bound a few times the steps the read takes on 40 tracks, and far
+/// under what a read that goes over every file or credit once for each of them
+/// takes.
 #[tokio::test]
-async fn a_long_release_reads_in_proportion_to_its_length() {
+async fn a_long_release_detail_reads_in_proportion_to_its_length() {
     let (db, tmp) = temp_db(crate::TEST_SCHEMA).await;
     write_long_release(&db, &tmp, 40).await;
     let views = crate::LibraryViews::new(db.clone());
@@ -599,14 +597,5 @@ async fn a_long_release_reads_in_proportion_to_its_length() {
     views.find_release_detail(MANY_CREDITS_RELEASE).await.unwrap().unwrap();
     let detail_steps = work.take().app_read_steps;
 
-    let mut page = views.subscribe_album_release(Some(
-        crate::album_detail::AlbumDetailRequest::album(MANY_CREDITS_ALBUM.to_string()),
-    ));
-    page.next_inline().await.expect("the query stays open").result.unwrap().unwrap();
-    let page_steps = work.take().app_read_steps;
-
-    assert!(
-        page_steps < 5_000 && detail_steps < 150_000,
-        "the page took {page_steps} steps and the detail {detail_steps}"
-    );
+    assert!(detail_steps < 150_000, "the detail took {detail_steps} steps");
 }

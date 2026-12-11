@@ -5,9 +5,7 @@
 use super::*;
 use crate::live_reads;
 use crate::live_reads::LiveDetail;
-use bae_views::album_detail::{
-    AlbumDetailRequest, AlbumHead, AlbumRelease, AlbumTrackList, WorkDetail,
-};
+use bae_views::album_detail::{AlbumDetailRequest, AlbumHead, AlbumTrackList, WorkDetail};
 
 impl AppServices {
     /// The album page's head as it changes; see
@@ -26,8 +24,10 @@ impl AppServices {
 
     /// The release the album page shows as it changes; see
     /// [`live_reads::subscribe_album_release`].
-    pub fn subscribe_album_release(&self) -> LiveDetail<AlbumRelease, AlbumDetailRequest> {
-        live_reads::subscribe_album_release(self.library.manager(), self.library.views())
+    pub fn subscribe_album_release(
+        &self,
+    ) -> LiveDetail<crate::types::BridgeRelease, AlbumDetailRequest> {
+        live_reads::subscribe_album_release(self.library.manager(), self.library.store())
     }
 
     /// The album page's track list as it changes; see
