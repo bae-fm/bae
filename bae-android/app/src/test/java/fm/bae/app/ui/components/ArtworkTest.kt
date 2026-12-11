@@ -51,10 +51,13 @@ class ArtworkTest {
                 if (reads == 1) throw IOException("download failed")
                 TestImages.gradientPng(64, Color.RED, Color.RED)
             }
+        // The clock stands, so that the screen read below is the same frame on every run.
+        compose.mainClock.autoAdvance = false
         show(store, cover)
+        compose.mainClock.advanceTimeBy(SETTLE_MILLIS)
 
         compose.onNodeWithContentDescription(FAILED).assertIsDisplayed().performClick()
-        compose.waitForIdle()
+        compose.mainClock.advanceTimeBy(SETTLE_MILLIS)
 
         assertEquals(2, reads)
         // The cover is flat red and stands at the screen's top left.
@@ -100,5 +103,8 @@ class ArtworkTest {
 
     private companion object {
         const val FAILED = "Could not load image"
+
+        /** Long enough for the read to land and the tap's ripple to end. */
+        const val SETTLE_MILLIS = 1_000L
     }
 }
