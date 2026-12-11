@@ -60,8 +60,13 @@ coven::fragment!(
 // says the device has no usable network; `metered` while a file waits for an
 // unmetered network; `retrying` while a file waits for its retry or a
 // provider's cooldown to end. NULL when nothing holds the queue.
+// `upload_queued` says whether the queue holds a file.
 coven::fragment!(
-    UploadQueueHeld complete { upload_wait: Option<String>, upload_wait_at: Option<i64> },
+    UploadQueueHeld complete {
+        upload_wait: Option<String>,
+        upload_wait_at: Option<i64>,
+        upload_queued: bool,
+    },
     r#"
     SELECT CASE
                WHEN pause.paused THEN 'paused'
@@ -70,7 +75,8 @@ coven::fragment!(
                WHEN (SELECT usable FROM coven_network) IS 0 THEN 'offline'
                WHEN phases.metered THEN 'metered'
                WHEN phases.wait_at IS NOT NULL THEN 'retrying'
-           END AS upload_wait, phases.wait_at AS upload_wait_at
+           END AS upload_wait, phases.wait_at AS upload_wait_at,
+           EXISTS (SELECT 1 FROM coven_upload_queue) AS upload_queued
     FROM coven_upload_pause AS pause,
          (SELECT MAX(wait = 'not_syncing') AS not_syncing,
                  MAX(phase = 'uploading') AS sending,

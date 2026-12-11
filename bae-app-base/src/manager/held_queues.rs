@@ -7,7 +7,7 @@ coven::read!(
     r#"
     SELECT held.*
     FROM @bae_records::records::queued_uploads::UploadQueueHeld AS held
-    WHERE EXISTS (SELECT 1 FROM coven_upload_queue)
+    WHERE held.upload_queued
 "#
 );
 
