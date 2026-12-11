@@ -1,14 +1,19 @@
 """The Android unit test classes, found in the modules' test sources.
 
-A test class is a Kotlin file of a module's test source sets (src/test and
-the full edition's src/testFull) that holds JUnit's @Test, named as its file
-is, as bae-android/test-class.sh finds a class. The repository's classes.bzl
-lists each module's classes, as (name, path in the module, qualified
-name), and BUILD files make one test target of each.
+A test file is a Kotlin file of a module's test source sets (src/test and
+the full edition's src/testFull) that holds JUnit's @Test. The repository's
+classes.bzl lists each module's test files, as (the file's name, its path in
+the module, the qualified names of its classes that declare a test, joined
+with spaces), and BUILD files make one test target of each, named as the file
+is, as bae-android/test-class.sh finds a test. A component's capture file is
+named as the component and declares its class under another name.
 """
 
 _MODULES = ["app", "fastvalues", "screensubscription"]
 _SOURCE_SETS = ["src/test", "src/testFull"]
+
+# What may precede `class` on the line that declares a top-level class.
+_CLASS_MODIFIERS = ["internal", "private", "public", "abstract", "open"]
 
 def _kotlin_files(folder):
     found = []
@@ -22,6 +27,18 @@ def _kotlin_files(folder):
                 pending.append(entry)
             elif entry.basename.endswith(".kt"):
                 found.append(entry)
+    return found
+
+def _declared_test_classes(text):
+    """The top-level classes of the Kotlin source `text` that declare a test."""
+    found = []
+    current = None
+    for line in text.split("\n"):
+        words = line.split("(")[0].replace(":", " ").split(" ")
+        if "class" in words and all([word in _CLASS_MODIFIERS for word in words[:words.index("class")]]):
+            current = words[words.index("class") + 1]
+        elif line.strip().startswith("@Test") and current and current not in found:
+            found.append(current)
     return found
 
 def _android_test_classes_impl(rctx):
@@ -45,7 +62,10 @@ def _android_test_classes_impl(rctx):
                     fail("%s.kt is a test class of both %s and %s" % (name, classes[name], module))
                 classes[name] = module
                 package = [line[len("package "):].strip() for line in text.split("\n") if line.startswith("package ")]
-                found.append((name, path, ".".join(package + [name])))
+                declared = _declared_test_classes(text)
+                if not declared:
+                    fail("%s declares no class with a test" % file)
+                found.append((name, path, " ".join([".".join(package + [one]) for one in declared])))
         modules[module] = sorted(found)
     rctx.file("classes.bzl", "ANDROID_TEST_CLASSES = %s\n" % repr(modules))
     rctx.file("BUILD.bazel", "exports_files([\"classes.bzl\"])\n")

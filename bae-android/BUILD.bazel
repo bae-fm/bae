@@ -137,7 +137,7 @@ gradle_build(
     tasks = [":app:assembleFullDebug"],
 )
 
-# One test of each unit test class, named as the class; `bazel test
+# One test of each unit test file, named as the file; `bazel test
 # //bae-android:all` runs every one. The tests in app's core folder drive the
 # app over the real core and load the host bridge.
 [
