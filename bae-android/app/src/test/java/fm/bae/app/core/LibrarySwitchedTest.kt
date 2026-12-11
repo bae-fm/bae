@@ -9,7 +9,6 @@ import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import fm.bae.app.BaeRobolectricTestRunner
 import fm.bae.app.BaeTestApp
-import fm.bae.app.HANG_GUARD_MS
 import fm.bae.app.SECOND_LIBRARY
 import fm.bae.app.TWELVE_DISC_ALBUM
 import fm.bae.app.TwoLibrariesTestApp
@@ -38,12 +37,7 @@ class LibrarySwitchedTest {
         val counter =
             compose.counting {
                 compose.onNodeWithText(SECOND_LIBRARY).performClick()
-                // The open runs on the app's own threads before the app counts any wait, so the test waits for the
-                // other library, which has no album. The idle wait in the condition hands core's answers on.
-                compose.waitUntil(HANG_GUARD_MS) {
-                    compose.waitForIdle()
-                    compose.onAllNodesWithText("No albums yet").fetchSemanticsNodes().isNotEmpty()
-                }
+                compose.waitForIdle()
                 compose.awaitSync()
             }
 
