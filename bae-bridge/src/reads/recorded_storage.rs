@@ -4,12 +4,18 @@
 use crate::types::{BridgeMemberAccess, BridgeStorageLocation};
 use bae_store::{DbError, Store};
 
-// The location recorded on this device, with its account and folder labels, as
-// coven's sync status row holds it, none while no storage is set up, and this
-// person's access as the library records it, their member row's `account` and
-// `access_key_id`. It reads coven's two views directly: the sync status
-// fragment joins a view that coven reruns as files transfer, which would rerun
-// this read with each of them.
+// This person's access as the library records it: their member row's
+// `account` and `access_key_id`.
+coven::fragment!(
+    RecordedAccess { account: sql, access_key_id: sql },
+    r#"
+    SELECT member.account, member.access_key_id
+    FROM @bae_members::membership::fragments::Member AS member
+    WHERE member.is_self
+"#
+);
+
+// The location recorded on this device and this person's access.
 coven::read!(
     RecordedStorageShown {
         location: Option<coven::StorageConfig>,
@@ -23,9 +29,9 @@ coven::read!(
             crate::reads::recorded_storage::access(account, access_key_id)?,
     },
     r#"
-    SELECT status.location, member.account, member.access_key_id
-    FROM coven_sync_status AS status
-    LEFT JOIN coven_members AS member ON member.is_self = 1
+    SELECT recorded.location, access.account, access.access_key_id
+    FROM @bae_sync_status::sync_status::fragments::RecordedLocation AS recorded
+    LEFT JOIN @crate::reads::recorded_storage::RecordedAccess AS access ON 1
 "#
 );
 

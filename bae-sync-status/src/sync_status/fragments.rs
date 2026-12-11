@@ -43,6 +43,15 @@ coven::fragment!(
 "#
 );
 
+// The location recorded on this device with its account and folder labels, as
+// coven's sync status row holds it; none while no storage is set up. One row.
+coven::fragment!(
+    RecordedLocation complete { location: Option<coven::StorageConfig> },
+    r#"
+    SELECT status.location FROM coven_sync_status AS status
+"#
+);
+
 // One row: coven's sync state and when sync last finished, what a retry would
 // do, the recorded location, the failed start while one stands, and the
 // storage setup. `coven_sync_state` is a live query's own: coven runs a query

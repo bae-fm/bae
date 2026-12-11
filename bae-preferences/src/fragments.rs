@@ -1,6 +1,5 @@
 //! What a read spreads to read this device's `preferences` row and its save
-//! presets, beside the storage that coven's views record, which the settings
-//! screens show. Other crates read them through these.
+//! presets. Other crates read them through these.
 
 // The `preferences` row.
 coven::fragment!(

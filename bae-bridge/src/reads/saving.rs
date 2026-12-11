@@ -57,16 +57,17 @@ coven::read!(
 
 // The preset `id`, no row once no preset has the id.
 coven::read!(
-    SavePresetShown(id: String) { bitrate_kbps: Option<u32> }
+    SavePresetShown(id: String)
     record Option<BridgeSavePreset> {
-        id,
-        name,
-        codec: crate::types::BridgeSaveCodec =
-            crate::reads::saving::codec(codec, bit_depth, bitrate_kbps)?,
+        id = preset.id,
+        name = preset.name,
+        codec: crate::types::BridgeSaveCodec = crate::reads::saving::codec(
+            preset.codec, preset.bit_depth, preset.bitrate_kbps
+        )?,
     },
     r#"
-    SELECT preset.id, preset.name, preset.codec, preset.bit_depth, preset.bitrate_kbps
-    FROM @bae_preferences::fragments::SavePresetRows AS preset
+    SELECT preset.*
+    FROM @crate::reads::saving::ShownSavePreset AS preset
     WHERE preset.id = :id
 "#
 );
