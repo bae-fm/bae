@@ -603,58 +603,46 @@ pulled_read! {
 
 pulled_read! {
     /// The store's members and their devices.
-    MembersSubscription:
-        LiveValues<bae_members::membership::Members> => crate::types::BridgeMembership,
-    converted by crate::types::BridgeMembership::from_core,
+    MembersSubscription: LiveValues<crate::types::BridgeMembership> => crate::types::BridgeMembership,
+    converted by |value: crate::types::BridgeMembership| value,
     built by members
 }
 
 pulled_read! {
     /// The person using this device, the other people, and how many people and
     /// devices the library has.
-    MembersViewSubscription:
-        LiveValues<bae_members::profiles::MembersView> => crate::types::BridgeMembersView,
-    converted by crate::types::BridgeMembersView::from_core,
+    MembersViewSubscription: LiveValues<crate::types::BridgeMembersView> => crate::types::BridgeMembersView,
+    converted by |value: crate::types::BridgeMembersView| value,
     built by people
 }
 
 pulled_read! {
     /// One person of the library, by member id: none once they have left.
-    MemberSubscription:
-        LiveValues<Option<bae_members::profiles::Member>> => Option<crate::types::BridgeLibraryMember>,
-    converted by |person: Option<bae_members::profiles::Member>| {
-        person.map(crate::types::BridgeLibraryMember::from_core)
-    },
+    MemberSubscription: LiveValues<Option<crate::types::BridgeLibraryMember>> => Option<crate::types::BridgeLibraryMember>,
+    converted by |value: Option<crate::types::BridgeLibraryMember>| value,
     built by person
 }
 
 pulled_read! {
     /// This device's open invites, each with what coven holds its work for,
     /// and the invites a sharing refusal ended, in the order they were made.
-    InvitesSubscription:
-        LiveValues<Vec<bae_views::InviteEntry>> => Vec<crate::types::BridgeInviteEntry>,
-    converted by |invites: Vec<bae_views::InviteEntry>| {
-        invites.into_iter().map(crate::types::BridgeInviteEntry::from_core).collect::<Vec<_>>()
-    },
+    InvitesSubscription: LiveValues<Vec<crate::types::BridgeInviteEntry>> => Vec<crate::types::BridgeInviteEntry>,
+    converted by |value: Vec<crate::types::BridgeInviteEntry>| value,
     built by invites
 }
 
 pulled_read! {
     /// One of this device's open invites, or none.
-    OpenInviteSubscription:
-        LiveValues<Option<bae_views::OpenInvite>> => Option<crate::types::BridgeInvite>,
-    converted by |invite: Option<bae_views::OpenInvite>| {
-        invite.map(crate::types::BridgeInvite::from_core)
-    },
+    OpenInviteSubscription: LiveValues<Option<crate::types::BridgeInvite>> => Option<crate::types::BridgeInvite>,
+    converted by |value: Option<crate::types::BridgeInvite>| value,
     built by open_invite
 }
 
 pulled_read! {
     /// The admin changes this device asked for, each until the person
     /// dismisses its outcome.
-    AdminChangesSubscription:
-        LiveValues<bae_members::admin_change::AdminChanges> => crate::types::BridgeAdminChanges,
-    converted by crate::types::BridgeAdminChanges::from_core,
+    AdminChangesSubscription: LiveValues<crate::types::BridgeAdminChanges> => crate::types::BridgeAdminChanges,
+    converted by |value: crate::types::BridgeAdminChanges| value,
     built by admin_changes
 }
 

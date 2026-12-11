@@ -1,16 +1,10 @@
 //! The admin changes this device asked for (§5.6): what each changes, in
-//! `admin_operations`, written in the write that journals the change, and
-//! how coven's `coven_operations` lists its operation. The write that
-//! acknowledges a change's outcome deletes its row.
+//! `admin_operations`, written in the write that journals the change. The
+//! write that acknowledges a change's outcome deletes its row.
 
-use super::members::device_id;
 use super::*;
-use crate::admin_change::{
-    AdminChange, AdminChangeDismissError, AdminChangeKind, AdminChangePlace, AdminChangeState,
-    AdminChanges,
-};
+use crate::admin_change::AdminChangeDismissError;
 use bae_store::WriteStatements;
-use rusqlite::types::{FromSql, FromSqlError, ValueRef};
 
 /// What an admin change changes, as its `admin_operations` row holds it.
 pub(super) enum AdminTarget {
@@ -21,173 +15,6 @@ pub(super) enum AdminTarget {
     /// The member a request joins as, and the name their request carried;
     /// none for a recovery, whose profile already has one.
     Approval(coven::MemberId, Option<String>),
-}
-
-// The admin changes this device asked for that show in the place `:place`
-// names (`library`, `member`, with whose page in `:member`, or `members`), in
-// the order this device asked for them, each with its operation as coven lists
-// it, the person's profile name and the device's name. `coven_operations`
-// lists a change's operation until the write that deletes the change's row
-// acknowledges it. Every place also lists a change whose operation coven lists
-// with a kind no place shows, so that decoding it fails the read wherever the
-// person looks.
-coven::fragment!(
-    PlaceChanges(place: &'static str, member: Option<coven::MemberId>) {
-        struct AdminOperation {
-            operation: i64,
-            kind: String,
-            outcome: Option<String>,
-            member: Option<String>,
-            device: hex,
-            role: Option<String>,
-            name: Option<String>,
-            profile_name: Option<String>,
-            device_name: Option<String>
-        }
-        changes: json<Vec<AdminOperation>>
-    },
-    r#"
-    SELECT json_group_array(json_object(
-               'operation', a.operation, 'kind', o.kind,
-               'outcome', CAST(o.outcome AS TEXT), 'member', a.member, 'device', hex(a.device),
-               'role', a.role, 'name', a.name, 'profile_name', profile.name,
-               'device_name', d.name)
-               ORDER BY a.operation) AS changes
-    FROM admin_operations AS a
-    JOIN coven_operations AS o ON o.operation = a.operation
-    LEFT JOIN @crate::profiles::fragments::ProfileRow AS profile ON profile.id = a.member
-    LEFT JOIN coven_devices AS d ON d.device = a.device
-    WHERE CASE
-              WHEN o.kind = 'RenameStore' THEN :place = 'library'
-              WHEN o.kind = 'SetRole' THEN :place = 'member' AND a.member = :member
-              WHEN o.kind IN ('RemoveMember', 'RemoveDevice', 'ApproveJoin',
-                              'ReplaceMemberKeys') THEN :place = 'members'
-              ELSE 1
-          END
-"#
-);
-
-// A place's admin changes, and whether it has one.
-coven::read!(
-    PlaceAdminChanges(place: &'static str, member: Option<coven::MemberId>) {
-        place_has_change: bool
-    },
-    r#"
-    SELECT listed.*, json_array_length(listed.changes) > 0 AS place_has_change
-    FROM @crate::membership::admin_operations::PlaceChanges(
-             place: :place, member: :member) AS listed
-"#
-);
-
-impl PlaceAdminChangesParams {
-    /// The request for the changes that show in `place`.
-    pub(crate) fn of(place: &AdminChangePlace) -> Self {
-        let (place, member) = match place {
-            AdminChangePlace::Library => ("library", None),
-            AdminChangePlace::Member(member) => ("member", Some(*member)),
-            AdminChangePlace::Members => ("members", None),
-        };
-        Self { place, member }
-    }
-}
-
-/// The admin changes of a place as its read returns them.
-fn admin_changes_of(row: PlaceAdminChangesRow) -> Result<AdminChanges, DbError> {
-    let changes = row
-        .listed
-        .changes
-        .into_iter()
-        .map(AdminOperation::into_change)
-        .collect::<Result<_, _>>()?;
-    Ok(AdminChanges { changes, any: row.place_has_change })
-}
-
-/// A value the document holds as the text its column stores, decoded as the
-/// column is.
-fn from_text<T: FromSql>(text: &str) -> Result<T, FromSqlError> {
-    T::column_result(ValueRef::Text(text.as_bytes()))
-}
-
-impl AdminOperation {
-    /// The change as its place shows it.
-    fn into_change(self) -> Result<AdminChange, DbError> {
-        let operation = coven::OperationId(self.operation);
-        let unreadable = |cause: String| {
-            DbError::unreadable(format!("the admin change of operation {}", operation.0), cause)
-        };
-        let invalid = |error: FromSqlError| unreadable(error.to_string());
-        let missing = |what: &str| unreadable(what.to_owned());
-        let kind: coven::OperationKind = from_text(&self.kind).map_err(invalid)?;
-        let member = self.member.as_deref();
-        let member = || -> Result<coven::MemberId, DbError> {
-            from_text(member.ok_or_else(|| missing("a member change names no member"))?)
-                .map_err(invalid)
-        };
-        let change = match kind {
-            coven::OperationKind::RenameStore => AdminChangeKind::RenameLibrary {
-                name: self.name.ok_or_else(|| missing("a rename names no name"))?,
-            },
-            coven::OperationKind::SetRole => AdminChangeKind::SetRole {
-                member: member()?,
-                member_name: self.profile_name,
-                role: from_text(
-                    self.role.as_deref().ok_or_else(|| missing("a role change names no role"))?,
-                )
-                .map_err(invalid)?,
-            },
-            coven::OperationKind::RemoveMember => {
-                AdminChangeKind::RemoveMember { member: member()?, member_name: self.profile_name }
-            }
-            coven::OperationKind::ApproveJoin | coven::OperationKind::ReplaceMemberKeys => {
-                AdminChangeKind::Approve {
-                    member: member()?,
-                    member_name: self.name.or(self.profile_name),
-                }
-            }
-            coven::OperationKind::RemoveDevice => AdminChangeKind::RemoveDevice {
-                // SQLite's `hex` of NULL is empty, which is no device id.
-                device: device_id(&self.device)?,
-                // coven journals the removal of a device this device
-                // hasn't read, which it lists only once it has.
-                name: self.device_name,
-            },
-            other => return Err(unreadable(format!("an admin change of kind {other:?}"))),
-        };
-        let outcome = self
-            .outcome
-            .map(|stored| {
-                let stored = ValueRef::Blob(stored.as_bytes());
-                match kind {
-                    coven::OperationKind::ReplaceMemberKeys => {
-                        coven::FreshChangeOutcome::column_result(stored).map(fresh_change_outcome)
-                    }
-                    // RenameStore, SetRole, RemoveMember, RemoveDevice and
-                    // ApproveJoin, the other kinds the match above reads.
-                    _ => coven::ChangeOutcome::column_result(stored),
-                }
-            })
-            .transpose()
-            .map_err(invalid)?;
-        let state = match outcome {
-            None => AdminChangeState::Waiting,
-            Some(coven::ChangeOutcome::Landed(_) | coven::ChangeOutcome::Satisfied) => {
-                AdminChangeState::Done
-            }
-            Some(coven::ChangeOutcome::Rejected(reason)) => AdminChangeState::Refused(reason),
-            Some(coven::ChangeOutcome::Stopped(stop)) => AdminChangeState::Stopped(stop),
-        };
-        Ok(AdminChange { operation, change, state })
-    }
-}
-
-/// How a member's key replacement ended, as an admin change ends: it is
-/// never satisfied, which `ChangeOutcome` also holds.
-fn fresh_change_outcome(outcome: coven::FreshChangeOutcome) -> coven::ChangeOutcome {
-    match outcome {
-        coven::FreshChangeOutcome::Landed(slot) => coven::ChangeOutcome::Landed(slot),
-        coven::FreshChangeOutcome::Rejected(reason) => coven::ChangeOutcome::Rejected(reason),
-        coven::FreshChangeOutcome::Stopped(stop) => coven::ChangeOutcome::Stopped(stop),
-    }
 }
 
 coven::write!(
@@ -247,15 +74,6 @@ impl Membership {
                 Ok(value)
             })
             .await
-    }
-
-    /// The admin changes this device asked for that show in `place`, live:
-    /// each until the person acknowledges its outcome.
-    pub fn subscribe_admin_changes(
-        &self,
-        place: AdminChangePlace,
-    ) -> coven::LiveQuery<AdminChanges, bae_store::DbError> {
-        self.store.subscribe_row(PlaceAdminChangesParams::of(&place)).process(admin_changes_of)
     }
 
     /// Acknowledge a finished admin change's outcome, so it leaves the list:

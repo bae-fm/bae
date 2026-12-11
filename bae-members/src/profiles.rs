@@ -156,29 +156,6 @@ pub struct Avatar {
     pub version: String,
 }
 
-/// Someone in the library: their membership, and their profile, which a
-/// device of theirs writes as it registers: another device may read the
-/// membership before that write has synced. A removed person's profile
-/// stays, read-only, but they are no one in the library.
-#[derive(Clone, Debug, PartialEq, Eq)]
-pub struct Member {
-    pub profile: Option<Profile>,
-    pub membership: crate::membership::MembershipMember,
-}
-
-/// What the library's people screens show: the person using this device, the
-/// other people in member-id order, and how many people and devices the
-/// library has.
-#[derive(Clone, Debug, PartialEq, Eq)]
-pub struct MembersView {
-    pub own: Option<Member>,
-    pub others: Vec<Member>,
-    /// Everyone in the library, this device's person included.
-    pub members: u64,
-    /// The active devices of everyone in the library.
-    pub devices: u64,
-}
-
 #[derive(Debug, thiserror::Error)]
 pub enum ProfileError {
     #[error("this device is not registered in the library yet")]

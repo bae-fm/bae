@@ -58,6 +58,17 @@ fn device_cut_off(result: Result<(), coven::SyncError>) -> Result<DeviceCutOff, 
     }
 }
 
+// Whether `:device` is a device of this device's own person that can sync.
+coven::read!(
+    OwnsDevice(device: coven::DeviceId) { owned: bool },
+    r#"
+    SELECT EXISTS (SELECT 1 FROM coven_devices AS d
+                   JOIN coven_members AS m ON m.member = d.member
+                   WHERE m.is_self AND NOT m.removed AND d.device = :device
+                     AND d.state = 'active') AS owned
+"#
+);
+
 impl Membership {
     /// This person's restore code, for the QR code and to type, for their own
     /// new device.
@@ -126,9 +137,7 @@ impl Membership {
         &self,
         device: coven::DeviceId,
     ) -> Result<DeviceRemoval, DeviceError> {
-        let own = self.members().await?.members.iter().any(|member| {
-            member.is_self && member.active_devices.iter().any(|active| active.id == device)
-        });
+        let own = self.store.read_row(OwnsDeviceParams { device }).await?.owned;
         let holds_store = own && self.store.holds_store().await?;
         let instruction = self.remove_device(device).await?;
         Ok(DeviceRemoval { offers_cut_off: holds_store && instruction.is_some(), instruction })

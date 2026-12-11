@@ -58,7 +58,8 @@ fn a_removed_person_s_rating_still_names_them() {
         .unwrap();
         let guest = loaded(joined.unwrap().unwrap());
         let library_dir = bae_util::test_files::TestFolder::new();
-        let (rowan_library, rowan) = joined_profile(guest, &household, library_dir.path()).await;
+        let (rowan_library, rowan) =
+            joined_profile(guest.clone(), &household, library_dir.path()).await;
 
         let _often = (sync_often(&owner), sync_often(&rowan_library));
 
@@ -118,19 +119,9 @@ fn a_removed_person_s_rating_still_names_them() {
         head_matching(&mut rowans, |head| head.rating == rowans_stars).await;
 
         // An admin removes Rowan. His rating stays, under his name.
-        let mut changes = owner
-            .membership()
-            .subscribe_admin_changes(bae_members::admin_change::AdminChangePlace::Members);
+        let mut running = owner.membership().subscribe_running_admin_changes();
         owner.membership().remove_member(&rowan.id).await.unwrap();
-        bae_app_base::followed::query_matching(&mut changes, |changes| {
-            changes.changes.iter().any(|change| {
-                matches!(
-                    change.change,
-                    bae_members::admin_change::AdminChangeKind::RemoveMember { .. }
-                ) && change.state == bae_members::admin_change::AdminChangeState::Done
-            })
-        })
-        .await;
+        bae_app_base::followed::query_matching(&mut running, |running| *running == 0).await;
         let after = bae_views::LibraryViews::new(owner.store().clone())
             .find_album_head(&album)
             .await
@@ -149,8 +140,15 @@ fn a_removed_person_s_rating_still_names_them() {
 
         // Rowan's device learns its person was removed. It keeps its copy:
         // his stars still show as his, and he can still rate.
-        let mut view = rowan_library.profiles().subscribe_members_view();
-        bae_app_base::followed::query_matching(&mut view, |view| view.own.is_none()).await;
+        let mut status = guest.subscribe::<_, coven::CovenError>(coven::SyncStatus::live());
+        guest.sync_now();
+        bae_app_base::followed::query_matching(&mut status, |status| {
+            matches!(
+                status.state,
+                coven::SyncState::Removed { removal: coven::Removal::Member, .. }
+            )
+        })
+        .await;
         let rowans_views = bae_views::LibraryViews::new(rowan_library.store().clone());
         let removed = rowans_views
             .find_album_head(&album)

@@ -1,11 +1,11 @@
 use super::dropbox_sign_in::DropboxSignIn;
-use super::test_joined_library::loaded;
 use bae_app_base::followed::query_matching;
-use bae_app_base::test_libraries::{own_profile, storage_library};
+use bae_app_base::test_libraries::{
+    installation_in, loaded, on_app_runtime, own_profile, storage_library, Household, GUEST_ACCOUNT,
+};
 use bae_members::profiles::HistorySharing;
 
 mod devices;
-mod name_order;
 mod rating_systems;
 mod ratings;
 mod removed_member;
@@ -36,12 +36,6 @@ async fn the_creator_changes_the_profile_the_library_was_created_with() {
     let profile = own_profile(&profiles).await;
     assert_eq!(profile.name, bae_store::test_devices::TEST_CREATOR);
     assert_eq!(profile.history_sharing, HistorySharing::Private);
-    let listed = query_matching(&mut profiles.subscribe_members_view(), |_| true).await;
-    assert!(listed.others.is_empty());
-    assert_eq!((listed.members, listed.devices), (1, 1));
-    let own = listed.own.expect("the profile's person is this device's");
-    assert_eq!(own.profile.as_ref(), Some(&profile));
-    assert!(own.membership.is_self);
     profiles.rename_profile("New Name").await.unwrap();
     profiles.set_history_sharing(HistorySharing::Household).await.unwrap();
     let profile = profiles.profile(profile.id).await.unwrap().unwrap();
@@ -149,21 +143,20 @@ fn an_invite_is_for_a_new_person_and_lasts_the_lifetime_chosen() {
     }
 }
 
-/// A grant Dropbox refuses for good ends the invite: People lists it as a
-/// refused invite, with the address and the refusal, in place of the open
-/// invite, until the person dismisses it; dismissing anything else is
-/// refused.
+/// A grant Dropbox refuses for good ends the invite: coven lists its operation
+/// as refused, with the address and the refusal, in place of the open invite,
+/// until the person dismisses it; dismissing anything else is refused.
 #[test]
-fn an_invite_dropbox_refuses_to_share_is_listed_as_refused_until_dismissed() {
+fn an_invite_dropbox_refuses_to_share_ends_as_refused_until_dismissed() {
     on_app_runtime(async {
         let sign_in = DropboxSignIn::start().await;
-        let household = Household::on_dropbox(&sign_in).await;
+        let household = on_dropbox(&sign_in).await;
         let store = bae_store::test_devices::store_under(
             household.owner.clone(),
             household.sources.clock().clone(),
         );
         let membership = bae_members::Membership::new(store.clone());
-        let mut invites = bae_views::LibraryViews::new(store).subscribe_invites();
+        let mut invites = membership.subscribe_invite_operations();
         let access = || coven::InviteAccess::ProviderAccount { email: GUEST_ACCOUNT.into() };
 
         household
@@ -180,14 +173,19 @@ fn an_invite_dropbox_refuses_to_share_is_listed_as_refused_until_dismissed() {
             .await
             .unwrap();
         let listed = bae_app_base::followed::query_matching(&mut invites, |entries| {
-            entries.iter().any(|entry| matches!(entry, bae_views::InviteEntry::Refused(_)))
+            entries.iter().any(|entry| entry.outcome.is_some())
         })
         .await;
-        let [bae_views::InviteEntry::Refused(refused)] = listed.as_slice() else {
+        let [bae_members::membership::InviteOperation {
+            operation: refused,
+            outcome: Some(coven::InviteOutcome::SharingRefused { account, refusal }),
+        }] = listed.as_slice()
+        else {
             panic!("one refused invite and nothing open: {listed:?}");
         };
-        assert_eq!(refused.address, GUEST_ACCOUNT);
-        assert_eq!(refused.refusal, coven::SharingRefusal::InvalidAddress);
+        let refused = *refused;
+        assert_eq!(account, GUEST_ACCOUNT);
+        assert_eq!(*refusal, coven::SharingRefusal::InvalidAddress);
 
         // An open invite's operation is no refused invite's.
         household.storage.set_faults(coven::Faults::none()).await;
@@ -196,233 +194,27 @@ fn an_invite_dropbox_refuses_to_share_is_listed_as_refused_until_dismissed() {
             .await
             .unwrap();
         let both = bae_app_base::followed::query_matching(&mut invites, |entries| {
-            entries.iter().any(|entry| matches!(entry, bae_views::InviteEntry::Open(_)))
+            entries.iter().any(|entry| entry.outcome.is_none())
         })
         .await;
-        let open = both.iter().find_map(bae_views::InviteEntry::open).unwrap();
+        let open = both.iter().find(|entry| entry.outcome.is_none()).unwrap();
         assert!(matches!(
-            membership.dismiss_refused_invite(open.invite.operation).await,
+            membership.dismiss_refused_invite(open.operation).await,
             Err(bae_members::membership::RefusedInviteDismissError::NotRefusedInvite(_))
         ));
 
-        membership.dismiss_refused_invite(refused.operation).await.unwrap();
+        membership.dismiss_refused_invite(refused).await.unwrap();
         let after = bae_app_base::followed::query_matching(&mut invites, |entries| {
-            !entries.iter().any(|entry| matches!(entry, bae_views::InviteEntry::Refused(_)))
+            !entries.iter().any(|entry| entry.outcome.is_some())
         })
         .await;
         assert_eq!(after.len(), 1, "only the open invite remains: {after:?}");
         assert!(matches!(
-            membership.dismiss_refused_invite(refused.operation).await,
+            membership.dismiss_refused_invite(refused).await,
             Err(bae_members::membership::RefusedInviteDismissError::NotRefusedInvite(_))
         ));
         household.owner.close().await.unwrap();
     });
-}
-
-/// Run a test body on the worker stack the app gives native invite and
-/// bootstrap futures.
-pub(super) fn on_app_runtime(body: impl std::future::Future<Output = ()> + Send + 'static) {
-    let runtime = tokio::runtime::Builder::new_multi_thread()
-        .worker_threads(2)
-        .thread_stack_size(16 * 1024 * 1024)
-        .enable_all()
-        .build()
-        .unwrap();
-    #[expect(
-        clippy::disallowed_methods,
-        reason = "test code: joined at once, so a panic fails the test"
-    )]
-    let task = runtime.spawn(body);
-    runtime.block_on(task).unwrap();
-}
-
-/// An owner's library on shared S3 or Dropbox storage, with Robin's profile.
-pub(super) struct Household {
-    _dir: bae_util::test_files::TestFolder,
-    pub(super) owner: coven::CovenHandle,
-    pub(super) storage: std::sync::Arc<coven::MemoryStorage>,
-    pub(super) sources: bae_app_base::test_libraries::TestSources,
-    robin: bae_members::profiles::Profile,
-}
-
-/// The Dropbox account a household on Dropbox invites.
-const GUEST_ACCOUNT: &str = "guest@example.com";
-
-impl Household {
-    pub(super) async fn new() -> Self {
-        Self::on(coven::CloudProvider::S3, None).await
-    }
-
-    /// The household on Dropbox, its owner signed in through `sign_in`.
-    async fn on_dropbox(sign_in: &DropboxSignIn) -> Self {
-        Self::on(coven::CloudProvider::Dropbox, Some(sign_in)).await
-    }
-
-    async fn on(provider: coven::CloudProvider, sign_in: Option<&DropboxSignIn>) -> Self {
-        use coven::Storage;
-        let dir = bae_util::test_files::TestFolder::new();
-        let installation =
-            coven::Coven::in_memory(bae_app_dir::AppDir::at(dir.path()).unwrap().coven_app_dir());
-        let sources = bae_app_base::test_libraries::TestSources::system();
-        let storage = std::sync::Arc::new(
-            coven::MemoryStorage::builder()
-                .provider(provider)
-                .clock(sources.clock().clone())
-                .build()
-                .unwrap(),
-        );
-        let builder = sources.builder(&installation).storage_connector(storage.clone());
-        let builder = match sign_in {
-            Some(sign_in) => sign_in.configure(builder),
-            None => builder,
-        };
-        let owner = bae_app_base::create_library(
-            builder,
-            bae_store::EnteredName::parse("Household").unwrap(),
-            bae_store::EnteredName::parse("Robin").unwrap(),
-            "Owner Device",
-            &NO_DIAGNOSTICS,
-        )
-        .await
-        .unwrap();
-        match storage.config().oauth_access() {
-            Some(access) => {
-                owner.authenticate(access).await.unwrap();
-                Box::pin(owner.setup_oauth_storage(storage.config(), &|_| ())).await.unwrap();
-            }
-            None => {
-                Box::pin(owner.setup_s3_storage(
-                    storage.config(),
-                    "owner-key".into(),
-                    coven::SecretText::new("owner-secret".into()),
-                    &|_| (),
-                ))
-                .await
-                .unwrap();
-            }
-        }
-        let robin = own_profile(&bae_members::Profiles::new(
-            bae_store::test_devices::store_under(owner.clone(), sources.clock().clone()),
-            sources.files().clone(),
-        ))
-        .await;
-        Self { _dir: dir, owner, storage, sources, robin }
-    }
-
-    /// An invite giving S3 storage's `key`, or the Dropbox guest's account,
-    /// once the owner's sync has granted its access and fixed its code.
-    pub(super) async fn invite(&self, key: &str) -> Invited {
-        use coven::Storage;
-        let access = match self.storage.config().provider() {
-            coven::CloudProvider::S3 => coven::InviteAccess::S3AccessKey {
-                access_key_id: key.into(),
-                secret_access_key: coven::SecretText::new("guest-secret".into()),
-            },
-            _ => coven::InviteAccess::ProviderAccount { email: GUEST_ACCOUNT.into() },
-        };
-        let (id, member, _operation) = Box::pin(self.owner.create_invite(
-            coven::MemberRole::Member,
-            access,
-            coven::InviteLifetime::SevenDays,
-            "Ana".into(),
-        ))
-        .await
-        .unwrap();
-        let mut invites = self.owner.subscribe::<_, coven::CovenError>(coven::Invite::live());
-        let granted = |invite: &coven::Invite| match bae_members::membership::invite_shown(invite) {
-            bae_members::membership::InviteShown::Code { code, .. } if invite.id == id => {
-                Some(code)
-            }
-            bae_members::membership::InviteShown::Code { .. }
-            | bae_members::membership::InviteShown::Granting => None,
-        };
-        let code = bae_app_base::followed::query_matching(&mut invites, |invites| {
-            invites.iter().any(|invite| granted(invite).is_some())
-        })
-        .await
-        .iter()
-        .find_map(granted)
-        .unwrap();
-        Invited { code, member }
-    }
-
-    /// A device of its own, `installation`, reaching the household's
-    /// storage: with S3's key, or as the Dropbox guest's account.
-    pub(super) fn device(&self, installation: &coven::Coven) -> coven::CovenBuilder {
-        use coven::Storage;
-        let storage = match self.storage.config().provider() {
-            coven::CloudProvider::S3 => self.storage.for_device(),
-            _ => coven::MemoryStorage::for_recipient(&self.storage, GUEST_ACCOUNT).unwrap(),
-        };
-        self.sources.builder(installation).storage_connector(std::sync::Arc::new(storage))
-    }
-
-    /// A library over the owner's store, in `dir`.
-    pub(super) async fn owners_library(
-        &self,
-        dir: &std::path::Path,
-    ) -> bae_app_base::test_libraries::TestLibrary {
-        self.library(self.owner.clone(), dir).await
-    }
-
-    /// A library over `handle`, a store of the household on one of its
-    /// devices, in `dir`, opened as the app opens one.
-    pub(super) async fn library(
-        &self,
-        handle: coven::CovenHandle,
-        dir: &std::path::Path,
-    ) -> bae_app_base::test_libraries::TestLibrary {
-        bae_app_base::test_libraries::test_library_from_handle(
-            handle,
-            dir,
-            bae_catalogs::fake_catalogs::FakeCatalogs::offline().providers(),
-            bae_util::http::Http::for_test(),
-            &self.sources,
-        )
-        .await
-    }
-
-    /// Join with `code` from a device of its own, named Guest Device.
-    pub(super) async fn join(
-        &self,
-        code: &str,
-        installation: &coven::Coven,
-        control: &bae_app_base::JoinControl,
-    ) -> Result<Option<bae_app_base::JoinedLibrary>, bae_app_base::RestoreFromCodeError> {
-        bae_app_base::join_with_invite(
-            self.device(installation),
-            code,
-            bae_store::EnteredName::parse("Rowan").unwrap(),
-            "Guest Device",
-            self.sources.clock().clone(),
-            |_| {},
-            control,
-            &NO_DIAGNOSTICS,
-        )
-        .await
-    }
-
-    /// Approve the first request among the owner's open invites.
-    pub(super) async fn approve(&self) {
-        let mut invites = self.owner.subscribe::<_, coven::CovenError>(coven::Invite::live());
-        let deciding = |invite: &coven::Invite| match bae_members::membership::invite_shown(invite)
-        {
-            bae_members::membership::InviteShown::Code {
-                progress: bae_members::membership::InviteProgress::Deciding(request),
-                ..
-            } => Some(request),
-            bae_members::membership::InviteShown::Code { .. }
-            | bae_members::membership::InviteShown::Granting => None,
-        };
-        let request = bae_app_base::followed::query_matching(&mut invites, |invites| {
-            invites.iter().any(|invite| deciding(invite).is_some())
-        })
-        .await
-        .iter()
-        .find_map(deciding)
-        .unwrap();
-        self.owner.approve_join_request(&request).await.unwrap();
-    }
 }
 
 /// The library a join let `guest` into, opened as the app opens one in
@@ -437,20 +229,12 @@ async fn joined_profile(
     let library = household.library(guest, dir).await;
     let written = library
         .profiles()
-        .own_member()
+        .own_profile()
         .await
         .unwrap()
-        .and_then(|person| person.profile)
         .expect("the joining write made the profile as the device registered");
     library.manager().attach_and_start_sync().await.unwrap();
     (library, written)
-}
-
-/// An invite the owner's sync has granted: the code to join with, and the
-/// member id it fixed.
-pub(super) struct Invited {
-    pub(super) code: String,
-    pub(super) member: coven::MemberId,
 }
 
 /// The joining write gives Rowan a profile under the name Robin typed in the
@@ -643,9 +427,9 @@ fn a_restore_onto_a_device_whose_join_waits_leaves_the_join() {
     });
 }
 
-/// A device of its own whose stores live in `dir`, with its own keychain.
-pub(super) fn installation_in(dir: &bae_util::test_files::TestFolder) -> coven::Coven {
-    coven::Coven::in_memory(bae_app_dir::AppDir::at(dir.path()).unwrap().coven_app_dir())
+/// The household on Dropbox, its owner signed in through `sign_in`.
+async fn on_dropbox(sign_in: &DropboxSignIn) -> Household {
+    Household::on(coven::CloudProvider::Dropbox, |builder| sign_in.configure(builder)).await
 }
 
 /// Start Rowan's join on the Dropbox household and stop it while it waits,
@@ -696,7 +480,7 @@ async fn stopped_dropbox_join(
 fn a_stopped_dropbox_join_resumes_with_the_sign_in_it_kept() {
     on_app_runtime(async {
         let sign_in = DropboxSignIn::start().await;
-        let household = Household::on_dropbox(&sign_in).await;
+        let household = on_dropbox(&sign_in).await;
         let guest_dir = bae_util::test_files::TestFolder::new();
         let guest = installation_in(&guest_dir);
         let control = bae_app_base::JoinControl::new();
@@ -731,7 +515,7 @@ fn a_stopped_dropbox_join_resumes_with_the_sign_in_it_kept() {
 fn a_stopped_join_whose_sign_in_dropbox_refuses_signs_in_again_and_resumes() {
     on_app_runtime(async {
         let sign_in = DropboxSignIn::start().await;
-        let household = Household::on_dropbox(&sign_in).await;
+        let household = on_dropbox(&sign_in).await;
         let guest_dir = bae_util::test_files::TestFolder::new();
         let guest = installation_in(&guest_dir);
         let control = bae_app_base::JoinControl::new();
@@ -798,7 +582,7 @@ impl coven::Clock for AheadClock {
 fn an_ended_dropbox_invite_ends_before_any_sign_in() {
     on_app_runtime(async {
         let sign_in = DropboxSignIn::start().await;
-        let household = Household::on_dropbox(&sign_in).await;
+        let household = on_dropbox(&sign_in).await;
         let invite = household.invite("").await;
         let ended = ended_clock(&invite.code);
         let guest_dir = bae_util::test_files::TestFolder::new();
@@ -832,7 +616,7 @@ fn an_ended_dropbox_invite_ends_before_any_sign_in() {
 fn a_join_whose_request_was_sent_goes_on_after_its_invite_ends() {
     on_app_runtime(async {
         let sign_in = DropboxSignIn::start().await;
-        let household = Household::on_dropbox(&sign_in).await;
+        let household = on_dropbox(&sign_in).await;
         let guest_dir = bae_util::test_files::TestFolder::new();
         let guest = installation_in(&guest_dir);
         let control = bae_app_base::JoinControl::new();

@@ -57,19 +57,9 @@ fn a_removed_person_s_device_keeps_recording_their_private_plays() {
         let profiles = rowan_library.profiles();
         let before = play(profiles, &track).await;
 
-        let mut changes = owner
-            .membership()
-            .subscribe_admin_changes(bae_members::admin_change::AdminChangePlace::Members);
+        let mut running = owner.membership().subscribe_running_admin_changes();
         owner.membership().remove_member(&rowan.id).await.unwrap();
-        query_matching(&mut changes, |changes| {
-            changes.changes.iter().any(|change| {
-                matches!(
-                    change.change,
-                    bae_members::admin_change::AdminChangeKind::RemoveMember { .. }
-                ) && change.state == bae_members::admin_change::AdminChangeState::Done
-            })
-        })
-        .await;
+        bae_app_base::followed::query_matching(&mut running, |running| *running == 0).await;
         let mut status = guest.subscribe::<_, coven::CovenError>(coven::SyncStatus::live());
         guest.sync_now();
         query_matching(&mut status, |status| {

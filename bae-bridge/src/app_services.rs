@@ -470,7 +470,12 @@ impl AppServices {
     }
     delegate_lib!(membership, generate_restore_code => generate_restore_code() -> bae_members::membership::RestoreCodeShare);
     delegate_lib!(membership, remove_member => remove_member(member: &coven::MemberId) -> ());
-    delegate_values_of!(membership, subscribe_members => subscribe_members() -> bae_members::membership::Members);
+    pub fn subscribe_members(
+        &self,
+    ) -> bae_store::live_query::LiveValues<crate::types::BridgeMembership> {
+        let query = crate::reads::members::subscribe_members(self.library.store());
+        self.library.manager().values_until_closed(query)
+    }
     delegate_async!(membership, this_device_name => this_device_name() -> Result<String, bae_store::DbError>);
     delegate_sync!(membership, hold_invite_screen_sync => hold_invite_screen_sync() -> coven::SyncOftenGuard);
     delegate_lib!(membership, add_device => add_device() -> bae_members::membership::AddingDevice);
@@ -481,23 +486,31 @@ impl AppServices {
     delegate_lib!(membership, remove_device => remove_device_offering_cut_off(device: coven::DeviceId) -> bae_members::membership::DeviceRemoval);
     delegate_lib!(membership, confirm_device_cut_off => confirm_device_cut_off(device: coven::DeviceId) -> bae_members::membership::DeviceCutOff);
     delegate_lib!(membership, set_member_role => set_member_role(member: &coven::MemberId, role: coven::MemberRole) -> ());
-    delegate_values_of!(membership, subscribe_admin_changes => subscribe_admin_changes(place: bae_members::admin_change::AdminChangePlace) -> bae_members::admin_change::AdminChanges);
+    pub(crate) fn subscribe_admin_changes(
+        &self,
+        request: crate::reads::admin_changes::AdminChangesRequest,
+    ) -> bae_store::live_query::LiveValues<crate::types::BridgeAdminChanges> {
+        let query = request.subscribe(self.library.store());
+        self.library.manager().values_until_closed(query)
+    }
     delegate_lib!(membership, acknowledge_admin_change => acknowledge_admin_change(operation: coven::OperationId) -> ());
     delegate_lib!(membership, invite_member => invite_member(role: coven::MemberRole, access: coven::InviteAccess, lifetime: coven::InviteLifetime) -> coven::InviteId);
     /// This device's open invites, each with the pending record of its
     /// operation when coven holds one.
     pub fn subscribe_invites(
         &self,
-    ) -> bae_store::live_query::LiveValues<Vec<bae_views::InviteEntry>> {
-        self.library.manager().values_until_closed(self.library.views().subscribe_invites())
+    ) -> bae_store::live_query::LiveValues<Vec<crate::types::BridgeInviteEntry>> {
+        let query = crate::reads::invites::subscribe_invites(self.library.store());
+        self.library.manager().values_until_closed(query)
     }
 
     /// The open invite `invite`, live: none once it has ended.
     pub fn subscribe_invite(
         &self,
         invite: coven::InviteId,
-    ) -> bae_store::live_query::LiveValues<Option<bae_views::OpenInvite>> {
-        self.library.manager().values_until_closed(self.library.views().subscribe_invite(invite))
+    ) -> bae_store::live_query::LiveValues<Option<crate::types::BridgeInvite>> {
+        let query = crate::reads::invites::subscribe_invite(self.library.store(), invite);
+        self.library.manager().values_until_closed(query)
     }
 
     /// The first of this device's open invites whose join request waits for
@@ -505,10 +518,9 @@ impl AppServices {
     pub fn subscribe_waiting_join_request(
         &self,
         closed: Vec<coven::InviteId>,
-    ) -> bae_store::live_query::LiveValues<Option<bae_views::OpenInvite>> {
-        self.library
-            .manager()
-            .values_until_closed(self.library.views().subscribe_waiting_request(closed))
+    ) -> bae_store::live_query::LiveValues<Option<crate::types::BridgeInvite>> {
+        let query = crate::reads::invites::subscribe_waiting_request(self.library.store(), closed);
+        self.library.manager().values_until_closed(query)
     }
     delegate_lib!(membership, dismiss_refused_invite => dismiss_refused_invite(operation: coven::OperationId) -> ());
     delegate_lib!(membership, approve_join_request => approve_join_request(request: &coven::JoinRequest) -> ());

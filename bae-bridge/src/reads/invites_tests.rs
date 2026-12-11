@@ -2,35 +2,12 @@ use super::*;
 use bae_store::test_fixtures::bare_statements;
 use coven::{RecordedInviteStage as Stage, RecordedJoiner as Joiner};
 
-/// Open an in-memory library, where coven makes the views `ListedInvites`
-/// reads beside the library's own `people`.
-fn views() -> rusqlite::Connection {
+/// Open an in-memory library, where coven makes the views the invite reads
+/// read beside the library's own `people`.
+fn library() -> rusqlite::Connection {
     let conn = rusqlite::Connection::open_in_memory().unwrap();
-    crate::TEST_SCHEMA.open_bare_library(&conn);
+    bae_members::test_fixtures::TEST_SCHEMA.open_bare_library(&conn);
     conn
-}
-
-/// What a row of the statement says, without decoding the invite's or the
-/// record's bytes: its operation, kind, whether a request arrived, the name
-/// the request shows, and the record held for it.
-type Shown = (i64, String, Option<bool>, Option<String>, Option<Vec<u8>>);
-
-fn rows(conn: &rusqlite::Connection) -> Vec<Shown> {
-    bare_statements::rows(conn, &ListedInvitesParams {})
-        .unwrap()
-        .into_iter()
-        .map(|row| {
-            let refused = row.outcome.is_some();
-            let open = row.open;
-            (
-                row.listed_operation,
-                if refused { "refused" } else { "open" }.to_string(),
-                open.as_ref().map(|open| open.has_request),
-                open.as_ref().and_then(|open| open.requester.clone()),
-                open.and_then(|open| open.record),
-            )
-        })
-        .collect()
 }
 
 /// The id of the invite a test builds from `n`.
@@ -40,11 +17,7 @@ fn invite_id(n: u8) -> coven::InviteId {
 
 /// Journal the invite built from `n` at `stage`, as coven journals an invite
 /// and its later steps, and return its operation.
-fn invite(
-    conn: &rusqlite::Connection,
-    n: u8,
-    stage: coven::RecordedInviteStage,
-) -> coven::OperationId {
+fn invite(conn: &rusqlite::Connection, n: u8, stage: Stage) -> coven::OperationId {
     let invite = coven::RecordedInvite {
         id: invite_id(n),
         member: coven::MemberId(uuid::Uuid::from_bytes([n + 100; 16])),
@@ -96,18 +69,35 @@ fn refuse(conn: &rusqlite::Connection, operation: coven::OperationId) {
         .unwrap();
 }
 
+/// The entries People lists.
+fn listed(conn: &rusqlite::Connection) -> Vec<BridgeInviteEntry> {
+    bare_statements::rows(conn, &ListedInvitesParams {})
+        .unwrap()
+        .into_iter()
+        .map(|row| invite_entry(row).unwrap())
+        .collect()
+}
+
+/// The open invite of `entry`.
+fn open(entry: &BridgeInviteEntry) -> &BridgeInvite {
+    match entry {
+        BridgeInviteEntry::Open { invite } => invite,
+        BridgeInviteEntry::Refused { refused } => panic!("an open invite, not {refused:?}"),
+    }
+}
+
 /// Coven holds Dan's invite while it can't grant his access: the invite
 /// whose operation the record names shows why, and the invite beside it
 /// shows nothing.
 #[test]
 fn an_invite_shows_the_record_its_operation_holds() {
-    let conn = views();
+    let conn = library();
     invite(&conn, 6, Stage::Granting);
     let held = invite(&conn, 7, Stage::Granting);
     record(&conn, held, coven::PendingReason::NoStorage);
-    let rows = rows(&conn);
-    assert_eq!(rows[0].4, None);
-    assert!(rows[1].4.is_some());
+    let listed = listed(&conn);
+    assert_eq!(open(&listed[0]).held, None);
+    assert!(open(&listed[1]).held.is_some());
 }
 
 /// Once Dan's invite shows its code, coven's pass looks for his request and
@@ -116,71 +106,96 @@ fn an_invite_shows_the_record_its_operation_holds() {
 /// request is a hold the invite shows, whatever stage the invite is at.
 #[test]
 fn a_waiting_invite_shows_no_record_for_the_request_it_waits_on() {
-    let conn = views();
+    let conn = library();
     let waiting = invite(&conn, 7, Stage::Waiting { joiner: None });
     record(&conn, waiting, request_missing(7));
     let held = invite(&conn, 8, Stage::Waiting { joiner: None });
     record(&conn, held, coven::PendingReason::NoStorage);
-    let rows = rows(&conn);
-    assert_eq!(rows[0].4, None);
-    assert!(rows[1].4.is_some());
+    let listed = listed(&conn);
+    assert_eq!(open(&listed[0]).held, None);
+    assert!(open(&listed[1]).held.is_some());
 }
 
 /// A pause is the wait of an invite whose request awaits Ana's decision, not
 /// of one still being granted, which shows it.
 #[test]
 fn a_pause_before_the_code_shows_is_a_hold() {
-    let conn = views();
+    let conn = library();
     let deciding = invite(&conn, 8, dan_waiting());
     record(&conn, deciding, coven::PendingReason::Paused);
     let granting = invite(&conn, 9, Stage::Granting);
     record(&conn, granting, coven::PendingReason::Paused);
-    let rows = rows(&conn);
-    assert_eq!(rows[0].4, None);
-    assert!(rows[1].4.is_some());
+    let listed = listed(&conn);
+    assert_eq!(open(&listed[0]).held, None);
+    assert!(open(&listed[1]).held.is_some());
 }
 
 /// A request shows the name a new person typed; an invite with no request
-/// shows none, and a recovering member's request, which carries no name,
-/// shows none unless the member's profile gives one. `invite_entry` returns
-/// an error for a request that arrived with no name.
+/// shows none. A recovering member's request carries no name, so it is the
+/// name of the member's profile, and a request with no name at all fails the
+/// read.
 #[test]
 fn a_request_shows_the_name_a_new_person_typed() {
-    let conn = views();
+    let conn = library();
     invite(&conn, 1, Stage::Waiting { joiner: None });
     invite(&conn, 2, dan_waiting());
+    let rows = bare_statements::rows(&conn, &ListedInvitesParams {}).unwrap();
+    let requesters: Vec<Option<String>> =
+        rows.into_iter().map(|row| row.open.expect("open invites").requester).collect();
+    assert_eq!(requesters, [None, Some("Dan".to_string())]);
     let binding = rename(&conn);
     invite(&conn, 3, Stage::Approving { joiner: Joiner::Recovering, binding });
-    let shown: Vec<(Option<bool>, Option<String>)> =
-        rows(&conn).into_iter().map(|row| (row.2, row.3)).collect();
+    let recovering = bare_statements::rows(&conn, &ListedInvitesParams {}).unwrap();
+    let recovering = recovering.into_iter().next_back().unwrap();
+    assert!(invite_entry(recovering).is_err());
+}
+
+/// An S3 invite names its key, so the QR screen can tell the person which
+/// key to delete if nobody uses the invite; an account's names its address.
+#[test]
+fn an_invite_is_named_by_its_key_id_or_its_address() {
     assert_eq!(
-        shown,
-        [(Some(false), None), (Some(true), Some("Dan".to_string())), (Some(true), None),]
+        invite_label(&coven::MemberAccess::S3AccessKey { access_key_id: "dan-key".into() }),
+        "dan-key"
+    );
+    assert_eq!(
+        invite_label(&coven::MemberAccess::ProviderAccount("dan@example.com".into())),
+        "dan@example.com"
     );
 }
 
-/// Open invites and the ones a sharing refusal ended are one list.
-/// `ListedInvites` lists them in the order coven started their operations and
-/// leaves out operations of any other kind or with any other outcome.
+/// Open invites and the ones a sharing refusal ended are one list, in the
+/// order coven started their operations, which leaves out operations of any
+/// other kind or with any other outcome. A refused invite lists its
+/// operation, the address and the refusal.
 #[test]
 fn open_and_refused_invites_are_listed_in_the_order_they_were_made() {
-    let conn = views();
+    let conn = library();
     let first = invite(&conn, 2, Stage::Granting);
     refuse(&conn, first);
     let other_kind = rename(&conn);
     coven::finish_operation(&conn, other_kind, coven::ChangeOutcome::Satisfied).unwrap();
-    let open = invite(&conn, 5, Stage::Granting);
+    invite(&conn, 5, Stage::Granting);
     let last = invite(&conn, 6, Stage::Granting);
     refuse(&conn, last);
-    let listed: Vec<(i64, String)> = rows(&conn).into_iter().map(|row| (row.0, row.1)).collect();
+    let listed = listed(&conn);
+    let BridgeInviteEntry::Refused { refused } = &listed[0] else {
+        panic!("the first invite was refused: {listed:?}");
+    };
     assert_eq!(
-        listed,
-        [
-            (first.0, "refused".to_string()),
-            (open.0, "open".to_string()),
-            (last.0, "refused".to_string())
-        ]
+        *refused,
+        BridgeRefusedInvite {
+            operation: first.0,
+            address: "dan@example.com".into(),
+            address_initials: "D".into(),
+            refusal: BridgeSharingRefusal::TooManyMembers,
+            reason_key: BridgeSharingRefusal::TooManyMembers.loc_key().to_string(),
+        }
     );
+    assert_eq!(open(&listed[1]).id, invite_id(5).0.to_string());
+    assert!(matches!(&listed[2], BridgeInviteEntry::Refused { refused }
+        if refused.operation == last.0));
+    assert_eq!(listed.len(), 3);
 }
 
 /// The operation of the invite `FirstWaitingRequest` returns, leaving out the
@@ -200,7 +215,7 @@ fn waiting_request(conn: &rusqlite::Connection, closed: &[u8]) -> Option<i64> {
 /// the next waiting request.
 #[test]
 fn the_waiting_request_is_the_first_one_the_person_did_not_close() {
-    let conn = views();
+    let conn = library();
     invite(&conn, 1, Stage::Waiting { joiner: None });
     let binding = rename(&conn);
     invite(&conn, 2, Stage::Approving { joiner: Joiner::NewPerson("Dan".into()), binding });
@@ -215,7 +230,7 @@ fn the_waiting_request_is_the_first_one_the_person_did_not_close() {
 /// has ended and left coven's open invites.
 #[test]
 fn an_invite_is_read_by_its_id_while_it_is_open() {
-    let conn = views();
+    let conn = library();
     invite(&conn, 1, Stage::Waiting { joiner: None });
     let dan = invite(&conn, 2, dan_waiting());
     let by_id = |n: u8| -> Option<i64> {
@@ -227,4 +242,40 @@ fn an_invite_is_read_by_its_id_while_it_is_open() {
     assert_eq!(by_id(2), Some(dan.0));
     refuse(&conn, dan);
     assert_eq!(by_id(2), None);
+}
+
+/// An invite this device makes is listed from the write that makes it,
+/// granting its access, then with its code once a pass has granted it, until
+/// it is cancelled, read from coven's open invites as they change.
+#[test]
+fn an_invite_is_listed_until_it_is_cancelled() {
+    bae_app_base::test_libraries::run_library_test(async |library| {
+        let first = library.first();
+        let mut invites = subscribe_invites(first.store());
+        bae_app_base::followed::query_matching(&mut invites, Vec::is_empty).await;
+        let invite = first
+            .store()
+            .invite_member(
+                coven::MemberRole::Member,
+                coven::InviteAccess::S3AccessKey {
+                    access_key_id: "dan-key".into(),
+                    secret_access_key: coven::SecretText::new("dan-secret".into()),
+                },
+                coven::InviteLifetime::SevenDays,
+                "Ana".into(),
+            )
+            .await
+            .unwrap();
+        let listed =
+            bae_app_base::followed::query_matching(&mut invites, |invites| !invites.is_empty())
+                .await;
+        assert_eq!(open(&listed[0]).id, invite.0.to_string());
+        let granted = bae_app_base::followed::query_matching(&mut invites, |invites| {
+            invites.iter().any(|entry| matches!(open(entry).shown, BridgeInviteShown::Code { .. }))
+        })
+        .await;
+        assert!(granted.iter().all(|entry| open(entry).held.is_none()));
+        first.membership().cancel_invite(&invite).await.unwrap();
+        bae_app_base::followed::query_matching(&mut invites, Vec::is_empty).await;
+    });
 }

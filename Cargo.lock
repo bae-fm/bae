@@ -942,6 +942,7 @@ dependencies = [
  "image",
  "keyring-core",
  "libsqlite3-sys",
+ "rusqlite",
  "serde_json",
  "thiserror 2.0.21",
  "time",

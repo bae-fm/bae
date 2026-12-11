@@ -69,6 +69,10 @@ thiserror = { workspace = true }
 url = { workspace = true }
 # The calendar day a play was played on, which History's rows carry.
 time = { workspace = true }
+# The errors the apps' reads fail with as they shape a row.
+rusqlite = { workspace = true }
+# The ids of the invites a read leaves out, bound as one JSON list.
+serde_json = { workspace = true }
 # Joins the catalogs' searches for a name typed into an artist picker.
 futures-util = { workspace = true }
 uuid = { workspace = true, features = ["v4"] }

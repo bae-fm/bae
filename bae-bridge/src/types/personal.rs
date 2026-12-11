@@ -147,39 +147,6 @@ impl BridgeEntryPlace {
     }
 }
 
-#[derive(Debug, Clone, PartialEq, Eq, uniffi::Record)]
-pub struct BridgeProfile {
-    pub id: String,
-    pub name: String,
-    /// The letters an avatar draws while the person has no picture.
-    pub initials: String,
-    pub history_sharing: BridgeHistorySharing,
-    /// The version of the person's avatar, which an app caches the image
-    /// `AppHandle::avatar` reads under; it moves whenever the avatar's bytes
-    /// do, and when an avatar this device couldn't read becomes readable, as
-    /// a cover's does. `None` without an avatar.
-    pub avatar_version: Option<String>,
-}
-impl BridgeProfile {
-    pub(crate) fn from_core(value: bae_members::profiles::Profile) -> Self {
-        let bae_members::profiles::Profile {
-            id,
-            name,
-            // Core shares history with the circle; no screen names it.
-            private_circle: _,
-            history_sharing,
-            avatar,
-        } = value;
-        Self {
-            id: id.0.to_string(),
-            initials: bae_members::profiles::initials(&name),
-            name,
-            history_sharing: BridgeHistorySharing::from_core(history_sharing),
-            avatar_version: avatar.map(|avatar| avatar.version),
-        }
-    }
-}
-
 /// An album's ratings as its page shows them under the library's rating
 /// system for albums.
 #[derive(Debug, Clone, PartialEq, Eq, uniffi::Enum)]

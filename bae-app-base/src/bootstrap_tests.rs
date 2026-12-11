@@ -115,9 +115,8 @@ async fn a_created_library_holds_its_creator_s_profile_from_its_first_read() {
     .unwrap();
     let store = bae_store::test_devices::store_under(handle.clone(), sources.clock().clone());
     let profiles = bae_members::Profiles::new(store.clone(), coven::FileBudget::for_test());
-    let own = profiles.own_member().await.unwrap().expect("the creator is this device's person");
-    let profile = own.profile.expect("the creation wrote the creator's profile");
-    assert_eq!(profile.id, own.membership.id);
+    let profile =
+        profiles.own_profile().await.unwrap().expect("the creation wrote the creator's profile");
     assert_eq!(profile.name, "Robin");
     assert_eq!(profile.history_sharing, bae_members::profiles::HistorySharing::Private);
     let circle = bae_members::test_fixtures::circle_names(&store, profile.private_circle).await;

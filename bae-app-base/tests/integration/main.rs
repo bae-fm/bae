@@ -14,7 +14,6 @@ mod own_process;
 
 mod alac_fixtures;
 mod dropbox_sign_in;
-mod test_admin_changes;
 mod test_album_sort;
 mod test_bootstrap_fixture;
 mod test_bootstrap_pointer;

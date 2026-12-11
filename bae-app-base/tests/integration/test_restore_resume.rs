@@ -2,7 +2,7 @@
 //! that stopped after it recorded itself, after bae restarts (§5.6, §6).
 
 use super::dropbox_sign_in::DropboxSignIn;
-use super::test_members::{installation_in, on_app_runtime};
+use bae_app_base::test_libraries::{installation_in, on_app_runtime};
 
 /// The owner's library on Dropbox in `installation`, signed in through
 /// `sign_in` and closed, with the storage it is on and the person's restore

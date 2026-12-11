@@ -1,9 +1,8 @@
-//! People and devices: Add Device's pairing, the admin changes a device asks
-//! for, invites, and the membership read without a provider.
+//! People and devices: Add Device's pairing, removing a device, and the
+//! devices read without a provider.
 
 use bae_app_base::test_libraries::{run_library_test, run_two_device_test, TestDevice};
-use bae_members::admin_change::{AdminChange, AdminChangeKind, AdminChangeState};
-use bae_members::membership::ActiveDevice;
+use bae_members::membership::RegisteredDevice;
 
 /// The first device's status of a pairing, once the new device's request has
 /// come: waiting for the person's decision, with the name the new device gave
@@ -104,28 +103,19 @@ fn a_declined_request_ends_the_pairing_without_the_device() {
     });
 }
 
-/// Whether `device`'s membership lists the device `id` as active.
+/// Whether `device` lists the device `id` as one that can sync.
 async fn has_member_device(device: &TestDevice, id: &coven::DeviceId) -> bool {
-    device
-        .membership()
-        .members()
-        .await
-        .unwrap()
-        .members
-        .iter()
-        .any(|member| member.active_devices.iter().any(|d| &d.id == id))
+    device.membership().registered_devices().await.unwrap().iter().any(|d| &d.id == id)
 }
 
-/// This device's own registration, as its own membership lists it.
-async fn this_device(device: &TestDevice) -> ActiveDevice {
+/// This device's own registration, as it lists it.
+async fn this_device(device: &TestDevice) -> RegisteredDevice {
     device
         .membership()
-        .members()
+        .registered_devices()
         .await
         .unwrap()
-        .members
         .into_iter()
-        .flat_map(|member| member.active_devices)
         .find(|device| device.is_self)
         .expect("the device is registered")
 }
@@ -143,240 +133,13 @@ fn this_device_is_named_as_your_devices_lists_it() {
     });
 }
 
-/// Robin renames the library on her laptop while it is offline. The rename
-/// is listed as waiting, and the name stays; once the laptop syncs it is
-/// done and the library has the name. Dismissing it before then is refused;
-/// after, it leaves the list and coven's list of operations with it, and
-/// dismissing it again is refused as no admin change of the laptop's.
-#[test]
-fn a_rename_is_listed_waiting_then_done_until_dismissed() {
-    run_two_device_test(async |devices| {
-        let laptop = devices.a();
-        laptop.stop_sync().await;
-        let membership = laptop.membership();
-        let mut changes = membership
-            .subscribe_admin_changes(bae_members::admin_change::AdminChangePlace::Library);
-        bae_app_base::followed::query_matching(&mut changes, |changes| {
-            !changes.any && changes.changes.is_empty()
-        })
-        .await;
-
-        membership
-            .rename_store(bae_store::EnteredName::parse("Home").unwrap().as_str())
-            .await
-            .unwrap();
-        let waiting =
-            bae_app_base::followed::query_matching(&mut changes, |changes| changes.any).await;
-        let [AdminChange {
-            operation,
-            change: AdminChangeKind::RenameLibrary { name },
-            state: AdminChangeState::Waiting,
-        }] = waiting.changes.as_slice()
-        else {
-            panic!("one waiting rename: {waiting:?}");
-        };
-        assert_eq!(name, "Home");
-        // A rename shows with the library's name, not on People and devices.
-        let mut people = membership
-            .subscribe_admin_changes(bae_members::admin_change::AdminChangePlace::Members);
-        assert!(!people.next_inline().await.unwrap().unwrap().any);
-        let operation = *operation;
-        assert_eq!(laptop.store().store_name().await.unwrap(), "Test Library");
-        assert!(membership.acknowledge_admin_change(operation).await.is_err());
-
-        laptop.store().start_sync().await.unwrap();
-        bae_app_base::followed::query_matching(&mut changes, |changes| {
-            changes.changes.len() == 1 && changes.changes[0].state == AdminChangeState::Done
-        })
-        .await;
-        assert_eq!(laptop.store().store_name().await.unwrap(), "Home");
-
-        membership.acknowledge_admin_change(operation).await.unwrap();
-        bae_app_base::followed::query_matching(&mut changes, |changes| {
-            !changes.any && changes.changes.is_empty()
-        })
-        .await;
-        let listed = laptop.operations_of_kind("RenameStore").await;
-        assert_eq!(listed, 0, "coven still lists the rename");
-        let again = membership.acknowledge_admin_change(operation).await;
-        assert!(
-            matches!(
-                again,
-                Err(bae_members::admin_change::AdminChangeDismissError::NotAdminChange(again))
-                    if again == operation
-            ),
-            "{again:?}"
-        );
-    });
-}
-
-/// Robin's laptop, offline, asks to remove her tablet, and her tablet
-/// removes the laptop first. Once the laptop syncs it applies its own
-/// removal, which ends the change it asked for unmade: nothing refused it,
-/// and the laptop lists it as stopped, naming the tablet, because the
-/// laptop was removed.
-#[test]
-fn a_change_this_devices_removal_ends_is_listed_as_stopped() {
-    run_two_device_test(async |devices| {
-        let (laptop, tablet) = (devices.a(), devices.b());
-        let (laptop_id, tablet_id) = (laptop.store().device_id(), tablet.store().device_id());
-        let active = |device: coven::DeviceId| async move {
-            laptop
-                .membership()
-                .members()
-                .await
-                .unwrap()
-                .members
-                .iter()
-                .any(|member| member.active_devices.iter().any(|d| d.id == device))
-        };
-        laptop.wait_until("the tablet's registration", || active(tablet_id)).await;
-        laptop.stop_sync().await;
-        let mut changes = laptop
-            .membership()
-            .subscribe_admin_changes(bae_members::admin_change::AdminChangePlace::Members);
-        laptop.membership().remove_device(tablet_id).await.unwrap();
-
-        tablet.membership().remove_device(laptop_id).await.unwrap();
-        tablet
-            .wait_until("the laptop's removal", || async {
-                tablet
-                    .membership()
-                    .members()
-                    .await
-                    .unwrap()
-                    .members
-                    .iter()
-                    .all(|member| member.active_devices.iter().all(|d| d.id != laptop_id))
-            })
-            .await;
-
-        laptop.store().start_sync().await.unwrap();
-        let stopped = bae_app_base::followed::query_matching(&mut changes, |changes| {
-            changes.changes.iter().any(|change| change.state != AdminChangeState::Waiting)
-        })
-        .await;
-        let [AdminChange {
-            change: AdminChangeKind::RemoveDevice { device, name },
-            state: AdminChangeState::Stopped(coven::DeviceStop::Removed(coven::Removal::Device)),
-            ..
-        }] = stopped.changes.as_slice()
-        else {
-            panic!("one removal, stopped by the laptop's own: {stopped:?}");
-        };
-        assert_eq!((*device, name.as_deref()), (tablet_id, Some("Device B")));
-    });
-}
-
-/// Robin's laptop asks to remove a device it hasn't read: coven journals
-/// the removal, since a device registered elsewhere may not have reached
-/// the laptop yet. The change is listed waiting, with no name to show, and
-/// once the laptop syncs and still finds no such device, the library
-/// refuses it as gone.
-#[test]
-fn a_removal_of_a_device_this_device_hasnt_read_is_refused_as_gone() {
-    run_two_device_test(async |devices| {
-        let laptop = devices.a();
-        laptop.stop_sync().await;
-        let mut changes = laptop
-            .membership()
-            .subscribe_admin_changes(bae_members::admin_change::AdminChangePlace::Members);
-        bae_app_base::followed::query_matching(&mut changes, |changes| {
-            !changes.any && changes.changes.is_empty()
-        })
-        .await;
-        let unknown = coven::DeviceId(u64::MAX);
-        laptop.membership().remove_device(unknown).await.unwrap();
-        let waiting =
-            bae_app_base::followed::query_matching(&mut changes, |changes| changes.any).await;
-        let [AdminChange {
-            change: AdminChangeKind::RemoveDevice { device, name: None },
-            state: AdminChangeState::Waiting,
-            ..
-        }] = waiting.changes.as_slice()
-        else {
-            panic!("one waiting removal of an unnamed device: {waiting:?}");
-        };
-        assert_eq!(*device, unknown);
-
-        laptop.store().start_sync().await.unwrap();
-        let refused = bae_app_base::followed::query_matching(&mut changes, |changes| {
-            changes.changes.iter().any(|change| change.state != AdminChangeState::Waiting)
-        })
-        .await;
-        let [AdminChange {
-            state:
-                AdminChangeState::Refused(coven::OperationRejection::TargetGone(
-                    coven::EntryTarget::Device(gone),
-                )),
-            ..
-        }] = refused.changes.as_slice()
-        else {
-            panic!("one removal refused as gone: {refused:?}");
-        };
-        assert_eq!(*gone, unknown);
-    });
-}
-
-/// An invite this device makes is listed from the write that makes it,
-/// granting its access, then with its code once a pass has granted it, until
-/// it is cancelled, read from coven's open invites as they change.
-#[test]
-fn an_invite_is_listed_until_it_is_cancelled() {
-    run_library_test(async |library| {
-        let first = library.first();
-        let views = bae_views::LibraryViews::new(library.first().store().clone());
-        let mut invites = views.subscribe_invites();
-        bae_app_base::followed::query_matching(&mut invites, Vec::is_empty).await;
-        let invite = first
-            .store()
-            .invite_member(
-                coven::MemberRole::Member,
-                coven::InviteAccess::S3AccessKey {
-                    access_key_id: "dan-key".into(),
-                    secret_access_key: coven::SecretText::new("dan-secret".into()),
-                },
-                coven::InviteLifetime::SevenDays,
-                "Ana".into(),
-            )
-            .await
-            .unwrap();
-        let listed =
-            bae_app_base::followed::query_matching(&mut invites, |invites| !invites.is_empty())
-                .await;
-        assert_eq!(
-            listed
-                .iter()
-                .filter_map(bae_views::InviteEntry::open)
-                .map(|listed| (listed.invite.id, listed.invite.admits))
-                .collect::<Vec<_>>(),
-            vec![(invite, coven::InviteAdmits::NewPerson)]
-        );
-        let granted = bae_app_base::followed::query_matching(&mut invites, |invites| {
-            invites.iter().any(|listed| {
-                matches!(
-                    bae_members::membership::invite_shown(&listed.open().unwrap().invite),
-                    bae_members::membership::InviteShown::Code { .. }
-                )
-            })
-        })
-        .await;
-        assert!(granted
-            .iter()
-            .filter_map(bae_views::InviteEntry::open)
-            .all(|listed| listed.held.is_none()));
-        first.membership().cancel_invite(&invite).await.unwrap();
-        bae_app_base::followed::query_matching(&mut invites, Vec::is_empty).await;
-    });
-}
-
 #[tokio::test]
 async fn membership_reads_committed_local_state_without_a_provider() {
     let directory = bae_util::test_files::TestFolder::new();
     let test = bae_app_base::test_libraries::open_test_library(directory.path()).await;
-    let members = test.membership().members().await.unwrap();
+    let devices = test.membership().registered_devices().await.unwrap();
     assert!(test.store().storage_config().await.unwrap().is_none());
-    assert!(members.members.iter().all(|member| member.is_self));
+    assert!(devices.iter().all(|device| device.is_self));
 }
 
 /// Robin's library is on S3, where no account is shared and none holds the

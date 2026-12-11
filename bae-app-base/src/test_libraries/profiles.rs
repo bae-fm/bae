@@ -7,10 +7,8 @@ use bae_members::profiles::Profile;
 /// this device registered.
 pub async fn own_profile(profiles: &bae_members::Profiles) -> Profile {
     profiles
-        .own_member()
+        .own_profile()
         .await
         .unwrap()
-        .expect("this device's registration has applied")
-        .profile
         .expect("the joining write gave the person their profile as this device registered")
 }

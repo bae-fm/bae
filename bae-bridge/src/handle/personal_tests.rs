@@ -77,15 +77,9 @@ fn profiles_ratings_playlists_and_history_use_the_same_store() {
         app.clone().end_add_device(added.id).await.unwrap();
         assert!(matches!(status.next().await.unwrap(), BridgeAddDeviceStatus::Forgotten));
 
-        let profile = BridgeProfile::from_core(made.clone());
         app.clone().set_history_sharing(BridgeHistorySharing::Household).await.unwrap();
         assert_eq!(
-            profiles
-                .profile(coven::MemberId(profile.id.parse().unwrap()))
-                .await
-                .unwrap()
-                .unwrap()
-                .history_sharing,
+            profiles.profile(made.id).await.unwrap().unwrap().history_sharing,
             bae_members::profiles::HistorySharing::Household
         );
         let album = bae_records::DbAlbum::new_test("Album", &coven::UuidIds);
@@ -97,7 +91,7 @@ fn profiles_ratings_playlists_and_history_use_the_same_store() {
         let ratings = profiles.ratings().await.unwrap();
         assert_eq!(ratings.len(), 1);
         assert_eq!(ratings[0].stars, bae_members::collections::Stars::Four);
-        assert_eq!(ratings[0].member.0.to_string(), profile.id);
+        assert_eq!(ratings[0].member, made.id);
         app.clone()
             .set_rating(BridgeRatingTarget::Album { id: album.id.clone() }, None)
             .await
@@ -176,7 +170,7 @@ fn profiles_ratings_playlists_and_history_use_the_same_store() {
         assert_eq!((member.active_device_count, member.former_device_count), (1, 0));
         let view = app.clone().subscribe_members_view();
         let read = view.clone().next().await.unwrap();
-        assert_eq!(read.own.unwrap().membership.id, profile.id);
+        assert_eq!(read.own.unwrap().membership.id, made.id.0.to_string());
         assert!(read.others.is_empty());
         assert_eq!((read.members, read.devices), (1, 1));
         view.cancel().await.unwrap();

@@ -49,24 +49,22 @@ async fn a_profile_names_each_new_avatar_at_once() {
     assert!(second.version.starts_with(&format!("{}@", second.file.0)), "{}", second.version);
     assert_eq!(library.profiles().avatar(profile.id).await.unwrap().unwrap(), second_jpeg);
     gate.add_permits(tokio::sync::Semaphore::MAX_PERMITS);
-    let mut listing = library.profiles().subscribe_members_view();
-    let own_avatar = |listed: &bae_members::profiles::MembersView| {
+    let listing = services.subscribe_members_view();
+    let stored_version = second.file.0.to_string();
+    bae_app_base::followed::pulled_matching(&listing, |listed| {
         listed
             .own
             .as_ref()
             .and_then(|own| own.profile.as_ref())
-            .filter(|candidate| candidate.id == profile.id)
-            .and_then(|candidate| candidate.avatar.clone())
-    };
-    let listed = bae_app_base::followed::query_matching(&mut listing, |listed| {
-        own_avatar(listed).is_some_and(|avatar| avatar.version == second.file.0.to_string())
+            .filter(|candidate| candidate.id == profile.id.0.to_string())
+            .and_then(|candidate| candidate.avatar_version.as_deref())
+            == Some(stored_version.as_str())
     })
     .await;
-    let stored = own_avatar(&listed).expect("the stored avatar");
+    let stored = avatar().await.expect("the stored avatar");
     assert_eq!(stored.file, second.file, "the upload changes no row");
     assert_eq!(
-        stored.version,
-        second.file.0.to_string(),
+        stored.version, stored_version,
         "the version moves to the file's alone as the file is stored"
     );
     assert_eq!(library.profiles().avatar(profile.id).await.unwrap().unwrap(), second_jpeg);

@@ -36,8 +36,22 @@ impl AppServices {
             .manager()
             .values_until_closed(self.library.views().subscribe_can_create_playlist())
     }
-    delegate_values_of!(profiles, subscribe_members_view => subscribe_members_view() -> bae_members::profiles::MembersView);
-    delegate_values_of!(profiles, subscribe_member => subscribe_member(member: coven::MemberId) -> Option<bae_members::profiles::Member>);
+    /// The person using this device, the other people, and how many people
+    /// and devices the library has, now and after each change.
+    pub fn subscribe_members_view(
+        &self,
+    ) -> bae_store::live_query::LiveValues<crate::types::BridgeMembersView> {
+        let query = crate::reads::members::subscribe_members_view(self.library.store());
+        self.library.manager().values_until_closed(query)
+    }
+    /// The person with member id `member`, now and after each change.
+    pub fn subscribe_member(
+        &self,
+        member: coven::MemberId,
+    ) -> bae_store::live_query::LiveValues<Option<crate::types::BridgeLibraryMember>> {
+        let query = crate::reads::members::subscribe_member(self.library.store(), member);
+        self.library.manager().values_until_closed(query)
+    }
     delegate_async!(profiles, set_rating => set_rating(target: RatingTarget, stars: Option<Stars>) -> Result<(), CollectionError>);
     delegate_async!(profiles, set_hearted => set_hearted(target: RatingTarget, hearted: bool) -> Result<(), CollectionError>);
     delegate_async!(profiles, set_library_languages => set_library_languages(languages: Vec<String>) -> Result<(), bae_members::profiles::LibraryLanguageError>);

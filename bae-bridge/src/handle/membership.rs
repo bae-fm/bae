@@ -3,7 +3,7 @@ use crate::types::*;
 use std::sync::Arc;
 
 /// Retains the authenticated request; callers cannot manufacture its authorization.
-#[derive(uniffi::Object)]
+#[derive(Debug, PartialEq, uniffi::Object)]
 pub struct BridgeJoinRequest {
     request: coven::JoinRequest,
     /// The name the approval shows: the one the person typed when they
@@ -195,7 +195,9 @@ impl AppHandle {
         place: crate::types::BridgeAdminChangePlace,
     ) -> Result<Arc<crate::AdminChangesSubscription>, BridgeError> {
         Ok(crate::screens::admin_changes(
-            self.services.subscribe_admin_changes(place.into_core()?),
+            self.services.subscribe_admin_changes(
+                crate::reads::admin_changes::AdminChangesRequest::of(&place)?,
+            ),
             self.runtime.clone(),
         ))
     }

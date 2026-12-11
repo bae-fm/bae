@@ -1,21 +1,11 @@
 //! A join once it finds its approval: the library is this device's, open
 //! however its first load went (§5.6).
 
-use super::test_members::{installation_in, on_app_runtime, Household};
+use bae_app_base::test_libraries::{installation_in, on_app_runtime, Household};
 
 /// The diagnostics these tests' bootstrap calls report to: none.
 static NO_DIAGNOSTICS: std::sync::LazyLock<bae_diagnostics::Diagnostics> =
     std::sync::LazyLock::new(bae_diagnostics::Diagnostics::noop);
-
-/// A joined library that loaded: its handle.
-pub(super) fn loaded(joined: bae_app_base::JoinedLibrary) -> coven::CovenHandle {
-    match joined {
-        bae_app_base::JoinedLibrary::Loaded(handle) => handle,
-        bae_app_base::JoinedLibrary::Published { failure, .. } => {
-            panic!("the joined library failed once published: {failure:?}")
-        }
-    }
-}
 
 /// Rowan's join is approved, and the storage refuses Rowan's phone before it
 /// has loaded anything. The join still opens the library, with the refusal:
@@ -65,7 +55,7 @@ fn an_approved_join_whose_load_is_refused_opens_the_library() {
         let library_dir = bae_util::test_files::TestFolder::new();
         let library = household.library(handle.clone(), library_dir.path()).await;
         assert_eq!(handle.unsent_work().await.unwrap().writes, 0);
-        assert!(library.profiles().own_member().await.unwrap().is_none());
+        assert!(library.profiles().own_profile().await.unwrap().is_none());
         handle.start_sync().await.unwrap();
         let answer = handle.retry_now().await.unwrap().await;
         assert!(matches!(answer, coven::RetryOutcome::Failed(_)), "{answer:?}");
@@ -120,36 +110,14 @@ fn a_join_whose_load_is_refused_gets_the_profile_when_the_library_loads() {
             .unwrap();
         let library_dir = bae_util::test_files::TestFolder::new();
         let library = household.library(reopened.clone(), library_dir.path()).await;
-        let mut listed = library.profiles().subscribe_members_view();
+        let mut own = library.profiles().subscribe_own_profile();
         library.manager().attach_and_start_sync().await.unwrap();
-        let listed = bae_app_base::followed::query_matching(&mut listed, |listed| {
-            listed.own.iter().any(|own| own.profile.as_ref().is_some_and(|p| p.name == "Rowan"))
+        let rowan = bae_app_base::followed::query_matching(&mut own, |own| {
+            own.as_ref().is_some_and(|profile| profile.name == "Rowan")
         })
-        .await;
-        let rowan = library.profiles().own_member().await.unwrap().expect("Rowan is in");
-        let own = listed.own.expect("the matched people hold this device's person");
-        assert_eq!(own.membership.id, rowan.membership.id);
-        assert_eq!(own.profile.map(|profile| profile.id), Some(rowan.membership.id));
-        // The people screen reads Rowan as this device's person and the
-        // household's owner as the one other person, and counts two people
-        // and two devices, and a person's page reads the owner by member id.
-        let view = bae_app_base::followed::query_matching(
-            &mut library.profiles().subscribe_members_view(),
-            |view| view.own.is_some() && view.others.len() == 1,
-        )
-        .await;
-        assert_eq!(view.own.as_ref().map(|own| own.membership.id), Some(rowan.membership.id));
-        assert_eq!(view.members, 2);
-        assert_eq!(view.devices, 2);
-        let owner = view.others[0].membership.id;
-        let page = bae_app_base::followed::query_matching(
-            &mut library.profiles().subscribe_member(owner),
-            Option::is_some,
-        )
         .await
-        .unwrap();
-        assert_eq!(page.membership.id, owner);
-        assert!(!page.membership.is_self);
+        .expect("the matched profile is Rowan's");
+        assert_eq!(rowan.id, invite.member);
         library.manager().close().await.unwrap();
         household.owner.close().await.unwrap();
     });

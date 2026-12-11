@@ -1,11 +1,14 @@
 //! The apps' reads: each screen's SQL over the domains' fragments, with the
 //! record the read generates for the app.
 
+pub mod admin_changes;
 pub mod artist_list;
 pub mod composer_list;
+pub mod invites;
 mod list_sort;
 #[cfg(test)]
 mod list_window_cost_tests;
+pub mod members;
 pub mod person_text;
 pub mod preferences;
 pub mod recorded_storage;

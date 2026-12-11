@@ -7,21 +7,6 @@ pub struct BridgeAdminChange {
     pub change: BridgeAdminChangeKind,
     pub state: BridgeAdminChangeState,
 }
-/// The admin changes that show in one place, and whether the place has any,
-/// which the read's statement answers.
-#[derive(Debug, Clone, PartialEq, Eq, uniffi::Record)]
-pub struct BridgeAdminChanges {
-    pub changes: Vec<BridgeAdminChange>,
-    pub any: bool,
-}
-impl BridgeAdminChanges {
-    pub(crate) fn from_core(value: bae_members::admin_change::AdminChanges) -> Self {
-        Self {
-            changes: value.changes.into_iter().map(BridgeAdminChange::from_core).collect(),
-            any: value.any,
-        }
-    }
-}
 /// What an admin change changes. A person without a profile has no name, nor
 /// does a device this device hasn't read yet.
 #[derive(Debug, Clone, PartialEq, Eq, uniffi::Enum)]
@@ -43,20 +28,6 @@ pub enum BridgeAdminChangePlace {
     Member { member: String },
     Members,
 }
-impl BridgeAdminChangePlace {
-    /// Converts the place the app names, and returns a configuration error
-    /// when its member id does not parse.
-    pub(crate) fn into_core(
-        self,
-    ) -> Result<bae_members::admin_change::AdminChangePlace, super::BridgeError> {
-        use bae_members::admin_change::AdminChangePlace;
-        Ok(match self {
-            Self::Library => AdminChangePlace::Library,
-            Self::Member { member } => AdminChangePlace::Member(crate::from_app::member(&member)?),
-            Self::Members => AdminChangePlace::Members,
-        })
-    }
-}
 #[derive(Debug, Clone, PartialEq, Eq, uniffi::Enum)]
 pub enum BridgeAdminChangeState {
     /// Recorded on this device; sync hasn't published it yet.
@@ -67,47 +38,4 @@ pub enum BridgeAdminChangeState {
     Refused { reason: super::BridgeOperationRejection },
     /// This device stopped for good before the change was made.
     Stopped { stop: super::BridgeDeviceStop },
-}
-impl BridgeAdminChange {
-    pub(crate) fn from_core(value: bae_members::admin_change::AdminChange) -> Self {
-        use bae_members::admin_change::{AdminChangeKind, AdminChangeState};
-        let bae_members::admin_change::AdminChange { operation, change, state } = value;
-        Self {
-            operation: operation.0,
-            change: match change {
-                AdminChangeKind::RenameLibrary { name } => {
-                    BridgeAdminChangeKind::RenameLibrary { name }
-                }
-                AdminChangeKind::SetRole { member, member_name, role } => {
-                    BridgeAdminChangeKind::SetRole {
-                        member: member.0.to_string(),
-                        member_name,
-                        role: super::BridgeMemberRole::from_core(role),
-                    }
-                }
-                AdminChangeKind::RemoveMember { member, member_name } => {
-                    BridgeAdminChangeKind::RemoveMember {
-                        member: member.0.to_string(),
-                        member_name,
-                    }
-                }
-                AdminChangeKind::Approve { member, member_name } => {
-                    BridgeAdminChangeKind::Approve { member: member.0.to_string(), member_name }
-                }
-                AdminChangeKind::RemoveDevice { device, name } => {
-                    BridgeAdminChangeKind::RemoveDevice { device: device.0, name }
-                }
-            },
-            state: match state {
-                AdminChangeState::Waiting => BridgeAdminChangeState::Waiting,
-                AdminChangeState::Done => BridgeAdminChangeState::Done,
-                AdminChangeState::Refused(reason) => BridgeAdminChangeState::Refused {
-                    reason: super::BridgeOperationRejection::from_core(reason),
-                },
-                AdminChangeState::Stopped(stop) => BridgeAdminChangeState::Stopped {
-                    stop: super::BridgeDeviceStop::from_core(stop),
-                },
-            },
-        }
-    }
 }

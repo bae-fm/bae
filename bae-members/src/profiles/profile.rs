@@ -1,44 +1,7 @@
 use super::*;
 use crate::profiles::fragments::ProfileRow;
-use crate::profiles::{Avatar, HistorySharing, Member, MembersView, Profile, ProfileError};
-use bae_store::{exactly_one, statement_optional, WriteStatements};
-
-// A member with their profile, none until a device of theirs has written it.
-coven::fragment!(
-    MemberWithProfile,
-    r#"
-    SELECT member.*, profile.*
-    FROM @crate::membership::fragments::Member AS member
-    LEFT JOIN @crate::profiles::fragments::ProfileRow AS profile ON profile.id = member.member_id
-"#
-);
-
-// The current members: first the one using this device, which coven marks as
-// this device's own, then the others. Of the others, those with a profile come
-// first, by its name in the device's language; the read reads `name_sort`, so
-// coven reruns it when the device's language changes. Those with no profile
-// yet follow, and member id orders the rest.
-coven::read!(
-    CurrentMembersWithProfiles,
-    r#"
-    SELECT member.*
-    FROM @crate::profiles::profile::MemberWithProfile AS member
-    JOIN @bae_records::records::name_sort::NameSortLanguage AS sort ON 1
-    WHERE NOT member.removed
-    ORDER BY NOT member.is_self, member.id IS NULL, bae_name_key(member.name, sort.language),
-             member.member_id
-"#
-);
-
-// How many people the library has and how many active devices they have.
-coven::read!(
-    MemberCounts { members: u32, devices: u32 },
-    r#"
-    SELECT count(*) AS members, coalesce(sum(member.active_device_count), 0) AS devices
-    FROM @crate::membership::fragments::Member AS member
-    WHERE NOT member.removed
-"#
-);
+use crate::profiles::{Avatar, HistorySharing, Profile, ProfileError};
+use bae_store::{statement_optional, WriteStatements};
 
 // The member this device writes as: its own member, also after the library
 // removed them, with their profile, none until a device of theirs has written
@@ -92,16 +55,6 @@ fn writing_profile_on(
     })
 }
 
-// The current member `:member`.
-coven::read!(
-    CurrentMember(member: coven::MemberId),
-    r#"
-    SELECT member.*
-    FROM @crate::profiles::profile::MemberWithProfile AS member
-    WHERE member.member_id = :member AND NOT member.removed
-"#
-);
-
 // The profile of the person `:member`.
 coven::read!(
     ProfileOf(member: coven::MemberId),
@@ -133,33 +86,19 @@ coven::write!(
 );
 
 impl Profiles {
-    /// The person using this device, once their registration has applied:
-    /// their membership, and their profile, which the same registration wrote.
+    /// The profile this device writes as, once its registration has applied.
     #[cfg(any(test, feature = "test-utils"))]
-    pub async fn own_member(&self) -> Result<Option<Member>, DbError> {
-        let view = self.inner.store.read(|sql| members_view_of(sql.reads(&MEMBERS_VIEW)?)).await?;
-        Ok(view.own)
+    pub async fn own_profile(&self) -> Result<Option<Profile>, DbError> {
+        self.inner.store.read(|sql| Ok(writer_on(&sql)?.and_then(|writer| writer.profile))).await
     }
 
-    /// The person using this device, the other people, and how many people and
-    /// devices the library has, live: a statement for the people and one for
-    /// the counts, over one snapshot of coven's members and devices and the
-    /// profiles, so a screen draws its sections and its counts from the same
-    /// moment.
-    pub fn subscribe_members_view(&self) -> coven::LiveQuery<MembersView, bae_store::DbError> {
-        self.inner.store.subscribe(MEMBERS_VIEW).process(members_view_of)
-    }
-
-    /// The person with member id `member`, live: none once they have left the
-    /// library, or before their registration has applied.
-    pub fn subscribe_member(
-        &self,
-        member: coven::MemberId,
-    ) -> coven::LiveQuery<Option<Member>, bae_store::DbError> {
+    /// [`Self::own_profile`], live.
+    #[cfg(any(test, feature = "test-utils"))]
+    pub fn subscribe_own_profile(&self) -> coven::LiveQuery<Option<Profile>, bae_store::DbError> {
         self.inner
             .store
-            .subscribe_optional(CurrentMemberParams { member })
-            .process(|row| row.map(|row| row.member.into_member()).transpose())
+            .subscribe_optional(WritingMemberParams {})
+            .process(|row| Ok(row.and_then(|row| row.profile.map(ProfileRow::into_profile))))
     }
 
     pub async fn profile(&self, member: coven::MemberId) -> Result<Option<Profile>, DbError> {
@@ -295,37 +234,6 @@ pub(crate) fn name_this_member_goes_by(
 ) -> Result<Option<String>, DbError> {
     Ok(statement_optional(sql, &InviterProfileParams {})?
         .map(|row| row.profile.into_profile().name))
-}
-
-/// The reads of the people screen: the current people and their counts.
-const MEMBERS_VIEW: coven::Both<CurrentMembersWithProfilesParams, MemberCountsParams> =
-    coven::Both(CurrentMembersWithProfilesParams {}, MemberCountsParams {});
-
-/// The people screen as its reads return it.
-fn members_view_of(
-    (members, counts): (Vec<CurrentMembersWithProfilesRow>, Vec<MemberCountsRow>),
-) -> Result<MembersView, DbError> {
-    let counts = exactly_one::<MemberCountsParams, _>(counts)?;
-    let mut own = None;
-    let mut others = Vec::new();
-    for row in members {
-        let is_self = row.member.member.is_self;
-        let member = row.member.into_member()?;
-        match is_self {
-            true => own = Some(member),
-            false => others.push(member),
-        }
-    }
-    Ok(MembersView { own, others, members: counts.members.into(), devices: counts.devices.into() })
-}
-
-impl MemberWithProfile {
-    fn into_member(self) -> Result<Member, DbError> {
-        Ok(Member {
-            profile: self.profile.map(ProfileRow::into_profile),
-            membership: self.member.into_membership()?,
-        })
-    }
 }
 
 impl ProfileRow {
