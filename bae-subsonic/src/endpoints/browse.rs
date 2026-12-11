@@ -27,7 +27,7 @@ async fn artist_index(
     state: &AppState,
     payload_name: &'static str,
 ) -> Result<Option<Element>, SubError> {
-    let artists = reads::every_artist(&state.store).await.map_err(lib_err)?;
+    let artists = reads::every_artist(&state.library.store).await.map_err(lib_err)?;
 
     // Bucket by first sort letter, keeping buckets ordered.
     let mut buckets: BTreeMap<String, Vec<ArtistId3>> = BTreeMap::new();
@@ -63,7 +63,7 @@ pub(crate) async fn get_artist(
     params: Params,
 ) -> Result<Option<Element>, SubError> {
     let artist_id = SubId::parse(params.require("id")?)?.expect_artist()?.to_string();
-    let (artist, albums) = reads::artist_albums(&state.store, &artist_id)
+    let (artist, albums) = reads::artist_albums(&state.library.store, &artist_id)
         .await
         .map_err(lib_err)?
         .ok_or_else(SubError::not_found)?;
@@ -80,7 +80,7 @@ pub(crate) async fn get_album(
     params: Params,
 ) -> Result<Option<Element>, SubError> {
     let release_id = SubId::parse(params.require("id")?)?.expect_album()?.to_string();
-    let (album, songs) = reads::album_songs(&state.store, &release_id)
+    let (album, songs) = reads::album_songs(&state.library.store, &release_id)
         .await
         .map_err(lib_err)?
         .ok_or_else(SubError::not_found)?;

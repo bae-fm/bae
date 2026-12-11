@@ -65,16 +65,12 @@ impl SubsonicLibrary {
     }
 }
 
-/// Shared handler state: the library's store its reads run on, its records
-/// and files its covers are read from, the streams its tracks are served
-/// through, the one accepted credential, and where a panic in a request or a
-/// stream is reported.
+/// Shared handler state: what the server serves of the library, the one
+/// accepted credential, and where a panic in a request or a stream is
+/// reported.
 #[derive(Clone)]
 pub(crate) struct AppState {
-    store: bae_store::Store,
-    records: bae_records::Records,
-    files: coven::FileBudget,
-    streams: bae_track_audio::TrackStreams,
+    library: SubsonicLibrary,
     credential: watch::Receiver<SubsonicCredential>,
     diagnostics: Diagnostics,
 }
@@ -97,8 +93,7 @@ pub fn router_following(
     credential: watch::Receiver<SubsonicCredential>,
     diagnostics: Diagnostics,
 ) -> Router {
-    let SubsonicLibrary { store, records, files, streams } = library;
-    let state = AppState { store, records, files, streams, credential, diagnostics };
+    let state = AppState { library, credential, diagnostics };
 
     Router::new()
         .nest("/rest", endpoints::mount())

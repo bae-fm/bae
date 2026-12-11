@@ -47,13 +47,13 @@ async fn stream_inner(
     headers: &HeaderMap,
 ) -> Result<Response, SubError> {
     let track_id = SubId::parse(params.require("id")?)?.expect_track()?.to_string();
-    let audio = match state.records.track_audio(&track_id).await {
+    let audio = match state.library.records.track_audio(&track_id).await {
         Ok(audio) => audio,
         Err(TrackAudioError::TrackNotFound(_)) => return Err(SubError::not_found()),
         Err(error) => return Err(lib_err(error)),
     };
     let form = stream_form(&audio, params)?;
-    bae_audio_http::serve_track(&state.streams, &state.diagnostics, &audio, form, headers)
+    bae_audio_http::serve_track(&state.library.streams, &state.diagnostics, &audio, form, headers)
         .await
         .map_err(|refused: StreamRefused| lib_err(refused))
 }
@@ -105,8 +105,9 @@ async fn cover_art_inner(state: &AppState, params: &Params) -> Result<Response, 
     }
 
     let image = state
+        .library
         .records
-        .read_library_image(&subject_id, &image_type, &state.files)
+        .read_library_image(&subject_id, &image_type, &state.library.files)
         .await
         .map_err(lib_err)?
         .ok_or_else(SubError::not_found)?;
@@ -122,7 +123,7 @@ async fn cover_subject(
     match SubId::parse_cover_art(raw_id)? {
         SubId::Album(release_id) => Ok((release_id, LibraryImageType::Cover)),
         SubId::Track(track_id) => {
-            let release_id = reads::track_release(&state.store, &track_id)
+            let release_id = reads::track_release(&state.library.store, &track_id)
                 .await
                 .map_err(lib_err)?
                 .ok_or_else(SubError::not_found)?;

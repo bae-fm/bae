@@ -38,7 +38,7 @@ pub(crate) async fn get_album_list2(
             return Ok(Some(Element::new("albumList2")));
         }
     };
-    let albums = reads::album_list(&state.store, order, page).await.map_err(lib_err)?;
+    let albums = reads::album_list(&state.library.store, order, page).await.map_err(lib_err)?;
     let albums = albums
         .iter()
         .map(|album| album_id3(album).map(|shown| shown.to_element()))
@@ -55,7 +55,7 @@ fn count_param(params: &Params, name: &str, default: i64) -> Result<u64, SubErro
 /// `getSong` — one song by id.
 pub(crate) async fn get_song(state: AppState, params: Params) -> Result<Option<Element>, SubError> {
     let track_id = SubId::parse(params.require("id")?)?.expect_track()?.to_string();
-    let (song, album) = reads::one_song(&state.store, &track_id)
+    let (song, album) = reads::one_song(&state.library.store, &track_id)
         .await
         .map_err(lib_err)?
         .ok_or_else(SubError::not_found)?;
@@ -81,7 +81,8 @@ pub(crate) async fn search3(state: AppState, params: Params) -> Result<Option<El
         albums: search_page(&params, "albumCount", "albumOffset")?,
         songs: search_page(&params, "songCount", "songOffset")?,
     };
-    let found = reads::search(&state.store, query.as_ref(), pages).await.map_err(lib_err)?;
+    let found =
+        reads::search(&state.library.store, query.as_ref(), pages).await.map_err(lib_err)?;
     let mut result = Element::new("searchResult3");
     for artist in &found.artists {
         result = result.child(artist_id3(artist)?.to_element());
