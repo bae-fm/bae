@@ -7,6 +7,8 @@ use bae_records::test_fixtures::{test_records, PERSON_A, PERSON_B, PERSON_C, PER
 use bae_store::test_fixtures::live_query::*;
 use bae_store::test_fixtures::temp_db;
 use bae_util::test_channels::HANG_GUARD;
+use BridgeArtistSortField::{AlbumCount, Name};
+use BridgeSortDirection::{Ascending, Descending};
 
 const ALBUM_A: &str = "5a7c2e10-91b3-4f6d-8e2a-1c0b9d8e7f01";
 const ALBUM_AB: &str = "5a7c2e10-91b3-4f6d-8e2a-1c0b9d8e7f02";
@@ -62,65 +64,112 @@ async fn seeded_db() -> (Store, bae_util::test_files::TestFolder) {
     (db, tmp)
 }
 
-/// Under stacked sorts, with ties on every criterion, the artist list's page,
-/// window from a key, position and jump all read one order: the criteria in
-/// turn, then name, then id.
-#[tokio::test]
-async fn a_stacked_artist_sort_pages_windows_counts_and_jumps_in_one_order() {
-    use BridgeArtistSortField::{AlbumCount, Name};
-    use BridgeSortDirection::{Ascending, Descending};
+// By name, then id, these artists run second, fourth, first, third; the
+// second has one album and each other one two.
+const FIRST: &str = PERSON_A;
+const SECOND: &str = PERSON_B;
+const THIRD: &str = PERSON_C;
+const FOURTH: &str = ARTIST_VARIOUS;
 
+fn by(field: BridgeArtistSortField, direction: BridgeSortDirection) -> BridgeArtistSortCriterion {
+    BridgeArtistSortCriterion { field, direction }
+}
+
+/// Asserts that under `sort` the artist list's window from a key, position
+/// and jump all read the order `expected`: the criteria in turn, then name,
+/// then id.
+async fn assert_one_order(sort: &[BridgeArtistSortCriterion], expected: [&str; 4]) {
     let (db, _tmp) = temp_db(bae_app_base::SCHEMA).await;
-    // By name, then id, the artists run second, fourth, first, third; the
-    // second has one album and each other one two.
-    let [first, second, third, fourth] = [PERSON_A, PERSON_B, PERSON_C, ARTIST_VARIOUS];
     RecordsFixture::new()
-        .artist(first, "Artist Name B")
-        .artist(second, "Artist Name A")
-        .artist(third, "Artist Name C")
-        .artist(fourth, "Artist Name A")
-        .album(ALBUM_A, "Album Title A", None, &[first, second, third, fourth])
-        .album(ALBUM_AB, "Album Title B", None, &[first, third, fourth])
+        .artist(FIRST, "Artist Name B")
+        .artist(SECOND, "Artist Name A")
+        .artist(THIRD, "Artist Name C")
+        .artist(FOURTH, "Artist Name A")
+        .album(ALBUM_A, "Album Title A", None, &[FIRST, SECOND, THIRD, FOURTH])
+        .album(ALBUM_AB, "Album Title B", None, &[FIRST, THIRD, FOURTH])
         .release(ALBUM_A, "9e2d4c6b-8a0f-4e1d-b3c5-7a9b1d3f5e01")
         .release(ALBUM_AB, "9e2d4c6b-8a0f-4e1d-b3c5-7a9b1d3f5e02")
         .write(&test_records(&db))
         .await;
-    let by = |field, direction| BridgeArtistSortCriterion { field, direction };
-
-    for (sort, expected) in [
-        (vec![], [second, fourth, first, third]),
-        (vec![by(Name, Descending)], [third, first, second, fourth]),
-        (vec![by(AlbumCount, Ascending)], [second, fourth, first, third]),
-        (vec![by(AlbumCount, Descending)], [fourth, first, third, second]),
-        (vec![by(AlbumCount, Descending), by(Name, Descending)], [third, first, fourth, second]),
-        (vec![by(AlbumCount, Ascending), by(Name, Descending)], [second, third, first, fourth]),
-        (vec![by(Name, Descending), by(AlbumCount, Descending)], [third, first, fourth, second]),
-        (vec![by(Name, Ascending), by(AlbumCount, Ascending)], [second, fourth, first, third]),
-    ] {
-        let ids = |rows: Vec<BridgeArtistSummary>| {
-            rows.into_iter().map(|row| row.person_id).collect::<Vec<_>>()
-        };
-        for (position, _) in expected.iter().enumerate() {
-            let key = artist_key_at(&db, &sort, position as u64).await.unwrap().expect("a key");
-            let window = ListWindow { from: Some(key.clone()), limit: 10 };
-            let mut live = subscribe_artist_window(&db, &sort, window);
-            let held = live.next_inline().await.expect("the query stays open").result.unwrap();
-            let held = held.rows.into_iter().map(|(row, _key)| row).collect();
-            assert_eq!(ids(held), expected[position..], "{sort:?} from {position}");
-            let before = subscribe_artist_position(&db, &sort, key)
-                .next_inline()
-                .await
-                .expect("the query stays open")
-                .result
-                .unwrap();
-            assert_eq!(before, position as u64, "{sort:?}");
-        }
-        assert_eq!(
-            artist_key_at(&db, &sort, 10).await.unwrap(),
-            artist_key_at(&db, &sort, 3).await.unwrap(),
-            "{sort:?}: a jump past the end finds the last row"
-        );
+    for (position, _) in expected.iter().enumerate() {
+        let key = artist_key_at(&db, sort, position as u64).await.unwrap().expect("a key");
+        let window = ListWindow { from: Some(key.clone()), limit: 10 };
+        let mut live = subscribe_artist_window(&db, sort, window);
+        let held = live.next_inline().await.expect("the query stays open").result.unwrap();
+        let ids: Vec<String> = held.rows.into_iter().map(|(row, _key)| row.person_id).collect();
+        assert_eq!(ids, expected[position..], "from {position}");
+        let before = subscribe_artist_position(&db, sort, key)
+            .next_inline()
+            .await
+            .expect("the query stays open")
+            .result
+            .unwrap();
+        assert_eq!(before, position as u64);
     }
+    assert_eq!(
+        artist_key_at(&db, sort, 10).await.unwrap(),
+        artist_key_at(&db, sort, 3).await.unwrap(),
+        "a jump past the end finds the last row"
+    );
+}
+
+#[tokio::test]
+async fn an_artist_sort_by_name_pages_windows_counts_and_jumps_in_one_order() {
+    assert_one_order(&[], [SECOND, FOURTH, FIRST, THIRD]).await;
+}
+
+#[tokio::test]
+async fn an_artist_sort_by_name_descending_pages_windows_counts_and_jumps_in_one_order() {
+    assert_one_order(&[by(Name, Descending)], [THIRD, FIRST, SECOND, FOURTH]).await;
+}
+
+#[tokio::test]
+async fn an_artist_sort_by_album_count_pages_windows_counts_and_jumps_in_one_order() {
+    assert_one_order(&[by(AlbumCount, Ascending)], [SECOND, FOURTH, FIRST, THIRD]).await;
+}
+
+#[tokio::test]
+async fn an_artist_sort_by_album_count_descending_pages_windows_counts_and_jumps_in_one_order() {
+    assert_one_order(&[by(AlbumCount, Descending)], [FOURTH, FIRST, THIRD, SECOND]).await;
+}
+
+#[tokio::test]
+async fn an_artist_sort_by_album_count_descending_then_name_descending_pages_windows_counts_and_jumps_in_one_order(
+) {
+    assert_one_order(
+        &[by(AlbumCount, Descending), by(Name, Descending)],
+        [THIRD, FIRST, FOURTH, SECOND],
+    )
+    .await;
+}
+
+#[tokio::test]
+async fn an_artist_sort_by_album_count_then_name_descending_pages_windows_counts_and_jumps_in_one_order(
+) {
+    assert_one_order(
+        &[by(AlbumCount, Ascending), by(Name, Descending)],
+        [SECOND, THIRD, FIRST, FOURTH],
+    )
+    .await;
+}
+
+#[tokio::test]
+async fn an_artist_sort_by_name_descending_then_album_count_descending_pages_windows_counts_and_jumps_in_one_order(
+) {
+    assert_one_order(
+        &[by(Name, Descending), by(AlbumCount, Descending)],
+        [THIRD, FIRST, FOURTH, SECOND],
+    )
+    .await;
+}
+
+#[tokio::test]
+async fn an_artist_sort_by_name_then_album_count_pages_windows_counts_and_jumps_in_one_order() {
+    assert_one_order(
+        &[by(Name, Ascending), by(AlbumCount, Ascending)],
+        [SECOND, FOURTH, FIRST, THIRD],
+    )
+    .await;
 }
 
 #[tokio::test]

@@ -12,7 +12,6 @@ use crate::types::{
     BridgeArtistSortCriterion, BridgeArtistSortField, BridgeComposerSortCriterion,
     BridgeComposerSortField, BridgeSortDirection,
 };
-use bae_records::test_fixtures::bulk_library;
 use bae_store::test_fixtures::kept_store::KeptSeeds;
 use bae_store::test_fixtures::window_cost::*;
 use bae_store::Store;
@@ -25,11 +24,7 @@ const SEEDS: KeptSeeds = KeptSeeds {
     schema: bae_app_base::SCHEMA,
     version: SEED_VERSION,
     sizes: &SIZES,
-    seed: |store, _originals, start, end| {
-        Box::pin(async move {
-            store.write(move |sql| bulk_library::insert_on(&sql, start, end)).await.unwrap()
-        })
-    },
+    seed: crate::reads::tests::seed,
 };
 
 /// Every sort of the artist list by one criterion, and one stacking both.
@@ -113,9 +108,7 @@ async fn measure_composers(db: &Store, n: u64) {
     }
 }
 
-/// Time the reads of the Storage Manager list under `sort`, `filter` and
-/// `search`, which holds `n` releases.
-
+/// Measures both lists at each of [`SIZES`].
 #[tokio::test(flavor = "multi_thread")]
 #[ignore = "a measurement, not a check"]
 async fn window_cost() {

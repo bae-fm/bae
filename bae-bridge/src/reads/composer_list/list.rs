@@ -733,9 +733,10 @@ pub(crate) fn composers_before_on(
     sort: &ListSort<BridgeComposerSortField, 3>,
     at: &OrderKey,
 ) -> Result<u64, DbError> {
-    crate::reads::count_of(exactly_one::<coven::ReadAs<i64>, _>(
-        sql.reads(&composers_before_read(sort, at)?)?,
-    )?)
+    bae_store::query::to_u64(
+        exactly_one::<coven::ReadAs<i64>, _>(sql.reads(&composers_before_read(sort, at)?)?)?,
+        "a count",
+    )
 }
 
 /// The read of how many composers come before the row at `at` under `sort`.

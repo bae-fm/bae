@@ -58,42 +58,48 @@ async fn a_composer_item_is_read_by_id() {
     assert!(find_composer_item(&db, WORK_CHILD_A).await.unwrap().is_none());
 }
 
-/// Three stacked composer criteria read a window, from the top and from a key,
-/// that holds the rows a page reads at those places, and the position of the
-/// key is the place.
-#[tokio::test]
-async fn a_composer_window_under_three_criteria_holds_the_rows_at_its_places() {
-    let (db, _tmp) = library().await;
-    let sort = [
+/// Three stacked criteria, which read each of the composer list's terms.
+fn three_criteria() -> [BridgeComposerSortCriterion; 3] {
+    [
         (BridgeComposerSortField::WorkCount, BridgeSortDirection::Descending),
         (BridgeComposerSortField::LinkedReleaseCount, BridgeSortDirection::Ascending),
         (BridgeComposerSortField::Name, BridgeSortDirection::Descending),
     ]
-    .map(|(field, direction)| BridgeComposerSortCriterion { field, direction });
-    let ids = |rows: &[BridgeComposerSummary]| {
-        rows.iter().map(|row| row.person_id.clone()).collect::<Vec<_>>()
-    };
-    for position in [0, 150] {
-        let from = match position {
-            0 => None,
-            at => composer_key_at(&db, &sort, at).await.unwrap(),
-        };
-        let mut live =
-            subscribe_composer_window(&db, &sort, ListWindow { from: from.clone(), limit: 50 });
-        let held = live.next_inline().await.expect("the query stays open").result.unwrap();
-        let held: Vec<BridgeComposerSummary> =
-            held.rows.into_iter().map(|(row, _key)| row).collect();
-        assert_eq!(held.len(), 50);
-        assert_eq!(ids(&held), ids(&composer_page(&db, &sort, position, 50).await));
-        let Some(key) = from else { continue };
-        let before = subscribe_composer_position(&db, &sort, key)
-            .next_inline()
-            .await
-            .expect("the query stays open")
-            .result
-            .unwrap();
-        assert_eq!(before, position);
-    }
+    .map(|(field, direction)| BridgeComposerSortCriterion { field, direction })
+}
+
+/// Asserts that the window of 50 rows from `from`, under [`three_criteria`],
+/// holds the rows a page reads from `position`.
+async fn assert_window_holds_the_rows_at(db: &Store, from: Option<OrderKey>, position: u64) {
+    let sort = three_criteria();
+    let mut live = subscribe_composer_window(db, &sort, ListWindow { from, limit: 50 });
+    let held = live.next_inline().await.expect("the query stays open").result.unwrap();
+    let held: Vec<BridgeComposerSummary> = held.rows.into_iter().map(|(row, _key)| row).collect();
+    assert_eq!(held.len(), 50);
+    assert_eq!(held, composer_page(db, &sort, position, 50).await);
+}
+
+#[tokio::test]
+async fn a_composer_window_from_the_top_under_three_criteria_holds_the_first_rows() {
+    let (db, _tmp) = library().await;
+    assert_window_holds_the_rows_at(&db, None, 0).await;
+}
+
+/// The window from a key holds the rows from the key's place, and the
+/// position of the key is that place.
+#[tokio::test]
+async fn a_composer_window_from_a_key_under_three_criteria_holds_the_rows_at_its_places() {
+    let (db, _tmp) = library().await;
+    let sort = three_criteria();
+    let key = composer_key_at(&db, &sort, 150).await.unwrap().expect("a row there");
+    assert_window_holds_the_rows_at(&db, Some(key.clone()), 150).await;
+    let before = subscribe_composer_position(&db, &sort, key)
+        .next_inline()
+        .await
+        .expect("the query stays open")
+        .result
+        .unwrap();
+    assert_eq!(before, 150);
 }
 
 #[tokio::test]

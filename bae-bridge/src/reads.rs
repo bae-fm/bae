@@ -15,20 +15,43 @@ pub mod saving;
 pub mod storage_queues;
 pub mod work_rows;
 
-/// The count `count` a `COUNT(*)` or a count column read.
-fn count_of(count: i64) -> Result<u64, bae_store::DbError> {
-    u64::try_from(count).map_err(|_error| bae_store::DbError::unreadable("a count", count))
+/// A person's image at the version a row read; `None` when the person has
+/// none.
+fn person_image(
+    person_id: String,
+    version: Option<String>,
+) -> Option<crate::types::BridgeImageRef> {
+    bae_records::person_image_ref(&person_id, version)
 }
 
 #[cfg(test)]
 mod tests {
     use bae_records::test_fixtures::bulk_library;
+    use bae_store::test_fixtures::kept_store::KeptSeeds;
     use bae_store::Store;
+    use std::future::Future;
+    use std::path::Path;
+    use std::pin::Pin;
 
-    /// A library of 300 albums, each with an artist, a release and a work.
+    /// Rows `start..end` of the records' [`bulk_library`], as a kept seed's
+    /// rows: albums, each with an artist, a release and a work.
+    pub(super) fn seed<'a>(
+        store: &'a Store,
+        _originals: &'a Path,
+        start: u64,
+        end: u64,
+    ) -> Pin<Box<dyn Future<Output = ()> + 'a>> {
+        Box::pin(async move {
+            store.write(move |sql| bulk_library::insert_on(&sql, start, end)).await.unwrap()
+        })
+    }
+
+    /// A library of 300 albums, made once and copied by each test.
+    const LIBRARY: KeptSeeds =
+        KeptSeeds { schema: bae_app_base::SCHEMA, version: 1, sizes: &[300], seed };
+
+    /// A copy of [`LIBRARY`].
     pub(super) async fn library() -> (Store, bae_util::test_files::TestFolder) {
-        let (db, tmp) = bae_store::test_fixtures::temp_db(bae_app_base::SCHEMA).await;
-        db.write(|sql| bulk_library::insert_on(&sql, 0, 300)).await.unwrap();
-        (db, tmp)
+        LIBRARY.seeded_copy(300).await
     }
 }

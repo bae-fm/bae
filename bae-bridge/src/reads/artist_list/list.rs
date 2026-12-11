@@ -626,9 +626,12 @@ pub(crate) fn artists_before_on(
     sort: &ListSort<BridgeArtistSortField, 2>,
     at: &OrderKey,
 ) -> Result<u64, DbError> {
-    crate::reads::count_of(bae_store::exactly_one::<coven::ReadAs<i64>, _>(
-        sql.reads(&artists_before_read(sort, at)?)?,
-    )?)
+    bae_store::query::to_u64(
+        bae_store::exactly_one::<coven::ReadAs<i64>, _>(
+            sql.reads(&artists_before_read(sort, at)?)?,
+        )?,
+        "a count",
+    )
 }
 
 /// The read of how many artists come before the row at `at` under `sort`.

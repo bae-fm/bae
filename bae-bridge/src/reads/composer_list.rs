@@ -1,10 +1,10 @@
 //! The composer list: its rows, pages, count, positions and jumps.
 
 use crate::types::{
-    BridgeComposerSortCriterion, BridgeComposerSortField, BridgeCountLabel, BridgeImageRef,
-    BridgeSortDirection,
+    BridgeComposerSortCriterion, BridgeComposerSortField, BridgeCountLabel, BridgeSortDirection,
 };
 use bae_store::list_windows::OrderKey;
+use bae_store::query::to_u64;
 use bae_store::{exactly_one, DbError, ListPage, ListWindow, ReadContext, Store, WindowRead};
 
 pub(super) mod list;
@@ -27,7 +27,7 @@ coven::fragment!(
         count_line: crate::types::BridgeCountLabel =
             crate::reads::composer_list::count_line(work_count)?,
         image: Option<crate::types::BridgeImageRef> =
-            crate::reads::composer_list::image(person_id, version),
+            crate::reads::person_image(person_id, version),
     },
     r#"
     SELECT listing.person_id AS listed_id, listing.work_count, artist.person_id, artist.name,
@@ -53,12 +53,7 @@ coven::read!(
 
 /// The line under a composer's name: how many works it is credited on.
 fn count_line(work_count: i64) -> Result<BridgeCountLabel, DbError> {
-    Ok(bae_views::work_count_line(super::count_of(work_count)?))
-}
-
-/// The composer's image at the version its row read; `None` when it has none.
-fn image(person_id: String, version: Option<String>) -> Option<BridgeImageRef> {
-    bae_records::person_image_ref(&person_id, version)
+    Ok(bae_views::work_count_line(to_u64(work_count, "a count")?))
 }
 
 /// Follow one window of the composer list under `sort`: the rows from a key of
@@ -90,7 +85,7 @@ pub fn subscribe_composer_page(
 /// Follow how many composers the list has. The count runs as a separate query
 /// from the windows, because every composer added or removed changes it.
 pub fn subscribe_composer_count(store: &Store) -> coven::LiveQuery<u64, DbError> {
-    store.subscribe_row(ComposerListLengthParams {}).process(|row| super::count_of(row.entries))
+    store.subscribe_row(ComposerListLengthParams {}).process(|row| to_u64(row.entries, "a count"))
 }
 
 /// Follow how many composers come before the row at a key; the caller changes
@@ -103,7 +98,7 @@ pub fn subscribe_composer_position(
     let sort = composer_sort(sort);
     store
         .subscribe_reconfigurable(initial, move |key| composers_before_read(&sort, key))
-        .process(|_, entries| super::count_of(exactly_one::<coven::ReadAs<i64>, _>(entries)?))
+        .process(|_, entries| to_u64(exactly_one::<coven::ReadAs<i64>, _>(entries)?, "a count"))
 }
 
 /// The key of the composer at `position`, or of the last one when the list
