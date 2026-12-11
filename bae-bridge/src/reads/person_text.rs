@@ -1,0 +1,202 @@
+//! A person's bio and links: what their page shows in the device's language
+//! (§2.3), and what their editor shows in the library language its fields
+//! show ("Editing a person"; §5.3).
+
+use crate::types::{
+    BridgeEditLanguage, BridgePersonBio, BridgePersonEditTextRequest, BridgePersonSource,
+    BridgeWebLink,
+};
+use bae_store::{DbError, Store};
+
+// The bio and links the artist `artist` shows as keeps in the language the
+// page shows: the library language equal to the device's tag, else the first
+// with its primary subtag, else the library's first. No row when the person
+// keeps nothing in it.
+coven::read!(
+    PersonShownTextOf(artist: String, device: String) { text_links: json<Vec<String>> }
+    record Option<BridgePersonShownText> {
+        bio: Option<crate::types::BridgePersonBio> =
+            crate::reads::person_text::bio(text_bio, text_bio_source)?,
+        links: Option<Vec<crate::types::BridgeWebLink>> =
+            crate::reads::person_text::shown_links(text_links)?,
+    },
+    r#"
+    SELECT shown.text_bio, shown.text_bio_source, shown.text_links
+    FROM @bae_records::records::person_edit::ShownPersonText AS shown
+    WHERE shown.text_asked_person = :artist
+      AND shown.text_language = COALESCE(
+          (SELECT language.language_code
+           FROM @bae_members::profiles::library_languages::LibraryLanguage AS language
+           WHERE language.language_code = :device),
+          (SELECT language.language_code
+           FROM @bae_members::profiles::library_languages::LibraryLanguage AS language
+           WHERE CASE WHEN instr(language.language_code, '-') > 0
+                      THEN substr(language.language_code, 1, instr(language.language_code, '-') - 1)
+                      ELSE language.language_code END
+               = CASE WHEN instr(:device, '-') > 0
+                      THEN substr(:device, 1, instr(:device, '-') - 1)
+                      ELSE :device END
+           ORDER BY language.language_position
+           LIMIT 1),
+          (SELECT language.language_code
+           FROM @bae_members::profiles::library_languages::LibraryLanguage AS language
+           ORDER BY language.language_position
+           LIMIT 1))
+"#
+);
+
+// What the editor of the artist `artist` shows as shows: the source of the
+// artist's name, and the bio and links of one library language, the language
+// `chosen`, else the library's first. A language is shown even when the person
+// keeps nothing in it. `languages` lists the library's languages in order, and
+// is NULL while the library has one. No row for an artist the library doesn't
+// hold, or while the library has no language.
+coven::read!(
+    PersonEditTextOf(artist: String, chosen: Option<String>)
+    {
+        text_links: json<Option<Vec<String>>>,
+        languages: json<Option<Vec<String>>>,
+    }
+    record Option<BridgePersonEditText> {
+        name_source: Option<crate::types::BridgePersonSource> =
+            crate::reads::person_text::source(name_source)?,
+        links_source: Option<crate::types::BridgePersonSource> =
+            crate::reads::person_text::source(text_links_source)?,
+        language,
+        bio: Option<crate::types::BridgePersonBio> =
+            crate::reads::person_text::bio(text_bio, text_bio_source)?,
+        links: Vec<crate::types::BridgeWebLink> = crate::reads::person_text::links(text_links)?,
+        languages: Option<Vec<crate::types::BridgeEditLanguage>> =
+            crate::reads::person_text::edit_languages(languages, language)?,
+    },
+    r#"
+    SELECT named.name_source, chosen.language_code AS language, shown.text_links_source,
+           shown.text_bio, shown.text_bio_source, shown.text_links,
+           (SELECT CASE WHEN COUNT(*) > 1
+                        THEN json_group_array(listed.language_code
+                                              ORDER BY listed.language_position) END
+            FROM @bae_members::profiles::library_languages::LibraryLanguage AS listed)
+               AS languages
+    FROM @bae_records::records::browse_fragments::ShownPerson AS asked
+    JOIN @bae_records::records::person_edit::ShownPersonNameSource AS named
+      ON named.name_asked_person = asked.person_id
+    JOIN @bae_members::profiles::library_languages::LibraryLanguage AS chosen
+      ON chosen.language_code = COALESCE(
+          (SELECT picked.language_code
+           FROM @bae_members::profiles::library_languages::LibraryLanguage AS picked
+           WHERE picked.language_code = :chosen),
+          (SELECT first.language_code
+           FROM @bae_members::profiles::library_languages::LibraryLanguage AS first
+           ORDER BY first.language_position
+           LIMIT 1))
+    LEFT JOIN @bae_records::records::person_edit::ShownPersonText AS shown
+           ON shown.text_asked_person = asked.person_id
+          AND shown.text_language = chosen.language_code
+    WHERE asked.person_id = :artist
+"#
+);
+
+/// The bio kept as its text and the key of its source.
+pub(crate) fn bio(
+    text: Option<String>,
+    source: Option<String>,
+) -> Result<Option<BridgePersonBio>, DbError> {
+    Ok(bae_records::PersonBio::from_stored(text, source)?.map(BridgePersonBio::from_core))
+}
+
+/// The links kept as these addresses; none for a language the person keeps
+/// nothing in.
+pub(crate) fn links(urls: Option<Vec<String>>) -> Result<Vec<BridgeWebLink>, DbError> {
+    let links = bae_records::person_links(&urls.unwrap_or_default())?;
+    Ok(links.into_iter().map(BridgeWebLink::from_core).collect())
+}
+
+/// The links a page shows, none when the shown language has no links.
+pub(crate) fn shown_links(urls: Vec<String>) -> Result<Option<Vec<BridgeWebLink>>, DbError> {
+    let links = links(Some(urls))?;
+    Ok((!links.is_empty()).then_some(links))
+}
+
+/// The source stored under the key `source`.
+pub(crate) fn source(source: Option<String>) -> Result<Option<BridgePersonSource>, DbError> {
+    let source = source.as_deref().map(bae_records::PersonSource::from_key).transpose()?;
+    Ok(source.map(BridgePersonSource::from_core))
+}
+
+/// The library's languages as the editor's language control offers them, the
+/// language `shown` selected; none while the library has one language.
+pub(crate) fn edit_languages(
+    tags: Option<Vec<String>>,
+    shown: String,
+) -> Result<Option<Vec<BridgeEditLanguage>>, DbError> {
+    tags.map(|tags| {
+        tags.into_iter()
+            .map(|tag| {
+                let selected = tag == shown;
+                let language = bae_members::profiles::LibraryLanguageName::of(tag)?;
+                Ok(BridgeEditLanguage { tag: language.tag, name: language.name, selected })
+            })
+            .collect()
+    })
+    .transpose()
+}
+
+/// Follow the bio and links `artist`'s page shows for a device set to
+/// `device_language`, a language tag: nothing when the person keeps no text in
+/// the language the page shows. A tag that is no language is refused.
+pub fn subscribe_person_shown_text(
+    store: &Store,
+    artist: &str,
+    device_language: &str,
+) -> Result<coven::LiveQuery<BridgePersonShownText, DbError>, bae_util::name_key::InvalidLanguage> {
+    let device = bae_util::name_key::NameKeys::for_language(device_language)?.tag().to_string();
+    Ok(store.subscribe(PersonShownTextOfParams { artist: artist.to_string(), device }).process(
+        |rows| {
+            Ok(PersonShownTextOfRow::records(rows)?
+                .unwrap_or(BridgePersonShownText { bio: None, links: None }))
+        },
+    ))
+}
+
+fn edit_text_read(artist: &str, chosen: Option<&str>) -> PersonEditTextOfParams {
+    PersonEditTextOfParams { artist: artist.to_string(), chosen: chosen.map(str::to_string) }
+}
+
+/// Follow the text the editor's fields show for the library language `chosen`
+/// of `artist`: none for a person the library doesn't hold.
+pub fn follow_person_edit_text(
+    store: &Store,
+    artist: &str,
+    chosen: Option<&str>,
+) -> coven::LiveQuery<Option<BridgePersonEditText>, DbError> {
+    store
+        .subscribe(edit_text_read(artist, chosen))
+        .process(|rows| Ok(PersonEditTextOfRow::records(rows)?))
+}
+
+/// Follow the text the editor's fields show for `initial`, or nothing. The
+/// editor switches language, or person, through the request handle. The value
+/// is none for a person the library doesn't hold.
+pub fn subscribe_person_edit_text(
+    store: &Store,
+    initial: Option<BridgePersonEditTextRequest>,
+) -> coven::ReconfigurableLiveQuery<
+    Option<BridgePersonEditTextRequest>,
+    Option<BridgePersonEditText>,
+    DbError,
+> {
+    store
+        .subscribe_reconfigurable(initial, |request| {
+            Ok(coven::Maybe::new(request.clone(), |request| {
+                edit_text_read(&request.person_id, request.language.as_deref())
+            }))
+        })
+        .process(|_, rows| {
+            let records = rows.map(|(_, rows)| PersonEditTextOfRow::records(rows));
+            Ok(records.transpose()?.flatten())
+        })
+}
+
+#[cfg(test)]
+#[path = "person_text_tests.rs"]
+mod tests;

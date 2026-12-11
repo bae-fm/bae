@@ -211,45 +211,6 @@ coven::read!(
 "#
 );
 
-// The text the artist `artist` shows as keeps in the language the page shows:
-// the library language equal to the device's tag, else the first with its
-// primary subtag, else the library's first. No row when the person keeps
-// nothing in it.
-coven::read!(
-    PersonShownTextRow(artist: String, device: String),
-    r#"
-    SELECT shown.*
-    FROM @bae_records::records::person_edit::ShownPersonText AS shown
-    WHERE shown.text_asked_person = :artist
-      AND shown.text_language = COALESCE(
-          (SELECT language.language_code
-           FROM @bae_members::profiles::library_languages::LibraryLanguage AS language
-           WHERE language.language_code = :device),
-          (SELECT language.language_code
-           FROM @bae_members::profiles::library_languages::LibraryLanguage AS language
-           WHERE CASE WHEN instr(language.language_code, '-') > 0
-                      THEN substr(language.language_code, 1, instr(language.language_code, '-') - 1)
-                      ELSE language.language_code END
-               = CASE WHEN instr(:device, '-') > 0
-                      THEN substr(:device, 1, instr(:device, '-') - 1)
-                      ELSE :device END
-           ORDER BY language.language_position
-           LIMIT 1),
-          (SELECT language.language_code
-           FROM @bae_members::profiles::library_languages::LibraryLanguage AS language
-           ORDER BY language.language_position
-           LIMIT 1))
-"#
-);
-
-/// The bio and links a page shows, in the language it shows.
-#[derive(Debug, Clone, PartialEq)]
-pub struct PersonShownText {
-    pub bio: Option<bae_records::PersonBio>,
-    /// `None` when the shown language has no links.
-    pub links: Option<Vec<bae_types::person_link::PersonLink>>,
-}
-
 // The artist `artist` shows as, and the one `also` shows as when it is given,
 // any artist the library holds, each with its other names and the
 // version of its picture; no row for an artist the library doesn't hold.
@@ -529,33 +490,6 @@ impl LibraryViews {
                 urls: serde_json::json!([url]).to_string(),
             })
             .process(|rows| Ok(exactly_one::<SourcePicturesKeptParams, _>(rows)?.kept))
-    }
-
-    /// Follow the bio and links `artist`'s page shows for a device set to
-    /// `device_language`, a language tag: nothing when the person keeps no text
-    /// in the language the page shows. A tag that is no language is refused.
-    pub fn subscribe_person_shown_text(
-        &self,
-        artist: &str,
-        device_language: &str,
-    ) -> Result<
-        coven::LiveQuery<PersonShownText, bae_store::DbError>,
-        bae_util::name_key::InvalidLanguage,
-    > {
-        let device = bae_util::name_key::NameKeys::for_language(device_language)?.tag().to_string();
-        Ok(self
-            .store
-            .subscribe(PersonShownTextRowParams { artist: artist.to_string(), device })
-            .process(|rows| {
-                let Some(row) = at_most_one::<PersonShownTextRowParams, _>(rows)? else {
-                    return Ok(PersonShownText { bio: None, links: None });
-                };
-                let text = row.shown.into_text()?;
-                Ok(PersonShownText {
-                    bio: text.bio,
-                    links: (!text.links.is_empty()).then_some(text.links),
-                })
-            }))
     }
 
     /// Follow one window of the albums of the section of `artist`'s page that

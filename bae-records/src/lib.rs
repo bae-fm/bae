@@ -33,8 +33,8 @@ pub use release_file_role::{DocumentKind, ReleaseFileRole};
 pub use records::name_sort::SortLanguageError;
 pub use records::person_catalog_link::{linked_records, LinkedRecord};
 pub use records::person_edit::{
-    BioEdit, LanguageText, LanguageTextEdit, LinksEdit, NameChange, NameEdit, PersonBio,
-    PersonEdit, PersonSource, PersonText,
+    person_links, BioEdit, LanguageText, LanguageTextEdit, LinksEdit, NameChange, NameEdit,
+    PersonBio, PersonEdit, PersonSource, PersonText,
 };
 pub use records::person_edits::{merge_survivor, KeptName, PersonEditError, PersonEditRefusal};
 pub use records::person_fill::{

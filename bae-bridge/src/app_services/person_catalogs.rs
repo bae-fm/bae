@@ -3,11 +3,11 @@
 //! kept for the person.
 
 use super::*;
+use crate::types::BridgePersonEditText;
 use bae_catalogs::artist_search::CatalogSearchState;
 use bae_catalogs::catalog::LookupCatalog;
 use bae_catalogs::person_sources::{PersonSourcesRequest, SourcesSnapshot};
 use bae_catalogs::providers::CatalogSession;
-use bae_views::person_editor::PersonEditText;
 
 use super::answer_watch::{ask_panics, AnswerWatch, AskedRead, LibraryRead};
 
@@ -38,7 +38,7 @@ pub enum PersonCatalogError {
 /// The menus of a person's editor, pulled as the sources answer and as the
 /// language the editor shows changes, until cancelled; cancelling them ends
 /// the asks.
-pub type PersonSourceMenusWatch = SourcesWatch<Option<PersonEditText>, SourceMenus>;
+pub type PersonSourceMenusWatch = SourcesWatch<Option<BridgePersonEditText>, SourceMenus>;
 
 /// What a person's sources say, pulled with a live read `L` of the library.
 pub(super) type SourcesWatch<L, V> = AnswerWatch<SourcesSnapshot, L, V>;
@@ -106,11 +106,19 @@ impl AppServices {
             })
             .transpose()?;
         let text = self.library.manager().values_until_closed(
-            self.library.views().follow_person_edit_text(person_id, asked.as_deref()),
+            crate::reads::person_text::follow_person_edit_text(
+                self.library.store(),
+                person_id,
+                asked.as_deref(),
+            ),
         );
-        self.watch_person_sources(person_id, text, |snapshot, text: &Option<PersonEditText>| {
-            text.as_ref().map(|text| SourceMenus::of(snapshot, &text.text.language))
-        })
+        self.watch_person_sources(
+            person_id,
+            text,
+            |snapshot, text: &Option<BridgePersonEditText>| {
+                text.as_ref().map(|text| SourceMenus::of(snapshot, &text.language))
+            },
+        )
         .await
     }
 

@@ -324,13 +324,15 @@ impl AppServices {
         person_id: &str,
         device_language: &str,
     ) -> Result<
-        bae_store::live_query::LiveValues<bae_views::person_page::PersonShownText>,
+        bae_store::live_query::LiveValues<crate::types::BridgePersonShownText>,
         bae_util::name_key::InvalidLanguage,
     > {
         let manager = self.library.manager();
-        Ok(manager.values_until_closed(
-            self.library.views().subscribe_person_shown_text(person_id, device_language)?,
-        ))
+        Ok(manager.values_until_closed(crate::reads::person_text::subscribe_person_shown_text(
+            self.library.store(),
+            person_id,
+            device_language,
+        )?))
     }
 
     /// One page of the album `album_id`'s tracks.

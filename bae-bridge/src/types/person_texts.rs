@@ -70,7 +70,7 @@ pub struct BridgeWebLink {
 }
 
 impl BridgeWebLink {
-    fn from_core(link: bae_types::person_link::PersonLink) -> Self {
+    pub(crate) fn from_core(link: bae_types::person_link::PersonLink) -> Self {
         Self {
             opens_at_once: link.site.opens_at_once(),
             site: BridgeLinkSite::from_core(link.site),
@@ -80,7 +80,7 @@ impl BridgeWebLink {
 }
 
 impl BridgePersonBio {
-    fn from_core(bio: bae_records::PersonBio) -> Self {
+    pub(crate) fn from_core(bio: bae_records::PersonBio) -> Self {
         Self { text: bio.text, source: BridgePersonSource::from_core(bio.source) }
     }
 }
@@ -93,39 +93,6 @@ pub struct BridgePersonEditTextRequest {
     pub language: Option<String>,
 }
 
-impl From<BridgePersonEditTextRequest> for bae_views::person_editor::PersonEditTextRequest {
-    fn from(request: BridgePersonEditTextRequest) -> Self {
-        Self { person_id: request.person_id, language: request.language }
-    }
-}
-
-impl From<bae_views::person_editor::PersonEditTextRequest> for BridgePersonEditTextRequest {
-    fn from(request: bae_views::person_editor::PersonEditTextRequest) -> Self {
-        Self { person_id: request.person_id, language: request.language }
-    }
-}
-
-/// The bio and links the editor's fields show, in one library language.
-#[derive(Debug, Clone, PartialEq, Eq, uniffi::Record)]
-pub struct BridgePersonEditText {
-    /// The source the person picked the name from; none for a name any other
-    /// write gave.
-    pub name_source: Option<BridgePersonSource>,
-    /// The source the person picked the language's links from; none for links
-    /// any other write gave.
-    pub links_source: Option<BridgePersonSource>,
-    /// The library language the fields show: the one asked for while the
-    /// library keeps it, else the library's first.
-    pub language: String,
-    pub bio: Option<BridgePersonBio>,
-    /// In the order the person gave them.
-    pub links: Vec<BridgeWebLink>,
-    /// The library's languages in order, one marked as the language the
-    /// fields show, for the editor's language control; none while the
-    /// library has one language, which shows no control.
-    pub languages: Option<Vec<BridgeEditLanguage>>,
-}
-
 /// A library language the editor's language control offers.
 #[derive(Debug, Clone, PartialEq, Eq, uniffi::Record)]
 pub struct BridgeEditLanguage {
@@ -135,49 +102,6 @@ pub struct BridgeEditLanguage {
     pub name: String,
     /// Whether the editor's fields show this language.
     pub selected: bool,
-}
-
-impl BridgePersonEditText {
-    pub(crate) fn from_core(edit: bae_views::person_editor::PersonEditText) -> Self {
-        let bae_views::person_editor::PersonEditText { name_source, text, languages } = edit;
-        Self {
-            name_source: name_source.map(BridgePersonSource::from_core),
-            links_source: text.links_source.map(BridgePersonSource::from_core),
-            language: text.language,
-            bio: text.bio.map(BridgePersonBio::from_core),
-            links: text.links.into_iter().map(BridgeWebLink::from_core).collect(),
-            languages: languages.map(|languages| {
-                languages
-                    .into_iter()
-                    .map(|language| BridgeEditLanguage {
-                        tag: language.language.tag,
-                        name: language.language.name,
-                        selected: language.selected,
-                    })
-                    .collect()
-            }),
-        }
-    }
-}
-
-/// The bio and links a person's page shows, in the language it shows.
-#[derive(Debug, Clone, PartialEq, Eq, uniffi::Record)]
-pub struct BridgePersonShownText {
-    /// None when the person keeps no bio in that language.
-    pub bio: Option<BridgePersonBio>,
-    /// None when the person keeps no link in that language.
-    pub links: Option<Vec<BridgeWebLink>>,
-}
-
-impl BridgePersonShownText {
-    pub(crate) fn from_core(text: bae_views::person_page::PersonShownText) -> Self {
-        Self {
-            bio: text.bio.map(BridgePersonBio::from_core),
-            links: text
-                .links
-                .map(|links| links.into_iter().map(BridgeWebLink::from_core).collect()),
-        }
-    }
 }
 
 /// A change to one of a person's other names.

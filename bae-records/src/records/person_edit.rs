@@ -204,30 +204,41 @@ pub struct PersonText {
     pub links_source: Option<PersonSource>,
 }
 
+impl PersonBio {
+    /// The bio stored as its text and its source's key, `None` where the
+    /// person keeps neither.
+    pub fn from_stored(
+        text: Option<String>,
+        source: Option<String>,
+    ) -> Result<Option<Self>, DbError> {
+        match (text, source) {
+            (Some(text), Some(source)) => {
+                Ok(Some(Self { text, source: PersonSource::from_key(&source)? }))
+            }
+            (None, None) => Ok(None),
+            _ => Err(DbError::unreadable(
+                "a person's bio",
+                "the bio and its source are not both there",
+            )),
+        }
+    }
+}
+
+/// The links stored as these addresses, in order, each with its site.
+pub fn person_links(urls: &[String]) -> Result<Vec<PersonLink>, DbError> {
+    urls.iter()
+        .map(|url| {
+            PersonLink::parse(url).map_err(|error| DbError::unreadable("a person's link", error))
+        })
+        .collect()
+}
+
 impl LanguageText {
     /// The text as a page shows it. A stored source or link that no write
     /// of bae makes is unreadable.
     pub fn into_text(self) -> Result<PersonText, DbError> {
-        let bio = match (self.bio, self.bio_source) {
-            (Some(text), Some(source)) => {
-                Some(PersonBio { text, source: PersonSource::from_key(&source)? })
-            }
-            (None, None) => None,
-            _ => {
-                return Err(DbError::unreadable(
-                    "a person's bio",
-                    "the bio and its source are not both there",
-                ))
-            }
-        };
-        let links = self
-            .links
-            .iter()
-            .map(|link| {
-                PersonLink::parse(link)
-                    .map_err(|error| DbError::unreadable("a person's link", error))
-            })
-            .collect::<Result<_, _>>()?;
+        let bio = PersonBio::from_stored(self.bio, self.bio_source)?;
+        let links = person_links(&self.links)?;
         let links_source = self.links_source.as_deref().map(PersonSource::from_key).transpose()?;
         Ok(PersonText { language: self.language, bio, links, links_source })
     }

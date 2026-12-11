@@ -37,7 +37,6 @@ mod list_sort;
 pub use invites::{InviteEntry, OpenInvite, RefusedInvite};
 mod models;
 mod name_keys;
-pub mod person_editor;
 pub mod person_members;
 pub mod person_merge;
 pub mod person_page;

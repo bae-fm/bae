@@ -98,12 +98,13 @@ pub fn subscribe_person_head(
 /// person and language the subscription is set to.
 pub fn subscribe_person_edit_text(
     library: &LibraryManager,
-    library_views: &LibraryViews,
+    store: &bae_store::Store,
 ) -> crate::live_reads::LiveDetail<
-    bae_views::person_editor::PersonEditText,
-    bae_views::person_editor::PersonEditTextRequest,
+    crate::types::BridgePersonEditText,
+    crate::types::BridgePersonEditTextRequest,
 > {
-    detail_read(library, library_views.subscribe_person_edit_text(None), |text| text)
+    let query = crate::reads::person_text::subscribe_person_edit_text(store, None);
+    detail_read(library, query, |text| text)
 }
 
 /// The playlist page's head as it changes; another playlist is a new id on
