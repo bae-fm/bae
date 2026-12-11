@@ -27,8 +27,6 @@ pub struct AppHandle {
     /// handle when the handle is released on its own runtime.
     #[cfg(desktop)]
     desktop: std::sync::Arc<bae_desktop::DesktopServices>,
-    #[cfg(feature = "cast")]
-    cast: std::sync::Arc<bae_cast::CastController>,
     /// Where the handle's calls run, on the library's runtime.
     runtime: crate::operation_runtime::OperationRuntime,
     /// Where a bug in the handle's work with no caller to fail is reported.
@@ -324,16 +322,12 @@ pub use editing_projection::{bridge_validation_reason_key, shape_release_edit};
 
 impl AppHandle {
     /// Start the handle over a library `host` opened. `diagnostics` is where
-    /// a panic in the handle's operations, its deliveries to the host, and
-    /// casting's background work is reported; `ids` is where a cast
-    /// session's ids come from, and `device_secrets` where this device keeps
-    /// its pairings with AirPlay receivers.
+    /// a panic in the handle's operations and its deliveries to the host is
+    /// reported.
     pub(crate) fn start(
         library: bae_app_base::OpenLibrary,
         runtime: tokio::runtime::Runtime,
         diagnostics: bae_diagnostics::Diagnostics,
-        #[cfg(feature = "cast")] ids: coven::IdSourceRef,
-        #[cfg(feature = "cast")] device_secrets: coven::Coven,
         host: std::sync::Arc<crate::BridgeHost>,
         record: crate::OpenRecord,
     ) -> Result<Self, bae_app_base::BootstrapError> {
@@ -366,36 +360,11 @@ impl AppHandle {
                 }
             }
         };
-        #[cfg(feature = "cast")]
-        let discovery = match host.receiver_discovery() {
-            Ok(discovery) => discovery,
-            Err(failed) => {
-                // The library is open on the runtime, so it closes before the
-                // runtime ends.
-                if let Err(closing) = runtime.block_on(library.close()) {
-                    diagnostics
-                        .report_failure("close the library a failed open left open", &closing);
-                }
-                return Err(failed);
-            }
-        };
-        #[cfg(feature = "cast")]
-        let cast = bae_cast::CastController::start(
-            library.clone(),
-            runtime.handle().clone(),
-            discovery,
-            ids,
-            device_secrets,
-            diagnostics.clone(),
-        );
-
         Ok(Self {
             services: AppServices::new(library.clone()),
             library,
             #[cfg(desktop)]
             desktop,
-            #[cfg(feature = "cast")]
-            cast,
             runtime: crate::operation_runtime::OperationRuntime::new(
                 runtime.handle().clone(),
                 diagnostics.clone(),

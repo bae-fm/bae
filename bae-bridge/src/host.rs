@@ -55,6 +55,10 @@ impl BridgeHost {
         handle: coven::CovenHandle,
         restore: bool,
     ) -> Result<Arc<crate::AppHandle>, BridgeOpenError> {
+        let discovery = match self.receiver_discovery() {
+            Ok(discovery) => discovery,
+            Err(error) => return self.opened(Err(OpenFailure::Failed(error))),
+        };
         self.opened(
             bae_app_base::bootstrap_prepared(
                 self.app_dir.clone(),
@@ -62,6 +66,8 @@ impl BridgeHost {
                 bae_playback::POSITION_REPORT_INTERVAL_MS,
                 restore,
                 bae_app_base::PlaybackOutput::System(self.audio_focus()),
+                discovery,
+                &self.coven,
                 self.diagnostics.clone(),
                 self.clock.clone(),
                 self.files.clone(),
@@ -82,12 +88,17 @@ impl BridgeHost {
         restore_playback: bool,
         opening: &crate::BridgeLibraryOpening,
     ) -> Result<Arc<AppHandle>, BridgeOpenError> {
+        let discovery = match self.receiver_discovery() {
+            Ok(discovery) => discovery,
+            Err(error) => return self.opened(Err(OpenFailure::Failed(error))),
+        };
         self.opened(bootstrap(
             self.app_dir.clone(),
             library_id,
             bae_playback::POSITION_REPORT_INTERVAL_MS,
             restore_playback,
             bae_app_base::PlaybackOutput::System(self.audio_focus()),
+            discovery,
             self.diagnostics.clone(),
             self.clock.clone(),
             self.files.clone(),
@@ -109,6 +120,10 @@ impl BridgeHost {
         restore_playback: bool,
         opening: &crate::BridgeLibraryOpening,
     ) -> Result<Arc<AppHandle>, BridgeOpenError> {
+        let discovery = match self.receiver_discovery() {
+            Ok(discovery) => discovery,
+            Err(error) => return self.opened(Err(OpenFailure::Failed(error))),
+        };
         self.opened(bae_app_base::bootstrap_on_fixture(
             fixture,
             self.app_dir.clone(),
@@ -116,6 +131,7 @@ impl BridgeHost {
             bae_playback::POSITION_REPORT_INTERVAL_MS,
             restore_playback,
             bae_app_base::PlaybackOutput::System(self.audio_focus()),
+            discovery,
             self.diagnostics.clone(),
             self.clock.clone(),
             self.files.clone(),
@@ -291,7 +307,6 @@ impl BridgeHost {
     /// the network, except in the phones' build on a desktop host
     /// (`bae_phone`), which lists the receivers its test wrote in the app
     /// directory and browses nothing.
-    #[cfg(feature = "cast")]
     pub(crate) fn receiver_discovery(
         &self,
     ) -> Result<bae_cast::renderer::RendererDiscovery, BootstrapError> {
@@ -872,17 +887,7 @@ pub(crate) fn start_handle(
                 ),
             )),
         );
-        AppHandle::start(
-            library,
-            runtime,
-            diagnostics,
-            #[cfg(feature = "cast")]
-            host.ids.clone(),
-            #[cfg(feature = "cast")]
-            host.coven.clone(),
-            host,
-            record,
-        )
+        AppHandle::start(library, runtime, diagnostics, host, record)
     }
 }
 

@@ -1,6 +1,7 @@
 use super::*;
 use crate::airplay::UnreadableSetting;
 use crate::airplay_cast::airplay_pairing_failure;
+use crate::test_library::{CastLibrary, ImportedRelease};
 use bae_util::test_channels::HANG_GUARD;
 
 /// Whether a browse is live right now — the gate the `cast_enabled` setting
@@ -36,7 +37,7 @@ fn start_discovery_for(
 pub(crate) fn set_casting(
     runtime: &tokio::runtime::Runtime,
     controller: &CastController,
-    library: &OpenLibrary,
+    library: &CastLibrary,
     enabled: bool,
 ) {
     let mut applied = controller.setting_applied.subscribe();
@@ -56,7 +57,7 @@ pub(crate) fn set_casting(
 /// the controller reads the cast setting and the receivers from its tables.
 pub(crate) fn test_controller(
     discovery: RendererDiscovery,
-) -> (tokio::runtime::Runtime, Arc<CastController>, OpenLibrary, bae_util::test_files::TestFolder) {
+) -> (tokio::runtime::Runtime, Arc<CastController>, CastLibrary, bae_util::test_files::TestFolder) {
     test_controller_timing_replies_with(discovery, Arc::new(SocketTimer))
 }
 
@@ -65,16 +66,14 @@ pub(crate) fn test_controller(
 pub(crate) fn test_controller_timing_replies_with(
     discovery: RendererDiscovery,
     reply_timer: Arc<dyn ReplyTimer>,
-) -> (tokio::runtime::Runtime, Arc<CastController>, OpenLibrary, bae_util::test_files::TestFolder) {
-    let (runtime, library, tmp) = bae_app_base::test_libraries::runtime_with_open_library();
-    let controller = CastController::start_serving_on(
-        library.clone(),
+) -> (tokio::runtime::Runtime, Arc<CastController>, CastLibrary, bae_util::test_files::TestFolder) {
+    let (runtime, library, tmp) = crate::test_library::runtime_with_cast_library();
+    let controller = library.controller(
         runtime.handle().clone(),
         discovery,
         ServingNetwork::Loopback,
         ids(),
         device_secrets(&tmp),
-        Diagnostics::noop(),
         reply_timer,
     );
     (runtime, controller, library, tmp)
@@ -333,7 +332,7 @@ impl SilentReceiver {
 fn controller_with_silent_receiver() -> (
     tokio::runtime::Runtime,
     Arc<CastController>,
-    OpenLibrary,
+    CastLibrary,
     bae_util::test_files::TestFolder,
     SilentReceiver,
 ) {
@@ -425,7 +424,12 @@ fn a_newer_cast_calls_off_the_one_still_connecting() {
 fn the_picker_lists_the_devices_from_the_library() {
     let (runtime, controller, library, _tmp) =
         test_controller(RendererDiscovery::reported(Vec::new()));
-    let listed = library.manager().values_until_closed(library.cast_picker().subscribe());
+    let listed = LiveValues::new(
+        library.cast_picker().subscribe(),
+        CancellationToken::new(),
+        Diagnostics::noop().bug_sink(),
+        library.store().unreturned_results(),
+    );
     let until_listed = |names: &[&str]| {
         runtime.block_on(async {
             tokio::time::timeout(HANG_GUARD, async {
@@ -693,6 +697,24 @@ fn every_pairing_refusal_has_its_own_cast_error() {
 /// A controller no one holds is gone, and its tasks with it: none of them
 /// holds it, so dropping the last handle ends it and drops the set that
 /// aborts them.
+/// Closing calls off a cast still connecting and stops the session server,
+/// and a cast asked for afterwards is called off before it connects.
+#[test]
+fn a_closed_controller_serves_nothing_and_takes_no_cast() {
+    let (runtime, controller, _library, _tmp, receiver) = controller_with_silent_receiver();
+    runtime.block_on(controller.ensure_server()).expect("the server starts");
+    let call = cast_in_background(&runtime, &controller, "cast-1");
+    let connection = receiver.connecting();
+
+    runtime.block_on(controller.close());
+
+    let cast = ended_after_letting_go(&runtime, call, connection);
+    assert!(matches!(cast, Err(CastError::CalledOff)), "{cast:?}");
+    assert!(controller.server.lock().unwrap().is_none());
+    let later = runtime.block_on(controller.cast_to("cast-1", no_code()));
+    assert!(matches!(later, Err(CastError::CalledOff)), "{later:?}");
+}
+
 #[test]
 fn dropping_the_controller_ends_it_and_its_tasks() {
     let (runtime, controller, _library, _tmp) =
@@ -731,30 +753,27 @@ async fn next_load(
 /// first track's LOAD.
 struct CastToFake {
     runtime: tokio::runtime::Runtime,
-    open: OpenLibrary,
+    open: CastLibrary,
     fake: cast::fake_receiver::FakeReceiver,
     seen: Vec<String>,
     track_ids: Vec<String>,
     first_load: serde_json::Value,
     _controller: Arc<CastController>,
-    _library: bae_app_base::test_libraries::TestLibrary,
     _device: bae_util::test_files::TestFolder,
     _album_dir: bae_util::test_files::TestFolder,
     _library_files: bae_util::test_files::TestFolder,
 }
 
 fn cast_a_release_to_a_fake_chromecast() -> CastToFake {
-    let runtime = bae_app_base::test_libraries::multi_thread_runtime();
+    let (runtime, open, library_files) = crate::test_library::runtime_with_cast_library();
     let device = bae_util::test_files::TestFolder::new();
-    let (library, imported) = runtime
-        .block_on(bae_app_base::test_libraries::imported_release_setup(
+    let ImportedRelease { release_id, track_ids, album_dir } =
+        runtime.block_on(open.import_release(
             bae_catalogs::test_releases::discogs_test_release(
                 "cast-queue",
                 "Album Title",
                 &[("Track One", "0:10"), ("Track Two", "0:10")],
             ),
-            "cast-queue",
-            "cast-queue-import".to_string(),
             |dir| {
                 dir.write(
                     "01 Track One.flac",
@@ -765,19 +784,13 @@ fn cast_a_release_to_a_fake_chromecast() -> CastToFake {
                     bae_import::test_fixtures::tagged_flac_bytes("Track Two"),
                 );
             },
-        ))
-        .expect("import the release that is cast");
-    let open = runtime
-        .block_on(bae_app_base::test_libraries::start_services(&library))
-        .expect("the test library's services start");
-    let controller = CastController::start_serving_on(
-        open.clone(),
+        ));
+    let controller = open.controller(
         runtime.handle().clone(),
         RendererDiscovery::reported(Vec::new()),
         ServingNetwork::Loopback,
         ids(),
         device_secrets(&device),
-        Diagnostics::noop(),
         Arc::new(SocketTimer),
     );
     set_casting(&runtime, &controller, &open, true);
@@ -789,7 +802,7 @@ fn cast_a_release_to_a_fake_chromecast() -> CastToFake {
         .block_on(controller.cast_to("cast-1", no_code()))
         .expect("the receiver launches its app");
     runtime
-        .block_on(open.playback().play_release(imported.release_id.clone(), None, false))
+        .block_on(open.playback().play_release(release_id, None, false))
         .expect("the release plays");
     let mut seen = Vec::new();
     let first_load = runtime.block_on(next_load(&mut fake, &mut seen));
@@ -798,13 +811,12 @@ fn cast_a_release_to_a_fake_chromecast() -> CastToFake {
         open,
         fake,
         seen,
-        track_ids: imported.track_ids,
+        track_ids,
         first_load,
         _controller: controller,
-        _library: library,
         _device: device,
-        _album_dir: imported.album_dir,
-        _library_files: imported.temp_dir,
+        _album_dir: album_dir,
+        _library_files: library_files,
     }
 }
 

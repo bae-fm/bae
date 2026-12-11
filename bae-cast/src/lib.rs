@@ -13,8 +13,9 @@
 //!
 //! It is its own crate because playback must not depend on HTTP serving:
 //! bae-playback holds the renderer session, and this crate's session server
-//! serves the audio through bae-audio-http. Every host that casts — desktop
-//! and both mobile platforms — builds one [`CastController`].
+//! serves the audio through bae-audio-http. The composition root builds one
+//! [`CastController`] as it opens a library, on desktop and both mobile
+//! platforms, and closes it as it closes the library.
 
 mod airplay;
 mod airplay_cast;
@@ -24,6 +25,8 @@ mod code_prompt;
 mod dlna;
 pub mod renderer;
 mod session_server;
+#[cfg(test)]
+mod test_library;
 #[cfg(test)]
 mod test_support;
 
@@ -36,12 +39,17 @@ use std::collections::HashSet;
 use std::sync::{Arc, Mutex, MutexGuard};
 use std::time::Duration;
 
-use bae_app_base::OpenLibrary;
 use bae_diagnostics::{lock_or_crash, Diagnostics, ReportedTask, Unfinished};
-use bae_playback::renderer::{RendererFlavor, RendererLink};
-use bae_playback::{PlaybackProgress, RemotePlayback};
+use bae_members::Membership;
+use bae_playback::renderer::{CastPicker, RendererFlavor, RendererLink};
+use bae_playback::{PlaybackHandle, PlaybackProgress, RemotePlayback};
+use bae_records::Records;
+use bae_store::live_query::LiveValues;
+use bae_store::Store;
+use bae_track_audio::TrackStreams;
 use bae_util::task_failure::{caught, caught_sync, TaskFailed};
 use tokio::runtime::Handle;
+use tokio_util::sync::CancellationToken;
 use tracing::{debug, warn};
 
 use airplay::owner_wait::{ReplyTimer, SocketTimer};
@@ -75,18 +83,30 @@ pub enum BrowsingFor {
 /// controller reads from the preferences row at each entry point rather than
 /// mirroring: while casting is off nothing browses the network and no session
 /// can start. A watcher follows the row and applies a change to the running
-/// machinery.
+/// machinery. [`Self::close`] ends all of it.
 pub struct CastController {
     runtime: Handle,
-    /// Casting's background tasks, started by [`Self::start_task`]. Dropping
-    /// the controller aborts them; none holds the controller strongly, so
-    /// nothing keeps it alive.
-    tasks: Mutex<Vec<ReportedTask>>,
-    /// The open library: its playback, which a cast moves to a receiver, its
-    /// cast picker, which lists the receivers, its preferences row, which
-    /// turns casting on, its membership, which names this device to an
-    /// AirPlay receiver, and what the session server serves from.
-    library: OpenLibrary,
+    /// Casting's background tasks, started by [`Self::start_task`], or `None`
+    /// once the controller is closed. Dropping the controller aborts them;
+    /// none holds the controller strongly, so nothing keeps it alive.
+    tasks: Mutex<Option<Vec<ReportedTask>>>,
+    /// Playback, which a cast moves to a receiver.
+    playback: PlaybackHandle,
+    /// The cast picker's list, which lists the receivers.
+    cast_picker: CastPicker,
+    /// The library's store, which the preferences row that turns casting on
+    /// is read from.
+    store: Store,
+    /// The library's members and devices, which name this device to an
+    /// AirPlay receiver.
+    membership: Membership,
+    /// The library's records, which the session server reads each track's
+    /// audio and each cover from.
+    records: Records,
+    /// The budget of open files the session server reads a cover within.
+    files: coven::FileBudget,
+    /// The streams the session server serves each track through.
+    track_streams: TrackStreams,
     /// Where the picker's devices come from: bae's own browsing, or in tests
     /// the services a test reports. The picker reads
     /// them from the library's `cast_receiver` table, which the device list
@@ -133,12 +153,16 @@ pub struct CastController {
     browsing_decided: tokio::sync::watch::Sender<u64>,
 }
 
-/// A controller no one holds ends its tasks with it.
+/// A controller no one holds ends its tasks and its session server with it.
 impl Drop for CastController {
     fn drop(&mut self) {
         let tasks = self.tasks.get_mut().unwrap_or_else(std::sync::PoisonError::into_inner);
-        for task in tasks.drain(..) {
+        for task in tasks.take().into_iter().flatten() {
             task.abort();
+        }
+        let server = self.server.lock().unwrap_or_else(std::sync::PoisonError::into_inner);
+        if let Some(server) = &*server {
+            server.cancel();
         }
     }
 }
@@ -150,7 +174,13 @@ impl CastController {
     /// watcher that applies the `cast_enabled` setting. `device_secrets` is
     /// where this device keeps its pairings with AirPlay receivers.
     pub fn start(
-        library: OpenLibrary,
+        playback: PlaybackHandle,
+        cast_picker: CastPicker,
+        store: Store,
+        membership: Membership,
+        records: Records,
+        files: coven::FileBudget,
+        track_streams: TrackStreams,
         runtime: Handle,
         discovery: RendererDiscovery,
         ids: coven::IdSourceRef,
@@ -158,7 +188,13 @@ impl CastController {
         diagnostics: Diagnostics,
     ) -> Arc<Self> {
         Self::start_serving_on(
-            library,
+            playback,
+            cast_picker,
+            store,
+            membership,
+            records,
+            files,
+            track_streams,
             runtime,
             discovery,
             ServingNetwork::Lan,
@@ -171,7 +207,13 @@ impl CastController {
 
     /// [`Self::start`], with the session server on `serving`.
     fn start_serving_on(
-        library: OpenLibrary,
+        playback: PlaybackHandle,
+        cast_picker: CastPicker,
+        store: Store,
+        membership: Membership,
+        records: Records,
+        files: coven::FileBudget,
+        track_streams: TrackStreams,
         runtime: Handle,
         discovery: RendererDiscovery,
         serving: ServingNetwork,
@@ -183,8 +225,14 @@ impl CastController {
         let receivers = discovery.subscribe();
         let controller = Arc::new(Self {
             runtime: runtime.clone(),
-            tasks: Mutex::new(Vec::new()),
-            library,
+            tasks: Mutex::new(Some(Vec::new())),
+            playback,
+            cast_picker,
+            store,
+            membership,
+            records,
+            files,
+            track_streams,
             discovery: Mutex::new(discovery),
             browsing_asked: Mutex::new(HashSet::new()),
             browsing_decision: tokio::sync::Mutex::new(()),
@@ -241,8 +289,7 @@ impl CastController {
                     match merged {
                         Ok(merged) => {
                             let listed = merged.iter().map(RendererDevice::receiver).collect();
-                            if let Err(error) = controller.library.cast_picker().show(listed).await
-                            {
+                            if let Err(error) = controller.cast_picker.show(listed).await {
                                 controller
                                     .diagnostics
                                     .report_failure("list the cast receivers", &error);
@@ -267,7 +314,15 @@ impl CastController {
     /// only for a place still open. A panic applying one change is reported, and
     /// the next change is applied.
     fn spawn_setting_watcher(self: &Arc<Self>) {
-        let setting = self.library.manager().follow_preferences(|prefs| prefs.cast_enabled);
+        let setting = LiveValues::new(
+            bae_preferences::subscribe_preferences(&self.store)
+                .process(|prefs| Ok(prefs.cast_enabled)),
+            // The watcher ends as its task is aborted, so nothing else ends
+            // the query.
+            CancellationToken::new(),
+            self.diagnostics.bug_sink(),
+            self.store.unreturned_results(),
+        );
         let controller = Arc::downgrade(self);
         self.start_task(async move {
             let mut was_enabled = None;
@@ -311,7 +366,7 @@ impl CastController {
     /// surfaced on its own). A panic stopping it is reported, and the next end
     /// is followed.
     fn spawn_status_follower(&self) {
-        let mut progress = self.library.playback().subscribe_progress();
+        let mut progress = self.playback.subscribe_progress();
         let slot = self.server.clone();
         let diagnostics = self.diagnostics.clone();
         self.start_task(async move {
@@ -340,9 +395,13 @@ impl CastController {
 
     /// Start `task` on the runtime in the controller's set, its panic
     /// reported as it happens. Tasks that ended since the last start leave
-    /// the set here.
+    /// the set here. A closed controller starts none.
     fn start_task(&self, task: impl std::future::Future<Output = ()> + Send + 'static) {
         let mut tasks = lock_or_crash(&self.diagnostics, "the casting tasks", &self.tasks);
+        let Some(tasks) = tasks.as_mut() else {
+            debug!("casting is closed, so a casting task does not start");
+            return;
+        };
         tasks.retain(|task| !task.is_finished());
         // Each task catches the panic of each step it takes; a panic outside
         // them ends that task, which the report is all there is to say of.
@@ -360,7 +419,7 @@ impl CastController {
     /// row on demand: the row is the one authority, so there is no copy here
     /// to fall out of step with it.
     async fn enabled(&self) -> Result<bool, CastError> {
-        Ok(bae_preferences::preferences(self.library.store())
+        Ok(bae_preferences::preferences(&self.store)
             .await
             .map_err(CastError::Setting)?
             .cast_enabled)
@@ -453,7 +512,7 @@ impl CastController {
     /// Calls off the cast asked for before it; stopping casting, turning it
     /// off, or a newer cast calls this one off while it connects, which drops
     /// a prompt still waiting, and it ends with [`CastError::CalledOff`]
-    /// without moving playback.
+    /// without moving playback. A closed controller calls every cast off.
     pub async fn cast_to(
         &self,
         device_id: &str,
@@ -465,6 +524,11 @@ impl CastController {
             *count += 1;
             number = *count;
         });
+        // `close` closes the controller before it calls the casts off, so a
+        // cast either reads it closed here or is called off below.
+        if self.closed() {
+            return Err(CastError::CalledOff);
+        }
         tokio::select! {
             biased;
             _ = asked.wait_for(|count| *count != number) => Err(CastError::CalledOff),
@@ -565,14 +629,14 @@ impl CastController {
         };
 
         self.ensure_server().await?;
-        let media_source = {
-            let slot = self.server.lock().unwrap();
-            let server = slot.as_ref().expect("ensure_server installed the session server");
-            server.media_source(flavor)
+        let media_source = match self.server.lock().unwrap().as_ref() {
+            Some(server) => server.media_source(flavor),
+            // Closing, or the end of a cast, took the server meanwhile.
+            None => return Err(CastError::CalledOff),
         };
 
         self.hand_over(number, || {
-            self.library.playback().play_on(link, device.receiver(), media_source);
+            self.playback.play_on(link, device.receiver(), media_source);
         })
     }
 
@@ -583,7 +647,7 @@ impl CastController {
     pub fn stop_casting(&self) {
         self.asked.send_modify(|count| {
             *count += 1;
-            self.library.playback().stop_remote();
+            self.playback.stop_remote();
         });
     }
 
@@ -601,15 +665,59 @@ impl CastController {
         }
         // A server that panics serves nothing more: end the cast it served,
         // and the next cast starts another in its place.
-        let playback = self.library.playback().clone();
-        let server =
-            SessionServer::start(&self.library, self.serving, &self.diagnostics, move || {
-                playback.stop_remote()
-            })
-            .await
-            .map_err(CastError::Serving)?;
-        *self.server.lock().unwrap() = Some(server);
+        let playback = self.playback.clone();
+        let server = SessionServer::start(
+            self.records.clone(),
+            self.files.clone(),
+            self.track_streams.clone(),
+            self.serving,
+            &self.diagnostics,
+            move || playback.stop_remote(),
+        )
+        .await
+        .map_err(CastError::Serving)?;
+        // `close` closes the controller before it takes the server, so one
+        // installed here is one it stops.
+        let refused = {
+            let mut slot = self.server.lock().unwrap();
+            if self.closed() {
+                Some(server)
+            } else {
+                *slot = Some(server);
+                None
+            }
+        };
+        if let Some(server) = refused {
+            server.stop().await;
+            return Err(CastError::CalledOff);
+        }
         Ok(())
+    }
+
+    /// Whether [`Self::close`] has begun: it takes the tasks first.
+    fn closed(&self) -> bool {
+        lock_or_crash(&self.diagnostics, "the casting tasks", &self.tasks).is_none()
+    }
+
+    /// Close casting, once playback has shut down: call off a cast still
+    /// connecting, end the background tasks and the browse, and stop the
+    /// session server. When this returns casting reads and writes nothing of
+    /// the library, and no later cast or browse starts.
+    pub async fn close(&self) {
+        let tasks = lock_or_crash(&self.diagnostics, "the casting tasks", &self.tasks).take();
+        let tasks = tasks.unwrap_or_default();
+        self.asked.send_modify(|count| *count += 1);
+        for task in &tasks {
+            task.abort();
+        }
+        for task in tasks {
+            task.ended().await;
+        }
+        self.with_discovery(|discovery| discovery.stop());
+        let server = self.server.lock().unwrap().take();
+        if let Some(server) = server {
+            server.stop().await;
+        }
     }
 }
 

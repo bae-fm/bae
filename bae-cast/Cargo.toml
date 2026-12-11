@@ -6,10 +6,10 @@ license = "LicenseRef-UNLICENSED"
 publish = false
 
 [dependencies]
-# The open library the controller and the session server start over.
-bae-app-base = { workspace = true }
-# The store errors a setting write fails with.
+# The store the casting setting is read and followed from, and its errors.
 bae-store = { workspace = true }
+# The membership that names this device to an AirPlay receiver.
+bae-members = { workspace = true }
 # The track audio and covers the session server serves, and the cover refs
 # its URLs name.
 bae-records = { workspace = true }
@@ -120,9 +120,16 @@ libc = { workspace = true }
 
 [dev-dependencies]
 # The async tests of bae's Cast client.
-tokio = { workspace = true, features = ["macros", "rt", "test-util"] }
-# The releases and fixtures the end-to-end cast imports.
+tokio = { workspace = true, features = ["macros", "rt", "rt-multi-thread", "test-util"] }
+# The test stores' schema, and the releases and fixtures the end-to-end cast
+# imports.
 bae-import = { workspace = true, features = ["test-utils"] }
+# The image cache the import fetches covers through.
+bae-local-cache = { workspace = true, features = ["test-utils"] }
+# A test store, the people and records over it, and the capture-free playback
+# the cast tests move.
+bae-store = { workspace = true, features = ["test-utils"] }
+bae-records = { workspace = true, features = ["test-utils"] }
 bae-catalogs = { workspace = true, features = ["test-utils"] }
 # The hang guard bounding the cast tests' waits.
 bae-util = { workspace = true, features = ["test-utils"] }
@@ -132,9 +139,6 @@ time = { workspace = true }
 rcgen = { workspace = true }
 # The deterministic id source the sessions' tests use.
 coven = { workspace = true, features = ["test-utils"] }
-# The test libraries the session tests open and play, with their services
-# started through the composition root's own step.
-bae-app-base = { workspace = true, features = ["test-utils"] }
 # The bug reporter that keeps what it is handed.
 bae-diagnostics = { workspace = true, features = ["test-utils"] }
 # The AirPlay sender's wake a test rings itself.

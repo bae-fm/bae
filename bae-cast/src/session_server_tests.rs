@@ -34,13 +34,19 @@ fn a_cover_url_names_the_release_and_the_covers_version() {
 /// the port.
 #[test]
 fn the_server_answers_only_its_key_and_stops() {
-    let (runtime, library, _tmp) = bae_app_base::test_libraries::runtime_with_open_library();
+    let (runtime, library, _tmp) = crate::test_library::runtime_with_cast_library();
 
     runtime.block_on(async move {
-        let server =
-            SessionServer::start(&library, ServingNetwork::Loopback, &Diagnostics::noop(), || {})
-                .await
-                .expect("the session server binds a real port");
+        let server = SessionServer::start(
+            library.records().clone(),
+            library.files().clone(),
+            library.track_streams().clone(),
+            ServingNetwork::Loopback,
+            &Diagnostics::noop(),
+            || {},
+        )
+        .await
+        .expect("the session server binds a real port");
         assert!(
             server.base_url.starts_with("http://127.0.0.1:"),
             "the test's server stays on loopback: {}",

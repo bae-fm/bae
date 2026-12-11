@@ -53,6 +53,9 @@ struct Parts {
     playback: PlaybackHandle,
     /// The cast picker's list, which casting writes and the picker reads.
     cast_picker: bae_playback::renderer::CastPicker,
+    /// Casting: the receivers bae finds, and the cast under way with the
+    /// session server that serves it.
+    cast: Arc<bae_cast::CastController>,
     /// The import service, which also owns the identify driver and the
     /// extraction feeding it: one of each per library, reached through it.
     #[cfg(desktop)]
@@ -130,6 +133,7 @@ impl OpenLibrary {
         views: bae_views::LibraryViews,
         playback: PlaybackHandle,
         cast_picker: bae_playback::renderer::CastPicker,
+        cast: Arc<bae_cast::CastController>,
         #[cfg(desktop)] import: ImportServiceHandle,
         #[cfg(desktop)] identification: IdentificationHandle,
         #[cfg(desktop)] release_editor: bae_import::ReleaseEditor,
@@ -156,6 +160,7 @@ impl OpenLibrary {
                 views,
                 playback,
                 cast_picker,
+                cast,
                 #[cfg(desktop)]
                 import,
                 #[cfg(desktop)]
@@ -237,6 +242,10 @@ impl OpenLibrary {
         &self.parts.cast_picker
     }
 
+    pub fn cast(&self) -> &Arc<bae_cast::CastController> {
+        &self.parts.cast
+    }
+
     #[cfg(desktop)]
     pub fn import(&self) -> &ImportServiceHandle {
         &self.parts.import
@@ -271,12 +280,13 @@ impl OpenLibrary {
         &self.parts.remote_images
     }
 
-    /// Close the library: stop playback, saving where it was, then the
-    /// identification queue and the import service, joining each worker, and
-    /// close the store last. When this returns no service holds a file of the
-    /// library, the track it was playing included, or the store's lock. The
-    /// order is the one dropping the last clone keeps; whichever runs first
-    /// stops each worker, and the other finds it stopped. A step that panics
+    /// Close the library: stop playback, saving where it was, close casting,
+    /// stopping its session server, then stop the identification queue and the
+    /// import service, joining each worker, and close the store last. When
+    /// this returns no service holds a file of the library, the track it was
+    /// playing included, or the store's lock. The order is the one dropping
+    /// the last clone keeps; whichever runs first stops each worker, and the
+    /// other finds it stopped. A step that panics
     /// is reported as a bug and fails the close, and the steps after it still
     /// run, the store's close among them.
     pub async fn close(&self) -> Result<(), LibraryError> {
@@ -312,14 +322,16 @@ impl OpenLibrary {
         self.parts.manager.remove_library(coven, steps).await
     }
 
-    /// Stop playback, then identification and import, telling `steps` as
-    /// each starts.
+    /// Stop playback and casting, then identification and import, telling
+    /// `steps` as each starts.
     async fn stop_workers(
         &self,
         steps: &(dyn Fn(ClosingStep) + Send + Sync),
     ) -> Result<(), LibraryError> {
         steps(ClosingStep::StoppingPlayback);
         self.parts.playback.shutdown().await;
+        // After playback, which ends a cast under way on its receiver.
+        self.parts.cast.close().await;
         #[cfg(desktop)]
         {
             steps(ClosingStep::StoppingImports);

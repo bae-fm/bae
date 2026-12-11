@@ -577,7 +577,7 @@ fn channel_to(base: &str) -> DlnaChannel {
 /// `SetAVTransportURI` followed by `Play`; volume goes to RenderingControl.
 #[test]
 fn channel_routes_each_command_to_its_soap_action() {
-    let runtime = bae_app_base::test_libraries::multi_thread_runtime();
+    let runtime = crate::test_library::multi_thread_runtime();
     let state: Shared = Arc::new(Mutex::new(FakeRenderer::default()));
     let base = runtime.block_on(start_fake_renderer(state.clone()));
 
@@ -613,7 +613,7 @@ fn a_volume_set_on_a_renderer_without_volume_control_is_refused() {
 /// advance on.
 #[test]
 fn stopped_after_playing_through_is_finished() {
-    let runtime = bae_app_base::test_libraries::multi_thread_runtime();
+    let runtime = crate::test_library::multi_thread_runtime();
     let state: Shared = Arc::new(Mutex::new(FakeRenderer {
         transport_state: "PLAYING".to_string(),
         rel_time: "0:03:00".to_string(),
@@ -645,7 +645,7 @@ fn stopped_after_playing_through_is_finished() {
 /// end-of-track advance, even though the renderer had played.
 #[test]
 fn our_own_stop_is_not_read_as_finished() {
-    let runtime = bae_app_base::test_libraries::multi_thread_runtime();
+    let runtime = crate::test_library::multi_thread_runtime();
     let state: Shared = Arc::new(Mutex::new(FakeRenderer {
         transport_state: "PLAYING".to_string(),
         rel_time: "0:03:00".to_string(),
@@ -672,7 +672,7 @@ fn our_own_stop_is_not_read_as_finished() {
 /// the device's own remote) is idle, not an end-of-track advance.
 #[test]
 fn stopped_mid_track_is_idle_not_finished() {
-    let runtime = bae_app_base::test_libraries::multi_thread_runtime();
+    let runtime = crate::test_library::multi_thread_runtime();
     let state: Shared = Arc::new(Mutex::new(FakeRenderer {
         transport_state: "PLAYING".to_string(),
         rel_time: "0:00:30".to_string(),
@@ -719,7 +719,7 @@ fn stopped_state_after(
     rel_time: &str,
     track_duration: &str,
 ) -> RendererPlayerState {
-    let runtime = bae_app_base::test_libraries::multi_thread_runtime();
+    let runtime = crate::test_library::multi_thread_runtime();
     let state: Shared = Arc::new(Mutex::new(FakeRenderer {
         transport_state: "PLAYING".to_string(),
         rel_time: rel_time.to_string(),
@@ -854,7 +854,7 @@ fn transport_speed_reads_a_whole_number_or_a_fraction() {
 /// A poll carries the speed the renderer states, or none it can use.
 #[test]
 fn a_poll_states_the_renderers_speed_or_none_when_it_is_unreadable() {
-    let runtime = bae_app_base::test_libraries::multi_thread_runtime();
+    let runtime = crate::test_library::multi_thread_runtime();
     let state: Shared = Arc::new(Mutex::new(FakeRenderer {
         transport_state: "PLAYING".to_string(),
         rel_time: "0:00:10".to_string(),

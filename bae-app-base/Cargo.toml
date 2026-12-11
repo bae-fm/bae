@@ -24,6 +24,9 @@ bae-schema-manifest = { workspace = true }
 bae-app-dir = { workspace = true }
 bae-audio = { workspace = true }
 bae-catalogs = { workspace = true }
+# The cast controller and its session server, which opening a library starts
+# and closing it ends.
+bae-cast = { workspace = true }
 # The local cache: the tiles the viewer zooms library and import pictures
 # from and the catalog images, which Storage counts and Clear cache empties.
 bae-local-cache = { workspace = true }
@@ -184,7 +187,7 @@ dev-reset = ["bae-app-dir/dev-reset", "dep:toml"]
 # fixtures are built from, bae-catalogs's so they get the catalog clients'
 # test constructors, and bae-local-cache's so they get the tile cache's and the
 # image cache's.
-test-utils = ["coven/test-utils", "bae-app-dir/test-utils", "bae-sync-status/test-utils", "bae-store/test-utils", "bae-members/test-utils", "bae-records/test-utils", "bae-import/test-utils", "bae-playback/test-utils", "bae-preferences/test-utils", "bae-track-audio/test-utils", "bae-transfers/test-utils", "bae-util/test-utils", "bae-audio/test-utils", "bae-types/test-utils", "bae-catalogs/test-utils", "bae-local-cache/test-utils"]
+test-utils = ["coven/test-utils", "bae-app-dir/test-utils", "bae-sync-status/test-utils", "bae-store/test-utils", "bae-members/test-utils", "bae-records/test-utils", "bae-import/test-utils", "bae-playback/test-utils", "bae-preferences/test-utils", "bae-track-audio/test-utils", "bae-transfers/test-utils", "bae-util/test-utils", "bae-audio/test-utils", "bae-types/test-utils", "bae-catalogs/test-utils", "bae-local-cache/test-utils", "bae-cast/test-utils"]
 
 [lints]
 workspace = true

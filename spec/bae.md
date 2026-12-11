@@ -7839,9 +7839,10 @@ names each crate's kind. A crate whose parts are of two kinds names both.
 `deny.toml` bans every dependency on the interface crates (bae-mcp,
 bae-subsonic, bae-app, bae-cast) and on bae-desktop, the composition root's
 server starter, except these, and a commit that adds another fails the hook's
-`cargo deny check`: bae-desktop depends on bae-mcp and bae-subsonic, and
-bae-bridge depends on bae-app, bae-desktop and bae-cast. The apps' Settings
-screen reads the servers' status through bae-desktop, which re-exports
+`cargo deny check`: bae-desktop depends on bae-mcp and bae-subsonic,
+bae-app-base depends on bae-cast, which it starts, and bae-bridge depends on
+bae-app, bae-desktop and bae-cast, whose casting it passes the apps' calls to.
+The apps' Settings screen reads the servers' status through bae-desktop, which re-exports
 Subsonic's status types for bae-bridge.
 bae-app-base also does domain work for the library manager beside its
 composition root work.
@@ -7849,7 +7850,7 @@ composition root work.
 | Crate | Kind | Holds |
 |---|---|---|
 | bae-app | interface: the apps' library service | `AppServices`, the apps' library service, which the bridge's exports call over the open library and which passes each call on to the part of the library that answers it and adds the work only the apps' calls need (telemetry events for connected storage), and the live reads the screens pull over the library and its views, with the shapes a detail read and an album selection deliver |
-| bae-app-base | composition root, with the library manager's domain work | the composition root: the bootstrap that opens a library, builds every long-lived part of it once and starts its services, and `OpenLibrary`, the open library, whose parts each interface takes and which closes them in order; the library, files, sync integration and settings: the library manager and the long-lived parts it drives, and the library's schema, assembled from each crate's parts of it (a phone's without import's) |
+| bae-app-base | composition root, with the library manager's domain work | the composition root: the bootstrap that opens a library, builds every long-lived part of it once and starts its services, and `OpenLibrary`, the open library, whose parts each interface takes and which closes them in order; casting, whose controller the bootstrap starts with the library's services and closing the library ends after playback, with its session server; the library, files, sync integration and settings: the library manager and the long-lived parts it drives, and the library's schema, assembled from each crate's parts of it (a phone's without import's) |
 | bae-views | domain (the library views), with the apps' screen reads | the library's views: what the album, artist and composer lists, the detail views, library search, the artist picker, the Storage manager and its inspector, the sync activity and the open invites read, as live queries over the store, and the shapes a screen shows them in: the record that a read declares, which the build generates from the read's columns, or a shape written by hand, with the tables those lists read, kept by triggers in the write that changes what they come from |
 | bae-import | domain | import, desktop only: watched folders and their scans, the candidates they hold, the drafts a person shapes and the pane's session over them, identification runs against the catalogs and the queue that admits them, cue sheets, loudness measurement, the import that writes a candidate's release into the store, and the release editor, which opens a library release's form, applies a catalog, the files' tags or cleared values to it and saves it, and edits a release's metadata and pressing, and stopping what asks a metadata source when it is switched off, with import's own tables and the watched folders' paths as the store keys them |
 | bae-playback | domain | playback: the service that plays the queue on this device's output or a remote renderer, the queue, its resume point and play history as the store keeps them, the outputs it plays on, the preview player, and the renderer session a connected Cast or UPnP device is driven through |
@@ -7892,7 +7893,9 @@ channel and hears its status as the receiver sends it (Cast) or asks for it
 to. bae-cast implements that channel and that sink for each device it connects,
 and hands them to playback. Its session server serves the audio through
 bae-audio-http, which Subsonic's server calls too, and neither server calls the
-other. Nothing in bae-app-base or bae-playback depends on a server crate.
+other. bae-app-base starts bae-cast's controller with each library it opens,
+the controller starts the session server with the first cast, and closing the
+library stops both. Nothing in bae-playback depends on a server crate.
 
 ### 11.2 Languages, telemetry and failures
 

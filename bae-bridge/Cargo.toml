@@ -20,7 +20,9 @@ bae-desktop-cfg = { workspace = true }
 
 [dependencies]
 async-trait = { workspace = true }
-bae-cast = { workspace = true, optional = true }
+# The cast controller the handle's casting calls go to, and the receivers the
+# host opens a library with.
+bae-cast = { workspace = true }
 # The apps' library service, which the exports call over the open library.
 bae-app = { workspace = true }
 # The tile edge and levels of a picture's tiles, which the viewer zooms from.
@@ -131,10 +133,9 @@ default = []
 # build turns it on.
 oauth-providers = ["bae-app/oauth-providers", "bae-app-base/oauth-providers"]
 cloudkit = []
-# Casting to network receivers: the device picker, the session, and the
-# host-reported discovery seam. Off by default; every shipping platform turns it
-# on.
-cast = ["dep:bae-cast"]
+# The exports for casting to network receivers: the device picker and the
+# session. Off by default; every shipping platform turns it on.
+cast = []
 # On iOS, finds Cast and AirPlay receivers with bae's own multicast browse and
 # finds UPnP ones too, instead of through the system's Bonjour service. The iOS
 # build turns it on with the multicast entitlement (see bae-cast).

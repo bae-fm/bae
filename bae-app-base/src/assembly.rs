@@ -79,9 +79,9 @@ pub enum PlaybackOutput {
     Device(Box<dyn bae_playback::AudioOutputDevice>),
 }
 
-/// Start the services that run while the library is open — playback, and on
-/// desktop the import service and queue-wide identification — and the one
-/// owner of the opened library over them. `restore_playback` ("Restore on
+/// Start the services that run while the library is open — playback, casting,
+/// and on desktop the import service and queue-wide identification — and the
+/// one owner of the opened library over them. `restore_playback` ("Restore on
 /// launch") keeps the stored queue and resumes its track; off, the queue and
 /// the resume point are forgotten before playback starts, so no screen reads
 /// a queue the library is about to drop. `playback_clock` is playback's time
@@ -110,6 +110,8 @@ pub async fn start_library_services(
     restore_playback: bool,
     playback_clock: bae_playback::PlaybackClockRef,
     playback_output: PlaybackOutput,
+    discovery: bae_cast::renderer::RendererDiscovery,
+    device_secrets: coven::Coven,
 ) -> Result<OpenLibrary, ServicesStartError> {
     let views = bae_views::LibraryViews::new(store.clone());
     let secrets = bae_preferences::ServerSecrets::new(store.clone(), diagnostics.clone());
@@ -173,6 +175,23 @@ pub async fn start_library_services(
             replay_gain_mode,
         ),
     };
+    // The cast controller, whose session server starts with the first cast.
+    // Closing the library closes it, and a failure below drops it, which ends
+    // what it started.
+    let cast = bae_cast::CastController::start(
+        playback.clone(),
+        cast_picker.clone(),
+        store.clone(),
+        membership.clone(),
+        records.clone(),
+        files.clone(),
+        track_streams.clone(),
+        runtime_handle.clone(),
+        discovery,
+        ids.clone(),
+        device_secrets,
+        diagnostics.clone(),
+    );
     // The import pipeline (scanning, transcoding, identify) is desktop-only.
     // Mobile is a sync/playback client, so its open library carries just the
     // library manager and the in-core player.
@@ -228,6 +247,7 @@ pub async fn start_library_services(
             views,
             playback,
             cast_picker,
+            cast,
             import,
             identification,
             release_editor,
@@ -254,6 +274,7 @@ pub async fn start_library_services(
         views,
         playback,
         cast_picker,
+        cast,
         providers,
         remote_images,
     ))

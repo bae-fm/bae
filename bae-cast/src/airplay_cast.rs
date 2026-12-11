@@ -172,7 +172,7 @@ impl CastController {
         let shown = device.clone();
         // Every request names this device, which the receiver shows its owner.
         let client_name =
-            self.library.membership().this_device_name().await.map_err(CastError::DeviceName)?;
+            self.membership.this_device_name().await.map_err(CastError::DeviceName)?;
         let sink: Box<dyn AirPlaySink> = match &capabilities.dialect {
             Dialect::AirPlay2 { pairing } => {
                 let target = PairingTarget { addr, port, client_name, receiver: device, prompt };
@@ -234,7 +234,7 @@ impl CastController {
             }
         };
         self.hand_over(number, || {
-            self.library.playback().play_on_airplay(sink, shown);
+            self.playback.play_on_airplay(sink, shown);
         })
     }
 

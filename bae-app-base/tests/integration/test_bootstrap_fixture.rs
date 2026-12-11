@@ -64,6 +64,7 @@ fn open(
         bae_app_base::PlaybackOutput::Device(Box::new(
             bae_playback::audio_output::FailingAudioDevice,
         )),
+        bae_cast::renderer::RendererDiscovery::reported(Vec::new()),
         bae_diagnostics::Diagnostics::noop(),
         std::sync::Arc::new(coven::SystemClock),
         coven::FileBudget::for_test(),
@@ -146,6 +147,7 @@ fn a_fixture_that_cannot_be_read_fails_the_open() {
         bae_app_base::PlaybackOutput::Device(Box::new(
             bae_playback::audio_output::FailingAudioDevice,
         )),
+        bae_cast::renderer::RendererDiscovery::reported(Vec::new()),
         bae_diagnostics::Diagnostics::noop(),
         std::sync::Arc::new(coven::SystemClock),
         coven::FileBudget::for_test(),

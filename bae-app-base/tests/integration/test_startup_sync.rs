@@ -109,6 +109,7 @@ fn local_startup_returns_while_storage_is_pending_and_reports_its_failure() {
                 bae_app_base::PlaybackOutput::Device(Box::new(
                     bae_playback::audio_output::FailingAudioDevice,
                 )),
+                bae_cast::renderer::RendererDiscovery::reported(Vec::new()),
                 bae_diagnostics::Diagnostics::noop(),
                 std::sync::Arc::new(coven::SystemClock),
                 coven::FileBudget::for_test(),

@@ -50,6 +50,7 @@ impl Home {
             bae_app_base::PlaybackOutput::Device(Box::new(
                 bae_playback::audio_output::FailingAudioDevice,
             )),
+            bae_cast::renderer::RendererDiscovery::reported(Vec::new()),
             bae_diagnostics::Diagnostics::noop(),
             std::sync::Arc::new(coven::SystemClock),
             coven::FileBudget::for_test(),
@@ -107,6 +108,7 @@ fn bootstrap_that_fails_leaves_active_pointer() {
         bae_app_base::PlaybackOutput::Device(Box::new(
             bae_playback::audio_output::FailingAudioDevice,
         )),
+        bae_cast::renderer::RendererDiscovery::reported(Vec::new()),
         bae_diagnostics::Diagnostics::noop(),
         std::sync::Arc::new(coven::SystemClock),
         coven::FileBudget::for_test(),
@@ -134,6 +136,7 @@ fn bootstrap_that_cannot_compose_the_frontend_leaves_active_pointer() {
         bae_app_base::PlaybackOutput::Device(Box::new(
             bae_playback::audio_output::FailingAudioDevice,
         )),
+        bae_cast::renderer::RendererDiscovery::reported(Vec::new()),
         bae_diagnostics::Diagnostics::noop(),
         std::sync::Arc::new(coven::SystemClock),
         coven::FileBudget::for_test(),
@@ -162,6 +165,7 @@ fn bootstrap_that_panics_while_composing_the_frontend_returns_an_error() {
         bae_app_base::PlaybackOutput::Device(Box::new(
             bae_playback::audio_output::FailingAudioDevice,
         )),
+        bae_cast::renderer::RendererDiscovery::reported(Vec::new()),
         bae_diagnostics::Diagnostics::noop(),
         std::sync::Arc::new(coven::SystemClock),
         coven::FileBudget::for_test(),
@@ -232,6 +236,7 @@ fn bootstrap_of_locked_library_leaves_active_pointer() {
         bae_app_base::PlaybackOutput::Device(Box::new(
             bae_playback::audio_output::FailingAudioDevice,
         )),
+        bae_cast::renderer::RendererDiscovery::reported(Vec::new()),
         bae_diagnostics::Diagnostics::noop(),
         std::sync::Arc::new(coven::SystemClock),
         coven::FileBudget::for_test(),

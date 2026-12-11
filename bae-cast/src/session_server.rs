@@ -16,7 +16,6 @@ use axum::http::{HeaderMap, StatusCode};
 use axum::response::{IntoResponse, Response};
 use axum::routing::get;
 use axum::Router;
-use bae_app_base::OpenLibrary;
 use bae_audio_http::StreamForm;
 use bae_diagnostics::{Diagnostics, ReportedTask};
 use bae_playback::renderer::{
@@ -88,16 +87,20 @@ pub(crate) struct SessionServer {
 
 impl SessionServer {
     /// Bind on `network` at an OS-assigned port, read the port back, and
-    /// serve `library` until stopped. The base URL names the address
-    /// `network` gives, so the receiver can reach it. A request that panics
-    /// is answered 500. A server that panics reads as [`Self::panicked`], and
-    /// `on_panic` runs, for its owner to end the cast it served.
+    /// serve `records`' tracks and covers until stopped, each cover read
+    /// within `files` and each track through `streams`. The base URL names
+    /// the address `network` gives, so the receiver can reach it. A request
+    /// that panics is answered 500. A server that panics reads as
+    /// [`Self::panicked`], and `on_panic` runs, for its owner to end the cast
+    /// it served.
     #[expect(
         clippy::disallowed_methods,
         reason = "the server runs on the runtime its caller runs on, and the SessionServer that holds its task cancels it"
     )]
     pub(crate) async fn start(
-        library: &OpenLibrary,
+        records: Records,
+        files: coven::FileBudget,
+        streams: TrackStreams,
         network: ServingNetwork,
         diagnostics: &Diagnostics,
         on_panic: impl FnOnce() + Send + 'static,
@@ -114,9 +117,9 @@ impl SessionServer {
         let base_url = format!("http://{url_ip}:{port}");
 
         let router = router(Serving {
-            records: library.records().clone(),
-            files: library.files().clone(),
-            streams: library.track_streams().clone(),
+            records,
+            files,
+            streams,
             key: key.clone(),
             diagnostics: diagnostics.clone(),
         });
@@ -159,8 +162,13 @@ impl SessionServer {
         )
     }
 
-    pub(crate) async fn stop(self) {
+    /// Tell the server to stop, without waiting for it to.
+    pub(crate) fn cancel(&self) {
         self.cancel.cancel();
+    }
+
+    pub(crate) async fn stop(self) {
+        self.cancel();
         self.task.ended().await;
     }
 }

@@ -45,17 +45,17 @@ forward! {
     sync this => {
         /// Browse for receivers for `asker` (call when it opens).
         fn start_cast_discovery(asker: crate::types::BridgeBrowsingFor) {
-            this.cast.start_discovery(asker.into_core());
+            this.library.cast().start_discovery(asker.into_core());
         }
 
         /// `asker` no longer needs receivers (call when it closes).
         fn stop_cast_discovery(asker: crate::types::BridgeBrowsingFor) {
-            this.cast.stop_discovery(asker.into_core());
+            this.library.cast().stop_discovery(asker.into_core());
         }
 
         /// Stop casting and return playback to local output.
         fn stop_casting() {
-            this.cast.stop_casting();
+            this.library.cast().stop_casting();
         }
     }
 }
@@ -93,7 +93,7 @@ forward! {
                 prompt,
                 this.diagnostics.clone(),
             ));
-            this.cast.cast_to(&device_id, prompt).await.map_err(|error| match error {
+            this.library.cast().cast_to(&device_id, prompt).await.map_err(|error| match error {
                 bae_cast::CastError::CalledOff => BridgeError::Cancelled,
                 error => BridgeError::categorized(error.category(), error),
             })

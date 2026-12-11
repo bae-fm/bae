@@ -220,6 +220,7 @@ rust_library(
         "//bazel/config:dev": [
             "//bae-app-dir:bae-app-dir",
             "//bae-audio:bae-audio",
+            "//bae-cast:bae-cast",
             "//bae-catalogs:bae-catalogs",
             "//bae-diagnostics:bae-diagnostics",
             "//bae-identify:bae-identify",
@@ -254,6 +255,7 @@ rust_library(
         "//bazel/config:macos": [
             "//bae-app-dir:bae-app-dir",
             "//bae-audio:bae-audio",
+            "//bae-cast:bae-cast",
             "//bae-catalogs:bae-catalogs",
             "//bae-diagnostics:bae-diagnostics",
             "//bae-identify:bae-identify",
@@ -288,6 +290,7 @@ rust_library(
         "//bazel/config:ios": [
             "//bae-app-dir:bae-app-dir",
             "//bae-audio:bae-audio",
+            "//bae-cast:bae-cast",
             "//bae-catalogs:bae-catalogs",
             "//bae-diagnostics:bae-diagnostics",
             "//bae-local-cache:bae-local-cache",
@@ -318,6 +321,7 @@ rust_library(
         "//bazel/config:android": [
             "//bae-app-dir:bae-app-dir",
             "//bae-audio:bae-audio",
+            "//bae-cast:bae-cast",
             "//bae-catalogs:bae-catalogs",
             "//bae-diagnostics:bae-diagnostics",
             "//bae-local-cache:bae-local-cache",
@@ -348,6 +352,7 @@ rust_library(
         "//bazel/config:phone_host": [
             "//bae-app-dir:bae-app-dir",
             "//bae-audio:bae-audio",
+            "//bae-cast:bae-cast",
             "//bae-catalogs:bae-catalogs",
             "//bae-diagnostics:bae-diagnostics",
             "//bae-local-cache:bae-local-cache",
@@ -378,6 +383,7 @@ rust_library(
         "//bazel/config:app_lint": [
             "//bae-app-dir:bae-app-dir",
             "//bae-audio:bae-audio",
+            "//bae-cast:bae-cast",
             "//bae-catalogs:bae-catalogs",
             "//bae-diagnostics:bae-diagnostics",
             "//bae-identify:bae-identify",
@@ -477,6 +483,7 @@ rust_test(
         "//bae-app-base:files",
         "//bae-app-dir:files",
         "//bae-audio:files",
+        "//bae-cast:files",
         "//bae-catalogs:files",
         "//bae-diagnostics:files",
         "//bae-identify:files",
@@ -522,6 +529,7 @@ rust_test(
     deps = [
         "//bae-app-dir:bae-app-dir",
         "//bae-audio:bae-audio",
+        "//bae-cast:bae-cast",
         "//bae-catalogs:bae-catalogs",
         "//bae-diagnostics:bae-diagnostics",
         "//bae-identify:bae-identify",
@@ -573,6 +581,7 @@ rust_test(
         "//bae-app-base:files",
         "//bae-app-dir:files",
         "//bae-audio:files",
+        "//bae-cast:files",
         "//bae-catalogs:files",
         "//bae-diagnostics:files",
         "//bae-identify:files",
@@ -618,6 +627,7 @@ rust_test(
     deps = [
         "//bae-app-dir:bae-app-dir",
         "//bae-audio:bae-audio",
+        "//bae-cast:bae-cast",
         "//bae-catalogs:bae-catalogs",
         "//bae-diagnostics:bae-diagnostics",
         "//bae-identify:bae-identify",
@@ -669,6 +679,7 @@ rust_test(
         "//bae-app-base:files",
         "//bae-app-dir:files",
         "//bae-audio:files",
+        "//bae-cast:files",
         "//bae-catalogs:files",
         "//bae-diagnostics:files",
         "//bae-identify:files",

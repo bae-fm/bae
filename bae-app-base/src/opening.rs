@@ -259,6 +259,10 @@ fn classify_open_error(error: bae_store::DbError) -> BootstrapError {
 /// pipeline) is running. For an unlocked cloud library, sync attachment starts
 /// on the returned runtime and reports readiness or failure through sync status.
 ///
+/// The cast picker's receivers come from `discovery`, and
+/// `installation`'s keychain keeps this device's pairings with AirPlay
+/// receivers.
+///
 /// `installation` addresses the library's store, and `builder` supplies the
 /// installation's custody, OAuth presentation, and storage.
 /// `on_open_progress` hears each step opening the store runs (rebuilding
@@ -281,6 +285,7 @@ pub fn bootstrap<T, F>(
     position_update_interval_ms: u32,
     restore_playback: bool,
     playback_output: PlaybackOutput,
+    discovery: bae_cast::renderer::RendererDiscovery,
     diagnostics: Diagnostics,
     clock: ClockRef,
     files: coven::FileBudget,
@@ -304,6 +309,8 @@ where
         position_update_interval_ms,
         restore_playback,
         playback_output,
+        discovery,
+        installation.clone(),
         diagnostics,
         clock,
         files,
@@ -322,6 +329,8 @@ pub fn bootstrap_prepared<T, F>(
     position_update_interval_ms: u32,
     restore_playback: bool,
     playback_output: PlaybackOutput,
+    discovery: bae_cast::renderer::RendererDiscovery,
+    installation: &coven::Coven,
     diagnostics: Diagnostics,
     clock: ClockRef,
     files: coven::FileBudget,
@@ -340,6 +349,8 @@ where
         position_update_interval_ms,
         restore_playback,
         playback_output,
+        discovery,
+        installation.clone(),
         diagnostics,
         clock,
         files,
@@ -364,6 +375,7 @@ pub fn bootstrap_on_fixture<T, F>(
     position_update_interval_ms: u32,
     restore_playback: bool,
     playback_output: PlaybackOutput,
+    discovery: bae_cast::renderer::RendererDiscovery,
     diagnostics: Diagnostics,
     clock: ClockRef,
     files: coven::FileBudget,
@@ -387,6 +399,8 @@ where
         position_update_interval_ms,
         restore_playback,
         playback_output,
+        discovery,
+        installation.clone(),
         diagnostics,
         clock,
         files,
@@ -464,6 +478,8 @@ fn bootstrap_opening<T, F, E>(
     position_update_interval_ms: u32,
     restore_playback: bool,
     playback_output: PlaybackOutput,
+    discovery: bae_cast::renderer::RendererDiscovery,
+    device_secrets: coven::Coven,
     diagnostics: Diagnostics,
     clock: ClockRef,
     files: coven::FileBudget,
@@ -495,6 +511,8 @@ where
                 position_update_interval_ms,
                 restore_playback,
                 playback_output,
+                discovery,
+                device_secrets,
                 diagnostics,
                 clock,
                 files,
@@ -514,6 +532,8 @@ fn bootstrap_inner<T, F, E>(
     position_update_interval_ms: u32,
     restore_playback: bool,
     playback_output: PlaybackOutput,
+    discovery: bae_cast::renderer::RendererDiscovery,
+    device_secrets: coven::Coven,
     diagnostics: Diagnostics,
     clock: ClockRef,
     files: coven::FileBudget,
@@ -555,6 +575,8 @@ where
         position_update_interval_ms,
         restore_playback,
         playback_output,
+        discovery,
+        device_secrets,
         &diagnostics,
         clock,
         files,
@@ -603,6 +625,8 @@ fn open_library(
     position_update_interval_ms: u32,
     restore_playback: bool,
     playback_output: PlaybackOutput,
+    discovery: bae_cast::renderer::RendererDiscovery,
+    device_secrets: coven::Coven,
     diagnostics: &Diagnostics,
     clock: ClockRef,
     files: coven::FileBudget,
@@ -795,6 +819,8 @@ fn open_library(
                     restore_playback,
                     Arc::new(bae_playback::WallPlaybackClock::new(Arc::clone(&clock))),
                     playback_output,
+                    discovery,
+                    device_secrets,
                 ))
             })
             .map_err(|error| BootstrapError::Database(error.to_string()))?;
