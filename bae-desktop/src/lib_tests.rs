@@ -8,9 +8,12 @@ fn desktop_initialization_does_not_reenter_the_owned_runtime() {
     let (runtime, library, _tmp) = bae_app_base::test_libraries::runtime_with_open_library();
 
     runtime.block_on(async {
-        let desktop =
-            DesktopServices::start(library, tokio::runtime::Handle::current(), Diagnostics::noop())
-                .await;
+        let desktop = DesktopServices::start(
+            &library,
+            tokio::runtime::Handle::current(),
+            Diagnostics::noop(),
+        )
+        .await;
         desktop.shutdown().await;
     });
 }
@@ -19,7 +22,7 @@ fn desktop_initialization_does_not_reenter_the_owned_runtime() {
 fn desktop_controller_calls_do_not_reenter_the_owned_runtime() {
     let (runtime, library, _tmp) = bae_app_base::test_libraries::runtime_with_open_library();
     let desktop = runtime.block_on(DesktopServices::start(
-        library,
+        &library,
         runtime.handle().clone(),
         Diagnostics::noop(),
     ));
@@ -40,7 +43,7 @@ fn the_subsonic_switch_stays_on_while_the_server_cannot_run() {
     let (runtime, library, _tmp) = bae_app_base::test_libraries::runtime_with_open_library();
     runtime.block_on(async {
         let desktop = DesktopServices::start(
-            library.clone(),
+            &library,
             tokio::runtime::Handle::current(),
             Diagnostics::noop(),
         )

@@ -339,8 +339,9 @@ impl AppHandle {
                 "start the desktop services",
                 crate::operation_runtime::spawn(runtime.handle(), "start the desktop services", {
                     let diagnostics = diagnostics.clone();
-                    move || {
-                        bae_desktop::DesktopServices::start(starting, runtime_handle, diagnostics)
+                    move || async move {
+                        bae_desktop::DesktopServices::start(&starting, runtime_handle, diagnostics)
+                            .await
                     }
                 }),
             ));

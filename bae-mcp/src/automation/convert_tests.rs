@@ -162,7 +162,7 @@ mod release_metadata_update_input {
     /// A refused edit reaches the client as `validation`, not `import`.
     #[test]
     fn a_refused_edit_crosses_as_a_validation_error() {
-        let error = AutomationError::from(LibraryError::Edit(
+        let error = AutomationError::from(bae_import::ReleaseEditError::Edit(
             bae_import::EditValidationError::EmptyAlbumTitle,
         ));
         assert_eq!(error.kind(), "validation");

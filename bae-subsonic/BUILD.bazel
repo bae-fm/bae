@@ -63,21 +63,18 @@ cargo_build_script(
     }),
     link_deps = select({
         "//bazel/config:dev": [
-            "//bae-app-base:bae-app-base",
             "//bae-preferences:bae-preferences",
             "//bae-records:bae-records",
             "//bae-store:bae-store",
             "//bae-views:bae-views",
         ],
         "//bazel/config:macos": [
-            "//bae-app-base:bae-app-base",
             "//bae-preferences:bae-preferences",
             "//bae-records:bae-records",
             "//bae-store:bae-store",
             "//bae-views:bae-views",
         ],
         "//bazel/config:app_lint": [
-            "//bae-app-base:bae-app-base",
             "//bae-preferences:bae-preferences",
             "//bae-records:bae-records",
             "//bae-store:bae-store",
@@ -129,7 +126,6 @@ rust_library(
     }),
     deps = select({
         "//bazel/config:dev": [
-            "//bae-app-base:bae-app-base",
             "//bae-audio-http:bae-audio-http",
             "//bae-audio:bae-audio",
             "//bae-catalogs:bae-catalogs",
@@ -153,7 +149,6 @@ rust_library(
             "@crates//:tracing-0.1.44",
         ],
         "//bazel/config:macos": [
-            "//bae-app-base:bae-app-base",
             "//bae-audio-http:bae-audio-http",
             "//bae-audio:bae-audio",
             "//bae-catalogs:bae-catalogs",
@@ -177,7 +172,6 @@ rust_library(
             "@crates_bridge//:tracing-0.1.44",
         ],
         "//bazel/config:app_lint": [
-            "//bae-app-base:bae-app-base",
             "//bae-audio-http:bae-audio-http",
             "//bae-audio:bae-audio",
             "//bae-catalogs:bae-catalogs",

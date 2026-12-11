@@ -12,6 +12,18 @@ fn hang_guard_ms() -> u64 {
     u64::try_from(bae_util::test_channels::HANG_GUARD.as_millis()).unwrap()
 }
 
+/// The tools over the parts of `open` they use. The tools hold those parts
+/// and not the library, so a test keeps `open` while it calls them.
+pub(super) fn tools_over(open: &bae_app_base::OpenLibrary) -> Automation {
+    Automation::new(
+        open.store().clone(),
+        open.manager().library_path(),
+        open.import().clone(),
+        open.release_editor().clone(),
+        open.transfers().clone(),
+    )
+}
+
 /// An `Automation` over a real library in a temporary directory, keeping the
 /// import tables and services so tests can write the scan rows and runtime it
 /// reads.
@@ -77,7 +89,7 @@ pub(super) async fn automation_over() -> Fixture {
     let open = bae_app_base::test_libraries::start_services(&library)
         .await
         .expect("the test library's services start");
-    let automation = Automation::new(open.clone());
+    let automation = tools_over(&open);
     Fixture { automation, store, tables, library: open, tmp }
 }
 
@@ -559,7 +571,7 @@ mod release_album {
         let open = bae_app_base::test_libraries::start_services(&library)
             .await
             .expect("the test library's services start");
-        let automation = Automation::new(open);
+        let automation = tools_over(&open);
 
         automation
             .call_tool(
@@ -616,7 +628,7 @@ mod disagreeing_source_ids {
     /// people a credit links are looked up there.
     pub(super) async fn imported_release(
         seed: impl FnOnce(&bae_catalogs::fake_catalogs::FakeCatalogs),
-    ) -> (TestLibrary, ImportedRelease, Automation) {
+    ) -> (TestLibrary, ImportedRelease, bae_app_base::OpenLibrary, Automation) {
         let fakes = bae_catalogs::fake_catalogs::FakeCatalogs::offline();
         seed(&fakes);
         let (library, imported) = bae_app_base::test_libraries::imported_release_setup_with(
@@ -640,7 +652,8 @@ mod disagreeing_source_ids {
         let open = bae_app_base::test_libraries::start_services(&library)
             .await
             .expect("the test library's services start");
-        (library, imported, Automation::new(open))
+        let automation = tools_over(&open);
+        (library, imported, open, automation)
     }
 
     fn credit(name: &str, musicbrainz: Option<&str>, discogs: Option<&str>) -> Credited {
@@ -710,7 +723,7 @@ mod disagreeing_source_ids {
     #[tokio::test(flavor = "multi_thread")]
     async fn two_credits_naming_one_artist_by_different_discogs_ids_keep_the_first() {
         let musicbrainz = "00000000-0000-4000-8000-000000000001";
-        let (library, imported, automation) = imported_release(|fakes| {
+        let (library, imported, _open, automation) = imported_release(|fakes| {
             fakes.seed_musicbrainz_artist_absent(musicbrainz);
             fakes.seed_discogs_artist_absent("1001");
             fakes.seed_discogs_artist_absent("1002");
@@ -755,7 +768,7 @@ mod disagreeing_source_ids {
     #[tokio::test(flavor = "multi_thread")]
     async fn discogs_various_artists_is_the_various_artists_artist_holding_another_discogs_id() {
         let various = &bae_records::VARIOUS_ARTISTS;
-        let (library, imported, automation) = imported_release(|fakes| {
+        let (library, imported, _open, automation) = imported_release(|fakes| {
             fakes.seed_musicbrainz_artist_absent(various.musicbrainz);
             fakes.seed_discogs_artist_absent("1001");
             fakes.seed_discogs_artist_absent(various.discogs);
@@ -809,7 +822,7 @@ mod library_pressing {
 
     #[tokio::test(flavor = "multi_thread")]
     async fn each_fact_request_changes_one_value_and_a_metadata_edit_keeps_them() {
-        let (library, imported, automation) = imported_release(|_| {}).await;
+        let (library, imported, _open, automation) = imported_release(|_| {}).await;
         let release_id = imported.release_id.as_str();
         let before = facts(&library, release_id).await;
         let stereo = serde_json::to_value(DiscogsDetail::Stereo).unwrap();

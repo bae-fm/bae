@@ -9,7 +9,7 @@ use bae_app_base::{LibraryManager, OpenLibrary};
 use bae_diagnostics::Diagnostics;
 use bae_mcp::{Automation, McpServerController};
 use bae_preferences::{McpConfig, PreferencesError, SubsonicNetwork};
-use bae_subsonic::{AddressChanges, SubsonicServerController};
+use bae_subsonic::{AddressChanges, SubsonicLibrary, SubsonicServerController};
 pub use bae_subsonic::{
     NetworkChoice, NotRunning, NotRunningTone, ServedAddress, SubsonicStatus, SubsonicView,
 };
@@ -40,8 +40,14 @@ impl DesktopServices {
     /// Start the MCP and Subsonic servers the config enables, and keep them in
     /// step with later config changes. A panic in either server, a request or
     /// a config change is reported to `diagnostics`.
-    pub async fn start(library: OpenLibrary, runtime: Handle, diagnostics: Diagnostics) -> Self {
-        let automation = Automation::new(library.clone());
+    pub async fn start(library: &OpenLibrary, runtime: Handle, diagnostics: Diagnostics) -> Self {
+        let automation = Automation::new(
+            library.store().clone(),
+            library.manager().library_path(),
+            library.import().clone(),
+            library.release_editor().clone(),
+            library.transfers().clone(),
+        );
         let token_secrets = library.secrets().clone();
         let controller = McpServerController::new(
             automation,
@@ -59,7 +65,12 @@ impl DesktopServices {
         // username rides on each applied `SubsonicConfig`.
         let password_secrets = library.secrets().clone();
         let subsonic_controller = SubsonicServerController::new(
-            library.clone(),
+            SubsonicLibrary::new(
+                library.store().clone(),
+                library.records().clone(),
+                library.files().clone(),
+                library.track_streams().clone(),
+            ),
             Arc::new(move || {
                 let password_secrets = password_secrets.clone();
                 Box::pin(async move {

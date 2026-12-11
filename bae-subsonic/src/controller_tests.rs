@@ -57,13 +57,23 @@ impl FakeNetworks {
     }
 }
 
+/// The parts of `library` the server serves.
+fn served(library: &OpenLibrary) -> SubsonicLibrary {
+    SubsonicLibrary::new(
+        library.store().clone(),
+        library.records().clone(),
+        library.files().clone(),
+        library.track_streams().clone(),
+    )
+}
+
 fn controller_on(
     library: &OpenLibrary,
     password: Option<&str>,
     networks: &FakeNetworks,
 ) -> SubsonicServerController {
     SubsonicServerController::new(
-        library.clone(),
+        served(library),
         password_provider(password),
         networks.lister(),
         Diagnostics::noop(),
@@ -263,7 +273,7 @@ async fn a_server_switched_off_stops_trying_a_taken_port() {
 async fn a_keyring_that_cannot_be_read_is_a_failure_with_its_detail() {
     let (library, _temp) = test_manager().await;
     let controller = SubsonicServerController::new(
-        library.clone(),
+        served(&library),
         Arc::new(|| Box::pin(async { Err("keyring is locked".to_string()) })),
         FakeNetworks::default().lister(),
         Diagnostics::noop(),
@@ -282,7 +292,7 @@ async fn a_keyring_that_cannot_be_read_is_a_failure_with_its_detail() {
 async fn only_a_failure_of_its_own_is_danger() {
     let (library, _temp) = test_manager().await;
     let broken = SubsonicServerController::new(
-        library.clone(),
+        served(&library),
         Arc::new(|| Box::pin(async { Err("keyring is locked".to_string()) })),
         FakeNetworks::default().lister(),
         Diagnostics::noop(),
@@ -306,7 +316,7 @@ async fn only_a_failure_of_its_own_is_danger() {
 async fn a_network_that_cannot_be_listed_is_a_failure_with_its_detail() {
     let (library, _temp) = test_manager().await;
     let controller = SubsonicServerController::new(
-        library.clone(),
+        served(&library),
         password_provider(Some("s3cret")),
         Arc::new(|| Err("the system refused".to_string())),
         Diagnostics::noop(),
@@ -452,7 +462,7 @@ async fn a_changed_username_or_password_applies_to_the_next_sign_in_without_a_re
     let password = Arc::new(Mutex::new(Some("first".to_string())));
     let provider_password = password.clone();
     let controller = SubsonicServerController::new(
-        library.clone(),
+        served(&library),
         Arc::new(move || {
             let password = provider_password.lock().unwrap().clone();
             Box::pin(async move { Ok(password) })
@@ -486,7 +496,7 @@ async fn a_saved_password_starts_a_server_that_was_waiting_for_it() {
     let password = Arc::new(Mutex::new(None));
     let provider_password = password.clone();
     let controller = SubsonicServerController::new(
-        library.clone(),
+        served(&library),
         Arc::new(move || {
             let password = provider_password.lock().unwrap().clone();
             Box::pin(async move { Ok(password) })

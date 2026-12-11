@@ -17,8 +17,6 @@ bae-desktop-cfg = { workspace = true }
 bae-fragments-build = { workspace = true }
 
 [dependencies]
-# The open library the tools are built over.
-bae-app-base = { workspace = true }
 # The library's records its answers carry.
 bae-records = { workspace = true }
 # The identify views its answers carry.

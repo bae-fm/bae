@@ -7825,9 +7825,10 @@ names each crate's kind. A crate whose parts are of two kinds names both.
   call the domain that does it.
 - **Composition root.** The composition root makes, opens and closes a
   library: it opens the library's store, builds each domain's owner, starts
-  each long-lived service once, gives the interfaces the open library, starts
-  them, and closes everything in order. Starting an interface is the only use
-  another crate makes of an interface's crate. The composition root starts
+  each long-lived service once, gives the apps' interface the open library and
+  each other interface the parts of it that the interface uses, starts the
+  interfaces, and closes everything in order. Starting an interface is the only
+  use another crate makes of an interface's crate. The composition root starts
   each server it runs, applies changes to the server's settings and reports
   the server's status.
 - **Shared.** A shared crate writes none of the library's data and serves no

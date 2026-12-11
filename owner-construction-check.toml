@@ -812,6 +812,7 @@ task_types = [
 # An owner's constructor builds the owner and the parts it holds that nothing
 # else shares.
 "bae-subsonic/src/controller.rs" = ["SubsonicServerController::new"]
+"bae-subsonic/src/lib.rs" = ["SubsonicLibrary::new"]
 # Starts a worker's thread: it opens the worker's channel and moves the
 # receiving end into the thread it starts, so the sender the worker keeps
 # is always the one paired with that thread. Its handle stops the thread.

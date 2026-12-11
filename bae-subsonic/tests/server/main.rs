@@ -17,7 +17,7 @@ use bae_import::release_candidate::CandidateSource;
 use bae_import::{ImportCommand, ImportDestination, ReleaseFileScope};
 use bae_preferences::SubsonicCredential;
 use bae_records::{DbAlbum, DbPerson, DbRelease, DbTrack};
-use bae_subsonic::token;
+use bae_subsonic::{token, SubsonicLibrary};
 use bae_util::test_files::TestFolder;
 use serde_json::Value;
 use tower::ServiceExt;
@@ -59,6 +59,17 @@ impl Resp {
     fn sub(&self) -> Value {
         self.json()["subsonic-response"].clone()
     }
+}
+
+/// The router over the parts of `open` it serves, taking [`credential`].
+fn router_over(open: &OpenLibrary) -> Router {
+    let served = SubsonicLibrary::new(
+        open.store().clone(),
+        open.records().clone(),
+        open.files().clone(),
+        open.track_streams().clone(),
+    );
+    bae_subsonic::router(served, credential(), bae_diagnostics::Diagnostics::noop())
 }
 
 async fn call(router: &Router, method: &str, qs: &str) -> Resp {

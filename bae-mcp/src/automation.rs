@@ -1,6 +1,5 @@
 //! The MCP server's tools: each tool's inputs and answers, and what each calls.
 
-use bae_app_base::LibraryError;
 use bae_catalogs::catalog::{Catalog, LookupCatalog};
 use bae_catalogs::records::MetadataRef;
 use bae_catalogs::remote_image::RemoteCover;
@@ -38,5 +37,11 @@ pub(crate) use types::*;
 
 #[derive(Clone)]
 pub struct Automation {
-    library: bae_app_base::OpenLibrary,
+    /// The store the tools' reads run on.
+    store: bae_store::Store,
+    /// bae's own directory for the library.
+    library_path: PathBuf,
+    import: bae_import::ImportServiceHandle,
+    release_editor: bae_import::ReleaseEditor,
+    transfers: bae_transfers::Transfers,
 }

@@ -17,7 +17,6 @@
 
 use axum::extract::FromRef;
 use axum::Router;
-use bae_app_base::OpenLibrary;
 use bae_diagnostics::Diagnostics;
 use bae_preferences::SubsonicCredential;
 use tokio::sync::watch;
@@ -42,6 +41,29 @@ pub use status::{
     NetworkChoice, NotRunning, NotRunningTone, ServedAddress, SubsonicStatus, SubsonicView,
     SubsonicWatch,
 };
+
+/// What the server reads and serves of the open library.
+#[derive(Clone)]
+pub struct SubsonicLibrary {
+    /// The store the endpoints' reads run on.
+    store: bae_store::Store,
+    /// The records and the file budget that covers are read through.
+    records: bae_records::Records,
+    files: coven::FileBudget,
+    /// The streams tracks are served through.
+    streams: bae_track_audio::TrackStreams,
+}
+
+impl SubsonicLibrary {
+    pub fn new(
+        store: bae_store::Store,
+        records: bae_records::Records,
+        files: coven::FileBudget,
+        streams: bae_track_audio::TrackStreams,
+    ) -> Self {
+        Self { store, records, files, streams }
+    }
+}
 
 /// Shared handler state: the library's store its reads run on, its records
 /// and files its covers are read from, the streams its tracks are served
@@ -70,7 +92,7 @@ impl FromRef<AppState> for watch::Receiver<SubsonicCredential> {
 /// drive it with. A request whose handling panics is reported to `diagnostics`
 /// and answered with a Subsonic error document.
 pub fn router(
-    library: OpenLibrary,
+    library: SubsonicLibrary,
     credential: SubsonicCredential,
     diagnostics: Diagnostics,
 ) -> Router {
@@ -81,18 +103,12 @@ pub fn router(
 /// request arrives. [`SubsonicServerController`] mounts this on a listener, so
 /// a changed username or password applies to the next sign-in.
 pub fn router_following(
-    library: OpenLibrary,
+    library: SubsonicLibrary,
     credential: watch::Receiver<SubsonicCredential>,
     diagnostics: Diagnostics,
 ) -> Router {
-    let state = AppState {
-        store: library.store().clone(),
-        records: library.records().clone(),
-        files: library.files().clone(),
-        streams: library.track_streams().clone(),
-        credential,
-        diagnostics,
-    };
+    let SubsonicLibrary { store, records, files, streams } = library;
+    let state = AppState { store, records, files, streams, credential, diagnostics };
 
     Router::new()
         .nest("/rest", endpoints::mount())

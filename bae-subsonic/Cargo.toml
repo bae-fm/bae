@@ -15,8 +15,6 @@ path = "src/lib.rs"
 bae-fragments-build = { workspace = true }
 
 [dependencies]
-# The open library the router and the controller start over.
-bae-app-base = { workspace = true }
 # The library's views the endpoints list and search, and the shapes they show.
 bae-views = { workspace = true }
 # The credit lines the API flattens into names, and the pressing values the

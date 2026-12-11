@@ -14,7 +14,6 @@
 use std::net::{Ipv4Addr, SocketAddr};
 use std::sync::Arc;
 
-use bae_app_base::OpenLibrary;
 use bae_diagnostics::{Diagnostics, ReportedTask};
 use bae_preferences::{SubsonicConfig, SubsonicCredential, SubsonicNetwork};
 use bae_util::server::{ServerController, ServerError, ServerStatus};
@@ -24,6 +23,7 @@ use crate::network::{NetworkAddress, NetworkLister};
 #[cfg(test)]
 use crate::status::SubsonicView;
 use crate::status::{NetworkChoice, NotRunning, Plan, Reach, Serving, Stage, SubsonicWatch};
+use crate::SubsonicLibrary;
 
 /// Reads the Subsonic password from the keyring. `Ok(None)` means no password is
 /// stored (an unconfigured server); `Err` is a real keyring failure.
@@ -65,7 +65,7 @@ impl Inputs {
 
 #[derive(Clone)]
 pub struct SubsonicServerController {
-    library: OpenLibrary,
+    library: SubsonicLibrary,
     password_provider: Arc<SubsonicPasswordProvider>,
     networks: Arc<NetworkLister>,
     server: ServerController<Binding>,
@@ -85,7 +85,7 @@ impl SubsonicServerController {
     /// A controller with the server off, until [`Self::apply_config`] gives it
     /// the person's settings.
     pub fn new(
-        library: OpenLibrary,
+        library: SubsonicLibrary,
         password_provider: Arc<SubsonicPasswordProvider>,
         networks: Arc<NetworkLister>,
         diagnostics: Diagnostics,

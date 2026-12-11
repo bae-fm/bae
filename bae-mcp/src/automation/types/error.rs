@@ -62,54 +62,6 @@ impl std::fmt::Display for AutomationError {
 
 impl std::error::Error for AutomationError {}
 
-impl From<LibraryError> for AutomationError {
-    fn from(value: LibraryError) -> Self {
-        match value {
-            LibraryError::Database(e) => Self::Database(e.to_string()),
-            LibraryError::Io(e) => Self::Unavailable(e.to_string()),
-            // An import step's failure crosses as any import error does.
-            LibraryError::Import(error) => Self::from(*error),
-            error @ (LibraryError::ReleaseMissing { .. }
-            | LibraryError::AlbumMissing { .. }
-            | LibraryError::FileMissing { .. }) => Self::NotFound(error.to_string()),
-            // A rejected metadata edit is the caller's bad input, not an import
-            // failure — MCP sees it as `validation`, the kind it can act on.
-            LibraryError::Edit(e) => Self::Validation(e.to_string()),
-            LibraryError::TrackMapping(e) => Self::Import(e),
-            LibraryError::Encryption(e) => Self::Unavailable(e.to_string()),
-            LibraryError::Storage(e) => Self::Unavailable(e),
-            error @ LibraryError::Tiles(_) => Self::Unavailable(error.to_string()),
-            error @ LibraryError::Closed(_) => Self::Unavailable(error.to_string()),
-            error @ LibraryError::FileRead { .. } => Self::Unavailable(error.to_string()),
-            error @ (LibraryError::Cleanup { .. }
-            | LibraryError::SetupDismiss(_)
-            | LibraryError::AdminChangeDismiss(_)
-            | LibraryError::RefusedInviteDismiss(_)
-            | LibraryError::PrimaryRelease(_)
-            | LibraryError::PersonEdit(_)
-            | LibraryError::PictureImage { .. }
-            | LibraryError::PersonLookup(_)
-            | LibraryError::Deletion(_)
-            | LibraryError::Identity(_)
-            | LibraryError::ImageWrite(_)) => {
-                bae_diagnostics::UiError::diagnostic(error.category(), error).into()
-            }
-            LibraryError::Playback(e) => Self::Unavailable(e),
-            LibraryError::Internal(e) => Self::Internal(e),
-            LibraryError::AppDir(e) => Self::Internal(e.to_string()),
-            LibraryError::Preferences(e) => Self::Internal(e.to_string()),
-            LibraryError::Keyring(e) => Self::Unavailable(e.to_string()),
-            LibraryError::StorageAccess(e) => Self::Unavailable(e.to_string()),
-            LibraryError::StorageSetup(e) => Self::Unavailable(e.to_string()),
-            LibraryError::CloudUnlock(e) => Self::Unavailable(e.to_string()),
-            LibraryError::Sync(e) => Self::Unavailable(e.to_string()),
-            error @ LibraryError::InviteJoining(_) => Self::Unavailable(error.to_string()),
-            LibraryError::RetryBlockedOperation(e) => Self::Unavailable(e.to_string()),
-            LibraryError::Validation(e) => Self::Validation(e),
-        }
-    }
-}
-
 impl From<bae_store::DbError> for AutomationError {
     fn from(value: bae_store::DbError) -> Self {
         Self::Database(value.to_string())

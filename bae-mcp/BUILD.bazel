@@ -66,7 +66,6 @@ cargo_build_script(
     }),
     link_deps = select({
         "//bazel/config:dev": [
-            "//bae-app-base:bae-app-base",
             "//bae-import:bae-import",
             "//bae-members:bae-members",
             "//bae-preferences:bae-preferences",
@@ -76,7 +75,6 @@ cargo_build_script(
             "//bae-views:bae-views",
         ],
         "//bazel/config:macos": [
-            "//bae-app-base:bae-app-base",
             "//bae-import:bae-import",
             "//bae-members:bae-members",
             "//bae-preferences:bae-preferences",
@@ -86,7 +84,6 @@ cargo_build_script(
             "//bae-views:bae-views",
         ],
         "//bazel/config:app_lint": [
-            "//bae-app-base:bae-app-base",
             "//bae-import:bae-import",
             "//bae-members:bae-members",
             "//bae-preferences:bae-preferences",
@@ -141,7 +138,6 @@ rust_library(
     }),
     deps = select({
         "//bazel/config:dev": [
-            "//bae-app-base:bae-app-base",
             "//bae-catalogs:bae-catalogs",
             "//bae-diagnostics:bae-diagnostics",
             "//bae-identify:bae-identify",
@@ -166,7 +162,6 @@ rust_library(
             "@crates//:tracing-0.1.44",
         ],
         "//bazel/config:macos": [
-            "//bae-app-base:bae-app-base",
             "//bae-catalogs:bae-catalogs",
             "//bae-diagnostics:bae-diagnostics",
             "//bae-identify:bae-identify",
@@ -191,7 +186,6 @@ rust_library(
             "@crates_bridge//:tracing-0.1.44",
         ],
         "//bazel/config:app_lint": [
-            "//bae-app-base:bae-app-base",
             "//bae-catalogs:bae-catalogs",
             "//bae-diagnostics:bae-diagnostics",
             "//bae-identify:bae-identify",

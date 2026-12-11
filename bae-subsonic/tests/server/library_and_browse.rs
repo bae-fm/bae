@@ -7,7 +7,7 @@ async fn auth_gate() {
     // Spec: token auth. valid → ok; wrong token → 40; missing s/t → 10; short
     // salt → 40; token hex is case-insensitive.
     let (services, _t) = new_services().await;
-    let router = bae_subsonic::router(services, credential(), bae_diagnostics::Diagnostics::noop());
+    let router = router_over(&services);
 
     let ok = call(&router, "ping", &authed("")).await;
     assert!(ok.text().contains(r#"status="ok""#), "valid: {}", ok.text());
@@ -38,7 +38,7 @@ async fn envelope_formats() {
     // Spec: xml is the default; f=json yields JSON; f=jsonp wraps in the
     // callback; every envelope carries openSubsonic, version, and type.
     let (services, _t) = new_services().await;
-    let router = bae_subsonic::router(services, credential(), bae_diagnostics::Diagnostics::noop());
+    let router = router_over(&services);
 
     let xml = call(&router, "ping", &authed("")).await;
     assert!(xml.content_type.contains("xml"));
@@ -64,7 +64,7 @@ async fn envelope_formats() {
 #[tokio::test(flavor = "multi_thread")]
 async fn system_endpoints() {
     let (services, _t) = new_services().await;
-    let router = bae_subsonic::router(services, credential(), bae_diagnostics::Diagnostics::noop());
+    let router = router_over(&services);
 
     let license = call(&router, "getLicense", &authed("f=json")).await;
     assert_eq!(license.sub()["license"]["valid"], true);
@@ -80,7 +80,7 @@ async fn system_endpoints() {
 async fn malformed_and_wrong_kind_ids_are_not_found() {
     // Spec: a malformed id, or a wrong-kind id to getAlbum, is error 70.
     let (services, _t) = new_services().await;
-    let router = bae_subsonic::router(services, credential(), bae_diagnostics::Diagnostics::noop());
+    let router = router_over(&services);
 
     let malformed = call(&router, "getAlbum", &authed("id=not-namespaced")).await;
     assert!(malformed.text().contains(r#"code="70""#));
@@ -94,11 +94,7 @@ async fn malformed_and_wrong_kind_ids_are_not_found() {
 #[tokio::test(flavor = "multi_thread")]
 async fn get_artists_indexes_and_counts() {
     let lib = seed_library().await;
-    let router = bae_subsonic::router(
-        lib.services.clone(),
-        credential(),
-        bae_diagnostics::Diagnostics::noop(),
-    );
+    let router = router_over(&lib.services);
 
     let resp = call(&router, "getArtists", &authed("f=json")).await;
     let artists = &resp.sub()["artists"];
@@ -122,11 +118,7 @@ async fn get_artists_indexes_and_counts() {
 #[tokio::test(flavor = "multi_thread")]
 async fn get_artist_lists_releases_as_albums() {
     let lib = seed_library().await;
-    let router = bae_subsonic::router(
-        lib.services.clone(),
-        credential(),
-        bae_diagnostics::Diagnostics::noop(),
-    );
+    let router = router_over(&lib.services);
 
     // Resolve the per-track release's artist id, then browse the artist.
     let album =
@@ -149,11 +141,7 @@ async fn get_artist_lists_releases_as_albums() {
 #[tokio::test(flavor = "multi_thread")]
 async fn get_album_lists_songs_with_required_child_fields() {
     let lib = seed_library().await;
-    let router = bae_subsonic::router(
-        lib.services.clone(),
-        credential(),
-        bae_diagnostics::Diagnostics::noop(),
-    );
+    let router = router_over(&lib.services);
 
     let resp =
         call(&router, "getAlbum", &authed(&format!("f=json&id=al-{}", lib.per_track_release)))
@@ -176,11 +164,7 @@ async fn get_album_lists_songs_with_required_child_fields() {
 #[tokio::test(flavor = "multi_thread")]
 async fn get_album_cue_lists_its_windowed_tracks() {
     let lib = seed_library().await;
-    let router = bae_subsonic::router(
-        lib.services.clone(),
-        credential(),
-        bae_diagnostics::Diagnostics::noop(),
-    );
+    let router = router_over(&lib.services);
 
     let resp =
         call(&router, "getAlbum", &authed(&format!("f=json&id=al-{}", lib.cue_release))).await;
@@ -196,11 +180,7 @@ async fn get_album_cue_lists_its_windowed_tracks() {
 #[tokio::test(flavor = "multi_thread")]
 async fn get_song_and_unknown() {
     let lib = seed_library().await;
-    let router = bae_subsonic::router(
-        lib.services.clone(),
-        credential(),
-        bae_diagnostics::Diagnostics::noop(),
-    );
+    let router = router_over(&lib.services);
 
     let album =
         call(&router, "getAlbum", &authed(&format!("f=json&id=al-{}", lib.per_track_release)))
@@ -224,11 +204,7 @@ async fn get_song_and_unknown() {
 #[tokio::test(flavor = "multi_thread")]
 async fn a_song_shows_the_year_its_album_shows() {
     let lib = seed_library().await;
-    let router = bae_subsonic::router(
-        lib.services.clone(),
-        credential(),
-        bae_diagnostics::Diagnostics::noop(),
-    );
+    let router = router_over(&lib.services);
 
     let album =
         call(&router, "getAlbum", &authed(&format!("f=json&id=al-{}", lib.per_track_release)))
@@ -253,11 +229,7 @@ async fn a_song_shows_the_year_its_album_shows() {
 #[tokio::test(flavor = "multi_thread")]
 async fn album_list2_orderings_and_paging() {
     let lib = seed_library().await;
-    let router = bae_subsonic::router(
-        lib.services.clone(),
-        credential(),
-        bae_diagnostics::Diagnostics::noop(),
-    );
+    let router = router_over(&lib.services);
 
     let names = |resp: &Resp| -> Vec<String> {
         resp.sub()["albumList2"]["album"]
@@ -330,11 +302,7 @@ async fn album_list2_orderings_and_paging() {
 #[tokio::test(flavor = "multi_thread")]
 async fn search3_matches_and_caps() {
     let lib = seed_library().await;
-    let router = bae_subsonic::router(
-        lib.services.clone(),
-        credential(),
-        bae_diagnostics::Diagnostics::noop(),
-    );
+    let router = router_over(&lib.services);
 
     // A query matching the per-track album/artist.
     let hit = call(&router, "search3", &authed("f=json&query=Solo")).await;

@@ -32,7 +32,7 @@ async fn a_held_release_is_read_by_detail_and_found_by_search() {
     let open = bae_app_base::test_libraries::start_services(&library)
         .await
         .expect("the test library's services start");
-    let automation = Automation::new(open);
+    let automation = tools_over(&open);
 
     let json = automation
         .call_tool(
