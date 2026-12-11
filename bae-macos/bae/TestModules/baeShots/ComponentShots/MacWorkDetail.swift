@@ -54,7 +54,12 @@ extension ShotScene {
                             ),
                             rating: .hidden
                         )
-                    ]
+                    ],
+                    sections: BridgeWorkSections(
+                        childWorkCount: 0,
+                        releaseCount: 1,
+                        trackCount: 1
+                    )
                 ),
                 openWork: { _ in },
                 openAlbum: { _, _ in }

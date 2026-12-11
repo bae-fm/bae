@@ -270,6 +270,8 @@ every_build = [
     "WorkReleasesSubscription.next",
     "WorkTracksSubscription.cancel",
     "WorkTracksSubscription.next",
+    "WorkSectionsSubscription.cancel",
+    "WorkSectionsSubscription.next",
 ]
 
 [cfg]

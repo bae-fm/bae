@@ -95,7 +95,7 @@ public struct WorkPageContainer: View {
                 action: nil
             )
             .iosPageHeader(scroll)
-            if !detail.parts.isEmpty {
+            if detail.sections.childWorkCount > 0 {
                 IosListHeading(Text("Works"))
                 ForEach(detail.parts, id: \.workId) { work in
                     IosLibraryRow(
@@ -107,7 +107,7 @@ public struct WorkPageContainer: View {
                     }
                 }
             }
-            if !detail.releases.isEmpty {
+            if detail.sections.releaseCount > 0 {
                 IosListHeading(Text("Releases"))
                 ForEach(detail.releases, id: \.releaseId) { release in
                     IosLibraryRow(
@@ -119,7 +119,7 @@ public struct WorkPageContainer: View {
                     }
                 }
             }
-            if !detail.tracks.isEmpty {
+            if detail.sections.trackCount > 0 {
                 IosListHeading(Text("Recordings"))
                 ForEach(detail.tracks) { track in
                     TrackRow(listed: track, opener: opener, tap: .opensAlbum)

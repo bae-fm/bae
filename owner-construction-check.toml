@@ -411,6 +411,7 @@ task_types = [
     "bae_bridge::screens::detail::WorkPartsSubscription",
     "bae_bridge::screens::detail::WorkReleasesSubscription",
     "bae_bridge::screens::detail::WorkTracksSubscription",
+    "bae_bridge::screens::detail::WorkSectionsSubscription",
     # One fast-changing value feed a screen pulls from while it is open.
     "bae_bridge::fast_value_stream::FastValueStream",
     # One subscriber's watch on the Subsonic server, and on a server's status.

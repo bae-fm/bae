@@ -29,6 +29,7 @@ import uniffi.bae_bridge.BridgeReleaseStorageBand
 import uniffi.bae_bridge.BridgeSearchResults
 import uniffi.bae_bridge.BridgeTrackCredits
 import uniffi.bae_bridge.BridgeWorkReleaseSummary
+import uniffi.bae_bridge.BridgeWorkSections
 import uniffi.bae_bridge.BridgeWorkSummary
 
 private val logger = BaeLogger("bae.LibraryQueryStores")
@@ -299,11 +300,12 @@ class LibraryQueryStores(
             sameItem = { a, b -> a.personId == b.personId },
         )
 
-    /** A work page's four reads, each for the work the page shows. */
+    /** A work page's five reads, each for the work the page shows. */
     val workHead = DetailQueryStore<String, BridgeWorkSummary>(scope, library::workHead)
     val workParts = DetailQueryStore<String, List<BridgeWorkSummary>>(scope, library::workParts)
     val workReleases = DetailQueryStore<String, List<BridgeWorkReleaseSummary>>(scope, library::workReleases)
     val workTracks = DetailQueryStore<String, List<BridgeListedTrack>>(scope, library::workTracks)
+    val workSections = DetailQueryStore<String, BridgeWorkSections>(scope, library::workSections)
     val playlistHead = DetailQueryStore<String, BridgePlaylistHead>(scope, library::playlistHead)
     val playlistEntries = DetailQueryStore<String, BridgePlaylistEntries>(scope, library::playlistEntries)
     val search = SearchQueryStore(library, scope)
@@ -332,6 +334,7 @@ class LibraryQueryStores(
         workParts.activate(id)
         workReleases.activate(id)
         workTracks.activate(id)
+        workSections.activate(id)
     }
 
     /** End the reads of the work [id]'s page when they still show it. */
@@ -340,6 +343,7 @@ class LibraryQueryStores(
         workParts.deactivate(id)
         workReleases.deactivate(id)
         workTracks.deactivate(id)
+        workSections.deactivate(id)
     }
 
     /** Read the work page again on fresh reads, after one failed. */
@@ -348,6 +352,7 @@ class LibraryQueryStores(
         workParts.retry()
         workReleases.retry()
         workTracks.retry()
+        workSections.retry()
     }
 
     /** Read the album page again on fresh reads, after one failed. */
@@ -371,6 +376,7 @@ class LibraryQueryStores(
         workParts.cancel()
         workReleases.cancel()
         workTracks.cancel()
+        workSections.cancel()
         playlistHead.cancel()
         playlistEntries.cancel()
         search.cancel()

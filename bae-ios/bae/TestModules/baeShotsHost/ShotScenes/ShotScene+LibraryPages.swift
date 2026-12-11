@@ -104,13 +104,20 @@ extension ShotScene {
                 id == page.work.workId ? page.tracks : nil
             }
         )
+        let sections = shot.awaited(
+            KeyedDetailQuery.fixed(answers: shot.answers) {
+                (id: String) in
+                id == page.work.workId ? page.sections : nil
+            }
+        )
         let canCreate = shot.awaited(PulledValues.fixed(true))
         shot.library = Library(
             workPageReads: WorkPageReads(
                 head: { head },
                 parts: { parts },
                 releases: { releases },
-                tracks: { tracks }
+                tracks: { tracks },
+                sections: { sections }
             ),
             playlistReads: PlaylistReads(canCreatePlaylist: { canCreate })
         )

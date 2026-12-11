@@ -44,6 +44,7 @@ import uniffi.bae_bridge.BridgeReleaseStorageBand
 import uniffi.bae_bridge.BridgeSortCriterion
 import uniffi.bae_bridge.BridgeTrackCredits
 import uniffi.bae_bridge.BridgeWorkReleaseSummary
+import uniffi.bae_bridge.BridgeWorkSections
 import uniffi.bae_bridge.BridgeWorkSummary
 import uniffi.bae_bridge.LibrarySearchSubscription
 
@@ -339,6 +340,15 @@ class Library(
 
     internal fun workTracks(): DetailRead<String, List<BridgeListedTrack>> =
         handle.subscribeWorkTracks().let { read ->
+            BridgeDetailRead(
+                set = read::setId,
+                pulls = pulled(read::next, read::cancel).map { DetailDelivery(it.id, it.value) },
+                free = read::close,
+            )
+        }
+
+    internal fun workSections(): DetailRead<String, BridgeWorkSections> =
+        handle.subscribeWorkSections().let { read ->
             BridgeDetailRead(
                 set = read::setId,
                 pulls = pulled(read::next, read::cancel).map { DetailDelivery(it.id, it.value) },

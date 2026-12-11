@@ -119,6 +119,7 @@ import uniffi.bae_bridge.TrackCreditsSubscription
 import uniffi.bae_bridge.WorkHeadSubscription
 import uniffi.bae_bridge.WorkPartsSubscription
 import uniffi.bae_bridge.WorkReleasesSubscription
+import uniffi.bae_bridge.WorkSectionsSubscription
 import uniffi.bae_bridge.WorkTracksSubscription
 
 /** A bridge call a test fake doesn't fake: fail naming it. */
@@ -342,6 +343,8 @@ internal open class FakeAppHandle(
     override fun subscribeWorkReleases(): WorkReleasesSubscription = FakeWorkReleasesSubscription(FakeDetailRead { null })
 
     override fun subscribeWorkTracks(): WorkTracksSubscription = FakeWorkTracksSubscription(FakeDetailRead { null })
+
+    override fun subscribeWorkSections(): WorkSectionsSubscription = FakeWorkSectionsSubscription(FakeDetailRead { null })
 
     override fun subscribeReleaseDetails(): ReleaseDetailsSubscription = FakeReleaseDetailsSubscription(FakeDetailRead { null })
 

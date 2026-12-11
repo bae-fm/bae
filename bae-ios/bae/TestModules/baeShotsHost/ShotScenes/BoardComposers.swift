@@ -84,7 +84,12 @@ enum BoardComposers {
                         durationClock: BoardLibrary.clock(length.0, length.1),
                         rating: .hidden
                     )
-                }
+                },
+            sections: BridgeWorkSections(
+                childWorkCount: 3,
+                releaseCount: 2,
+                trackCount: 2
+            )
         )
     }
 

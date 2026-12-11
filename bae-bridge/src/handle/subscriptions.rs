@@ -377,6 +377,11 @@ impl AppHandle {
         crate::screens::work_tracks(self.services.subscribe_work_tracks(), self.runtime.clone())
     }
 
+    /// The work page's sections read, showing nothing until `set_id`.
+    pub fn subscribe_work_sections(&self) -> Arc<crate::WorkSectionsSubscription> {
+        crate::screens::work_sections(self.services.subscribe_work_sections(), self.runtime.clone())
+    }
+
     /// Read live the rows of the selected releases that the Storage Manager
     /// list holds under `filter` and `search`, and the storage actions all of
     /// them allow. The read has no selection until `set_selected` names one.

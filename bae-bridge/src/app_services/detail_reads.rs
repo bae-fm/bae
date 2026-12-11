@@ -99,6 +99,12 @@ impl AppServices {
         live_reads::subscribe_work_tracks(self.library.manager(), self.library.store())
     }
 
+    /// The work page's sections as it changes; see
+    /// [`live_reads::subscribe_work_sections`].
+    pub fn subscribe_work_sections(&self) -> LiveDetail<crate::types::BridgeWorkSections> {
+        live_reads::subscribe_work_sections(self.library.manager(), self.library.store())
+    }
+
     /// The playlist page's head as it changes; see
     /// [`live_reads::subscribe_playlist_head`].
     pub fn subscribe_playlist_head(&self) -> LiveDetail<bae_views::playlists::PlaylistHead> {

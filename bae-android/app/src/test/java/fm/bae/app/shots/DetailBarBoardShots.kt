@@ -37,6 +37,7 @@ import uniffi.bae_bridge.BridgeSharing
 import uniffi.bae_bridge.BridgeTrackDisplay
 import uniffi.bae_bridge.BridgeTrackRating
 import uniffi.bae_bridge.BridgeTrackSpan
+import uniffi.bae_bridge.BridgeWorkSections
 
 /**
  * The shots of the album, work and playlist pages with their header scrolled under the bar, which then shows the
@@ -130,6 +131,7 @@ class DetailBarBoardShots : BaeBoardShot() {
                             rating = BridgeTrackRating.Hidden,
                         )
                     },
+                sections = BridgeWorkSections(childWorkCount = 3uL, releaseCount = 2uL, trackCount = 6uL),
             )
         Covers {
             ScreenScene {

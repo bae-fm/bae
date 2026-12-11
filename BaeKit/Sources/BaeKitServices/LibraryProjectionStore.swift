@@ -20,6 +20,25 @@ public struct LibraryProjectionState<Value: Sendable>: Sendable {
         self.delivered = delivered
         self.error = error
     }
+
+    /// The state of a page that joins several reads, after one answered or
+    /// failed: the last page shown with the failure, else the page the reads
+    /// answered together (`.some(nil)` for a page the library lacks), else
+    /// `nil` while they have not all answered.
+    func settled(
+        failure: DisplayError?,
+        answered: Value??
+    ) -> LibraryProjectionState<Value>? {
+        if let failure {
+            return LibraryProjectionState(
+                value: value,
+                delivered: value != nil,
+                error: failure
+            )
+        }
+        guard let answered else { return nil }
+        return LibraryProjectionState(value: answered, delivered: true)
+    }
 }
 
 @MainActor

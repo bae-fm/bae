@@ -77,6 +77,23 @@ async fn a_works_tracks_are_listed_with_what_a_track_row_shows() {
     assert!(tracks_of(&db, WORK_PARENT_A).await.is_empty());
 }
 
+async fn sections_of(db: &Store, work: &str) -> BridgeWorkSections {
+    let rows = db.read_rows(WorkSectionsOfParams { work: work.to_string() }).await.unwrap();
+    WorkSectionsOfRow::records(rows).unwrap().expect("the sizes of a work's sections")
+}
+
+/// The page's sections are as big as the lists that fill them.
+#[tokio::test]
+async fn a_works_sections_count_its_parts_releases_and_tracks() {
+    let (db, _tmp) = composed_work_db(bae_app_base::SCHEMA).await;
+
+    let parent = sections_of(&db, WORK_PARENT_A).await;
+    let child = sections_of(&db, WORK_CHILD_A).await;
+
+    assert_eq!((parent.child_work_count, parent.release_count, parent.track_count), (1, 0, 0));
+    assert_eq!((child.child_work_count, child.release_count, child.track_count), (0, 1, 1));
+}
+
 /// The tracks follow the request the subscription's query is pointed at, and
 /// show nothing until it names a work.
 #[tokio::test]

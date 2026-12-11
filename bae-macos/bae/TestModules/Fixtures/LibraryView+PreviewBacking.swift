@@ -80,6 +80,11 @@ extension LibraryView {
                 },
                 tracks: {
                     .fixed(answers: UnansweredCount()) { _ in workPage.tracks }
+                },
+                sections: {
+                    .fixed(answers: UnansweredCount()) { _ in
+                        workPage.sections
+                    }
                 }
             ),
             playlistReads: PlaylistReads(

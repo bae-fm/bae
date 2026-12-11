@@ -165,6 +165,16 @@ pub fn subscribe_work_tracks(
     detail_read(library, query, |value| value)
 }
 
+/// The page of a work shows the sizes of its sections as they change; another work
+/// is a new id on the same read.
+pub fn subscribe_work_sections(
+    library: &LibraryManager,
+    store: &bae_store::Store,
+) -> crate::live_reads::LiveDetail<crate::types::BridgeWorkSections> {
+    let query = crate::reads::work_page::subscribe_work_sections(store);
+    detail_read(library, query, |value| value)
+}
+
 /// A detail read through `query`, which starts with no id: each value
 /// resolved for the id it was read for. A new id points the same query at it.
 pub fn detail_read<Projection, Value, Id>(

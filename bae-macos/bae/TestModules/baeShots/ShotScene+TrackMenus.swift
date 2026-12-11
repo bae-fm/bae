@@ -186,7 +186,12 @@ extension ShotScene {
                 // the empty slot for them after its length.
                 rating: .stars(mine: nil)
             )
-        }
+        },
+        sections: BridgeWorkSections(
+            childWorkCount: 3,
+            releaseCount: 2,
+            trackCount: 2
+        )
     )
 
     /// The playlists a track menu offers to add its track to: none made yet,

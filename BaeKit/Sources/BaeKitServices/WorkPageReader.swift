@@ -4,35 +4,38 @@ import Foundation
 import Observation
 
 /// What a work's page shows: the work, its parts, the releases that perform
-/// it and its recordings.
+/// it and its recordings, with how many of each the page lists.
 public struct WorkPageValue: Sendable {
     public let work: BridgeWorkSummary
     public let parts: [BridgeWorkSummary]
     public let releases: [BridgeWorkReleaseSummary]
     public let tracks: [BridgeListedTrack]
+    public let sections: BridgeWorkSections
 
     public init(
         work: BridgeWorkSummary,
         parts: [BridgeWorkSummary],
         releases: [BridgeWorkReleaseSummary],
-        tracks: [BridgeListedTrack]
+        tracks: [BridgeListedTrack],
+        sections: BridgeWorkSections
     ) {
         self.work = work
         self.parts = parts
         self.releases = releases
         self.tracks = tracks
+        self.sections = sections
     }
 }
 
-/// A work page's four live reads, which the page shows as one value: the
-/// work, its parts, the releases that perform it and its recordings. Each
-/// read answers on its own, and the page's state is worked out from the four
-/// answers each time one arrives. The state holds a page only while all four
-/// answer the work shown now.
+/// A work page's five live reads, which the page shows as one value: the
+/// work, its parts, the releases that perform it, its recordings and the
+/// sizes of those sections. Each read answers on its own, and the page's
+/// state is worked out from the five answers each time one arrives. The state
+/// holds a page only while all five answer the work shown now.
 @MainActor
 @Observable
 public final class WorkPageReader {
-    /// What the page shows, once all four reads answered the work; `nil`
+    /// What the page shows, once all five reads answered the work; `nil`
     /// before, and while the work is missing.
     public private(set) var state = LibraryProjectionState<WorkPageValue>()
 
@@ -51,6 +54,8 @@ public final class WorkPageReader {
     private var releases: DetailDelivery<[BridgeWorkReleaseSummary]>?
     @ObservationIgnored
     private var tracks: DetailDelivery<[BridgeListedTrack]>?
+    @ObservationIgnored
+    private var sections: DetailDelivery<BridgeWorkSections>?
     /// Why a read failed, until the next `show` or `retry`.
     @ObservationIgnored
     private var failure: DisplayError?
@@ -62,6 +67,8 @@ public final class WorkPageReader {
     private var releasesReader: DetailReader<[BridgeWorkReleaseSummary]>?
     @ObservationIgnored
     private var tracksReader: DetailReader<[BridgeListedTrack]>?
+    @ObservationIgnored
+    private var sectionsReader: DetailReader<BridgeWorkSections>?
 
     public init(library: Library) {
         self.library = library
@@ -77,48 +84,28 @@ public final class WorkPageReader {
         self.workId = workId
         headReader =
             headReader
-            ?? DetailReader(
-                open: library.workPageReads.head,
-                onValue: { [weak self] id, value in
-                    self?.head = DetailDelivery(id: id, value: value)
-                    self?.refresh()
-                },
-                onError: { [weak self] _, error in self?.fail(error) }
-            )
+            ?? reader(open: library.workPageReads.head) { $0.head = $1 }
         partsReader =
             partsReader
-            ?? DetailReader(
-                open: library.workPageReads.parts,
-                onValue: { [weak self] id, value in
-                    self?.parts = DetailDelivery(id: id, value: value)
-                    self?.refresh()
-                },
-                onError: { [weak self] _, error in self?.fail(error) }
-            )
+            ?? reader(open: library.workPageReads.parts) { $0.parts = $1 }
         releasesReader =
             releasesReader
-            ?? DetailReader(
-                open: library.workPageReads.releases,
-                onValue: { [weak self] id, value in
-                    self?.releases = DetailDelivery(id: id, value: value)
-                    self?.refresh()
-                },
-                onError: { [weak self] _, error in self?.fail(error) }
-            )
+            ?? reader(open: library.workPageReads.releases) {
+                $0.releases = $1
+            }
         tracksReader =
             tracksReader
-            ?? DetailReader(
-                open: library.workPageReads.tracks,
-                onValue: { [weak self] id, value in
-                    self?.tracks = DetailDelivery(id: id, value: value)
-                    self?.refresh()
-                },
-                onError: { [weak self] _, error in self?.fail(error) }
-            )
+            ?? reader(open: library.workPageReads.tracks) { $0.tracks = $1 }
+        sectionsReader =
+            sectionsReader
+            ?? reader(open: library.workPageReads.sections) {
+                $0.sections = $1
+            }
         headReader?.show(workId)
         partsReader?.show(workId)
         releasesReader?.show(workId)
         tracksReader?.show(workId)
+        sectionsReader?.show(workId)
         refresh()
     }
 
@@ -129,6 +116,7 @@ public final class WorkPageReader {
         partsReader?.retry()
         releasesReader?.retry()
         tracksReader?.retry()
+        sectionsReader?.retry()
         refresh()
     }
 
@@ -138,51 +126,69 @@ public final class WorkPageReader {
         partsReader?.close()
         releasesReader?.close()
         tracksReader?.close()
+        sectionsReader?.close()
         workId = nil
     }
 
-    /// What the four answers say about the page shown now: `nil` while a read
+    /// A reader of one of the page's reads, which keeps each value it
+    /// delivers with `keep`.
+    private func reader<Value: Sendable>(
+        open: @escaping @Sendable () -> DetailQuery<Value>,
+        keep:
+            @escaping @MainActor (WorkPageReader, DetailDelivery<Value>) -> Void
+    ) -> DetailReader<Value> {
+        DetailReader(
+            open: open,
+            onValue: { [weak self] id, value in
+                guard let self else { return }
+                keep(self, DetailDelivery(id: id, value: value))
+                self.refresh()
+            },
+            onError: { [weak self] _, error in
+                self?.failure = DisplayError(error)
+                self?.refresh()
+            }
+        )
+    }
+
+    /// What the five answers say about the page shown now: `nil` while a read
     /// has not answered it, a missing page when the head says the work is
-    /// gone, else the page.
+    /// gone, else the page. Every other read answers a work the library holds
+    /// with a value, so one that answers none is a bug.
     private func answeredPage() -> WorkPageValue?? {
         guard let workId,
             let head, head.id == workId,
             let parts, parts.id == workId,
             let releases, releases.id == workId,
-            let tracks, tracks.id == workId
+            let tracks, tracks.id == workId,
+            let sections, sections.id == workId
         else { return nil }
-        guard let work = head.value,
-            let partsValue = parts.value,
+        guard let work = head.value else { return .some(nil) }
+        guard let partsValue = parts.value,
             let releasesValue = releases.value,
-            let tracksValue = tracks.value
-        else { return .some(nil) }
+            let tracksValue = tracks.value,
+            let sectionsValue = sections.value
+        else {
+            preconditionFailure(
+                "a read of the page of the work \(workId) answered no value for a work the library holds"
+            )
+        }
         return .some(
             WorkPageValue(
                 work: work,
                 parts: partsValue,
                 releases: releasesValue,
-                tracks: tracksValue
+                tracks: tracksValue,
+                sections: sectionsValue
             )
         )
     }
 
-    /// Work out the state from the four answers and the failure.
+    /// Work out the state from the five answers and the failure.
     private func refresh() {
-        let shown = state.value
-        if let failure {
-            state = LibraryProjectionState(
-                value: shown,
-                delivered: shown != nil,
-                error: failure
-            )
+        if let next = state.settled(failure: failure, answered: answeredPage())
+        {
+            state = next
         }
-        else if let answered = answeredPage() {
-            state = LibraryProjectionState(value: answered, delivered: true)
-        }
-    }
-
-    private func fail(_ error: any Error) {
-        failure = DisplayError(error)
-        refresh()
     }
 }

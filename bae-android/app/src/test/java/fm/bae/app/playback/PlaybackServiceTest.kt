@@ -64,6 +64,8 @@ import uniffi.bae_bridge.BridgeWorkHeadSnapshot
 import uniffi.bae_bridge.BridgeWorkPartsSnapshot
 import uniffi.bae_bridge.BridgeWorkReleaseSummary
 import uniffi.bae_bridge.BridgeWorkReleasesSnapshot
+import uniffi.bae_bridge.BridgeWorkSections
+import uniffi.bae_bridge.BridgeWorkSectionsSnapshot
 import uniffi.bae_bridge.BridgeWorkSummary
 import uniffi.bae_bridge.BridgeWorkTracksSnapshot
 import uniffi.bae_bridge.LibrarySearchSubscription
@@ -76,6 +78,7 @@ import uniffi.bae_bridge.TrackCreditsSubscription
 import uniffi.bae_bridge.WorkHeadSubscription
 import uniffi.bae_bridge.WorkPartsSubscription
 import uniffi.bae_bridge.WorkReleasesSubscription
+import uniffi.bae_bridge.WorkSectionsSubscription
 import uniffi.bae_bridge.WorkTracksSubscription
 
 @RunWith(BaeRobolectricTestRunner::class)
@@ -363,6 +366,18 @@ internal class FakeWorkTracksSubscription(
     override fun setId(id: String) = read.setId(id)
 
     override suspend fun next(): BridgeWorkTracksSnapshot = read.next().let { (id, value) -> BridgeWorkTracksSnapshot(id, value) }
+
+    override suspend fun cancel() = read.cancel()
+
+    override fun close() = read.cancel()
+}
+
+internal class FakeWorkSectionsSubscription(
+    val read: FakeDetailRead<String, BridgeWorkSections>,
+) : WorkSectionsSubscription(NoHandle) {
+    override fun setId(id: String) = read.setId(id)
+
+    override suspend fun next(): BridgeWorkSectionsSnapshot = read.next().let { (id, value) -> BridgeWorkSectionsSnapshot(id, value) }
 
     override suspend fun cancel() = read.cancel()
 

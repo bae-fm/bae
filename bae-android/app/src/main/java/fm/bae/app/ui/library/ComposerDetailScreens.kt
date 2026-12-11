@@ -30,64 +30,63 @@ import fm.bae.app.ui.tracks.rememberTrackActions
 import fm.bae.app.ui.work.countsLayout
 import uniffi.bae_bridge.BridgeListedTrack
 import uniffi.bae_bridge.BridgeWorkReleaseSummary
+import uniffi.bae_bridge.BridgeWorkSections
 import uniffi.bae_bridge.BridgeWorkSummary
 
-/** What a work's page shows: the work, its parts, the releases that perform it and its recordings. */
+/** What a work's page shows: the work, its parts, the releases that perform it, its recordings and their [sections]. */
 data class WorkPage(
     val work: BridgeWorkSummary,
     val parts: List<BridgeWorkSummary>,
     val releases: List<BridgeWorkReleaseSummary>,
     val tracks: List<BridgeListedTrack>,
+    val sections: BridgeWorkSections,
 )
 
 /**
- * What the page's four reads answer together: the first failure, else nothing until every read answers, else no page
- * when the library holds no such work.
+ * What the page's five reads answer together: the first failure, else nothing until every read answers, else no page
+ * when the head says the library holds no such work. Every other read answers a work the library holds with a value, so
+ * one that answers none is a bug.
  */
 fun workPageState(
     head: LiveQueryState<BridgeWorkSummary?>,
     parts: LiveQueryState<List<BridgeWorkSummary>?>,
     releases: LiveQueryState<List<BridgeWorkReleaseSummary>?>,
     tracks: LiveQueryState<List<BridgeListedTrack>?>,
+    sections: LiveQueryState<BridgeWorkSections?>,
 ): LiveQueryState<WorkPage?> {
-    val failure = listOf(head, parts, releases, tracks).firstNotNullOfOrNull { it as? LiveQueryState.Failed }
-    val answers = listOf(head, parts, releases, tracks).map { it as? LiveQueryState.Answered }
+    val reads = listOf(head, parts, releases, tracks, sections)
+    val failure = reads.firstNotNullOfOrNull { it as? LiveQueryState.Failed }
     return when {
         failure != null -> {
             failure
         }
 
-        answers.any { it == null } -> {
+        reads.any { it !is LiveQueryState.Answered } -> {
             LiveQueryState.Waiting
         }
 
         else -> {
+            val work = (head as LiveQueryState.Answered).value
             LiveQueryState.Answered(
-                workPageOf(
-                    (head as LiveQueryState.Answered).value,
-                    (parts as LiveQueryState.Answered).value,
-                    (releases as LiveQueryState.Answered).value,
-                    (tracks as LiveQueryState.Answered).value,
-                ),
+                work?.let {
+                    WorkPage(
+                        it,
+                        answered("parts", parts),
+                        answered("releases", releases),
+                        answered("tracks", tracks),
+                        answered("sections", sections),
+                    )
+                },
             )
         }
     }
 }
 
-/** The page of four answers, or null when one says there is no such work. */
-private fun workPageOf(
-    work: BridgeWorkSummary?,
-    parts: List<BridgeWorkSummary>?,
-    releases: List<BridgeWorkReleaseSummary>?,
-    tracks: List<BridgeListedTrack>?,
-): WorkPage? =
-    if (work == null || parts == null) {
-        null
-    } else if (releases == null || tracks == null) {
-        null
-    } else {
-        WorkPage(work, parts, releases, tracks)
-    }
+/** The value of the work page's read [name] for a work the library holds, which every such read answers with one. */
+private fun <Value : Any> answered(
+    name: String,
+    read: LiveQueryState<Value?>,
+): Value = checkNotNull((read as LiveQueryState.Answered).value) { "the work page's $name read answered no value" }
 
 @Composable
 fun WorkDetailScreen(
@@ -104,7 +103,8 @@ fun WorkDetailScreen(
     val parts by queries.workParts.state.collectAsState()
     val releases by queries.workReleases.state.collectAsState()
     val tracks by queries.workTracks.state.collectAsState()
-    val query = workPageState(head, parts, releases, tracks)
+    val sections by queries.workSections.state.collectAsState()
+    val query = workPageState(head, parts, releases, tracks, sections)
     val track = rememberTrackActions(session)
     val nowPlaying = session.playback.nowPlaying.collectAsState()
     DisposableEffect(workId, session) {
@@ -160,7 +160,7 @@ fun WorkDetailContent(
                 inset = true,
             )
         }
-        if (detail.parts.isNotEmpty()) {
+        if (detail.sections.childWorkCount > 0uL) {
             item { AndroidSearchSection(stringResource(R.string.search_section_works)) }
             items(detail.parts, key = { it.workId }) { work ->
                 AndroidLibraryRow(
@@ -172,7 +172,7 @@ fun WorkDetailContent(
                 )
             }
         }
-        if (detail.releases.isNotEmpty()) {
+        if (detail.sections.releaseCount > 0uL) {
             item { AndroidSearchSection(stringResource(R.string.search_section_releases)) }
             items(detail.releases, key = { it.releaseId }) { release ->
                 AndroidLibraryRow(
@@ -184,7 +184,7 @@ fun WorkDetailContent(
                 )
             }
         }
-        if (detail.tracks.isNotEmpty()) {
+        if (detail.sections.trackCount > 0uL) {
             item { AndroidSearchSection(stringResource(R.string.search_section_recordings)) }
             items(detail.tracks, key = { it.trackId }) { recording ->
                 AndroidTrackRow(

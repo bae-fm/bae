@@ -6,6 +6,7 @@ extension WorkHeadSubscription: PulledSubscription {}
 extension WorkPartsSubscription: PulledSubscription {}
 extension WorkReleasesSubscription: PulledSubscription {}
 extension WorkTracksSubscription: PulledSubscription {}
+extension WorkSectionsSubscription: PulledSubscription {}
 
 extension KeyedDetailQuery where Id == String, Value == BridgeWorkSummary {
     init(_ subscription: WorkHeadSubscription) {
@@ -52,6 +53,17 @@ extension KeyedDetailQuery where Id == String, Value == [BridgeListedTrack] {
     }
 }
 
+extension KeyedDetailQuery where Id == String, Value == BridgeWorkSections {
+    init(_ subscription: WorkSectionsSubscription) {
+        self.init(
+            setId: { try subscription.setId(id: $0) },
+            values: PulledValues(subscription) {
+                DetailDelivery(id: $0.id, value: $0.value)
+            }
+        )
+    }
+}
+
 /// The reads of a work's page. Each is a live read of its own, named by a
 /// work id and pointed at each work the page shows in place.
 public struct WorkPageReads: Sendable {
@@ -63,6 +75,9 @@ public struct WorkPageReads: Sendable {
     public let releases: @Sendable () -> DetailQuery<[BridgeWorkReleaseSummary]>
     /// The recordings of it.
     public let tracks: @Sendable () -> DetailQuery<[BridgeListedTrack]>
+    /// How many parts, releases and recordings the page lists, which decide
+    /// the sections it shows.
+    public let sections: @Sendable () -> DetailQuery<BridgeWorkSections>
 
     public init(
         head: @escaping @Sendable () -> DetailQuery<BridgeWorkSummary> = {
@@ -78,12 +93,16 @@ public struct WorkPageReads: Sendable {
             },
         tracks: @escaping @Sendable () -> DetailQuery<[BridgeListedTrack]> = {
             fatalError("Library work tracks are not installed")
+        },
+        sections: @escaping @Sendable () -> DetailQuery<BridgeWorkSections> = {
+            fatalError("Library work sections are not installed")
         }
     ) {
         self.head = head
         self.parts = parts
         self.releases = releases
         self.tracks = tracks
+        self.sections = sections
     }
 
     /// The reads of a work's page through `handle`.
@@ -92,7 +111,8 @@ public struct WorkPageReads: Sendable {
             head: { DetailQuery(handle.subscribeWorkHead()) },
             parts: { DetailQuery(handle.subscribeWorkParts()) },
             releases: { DetailQuery(handle.subscribeWorkReleases()) },
-            tracks: { DetailQuery(handle.subscribeWorkTracks()) }
+            tracks: { DetailQuery(handle.subscribeWorkTracks()) },
+            sections: { DetailQuery(handle.subscribeWorkSections()) }
         )
     }
 }
