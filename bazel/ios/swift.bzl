@@ -12,18 +12,15 @@ file declares and Gazelle doesn't write.
 
 load("@rules_swift//swift:swift.bzl", "swift_library")
 load("//bazel:check_srcs.bzl", "check_srcs")
+load("//bazel/bridge:features.bzl", "swift_condition_copts")
+load("//bazel/config:features.bzl", "BRIDGE_FEATURES")
 
-# A Debug build's flags, with the conditions that bae-bridge/build-ios.sh
-# writes into Features.xcconfig for the bridge's default features
-# (oauth-providers, cloudkit, cast) with the test keyring, as an app build
-# builds it.
+# A Debug build's flags, with the conditions of the bridge's features.
 IOS_SWIFT_COPTS = [
     "-swift-version",
     "6",
     "-DDEBUG",
-    "-DBAE_OAUTH_PROVIDERS",
-    "-DBAE_TEST_KEYRING",
-]
+] + swift_condition_copts(BRIDGE_FEATURES["ios"])
 
 # The app's Swift builds only for iOS: an iOS rule's transition builds it for
 # an iOS platform, and a build for the Mac skips it instead of compiling it
