@@ -55,7 +55,7 @@ HOSTED_ROOT = (
 # Each view, by file and name, that counts its body runs only, with what its
 # parent reads of its body.
 BODY_ONLY = {
-    f"{BAEKIT}BaeKit/AppearanceControls.swift:AppearanceControls": OWN_ROW,
+    f"{BAEKIT}BaeKit/Views/AppearanceControls.swift:AppearanceControls": OWN_ROW,
     f"{BAEKIT}BaeKit/Views/CastTranscodeFormatPicker.swift:CastTranscodeFormatPicker": (
         OWN_ROW
     ),

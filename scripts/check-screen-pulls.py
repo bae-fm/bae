@@ -109,7 +109,7 @@ APPS = (
         "swift",
         ".swift",
         ("BaeKit/Sources", "bae-macos/bae/Modules", "bae-ios/bae/bae"),
-        "BaeKit/Sources/BaeKit/Services/ScreenSubscription.swift",
+        "BaeKit/Sources/BaeKit/Services/Store/ScreenSubscription.swift",
     ),
     AppSources(
         "kotlin",

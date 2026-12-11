@@ -359,16 +359,6 @@ extension LatestStream where Value == Double {
     }
 }
 
-extension SyncActivityStore {
-    /// Fill the transfer lines' bars, showing a failed read as the panel's
-    /// failure to read sync's state.
-    public nonisolated func feedBars(from appHandle: AppHandle) -> LatestFeed {
-        bars.feedBars(from: appHandle) { [self] error in
-            fail(error, in: .bars)
-        }
-    }
-}
-
 extension LatestStream where Value == BridgeDownloadTransferProgress {
     /// Each downloading release's bytes and rate, by release id; a
     /// preview's holds `values` and nothing feeds it.
