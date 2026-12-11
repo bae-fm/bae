@@ -113,8 +113,13 @@ def bae_mac_test(
     )
 
     # XCTest stops a test that runs past a minute, the least it allows,
-    # reports it failed and goes on with the rest.
+    # reports it failed and goes on with the rest. Swift Testing starts every
+    # suite at once unless xcodebuild turns parallel testing off, as the
+    # app's Xcode schemes do: the window tests share one screen and main
+    # actor, and run together they pass their minute.
     args = [
+        "--xcodebuild_args=-parallel-testing-enabled",
+        "--xcodebuild_args=NO",
         "--xcodebuild_args=-test-timeouts-enabled",
         "--xcodebuild_args=YES",
         "--xcodebuild_args=-default-test-execution-time-allowance",
