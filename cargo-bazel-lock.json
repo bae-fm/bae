@@ -1,5 +1,5 @@
 {
-  "checksum": "755e32ee77be915350f3207d1709eb4a53d9b3a2a776f0582134ca2681e52a62",
+  "checksum": "eda520df406fc1dcd2f825b323d2ba149bfc54b7f1d642032caff97eceada35a",
   "conditions": {
     "aarch64-apple-darwin": [
       "aarch64-apple-darwin"
@@ -7,20 +7,34 @@
     "aarch64-linux-android": [],
     "aarch64-pc-windows-gnullvm": [],
     "aarch64-pc-windows-msvc": [],
+    "aarch64-unknown-linux-gnu": [
+      "aarch64-unknown-linux-gnu"
+    ],
     "aarch64-uwp-windows-msvc": [],
     "cfg(all(all(target_arch = \"aarch64\", target_endian = \"little\"), target_os = \"windows\"))": [],
     "cfg(all(all(target_arch = \"aarch64\", target_endian = \"little\"), target_vendor = \"apple\", any(target_os = \"ios\", target_os = \"macos\", target_os = \"tvos\", target_os = \"visionos\", target_os = \"watchos\")))": [
       "aarch64-apple-darwin"
     ],
-    "cfg(all(any(all(target_arch = \"aarch64\", target_endian = \"little\"), all(target_arch = \"arm\", target_endian = \"little\")), any(target_os = \"android\", target_os = \"linux\")))": [],
+    "cfg(all(any(all(target_arch = \"aarch64\", target_endian = \"little\"), all(target_arch = \"arm\", target_endian = \"little\")), any(target_os = \"android\", target_os = \"linux\")))": [
+      "aarch64-unknown-linux-gnu"
+    ],
     "cfg(all(any(target_arch = \"x86_64\", target_arch = \"arm64ec\"), target_env = \"msvc\", not(windows_raw_dylib)))": [],
     "cfg(all(any(target_os = \"linux\", target_os = \"android\"), any(rustix_use_libc, miri, not(all(target_os = \"linux\", any(target_endian = \"little\", any(target_arch = \"s390x\", target_arch = \"powerpc\")), any(target_arch = \"arm\", all(target_arch = \"aarch64\", target_pointer_width = \"64\"), target_arch = \"riscv64\", all(rustix_use_experimental_asm, target_arch = \"powerpc\"), all(rustix_use_experimental_asm, target_arch = \"powerpc64\"), all(rustix_use_experimental_asm, target_arch = \"s390x\"), all(rustix_use_experimental_asm, target_arch = \"mips\"), all(rustix_use_experimental_asm, target_arch = \"mips32r6\"), all(rustix_use_experimental_asm, target_arch = \"mips64\"), all(rustix_use_experimental_asm, target_arch = \"mips64r6\"), target_arch = \"x86\", all(target_arch = \"x86_64\", target_pointer_width = \"64\")))))))": [],
-    "cfg(all(any(target_os = \"linux\", target_os = \"android\"), not(any(all(target_os = \"linux\", target_env = \"\"), getrandom_backend = \"custom\", getrandom_backend = \"linux_raw\", getrandom_backend = \"rdrand\", getrandom_backend = \"rndr\"))))": [],
+    "cfg(all(any(target_os = \"linux\", target_os = \"android\"), not(any(all(target_os = \"linux\", target_env = \"\"), getrandom_backend = \"custom\", getrandom_backend = \"linux_raw\", getrandom_backend = \"rdrand\", getrandom_backend = \"rndr\"))))": [
+      "aarch64-unknown-linux-gnu"
+    ],
     "cfg(all(not(curve25519_dalek_backend = \"fiat\"), not(curve25519_dalek_backend = \"serial\"), target_arch = \"x86_64\"))": [],
-    "cfg(all(not(rustix_use_libc), not(miri), target_os = \"linux\", any(target_endian = \"little\", any(target_arch = \"s390x\", target_arch = \"powerpc\")), any(target_arch = \"arm\", all(target_arch = \"aarch64\", target_pointer_width = \"64\"), target_arch = \"riscv64\", all(rustix_use_experimental_asm, target_arch = \"powerpc\"), all(rustix_use_experimental_asm, target_arch = \"powerpc64\"), all(rustix_use_experimental_asm, target_arch = \"s390x\"), all(rustix_use_experimental_asm, target_arch = \"mips\"), all(rustix_use_experimental_asm, target_arch = \"mips32r6\"), all(rustix_use_experimental_asm, target_arch = \"mips64\"), all(rustix_use_experimental_asm, target_arch = \"mips64r6\"), target_arch = \"x86\", all(target_arch = \"x86_64\", target_pointer_width = \"64\"))))": [],
+    "cfg(all(not(rustix_use_libc), not(miri), target_os = \"linux\", any(target_endian = \"little\", any(target_arch = \"s390x\", target_arch = \"powerpc\")), any(target_arch = \"arm\", all(target_arch = \"aarch64\", target_pointer_width = \"64\"), target_arch = \"riscv64\", all(rustix_use_experimental_asm, target_arch = \"powerpc\"), all(rustix_use_experimental_asm, target_arch = \"powerpc64\"), all(rustix_use_experimental_asm, target_arch = \"s390x\"), all(rustix_use_experimental_asm, target_arch = \"mips\"), all(rustix_use_experimental_asm, target_arch = \"mips32r6\"), all(rustix_use_experimental_asm, target_arch = \"mips64\"), all(rustix_use_experimental_asm, target_arch = \"mips64r6\"), target_arch = \"x86\", all(target_arch = \"x86_64\", target_pointer_width = \"64\"))))": [
+      "aarch64-unknown-linux-gnu"
+    ],
+    "cfg(all(not(windows), any(rustix_use_libc, miri, not(all(target_os = \"linux\", any(target_endian = \"little\", any(target_arch = \"s390x\", target_arch = \"powerpc\")), any(target_arch = \"arm\", all(target_arch = \"aarch64\", target_pointer_width = \"64\"), target_arch = \"riscv64\", all(rustix_use_experimental_asm, target_arch = \"powerpc\"), all(rustix_use_experimental_asm, target_arch = \"powerpc64\"), all(rustix_use_experimental_asm, target_arch = \"s390x\"), all(rustix_use_experimental_asm, target_arch = \"mips\"), all(rustix_use_experimental_asm, target_arch = \"mips32r6\"), all(rustix_use_experimental_asm, target_arch = \"mips64\"), all(rustix_use_experimental_asm, target_arch = \"mips64r6\"), target_arch = \"x86\", all(target_arch = \"x86_64\", target_pointer_width = \"64\")))))))": [
+      "aarch64-apple-darwin"
+    ],
     "cfg(all(target_arch = \"aarch64\", target_env = \"msvc\", not(windows_raw_dylib)))": [],
     "cfg(all(target_arch = \"aarch64\", target_os = \"android\"))": [],
-    "cfg(all(target_arch = \"aarch64\", target_os = \"linux\"))": [],
+    "cfg(all(target_arch = \"aarch64\", target_os = \"linux\"))": [
+      "aarch64-unknown-linux-gnu"
+    ],
     "cfg(all(target_arch = \"aarch64\", target_vendor = \"apple\"))": [
       "aarch64-apple-darwin"
     ],
@@ -33,14 +47,20 @@
     "cfg(all(target_arch = \"x86_64\", target_env = \"gnu\", not(target_abi = \"llvm\"), not(windows_raw_dylib)))": [],
     "cfg(all(target_family = \"wasm\", target_os = \"unknown\"))": [],
     "cfg(all(target_os = \"uefi\", getrandom_backend = \"efi_rng\"))": [],
-    "cfg(all(unix, not(target_os = \"android\"), not(target_vendor = \"apple\"), not(target_arch = \"wasm32\")))": [],
-    "cfg(all(unix, not(target_os = \"macos\")))": [],
+    "cfg(all(unix, not(target_os = \"android\"), not(target_vendor = \"apple\"), not(target_arch = \"wasm32\")))": [
+      "aarch64-unknown-linux-gnu"
+    ],
+    "cfg(all(unix, not(target_os = \"macos\")))": [
+      "aarch64-unknown-linux-gnu"
+    ],
     "cfg(any())": [],
     "cfg(any(target_arch = \"aarch64\", target_arch = \"x86\", target_arch = \"x86_64\"))": [
-      "aarch64-apple-darwin"
+      "aarch64-apple-darwin",
+      "aarch64-unknown-linux-gnu"
     ],
     "cfg(any(target_arch = \"aarch64\", target_arch = \"x86_64\", target_arch = \"x86\"))": [
-      "aarch64-apple-darwin"
+      "aarch64-apple-darwin",
+      "aarch64-unknown-linux-gnu"
     ],
     "cfg(any(target_arch = \"x86\", target_arch = \"x86_64\"))": [],
     "cfg(any(target_arch = \"x86_64\", target_arch = \"x86\"))": [],
@@ -49,17 +69,25 @@
     "cfg(any(target_os = \"haiku\", target_os = \"redox\", target_os = \"nto\", target_os = \"aix\"))": [],
     "cfg(any(target_os = \"ios\", target_os = \"tvos\", target_os = \"visionos\"))": [],
     "cfg(any(target_os = \"ios\", target_os = \"visionos\", target_os = \"watchos\", target_os = \"tvos\"))": [],
-    "cfg(any(target_os = \"linux\", target_os = \"android\"))": [],
-    "cfg(any(target_os = \"linux\", target_os = \"android\", target_os = \"freebsd\", target_os = \"dragonfly\", target_os = \"netbsd\", target_os = \"openbsd\", target_os = \"illumos\", target_os = \"solaris\", target_os = \"aix\", target_os = \"hurd\"))": [],
-    "cfg(any(target_os = \"linux\", target_os = \"dragonfly\", target_os = \"freebsd\", target_os = \"netbsd\"))": [],
+    "cfg(any(target_os = \"linux\", target_os = \"android\"))": [
+      "aarch64-unknown-linux-gnu"
+    ],
+    "cfg(any(target_os = \"linux\", target_os = \"android\", target_os = \"freebsd\", target_os = \"dragonfly\", target_os = \"netbsd\", target_os = \"openbsd\", target_os = \"illumos\", target_os = \"solaris\", target_os = \"aix\", target_os = \"hurd\"))": [
+      "aarch64-unknown-linux-gnu"
+    ],
+    "cfg(any(target_os = \"linux\", target_os = \"dragonfly\", target_os = \"freebsd\", target_os = \"netbsd\"))": [
+      "aarch64-unknown-linux-gnu"
+    ],
     "cfg(any(target_os = \"macos\", target_os = \"ios\"))": [
       "aarch64-apple-darwin"
     ],
     "cfg(any(target_os = \"macos\", target_os = \"linux\", target_os = \"windows\", target_os = \"android\", target_os = \"ios\"))": [
-      "aarch64-apple-darwin"
+      "aarch64-apple-darwin",
+      "aarch64-unknown-linux-gnu"
     ],
     "cfg(any(target_os = \"macos\", target_os = \"linux\", target_os = \"windows\", target_os = \"ios\"))": [
-      "aarch64-apple-darwin"
+      "aarch64-apple-darwin",
+      "aarch64-unknown-linux-gnu"
     ],
     "cfg(any(target_os = \"macos\", target_os = \"openbsd\", target_os = \"vita\", target_os = \"emscripten\"))": [
       "aarch64-apple-darwin"
@@ -68,48 +96,64 @@
       "aarch64-apple-darwin"
     ],
     "cfg(any(unix, target_os = \"fuchsia\", target_os = \"vxworks\"))": [
-      "aarch64-apple-darwin"
+      "aarch64-apple-darwin",
+      "aarch64-unknown-linux-gnu"
     ],
     "cfg(any(unix, target_os = \"hermit\", target_os = \"wasi\"))": [
-      "aarch64-apple-darwin"
+      "aarch64-apple-darwin",
+      "aarch64-unknown-linux-gnu"
     ],
     "cfg(any(unix, target_os = \"wasi\"))": [
-      "aarch64-apple-darwin"
+      "aarch64-apple-darwin",
+      "aarch64-unknown-linux-gnu"
     ],
-    "cfg(any(windows, target_os = \"linux\"))": [],
+    "cfg(any(windows, target_os = \"linux\"))": [
+      "aarch64-unknown-linux-gnu"
+    ],
     "cfg(aws_sdk_unstable)": [],
     "cfg(curve25519_dalek_backend = \"fiat\")": [],
     "cfg(not(all(target_arch = \"wasm32\", any(target_os = \"unknown\", target_os = \"none\"))))": [
-      "aarch64-apple-darwin"
+      "aarch64-apple-darwin",
+      "aarch64-unknown-linux-gnu"
     ],
     "cfg(not(all(target_family = \"wasm\", target_os = \"unknown\")))": [
-      "aarch64-apple-darwin"
+      "aarch64-apple-darwin",
+      "aarch64-unknown-linux-gnu"
     ],
     "cfg(not(any(target_os = \"ios\", target_os = \"android\")))": [
-      "aarch64-apple-darwin"
+      "aarch64-apple-darwin",
+      "aarch64-unknown-linux-gnu"
     ],
     "cfg(not(any(target_os = \"ios\", target_os = \"android\", bae_phone)))": [
-      "aarch64-apple-darwin"
+      "aarch64-apple-darwin",
+      "aarch64-unknown-linux-gnu"
     ],
     "cfg(not(any(target_os = \"ios\", target_os = \"linux\", target_os = \"macos\", target_os = \"windows\")))": [],
-    "cfg(not(any(target_os = \"macos\", target_os = \"ios\", target_os = \"android\", target_os = \"windows\")))": [],
+    "cfg(not(any(target_os = \"macos\", target_os = \"ios\", target_os = \"android\", target_os = \"windows\")))": [
+      "aarch64-unknown-linux-gnu"
+    ],
     "cfg(not(target_os = \"ios\"))": [
-      "aarch64-apple-darwin"
+      "aarch64-apple-darwin",
+      "aarch64-unknown-linux-gnu"
     ],
     "cfg(not(target_os = \"linux\"))": [
       "aarch64-apple-darwin"
     ],
     "cfg(not(target_os = \"windows\"))": [
-      "aarch64-apple-darwin"
+      "aarch64-apple-darwin",
+      "aarch64-unknown-linux-gnu"
     ],
     "cfg(not(windows))": [
-      "aarch64-apple-darwin"
+      "aarch64-apple-darwin",
+      "aarch64-unknown-linux-gnu"
     ],
     "cfg(not(windows_raw_dylib))": [
-      "aarch64-apple-darwin"
+      "aarch64-apple-darwin",
+      "aarch64-unknown-linux-gnu"
     ],
     "cfg(target_arch = \"aarch64\")": [
-      "aarch64-apple-darwin"
+      "aarch64-apple-darwin",
+      "aarch64-unknown-linux-gnu"
     ],
     "cfg(target_arch = \"wasm32\")": [],
     "cfg(target_arch = \"x86\")": [],
@@ -120,7 +164,9 @@
     "cfg(target_os = \"haiku\")": [],
     "cfg(target_os = \"hermit\")": [],
     "cfg(target_os = \"ios\")": [],
-    "cfg(target_os = \"linux\")": [],
+    "cfg(target_os = \"linux\")": [
+      "aarch64-unknown-linux-gnu"
+    ],
     "cfg(target_os = \"macos\")": [
       "aarch64-apple-darwin"
     ],
@@ -134,7 +180,8 @@
       "aarch64-apple-darwin"
     ],
     "cfg(unix)": [
-      "aarch64-apple-darwin"
+      "aarch64-apple-darwin",
+      "aarch64-unknown-linux-gnu"
     ],
     "cfg(windows)": [],
     "cfg(windows_raw_dylib)": [],
@@ -448,6 +495,10 @@
     },
     "alsa 0.11.0": {
       "common_attrs": {
+        "crate_features": [
+          "default",
+          "std"
+        ],
         "deps": [
           {
             "id": "alsa-sys 0.4.0",
@@ -1314,6 +1365,10 @@
     },
     "async-channel 2.5.0": {
       "common_attrs": {
+        "crate_features": [
+          "default",
+          "std"
+        ],
         "deps": [
           {
             "id": "concurrent-queue 2.5.0",
@@ -1557,6 +1612,10 @@
     },
     "async-lock 3.4.2": {
       "common_attrs": {
+        "crate_features": [
+          "default",
+          "std"
+        ],
         "deps": [
           {
             "id": "event-listener 5.4.1",
@@ -1803,6 +1862,10 @@
     },
     "async-task 4.7.1": {
       "common_attrs": {
+        "crate_features": [
+          "default",
+          "std"
+        ],
         "edition": "2021"
       },
       "library_target_name": "async_task",
@@ -3872,7 +3935,8 @@
             "id": "libsqlite3-sys 0.40.0",
             "target": "libsqlite3_sys"
           }
-        ]
+        ],
+        "links": "bae_bridge_sql"
       },
       "common_attrs": {
         "crate_features": [
@@ -7020,10 +7084,17 @@
     },
     "cbc 0.1.2": {
       "common_attrs": {
-        "crate_features": [
-          "block-padding",
-          "default"
-        ],
+        "crate_features": {
+          "common": [
+            "block-padding",
+            "default"
+          ],
+          "selects": {
+            "aarch64-unknown-linux-gnu": [
+              "alloc"
+            ]
+          }
+        },
         "deps": [
           {
             "id": "cipher 0.4.4",
@@ -7555,10 +7626,17 @@
     },
     "cipher 0.4.4": {
       "common_attrs": {
-        "crate_features": [
-          "block-padding",
-          "zeroize"
-        ],
+        "crate_features": {
+          "common": [
+            "block-padding",
+            "zeroize"
+          ],
+          "selects": {
+            "aarch64-unknown-linux-gnu": [
+              "alloc"
+            ]
+          }
+        },
         "deps": [
           {
             "id": "crypto-common 0.1.7",
@@ -8076,6 +8154,10 @@
     },
     "concurrent-queue 2.5.0": {
       "common_attrs": {
+        "crate_features": [
+          "default",
+          "std"
+        ],
         "deps": [
           {
             "id": "crossbeam-utils 0.8.22",
@@ -10709,6 +10791,10 @@
     },
     "derive_builder 0.20.2": {
       "common_attrs": {
+        "crate_features": [
+          "default",
+          "std"
+        ],
         "edition": "2018",
         "proc_macro_deps": [
           {
@@ -10744,6 +10830,9 @@
     },
     "derive_builder_core 0.20.2": {
       "common_attrs": {
+        "crate_features": [
+          "lib_has_std"
+        ],
         "deps": [
           {
             "id": "darling 0.20.11",
@@ -10791,6 +10880,9 @@
     },
     "derive_builder_macro 0.20.2": {
       "common_attrs": {
+        "crate_features": [
+          "lib_has_std"
+        ],
         "deps": [
           {
             "id": "derive_builder_core 0.20.2",
@@ -11522,10 +11614,19 @@
     },
     "event-listener 5.4.1": {
       "common_attrs": {
+        "crate_features": [
+          "default",
+          "parking",
+          "std"
+        ],
         "deps": [
           {
             "id": "concurrent-queue 2.5.0",
             "target": "concurrent_queue"
+          },
+          {
+            "id": "parking 2.2.1",
+            "target": "parking"
           },
           {
             "id": "pin-project-lite 0.2.19",
@@ -11561,6 +11662,10 @@
     },
     "event-listener-strategy 0.5.4": {
       "common_attrs": {
+        "crate_features": [
+          "default",
+          "std"
+        ],
         "deps": [
           {
             "id": "event-listener 5.4.1",
@@ -11924,31 +12029,49 @@
             "CFLAGS": "-ffile-prefix-map=$${pwd}=. -O3 -g0 -UDEBUG",
             "CXXFLAGS": "-ffile-prefix-map=$${pwd}=. -O3 -g0 -UDEBUG",
             "DEBUG": "false",
-            "HOST_CC": "/usr/bin/clang",
-            "HOST_CFLAGS": "-target arm64-apple-macos15.0 -isysroot /Applications/Xcode.app/Contents/Developer/Platforms/MacOSX.platform/Developer/SDKs/MacOSX.sdk",
-            "LIBCLANG_PATH": "/Applications/Xcode.app/Contents/Developer/Toolchains/XcodeDefault.xctoolchain/usr/lib",
             "OPT_LEVEL": "3"
           },
           "selects": {
             "aarch64-apple-darwin": {
               "BINDGEN_EXTRA_CLANG_ARGS": "-isysroot /Applications/Xcode.app/Contents/Developer/Platforms/MacOSX.platform/Developer/SDKs/MacOSX.sdk -I$${pwd}/external/+native_dists+ffmpeg_macos/include",
-              "FFMPEG_DIR": "$${pwd}/external/+native_dists+ffmpeg_macos"
+              "FFMPEG_DIR": "$${pwd}/external/+native_dists+ffmpeg_macos",
+              "HOST_CC": "/usr/bin/clang",
+              "HOST_CFLAGS": "-target arm64-apple-macos15.0 -isysroot /Applications/Xcode.app/Contents/Developer/Platforms/MacOSX.platform/Developer/SDKs/MacOSX.sdk",
+              "LIBCLANG_PATH": "/Applications/Xcode.app/Contents/Developer/Toolchains/XcodeDefault.xctoolchain/usr/lib"
             },
             "aarch64-apple-ios": {
               "BINDGEN_EXTRA_CLANG_ARGS": "--target=arm64-apple-ios16.0 -isysroot /Applications/Xcode.app/Contents/Developer/Platforms/iPhoneOS.platform/Developer/SDKs/iPhoneOS.sdk -I$${pwd}/external/+native_dists+ffmpeg_ios/include",
-              "FFMPEG_DIR": "$${pwd}/external/+native_dists+ffmpeg_ios"
+              "FFMPEG_DIR": "$${pwd}/external/+native_dists+ffmpeg_ios",
+              "HOST_CC": "/usr/bin/clang",
+              "HOST_CFLAGS": "-target arm64-apple-macos15.0 -isysroot /Applications/Xcode.app/Contents/Developer/Platforms/MacOSX.platform/Developer/SDKs/MacOSX.sdk",
+              "LIBCLANG_PATH": "/Applications/Xcode.app/Contents/Developer/Toolchains/XcodeDefault.xctoolchain/usr/lib"
             },
             "aarch64-apple-ios-sim": {
               "BINDGEN_EXTRA_CLANG_ARGS": "--sysroot=/Applications/Xcode.app/Contents/Developer/Platforms/iPhoneSimulator.platform/Developer/SDKs/iPhoneSimulator.sdk -target arm64-apple-ios16.0-simulator -I$${pwd}/external/+native_dists+ffmpeg_ios_sim/include",
-              "FFMPEG_DIR": "$${pwd}/external/+native_dists+ffmpeg_ios_sim"
+              "FFMPEG_DIR": "$${pwd}/external/+native_dists+ffmpeg_ios_sim",
+              "HOST_CC": "/usr/bin/clang",
+              "HOST_CFLAGS": "-target arm64-apple-macos15.0 -isysroot /Applications/Xcode.app/Contents/Developer/Platforms/MacOSX.platform/Developer/SDKs/MacOSX.sdk",
+              "LIBCLANG_PATH": "/Applications/Xcode.app/Contents/Developer/Toolchains/XcodeDefault.xctoolchain/usr/lib"
             },
             "aarch64-linux-android": {
               "BINDGEN_EXTRA_CLANG_ARGS": "--target=aarch64-linux-android26 --sysroot=$${pwd}/external/+android_ndk+androidndk/toolchains/llvm/prebuilt/darwin-x86_64/sysroot -I$${pwd}/external/+native_dists+ffmpeg_android_aarch64/include",
-              "FFMPEG_DIR": "$${pwd}/external/+native_dists+ffmpeg_android_aarch64"
+              "FFMPEG_DIR": "$${pwd}/external/+native_dists+ffmpeg_android_aarch64",
+              "HOST_CC": "/usr/bin/clang",
+              "HOST_CFLAGS": "-target arm64-apple-macos15.0 -isysroot /Applications/Xcode.app/Contents/Developer/Platforms/MacOSX.platform/Developer/SDKs/MacOSX.sdk",
+              "LIBCLANG_PATH": "/Applications/Xcode.app/Contents/Developer/Toolchains/XcodeDefault.xctoolchain/usr/lib"
+            },
+            "aarch64-unknown-linux-gnu": {
+              "BINDGEN_EXTRA_CLANG_ARGS": "--sysroot=$${pwd}/external/+http_archive+linux_arm64_sysroot -resource-dir=$${pwd}/external/toolchains_llvm++llvm+llvm_linux_llvm/lib/clang/22 -I$${pwd}/external/+native_dists+ffmpeg_linux_aarch64/include",
+              "FFMPEG_DIR": "$${pwd}/external/+native_dists+ffmpeg_linux_aarch64",
+              "HOST_CFLAGS": "--sysroot=$${pwd}/external/+http_archive+linux_arm64_sysroot -fuse-ld=lld --ld-path=$${pwd}/external/toolchains_llvm++llvm+llvm_linux_llvm/bin/ld.lld -Wno-unused-command-line-argument",
+              "LIBCLANG_PATH": "$${pwd}/external/toolchains_llvm++llvm+llvm_linux_llvm/lib"
             },
             "x86_64-linux-android": {
               "BINDGEN_EXTRA_CLANG_ARGS": "--target=x86_64-linux-android26 --sysroot=$${pwd}/external/+android_ndk+androidndk/toolchains/llvm/prebuilt/darwin-x86_64/sysroot -I$${pwd}/external/+native_dists+ffmpeg_android_x86_64/include",
-              "FFMPEG_DIR": "$${pwd}/external/+native_dists+ffmpeg_android_x86_64"
+              "FFMPEG_DIR": "$${pwd}/external/+native_dists+ffmpeg_android_x86_64",
+              "HOST_CC": "/usr/bin/clang",
+              "HOST_CFLAGS": "-target arm64-apple-macos15.0 -isysroot /Applications/Xcode.app/Contents/Developer/Platforms/MacOSX.platform/Developer/SDKs/MacOSX.sdk",
+              "LIBCLANG_PATH": "/Applications/Xcode.app/Contents/Developer/Toolchains/XcodeDefault.xctoolchain/usr/lib"
             }
           }
         },
@@ -11967,6 +12090,13 @@
             "aarch64-linux-android": [
               "@@+android_ndk+androidndk//toolchains/llvm/prebuilt/darwin-x86_64/sysroot:sysroot_includes",
               "@@+native_dists+ffmpeg_android_aarch64//:all"
+            ],
+            "aarch64-unknown-linux-gnu": [
+              "@@+http_archive+linux_arm64_sysroot//:sysroot",
+              "@@+native_dists+ffmpeg_linux_aarch64//:all",
+              "@@toolchains_llvm++llvm+llvm_linux_llvm//:include",
+              "@@toolchains_llvm++llvm+llvm_linux_llvm//:ld",
+              "@@toolchains_llvm++llvm+llvm_linux_llvm//:libclang"
             ],
             "x86_64-linux-android": [
               "@@+android_ndk+androidndk//toolchains/llvm/prebuilt/darwin-x86_64/sysroot:sysroot_includes",
@@ -12713,13 +12843,21 @@
     },
     "futures-lite 2.6.1": {
       "common_attrs": {
-        "crate_features": [
-          "alloc",
-          "fastrand",
-          "futures-io",
-          "parking",
-          "std"
-        ],
+        "crate_features": {
+          "common": [
+            "alloc",
+            "fastrand",
+            "futures-io",
+            "parking",
+            "std"
+          ],
+          "selects": {
+            "aarch64-unknown-linux-gnu": [
+              "default",
+              "race"
+            ]
+          }
+        },
         "deps": [
           {
             "id": "fastrand 2.5.0",
@@ -16215,13 +16353,15 @@
             {
               "id": "log 0.4.34",
               "target": "log"
-            },
-            {
-              "id": "tokio 1.53.3",
-              "target": "tokio"
             }
           ],
           "selects": {
+            "aarch64-apple-darwin": [
+              {
+                "id": "tokio 1.53.3",
+                "target": "tokio"
+              }
+            ],
             "cfg(any(target_os = \"macos\", target_os = \"ios\"))": [
               {
                 "id": "core-foundation 0.9.4",
@@ -17415,10 +17555,17 @@
     "libc 0.2.191": {
       "build_script_attrs": {},
       "common_attrs": {
-        "crate_features": [
-          "default",
-          "std"
-        ],
+        "crate_features": {
+          "common": [
+            "default",
+            "std"
+          ],
+          "selects": {
+            "aarch64-unknown-linux-gnu": [
+              "extra_traits"
+            ]
+          }
+        },
         "edition": "2021",
         "extra_deps": [
           ":build_script_build"
@@ -17549,25 +17696,33 @@
             "CFLAGS": "-ffile-prefix-map=$${pwd}=. -O3 -g0 -UDEBUG",
             "CXXFLAGS": "-ffile-prefix-map=$${pwd}=. -O3 -g0 -UDEBUG",
             "DEBUG": "false",
-            "LIBCLANG_PATH": "/Applications/Xcode.app/Contents/Developer/Toolchains/XcodeDefault.xctoolchain/usr/lib",
             "LIBSQLITE3_FLAGS": "SQLITE_DEFAULT_MEMSTATUS=0 -USQLITE_TEMP_STORE -DSQLITE_TEMP_STORE=1 -DSQLITE_STMTJRNL_SPILL=126976 -DSQLITE_ENABLE_MEMORY_MANAGEMENT -DSQLITE_MAX_EXPR_DEPTH=4000",
             "OPT_LEVEL": "3"
           },
           "selects": {
             "aarch64-apple-darwin": {
-              "BINDGEN_EXTRA_CLANG_ARGS": "-isysroot /Applications/Xcode.app/Contents/Developer/Platforms/MacOSX.platform/Developer/SDKs/MacOSX.sdk"
+              "BINDGEN_EXTRA_CLANG_ARGS": "-isysroot /Applications/Xcode.app/Contents/Developer/Platforms/MacOSX.platform/Developer/SDKs/MacOSX.sdk",
+              "LIBCLANG_PATH": "/Applications/Xcode.app/Contents/Developer/Toolchains/XcodeDefault.xctoolchain/usr/lib"
             },
             "aarch64-apple-ios": {
-              "BINDGEN_EXTRA_CLANG_ARGS": "--target=arm64-apple-ios16.0 -isysroot /Applications/Xcode.app/Contents/Developer/Platforms/iPhoneOS.platform/Developer/SDKs/iPhoneOS.sdk"
+              "BINDGEN_EXTRA_CLANG_ARGS": "--target=arm64-apple-ios16.0 -isysroot /Applications/Xcode.app/Contents/Developer/Platforms/iPhoneOS.platform/Developer/SDKs/iPhoneOS.sdk",
+              "LIBCLANG_PATH": "/Applications/Xcode.app/Contents/Developer/Toolchains/XcodeDefault.xctoolchain/usr/lib"
             },
             "aarch64-apple-ios-sim": {
-              "BINDGEN_EXTRA_CLANG_ARGS": "--sysroot=/Applications/Xcode.app/Contents/Developer/Platforms/iPhoneSimulator.platform/Developer/SDKs/iPhoneSimulator.sdk -target arm64-apple-ios16.0-simulator"
+              "BINDGEN_EXTRA_CLANG_ARGS": "--sysroot=/Applications/Xcode.app/Contents/Developer/Platforms/iPhoneSimulator.platform/Developer/SDKs/iPhoneSimulator.sdk -target arm64-apple-ios16.0-simulator",
+              "LIBCLANG_PATH": "/Applications/Xcode.app/Contents/Developer/Toolchains/XcodeDefault.xctoolchain/usr/lib"
             },
             "aarch64-linux-android": {
-              "BINDGEN_EXTRA_CLANG_ARGS": "--target=aarch64-linux-android26 --sysroot=$${pwd}/external/+android_ndk+androidndk/toolchains/llvm/prebuilt/darwin-x86_64/sysroot"
+              "BINDGEN_EXTRA_CLANG_ARGS": "--target=aarch64-linux-android26 --sysroot=$${pwd}/external/+android_ndk+androidndk/toolchains/llvm/prebuilt/darwin-x86_64/sysroot",
+              "LIBCLANG_PATH": "/Applications/Xcode.app/Contents/Developer/Toolchains/XcodeDefault.xctoolchain/usr/lib"
+            },
+            "aarch64-unknown-linux-gnu": {
+              "BINDGEN_EXTRA_CLANG_ARGS": "--sysroot=$${pwd}/external/+http_archive+linux_arm64_sysroot -resource-dir=$${pwd}/external/toolchains_llvm++llvm+llvm_linux_llvm/lib/clang/22",
+              "LIBCLANG_PATH": "$${pwd}/external/toolchains_llvm++llvm+llvm_linux_llvm/lib"
             },
             "x86_64-linux-android": {
-              "BINDGEN_EXTRA_CLANG_ARGS": "--target=x86_64-linux-android26 --sysroot=$${pwd}/external/+android_ndk+androidndk/toolchains/llvm/prebuilt/darwin-x86_64/sysroot"
+              "BINDGEN_EXTRA_CLANG_ARGS": "--target=x86_64-linux-android26 --sysroot=$${pwd}/external/+android_ndk+androidndk/toolchains/llvm/prebuilt/darwin-x86_64/sysroot",
+              "LIBCLANG_PATH": "/Applications/Xcode.app/Contents/Developer/Toolchains/XcodeDefault.xctoolchain/usr/lib"
             }
           }
         },
@@ -17576,6 +17731,11 @@
           "selects": {
             "aarch64-linux-android": [
               "@@+android_ndk+androidndk//toolchains/llvm/prebuilt/darwin-x86_64/sysroot:sysroot_includes"
+            ],
+            "aarch64-unknown-linux-gnu": [
+              "@@+http_archive+linux_arm64_sysroot//:sysroot",
+              "@@toolchains_llvm++llvm+llvm_linux_llvm//:include",
+              "@@toolchains_llvm++llvm+llvm_linux_llvm//:libclang"
             ],
             "x86_64-linux-android": [
               "@@+android_ndk+androidndk//toolchains/llvm/prebuilt/darwin-x86_64/sysroot:sysroot_includes"
@@ -17657,6 +17817,19 @@
     },
     "linux-raw-sys 0.12.1": {
       "common_attrs": {
+        "crate_features": [
+          "auxvec",
+          "elf",
+          "errno",
+          "general",
+          "if_ether",
+          "ioctl",
+          "net",
+          "netlink",
+          "no_std",
+          "prctl",
+          "xdp"
+        ],
         "edition": "2021"
       },
       "library_target_name": "linux_raw_sys",
@@ -18761,6 +18934,11 @@
     },
     "neli 0.7.4": {
       "common_attrs": {
+        "crate_features": [
+          "default",
+          "parking_lot",
+          "sync"
+        ],
         "deps": [
           {
             "id": "bitflags 2.11.0",
@@ -18781,6 +18959,10 @@
           {
             "id": "log 0.4.34",
             "target": "log"
+          },
+          {
+            "id": "parking_lot 0.12.5",
+            "target": "parking_lot"
           }
         ],
         "edition": "2021",
@@ -18951,6 +19133,9 @@
     },
     "netlink-proto 0.12.2": {
       "common_attrs": {
+        "crate_features": [
+          "tokio_socket"
+        ],
         "deps": [
           {
             "id": "bytes 1.12.1",
@@ -19009,10 +19194,20 @@
     },
     "netlink-sys 0.8.8": {
       "common_attrs": {
+        "crate_features": [
+          "default",
+          "futures-util",
+          "tokio",
+          "tokio_socket"
+        ],
         "deps": [
           {
             "id": "bytes 1.12.1",
             "target": "bytes"
+          },
+          {
+            "id": "futures-util 0.3.34",
+            "target": "futures_util"
           },
           {
             "id": "libc 0.2.191",
@@ -19021,6 +19216,10 @@
           {
             "id": "log 0.4.34",
             "target": "log"
+          },
+          {
+            "id": "tokio 1.53.3",
+            "target": "tokio"
           }
         ],
         "edition": "2021"
@@ -19059,6 +19258,14 @@
         ]
       },
       "common_attrs": {
+        "crate_features": [
+          "fs",
+          "mount",
+          "process",
+          "sched",
+          "signal",
+          "uio"
+        ],
         "deps": [
           {
             "id": "bitflags 2.11.0",
@@ -19161,10 +19368,6 @@
         "deps": {
           "common": [
             {
-              "id": "fsevent-sys 4.1.0",
-              "target": "fsevent_sys"
-            },
-            {
               "id": "libc 0.2.191",
               "target": "libc"
             },
@@ -19182,6 +19385,12 @@
             }
           ],
           "selects": {
+            "aarch64-apple-darwin": [
+              {
+                "id": "fsevent-sys 4.1.0",
+                "target": "fsevent_sys"
+              }
+            ],
             "cfg(any(target_os = \"freebsd\", target_os = \"openbsd\", target_os = \"netbsd\", target_os = \"dragonflybsd\", target_os = \"ios\"))": [
               {
                 "id": "kqueue 1.2.0",
@@ -19323,7 +19532,16 @@
     },
     "num 0.4.3": {
       "common_attrs": {
+        "crate_features": [
+          "default",
+          "num-bigint",
+          "std"
+        ],
         "deps": [
+          {
+            "id": "num-bigint 0.4.8",
+            "target": "num_bigint"
+          },
           {
             "id": "num-complex 0.4.6",
             "target": "num_complex"
@@ -19497,6 +19715,9 @@
     },
     "num-complex 0.4.6": {
       "common_attrs": {
+        "crate_features": [
+          "std"
+        ],
         "deps": [
           {
             "id": "num-traits 0.2.19",
@@ -19644,6 +19865,15 @@
     },
     "num-iter 0.1.46": {
       "common_attrs": {
+        "crate_features": {
+          "common": [],
+          "selects": {
+            "aarch64-unknown-linux-gnu": [
+              "i128",
+              "std"
+            ]
+          }
+        },
         "deps": [
           {
             "id": "num-integer 0.1.46",
@@ -19683,9 +19913,17 @@
     },
     "num-rational 0.4.2": {
       "common_attrs": {
-        "crate_features": [
-          "num-bigint"
-        ],
+        "crate_features": {
+          "common": [
+            "num-bigint"
+          ],
+          "selects": {
+            "aarch64-unknown-linux-gnu": [
+              "num-bigint-std",
+              "std"
+            ]
+          }
+        },
         "deps": [
           {
             "id": "num-bigint 0.4.8",
@@ -21197,6 +21435,11 @@
     },
     "piper 0.2.5": {
       "common_attrs": {
+        "crate_features": [
+          "default",
+          "futures-io",
+          "std"
+        ],
         "deps": [
           {
             "id": "atomic-waker 1.1.2",
@@ -21205,6 +21448,10 @@
           {
             "id": "fastrand 2.5.0",
             "target": "fastrand"
+          },
+          {
+            "id": "futures-io 0.3.34",
+            "target": "futures_io"
           }
         ],
         "edition": "2018"
@@ -23758,6 +24005,10 @@
     },
     "rtnetlink 0.20.0": {
       "common_attrs": {
+        "crate_features": [
+          "tokio",
+          "tokio_socket"
+        ],
         "deps": [
           {
             "id": "futures-channel 0.3.34",
@@ -23794,6 +24045,10 @@
           {
             "id": "thiserror 1.0.69",
             "target": "thiserror"
+          },
+          {
+            "id": "tokio 1.53.3",
+            "target": "tokio"
           }
         ],
         "edition": "2021"
@@ -24034,31 +24289,42 @@
     "rustix 1.1.5": {
       "build_script_attrs": {},
       "common_attrs": {
-        "crate_features": [
-          "alloc",
-          "default",
-          "fs",
-          "process",
-          "std",
-          "time"
-        ],
+        "crate_features": {
+          "common": [
+            "alloc",
+            "default",
+            "fs",
+            "process",
+            "std",
+            "time"
+          ],
+          "selects": {
+            "aarch64-unknown-linux-gnu": [
+              "event",
+              "net",
+              "pipe"
+            ]
+          }
+        },
         "deps": {
           "common": [
             {
               "id": "bitflags 2.11.0",
               "target": "bitflags"
-            },
-            {
-              "alias": "libc_errno",
-              "id": "errno 0.3.14",
-              "target": "errno"
-            },
-            {
-              "id": "libc 0.2.191",
-              "target": "libc"
             }
           ],
           "selects": {
+            "aarch64-apple-darwin": [
+              {
+                "alias": "libc_errno",
+                "id": "errno 0.3.14",
+                "target": "errno"
+              },
+              {
+                "id": "libc 0.2.191",
+                "target": "libc"
+              }
+            ],
             "cfg(all(any(target_os = \"linux\", target_os = \"android\"), any(rustix_use_libc, miri, not(all(target_os = \"linux\", any(target_endian = \"little\", any(target_arch = \"s390x\", target_arch = \"powerpc\")), any(target_arch = \"arm\", all(target_arch = \"aarch64\", target_pointer_width = \"64\"), target_arch = \"riscv64\", all(rustix_use_experimental_asm, target_arch = \"powerpc\"), all(rustix_use_experimental_asm, target_arch = \"powerpc64\"), all(rustix_use_experimental_asm, target_arch = \"s390x\"), all(rustix_use_experimental_asm, target_arch = \"mips\"), all(rustix_use_experimental_asm, target_arch = \"mips32r6\"), all(rustix_use_experimental_asm, target_arch = \"mips64\"), all(rustix_use_experimental_asm, target_arch = \"mips64r6\"), target_arch = \"x86\", all(target_arch = \"x86_64\", target_pointer_width = \"64\")))))))": [
               {
                 "id": "linux-raw-sys 0.12.1",
@@ -24071,7 +24337,23 @@
                 "target": "linux_raw_sys"
               }
             ],
+            "cfg(all(not(windows), any(rustix_use_libc, miri, not(all(target_os = \"linux\", any(target_endian = \"little\", any(target_arch = \"s390x\", target_arch = \"powerpc\")), any(target_arch = \"arm\", all(target_arch = \"aarch64\", target_pointer_width = \"64\"), target_arch = \"riscv64\", all(rustix_use_experimental_asm, target_arch = \"powerpc\"), all(rustix_use_experimental_asm, target_arch = \"powerpc64\"), all(rustix_use_experimental_asm, target_arch = \"s390x\"), all(rustix_use_experimental_asm, target_arch = \"mips\"), all(rustix_use_experimental_asm, target_arch = \"mips32r6\"), all(rustix_use_experimental_asm, target_arch = \"mips64\"), all(rustix_use_experimental_asm, target_arch = \"mips64r6\"), target_arch = \"x86\", all(target_arch = \"x86_64\", target_pointer_width = \"64\")))))))": [
+              {
+                "alias": "libc_errno",
+                "id": "errno 0.3.14",
+                "target": "errno"
+              },
+              {
+                "id": "libc 0.2.191",
+                "target": "libc"
+              }
+            ],
             "cfg(windows)": [
+              {
+                "alias": "libc_errno",
+                "id": "errno 0.3.14",
+                "target": "errno"
+              },
               {
                 "id": "windows-sys 0.61.2",
                 "target": "windows_sys"
@@ -24913,7 +25195,18 @@
     },
     "secret-service 5.1.0": {
       "common_attrs": {
+        "crate_features": [
+          "crypto-rust"
+        ],
         "deps": [
+          {
+            "id": "aes 0.8.4",
+            "target": "aes"
+          },
+          {
+            "id": "cbc 0.1.2",
+            "target": "cbc"
+          },
           {
             "id": "futures-util 0.3.34",
             "target": "futures_util"
@@ -24927,6 +25220,10 @@
             "target": "getrandom"
           },
           {
+            "id": "hkdf 0.12.4",
+            "target": "hkdf"
+          },
+          {
             "id": "num 0.4.3",
             "target": "num"
           },
@@ -24937,6 +25234,10 @@
           {
             "id": "serde 1.0.230",
             "target": "serde"
+          },
+          {
+            "id": "sha2 0.10.9",
+            "target": "sha2"
           },
           {
             "id": "zbus 5.19.0",
@@ -26276,9 +26577,16 @@
     },
     "slab 0.4.12": {
       "common_attrs": {
-        "crate_features": [
-          "std"
-        ],
+        "crate_features": {
+          "common": [
+            "std"
+          ],
+          "selects": {
+            "aarch64-unknown-linux-gnu": [
+              "default"
+            ]
+          }
+        },
         "edition": "2018"
       },
       "library_target_name": "slab",
@@ -26641,12 +26949,46 @@
     "sqlite3-parser 0.17.0": {
       "build_script_attrs": {
         "build_script_env": {
-          "CFLAGS": "-ffile-prefix-map=$${pwd}=. -O3 -g0 -UDEBUG",
-          "CXXFLAGS": "-ffile-prefix-map=$${pwd}=. -O3 -g0 -UDEBUG",
-          "DEBUG": "false",
-          "HOST_CC": "/usr/bin/clang",
-          "HOST_CFLAGS": "-target arm64-apple-macos15.0 -isysroot /Applications/Xcode.app/Contents/Developer/Platforms/MacOSX.platform/Developer/SDKs/MacOSX.sdk",
-          "OPT_LEVEL": "3"
+          "common": {
+            "CFLAGS": "-ffile-prefix-map=$${pwd}=. -O3 -g0 -UDEBUG",
+            "CXXFLAGS": "-ffile-prefix-map=$${pwd}=. -O3 -g0 -UDEBUG",
+            "DEBUG": "false",
+            "OPT_LEVEL": "3"
+          },
+          "selects": {
+            "aarch64-apple-darwin": {
+              "HOST_CC": "/usr/bin/clang",
+              "HOST_CFLAGS": "-target arm64-apple-macos15.0 -isysroot /Applications/Xcode.app/Contents/Developer/Platforms/MacOSX.platform/Developer/SDKs/MacOSX.sdk"
+            },
+            "aarch64-apple-ios": {
+              "HOST_CC": "/usr/bin/clang",
+              "HOST_CFLAGS": "-target arm64-apple-macos15.0 -isysroot /Applications/Xcode.app/Contents/Developer/Platforms/MacOSX.platform/Developer/SDKs/MacOSX.sdk"
+            },
+            "aarch64-apple-ios-sim": {
+              "HOST_CC": "/usr/bin/clang",
+              "HOST_CFLAGS": "-target arm64-apple-macos15.0 -isysroot /Applications/Xcode.app/Contents/Developer/Platforms/MacOSX.platform/Developer/SDKs/MacOSX.sdk"
+            },
+            "aarch64-linux-android": {
+              "HOST_CC": "/usr/bin/clang",
+              "HOST_CFLAGS": "-target arm64-apple-macos15.0 -isysroot /Applications/Xcode.app/Contents/Developer/Platforms/MacOSX.platform/Developer/SDKs/MacOSX.sdk"
+            },
+            "aarch64-unknown-linux-gnu": {
+              "HOST_CFLAGS": "--sysroot=$${pwd}/external/+http_archive+linux_arm64_sysroot -fuse-ld=lld --ld-path=$${pwd}/external/toolchains_llvm++llvm+llvm_linux_llvm/bin/ld.lld -Wno-unused-command-line-argument"
+            },
+            "x86_64-linux-android": {
+              "HOST_CC": "/usr/bin/clang",
+              "HOST_CFLAGS": "-target arm64-apple-macos15.0 -isysroot /Applications/Xcode.app/Contents/Developer/Platforms/MacOSX.platform/Developer/SDKs/MacOSX.sdk"
+            }
+          }
+        },
+        "data": {
+          "common": [],
+          "selects": {
+            "aarch64-unknown-linux-gnu": [
+              "@@+http_archive+linux_arm64_sysroot//:sysroot",
+              "@@toolchains_llvm++llvm+llvm_linux_llvm//:ld"
+            ]
+          }
         },
         "deps": [
           {
@@ -33737,11 +34079,46 @@
     },
     "zbus 5.19.0": {
       "common_attrs": {
+        "crate_features": [
+          "async-executor",
+          "async-fs",
+          "async-io",
+          "async-lock",
+          "async-process",
+          "async-task",
+          "blocking",
+          "blocking-api",
+          "default"
+        ],
         "deps": {
           "common": [
             {
               "id": "async-broadcast 0.7.2",
               "target": "async_broadcast"
+            },
+            {
+              "id": "async-executor 1.14.1",
+              "target": "async_executor"
+            },
+            {
+              "id": "async-io 2.6.0",
+              "target": "async_io"
+            },
+            {
+              "id": "async-lock 3.4.2",
+              "target": "async_lock"
+            },
+            {
+              "id": "async-process 2.5.0",
+              "target": "async_process"
+            },
+            {
+              "id": "async-task 4.7.1",
+              "target": "async_task"
+            },
+            {
+              "id": "blocking 1.6.2",
+              "target": "blocking"
             },
             {
               "id": "enumflags2 0.7.12",
@@ -33873,6 +34250,9 @@
     },
     "zbus-secret-service-keyring-store 1.0.1": {
       "common_attrs": {
+        "crate_features": [
+          "crypto-rust"
+        ],
         "deps": [
           {
             "id": "keyring-core 1.0.1",
@@ -33916,6 +34296,10 @@
     },
     "zbus_macros 5.19.0": {
       "common_attrs": {
+        "crate_features": [
+          "blocking-api",
+          "default"
+        ],
         "deps": [
           {
             "id": "proc-macro-crate 3.5.0",

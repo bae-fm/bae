@@ -1,5 +1,5 @@
 {
-  "checksum": "4c6e1b37b5bb9614e7c8ecdb385a6f9be8bcba44e3215fdb1662c71e3b9dfa5c",
+  "checksum": "8a6daf480a6c940d74255610d454c5edc4f5ca34cf05c8823f551274b7d2bf1f",
   "conditions": {
     "aarch64-apple-darwin": [
       "aarch64-apple-darwin"
@@ -18468,31 +18468,49 @@
             "CFLAGS": "-ffile-prefix-map=$${pwd}=. -O3 -g0 -UDEBUG",
             "CXXFLAGS": "-ffile-prefix-map=$${pwd}=. -O3 -g0 -UDEBUG",
             "DEBUG": "false",
-            "HOST_CC": "/usr/bin/clang",
-            "HOST_CFLAGS": "-target arm64-apple-macos15.0 -isysroot /Applications/Xcode.app/Contents/Developer/Platforms/MacOSX.platform/Developer/SDKs/MacOSX.sdk",
-            "LIBCLANG_PATH": "/Applications/Xcode.app/Contents/Developer/Toolchains/XcodeDefault.xctoolchain/usr/lib",
             "OPT_LEVEL": "3"
           },
           "selects": {
             "aarch64-apple-darwin": {
               "BINDGEN_EXTRA_CLANG_ARGS": "-isysroot /Applications/Xcode.app/Contents/Developer/Platforms/MacOSX.platform/Developer/SDKs/MacOSX.sdk -I$${pwd}/external/+native_dists+ffmpeg_macos/include",
-              "FFMPEG_DIR": "$${pwd}/external/+native_dists+ffmpeg_macos"
+              "FFMPEG_DIR": "$${pwd}/external/+native_dists+ffmpeg_macos",
+              "HOST_CC": "/usr/bin/clang",
+              "HOST_CFLAGS": "-target arm64-apple-macos15.0 -isysroot /Applications/Xcode.app/Contents/Developer/Platforms/MacOSX.platform/Developer/SDKs/MacOSX.sdk",
+              "LIBCLANG_PATH": "/Applications/Xcode.app/Contents/Developer/Toolchains/XcodeDefault.xctoolchain/usr/lib"
             },
             "aarch64-apple-ios": {
               "BINDGEN_EXTRA_CLANG_ARGS": "--target=arm64-apple-ios16.0 -isysroot /Applications/Xcode.app/Contents/Developer/Platforms/iPhoneOS.platform/Developer/SDKs/iPhoneOS.sdk -I$${pwd}/external/+native_dists+ffmpeg_ios/include",
-              "FFMPEG_DIR": "$${pwd}/external/+native_dists+ffmpeg_ios"
+              "FFMPEG_DIR": "$${pwd}/external/+native_dists+ffmpeg_ios",
+              "HOST_CC": "/usr/bin/clang",
+              "HOST_CFLAGS": "-target arm64-apple-macos15.0 -isysroot /Applications/Xcode.app/Contents/Developer/Platforms/MacOSX.platform/Developer/SDKs/MacOSX.sdk",
+              "LIBCLANG_PATH": "/Applications/Xcode.app/Contents/Developer/Toolchains/XcodeDefault.xctoolchain/usr/lib"
             },
             "aarch64-apple-ios-sim": {
               "BINDGEN_EXTRA_CLANG_ARGS": "--sysroot=/Applications/Xcode.app/Contents/Developer/Platforms/iPhoneSimulator.platform/Developer/SDKs/iPhoneSimulator.sdk -target arm64-apple-ios16.0-simulator -I$${pwd}/external/+native_dists+ffmpeg_ios_sim/include",
-              "FFMPEG_DIR": "$${pwd}/external/+native_dists+ffmpeg_ios_sim"
+              "FFMPEG_DIR": "$${pwd}/external/+native_dists+ffmpeg_ios_sim",
+              "HOST_CC": "/usr/bin/clang",
+              "HOST_CFLAGS": "-target arm64-apple-macos15.0 -isysroot /Applications/Xcode.app/Contents/Developer/Platforms/MacOSX.platform/Developer/SDKs/MacOSX.sdk",
+              "LIBCLANG_PATH": "/Applications/Xcode.app/Contents/Developer/Toolchains/XcodeDefault.xctoolchain/usr/lib"
             },
             "aarch64-linux-android": {
               "BINDGEN_EXTRA_CLANG_ARGS": "--target=aarch64-linux-android26 --sysroot=$${pwd}/external/+android_ndk+androidndk/toolchains/llvm/prebuilt/darwin-x86_64/sysroot -I$${pwd}/external/+native_dists+ffmpeg_android_aarch64/include",
-              "FFMPEG_DIR": "$${pwd}/external/+native_dists+ffmpeg_android_aarch64"
+              "FFMPEG_DIR": "$${pwd}/external/+native_dists+ffmpeg_android_aarch64",
+              "HOST_CC": "/usr/bin/clang",
+              "HOST_CFLAGS": "-target arm64-apple-macos15.0 -isysroot /Applications/Xcode.app/Contents/Developer/Platforms/MacOSX.platform/Developer/SDKs/MacOSX.sdk",
+              "LIBCLANG_PATH": "/Applications/Xcode.app/Contents/Developer/Toolchains/XcodeDefault.xctoolchain/usr/lib"
+            },
+            "aarch64-unknown-linux-gnu": {
+              "BINDGEN_EXTRA_CLANG_ARGS": "--sysroot=$${pwd}/external/+http_archive+linux_arm64_sysroot -resource-dir=$${pwd}/external/toolchains_llvm++llvm+llvm_linux_llvm/lib/clang/22 -I$${pwd}/external/+native_dists+ffmpeg_linux_aarch64/include",
+              "FFMPEG_DIR": "$${pwd}/external/+native_dists+ffmpeg_linux_aarch64",
+              "HOST_CFLAGS": "--sysroot=$${pwd}/external/+http_archive+linux_arm64_sysroot -fuse-ld=lld --ld-path=$${pwd}/external/toolchains_llvm++llvm+llvm_linux_llvm/bin/ld.lld -Wno-unused-command-line-argument",
+              "LIBCLANG_PATH": "$${pwd}/external/toolchains_llvm++llvm+llvm_linux_llvm/lib"
             },
             "x86_64-linux-android": {
               "BINDGEN_EXTRA_CLANG_ARGS": "--target=x86_64-linux-android26 --sysroot=$${pwd}/external/+android_ndk+androidndk/toolchains/llvm/prebuilt/darwin-x86_64/sysroot -I$${pwd}/external/+native_dists+ffmpeg_android_x86_64/include",
-              "FFMPEG_DIR": "$${pwd}/external/+native_dists+ffmpeg_android_x86_64"
+              "FFMPEG_DIR": "$${pwd}/external/+native_dists+ffmpeg_android_x86_64",
+              "HOST_CC": "/usr/bin/clang",
+              "HOST_CFLAGS": "-target arm64-apple-macos15.0 -isysroot /Applications/Xcode.app/Contents/Developer/Platforms/MacOSX.platform/Developer/SDKs/MacOSX.sdk",
+              "LIBCLANG_PATH": "/Applications/Xcode.app/Contents/Developer/Toolchains/XcodeDefault.xctoolchain/usr/lib"
             }
           }
         },
@@ -18511,6 +18529,13 @@
             "aarch64-linux-android": [
               "@@+android_ndk+androidndk//toolchains/llvm/prebuilt/darwin-x86_64/sysroot:sysroot_includes",
               "@@+native_dists+ffmpeg_android_aarch64//:all"
+            ],
+            "aarch64-unknown-linux-gnu": [
+              "@@+http_archive+linux_arm64_sysroot//:sysroot",
+              "@@+native_dists+ffmpeg_linux_aarch64//:all",
+              "@@toolchains_llvm++llvm+llvm_linux_llvm//:include",
+              "@@toolchains_llvm++llvm+llvm_linux_llvm//:ld",
+              "@@toolchains_llvm++llvm+llvm_linux_llvm//:libclang"
             ],
             "x86_64-linux-android": [
               "@@+android_ndk+androidndk//toolchains/llvm/prebuilt/darwin-x86_64/sysroot:sysroot_includes",
@@ -23983,25 +24008,33 @@
             "CFLAGS": "-ffile-prefix-map=$${pwd}=. -O3 -g0 -UDEBUG",
             "CXXFLAGS": "-ffile-prefix-map=$${pwd}=. -O3 -g0 -UDEBUG",
             "DEBUG": "false",
-            "LIBCLANG_PATH": "/Applications/Xcode.app/Contents/Developer/Toolchains/XcodeDefault.xctoolchain/usr/lib",
             "LIBSQLITE3_FLAGS": "SQLITE_DEFAULT_MEMSTATUS=0 -USQLITE_TEMP_STORE -DSQLITE_TEMP_STORE=1 -DSQLITE_STMTJRNL_SPILL=126976 -DSQLITE_ENABLE_MEMORY_MANAGEMENT -DSQLITE_MAX_EXPR_DEPTH=4000",
             "OPT_LEVEL": "3"
           },
           "selects": {
             "aarch64-apple-darwin": {
-              "BINDGEN_EXTRA_CLANG_ARGS": "-isysroot /Applications/Xcode.app/Contents/Developer/Platforms/MacOSX.platform/Developer/SDKs/MacOSX.sdk"
+              "BINDGEN_EXTRA_CLANG_ARGS": "-isysroot /Applications/Xcode.app/Contents/Developer/Platforms/MacOSX.platform/Developer/SDKs/MacOSX.sdk",
+              "LIBCLANG_PATH": "/Applications/Xcode.app/Contents/Developer/Toolchains/XcodeDefault.xctoolchain/usr/lib"
             },
             "aarch64-apple-ios": {
-              "BINDGEN_EXTRA_CLANG_ARGS": "--target=arm64-apple-ios16.0 -isysroot /Applications/Xcode.app/Contents/Developer/Platforms/iPhoneOS.platform/Developer/SDKs/iPhoneOS.sdk"
+              "BINDGEN_EXTRA_CLANG_ARGS": "--target=arm64-apple-ios16.0 -isysroot /Applications/Xcode.app/Contents/Developer/Platforms/iPhoneOS.platform/Developer/SDKs/iPhoneOS.sdk",
+              "LIBCLANG_PATH": "/Applications/Xcode.app/Contents/Developer/Toolchains/XcodeDefault.xctoolchain/usr/lib"
             },
             "aarch64-apple-ios-sim": {
-              "BINDGEN_EXTRA_CLANG_ARGS": "--sysroot=/Applications/Xcode.app/Contents/Developer/Platforms/iPhoneSimulator.platform/Developer/SDKs/iPhoneSimulator.sdk -target arm64-apple-ios16.0-simulator"
+              "BINDGEN_EXTRA_CLANG_ARGS": "--sysroot=/Applications/Xcode.app/Contents/Developer/Platforms/iPhoneSimulator.platform/Developer/SDKs/iPhoneSimulator.sdk -target arm64-apple-ios16.0-simulator",
+              "LIBCLANG_PATH": "/Applications/Xcode.app/Contents/Developer/Toolchains/XcodeDefault.xctoolchain/usr/lib"
             },
             "aarch64-linux-android": {
-              "BINDGEN_EXTRA_CLANG_ARGS": "--target=aarch64-linux-android26 --sysroot=$${pwd}/external/+android_ndk+androidndk/toolchains/llvm/prebuilt/darwin-x86_64/sysroot"
+              "BINDGEN_EXTRA_CLANG_ARGS": "--target=aarch64-linux-android26 --sysroot=$${pwd}/external/+android_ndk+androidndk/toolchains/llvm/prebuilt/darwin-x86_64/sysroot",
+              "LIBCLANG_PATH": "/Applications/Xcode.app/Contents/Developer/Toolchains/XcodeDefault.xctoolchain/usr/lib"
+            },
+            "aarch64-unknown-linux-gnu": {
+              "BINDGEN_EXTRA_CLANG_ARGS": "--sysroot=$${pwd}/external/+http_archive+linux_arm64_sysroot -resource-dir=$${pwd}/external/toolchains_llvm++llvm+llvm_linux_llvm/lib/clang/22",
+              "LIBCLANG_PATH": "$${pwd}/external/toolchains_llvm++llvm+llvm_linux_llvm/lib"
             },
             "x86_64-linux-android": {
-              "BINDGEN_EXTRA_CLANG_ARGS": "--target=x86_64-linux-android26 --sysroot=$${pwd}/external/+android_ndk+androidndk/toolchains/llvm/prebuilt/darwin-x86_64/sysroot"
+              "BINDGEN_EXTRA_CLANG_ARGS": "--target=x86_64-linux-android26 --sysroot=$${pwd}/external/+android_ndk+androidndk/toolchains/llvm/prebuilt/darwin-x86_64/sysroot",
+              "LIBCLANG_PATH": "/Applications/Xcode.app/Contents/Developer/Toolchains/XcodeDefault.xctoolchain/usr/lib"
             }
           }
         },
@@ -24010,6 +24043,11 @@
           "selects": {
             "aarch64-linux-android": [
               "@@+android_ndk+androidndk//toolchains/llvm/prebuilt/darwin-x86_64/sysroot:sysroot_includes"
+            ],
+            "aarch64-unknown-linux-gnu": [
+              "@@+http_archive+linux_arm64_sysroot//:sysroot",
+              "@@toolchains_llvm++llvm+llvm_linux_llvm//:include",
+              "@@toolchains_llvm++llvm+llvm_linux_llvm//:libclang"
             ],
             "x86_64-linux-android": [
               "@@+android_ndk+androidndk//toolchains/llvm/prebuilt/darwin-x86_64/sysroot:sysroot_includes"
@@ -33243,12 +33281,46 @@
     "sqlite3-parser 0.17.0": {
       "build_script_attrs": {
         "build_script_env": {
-          "CFLAGS": "-ffile-prefix-map=$${pwd}=. -O3 -g0 -UDEBUG",
-          "CXXFLAGS": "-ffile-prefix-map=$${pwd}=. -O3 -g0 -UDEBUG",
-          "DEBUG": "false",
-          "HOST_CC": "/usr/bin/clang",
-          "HOST_CFLAGS": "-target arm64-apple-macos15.0 -isysroot /Applications/Xcode.app/Contents/Developer/Platforms/MacOSX.platform/Developer/SDKs/MacOSX.sdk",
-          "OPT_LEVEL": "3"
+          "common": {
+            "CFLAGS": "-ffile-prefix-map=$${pwd}=. -O3 -g0 -UDEBUG",
+            "CXXFLAGS": "-ffile-prefix-map=$${pwd}=. -O3 -g0 -UDEBUG",
+            "DEBUG": "false",
+            "OPT_LEVEL": "3"
+          },
+          "selects": {
+            "aarch64-apple-darwin": {
+              "HOST_CC": "/usr/bin/clang",
+              "HOST_CFLAGS": "-target arm64-apple-macos15.0 -isysroot /Applications/Xcode.app/Contents/Developer/Platforms/MacOSX.platform/Developer/SDKs/MacOSX.sdk"
+            },
+            "aarch64-apple-ios": {
+              "HOST_CC": "/usr/bin/clang",
+              "HOST_CFLAGS": "-target arm64-apple-macos15.0 -isysroot /Applications/Xcode.app/Contents/Developer/Platforms/MacOSX.platform/Developer/SDKs/MacOSX.sdk"
+            },
+            "aarch64-apple-ios-sim": {
+              "HOST_CC": "/usr/bin/clang",
+              "HOST_CFLAGS": "-target arm64-apple-macos15.0 -isysroot /Applications/Xcode.app/Contents/Developer/Platforms/MacOSX.platform/Developer/SDKs/MacOSX.sdk"
+            },
+            "aarch64-linux-android": {
+              "HOST_CC": "/usr/bin/clang",
+              "HOST_CFLAGS": "-target arm64-apple-macos15.0 -isysroot /Applications/Xcode.app/Contents/Developer/Platforms/MacOSX.platform/Developer/SDKs/MacOSX.sdk"
+            },
+            "aarch64-unknown-linux-gnu": {
+              "HOST_CFLAGS": "--sysroot=$${pwd}/external/+http_archive+linux_arm64_sysroot -fuse-ld=lld --ld-path=$${pwd}/external/toolchains_llvm++llvm+llvm_linux_llvm/bin/ld.lld -Wno-unused-command-line-argument"
+            },
+            "x86_64-linux-android": {
+              "HOST_CC": "/usr/bin/clang",
+              "HOST_CFLAGS": "-target arm64-apple-macos15.0 -isysroot /Applications/Xcode.app/Contents/Developer/Platforms/MacOSX.platform/Developer/SDKs/MacOSX.sdk"
+            }
+          }
+        },
+        "data": {
+          "common": [],
+          "selects": {
+            "aarch64-unknown-linux-gnu": [
+              "@@+http_archive+linux_arm64_sysroot//:sysroot",
+              "@@toolchains_llvm++llvm+llvm_linux_llvm//:ld"
+            ]
+          }
         },
         "deps": [
           {

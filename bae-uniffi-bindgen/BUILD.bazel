@@ -37,16 +37,24 @@ rust_binary(
     rustc_env = {"CARGO_PKG_NAME": "bae-uniffi-bindgen"},
     rustc_flags = select({
         "//bazel/config:dev": [],
+        "//bazel/config:dev_linux": [],
         "//bazel/config:app_lint": [],
         "//conditions:default": [],
     }),
     crate_features = select({
         "//bazel/config:dev": [],
+        "//bazel/config:dev_linux": [],
         "//bazel/config:app_lint": [],
         "//conditions:default": [],
     }),
     deps = select({
         "//bazel/config:dev": [
+            "@crates//:heck-0.5.0",
+            "@crates//:serde_json-1.0.157",
+            "@crates//:uniffi-0.32.2",
+            "@crates//:uniffi_bindgen-0.32.2",
+        ],
+        "//bazel/config:dev_linux": [
             "@crates//:heck-0.5.0",
             "@crates//:serde_json-1.0.157",
             "@crates//:uniffi-0.32.2",
@@ -62,17 +70,20 @@ rust_binary(
     }),
     proc_macro_deps = select({
         "//bazel/config:dev": [],
+        "//bazel/config:dev_linux": [],
         "//bazel/config:app_lint": [],
         "//conditions:default": [],
     }),
     aliases = select({
         "//bazel/config:dev": {},
+        "//bazel/config:dev_linux": {},
         "//bazel/config:app_lint": {},
         "//conditions:default": {},
     }),
     lint_config = ":lints",
     target_compatible_with = select({
         "//bazel/config:dev": [],
+        "//bazel/config:dev_linux": [],
         "//bazel/config:app_lint": [],
         "//conditions:default": ["@platforms//:incompatible"],
     }),
@@ -91,16 +102,24 @@ rust_binary(
     rustc_env = {"CARGO_PKG_NAME": "bae-uniffi-bindgen"},
     rustc_flags = select({
         "//bazel/config:dev": [],
+        "//bazel/config:dev_linux": [],
         "//bazel/config:app_lint": [],
         "//conditions:default": [],
     }),
     crate_features = select({
         "//bazel/config:dev": [],
+        "//bazel/config:dev_linux": [],
         "//bazel/config:app_lint": [],
         "//conditions:default": [],
     }),
     deps = select({
         "//bazel/config:dev": [
+            "@crates//:heck-0.5.0",
+            "@crates//:serde_json-1.0.157",
+            "@crates//:uniffi-0.32.2",
+            "@crates//:uniffi_bindgen-0.32.2",
+        ],
+        "//bazel/config:dev_linux": [
             "@crates//:heck-0.5.0",
             "@crates//:serde_json-1.0.157",
             "@crates//:uniffi-0.32.2",
@@ -116,17 +135,20 @@ rust_binary(
     }),
     proc_macro_deps = select({
         "//bazel/config:dev": [],
+        "//bazel/config:dev_linux": [],
         "//bazel/config:app_lint": [],
         "//conditions:default": [],
     }),
     aliases = select({
         "//bazel/config:dev": {},
+        "//bazel/config:dev_linux": {},
         "//bazel/config:app_lint": {},
         "//conditions:default": {},
     }),
     lint_config = ":lints",
     target_compatible_with = select({
         "//bazel/config:dev": [],
+        "//bazel/config:dev_linux": [],
         "//bazel/config:app_lint": [],
         "//conditions:default": ["@platforms//:incompatible"],
     }),

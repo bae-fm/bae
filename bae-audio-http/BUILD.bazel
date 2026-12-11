@@ -34,6 +34,7 @@ rust_library(
     rustc_env = {"CARGO_PKG_NAME": "bae-audio-http"},
     rustc_flags = select({
         "//bazel/config:dev": [],
+        "//bazel/config:dev_linux": [],
         "//bazel/config:macos": [],
         "//bazel/config:ios": [],
         "//bazel/config:android": [],
@@ -47,6 +48,19 @@ rust_library(
     crate_features = [],
     deps = select({
         "//bazel/config:dev": [
+            "//bae-audio:bae-audio",
+            "//bae-diagnostics:bae-diagnostics",
+            "//bae-track-audio:bae-track-audio",
+            "//bae-types:bae-types",
+            "//bae-util:bae-util",
+            "@crates//:axum-0.8.9",
+            "@crates//:bytes-1.12.1",
+            "@crates//:thiserror-2.0.21",
+            "@crates//:tokio-1.53.3",
+            "@crates//:tokio-stream-0.1.18",
+            "@crates//:tracing-0.1.44",
+        ],
+        "//bazel/config:dev_linux": [
             "//bae-audio:bae-audio",
             "//bae-diagnostics:bae-diagnostics",
             "//bae-track-audio:bae-track-audio",
@@ -147,11 +161,11 @@ rust_test(
         "//bae-track-audio:files",
         "//bae-types:files",
         "//bae-util:files",
+        "//bazel/deps:ffmpeg",
+        "//bazel/deps:libvips",
         ":files",
-        "@bae_ffmpeg//:all",
-        "@bae_libvips//:all",
     ],
-    rustc_flags = ["-Clink-arg=-Wl,-rpath,@loader_path/unit_tests.runfiles/+native_dists+ffmpeg_macos/lib", "-Clink-arg=-Wl,-rpath,@loader_path/unit_tests.runfiles/+native_dists+libvips_macos/lib", "-Clink-arg=-Wl,-rpath,@loader_path/../../+native_dists+ffmpeg_macos/lib", "-Clink-arg=-Wl,-rpath,@loader_path/../../+native_dists+libvips_macos/lib"],
+    rustc_flags = ["-Clink-arg=-Wl,-rpath,@loader_path/unit_tests.runfiles/+native_dists+ffmpeg_macos/lib", "-Clink-arg=-Wl,-rpath,@loader_path/unit_tests.runfiles/+native_dists+libvips_macos/lib", "-Clink-arg=-Wl,-rpath,@loader_path/unit_tests.runfiles/+native_dists+ffmpeg_linux_aarch64/lib", "-Clink-arg=-Wl,-rpath,@loader_path/unit_tests.runfiles/+native_dists+libvips_linux_aarch64/lib", "-Clink-arg=-Wl,-rpath,@loader_path/../../+native_dists+ffmpeg_macos/lib", "-Clink-arg=-Wl,-rpath,@loader_path/../../+native_dists+libvips_macos/lib", "-Clink-arg=-Wl,-rpath,@loader_path/../../+native_dists+ffmpeg_linux_aarch64/lib", "-Clink-arg=-Wl,-rpath,@loader_path/../../+native_dists+libvips_linux_aarch64/lib", "-Clink-arg=-Wl,-rpath,$$ORIGIN/unit_tests.runfiles/+native_dists+ffmpeg_macos/lib", "-Clink-arg=-Wl,-rpath,$$ORIGIN/unit_tests.runfiles/+native_dists+libvips_macos/lib", "-Clink-arg=-Wl,-rpath,$$ORIGIN/unit_tests.runfiles/+native_dists+ffmpeg_linux_aarch64/lib", "-Clink-arg=-Wl,-rpath,$$ORIGIN/unit_tests.runfiles/+native_dists+libvips_linux_aarch64/lib", "-Clink-arg=-Wl,-rpath,$$ORIGIN/../../+native_dists+ffmpeg_macos/lib", "-Clink-arg=-Wl,-rpath,$$ORIGIN/../../+native_dists+libvips_macos/lib", "-Clink-arg=-Wl,-rpath,$$ORIGIN/../../+native_dists+ffmpeg_linux_aarch64/lib", "-Clink-arg=-Wl,-rpath,$$ORIGIN/../../+native_dists+libvips_linux_aarch64/lib"],
     lint_config = ":lints",
     size = "medium",
     target_compatible_with = select({

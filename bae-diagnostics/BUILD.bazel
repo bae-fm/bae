@@ -34,6 +34,7 @@ rust_library(
     rustc_env = {"CARGO_PKG_NAME": "bae-diagnostics"},
     rustc_flags = select({
         "//bazel/config:dev": [],
+        "//bazel/config:dev_linux": [],
         "//bazel/config:macos": [],
         "//bazel/config:ios": [],
         "//bazel/config:android": [],
@@ -46,6 +47,10 @@ rust_library(
     }),
     crate_features = select({
         "//bazel/config:dev": [
+            "default",
+            "test-utils",
+        ],
+        "//bazel/config:dev_linux": [
             "default",
             "test-utils",
         ],
@@ -68,6 +73,19 @@ rust_library(
     }),
     deps = select({
         "//bazel/config:dev": [
+            "//bae-types:bae-types",
+            "//bae-util:bae-util",
+            "@crates//:coven-0.1.0",
+            "@crates//:reqwest-0.13.5",
+            "@crates//:serde-1.0.230",
+            "@crates//:serde_json-1.0.157",
+            "@crates//:thiserror-2.0.21",
+            "@crates//:time-0.3.47",
+            "@crates//:tokio-1.53.3",
+            "@crates//:tokio-util-0.7.18",
+            "@crates//:tracing-0.1.44",
+        ],
+        "//bazel/config:dev_linux": [
             "//bae-types:bae-types",
             "//bae-util:bae-util",
             "@crates//:coven-0.1.0",
@@ -151,6 +169,9 @@ rust_library(
         "//bazel/config:dev": [
             "@crates//:async-trait-0.1.92",
         ],
+        "//bazel/config:dev_linux": [
+            "@crates//:async-trait-0.1.92",
+        ],
         "//bazel/config:macos": [
             "@crates_bridge//:async-trait-0.1.92",
         ],
@@ -189,11 +210,11 @@ rust_test(
     data = [
         "//bae-types:files",
         "//bae-util:files",
+        "//bazel/deps:ffmpeg",
+        "//bazel/deps:libvips",
         ":files",
-        "@bae_ffmpeg//:all",
-        "@bae_libvips//:all",
     ],
-    rustc_flags = ["-Clink-arg=-Wl,-rpath,@loader_path/unit_tests.runfiles/+native_dists+ffmpeg_macos/lib", "-Clink-arg=-Wl,-rpath,@loader_path/unit_tests.runfiles/+native_dists+libvips_macos/lib", "-Clink-arg=-Wl,-rpath,@loader_path/../../+native_dists+ffmpeg_macos/lib", "-Clink-arg=-Wl,-rpath,@loader_path/../../+native_dists+libvips_macos/lib"],
+    rustc_flags = ["-Clink-arg=-Wl,-rpath,@loader_path/unit_tests.runfiles/+native_dists+ffmpeg_macos/lib", "-Clink-arg=-Wl,-rpath,@loader_path/unit_tests.runfiles/+native_dists+libvips_macos/lib", "-Clink-arg=-Wl,-rpath,@loader_path/unit_tests.runfiles/+native_dists+ffmpeg_linux_aarch64/lib", "-Clink-arg=-Wl,-rpath,@loader_path/unit_tests.runfiles/+native_dists+libvips_linux_aarch64/lib", "-Clink-arg=-Wl,-rpath,@loader_path/../../+native_dists+ffmpeg_macos/lib", "-Clink-arg=-Wl,-rpath,@loader_path/../../+native_dists+libvips_macos/lib", "-Clink-arg=-Wl,-rpath,@loader_path/../../+native_dists+ffmpeg_linux_aarch64/lib", "-Clink-arg=-Wl,-rpath,@loader_path/../../+native_dists+libvips_linux_aarch64/lib", "-Clink-arg=-Wl,-rpath,$$ORIGIN/unit_tests.runfiles/+native_dists+ffmpeg_macos/lib", "-Clink-arg=-Wl,-rpath,$$ORIGIN/unit_tests.runfiles/+native_dists+libvips_macos/lib", "-Clink-arg=-Wl,-rpath,$$ORIGIN/unit_tests.runfiles/+native_dists+ffmpeg_linux_aarch64/lib", "-Clink-arg=-Wl,-rpath,$$ORIGIN/unit_tests.runfiles/+native_dists+libvips_linux_aarch64/lib", "-Clink-arg=-Wl,-rpath,$$ORIGIN/../../+native_dists+ffmpeg_macos/lib", "-Clink-arg=-Wl,-rpath,$$ORIGIN/../../+native_dists+libvips_macos/lib", "-Clink-arg=-Wl,-rpath,$$ORIGIN/../../+native_dists+ffmpeg_linux_aarch64/lib", "-Clink-arg=-Wl,-rpath,$$ORIGIN/../../+native_dists+libvips_linux_aarch64/lib"],
     lint_config = ":lints",
     size = "medium",
     target_compatible_with = select({

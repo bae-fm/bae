@@ -12,6 +12,7 @@ string_flag(
     build_setting_default = "dev",
     values = [
         "dev",
+        "dev_linux",
         "macos",
         "ios",
         "android",
@@ -24,6 +25,12 @@ string_flag(
 config_setting(
     name = "dev",
     flag_values = {":bridge": "dev"},
+)
+
+# scripts/clippy-crates.sh --workspace's run over every target, for the Linux workers
+config_setting(
+    name = "dev_linux",
+    flag_values = {":bridge": "dev_linux"},
 )
 
 # bae-bridge/build-macos.sh, debug

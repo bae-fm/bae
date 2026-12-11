@@ -36,6 +36,10 @@ cargo_build_script(
             "default",
             "test-utils",
         ],
+        "//bazel/config:dev_linux": [
+            "default",
+            "test-utils",
+        ],
         "//bazel/config:macos": [
             "default",
         ],
@@ -68,6 +72,7 @@ cargo_build_script(
     links = "bae_members_sql",
     build_script_env = select({
         "//bazel/config:dev": {},
+        "//bazel/config:dev_linux": {},
         "//bazel/config:macos": {},
         "//bazel/config:ios": {},
         "//bazel/config:android": {},
@@ -77,6 +82,7 @@ cargo_build_script(
     }),
     rustc_flags = select({
         "//bazel/config:dev": [],
+        "//bazel/config:dev_linux": [],
         "//bazel/config:macos": [],
         "//bazel/config:ios": [],
         "//bazel/config:android": [],
@@ -102,6 +108,7 @@ rust_library(
     rustc_env = {"CARGO_PKG_NAME": "bae-members"},
     rustc_flags = select({
         "//bazel/config:dev": [],
+        "//bazel/config:dev_linux": [],
         "//bazel/config:macos": [],
         "//bazel/config:ios": [],
         "//bazel/config:android": [],
@@ -114,6 +121,10 @@ rust_library(
     }),
     crate_features = select({
         "//bazel/config:dev": [
+            "default",
+            "test-utils",
+        ],
+        "//bazel/config:dev_linux": [
             "default",
             "test-utils",
         ],
@@ -137,6 +148,20 @@ rust_library(
     }),
     deps = select({
         "//bazel/config:dev": [
+            "//bae-diagnostics:bae-diagnostics",
+            "//bae-records:bae-records",
+            "//bae-store:bae-store",
+            "//bae-types:bae-types",
+            "//bae-util:bae-util",
+            "@crates//:coven-0.1.0",
+            "@crates//:rusqlite-0.42.0",
+            "@crates//:serde_json-1.0.157",
+            "@crates//:thiserror-2.0.21",
+            "@crates//:time-0.3.47",
+            "@crates//:tokio-1.53.3",
+            "@crates//:uuid-1.28.0",
+        ],
+        "//bazel/config:dev_linux": [
             "//bae-diagnostics:bae-diagnostics",
             "//bae-records:bae-records",
             "//bae-store:bae-store",
@@ -251,11 +276,11 @@ rust_test(
         "//bae-store:files",
         "//bae-types:files",
         "//bae-util:files",
+        "//bazel/deps:ffmpeg",
+        "//bazel/deps:libvips",
         ":files",
-        "@bae_ffmpeg//:all",
-        "@bae_libvips//:all",
     ],
-    rustc_flags = ["-Clink-arg=-Wl,-rpath,@loader_path/unit_tests.runfiles/+native_dists+ffmpeg_macos/lib", "-Clink-arg=-Wl,-rpath,@loader_path/unit_tests.runfiles/+native_dists+libvips_macos/lib", "-Clink-arg=-Wl,-rpath,@loader_path/../../+native_dists+ffmpeg_macos/lib", "-Clink-arg=-Wl,-rpath,@loader_path/../../+native_dists+libvips_macos/lib"],
+    rustc_flags = ["-Clink-arg=-Wl,-rpath,@loader_path/unit_tests.runfiles/+native_dists+ffmpeg_macos/lib", "-Clink-arg=-Wl,-rpath,@loader_path/unit_tests.runfiles/+native_dists+libvips_macos/lib", "-Clink-arg=-Wl,-rpath,@loader_path/unit_tests.runfiles/+native_dists+ffmpeg_linux_aarch64/lib", "-Clink-arg=-Wl,-rpath,@loader_path/unit_tests.runfiles/+native_dists+libvips_linux_aarch64/lib", "-Clink-arg=-Wl,-rpath,@loader_path/../../+native_dists+ffmpeg_macos/lib", "-Clink-arg=-Wl,-rpath,@loader_path/../../+native_dists+libvips_macos/lib", "-Clink-arg=-Wl,-rpath,@loader_path/../../+native_dists+ffmpeg_linux_aarch64/lib", "-Clink-arg=-Wl,-rpath,@loader_path/../../+native_dists+libvips_linux_aarch64/lib", "-Clink-arg=-Wl,-rpath,$$ORIGIN/unit_tests.runfiles/+native_dists+ffmpeg_macos/lib", "-Clink-arg=-Wl,-rpath,$$ORIGIN/unit_tests.runfiles/+native_dists+libvips_macos/lib", "-Clink-arg=-Wl,-rpath,$$ORIGIN/unit_tests.runfiles/+native_dists+ffmpeg_linux_aarch64/lib", "-Clink-arg=-Wl,-rpath,$$ORIGIN/unit_tests.runfiles/+native_dists+libvips_linux_aarch64/lib", "-Clink-arg=-Wl,-rpath,$$ORIGIN/../../+native_dists+ffmpeg_macos/lib", "-Clink-arg=-Wl,-rpath,$$ORIGIN/../../+native_dists+libvips_macos/lib", "-Clink-arg=-Wl,-rpath,$$ORIGIN/../../+native_dists+ffmpeg_linux_aarch64/lib", "-Clink-arg=-Wl,-rpath,$$ORIGIN/../../+native_dists+libvips_linux_aarch64/lib"],
     lint_config = ":lints",
     size = "medium",
     target_compatible_with = select({

@@ -341,41 +341,17 @@ use_repo(crate, "crates_bridge__coven-foundation-0.1.0")
 # location, the same on every Mac.
 LIBCLANG_PATH = "/Applications/Xcode.app/Contents/Developer/Toolchains/XcodeDefault.xctoolchain/usr/lib"
 
+# The same on Linux: the LLVM distribution of the Linux C toolchain, which has
+# libclang and its headers, and the Debian sysroot that toolchain links with.
+LLVM_LINUX = "$${pwd}/external/toolchains_llvm++llvm+llvm_linux_llvm"
+
+LINUX_SYSROOT = "$${pwd}/external/+http_archive+linux_arm64_sysroot"
+
 XCODE_SDKS = "/Applications/Xcode.app/Contents/Developer/Platforms"
 
 NDK_SYSROOT = "$${pwd}/external/+android_ndk+androidndk/toolchains/llvm/prebuilt/darwin-x86_64/sysroot"
 
 FFMPEG = "$${pwd}/external/+native_dists+"
-
-# Each triple's clang arguments for bindgen, its FFmpeg, and the files both
-# read.
-BINDGEN_TRIPLES = {
-    "aarch64-apple-darwin": dict(
-        clang_args = "-isysroot " + XCODE_SDKS + "/MacOSX.platform/Developer/SDKs/MacOSX.sdk",
-        ffmpeg = "ffmpeg_macos",
-        data = [],
-    ),
-    "aarch64-apple-ios": dict(
-        clang_args = "--target=arm64-apple-ios16.0 -isysroot " + XCODE_SDKS + "/iPhoneOS.platform/Developer/SDKs/iPhoneOS.sdk",
-        ffmpeg = "ffmpeg_ios",
-        data = [],
-    ),
-    "aarch64-apple-ios-sim": dict(
-        clang_args = "--sysroot=" + XCODE_SDKS + "/iPhoneSimulator.platform/Developer/SDKs/iPhoneSimulator.sdk -target arm64-apple-ios16.0-simulator",
-        ffmpeg = "ffmpeg_ios_sim",
-        data = [],
-    ),
-    "aarch64-linux-android": dict(
-        clang_args = "--target=aarch64-linux-android26 --sysroot=" + NDK_SYSROOT,
-        ffmpeg = "ffmpeg_android_aarch64",
-        data = ["@@+android_ndk+androidndk//toolchains/llvm/prebuilt/darwin-x86_64/sysroot:sysroot_includes"],
-    ),
-    "x86_64-linux-android": dict(
-        clang_args = "--target=x86_64-linux-android26 --sysroot=" + NDK_SYSROOT,
-        ffmpeg = "ffmpeg_android_x86_64",
-        data = ["@@+android_ndk+androidndk//toolchains/llvm/prebuilt/darwin-x86_64/sysroot:sysroot_includes"],
-    ),
-}
 
 MACOS_SDK = XCODE_SDKS + "/MacOSX.platform/Developer/SDKs/MacOSX.sdk"
 
@@ -387,6 +363,66 @@ MACOS_SDK = XCODE_SDKS + "/MacOSX.platform/Developer/SDKs/MacOSX.sdk"
 HOST_C = {
     "HOST_CC": "/usr/bin/clang",
     "HOST_CFLAGS": "-target arm64-apple-macos15.0 -isysroot " + MACOS_SDK,
+}
+
+# Each triple's clang arguments for bindgen, its FFmpeg, and the files both
+# read.
+BINDGEN_TRIPLES = {
+    "aarch64-apple-darwin": dict(
+        libclang = LIBCLANG_PATH,
+        host_c = HOST_C,
+        clang_args = "-isysroot " + XCODE_SDKS + "/MacOSX.platform/Developer/SDKs/MacOSX.sdk",
+        ffmpeg = "ffmpeg_macos",
+        data = [],
+    ),
+    "aarch64-apple-ios": dict(
+        libclang = LIBCLANG_PATH,
+        host_c = HOST_C,
+        clang_args = "--target=arm64-apple-ios16.0 -isysroot " + XCODE_SDKS + "/iPhoneOS.platform/Developer/SDKs/iPhoneOS.sdk",
+        ffmpeg = "ffmpeg_ios",
+        data = [],
+    ),
+    "aarch64-apple-ios-sim": dict(
+        libclang = LIBCLANG_PATH,
+        host_c = HOST_C,
+        clang_args = "--sysroot=" + XCODE_SDKS + "/iPhoneSimulator.platform/Developer/SDKs/iPhoneSimulator.sdk -target arm64-apple-ios16.0-simulator",
+        ffmpeg = "ffmpeg_ios_sim",
+        data = [],
+    ),
+    "aarch64-unknown-linux-gnu": dict(
+        clang_args = "--sysroot=" + LINUX_SYSROOT + " -resource-dir=" + LLVM_LINUX + "/lib/clang/22",
+        ffmpeg = "ffmpeg_linux_aarch64",
+        data = [
+            "@@+http_archive+linux_arm64_sysroot//:sysroot",
+            "@@toolchains_llvm++llvm+llvm_linux_llvm//:libclang",
+            "@@toolchains_llvm++llvm+llvm_linux_llvm//:include",
+        ],
+        libclang = LLVM_LINUX + "/lib",
+        # The program a build script compiles and runs for the host (the lemon
+        # parser generator) links through clang alone, which has no linker of
+        # its own here: the toolchain's lld, against the sysroot.
+        host_c = {
+            "HOST_CFLAGS": "--sysroot=" + LINUX_SYSROOT + " -fuse-ld=lld --ld-path=" + LLVM_LINUX + "/bin/ld.lld -Wno-unused-command-line-argument",
+        },
+        host_data = [
+            "@@+http_archive+linux_arm64_sysroot//:sysroot",
+            "@@toolchains_llvm++llvm+llvm_linux_llvm//:ld",
+        ],
+    ),
+    "aarch64-linux-android": dict(
+        libclang = LIBCLANG_PATH,
+        host_c = HOST_C,
+        clang_args = "--target=aarch64-linux-android26 --sysroot=" + NDK_SYSROOT,
+        ffmpeg = "ffmpeg_android_aarch64",
+        data = ["@@+android_ndk+androidndk//toolchains/llvm/prebuilt/darwin-x86_64/sysroot:sysroot_includes"],
+    ),
+    "x86_64-linux-android": dict(
+        libclang = LIBCLANG_PATH,
+        host_c = HOST_C,
+        clang_args = "--target=x86_64-linux-android26 --sysroot=" + NDK_SYSROOT,
+        ffmpeg = "ffmpeg_android_x86_64",
+        data = ["@@+android_ndk+androidndk//toolchains/llvm/prebuilt/darwin-x86_64/sysroot:sysroot_includes"],
+    ),
 }
 
 # The C that build scripts compile, as cargo's dev profile compiles a
@@ -417,15 +453,24 @@ THIRD_PARTY_C = {
     ]
 ]
 
+[
+    crate.annotation_select(
+        build_script_data = BINDGEN_TRIPLES[triple].get("host_data", []),
+        build_script_env = BINDGEN_TRIPLES[triple]["host_c"],
+        crate = "sqlite3-parser",
+        triples = [triple],
+    )
+    for triple in BINDGEN_TRIPLES
+]
+
 crate.annotation(
-    build_script_env = THIRD_PARTY_C | HOST_C,
+    build_script_env = THIRD_PARTY_C,
     crate = "sqlite3-parser",
 )
 
 # .cargo/config.toml's [env]: SQLite as coven builds it.
 crate.annotation(
     build_script_env = THIRD_PARTY_C | {
-        "LIBCLANG_PATH": LIBCLANG_PATH,
         "LIBSQLITE3_FLAGS": "SQLITE_DEFAULT_MEMSTATUS=0 -USQLITE_TEMP_STORE -DSQLITE_TEMP_STORE=1 -DSQLITE_STMTJRNL_SPILL=126976 -DSQLITE_ENABLE_MEMORY_MANAGEMENT -DSQLITE_MAX_EXPR_DEPTH=4000",
     },
     # The build script finds its bundled sqlite3.h through
@@ -438,14 +483,17 @@ crate.annotation(
 # FFmpeg from the bae-ffmpeg release scripts/bae-ffmpeg-release pins, found
 # through FFMPEG_DIR, whose files are inputs.
 crate.annotation(
-    build_script_env = THIRD_PARTY_C | HOST_C | {"LIBCLANG_PATH": LIBCLANG_PATH},
+    build_script_env = THIRD_PARTY_C,
     crate = "ffmpeg-sys-next",
 )
 
 [
     crate.annotation_select(
         build_script_data = BINDGEN_TRIPLES[triple]["data"],
-        build_script_env = {"BINDGEN_EXTRA_CLANG_ARGS": BINDGEN_TRIPLES[triple]["clang_args"]},
+        build_script_env = {
+            "BINDGEN_EXTRA_CLANG_ARGS": BINDGEN_TRIPLES[triple]["clang_args"],
+            "LIBCLANG_PATH": BINDGEN_TRIPLES[triple]["libclang"],
+        },
         crate = "libsqlite3-sys",
         triples = [triple],
     )
@@ -454,10 +502,11 @@ crate.annotation(
 
 [
     crate.annotation_select(
-        build_script_data = BINDGEN_TRIPLES[triple]["data"] + ["@@+native_dists+%s//:all" % BINDGEN_TRIPLES[triple]["ffmpeg"]],
-        build_script_env = {
+        build_script_data = BINDGEN_TRIPLES[triple]["data"] + BINDGEN_TRIPLES[triple].get("host_data", []) + ["@@+native_dists+%s//:all" % BINDGEN_TRIPLES[triple]["ffmpeg"]],
+        build_script_env = BINDGEN_TRIPLES[triple]["host_c"] | {
             "BINDGEN_EXTRA_CLANG_ARGS": BINDGEN_TRIPLES[triple]["clang_args"] + " -I" + FFMPEG + BINDGEN_TRIPLES[triple]["ffmpeg"] + "/include",
             "FFMPEG_DIR": FFMPEG + BINDGEN_TRIPLES[triple]["ffmpeg"],
+            "LIBCLANG_PATH": BINDGEN_TRIPLES[triple]["libclang"],
         },
         crate = "ffmpeg-sys-next",
         triples = [triple],

@@ -70,6 +70,20 @@ CONFIGS = [
         edges="normal,build,dev",
         what="scripts/clippy-crates.sh --workspace's run over every target on this Mac",
     ),
+    # `dev` for Linux, where a build under --config=box runs: cargo builds some
+    # members differently there (the Mac's frameworks are no dependencies), so
+    # Linux is a configuration of its own. Its third-party crates are those of
+    # `dev` and `app_lint` for Linux as well.
+    Config(  # noqa: F821
+        "dev_linux",
+        ["aarch64-unknown-linux-gnu"],
+        _workspace(
+            lambda name, feature: feature in ("test-utils", "test-instrumentation")
+            or (name == "bae-bridge" and feature != "default")
+        ),
+        edges="normal,build,dev",
+        what="scripts/clippy-crates.sh --workspace's run over every target, for the Linux workers",
+    ),
     _bridge("macos", [HOST], "oauth-providers,cloudkit,cast,dev-reset,test-keyring", "build-macos.sh", **_SHIPPING),  # noqa: F821
     _bridge(
         "ios",
@@ -133,6 +147,7 @@ BUILD_SCRIPT_ENV = {
     "bae-pictures": "select({"
     + '"//bazel/platforms:is_android_arm64": {"LIBVIPS_DIR": "%sandroid_aarch64"}, ' % _LIBVIPS
     + '"//bazel/platforms:is_android_x86_64": {"LIBVIPS_DIR": "%sandroid_x86_64"}, ' % _LIBVIPS
+    + '"//bazel/platforms:is_linux_arm64": {"LIBVIPS_DIR": "%slinux_aarch64"}, ' % _LIBVIPS
     + '"//conditions:default": {"LIBVIPS_DIR": "%smacos"}})' % _LIBVIPS,
 }
 BUILD_SCRIPT_DATA = {
@@ -152,11 +167,15 @@ CPU_COUNT = {
 # FFmpeg's and libvips' dylibs, loaded through @rpath from a test's runfiles
 # (macOS drops DYLD_* in the test runner's script): beside the binary, or, where
 # the binary is a copy inside them (a NativeLink worker), two folders up.
-TEST_DATA_ALL = ["@bae_ffmpeg//:all", "@bae_libvips//:all"]
+TEST_DATA_ALL = ["//bazel/deps:ffmpeg", "//bazel/deps:libvips"]
+
+# A binary ignores the rpath entry that names the other system's loader: macOS
+# the $ORIGIN ones, and Linux the @loader_path ones.
 TEST_RUSTC_FLAGS = [
-    f"-Clink-arg=-Wl,-rpath,@loader_path/{root}/+native_dists+{dist}/lib"
+    f"-Clink-arg=-Wl,-rpath,{origin}/{root}/+native_dists+{dist}/lib"
+    for origin in ("@loader_path", "$$ORIGIN")
     for root in ("{test}.runfiles", "../..")
-    for dist in ("ffmpeg_macos", "libvips_macos")
+    for dist in ("ffmpeg_macos", "libvips_macos", "ffmpeg_linux_aarch64", "libvips_linux_aarch64")
 ]
 
 # A test reads the files of its own crate and of the member crates it uses,

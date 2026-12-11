@@ -36,6 +36,10 @@ cargo_build_script(
             "default",
             "test-utils",
         ],
+        "//bazel/config:dev_linux": [
+            "default",
+            "test-utils",
+        ],
         "//bazel/config:macos": [
             "default",
         ],
@@ -49,6 +53,9 @@ cargo_build_script(
         "//bazel/config:dev": [
             "//bae-desktop-cfg:bae-desktop-cfg",
         ],
+        "//bazel/config:dev_linux": [
+            "//bae-desktop-cfg:bae-desktop-cfg",
+        ],
         "//bazel/config:macos": [
             "//bae-desktop-cfg:bae-desktop-cfg",
         ],
@@ -59,36 +66,42 @@ cargo_build_script(
     }),
     proc_macro_deps = select({
         "//bazel/config:dev": [],
+        "//bazel/config:dev_linux": [],
         "//bazel/config:macos": [],
         "//bazel/config:app_lint": [],
         "//conditions:default": [],
     }),
     aliases = select({
         "//bazel/config:dev": {},
+        "//bazel/config:dev_linux": {},
         "//bazel/config:macos": {},
         "//bazel/config:app_lint": {},
         "//conditions:default": {},
     }),
     link_deps = select({
         "//bazel/config:dev": [],
+        "//bazel/config:dev_linux": [],
         "//bazel/config:macos": [],
         "//bazel/config:app_lint": [],
         "//conditions:default": [],
     }),
     build_script_env = select({
         "//bazel/config:dev": {},
+        "//bazel/config:dev_linux": {},
         "//bazel/config:macos": {},
         "//bazel/config:app_lint": {},
         "//conditions:default": {},
     }),
     rustc_flags = select({
         "//bazel/config:dev": [],
+        "//bazel/config:dev_linux": [],
         "//bazel/config:macos": [],
         "//bazel/config:app_lint": [],
         "//conditions:default": [],
     }),
     target_compatible_with = select({
         "//bazel/config:dev": [],
+        "//bazel/config:dev_linux": [],
         "//bazel/config:macos": [],
         "//bazel/config:app_lint": [],
         "//conditions:default": ["@platforms//:incompatible"],
@@ -105,12 +118,17 @@ rust_library(
     rustc_env = {"CARGO_PKG_NAME": "bae-identify"},
     rustc_flags = select({
         "//bazel/config:dev": [],
+        "//bazel/config:dev_linux": [],
         "//bazel/config:macos": [],
         "//bazel/config:app_lint": [],
         "//conditions:default": [],
     }),
     crate_features = select({
         "//bazel/config:dev": [
+            "default",
+            "test-utils",
+        ],
+        "//bazel/config:dev_linux": [
             "default",
             "test-utils",
         ],
@@ -125,6 +143,13 @@ rust_library(
     }),
     deps = select({
         "//bazel/config:dev": [
+            "//bae-catalogs:bae-catalogs",
+            "//bae-types:bae-types",
+            "@crates//:serde-1.0.230",
+            "@crates//:tracing-0.1.44",
+            "@crates//:url-2.5.9",
+        ],
+        "//bazel/config:dev_linux": [
             "//bae-catalogs:bae-catalogs",
             "//bae-types:bae-types",
             "@crates//:serde-1.0.230",
@@ -151,12 +176,14 @@ rust_library(
     ],
     proc_macro_deps = select({
         "//bazel/config:dev": [],
+        "//bazel/config:dev_linux": [],
         "//bazel/config:macos": [],
         "//bazel/config:app_lint": [],
         "//conditions:default": [],
     }),
     aliases = select({
         "//bazel/config:dev": {},
+        "//bazel/config:dev_linux": {},
         "//bazel/config:macos": {},
         "//bazel/config:app_lint": {},
         "//conditions:default": {},
@@ -164,6 +191,7 @@ rust_library(
     lint_config = ":lints",
     target_compatible_with = select({
         "//bazel/config:dev": [],
+        "//bazel/config:dev_linux": [],
         "//bazel/config:macos": [],
         "//bazel/config:app_lint": [],
         "//conditions:default": ["@platforms//:incompatible"],
@@ -189,11 +217,11 @@ rust_test(
         "//bae-catalogs:files",
         "//bae-types:files",
         "//bae-util:files",
+        "//bazel/deps:ffmpeg",
+        "//bazel/deps:libvips",
         ":files",
-        "@bae_ffmpeg//:all",
-        "@bae_libvips//:all",
     ],
-    rustc_flags = ["-Clink-arg=-Wl,-rpath,@loader_path/unit_tests.runfiles/+native_dists+ffmpeg_macos/lib", "-Clink-arg=-Wl,-rpath,@loader_path/unit_tests.runfiles/+native_dists+libvips_macos/lib", "-Clink-arg=-Wl,-rpath,@loader_path/../../+native_dists+ffmpeg_macos/lib", "-Clink-arg=-Wl,-rpath,@loader_path/../../+native_dists+libvips_macos/lib"],
+    rustc_flags = ["-Clink-arg=-Wl,-rpath,@loader_path/unit_tests.runfiles/+native_dists+ffmpeg_macos/lib", "-Clink-arg=-Wl,-rpath,@loader_path/unit_tests.runfiles/+native_dists+libvips_macos/lib", "-Clink-arg=-Wl,-rpath,@loader_path/unit_tests.runfiles/+native_dists+ffmpeg_linux_aarch64/lib", "-Clink-arg=-Wl,-rpath,@loader_path/unit_tests.runfiles/+native_dists+libvips_linux_aarch64/lib", "-Clink-arg=-Wl,-rpath,@loader_path/../../+native_dists+ffmpeg_macos/lib", "-Clink-arg=-Wl,-rpath,@loader_path/../../+native_dists+libvips_macos/lib", "-Clink-arg=-Wl,-rpath,@loader_path/../../+native_dists+ffmpeg_linux_aarch64/lib", "-Clink-arg=-Wl,-rpath,@loader_path/../../+native_dists+libvips_linux_aarch64/lib", "-Clink-arg=-Wl,-rpath,$$ORIGIN/unit_tests.runfiles/+native_dists+ffmpeg_macos/lib", "-Clink-arg=-Wl,-rpath,$$ORIGIN/unit_tests.runfiles/+native_dists+libvips_macos/lib", "-Clink-arg=-Wl,-rpath,$$ORIGIN/unit_tests.runfiles/+native_dists+ffmpeg_linux_aarch64/lib", "-Clink-arg=-Wl,-rpath,$$ORIGIN/unit_tests.runfiles/+native_dists+libvips_linux_aarch64/lib", "-Clink-arg=-Wl,-rpath,$$ORIGIN/../../+native_dists+ffmpeg_macos/lib", "-Clink-arg=-Wl,-rpath,$$ORIGIN/../../+native_dists+libvips_macos/lib", "-Clink-arg=-Wl,-rpath,$$ORIGIN/../../+native_dists+ffmpeg_linux_aarch64/lib", "-Clink-arg=-Wl,-rpath,$$ORIGIN/../../+native_dists+libvips_linux_aarch64/lib"],
     lint_config = ":lints",
     size = "medium",
     target_compatible_with = select({

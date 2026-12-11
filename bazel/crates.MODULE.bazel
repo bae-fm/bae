@@ -3,6 +3,7 @@
 crate = use_extension("@rules_rust//crate_universe:extensions.bzl", "crate", dev_dependency = True)
 
 # The third-party crates of scripts/clippy-crates.sh --workspace's run over every target on this Mac;
+# and of scripts/clippy-crates.sh --workspace's run over every target, for the Linux workers;
 # and of bae-bridge/build-android-host.sh, debug;
 # and of scripts/clippy-crates.sh --workspace's run over the libraries and binaries as the apps' releases build them.
 crate.from_cargo(
@@ -14,6 +15,7 @@ crate.from_cargo(
     ],
     supported_platform_triples = [
         "aarch64-apple-darwin",
+        "aarch64-unknown-linux-gnu",
     ],
 )
 use_repo(crate, "crates")
