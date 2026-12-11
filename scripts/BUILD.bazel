@@ -152,6 +152,20 @@ sh_test(
     tags = ["check"],
 )
 
+# coven's crates and its module, which the typed lints come from, are at one
+# revision.
+check_sh_test(
+    name = "coven_pin",
+    script = checker_program(
+        name = "coven_pin",
+        main = "check-coven-pin.py",
+    ),
+    data = [
+        "//:Cargo.toml",
+        "//:MODULE.bazel",
+    ],
+)
+
 # The dependencies that a crate declares and no code of it names. The
 # workspace's manifest says what each inherited dependency is.
 [

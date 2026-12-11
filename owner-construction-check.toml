@@ -1,7 +1,7 @@
 # bae's policy for coven's structural checker (owner-construction-check) and
-# coven's typed lints, which scripts/owner-construction-check.sh and
-# tools/typed-lints/tool.sh fetch at one pinned coven revision. The typed
-# lints hold the owner rules, whose rows name each type by its path.
+# coven's typed lints, which come from the coven revision MODULE.bazel and
+# Cargo.toml pin. The typed lints hold the owner rules, whose rows name each
+# type by its path.
 
 # The rule groups bae holds itself to: its crates depend only downward, no
 # struct exists only to be taken apart, each library table is written only

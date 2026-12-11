@@ -112,18 +112,23 @@ common:remote --spawn_strategy=remote
 # rules_lint's modules report their use to Aspect unless told not to.
 common --repo_env=ASPECT_TOOLS_TELEMETRY=-all
 
-# bae's checks: clippy over every Rust target built, and the tests tagged
-# `check` (the structural checkers and lints of scripts/BUILD.bazel and
-# tools/lint). `bazel run //:format` formats.
-build:check --aspects=@rules_rust//rust:defs.bzl%rust_clippy_aspect
+# bae's checks: clippy with coven's typed lints over every Rust target built,
+# and the tests tagged `check` (the structural checkers and lints of
+# scripts/BUILD.bazel and tools/lint). `bazel run //:format` formats. The typed
+# lints read the bodies of the workspace's earlier crates from their metadata,
+# so each of those compiles writes every function's MIR there, as unoptimized
+# as the lints' own compiles leave it; RUSTC_BOOTSTRAP opens that unstable
+# option to the stable toolchain. These compiles are their own cache entries,
+# apart from the plain build's.
+build:check --aspects=@coven//tools/typed-lints:aspect.bzl%typed_lints_aspect
+build:check --@coven//tools/typed-lints:manifests=//bazel/srcs:toml
 build:check --output_groups=+clippy_checks
+build:check --@rules_rust//rust/settings:extra_rustc_env=RUSTC_BOOTSTRAP=1
+build:check --@rules_rust//rust/settings:per_crate_rustc_flag=bae-@-Zalways-encode-mir
+build:check --@rules_rust//rust/settings:per_crate_rustc_flag=bae-@-Zmir-opt-level=0
+build:check --@rules_rust//rust/settings:per_crate_rustc_flag=bae-@-Zmir-enable-passes=-CheckNull,-CheckAlignment
 build:check --@rules_rust//rust/settings:clippy.toml=//:clippy.toml
 build:check --@rules_rust//rust/settings:clippy_flags=-Dwarnings
-# The code names coven's typed lints (tools/typed-lints in coven) in its
-# allow and expect attributes, and clippy's own driver knows none of them, so
-# it allows a lint name it does not know; the typed lints' driver
-# (tools/typed-lints/clippy.sh) still refuses one.
-build:check --@rules_rust//rust/settings:clippy_flag=-Aunknown_lints
 test:check --test_tag_filters=check
 
 # The Android build's Gradle home (bazel/android/gradle.bzl): Gradle's

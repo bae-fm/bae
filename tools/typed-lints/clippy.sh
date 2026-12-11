@@ -10,12 +10,13 @@
 # the crates after it. A mark for a typed lint, such as
 # `#[expect(clippy::reqwest_error_display, reason = "...")]`, is a lint clippy's
 # own driver does not know and warns about. CI's clippy runs on every platform
-# (scripts/clippy-crates.sh) go through here.
+# (scripts/clippy-crates.sh) go through here; elsewhere Bazel runs the typed
+# lints (`--config=check`).
 #
-# cargo may run on another build machine: the program BUILDS_CARGO_BEFORE
-# names runs first on whichever machine runs it, and must point
-# tools/typed-lints/built at the driver there. It is driver.sh unless the
-# caller names a program that runs driver.sh itself (scripts/clippy-crates.sh).
+# scripts/cargo.sh runs the program BUILDS_CARGO_BEFORE names before cargo,
+# which must point tools/typed-lints/built at the driver. It is driver.sh
+# unless the caller names a program that runs driver.sh itself
+# (scripts/clippy-crates.sh).
 set -euo pipefail
 cd "$(dirname "$0")/../.."
 top=$PWD
@@ -44,13 +45,10 @@ for arg in "$@"; do
     clippy_args+="${arg}__CLIPPY_HACKERY__"
 done
 
-# Without the builds tool (CI), sccache would answer a workspace crate's compile
-# from its cache and skip the driver, which writes the read rule's record of the
-# crate beside its metadata, so a later crate's compile finds no record. The run
-# goes without sccache. A machine with builds is left as it is.
-if [ ! -x "$HOME/.local/bin/builds" ]; then
-    export RUSTC_WRAPPER=
-fi
+# sccache would answer a workspace crate's compile from its cache and skip the
+# driver, which writes the read rule's record of the crate beside its metadata,
+# so a later crate's compile finds no record. The run goes without sccache.
+export RUSTC_WRAPPER=
 
 BUILDS_CARGO_BEFORE="${BUILDS_CARGO_BEFORE:-tools/typed-lints/driver.sh}" \
     RUSTC_WORKSPACE_WRAPPER="$top/tools/typed-lints/built/typed-lints-rustc$exe" \

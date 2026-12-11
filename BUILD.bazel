@@ -9,6 +9,7 @@ exports_files([
     ".swiftlint.yml",
     "Cargo.toml",
     "Cargo.lock",
+    "MODULE.bazel",
     "owner-construction-check.toml",
     "cargo-bazel-lock.json",
     "deny.toml",

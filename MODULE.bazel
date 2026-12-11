@@ -83,6 +83,15 @@ use_repo(rust, "rust_toolchains")
 
 register_toolchains("@rust_toolchains//:all")
 
+# coven's typed lints, which --config=check runs (@coven//tools/typed-lints),
+# at the coven revision Cargo.toml pins (//scripts:coven_pin).
+bazel_dep(name = "coven")
+git_override(
+    module_name = "coven",
+    commit = "c9af50015c93f4fe4b2fd18e31750116a4d1035d",
+    remote = "https://github.com/bae-fm/coven",
+)
+
 # The Android NDK's C toolchain, for the bridge's cc-built dependencies and its
 # link (bazel/deps/ndk.bzl).
 bazel_dep(name = "rules_android_ndk", version = "0.1.5")
