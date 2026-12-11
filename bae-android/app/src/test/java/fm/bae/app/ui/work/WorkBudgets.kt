@@ -79,6 +79,75 @@ enum class Interaction {
     /** A filter on the releases list changes which releases it lists. */
     FILTER_RELEASES,
 
+    /** The Library row in Settings opens the Library page. */
+    OPEN_LIBRARY_SETTINGS,
+
+    /** The name row on the Library page renames the library. */
+    RENAME_LIBRARY,
+
+    /** A rating row on the Library page sets how the library rates. */
+    SET_RATING_SYSTEM,
+
+    /** The Sync row on the Library page opens the Sync page. */
+    OPEN_SYNC_FROM_LIBRARY,
+
+    /** The People and devices row on the Library page opens People and devices. */
+    OPEN_PEOPLE,
+
+    /** Dismiss on a finished change in the Library page's changes box removes the change. */
+    DISMISS_ADMIN_CHANGE,
+
+    /** The Name row on People and devices renames the person. */
+    RENAME_PERSON,
+
+    /** The Listening history row sets who sees the person's plays. */
+    SET_LISTENING_HISTORY,
+
+    /** The Devices row opens the person's devices. */
+    OPEN_DEVICES,
+
+    /** The Add device row opens the dialog that shows the code to scan. */
+    ADD_DEVICE,
+
+    /** Done closes the Add device dialog. */
+    CLOSE_ADD_DEVICE,
+
+    /** The Invite row opens the invite form. */
+    OPEN_INVITE,
+
+    /** Cancel closes the invite form. */
+    CANCEL_INVITE_FORM,
+
+    /** A role on the invite form sets the role the invited person joins in. */
+    SET_INVITE_ROLE,
+
+    /** A length on the invite form sets how long the invite stays open. */
+    SET_INVITE_LIFETIME,
+
+    /** Use my key instead on the invite form of an S3 library invites with this device's own key. */
+    USE_OWN_INVITE_KEY,
+
+    /** Create invite on the invite form makes the invite and shows its code. */
+    CREATE_INVITE,
+
+    /** Done closes the invite's dialog and leaves the invite's row on People. */
+    CLOSE_INVITE,
+
+    /** A tap on an open invite's row shows its dialog again. */
+    REOPEN_INVITE,
+
+    /** Cancel invite on the invite's dialog asks before it ends the invite. */
+    ASK_TO_CANCEL_INVITE,
+
+    /** Confirming asks core to end the invite and takes its row from People. */
+    CONFIRM_INVITE_CANCEL,
+
+    /** Show code on the Sync page reveals the restore code. */
+    SHOW_RESTORE_CODE,
+
+    /** Hide on the Sync page masks the restore code again. */
+    HIDE_RESTORE_CODE,
+
     /** Choosing Libraries in the library screen's ⋮ menu opens the Libraries screen. */
     OPEN_LIBRARIES,
 
@@ -228,7 +297,12 @@ object WorkBudgets {
         val frames = counter.layoutFrames()
         val over = mutableListOf<String>()
         val frameBudget =
-            (frameExceptions + LibraryScreenBudgets.frameExceptions).firstOrNull { it.interaction == interaction }?.frames ?: LAYOUT_FRAMES
+            (frameExceptions + LibraryScreenBudgets.frameExceptions + LibraryMembersBudgets.frameExceptions)
+                .firstOrNull {
+                    it.interaction ==
+                        interaction
+                }?.frames
+                ?: LAYOUT_FRAMES
         if (frames > frameBudget) over += "the window laid out in $frames frames, over its budget of $frameBudget"
         for (name in (counter.compositions().keys + counter.laidOut()).sorted()) {
             val counts =
@@ -259,7 +333,7 @@ object WorkBudgets {
             mapOf(
                 Work.COMPOSITIONS to
                     (
-                        (noRootNode + LibraryScreenBudgets.noRootNode)
+                        (noRootNode + LibraryScreenBudgets.noRootNode + LibraryMembersBudgets.noRootNode)
                             .firstOrNull {
                                 it.name == name && it.interaction == interaction
                             }?.compositions
@@ -270,10 +344,14 @@ object WorkBudgets {
                 Work.INTRINSICS to 2 * instances * frames,
             )
         val excepted =
-            (exceptions + LibraryScreenBudgets.exceptions).filter { it.name == name && it.interaction == interaction }.associate {
-                it.work to
-                    it.number
-            }
+            (exceptions + LibraryScreenBudgets.exceptions + LibraryMembersBudgets.exceptions)
+                .filter {
+                    it.name == name &&
+                        it.interaction == interaction
+                }.associate {
+                    it.work to
+                        it.number
+                }
         return defaults + excepted
     }
 }
