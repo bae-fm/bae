@@ -37,6 +37,13 @@ build --strategy=CompileXCStrings=local
 # profiles, and marks the step to run on no remote worker.
 build --strategy=FindProvisioningProfile=local
 
+# rules_apple marks the steps that sign with a provisioning profile to run on
+# no remote worker, in case several developers sign with different identities.
+# bae has one identity, which only the NativeLink worker that offers `signing`
+# can use, and a signed app's target asks for that worker, so these steps run
+# on it.
+build --modify_execution_info=^(BundleTreeApp|ImportedDynamicFrameworkProcessor|SignBinary)$=-no-remote
+
 # A test tagged `local` runs on this Mac: the checks that read this Mac's cargo
 # registry or run the installed builds tool. Every other test runs remotely,
 # since a spawn takes the first strategy that can run it, and this is no
