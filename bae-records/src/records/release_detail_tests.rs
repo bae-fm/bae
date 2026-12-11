@@ -341,7 +341,7 @@ fn a_release_names_the_device_that_holds_one_of_its_audio_files_only() {
         storage_listing::import_file(a, &dir, TWO_ELSEWHERE, "b-second.flac", Flac).await;
         storage_listing::import_file(a, &dir, TWO_ELSEWHERE, "a-first.flac", Flac).await;
         devices.converge_rows(crate::test_fixtures::library_rows::every_release_file).await;
-        devices.converge_rows(crate::records::files::coven_file_ids).await;
+        devices.converge_rows(crate::test_fixtures::library_rows::every_coven_file_id).await;
 
         let other = crate::records::release_detail::DeviceWhereSelfParams { is_self: false };
         let name_of_a = b.read_row(other).await.unwrap().name;

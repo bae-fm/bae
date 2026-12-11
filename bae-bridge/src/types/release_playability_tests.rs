@@ -4,12 +4,7 @@ use bae_store::OtherDevice;
 
 /// The line core gives a release on `device`, or one this device plays.
 fn line_of(device: Option<OtherDevice>) -> Option<BridgeMessage> {
-    let playability = match device {
-        None => BridgeReleasePlayability::Playable,
-        Some(device) => {
-            BridgeReleasePlayability::OnOtherDevice { device: BridgeOtherDevice::from_core(device) }
-        }
-    };
+    let playability = BridgeReleasePlayability::of(device);
     bridge_release_playability_line(&playability)
 }
 

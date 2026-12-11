@@ -668,17 +668,6 @@ impl Records {
     }
 }
 
-// Each coven file this device knows.
-#[cfg(test)]
-coven::read!(CovenFileIds, "SELECT stored.id FROM coven_files AS stored");
-
-/// Every coven file's id.
-#[cfg(test)]
-pub(crate) fn coven_file_ids(
-) -> bae_store::test_devices::ComparedRead<CovenFileIdsParams, impl std::fmt::Debug> {
-    bae_store::test_devices::ComparedRead::new(CovenFileIdsParams {}, |row| row.id)
-}
-
 /// The coven files of one embedded picture.
 #[derive(Debug, Clone)]
 pub struct EmbeddedPictureFileRefs {

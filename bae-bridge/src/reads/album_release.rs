@@ -54,17 +54,6 @@ coven::read!(
 "#
 );
 
-// Each coven file this device knows, which a test of two devices compares.
-#[cfg(test)]
-coven::read!(CovenFileIds, "SELECT stored.id FROM coven_files AS stored");
-
-/// Every coven file's id.
-#[cfg(test)]
-fn coven_file_ids(
-) -> bae_store::test_devices::ComparedRead<CovenFileIdsParams, impl std::fmt::Debug> {
-    bae_store::test_devices::ComparedRead::new(CovenFileIdsParams {}, |row| row.id)
-}
-
 fn decoded(release: AlbumPageRelease) -> Result<DbAlbumPageRelease, DbError> {
     release.decoded()
 }
@@ -137,12 +126,7 @@ pub(crate) fn gallery_item_count(release: AlbumPageRelease) -> Result<u32, DbErr
 pub(crate) fn playability(
     storage: ReleaseBandStorage,
 ) -> Result<BridgeReleasePlayability, DbError> {
-    Ok(match storage.other_device()? {
-        None => BridgeReleasePlayability::Playable,
-        Some(device) => BridgeReleasePlayability::OnOtherDevice {
-            device: crate::types::BridgeOtherDevice::from_core(device),
-        },
-    })
+    Ok(BridgeReleasePlayability::of(storage.other_device()?))
 }
 
 /// Whether the page offers Play, Shuffle, Play next and Add to queue: exactly

@@ -2,7 +2,7 @@
 //! line names, how many pictures its gallery opens on and whether the page
 //! offers playback.
 
-use super::{coven_file_ids, find_album_release};
+use super::find_album_release;
 use crate::types::{BridgeFactTerm, BridgeReleasePlayability};
 use bae_records::test_fixtures::aggregate_ordering::{aggregate_db, insert_file};
 use bae_records::test_fixtures::library::RecordsFixture;
@@ -221,7 +221,7 @@ fn a_release_on_another_device_offers_no_playback() {
         )
         .await;
         devices.converge_rows(bae_records::test_fixtures::library_rows::every_release_file).await;
-        devices.converge_rows(coven_file_ids).await;
+        devices.converge_rows(bae_records::test_fixtures::library_rows::every_coven_file_id).await;
 
         let here = find_album_release(b, &request(Some(PLAYS_HERE), None)).await.unwrap().unwrap();
         assert!(here.offers_playback);

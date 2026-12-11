@@ -26,6 +26,9 @@ coven::read!(
 "#
 );
 
+// Each coven file this device knows.
+coven::read!(EveryCovenFileId, "SELECT stored.id FROM coven_files AS stored");
+
 // Every release's id.
 coven::read!(EveryRelease, "SELECT release.id FROM releases AS release ORDER BY release.id");
 
@@ -263,6 +266,11 @@ pub fn album_release_orders(
     ComparedRead::new(AlbumReleaseOrdersParams { album: album.to_string() }, |row| {
         (row.id, row.album_order)
     })
+}
+
+/// Every coven file's id.
+pub fn every_coven_file_id() -> ComparedRead<EveryCovenFileIdParams, impl std::fmt::Debug> {
+    ComparedRead::new(EveryCovenFileIdParams {}, |row| row.id)
 }
 
 /// Every release file with its release and the coven file it names.

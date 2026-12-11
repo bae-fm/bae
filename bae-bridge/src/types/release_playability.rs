@@ -12,6 +12,17 @@ pub enum BridgeReleasePlayability {
     OnOtherDevice { device: BridgeOtherDevice },
 }
 
+impl BridgeReleasePlayability {
+    /// Whether a release plays here, from the other device its audio is on,
+    /// when it is on one.
+    pub(crate) fn of(device: Option<bae_store::OtherDevice>) -> Self {
+        match device {
+            None => Self::Playable,
+            Some(device) => Self::OnOtherDevice { device: BridgeOtherDevice::from_core(device) },
+        }
+    }
+}
+
 /// The other device a release's audio is on. Mirrors
 /// `bae_store::OtherDevice`.
 #[derive(Debug, Clone, PartialEq, Eq, uniffi::Enum)]

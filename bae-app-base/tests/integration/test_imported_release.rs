@@ -193,20 +193,17 @@ impl Drop for HeldImport<'_> {
     }
 }
 
-/// The next value the album page's release read delivers.
-async fn next_shown_release(
-    values: &mut coven::ReconfigurableLiveQuery<
-        Option<bae_views::album_detail::AlbumDetailRequest>,
-        Option<bae_views::album_detail::AlbumRelease>,
-        bae_store::DbError,
-    >,
+/// The next value the album page's read of the release's other device
+/// delivers.
+async fn next_other_device(
+    values: &mut coven::LiveQuery<Option<bae_store::OtherDevice>, bae_store::DbError>,
     waiting_for: &str,
-) -> bae_views::album_detail::AlbumRelease {
+) -> Option<bae_store::OtherDevice> {
     let event = tokio::time::timeout(HANG_GUARD, values.next_inline())
         .await
         .unwrap_or_else(|_| panic!("{waiting_for}"))
         .expect("the release's read stays open");
-    event.result.expect("the release reads").expect("the release is present")
+    event.expect("the release reads")
 }
 
 /// The import is held partway through measuring its tracks. The shown
@@ -217,7 +214,7 @@ async fn an_album_opened_while_another_release_imports_shows_at_once() {
     let fixture = ImportingLibrary::open().await;
     let shown_key = fixture.importable_folder("shown", "Shown Album", "Artist").await;
     let importing_key = fixture.importable_folder("other", "Importing Album", "Artist").await;
-    let (shown_release, shown_album) =
+    let (shown_release, _shown_album) =
         fixture.import(&shown_key).await.expect("the shown album imports");
 
     let mut events = fixture.import.every_event();
@@ -227,17 +224,15 @@ async fn an_album_opened_while_another_release_imports_shows_at_once() {
         .await
         .expect("the import reaches its measurement");
 
-    let mut values = bae_views::LibraryViews::new(fixture.library.store().clone())
-        .subscribe_album_release(Some(bae_views::album_detail::AlbumDetailRequest::album(
-            shown_album,
-        )));
-    let shown =
-        next_shown_release(&mut values, "the release arrives while the other import runs").await;
-    assert_eq!(shown.id, shown_release);
+    let mut values = bae_records::release_storage::subscribe_shown_other_device_for_test(
+        fixture.library.store(),
+        &shown_release,
+    );
+    let other_device =
+        next_other_device(&mut values, "the release arrives while the other import runs").await;
     assert_eq!(
-        shown.playability,
-        bae_views::album_detail::ReleasePlayability::Playable,
-        "the library records this device holding the originals"
+        other_device, None,
+        "the library records this device holding the originals, so the release plays here"
     );
     drop(held);
     import_outcome(&mut events, &importing).await.expect("the held import finishes");
