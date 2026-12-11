@@ -7,6 +7,7 @@ load("@rules_shell//shell:sh_binary.bzl", "sh_binary")
 load("@rules_shell//shell:sh_test.bzl", "sh_test")
 load("//bazel:check_packages.bzl", "PACKAGES")
 load("//bazel:check_srcs.bzl", "check_srcs")
+load("//scripts:checks.bzl", "MAC_ONLY")
 
 # The Maven lock that Gazelle resolves the Android app's imports against
 # (bae-android/BUILD.bazel). Gazelle reads it from the root's directives only,
@@ -182,6 +183,7 @@ sh_test(
     ],
     data = [":swift_gazelle.check"] + SWIFT_GAZELLE_INPUTS,
     tags = ["check"],
+    target_compatible_with = MAC_ONLY,
 )
 
 # The package's files, by kind, that bae's checks read (bazel/check_srcs.bzl).
