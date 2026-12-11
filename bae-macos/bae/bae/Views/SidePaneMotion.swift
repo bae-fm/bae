@@ -1,6 +1,11 @@
 import AppKit
 import SwiftUI
 
+/// How the side pane springs in beside the active section and out again.
+enum QueuePanelMotion {
+    static let spring = Spring(duration: 0.24, bounce: 0.12)
+}
+
 /// The side pane's motion, which the window tells the views of its content
 /// area about: the window lays itself out once for where the pane ends and
 /// plays the pane's motion as Core Animation springs, and a view in the

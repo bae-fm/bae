@@ -182,36 +182,6 @@ struct MacAlbumPanel: View {
         )
     }
 }
-/// The panel's frame as it looks in one environment: its fill, its border
-/// and its corners.
-struct MacAlbumPanelFrame: Equatable {
-    let fill: CGColor
-    let border: CGColor
-    let borderWidth: CGFloat
-    let cornerRadius: CGFloat
-
-    init(in environment: EnvironmentValues) {
-        fill =
-            Theme.surfaceElevated.resolve(in: environment)
-            .resolve(in: environment).cgColor
-        border = Theme.hairline.resolve(in: environment).cgColor
-        borderWidth = 1
-        cornerRadius = ThemeRadius.panel
-    }
-}
-
-/// The frame of a panel that does not draw its own.
-struct MacAlbumPanelFrameKey: PreferenceKey {
-    static let defaultValue: MacAlbumPanelFrame? = nil
-
-    static func reduce(
-        value: inout MacAlbumPanelFrame?,
-        nextValue: () -> MacAlbumPanelFrame?
-    ) {
-        value = nextValue() ?? value
-    }
-}
-
 /// Draws the panel's frame, or reports it to the host that draws it.
 private struct MacAlbumPanelFraming: ViewModifier {
     let drawsFrame: Bool
@@ -241,10 +211,4 @@ private struct MacAlbumPanelFraming: ViewModifier {
                 value: drawsFrame ? nil : frame
             )
     }
-}
-
-/// The board's panel shadow: 0 18px 28px.
-enum ThemeShadow {
-    static let panelBlur: CGFloat = 28
-    static let panelOffset: CGFloat = 18
 }

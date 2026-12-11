@@ -2,6 +2,8 @@ import BaeKit
 import Foundation
 import os.log
 
+private let logger = Logger.bae("ReleaseEditor")
+
 /// How an album picker follows the library albums a text finds: one live
 /// read for each text, of the albums library search lists for it, which core
 /// reads again after each write that changes them.
@@ -390,7 +392,7 @@ final class HeldReleaseEditForm {
         }
         catch {
             if case .Diagnostic(.internal, let detail) = error as? BridgeError {
-                baeAppLogger.error(
+                logger.error(
                     "Picking a CUE sheet's place failed: \(detail)"
                 )
                 bugReporter

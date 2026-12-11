@@ -1,11 +1,6 @@
 import BaeKit
 import SwiftUI
 
-/// How the side pane springs in beside the active section and out again.
-enum QueuePanelMotion {
-    static let spring = Spring(duration: 0.24, bounce: 0.12)
-}
-
 /// The main window's layout: the title bar, the active section beside the
 /// docked side pane, and the now playing bar along the bottom. The caller supplies
 /// each part; `MacMainWindowContainer` reads the stores for them.
