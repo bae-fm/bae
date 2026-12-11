@@ -102,30 +102,15 @@ register_execution_platforms(
 )
 
 # The C toolchain for Linux targets, which Xcode's is not for: clang and lld
-# against a pinned Debian sysroot, run on Linux to link what compiles there
-# (proc macros), and on a Mac to build for Linux. Only the targets for Linux
+# against a pinned Debian sysroot (bazel/deps/debian_sysroot.bzl), run on Linux
+# to link what compiles there (proc macros), and on a Mac to build for Linux. Only the targets for Linux
 # are registered, so Xcode's stays the one toolchain for Apple targets. The one
 # that runs on a Mac resolves only under rust_exec=macos: under linux the Mac
 # comes first, and would otherwise take the C steps of Linux targets.
 http_archive = use_repo_rule("@bazel_tools//tools/build_defs/repo:http.bzl", "http_archive")
 
-http_archive(
-    name = "linux_arm64_sysroot",
-    # The systemd units, which nothing compiles or links against, have names
-    # that are no Bazel labels (they hold a backslash).
-    build_file_content = """filegroup(
-    name = "sysroot",
-    srcs = glob(
-        ["*/**"],
-        exclude = ["lib/systemd/**"],
-    ),
-    visibility = ["//visibility:public"],
-)""",
-    sha256 = "278c36fe3a785d7f89fbe3f46956899a3bd49fe665f68dc667d6f626a951fcd6",
-    type = "tar.xz",
-    # Chromium's bullseye arm64 sysroot, which its server names by checksum.
-    url = "https://commondatastorage.googleapis.com/chrome-linux-sysroot/278c36fe3a785d7f89fbe3f46956899a3bd49fe665f68dc667d6f626a951fcd6",
-)
+debian_sysroots = use_extension("//bazel/deps:debian_sysroot.bzl", "debian_sysroots")
+use_repo(debian_sysroots, "linux_arm64_sysroot")
 
 llvm = use_extension("@toolchains_llvm//toolchain/extensions:llvm.bzl", "llvm")
 
@@ -144,7 +129,7 @@ llvm = use_extension("@toolchains_llvm//toolchain/extensions:llvm.bzl", "llvm")
         ),
         llvm.sysroot(
             name = name,
-            label = "@@+http_archive+linux_arm64_sysroot//:sysroot",
+            label = "@@+debian_sysroots+linux_arm64_sysroot//:sysroot",
             targets = ["linux-aarch64"],
         ),
     )
@@ -345,7 +330,7 @@ LIBCLANG_PATH = "/Applications/Xcode.app/Contents/Developer/Toolchains/XcodeDefa
 # libclang and its headers, and the Debian sysroot that toolchain links with.
 LLVM_LINUX = "$${pwd}/external/toolchains_llvm++llvm+llvm_linux_llvm"
 
-LINUX_SYSROOT = "$${pwd}/external/+http_archive+linux_arm64_sysroot"
+LINUX_SYSROOT = "$${pwd}/external/+debian_sysroots+linux_arm64_sysroot"
 
 XCODE_SDKS = "/Applications/Xcode.app/Contents/Developer/Platforms"
 
@@ -393,7 +378,7 @@ BINDGEN_TRIPLES = {
         clang_args = "--sysroot=" + LINUX_SYSROOT + " -resource-dir=" + LLVM_LINUX + "/lib/clang/22",
         ffmpeg = "ffmpeg_linux_aarch64",
         data = [
-            "@@+http_archive+linux_arm64_sysroot//:sysroot",
+            "@@+debian_sysroots+linux_arm64_sysroot//:sysroot",
             "@@toolchains_llvm++llvm+llvm_linux_llvm//:libclang",
             "@@toolchains_llvm++llvm+llvm_linux_llvm//:include",
         ],
@@ -405,7 +390,7 @@ BINDGEN_TRIPLES = {
             "HOST_CFLAGS": "--sysroot=" + LINUX_SYSROOT + " -fuse-ld=lld --ld-path=" + LLVM_LINUX + "/bin/ld.lld -Wno-unused-command-line-argument",
         },
         host_data = [
-            "@@+http_archive+linux_arm64_sysroot//:sysroot",
+            "@@+debian_sysroots+linux_arm64_sysroot//:sysroot",
             "@@toolchains_llvm++llvm+llvm_linux_llvm//:ld",
         ],
     ),
