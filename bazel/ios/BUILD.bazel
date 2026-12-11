@@ -1,3 +1,4 @@
+load("@rules_apple//apple:apple.bzl", "local_provisioning_profile")
 load("@rules_apple//apple:ios.bzl", "ios_xctestrun_runner")
 load("@rules_cc//cc:cc_library.bzl", "cc_library")
 load("@rules_shell//shell:sh_binary.bzl", "sh_binary")
@@ -109,11 +110,12 @@ mac_runner(
     visibility = ["//bae-ios/bae:__pkg__"],
 )
 
-# The team's wildcard provisioning profile, which signs the iPhone app that the
-# hosted tests run on this Mac.
-alias(
+# The team's wildcard provisioning profile, from this Mac's Xcode, which signs
+# the iPhone app that the hosted tests run on this Mac.
+local_provisioning_profile(
     name = "team_provisioning_profile",
-    actual = "@team_provisioning_profile//:profile",
+    profile_name = "iOS Team Provisioning Profile: *",
+    tags = ["manual"],
     visibility = ["//bae-ios/bae:__pkg__"],
 )
 

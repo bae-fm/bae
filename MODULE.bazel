@@ -444,9 +444,3 @@ android_test_classes(name = "bae_android_test_classes")
 debug_keystore = use_repo_rule("//bazel/android:debug_keystore.bzl", "debug_keystore")
 
 debug_keystore(name = "android_debug_keystore")
-
-# The team's wildcard provisioning profile, from this Mac's Xcode, which signs
-# the iPhone app that the hosted tests run on this Mac.
-team_provisioning_profile = use_repo_rule("//bazel/ios:team-provisioning-profile.bzl", "team_provisioning_profile")
-
-team_provisioning_profile(name = "team_provisioning_profile")
