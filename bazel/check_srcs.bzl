@@ -70,13 +70,18 @@ KINDS = {
 }
 
 # The paths that the repository's .gitignore files ignore, as globs from the
-# top of the repository, and git's own folder. No check reads them: they are
-# build output, generated files and local settings, which differ from checkout
-# to checkout. .bazelignore hides the largest build folders from Bazel
-# altogether. tools/bazel-gen/check_packages.py fails when a tracked file lies inside them.
+# top of the repository, git's own folder, and the folders builds writes. No
+# check reads them: they are build output, generated files and local settings,
+# which differ from checkout to checkout. .bazelignore hides the largest build
+# folders from Bazel altogether. tools/bazel-gen/check_packages.py fails when a
+# tracked file lies inside them.
 IGNORED = [
     ".git",
     ".git/**",
+    # `builds shots harness` writes agent-instructions' code into these, with a
+    # .gitignore of its own, and agent-instructions checks that code.
+    "bae-ios/bae/shots-harness/**",
+    "bae-macos/bae/shots-harness/**",
     "**/.worktrees/**",
     "**/.rustup/**",
     "target-windows/**",
