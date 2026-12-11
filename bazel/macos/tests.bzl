@@ -4,7 +4,7 @@ load("@bazel_skylib//rules:write_file.bzl", "write_file")
 load("@rules_apple//apple:macos.bzl", "macos_ui_test", "macos_unit_test")
 load("@rules_apple//apple/internal/testing:macos_rules.bzl", macos_unit_test_rule = "macos_unit_test")
 load("@rules_apple//apple/testing/default_runner:macos_test_runner.bzl", "macos_test_runner")
-load("@rules_swift//swift:swift.bzl", "swift_library")
+load("@rules_cc//cc:objc_library.bzl", "objc_library")
 load("//bazel:shots.bzl", "shots_properties", "shots_tags")
 load(":python_step.bzl", "python_step")
 load(":ui_test_runner.bzl", "macos_ui_test_runner")
@@ -47,9 +47,7 @@ def _results_step(name):
 
 def bae_mac_test(
         name,
-        srcs,
         test_host,
-        copts,
         deps,
         timeout,
         data = [],
@@ -74,11 +72,9 @@ def bae_mac_test(
     `--test_filter`.
 
     Args:
-        name: the bundle's name, and its module's.
-        srcs: its Swift files.
+        name: the bundle's name.
         test_host: the app the bundle runs in.
-        copts: the Swift compiler's flags.
-        deps: the libraries the tests use.
+        deps: the Swift modules of its tests, which the bundle links.
         timeout: Bazel's limit of a whole run.
         data: what the bundle carries in its resources.
         principal_class: the class XCTest makes before the first test.
@@ -95,14 +91,12 @@ def bae_mac_test(
             type alone, which Bazel's `timeout` alone limits, and the target
             `name`Tests runs the bundle's other tests.
     """
-    swift_library(
-        name = name + "_lib",
+    # The bundle's resources, which rules_apple takes from its libraries'
+    # data.
+    objc_library(
+        name = name + "_resources",
         testonly = True,
-        srcs = srcs,
-        copts = copts,
         data = data,
-        module_name = name,
-        deps = deps,
     )
 
     infoplists = None
@@ -163,7 +157,7 @@ def bae_mac_test(
             tags = _tags(ci) + shots_tags("mac"),
             test_host = test_host,
             timeout = timeout,
-            deps = [name + "_lib"],
+            deps = deps + [name + "_resources"],
         )
 
     macos_unit_test(
@@ -177,7 +171,7 @@ def bae_mac_test(
         tags = _tags(ci or bool(groups)),
         test_host = test_host,
         timeout = timeout,
-        deps = [name + "_lib"],
+        deps = deps + [name + "_resources"],
     )
 
     if not groups:
@@ -201,28 +195,19 @@ def bae_mac_test(
             deps = [":%s.__internal__.__test_bundle" % name],
         )
 
-def bae_mac_ui_test(name, srcs, test_host, deps, timeout, ci = False):
+def bae_mac_ui_test(name, test_host, deps, timeout, ci = False):
     """A Mac UI test bundle, which drives `test_host` as a person would.
 
     `bazel test` runs it in a copy of Xcode's XCTRunner app
     (ui_test_runner.template.sh), on a Mac whose screen is free.
 
     Args:
-        name: the bundle's name, and its module's.
-        srcs: its Swift files.
+        name: the bundle's name.
         test_host: the app the tests launch.
-        deps: the libraries the tests use.
+        deps: the Swift modules of its tests, which the bundle links.
         timeout: Bazel's limit of a whole run.
         ci: whether a whole run of the bundle is for CI alone.
     """
-    swift_library(
-        name = name + "_lib",
-        testonly = True,
-        srcs = srcs,
-        copts = ["-swift-version", "6"],
-        module_name = name,
-        deps = deps,
-    )
     _results_step(name)
     macos_ui_test_runner(
         name = name + "_runner",
@@ -236,5 +221,5 @@ def bae_mac_ui_test(name, srcs, test_host, deps, timeout, ci = False):
         tags = _tags(ci),
         test_host = test_host,
         timeout = timeout,
-        deps = [name + "_lib"],
+        deps = deps,
     )

@@ -1,0 +1,41 @@
+diff --git a/gazelle/internal/swift/is_builtin_module.go b/gazelle/internal/swift/is_builtin_module.go
+index f3c0c32..7c13bef 100644
+--- a/gazelle/internal/swift/is_builtin_module.go
++++ b/gazelle/internal/swift/is_builtin_module.go
+@@ -4,6 +4,12 @@ import mapset "github.com/deckarep/golang-set/v2"
+ 
+ var builtinTestFrameworks = mapset.NewSet[string](
+ 	"XCTest",
++	"Testing",
++)
++
++// Swift modules of the toolchain that builtin_modules.go lacks.
++var builtinToolchainModules = mapset.NewSet[string](
++	"Synchronization",
+ )
+ 
+ // The list of frameworks is found in builtin_modules.go.
+@@ -17,6 +23,7 @@ var allBuiltInFrameworkSets = []mapset.Set[string]{
+ 
+ // The list of Swift modules is found in builtin_modules.go.
+ var allBuiltInSwiftModuleSets = []mapset.Set[string]{
++	builtinToolchainModules,
+ 	macosSwiftModules,
+ 	iosSwiftModules,
+ 	tvosSwiftModules,
+diff --git a/gazelle/internal/swiftpkg/swift_file_info.go b/gazelle/internal/swiftpkg/swift_file_info.go
+index a4d1b77..1c31c8c 100644
+--- a/gazelle/internal/swiftpkg/swift_file_info.go
++++ b/gazelle/internal/swiftpkg/swift_file_info.go
+@@ -91,7 +91,10 @@ var swiftRe = buildSwiftRegexp()
+ func buildSwiftRegexp() *regexp.Regexp {
+ 	ident := `[A-Za-z][A-Za-z0-9_]*`
+ 	commentLine := `^\s*(?P<commentline>//.*)`
+-	importStmt := `\bimport\s*(?P<import>` + ident + `)\b`
++	// An import declaration starts its line, after any attributes and access
++	// modifier, and may name a kind and a submodule; `import` inside an
++	// identifier or later in a line is not one.
++	importStmt := `^\s*(?:@` + ident + `\s+)*(?:(?:public|package|internal|fileprivate|private)\s+)?import\s+(?:(?:typealias|struct|class|enum|protocol|let|var|func)\s+)?(?P<import>` + ident + `)\b`
+ 	mainAnnotation := `^\s*(?P<mainanno>@main\b)`
+ 	mainFnDecl := `(?P<mainfn>\bstatic\s+func\s+main\b)`
+ 	objcDirective := `(?P<objcdir>@objc\b)`

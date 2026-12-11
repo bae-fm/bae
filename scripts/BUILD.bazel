@@ -5,6 +5,7 @@
 
 load("@rules_python//python:defs.bzl", "py_binary", "py_library")
 load("@rules_shell//shell:sh_test.bzl", "sh_test")
+load("//bazel:check_packages.bzl", "PACKAGES")
 load("//bazel:check_srcs.bzl", "check_srcs")
 load("//bazel:fragment_steps.bzl", "FRAGMENT_STEPS")
 load("//bazel:rust_targets.bzl", "RUST_TARGETS")
@@ -50,9 +51,10 @@ CARGO = "@rules_rust//rust/toolchain:current_cargo_files"
 RUSTC = "@rules_rust//rust/toolchain:current_rustc_files"
 
 # The packages whose Swift names keys of the Mac app's catalog.
-MAC_LOC_PACKAGES = [
-    "BaeKit",
-    "bae-macos/bae",
+MAC_LOC_PACKAGES = ["BaeKit"] + [
+    package
+    for package, kinds in PACKAGES.items()
+    if (package == "bae-macos/bae" or package.startswith("bae-macos/bae/")) and "swift" in kinds
 ]
 
 # ---- The checks ----

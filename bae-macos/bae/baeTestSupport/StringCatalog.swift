@@ -22,8 +22,10 @@ enum StringCatalog {
         return try #require(catalog["strings"] as? [String: Any])
     }
 
-    /// The folder of the app's view sources.
-    static func viewSources() throws -> URL {
-        try #require(bundle.url(forResource: "Views", withExtension: nil))
+    /// The app's Swift files, which the bundle holds side by side.
+    static func appSources() throws -> [URL] {
+        try #require(
+            bundle.urls(forResourcesWithExtension: "swift", subdirectory: nil)
+        )
     }
 }

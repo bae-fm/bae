@@ -1,0 +1,75 @@
+"""The Swift modules of the Mac app and its tests, one for each folder of
+Swift files, as Gazelle writes them (`builds bazel run //:swift_gazelle`).
+
+Gazelle's Swift plugin writes a swift_library for each folder of the app and
+a swift_test for each folder of tests, from each file's imports; the
+`map_kind` directives of bae-macos/bae/BUILD.bazel make them these macros,
+which give each module bae's compiler flags and declare the folder's files
+for bae's checks (check_srcs()), which every BUILD file declares and Gazelle
+doesn't write.
+"""
+
+load("@rules_swift//swift:swift.bzl", "swift_library")
+load("//bazel:check_srcs.bzl", "check_srcs")
+load("//bazel/bridge:features.bzl", "swift_condition_copts")
+load("//bazel/config:features.bzl", "BRIDGE_FEATURES")
+
+# A Debug build's flags, with the conditions of the bridge's features.
+SWIFT_COPTS = [
+    "-swift-version",
+    "6",
+    "-DDEBUG",
+] + swift_condition_copts(BRIDGE_FEATURES["macos"])
+
+def bae_swift_library(name, srcs, module_name, deps = [], visibility = None, **kwargs):
+    """A module of the Mac app: the Swift files of one folder.
+
+    Args:
+        name: the target's name, the folder's.
+        srcs: the folder's Swift files.
+        module_name: the module's name.
+        deps: the modules it imports.
+        visibility: who may import it.
+        **kwargs: swift_library's other attributes.
+    """
+    swift_library(
+        name = name,
+        srcs = srcs,
+        copts = SWIFT_COPTS,
+        module_name = module_name,
+        visibility = visibility,
+        deps = deps,
+        **kwargs
+    )
+    check_srcs()
+
+def bae_swift_test_library(name, srcs, module_name, deps = [], visibility = None, **kwargs):
+    """A module of the Mac tests or shots: the Swift files of one folder,
+    which a test bundle links (bazel/macos/tests.bzl).
+
+    Args:
+        name: the target's name, the folder's.
+        srcs: the folder's Swift files.
+        module_name: the module's name.
+        deps: the modules it imports.
+        visibility: who may import it; the Mac app's folder when none.
+        **kwargs: swift_library's other attributes.
+    """
+    kwargs.pop("testonly", None)
+
+    # Gazelle writes a folder whose files it reads as tests with no
+    # visibility; every test module is for the bundles and shots of the Mac
+    # app's folder.
+    if visibility == None:
+        visibility = ["//bae-macos/bae:__subpackages__"]
+    swift_library(
+        name = name,
+        testonly = True,
+        srcs = srcs,
+        copts = SWIFT_COPTS,
+        module_name = module_name,
+        visibility = visibility,
+        deps = deps,
+        **kwargs
+    )
+    check_srcs()

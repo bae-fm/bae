@@ -1,6 +1,7 @@
 # Bazel spike: the workspace files that build steps read.
 
 load("@aspect_rules_lint//format:defs.bzl", "format_multirun")
+load("@gazelle//:def.bzl", "gazelle", "gazelle_binary")
 load("@rules_java//java:java_library.bzl", "java_library")
 load("@rules_shell//shell:sh_binary.bzl", "sh_binary")
 load("//bazel:check_srcs.bzl", "check_srcs")
@@ -106,6 +107,27 @@ filegroup(
         "//bae-ios/bae:__pkg__",
         "//bae-macos/bae:__pkg__",
     ],
+)
+
+# Gazelle with the Swift plugin alone, which writes the BUILD file of each
+# folder of the Mac app's Swift files and of its tests' (bazel/macos/swift.bzl).
+gazelle_binary(
+    name = "swift_gazelle_binary",
+    languages = ["@swift_gazelle_plugin//gazelle"],
+)
+
+# The folders of Swift files that other BUILD files build:
+# gazelle:exclude BaeKit
+# gazelle:exclude bae-ios
+# gazelle:exclude bazel
+# gazelle:exclude scripts
+
+# `builds bazel run //:swift_gazelle` rewrites the BUILD files of the Mac
+# app's folders from their Swift files' imports.
+gazelle(
+    name = "swift_gazelle",
+    args = ["bae-macos/bae"],
+    gazelle = ":swift_gazelle_binary",
 )
 
 # The package's files, by kind, that bae's checks read (bazel/check_srcs.bzl).

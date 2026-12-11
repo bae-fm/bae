@@ -3,11 +3,25 @@ load("@rules_apple//apple:macos.bzl", "macos_application")
 load("@rules_apple//apple:resources.bzl", "apple_resource_group")
 load("@rules_swift//swift:swift.bzl", "swift_library")
 load("//bazel:check_srcs.bzl", "check_srcs")
-load("//bazel/bridge:features.bzl", "swift_condition_copts")
-load("//bazel/config:features.bzl", "BRIDGE_FEATURES")
 load("//bazel/macos:python_step.bzl", "python_step")
 load("//bazel/macos:resources.bzl", "apple_verbatim_resources")
+load("//bazel/macos:swift.bzl", "SWIFT_COPTS")
+load("//bazel/macos:swift_sources.bzl", "swift_sources")
 load("//bazel/macos:tests.bzl", "bae_mac_test", "bae_mac_ui_test", "harness")
+
+# Gazelle writes the BUILD file of each folder of Swift files below this one
+# (`builds bazel run //:swift_gazelle`): one module for each folder, named for
+# it, with the modules its files import. The folders of the app build with
+# bae's compiler flags, and the folders of tests and shots as test-only code
+# (bazel/macos/swift.bzl).
+#
+# gazelle:map_kind swift_library bae_swift_library //bazel/macos:swift.bzl
+# gazelle:map_kind swift_test bae_swift_test_library //bazel/macos:swift.bzl
+# gazelle:resolve swift BaeKit //BaeKit
+# gazelle:resolve swift BoardScan //BaeKit:BoardScan
+# gazelle:resolve swift OrderedCollections @swiftpkg_swift_collections//:OrderedCollections
+# gazelle:resolve swift ShotsHarness //bae-macos/bae:ShotsHarness
+# gazelle:resolve swift Sparkle @swiftpkg_sparkle//:Sparkle
 
 exports_files([
     "Package.resolved",
@@ -21,14 +35,6 @@ filegroup(
     srcs = glob(["bae/Shell/*Menu*.swift"]),
     visibility = ["//scripts:__pkg__"],
 )
-
-# A Debug build's flags, with the conditions of the bridge's features, which
-# Features.xcconfig gives the app and its tests in Xcode.
-SWIFT_COPTS = [
-    "-swift-version",
-    "6",
-    "-DDEBUG",
-] + swift_condition_copts(BRIDGE_FEATURES["macos"])
 
 swift_library(
     name = "bae_lib",
@@ -101,18 +107,23 @@ macos_application(
     deps = [":bae_lib"],
 )
 
-# What the test bundles read from their bundle (project.yml): the board
-# artwork, the app's view sources and the app's string catalog as JSON.
+# What the test bundles read from their bundle: the board artwork, the app's
+# Swift files and the app's string catalog as JSON.
 apple_resource_group(
     name = "artwork",
     structured_resources = ["//:artwork"],
     strip_structured_resources_prefixes = ["design/system/assets"],
 )
 
+swift_sources(
+    name = "app_swift_files",
+    folder = "bae-macos/bae/bae",
+    deps = [":bae_lib"],
+)
+
 apple_resource_group(
-    name = "view_sources",
-    structured_resources = glob(["bae/Views/**"]),
-    strip_structured_resources_prefixes = ["bae"],
+    name = "app_sources",
+    resources = [":app_swift_files"],
 )
 
 apple_verbatim_resources(
@@ -123,7 +134,7 @@ apple_verbatim_resources(
 TEST_RESOURCES = [
     ":artwork",
     ":string_catalog",
-    ":view_sources",
+    ":app_sources",
 ]
 
 TEST_DEPS = [
@@ -131,9 +142,22 @@ TEST_DEPS = [
     "//BaeKit",
 ]
 
-# The unit tests, which open no window.
-bae_mac_test(
-    name = "baeTests",
+# The shots harness, which builds carries (@shots_harness): the tests' waits,
+# their reader of the accessibility tree, the virtual display and the shots'
+# renderer.
+swift_library(
+    name = "ShotsHarness",
+    testonly = True,
+    srcs = ["@shots_harness//:mac"],
+    copts = SWIFT_COPTS,
+    module_name = "ShotsHarness",
+    visibility = ["//visibility:public"],
+)
+
+# The module of each test bundle: its tests and the support they compile.
+swift_library(
+    name = "baeTests_lib",
+    testonly = True,
     srcs = glob([
         "baeTests/**/*.swift",
         "baeTestSupport/**/*.swift",
@@ -145,12 +169,19 @@ bae_mac_test(
         "Wait",
     ]) + ["//BaeKit:UITestSupport/BoardScan.swift"],
     copts = SWIFT_COPTS,
+    module_name = "baeTests",
+    deps = TEST_DEPS,
+)
+
+# The unit tests, which open no window.
+bae_mac_test(
+    name = "baeTests",
     data = TEST_RESOURCES,
     # A whole run is CI's: a change's check runs the types it touches.
     ci = True,
     test_host = ":bae",
     timeout = "moderate",
-    deps = TEST_DEPS,
+    deps = [":baeTests_lib"],
 )
 
 # The host of the tests that open or use a window: a bae started as a UI
@@ -207,6 +238,59 @@ APP_TESTS_WINDOW = glob([
     "baeAppTests/Wait+Grid.swift",
 ])
 
+# The modules of the bundles of the started bae.
+swift_library(
+    name = "baeAppTests_lib",
+    testonly = True,
+    srcs = glob(["baeAppTests/**/*.swift"]) + APP_TESTS_SUPPORT,
+    copts = SWIFT_COPTS,
+    module_name = "baeAppTests",
+    deps = TEST_DEPS,
+)
+
+swift_library(
+    name = "baeAppPlayingTests_lib",
+    testonly = True,
+    srcs = glob(["baeAppPlayingTests/**/*.swift"]) + APP_TESTS_SUPPORT + APP_TESTS_WINDOW,
+    copts = SWIFT_COPTS,
+    module_name = "baeAppPlayingTests",
+    deps = TEST_DEPS,
+)
+
+swift_library(
+    name = "baeAppClosingTests_lib",
+    testonly = True,
+    srcs = glob(["baeAppClosingTests/**/*.swift"]) + APP_TESTS_SUPPORT + APP_TESTS_WINDOW,
+    copts = SWIFT_COPTS,
+    module_name = "baeAppClosingTests",
+    deps = TEST_DEPS,
+)
+
+swift_library(
+    name = "baeAppShortLibraryTests_lib",
+    testonly = True,
+    srcs = glob([
+        "baeAppShortLibraryTests/**/*.swift",
+        "baeAppTests/GridMotionChecks*.swift",
+    ]) + APP_TESTS_SUPPORT + APP_TESTS_WINDOW,
+    copts = SWIFT_COPTS,
+    module_name = "baeAppShortLibraryTests",
+    deps = TEST_DEPS,
+)
+
+swift_library(
+    name = "baeAppLibraryChangeTests_lib",
+    testonly = True,
+    srcs = glob([
+        "baeAppLibraryChangeTests/**/*.swift",
+        "baeAppTests/GridMotionChecks*.swift",
+        "baeAppTests/OpenMenu.swift",
+    ]) + APP_TESTS_SUPPORT + APP_TESTS_WINDOW,
+    copts = SWIFT_COPTS,
+    module_name = "baeAppLibraryChangeTests",
+    deps = TEST_DEPS,
+)
+
 # Before each bundle's run, the library its bae opens.
 [python_step(
     name = bundle + "_library",
@@ -252,9 +336,7 @@ APP_TESTS_GROUPS = [
 bae_mac_test(
     name = "baeAppTests",
     groups = APP_TESTS_GROUPS,
-    srcs = glob(["baeAppTests/**/*.swift"]) + APP_TESTS_SUPPORT,
     command_line_args = NEWEST_FIRST,
-    copts = SWIFT_COPTS,
     data = TEST_RESOURCES,
     env = APP_TESTS_ENV,
     opens_windows = True,
@@ -262,21 +344,19 @@ bae_mac_test(
     principal_class = "AppOpensItsLibrary",
     test_host = ":bae",
     timeout = "moderate",
-    deps = TEST_DEPS,
+    deps = [":baeAppTests_lib"],
 )
 
 # The tests whose bae opens on the album its library is playing, which the
 # grid tests' library must not.
 bae_mac_test(
     name = "baeAppPlayingTests",
-    srcs = glob(["baeAppPlayingTests/**/*.swift"]) + APP_TESTS_SUPPORT + APP_TESTS_WINDOW,
     # The "Restore on launch" preference, which a library that is playing an
     # album needs to open on it.
     command_line_args = [
         "-persistPlayback",
         "YES",
     ],
-    copts = SWIFT_COPTS,
     data = TEST_RESOURCES,
     env = APP_TESTS_ENV,
     opens_windows = True,
@@ -284,15 +364,13 @@ bae_mac_test(
     principal_class = "IgnoresThePersonsInput",
     test_host = ":bae",
     timeout = "moderate",
-    deps = TEST_DEPS,
+    deps = [":baeAppPlayingTests_lib"],
 )
 
 # The test that closes the library, which no other test can share.
 bae_mac_test(
     name = "baeAppClosingTests",
-    srcs = glob(["baeAppClosingTests/**/*.swift"]) + APP_TESTS_SUPPORT + APP_TESTS_WINDOW,
     command_line_args = NEWEST_FIRST,
-    copts = SWIFT_COPTS,
     data = TEST_RESOURCES,
     env = APP_TESTS_ENV,
     opens_windows = True,
@@ -300,19 +378,14 @@ bae_mac_test(
     principal_class = "IgnoresThePersonsInput",
     test_host = ":bae",
     timeout = "moderate",
-    deps = TEST_DEPS,
+    deps = [":baeAppClosingTests_lib"],
 )
 
 # The tests of an album list shorter than two screens, whose library holds six
 # albums.
 bae_mac_test(
     name = "baeAppShortLibraryTests",
-    srcs = glob([
-        "baeAppShortLibraryTests/**/*.swift",
-        "baeAppTests/GridMotionChecks*.swift",
-    ]) + APP_TESTS_SUPPORT + APP_TESTS_WINDOW,
     command_line_args = NEWEST_FIRST,
-    copts = SWIFT_COPTS,
     data = TEST_RESOURCES,
     env = APP_TESTS_ENV,
     opens_windows = True,
@@ -320,20 +393,14 @@ bae_mac_test(
     principal_class = "IgnoresThePersonsInput",
     test_host = ":bae",
     timeout = "moderate",
-    deps = TEST_DEPS,
+    deps = [":baeAppShortLibraryTests_lib"],
 )
 
 # The tests that need a library no other test can share: they change it, or
 # read an album that several artists share.
 bae_mac_test(
     name = "baeAppLibraryChangeTests",
-    srcs = glob([
-        "baeAppLibraryChangeTests/**/*.swift",
-        "baeAppTests/GridMotionChecks*.swift",
-        "baeAppTests/OpenMenu.swift",
-    ]) + APP_TESTS_SUPPORT + APP_TESTS_WINDOW,
     command_line_args = NEWEST_FIRST,
-    copts = SWIFT_COPTS,
     data = TEST_RESOURCES,
     env = APP_TESTS_ENV,
     opens_windows = True,
@@ -341,27 +408,38 @@ bae_mac_test(
     principal_class = "IgnoresThePersonsInput",
     test_host = ":bae",
     timeout = "moderate",
-    deps = TEST_DEPS,
+    deps = [":baeAppLibraryChangeTests_lib"],
 )
 
 # The UI tests, which launch the app and drive its windows.
-bae_mac_ui_test(
-    name = "baeUITests",
+swift_library(
+    name = "baeUITests_lib",
+    testonly = True,
     srcs = glob(["baeUITests/**/*.swift"]) + harness(["HangGuard"]) + [
         "baeTestSupport/HangGuard+Seconds.swift",
     ],
+    copts = [
+        "-swift-version",
+        "6",
+    ],
+    module_name = "baeUITests",
+)
+
+bae_mac_ui_test(
+    name = "baeUITests",
     ci = True,
     test_host = ":bae",
     timeout = "moderate",
-    deps = [],
+    deps = [":baeUITests_lib"],
 )
 
 # The shot scenes, which the shots harness draws in windows of the shot
 # display and writes as shots into the test's outputs, in the app like baeTests
 # so they reach its views. `builds shots take` runs it, passing the
 # BUILDS_SHOTS_* variables with --test_env.
-bae_mac_test(
-    name = "baeShots",
+swift_library(
+    name = "baeShots_lib",
+    testonly = True,
     srcs = glob([
         "baeShots/**/*.swift",
         "baeTestSupport/**/*.swift",
@@ -371,13 +449,19 @@ bae_mac_test(
         "@shots_harness//:mac",
     ],
     copts = SWIFT_COPTS,
+    module_name = "baeShots",
+    deps = TEST_DEPS,
+)
+
+bae_mac_test(
+    name = "baeShots",
     data = [":artwork"],
     opens_windows = True,
     shots = "CaptureSceneTests",
     test_host = ":bae",
     # The capture takes every scene in one test.
     timeout = "long",
-    deps = TEST_DEPS,
+    deps = [":baeShots_lib"],
 )
 
 # The package's files, by kind, that bae's checks read (bazel/check_srcs.bzl).

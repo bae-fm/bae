@@ -139,6 +139,20 @@ swift_library(
     ],
 )
 
+# The mapping from a scan's name to its picture, as a module of the Mac
+# tests' fixtures, which import it.
+swift_library(
+    name = "BoardScan",
+    testonly = True,
+    srcs = ["UITestSupport/BoardScan.swift"],
+    copts = [
+        "-swift-version",
+        "6",
+    ],
+    module_name = "BoardScan",
+    visibility = ["//bae-macos/bae:__subpackages__"],
+)
+
 # The mapping from a scan's name to its picture, which the Mac and iPhone
 # tests share, and the silent audio that the iPhone's UI tests play.
 exports_files([

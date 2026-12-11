@@ -8,14 +8,9 @@ import Testing
 struct DirectionNeutralSymbolsTests {
     @Test("no view names a left or right chevron")
     func noFixedDirectionChevrons() throws {
-        let views = try StringCatalog.viewSources()
-        let files = try #require(
-            FileManager.default.enumerator(
-                at: views,
-                includingPropertiesForKeys: nil
-            )
-        )
-        for case let url as URL in files where url.pathExtension == "swift" {
+        let sources = try StringCatalog.appSources()
+        #expect(!sources.isEmpty)
+        for url in sources {
             let source = try String(contentsOf: url, encoding: .utf8)
             #expect(
                 !source.contains("\"chevron.left\"")
