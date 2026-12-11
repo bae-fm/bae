@@ -1,5 +1,9 @@
 load("//bazel/ios:swift.bzl", "bae_ios_swift_test_library")
 
+# The shots host's @main imports no UI module, so Gazelle makes it a
+# swift_binary; the iOS test host links it as a library instead.
+# gazelle:map_kind swift_binary bae_ios_swift_test_library //bazel/ios:swift.bzl
+
 bae_ios_swift_test_library(
     name = "baeShotsHost",
     srcs = [
