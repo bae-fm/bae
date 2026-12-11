@@ -10,6 +10,7 @@ RUSTC = "@rules_rust//rust/toolchain:current_rustc_files"
 py_library(
     name = "gen_modules",
     srcs = [
+        "bridge_universe.py",
         "cargo_resolution.py",
         "gen.py",
     ],
