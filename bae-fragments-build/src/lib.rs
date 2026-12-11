@@ -6,7 +6,9 @@
 //!
 //! The schema is every crate's SQL in migration order, on top of coven's
 //! readable objects, as a library's migration makes it. A crate that a
-//! phone's library holds is checked against the phone's schema too. The crate
+//! phone's library holds is checked against the phone's schema too, but for a
+//! call that only a desktop build compiles, such as one under
+//! `#[cfg(desktop)]`. The crate
 //! ships the compiled reads of the schema of the device its build targets: the
 //! phone's for iOS and Android, the desktop's for every other target.
 
@@ -21,6 +23,7 @@ use fingerprints::Compiled;
 use sqlive_compose::compiler::{
     compile_crate, CallKind, CompiledCall, Function, Input, Setup, Views,
 };
+use std::collections::BTreeMap;
 use std::path::{Path, PathBuf};
 
 /// The build script of a crate that writes fragments, or only reads them
@@ -90,19 +93,20 @@ struct Checked {
 /// crate is built for, and refuse a call that reads another domain's table.
 /// The output is that of the device the build targets: a desktop's when
 /// `desktop_build`, else a phone's.
-/// `manifests` are the fragments of the crates it depends on.
+/// `manifests` are the fragments of the crates it depends on. `workspace`
+/// reads a file by its path in the workspace, and `source_reader` one of the
+/// crate's by its path in the crate's folder.
 fn check_crate(
     crate_name: &str,
     desktop_build: bool,
-    crate_dir: &Path,
-    root: &Path,
+    workspace: &dyn Fn(&Path) -> Result<String, ManifestError>,
+    source_reader: &dyn Fn(&str) -> std::io::Result<String>,
     manifests: &[String],
 ) -> Result<Checked, String> {
-    let workspace = |path: &Path| read_file(&root.join(path));
-    let policy_text = read_file(&root.join("owner-construction-check.toml"))
-        .map_err(|error| error.to_string())?;
+    let policy_text =
+        workspace(Path::new("owner-construction-check.toml")).map_err(|error| error.to_string())?;
     let domains = domains::Domains::from_policy(&policy_text)?;
-    let members = members(&workspace).map_err(|error| error.to_string())?;
+    let members = members(workspace).map_err(|error| error.to_string())?;
 
     let mut desktop_output = None;
     let mut phone_output = None;
@@ -112,19 +116,20 @@ fn check_crate(
         if !desktop && !members.on_phone(crate_name) {
             continue;
         }
-        let migration = migration(&workspace, desktop).map_err(|error| error.to_string())?;
+        let migration = migration(workspace, desktop).map_err(|error| error.to_string())?;
         schema_files.extend(migration.files.iter().cloned());
         let setup = setup_of(&migration);
         let kept = setup.clone();
-        // The compiler tells a missing file from another failure by the error's kind.
-        let source_reader = |path: &str| read_text(&crate_dir.join(path));
         let compiled = compile_crate(Input {
             crate_name: crate_name.to_owned(),
             macros_crate: "coven".to_owned(),
-            source_reader: &source_reader,
+            source_reader,
             manifests: manifests.to_vec(),
             setup,
             views: views_of(&members, crate_name),
+            // The desktop schema checks the calls that desktop builds
+            // compile, and the phone schema those that phone builds do.
+            cfgs: BTreeMap::from([("desktop".to_owned(), desktop)]),
         });
         let label = if desktop { "desktop" } else { "phone" };
         match compiled {
@@ -201,8 +206,9 @@ fn run() -> Result<(), String> {
     let Checked { output, fingerprints, schema_files } = check_crate(
         &crate_name,
         bae_desktop_cfg::is_desktop_build(),
-        &crate_dir,
-        &root,
+        &|path| read_file(&root.join(path)),
+        // The compiler tells a missing file from another failure by the error's kind.
+        &|path| read_text(&crate_dir.join(path)),
         &manifests,
     )?;
 

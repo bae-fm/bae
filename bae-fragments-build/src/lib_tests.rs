@@ -1,6 +1,6 @@
-use super::{foreign_reads, shipped, views_of};
+use super::{check_crate, foreign_reads, shipped, views_of};
 use crate::domains::Domains;
-use bae_schema_manifest::Members;
+use bae_schema_manifest::{ManifestError, Members};
 use sqlive_compose::compiler::{compile_crate, Input, Setup, Views};
 
 const POLICY: &str = r#"
@@ -51,6 +51,7 @@ fn refusals(people: &str) -> Vec<String> {
             collations: Vec::new(),
         },
         views: Views::InSchema,
+        cfgs: Default::default(),
     })
     .unwrap_or_else(|errors| panic!("{errors:?}"));
     foreign_reads("bae-music", &Domains::from_policy(POLICY).unwrap(), &compiled.calls)
@@ -171,4 +172,57 @@ fn only_a_crate_the_schema_lists_keeps_its_fragments_as_views() {
     };
     assert!(matches!(views_of(&members, "bae-records"), Views::InSchema));
     assert!(matches!(views_of(&members, "bae-subsonic"), Views::Absent));
+}
+
+/// The workspace of a library of two domains: `bae-both`, which every device
+/// holds, and `bae-desk`, whose table only a desktop's library has.
+fn two_device_workspace(path: &std::path::Path) -> Result<String, ManifestError> {
+    let text = match path.to_str().expect("the workspace's paths are text") {
+        "owner-construction-check.toml" => "[database]\ncapability = \"SQLite\"\ndomains = []\n",
+        "bae-app-base/schema.toml" => {
+            "crates = [\"bae-both\", \"bae-desk\"]\ndesktop_only = [\"bae-desk\"]\n"
+        }
+        "bae-both/schema.toml" => "[[part]]\nsql = [\"both.sql\"]\n",
+        "bae-both/both.sql" => "CREATE TABLE both_books (id TEXT PRIMARY KEY NOT NULL) STRICT;",
+        "bae-desk/schema.toml" => "[[part]]\nsql = [\"desk.sql\"]\n",
+        "bae-desk/desk.sql" => "CREATE TABLE desk_scans (id TEXT PRIMARY KEY NOT NULL) STRICT;",
+        other => panic!("the build reads no {other}"),
+    };
+    Ok(text.to_owned())
+}
+
+/// The fragments the crate `name`, whose `src/lib.rs` is `lib`, hands on from
+/// a desktop build that is given `manifests`.
+fn desktop_build_of(name: &str, lib: &str, manifests: &[String]) -> Result<String, String> {
+    let sources = |path: &str| match path {
+        "src/lib.rs" => Ok(lib.to_owned()),
+        _ => Err(std::io::ErrorKind::NotFound.into()),
+    };
+    check_crate(name, true, &two_device_workspace, &sources, manifests)
+        .map(|checked| checked.output.manifest)
+}
+
+/// An interface that every device builds reads a desktop-only domain's table
+/// through that domain's fragment, under `#[cfg(desktop)]`: only the desktop
+/// schema checks the read. The domain's fragment, which reads no input, is a
+/// view that the phone's schema can't create.
+#[test]
+fn a_desktop_read_of_a_crate_a_phone_holds_is_checked_against_the_desktop_schema_alone() {
+    let desk = desktop_build_of(
+        "bae-desk",
+        r##"coven::fragment!(
+    Scans { id: String },
+    r#"SELECT scan.id FROM desk_scans AS scan"#
+);
+"##,
+        &[],
+    )
+    .unwrap();
+    let interface = r##"#[cfg(desktop)]
+coven::read!(
+    EveryScan,
+    r#"SELECT scans.* FROM @bae_desk::Scans AS scans"#
+);
+"##;
+    desktop_build_of("bae-interface", interface, &[desk]).unwrap();
 }
