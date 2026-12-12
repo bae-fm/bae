@@ -68,7 +68,7 @@ public struct LibraryView: View {
             .environment(\.libraryPageScrolls, pageScrolls)
         }
         .background { PageBackground() }
-        .task(id: uiStore.libraryBrowserMode) {
+        .readTask(id: uiStore.libraryBrowserMode) {
             switch uiStore.libraryBrowserMode {
             case .albums:
                 break
@@ -78,7 +78,7 @@ public struct LibraryView: View {
                 await session.artists.ensureLoaded()
             }
         }
-        .task { libraryProjections.activatePlaylists() }
+        .readTask { libraryProjections.activatePlaylists() }
         .onDisappear { retryRead.cancel() }
         .onChange(of: libraryProjections.work.error?.line) { _, line in
             if let line { uiStore.showError(line) }

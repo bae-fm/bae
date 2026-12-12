@@ -59,7 +59,7 @@ public struct MacPersonPage: View {
                 page
             }
         }
-        .task(id: personId) {
+        .readTask(id: personId) {
             reader.open(
                 personId: personId,
                 deviceLanguage: locale.identifier(.bcp47),
@@ -67,7 +67,7 @@ public struct MacPersonPage: View {
                 onError: { [uiStore] in uiStore.showError($0) }
             )
         }
-        .task(id: SectionsRead(personId: personId, columns: columns)) {
+        .readTask(id: SectionsRead(personId: personId, columns: columns)) {
             guard columns > 0 else { return }
             reader.openSections(
                 personId: personId,
@@ -84,9 +84,9 @@ public struct MacPersonPage: View {
     }
 
     private struct SectionsRead: Hashable {
-        // periphery:ignore - a `.task(id:)` identity: compared, never read.
+        // periphery:ignore - a `.readTask(id:)` identity: compared, never read.
         let personId: String
-        // periphery:ignore - a `.task(id:)` identity: compared, never read.
+        // periphery:ignore - a `.readTask(id:)` identity: compared, never read.
         let columns: Int
     }
 

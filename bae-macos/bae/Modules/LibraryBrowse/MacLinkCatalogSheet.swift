@@ -75,7 +75,7 @@ struct MacLinkCatalogSheet: View {
                     .disabled(selectedId == nil || linking != nil)
             }
         }
-        .task { startSearch() }
+        .readTask { startSearch() }
         .onDisappear {
             search.close()
             linking?.cancel()

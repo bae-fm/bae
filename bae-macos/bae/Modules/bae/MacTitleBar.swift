@@ -120,7 +120,7 @@ struct MacTitleBar: View {
         .onChange(of: searchFieldPlace, initial: true) { _, place in
             if let place { onSearchFieldPlace(place) }
         }
-        .onChange(of: searchText, initial: true) { _, newValue in
+        .readOnChange(of: searchText, initial: true) { _, newValue in
             libraryProjections.activateSearch(newValue)
             if searchText.isEmpty {
                 uiStore.showSearchPopover = false

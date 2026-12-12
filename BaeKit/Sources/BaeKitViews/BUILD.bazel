@@ -80,6 +80,7 @@ baekit_swift_library(
         "UpcomingFailureRow.swift",
         "View+AccessibilityPanel.swift",
         "View+Card.swift",
+        "View+ReadTask.swift",
         "View+SelectableCode.swift",
         "View+SheetFace.swift",
         "ViewWorkCounter.swift",

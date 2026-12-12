@@ -48,7 +48,7 @@ struct StorageSettingsTab: View {
             }
         )
         .presentsAlerts(of: asker)
-        .task { await store.follow() }
+        .readTask { await store.follow() }
         .countsLayout(countsBody)
     }
 

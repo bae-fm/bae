@@ -66,7 +66,7 @@ struct HistoryContent: View {
                 Color.clear
             }
         }
-        .onChange(of: uiStore.historyPerson, initial: true) { _, person in
+        .readOnChange(of: uiStore.historyPerson, initial: true) { _, person in
             store.show(person: person)
         }
         .onDisappear {
@@ -174,7 +174,7 @@ private struct HistoryPlays: View {
             LazyVStack(alignment: .leading, spacing: ThemeSpace.hairline) {
                 ForEach(0..<list.positionCount, id: \.self) { index in
                     row(at: index, now: now)
-                        .task(
+                        .readTask(
                             id: RowLoadID(epoch: list.loadEpoch, index: index)
                         ) {
                             await list.holdPage(containing: index)

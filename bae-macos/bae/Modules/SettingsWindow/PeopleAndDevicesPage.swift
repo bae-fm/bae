@@ -195,7 +195,7 @@ struct PeopleAndDevicesPage: View {
             }
             .formStyle(.settings)
         }
-        .onChange(of: subpage, initial: true) { old, page in
+        .readOnChange(of: subpage, initial: true) { old, page in
             if case .person(let memberId) = page {
                 store.showPerson(memberId)
             }
@@ -209,7 +209,7 @@ struct PeopleAndDevicesPage: View {
                 store.showAdminChanges(at: place)
             }
         }
-        .onChange(of: closedRequests, initial: true) { _, closed in
+        .readOnChange(of: closedRequests, initial: true) { _, closed in
             store.showWaitingRequest(closed: closed)
         }
         .onDisappear {

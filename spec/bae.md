@@ -8000,12 +8000,12 @@ read that has already answered, is not held. The app takes no value of a fast
 stream, such as a library close's steps, while a test counts this way: how many
 values core sends depends on how long the call that sends them takes.
 
-A write's call returns before core runs the live queries the write changed, so
-a debug build of core counts those changes in each open library for the apps:
-each live query that a write changed, from the write until a run of the query
+A write's call returns before core runs the live queries the write changed, so a
+debug build of core counts those changes in each open library for the apps: each
+live query that a write changed, from the write until a run of the query
 returns, and each run's result from just before the run until the read that
-pulls it takes it. An interaction test launches a debug build of the app on
-the real core, with the library's keys in memory. When the device has no
+pulls it pulls again or ends. An interaction test launches a debug build of the
+app on the real core, with the library's keys in memory. When the device has no
 library, the launch creates one, or two for a test of two libraries, each with
 S3 storage that the test process keeps in memory, as every phone's library has
 storage (§6.2). The launch opens the library it created last, which holds the
@@ -8016,10 +8016,9 @@ is in an app that runs on a phone. Opening a library and writing to it start a
 sync pass that neither waits for, so before it counts, and after a write it
 counts, a test also waits for a sync pass to end and for the app to show that
 nothing syncs. The test counts the app settled once nothing waits for core and
-the test's own idle wait finds nothing to compose, lay out or
-animate. A motion that repeats while it shows, such as the spinner, a looping
-drawing or a playing seek bar, never keeps the test waiting. A release build
-counts nothing.
+the test's own idle wait finds nothing to compose, lay out or animate. A motion
+that repeats while it shows, such as the spinner, a looping drawing or a playing
+seek bar, never keeps the test waiting. A release build counts nothing.
 
 ### 11.6 Counted SwiftUI work
 
@@ -8042,7 +8041,14 @@ not count its work, and a release build counts nothing.
 A debug build of the Mac app tells a hosted test when the app has settled after
 an interaction: no view of the test's window waits to lay out, no motion with an
 end runs, no read is unanswered, and core has delivered every change of the
-library's live queries to the reads that pull them (§11.5). The motions are the
+library's live queries to the reads that pull them (§11.5). Core counts a
+result until its read pulls again or ends, and a read pulls again only after it
+handed the value on to the screen, so the signal sees each turn between core's
+answer and the screen. Each read that a view schedules counts from the body
+that schedules it, or opens in the model instead of in `.task`: a view
+schedules a read through `readTask`, `readOnAppear` or `readOnChange`, which
+count it from the body until its task or action starts. A hosted test takes one
+calm reading as the sign that the app has settled. The motions are the
 Core Animation animations of the window's layers, such as the side pane's and
 the album grid's springs, and every SwiftUI animation. Animations that repeat until their view goes, such as the
 progress bar's march, the storage wait's arc, the logo and the text caret's

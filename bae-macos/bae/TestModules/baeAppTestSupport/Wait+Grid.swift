@@ -75,9 +75,10 @@ extension Wait {
     /// The wait reads the app after each display frame of `window`, at the
     /// next idle of the main run loop: a Core Animation animation runs, and
     /// core hands a change to its reads, off the main thread, with nothing
-    /// that wakes the main run loop, so a frame wakes it. An idle can come
-    /// with main-actor work still queued, so the app has settled once two
-    /// readings in a row find nothing running, and `condition` is read then.
+    /// that wakes the main run loop, so a frame wakes it. Each hand-off and
+    /// each read a view schedules is counted until it is done, so the app has
+    /// settled once a reading finds nothing running, and `condition` is read
+    /// then.
     /// `core` is the open library's service, nil where the window reads
     /// fixtures.
     @MainActor
@@ -91,7 +92,6 @@ extension Wait {
         _ condition: @MainActor () throws -> Bool = { true }
     ) async throws {
         let end = ContinuousClock.now.advanced(by: .seconds(seconds))
-        var calm = 0
         var busy = "the app had not been read"
         do {
             while true {
@@ -107,11 +107,8 @@ extension Wait {
                 try await nextIdle(before: end, file: file, line: line)
                 if let running = Settled.unsettled(window: window, core: core) {
                     busy = running
-                    calm = 0
                     continue
                 }
-                calm += 1
-                guard calm >= 2 else { continue }
                 if try autoreleasepool(invoking: condition) { return }
                 busy = "the app had settled, and the condition did not hold"
             }

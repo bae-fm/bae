@@ -69,7 +69,7 @@ public struct SubscriptionReader<
         VStack(spacing: 0) {
             content(latest)
         }
-        .task(id: id) {
+        .readTask(id: id) {
             if !keepsLast { latest = nil }
             subscription = nil
             guard let source = subscribe() else { return }

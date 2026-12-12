@@ -110,9 +110,9 @@ struct LibrarySettingsTab: View {
         }
         // The name and the people are read while this pane shows, which
         // includes the pages it opens: the stack, not a page, owns that.
-        .task { await libraryName.follow() }
-        .task { await ratingSystems.follow() }
-        .onAppear {
+        .readTask { await libraryName.follow() }
+        .readTask { await ratingSystems.follow() }
+        .readOnAppear {
             membership.show()
             membership.showAdminChanges(at: .library)
         }

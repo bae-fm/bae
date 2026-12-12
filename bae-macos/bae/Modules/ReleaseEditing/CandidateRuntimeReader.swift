@@ -287,7 +287,7 @@ struct CandidateRuntimeReader<Content: View>: View {
                         pane.key != key
                     )
                 }
-                .task(id: key) {
+                .readTask(id: key) {
                     follower.follow(
                         key: key,
                         opening: .through(importer),

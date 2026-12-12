@@ -36,7 +36,7 @@ public struct MacLibraryBack: View {
                 )
             }
         }
-        .task(id: target) {
+        .readTask(id: target) {
             guard let target else {
                 reader.close()
                 return

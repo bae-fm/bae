@@ -75,15 +75,15 @@ struct StorageContentsInspector: View {
             }
         }
         .frame(maxWidth: .infinity, maxHeight: .infinity)
-        .onAppear {
+        .readOnAppear {
             showRelease(releaseId)
             showFile(selectedFileId)
         }
-        .onChange(of: releaseId) { _, newId in
+        .readOnChange(of: releaseId) {
             selectedFileId = nil
-            showRelease(newId)
+            showRelease(releaseId)
         }
-        .onChange(of: selectedFileId) { _, newId in showFile(newId) }
+        .readOnChange(of: selectedFileId) { showFile(selectedFileId) }
         .onDisappear {
             reader?.close()
             fileReader?.close()

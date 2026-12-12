@@ -95,14 +95,14 @@ struct MacPersonMerge: View {
                     .disabled(selectedId == nil)
             }
         }
-        .onAppear {
+        .readOnAppear {
             let search = LiveSearchResults(open: { [reads, personId] text in
                 reads.mergeFinder(personId, text)
             })
             search.show(text)
             self.search = search
         }
-        .onChange(of: text) { _, text in search?.search(text) }
+        .readOnChange(of: text) { search?.search(text) }
         .onDisappear { search?.close() }
     }
 

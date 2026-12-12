@@ -33,7 +33,7 @@ struct MacReleaseDetailsContainer: View {
             onOpen: open,
             onOpenWork: openWork
         )
-        .onAppear { show() }
+        .readOnAppear { show() }
         .onDisappear { reader?.close() }
         .countsLayout(countsBody)
     }

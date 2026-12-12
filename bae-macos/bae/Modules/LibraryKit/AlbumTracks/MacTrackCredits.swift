@@ -57,7 +57,7 @@ public struct MacTrackCredits: View {
             }
         }
         .frame(width: Self.width, alignment: .leading)
-        .onAppear { show() }
+        .readOnAppear { show() }
         .onDisappear { reader?.close() }
         .countsLayout(countsBody)
     }

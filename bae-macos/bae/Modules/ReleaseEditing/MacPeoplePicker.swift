@@ -101,7 +101,7 @@ struct MacPeoplePicker: View {
             if let list = search?.list {
                 ForEach(0..<list.positionCount, id: \.self) { index in
                     foundPerson(list.row(at: index))
-                        .task(
+                        .readTask(
                             id: RowLoadID(epoch: list.loadEpoch, index: index)
                         ) {
                             await list.holdPage(containing: index)
@@ -112,10 +112,10 @@ struct MacPeoplePicker: View {
                 catalogPeople
             }
         }
-        .onChange(of: query) { search?.search(query) }
-        .task(id: typedName) { await searchCatalogs(for: typedName) }
+        .readOnChange(of: query) { search?.search(query) }
+        .readTask(id: typedName) { await searchCatalogs(for: typedName) }
         .onDisappear { catalogs.close() }
-        .task {
+        .readTask {
             let opened = ArtistSearchResults(
                 open: artistSearch,
                 clock: debounceClock

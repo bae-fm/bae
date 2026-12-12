@@ -99,7 +99,7 @@ struct MacPersonEditor: View {
                 )
             }
         }
-        .task(id: personId) {
+        .readTask(id: personId) {
             reader.open(
                 personId: personId,
                 language: initialLanguage,
@@ -113,8 +113,9 @@ struct MacPersonEditor: View {
             reader.close()
             sourcesReader.close()
         }
-        .task(id: MenuAsk(isOpen: openField != nil, language: reader.language))
-        {
+        .readTask(
+            id: MenuAsk(isOpen: openField != nil, language: reader.language)
+        ) {
             if openField == nil {
                 sourcesReader.close()
             }
@@ -272,9 +273,9 @@ extension MacPersonEditor {
 /// What asks the sources for the editor's menus: a menu is open, for the
 /// library language the fields show.
 private struct MenuAsk: Hashable {
-    // periphery:ignore - a `.task(id:)` identity: compared, never read.
+    // periphery:ignore - a `.readTask(id:)` identity: compared, never read.
     let isOpen: Bool
-    // periphery:ignore - a `.task(id:)` identity: compared, never read.
+    // periphery:ignore - a `.readTask(id:)` identity: compared, never read.
     let language: String?
 }
 

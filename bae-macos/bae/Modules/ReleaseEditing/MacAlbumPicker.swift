@@ -139,7 +139,7 @@ struct MacAlbumPicker: View {
                 .buttonStyle(.accentPlain)
             }
         }
-        .task(id: query) { await follow(query) }
+        .readTask(id: query) { await follow(query) }
     }
 
     /// The album's credit line, then its year where it states one.

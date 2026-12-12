@@ -91,7 +91,7 @@ public struct MacLightbox<Item: LightboxImage>: View {
                             .accessibilitySortPriority(4)
                     }
                     .frame(maxWidth: .infinity, maxHeight: .infinity)
-                    .task(id: currentRequest) {
+                    .readTask(id: currentRequest) {
                         await load.load(
                             place.current.image,
                             from: imageStore,

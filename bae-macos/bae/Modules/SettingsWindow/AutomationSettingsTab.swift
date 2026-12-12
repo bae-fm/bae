@@ -90,7 +90,7 @@ struct AutomationSettingsContent: View {
         SettingsPane(.automation) {
             form
         }
-        .task(id: configStore.config.mcp) {
+        .readTask(id: configStore.config.mcp) {
             syncFromConfig(configStore.config.mcp)
             do {
                 status = try await automation.getMcpServerStatus()

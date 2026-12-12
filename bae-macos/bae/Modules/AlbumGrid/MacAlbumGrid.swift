@@ -258,7 +258,7 @@ public struct MacAlbumGrid<ExpansionContent: View>: View {
         // Rows coming or going above the album on top move it to
         // another position: core says where, and the grid keeps it
         // where it is on screen.
-        .task(id: lists.kept.map(drawn.placeRequest(of:))) {
+        .readTask(id: lists.kept.map(drawn.placeRequest(of:))) {
             guard let request = lists.kept.map(drawn.placeRequest(of:))
             else { return }
             await lists.keptPlaces.follow(request, in: library) {
@@ -274,7 +274,7 @@ public struct MacAlbumGrid<ExpansionContent: View>: View {
                 uiStore.showError(error)
             }
         }
-        .task(id: placeRequest) {
+        .readTask(id: placeRequest) {
             guard let request = placeRequest else {
                 lists.openPlaces.clear()
                 return
@@ -327,7 +327,12 @@ public struct MacAlbumGrid<ExpansionContent: View>: View {
                 viewport.endRevealScroll()
             }
         }
-        .task(id: revealTarget) {
+        // Only a target with a card reads: its task awaits the page before it
+        // ends the reveal. The task of any other target ends the reveal that
+        // makes its id, SwiftUI drops its restarts that frame, and a count
+        // from that body would never clear.
+        .readTask(id: revealTarget, reads: revealTarget?.place.isCard ?? false)
+        {
             guard let target = revealTarget else { return }
             await show(target.reveal, at: target.place)
         }
@@ -359,6 +364,11 @@ private enum RevealPlace: Equatable {
     /// The grid shows no card of the album.
     case noCard
     case card(BridgeAlbumPlace)
+
+    var isCard: Bool {
+        if case .card = self { return true }
+        return false
+    }
 }
 
 extension MacAlbumGrid {

@@ -72,7 +72,7 @@ public struct CoverSheetView: View {
             },
             onDone: onDone
         )
-        .task {
+        .readTask {
             await covers.open()
         }
         .onDisappear {

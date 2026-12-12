@@ -205,7 +205,7 @@ public struct RemotePicture: View {
                     .overlay { MacSpinner() }
             }
         }
-        .task(id: address) {
+        .readTask(id: address) {
             do {
                 let bytes = try await sources.pictureBytes(address)
                 guard let decoded = NSImage(data: bytes) else {

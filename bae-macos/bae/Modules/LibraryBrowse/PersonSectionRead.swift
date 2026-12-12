@@ -1,5 +1,6 @@
 import BaeKit
 import BaeKitServices
+import BaeKitViews
 import SwiftUI
 
 extension View {
@@ -34,15 +35,15 @@ private struct PersonSectionRead: ViewModifier {
     let onError: (any Error) -> Void
 
     private struct ReadKey: Hashable {
-        // periphery:ignore - a `.task(id:)` identity: compared, never read.
+        // periphery:ignore - a `.readTask(id:)` identity: compared, never read.
         let personId: String
-        // periphery:ignore - a `.task(id:)` identity: compared, never read.
+        // periphery:ignore - a `.readTask(id:)` identity: compared, never read.
         let title: String
     }
 
     func body(content: Content) -> some View {
         content
-            .task(id: ReadKey(personId: personId, title: kind.title)) {
+            .readTask(id: ReadKey(personId: personId, title: kind.title)) {
                 list?.cancel()
                 let opened = PersonSectionList(
                     reads: reads,

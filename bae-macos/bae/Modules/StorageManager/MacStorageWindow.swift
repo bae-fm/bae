@@ -143,7 +143,7 @@ public struct MacStorageWindow<Inspector: View>: View {
         ) { pending, answer in
             runner?.answerUnpin(pending, answer)
         }
-        .task {
+        .readTask {
             storageManagerStore.select(selection)
             updateQuery()
         }

@@ -1,5 +1,6 @@
 import BaeKit
 import BaeKitServices
+import BaeKitViews
 import MacServices
 import SwiftUI
 
@@ -29,18 +30,18 @@ struct AlbumGridListSwitch: ViewModifier {
 
     func body(content: Content) -> some View {
         content
-            .onAppear { lists.start(source) }
-            .task(id: opening) {
+            .readOnAppear { lists.start(source) }
+            .readTask(id: opening) {
                 guard let change, let opening else { return }
                 viewport.screen?.fit(change.next.list)
                 await lists.open(change.next, at: opening)
                 guard !Task.isCancelled else { return }
                 lists.draw(change, in: viewport)
             }
-            .task(id: placeRequest(of: lists.kept)) {
+            .readTask(id: placeRequest(of: lists.kept)) {
                 await follow(lists.kept, in: lists.keptPlaces)
             }
-            .task(id: placeRequest(of: open)) {
+            .readTask(id: placeRequest(of: open)) {
                 await follow(open, in: lists.openPlaces)
             }
     }

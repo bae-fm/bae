@@ -91,8 +91,8 @@ public struct InviteCodeSheet: View {
             )
             onDismiss()
         }
-        .onAppear { store.showInvite(inviteId) }
-        .task { await store.holdInviteScreenSync() }
+        .readOnAppear { store.showInvite(inviteId) }
+        .readTask { await store.holdInviteScreenSync() }
         .macAlert(
             item: Binding(
                 get: { confirmingCancel ? invite : nil },

@@ -59,7 +59,7 @@ struct DiscogsKeySection: View {
             // as rows, and a section with nothing to show has no row to hang it on.
             if !content.isBlank {
                 content
-                    .task {
+                    .readTask {
                         await seedDraftFromStoredKey()
                         // Core does nothing unless the stored key is unvalidated.
                         revalidate()

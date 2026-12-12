@@ -153,7 +153,7 @@ struct QueueSection: View {
                         // The dragged row keeps its slot and gesture but is
                         // hidden while the floating copy draws it.
                         .opacity(isFloating ? 0 : 1)
-                        .task(
+                        .readTask(
                             id: QueueRowLoadID(
                                 epoch: loadEpoch,
                                 index: slot.sourceIndex

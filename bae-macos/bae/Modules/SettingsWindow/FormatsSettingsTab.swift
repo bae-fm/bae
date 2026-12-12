@@ -224,7 +224,7 @@ private struct SavePresetSheet: View {
                 )
             }
         }
-        .onAppear {
+        .readOnAppear {
             do {
                 try read.open(
                     outputs.subscribeSavePreset(presetId),

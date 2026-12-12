@@ -111,7 +111,7 @@ struct ReleaseStorageSheet: View {
             filesSection
         }
         .errorAlert("Error", error: $tableError)
-        .onAppear { showStorage() }
+        .readOnAppear { showStorage() }
         .onDisappear { storageReader?.close() }
         .unpinConfirmation(pending: $pendingUnpin) { _, answer in
             if case .unpin(let dontShowAgain) = answer {
@@ -192,8 +192,8 @@ struct ReleaseStorageSheet: View {
                 .padding(.horizontal, ThemeSpace.fieldInset)
             }
         }
-        .onAppear { showFiles() }
-        .onChange(of: fileOrder) { showFiles() }
+        .readOnAppear { showFiles() }
+        .readOnChange(of: fileOrder) { showFiles() }
         .onDisappear { reader?.close() }
     }
 

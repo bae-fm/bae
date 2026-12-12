@@ -97,7 +97,7 @@ public struct ImportedReleasePane: View {
         .padding(.horizontal, ThemeSpace.section)
         .padding(.top, ThemeSpace.section)
         .padding(.bottom, ThemeSpace.page)
-        .task(id: releaseId) { await load() }
+        .readTask(id: releaseId) { await load() }
         // When someone deletes the release while its editor is open, the
         // pane drops the editor; the import list then shows the folder as
         // found.

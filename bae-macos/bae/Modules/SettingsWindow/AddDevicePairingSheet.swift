@@ -43,7 +43,7 @@ public struct AddDevicePairingSheet: View {
             },
             onDismiss: onDismiss
         )
-        .onAppear { pairing.open(sync: sync, store: store) }
+        .readOnAppear { pairing.open(sync: sync, store: store) }
         .onDisappear { pairing.close() }
         .onChange(of: pairing.face(in: store)) { _, face in
             if face == .declined { onDismiss() }

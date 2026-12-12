@@ -87,7 +87,7 @@ public struct MacPictureGallery: View {
                 }
             )
         }
-        .task {
+        .readTask {
             let (sources, personId) = (sources, personId)
             reader.open(
                 { try await sources.pictures(personId) },

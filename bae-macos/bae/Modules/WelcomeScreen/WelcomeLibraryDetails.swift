@@ -44,7 +44,7 @@ struct WelcomeLibraryDetails: View {
         .padding(.bottom, popoverInset)
         .frame(width: 348)
         .background(Theme.surfaceElevated)
-        .task { await load() }
+        .readTask { await load() }
         .countsLayout(countsBody)
     }
 

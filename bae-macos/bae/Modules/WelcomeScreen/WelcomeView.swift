@@ -100,7 +100,7 @@ public struct WelcomeView: View {
             switch mode {
             case .choose:
                 chooser
-                    .task { await resumeUnfinished() }
+                    .readTask { await resumeUnfinished() }
             case .create:
                 CreateNameView(
                     form: setup.createForm { onLibraryReady($0, nil) },

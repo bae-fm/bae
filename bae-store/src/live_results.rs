@@ -8,10 +8,11 @@
 //! that for every async reader of a live query in bae.
 //!
 //! In debug builds, coven counts a live query that a write changed until
-//! its run returns; from just before that run until a reader takes its
-//! result, the store's [`UnreturnedResults`] counts it here, so a test that
-//! waits for both counts to read zero waits until each change has reached
-//! its reader.
+//! its run returns; from just before that run until the reader pulls again
+//! or the query ends, the store's [`UnreturnedResults`] counts it here, so a
+//! test that waits for both counts to read zero waits until each change has
+//! reached its reader and the reader has handed it on: a reader pulls again
+//! only after it handed the value to the screen.
 
 use coven::task::{BugSinkRef, TaskFailed};
 use std::future::Future;
@@ -93,7 +94,8 @@ struct Held<L: LiveQueryEvent> {
 }
 
 /// In debug builds, a store's count of the runs of its live queries that
-/// have started and whose result no reader has taken yet: a run that returned
+/// have started and whose result its reader has not yet handed on, which is
+/// until the reader pulls again or the query ends: a run that returned
 /// nothing new counts no more once it returns. The store reads it after
 /// coven's count of its undelivered live queries
 /// (`Store::undelivered_live_queries`), since a run's count starts before
@@ -133,7 +135,8 @@ impl UnreturnedResults {
 }
 
 /// One run's part of its store's [`UnreturnedResults`], from just before the
-/// run until its result reaches a reader or is dropped.
+/// run until the reader that took its result pulls again, the query ends or
+/// the result is dropped.
 struct Unreturned {
     #[cfg(debug_assertions)]
     count: Arc<AtomicUsize>,
@@ -157,6 +160,9 @@ pub struct LiveResults<L: LiveQueryEvent> {
     /// The count of the store whose query this is, which each run's result
     /// is part of until a reader takes it.
     unreturned: UnreturnedResults,
+    /// The part of the count of the result the last read returned, until the
+    /// reader pulls again.
+    handed: Option<Unreturned>,
 }
 
 impl<L: CovenLiveQuery> LiveResults<L> {
@@ -164,19 +170,27 @@ impl<L: CovenLiveQuery> LiveResults<L> {
     /// run's result counted in `unreturned`, the count of the store the query
     /// reads, until a reader takes it.
     pub fn new(query: L, bugs: BugSinkRef, unreturned: UnreturnedResults) -> Self {
-        Self { held: Arc::new(Mutex::new(Held { query, unread: None })), bugs, unreturned }
+        Self {
+            held: Arc::new(Mutex::new(Held { query, unread: None })),
+            bugs,
+            unreturned,
+            handed: None,
+        }
     }
 
     /// The first result at once, then one each time a write or a new
     /// request changes the result; `None` once the query has ended, a run
     /// panicked outside the query, which goes to the bug sink, or the
-    /// runtime shut down.
+    /// runtime shut down. Pulling again ends the count of the result the
+    /// last pull returned.
     pub async fn next(&mut self) -> Option<L::Event> {
+        self.handed = None;
         loop {
             let changed = {
                 // A poisoned lock ends the query (`Run::Poisoned`).
                 let mut held = self.held.lock().ok()?;
-                if let Some((event, _taken)) = held.unread.take() {
+                if let Some((event, taken)) = held.unread.take() {
+                    self.handed = Some(taken);
                     return Some(event);
                 }
                 if held.query.has_ended() {
