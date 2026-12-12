@@ -443,9 +443,10 @@ HOST_C = {
 # platform's NDK and compiles host programs with that platform's compiler,
 # through targets that select them (bazel/android/BUILD.bazel). The NDK's
 # sysroot headers are the same in both, so bindgen reads the Mac NDK's.
+# rules_rust makes each $(execpath) here absolute (${pwd}/...) itself.
 ANDROID_BINDGEN = dict(
-    libclang = "$${pwd}/$(execpath @@//bazel/android:ndk_libclang)",
-    host_c = {"HOST_CC": "$${pwd}/$(execpath @@//bazel/android:host_cc)"},
+    libclang = "$(execpath @@//bazel/android:ndk_libclang)",
+    host_c = {"HOST_CC": "$(execpath @@//bazel/android:host_cc)"},
     data = [
         "@@+android_ndk+androidndk//toolchains/llvm/prebuilt/darwin-x86_64/sysroot:sysroot_includes",
         "@@//bazel/android:ndk_libclang",
