@@ -345,13 +345,15 @@ fn gallery_of(
             pictures: pictures(group.pictures, release_id)?,
         });
     }
+    #[cfg(desktop)]
     let pending = parsed::<Vec<String>>("a gallery's pending catalogs", &row.pending)?
         .iter()
         .map(|catalog| source_name(catalog))
         .collect::<Result<Vec<_>, _>>()?;
-    // A phone's gallery says nothing about catalogs.
+    // A phone's gallery says nothing about catalogs, so it leaves these two
+    // columns of the row out.
     #[cfg(not(desktop))]
-    let _ = (pending, row.catalog_linked);
+    let _ = (row.pending, row.catalog_linked);
     let total = bae_store::query::to_u32(row.total, "a gallery's total")?;
     let listed: Vec<(&GalleryGroupKind, &BridgeReleasePicture)> = groups
         .iter()
