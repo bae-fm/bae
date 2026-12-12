@@ -527,14 +527,9 @@ async fn check_release_surfaces(manager: &LibraryManager, release: &DbRelease) {
 
     // Album detail carries the release.
     let views = bae_views::LibraryViews::new(manager.store.clone());
-    let detail = views
-        .find_album_release_choices(&bae_views::album_detail::AlbumDetailRequest::album(
-            album_id.clone(),
-        ))
-        .await
-        .unwrap()
-        .expect("album surfaces");
-    let detail_ids: Vec<_> = detail.releases.iter().map(|r| r.id.clone()).collect();
+    assert!(views.find_album_head(&album_id).await.unwrap().is_some(), "album surfaces");
+    let detail_ids: Vec<_> =
+        album_releases(manager, &album_id).await.into_iter().map(|r| r.id).collect();
     assert_eq!(detail_ids, vec![release.id.clone()]);
 
     // The release-level resolver returns it.

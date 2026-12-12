@@ -112,11 +112,10 @@ async fn delete_album_deletes_its_releases_and_what_they_own() {
         albums.iter().map(|album| album.id.clone()).collect()
     };
     assert_eq!(listed(&listed_albums(&manager.store).await).len(), 2);
-    let mut detail = views(manager).subscribe_album_release_choices(Some(
-        bae_views::album_detail::AlbumDetailRequest::album(album_id.clone()),
-    ));
+    assert_eq!(album_releases(manager, &album_id).await.len(), 2);
+    let mut detail = views(manager).subscribe_album_head(Some(album_id.clone()));
     let shown = detail.next_inline().await.expect("the query stays open").result.unwrap();
-    assert_eq!(shown.expect("the album shows").releases.len(), 2);
+    assert!(shown.is_some(), "the album shows");
 
     manager.delete_album(&album_id).await.unwrap();
 

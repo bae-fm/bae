@@ -120,7 +120,7 @@ pub(crate) fn subscribe_album_release_choices(
 
 /// The release choices of the album `request` names, read once. `None` for an
 /// unknown album, or one with no releases.
-#[cfg(any(test, feature = "test-utils"))]
+#[cfg(test)]
 pub async fn find_album_release_choices(
     store: &Store,
     request: &AlbumDetailRequest,
