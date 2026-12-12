@@ -71,17 +71,11 @@ async fn repeated_imports_keep_independent_copies() {
     .into_iter()
     .enumerate()
     {
-        // A copy whose modification times changed hashes apart from the others.
+        // Each folder's file has its own modification time, so the copies hash
+        // apart.
         let album_dir = f.temp.path().join(format!("copy-{index}"));
         f.temp.create_folder(&album_dir);
         generate_album_files(&f.temp, &album_dir, &["01 Track.flac"]);
-        f.temp
-            .open_with(album_dir.join("01 Track.flac"), std::fs::OpenOptions::new().write(true))
-            .set_times(std::fs::FileTimes::new().set_modified(
-                std::time::UNIX_EPOCH
-                    + std::time::Duration::from_secs(1_000_000_000 + index as u64),
-            ))
-            .unwrap();
         let (id, _) = import_folder(
             &f,
             &album_dir,

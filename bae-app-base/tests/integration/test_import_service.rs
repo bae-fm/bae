@@ -20,7 +20,9 @@ use bae_types::pressing::ReleaseLabel;
 use bae_util::test_channels::HANG_GUARD;
 use bae_util::test_files::TestFolder;
 use std::path::Path;
+use std::sync::atomic::{AtomicU64, Ordering};
 use std::sync::Arc;
+use std::time::{Duration, UNIX_EPOCH};
 
 // ── Helpers ─────────────────────────────────────────────────────────────────
 
@@ -104,18 +106,33 @@ async fn assert_release_has_external_ref(f: &ImportFixture, release_id: &str) {
     );
 }
 
+/// Give the audio or CUE file at `path` a modification time that no other
+/// file this has been called on holds. A folder's hash reads each file's path,
+/// size and modification time, and a filesystem with coarse file times gives
+/// files written one after another the same time, so two folders of a test
+/// would hash alike.
+fn set_own_modification_time(folder: &bae_util::test_files::TestFolder, path: &Path) {
+    static NEXT_SECOND: AtomicU64 = AtomicU64::new(1_000_000_000);
+    let modified = UNIX_EPOCH + Duration::from_secs(NEXT_SECOND.fetch_add(1, Ordering::Relaxed));
+    folder
+        .open_with(path, std::fs::OpenOptions::new().write(true))
+        .set_times(std::fs::FileTimes::new().set_modified(modified))
+        .unwrap();
+}
+
 fn generate_album_files(folder: &bae_util::test_files::TestFolder, dir: &Path, filenames: &[&str]) {
     let fixture = bae_import::test_fixtures::flac_dir().join("01 Test Track 1.flac");
     let flac = bae_util::test_files::read_fixture(&fixture);
     for name in filenames {
-        folder.write(dir.join(name), &flac);
+        set_own_modification_time(folder, &folder.write(dir.join(name), &flac));
     }
 }
 
 fn copy_cue_flac_fixture(folder: &bae_util::test_files::TestFolder, dir: &Path) {
     let fixture = bae_audio::test_fixtures::cue_flac_dir();
     for name in ["Test Album.cue", "Test Album.flac"] {
-        folder.copy_fixture(fixture.join(name), dir.join(name));
+        let copied = folder.copy_fixture(fixture.join(name), dir.join(name));
+        set_own_modification_time(folder, &copied);
     }
 }
 
@@ -168,6 +185,7 @@ fn generate_tagged_album_files(
         tag.set_track(t.track_number);
         tagged.insert_tag(tag);
         bae_import::test_fixtures::save_tagged(folder, &dest, &tagged);
+        set_own_modification_time(folder, &dest);
     }
 }
 
@@ -240,6 +258,7 @@ fn generate_tagged_album_files_with_embedded_cover(
         );
         tagged.insert_tag(tag);
         bae_import::test_fixtures::save_tagged(folder, &dest, &tagged);
+        set_own_modification_time(folder, &dest);
     }
 }
 
