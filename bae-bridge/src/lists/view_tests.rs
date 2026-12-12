@@ -96,9 +96,14 @@ mod artists {
     /// One hundred artists, "Artist Name 000" to "Artist Name 099", each
     /// with an album and its release.
     async fn hundred_people() -> (Store, bae_util::test_files::TestFolder) {
+        people(100).await
+    }
+
+    /// `count` artists, named and filled as [`hundred_people`]'s are.
+    async fn people(count: usize) -> (Store, bae_util::test_files::TestFolder) {
         let (db, dir) = temp_db(bae_app_base::SCHEMA).await;
         let mut library = RecordsFixture::new();
-        for at in 0..100 {
+        for at in 0..count {
             let album = format!("6b2d4f60-8a1c-4e3b-9d5f-7a9c1e3b6d{at:02}");
             let release = format!("6b2d4f60-8a1c-4e3b-9d5f-7a9c1e3b7d{at:02}");
             library = library
@@ -335,36 +340,43 @@ mod artists {
         assert!(matches!(view.next().await, Err(LiveQueryError::Cancelled)));
     }
 
+    /// Run the view's task here until a value waits for its handle. The
+    /// task yields only once it waits on its reads again, so it has asked
+    /// them again since it sent the value.
+    async fn run_until_a_value_waits(
+        mut run: std::pin::Pin<&mut impl Future<Output = ()>>,
+        view: &ListViewHandle,
+    ) {
+        let waits = std::future::poll_fn(|context| {
+            assert!(run.as_mut().poll(context).is_pending(), "the view goes on");
+            let values = view.values.try_lock().expect("no pull waits for a value");
+            if values.is_empty() {
+                std::task::Poll::Pending
+            } else {
+                std::task::Poll::Ready(())
+            }
+        });
+        tokio::time::timeout(HANG_GUARD, waits).await.expect("the view sends a value");
+    }
+
     /// A value counts in its store's count until the screen has it and asks
     /// for the next one: while it waits for the handle's `next`, after the
     /// view has gone back to its reads, and after `next` has returned it.
     #[tokio::test]
     async fn a_value_counts_until_the_screen_asks_for_the_next_one() {
-        let (db, _dir) = hundred_people().await;
+        let (db, _dir) = people(2).await;
         let unreturned = db.unreturned_results();
         let (view, run) = ListView::open(
             reads(&db, &CancellationToken::new()),
             Visible::new(0, 9),
             CancellationToken::new(),
         );
-        #[expect(
-            clippy::disallowed_methods,
-            reason = "the test joins the view's task, so a panic in it fails the test"
-        )]
-        let task = tokio::spawn(run);
-        // The view's task sends the value and reads on before it yields, so
-        // once the value waits here the view has asked its reads again.
-        tokio::time::timeout(HANG_GUARD, async {
-            while view.values.lock().await.is_empty() {
-                tokio::task::yield_now().await;
-            }
-        })
-        .await
-        .expect("the view sends its first value");
+        let mut run = std::pin::pin!(run);
+        run_until_a_value_waits(run.as_mut(), &view).await;
         assert_eq!(unreturned.count(), 1, "the value waits for the screen");
 
         let first = tokio::time::timeout(HANG_GUARD, view.next()).await.unwrap().unwrap();
-        assert_eq!(names(&first), named(0..30));
+        assert_eq!(names(&first), named(0..2));
         assert_eq!(unreturned.count(), 1, "the screen has not asked again");
 
         tokio::select! {
@@ -374,21 +386,11 @@ mod artists {
         }
         assert_eq!(unreturned.count(), 0, "the screen asked for the next value");
 
-        // "Artist Name 000a" sorts onto the screen.
         write_person(&db, "ff", "Artist Name 000a").await;
-        tokio::time::timeout(HANG_GUARD, async {
-            while view.values.lock().await.is_empty() {
-                tokio::task::yield_now().await;
-            }
-        })
-        .await
-        .expect("the view sends the value the write changed");
+        run_until_a_value_waits(run.as_mut(), &view).await;
         view.cancel();
         assert_eq!(unreturned.count(), 0, "a cancelled view's screen takes nothing more");
         drop(view);
-        tokio::time::timeout(HANG_GUARD, task)
-            .await
-            .expect("the view's task ends with its handle")
-            .expect("the view's task does not panic");
+        tokio::time::timeout(HANG_GUARD, run).await.expect("the view's task ends with its handle");
     }
 }
