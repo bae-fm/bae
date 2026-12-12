@@ -96,6 +96,18 @@ def is_generated(relative: str) -> bool:
     return Path(relative).name.startswith("bae_bridge")
 
 
+def stream_declaration(tokens: list[Token], index: int) -> tuple[str, str] | None:
+    """The stream and change record that a `fast_value_stream!` call at
+    `index` declares: `fast_value_stream! { Stream => Value, change: Change }`."""
+    if [token.text for token in tokens[index : index + 3]] != ["fast_value_stream", "!", "{"]:
+        return None
+    close = bracket_pairs(tokens)[index + 2]
+    body = [token.text for token in tokens[index + 3 : close] if token.kind == "id"]
+    if "change" not in body:
+        return None
+    return body[0], body[body.index("change") + 1]
+
+
 def bridge_stream_calls(root: Path) -> tuple[set[str], list[str]]:
     """The generated names of calls that return a stream directly or in a
     record or enum, and the stream names the bridge no longer declares."""
@@ -111,6 +123,10 @@ def bridge_stream_calls(root: Path) -> tuple[set[str], list[str]]:
             if token.kind != "id":
                 continue
             following = tokens[index + 1] if index + 1 < len(tokens) else None
+            declaration = stream_declaration(tokens, index)
+            if declaration is not None:
+                declared.update(declaration)
+                stream_types.add(declaration[0])
             if token.text in {"struct", "enum", "trait"} and following is not None:
                 declared.add(following.text)
                 body = index + 2

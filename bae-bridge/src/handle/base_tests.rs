@@ -41,7 +41,7 @@ fn delete_album_takes_the_album_out_of_the_grid() {
     let list = crate::types::BridgeList::AlbumGrid { sort: Vec::new(), group_by_artist: false };
     let subscription = handle.handle().subscribe_list_view(list.clone(), 0, 9).unwrap();
     let counts = handle.handle().subscribe_list_count(list).unwrap();
-    let titles = |value: &crate::types::BridgeListView| -> Vec<String> {
+    let titles = |value: &crate::BridgeListView| -> Vec<String> {
         let crate::types::BridgeListRows::Albums { rows } = &value.rows else {
             panic!("the album grid's window holds albums");
         };

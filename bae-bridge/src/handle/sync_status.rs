@@ -65,7 +65,7 @@ impl AppHandle {
     }
 }
 
-forward! { sync this => {
+forward! { AppHandle: sync this => {
     fn trigger_sync() {
         this.services.trigger_sync();
     }
@@ -81,7 +81,7 @@ forward! { sync this => {
     }
 } }
 
-forward! { async this => {
+forward! { AppHandle: async this => {
     /// Returns once, when sync finds that another installation uses this
     /// device's id and this copy is the one behind. The app then resets this
     /// copy at once, without asking: the app closes the library, runs the

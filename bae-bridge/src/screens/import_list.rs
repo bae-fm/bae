@@ -19,7 +19,7 @@ pub struct ImportList {
     runtime: crate::operation_runtime::OperationRuntime,
     /// Where the next bulk action reports how far it has got: the stream
     /// [`Self::selection_action_progress`] last handed out.
-    selection_progress: crate::fast_value_stream::ProgressStream,
+    selection_progress: crate::fast_value_stream::ProgressStream<crate::types::BridgeFastValue>,
 }
 
 pub(crate) fn import_list(
@@ -40,9 +40,7 @@ impl ImportList {
     /// an action runs, and nothing once it ends. A stream handed out before
     /// it holds no later action's progress, and a cancelled one holds
     /// nothing from then on, a running action's included.
-    pub fn selection_action_progress(
-        &self,
-    ) -> std::sync::Arc<crate::fast_value_stream::FastValueStream> {
+    pub fn selection_action_progress(&self) -> std::sync::Arc<crate::types::FastValueStream> {
         self.selection_progress.feed()
     }
 

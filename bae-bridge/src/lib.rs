@@ -17,6 +17,7 @@ mod bridge_utils;
 mod cancellation;
 #[cfg(all(feature = "dev-reset", unix))]
 mod dev_reset;
+#[macro_use]
 mod fast_value_stream;
 mod from_app;
 mod handle;
@@ -50,7 +51,6 @@ pub use audio_focus::*;
 pub use cancellation::BridgeCancellation;
 #[cfg(all(feature = "dev-reset", unix))]
 pub use dev_reset::*;
-pub use fast_value_stream::*;
 pub use handle::*;
 pub use host::*;
 pub use init::*;

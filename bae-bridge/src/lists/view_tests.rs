@@ -1,4 +1,5 @@
 use super::*;
+use crate::lists::ListRows;
 use bae_store::list_windows::SortValue;
 
 /// The key of the row at `position` of a list whose rows sort by their
@@ -134,7 +135,7 @@ mod artists {
 
     /// The artist list's reads under its default sort, which cancelling
     /// `closing` cancels, as closing the library cancels its reads.
-    fn reads(db: &Store, closing: &CancellationToken) -> ListReads {
+    fn reads(db: &Store, closing: &CancellationToken) -> ListReads<ListRows> {
         let (for_window, for_position, for_key) = (db.clone(), db.clone(), db.clone());
         let (window_closing, position_closing) = (closing.clone(), closing.clone());
         ListReads {
@@ -170,7 +171,7 @@ mod artists {
     }
 
     /// The names of a value's rows.
-    fn names(value: &ListViewValue) -> Vec<String> {
+    fn names(value: &ListViewValue<ListRows>) -> Vec<String> {
         let ListRows::Artists(rows) = &value.rows else {
             panic!("the artist list's window holds artists");
         };
@@ -182,7 +183,7 @@ mod artists {
     }
 
     /// The view's next value whose first row is at `start`.
-    async fn value_at(view: &ListViewHandle, start: u64) -> ListViewValue {
+    async fn value_at(view: &ListViewHandle<ListRows>, start: u64) -> ListViewValue<ListRows> {
         tokio::time::timeout(HANG_GUARD, async {
             loop {
                 let value = view.next().await.expect("the list's reads stay open");
@@ -345,7 +346,7 @@ mod artists {
     /// them again since it sent the value.
     async fn run_until_a_value_waits(
         mut run: std::pin::Pin<&mut impl Future<Output = ()>>,
-        view: &ListViewHandle,
+        view: &ListViewHandle<ListRows>,
     ) {
         let waits = std::future::poll_fn(|context| {
             assert!(run.as_mut().poll(context).is_pending(), "the view goes on");

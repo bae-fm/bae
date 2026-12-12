@@ -108,20 +108,6 @@ impl AppServices {
         self.library.manager().report_bug(operation, error);
     }
 
-    /// Run `task` as the library's own work until it ends, `stop` is
-    /// cancelled, or the library closes. Closing or removing the library ends
-    /// it with the manager's other tasks, before the store closes, so it never
-    /// reads a closed store. A panic in it is reported as a bug. A library
-    /// that has closed starts nothing and says so.
-    pub fn spawn_library_task(
-        &self,
-        task_name: &'static str,
-        stop: bae_app_base::CancellationToken,
-        task: impl std::future::Future<Output = ()> + Send + 'static,
-    ) -> Result<(), bae_app_base::LibraryError> {
-        self.library.manager().spawn_stoppable_task(task_name, stop, task, |_| {})
-    }
-
     /// The library's preferences as stored now, as the settings screens read
     /// them.
     pub async fn config(&self) -> Result<crate::types::BridgeConfig, bae_store::DbError> {

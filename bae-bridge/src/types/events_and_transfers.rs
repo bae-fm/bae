@@ -169,13 +169,32 @@ pub enum BridgeFastValue {
     SelectionActionProgress { progress: super::BridgeSelectionActionProgress },
 }
 
-/// One key of a `FastValueStream` whose value changed since the host last
-/// pulled it: its latest value, or `None` for a key the stream no longer
-/// names.
-#[derive(Debug, Clone, PartialEq, uniffi::Record)]
-pub struct BridgeFastValueChange {
-    pub key: Vec<u8>,
-    pub value: Option<BridgeFastValue>,
+fast_value_stream! {
+    /// The values of each key one fast stream names, written by the feed that
+    /// makes them until the stream is cancelled or dropped, or the library
+    /// closes, and pulled by the host. Cancelled, it holds nothing and
+    /// nothing writes it.
+    FastValueStream => BridgeFastValue,
+    /// One key of a `FastValueStream` whose value changed since the host last
+    /// pulled it: its latest value, or `None` for a key the stream no longer
+    /// names.
+    change: BridgeFastValueChange
+}
+
+/// What `feed_outbox_transfers` hands the host: the two streams one read of
+/// the outbox's transfers writes.
+#[derive(uniffi::Enum)]
+pub enum BridgeOutboxFeeds {
+    Streams {
+        /// Each release with files being sent, by release id. A failed read
+        /// empties the stream and is pulled as an error; the next read fills
+        /// it again.
+        releases: std::sync::Arc<FastValueStream>,
+        /// The files being sent together, under the one key `""` while any
+        /// file is being sent; with none, it holds nothing. A failed read is
+        /// told as the releases' stream's is.
+        total: std::sync::Arc<FastValueStream>,
+    },
 }
 
 /// A queued download's phase. How far an active one has gone is its
@@ -221,9 +240,9 @@ pub struct BridgeMoveToThisDeviceFileProgress {
 pub enum BridgeMoveToThisDeviceFeeds {
     Streams {
         /// The progress of each release moving to this device, by release id.
-        releases: std::sync::Arc<crate::FastValueStream>,
+        releases: std::sync::Arc<FastValueStream>,
         /// The share of each file downloading into the chosen folder, by file id.
-        files: std::sync::Arc<crate::FastValueStream>,
+        files: std::sync::Arc<FastValueStream>,
     },
 }
 

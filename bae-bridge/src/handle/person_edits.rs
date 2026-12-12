@@ -1,6 +1,6 @@
 use super::*;
 
-forward! { async this => {
+forward! { AppHandle: async this => {
     /// Change the person `person_id` as `edit` says, in one write: their name, other names and the bio and links of each language it changes.
     fn edit_person(person_id: String, edit: crate::types::BridgePersonEdit) -> () {
         Ok(this.services.edit_person(&person_id, edit.into_core()?).await?)

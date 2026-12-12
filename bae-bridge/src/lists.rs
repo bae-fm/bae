@@ -2,11 +2,18 @@
 //! page, by the list they belong to, the list's count, the position of a key,
 //! and [`view`], which keeps a list's window around the rows on screen.
 
+pub mod values;
 pub mod view;
+pub use values::{ListPosition, LiveListPosition};
 
-use bae_store::list_windows::OrderKey;
-use bae_store::live_query::LiveRead;
-use bae_store::{ListWindow, WindowRead};
+use bae_store::WindowRead;
+
+/// The reads, window, count and view handle of a list of these rows.
+pub type ListReads = view::ListReads<ListRows>;
+pub type ListWindowValue = values::ListWindowValue<ListRows>;
+pub type LiveListWindow = values::LiveListWindow<ListRows>;
+pub type ListCount = values::ListCount<ListCountExtra>;
+pub type ListViewHandle = view::ListViewHandle<ListRows>;
 
 /// The rows of a list's window or page, by the list they belong to.
 #[derive(Debug, Clone, PartialEq)]
@@ -53,41 +60,6 @@ pub enum ListRows {
     Import(Vec<bae_import::ImportListItem>),
 }
 
-/// One delivery of a list's window: the request it answers, its rows, and
-/// each row's key, in the same order.
-#[derive(Debug, Clone)]
-pub struct ListWindowValue {
-    pub window: ListWindow,
-    pub rows: ListRows,
-    pub keys: Vec<OrderKey>,
-}
-
-impl ListWindowValue {
-    /// Build the value from `read`, with its rows in the [`ListRows`] variant
-    /// that `rows` returns.
-    pub fn of<R>(read: WindowRead<R>, rows: impl FnOnce(Vec<R>) -> ListRows) -> Self {
-        let WindowRead { window, rows: keyed } = read;
-        let (read_rows, keys) = keyed.into_iter().unzip();
-        Self { window, rows: rows(read_rows), keys }
-    }
-}
-
-/// A window of a list read live: the list's view moves the window on the
-/// same live query, and each read answers the window last set.
-pub type LiveListWindow = LiveRead<ListWindow, ListWindowValue>;
-
-/// One delivery of a list's count: how many rows it has, which sizes its
-/// scroll view, and what changes with them.
-#[derive(Debug, Clone, PartialEq)]
-pub struct ListCount {
-    pub rows: u64,
-    /// How many distinct items the rows show: the album grid's albums, which
-    /// grouped by artist show once under each of their artists, and the row
-    /// count for every other list.
-    pub items: u64,
-    pub extra: ListCountExtra,
-}
-
 /// What a list's count carries beside its rows.
 #[derive(Debug, Clone, PartialEq)]
 pub enum ListCountExtra {
@@ -121,17 +93,6 @@ pub enum ListCountExtra {
         tabs: bae_import::TriageTabCounts,
     },
 }
-
-/// Where a key sits in a list: how many rows come before it.
-#[derive(Debug, Clone, PartialEq)]
-pub struct ListPosition {
-    pub key: OrderKey,
-    pub rows_before: u64,
-}
-
-/// The position of a key read live: the caller changes the key on the same
-/// live query, and each read answers the key last set.
-pub type LiveListPosition = LiveRead<OrderKey, ListPosition>;
 
 /// One delivery of an artist search window: the artists it holds.
 pub fn resolve_artist_search_window(

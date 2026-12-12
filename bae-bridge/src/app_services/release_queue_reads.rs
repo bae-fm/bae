@@ -8,7 +8,7 @@ use super::*;
 
 impl AppServices {
     /// The reads of the download queue, in the order queued.
-    pub fn download_list(&self) -> crate::lists::view::ListReads {
+    pub fn download_list(&self) -> crate::lists::ListReads {
         super::list_reads::list_reads(
             self,
             |services, window| services.subscribe_download_window(window),

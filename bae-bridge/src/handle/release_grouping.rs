@@ -1,6 +1,6 @@
 use super::*;
 
-forward! { async this => {
+forward! { AppHandle: async this => {
     /// The folders the release at `key` is read from, as coven's bytes for
     /// each path.
     fn candidate_source_folders(key: Vec<u8>) -> Vec<Vec<u8>> {

@@ -2,9 +2,10 @@
 
 use crate::types::{
     BridgeImportListFolds, BridgeImportListItem, BridgeImportListOrder, BridgeImportListRequest,
-    BridgeImportListView, BridgeListRows, BridgeListView, BridgePendingFilter,
-    BridgeSelectionSummary, BridgeTriageTab,
+    BridgeImportListView, BridgeListRows, BridgePendingFilter, BridgeSelectionSummary,
+    BridgeTriageTab,
 };
+use crate::BridgeListView;
 use std::sync::Arc;
 
 /// The candidate keys the view shows, top to bottom.

@@ -1,6 +1,6 @@
 use super::*;
 
-forward! { async this => {
+forward! { AppHandle: async this => {
     /// A library image's bytes, or `None` when no image is stored. A cover
     /// has a browse copy and a large copy: `pixels`, the longer edge of the
     /// slot that draws it, picks one, and with none the call returns the
@@ -44,7 +44,7 @@ forward! { async this => {
 
 forward! {
     #[cfg(feature = "cloudkit")]
-    async this => {
+    AppHandle: async this => {
         fn use_cloudkit(setup: Option<std::sync::Arc<crate::BridgeLibrarySetup>>) -> crate::types::BridgeStorageSetup {
             let steps = crate::screens::SetupFeed::new(setup).steps();
             Ok(crate::types::BridgeStorageSetup::from_core(this.services.use_cloudkit(&|progress| steps.storage(progress)).await?))
@@ -53,7 +53,7 @@ forward! {
 }
 forward! {
     #[cfg(feature = "oauth-providers")]
-    async this => {
+    AppHandle: async this => {
         fn sign_in(provider: crate::types::BridgeCloudProvider) -> () {
             Ok(this.services.sign_in(provider.into_core()).await?)
         }

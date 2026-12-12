@@ -62,7 +62,7 @@ impl AppHandle {
 
 // Every setter writes the preferences row, so each is an async call the host
 // awaits off its own thread.
-forward! { async this => {
+forward! { AppHandle: async this => {
     /// This device's preferences for the library as stored now, as the
     /// settings screens show them.
     fn get_config() -> crate::types::BridgeConfig {
@@ -240,13 +240,13 @@ forward! { async this => {
     }
 } }
 
-forward! { sync this => {
+forward! { AppHandle: sync this => {
     fn store_key_state() -> Result<BridgeStoreKeyState, BridgeError> {
         Ok(this.services.store_key_state()?.into())
     }
 } }
 
-forward! { async this => {
+forward! { AppHandle: async this => {
     fn unlock_store_key() -> () {
         this.services
             .unlock_store_key()

@@ -41,7 +41,7 @@ impl AppServices {
 
     /// The reads of the tracks after the playing one, in the context lane's
     /// order, or in its shuffled order when `shuffled` is true.
-    pub fn upcoming_list(&self, shuffled: bool) -> crate::lists::view::ListReads {
+    pub fn upcoming_list(&self, shuffled: bool) -> crate::lists::ListReads {
         super::list_reads::list_reads(
             self,
             move |services, window| services.subscribe_upcoming_window(shuffled, window),

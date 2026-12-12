@@ -7,7 +7,7 @@
 use std::sync::Arc;
 
 use super::*;
-use crate::fast_value_stream::FastValueStream;
+use crate::types::{BridgeOutboxFeeds, FastValueStream};
 
 impl AppHandle {
     /// Where a stream's feed runs: as the library's work, until the stream
@@ -22,7 +22,7 @@ impl AppHandle {
     /// Write how far each release with files being sent has got, and how
     /// fast its files go, into one stream by release id, and the files being
     /// sent together into another, both from one read of the outbox.
-    pub fn feed_outbox_transfers(&self) -> crate::fast_value_stream::BridgeOutboxFeeds {
+    pub fn feed_outbox_transfers(&self) -> BridgeOutboxFeeds {
         crate::screens::outbox_transfer_feeds(self.runtime.clone(), self.run_feed())
     }
 

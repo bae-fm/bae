@@ -33,19 +33,22 @@ pub struct AppHandle {
     session: Session,
 }
 
-/// The exported methods that are one call into the services behind the handle.
+/// The exported methods of `$object` that are one call into the services
+/// behind it.
 ///
-/// Two shapes. An `async` method runs its body on the app runtime through
-/// [`AppHandle::run_exported`] and reports a [`BridgeError`]; a `sync` one is a
-/// plain forward. Each block names the handle itself — a macro's own `self` is
-/// not the caller's, so the bodies say `this`.
+/// Two shapes. An `async` method runs its body on the library's runtime,
+/// through the object's `runtime`, an
+/// [`OperationRuntime`](crate::operation_runtime::OperationRuntime), and
+/// reports a [`BridgeError`]; a `sync` one is a plain forward. Each block
+/// names the object itself — a macro's own `self` is not the caller's, so the
+/// bodies say `this`.
 ///
 /// Both arms write the `#[uniffi::export]` block, because the export is a proc
 /// macro and would otherwise see the macro call rather than the methods.
 macro_rules! forward {
     (
         $(#[$block:meta])*
-        async $this:ident => {
+        $object:ident: async $this:ident => {
             $(
                 $(#[$method:meta])*
                 fn $name:ident($($arg:ident: $arg_type:ty),* $(,)?) -> $ret:ty $body:block
@@ -54,21 +57,27 @@ macro_rules! forward {
     ) => {
         $(#[$block])*
         #[uniffi::export(async_runtime = "tokio")]
-        impl AppHandle {
+        impl $object {
             $(
                 $(#[$method])*
                 pub async fn $name(
                     self: std::sync::Arc<Self>,
                     $($arg: $arg_type),*
                 ) -> Result<$ret, BridgeError> {
-                    self.run_exported(concat!("AppHandle.", stringify!($name)), move |$this| async move $body).await
+                    let runtime = self.runtime.clone();
+                    runtime
+                        .run(concat!(stringify!($object), ".", stringify!($name)), move || {
+                            let $this = self;
+                            async move $body
+                        })
+                        .await
                 }
             )*
         }
     };
     (
         $(#[$block:meta])*
-        sync $this:ident => {
+        $object:ident: sync $this:ident => {
             $(
                 $(#[$method:meta])*
                 fn $name:ident($($arg:ident: $arg_type:ty),* $(,)?) $(-> $ret:ty)? $body:block
@@ -77,7 +86,7 @@ macro_rules! forward {
     ) => {
         $(#[$block])*
         #[uniffi::export]
-        impl AppHandle {
+        impl $object {
             $(
                 $(#[$method])*
                 pub fn $name(&self, $($arg: $arg_type),*) $(-> $ret)? {

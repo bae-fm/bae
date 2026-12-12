@@ -9,7 +9,7 @@ impl AppHandle {
     }
 }
 
-forward! { async this => {
+forward! { AppHandle: async this => {
     /// The MCP bearer token, created the first time it is asked for. A
     /// keychain call, so it runs off the caller's thread.
     fn get_mcp_token() -> String {
@@ -32,7 +32,7 @@ impl AppHandle {
     }
 }
 
-forward! { async this => {
+forward! { AppHandle: async this => {
     fn set_mcp_server_config(enabled: bool, port: u16) -> () {
         this.root
             .servers()

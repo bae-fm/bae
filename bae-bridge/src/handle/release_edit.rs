@@ -174,7 +174,7 @@ impl BridgeReleaseEditForm {
 
 forward! {
     #[cfg(desktop)]
-    async this => {
+    AppHandle: async this => {
         /// The form an editor opens with on a library release: its values
         /// as the library holds them now, with nothing edited, applied or
         /// picked. Cancel opens the form again.

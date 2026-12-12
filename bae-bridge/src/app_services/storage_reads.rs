@@ -12,7 +12,7 @@ impl AppServices {
         sort: crate::types::BridgeStorageSort,
         filter: crate::types::BridgeStorageFilter,
         search: String,
-    ) -> crate::lists::view::ListReads {
+    ) -> crate::lists::ListReads {
         let (window_sort, window_search) = (sort, search.clone());
         let (position_sort, position_search) = (sort, search.clone());
         super::list_reads::list_reads(
@@ -157,7 +157,7 @@ impl AppServices {
     pub fn phone_release_list(
         &self,
         filter: crate::screens::BridgePhoneReleaseFilter,
-    ) -> crate::lists::view::ListReads {
+    ) -> crate::lists::ListReads {
         super::list_reads::list_reads(
             self,
             move |services, window| services.subscribe_phone_release_window(filter, window),

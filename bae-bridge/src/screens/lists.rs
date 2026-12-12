@@ -2,50 +2,12 @@
 //! core keeps around the rows on screen, and of each list's row count, with
 //! the same objects for every list.
 
-use super::PulledRead;
-use crate::lists::view::{ListViewHandle, ListViewValue, Visible};
-use crate::types::{
-    BridgeError, BridgeList, BridgeListCount, BridgeListCountExtra, BridgeListRows, BridgeListView,
-};
+use crate::lists::ListCountExtra;
+use crate::types::{BridgeError, BridgeList, BridgeListCountExtra, BridgeListRows};
 
-impl PulledRead for ListViewHandle {
-    type Value = ListViewValue;
-
-    async fn next(&self) -> Result<ListViewValue, BridgeError> {
-        ListViewHandle::next(self).await.map_err(BridgeError::from)
-    }
-
-    async fn cancel(&self) -> Result<(), BridgeError> {
-        ListViewHandle::cancel(self);
-        Ok(())
-    }
-}
-
-pulled_read! {
-    /// One list's view, read live: the window core keeps around the rows on
-    /// screen, with the position of its first row. `set_visible` tells core
-    /// which rows the screen shows, and core moves and sizes the window.
-    ListViewSubscription: ListViewHandle => BridgeListView,
-    converted by BridgeListView::from_core,
-    built by list_view
-}
-
-#[uniffi::export]
-impl ListViewSubscription {
-    /// The screen shows the rows from position `first` to position `last`.
-    pub fn set_visible(&self, first: u64, last: u64) {
-        self.inner.set_visible(Visible::new(first, last));
-    }
-}
-
-pulled_read! {
-    /// One page of a list, read live: the rows at the page's places as each
-    /// write leaves them, none past the list's end, as a media browser shows
-    /// them.
-    ListPageSubscription:
-        bae_store::live_query::LiveValues<crate::lists::ListRows> => BridgeListRows,
-    converted by BridgeListRows::from_core,
-    built by list_page
+list_subscriptions! {
+    rows: crate::lists::ListRows => BridgeListRows,
+    count: ListCountExtra => BridgeListCountExtra,
 }
 
 pulled_read! {
@@ -145,15 +107,6 @@ pulled_read! {
     built by catalog_people
 }
 
-pulled_read! {
-    /// Read live how many rows a list has, with the values its count carries
-    /// (`BridgeListCountExtra`).
-    ListCountSubscription:
-        bae_store::live_query::LiveValues<crate::lists::ListCount> => BridgeListCount,
-    converted by BridgeListCount::from_core,
-    built by list_count
-}
-
 impl BridgeList {
     /// Parses a search's text, an artist picker's or library search's, into
     /// a search query, or returns None when the text is blank.
@@ -169,12 +122,6 @@ impl BridgeList {
         member: Option<String>,
     ) -> Result<bae_views::history::HistoryFilter, BridgeError> {
         member.as_deref().map(crate::from_app::member).transpose()
-    }
-}
-
-impl BridgeListView {
-    pub(crate) fn from_core(value: ListViewValue) -> Self {
-        Self { start: value.start, rows: BridgeListRows::from_core(value.rows) }
     }
 }
 
@@ -219,43 +166,35 @@ impl BridgeListRows {
     }
 }
 
-impl BridgeListCount {
-    pub(crate) fn from_core(count: crate::lists::ListCount) -> Self {
-        Self {
-            rows: count.rows,
-            items: count.items,
-            extra: match count.extra {
-                crate::lists::ListCountExtra::None => BridgeListCountExtra::None,
-                crate::lists::ListCountExtra::AlbumGrid {
+impl BridgeListCountExtra {
+    pub(crate) fn from_core(extra: ListCountExtra) -> Self {
+        match extra {
+            ListCountExtra::None => BridgeListCountExtra::None,
+            ListCountExtra::AlbumGrid { can_shuffle, grouped, every_card_shows_artist_line } => {
+                BridgeListCountExtra::AlbumGrid {
                     can_shuffle,
                     grouped,
                     every_card_shows_artist_line,
-                } => BridgeListCountExtra::AlbumGrid {
-                    can_shuffle,
-                    grouped,
-                    every_card_shows_artist_line,
-                },
-                crate::lists::ListCountExtra::Storage { total_size, searching } => {
-                    BridgeListCountExtra::Storage { total_size, searching }
                 }
-                crate::lists::ListCountExtra::History { members, shown } => {
-                    BridgeListCountExtra::History {
-                        members: members
-                            .into_iter()
-                            .map(crate::types::BridgeHistoryMember::from_core)
-                            .collect(),
-                        shown: crate::types::BridgeHistoryShown::from_core(shown),
-                    }
-                }
-                #[cfg(desktop)]
-                crate::lists::ListCountExtra::Import { narrowed, tabs } => {
-                    let bae_import::TriageTabCounts { pending, done, skipped } = tabs;
-                    BridgeListCountExtra::Import {
-                        narrowed: narrowed.map(crate::types::BridgeNarrowedCount::from_core),
-                        tabs: crate::types::BridgeTriageTabCounts { pending, done, skipped },
-                    }
-                }
+            }
+            ListCountExtra::Storage { total_size, searching } => {
+                BridgeListCountExtra::Storage { total_size, searching }
+            }
+            ListCountExtra::History { members, shown } => BridgeListCountExtra::History {
+                members: members
+                    .into_iter()
+                    .map(crate::types::BridgeHistoryMember::from_core)
+                    .collect(),
+                shown: crate::types::BridgeHistoryShown::from_core(shown),
             },
+            #[cfg(desktop)]
+            ListCountExtra::Import { narrowed, tabs } => {
+                let bae_import::TriageTabCounts { pending, done, skipped } = tabs;
+                BridgeListCountExtra::Import {
+                    narrowed: narrowed.map(crate::types::BridgeNarrowedCount::from_core),
+                    tabs: crate::types::BridgeTriageTabCounts { pending, done, skipped },
+                }
+            }
         }
     }
 }

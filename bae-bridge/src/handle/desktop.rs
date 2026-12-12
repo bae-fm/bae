@@ -21,7 +21,7 @@ impl AppHandle {
 
 forward! {
     #[cfg(feature = "cast")]
-    async this => {
+    AppHandle: async this => {
         /// Whether casting is available at all. Turning it off stops discovery and
         /// disconnects any session in flight; the config subscription then hides the
         /// Cast control — no app keeps its own copy.
@@ -42,7 +42,7 @@ forward! {
 
 forward! {
     #[cfg(feature = "cast")]
-    sync this => {
+    AppHandle: sync this => {
         /// Browse for receivers for `asker` (call when it opens).
         fn start_cast_discovery(asker: crate::types::BridgeBrowsingFor) {
             this.library.cast().start_discovery(asker.into_core());
@@ -78,7 +78,7 @@ impl AppHandle {
 
 forward! {
     #[cfg(feature = "cast")]
-    async this => {
+    AppHandle: async this => {
         /// Cast playback to the device with `device_id`. An AirPlay receiver
         /// that wants a PIN or a password gets the code the person enters into
         /// `prompt`'s sheet. A cast called off while it connects, by stopping
@@ -125,7 +125,7 @@ impl AppHandle {
 
 forward! {
     #[cfg(desktop)]
-    async this => {
+    AppHandle: async this => {
         /// The stored Discogs key, read from the keychain off the caller's
         /// thread.
         fn get_discogs_token() -> Option<String> {
@@ -162,7 +162,7 @@ forward! {
 
 forward! {
     #[cfg(desktop)]
-    sync this => {
+    AppHandle: sync this => {
         /// Identify a folder candidate again, over what the candidate says its
         /// lookup asks about and the sources the library asks now. A run reads
         /// its inputs once, at its start, so this cancels whatever is going for
@@ -189,7 +189,7 @@ forward! {
 
 forward! {
     #[cfg(desktop)]
-    async this => {
+    AppHandle: async this => {
         /// Queue the uploaded releases of a selection to be moved to this device into
         /// the folder at `folder`, each in a folder of its own below it named
         /// for the release: coven downloads each release's files there, one
@@ -227,7 +227,7 @@ forward! {
 
 forward! {
     #[cfg(desktop)]
-    async this => {
+    AppHandle: async this => {
         /// Submit a candidate's typed search: every configured provider is
         /// asked at once, and each answer lands on the candidate's runtime as
         /// it arrives. A search already running for this candidate is
@@ -660,7 +660,7 @@ forward! {
 
 forward! {
     #[cfg(desktop)]
-    async this => {
+    AppHandle: async this => {
         /// Pause or resume the export queue. The in-flight export finishes; the queue
         /// stops starting new ones until resumed.
         fn set_outputs_paused(paused: bool) -> () {

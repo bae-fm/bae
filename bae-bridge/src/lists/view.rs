@@ -19,7 +19,7 @@
 //! holds the list's reads. The screen holds a [`ListViewHandle`]: it sends
 //! the rows on screen through it and receives the window's rows.
 
-use super::{ListPosition, ListRows, ListWindowValue, LiveListPosition, LiveListWindow};
+use super::values::{ListPosition, ListWindowValue, LiveListPosition, LiveListWindow};
 use bae_app_base::CancellationToken;
 use bae_store::list_windows::OrderKey;
 use bae_store::live_query::LiveQueryError;
@@ -52,19 +52,19 @@ impl Visible {
 /// The window's rows as the screen draws them: the first at position
 /// `start`, each next one at the position after.
 #[derive(Debug, Clone)]
-pub struct ListViewValue {
+pub struct ListViewValue<R> {
     pub start: u64,
-    pub rows: ListRows,
+    pub rows: R,
 }
 
 /// A value on its way to the screen.
-type Sent = Counted<Result<ListViewValue, LiveQueryError>>;
+type Sent<R> = Counted<Result<ListViewValue<R>, LiveQueryError>>;
 
 /// `value` takes the place of the value waiting to be sent, if one is,
 /// keeping its part of the count when `value` has none of its own.
-fn give_way(
-    unsent: &mut Option<Sent>,
-    value: Result<ListViewValue, LiveQueryError>,
+fn give_way<R>(
+    unsent: &mut Option<Sent<R>>,
+    value: Result<ListViewValue<R>, LiveQueryError>,
     count: Option<Unreturned>,
 ) {
     let waiting = unsent.take().and_then(|waiting| waiting.count);
@@ -78,8 +78,8 @@ pub type KeyAt = Pin<Box<dyn Future<Output = Result<Option<OrderKey>, LiveQueryE
 
 /// The reads of one list that its view opens: its window, the position of a
 /// key, and the key at a position.
-pub struct ListReads {
-    pub window: Box<dyn Fn(ListWindow) -> LiveListWindow + Send + Sync>,
+pub struct ListReads<R> {
+    pub window: Box<dyn Fn(ListWindow) -> LiveListWindow<R> + Send + Sync>,
     pub position: Box<dyn Fn(OrderKey) -> LiveListPosition + Send + Sync>,
     pub key_at: Box<dyn Fn(u64) -> KeyAt + Send + Sync>,
 }
@@ -144,8 +144,8 @@ fn start_at(position: u64, limit: u64, placed: Option<&Placed<'_>>) -> Move {
 }
 
 /// What wakes the view: an answer of one of its reads.
-enum Answer {
-    Window(Result<ListWindowValue, LiveQueryError>),
+enum Answer<R> {
+    Window(Result<ListWindowValue<R>, LiveQueryError>),
     Position(Result<ListPosition, LiveQueryError>),
 }
 
@@ -153,21 +153,20 @@ enum Answer {
 /// screen, with the position of its first row. The task [`ListView::open`]
 /// returns runs it; the screen's [`ListViewHandle`] reports the rows on
 /// screen and receives each value.
-pub struct ListView {
-    reads: ListReads,
-    state: State,
+pub struct ListView<R> {
+    reads: ListReads<R>,
+    state: State<R>,
 }
 
 /// The view's reads and the latest answer of each, for the window last
 /// requested.
-#[derive(Default)]
-struct State {
-    window: Option<LiveListWindow>,
+struct State<R> {
+    window: Option<LiveListWindow<R>>,
     position: Option<LiveListPosition>,
     /// The window last requested.
     request: Option<ListWindow>,
     /// The window's answer to `request`.
-    answer: Option<ListWindowValue>,
+    answer: Option<ListWindowValue<R>>,
     /// The position of `request`'s first row: 0 for the list's top, else
     /// the position's answer for its key.
     start: Option<u64>,
@@ -178,7 +177,21 @@ struct State {
     count: Option<Unreturned>,
 }
 
-impl State {
+impl<R> Default for State<R> {
+    fn default() -> Self {
+        Self {
+            window: None,
+            position: None,
+            request: None,
+            answer: None,
+            start: None,
+            fresh: false,
+            count: None,
+        }
+    }
+}
+
+impl<R: Clone + Send + 'static> State<R> {
     /// The window's answer, placed, once both reads answer `request`.
     fn placed(&self) -> Option<Placed<'_>> {
         let answer = self.answer.as_ref()?;
@@ -191,7 +204,7 @@ impl State {
         clippy::read_kept_state,
         reason = "marks the latest answers of the window's and its position's live queries as sent; a flag over the answers a long list's view holds, not rows"
     )]
-    fn take_fresh(&mut self) -> Option<ListViewValue> {
+    fn take_fresh(&mut self) -> Option<ListViewValue<R>> {
         if !self.fresh {
             return None;
         }
@@ -207,7 +220,7 @@ impl State {
     /// no second time, so the view keeps the answer of each read it asks
     /// nothing new of: both for the window it last asked for, and the
     /// position for a window that starts at the same key.
-    fn request(&mut self, reads: &ListReads, window: ListWindow) -> Result<(), LiveQueryError> {
+    fn request(&mut self, reads: &ListReads<R>, window: ListWindow) -> Result<(), LiveQueryError> {
         if self.request.as_ref() == Some(&window) {
             return Ok(());
         }
@@ -255,7 +268,7 @@ impl State {
     }
 
     /// Keep `answer` when it answers the window last requested.
-    fn take(&mut self, answer: Answer) -> Result<(), LiveQueryError> {
+    fn take(&mut self, answer: Answer<R>) -> Result<(), LiveQueryError> {
         #[expect(
             clippy::read_kept_state,
             reason = "keeps the latest answer of the window's live query and of its position's, when each answers the window last requested"
@@ -281,7 +294,7 @@ impl State {
     }
 
     /// The next answer of the window's read or the position's.
-    async fn answer(&self) -> Counted<Answer> {
+    async fn answer(&self) -> Counted<Answer<R>> {
         let window = async {
             match &self.window {
                 Some(read) => read.next_counted().await,
@@ -315,16 +328,16 @@ impl State {
     }
 }
 
-impl ListView {
+impl<R: Clone + PartialEq + Send + Sync + 'static> ListView<R> {
     /// Open the view of the list `reads` reads, with the rows `visible` on
     /// screen: the handle the screen holds, and the view's task, which its
     /// owner runs until it returns or `stop` is cancelled. The handle's
     /// `cancel` cancels `stop`.
     pub fn open(
-        reads: ListReads,
+        reads: ListReads<R>,
         visible: Visible,
         stop: CancellationToken,
-    ) -> (ListViewHandle, impl Future<Output = ()> + Send + 'static) {
+    ) -> (ListViewHandle<R>, impl Future<Output = ()> + Send + 'static) {
         let (shown, watched) = watch::channel(visible);
         let (sent, received) = mpsc::channel(1);
         let view = ListView { reads, state: State::default() };
@@ -365,8 +378,8 @@ impl ListView {
     /// handle is gone, or once its reads are cancelled, as closing the
     /// library cancels them: a cancelled read answers at once every time it
     /// is asked, so it has nothing more to send.
-    async fn run(mut self, mut visible: watch::Receiver<Visible>, values: mpsc::Sender<Sent>) {
-        let mut unsent: Option<Sent> = None;
+    async fn run(mut self, mut visible: watch::Receiver<Visible>, values: mpsc::Sender<Sent<R>>) {
+        let mut unsent: Option<Sent<R>> = None;
         loop {
             let shown = *visible.borrow_and_update();
             match self.place(shown).await {
@@ -409,16 +422,16 @@ impl ListView {
 /// The screen's handle on one list's view: it reports the rows on screen,
 /// and receives the window's rows. Cancelling it, or dropping it, ends the
 /// view.
-pub struct ListViewHandle {
+pub struct ListViewHandle<R> {
     visible: watch::Sender<Visible>,
-    values: tokio::sync::Mutex<mpsc::Receiver<Sent>>,
+    values: tokio::sync::Mutex<mpsc::Receiver<Sent<R>>>,
     /// The part of the store's count of the value [`Self::next`] last
     /// returned, until the screen asks again or cancels.
     handed: std::sync::Mutex<Handed>,
     stop: CancellationToken,
 }
 
-impl ListViewHandle {
+impl<R> ListViewHandle<R> {
     /// The screen shows the rows `visible` now.
     pub fn set_visible(&self, visible: Visible) {
         self.visible.send_replace(visible);
@@ -428,7 +441,7 @@ impl ListViewHandle {
     /// both reads answer, then one each time either answers again. A failed
     /// read is answered as its error. Once the view has ended, or the handle
     /// is cancelled, the answer is that it was cancelled.
-    pub async fn next(&self) -> Result<ListViewValue, LiveQueryError> {
+    pub async fn next(&self) -> Result<ListViewValue<R>, LiveQueryError> {
         self.handed().asks_again();
         let mut values = self.values.lock().await;
         tokio::select! {
@@ -461,12 +474,12 @@ impl ListViewHandle {
 
 /// Take no more values, and drop the one waiting, which the screen never
 /// will.
-fn discard(values: &mut mpsc::Receiver<Sent>) {
+fn discard<R>(values: &mut mpsc::Receiver<Sent<R>>) {
     values.close();
     while values.try_recv().is_ok() {}
 }
 
-impl Drop for ListViewHandle {
+impl<R> Drop for ListViewHandle<R> {
     fn drop(&mut self) {
         self.stop.cancel();
     }

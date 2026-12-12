@@ -1,10 +1,9 @@
 //! The one shape a host receives values core sends many times a second in:
-//! a `FastValueStream`, keyed by bytes: a file's, release's or track's id
+//! a fast value stream, keyed by bytes: a file's, release's or track's id
 //! as UTF-8, or a candidate's key, which need not be text.
 //!
 //! A host never receives such a value in a callback, a record field or a
-//! subscription of its own. A stream built in [`crate::screens`] is written
-//! on the bridge's side as often as core makes a value, and the host pulls
+//! subscription of its own. A stream is written on the bridge's side as often as core makes a value, and the host pulls
 //! it as it pulls every screen value: each pull answers the keys whose value
 //! changed since that key's value last went out, each with its latest value,
 //! or with none for a key that went away. A key's value goes out at most
@@ -12,8 +11,14 @@
 //! and a view glides to each one over that time. A key's first value, its
 //! going away (done or failed), and a value written after the key stood for
 //! [`INTERVAL`] (a transfer that moves again after a pause) go out at once.
+//!
+//! uniffi exports no generic object, so the machinery here is generic over
+//! the value a stream holds, and [`fast_value_stream!`] declares the object
+//! and the change record of one value type.
 
 use std::collections::{BTreeMap, HashMap};
+use std::future::Future;
+use std::pin::Pin;
 use std::sync::{Arc, Mutex, MutexGuard, PoisonError};
 
 use bae_app_base::CancellationToken;
@@ -22,7 +27,7 @@ use tokio::sync::Notify;
 use tokio::time::{Duration, Instant};
 
 use crate::operation_runtime::OperationRuntime;
-use crate::types::{BridgeError, BridgeFastValue, BridgeFastValueChange};
+use crate::types::BridgeError;
 
 /// The key of a stream that holds one value.
 const ONLY_KEY: &[u8] = b"";
@@ -31,20 +36,24 @@ const ONLY_KEY: &[u8] = b"";
 /// time a view glides from one value to the next.
 pub(crate) const INTERVAL: Duration = Duration::from_millis(250);
 
+/// A key and its latest value, or none for a key that went away: what one
+/// pull answers for a key.
+pub(crate) type Change<V> = (Vec<u8>, Option<V>);
+
 /// Each key's latest value, and what the host has not pulled yet.
-pub(crate) struct StreamValues {
+pub(crate) struct StreamValues<V> {
     /// Each change to what the stream holds is one insert, remove or whole
     /// replace of the map and of what is unpulled, none of which panics
     /// partway, so a poisoned lock says nothing about it; and both `Drop`s
     /// below take it, where a panic must not start.
-    held: Mutex<Held>,
+    held: Mutex<Held<V>>,
     /// Woken when a value becomes due sooner than the pull waiting knows of.
     /// A wake with no pull waiting is kept for the next pull.
     unpulled: Notify,
 }
 
-struct Held {
-    values: Values,
+struct Held<V> {
+    values: Values<V>,
     /// The keys whose value the host was sent and that went away since, in
     /// byte order, each with the part of the store's count of the read that
     /// took it away.
@@ -57,7 +66,7 @@ struct Held {
     handed: Handed,
     /// Every change the feed wrote, sent or not, in order.
     #[cfg(test)]
-    written: Vec<BridgeFastValueChange>,
+    written: Vec<Change<V>>,
 }
 
 /// A failed read the host has not pulled, with its part of the store's count.
@@ -68,20 +77,20 @@ struct Failure {
 
 /// What a stream holds and what is unpulled; a poisoned lock says nothing
 /// about it (see [`StreamValues::held`]).
-fn lock(held: &Mutex<Held>) -> MutexGuard<'_, Held> {
+fn lock<V>(held: &Mutex<Held<V>>) -> MutexGuard<'_, Held<V>> {
     held.lock().unwrap_or_else(PoisonError::into_inner)
 }
 
 /// What a stream holds: each key's value until the stream is cancelled,
 /// and nothing from then on.
-enum Values {
-    Open(HashMap<Vec<u8>, Key>),
+enum Values<V> {
+    Open(HashMap<Vec<u8>, Key<V>>),
     Cancelled,
 }
 
 /// One key's latest value, and when the host was last sent one.
-struct Key {
-    latest: BridgeFastValue,
+struct Key<V> {
+    latest: V,
     /// When the key's last value went out; `None` until its first does.
     sent_at: Option<Instant>,
     /// Whether the host has `latest`.
@@ -109,7 +118,7 @@ enum Due {
     At(Instant),
 }
 
-impl Key {
+impl<V> Key<V> {
     fn due(&self) -> Due {
         match (&self.state, self.sent_at) {
             (Latest::Sent, _) => Due::Sent,
@@ -129,15 +138,15 @@ impl Due {
     }
 }
 
-impl Held {
+impl<V: Clone + PartialEq> Held<V> {
     /// The keys `change` writes, as one change; answers whether a value
     /// became due that was not due before, which a waiting pull must hear
     /// of. A cancelled stream takes no change.
-    fn write(&mut self, count: Option<&Unreturned>, change: impl FnOnce(&mut Writes<'_>)) -> bool {
+    fn write(&mut self, count: Option<&Unreturned>, change: impl FnOnce(&mut KeyWrites<'_, V>)) -> bool {
         let Values::Open(keys) = &mut self.values else {
             return false;
         };
-        let mut writes = Writes {
+        let mut writes = KeyWrites {
             keys,
             gone: &mut self.gone,
             count,
@@ -151,8 +160,8 @@ impl Held {
 
     /// What a pull answers now: the gone keys, then every key whose value is
     /// due by `now`, in byte order, each marked sent.
-    fn take_due(&mut self, now: Instant) -> Vec<BridgeFastValueChange> {
-        let mut changes: BTreeMap<Vec<u8>, Option<BridgeFastValue>> = BTreeMap::new();
+    fn take_due(&mut self, now: Instant) -> Vec<Change<V>> {
+        let mut changes: BTreeMap<Vec<u8>, Option<V>> = BTreeMap::new();
         for (key, count) in std::mem::take(&mut self.gone) {
             self.handed.hold_part(count);
             changes.insert(key, None);
@@ -166,7 +175,7 @@ impl Held {
                 changes.insert(key.clone(), Some(entry.latest.clone()));
             }
         }
-        changes.into_iter().map(|(key, value)| BridgeFastValueChange { key, value }).collect()
+        changes.into_iter().collect()
     }
 
     /// When the next value not yet due goes out, if any waits.
@@ -184,24 +193,23 @@ impl Held {
 }
 
 /// One change to an open stream's keys.
-pub(crate) struct Writes<'a> {
-    keys: &'a mut HashMap<Vec<u8>, Key>,
+pub(crate) struct KeyWrites<'a, V> {
+    keys: &'a mut HashMap<Vec<u8>, Key<V>>,
     gone: &'a mut BTreeMap<Vec<u8>, Option<Unreturned>>,
     /// The part of the store's count of the read these changes come from.
     count: Option<&'a Unreturned>,
     /// Whether a value became due that was not before.
     wakes: bool,
     #[cfg(test)]
-    written: &'a mut Vec<BridgeFastValueChange>,
+    written: &'a mut Vec<Change<V>>,
 }
 
-impl Writes<'_> {
+impl<V: Clone + PartialEq> KeyWrites<'_, V> {
     /// `key` holds `value`; the value it holds already changes nothing.
-    pub(crate) fn set(&mut self, key: Vec<u8>, value: BridgeFastValue) {
+    pub(crate) fn set(&mut self, key: Vec<u8>, value: V) {
         #[cfg(test)]
         if self.keys.get(&key).is_none_or(|entry| entry.latest != value) {
-            self.written
-                .push(BridgeFastValueChange { key: key.clone(), value: Some(value.clone()) });
+            self.written.push((key.clone(), Some(value.clone())));
         }
         match self.keys.get_mut(&key) {
             Some(entry) => {
@@ -237,7 +245,7 @@ impl Writes<'_> {
             return;
         };
         #[cfg(test)]
-        self.written.push(BridgeFastValueChange { key: key.to_vec(), value: None });
+        self.written.push((key.to_vec(), None));
         if entry.sent_at.is_some() {
             let unsent = match entry.state {
                 Latest::Unsent(count) => count,
@@ -249,7 +257,7 @@ impl Writes<'_> {
     }
 
     /// A stream of one value holds `value` under its one key, `""`.
-    pub(crate) fn set_only(&mut self, value: BridgeFastValue) {
+    pub(crate) fn set_only(&mut self, value: V) {
         self.set(ONLY_KEY.into(), value);
     }
 
@@ -259,7 +267,7 @@ impl Writes<'_> {
     }
 
     /// The stream names every key in `all`, and none other.
-    pub(crate) fn reset(&mut self, mut all: HashMap<Vec<u8>, BridgeFastValue>) {
+    pub(crate) fn reset(&mut self, mut all: HashMap<Vec<u8>, V>) {
         let left: Vec<Vec<u8>> =
             self.keys.keys().filter(|key| !all.contains_key(*key)).cloned().collect();
         for key in left {
@@ -271,7 +279,7 @@ impl Writes<'_> {
     }
 }
 
-impl StreamValues {
+impl<V: Clone + PartialEq> StreamValues<V> {
     pub(crate) fn new() -> Arc<Self> {
         Arc::new(Self {
             held: Mutex::new(Held {
@@ -288,13 +296,13 @@ impl StreamValues {
 
     /// Every change the feed wrote, sent or not, in order.
     #[cfg(test)]
-    pub(crate) fn written(&self) -> Vec<BridgeFastValueChange> {
+    pub(crate) fn written(&self) -> Vec<Change<V>> {
         lock(&self.held).written.clone()
     }
 
     /// The key's latest value, sent or not.
     #[cfg(test)]
-    pub(crate) fn latest(&self, key: &[u8]) -> Option<BridgeFastValue> {
+    pub(crate) fn latest(&self, key: &[u8]) -> Option<V> {
         match &lock(&self.held).values {
             Values::Open(keys) => keys.get(key).map(|entry| entry.latest.clone()),
             Values::Cancelled => None,
@@ -303,7 +311,7 @@ impl StreamValues {
 
     /// Change the keys, and wake a waiting pull when a value became due
     /// sooner than it knows of.
-    fn write(&self, count: Option<&Unreturned>, change: impl FnOnce(&mut Writes<'_>)) {
+    fn write(&self, count: Option<&Unreturned>, change: impl FnOnce(&mut KeyWrites<'_, V>)) {
         let wakes = lock(&self.held).write(count, change);
         if wakes {
             self.unpulled.notify_one();
@@ -342,7 +350,7 @@ impl StreamValues {
     /// What the host has not pulled: the keys that went away and the values
     /// due, in byte order; else the feed's failed read; else, on a cancelled
     /// stream, that it was cancelled. Waits until a value is due.
-    async fn next(&self) -> Result<Vec<BridgeFastValueChange>, BridgeError> {
+    async fn next(&self) -> Result<Vec<Change<V>>, BridgeError> {
         lock(&self.held).handed.asks_again();
         loop {
             let unpulled = self.unpulled.notified();
@@ -372,98 +380,258 @@ impl StreamValues {
     }
 }
 
-/// The values of each key one fast stream names, written by the feed that
-/// makes them until the stream is cancelled or dropped, or the library
-/// closes, and pulled by the host. Cancelled, it holds nothing and nothing
-/// writes it.
-#[derive(uniffi::Object)]
-pub struct FastValueStream {
-    values: Arc<StreamValues>,
+/// The pulls of one stream object: the values its feed writes, what ends the
+/// feed, and where a pull runs. Dropped, the stream is cancelled.
+pub(crate) struct StreamPulls<V: Clone + PartialEq> {
+    values: Arc<StreamValues<V>>,
     stop: CancellationToken,
     /// Where a pull runs.
     runtime: OperationRuntime,
 }
 
-impl FastValueStream {
+impl<V: Clone + PartialEq + Send + 'static> StreamPulls<V> {
     pub(crate) fn new(
-        values: Arc<StreamValues>,
+        values: Arc<StreamValues<V>>,
         stop: CancellationToken,
         runtime: OperationRuntime,
     ) -> Self {
         Self { values, stop, runtime }
     }
+
+    /// End the stream's feed.
+    pub(crate) fn cancel(&self) {
+        self.stop.cancel();
+        self.values.cancel();
+    }
+
+    /// What the host has not pulled, once some of it is due, run on the
+    /// stream's runtime as the operation `operation`.
+    pub(crate) async fn next(
+        &self,
+        operation: &'static str,
+    ) -> Result<Vec<Change<V>>, BridgeError> {
+        let values = self.values.clone();
+        self.runtime.clone().run(operation, move || async move { values.next().await }).await
+    }
 }
 
 #[cfg(test)]
-impl FastValueStream {
+impl<V: Clone + PartialEq> StreamPulls<V> {
+    /// What ends the stream's feed.
+    pub(crate) fn stop(&self) -> CancellationToken {
+        self.stop.clone()
+    }
+
     /// The key's latest value, sent or not.
-    pub(crate) fn latest(&self, key: Vec<u8>) -> Option<BridgeFastValue> {
-        self.values.latest(&key)
+    pub(crate) fn latest(&self, key: &[u8]) -> Option<V> {
+        self.values.latest(key)
     }
 
     /// Every change the feed wrote, sent or not, in order.
-    pub(crate) fn written(&self) -> Vec<BridgeFastValueChange> {
+    pub(crate) fn written(&self) -> Vec<Change<V>> {
         self.values.written()
     }
 }
 
-#[uniffi::export]
-impl FastValueStream {
-    /// End the stream's feed: from now on it holds nothing, and nothing
-    /// writes it.
-    pub fn cancel(&self) {
+impl<V: Clone + PartialEq> Drop for StreamPulls<V> {
+    fn drop(&mut self) {
         self.stop.cancel();
         self.values.cancel();
     }
 }
 
-#[uniffi::export(async_runtime = "tokio")]
-impl FastValueStream {
-    /// The keys whose value changed since that key's value last went out, in
-    /// byte order, each with its latest value, or with none for a key that
-    /// went away. A key's value goes out at most once every quarter second;
-    /// its first value, its going away and a value after it stood a quarter
-    /// second go out at once. Waits until a value is due. A failed read of
-    /// the feed answers as that error once the keys it emptied are pulled;
-    /// the stream fills again with the next read. Once cancelled, the next
-    /// pull answers that each key went away, and every pull after it that it
-    /// was cancelled.
-    pub async fn next(self: Arc<Self>) -> Result<Vec<BridgeFastValueChange>, BridgeError> {
-        let runtime = self.runtime.clone();
-        runtime.run("FastValueStream.next", move || async move { self.values.next().await }).await
+/// A stream object that [`fast_value_stream!`] declares, built over the pulls
+/// of its values.
+pub(crate) trait FastStream: Send + Sync + 'static {
+    type Value: Clone + PartialEq + Send + 'static;
+
+    fn over(pulls: StreamPulls<Self::Value>) -> Arc<Self>;
+}
+
+/// Declares `$object`, the uniffi object a host pulls values of `$value`
+/// from, and `$change`, the record one pull answers for each key.
+macro_rules! fast_value_stream {
+    (
+        $(#[doc = $doc:literal])*
+        $object:ident => $value:ty,
+        $(#[doc = $change_doc:literal])*
+        change: $change:ident
+    ) => {
+        $(#[doc = $change_doc])*
+        #[derive(Debug, Clone, PartialEq, uniffi::Record)]
+        pub struct $change {
+            pub key: Vec<u8>,
+            pub value: Option<$value>,
+        }
+
+        $(#[doc = $doc])*
+        #[derive(uniffi::Object)]
+        pub struct $object {
+            pulls: $crate::fast_value_stream::StreamPulls<$value>,
+        }
+
+        impl $crate::fast_value_stream::FastStream for $object {
+            type Value = $value;
+
+            fn over(
+                pulls: $crate::fast_value_stream::StreamPulls<$value>,
+            ) -> std::sync::Arc<Self> {
+                std::sync::Arc::new(Self { pulls })
+            }
+        }
+
+        #[cfg(test)]
+        impl $object {
+            /// What ends the stream's feed.
+            pub(crate) fn stop(&self) -> bae_app_base::CancellationToken {
+                self.pulls.stop()
+            }
+
+            /// The key's latest value, sent or not.
+            pub(crate) fn latest(&self, key: Vec<u8>) -> Option<$value> {
+                self.pulls.latest(&key)
+            }
+
+            /// Every change the feed wrote, sent or not, in order.
+            pub(crate) fn written(&self) -> Vec<$change> {
+                self.pulls.written().into_iter().map(|(key, value)| $change { key, value }).collect()
+            }
+        }
+
+        #[uniffi::export]
+        impl $object {
+            /// End the stream's feed: from now on it holds nothing, and
+            /// nothing writes it.
+            pub fn cancel(&self) {
+                self.pulls.cancel();
+            }
+        }
+
+        #[uniffi::export(async_runtime = "tokio")]
+        impl $object {
+            /// The keys whose value changed since that key's value last went
+            /// out, in byte order, each with its latest value, or with none
+            /// for a key that went away. A key's value goes out at most once
+            /// every quarter second; its first value, its going away and a
+            /// value after it stood a quarter second go out at once. Waits
+            /// until a value is due. A failed read of the feed answers as
+            /// that error once the keys it emptied are pulled; the stream
+            /// fills again with the next read. Once cancelled, the next pull
+            /// answers that each key went away, and every pull after it that
+            /// it was cancelled.
+            pub async fn next(
+                self: std::sync::Arc<Self>,
+            ) -> Result<Vec<$change>, $crate::types::BridgeError> {
+                let changes = self.pulls.next(concat!(stringify!($object), ".next")).await?;
+                Ok(changes.into_iter().map(|(key, value)| $change { key, value }).collect())
+            }
+        }
+    };
+}
+
+/// What a feed does to write its stream: from `S`, the services lent for the
+/// call, the watch it follows, and the writing that follows it.
+pub(crate) type Writes<S> = Box<dyn FnOnce(&S) -> Pin<Box<dyn Future<Output = ()> + Send>> + Send>;
+
+/// Where a feed's writes run: as the library's work, until the token it is
+/// handed is cancelled, as cancelling or dropping the stream does.
+pub(crate) trait RunFeed<S>: FnOnce(CancellationToken, Writes<S>) {}
+
+impl<S, F: FnOnce(CancellationToken, Writes<S>)> RunFeed<S> for F {}
+
+/// Run `feeding`, a feed writing a stream, as `library`'s own work until
+/// `stop` is cancelled or the library closes. It is built on the runtime
+/// rather than on the caller. A panic in it, a bug, ends that one feed and is
+/// reported; the library's other work goes on.
+pub(crate) fn deliver_until(
+    library: &bae_app_base::OpenLibrary,
+    diagnostics: bae_diagnostics::Diagnostics,
+    stop: CancellationToken,
+    feeding: impl Future<Output = ()> + Send + 'static,
+) {
+    let delivery = async move {
+        if let Err(failed) = bae_util::task_failure::caught("feed a stream", feeding).await {
+            diagnostics.panicked(failed);
+        }
+    };
+    // A host feeds a stream only while the library is open.
+    let manager = library.manager();
+    if let Err(error) = manager.spawn_stoppable_task("stream feed", stop, delivery, |_| {}) {
+        manager.report_bug("start a stream feed", &error);
     }
 }
 
-impl Drop for FastValueStream {
-    fn drop(&mut self) {
-        self.cancel();
-    }
+/// A new stream, its `writes` handed to `run`.
+#[expect(
+    clippy::disallowed_methods,
+    reason = "fast_value_stream.rs defines each stream beside the writer its feed writes"
+)]
+pub(crate) fn feed<S: 'static, Stream: FastStream, Fut>(
+    runtime: OperationRuntime,
+    run: impl RunFeed<S>,
+    writes: impl FnOnce(&S, StreamWriter<Stream::Value>) -> Fut + Send + 'static,
+) -> Arc<Stream>
+where
+    Fut: Future<Output = ()> + Send + 'static,
+{
+    let values = StreamValues::new();
+    let stop = CancellationToken::new();
+    let writer = StreamWriter::new(values.clone());
+    run(stop.clone(), Box::new(move |services| Box::pin(writes(services, writer))));
+    Stream::over(StreamPulls::new(values, stop, runtime))
 }
 
-/// What `feed_outbox_transfers` hands the host: the two streams one read of
-/// the outbox's transfers writes.
-#[derive(uniffi::Enum)]
-pub enum BridgeOutboxFeeds {
-    Streams {
-        /// Each release with files being sent, by release id. A failed read
-        /// empties the stream and is pulled as an error; the next read fills
-        /// it again.
-        releases: Arc<FastValueStream>,
-        /// The files being sent together, under the one key `""` while any
-        /// file is being sent; with none, it holds nothing. A failed read is
-        /// told as the releases' stream's is.
-        total: Arc<FastValueStream>,
-    },
+/// Two new streams written by one feed, which ends once the host has
+/// cancelled or dropped both, or the library closes. Each stream is cancelled
+/// on its own.
+#[expect(
+    clippy::disallowed_methods,
+    reason = "fast_value_stream.rs defines each stream beside the writer its feed writes"
+)]
+pub(crate) fn feed_pair<S: 'static, Stream: FastStream, Fut>(
+    runtime: OperationRuntime,
+    run: impl RunFeed<S>,
+    writes: impl FnOnce(&S, StreamWriter<Stream::Value>, StreamWriter<Stream::Value>) -> Fut
+        + Send
+        + 'static,
+) -> (Arc<Stream>, Arc<Stream>)
+where
+    Fut: Future<Output = ()> + Send + 'static,
+{
+    let (first_values, second_values) = (StreamValues::new(), StreamValues::new());
+    let (first_stop, second_stop) = (CancellationToken::new(), CancellationToken::new());
+    let writers =
+        (StreamWriter::new(first_values.clone()), StreamWriter::new(second_values.clone()));
+    let both_cancelled = (first_stop.clone(), second_stop.clone());
+    run(
+        CancellationToken::new(),
+        Box::new(move |services| {
+            let writing = writes(services, writers.0, writers.1);
+            Box::pin(async move {
+                tokio::select! {
+                    () = async {
+                        both_cancelled.0.cancelled().await;
+                        both_cancelled.1.cancelled().await;
+                    } => {}
+                    () = writing => {}
+                }
+            })
+        }),
+    );
+    (
+        Stream::over(StreamPulls::new(first_values, first_stop, runtime.clone())),
+        Stream::over(StreamPulls::new(second_values, second_stop, runtime)),
+    )
 }
 
 /// The feed's writing of a stream. Dropping it, as the feed ends, empties
 /// the stream: what it held is no longer known to be current.
-pub(crate) struct StreamWriter {
-    values: Arc<StreamValues>,
+pub(crate) struct StreamWriter<V: Clone + PartialEq> {
+    values: Arc<StreamValues<V>>,
 }
 
-impl StreamWriter {
-    pub(crate) fn new(values: Arc<StreamValues>) -> Self {
+impl<V: Clone + PartialEq> StreamWriter<V> {
+    pub(crate) fn new(values: Arc<StreamValues<V>>) -> Self {
         Self { values }
     }
 
@@ -471,13 +639,17 @@ impl StreamWriter {
     /// count is `count`: what `change` changes counts until the host has
     /// pulled it and asks again. A write that no live query's run gave has no
     /// part, and needs no more than the methods below.
-    pub(crate) fn deliver(&self, count: Option<&Unreturned>, change: impl FnOnce(&mut Writes<'_>)) {
+    pub(crate) fn deliver(
+        &self,
+        count: Option<&Unreturned>,
+        change: impl FnOnce(&mut KeyWrites<'_, V>),
+    ) {
         self.values.write(count, change);
     }
 
     /// The stream names `key` with `value`. The value it holds already
     /// changes nothing.
-    pub(crate) fn set(&self, key: impl Into<Vec<u8>>, value: BridgeFastValue) {
+    pub(crate) fn set(&self, key: impl Into<Vec<u8>>, value: V) {
         let key = key.into();
         self.deliver(None, |writes| writes.set(key, value));
     }
@@ -488,7 +660,7 @@ impl StreamWriter {
     }
 
     /// A stream of one value holds `value` under its one key, `""`.
-    pub(crate) fn set_only(&self, value: BridgeFastValue) {
+    pub(crate) fn set_only(&self, value: V) {
         self.deliver(None, |writes| writes.set_only(value));
     }
 
@@ -499,7 +671,7 @@ impl StreamWriter {
 
     /// The stream names every key in `all`, and none other. A key whose
     /// value is the one it holds stays as it is.
-    pub(crate) fn reset(&self, all: HashMap<Vec<u8>, BridgeFastValue>) {
+    pub(crate) fn reset(&self, all: HashMap<Vec<u8>, V>) {
         self.deliver(None, |writes| writes.reset(all));
     }
 
@@ -525,7 +697,7 @@ impl StreamWriter {
     }
 }
 
-impl Drop for StreamWriter {
+impl<V: Clone + PartialEq> Drop for StreamWriter<V> {
     fn drop(&mut self) {
         self.reset(HashMap::new());
     }
@@ -535,14 +707,14 @@ impl Drop for StreamWriter {
 /// host last handed out, pulled on the host's runtime. A call that starts
 /// after the host takes a new stream writes that one; one nobody reads writes
 /// nowhere.
-pub(crate) struct ProgressStream {
+pub(crate) struct ProgressStream<V: Clone + PartialEq> {
     /// Where the stream's pulls run.
     runtime: OperationRuntime,
     /// The stream [`Self::feed`] last handed out.
-    values: Mutex<Option<Arc<StreamValues>>>,
+    values: Mutex<Option<Arc<StreamValues<V>>>>,
 }
 
-impl ProgressStream {
+impl<V: Clone + PartialEq + Send + 'static> ProgressStream<V> {
     pub(crate) fn new(runtime: OperationRuntime) -> Self {
         Self { runtime, values: Mutex::new(None) }
     }
@@ -551,30 +723,30 @@ impl ProgressStream {
     /// nothing from then on.
     #[expect(
         clippy::disallowed_methods,
-        reason = "fast_value_stream.rs defines the stream beside its writer: each feed builds the stream and the values its writer writes"
+        reason = "fast_value_stream.rs defines each stream beside the writer its calls write"
     )]
-    pub(crate) fn feed(&self) -> Arc<FastValueStream> {
+    pub(crate) fn feed<Stream: FastStream<Value = V>>(&self) -> Arc<Stream> {
         let values = StreamValues::new();
         *self.values.lock().unwrap() = Some(values.clone());
-        Arc::new(FastValueStream::new(values, CancellationToken::new(), self.runtime.clone()))
+        Stream::over(StreamPulls::new(values, CancellationToken::new(), self.runtime.clone()))
     }
 
     /// Where one call writes: the stream last handed out, or nowhere before
     /// the host took one.
-    pub(crate) fn writer(&self) -> ProgressWriter {
+    pub(crate) fn writer(&self) -> ProgressWriter<V> {
         ProgressWriter { writer: self.values.lock().unwrap().clone().map(StreamWriter::new) }
     }
 }
 
 /// One call's writing of a [`ProgressStream`]. Dropping it, as the call
 /// ends, empties the stream.
-pub(crate) struct ProgressWriter {
-    writer: Option<StreamWriter>,
+pub(crate) struct ProgressWriter<V: Clone + PartialEq> {
+    writer: Option<StreamWriter<V>>,
 }
 
-impl ProgressWriter {
+impl<V: Clone + PartialEq> ProgressWriter<V> {
     /// The stream holds `value`.
-    pub(crate) fn set(&self, value: BridgeFastValue) {
+    pub(crate) fn set(&self, value: V) {
         if let Some(writer) = &self.writer {
             writer.set_only(value);
         }

@@ -115,27 +115,6 @@ pub enum BridgeListRows {
     },
 }
 
-/// One delivery of a list's view: the rows of the window core keeps around
-/// the rows on screen, the first at position `start`, each next one at the
-/// position after.
-#[derive(Debug, Clone, uniffi::Record)]
-pub struct BridgeListView {
-    pub start: u64,
-    pub rows: BridgeListRows,
-}
-
-/// One delivery of a list's count.
-#[derive(Debug, Clone, uniffi::Record)]
-pub struct BridgeListCount {
-    /// How many rows the list has, which sizes its scroll view.
-    pub rows: u64,
-    /// How many distinct items the rows show: the album grid's albums, which
-    /// grouped by artist show once under each of their artists, and the row
-    /// count for every other list.
-    pub items: u64,
-    pub extra: BridgeListCountExtra,
-}
-
 /// What a list's count carries beside its rows.
 #[derive(Debug, Clone, uniffi::Enum)]
 pub enum BridgeListCountExtra {

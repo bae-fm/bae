@@ -4,48 +4,21 @@
 //! the feed that writes it; the handle runs the feed as the library's work.
 
 use std::collections::{BTreeMap, HashMap};
-use std::future::Future;
-use std::pin::Pin;
 use std::sync::Arc;
 
 use crate::AppServices;
-use bae_app_base::CancellationToken;
 use bae_store::live_results::{Counted, Unreturned};
 
-use crate::fast_value_stream::{BridgeOutboxFeeds, FastValueStream, StreamValues, StreamWriter};
+use crate::fast_value_stream::{feed, feed_pair, StreamWriter};
 use crate::operation_runtime::OperationRuntime;
-use crate::types::{BridgeError, BridgeFastValue, BridgeMoveToThisDeviceFeeds};
+use crate::types::{
+    BridgeError, BridgeFastValue, BridgeMoveToThisDeviceFeeds, BridgeOutboxFeeds, FastValueStream,
+};
 
-/// What a feed does to write its stream: from the library's services, lent
-/// for the call, the watch it follows, and the writing that follows it.
-pub(crate) type Writes =
-    Box<dyn FnOnce(&AppServices) -> Pin<Box<dyn Future<Output = ()> + Send>> + Send>;
+/// What runs a stream's writes over the library's services.
+pub(crate) trait RunFeed: crate::fast_value_stream::RunFeed<AppServices> {}
 
-/// Where a feed's writes run: as the library's work, until the token it is
-/// handed is cancelled, as cancelling or dropping the stream does.
-pub(crate) trait RunFeed: FnOnce(CancellationToken, Writes) {}
-
-impl<F: FnOnce(CancellationToken, Writes)> RunFeed for F {}
-
-/// A new stream, its `writes` handed to `run`.
-#[expect(
-    clippy::disallowed_methods,
-    reason = "the screens module builds each stream beside the feed that writes it"
-)]
-fn feed<Fut>(
-    runtime: OperationRuntime,
-    run: impl RunFeed,
-    writes: impl FnOnce(&AppServices, StreamWriter) -> Fut + Send + 'static,
-) -> Arc<FastValueStream>
-where
-    Fut: Future<Output = ()> + Send + 'static,
-{
-    let values = StreamValues::new();
-    let stop = CancellationToken::new();
-    let writer = StreamWriter::new(values.clone());
-    run(stop.clone(), Box::new(move |services| Box::pin(writes(services, writer))));
-    Arc::new(FastValueStream::new(values, stop, runtime))
-}
+impl<F: crate::fast_value_stream::RunFeed<AppServices>> RunFeed for F {}
 
 /// Every release's progress in one read of a release transfer watch as its
 /// stream holds it: under each release's id, the value `value` gives, and
@@ -84,7 +57,10 @@ fn file_shares_held(shares: BTreeMap<coven::FileId, f64>) -> HashMap<Vec<u8>, Br
 }
 
 /// Write each batch of a file transfer watch, keyed by file id.
-fn write_file_changes(writer: &StreamWriter, changes: Vec<bae_transfers::FileTransferChange>) {
+fn write_file_changes(
+    writer: &StreamWriter<BridgeFastValue>,
+    changes: Vec<bae_transfers::FileTransferChange>,
+) {
     use bae_transfers::FileTransferChange;
     for change in changes {
         match change {
@@ -102,8 +78,8 @@ fn write_file_changes(writer: &StreamWriter, changes: Vec<bae_transfers::FileTra
 /// releases' stream, which then names no other release, and the files being
 /// sent together into the total's stream.
 fn write_outbox_transfers(
-    releases: &StreamWriter,
-    total: &StreamWriter,
+    releases: &StreamWriter<BridgeFastValue>,
+    total: &StreamWriter<BridgeFastValue>,
     transfers: bae_transfers::OutboxTransfers,
     count: Option<&Unreturned>,
 ) {
@@ -124,47 +100,6 @@ fn write_outbox_transfers(
         Some(value) => writes.set_only(value),
         None => writes.remove_only(),
     });
-}
-
-/// Two new streams written by one feed, which ends once the host has
-/// cancelled or dropped both, or the library closes. Each stream is cancelled
-/// on its own.
-#[expect(
-    clippy::disallowed_methods,
-    reason = "the screens module builds each stream beside the feed that writes it"
-)]
-fn feed_pair<Fut>(
-    runtime: OperationRuntime,
-    run: impl RunFeed,
-    writes: impl FnOnce(&AppServices, StreamWriter, StreamWriter) -> Fut + Send + 'static,
-) -> (Arc<FastValueStream>, Arc<FastValueStream>)
-where
-    Fut: Future<Output = ()> + Send + 'static,
-{
-    let (first_values, second_values) = (StreamValues::new(), StreamValues::new());
-    let (first_stop, second_stop) = (CancellationToken::new(), CancellationToken::new());
-    let writers =
-        (StreamWriter::new(first_values.clone()), StreamWriter::new(second_values.clone()));
-    let both_cancelled = (first_stop.clone(), second_stop.clone());
-    run(
-        CancellationToken::new(),
-        Box::new(move |services| {
-            let writing = writes(services, writers.0, writers.1);
-            Box::pin(async move {
-                tokio::select! {
-                    () = async {
-                        both_cancelled.0.cancelled().await;
-                        both_cancelled.1.cancelled().await;
-                    } => {}
-                    () = writing => {}
-                }
-            })
-        }),
-    );
-    (
-        Arc::new(FastValueStream::new(first_values, first_stop, runtime.clone())),
-        Arc::new(FastValueStream::new(second_values, second_stop, runtime)),
-    )
 }
 
 /// The streams [`AppHandle::feed_outbox_transfers`](crate::AppHandle::feed_outbox_transfers) hands out,
@@ -238,7 +173,10 @@ pub(crate) fn activity_bars(runtime: OperationRuntime, run: impl RunFeed) -> Arc
 /// Write one line's bar under the line's key. A failed read takes the line's
 /// bar from the stream and tells the stream's puller the error; the line's
 /// next read writes the bar again.
-fn write_activity_bar(writer: &StreamWriter, change: Counted<bae_app_base::ActivityBarChange>) {
+fn write_activity_bar(
+    writer: &StreamWriter<BridgeFastValue>,
+    change: Counted<bae_app_base::ActivityBarChange>,
+) {
     use crate::types::BridgeActivityLine;
     let Counted { value: change, count } = change;
     let line = match change.line {
@@ -285,8 +223,8 @@ pub(crate) fn download_transfers(
 
 /// Write the current move's release and file progress under their own keys.
 fn write_move_to_this_device_transfers(
-    releases: &StreamWriter,
-    files: &StreamWriter,
+    releases: &StreamWriter<BridgeFastValue>,
+    files: &StreamWriter<BridgeFastValue>,
     transfers: bae_transfers::MoveToThisDeviceTransfers,
 ) {
     files.reset(file_shares_held(transfers.files));

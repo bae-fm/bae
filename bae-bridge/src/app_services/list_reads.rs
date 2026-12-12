@@ -6,7 +6,7 @@
 //! domains' other reads.
 
 use super::*;
-use crate::lists::view::ListReads;
+use crate::lists::ListReads;
 use bae_store::list_windows::OrderKey;
 use bae_store::{DbError, ListWindow};
 use std::future::Future;
@@ -435,7 +435,7 @@ impl AppServices {
         &self,
         reads: ListReads,
         visible: crate::lists::view::Visible,
-    ) -> crate::lists::view::ListViewHandle {
+    ) -> crate::lists::ListViewHandle {
         let stop = bae_app_base::CancellationToken::new();
         let (handle, run) = crate::lists::view::ListView::open(reads, visible, stop.clone());
         let on_panic = {

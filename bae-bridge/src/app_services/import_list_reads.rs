@@ -12,7 +12,7 @@ impl AppServices {
     /// window's rows at once, again after each write the window reads, and
     /// again each time the view moves the window; the position of a key; and
     /// the key at a position.
-    pub fn import_list_reads(&self, request: ImportListRequest) -> crate::lists::view::ListReads {
+    pub fn import_list_reads(&self, request: ImportListRequest) -> crate::lists::ListReads {
         let (for_position, for_key) = (request.clone(), request.clone());
         super::list_reads::list_reads(
             self,

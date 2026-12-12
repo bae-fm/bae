@@ -1,7 +1,7 @@
 use super::*;
 use crate::types::*;
 
-forward! { async this => {
+forward! { AppHandle: async this => {
     fn rename_profile(name: String) -> () { Ok(this.services.rename_profile(&name).await?) }
     fn set_history_sharing(sharing: BridgeHistorySharing) -> () { Ok(this.services.set_history_sharing(sharing.into_core()).await?) }
     fn set_avatar(bytes: Option<Vec<u8>>) -> () { Ok(this.services.set_avatar(bytes).await?) }

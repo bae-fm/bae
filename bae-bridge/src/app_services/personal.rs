@@ -124,7 +124,7 @@ impl AppServices {
     pub fn history_list(
         &self,
         filter: bae_views::history::HistoryFilter,
-    ) -> crate::lists::view::ListReads {
+    ) -> crate::lists::ListReads {
         super::list_reads::list_reads(
             self,
             move |services, window| services.subscribe_history_window(filter, window),

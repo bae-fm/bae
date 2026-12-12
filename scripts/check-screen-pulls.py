@@ -11,12 +11,13 @@ each is refused:
   one the bridge no longer declares is a stale list.
 - A pull object built outside the bridge's `screens` module (`screens.rs` and
   `screens/`). An object the app pulls is a type with a `next` method; one
-  defined elsewhere is built elsewhere, since its fields are its module's. A
-  `FastValueStream` is defined beside its writer in `fast_value_stream.rs`, so
-  it is exempt from the definition check, and so are the values of the apps'
+  defined elsewhere is built elsewhere, since its fields are its module's.
+  `fast_value_stream!` in `fast_value_stream.rs` declares each fast value
+  stream beside its writer, so its object is exempt from the definition
+  check, and so are the values of the apps'
   library service (`app_services`, `live_reads`, `lists`, `watched_values`),
-  which the screens' pull objects wrap and no app pulls from. clippy.toml refuses building one
-  outside `screens` and `fast_value_stream.rs`.
+  which the screens' pull objects wrap and no app pulls from. clippy.toml
+  refuses building a stream outside `fast_value_stream.rs`.
 - An app reading a subscription other than through its helper. Each app pulls
   through one helper file (`APPS`); any other `.next(` member call in the
   app's own code is refused, apart from the receivers `OTHER_NEXT_CALLS` lists
@@ -267,7 +268,8 @@ def check_bridge(root: Path) -> list[str]:
         if in_screens(relative) or in_library_service(relative):
             continue
         for line, name in pulled_types(tokens):
-            if relative == STREAM_FILE and name == "FastValueStream":
+            # `$object` of `fast_value_stream!`, the stream's object.
+            if relative == STREAM_FILE and name == "object":
                 continue
             violations.append(
                 f"{relative}:{line}: {name} is pulled from but defined "

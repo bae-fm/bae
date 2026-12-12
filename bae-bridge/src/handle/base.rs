@@ -77,7 +77,7 @@ impl AppHandle {
     }
 }
 
-forward! { async this => {
+forward! { AppHandle: async this => {
     /// One track of a release as a browse item shows it, read once; `None`
     /// when the release has no such track.
     fn read_release_track(
@@ -343,7 +343,7 @@ forward! { async this => {
 
 } }
 
-forward! { sync this => {
+forward! { AppHandle: sync this => {
     // =========================================================================
     // Playback
     // =========================================================================

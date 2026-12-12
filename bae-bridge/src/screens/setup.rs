@@ -15,11 +15,11 @@ use crate::WatchedValues;
 use bae_app_base::CancellationToken;
 use tokio::sync::watch;
 
-use crate::fast_value_stream::{FastValueStream, ProgressStream, ProgressWriter};
+use crate::fast_value_stream::{ProgressStream, ProgressWriter};
 use crate::operation_runtime::OperationRuntime;
 use crate::types::{
     BridgeBootstrapState, BridgeBootstrapStatus, BridgeFastValue, BridgeOpenProgress,
-    BridgeSetupProgress, BridgeSetupStep,
+    BridgeSetupProgress, BridgeSetupStep, FastValueStream,
 };
 
 /// The app makes one for each call that opens a library, starts reading its
@@ -28,7 +28,7 @@ use crate::types::{
 pub struct BridgeLibraryOpening {
     /// Where the open reports its steps: the stream
     /// [`Self::feed_open_steps`] last handed out.
-    steps: ProgressStream,
+    steps: ProgressStream<BridgeFastValue>,
 }
 
 /// An opening whose stream is pulled on `runtime`.
@@ -66,7 +66,7 @@ impl BridgeLibraryOpening {
 pub struct BridgeLibrarySetup {
     /// Where the call reports its steps: the stream
     /// [`Self::feed_setup_steps`] last handed out.
-    steps: ProgressStream,
+    steps: ProgressStream<BridgeFastValue>,
     /// Where a restore, a join or a reset says where it stands.
     states: SetupStateWatch<BridgeBootstrapState>,
     /// Where a storage setup says whether it is past its point of no return.
@@ -224,7 +224,7 @@ impl SetupFeed {
 
 /// A setup call's writing of its stream.
 pub(crate) struct SetupSteps {
-    writer: Option<ProgressWriter>,
+    writer: Option<ProgressWriter<BridgeFastValue>>,
     /// Where the call says where it stands; `None` when the app doesn't show
     /// the call.
     states: Option<SetupStateWriter<BridgeBootstrapState>>,

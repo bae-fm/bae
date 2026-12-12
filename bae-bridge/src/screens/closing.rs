@@ -7,9 +7,9 @@ use std::sync::Arc;
 #[cfg(test)]
 use std::sync::Mutex;
 
-use crate::fast_value_stream::{FastValueStream, ProgressStream, ProgressWriter};
+use crate::fast_value_stream::{ProgressStream, ProgressWriter};
 use crate::operation_runtime::OperationRuntime;
-use crate::types::{BridgeClosingProgress, BridgeClosingStep, BridgeFastValue};
+use crate::types::{BridgeClosingProgress, BridgeClosingStep, BridgeFastValue, FastValueStream};
 
 /// The app makes one for each close or removal it shows, starts reading its
 /// steps with [`Self::feed_closing_steps`], then hands it to the call.
@@ -17,7 +17,7 @@ use crate::types::{BridgeClosingProgress, BridgeClosingStep, BridgeFastValue};
 pub struct BridgeLibraryClosing {
     /// Where the close reports its steps: the stream
     /// [`Self::feed_closing_steps`] last handed out.
-    steps: ProgressStream,
+    steps: ProgressStream<BridgeFastValue>,
     /// Every step the close wrote, and `None` where its writing ended, so a
     /// test reads steps that come and go faster than it could look.
     #[cfg(test)]
@@ -112,7 +112,7 @@ impl ClosingFeed {
 
 /// A close's writing of its stream; a close no app follows writes nowhere.
 pub(crate) struct ClosingSteps {
-    writer: Option<ProgressWriter>,
+    writer: Option<ProgressWriter<BridgeFastValue>>,
     #[cfg(test)]
     written: Option<Arc<Mutex<Vec<Option<BridgeClosingStep>>>>>,
     #[cfg(test)]
