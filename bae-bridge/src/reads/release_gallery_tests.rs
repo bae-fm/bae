@@ -200,8 +200,8 @@ fn covers(gallery: &BridgeReleaseGallery) -> Vec<String> {
     names(&all.filter(|picture| picture.is_cover).cloned().collect::<Vec<_>>())
 }
 
-/// The release has a saved cover, image files of three kinds (two images and
-/// a PDF the gallery never shows), two embedded pictures and the covers of
+/// The release has a saved cover, image files of four kinds (two images, and
+/// a PDF and a BMP the gallery never shows), two embedded pictures and the covers of
 /// two catalogs.
 async fn seeded() -> (Store, bae_util::test_files::TestFolder, bae_util::test_files::TestFolder) {
     let (db, temp) = live_db(bae_app_base::SCHEMA).await;
@@ -210,6 +210,7 @@ async fn seeded() -> (Store, bae_util::test_files::TestFolder, bae_util::test_fi
     image_file(&db, &files, "Back 10.jpg", ContentType::Jpeg).await;
     image_file(&db, &files, "Back 2.png", ContentType::Png).await;
     image_file(&db, &files, "booklet.pdf", ContentType::Pdf).await;
+    image_file(&db, &files, "scan.bmp", ContentType::Bmp).await;
     // Stored out of order, listed by position.
     embedded(&db, "back-hash", 1, CoverImageType::Back).await;
     embedded(&db, "front-hash", 0, CoverImageType::Front).await;

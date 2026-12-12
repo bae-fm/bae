@@ -247,6 +247,22 @@ pub fn release_to_edit_on(
 }
 
 impl Records {
+    /// The release `release_id` as its editor opens on it, read once, for
+    /// tests that check what a write stored; `None` when the library holds no
+    /// such release.
+    #[cfg(any(test, feature = "test-utils"))]
+    pub async fn find_editor_release(
+        &self,
+        release_id: &str,
+    ) -> Result<Option<EditorReleaseFacts>, DbError> {
+        let release_id = release_id.to_string();
+        self.store
+            .read(move |sql| {
+                editor_release_on(&sql, &release_id)?.map(EditorRelease::decoded).transpose()
+            })
+            .await
+    }
+
     /// The rows of the release `release_id` an edit of its metadata writes
     /// over; `None` when the library holds no such release.
     pub async fn find_release_to_edit(

@@ -13,19 +13,12 @@ pub struct BridgeAlbumDetailRequest {
     pub track_id: Option<String>,
 }
 
-impl From<BridgeAlbumDetailRequest> for bae_views::album_detail::AlbumDetailRequest {
-    fn from(
-        BridgeAlbumDetailRequest { album_id, chosen_release_id, track_id }: BridgeAlbumDetailRequest,
-    ) -> Self {
-        Self { album_id, chosen_release_id, track_id }
-    }
-}
-
-impl From<bae_views::album_detail::AlbumDetailRequest> for BridgeAlbumDetailRequest {
-    fn from(request: bae_views::album_detail::AlbumDetailRequest) -> Self {
-        let bae_views::album_detail::AlbumDetailRequest { album_id, chosen_release_id, track_id } =
-            request;
-        Self { album_id, chosen_release_id, track_id }
+impl BridgeAlbumDetailRequest {
+    /// The album `album_id`, showing its primary release. Only tests build a
+    /// request this way: the apps send the release the person chose.
+    #[cfg(any(test, feature = "test-utils"))]
+    pub fn album(album_id: String) -> Self {
+        BridgeAlbumDetailRequest { album_id, chosen_release_id: None, track_id: None }
     }
 }
 

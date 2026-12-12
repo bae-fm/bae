@@ -26,13 +26,13 @@ pub(crate) async fn release_storage(
     db: &bae_store::Store,
     release_id: &str,
 ) -> bae_views::album_detail::ReleaseStorageState {
-    let summary = bae_views::LibraryViews::new(db.clone())
-        .find_release_detail(release_id)
+    let detail = bae_records::test_fixtures::test_records(db)
+        .find_editor_release(release_id)
         .await
         .unwrap()
         .unwrap()
-        .summary;
-    summary.storage_state
+        .detail;
+    bae_views::album_detail::storage_state(detail.remote, detail.pinned)
 }
 
 /// Insert an artist + album + a Local release, write its originals under

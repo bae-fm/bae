@@ -10,7 +10,7 @@ use bae_members::collections::{RatingTarget, Stars};
 use bae_util::test_ids::test_uuid;
 
 type TrackList = coven::ReconfigurableLiveQuery<
-    Option<bae_views::album_detail::AlbumDetailRequest>,
+    Option<bae_bridge::BridgeAlbumDetailRequest>,
     Option<BridgeAlbumTrackList>,
     bae_store::DbError,
 >;
@@ -30,7 +30,7 @@ fn track_list_of(store: &bae_store::Store, album: &str) -> TrackList {
     let tracks = bae_bridge::reads::album_track_list::subscribe_album_track_list(store);
     tracks
         .requests()
-        .set(Some(bae_views::album_detail::AlbumDetailRequest::album(album.to_string())))
+        .set(Some(bae_bridge::BridgeAlbumDetailRequest::album(album.to_string())))
         .unwrap();
     tracks
 }

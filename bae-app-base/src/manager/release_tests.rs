@@ -241,121 +241,6 @@ async fn check_converging_primaries(devices: &mut crate::test_libraries::TwoDevi
 }
 
 #[tokio::test]
-async fn release_detail_has_no_cover_without_a_cover_row() {
-    let (manager, _temp_dir, _album, release) = manager_with_release().await;
-    let detail = views(manager.library.manager())
-        .find_release_detail(&release.id)
-        .await
-        .unwrap()
-        .expect("detail present for known release");
-    assert!(detail.summary.cover.is_none());
-}
-
-/// A peer can ship a `release_files` row whose `original_filename` is a
-/// path-traversal token. Primary keys can no longer carry one — coven validates
-/// every synced-table id, on a local write and on an incoming changeset alike —
-/// but the path *fragments* on a row are ordinary text it never inspects, and a
-/// synced row makes such a value durable. So the display resolver that fires on
-/// every sync cycle must treat it as a missing asset rather than panic: a panic
-/// here crash-loops every device, every cycle.
-#[tokio::test]
-async fn find_release_detail_does_not_panic_on_traversal_filenames_from_a_peer() {
-    let (test, _temp_dir) = setup_test_manager().await;
-    let manager = test.library.manager();
-
-    let album = create_test_album();
-    let release = create_test_release(&album.id);
-    manager.records.insert_album(&album).await.unwrap();
-    insert_release(manager, &release).await;
-
-    // An image file whose stored filename is a traversal token, as a peer's
-    // device can have stored it. It drives the gallery's file resolution and,
-    // as the release's representative file, the pinned-cache check; neither
-    // may follow it or panic.
-    let file = NewReleaseFile::new(
-        &release.id,
-        "../../etc/y",
-        bae_util::content_type::ContentType::Jpeg,
-        bae_records::ReleaseFileRole::Artwork,
-        coven::IdSource::new_id(&coven::UuidIds).to_string(),
-        UtcDateTime::now(),
-    );
-    manager.add_file(&file, 5).await.unwrap();
-
-    // The resolver that fires when a synced release surfaces in the UI. The
-    // name must resolve to "no cover" / "no local gallery path", not a panic.
-    let detail = views(manager)
-        .find_release_detail(&release.id)
-        .await
-        .expect("resolving a release with a traversal filename must not error")
-        .expect("the inserted release must resolve to a detail");
-    assert!(detail.summary.cover.is_none(), "there is no cover row, so no cover");
-    assert!(
-        detail
-            .gallery_items
-            .iter()
-            .all(|item| matches!(item.source, bae_records::GalleryItemSource::ReleaseFile { .. })),
-        "with no cover row there is no cover slot; the traversal image file is a \
-             release-file item, read by id"
-    );
-}
-
-/// A release's cover reference carries the cover's version, and replacing the
-/// cover (attaching new bytes to its row) moves that version — the changed
-/// field that fires the UI's per-field re-render and reloads the cover.
-#[tokio::test]
-async fn release_cover_version_moves_when_the_cover_row_is_reupserted() {
-    let (manager, _temp_dir, _album, release) = manager_with_release().await;
-
-    store_test_cover(manager.library.manager(), &release.id, b"cover").await;
-    let before = views(manager.library.manager())
-        .find_release_detail(&release.id)
-        .await
-        .unwrap()
-        .unwrap()
-        .summary
-        .cover
-        .expect("cover reference present once the row exists");
-    assert_eq!(before.id, release.id, "the cover id is the release id");
-
-    // Replace (what change_cover does): same row, new bytes.
-    store_test_cover(manager.library.manager(), &release.id, b"replacement cover").await;
-    let after = views(manager.library.manager())
-        .find_release_detail(&release.id)
-        .await
-        .unwrap()
-        .unwrap()
-        .summary
-        .cover
-        .expect("cover reference present after overwrite");
-    assert_ne!(before.version, after.version, "overwriting the cover must move its version");
-}
-
-#[tokio::test]
-async fn find_release_detail_returns_some_for_known_id() {
-    let (test, _temp_dir) = setup_test_manager().await;
-    let manager = test.library.manager();
-    let album = create_test_album();
-    let mut release = create_test_release(&album.id);
-    release.pressing.typed.year = None;
-    release.pressing.facts = Default::default();
-    release.release_name = None;
-    manager.records.insert_album(&album).await.unwrap();
-    insert_release(manager, &release).await;
-
-    let detail = views(manager)
-        .find_release_detail(&release.id)
-        .await
-        .unwrap()
-        .expect("detail present for known release");
-    assert_eq!(detail.summary.id, release.id);
-    assert_eq!(detail.summary.album_id, album.id);
-    // Only release in album, no year/media/release_name → the first release.
-    assert_eq!(detail.name, bae_views::album_detail::ReleaseName::Numbered(1));
-    assert!(detail.files.is_empty());
-}
-
-#[tokio::test]
 async fn release_source_audio_summary_uses_every_file_without_track_formats() {
     let (manager, _temp_dir, _album, release) = manager_with_release().await;
 
@@ -401,11 +286,14 @@ async fn release_source_audio_summary_uses_every_file_without_track_formats() {
         manager.library.manager().add_file(&file, 1000).await.unwrap();
     }
 
-    let detail = views(manager.library.manager())
-        .find_db_release_detail(&release.id)
+    let detail = manager
+        .library
+        .records()
+        .find_editor_release(&release.id)
         .await
         .unwrap()
-        .expect("detail present");
+        .expect("the release")
+        .detail;
     assert_eq!(
         detail.files.source_audio,
         Some(bae_records::source_audio::SourceAudioSummary::Mixed {
@@ -425,124 +313,7 @@ async fn release_source_audio_summary_uses_every_file_without_track_formats() {
 }
 
 #[tokio::test]
-async fn find_release_detail_surfaces_seeded_tracks() {
-    let (manager, _temp_dir, _album, release) = manager_with_release().await;
-
-    // Seed two tracks; the detail resolver must surface both with their
-    // titles and track numbers (not just report emptiness).
-    let t1 = bae_records::DbTrack::new_test(&release.id, TRACK_1, "Opening", 1);
-    let t2 = bae_records::DbTrack::new_test(&release.id, TRACK_2, "Closing", 2);
-    manager.library.manager().records.insert_track(&t1).await.unwrap();
-    manager.library.manager().records.insert_track(&t2).await.unwrap();
-
-    let list = views(manager.library.manager())
-        .find_release_track_list(&release.id)
-        .await
-        .unwrap()
-        .expect("tracks present");
-    let tracks: Vec<_> = list.track_groups.iter().flat_map(|group| &group.tracks).collect();
-    assert_eq!(tracks.len(), 2);
-    let opening = tracks.iter().find(|t| t.title == "Opening").expect("opening track surfaced");
-    assert_eq!(opening.position_text, "1");
-    assert!(tracks.iter().any(|t| t.title == "Closing"), "closing track surfaced");
-}
-
-/// A compilation's rows each carry their own artist (the header names none); a
-/// single-artist album's rows carry no display artist (they would only repeat
-/// the header). Core decides this, so the four front-ends stop rendering it four
-/// ways.
-#[tokio::test]
-async fn display_artist_is_set_only_for_a_compilation() {
-    async fn resolve_display_artist(is_compilation: bool) -> Option<String> {
-        let (test, _temp_dir) = setup_test_manager().await;
-        let manager = test.library.manager();
-        let mut album = create_test_album();
-        album.is_compilation = is_compilation;
-        let release = create_test_release(&album.id);
-        let track = bae_records::DbTrack::new_test(&release.id, TRACK_A, "Track Title", 1);
-        let guest = DbPerson {
-            id: "75c512c4-41b6-438d-89a6-d5929fa0697d".to_string(),
-            name: "Guest Performer".to_string(),
-            sort_name: None,
-            discogs_artist_id: None,
-            musicbrainz_artist_id: None,
-            created_at: UtcDateTime::now(),
-        };
-        let track_person = bae_records::DbTrackPerson::new(
-            &coven::UuidIds,
-            &track.id,
-            &guest.id,
-            0,
-            UtcDateTime::now(),
-        );
-        manager.records.insert_album(&album).await.unwrap();
-        insert_release(manager, &release).await;
-        manager.records.insert_person(&guest).await.unwrap();
-        manager.records.insert_track(&track).await.unwrap();
-        manager.records.insert_track_person(&track_person).await.unwrap();
-
-        let list = views(manager)
-            .find_release_track_list(&release.id)
-            .await
-            .unwrap()
-            .expect("tracks present");
-        list.track_groups[0].tracks[0].display_artist.as_ref().map(|line| line.plain_text())
-    }
-
-    assert_eq!(
-        resolve_display_artist(true).await.as_deref(),
-        Some("Guest Performer"),
-        "a compilation row shows its own artist"
-    );
-    assert_eq!(
-        resolve_display_artist(false).await,
-        None,
-        "a single-artist album row shows no artist"
-    );
-}
-
-#[tokio::test]
-async fn gallery_includes_cloud_only_image_files_with_no_local_path() {
-    let (manager, _temp_dir, _album, release) = manager_with_release().await;
-
-    // An image file for the release with no local copy on this device — the
-    // release's images live only in the cloud here.
-    let image = bae_records::NewReleaseFile::new(
-        &release.id,
-        "back.jpg",
-        bae_util::content_type::ContentType::Jpeg,
-        bae_records::ReleaseFileRole::Artwork,
-        coven::IdSource::new_id(&coven::UuidIds).to_string(),
-        UtcDateTime::now(),
-    );
-    manager.library.manager().add_file(&image, 1234).await.unwrap();
-
-    let detail = views(manager.library.manager())
-        .find_release_detail(&release.id)
-        .await
-        .unwrap()
-        .expect("detail present");
-
-    // The lightbox shows every image the release has: the image file is
-    // surfaced as a gallery item read by file id (fetched on demand), a
-    // release-file source, not the cover slot.
-    let item = detail
-        .gallery_items
-        .iter()
-        .find(|g| g.id == image.id)
-        .expect("image file surfaced in gallery");
-    assert_eq!(
-        item.label,
-        bae_views::album_detail::GalleryLabel::File { name: "back.jpg".to_string() }
-    );
-    assert!(
-        matches!(item.source, bae_records::GalleryItemSource::ReleaseFile { .. }),
-        "a release-file image is read by file id, not as the cover"
-    );
-}
-
-#[tokio::test]
-async fn gallery_shows_the_images_bae_can_show_and_files_lists_the_rest() {
+async fn files_lists_the_images_the_gallery_does_not_show() {
     let (manager, _temp_dir, _album, release) = manager_with_release().await;
     let mut showable = Vec::new();
     for (name, content_type, shown) in [
@@ -566,20 +337,12 @@ async fn gallery_shows_the_images_bae_can_show_and_files_lists_the_rest() {
             showable.push(file.id);
         }
     }
-    let detail =
-        views(manager.library.manager()).find_release_detail(&release.id).await.unwrap().unwrap();
-    let mut image_ids: Vec<_> = detail.image_files.iter().map(|file| file.id.clone()).collect();
-    let mut gallery_ids: Vec<_> = detail.gallery_items.iter().map(|item| item.id.clone()).collect();
+    let rows =
+        manager.library.records().find_editor_release(&release.id).await.unwrap().unwrap().detail;
+    let mut image_ids: Vec<_> = rows.files.images.iter().map(|file| file.id.clone()).collect();
     showable.sort();
     image_ids.sort();
-    gallery_ids.sort();
     assert_eq!(image_ids, showable);
-    assert_eq!(gallery_ids, showable, "the gallery shows exactly the images bae can show");
-    let rows = views(manager.library.manager())
-        .find_db_release_detail(&release.id)
-        .await
-        .unwrap()
-        .unwrap();
     let mut other_names: Vec<_> =
         rows.files.others.iter().map(|file| file.original_filename.clone()).collect();
     other_names.sort();
@@ -588,73 +351,6 @@ async fn gallery_shows_the_images_bae_can_show_and_files_lists_the_rest() {
         ["booklet.bmp", "drawing.svg"],
         "Files lists the images the gallery does not show"
     );
-}
-
-#[tokio::test]
-async fn find_release_detail_name_uses_year_and_media() {
-    let (test, _temp_dir) = setup_test_manager().await;
-    let manager = test.library.manager();
-    let album = create_test_album();
-    let mut release = create_test_release(&album.id);
-    release.pressing.typed.year = Some(2024);
-    release.pressing.facts = bae_types::pressing::made_of(bae_types::pressing::Medium::Cd, 2);
-    manager.records.insert_album(&album).await.unwrap();
-    insert_release(manager, &release).await;
-
-    let detail = views(manager).find_release_detail(&release.id).await.unwrap().unwrap();
-    assert_eq!(
-        detail.name,
-        bae_views::album_detail::ReleaseName::Described {
-            year: Some(2024),
-            media: bae_types::pressing::made_of(bae_types::pressing::Medium::Cd, 2).media,
-        }
-    );
-}
-
-#[tokio::test]
-async fn find_release_detail_name_prefers_release_name() {
-    let (test, _temp_dir) = setup_test_manager().await;
-    let manager = test.library.manager();
-    let album = create_test_album();
-    let mut release = create_test_release(&album.id);
-    release.release_name = Some("Deluxe Edition".to_string());
-    release.pressing.typed.year = Some(2024);
-    release.pressing.facts = bae_types::pressing::made_of(bae_types::pressing::Medium::Cd, 1);
-    manager.records.insert_album(&album).await.unwrap();
-    insert_release(manager, &release).await;
-
-    let detail = views(manager).find_release_detail(&release.id).await.unwrap().unwrap();
-    assert_eq!(
-        detail.name,
-        bae_views::album_detail::ReleaseName::Named("Deluxe Edition".to_string())
-    );
-}
-
-#[tokio::test]
-async fn find_release_detail_uses_position_for_second_release() {
-    let (test, _temp_dir) = setup_test_manager().await;
-    let manager = test.library.manager();
-    let album = create_test_album();
-    let mut release1 = create_test_release(&album.id);
-    release1.pressing.typed.year = None;
-    release1.pressing.facts = Default::default();
-    let mut release2 = create_test_release(&album.id);
-    release2.pressing.typed.year = None;
-    release2.pressing.facts = Default::default();
-    manager.records.insert_album(&album).await.unwrap();
-    insert_release(manager, &release1).await;
-    insert_release(manager, &release2).await;
-
-    let detail2 = views(manager).find_release_detail(&release2.id).await.unwrap().unwrap();
-    assert_eq!(detail2.name, bae_views::album_detail::ReleaseName::Numbered(2));
-}
-
-#[tokio::test]
-async fn find_release_detail_returns_none_for_unknown_id() {
-    let (test, _temp_dir) = setup_test_manager().await;
-    let manager = test.library.manager();
-    let detail = views(manager).find_release_detail("nonexistent-id").await.unwrap();
-    assert!(detail.is_none());
 }
 
 // ── Storage page tests ───────────────────────────────────────────

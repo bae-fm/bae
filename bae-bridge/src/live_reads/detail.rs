@@ -22,7 +22,7 @@ pub fn subscribe_album_release_choices(
     store: &bae_store::Store,
 ) -> crate::live_reads::LiveDetail<
     crate::types::BridgeAlbumReleaseChoices,
-    bae_views::album_detail::AlbumDetailRequest,
+    crate::types::BridgeAlbumDetailRequest,
 > {
     let query = crate::reads::album_release_choices::subscribe_album_release_choices(store);
     detail_read(library, query, |choices| choices)
@@ -35,7 +35,7 @@ pub fn subscribe_album_release(
     store: &bae_store::Store,
 ) -> crate::live_reads::LiveDetail<
     crate::types::BridgeRelease,
-    bae_views::album_detail::AlbumDetailRequest,
+    crate::types::BridgeAlbumDetailRequest,
 > {
     let query = crate::reads::album_release::subscribe_album_release(store);
     detail_read(library, query, |release| release)
@@ -48,7 +48,7 @@ pub fn subscribe_album_track_list(
     store: &bae_store::Store,
 ) -> crate::live_reads::LiveDetail<
     crate::types::BridgeAlbumTrackList,
-    bae_views::album_detail::AlbumDetailRequest,
+    crate::types::BridgeAlbumDetailRequest,
 > {
     let query = crate::reads::album_track_list::subscribe_album_track_list(store);
     detail_read(library, query, |list| list)

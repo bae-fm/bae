@@ -139,16 +139,7 @@ async fn check_upload_offered(
     .await;
 
     let offered = |release_id: String| async move {
-        let detail = bae_views::LibraryViews::new(manager.store.clone())
-            .find_release_detail(&release_id)
-            .await
-            .unwrap()
-            .expect("the release exists")
-            .summary
-            .storage_actions;
-        let row = listed_release(manager, &release_id).await.actions.offered.list();
-        assert_eq!(detail, row, "the detail and the listing agree");
-        detail
+        listed_release(manager, &release_id).await.actions.offered.list()
     };
 
     assert_eq!(offered(here.id.clone()).await, vec![ReleaseStorageAction::Upload]);
@@ -472,11 +463,7 @@ async fn check_release_surfaces(manager: &LibraryManager, release: &DbRelease) {
     assert_eq!(detail_ids, vec![release.id.clone()]);
 
     // The release-level resolver returns it.
-    assert!(bae_views::LibraryViews::new(manager.store.clone())
-        .find_release_detail(&release.id)
-        .await
-        .unwrap()
-        .is_some());
+    assert!(manager.records.find_release_by_id(&release.id).await.unwrap().is_some());
 }
 
 #[tokio::test]

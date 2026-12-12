@@ -431,7 +431,6 @@ impl AppServices {
         )
         .await
     }
-    delegate_view!(find_release_track_list => find_release_track_list(release_id: &str) -> Option<bae_views::album_detail::AlbumTrackList>);
     /// The album `album_id` as a media browser's item shows it; `None` when
     /// the album grid doesn't list it.
     pub async fn find_album_item(
@@ -456,7 +455,6 @@ impl AppServices {
     ) -> Result<Option<crate::types::BridgeWorkSummary>, bae_app_base::LibraryError> {
         Ok(crate::reads::work_rows::find_work_item(self.library.store(), work_id).await?)
     }
-    delegate_view!(find_release_detail => find_release_detail(release_id: &str) -> Option<bae_views::album_detail::ReleaseDetail>);
 
     /// A library image's bytes, a cover's copy picked by `pixels`, the
     /// longer edge of the slot that draws it.

@@ -272,12 +272,3 @@ pub struct DbFileUpload {
     pub sending: bool,
     pub pending: Option<coven::PendingRecord>,
 }
-
-/// A release's rows as its detail reads them, beside its entry in the
-/// download queue and the storage actions it offers.
-#[derive(Debug, Clone, PartialEq)]
-pub struct ReleaseDetailRead {
-    pub detail: DbReleaseDetail,
-    pub download: Option<bae_transfers::DownloadEntry>,
-    pub actions: bae_transfers::DbStorageActions,
-}

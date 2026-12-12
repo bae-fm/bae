@@ -150,11 +150,13 @@ async fn a_cue_sheet_moves_to_another_audio_file_of_its_release() {
     assert_eq!(listed_files(&opened), ["Test Album (rip).flac"]);
     // The release's detail lists its files by the same rule: the sheet that
     // carves the tracks plays, so only the rip no track plays from is listed.
-    let detail = bae_views::LibraryViews::new(library.store().clone())
-        .find_db_release_detail(&imported.release_id)
+    let detail = library
+        .records()
+        .find_editor_release(&imported.release_id)
         .await
         .unwrap()
-        .expect("the library holds the release");
+        .expect("the library holds the release")
+        .detail;
     assert_eq!(
         detail.files.others.iter().map(|file| file.original_filename.as_str()).collect::<Vec<_>>(),
         ["Test Album (rip).flac"]

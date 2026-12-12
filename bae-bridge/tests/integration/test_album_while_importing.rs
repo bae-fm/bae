@@ -77,10 +77,7 @@ async fn an_album_opened_while_another_release_imports_shows_at_once() {
         .expect("the import reaches its measurement");
 
     let mut values = bae_bridge::reads::album_release::subscribe_album_release(library.store());
-    values
-        .requests()
-        .set(Some(bae_views::album_detail::AlbumDetailRequest::album(shown_album)))
-        .unwrap();
+    values.requests().set(Some(bae_bridge::BridgeAlbumDetailRequest::album(shown_album))).unwrap();
     let shown = tokio::time::timeout(HANG_GUARD, values.next_inline())
         .await
         .expect("the release arrives while the other import runs")

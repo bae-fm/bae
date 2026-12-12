@@ -351,7 +351,7 @@ detail_subscription! {
     built by album_release_choices,
     snapshot: BridgeAlbumReleaseChoicesSnapshot,
     record: crate::types::BridgeAlbumReleaseChoices,
-    id: crate::types::BridgeAlbumDetailRequest = bae_views::album_detail::AlbumDetailRequest,
+    id: crate::types::BridgeAlbumDetailRequest = crate::types::BridgeAlbumDetailRequest,
 }
 
 detail_subscription! {
@@ -359,7 +359,7 @@ detail_subscription! {
     built by album_release,
     snapshot: BridgeAlbumReleaseSnapshot,
     record: crate::types::BridgeRelease,
-    id: crate::types::BridgeAlbumDetailRequest = bae_views::album_detail::AlbumDetailRequest,
+    id: crate::types::BridgeAlbumDetailRequest = crate::types::BridgeAlbumDetailRequest,
 }
 
 detail_subscription! {
@@ -367,7 +367,7 @@ detail_subscription! {
     built by album_track_list,
     snapshot: BridgeAlbumTrackListSnapshot,
     record: crate::types::BridgeAlbumTrackList,
-    id: crate::types::BridgeAlbumDetailRequest = bae_views::album_detail::AlbumDetailRequest,
+    id: crate::types::BridgeAlbumDetailRequest = crate::types::BridgeAlbumDetailRequest,
 }
 
 detail_subscription! {

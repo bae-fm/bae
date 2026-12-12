@@ -4,27 +4,29 @@
 use crate::*;
 use bae_records::test_fixtures::aggregate_ordering::*;
 use bae_records::test_fixtures::library::RecordsFixture;
-use bae_records::test_fixtures::long_release::{write_long_release, MANY_CREDITS_RELEASE};
 use bae_records::test_fixtures::*;
 use bae_store::test_fixtures::query_plan::query_plan;
 use bae_store::test_fixtures::temp_db;
 use bae_types::credit_role::{CreditRoleKind, CreditedAs};
 
+/// The release `release` as its editor opens on it.
+async fn editor_release(
+    db: &bae_store::Store,
+    release: &str,
+) -> bae_records::records::EditorReleaseFacts {
+    bae_records::test_fixtures::test_records(db)
+        .find_editor_release(release)
+        .await
+        .unwrap()
+        .expect("the release")
+}
+
 #[tokio::test]
 async fn release_detail_orders_track_artists_and_keeps_tracks_without_artists() {
     let (db, _tmp) = release_detail_db(crate::TEST_SCHEMA).await;
     let records = bae_records::test_fixtures::test_records(&db);
-    let detail = crate::LibraryViews::new(db.clone())
-        .find_db_release_detail(RELEASE_A)
-        .await
-        .unwrap()
-        .expect("release detail");
-
-    let track_groups = crate::LibraryViews::new(db.clone())
-        .find_db_release_track_groups(RELEASE_A)
-        .await
-        .unwrap()
-        .expect("release tracks");
+    let editor = editor_release(&db, RELEASE_A).await;
+    let (detail, track_groups) = (editor.detail, editor.track_groups);
     let tracks: Vec<&bae_records::DbTrackWithPeople> =
         track_groups.iter().flat_map(|group| &group.tracks).collect();
     let track_ids: Vec<&str> = tracks.iter().map(|track| track.id.as_str()).collect();
@@ -59,11 +61,7 @@ async fn release_detail_files_are_in_case_insensitive_natural_order() {
     let (db, tmp) = release_detail_db(crate::TEST_SCHEMA).await;
     insert_files_out_of_natural_order(&db, &tmp).await;
 
-    let detail = crate::LibraryViews::new(db.clone())
-        .find_db_release_detail(RELEASE_A)
-        .await
-        .unwrap()
-        .expect("release detail");
+    let detail = editor_release(&db, RELEASE_A).await.detail;
     let names: Vec<&str> =
         detail.files.files.iter().map(|f| f.original_filename.as_str()).collect();
     assert_eq!(names, FILES_IN_NATURAL_ORDER, "the release's detail");
@@ -287,28 +285,28 @@ async fn a_release_groups_its_tracks_by_side_across_its_mediums() {
         .write(&bae_records::test_fixtures::test_records(&db))
         .await;
 
-    let views = crate::LibraryViews::new(db.clone());
-    let detail = views.find_release_detail(release).await.unwrap().unwrap();
-    let track_groups = views.find_release_track_list(release).await.unwrap().unwrap().track_groups;
+    let editor = editor_release(&db, release).await;
+    let (detail, track_groups) = (editor.detail, editor.track_groups);
 
-    let groups: Vec<(TrackSide, Vec<&str>, u64)> = track_groups
+    let groups: Vec<(TrackSide, Vec<String>, u64)> = track_groups
         .iter()
         .map(|group| {
             (
                 group.side.clone(),
-                group.tracks.iter().map(|track| track.position_text.as_str()).collect(),
+                group.tracks.iter().map(|track| track.position.text()).collect::<Vec<_>>(),
                 group.total_duration_ms,
             )
         })
         .collect();
     let lettered = |side_letter: &str| TrackSide::Sided { side_letter: side_letter.to_string() };
+    let positions = |texts: &[&str]| texts.iter().map(|text| text.to_string()).collect::<Vec<_>>();
     assert_eq!(
         groups,
         [
-            (TrackSide::Disc { disc: 1 }, vec!["1", "2"], 300_000),
-            (lettered("A"), vec!["A1"], 300_000),
-            (lettered("B"), vec!["B1"], 400_000),
-            (lettered("C"), vec!["C1"], 500_000),
+            (TrackSide::Disc { disc: 1 }, positions(&["1", "2"]), 300_000),
+            (lettered("A"), positions(&["A1"]), 300_000),
+            (lettered("B"), positions(&["B1"]), 400_000),
+            (lettered("C"), positions(&["C1"]), 500_000),
         ]
     );
     assert!(track_groups.iter().all(|group| group.shows_time));
@@ -325,10 +323,9 @@ async fn a_release_groups_its_tracks_by_side_across_its_mediums() {
 const FILED_ALBUM: &str = "c9e3a7f4-5d61-4e8a-9f20-3b4c5d6e7f01";
 const FILED_RELEASE: &str = "c9e3a7f4-5d61-4e8a-9f20-3b4c5d6e7f02";
 
-/// The release detail returns the release's files with the images bae can
-/// show, which the gallery shows, the files no track plays from, which leave
-/// those images out, and the files' count and total size, counting each file
-/// once.
+/// A release's rows give its files with the images bae can show, which the
+/// gallery shows, the files no track plays from, which leave those images out,
+/// and the files' count and total size, counting each file once.
 #[tokio::test]
 async fn a_release_lists_its_files_with_the_images_the_gallery_shows_among_them() {
     use bae_records::source_audio::{SourceAudioFile, SourceAudioLayout};
@@ -378,38 +375,21 @@ async fn a_release_lists_its_files_with_the_images_the_gallery_shows_among_them(
         insert_file(&db, &tmp, file, size).await;
     }
 
-    let detail = crate::LibraryViews::new(db.clone())
-        .find_release_detail(FILED_RELEASE)
-        .await
-        .unwrap()
-        .unwrap();
+    let files = editor_release(&db, FILED_RELEASE).await.detail.files;
 
-    let names = |files: &[crate::album_detail::FileDetail]| -> Vec<String> {
+    let names = |files: &[bae_records::DbFile]| -> Vec<String> {
         files.iter().map(|file| file.original_filename.clone()).collect()
     };
     assert_eq!(
-        names(&detail.files),
+        names(&files.files),
         ["back.png", "cover.jpg", "disc.cue", "disc.flac", "odd.flac", "rip.log", "scan.bmp"]
     );
     // The gallery shows the PNG and the JPEG; the BMP is no image bae shows, so
     // it stays in Files.
-    assert_eq!(names(&detail.image_files), ["back.png", "cover.jpg"]);
-    let others: Vec<_> = crate::LibraryViews::new(db.clone())
-        .find_db_release_detail(FILED_RELEASE)
-        .await
-        .unwrap()
-        .unwrap()
-        .files
-        .others
-        .iter()
-        .map(|file| file.original_filename.clone())
-        .collect();
-    assert_eq!(others, ["disc.cue", "disc.flac", "odd.flac", "rip.log", "scan.bmp"]);
-    let gallery: Vec<_> = detail.gallery_items.iter().map(|item| item.id.clone()).collect();
-    let image_ids: Vec<_> = detail.image_files.iter().map(|file| file.id.clone()).collect();
-    assert_eq!(gallery, image_ids, "the gallery holds exactly the images Files leaves out");
-    assert_eq!(detail.summary.file_count, 7);
-    assert_eq!(detail.summary.total_size, 28_000);
+    assert_eq!(names(&files.images), ["back.png", "cover.jpg"]);
+    assert_eq!(names(&files.others), ["disc.cue", "disc.flac", "odd.flac", "rip.log", "scan.bmp"]);
+    assert_eq!(files.count, 7);
+    assert_eq!(files.total_size, 28_000);
 }
 
 const ONE_GROUP_RELEASE: &str = "d0f4b8a5-6e72-4f9b-8a31-4c5d6e7f8a02";
@@ -445,9 +425,7 @@ async fn a_release_of_one_group_shows_no_group_time_and_its_credits_by_qualifier
         .write(&bae_records::test_fixtures::test_records(&db))
         .await;
 
-    let views = crate::LibraryViews::new(db.clone());
-    let track_groups =
-        views.find_release_track_list(ONE_GROUP_RELEASE).await.unwrap().unwrap().track_groups;
+    let track_groups = editor_release(&db, ONE_GROUP_RELEASE).await.track_groups;
 
     assert_eq!(track_groups.len(), 1);
     assert_eq!(
@@ -487,12 +465,7 @@ async fn a_long_group_splits_its_tracks_across_two_columns() {
         .write(&bae_records::test_fixtures::test_records(&db))
         .await;
 
-    let track_groups = crate::LibraryViews::new(db.clone())
-        .find_release_track_list(LONG_RELEASE)
-        .await
-        .unwrap()
-        .unwrap()
-        .track_groups;
+    let track_groups = editor_release(&db, LONG_RELEASE).await.track_groups;
 
     assert_eq!(track_groups.len(), 1);
     assert_eq!(
@@ -500,22 +473,4 @@ async fn a_long_group_splits_its_tracks_across_two_columns() {
         Some(5),
         "a side of nine tracks puts five of them in the first column"
     );
-}
-
-/// Reading a long release's whole detail takes work in proportion to its tracks
-/// and files: a bound a few times the steps the read takes on 40 tracks, and far
-/// under what a read that goes over every file or credit once for each of them
-/// takes.
-#[tokio::test]
-async fn a_long_release_detail_reads_in_proportion_to_its_length() {
-    let (db, tmp) = temp_db(crate::TEST_SCHEMA).await;
-    write_long_release(&db, &tmp, 40).await;
-    let views = crate::LibraryViews::new(db.clone());
-    let work = db.track_work_for_test().await.unwrap();
-
-    work.take();
-    views.find_release_detail(MANY_CREDITS_RELEASE).await.unwrap().unwrap();
-    let detail_steps = work.take().app_read_steps;
-
-    assert!(detail_steps < 150_000, "the detail took {detail_steps} steps");
 }

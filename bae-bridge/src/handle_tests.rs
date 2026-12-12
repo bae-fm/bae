@@ -3,18 +3,17 @@ use bae_views::album_detail::{ComposerDetailItem, ComposerDetailRow, ComposerHea
 use bae_views::DbWorkSummary;
 use std::sync::Arc;
 
-fn track_detail(
+fn track_row(
     position: bae_types::mediums::TrackPosition,
     duration_ms: u64,
-) -> bae_views::album_detail::TrackDetail {
-    bae_views::album_detail::TrackDetail {
+) -> bae_records::DbTrackWithPeople {
+    bae_records::DbTrackWithPeople {
         id: "track-1".to_string(),
         title: "Track".to_string(),
         duration_ms,
-        artist_line: bae_types::credits::CreditLine::of_name("Artist"),
-        display_artist: None,
-        position_text: "1".to_string(),
         position,
+        artists: Vec::new(),
+        shown_people: Vec::new(),
         rating: bae_views::album_detail::TrackRating::Hidden,
     }
 }
@@ -33,14 +32,16 @@ fn track_group_carries_its_side_and_time() {
     ];
 
     for (side, position) in cases {
-        let group =
-            crate::types::BridgeTrackGroup::from_core(bae_views::album_detail::TrackGroup {
+        let group = crate::types::BridgeTrackGroup::from_raw(
+            bae_records::DbTrackGroup {
                 side: side.clone(),
-                tracks: vec![track_detail(position, 187_000)],
+                tracks: vec![track_row(position, 187_000)],
                 total_duration_ms: 187_000,
                 shows_time: true,
                 second_column_start: None,
-            });
+            },
+            false,
+        );
         assert_eq!(group.side, crate::types::BridgeTrackSide::from_core(side));
         assert_eq!(
             group.total_duration,
@@ -54,10 +55,10 @@ fn track_precomputes_duration_clock() {
     use bae_types::mediums::TrackPosition;
 
     // A track's length renders as a clock.
-    let present = crate::types::BridgeTrack::from_core(track_detail(
-        TrackPosition::Flat { number: 1 },
-        187_000,
-    ));
+    let present = crate::types::BridgeTrack::from_raw(
+        track_row(TrackPosition::Flat { number: 1 }, 187_000),
+        false,
+    );
     let clock = present.duration_clock;
     assert_eq!((clock.minutes, clock.seconds), (3, 7));
 }

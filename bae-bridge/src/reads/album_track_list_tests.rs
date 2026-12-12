@@ -2,6 +2,7 @@
 //! it reveals, and the ratings its rows show.
 
 use super::{find_album_track_list, subscribe_album_track_list, AlbumTrackListOfParams};
+use crate::types::BridgeAlbumDetailRequest;
 use crate::types::{BridgeAlbumTrackList, BridgeRevealedTrack, BridgeTrackRating};
 use bae_records::test_fixtures::aggregate_ordering::{aggregate_db, release_detail_db};
 use bae_records::test_fixtures::library::RecordsFixture;
@@ -13,17 +14,16 @@ use bae_records::test_fixtures::{
 use bae_store::test_fixtures::query_plan::query_plan;
 use bae_store::test_fixtures::temp_db;
 use bae_util::test_channels::HANG_GUARD;
-use bae_views::album_detail::AlbumDetailRequest;
 
-fn request(chosen: Option<&str>, track: Option<&str>) -> AlbumDetailRequest {
-    AlbumDetailRequest {
+fn request(chosen: Option<&str>, track: Option<&str>) -> BridgeAlbumDetailRequest {
+    BridgeAlbumDetailRequest {
         album_id: ALBUM_A.to_string(),
         chosen_release_id: chosen.map(str::to_string),
         track_id: track.map(str::to_string),
     }
 }
 
-async fn list_of(db: &bae_store::Store, request: AlbumDetailRequest) -> BridgeAlbumTrackList {
+async fn list_of(db: &bae_store::Store, request: BridgeAlbumDetailRequest) -> BridgeAlbumTrackList {
     find_album_track_list(db, &request).await.unwrap().expect("the album has releases")
 }
 
@@ -82,7 +82,7 @@ async fn the_track_list_is_the_shown_releases() {
 async fn deleting_the_albums_one_release_delivers_absence() {
     let (db, _temp) = live_db(bae_app_base::SCHEMA).await;
     let mut live = subscribe_album_track_list(&db);
-    live.requests().set(Some(AlbumDetailRequest::album(ALBUM_ID.to_string()))).unwrap();
+    live.requests().set(Some(BridgeAlbumDetailRequest::album(ALBUM_ID.to_string()))).unwrap();
     assert!(live.next_inline().await.expect("the query stays open").result.unwrap().is_some());
 
     delete_release(&test_records(&db), RELEASE_ID).await;
@@ -130,4 +130,55 @@ async fn the_track_list_finds_a_tracks_stars_by_the_ratings_key() {
             && step.contains("profile_id=? AND track_id=?")),
         "SQLite does not find a track's stars by the ratings' key: {plan:#?}"
     );
+}
+
+/// The rows of the release's tracks show their titles and positions.
+#[tokio::test]
+async fn the_track_list_shows_each_tracks_title_and_position() {
+    let (db, _temp) = temp_db(bae_app_base::SCHEMA).await;
+    person_album_release()
+        .tracks(RELEASE_A, &[(TRACK_A, "Opening"), (TRACK_B, "Closing")])
+        .write(&test_records(&db))
+        .await;
+
+    let list = list_of(&db, request(None, None)).await;
+
+    let rows: Vec<(&str, &str)> = list
+        .track_groups
+        .iter()
+        .flat_map(|group| &group.tracks)
+        .map(|track| (track.title.as_str(), track.position_text.as_str()))
+        .collect();
+    assert_eq!(rows, [("Opening", "1"), ("Closing", "2")]);
+}
+
+/// A compilation's rows each carry their own artist (the header names none); a
+/// single-artist album's rows carry no display artist (they would only repeat
+/// the header).
+macro_rules! a_row_names_its_artist_only_on_a_compilation {
+    ($($name:ident: $compilation:expr => $shown:expr;)*) => {$(
+        #[tokio::test]
+        async fn $name() {
+            let (db, _temp) = temp_db(bae_app_base::SCHEMA).await;
+            person_album_release()
+                .artist(GUEST, "Guest Performer")
+                .tracks(RELEASE_A, &[(TRACK_A, "Track Title A")])
+                .track_credits(TRACK_A, &[GUEST])
+                .edit(|rows| rows.albums[0].is_compilation = $compilation)
+                .write(&test_records(&db))
+                .await;
+
+            let list = list_of(&db, request(None, None)).await;
+
+            let shown = list.track_groups[0].tracks[0].display_artist.as_ref();
+            assert_eq!(shown.map(|line| line.plain_text()), $shown);
+        }
+    )*};
+}
+
+const GUEST: &str = "75c512c4-41b6-438d-89a6-d5929fa0697d";
+
+a_row_names_its_artist_only_on_a_compilation! {
+    a_compilation_row_shows_its_own_artist: true => Some("Guest Performer".to_string());
+    a_single_artist_album_row_shows_no_artist: false => None;
 }

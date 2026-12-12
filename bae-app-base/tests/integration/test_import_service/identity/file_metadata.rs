@@ -146,11 +146,14 @@ async fn the_seeded_draft_for_a_cue_folder_matches_its_commit_layout() {
         bae_import::Credited::plain_list(committed_album_person_assignments)
     );
 
-    let track_groups = bae_views::LibraryViews::new(f.library.store().clone())
-        .find_db_release_track_groups(&release_id)
+    let track_groups = f
+        .library
+        .records()
+        .find_editor_release(&release_id)
         .await
         .unwrap()
-        .expect("release track groups");
+        .expect("the release")
+        .track_groups;
     let committed_tracks: Vec<(String, TrackPersonAssignments)> = track_groups
         .iter()
         .flat_map(|group| &group.tracks)

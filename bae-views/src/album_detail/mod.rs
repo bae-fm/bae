@@ -8,20 +8,6 @@
 //! caller holds a resolved type, derivation has already happened, and no consumer
 //! downstream re-computes anything.
 //!
-//! ## Summary / detail composition
-//!
-//! A list row and a detail view need different projections of one entity, so albums
-//! and releases each have two types: a slim `AlbumSummary` / `ReleaseSummary` that
-//! renders a row, and a fat `ReleaseDetail` that adds files and gallery. The detail *embeds* its summary rather than duplicating its fields,
-//! so a consumer holding a detail can treat it as a superset — and a UI reducer can
-//! intern the summary half and the detail half from one event payload.
-//!
-//! Tracks carry a core-rendered position string plus a structured `TrackPosition`
-//! for grouping. A *side* is one contiguous playback unit — a CD disc, a vinyl face,
-//! a cassette face — and which it is depends on the release's format. The side
-//! letter, the disc-vs-side decision, and the position text are domain logic and
-//! live here; only the words "Side" and "Disc" belong to the UI.
-//!
 //! ## Projection constructors
 //!
 //! Each resolved type owns its projection from the raw `Db*` aggregate as a
@@ -39,18 +25,16 @@ mod composer;
 mod file_kind;
 mod release;
 mod search;
-mod track;
 
 pub use album::*;
 pub use artist::*;
 pub use bae_members::collections::Stars;
-pub use bae_members::profiles::ListedTrack;
-pub use bae_records::{storage_state, GalleryItem, GalleryLabel, ReleaseName, ReleaseStorageState};
+pub use bae_members::profiles::{ListedTrack, TrackRating};
+pub use bae_records::{storage_state, ReleaseName, ReleaseStorageState};
 pub use composer::*;
 pub use file_kind::{FileKind, FilePlace};
 pub use release::*;
 pub use search::*;
-pub use track::{TrackDetail, TrackGroup, TrackRating};
 
 /// What a list of an album's releases calls one of them, as the apps show it:
 /// [`ReleaseName`] with its media worded. Each app words the rest in the

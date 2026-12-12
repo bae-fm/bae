@@ -1,39 +1,10 @@
 //! Resolved album types.
 //!
-//! A release's track list ([`AlbumTrackList`]) and the album's summary.
+//! The album's summary, and one album of an artist's page.
 
 use super::*;
 use crate::DbAlbumAppearance;
 use bae_records::DbAlbumSummary;
-
-/// What the album page reads: the album, the release the person chose on
-/// its page, and the track the person opened the page at.
-#[derive(Debug, Clone, PartialEq, Eq, Hash)]
-pub struct AlbumDetailRequest {
-    pub album_id: String,
-    /// The release the person chose on the album's page, or `None` to show
-    /// the primary release.
-    pub chosen_release_id: Option<String>,
-    /// The track the person opened the page at, or `None` when the page
-    /// opens at its top.
-    pub track_id: Option<String>,
-}
-
-impl AlbumDetailRequest {
-    /// The album `album_id`, showing its primary release. Only tests build a
-    /// request this way: the apps send the release the person chose.
-    #[cfg(any(test, feature = "test-utils"))]
-    pub fn album(album_id: String) -> Self {
-        AlbumDetailRequest { album_id, chosen_release_id: None, track_id: None }
-    }
-}
-
-/// One release's tracks as its page draws them.
-#[derive(Debug, Clone)]
-pub struct AlbumTrackList {
-    /// The tracks by side, in playing order.
-    pub track_groups: Vec<TrackGroup>,
-}
 
 /// The slim projection a list view renders.
 #[derive(Debug, Clone, PartialEq)]

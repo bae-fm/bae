@@ -7,7 +7,6 @@ pub(crate) use card::{
     PersonAlbumTopParams, PersonAlbumWindowParams, PersonAlbumsBeforeParams,
 };
 pub(crate) mod card;
-pub mod detail;
 pub(crate) mod search_albums;
 
 impl LibraryViews {

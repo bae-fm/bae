@@ -5,7 +5,7 @@
 use super::*;
 use crate::live_reads;
 use crate::live_reads::LiveDetail;
-use bae_views::album_detail::AlbumDetailRequest;
+use crate::types::BridgeAlbumDetailRequest;
 
 impl AppServices {
     /// The album page's head as it changes; see
@@ -18,7 +18,7 @@ impl AppServices {
     /// [`live_reads::subscribe_album_release_choices`].
     pub fn subscribe_album_release_choices(
         &self,
-    ) -> LiveDetail<crate::types::BridgeAlbumReleaseChoices, AlbumDetailRequest> {
+    ) -> LiveDetail<crate::types::BridgeAlbumReleaseChoices, BridgeAlbumDetailRequest> {
         live_reads::subscribe_album_release_choices(self.library.manager(), self.library.store())
     }
 
@@ -26,7 +26,7 @@ impl AppServices {
     /// [`live_reads::subscribe_album_release`].
     pub fn subscribe_album_release(
         &self,
-    ) -> LiveDetail<crate::types::BridgeRelease, AlbumDetailRequest> {
+    ) -> LiveDetail<crate::types::BridgeRelease, BridgeAlbumDetailRequest> {
         live_reads::subscribe_album_release(self.library.manager(), self.library.store())
     }
 
@@ -34,7 +34,7 @@ impl AppServices {
     /// [`live_reads::subscribe_album_track_list`].
     pub fn subscribe_album_track_list(
         &self,
-    ) -> LiveDetail<crate::types::BridgeAlbumTrackList, AlbumDetailRequest> {
+    ) -> LiveDetail<crate::types::BridgeAlbumTrackList, BridgeAlbumDetailRequest> {
         live_reads::subscribe_album_track_list(self.library.manager(), self.library.store())
     }
 

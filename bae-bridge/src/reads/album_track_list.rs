@@ -1,9 +1,9 @@
 //! The tracks, by side, of the release the album page shows.
 
+use crate::types::BridgeAlbumDetailRequest;
 use crate::types::{BridgeRevealedTrack, BridgeTrackGroup};
 use bae_records::records::release_detail::{ReleaseAlbumFacts, ReleaseTrackList};
 use bae_store::{DbError, Store};
-use bae_views::album_detail::{AlbumDetailRequest, TrackGroup};
 
 // The tracks, by side, of the release the page of the album `album` shows (the
 // one that holds the track `track`, else `chosen`, else the primary release;
@@ -52,7 +52,7 @@ pub(crate) fn track_groups(
     Ok(list
         .track_groups()?
         .into_iter()
-        .map(|group| BridgeTrackGroup::from_core(TrackGroup::from_raw(group, is_compilation)))
+        .map(|group| BridgeTrackGroup::from_raw(group, is_compilation))
         .collect())
 }
 
@@ -71,7 +71,7 @@ pub(crate) fn revealed_track(
         .transpose()
 }
 
-fn params(request: &AlbumDetailRequest) -> AlbumTrackListOfParams {
+fn params(request: &BridgeAlbumDetailRequest) -> AlbumTrackListOfParams {
     AlbumTrackListOfParams {
         album: request.album_id.clone(),
         chosen: request.chosen_release_id.clone().unwrap_or_default(),
@@ -83,10 +83,13 @@ fn params(request: &AlbumDetailRequest) -> AlbumTrackListOfParams {
 /// release the request chose or holds the track it names.
 pub fn subscribe_album_track_list(
     store: &Store,
-) -> coven::ReconfigurableLiveQuery<Option<AlbumDetailRequest>, Option<BridgeAlbumTrackList>, DbError>
-{
+) -> coven::ReconfigurableLiveQuery<
+    Option<BridgeAlbumDetailRequest>,
+    Option<BridgeAlbumTrackList>,
+    DbError,
+> {
     store
-        .subscribe_reconfigurable(None::<AlbumDetailRequest>, |request| {
+        .subscribe_reconfigurable(None::<BridgeAlbumDetailRequest>, |request| {
             Ok(coven::Maybe::new(request.clone(), params))
         })
         .process(|_, rows| {
@@ -100,7 +103,7 @@ pub fn subscribe_album_track_list(
 #[cfg(test)]
 pub async fn find_album_track_list(
     store: &Store,
-    request: &AlbumDetailRequest,
+    request: &BridgeAlbumDetailRequest,
 ) -> Result<Option<BridgeAlbumTrackList>, DbError> {
     let statement = params(request);
     store

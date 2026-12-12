@@ -47,47 +47,38 @@ impl BridgeFile {
 }
 
 impl BridgeTrack {
-    pub(super) fn from_core(t: bae_views::album_detail::TrackDetail) -> Self {
-        let bae_views::album_detail::TrackDetail {
-            id,
-            title,
-            duration_ms,
-            // Automation reports the line; a track row shows `display_artist`.
-            artist_line: _,
-            display_artist,
-            position_text,
-            // Structured position drives core-side grouping (`track_groups`); the
-            // UI renders `position_text` and the group headers, not this.
-            position: _,
-            rating,
-        } = t;
+    /// The track `raw` as its page's row shows it. On a compilation each row
+    /// carries its own artist, because the album header names no single one;
+    /// on a single-artist album the row would only repeat the header, so it
+    /// shows none.
+    pub(super) fn from_raw(raw: bae_records::DbTrackWithPeople, is_compilation: bool) -> Self {
         BridgeTrack {
-            id,
-            title,
-            duration_clock: crate::types::BridgeDurationClock::of_length(duration_ms),
-            display_artist,
-            position_text,
-            rating: crate::types::BridgeTrackRating::from_core(rating),
+            display_artist: is_compilation
+                .then(|| bae_records::credits::library_line(&raw.shown_people)),
+            duration_clock: crate::types::BridgeDurationClock::of_length(raw.duration_ms),
+            position_text: raw.position.text(),
+            rating: crate::types::BridgeTrackRating::from_core(raw.rating),
+            id: raw.id,
+            title: raw.title,
         }
     }
 }
 
 impl BridgeTrackGroup {
-    pub(crate) fn from_core(g: bae_views::album_detail::TrackGroup) -> Self {
-        let bae_views::album_detail::TrackGroup {
-            side,
-            tracks,
-            total_duration_ms,
-            shows_time,
-            second_column_start,
-        } = g;
+    /// The group `raw`, whose tracks show an artist each when the album is a
+    /// compilation.
+    pub(crate) fn from_raw(raw: bae_records::DbTrackGroup, is_compilation: bool) -> Self {
         BridgeTrackGroup {
-            side: crate::types::BridgeTrackSide::from_core(side),
-            tracks: tracks.into_iter().map(BridgeTrack::from_core).collect(),
-            total_duration: bae_util::duration::DurationUnits::from_millis(total_duration_ms)
+            side: crate::types::BridgeTrackSide::from_core(raw.side),
+            tracks: raw
+                .tracks
+                .into_iter()
+                .map(|track| BridgeTrack::from_raw(track, is_compilation))
+                .collect(),
+            total_duration: bae_util::duration::DurationUnits::from_millis(raw.total_duration_ms)
                 .map(crate::types::BridgeDurationUnits::from_core),
-            shows_time,
-            second_column_start,
+            shows_time: raw.shows_time,
+            second_column_start: raw.second_column_start,
         }
     }
 }

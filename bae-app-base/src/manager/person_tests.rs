@@ -229,20 +229,22 @@ async fn printed_lines(library: &CreditedLibrary) -> PrintedLines {
     let manager = &library.manager;
     let album_credits =
         manager.library.manager().get_people_for_album(&library.album.id).await.unwrap();
-    let track_list = views(manager.library.manager())
-        .find_release_track_list(&library.release.id)
+    let track_groups = manager
+        .library
+        .manager()
+        .records
+        .find_editor_release(&library.release.id)
         .await
         .unwrap()
-        .expect("the release's tracks");
+        .expect("the release's tracks")
+        .track_groups;
     let row = |id: &str| {
-        track_list
-            .track_groups
+        let track = track_groups
             .iter()
             .flat_map(|group| &group.tracks)
             .find(|track| track.id == id)
-            .expect("the track's row")
-            .artist_line
-            .plain_text()
+            .expect("the track's row");
+        bae_records::credits::library_line(&track.shown_people).plain_text()
     };
     let queued_featured =
         bae_playback::tables::track_display(&manager.library.manager().store, &library.featured.id)

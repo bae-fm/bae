@@ -185,16 +185,13 @@ fn pin_is_offered_only_for_a_release_in_the_cloud() {
         devices.a().transfers().upload_release(&release.id).await.unwrap();
         devices
             .settle("the release in the cloud", async |_, database| {
-                matches!(
-                    bae_views::LibraryViews::new(database.clone())
-                        .find_release_detail(&release.id)
-                        .await
-                        .unwrap()
-                        .expect("the release exists")
-                        .summary
-                        .storage_state,
-                    bae_views::album_detail::ReleaseStorageState::InStorage { .. }
-                )
+                bae_records::test_fixtures::test_records(database)
+                    .find_editor_release(&release.id)
+                    .await
+                    .unwrap()
+                    .expect("the release exists")
+                    .detail
+                    .remote
             })
             .await;
 

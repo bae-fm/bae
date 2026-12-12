@@ -3,14 +3,14 @@
 
 use super::{find_album_release_choices, subscribe_album_release_choices};
 use crate::reads::album_release::find_album_release;
+use crate::types::BridgeAlbumDetailRequest;
 use bae_records::test_fixtures::aggregate_ordering::aggregate_db;
 use bae_records::test_fixtures::live_query::{live_db, ALBUM_ID, RELEASE_ID};
 use bae_records::test_fixtures::{delete_release, test_records, ALBUM_A, RELEASE_B, RELEASE_Z};
 use bae_util::test_channels::HANG_GUARD;
-use bae_views::album_detail::AlbumDetailRequest;
 
-fn request(chosen: Option<&str>, track: Option<&str>) -> AlbumDetailRequest {
-    AlbumDetailRequest {
+fn request(chosen: Option<&str>, track: Option<&str>) -> BridgeAlbumDetailRequest {
+    BridgeAlbumDetailRequest {
         album_id: ALBUM_A.to_string(),
         chosen_release_id: chosen.map(str::to_string),
         track_id: track.map(str::to_string),
@@ -38,10 +38,11 @@ async fn the_release_choices_are_one_statement() {
 #[tokio::test]
 async fn an_album_of_one_release_shows_no_release_choices() {
     let (db, _temp) = live_db(bae_app_base::SCHEMA).await;
-    let choices = find_album_release_choices(&db, &AlbumDetailRequest::album(ALBUM_ID.to_string()))
-        .await
-        .unwrap()
-        .expect("the album has a release");
+    let choices =
+        find_album_release_choices(&db, &BridgeAlbumDetailRequest::album(ALBUM_ID.to_string()))
+            .await
+            .unwrap()
+            .expect("the album has a release");
     assert_eq!(choices.releases.len(), 1);
     assert!(!choices.shows_release_choices);
 }
@@ -79,7 +80,7 @@ async fn the_choices_show_the_chosen_release_or_the_primary_one() {
 async fn deleting_the_albums_one_release_delivers_absence() {
     let (db, _temp) = live_db(bae_app_base::SCHEMA).await;
     let mut live = subscribe_album_release_choices(&db);
-    live.requests().set(Some(AlbumDetailRequest::album(ALBUM_ID.to_string()))).unwrap();
+    live.requests().set(Some(BridgeAlbumDetailRequest::album(ALBUM_ID.to_string()))).unwrap();
     assert!(live.next_inline().await.expect("the query stays open").result.unwrap().is_some());
 
     delete_release(&test_records(&db), RELEASE_ID).await;

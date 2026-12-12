@@ -1,19 +1,11 @@
-//! Resolved release types (`ReleaseSummary`, `ReleaseDetail`) and the pure
+//! Resolved release types (`ReleaseSummary`, `ReleaseUpload`) and the pure
 //! projections that produce them from raw DB aggregates.
 
 use super::*;
 use crate::DbReleaseSummary;
-use bae_records::DbReleaseDetail;
-
-/// What release detail reads beside the release's rows: its cover.
-#[derive(Debug, Clone)]
-pub(crate) struct ReleaseResolveCtx {
-    pub(crate) cover: Option<ImageRef>,
-}
 
 /// The slim projection a list view (Storage Manager, release pickers) renders one
 /// row from. Every field is pre-computed; nothing downstream derives anything.
-/// Composed into [`ReleaseDetail`] for detail views.
 ///
 /// Invariant: `album_id` names an album that exists — enforced by the
 /// `releases.album_id` FK and by `delete_release`, which removes the album when its
@@ -49,8 +41,7 @@ pub struct ReleaseSummary {
 }
 
 impl ReleaseSummary {
-    /// Builds a release summary from its raw row. [`ReleaseDetail::from_raw`]
-    /// calls it too.
+    /// Builds a release summary from its raw row.
     pub fn from_raw(raw: DbReleaseSummary, cover: Option<ImageRef>) -> ReleaseSummary {
         let storage_state = storage_state(raw.remote, raw.pinned);
         let upload = raw.upload.map(ReleaseUpload::from_raw);
@@ -100,106 +91,3 @@ impl ReleaseUpload {
         }
     }
 }
-
-/// The fat projection for the album detail view: a [`ReleaseSummary`] plus what only
-/// a detail view needs (tracks, files, gallery). Split this way so a list consumer
-/// can render a row without loading tracks.
-#[derive(Debug, Clone)]
-pub struct ReleaseDetail {
-    pub summary: ReleaseSummary,
-    /// The stored `release_name`, else its year and media, else its position
-    /// within its album. The resolver picks that position, so no consumer needs
-    /// the index.
-    pub name: ReleaseName,
-    pub year: Option<i32>,
-    /// Every label the release is on, each with its catalog number.
-    pub labels: Vec<bae_types::pressing::ReleaseLabel>,
-    /// What the pressing is: its area, media, status, packaging and details.
-    pub facts: bae_types::pressing::PressingFacts,
-    /// Summed across all tracks, in milliseconds. The UI formats it.
-    pub total_duration_ms: u64,
-    pub files: Vec<FileDetail>,
-    /// The images bae can show: the gallery shows them, and no Files list
-    /// holds them.
-    pub image_files: Vec<FileDetail>,
-    /// The cover, then every image file the release has — including cloud-only ones,
-    /// which the lightbox fetches on demand.
-    pub gallery_items: Vec<GalleryItem>,
-    /// Every catalog's description of this release, in the order surfaces list
-    /// catalogs. Empty when no catalog describes it.
-    pub records: Vec<bae_catalogs::records::ReleaseRecord>,
-}
-
-impl ReleaseDetail {
-    /// Joins each track's shown artist names, projects each
-    /// file's stored scan facts, groups tracks by side, builds the gallery, derives
-    /// `name`, and composes the slim [`ReleaseSummary`].
-    ///
-    /// Both ordinary reads and subscriptions route through here, so the resolve
-    /// logic stays in one place.
-    pub(crate) fn from_raw(
-        raw: DbReleaseDetail,
-        download: Option<bae_transfers::DownloadEntry>,
-        actions: bae_transfers::DbStorageActions,
-        ctx: &ReleaseResolveCtx,
-    ) -> ReleaseDetail {
-        let release = raw.release;
-
-        let remote = raw.remote;
-        let files: Vec<FileDetail> =
-            raw.files.files.into_iter().map(FileDetail::from_raw).collect();
-        let image_files: Vec<FileDetail> =
-            raw.files.images.into_iter().map(FileDetail::from_raw).collect();
-
-        let file_count = raw.files.count;
-        let total_size = raw.files.total_size;
-        let total_duration_ms = raw.total_duration_ms;
-
-        let gallery = bae_records::release_gallery(
-            ctx.cover.as_ref(),
-            raw.cover.as_ref().map(|cover| &cover.source),
-            image_files.iter().map(|file| (file.id.as_str(), file.original_filename.as_str())),
-        );
-        let name = ReleaseName::of(
-            release.release_name.as_deref(),
-            release.pressing.typed.year,
-            &release.pressing.facts.media,
-            raw.release_number,
-        );
-
-        // Route the slim row through `ReleaseSummary::from_raw` rather than build it
-        // here.
-        let summary = ReleaseSummary::from_raw(
-            DbReleaseSummary {
-                id: release.id.clone(),
-                album_id: release.album_id.clone(),
-                media: release.pressing.facts.media.clone(),
-                remote,
-                pinned: raw.pinned,
-                upload: raw.upload,
-                download,
-                file_count,
-                total_size,
-                actions,
-            },
-            ctx.cover.clone(),
-        );
-
-        ReleaseDetail {
-            summary,
-            name,
-            year: release.pressing.typed.year,
-            labels: release.pressing.typed.labels,
-            facts: release.pressing.facts,
-            total_duration_ms,
-            files,
-            image_files,
-            gallery_items: gallery,
-            records: raw.records,
-        }
-    }
-}
-
-#[cfg(test)]
-#[path = "release_tests.rs"]
-mod tests;

@@ -49,15 +49,10 @@ async fn an_import_goes_where_the_stored_choice_says_as_it_starts() {
         1,
         "the release's one file uploads"
     );
-    let storage = bae_views::LibraryViews::new(f.library.store().clone())
-        .find_release_detail(&id)
-        .await
-        .unwrap()
-        .unwrap()
-        .summary;
+    let detail = f.library.records().find_editor_release(&id).await.unwrap().unwrap().detail;
     assert_eq!(
-        storage.storage_state,
-        bae_views::album_detail::ReleaseStorageState::InStorage { pinned: false },
+        bae_records::storage_state(detail.remote, detail.pinned),
+        bae_records::ReleaseStorageState::InStorage { pinned: false },
         "the cloud import is kept in the cloud only"
     );
 

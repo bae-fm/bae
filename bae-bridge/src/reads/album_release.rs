@@ -1,6 +1,7 @@
 //! The release the album page shows: the one that holds the track the request
 //! names, else the one it chose, else the primary release.
 
+use crate::types::BridgeAlbumDetailRequest;
 use crate::types::{
     BridgeDurationUnits, BridgeFactTerm, BridgeImageRef, BridgePressingFacts, BridgeReleaseName,
     BridgeReleasePlayability,
@@ -10,7 +11,6 @@ use bae_records::records::release_detail::{
 };
 use bae_records::release_storage::ReleaseBandStorage;
 use bae_store::{DbError, Store};
-use bae_views::album_detail::AlbumDetailRequest;
 
 // What the page of the album `album` shows of the release it shows (the one
 // that holds the track `track`, else `chosen`, else the primary release;
@@ -151,7 +151,7 @@ pub(crate) fn cover(release: AlbumPageRelease) -> Result<Option<BridgeImageRef>,
     Ok(bae_records::cover_ref(&shown.release.id, version))
 }
 
-fn params(request: &AlbumDetailRequest) -> AlbumReleaseOfParams {
+fn params(request: &BridgeAlbumDetailRequest) -> AlbumReleaseOfParams {
     AlbumReleaseOfParams {
         album: request.album_id.clone(),
         chosen: request.chosen_release_id.clone().unwrap_or_default(),
@@ -164,9 +164,10 @@ fn params(request: &AlbumDetailRequest) -> AlbumReleaseOfParams {
 /// handle.
 pub fn subscribe_album_release(
     store: &Store,
-) -> coven::ReconfigurableLiveQuery<Option<AlbumDetailRequest>, Option<BridgeRelease>, DbError> {
+) -> coven::ReconfigurableLiveQuery<Option<BridgeAlbumDetailRequest>, Option<BridgeRelease>, DbError>
+{
     store
-        .subscribe_reconfigurable(None::<AlbumDetailRequest>, |request| {
+        .subscribe_reconfigurable(None::<BridgeAlbumDetailRequest>, |request| {
             Ok(coven::Maybe::new(request.clone(), params))
         })
         .process(|_, rows| {
@@ -179,7 +180,7 @@ pub fn subscribe_album_release(
 #[cfg(any(test, feature = "test-utils"))]
 pub async fn find_album_release(
     store: &Store,
-    request: &AlbumDetailRequest,
+    request: &BridgeAlbumDetailRequest,
 ) -> Result<Option<BridgeRelease>, DbError> {
     let statement = params(request);
     store

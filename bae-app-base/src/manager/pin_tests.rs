@@ -337,17 +337,10 @@ async fn album_detail_releases_carry_their_own_pin_state() {
 
     let mut pinned = std::collections::HashMap::new();
     for (release_id, _) in &pressings {
-        let release = views(manager)
-            .find_release_detail(release_id)
-            .await
-            .unwrap()
-            .expect("the release surfaces");
+        let state = storage_state_of(manager, release_id).await;
         pinned.insert(
-            release.summary.id.clone(),
-            matches!(
-                release.summary.storage_state,
-                bae_views::album_detail::ReleaseStorageState::InStorage { pinned: true }
-            ),
+            release_id.clone(),
+            state == bae_records::ReleaseStorageState::InStorage { pinned: true },
         );
     }
 

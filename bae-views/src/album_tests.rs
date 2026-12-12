@@ -474,8 +474,8 @@ fn search_library_follows_an_artist_named_otherwise_on_another_device() {
     });
 }
 
-/// A release's detail reports no catalog records until the test writes one,
-/// and reports the record after.
+/// A release reports no catalog records until the test writes one, and
+/// reports the record after.
 #[tokio::test]
 async fn a_release_says_whether_a_catalog_describes_it() {
     let (db, _tmp) = temp_db(crate::TEST_SCHEMA).await;
@@ -487,9 +487,9 @@ async fn a_release_says_whether_a_catalog_describes_it() {
         .tracks(RELEASE_A, &[(TRACK_A, "Track A")])
         .write(&records)
         .await;
-    let views = crate::LibraryViews::new(db.clone());
+    let shown = async || records.find_editor_release(RELEASE_A).await.unwrap().unwrap().detail;
 
-    let before = views.find_release_detail(RELEASE_A).await.unwrap().unwrap();
+    let before = shown().await;
     records
         .insert_release_records(
             RELEASE_A,
@@ -503,7 +503,7 @@ async fn a_release_says_whether_a_catalog_describes_it() {
         )
         .await
         .unwrap();
-    let after = views.find_release_detail(RELEASE_A).await.unwrap().unwrap();
+    let after = shown().await;
 
     assert_eq!(before.records.len(), 0);
     assert_eq!(after.records.len(), 1);

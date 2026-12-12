@@ -609,6 +609,16 @@ pub(super) async fn offered(
     super::listed_releases_tests::listed_release(manager, release_id).await.actions.offered.list()
 }
 
+/// Where the release's files are, and whether `manager`'s device keeps them
+/// offline, as its row of the Storage Manager says.
+pub(super) async fn storage_state_of(
+    manager: &LibraryManager,
+    release_id: &str,
+) -> bae_records::ReleaseStorageState {
+    let row = super::listed_releases_tests::listed_release(manager, release_id).await;
+    bae_records::storage_state(row.stored, row.pinned)
+}
+
 /// Wait until coven no longer lists this release's uploads. The upload
 /// queue empties when the sync loop's passes send its files; one pass is
 /// asked for up front so none waits on the loop's own schedule.

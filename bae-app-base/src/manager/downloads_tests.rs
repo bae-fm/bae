@@ -49,10 +49,9 @@ async fn download_queue_skips_already_pinned() {
     // coven's offline cache.
     connect_test_cloud(&test).await;
     let release_id = uploaded_release(manager, &temp_dir, "pinned", "Test Album", true).await;
-    let summary = views(manager).find_release_detail(&release_id).await.unwrap().unwrap().summary;
     assert_eq!(
-        summary.storage_state,
-        bae_views::album_detail::ReleaseStorageState::InStorage { pinned: true },
+        storage_state_of(manager, &release_id).await,
+        bae_records::ReleaseStorageState::InStorage { pinned: true },
         "the offline-cached file makes it read as pinned"
     );
 
@@ -112,8 +111,10 @@ async fn a_pin_of_a_local_release_fails_with_covens_refusal() {
         &[("a.flac", b"aaa")],
     )
     .await;
-    let summary = views(manager).find_release_detail(&release.id).await.unwrap().unwrap().summary;
-    assert_eq!(summary.storage_state, bae_views::album_detail::ReleaseStorageState::OnOneDevice);
+    assert_eq!(
+        storage_state_of(manager, &release.id).await,
+        bae_records::ReleaseStorageState::OnOneDevice
+    );
 
     transfers.enqueue_pins(vec![release.id.clone()]).await.unwrap();
 
@@ -445,15 +446,9 @@ async fn a_failed_pins_retry_pins_the_release_again() {
     transfers.enqueue_pins(vec![release_id.clone()]).await.unwrap();
     wait_for_kept_release(manager, &release_id).await;
     pending_records_until(manager, |records| !retries(records)).await;
-    assert!(
-        views(test.library.manager())
-            .find_release_detail(&release_id)
-            .await
-            .unwrap()
-            .expect("the library holds the release")
-            .summary
-            .storage_state
-            == bae_views::album_detail::ReleaseStorageState::InStorage { pinned: true }
+    assert_eq!(
+        storage_state_of(test.library.manager(), &release_id).await,
+        bae_records::ReleaseStorageState::InStorage { pinned: true }
     );
 }
 

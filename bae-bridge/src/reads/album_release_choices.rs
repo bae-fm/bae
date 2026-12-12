@@ -1,7 +1,8 @@
 //! The releases of an album as its page's release picker lists them.
 
+use crate::types::BridgeAlbumDetailRequest;
 use bae_store::{DbError, Store};
-use bae_views::album_detail::{AlbumDetailRequest, ReleaseName};
+use bae_views::album_detail::ReleaseName;
 
 // A release as the album's release picker lists it: its id, the name the
 // person gave it, its year, its media and its number in its album, which name
@@ -86,7 +87,7 @@ pub(crate) fn release_choice_name(
     Ok(ReleaseName::of(release_name.as_deref(), year, &media, release_number).into())
 }
 
-fn params(request: &AlbumDetailRequest) -> AlbumReleaseChoicesOfParams {
+fn params(request: &BridgeAlbumDetailRequest) -> AlbumReleaseChoicesOfParams {
     AlbumReleaseChoicesOfParams {
         album: request.album_id.clone(),
         chosen: request.chosen_release_id.clone().unwrap_or_default(),
@@ -100,12 +101,12 @@ fn params(request: &AlbumDetailRequest) -> AlbumReleaseChoicesOfParams {
 pub(crate) fn subscribe_album_release_choices(
     store: &Store,
 ) -> coven::ReconfigurableLiveQuery<
-    Option<AlbumDetailRequest>,
+    Option<BridgeAlbumDetailRequest>,
     Option<BridgeAlbumReleaseChoices>,
     DbError,
 > {
     store
-        .subscribe_reconfigurable(None::<AlbumDetailRequest>, |request| {
+        .subscribe_reconfigurable(None::<BridgeAlbumDetailRequest>, |request| {
             Ok(coven::Maybe::new(request.clone(), params))
         })
         .process(|_, rows| {
@@ -119,7 +120,7 @@ pub(crate) fn subscribe_album_release_choices(
 #[cfg(test)]
 pub async fn find_album_release_choices(
     store: &Store,
-    request: &AlbumDetailRequest,
+    request: &BridgeAlbumDetailRequest,
 ) -> Result<Option<BridgeAlbumReleaseChoices>, DbError> {
     let statement = params(request);
     store
