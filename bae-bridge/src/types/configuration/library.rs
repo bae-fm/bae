@@ -116,12 +116,12 @@ pub enum BridgeComposerDetailItem {
 
 /// One child of a work as a media browser lists it: its parts, then the
 /// releases that perform it.
-#[derive(Debug, Clone, uniffi::Enum)]
+#[derive(Debug, Clone, PartialEq, uniffi::Enum)]
 pub enum BridgeWorkChild {
     /// A work that is part of it.
-    Part { work: BridgeWorkSummary },
+    Part { work: crate::types::BridgeWorkSummary },
     /// A release that performs it.
-    Release { release: BridgeWorkReleaseSummary },
+    Release { release: crate::types::BridgeWorkReleaseSummary },
 }
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq, uniffi::Enum)]

@@ -393,9 +393,7 @@ impl AppServices {
     ) -> bae_store::live_query::LiveValues<crate::lists::ListRows> {
         let manager = self.library.manager();
         manager.values_until_closed(
-            self.library
-                .views()
-                .subscribe_work_child_page(work_id, page)
+            crate::reads::work_page::subscribe_work_child_page(self.library.store(), work_id, page)
                 .process(|rows| Ok(crate::lists::ListRows::WorkChildren(rows))),
         )
     }
@@ -876,7 +874,10 @@ impl AppServices {
         &self,
         work_id: &str,
     ) -> bae_store::live_query::LiveValues<crate::lists::ListCount> {
-        list_rows(self.library.manager(), self.library.views().subscribe_work_child_count(work_id))
+        list_rows(
+            self.library.manager(),
+            crate::reads::work_page::subscribe_work_child_count(self.library.store(), work_id),
+        )
     }
 }
 

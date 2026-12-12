@@ -1,12 +1,11 @@
-//! The composer views: the composers library search finds, and a work's
-//! children as a list. A composer's own page is `composer_detail`.
+//! The composer views: the composers library search finds, and the tracks
+//! that perform a work. A composer's own page is `composer_detail`.
 //!
 //! Its tables and the triggers keeping them are `composer.sql`.
 
 use super::*;
-use crate::album_detail::{WorkChild, WorkReleaseSummary};
 use crate::track_lists::track_ids;
-use bae_records::records::browse_fragments::{WorkReleaseRow, WorkSummary};
+use bae_records::records::browse_fragments::WorkSummary;
 use bae_records::records::files::CoverVersion;
 use bae_records::records::files::PersonImageVersion;
 
@@ -35,44 +34,6 @@ impl LibraryViews {
             self.store.read_rows(WorkPickedTracksParams { work: work_id, picked }).await?
         ))
     }
-
-    /// Follow one page of the work `work_id`'s children: the children at the
-    /// page's places as each write leaves them, as a media browser lists
-    /// them.
-    pub fn subscribe_work_child_page(
-        &self,
-        work_id: &str,
-        page: ListPage,
-    ) -> coven::LiveQuery<Vec<WorkChild>, bae_store::DbError> {
-        let work_id = work_id.to_string();
-        self.store.subscribe(work_child_page_read(&work_id, page)).process(|rows| {
-            Ok(shown_work_children(rows.into_iter().map(work_child_of).collect::<Result<_, _>>()?))
-        })
-    }
-
-    /// Follow how many children the work `work_id` has. The count runs as a
-    /// separate query from the pages' rows.
-    pub fn subscribe_work_child_count(
-        &self,
-        work_id: &str,
-    ) -> coven::LiveQuery<u64, bae_store::DbError> {
-        let work_id = work_id.to_string();
-        self.store
-            .subscribe_row(WorkChildCountParams { work: work_id })
-            .process(|row| list_count(row.children))
-    }
-}
-
-/// A work's children as a media browser lists them.
-fn shown_work_children(rows: Vec<DbWorkChild>) -> Vec<WorkChild> {
-    rows.into_iter()
-        .map(|child| match child {
-            DbWorkChild::Part(work) => WorkChild::Part(work),
-            DbWorkChild::Release(release) => {
-                WorkChild::Release(WorkReleaseSummary::from_raw(release))
-            }
-        })
-        .collect()
 }
 
 // Each artist the composer list shows (`composer_listing`), with how many
@@ -182,37 +143,6 @@ coven::read!(
 "#
 );
 
-// The children of the work `work` at the places from `offset`, at most
-// `limit`, in their order: its parts, then the releases that perform it, each
-// with what it shows.
-coven::read!(
-    WorkChildRows(work: String, offset: i64, limit: i64),
-    r#"
-    SELECT child.*, part.*, part_cover.*, release.*, release_cover.*
-    FROM @bae_records::records::browse_fragments::WorkChildren(work: :work) AS child
-    LEFT JOIN @bae_records::records::browse_fragments::WorkSummary AS part
-           ON child.section = 0 AND part.work_id = child.item_id
-    LEFT JOIN @bae_records::records::files::CoverVersion AS part_cover
-           ON part_cover.id = part.representative_release_id
-    LEFT JOIN @bae_records::records::browse_fragments::WorkReleaseRow AS release
-           ON child.section = 1 AND release.release_id = child.item_id
-    LEFT JOIN @bae_records::records::files::CoverVersion AS release_cover
-           ON release_cover.id = release.release_id
-    ORDER BY child.section, child.place, child.title_key, child.album_id, child.album_order,
-             child.item_id
-    LIMIT :limit OFFSET :offset
-"#
-);
-
-// How many children the work `work` has.
-coven::read!(
-    WorkChildCount(work: String) { children: i64 },
-    r#"
-    SELECT COUNT(*) AS children
-    FROM @bae_records::records::browse_fragments::WorkChildren(work: :work) AS child
-"#
-);
-
 /// A work as its rows show it, with the cover [`CoverVersion`] read for the
 /// release whose cover it shows.
 pub(crate) fn work_summary(
@@ -231,49 +161,6 @@ pub(crate) fn work_summary(
     })
 }
 
-/// A release that performs a work, with its cover.
-fn work_release(
-    release: WorkReleaseRow,
-    cover: Option<CoverVersion>,
-) -> Result<DbWorkReleaseSummary, DbError> {
-    let release = release.into_release()?;
-    Ok(DbWorkReleaseSummary {
-        release_id: release.release_id,
-        album_id: release.album_id,
-        album_title: release.album_title,
-        release_name: release.release_name,
-        year: release.year,
-        media: release.media,
-        release_number: release.release_number,
-        cover_version: cover.and_then(CoverVersion::into_version),
-    })
-}
-
-/// The children of the work `work_id` at `page`'s places.
-fn work_child_page_read(work_id: &str, page: ListPage) -> WorkChildRowsParams {
-    WorkChildRowsParams {
-        work: work_id.to_string(),
-        offset: bae_store::list_windows::sql_bound(page.offset),
-        limit: bae_store::list_windows::sql_bound(page.limit),
-    }
-}
-
-/// The work child a [`WorkChildRows`] row shows.
-fn work_child_of(row: WorkChildRowsRow) -> Result<DbWorkChild, DbError> {
-    let missing = || DbError::unreadable("a work child with nothing to show", row.child.clone());
-    Ok(if row.child.is_part()? {
-        let part = row.part.clone().ok_or_else(missing)?;
-        DbWorkChild::Part(work_summary(part, row.part_cover)?)
-    } else {
-        let release = row.release.clone().ok_or_else(missing)?;
-        DbWorkChild::Release(work_release(release, row.release_cover)?)
-    })
-}
-
 #[cfg(test)]
 #[path = "composer_tests.rs"]
 mod tests;
-
-#[cfg(test)]
-#[path = "composer_work_children_tests.rs"]
-mod work_children_tests;

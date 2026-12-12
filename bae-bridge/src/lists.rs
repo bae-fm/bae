@@ -43,7 +43,7 @@ pub enum ListRows {
     AlbumTracks(Vec<bae_members::profiles::ListedTrack>),
     /// A work's children as a media browser lists them: its parts, then the
     /// releases that perform it.
-    WorkChildren(Vec<bae_views::album_detail::WorkChild>),
+    WorkChildren(Vec<crate::types::BridgeWorkChild>),
     /// The albums a library search lists, in title order.
     SearchAlbums(Vec<bae_views::album_detail::AlbumSearchResult>),
     /// History's plays, newest first.

@@ -15,7 +15,7 @@ async fn parts_of(db: &Store, work: &str) -> Vec<BridgeWorkSummary> {
 
 async fn releases_of(db: &Store, work: &str) -> Vec<BridgeWorkReleaseSummary> {
     let rows = db.read_rows(WorkReleasesOfParams { work: work.to_string() }).await.unwrap();
-    WorkReleasesOfRow::records(rows).unwrap()
+    rows.into_iter().map(|row| row.listed.record().unwrap()).collect()
 }
 
 async fn tracks_of(db: &Store, work: &str) -> Vec<BridgeListedTrack> {
@@ -282,4 +282,78 @@ async fn a_works_ranges_and_picks_follow_the_order_of_its_page() {
             .unwrap(),
         [first, last, "no-such-track".to_string()]
     );
+}
+
+const PAGE_COMPOSER: &str = "6d1f0b3a-2c4e-4f7a-9b1d-5e8c7a6b4c01";
+const PAGED_WORK: &str = "6d1f0b3a-2c4e-4f7a-9b1d-5e8c7a6b4c11";
+const FIRST_PART: &str = "6d1f0b3a-2c4e-4f7a-9b1d-5e8c7a6b4c12";
+const SECOND_PART: &str = "6d1f0b3a-2c4e-4f7a-9b1d-5e8c7a6b4c13";
+const ALPHA_ALBUM: &str = "6d1f0b3a-2c4e-4f7a-9b1d-5e8c7a6b4c21";
+const ALPHA_RELEASE: &str = "6d1f0b3a-2c4e-4f7a-9b1d-5e8c7a6b4c22";
+const BETA_ALBUM: &str = "6d1f0b3a-2c4e-4f7a-9b1d-5e8c7a6b4c31";
+const BETA_RELEASE: &str = "6d1f0b3a-2c4e-4f7a-9b1d-5e8c7a6b4c32";
+
+/// Each child's id in one delivery of a page of a work's children: a part's
+/// work id, or a release's id.
+fn children_of(rows: Vec<BridgeWorkChild>) -> Vec<String> {
+    rows.into_iter()
+        .map(|child| match child {
+            BridgeWorkChild::Part { work } => work.work_id,
+            BridgeWorkChild::Release { release } => release.release_id,
+        })
+        .collect()
+}
+
+/// A work's children are its parts in their place among its parts whatever
+/// their titles, then each release that performs it, once however many of
+/// its tracks do, in the order its page lists them: bae sorts the releases
+/// by their album's title. A page holds its limit of children from the child
+/// at its first place, and follows a renamed album that moves its release
+/// into the page. The count is a live query of its own.
+#[tokio::test]
+async fn a_works_children_are_its_parts_then_its_releases_in_pages() {
+    let (db, _tmp) = temp_db(bae_app_base::SCHEMA).await;
+    RecordsFixture::new()
+        .artist(PAGE_COMPOSER, "Composer Name")
+        .work(PAGED_WORK, "Whole Work")
+        .composer(PAGED_WORK, PAGE_COMPOSER)
+        .work(FIRST_PART, "Zeta Part")
+        .part(PAGED_WORK, FIRST_PART)
+        .work(SECOND_PART, "Alpha Part")
+        .part(PAGED_WORK, SECOND_PART)
+        .album(BETA_ALBUM, "Beta Album", Some(2026), &[PAGE_COMPOSER])
+        .release(BETA_ALBUM, BETA_RELEASE)
+        .tracks(BETA_RELEASE, &[("6d1f0b3a-2c4e-4f7a-9b1d-5e8c7a6b4c33", "Beta Track")])
+        .performs("6d1f0b3a-2c4e-4f7a-9b1d-5e8c7a6b4c33", PAGED_WORK)
+        .album(ALPHA_ALBUM, "Alpha Album", Some(2026), &[PAGE_COMPOSER])
+        .release(ALPHA_ALBUM, ALPHA_RELEASE)
+        .tracks(
+            ALPHA_RELEASE,
+            &[
+                ("6d1f0b3a-2c4e-4f7a-9b1d-5e8c7a6b4c23", "Alpha Track One"),
+                ("6d1f0b3a-2c4e-4f7a-9b1d-5e8c7a6b4c24", "Alpha Track Two"),
+            ],
+        )
+        .performs("6d1f0b3a-2c4e-4f7a-9b1d-5e8c7a6b4c23", PAGED_WORK)
+        .performs("6d1f0b3a-2c4e-4f7a-9b1d-5e8c7a6b4c24", PAGED_WORK)
+        .write(&test_records(&db))
+        .await;
+    let page = |offset| {
+        bae_store::test_fixtures::live_query::page_values(subscribe_work_child_page(
+            &db,
+            PAGED_WORK,
+            bae_store::ListPage { offset, limit: 3 },
+        ))
+    };
+    let live = page(0);
+    let rows = bae_store::test_fixtures::live_query::next_page(&live).await;
+    assert_eq!(children_of(rows), [FIRST_PART, SECOND_PART, ALPHA_RELEASE]);
+    let rows = bae_store::test_fixtures::live_query::next_page(&page(3)).await;
+    assert_eq!(children_of(rows), [BETA_RELEASE]);
+    let mut count = subscribe_work_child_count(&db, PAGED_WORK);
+    assert_eq!(count.next_inline().await.expect("the query stays open").unwrap(), 4);
+
+    test_records(&db).rename_album_for_test(BETA_ALBUM, "Aardvark Album").await.unwrap();
+    let rows = bae_store::test_fixtures::live_query::next_page(&live).await;
+    assert_eq!(children_of(rows), [FIRST_PART, SECOND_PART, BETA_RELEASE]);
 }

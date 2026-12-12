@@ -248,42 +248,6 @@ impl BridgeWorkSummary {
     }
 }
 
-impl crate::types::BridgeWorkChild {
-    pub(crate) fn from_core(child: bae_views::album_detail::WorkChild) -> Self {
-        match child {
-            bae_views::album_detail::WorkChild::Part(work) => {
-                Self::Part { work: BridgeWorkSummary::from_core(work) }
-            }
-            bae_views::album_detail::WorkChild::Release(release) => {
-                Self::Release { release: BridgeWorkReleaseSummary::from_core(release) }
-            }
-        }
-    }
-}
-
-/// Not a `mirror_struct`: the media cross worded, which is all a surface
-/// does with them.
-impl BridgeWorkReleaseSummary {
-    pub(super) fn from_core(summary: bae_views::album_detail::WorkReleaseSummary) -> Self {
-        let bae_views::album_detail::WorkReleaseSummary {
-            release_id,
-            album_id,
-            album_title,
-            name,
-            media,
-            cover,
-        } = summary;
-        BridgeWorkReleaseSummary {
-            release_id,
-            album_id,
-            album_title,
-            name: bae_views::album_detail::WordedReleaseName::from(name),
-            media: bae_types::pressing::media_terms(&media),
-            cover,
-        }
-    }
-}
-
 impl crate::types::BridgeReleaseUpload {
     pub(crate) fn from_core(upload: bae_views::album_detail::ReleaseUpload) -> Self {
         Self {

@@ -205,9 +205,7 @@ impl BridgeListRows {
             crate::lists::ListRows::AlbumTracks(rows) => BridgeListRows::AlbumTracks {
                 rows: rows.into_iter().map(crate::types::BridgeBrowseTrack::from_core).collect(),
             },
-            crate::lists::ListRows::WorkChildren(rows) => BridgeListRows::WorkChildren {
-                rows: rows.into_iter().map(crate::types::BridgeWorkChild::from_core).collect(),
-            },
+            crate::lists::ListRows::WorkChildren(rows) => BridgeListRows::WorkChildren { rows },
             crate::lists::ListRows::SearchAlbums(rows) => BridgeListRows::SearchAlbums {
                 rows: rows
                     .into_iter()

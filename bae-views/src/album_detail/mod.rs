@@ -21,7 +21,6 @@ use bae_types::release_storage::ReleaseStorageAction;
 
 mod album;
 mod artist;
-mod composer;
 mod file_kind;
 mod release;
 mod search;
@@ -31,7 +30,6 @@ pub use artist::*;
 pub use bae_members::collections::Stars;
 pub use bae_members::profiles::{ListedTrack, TrackRating};
 pub use bae_records::{storage_state, ReleaseName, ReleaseStorageState};
-pub use composer::*;
 pub use file_kind::{FileKind, FilePlace};
 pub use release::*;
 pub use search::*;

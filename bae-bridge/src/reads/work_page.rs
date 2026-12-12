@@ -3,8 +3,10 @@
 //! read of its own, since a page shows one live query for each concern.
 
 use super::work_rows::{work_item, WorkItemOfParams};
-use crate::types::{BridgeListedTrack, BridgeWorkSummary};
-use bae_store::{DbError, Store};
+use crate::types::{BridgeListedTrack, BridgeWorkChild, BridgeWorkSummary};
+use bae_store::list_windows::sql_bound;
+use bae_store::query::to_u64;
+use bae_store::{DbError, ListPage, Store};
 
 // The parts of the work `work`, in the order its page lists them.
 coven::read!(
@@ -20,34 +22,40 @@ coven::read!(
 
 // A release as the list of a work's releases shows it: its album, its name,
 // year and media, its number among its album's releases and the version of its
-// cover.
+// cover. The version is a subquery, not a join, so that a read that left-joins
+// releases keeps its own index instead of building every release's row first.
 coven::fragment!(
     ListedWorkRelease {
         album_title: Option<String>,
         media: json<Vec<bae_types::pressing::MediaCount>>,
         release_number: Option<i64>,
         cover_version: Option<String>,
+    }
+    record BridgeWorkReleaseSummary {
+        release_id,
+        album_id,
+        album_title: String = album_title,
+        name: crate::types::BridgeReleaseName =
+            crate::reads::work_page::release_name(
+                release_id, release_name, year, media, release_number
+            )?,
+        media: Vec<crate::types::BridgeFactTerm> = crate::reads::work_page::media(media),
+        cover: Option<crate::types::BridgeImageRef> =
+            crate::reads::work_page::cover(release_id, cover_version),
     },
     r#"
     SELECT release.release_id, release.album_id, release.album_title, release.release_name,
-           release.year, release.media, release.release_number, cover.version AS cover_version
+           release.year, release.media, release.release_number,
+           (SELECT cover.version
+            FROM @bae_records::records::files::CoverVersion AS cover
+            WHERE cover.id = release.release_id) AS cover_version
     FROM @bae_records::records::browse_fragments::WorkReleaseRow AS release
-    LEFT JOIN @bae_records::records::files::CoverVersion AS cover
-           ON cover.id = release.release_id
 "#
 );
 
 // The releases that perform the work `work`, in the order its page lists them.
 coven::read!(
-    WorkReleasesOf(work: String)
-    record Vec<BridgeWorkReleaseSummary> {
-        release_id = listed.release_id,
-        album_id = listed.album_id,
-        album_title: String = listed.album_title,
-        name: crate::types::BridgeReleaseName = crate::reads::work_page::release_name(listed)?,
-        media: Vec<crate::types::BridgeFactTerm> = crate::reads::work_page::media(listed),
-        cover: Option<crate::types::BridgeImageRef> = crate::reads::work_page::cover(listed),
-    },
+    WorkReleasesOf(work: String),
     r#"
     SELECT listed.*
     FROM @bae_records::records::browse_fragments::WorkChildren(work: :work) AS child
@@ -57,33 +65,97 @@ coven::read!(
 "#
 );
 
+// The children of the work `work` at the places from `offset`, at most
+// `limit`, in their order: its parts, then the releases that perform it, each
+// with what it shows.
+coven::read!(
+    WorkChildRows(work: String, offset: i64, limit: i64),
+    r#"
+    SELECT child.*, part.*, release.*
+    FROM @bae_records::records::browse_fragments::WorkChildren(work: :work) AS child
+    LEFT JOIN @crate::reads::work_rows::ListedWork AS part
+           ON child.section = 0 AND part.work_id = child.item_id
+    LEFT JOIN @crate::reads::work_page::ListedWorkRelease AS release
+           ON child.section = 1 AND release.release_id = child.item_id
+    ORDER BY child.section, child.place, child.title_key, child.album_id, child.album_order,
+             child.item_id
+    LIMIT :limit OFFSET :offset
+"#
+);
+
+// How many children the work `work` has.
+coven::read!(
+    WorkChildCount(work: String) { children: i64 },
+    r#"
+    SELECT COUNT(*) AS children
+    FROM @bae_records::records::browse_fragments::WorkChildren(work: :work) AS child
+"#
+);
+
+/// The child of a work that a row shows.
+fn work_child(row: WorkChildRowsRow) -> Result<BridgeWorkChild, DbError> {
+    let missing = || DbError::unreadable("a work child with nothing to show", row.child.clone());
+    Ok(if row.child.is_part()? {
+        BridgeWorkChild::Part { work: row.part.clone().ok_or_else(missing)?.record()? }
+    } else {
+        BridgeWorkChild::Release { release: row.release.clone().ok_or_else(missing)?.record()? }
+    })
+}
+
+/// Follow one page of the work `work`'s children: the children at the page's
+/// places as each write leaves them, as a media browser lists them.
+pub(crate) fn subscribe_work_child_page(
+    store: &Store,
+    work: &str,
+    page: ListPage,
+) -> coven::LiveQuery<Vec<BridgeWorkChild>, DbError> {
+    let statement = WorkChildRowsParams {
+        work: work.to_string(),
+        offset: sql_bound(page.offset),
+        limit: sql_bound(page.limit),
+    };
+    store.subscribe(statement).process(|rows| rows.into_iter().map(work_child).collect())
+}
+
+/// Follow how many children the work `work` has. The count runs as a separate
+/// query from the pages' rows.
+pub(crate) fn subscribe_work_child_count(
+    store: &Store,
+    work: &str,
+) -> coven::LiveQuery<u64, DbError> {
+    store
+        .subscribe_row(WorkChildCountParams { work: work.to_string() })
+        .process(|row| to_u64(row.children, "a count"))
+}
+
 /// What the row calls the release: the name its person gave it, else its year
 /// and media, else its number in its album, which every release has.
 pub(crate) fn release_name(
-    listed: ListedWorkRelease,
+    release_id: String,
+    name: Option<String>,
+    year: Option<i64>,
+    media: Vec<bae_types::pressing::MediaCount>,
+    number: Option<i64>,
 ) -> Result<crate::types::BridgeReleaseName, DbError> {
-    let year = bae_records::records::browse_fragments::release_year(listed.year)?;
-    let number = bae_records::records::browse_fragments::release_number(
-        &listed.release_id,
-        listed.release_number,
-    )?;
-    let name = bae_views::album_detail::ReleaseName::of(
-        listed.release_name.as_deref(),
-        year,
-        &listed.media,
-        number,
-    );
+    let year = bae_records::records::browse_fragments::release_year(year)?;
+    let number = bae_records::records::browse_fragments::release_number(&release_id, number)?;
+    let name = bae_views::album_detail::ReleaseName::of(name.as_deref(), year, &media, number);
     Ok(name.into())
 }
 
 /// What the release is made of, worded.
-pub(crate) fn media(listed: ListedWorkRelease) -> Vec<crate::types::BridgeFactTerm> {
-    bae_types::pressing::media_terms(&listed.media)
+pub(crate) fn media(
+    media: Vec<bae_types::pressing::MediaCount>,
+) -> Vec<crate::types::BridgeFactTerm> {
+    bae_types::pressing::media_terms(&media)
 }
 
 /// The cover of the release a row shows; none when it has none.
-pub(crate) fn cover(listed: ListedWorkRelease) -> Option<crate::types::BridgeImageRef> {
-    bae_records::cover_ref(&listed.release_id, listed.cover_version)
+pub(crate) fn cover(
+    release_id: String,
+    version: Option<String>,
+) -> Option<crate::types::BridgeImageRef> {
+    bae_records::cover_ref(&release_id, version)
 }
 
 // The tracks that perform the work `work`, in the order its page lists them.
@@ -182,7 +254,7 @@ work_part_subscription!(
     /// Follow the releases that perform the work the request names, from none.
     subscribe_work_releases,
     WorkReleasesOfParams,
-    WorkReleasesOfRow::records,
+    |rows: Vec<WorkReleasesOfRow>| rows.into_iter().map(|row| row.listed.record()).collect(),
     Vec<BridgeWorkReleaseSummary>
 );
 work_part_subscription!(

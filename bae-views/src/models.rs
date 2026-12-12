@@ -101,27 +101,6 @@ pub struct DbWorkSummary {
     pub composer_names: Option<String>,
 }
 
-/// One child of a work as a media browser lists it, as its row read it: a
-/// work that is part of it, or a release that performs it.
-#[derive(Debug, Clone, PartialEq)]
-pub enum DbWorkChild {
-    Part(DbWorkSummary),
-    Release(DbWorkReleaseSummary),
-}
-
-#[derive(Debug, Clone, PartialEq)]
-pub struct DbWorkReleaseSummary {
-    pub release_id: String,
-    pub album_id: String,
-    pub album_title: String,
-    pub release_name: Option<String>,
-    pub year: Option<i32>,
-    pub media: Vec<bae_types::pressing::MediaCount>,
-    pub release_number: i64,
-    /// The version of the release's cover; `None` when it has none.
-    pub cover_version: Option<String>,
-}
-
 /// Raw per-release slim aggregate for summary views (storage rows, release
 /// pickers), which resolves into the display-ready
 /// `crate::album_detail::ReleaseSummary`.
