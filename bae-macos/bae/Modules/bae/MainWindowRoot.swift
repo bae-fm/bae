@@ -6,8 +6,9 @@ import MacServices
 import SwiftUI
 import WelcomeScreen
 
-/// The primary window's content. It changes content and content-driven size
-/// as the library opens and closes; the window itself is never replaced.
+/// The primary window's content. It changes content, and the window's size
+/// limits, as the library opens and closes; the window itself is never
+/// replaced.
 struct MainWindowRoot: View {
     @CountsBody(MainWindowRoot.self)
     private var countsBody
@@ -15,6 +16,25 @@ struct MainWindowRoot: View {
     let appDelegate: AppDelegate
     /// View ▸ Search, for the title bar's search field.
     let searchFocusRequests: PassthroughSubject<Void, Never>
+    /// Gives the window the size limits of what it shows, when that changes.
+    let showLimits: @MainActor (MainWindowLimits) -> Void
+
+    /// The window's size limits while `appDelegate` shows what it shows: the
+    /// library's once it opens, else the setup screen's fixed size.
+    static func windowLimits(of appDelegate: AppDelegate) -> MainWindowLimits {
+        appDelegate.appService != nil
+            ? .library : .fixed(setupSize(of: appDelegate))
+    }
+
+    /// The size of the setup screen `appDelegate` shows: loading takes the
+    /// library window's size, fitted to the screen, and everything else the
+    /// welcome size.
+    private static func setupSize(of appDelegate: AppDelegate) -> CGSize {
+        if case .loading = appDelegate.screen {
+            return MainWindow.sizeOnMainScreen
+        }
+        return WelcomeWindow.size
+    }
 
     private var applicationServices: ApplicationServices {
         appDelegate.requiredApplicationServices
@@ -39,13 +59,16 @@ struct MainWindowRoot: View {
                 .layerEnvironment { appService.installEnvironment($0) }
             }
             else {
-                MacWelcomeWindow(size: bootstrapWindowSize) {
+                MacWelcomeWindow(size: Self.setupSize(of: appDelegate)) {
                     // A stack lets loading center its spinner with Spacers.
                     VStack(spacing: 0) {
                         bootstrapContent
                     }
                 }
             }
+        }
+        .onChange(of: Self.windowLimits(of: appDelegate)) { _, limits in
+            showLimits(limits)
         }
         .errorAlert(appDelegate.uiStore, in: .main)
         .appAppearance()
@@ -239,15 +262,6 @@ struct MainWindowRoot: View {
         case .keychainLocked:
             KeychainLockedView(onRetry: appDelegate.retryKeychainOpen)
         }
-    }
-
-    /// Loading takes the library window's size, fitted to the screen;
-    /// everything else the welcome size.
-    private var bootstrapWindowSize: CGSize {
-        if case .loading = appDelegate.screen {
-            return MainWindow.sizeOnMainScreen
-        }
-        return WelcomeWindow.size
     }
 }
 

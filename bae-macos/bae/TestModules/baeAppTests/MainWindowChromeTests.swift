@@ -1,5 +1,4 @@
 import AppKit
-import Observation
 import SwiftUI
 import Testing
 
@@ -7,121 +6,64 @@ import Testing
 @testable import bae
 @testable import baeTestSupport
 
-/// The primary window's size limits while a library is open, and what a
-/// change in the library's content costs the window that hosts it.
+/// The primary window's size limits, which it takes from what it shows: the
+/// library's, or a setup screen's fixed size.
 @MainActor
 @Suite("MainWindowChrome")
 struct MainWindowChromeTests {
-    @Test("the window keeps the library's minimum size and has no maximum")
-    func windowSizeLimits() async throws {
-        let shown = ShownLine()
-        let sizings = ContentSizings()
+    @Test("the library's window keeps its minimum size and has no maximum")
+    func libraryLimits() async throws {
         try await SnapshotTestSupport.withHostedWindow(
-            MeasuredContentHarness(shown: shown, sizings: sizings),
+            Color.clear,
             size: Self.windowSize,
-            sizing: MainWindow.sizing
-        ) { window, host in
-            host.layoutSubtreeIfNeeded()
-            // AppKit gives the window its content's limits on a later pass of
-            // the run loop, not in the layout.
-            try await SnapshotTestSupport.untilWindows {
-                window.contentMinSize != .zero
-            }
+            sizing: []
+        ) { window, _ in
+            MainWindowLimits.library.apply(to: window)
 
             let unbounded = CGFloat.greatestFiniteMagnitude
             #expect(window.contentMinSize == MainWindow.minSize)
             #expect(window.contentMaxSize.width >= unbounded)
             #expect(window.contentMaxSize.height >= unbounded)
+            #expect(Self.contentSize(of: window) == Self.windowSize)
         }
     }
 
-    @Test("content that changes is sized only at the window's size")
-    func contentChangeMeasuresNothingElse() async throws {
-        let shown = ShownLine()
-        let sizings = ContentSizings()
+    @Test("a window under the library's minimum grows to it")
+    func libraryGrowsToItsMinimum() async throws {
         try await SnapshotTestSupport.withHostedWindow(
-            MeasuredContentHarness(shown: shown, sizings: sizings),
+            Color.clear,
+            size: WelcomeWindow.size,
+            sizing: []
+        ) { window, _ in
+            MainWindowLimits.library.apply(to: window)
+
+            #expect(Self.contentSize(of: window) == MainWindow.minSize)
+        }
+    }
+
+    @Test("a setup screen fixes the window at its size, top left kept")
+    func setupScreenFixesTheSize() async throws {
+        try await SnapshotTestSupport.withHostedWindow(
+            Color.clear,
             size: Self.windowSize,
-            sizing: MainWindow.sizing
-        ) { window, host in
-            host.layoutSubtreeIfNeeded()
-            // AppKit measures the content for the window's limits on a later
-            // pass of the run loop, which sizes the content too. A change
-            // measured before that pass ends could take the pass's sizing
-            // for the change's.
-            try await SnapshotTestSupport.untilWindows {
-                window.contentMinSize != .zero
-            }
-            let placedBefore = sizings.placements
+            sizing: []
+        ) { window, _ in
+            let topLeft = CGPoint(x: window.frame.minX, y: window.frame.maxY)
 
-            sizings.proposals = []
-            shown.text = "A line long enough to change how wide the content is"
-            try await Wait.until { sizings.placements > placedBefore }
-            host.layoutSubtreeIfNeeded()
+            MainWindowLimits.fixed(WelcomeWindow.size).apply(to: window)
 
+            #expect(window.contentMinSize == WelcomeWindow.size)
+            #expect(window.contentMaxSize == WelcomeWindow.size)
+            #expect(Self.contentSize(of: window) == WelcomeWindow.size)
             #expect(
-                sizings.proposals.allSatisfy {
-                    $0 == ProposedViewSize(Self.windowSize)
-                },
-                "proposals: \(sizings.proposals)"
+                CGPoint(x: window.frame.minX, y: window.frame.maxY) == topLeft
             )
         }
     }
 
     private static let windowSize = CGSize(width: 1_100, height: 700)
-}
 
-/// The one line the hosted content shows, which a test changes.
-@Observable
-@MainActor
-private final class ShownLine {
-    var text = "A line"
-}
-
-/// Every size the hosted content was asked for, and how many times it placed
-/// what it shows.
-@MainActor
-@Observable
-private final class ContentSizings {
-    var proposals: [ProposedViewSize] = []
-    var placements = 0
-}
-
-/// Content that records each size it is asked for and each placement.
-private struct RecordingLayout: Layout {
-    let sizings: ContentSizings
-
-    func sizeThatFits(
-        proposal: ProposedViewSize,
-        subviews: Subviews,
-        cache _: inout Void
-    ) -> CGSize {
-        MainActor.assumeIsolated { sizings.proposals.append(proposal) }
-        return subviews.first?.sizeThatFits(proposal) ?? .zero
-    }
-
-    func placeSubviews(
-        in bounds: CGRect,
-        proposal: ProposedViewSize,
-        subviews: Subviews,
-        cache _: inout Void
-    ) {
-        MainActor.assumeIsolated { sizings.placements += 1 }
-        for subview in subviews {
-            subview.place(at: bounds.origin, proposal: proposal)
-        }
-    }
-}
-
-private struct MeasuredContentHarness: View {
-    let shown: ShownLine
-    let sizings: ContentSizings
-
-    var body: some View {
-        MainWindowChrome {
-            RecordingLayout(sizings: sizings) {
-                Text(verbatim: shown.text)
-            }
-        }
+    private static func contentSize(of window: NSWindow) -> CGSize {
+        window.contentRect(forFrameRect: window.frame).size
     }
 }

@@ -35,11 +35,14 @@ final class MainWindowController: HostingWindowController, NSMenuItemValidation
         self.library = library
         let searchFocusRequests = PassthroughSubject<Void, Never>()
         self.searchFocusRequests = searchFocusRequests
+        let limited = LimitedWindow()
+        let limits = MainWindowRoot.windowLimits(of: appDelegate)
         super
             .init(
                 content: MainWindowRoot(
                     appDelegate: appDelegate,
-                    searchFocusRequests: searchFocusRequests
+                    searchFocusRequests: searchFocusRequests,
+                    showLimits: limited.show
                 )
                 // The recorder reaches the root's own views and every
                 // layer they present.
@@ -47,10 +50,10 @@ final class MainWindowController: HostingWindowController, NSMenuItemValidation
                     content.motionRecorder(motionRecorder)
                 }
                 .modalWindows(appDelegate.modalWindows),
-                contentSize: MainWindow.sizeOnMainScreen,
-                // The content sets the window's size limits: fixed while
-                // bootstrap shows, the library's minimum once it opens.
-                sizing: MainWindow.sizing,
+                contentSize: limits.openingSize,
+                // The window takes its size limits from what it shows, never
+                // from its content's sizes (`MainWindowLimits`).
+                sizing: [],
                 bridging: [],
                 onClose: onClose
             )
@@ -60,6 +63,8 @@ final class MainWindowController: HostingWindowController, NSMenuItemValidation
         // The content reaches under the title bar, which shows only the
         // window buttons.
         window.showOnlyWindowButtons()
+        limited.window = window
+        limits.apply(to: window)
         // The window has no title; AppKit's default is "Untitled".
         window.title = ""
         window.identifier = ErrorAlertWindow.main.identifier
@@ -321,5 +326,16 @@ final class MainWindowController: HostingWindowController, NSMenuItemValidation
             preconditionFailure("a Repeat item's tag names a repeat mode")
         }
         return choice
+    }
+}
+
+/// The primary window, which takes the size limits of what its content
+/// shows as they change.
+@MainActor
+private final class LimitedWindow {
+    weak var window: NSWindow?
+
+    func show(_ limits: MainWindowLimits) {
+        window.map(limits.apply(to:))
     }
 }
