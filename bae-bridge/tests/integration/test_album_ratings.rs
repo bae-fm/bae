@@ -51,11 +51,11 @@ async fn rating_delivers_a_new_album_detail() {
     let views = bae_views::LibraryViews::new(library.store().clone());
     let mut heads = views.subscribe_album_head(Some(album.clone()));
     let mut tracks = track_list_of(library.store(), &album);
-    let first = next_head_matching(&mut heads, |_| true).await;
+    let first = next_matching(&mut heads, |_| true).await;
     assert_eq!(first.rating, AlbumRating::Stars { mine: None, raters: None });
 
     profiles.set_rating(RatingTarget::Album(album.clone()), Some(Stars::Four)).await.unwrap();
-    let rated = next_head_matching(&mut heads, |head| {
+    let rated = next_matching(&mut heads, |head| {
         head.rating != AlbumRating::Stars { mine: None, raters: None }
     })
     .await;
@@ -65,7 +65,7 @@ async fn rating_delivers_a_new_album_detail() {
     );
 
     profiles.set_rating(RatingTarget::Track(track.clone()), Some(Stars::Two)).await.unwrap();
-    let tracked = next_tracks_matching(&mut tracks, |list| {
+    let tracked = next_matching(&mut tracks, |list| {
         list.track_groups
             .iter()
             .flat_map(|group| &group.tracks)
@@ -109,33 +109,33 @@ async fn the_rating_systems_shape_the_album_detail_s_ratings() {
     let views = bae_views::LibraryViews::new(library.store().clone());
     let mut heads = views.subscribe_album_head(Some(album.clone()));
     let mut tracks = track_list_of(library.store(), &album);
-    next_head_matching(&mut heads, |_| true).await;
+    next_matching(&mut heads, |_| true).await;
 
     profiles.set_rating_system(RatedItems::Albums, RatingSystem::Heart).await.unwrap();
     profiles.set_rating_system(RatedItems::Tracks, RatingSystem::Heart).await.unwrap();
-    next_head_matching(&mut heads, |head| {
+    next_matching(&mut heads, |head| {
         head.rating == AlbumRating::Heart { hearted: false, hearters: None }
     })
     .await;
-    next_tracks_matching(&mut tracks, |list| {
+    next_matching(&mut tracks, |list| {
         list.track_groups[0].tracks[0].rating == (BridgeTrackRating::Heart { hearted: false })
     })
     .await;
 
     profiles.set_hearted(RatingTarget::Album(album.clone()), true).await.unwrap();
     profiles.set_hearted(RatingTarget::Track(track.clone()), true).await.unwrap();
-    next_head_matching(&mut heads, |head| {
+    next_matching(&mut heads, |head| {
         head.rating == AlbumRating::Heart { hearted: true, hearters: Some(vec![Hearter::You]) }
     })
     .await;
-    next_tracks_matching(&mut tracks, |list| {
+    next_matching(&mut tracks, |list| {
         list.track_groups[0].tracks[0].rating == (BridgeTrackRating::Heart { hearted: true })
     })
     .await;
 
     // The heart is five stars under *Stars*.
     profiles.set_rating_system(RatedItems::Albums, RatingSystem::Stars).await.unwrap();
-    next_head_matching(&mut heads, |head| {
+    next_matching(&mut heads, |head| {
         head.rating
             == AlbumRating::Stars { mine: Some(Stars::Five), raters: Some(vec![Rater::You]) }
     })
@@ -143,56 +143,37 @@ async fn the_rating_systems_shape_the_album_detail_s_ratings() {
 
     // Taking the heart off clears the rating.
     profiles.set_hearted(RatingTarget::Album(album.clone()), false).await.unwrap();
-    next_head_matching(&mut heads, |head| {
+    next_matching(&mut heads, |head| {
         head.rating == AlbumRating::Stars { mine: None, raters: None }
     })
     .await;
 
     profiles.set_rating_system(RatedItems::Albums, RatingSystem::Hidden).await.unwrap();
-    next_head_matching(&mut heads, |head| head.rating == AlbumRating::Hidden).await;
+    next_matching(&mut heads, |head| head.rating == AlbumRating::Hidden).await;
     drop((heads, tracks));
     library.manager().close().await.unwrap();
 }
 
-/// The album head's next value that `wanted` accepts, failing when none comes.
-async fn next_head_matching(
-    values: &mut coven::ReconfigurableLiveQuery<
-        Option<String>,
-        Option<bae_views::album_detail::AlbumHead>,
-        bae_store::DbError,
-    >,
-    wanted: impl Fn(&bae_views::album_detail::AlbumHead) -> bool,
-) -> bae_views::album_detail::AlbumHead {
-    tokio::time::timeout(bae_util::test_channels::HANG_GUARD, async {
-        loop {
-            let event = values.next_inline().await.expect("the album head's read stays open");
-            if let Some(head) = event.result.expect("the album head reads") {
-                if wanted(&head) {
-                    return head;
-                }
-            }
-        }
-    })
-    .await
-    .expect("the album head never showed the value waited for")
-}
-
-/// The album's track list's next value that `wanted` accepts, failing when none
+/// The next value of the read `values` that `wanted` accepts, failing when none
 /// comes.
-async fn next_tracks_matching(
-    values: &mut TrackList,
-    wanted: impl Fn(&BridgeAlbumTrackList) -> bool,
-) -> BridgeAlbumTrackList {
+async fn next_matching<Request, Value>(
+    values: &mut coven::ReconfigurableLiveQuery<Request, Option<Value>, bae_store::DbError>,
+    wanted: impl Fn(&Value) -> bool,
+) -> Value
+where
+    Request: Clone + PartialEq + Send + Sync + 'static,
+    Value: Clone + PartialEq + Send + 'static,
+{
     tokio::time::timeout(bae_util::test_channels::HANG_GUARD, async {
         loop {
-            let event = values.next_inline().await.expect("the track list's read stays open");
-            if let Some(list) = event.result.expect("the track list reads") {
-                if wanted(&list) {
-                    return list;
+            let event = values.next_inline().await.expect("the read stays open");
+            if let Some(value) = event.result.expect("the read reads") {
+                if wanted(&value) {
+                    return value;
                 }
             }
         }
     })
     .await
-    .expect("the track list never showed the value waited for")
+    .expect("the read never showed the value waited for")
 }
