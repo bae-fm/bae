@@ -1,0 +1,10 @@
+load("//bazel/android:kotlin.bzl", "kt_jvm_library")
+
+kt_jvm_library(
+    name = "uitest",
+    srcs = [
+        "CoreUndeliveredChanges.kt",
+        "UiTestLaunch.kt",
+    ],
+    deps = ["//bae-android/bridge"],
+)

@@ -82,7 +82,7 @@ macos_application(
     exec_compatible_with = ["@platforms//os:macos"],
     exec_group_compatible_with = {"_xplat_tool_group": ["@platforms//os:macos"]},
     exec_properties = {"signing": "1"},
-    infoplists = ["//bazel/macos:Info-signed.plist"],
+    infoplists = ["//bazel/macos:signed_info_plist"],
     minimum_os_version = "15.0",
     provisioning_profile = ":signing_profile",
     resources = [":app_resources"],

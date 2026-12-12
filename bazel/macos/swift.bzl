@@ -11,8 +11,7 @@ doesn't write.
 
 load("@rules_swift//swift:swift.bzl", "swift_library")
 load("//bazel:check_srcs.bzl", "check_srcs")
-load("//bazel/bridge:features.bzl", "swift_condition_copts")
-load("//bazel/config:features.bzl", "BRIDGE_FEATURES")
+load("//bazel/bridge:features.bzl", "platform_condition_copts")
 load("//bazel:swift_debug.bzl", "SWIFT_DEBUG_COPTS")
 
 # The app's Swift flags: DEBUG outside optimized builds, and the conditions of
@@ -20,7 +19,7 @@ load("//bazel:swift_debug.bzl", "SWIFT_DEBUG_COPTS")
 SWIFT_COPTS = [
     "-swift-version",
     "6",
-] + SWIFT_DEBUG_COPTS + swift_condition_copts(BRIDGE_FEATURES["macos"])
+] + SWIFT_DEBUG_COPTS + platform_condition_copts("macos")
 
 def bae_swift_library(name, srcs, module_name, deps = [], visibility = None, **kwargs):
     """A module of the Mac app: the Swift files of one folder.

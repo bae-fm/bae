@@ -11,7 +11,7 @@ kt_jvm_library(
     ],
     deps = [
         "//bae-android/app:res",
-        "//bae-android/app/src/debug/java/fm/bae/app/ui/work",
+        "//bae-android/app:work",
         "//bae-android/app/src/main/java/fm/bae/app",
         "//bae-android/app/src/main/java/fm/bae/app/data",
         "//bae-android/app/src/main/java/fm/bae/app/ui",

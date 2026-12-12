@@ -21,6 +21,10 @@ load("//bazel/android:class_jars.bzl", "class_jars")
 # gazelle:resolve_regexp kotlin ^org\.json\. @android_sdk//:android_jar
 # gazelle:resolve_regexp kotlin ^uniffi\.bae_bridge\. //bae-android/bridge
 # gazelle:resolve kotlin fm.bae.app.R //bae-android/app:res
+# The packages that the debug and release source sets both declare, by the
+# build's (bae-android/app/BUILD.bazel).
+# gazelle:resolve kotlin fm.bae.app.uitest //bae-android/app:uitest
+# gazelle:resolve kotlin fm.bae.app.ui.work //bae-android/app:work
 # gazelle:resolve_regexp kotlin ^kotlinx\.coroutines\.android\. @maven//:org_jetbrains_kotlinx_kotlinx_coroutines_android
 # gazelle:resolve_regexp kotlin ^kotlinx\.coroutines\. @maven//:org_jetbrains_kotlinx_kotlinx_coroutines_core_jvm
 # The packages that several Maven artifacts share, each with the artifact
@@ -45,6 +49,7 @@ aspect_gazelle(
         "-index=lazy",
         "bae-android/app/src/main/java",
         "bae-android/app/src/debug/java",
+        "bae-android/app/src/release/java",
         "bae-android/app/src/full/java",
         "bae-android/fastvalues/src/main/java",
         "bae-android/screensubscription/src/main/java",

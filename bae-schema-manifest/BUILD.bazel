@@ -36,7 +36,9 @@ rust_library(
         "//bazel/config:dev": [],
         "//bazel/config:dev_linux": [],
         "//bazel/config:macos": [],
+        "//bazel/config:macos_opt": [],
         "//bazel/config:ios": [],
+        "//bazel/config:ios_opt": [],
         "//bazel/config:android": [],
         "//bazel/config:phone_host": [
             "--cfg",
@@ -63,7 +65,15 @@ rust_library(
             "@crates_bridge//:serde-1.0.230",
             "@crates_bridge//:toml-1.1.8+spec-1.1.0",
         ],
+        "//bazel/config:macos_opt": [
+            "@crates_bridge//:serde-1.0.230",
+            "@crates_bridge//:toml-1.1.8+spec-1.1.0",
+        ],
         "//bazel/config:ios": [
+            "@crates_bridge//:serde-1.0.230",
+            "@crates_bridge//:toml-1.1.8+spec-1.1.0",
+        ],
+        "//bazel/config:ios_opt": [
             "@crates_bridge//:serde-1.0.230",
             "@crates_bridge//:toml-1.1.8+spec-1.1.0",
         ],

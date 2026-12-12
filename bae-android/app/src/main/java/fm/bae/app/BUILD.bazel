@@ -34,7 +34,7 @@ kt_jvm_library(
     ],
     deps = [
         "//bae-android/app:res",  # keep
-        "//bae-android/app/src/debug/java/fm/bae/app/uitest",
+        "//bae-android/app:uitest",
         "//bae-android/bridge",
         "//bae-android/screensubscription/src/main/java/fm/bae/screensubscription",
         "@android_sdk//:android_jar",

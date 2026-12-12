@@ -1,9 +1,10 @@
 <?xml version="1.0" encoding="UTF-8"?>
 <!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
-<!-- The Info.plist of the person's signed Debug app, as bae-macos/run.sh
-     builds it: project.yml's info properties, with a Debug build's log levels
-     and the Dock app's LSUIElement. The build settings that run.sh leaves
-     unset (BAE_DATADOG_SITE, BAE_SENTRY_DSN and the others) are empty. -->
+<!-- The Info.plist of the person's signed app, as bae-macos/run.sh builds it:
+     project.yml's info properties, with the Dock app's LSUIElement and the log
+     levels of the build (//bazel/macos:signed_info_plist). The build settings
+     that run.sh leaves unset (BAE_DATADOG_SITE, BAE_SENTRY_DSN and the
+     others) are empty. -->
 <plist version="1.0">
 <dict>
 	<key>BaeCovenRev</key>
@@ -83,9 +84,9 @@
 				<key>Level</key>
 				<dict>
 					<key>Enable</key>
-					<string>Debug</string>
+					<string>$(BAE_LOG_ENABLE_LEVEL)</string>
 					<key>Persist</key>
-					<string>Debug</string>
+					<string>$(BAE_LOG_PERSIST_LEVEL)</string>
 				</dict>
 			</dict>
 		</dict>

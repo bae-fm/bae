@@ -22,7 +22,9 @@ crate.from_cargo(
 use_repo(crate, "crates")
 
 # The third-party crates of bae-bridge/build-macos.sh, debug;
+# and of bae-bridge/build-macos.sh, release;
 # and of bae-bridge/build-ios.sh, debug;
+# and of bae-bridge/build-ios.sh, release;
 # and of bae-bridge/build-android.sh, debug.
 crate.from_cargo(
     name = "crates_bridge",

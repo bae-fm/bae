@@ -6,10 +6,27 @@ load(":native_libraries.bzl", "native_libraries")
 
 exports_files([
     "Info.plist",
-    "Info-signed.plist",
     "test_results.py",
     "ui_test_runner.template.sh",
 ])
+
+# Info-signed.plist with the log levels of project.yml's configurations: the
+# Release one's under `-c opt`, the Debug one's otherwise.
+SIGNED_INFO_PLIST = ("sed" +
+                     " -e 's/$$(BAE_LOG_ENABLE_LEVEL)/%s/'" +
+                     " -e 's/$$(BAE_LOG_PERSIST_LEVEL)/%s/'" +
+                     " $< > $@")
+
+genrule(
+    name = "signed_info_plist",
+    srcs = ["Info-signed.plist"],
+    outs = ["signed/Info.plist"],
+    cmd = select({
+        "//bazel:optimized": SIGNED_INFO_PLIST % ("Info", "Default"),
+        "//conditions:default": SIGNED_INFO_PLIST % ("Debug", "Debug"),
+    }),
+    visibility = ["//bae-macos/bae:__pkg__"],
+)
 
 # --- The Mac bridge, which BaeKit's BaeBridge compiles against ---------------
 

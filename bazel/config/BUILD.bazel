@@ -14,7 +14,9 @@ string_flag(
         "dev",
         "dev_linux",
         "macos",
+        "macos_opt",
         "ios",
+        "ios_opt",
         "android",
         "phone_host",
         "phone_host_linux",
@@ -40,10 +42,22 @@ config_setting(
     flag_values = {":bridge": "macos"},
 )
 
+# bae-bridge/build-macos.sh, release
+config_setting(
+    name = "macos_opt",
+    flag_values = {":bridge": "macos_opt"},
+)
+
 # bae-bridge/build-ios.sh, debug
 config_setting(
     name = "ios",
     flag_values = {":bridge": "ios"},
+)
+
+# bae-bridge/build-ios.sh, release
+config_setting(
+    name = "ios_opt",
+    flag_values = {":bridge": "ios_opt"},
 )
 
 # bae-bridge/build-android.sh, debug

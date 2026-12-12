@@ -36,7 +36,9 @@ rust_library(
         "//bazel/config:dev": [],
         "//bazel/config:dev_linux": [],
         "//bazel/config:macos": [],
+        "//bazel/config:macos_opt": [],
         "//bazel/config:ios": [],
+        "//bazel/config:ios_opt": [],
         "//bazel/config:android": [],
         "//bazel/config:phone_host": [
             "--cfg",

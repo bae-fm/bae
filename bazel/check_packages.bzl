@@ -35,6 +35,8 @@ PACKAGES = {
     "bae-android/app/src/main/java/fm/bae/app/ui/sync": ["any", "bazel", "kt"],
     "bae-android/app/src/main/java/fm/bae/app/ui/tracks": ["any", "bazel", "kt"],
     "bae-android/app/src/main/java/io/crates/keyring": ["any", "bazel", "kt"],
+    "bae-android/app/src/release/java/fm/bae/app/ui/work": ["any", "bazel", "kt"],
+    "bae-android/app/src/release/java/fm/bae/app/uitest": ["any", "bazel", "kt"],
     "bae-android/bridge": ["any", "bazel", "kts"],
     "bae-android/fastvalues": ["any", "bazel", "kt", "kts"],
     "bae-android/fastvalues/src/main/java/fm/bae/fastvalues": ["any", "bazel", "kt"],

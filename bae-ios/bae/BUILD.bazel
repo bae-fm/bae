@@ -68,21 +68,27 @@ FAMILIES = [
     "ipad",
 ]
 
-# bae/Info.plist with the values of project.yml's Debug settings, which Xcode
-# substitutes and rules_apple does not. The release workflow's settings
+# bae/Info.plist with the values of project.yml's settings, which Xcode
+# substitutes and rules_apple does not: the Release configuration's log levels
+# under `-c opt`, the Debug one's otherwise. The release workflow's settings
 # (Datadog, Sentry, the environment and the commit) are empty, as in a build on
 # this Mac.
+INFO_PLIST = ("sed" +
+              " -e 's/$$(MARKETING_VERSION)/0.1.0/'" +
+              " -e 's/$$(CURRENT_PROJECT_VERSION)/1/'" +
+              " -e 's/$$(BAE_LOG_ENABLE_LEVEL)/%s/'" +
+              " -e 's/$$(BAE_LOG_PERSIST_LEVEL)/%s/'" +
+              " -e 's/$$(BAE_[A-Z_]*)//'" +
+              " $< > $@")
+
 genrule(
     name = "info_plist",
     srcs = ["bae/Info.plist"],
     outs = ["Info.plist"],
-    cmd = "sed" +
-          " -e 's/$$(MARKETING_VERSION)/0.1.0/'" +
-          " -e 's/$$(CURRENT_PROJECT_VERSION)/1/'" +
-          " -e 's/$$(BAE_LOG_ENABLE_LEVEL)/Debug/'" +
-          " -e 's/$$(BAE_LOG_PERSIST_LEVEL)/Debug/'" +
-          " -e 's/$$(BAE_[A-Z_]*)//'" +
-          " $< > $@",
+    cmd = select({
+        "//bazel:optimized": INFO_PLIST % ("Info", "Default"),
+        "//conditions:default": INFO_PLIST % ("Debug", "Debug"),
+    }),
 )
 
 apple_resource_group(
@@ -93,7 +99,7 @@ apple_resource_group(
     ],
 )
 
-# The Debug app for the simulator, signed ad hoc with no entitlements, as
+# The app for the simulator, signed ad hoc with no entitlements, as
 # bae-ios/test.sh builds it for the simulator.
 ios_application(
     name = "bae",

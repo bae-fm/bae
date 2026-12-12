@@ -11,26 +11,33 @@ package(default_visibility = ["//visibility:public"])
 
 # --- The libraries ---------------------------------------------------------
 
-# The Mac app's static library (build-macos.sh, debug), which
-# //bae-bridge:bae_bridge_staticlib names.
+# The Mac app's static library (build-macos.sh, debug, or --release under
+# `-c opt`), which //bae-bridge:bae_bridge_staticlib names.
 bridge_library(
     name = "macos_staticlib",
     apple_arch = "arm64",
     apple_platform_type = "macos",
-    config = "macos",
+    config = select({
+        "//bazel:optimized": "macos_opt",
+        "//conditions:default": "macos",
+    }),
     library = "//bae-bridge:bae_bridge_static",
     minimum_os = "15.0",
     platform = "@apple_support//platforms:macos_arm64",
 )
 
-# The iOS app's static libraries, device and simulator (build-ios.sh, debug).
+# The iOS app's static libraries, device and simulator (build-ios.sh, debug, or
+# --release under `-c opt`).
 # The app links FFmpeg's static libraries beside each (@ffmpeg_ios//:all and
 # @ffmpeg_ios_sim//:all), which build-ios.sh merges into one archive.
 bridge_library(
     name = "ios_staticlib",
     apple_arch = "arm64",
     apple_platform_type = "ios",
-    config = "ios",
+    config = select({
+        "//bazel:optimized": "ios_opt",
+        "//conditions:default": "ios",
+    }),
     library = "//bae-bridge:bae_bridge_static",
     minimum_os = "16.0",
     platform = "@apple_support//platforms:ios_arm64",
@@ -40,7 +47,10 @@ bridge_library(
     name = "ios_sim_staticlib",
     apple_arch = "sim_arm64",
     apple_platform_type = "ios",
-    config = "ios",
+    config = select({
+        "//bazel:optimized": "ios_opt",
+        "//conditions:default": "ios",
+    }),
     library = "//bae-bridge:bae_bridge_static",
     minimum_os = "16.0",
     platform = "@apple_support//platforms:ios_sim_arm64",
@@ -89,7 +99,10 @@ CRATE_ROOTS = "printf '\\n[crate-roots]\\nbae_bridge = \"%s/bae-bridge\"\\n' \"$
     genrule(
         name = name,
         outs = [name + ".toml"],
-        cmd = "$(execpath :swift_cancellable) %s %s $@ && %s" % (kind, BRIDGE_FEATURES[config], CRATE_ROOTS),
+        cmd = select({
+            "//bazel:optimized": "$(execpath :swift_cancellable) %s %s $@ && %s" % (kind, BRIDGE_FEATURES[config + "_opt"], CRATE_ROOTS),
+            "//conditions:default": "$(execpath :swift_cancellable) %s %s $@ && %s" % (kind, BRIDGE_FEATURES[config], CRATE_ROOTS),
+        }),
         tools = [":swift_cancellable"],
     )
     for name, kind, config in [

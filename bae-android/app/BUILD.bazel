@@ -24,16 +24,14 @@ MANIFEST_VALUES = {
 # APK names it.
 NETWORK_SECURITY_CONFIG = "src/main/res/xml/network_security_config.xml"
 
-# The full edition's debug BuildConfig, with the dev markers build.gradle.kts
-# writes when CI sets none of its variables.
-genrule(
-    name = "build_config",
-    outs = ["generated/fm/bae/app/BuildConfig.java"],
-    cmd = """cat > $@ <<'EOF'
+# The full edition's BuildConfig, with the dev markers build.gradle.kts writes
+# when CI sets none of its variables: a release build's under `-c opt`, a debug
+# build's otherwise.
+BUILD_CONFIG = """cat > $@ <<'EOF'
 package fm.bae.app;
 
 public final class BuildConfig {
-  public static final boolean DEBUG = true;
+  public static final boolean DEBUG = %s;
   public static final String VERSION_NAME = "%s";
   public static final String BAE_GIT_COMMIT = "dev";
   public static final String BAE_ENVIRONMENT = null;
@@ -42,7 +40,15 @@ public final class BuildConfig {
   public static final String BAE_SENTRY_DSN = null;
   public static final String BAE_EDITION = "bae";
 }
-EOF""" % MANIFEST_VALUES["versionName"],
+EOF"""
+
+genrule(
+    name = "build_config",
+    outs = ["generated/fm/bae/app/BuildConfig.java"],
+    cmd = select({
+        "//bazel:optimized": BUILD_CONFIG % ("false", MANIFEST_VALUES["versionName"]),
+        "//conditions:default": BUILD_CONFIG % ("true", MANIFEST_VALUES["versionName"]),
+    }),
     # The fm.bae.app folder's library compiles it with its own files.
     visibility = ["//bae-android/app/src/main/java/fm/bae/app:__pkg__"],
 )
@@ -142,7 +148,7 @@ filegroup(
 
 # The app's resources and manifest, with the R class that the folders' Kotlin
 # libraries import as fm.bae.app.R. Gazelle writes those libraries, one for
-# each folder of src/main/java, src/debug/java and src/full/java
+# each folder of src/main/java, src/debug/java, src/release/java and src/full/java
 # (bae-android/BUILD.bazel).
 android_library(
     name = "res",
@@ -174,22 +180,47 @@ ENTRY_LIBRARIES = [
     "//bae-android/app/src/main/java/fm/bae/app/session",
 ]
 
+# The source folders that differ by build type, as build.gradle.kts's debug and
+# release source sets do, under `-c opt` the release ones: the launches of the
+# interaction tests, and the counts of the layout's work. The folders of
+# src/main/java import them by their packages, which Gazelle resolves to these
+# (bae-android/BUILD.bazel).
+[
+    alias(
+        name = name,
+        actual = select({
+            "//bazel:optimized": "//bae-android/app/src/release/java/fm/bae/app/" + folder,
+            "//conditions:default": "//bae-android/app/src/debug/java/fm/bae/app/" + folder,
+        }),
+        visibility = ["//bae-android:__subpackages__"],
+    )
+    for name, folder in [
+        ("uitest", "uitest"),
+        ("work", "ui/work"),
+    ]
+]
+
 # The libraries the APK carries that no folder imports: the bridge's JVM
 # halves and Google's Block Store, whose classes coven loads to open a library;
 # CameraX's camera implementation; Fragment at the version whose activity
 # results MainActivity's registerForActivityResult needs, over the older one
 # that Block Store names; Sentry's native crash handler; and, for a debug APK,
-# Compose's preview tooling and the manifest of its test activity.
+# Compose's preview tooling and the manifest of its test activity
+# (build.gradle.kts's debugImplementation).
 RUNTIME_LIBRARIES = [
     ":coven_network",
     ":rustls_platform_verifier",
     "@maven//:androidx_camera_camera_camera2",
-    "@maven//:androidx_compose_ui_ui_test_manifest",
-    "@maven//:androidx_compose_ui_ui_tooling",
     "@maven//:androidx_fragment_fragment",
     "@maven//:com_google_android_gms_play_services_auth_blockstore",
     "@maven//:io_sentry_sentry_android_ndk",
-]
+] + select({
+    "//bazel:optimized": [],
+    "//conditions:default": [
+        "@maven//:androidx_compose_ui_ui_test_manifest",
+        "@maven//:androidx_compose_ui_ui_tooling",
+    ],
+})
 
 # The APK's own manifest, which names only the package: the manifests of
 # :res, :full_edition and the libraries merge into it.
@@ -202,8 +233,8 @@ genrule(
 EOF""",
 )
 
-# The full debug APK for arm64 phones, signed with this Mac's debug key
-# (bazel/android/debug_keystore.bzl).
+# The full APK for arm64 phones, the debug one or under `-c opt` the release
+# one, signed with this Mac's debug key (bazel/android/debug_keystore.bzl).
 android_binary(
     name = "app",
     custom_package = "fm.bae.app",

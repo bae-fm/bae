@@ -43,6 +43,9 @@ cargo_build_script(
         "//bazel/config:macos": [
             "default",
         ],
+        "//bazel/config:macos_opt": [
+            "default",
+        ],
         "//bazel/config:app_lint": [
             "default",
             "test-utils",
@@ -59,6 +62,9 @@ cargo_build_script(
         "//bazel/config:macos": [
             "//bae-desktop-cfg:bae-desktop-cfg",
         ],
+        "//bazel/config:macos_opt": [
+            "//bae-desktop-cfg:bae-desktop-cfg",
+        ],
         "//bazel/config:app_lint": [
             "//bae-desktop-cfg:bae-desktop-cfg",
         ],
@@ -68,6 +74,7 @@ cargo_build_script(
         "//bazel/config:dev": [],
         "//bazel/config:dev_linux": [],
         "//bazel/config:macos": [],
+        "//bazel/config:macos_opt": [],
         "//bazel/config:app_lint": [],
         "//conditions:default": [],
     }),
@@ -75,6 +82,7 @@ cargo_build_script(
         "//bazel/config:dev": {},
         "//bazel/config:dev_linux": {},
         "//bazel/config:macos": {},
+        "//bazel/config:macos_opt": {},
         "//bazel/config:app_lint": {},
         "//conditions:default": {},
     }),
@@ -82,6 +90,7 @@ cargo_build_script(
         "//bazel/config:dev": [],
         "//bazel/config:dev_linux": [],
         "//bazel/config:macos": [],
+        "//bazel/config:macos_opt": [],
         "//bazel/config:app_lint": [],
         "//conditions:default": [],
     }),
@@ -89,6 +98,7 @@ cargo_build_script(
         "//bazel/config:dev": {},
         "//bazel/config:dev_linux": {},
         "//bazel/config:macos": {},
+        "//bazel/config:macos_opt": {},
         "//bazel/config:app_lint": {},
         "//conditions:default": {},
     }),
@@ -96,6 +106,7 @@ cargo_build_script(
         "//bazel/config:dev": [],
         "//bazel/config:dev_linux": [],
         "//bazel/config:macos": [],
+        "//bazel/config:macos_opt": [],
         "//bazel/config:app_lint": [],
         "//conditions:default": [],
     }),
@@ -103,6 +114,7 @@ cargo_build_script(
         "//bazel/config:dev": [],
         "//bazel/config:dev_linux": [],
         "//bazel/config:macos": [],
+        "//bazel/config:macos_opt": [],
         "//bazel/config:app_lint": [],
         "//conditions:default": ["@platforms//:incompatible"],
     }),
@@ -120,6 +132,7 @@ rust_library(
         "//bazel/config:dev": [],
         "//bazel/config:dev_linux": [],
         "//bazel/config:macos": [],
+        "//bazel/config:macos_opt": [],
         "//bazel/config:app_lint": [],
         "//conditions:default": [],
     }),
@@ -133,6 +146,9 @@ rust_library(
             "test-utils",
         ],
         "//bazel/config:macos": [
+            "default",
+        ],
+        "//bazel/config:macos_opt": [
             "default",
         ],
         "//bazel/config:app_lint": [
@@ -163,6 +179,13 @@ rust_library(
             "@crates_bridge//:tracing-0.1.44",
             "@crates_bridge//:url-2.5.9",
         ],
+        "//bazel/config:macos_opt": [
+            "//bae-catalogs:bae-catalogs",
+            "//bae-types:bae-types",
+            "@crates_bridge//:serde-1.0.230",
+            "@crates_bridge//:tracing-0.1.44",
+            "@crates_bridge//:url-2.5.9",
+        ],
         "//bazel/config:app_lint": [
             "//bae-catalogs:bae-catalogs",
             "//bae-types:bae-types",
@@ -178,6 +201,7 @@ rust_library(
         "//bazel/config:dev": [],
         "//bazel/config:dev_linux": [],
         "//bazel/config:macos": [],
+        "//bazel/config:macos_opt": [],
         "//bazel/config:app_lint": [],
         "//conditions:default": [],
     }),
@@ -185,6 +209,7 @@ rust_library(
         "//bazel/config:dev": {},
         "//bazel/config:dev_linux": {},
         "//bazel/config:macos": {},
+        "//bazel/config:macos_opt": {},
         "//bazel/config:app_lint": {},
         "//conditions:default": {},
     }),
@@ -193,6 +218,7 @@ rust_library(
         "//bazel/config:dev": [],
         "//bazel/config:dev_linux": [],
         "//bazel/config:macos": [],
+        "//bazel/config:macos_opt": [],
         "//bazel/config:app_lint": [],
         "//conditions:default": ["@platforms//:incompatible"],
     }),

@@ -45,13 +45,13 @@ def _workspace(wanted):
 _SHIPPING = {"universe": "crates_bridge", "universe_folder": "bazel/bridge-crates"}
 
 
-def _bridge(name, triples, features, script, **more):
+def _bridge(name, triples, features, script, profile="debug", **more):
     """The configuration of one bridge script's cargo command."""
     return Config(  # noqa: F821
         name,
         triples,
         ["-p", "bae-bridge", "--features", features],
-        what=f"bae-bridge/{script}, debug",
+        what=f"bae-bridge/{script}, {profile}",
         **more,
     )
 
@@ -84,12 +84,24 @@ CONFIGS = [
         edges="normal,build,dev",
         what="scripts/clippy-crates.sh --workspace's run over every target, for the Linux workers",
     ),
+    # The Mac and iPhone bridges, then as an optimized build (`-c opt`) makes
+    # them (`--release`), without the in-memory keychain that only a debug
+    # build adds.
     _bridge("macos", [HOST], "oauth-providers,cloudkit,cast,dev-reset,test-keyring", "build-macos.sh", **_SHIPPING),  # noqa: F821
+    _bridge("macos_opt", [HOST], "oauth-providers,cloudkit,cast,dev-reset", "build-macos.sh", "release", **_SHIPPING),  # noqa: F821
     _bridge(
         "ios",
         ["aarch64-apple-ios", "aarch64-apple-ios-sim"],
         "oauth-providers,cloudkit,cast,test-keyring",
         "build-ios.sh",
+        **_SHIPPING,
+    ),
+    _bridge(
+        "ios_opt",
+        ["aarch64-apple-ios", "aarch64-apple-ios-sim"],
+        "oauth-providers,cloudkit,cast",
+        "build-ios.sh",
+        "release",
         **_SHIPPING,
     ),
     _bridge("android", ["aarch64-linux-android", "x86_64-linux-android"], "oauth-providers,cast", "build-android.sh", **_SHIPPING),

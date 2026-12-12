@@ -43,7 +43,13 @@ cargo_build_script(
         "//bazel/config:macos": [
             "default",
         ],
+        "//bazel/config:macos_opt": [
+            "default",
+        ],
         "//bazel/config:ios": [
+            "default",
+        ],
+        "//bazel/config:ios_opt": [
             "default",
         ],
         "//bazel/config:android": [
@@ -73,7 +79,9 @@ cargo_build_script(
         "//bazel/config:dev": {},
         "//bazel/config:dev_linux": {},
         "//bazel/config:macos": {},
+        "//bazel/config:macos_opt": {},
         "//bazel/config:ios": {},
+        "//bazel/config:ios_opt": {},
         "//bazel/config:android": {},
         "//bazel/config:phone_host": {"CARGO_CFG_BAE_PHONE": ""},
         "//bazel/config:phone_host_linux": {"CARGO_CFG_BAE_PHONE": ""},
@@ -84,7 +92,9 @@ cargo_build_script(
         "//bazel/config:dev": [],
         "//bazel/config:dev_linux": [],
         "//bazel/config:macos": [],
+        "//bazel/config:macos_opt": [],
         "//bazel/config:ios": [],
+        "//bazel/config:ios_opt": [],
         "//bazel/config:android": [],
         "//bazel/config:phone_host": [
             "--cfg",
@@ -111,7 +121,9 @@ rust_library(
         "//bazel/config:dev": [],
         "//bazel/config:dev_linux": [],
         "//bazel/config:macos": [],
+        "//bazel/config:macos_opt": [],
         "//bazel/config:ios": [],
+        "//bazel/config:ios_opt": [],
         "//bazel/config:android": [],
         "//bazel/config:phone_host": [
             "--cfg",
@@ -136,7 +148,13 @@ rust_library(
         "//bazel/config:macos": [
             "default",
         ],
+        "//bazel/config:macos_opt": [
+            "default",
+        ],
         "//bazel/config:ios": [
+            "default",
+        ],
+        "//bazel/config:ios_opt": [
             "default",
         ],
         "//bazel/config:android": [
@@ -188,7 +206,29 @@ rust_library(
             "@crates_bridge//:tokio-1.53.3",
             "@crates_bridge//:tracing-0.1.44",
         ],
+        "//bazel/config:macos_opt": [
+            "//bae-audio:bae-audio",
+            "//bae-diagnostics:bae-diagnostics",
+            "//bae-store:bae-store",
+            "//bae-types:bae-types",
+            "//bae-util:bae-util",
+            "@crates_bridge//:coven-0.1.0",
+            "@crates_bridge//:thiserror-2.0.21",
+            "@crates_bridge//:tokio-1.53.3",
+            "@crates_bridge//:tracing-0.1.44",
+        ],
         "//bazel/config:ios": [
+            "//bae-audio:bae-audio",
+            "//bae-diagnostics:bae-diagnostics",
+            "//bae-store:bae-store",
+            "//bae-types:bae-types",
+            "//bae-util:bae-util",
+            "@crates_bridge//:coven-0.1.0",
+            "@crates_bridge//:thiserror-2.0.21",
+            "@crates_bridge//:tokio-1.53.3",
+            "@crates_bridge//:tracing-0.1.44",
+        ],
+        "//bazel/config:ios_opt": [
             "//bae-audio:bae-audio",
             "//bae-diagnostics:bae-diagnostics",
             "//bae-store:bae-store",

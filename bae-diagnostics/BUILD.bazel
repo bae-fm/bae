@@ -36,7 +36,9 @@ rust_library(
         "//bazel/config:dev": [],
         "//bazel/config:dev_linux": [],
         "//bazel/config:macos": [],
+        "//bazel/config:macos_opt": [],
         "//bazel/config:ios": [],
+        "//bazel/config:ios_opt": [],
         "//bazel/config:android": [],
         "//bazel/config:phone_host": [
             "--cfg",
@@ -61,7 +63,13 @@ rust_library(
         "//bazel/config:macos": [
             "default",
         ],
+        "//bazel/config:macos_opt": [
+            "default",
+        ],
         "//bazel/config:ios": [
+            "default",
+        ],
+        "//bazel/config:ios_opt": [
             "default",
         ],
         "//bazel/config:android": [
@@ -118,7 +126,33 @@ rust_library(
             "@crates_bridge//:tokio-util-0.7.18",
             "@crates_bridge//:tracing-0.1.44",
         ],
+        "//bazel/config:macos_opt": [
+            "//bae-types:bae-types",
+            "//bae-util:bae-util",
+            "@crates_bridge//:coven-0.1.0",
+            "@crates_bridge//:reqwest-0.13.5",
+            "@crates_bridge//:serde-1.0.230",
+            "@crates_bridge//:serde_json-1.0.157",
+            "@crates_bridge//:thiserror-2.0.21",
+            "@crates_bridge//:time-0.3.47",
+            "@crates_bridge//:tokio-1.53.3",
+            "@crates_bridge//:tokio-util-0.7.18",
+            "@crates_bridge//:tracing-0.1.44",
+        ],
         "//bazel/config:ios": [
+            "//bae-types:bae-types",
+            "//bae-util:bae-util",
+            "@crates_bridge//:coven-0.1.0",
+            "@crates_bridge//:reqwest-0.13.5",
+            "@crates_bridge//:serde-1.0.230",
+            "@crates_bridge//:serde_json-1.0.157",
+            "@crates_bridge//:thiserror-2.0.21",
+            "@crates_bridge//:time-0.3.47",
+            "@crates_bridge//:tokio-1.53.3",
+            "@crates_bridge//:tokio-util-0.7.18",
+            "@crates_bridge//:tracing-0.1.44",
+        ],
+        "//bazel/config:ios_opt": [
             "//bae-types:bae-types",
             "//bae-util:bae-util",
             "@crates_bridge//:coven-0.1.0",
@@ -195,7 +229,13 @@ rust_library(
         "//bazel/config:macos": [
             "@crates_bridge//:async-trait-0.1.92",
         ],
+        "//bazel/config:macos_opt": [
+            "@crates_bridge//:async-trait-0.1.92",
+        ],
         "//bazel/config:ios": [
+            "@crates_bridge//:async-trait-0.1.92",
+        ],
+        "//bazel/config:ios_opt": [
             "@crates_bridge//:async-trait-0.1.92",
         ],
         "//bazel/config:android": [

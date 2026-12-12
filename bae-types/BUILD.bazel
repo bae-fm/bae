@@ -41,7 +41,9 @@ rust_library(
         "//bazel/config:dev": [],
         "//bazel/config:dev_linux": [],
         "//bazel/config:macos": [],
+        "//bazel/config:macos_opt": [],
         "//bazel/config:ios": [],
+        "//bazel/config:ios_opt": [],
         "//bazel/config:android": [],
         "//bazel/config:phone_host": [
             "--cfg",
@@ -66,7 +68,13 @@ rust_library(
         "//bazel/config:macos": [
             "default",
         ],
+        "//bazel/config:macos_opt": [
+            "default",
+        ],
         "//bazel/config:ios": [
+            "default",
+        ],
+        "//bazel/config:ios_opt": [
             "default",
         ],
         "//bazel/config:android": [
@@ -115,7 +123,27 @@ rust_library(
             "@crates_bridge//:unicode-normalization-0.1.25",
             "@crates_bridge//:url-2.5.9",
         ],
+        "//bazel/config:macos_opt": [
+            "//bae-util:bae-util",
+            "@crates_bridge//:coven-0.1.0",
+            "@crates_bridge//:regex-1.12.3",
+            "@crates_bridge//:serde-1.0.230",
+            "@crates_bridge//:serde_json-1.0.157",
+            "@crates_bridge//:thiserror-2.0.21",
+            "@crates_bridge//:unicode-normalization-0.1.25",
+            "@crates_bridge//:url-2.5.9",
+        ],
         "//bazel/config:ios": [
+            "//bae-util:bae-util",
+            "@crates_bridge//:coven-0.1.0",
+            "@crates_bridge//:regex-1.12.3",
+            "@crates_bridge//:serde-1.0.230",
+            "@crates_bridge//:serde_json-1.0.157",
+            "@crates_bridge//:thiserror-2.0.21",
+            "@crates_bridge//:unicode-normalization-0.1.25",
+            "@crates_bridge//:url-2.5.9",
+        ],
+        "//bazel/config:ios_opt": [
             "//bae-util:bae-util",
             "@crates_bridge//:coven-0.1.0",
             "@crates_bridge//:regex-1.12.3",

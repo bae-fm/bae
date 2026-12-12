@@ -1,5 +1,7 @@
 """The Swift conditions that a bridge's cargo features set."""
 
+load("//bazel/config:features.bzl", "BRIDGE_FEATURES")
+
 # The Swift compilation condition of each feature that the apps' code tests
 # with #if, as build-macos.sh writes them into Features.xcconfig.
 _SWIFT_CONDITIONS = {
@@ -8,6 +10,21 @@ _SWIFT_CONDITIONS = {
     "oauth-providers": "BAE_OAUTH_PROVIDERS",
     "test-keyring": "BAE_TEST_KEYRING",
 }
+
+def platform_condition_copts(platform):
+    """The swiftc flags of a platform's bridge features, which are fewer in an
+    optimized build.
+
+    Args:
+        platform: the bridge's configuration in BRIDGE_FEATURES: macos or ios.
+
+    Returns:
+        A select of swift_condition_copts() over the compilation mode.
+    """
+    return select({
+        "//bazel:optimized": swift_condition_copts(BRIDGE_FEATURES[platform + "_opt"]),
+        "//conditions:default": swift_condition_copts(BRIDGE_FEATURES[platform]),
+    })
 
 def swift_condition_copts(features):
     """The swiftc flags that define the conditions of a bridge's features.
