@@ -5,7 +5,6 @@ use crate::*;
 use bae_records::test_fixtures::aggregate_ordering::*;
 use bae_records::test_fixtures::library::RecordsFixture;
 use bae_records::test_fixtures::*;
-use bae_store::test_fixtures::query_plan::query_plan;
 use bae_store::test_fixtures::temp_db;
 use bae_types::credit_role::{CreditRoleKind, CreditedAs};
 
