@@ -3,7 +3,7 @@
 
 use super::*;
 use crate::manager::tests::*;
-use bae_records::test_fixtures::library_rows;
+use bae_records::test_fixtures::library_rows::{self, listed_albums};
 
 /// delete_album removes each release's cover too (same helper, second wiring
 /// site): the cover row is gone with its release.
@@ -107,13 +107,10 @@ async fn delete_album_deletes_its_releases_and_what_they_own() {
     assert!(pinned > 0, "the pinned release's file is pinned here");
     let kept_files = library_rows::coven_files_of_releases(&manager.store, &[&other.id]).await;
 
-    let mut browse =
-        views(manager).subscribe_album_window(&[], false, bae_store::ListWindow::top(10));
-    let listed = |browse: &bae_store::WindowRead<bae_views::DbAlbumAppearance>| -> Vec<String> {
-        browse.rows.iter().map(|(row, _key)| row.album.id.clone()).collect()
+    let listed = |albums: &[bae_records::DbAlbum]| -> Vec<String> {
+        albums.iter().map(|album| album.id.clone()).collect()
     };
-    let before = browse.next_inline().await.expect("the query stays open").result.unwrap();
-    assert_eq!(listed(&before).len(), 2);
+    assert_eq!(listed(&listed_albums(&manager.store).await).len(), 2);
     let mut detail = views(manager).subscribe_album_release_choices(Some(
         bae_views::album_detail::AlbumDetailRequest::album(album_id.clone()),
     ));
@@ -122,16 +119,7 @@ async fn delete_album_deletes_its_releases_and_what_they_own() {
 
     manager.delete_album(&album_id).await.unwrap();
 
-    let after = tokio::time::timeout(bae_util::test_channels::HANG_GUARD, async {
-        loop {
-            let value = browse.next_inline().await.expect("the query stays open").result.unwrap();
-            if value.rows.len() == 1 {
-                return value;
-            }
-        }
-    })
-    .await
-    .expect("the grid follows the delete");
+    let after = listed_albums(&manager.store).await;
     assert_eq!(listed(&after), std::slice::from_ref(&other.album_id));
     tokio::time::timeout(bae_util::test_channels::HANG_GUARD, async {
         loop {

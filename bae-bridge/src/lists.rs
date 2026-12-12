@@ -11,8 +11,9 @@ use bae_store::{ListWindow, WindowRead};
 /// The rows of a list's window or page, by the list they belong to.
 #[derive(Debug, Clone, PartialEq)]
 pub enum ListRows {
-    /// The album grid's rows, each an album appearance.
-    Albums(Vec<bae_views::album_detail::AlbumAppearance>),
+    /// The album grid's rows, and an artist's page's albums, each an album
+    /// appearance.
+    Albums(Vec<crate::types::BridgeAlbumAppearance>),
     /// The artist list's rows.
     Artists(Vec<crate::types::BridgeArtistSummary>),
     /// The composer list's rows.
@@ -132,15 +133,17 @@ pub struct ListPosition {
 /// live query, and each read answers the key last set.
 pub type LiveListPosition = LiveRead<OrderKey, ListPosition>;
 
-/// One delivery of a window of albums, the album grid's or an album section's
-/// of a person's page.
+/// One delivery of a window of an album section of a person's page.
 pub fn resolve_album_window(read: WindowRead<bae_views::DbAlbumAppearance>) -> ListWindowValue {
     ListWindowValue::of(read, album_rows)
 }
 
 fn album_rows(rows: Vec<bae_views::DbAlbumAppearance>) -> ListRows {
     ListRows::Albums(
-        rows.into_iter().map(bae_views::album_detail::AlbumAppearance::from_raw).collect(),
+        rows.into_iter()
+            .map(bae_views::album_detail::AlbumAppearance::from_raw)
+            .map(crate::types::BridgeAlbumAppearance::from_core)
+            .collect(),
     )
 }
 

@@ -35,6 +35,17 @@ coven::read!(EveryRelease, "SELECT release.id FROM releases AS release ORDER BY 
 // Every album's id.
 coven::read!(EveryAlbum, "SELECT album.id FROM albums AS album ORDER BY album.id");
 
+// The albums that hold a release, newest first, ties by id.
+coven::read!(
+    ListedAlbums,
+    r#"
+    SELECT album.*
+    FROM @crate::records::fragments::AlbumRow AS album
+    WHERE EXISTS (SELECT 1 FROM releases AS held WHERE held.album_id = album.row_album_id)
+    ORDER BY album.created_at DESC, album.row_album_id
+"#
+);
+
 // Every track's id, with its release.
 coven::read!(
     EveryTrack,
@@ -169,6 +180,13 @@ pub async fn release_ids(store: &Store) -> Vec<String> {
 pub async fn album_ids(store: &Store) -> Vec<String> {
     let rows = store.read_rows(EveryAlbumParams {}).await.unwrap();
     rows.into_iter().map(|row| row.id).collect()
+}
+
+/// The albums of `store` that hold a release, newest first, ties by id: the
+/// albums the library lists.
+pub async fn listed_albums(store: &Store) -> Vec<crate::DbAlbum> {
+    let rows = store.read_rows(ListedAlbumsParams {}).await.unwrap();
+    rows.into_iter().map(|row| row.album.into_album().unwrap()).collect()
 }
 
 /// Every work `store` holds.

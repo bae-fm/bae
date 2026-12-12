@@ -9,8 +9,6 @@
 
 use super::order::{AlbumLead, AlbumOrder, GroupedSort, SortCode};
 use super::*;
-use crate::album::card::AlbumCardRow;
-use bae_records::records::query::AlbumSummaryRow;
 use bae_store::list_windows::sql_bound;
 use bae_store::{statement_optional, statement_rows};
 
@@ -26,7 +24,7 @@ use super::window_reads::*;
 coven::read!(
     FlatAlbumCounts { albums: u64, can_shuffle: bool },
     r#"
-    SELECT (SELECT COUNT(*) FROM album_listing AS listing) AS albums,
+    SELECT (SELECT COUNT(*) FROM @bae_views::fragments::AlbumListing AS listing) AS albums,
            EXISTS (SELECT 1 FROM @bae_records::records::spread_fragments::TrackRow AS track)
                AS can_shuffle
 "#
@@ -38,8 +36,8 @@ coven::read!(
 coven::read!(
     GroupedAlbumCounts { albums: u64, appearances: u64, can_shuffle: bool },
     r#"
-    SELECT (SELECT COUNT(*) FROM album_listing AS listing) AS albums,
-           (SELECT COALESCE(SUM(artist.album_count), 0) FROM artist_listing AS artist)
+    SELECT (SELECT COUNT(*) FROM @bae_views::fragments::AlbumListing AS listing) AS albums,
+           (SELECT COALESCE(SUM(artist.album_count), 0) FROM @bae_views::fragments::ArtistListing AS artist)
                AS appearances,
            EXISTS (SELECT 1 FROM @bae_records::records::spread_fragments::TrackRow AS track)
                AS can_shuffle
@@ -47,21 +45,9 @@ coven::read!(
 );
 
 /// How many rows the album grid has, flat or grouped by artist, and whether
-/// the library has a track to shuffle.
-#[cfg(any(test, feature = "test-utils"))]
-pub(crate) fn album_counts_on(
-    sql: &ReadContext<'_>,
-    group_by_artist: bool,
-) -> Result<AlbumCounts, DbError> {
-    Ok(match group_by_artist {
-        true => grouped_counts_of(bae_store::statement_row(sql, &GroupedAlbumCountsParams {})?),
-        false => flat_counts_of(bae_store::statement_row(sql, &FlatAlbumCountsParams {})?),
-    })
-}
-
-/// [`album_counts_on`], live.
+/// the library has a track to shuffle, live.
 pub(crate) fn subscribe_album_counts(
-    store: &bae_store::Store,
+    store: &Store,
     group_by_artist: bool,
 ) -> coven::LiveQuery<AlbumCounts, DbError> {
     match group_by_artist {
@@ -103,13 +89,14 @@ fn flat_counts_of(row: FlatAlbumCountsRow) -> AlbumCounts {
 // (`AlbumCreditsBeside`).
 coven::fragment!(
     ArtistLines(first: String, second: String, third: String, fourth: String) {
-        flags: json<Vec<bool>>
+        lines_artist_id: sql,
+        flags: sql
     },
     r#"
     SELECT numbered.section_id AS lines_artist_id,
            json_group_array(json(CASE WHEN beside.credits IS NOT NULL THEN 'true' ELSE 'false' END)
                             ORDER BY numbered.position) AS flags
-    FROM @crate::album::order_fragments::GroupedAlbumCards(
+    FROM @crate::reads::album_grid::order_fragments::GroupedAlbumCards(
              first: :first, second: :second, third: :third, fourth: :fourth) AS numbered
     CROSS JOIN @bae_records::records::fragments::AlbumCreditsBeside AS beside
             ON beside.beside_album_id = numbered.album_id
@@ -134,6 +121,15 @@ coven::read!(
         first_position: u64,
         artist_lines: json<Vec<bool>>,
         image_version: Option<String>
+    }
+    record Vec<BridgeLibraryBrowseSection> {
+        id = person_id,
+        title = name,
+        image: Option<crate::types::BridgeImageRef> =
+            crate::reads::person_image(person_id, image_version),
+        first_position,
+        album_count: u64 = checked album_count,
+        artist_lines,
     },
     r#"
     SELECT artist.person_id, artist.name,
@@ -145,8 +141,8 @@ coven::read!(
            (SELECT image.version
             FROM @bae_records::records::files::PersonImageVersion AS image
             WHERE image.id = artist.person_id) AS image_version
-    FROM artist_listing AS artist
-    JOIN @crate::album::listing::ArtistLines(
+    FROM @bae_views::fragments::ArtistListing AS artist
+    JOIN @crate::reads::album_grid::list::ArtistLines(
              first: :first, second: :second, third: :third, fourth: :fourth) AS lines
            ON lines.lines_artist_id = artist.person_id
     ORDER BY artist.sort_name_sort_key, artist.person_id
@@ -164,6 +160,15 @@ coven::read!(
         first_position: u64,
         artist_lines: json<Vec<bool>>,
         image_version: Option<String>
+    }
+    record Vec<BridgeLibraryBrowseSection> {
+        id = person_id,
+        title = name,
+        image: Option<crate::types::BridgeImageRef> =
+            crate::reads::person_image(person_id, image_version),
+        first_position,
+        album_count: u64 = checked album_count,
+        artist_lines,
     },
     r#"
     SELECT artist.person_id, artist.name,
@@ -176,8 +181,8 @@ coven::read!(
            (SELECT image.version
             FROM @bae_records::records::files::PersonImageVersion AS image
             WHERE image.id = artist.person_id) AS image_version
-    FROM artist_listing AS artist
-    JOIN @crate::album::listing::ArtistLines(
+    FROM @bae_views::fragments::ArtistListing AS artist
+    JOIN @crate::reads::album_grid::list::ArtistLines(
              first: :first, second: :second, third: :third, fourth: :fourth) AS lines
            ON lines.lines_artist_id = artist.person_id
     ORDER BY artist.sort_name_sort_key DESC, artist.person_id DESC
@@ -186,54 +191,20 @@ coven::read!(
 
 /// The sections of the grid grouped by artist under `order`, the artists in
 /// its direction, live.
-pub(crate) fn subscribe_album_sections(
-    store: &bae_store::Store,
+pub(crate) fn subscribe_sections(
+    store: &Store,
     order: &AlbumOrder,
-) -> coven::LiveQuery<Vec<crate::LibraryBrowseSection>, DbError> {
+) -> coven::LiveQuery<Vec<BridgeLibraryBrowseSection>, DbError> {
     let [first, second, third, fourth] = order.codes();
-    macro_rules! sections {
-        ($params:ident) => {
-            store.subscribe($params { first, second, third, fourth }).process(|rows| {
-                rows.into_iter()
-                    .map(|row| {
-                        section(
-                            row.person_id,
-                            row.name,
-                            row.first_position,
-                            row.album_count,
-                            row.artist_lines,
-                            row.image_version,
-                        )
-                    })
-                    .collect()
-            })
-        };
-    }
     match order.lead {
-        AlbumLead::Grouped(GroupedSort::Artist) => sections!(AscendingArtistSectionsParams),
-        AlbumLead::Grouped(GroupedSort::ArtistBack) => sections!(DescendingArtistSectionsParams),
+        AlbumLead::Grouped(GroupedSort::Artist) => store
+            .subscribe(AscendingArtistSectionsParams { first, second, third, fourth })
+            .process(|rows| Ok(AscendingArtistSectionsRow::records(rows)?)),
+        AlbumLead::Grouped(GroupedSort::ArtistBack) => store
+            .subscribe(DescendingArtistSectionsParams { first, second, third, fourth })
+            .process(|rows| Ok(DescendingArtistSectionsRow::records(rows)?)),
         AlbumLead::Flat(_) => unreachable!("the artist sections are of the grouped grid's order"),
     }
-}
-
-/// One artist's section of the grid grouped by artist.
-fn section(
-    person_id: String,
-    name: String,
-    first_position: u64,
-    album_count: i64,
-    artist_lines: Vec<bool>,
-    image_version: Option<String>,
-) -> Result<crate::LibraryBrowseSection, DbError> {
-    Ok(crate::LibraryBrowseSection {
-        image: bae_records::person_image_ref(&person_id, image_version),
-        id: person_id,
-        title: name,
-        first_position,
-        album_count: u64::try_from(album_count)
-            .map_err(|_error| DbError::unreadable("an artist's album count", album_count))?,
-        artist_lines,
-    })
 }
 
 // The ids of `requested`, a JSON array of album ids, that the grid does not
@@ -244,7 +215,7 @@ coven::read!(
     SELECT requested.value AS album_id
     FROM json_each(:requested) AS requested
     WHERE requested.value IS NOT NULL
-      AND NOT EXISTS (SELECT 1 FROM album_listing AS listing
+      AND NOT EXISTS (SELECT 1 FROM @bae_views::fragments::AlbumListing AS listing
                       WHERE listing.album_id = requested.value)
     ORDER BY requested.value
 "#
@@ -271,7 +242,7 @@ macro_rules! key_of {
 /// A row of the grid's window as its read returns it: the row's key, its
 /// album's card and, grouped by artist, the album's other credits.
 pub(crate) type WindowRow =
-    (OrderKey, AlbumCardRow, Option<bae_records::records::fragments::AlbumCreditsBeside>);
+    (OrderKey, AlbumGridCard, Option<bae_records::records::fragments::AlbumCreditsBeside>);
 
 /// The read of the grid's rows in `window` under `order`, each with its key. A
 /// window from the top reads from the order's first row, and one from a key
@@ -284,7 +255,7 @@ pub(crate) fn album_window_read(
     let limit = sql_bound(window.limit);
     macro_rules! rows {
         ($statement:expr, |$row:ident| $beside:expr) => {
-            coven::ReadAs::new($statement, |$row| (key_of!($row), $row.card, $beside))
+            coven::ReadAs::new($statement, |$row| (key_of!($row), $row.shown, $beside))
         };
     }
     let Some(from) = &window.from else {
@@ -331,20 +302,20 @@ pub(crate) fn album_window_read(
 }
 
 /// The rows of `window` as the grid's read returned them, as the grid shows
-/// them.
+/// them: grouped by artist, a card's artist line is the album's other
+/// credits.
 pub(crate) fn album_window_of(
     window: &ListWindow,
     rows: Vec<WindowRow>,
-    group_by_artist: bool,
-) -> Result<WindowRead<DbAlbumAppearance>, DbError> {
+) -> Result<WindowRead<BridgeAlbumAppearance>, DbError> {
     let rows = rows
         .into_iter()
-        .map(|(key, card, beside)| {
-            let credited_with = match beside {
-                Some(beside) => beside.into_line()?,
-                None => None,
-            };
-            Ok((AlbumAppearanceRow::of(card, credited_with)?.process(group_by_artist)?, key))
+        .map(|(key, shown, beside)| {
+            let mut appearance = shown.record()?;
+            if let Some(beside) = beside {
+                appearance.display_artist_line = beside.into_line()?;
+            }
+            Ok((appearance, key))
         })
         .collect::<Result<_, DbError>>()?;
     Ok(WindowRead { window: window.clone(), rows })
@@ -356,7 +327,7 @@ pub(crate) fn album_page_read(
     first_sort: SortCode,
     order: &AlbumOrder,
     page: ListPage,
-) -> coven::ReadAs<AlbumCardRow> {
+) -> coven::ReadAs<AlbumGridCard> {
     let [first, second, third, fourth] = order.codes();
     let statement = FlatPageParams {
         sort: first_sort,
@@ -367,7 +338,7 @@ pub(crate) fn album_page_read(
         offset: sql_bound(page.offset),
         limit: sql_bound(page.limit),
     };
-    coven::ReadAs::new(statement, |row| row.card)
+    coven::ReadAs::new(statement, |row| row.shown)
 }
 
 /// How many rows of the grid under `order` come before the row at `key`.
@@ -465,28 +436,6 @@ macro_rules! numbered {
     }};
 }
 
-/// The read of where the album `album_id`'s card is in the grid under `order`: its card in
-/// the group of the artist `section` when that group holds one, else its first
-/// card. `None` when the grid shows no card of the album.
-pub(crate) fn album_place_read(
-    order: &AlbumOrder,
-    album_id: &str,
-    section: Option<&str>,
-) -> coven::ReadAs<AlbumPlace> {
-    let [first, second, third, fourth] = order.codes();
-    let (album, section) = (album_id.to_string(), section.map(str::to_string));
-    match order.lead {
-        AlbumLead::Flat(_) => coven::ReadAs::new(
-            FlatAlbumPlaceReadParams { first, second, third, fourth, album, section },
-            |row| AlbumPlace { position: row.position, section_id: row.section_id },
-        ),
-        AlbumLead::Grouped(_) => coven::ReadAs::new(
-            GroupedAlbumPlaceReadParams { first, second, third, fourth, album, section },
-            |row| AlbumPlace { position: row.position, section_id: Some(row.section_id) },
-        ),
-    }
-}
-
 /// The albums of the grid's cards under `order` from the card `from` to the
 /// card `to`, both included, each album once.
 pub(crate) fn album_ids_between_on(
@@ -518,32 +467,19 @@ pub(crate) fn albums_in_order_on(
     sql: &ReadContext<'_>,
     order: &AlbumOrder,
     album_ids: &[String],
-) -> Result<Vec<AlbumSummaryRow>, DbError> {
+) -> Result<Vec<BridgeAlbum>, DbError> {
     let albums = serde_json::to_string(album_ids).expect("album ids serialize as JSON");
     numbered!(
         sql,
         order,
         FlatAlbumsInOrderParams,
         GroupedAlbumsInOrderParams { albums: albums },
-        |row| row.summary.into_row()
+        |row| album_of(row.summary)
     )
     .into_iter()
     .collect()
 }
 
-/// Every album, in the order of the flat grid under `order`.
-#[cfg(any(test, feature = "test-utils"))]
-pub(crate) fn every_album_on(
-    sql: &ReadContext<'_>,
-    order: &AlbumOrder,
-) -> Result<Vec<DbAlbum>, DbError> {
-    let [first, second, third, fourth] = order.codes();
-    statement_rows(sql, &EveryAlbumParams { first, second, third, fourth })?
-        .into_iter()
-        .map(|row| row.album.into_album())
-        .collect()
-}
-
 #[cfg(test)]
-#[path = "listing_tests.rs"]
+#[path = "list_tests.rs"]
 mod tests;

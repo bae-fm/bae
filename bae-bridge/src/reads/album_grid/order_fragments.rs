@@ -82,7 +82,7 @@ coven::fragment!(
                WHEN 'artist_back' THEN sorted.sort_artist_back
                WHEN 'added_back' THEN sorted.sort_added_back
                ELSE '' END COLLATE descending AS fourth_back
-    FROM album_listing AS sorted
+    FROM @bae_views::fragments::AlbumListing AS sorted
 "#
 );
 
@@ -167,7 +167,7 @@ coven::fragment!(
                WHEN 'artist_back' THEN sorted.sort_artist_back
                WHEN 'added_back' THEN sorted.sort_added_back
                ELSE '' END COLLATE descending AS fourth_back
-    FROM album_person_link AS sorted
+    FROM @bae_views::fragments::AlbumPersonLink AS sorted
 "#
 );
 
@@ -186,7 +186,7 @@ coven::fragment!(
                ORDER BY entry.first, entry.first_back, entry.second, entry.second_back,
                         entry.third, entry.third_back, entry.fourth, entry.fourth_back,
                         entry.album_id) - 1 AS position
-    FROM @crate::album::order_fragments::FlatAlbumOrder(
+    FROM @crate::reads::album_grid::order_fragments::FlatAlbumOrder(
              first: :first, second: :second, third: :third, fourth: :fourth) AS entry
 "#
 );
@@ -206,7 +206,7 @@ coven::fragment!(
                ORDER BY entry.first, entry.first_back, entry.second, entry.second_back,
                         entry.third, entry.third_back, entry.fourth, entry.fourth_back,
                         entry.album_id) - 1 AS position
-    FROM @crate::album::order_fragments::GroupedAlbumOrder(
+    FROM @crate::reads::album_grid::order_fragments::GroupedAlbumOrder(
              first: :first, second: :second, third: :third, fourth: :fourth) AS entry
 "#
 );

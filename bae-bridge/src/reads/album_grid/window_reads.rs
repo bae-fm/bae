@@ -7,7 +7,7 @@
 // The window of the flat grid, sorted first by `sort`.
 coven::read!(
     FlatWindow(
-        sort: crate::album::order::SortCode,
+        sort: crate::reads::album_grid::order::SortCode,
         first: String,
         second: String,
         third: String,
@@ -36,11 +36,11 @@ coven::read!(
            entry.second_back AS key_2, entry.third AS key_3,
            entry.third_back AS key_4, entry.fourth AS key_5,
            entry.fourth_back AS key_6, entry.album_id AS key_7,
-           card.*
-    FROM @crate::album::order_fragments::FlatAlbumOrder(
+           shown.*
+    FROM @crate::reads::album_grid::order_fragments::FlatAlbumOrder(
              first: :first, second: :second, third: :third, fourth: :fourth) AS entry
-    CROSS JOIN @crate::album::card::AlbumCardRow AS card
-            ON card.summary_album_id = entry.album_id
+    CROSS JOIN @crate::reads::album_grid::AlbumGridCard AS shown
+            ON shown.summary_album_id = entry.album_id
     WHERE (entry.{sort}, entry.second, entry.second_back,
           entry.third, entry.third_back, entry.fourth,
           entry.fourth_back, entry.album_id)
@@ -57,7 +57,7 @@ coven::read!(
 // `sort` names.
 coven::read!(
     GroupedWindow(
-        sort: crate::album::order::GroupedSort,
+        sort: crate::reads::album_grid::order::GroupedSort,
         first: String,
         second: String,
         third: String,
@@ -86,12 +86,12 @@ coven::read!(
            entry.second_back AS key_2, entry.third AS key_3,
            entry.third_back AS key_4, entry.fourth AS key_5,
            entry.fourth_back AS key_6, entry.album_id AS key_7,
-           card.*,
+           shown.*,
            beside.*
-    FROM @crate::album::order_fragments::GroupedAlbumOrder(
+    FROM @crate::reads::album_grid::order_fragments::GroupedAlbumOrder(
              first: :first, second: :second, third: :third, fourth: :fourth) AS entry
-    CROSS JOIN @crate::album::card::AlbumCardRow AS card
-            ON card.summary_album_id = entry.album_id
+    CROSS JOIN @crate::reads::album_grid::AlbumGridCard AS shown
+            ON shown.summary_album_id = entry.album_id
     CROSS JOIN @bae_records::records::fragments::AlbumCreditsBeside AS beside
             ON beside.beside_album_id = entry.album_id
            AND beside.beside_person_id = entry.person_id

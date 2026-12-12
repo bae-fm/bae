@@ -215,11 +215,11 @@ impl AppServices {
     /// artists the query reads.
     pub fn subscribe_album_sections(
         &self,
-        sort: &[bae_views::AlbumSortCriterion],
-    ) -> bae_store::live_query::LiveValues<Vec<bae_views::LibraryBrowseSection>> {
-        self.library
-            .manager()
-            .values_until_closed(self.library.views().subscribe_album_sections(sort))
+        sort: &[crate::types::BridgeSortCriterion],
+    ) -> bae_store::live_query::LiveValues<Vec<crate::types::BridgeLibraryBrowseSection>> {
+        self.library.manager().values_until_closed(
+            crate::reads::album_grid::subscribe_album_sections(self.library.store(), sort),
+        )
     }
 
     /// Where the album `album_id`'s card is in the grid under `sort`: its
@@ -228,12 +228,13 @@ impl AppServices {
     /// each write that moves the card.
     pub fn subscribe_album_place(
         &self,
-        sort: &[bae_views::AlbumSortCriterion],
+        sort: &[crate::types::BridgeSortCriterion],
         album_id: &str,
         group_by_artist: bool,
         section: Option<&str>,
-    ) -> bae_store::live_query::LiveValues<Option<bae_views::album::AlbumPlace>> {
-        self.library.manager().values_until_closed(self.library.views().subscribe_album_place(
+    ) -> bae_store::live_query::LiveValues<Option<crate::types::BridgeAlbumPlace>> {
+        self.library.manager().values_until_closed(crate::reads::album_grid::subscribe_album_place(
+            self.library.store(),
             sort,
             album_id,
             group_by_artist,
@@ -247,9 +248,10 @@ impl AppServices {
     pub fn subscribe_album_selection(&self) -> crate::live_reads::LiveAlbumSelection {
         let manager = self.library.manager();
         crate::live_reads::LiveAlbumSelection::new(
-            manager.until_closed(
-                self.library.views().subscribe_album_selection(std::collections::BTreeSet::new()),
-            ),
+            manager.until_closed(crate::reads::album_grid::subscribe_album_selection(
+                self.library.store(),
+                std::collections::BTreeSet::new(),
+            )),
             |read, gone| {
                 Some(crate::live_reads::AlbumSelectionSnapshot {
                     requested: read.request.clone(),
@@ -394,10 +396,50 @@ impl AppServices {
             .keep_person_image(self.library.diagnostics(), person_id, bytes, origin_url)
             .await?)
     }
-    delegate_view!(album_ids_between => album_ids_between(sort: &[bae_views::AlbumSortCriterion], group_by_artist: bool, from: bae_views::album::AlbumCard<'_>, to: bae_views::album::AlbumCard<'_>) -> Vec<String>);
-    delegate_view!(albums_in_browse_order => albums_in_browse_order(sort: &[bae_views::AlbumSortCriterion], album_ids: Vec<String>, group_by_artist: bool) -> Vec<bae_views::album_detail::AlbumSummary>);
+    /// The albums of the grid's cards from the card `from` to the card `to`,
+    /// both included, each album once, in the grid's order under `sort` and
+    /// `group_by_artist`.
+    pub async fn album_ids_between(
+        &self,
+        sort: &[crate::types::BridgeSortCriterion],
+        group_by_artist: bool,
+        from: crate::reads::album_grid::AlbumCard<'_>,
+        to: crate::reads::album_grid::AlbumCard<'_>,
+    ) -> Result<Vec<String>, bae_store::DbError> {
+        crate::reads::album_grid::album_ids_between(
+            self.library.store(),
+            sort,
+            group_by_artist,
+            from,
+            to,
+        )
+        .await
+    }
+    /// The albums of `album_ids` the grid lists, each once, in the grid's
+    /// order under `sort` and `group_by_artist`.
+    pub async fn albums_in_browse_order(
+        &self,
+        sort: &[crate::types::BridgeSortCriterion],
+        album_ids: Vec<String>,
+        group_by_artist: bool,
+    ) -> Result<Vec<crate::types::BridgeAlbum>, bae_store::DbError> {
+        crate::reads::album_grid::albums_in_browse_order(
+            self.library.store(),
+            sort,
+            album_ids,
+            group_by_artist,
+        )
+        .await
+    }
     delegate_view!(find_release_track_list => find_release_track_list(release_id: &str) -> Option<bae_views::album_detail::AlbumTrackList>);
-    delegate_view!(find_album_item => find_album_item(album_id: &str) -> Option<bae_views::album_detail::AlbumSummary>);
+    /// The album `album_id` as a media browser's item shows it; `None` when
+    /// the album grid doesn't list it.
+    pub async fn find_album_item(
+        &self,
+        album_id: &str,
+    ) -> Result<Option<crate::types::BridgeAlbum>, bae_store::DbError> {
+        crate::reads::album_grid::find_album_item(self.library.store(), album_id).await
+    }
     /// The composer `person_id` as a media browser's item shows it; `None`
     /// when the composer list doesn't show it.
     pub async fn find_composer_item(

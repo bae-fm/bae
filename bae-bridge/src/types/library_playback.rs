@@ -287,7 +287,7 @@ pub struct BridgeImageRef {
     pub image_type: BridgeLibraryImageType,
 }
 
-#[derive(Debug, Clone, uniffi::Record)]
+#[derive(Debug, Clone, PartialEq, uniffi::Record)]
 pub struct BridgeAlbum {
     pub id: String,
     pub title: String,
@@ -304,18 +304,6 @@ pub struct BridgeAlbum {
     /// when it has no cover. The UI fetches the bytes by id and caches under
     /// `(id, version)`; the version moves when the cover changes.
     pub cover: Option<BridgeImageRef>,
-}
-
-/// One row of the album grid: an album, listed once when the grid is flat and
-/// under each artist its credits show when grouped by artist.
-#[derive(Debug, Clone, uniffi::Record)]
-pub struct BridgeAlbumAppearance {
-    pub album: BridgeAlbum,
-    /// Another device alone holds at least one audio file of the primary release.
-    pub primary_release_unplayable: bool,
-    /// The credit line this card shows: all credits in the flat grid, or
-    /// the other credits, if any, in an artist's group.
-    pub display_artist_line: Option<BridgeCreditLine>,
 }
 
 /// Where a release's files are: on the one device holding its originals, or

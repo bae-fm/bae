@@ -4,7 +4,7 @@
 // The rows before a key in the flat grid, sorted first by `sort`.
 coven::read!(
     FlatBefore(
-        sort: crate::album::order::SortCode,
+        sort: crate::reads::album_grid::order::SortCode,
         first: String,
         second: String,
         third: String,
@@ -22,7 +22,7 @@ coven::read!(
     },
     r#"
     SELECT COUNT(*) AS rows_before
-    FROM @crate::album::order_fragments::FlatAlbumOrder(
+    FROM @crate::reads::album_grid::order_fragments::FlatAlbumOrder(
              first: :first, second: :second, third: :third, fourth: :fourth) AS entry
     WHERE (entry.{sort}, entry.second, entry.second_back,
           entry.third, entry.third_back, entry.fourth,
@@ -36,7 +36,7 @@ coven::read!(
 // artists `sort` names.
 coven::read!(
     GroupedBefore(
-        sort: crate::album::order::GroupedSort,
+        sort: crate::reads::album_grid::order::GroupedSort,
         first: String,
         second: String,
         third: String,
@@ -54,7 +54,7 @@ coven::read!(
     },
     r#"
     SELECT COUNT(*) AS rows_before
-    FROM @crate::album::order_fragments::GroupedAlbumOrder(
+    FROM @crate::reads::album_grid::order_fragments::GroupedAlbumOrder(
              first: :first, second: :second, third: :third, fourth: :fourth) AS entry
     WHERE (entry.{sort}, entry.second, entry.second_back,
           entry.third, entry.third_back, entry.fourth,

@@ -1,7 +1,9 @@
-//! What one window of the artist and composer lists costs to read, at the
+//! What one window of the album grid and the artist and composer lists costs to read, at the
 //! top, the middle and the end of the list, at 20,000, 50,000 and 100,000
 //! rows. A measurement, not a check.
 
+use crate::reads::album_grid::list::{album_key_at_on, album_window_read, albums_before_on};
+use crate::reads::album_grid::order::AlbumOrder;
 use crate::reads::artist_list::list::{
     artist_key_at_on, artist_sort, artist_window_on, artists_before_on,
 };
@@ -10,7 +12,7 @@ use crate::reads::composer_list::list::{
 };
 use crate::types::{
     BridgeArtistSortCriterion, BridgeArtistSortField, BridgeComposerSortCriterion,
-    BridgeComposerSortField, BridgeSortDirection,
+    BridgeComposerSortField, BridgeSortCriterion, BridgeSortDirection, BridgeSortField,
 };
 use bae_store::test_fixtures::kept_store::KeptSeeds;
 use bae_store::test_fixtures::window_cost::*;
@@ -26,6 +28,40 @@ const SEEDS: KeptSeeds = KeptSeeds {
     sizes: &SIZES,
     seed: crate::reads::tests::seed,
 };
+
+/// Every sort of the album grid by one criterion, one stacking every field
+/// behind one that many albums tie on, and none.
+fn album_sorts() -> Vec<(String, Vec<BridgeSortCriterion>)> {
+    let mut sorts = vec![("default".to_string(), Vec::new())];
+    for field in [
+        BridgeSortField::Title,
+        BridgeSortField::Artist,
+        BridgeSortField::Year,
+        BridgeSortField::DateAdded,
+    ] {
+        for (field, direction) in both_ways(field) {
+            sorts.push((
+                format!("{field:?}_{direction:?}"),
+                vec![BridgeSortCriterion {
+                    field,
+                    direction: BridgeSortDirection::from_core(direction),
+                }],
+            ));
+        }
+    }
+    sorts.push((
+        "Year_stacked".to_string(),
+        [
+            (BridgeSortField::Year, BridgeSortDirection::Ascending),
+            (BridgeSortField::Artist, BridgeSortDirection::Descending),
+            (BridgeSortField::Title, BridgeSortDirection::Ascending),
+            (BridgeSortField::DateAdded, BridgeSortDirection::Descending),
+        ]
+        .map(|(field, direction)| BridgeSortCriterion { field, direction })
+        .into(),
+    ));
+    sorts
+}
 
 /// Every sort of the artist list by one criterion, and one stacking both.
 fn artist_sorts() -> Vec<(String, Vec<BridgeArtistSortCriterion>)> {
@@ -76,6 +112,24 @@ fn composer_sorts() -> Vec<(String, Vec<BridgeComposerSortCriterion>)> {
     sorts
 }
 
+async fn measure_albums(db: &Store, n: u64) {
+    for (group_by_artist, list) in [(false, "albums"), (true, "albums_by_artist")] {
+        for (name, sort) in album_sorts() {
+            let order = AlbumOrder::new(&sort, group_by_artist);
+            measure_reads(
+                db,
+                list,
+                &name,
+                n,
+                move |sql, position| album_key_at_on(sql, &order, position),
+                move |sql, window| Ok(sql.reads(&album_window_read(&order, window)?)?.len()),
+                move |sql, key| albums_before_on(sql, &order, key),
+            )
+            .await;
+        }
+    }
+}
+
 async fn measure_artists(db: &Store, n: u64) {
     for (name, sort) in artist_sorts() {
         let sort = artist_sort(&sort);
@@ -108,12 +162,13 @@ async fn measure_composers(db: &Store, n: u64) {
     }
 }
 
-/// Measures both lists at each of [`SIZES`].
+/// Measures the album grid and both lists at each of [`SIZES`].
 #[tokio::test(flavor = "multi_thread")]
 #[ignore = "a measurement, not a check"]
 async fn window_cost() {
     for n in SIZES {
         let (db, _folder) = SEEDS.seeded_copy(n).await;
+        measure_albums(&db, n).await;
         measure_artists(&db, n).await;
         measure_composers(&db, n).await;
     }

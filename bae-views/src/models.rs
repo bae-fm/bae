@@ -37,27 +37,11 @@ pub struct DbTopPlayable {
     pub track_id: String,
 }
 
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
-pub enum AlbumSortField {
-    Title,
-    Artist,
-    Year,
-    DateAdded,
-}
-
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
-pub struct AlbumSortCriterion {
-    pub field: AlbumSortField,
-    pub direction: SortDirection,
-}
-
-/// One row of the album grid: an album, listed once when the grid is flat and
-/// under each artist its credits show when grouped by artist.
+/// One album of an artist's page, as its row read it.
 #[derive(Debug, Clone, PartialEq)]
 pub struct DbAlbumAppearance {
     pub album: DbAlbumSummary,
-    /// The credit line this card shows: all credits in the flat grid, or
-    /// the other credits, if any, in an artist's group.
+    /// The credit line this card shows.
     pub display_artist_line: Option<bae_types::credits::CreditLine>,
     pub primary_release_unplayable: bool,
 }

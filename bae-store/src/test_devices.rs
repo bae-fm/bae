@@ -328,6 +328,20 @@ impl<Q: coven::Read, V> ComparedRead<Q, V> {
     }
 }
 
+// Every coven file and where coven keeps it.
+coven::read!(
+    EveryCovenFile,
+    r#"
+    SELECT stored.id, stored.coordinates
+    FROM coven_files AS stored
+"#
+);
+
+/// Every coven file with its place.
+pub fn every_coven_file() -> ComparedRead<EveryCovenFileParams, impl std::fmt::Debug> {
+    ComparedRead::new(EveryCovenFileParams {}, |row| (row.id, row.coordinates))
+}
+
 /// Run sync on both devices until the read each `compared()` makes returns
 /// the same values on both, in any order, and neither holds anything back:
 /// each has pulled what the other wrote.

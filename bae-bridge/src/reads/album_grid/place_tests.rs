@@ -2,9 +2,8 @@
 //! live, and which albums a shift-click selects between two cards. Each test
 //! writes its library through the records domain's own writes.
 
-use crate::album::{AlbumCard, AlbumPlace};
-use crate::*;
-
+use super::*;
+use crate::types::{BridgeSortDirection, BridgeSortField};
 use bae_records::test_fixtures::library::RecordsFixture;
 use bae_records::test_fixtures::test_records;
 use bae_store::test_fixtures::temp_db;
@@ -23,7 +22,7 @@ fn album(index: u32) -> String {
 /// title sort moves the card up a place.
 #[tokio::test]
 async fn an_albums_place_follows_a_rename_that_moves_its_card() {
-    let (db, _dir) = temp_db(crate::TEST_SCHEMA).await;
+    let (db, _dir) = temp_db(bae_app_base::SCHEMA).await;
     let mut library = RecordsFixture::new().artist(ARTIST, "Artist Name A");
     for (title, index) in ["Album A", "Album B", "Album C"].into_iter().zip(0..) {
         let release = format!("10000000-0000-4000-8000-{index:012}");
@@ -31,12 +30,13 @@ async fn an_albums_place_follows_a_rename_that_moves_its_card() {
             library.album(&album(index), title, None, &[ARTIST]).release(&album(index), &release);
     }
     library.write(&test_records(&db)).await;
-    let views = LibraryViews::new(db.clone());
-    let sort =
-        [AlbumSortCriterion { field: AlbumSortField::Title, direction: SortDirection::Ascending }];
-    let mut place = views.subscribe_album_place(&sort, &album(2), false, None);
+    let sort = [BridgeSortCriterion {
+        field: BridgeSortField::Title,
+        direction: BridgeSortDirection::Ascending,
+    }];
+    let mut place = subscribe_album_place(&db, &sort, &album(2), false, None);
     let first = place.next_inline().await.expect("the query stays open").unwrap();
-    assert_eq!(first, Some(AlbumPlace { position: 2, section_id: None }));
+    assert_eq!(first, Some(BridgeAlbumPlace { position: 2, section_id: None }));
 
     test_records(&db).rename_album_for_test(&album(0), "Album Z").await.unwrap();
     let moved = tokio::time::timeout(HANG_GUARD, place.next_inline())
@@ -44,7 +44,7 @@ async fn an_albums_place_follows_a_rename_that_moves_its_card() {
         .expect("the rename reruns the place")
         .expect("the query stays open")
         .unwrap();
-    assert_eq!(moved, Some(AlbumPlace { position: 1, section_id: None }));
+    assert_eq!(moved, Some(BridgeAlbumPlace { position: 1, section_id: None }));
 }
 
 /// The second artist of the grouped library.
@@ -55,7 +55,7 @@ const OTHER_PERSON: &str = "20000000-0000-4000-8000-000000000002";
 /// sort, the grid's cards are album 0 and album 1 in the first artist's
 /// group, then album 1 and album 2 in the second's.
 async fn shared_album_library() -> (Store, bae_util::test_files::TestFolder) {
-    let (db, dir) = temp_db(crate::TEST_SCHEMA).await;
+    let (db, dir) = temp_db(bae_app_base::SCHEMA).await;
     let credits: [&[&str]; 3] = [&[ARTIST], &[ARTIST, OTHER_PERSON], &[OTHER_PERSON]];
     let mut library =
         RecordsFixture::new().artist(ARTIST, "Artist Name A").artist(OTHER_PERSON, "Artist Name B");
@@ -76,13 +76,12 @@ async fn between(
     from: (&str, Option<&str>),
     to: (&str, Option<&str>),
 ) -> Vec<String> {
-    let sort =
-        [AlbumSortCriterion { field: AlbumSortField::Title, direction: SortDirection::Ascending }];
+    let sort = [BridgeSortCriterion {
+        field: BridgeSortField::Title,
+        direction: BridgeSortDirection::Ascending,
+    }];
     let card = |(album_id, section_id)| AlbumCard { album_id, section_id };
-    LibraryViews::new(db.clone())
-        .album_ids_between(&sort, group_by_artist, card(from), card(to))
-        .await
-        .unwrap()
+    album_ids_between(db, &sort, group_by_artist, card(from), card(to)).await.unwrap()
 }
 
 /// A shift-click selects the albums of the cards from one card to the

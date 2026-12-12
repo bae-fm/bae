@@ -8,7 +8,7 @@ use super::*;
 /// their limits, and the last reaches the grid's end.
 async fn three_windows(
     db: &Store,
-    sort: &[AlbumSortCriterion],
+    sort: &[BridgeSortCriterion],
     group_by_artist: bool,
 ) -> [ListWindow; 3] {
     let second = key_of_row(db, sort, group_by_artist, 1).await;
@@ -25,10 +25,9 @@ async fn three_windows(
 async fn a_write_reruns_only_the_count_and_the_window_holding_its_row() {
     for group_by_artist in [false, true] {
         let (db, _dir) = grouped_library().await;
-        let views = LibraryViews::new(db.clone());
-        let sort = [AlbumSortCriterion {
-            field: AlbumSortField::Title,
-            direction: SortDirection::Ascending,
+        let sort = [BridgeSortCriterion {
+            field: BridgeSortField::Title,
+            direction: BridgeSortDirection::Ascending,
         }];
         // Flat: A, then B and C, then D and E. Grouped: E, then B and D,
         // then A and C.
@@ -57,9 +56,9 @@ async fn a_write_reruns_only_the_count_and_the_window_holding_its_row() {
             // Each write meets windows that have read the grid as it is.
             let mut live: Vec<_> = windows
                 .iter()
-                .map(|window| views.subscribe_album_window(&sort, group_by_artist, window.clone()))
+                .map(|window| subscribe_album_window(&db, &sort, group_by_artist, window.clone()))
                 .collect();
-            let mut count = views.subscribe_album_count(group_by_artist);
+            let mut count = subscribe_album_count(&db, group_by_artist);
             for query in &mut live {
                 tokio::time::timeout(HANG_GUARD, query.next_inline())
                     .await
@@ -90,16 +89,15 @@ async fn a_write_reruns_only_the_count_and_the_window_holding_its_row() {
 /// sort column: no window that starts after it on that column, and no full
 /// window whose last row comes before it there.
 async fn a_write_reruns_only_the_window_holding_its_row_under(
-    sort: &[AlbumSortCriterion],
+    sort: &[BridgeSortCriterion],
     group_by_artist: bool,
 ) {
     let mut wrong = Vec::new();
     let (db, _dir) = grouped_library().await;
-    let views = LibraryViews::new(db.clone());
     let windows = three_windows(&db, sort, group_by_artist).await;
     let mut live: Vec<_> = windows
         .iter()
-        .map(|window| views.subscribe_album_window(sort, group_by_artist, window.clone()))
+        .map(|window| subscribe_album_window(&db, sort, group_by_artist, window.clone()))
         .collect();
     // Each window's last row's first sort value, when it is full.
     let mut last_values = Vec::new();
@@ -157,8 +155,8 @@ async fn a_write_reruns_only_the_window_holding_its_row_under(
     assert!(wrong.is_empty(), "windows rerun by a write outside them:\n{}", wrong.join("\n"));
 }
 
-fn sorted_by(field: AlbumSortField, direction: SortDirection) -> Vec<AlbumSortCriterion> {
-    vec![AlbumSortCriterion { field, direction }]
+fn sorted_by(field: BridgeSortField, direction: BridgeSortDirection) -> Vec<BridgeSortCriterion> {
+    vec![BridgeSortCriterion { field, direction }]
 }
 
 /// Each sort of the grid, flat and grouped by artist, is a test of its own,
@@ -184,15 +182,15 @@ macro_rules! every_album_sort {
 }
 
 every_album_sort! {
-    in_the_default_order: Vec::<AlbumSortCriterion>::new(),
-    by_title_ascending: sorted_by(AlbumSortField::Title, SortDirection::Ascending),
-    by_title_descending: sorted_by(AlbumSortField::Title, SortDirection::Descending),
-    by_artist_ascending: sorted_by(AlbumSortField::Artist, SortDirection::Ascending),
-    by_artist_descending: sorted_by(AlbumSortField::Artist, SortDirection::Descending),
-    by_year_ascending: sorted_by(AlbumSortField::Year, SortDirection::Ascending),
-    by_year_descending: sorted_by(AlbumSortField::Year, SortDirection::Descending),
-    by_date_added_ascending: sorted_by(AlbumSortField::DateAdded, SortDirection::Ascending),
-    by_date_added_descending: sorted_by(AlbumSortField::DateAdded, SortDirection::Descending),
+    in_the_default_order: Vec::<BridgeSortCriterion>::new(),
+    by_title_ascending: sorted_by(BridgeSortField::Title, BridgeSortDirection::Ascending),
+    by_title_descending: sorted_by(BridgeSortField::Title, BridgeSortDirection::Descending),
+    by_artist_ascending: sorted_by(BridgeSortField::Artist, BridgeSortDirection::Ascending),
+    by_artist_descending: sorted_by(BridgeSortField::Artist, BridgeSortDirection::Descending),
+    by_year_ascending: sorted_by(BridgeSortField::Year, BridgeSortDirection::Ascending),
+    by_year_descending: sorted_by(BridgeSortField::Year, BridgeSortDirection::Descending),
+    by_date_added_ascending: sorted_by(BridgeSortField::DateAdded, BridgeSortDirection::Ascending),
+    by_date_added_descending: sorted_by(BridgeSortField::DateAdded, BridgeSortDirection::Descending),
 }
 
 /// A write that adds a cover to an album, through the records domain, reruns
@@ -200,15 +198,16 @@ every_album_sort! {
 /// window.
 #[tokio::test(flavor = "multi_thread", worker_threads = 2)]
 async fn a_cover_written_for_an_album_reruns_only_the_window_showing_it() {
-    let sort =
-        [AlbumSortCriterion { field: AlbumSortField::Title, direction: SortDirection::Ascending }];
+    let sort = [BridgeSortCriterion {
+        field: BridgeSortField::Title,
+        direction: BridgeSortDirection::Ascending,
+    }];
     for group_by_artist in [false, true] {
         let (db, _dir) = grouped_library().await;
-        let views = LibraryViews::new(db.clone());
         let windows = three_windows(&db, &sort, group_by_artist).await;
         let mut live: Vec<_> = windows
             .iter()
-            .map(|window| views.subscribe_album_window(&sort, group_by_artist, window.clone()))
+            .map(|window| subscribe_album_window(&db, &sort, group_by_artist, window.clone()))
             .collect();
         for query in &mut live {
             tokio::time::timeout(HANG_GUARD, query.next_inline())

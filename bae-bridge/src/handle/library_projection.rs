@@ -257,14 +257,20 @@ mirror_struct! {
     },
 }
 
-mirror_struct! {
-    crate::types::BridgeAlbumAppearance = bae_views::album_detail::AlbumAppearance,
-    from_core: pub(crate) fn,
-    fields: {
-        album: (BridgeAlbum),
-        display_artist_line,
-        primary_release_unplayable,
-    },
+impl crate::types::BridgeAlbumAppearance {
+    /// An album of a person's page as the apps show a grid's row.
+    pub(crate) fn from_core(appearance: bae_views::album_detail::AlbumAppearance) -> Self {
+        let bae_views::album_detail::AlbumAppearance {
+            album,
+            display_artist_line,
+            primary_release_unplayable,
+        } = appearance;
+        Self {
+            album: BridgeAlbum::from_core(album),
+            display_artist_line,
+            primary_release_unplayable,
+        }
+    }
 }
 
 impl BridgeComposerSummary {

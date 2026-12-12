@@ -21,7 +21,7 @@ impl AppHandle {
         let services = &self.services;
         let reads = match list {
             BridgeList::AlbumGrid { sort, group_by_artist } => {
-                services.album_list(BridgeList::album_sort(sort), group_by_artist)
+                services.album_list(sort, group_by_artist)
             }
             BridgeList::Artists { sort } => services.artist_list(sort),
             BridgeList::Composers { sort } => services.composer_list(sort),
@@ -64,9 +64,7 @@ impl AppHandle {
         let services = &self.services;
         let page = bae_store::ListPage { offset, limit };
         let live = match list {
-            BridgePagedList::AlbumGrid { sort } => {
-                services.subscribe_album_page(&BridgeList::album_sort(sort), page)
-            }
+            BridgePagedList::AlbumGrid { sort } => services.subscribe_album_page(&sort, page),
             BridgePagedList::Composers { sort } => services.subscribe_composer_page(&sort, page),
             BridgePagedList::ComposerPage { person_id } => {
                 services.subscribe_composer_page_rows(&person_id, page)
@@ -251,9 +249,8 @@ impl AppHandle {
         &self,
         sort_criteria: Vec<BridgeSortCriterion>,
     ) -> Arc<crate::AlbumSectionsSubscription> {
-        let sort: Vec<_> = sort_criteria.into_iter().map(BridgeSortCriterion::into_core).collect();
         crate::screens::album_sections(
-            self.services.subscribe_album_sections(&sort),
+            self.services.subscribe_album_sections(&sort_criteria),
             self.runtime.clone(),
         )
     }
@@ -269,10 +266,9 @@ impl AppHandle {
         group_by_artist: bool,
         section_id: Option<String>,
     ) -> Arc<crate::AlbumPlaceSubscription> {
-        let sort: Vec<_> = sort_criteria.into_iter().map(BridgeSortCriterion::into_core).collect();
         crate::screens::album_place(
             self.services.subscribe_album_place(
-                &sort,
+                &sort_criteria,
                 &album_id,
                 group_by_artist,
                 section_id.as_deref(),

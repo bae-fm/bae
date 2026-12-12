@@ -1,17 +1,28 @@
+use bae_bridge::reads::album_grid::{subscribe_album_page, subscribe_album_place};
+use bae_bridge::{BridgeAlbum, BridgeSortCriterion, BridgeSortDirection, BridgeSortField};
 use bae_records::{DbAlbum, DbAlbumPerson, DbPerson, DbRelease};
-use bae_store::SortDirection;
-use bae_views::{AlbumSortCriterion, AlbumSortField, LibraryViews};
 use time::{Duration, UtcDateTime};
+
+/// The albums of the flat grid under `sort`, in the grid's order.
+async fn get_albums(db: &bae_store::Store, sort: &[BridgeSortCriterion]) -> Vec<BridgeAlbum> {
+    subscribe_album_page(db, sort, bae_store::ListPage { offset: 0, limit: 100 })
+        .next_inline()
+        .await
+        .expect("the page's read stays open")
+        .unwrap()
+        .into_iter()
+        .map(|row| row.album)
+        .collect()
+}
 
 /// Where the flat grid under `sort` places the album `album_id`'s card, as
 /// the grid's live read of it first answers.
 async fn position_of(
     db: &bae_store::Store,
-    sort: &[AlbumSortCriterion],
+    sort: &[BridgeSortCriterion],
     album_id: &str,
 ) -> Option<u64> {
-    LibraryViews::new(db.clone())
-        .subscribe_album_place(sort, album_id, false, None)
+    subscribe_album_place(db, sort, album_id, false, None)
         .next_inline()
         .await
         .expect("the place's read stays open")
@@ -93,7 +104,7 @@ async fn test_default_sort_is_date_added_desc() {
     insert_listed_album(&records, &new).await;
 
     // Empty criteria = default = created_at DESC (newest first)
-    let albums = LibraryViews::new(db.clone()).get_albums(&[]).await.unwrap();
+    let albums = get_albums(&db, &[]).await;
     assert_eq!(albums.len(), 2);
     assert_eq!(albums[0].title, "New Album");
     assert_eq!(albums[1].title, "Old Album");
@@ -112,13 +123,14 @@ async fn test_sort_by_title_ascending() {
     insert_listed_album(&records, &a).await;
     insert_listed_album(&records, &b).await;
 
-    let albums = LibraryViews::new(db.clone())
-        .get_albums(&[AlbumSortCriterion {
-            field: AlbumSortField::Title,
-            direction: SortDirection::Ascending,
-        }])
-        .await
-        .unwrap();
+    let albums = get_albums(
+        &db,
+        &[BridgeSortCriterion {
+            field: BridgeSortField::Title,
+            direction: BridgeSortDirection::Ascending,
+        }],
+    )
+    .await;
 
     assert_eq!(albums[0].title, "Alpha");
     assert_eq!(albums[1].title, "Bravo");
@@ -136,13 +148,14 @@ async fn test_sort_by_title_descending() {
     insert_listed_album(&records, &a).await;
     insert_listed_album(&records, &b).await;
 
-    let albums = LibraryViews::new(db.clone())
-        .get_albums(&[AlbumSortCriterion {
-            field: AlbumSortField::Title,
-            direction: SortDirection::Descending,
-        }])
-        .await
-        .unwrap();
+    let albums = get_albums(
+        &db,
+        &[BridgeSortCriterion {
+            field: BridgeSortField::Title,
+            direction: BridgeSortDirection::Descending,
+        }],
+    )
+    .await;
 
     assert_eq!(albums[0].title, "Bravo");
     assert_eq!(albums[1].title, "Alpha");
@@ -159,13 +172,14 @@ async fn test_sort_by_title_is_case_insensitive() {
     insert_listed_album(&records, &lower).await;
     insert_listed_album(&records, &upper).await;
 
-    let albums = LibraryViews::new(db.clone())
-        .get_albums(&[AlbumSortCriterion {
-            field: AlbumSortField::Title,
-            direction: SortDirection::Ascending,
-        }])
-        .await
-        .unwrap();
+    let albums = get_albums(
+        &db,
+        &[BridgeSortCriterion {
+            field: BridgeSortField::Title,
+            direction: BridgeSortDirection::Ascending,
+        }],
+    )
+    .await;
 
     assert_eq!(albums[0].title, "alpha");
     assert_eq!(albums[1].title, "Bravo");
@@ -184,13 +198,14 @@ async fn test_sort_by_year_ascending_nulls_last() {
     insert_listed_album(&records, &y2020).await;
     insert_listed_album(&records, &y2010).await;
 
-    let albums = LibraryViews::new(db.clone())
-        .get_albums(&[AlbumSortCriterion {
-            field: AlbumSortField::Year,
-            direction: SortDirection::Ascending,
-        }])
-        .await
-        .unwrap();
+    let albums = get_albums(
+        &db,
+        &[BridgeSortCriterion {
+            field: BridgeSortField::Year,
+            direction: BridgeSortDirection::Ascending,
+        }],
+    )
+    .await;
 
     assert_eq!(albums[0].title, "Year 2010");
     assert_eq!(albums[1].title, "Year 2020");
@@ -210,13 +225,14 @@ async fn test_sort_by_year_descending_nulls_first() {
     insert_listed_album(&records, &y2020).await;
     insert_listed_album(&records, &y2010).await;
 
-    let albums = LibraryViews::new(db.clone())
-        .get_albums(&[AlbumSortCriterion {
-            field: AlbumSortField::Year,
-            direction: SortDirection::Descending,
-        }])
-        .await
-        .unwrap();
+    let albums = get_albums(
+        &db,
+        &[BridgeSortCriterion {
+            field: BridgeSortField::Year,
+            direction: BridgeSortDirection::Descending,
+        }],
+    )
+    .await;
 
     assert_eq!(albums[0].title, "No Year"); // NULL first for descending
     assert_eq!(albums[1].title, "Year 2020");
@@ -236,13 +252,14 @@ async fn test_sort_by_date_added_ascending() {
     insert_listed_album(&records, &newest).await;
     insert_listed_album(&records, &middle).await;
 
-    let albums = LibraryViews::new(db.clone())
-        .get_albums(&[AlbumSortCriterion {
-            field: AlbumSortField::DateAdded,
-            direction: SortDirection::Ascending,
-        }])
-        .await
-        .unwrap();
+    let albums = get_albums(
+        &db,
+        &[BridgeSortCriterion {
+            field: BridgeSortField::DateAdded,
+            direction: BridgeSortDirection::Ascending,
+        }],
+    )
+    .await;
 
     assert_eq!(albums[0].title, "Oldest");
     assert_eq!(albums[1].title, "Middle");
@@ -264,13 +281,14 @@ async fn test_sort_by_artist_ascending() {
     insert_listed_album(&records, &album_z).await;
     insert_listed_album(&records, &album_a).await;
 
-    let albums = LibraryViews::new(db.clone())
-        .get_albums(&[AlbumSortCriterion {
-            field: AlbumSortField::Artist,
-            direction: SortDirection::Ascending,
-        }])
-        .await
-        .unwrap();
+    let albums = get_albums(
+        &db,
+        &[BridgeSortCriterion {
+            field: BridgeSortField::Artist,
+            direction: BridgeSortDirection::Ascending,
+        }],
+    )
+    .await;
 
     assert_eq!(albums[0].title, "Another Album"); // artist Alpha
     assert_eq!(albums[1].title, "Some Album"); // artist Zebra
@@ -291,13 +309,14 @@ async fn test_sort_by_artist_uses_sort_name() {
     insert_listed_album(&records, &album_the).await;
     insert_listed_album(&records, &album_a).await;
 
-    let albums = LibraryViews::new(db.clone())
-        .get_albums(&[AlbumSortCriterion {
-            field: AlbumSortField::Artist,
-            direction: SortDirection::Ascending,
-        }])
-        .await
-        .unwrap();
+    let albums = get_albums(
+        &db,
+        &[BridgeSortCriterion {
+            field: BridgeSortField::Artist,
+            direction: BridgeSortDirection::Ascending,
+        }],
+    )
+    .await;
 
     // Alpha sorts before "Zebras, The" (sort_name)
     assert_eq!(albums[0].title, "Album By Alpha");
@@ -321,19 +340,20 @@ async fn test_multi_criteria_artist_then_year() {
     }
 
     // Sort by artist ASC, then year DESC
-    let albums = LibraryViews::new(db.clone())
-        .get_albums(&[
-            AlbumSortCriterion {
-                field: AlbumSortField::Artist,
-                direction: SortDirection::Ascending,
+    let albums = get_albums(
+        &db,
+        &[
+            BridgeSortCriterion {
+                field: BridgeSortField::Artist,
+                direction: BridgeSortDirection::Ascending,
             },
-            AlbumSortCriterion {
-                field: AlbumSortField::Year,
-                direction: SortDirection::Descending,
+            BridgeSortCriterion {
+                field: BridgeSortField::Year,
+                direction: BridgeSortDirection::Descending,
             },
-        ])
-        .await
-        .unwrap();
+        ],
+    )
+    .await;
 
     // All same artist, so secondary sort by year descending
     assert_eq!(albums[0].title, "Album 2024");
@@ -353,11 +373,13 @@ async fn test_album_index_matches_page_position() {
         insert_listed_album(&records, &make_album(title, &aid, Some(2000), i as i64)).await;
     }
 
-    let sort =
-        [AlbumSortCriterion { field: AlbumSortField::Title, direction: SortDirection::Ascending }];
+    let sort = [BridgeSortCriterion {
+        field: BridgeSortField::Title,
+        direction: BridgeSortDirection::Ascending,
+    }];
 
     // The paged list is the ground truth; the index query must agree with it.
-    let page = LibraryViews::new(db.clone()).get_album_page(&sort, 0, 100).await.unwrap();
+    let page = get_albums(&db, &sort).await;
     assert_eq!(page.len(), titles.len());
 
     for (position, summary) in page.iter().enumerate() {
@@ -382,8 +404,8 @@ async fn test_album_index_matches_page_position_default_sort() {
     }
 
     // Empty sort exercises the default `created_at DESC` order, which needs no
-    // artist join — same path `get_album_page` takes for the default sort.
-    let page = LibraryViews::new(db.clone()).get_album_page(&[], 0, 100).await.unwrap();
+    // artist join — same path the page takes for the default sort.
+    let page = get_albums(&db, &[]).await;
     for (position, summary) in page.iter().enumerate() {
         let index = position_of(&db, &[], &summary.id).await;
         assert_eq!(index, Some(position as u64));
@@ -404,9 +426,11 @@ async fn test_album_index_matches_page_position_on_ties() {
         insert_listed_album(&records, &make_album("Same Title", &aid, Some(2000), 0)).await;
     }
 
-    let sort =
-        [AlbumSortCriterion { field: AlbumSortField::Title, direction: SortDirection::Ascending }];
-    let page = LibraryViews::new(db.clone()).get_album_page(&sort, 0, 100).await.unwrap();
+    let sort = [BridgeSortCriterion {
+        field: BridgeSortField::Title,
+        direction: BridgeSortDirection::Ascending,
+    }];
+    let page = get_albums(&db, &sort).await;
     assert_eq!(page.len(), 8);
     for (position, summary) in page.iter().enumerate() {
         let index = position_of(&db, &sort, &summary.id).await;
@@ -427,16 +451,20 @@ async fn test_multi_criteria_year_asc_then_title_asc() {
     insert_listed_album(&records, &b).await;
     insert_listed_album(&records, &c).await;
 
-    let albums = LibraryViews::new(db.clone())
-        .get_albums(&[
-            AlbumSortCriterion { field: AlbumSortField::Year, direction: SortDirection::Ascending },
-            AlbumSortCriterion {
-                field: AlbumSortField::Title,
-                direction: SortDirection::Ascending,
+    let albums = get_albums(
+        &db,
+        &[
+            BridgeSortCriterion {
+                field: BridgeSortField::Year,
+                direction: BridgeSortDirection::Ascending,
             },
-        ])
-        .await
-        .unwrap();
+            BridgeSortCriterion {
+                field: BridgeSortField::Title,
+                direction: BridgeSortDirection::Ascending,
+            },
+        ],
+    )
+    .await;
 
     assert_eq!(albums[0].title, "Charlie"); // 2019
     assert_eq!(albums[1].title, "Alpha"); // 2020, "Alpha" < "Bravo"

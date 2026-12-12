@@ -89,7 +89,7 @@ async fn a_track_search_row_names_its_own_credits_else_its_albums() {
 }
 
 /// "A" sorts before "A & B", which sorts before "A & C", whatever the titles
-/// say, in the storage table and in the album grid alike.
+/// say, in the storage table.
 #[tokio::test]
 async fn sorting_by_artist_compares_every_credit_in_order() {
     let (db, _dir) = credited_library().await;
@@ -106,21 +106,8 @@ async fn sorting_by_artist_compares_every_credit_in_order() {
         )
         .await
         .unwrap();
-    let grid = LibraryViews::new(db.clone())
-        .get_album_page(
-            &[AlbumSortCriterion {
-                field: AlbumSortField::Artist,
-                direction: SortDirection::Ascending,
-            }],
-            0,
-            10,
-        )
-        .await
-        .unwrap();
-
     let expected = [ALBUM_A, ALBUM_AB, ALBUM_AC, ALBUM_VARIOUS];
     assert_eq!(storage.rows.iter().map(|row| row.album.id.as_str()).collect::<Vec<_>>(), expected);
-    assert_eq!(grid.iter().map(|album| album.id.as_str()).collect::<Vec<_>>(), expected);
 }
 
 /// Whether `step` sorts rows for an ORDER BY.
@@ -142,29 +129,12 @@ pub(super) async fn library() -> (Store, bae_util::test_files::TestFolder) {
     (db, tmp)
 }
 
-/// Where core places the album `album_id`'s card under `sort`, as the
-/// grid's live read of it first answers.
-pub(super) async fn place_of(
-    views: &LibraryViews,
-    sort: &[AlbumSortCriterion],
-    album_id: &str,
-    group_by_artist: bool,
-    section: Option<&str>,
-) -> Option<crate::album::AlbumPlace> {
-    views
-        .subscribe_album_place(sort, album_id, group_by_artist, section)
-        .next_inline()
-        .await
-        .expect("the place's read stays open")
-        .unwrap()
-}
-
 pub(super) fn both_ways<F: Copy>(field: F) -> [(F, SortDirection); 2] {
     [(field, SortDirection::Ascending), (field, SortDirection::Descending)]
 }
 
 #[tokio::test]
-async fn album_and_storage_pages_list_credits_in_order_and_allow_none() {
+async fn storage_pages_list_credits_in_order_and_allow_none() {
     let (db, _tmp) = temp_db(crate::TEST_SCHEMA).await;
     let (first, second) =
         ("7e7d8df5-8292-4287-80be-7abd24f5a992", "863911c6-a6b6-40a7-8096-b85eb877f7c7");
@@ -179,14 +149,6 @@ async fn album_and_storage_pages_list_credits_in_order_and_allow_none() {
         .release(extra, "ba00ebe0-da50-428a-8ceb-2389d9a9f232")
         .write(&test_records(&db))
         .await;
-
-    let album_sort =
-        [AlbumSortCriterion { field: AlbumSortField::Title, direction: SortDirection::Ascending }];
-    let albums =
-        crate::LibraryViews::new(db.clone()).get_album_page(&album_sort, 0, 10).await.unwrap();
-    assert_eq!(albums.len(), 2);
-    assert_eq!(albums[0].artist_line.plain_text(), "");
-    assert_eq!(albums[1].artist_line.plain_text(), "Artist Name First, Artist Name Second");
 
     let storage_sort = StorageSortCriterion {
         field: StorageSortField::AlbumTitle,
@@ -239,53 +201,6 @@ mod window_cost {
 
     async fn seeded_copy(n: u64) -> (Store, bae_util::test_files::TestFolder) {
         SEEDS.seeded_copy(n).await
-    }
-
-    async fn measure_albums(db: &Store, n: u64) {
-        let mut sorts: Vec<(String, Vec<AlbumSortCriterion>)> =
-            vec![("default".into(), Vec::new())];
-        for field in [
-            AlbumSortField::Title,
-            AlbumSortField::Artist,
-            AlbumSortField::Year,
-            AlbumSortField::DateAdded,
-        ] {
-            for (field, direction) in both_ways(field) {
-                sorts.push((
-                    format!("{field:?}_{direction:?}"),
-                    vec![AlbumSortCriterion { field, direction }],
-                ));
-            }
-        }
-        // Every field stacked behind one that many albums tie on.
-        sorts.push((
-            "Year_stacked".into(),
-            [
-                (AlbumSortField::Year, SortDirection::Ascending),
-                (AlbumSortField::Artist, SortDirection::Descending),
-                (AlbumSortField::Title, SortDirection::Ascending),
-                (AlbumSortField::DateAdded, SortDirection::Descending),
-            ]
-            .map(|(field, direction)| AlbumSortCriterion { field, direction })
-            .into(),
-        ));
-        for (group_by_artist, list) in [(false, "albums"), (true, "albums_by_artist")] {
-            for (name, sort) in &sorts {
-                let order = crate::album::AlbumOrder::new(sort, group_by_artist);
-                measure_reads(
-                    db,
-                    list,
-                    name,
-                    n,
-                    move |sql, position| crate::album::album_key_at_on(sql, &order, position),
-                    move |sql, window| {
-                        Ok(sql.reads(&crate::album::album_window_read(&order, window)?)?.len())
-                    },
-                    move |sql, key| crate::album::albums_before_on(sql, &order, key),
-                )
-                .await;
-            }
-        }
     }
 
     async fn measure_storage_list(
@@ -370,7 +285,6 @@ mod window_cost {
         for n in SIZES {
             let (db, _copy) = seeded_copy(n).await;
             let db = &db;
-            measure_albums(db, n).await;
             measure_storage(db, n).await;
             if n == 100_000 {
                 measure_storage_search(db, n).await;

@@ -7,7 +7,7 @@
 
 use super::*;
 use crate::album::{
-    AlbumAppearanceRow, AlbumCardRow, PersonAlbumCountParams, PersonAlbumKeyAtParams,
+    appearance_of, AlbumCardRow, PersonAlbumCountParams, PersonAlbumKeyAtParams,
     PersonAlbumTopParams, PersonAlbumWindowParams, PersonAlbumsBeforeParams,
 };
 use bae_store::list_windows::SortValue;
@@ -511,9 +511,7 @@ impl LibraryViews {
             .process(|window, rows| {
                 let rows = rows
                     .into_iter()
-                    .map(|(card, key)| {
-                        Ok((AlbumAppearanceRow::of(card, None)?.process(false)?, key))
-                    })
+                    .map(|(card, key)| Ok((appearance_of(card)?, key)))
                     .collect::<Result<_, DbError>>()?;
                 Ok(WindowRead { window: window.clone(), rows })
             })

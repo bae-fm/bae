@@ -19,10 +19,16 @@ fn handle_over_one_album(tracks: &[&str]) -> (super::super::tests::TestHandle, V
     };
     let track_ids = runtime.block_on(async {
         library.manager().write_fixture(&fixture).await.expect("write the library fixture");
-        let albums = bae_views::LibraryViews::new(library.store().clone())
-            .get_albums(&[])
-            .await
-            .expect("read the albums");
+        let albums = crate::reads::album_grid::subscribe_album_page(
+            library.store(),
+            &[],
+            bae_store::ListPage { offset: 0, limit: 10 },
+        )
+        .next_inline()
+        .await
+        .expect("the query stays open")
+        .expect("read the albums");
+        let albums: Vec<_> = albums.into_iter().map(|row| row.album).collect();
         let releases = library
             .records()
             .get_releases_for_album(&albums[0].id)

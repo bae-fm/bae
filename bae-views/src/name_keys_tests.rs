@@ -4,74 +4,11 @@
 use crate::*;
 use bae_records::test_fixtures::album_listing::*;
 use bae_records::test_fixtures::test_records;
-use bae_store::{ListWindow, WindowRead};
 
 async fn retitle(db: &Store, titles: [&str; 3]) {
     for (album, title) in [ALBUM_ONE, ALBUM_TWO, ALBUM_THREE].into_iter().zip(titles) {
         test_records(db).rename_album_for_test(album, title).await.unwrap();
     }
-}
-
-fn first_window() -> ListWindow {
-    ListWindow::top(50)
-}
-
-async fn album_titles_next(
-    live: &mut coven::ReconfigurableLiveQuery<
-        ListWindow,
-        WindowRead<DbAlbumAppearance>,
-        bae_store::DbError,
-    >,
-) -> Vec<String> {
-    let shown = live.next_inline().await.expect("the query stays open").result.unwrap();
-    shown.rows.iter().map(|(row, _key)| row.album.title.clone()).collect()
-}
-
-#[tokio::test]
-async fn a_language_change_reorders_the_window_a_list_shows() {
-    let (db, _tmp) = listed_db(crate::TEST_SCHEMA).await;
-    retitle(&db, ["Öl", "Zebra", "Åke"]).await;
-    let views = LibraryViews::new(db.clone());
-    let by_title =
-        [AlbumSortCriterion { field: AlbumSortField::Title, direction: SortDirection::Ascending }];
-    let mut live = views.subscribe_album_window(&by_title, false, first_window());
-
-    assert_eq!(
-        album_titles_next(&mut live).await,
-        ["Åke", "Öl", "Zebra"],
-        "the root order puts å and ö with a and o"
-    );
-    test_records(&db).set_sort_language("sv").await.unwrap();
-    assert_eq!(
-        album_titles_next(&mut live).await,
-        ["Zebra", "Åke", "Öl"],
-        "Swedish puts them after z, and the window that was showing follows"
-    );
-    test_records(&db).set_sort_language("sv").await.unwrap();
-    assert!(!live.is_marked_for_rerun(), "the language it already has writes nothing");
-}
-
-#[tokio::test]
-async fn cyrillic_titles_sort_by_letter_whatever_their_case() {
-    let (db, _tmp) = listed_db(crate::TEST_SCHEMA).await;
-    retitle(&db, ["Яблоко", "арбуз", "Борщ"]).await;
-    let views = LibraryViews::new(db.clone());
-    test_records(&db).set_sort_language("ru").await.unwrap();
-    let titles = views
-        .get_album_page(
-            &[AlbumSortCriterion {
-                field: AlbumSortField::Title,
-                direction: SortDirection::Ascending,
-            }],
-            0,
-            50,
-        )
-        .await
-        .unwrap()
-        .into_iter()
-        .map(|album| album.title)
-        .collect::<Vec<_>>();
-    assert_eq!(titles, ["арбуз", "Борщ", "Яблоко"]);
 }
 
 #[tokio::test]

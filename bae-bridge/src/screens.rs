@@ -659,13 +659,8 @@ pulled_read! {
     /// The artist sections of the album grid grouped by artist: each artist's
     /// heading and where its albums start in the grid's rows.
     AlbumSectionsSubscription:
-        LiveValues<Vec<bae_views::LibraryBrowseSection>> => Vec<crate::types::BridgeLibraryBrowseSection>,
-    converted by |sections: Vec<bae_views::LibraryBrowseSection>| {
-        sections
-            .into_iter()
-            .map(crate::types::BridgeLibraryBrowseSection::from_core)
-            .collect::<Vec<_>>()
-    },
+        LiveValues<Vec<crate::types::BridgeLibraryBrowseSection>> => Vec<crate::types::BridgeLibraryBrowseSection>,
+    converted by std::convert::identity,
     built by album_sections
 }
 
@@ -673,10 +668,8 @@ pulled_read! {
     /// Where an album's card is in the album grid, or none once the grid
     /// shows no such card.
     AlbumPlaceSubscription:
-        LiveValues<Option<bae_views::album::AlbumPlace>> => Option<crate::types::BridgeAlbumPlace>,
-    converted by |place: Option<bae_views::album::AlbumPlace>| {
-        place.map(crate::types::BridgeAlbumPlace::from_core)
-    },
+        LiveValues<Option<crate::types::BridgeAlbumPlace>> => Option<crate::types::BridgeAlbumPlace>,
+    converted by std::convert::identity,
     built by album_place
 }
 

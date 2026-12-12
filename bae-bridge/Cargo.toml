@@ -71,7 +71,8 @@ url = { workspace = true }
 time = { workspace = true }
 # The errors the apps' reads fail with as they shape a row.
 rusqlite = { workspace = true }
-# The ids of the invites a read leaves out, bound as one JSON list.
+# The ids the apps' reads bind as one JSON list: the invites a read leaves out
+# and the albums the grid names.
 serde_json = { workspace = true }
 # Joins the catalogs' searches for a name typed into an artist picker.
 futures-util = { workspace = true }
@@ -113,6 +114,8 @@ tracing-etw = { workspace = true }
 tracing-journald = { workspace = true }
 
 [dev-dependencies]
+# The grid's page tests pull a page as a media browser does.
+tokio-util = { workspace = true }
 bae-app-dir = { workspace = true, features = ["test-utils"] }
 bae-catalogs = { workspace = true, features = ["test-utils"] }
 bae-sync-status = { workspace = true, features = ["test-utils"] }
@@ -143,8 +146,6 @@ bae-util = { workspace = true, features = ["test-utils"] }
 # The bridge's tests can open the cast picker, which browses the network in a
 # build without this feature, and so could reach a real receiver.
 bae-cast = { workspace = true, features = ["test-utils"] }
-# The diagnostics test reads the fields of an event it was handed.
-serde_json = { workspace = true }
 # A test runs a pull on a paused clock, which moves only when every task waits.
 tokio = { workspace = true, features = ["test-util"] }
 # Builds the native keychain refusal coven wraps in `KeychainError`, for the

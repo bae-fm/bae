@@ -17,10 +17,11 @@ coven::read!(
     ) {
         position: u64,
         section_id: Option<String>
-    },
+    }
+    record Option<BridgeAlbumPlace> { position, section_id },
     r#"
     SELECT numbered.position, numbered.section_id
-    FROM @crate::album::order_fragments::FlatAlbumCards(
+    FROM @crate::reads::album_grid::order_fragments::FlatAlbumCards(
              first: :first, second: :second, third: :third, fourth: :fourth) AS numbered
     WHERE numbered.album_id = :album
     ORDER BY :section IS NOT NULL AND numbered.section_id = :section DESC, numbered.position
@@ -47,7 +48,7 @@ coven::read!(
     r#"
     WITH card AS MATERIALIZED (
              SELECT numbered.album_id, numbered.section_id, numbered.position
-             FROM @crate::album::order_fragments::FlatAlbumCards(
+             FROM @crate::reads::album_grid::order_fragments::FlatAlbumCards(
              first: :first, second: :second, third: :third, fourth: :fourth) AS numbered),
          ends (low, high) AS (
              SELECT min(coalesce(f, t), t), max(coalesce(f, t), t)
@@ -74,7 +75,7 @@ coven::read!(
     r#"
     WITH listed AS (
              SELECT numbered.album_id, min(numbered.position) AS position
-             FROM @crate::album::order_fragments::FlatAlbumCards(
+             FROM @crate::reads::album_grid::order_fragments::FlatAlbumCards(
              first: :first, second: :second, third: :third, fourth: :fourth) AS numbered
              WHERE numbered.album_id IN (SELECT picked.value FROM json_each(:albums) AS picked)
              GROUP BY numbered.album_id)
@@ -98,11 +99,13 @@ coven::read!(
         album: String,
         section: Option<String>
     ) {
-        position: u64
-    },
+        position: u64,
+        section_id: Option<String>
+    }
+    record Option<BridgeAlbumPlace> { position, section_id },
     r#"
     SELECT numbered.position, numbered.section_id
-    FROM @crate::album::order_fragments::GroupedAlbumCards(
+    FROM @crate::reads::album_grid::order_fragments::GroupedAlbumCards(
              first: :first, second: :second, third: :third, fourth: :fourth) AS numbered
     WHERE numbered.album_id = :album
     ORDER BY :section IS NOT NULL AND numbered.section_id = :section DESC, numbered.position
@@ -129,7 +132,7 @@ coven::read!(
     r#"
     WITH card AS MATERIALIZED (
              SELECT numbered.album_id, numbered.section_id, numbered.position
-             FROM @crate::album::order_fragments::GroupedAlbumCards(
+             FROM @crate::reads::album_grid::order_fragments::GroupedAlbumCards(
              first: :first, second: :second, third: :third, fourth: :fourth) AS numbered),
          ends (low, high) AS (
              SELECT min(coalesce(f, t), t), max(coalesce(f, t), t)
@@ -162,7 +165,7 @@ coven::read!(
     r#"
     WITH listed AS (
              SELECT numbered.album_id, min(numbered.position) AS position
-             FROM @crate::album::order_fragments::GroupedAlbumCards(
+             FROM @crate::reads::album_grid::order_fragments::GroupedAlbumCards(
              first: :first, second: :second, third: :third, fourth: :fourth) AS numbered
              WHERE numbered.album_id IN (SELECT picked.value FROM json_each(:albums) AS picked)
              GROUP BY numbered.album_id)
@@ -171,19 +174,5 @@ coven::read!(
     CROSS JOIN @bae_records::records::fragments::AlbumSummary AS summary
             ON summary.summary_album_id = listed.album_id
     ORDER BY listed.position
-"#
-);
-
-// Every album, in the flat grid's order.
-#[cfg(any(test, feature = "test-utils"))]
-coven::read!(
-    EveryAlbum(first: String, second: String, third: String, fourth: String),
-    r#"
-    SELECT album.*
-    FROM @crate::album::order_fragments::FlatAlbumCards(
-             first: :first, second: :second, third: :third, fourth: :fourth) AS numbered
-    CROSS JOIN @bae_records::records::fragments::AlbumRow AS album
-            ON album.row_album_id = numbered.album_id
-    ORDER BY numbered.position
 "#
 );

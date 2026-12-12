@@ -1,6 +1,6 @@
 use super::super::*;
 
-#[derive(Debug, Clone, uniffi::Enum)]
+#[derive(Debug, Clone, Copy, PartialEq, Eq, uniffi::Enum)]
 pub enum BridgeSortField {
     Title,
     Artist,
@@ -14,7 +14,7 @@ pub enum BridgeSortDirection {
     Descending,
 }
 
-#[derive(Debug, Clone, uniffi::Record)]
+#[derive(Debug, Clone, Copy, PartialEq, Eq, uniffi::Record)]
 pub struct BridgeSortCriterion {
     pub field: BridgeSortField,
     pub direction: BridgeSortDirection,
@@ -677,21 +677,6 @@ mirror_enum! {
     from_core: pub(crate) fn,
     into_core: pub(crate) fn,
     variants: { Ascending, Descending },
-}
-
-mirror_enum! {
-    BridgeSortField = bae_views::AlbumSortField,
-    into_core: fn,
-    variants: { Title, Artist, Year, DateAdded },
-}
-
-mirror_struct! {
-    BridgeSortCriterion = bae_views::AlbumSortCriterion,
-    into_core: pub(crate) fn,
-    fields: {
-        field: (BridgeSortField),
-        direction: (BridgeSortDirection),
-    },
 }
 
 #[cfg(all(test, desktop))]

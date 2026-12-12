@@ -1,37 +1,14 @@
-//! The album views: the album grid, flat or grouped by artist, its
-//! selection, an album's detail, an album's tracks as a list, the albums a
-//! search lists (`search_albums`), and where an album's card is in the grid
-//! (`place`).
+//! The album views: an album's detail, an album's tracks as a list, and the
+//! albums a search lists (`search_albums`).
 
 use super::*;
 pub(crate) use card::{
-    AlbumAppearanceRow, AlbumCardRow, PersonAlbumCountParams, PersonAlbumKeyAtParams,
+    appearance_of, AlbumCardRow, PersonAlbumCountParams, PersonAlbumKeyAtParams,
     PersonAlbumTopParams, PersonAlbumWindowParams, PersonAlbumsBeforeParams,
 };
-#[cfg(test)]
-pub(crate) use listing::albums_before_on;
-#[cfg(any(test, feature = "test-utils"))]
-pub(crate) use listing::{album_counts_on, every_album_on};
-pub(crate) use listing::{
-    album_key_at_on, album_page_read, album_window_of, album_window_read, albums_before_read,
-    albums_in_order_on, subscribe_album_counts, subscribe_album_sections, unshown_albums_read,
-};
-pub(crate) use order::AlbumOrder;
-
 pub(crate) mod card;
 pub mod detail;
-mod key_reads;
-mod listing;
-mod numbered_reads;
-mod order;
-pub(crate) mod order_fragments;
-mod page_reads;
-mod place;
-mod position_reads;
-mod top_reads;
-mod window_reads;
 pub use detail::{resolve_album_track_list, AlbumTrackListRows};
-pub use place::{AlbumCard, AlbumPlace};
 pub(crate) mod search_albums;
 
 impl LibraryViews {
@@ -82,155 +59,6 @@ impl LibraryViews {
             })
             .await
     }
-
-    /// Every album, sorted by `sort` — or `created_at DESC` (newest first) when
-    /// `sort` is empty.
-    #[cfg(any(test, feature = "test-utils"))]
-    pub async fn get_albums(&self, sort: &[AlbumSortCriterion]) -> Result<Vec<DbAlbum>, DbError> {
-        let order = AlbumOrder::new(sort, false);
-        self.store.read(move |sql| every_album_on(&sql, &order)).await
-    }
-
-    /// One window of the album list under `sort`, read by its offset.
-    #[cfg(any(test, feature = "test-utils"))]
-    pub async fn get_album_page(
-        &self,
-        sort: &[AlbumSortCriterion],
-        offset: u64,
-        limit: u64,
-    ) -> Result<Vec<crate::album_detail::AlbumSummary>, DbError> {
-        let (first, order) = AlbumOrder::flat(sort);
-        let page = album_page_read(first, &order, ListPage { offset, limit });
-        let rows: Vec<DbAlbumSummary> = self
-            .store
-            .read(move |sql| {
-                sql.reads(&page)?
-                    .into_iter()
-                    .map(|card| Ok(AlbumAppearanceRow::of(card, None)?.row))
-                    .collect::<Result<Vec<_>, DbError>>()
-            })
-            .process(|rows| rows.into_iter().map(AlbumSummaryRow::process).collect())
-            .await?;
-        Ok(rows.into_iter().map(crate::album_detail::AlbumSummary::from_raw).collect())
-    }
-
-    /// Follow one window of the album list under `sort`, flat or grouped by
-    /// artist: the rows from the window's key on in the grid's order.
-    pub fn subscribe_album_window(
-        &self,
-        sort: &[AlbumSortCriterion],
-        group_by_artist: bool,
-        initial: ListWindow,
-    ) -> coven::ReconfigurableLiveQuery<ListWindow, WindowRead<DbAlbumAppearance>, bae_store::DbError>
-    {
-        let order = AlbumOrder::new(sort, group_by_artist);
-        self.store
-            .subscribe_reconfigurable(initial, move |window| album_window_read(&order, window))
-            .process(move |window, rows| album_window_of(window, rows, group_by_artist))
-    }
-
-    /// Follow one page of the flat album list under `sort`: the albums from
-    /// the page's first place, as the grid shows them.
-    pub fn subscribe_album_page(
-        &self,
-        sort: &[AlbumSortCriterion],
-        page: ListPage,
-    ) -> coven::LiveQuery<Vec<crate::album_detail::AlbumAppearance>, bae_store::DbError> {
-        let (first, order) = AlbumOrder::flat(sort);
-        self.store.subscribe(album_page_read(first, &order, page)).process(|cards| {
-            cards
-                .into_iter()
-                .map(|card| {
-                    let row = AlbumAppearanceRow::of(card, None)?.process(false)?;
-                    Ok(crate::album_detail::AlbumAppearance::from_raw(row))
-                })
-                .collect()
-        })
-    }
-
-    /// Follow how many rows the album grid has: its albums, and flat or
-    /// grouped by artist, its rows, which grouped is an album under each of
-    /// its artists. The count is a query of its own, apart from the window's
-    /// rows, because adding or removing any album changes it.
-    pub fn subscribe_album_count(
-        &self,
-        group_by_artist: bool,
-    ) -> coven::LiveQuery<AlbumCounts, bae_store::DbError> {
-        subscribe_album_counts(&self.store, group_by_artist)
-    }
-
-    /// Follow how many rows of the album grid come before the row at a key,
-    /// a count over index ranges; a new key changes this query's request
-    /// instead of opening another query.
-    pub fn subscribe_album_position(
-        &self,
-        sort: &[AlbumSortCriterion],
-        group_by_artist: bool,
-        initial: OrderKey,
-    ) -> coven::ReconfigurableLiveQuery<OrderKey, u64, bae_store::DbError> {
-        let order = AlbumOrder::new(sort, group_by_artist);
-        self.store
-            .subscribe_reconfigurable(initial, move |key| albums_before_read(&order, key))
-            .process(|_, before| bae_store::exactly_one::<coven::ReadAs<u64>, _>(before))
-    }
-
-    /// The key of the row at `position` of the album grid, or of its last row
-    /// when it ends before it; `None` for an empty grid.
-    pub async fn album_key_at(
-        &self,
-        sort: &[AlbumSortCriterion],
-        group_by_artist: bool,
-        position: u64,
-    ) -> Result<Option<OrderKey>, DbError> {
-        let order = AlbumOrder::new(sort, group_by_artist);
-        self.store.read(move |sql| album_key_at_on(&sql, &order, position)).await
-    }
-
-    /// Follow the artist sections of the album grid grouped by artist under
-    /// `sort`: each artist's heading, where its albums start and which of them
-    /// show an artist line, read again whenever what they read changes.
-    pub fn subscribe_album_sections(
-        &self,
-        sort: &[AlbumSortCriterion],
-    ) -> coven::LiveQuery<Vec<crate::LibraryBrowseSection>, bae_store::DbError> {
-        subscribe_album_sections(&self.store, &AlbumOrder::new(sort, true))
-    }
-
-    /// Follow which of the albums `initial` names — the grid's
-    /// multi-selection — the library no longer shows, by id. The selection
-    /// changes by pointing the same query at new ids through its request
-    /// handle, not by opening another one.
-    pub fn subscribe_album_selection(
-        &self,
-        initial: BTreeSet<String>,
-    ) -> coven::ReconfigurableLiveQuery<BTreeSet<String>, Vec<String>, bae_store::DbError> {
-        self.store
-            .subscribe_reconfigurable(initial, |requested| Ok(unshown_albums_read(requested)))
-            .process(|_, rows| Ok(rows.into_iter().map(|row| row.album_id).collect()))
-    }
-
-    /// The albums of `album_ids` the browse lists, each once at its first
-    /// appearance in the browse order `sort` and `group_by_artist` name: the
-    /// grid's selection as the grid lists it, whatever order it was picked in.
-    pub async fn albums_in_browse_order(
-        &self,
-        sort: &[AlbumSortCriterion],
-        album_ids: Vec<String>,
-        group_by_artist: bool,
-    ) -> Result<Vec<crate::album_detail::AlbumSummary>, DbError> {
-        let order = AlbumOrder::new(sort, group_by_artist);
-        let rows: Vec<DbAlbumSummary> = self
-            .store
-            .read(move |sql| albums_in_order_on(&sql, &order, &album_ids))
-            .process(|rows| rows.into_iter().map(AlbumSummaryRow::process).collect())
-            .await?;
-        Ok(rows.into_iter().map(crate::album_detail::AlbumSummary::from_raw).collect())
-    }
-
-    #[cfg(any(test, feature = "test-utils"))]
-    pub async fn get_album_count(&self) -> Result<u64, DbError> {
-        self.store.read(|sql| Ok(album_counts_on(&sql, false)?.albums)).await
-    }
 }
 
 // The track `track` of the release `release`, as playback shows a track.
@@ -245,26 +73,6 @@ coven::read!(
     WHERE track.track_id = :track AND track.release_id = :release
 "#
 );
-
-/// How many rows the album grid has, and whether the library has a track to shuffle.
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
-pub struct AlbumCounts {
-    /// The albums.
-    pub albums: u64,
-    /// The grid's rows: the albums, or grouped by artist an appearance of
-    /// each album under each of its artists.
-    pub rows: u64,
-    /// Whether the library holds at least one track, so Shuffle Library has
-    /// something to play.
-    pub can_shuffle: bool,
-    /// Whether the grid groups its rows by artist, so the grid lays them out
-    /// from the read that counts them.
-    pub grouped: bool,
-    /// Whether every card of the grid shows an artist line: the flat grid's
-    /// do, and the grid grouped by artist names the cards that do in the
-    /// sections' read.
-    pub every_card_shows_artist_line: bool,
-}
 
 // A page of the album `album`'s tracks: those of its primary release at the
 // places from `offset` on, in playing order, at most `limit`. A release holds
@@ -297,36 +105,12 @@ coven::read!(
 "#
 );
 
-/// The album `album_id`'s tracks at `page`'s places.
 #[cfg(test)]
 mod item_tests;
 
 #[cfg(test)]
 #[path = "album/tracks_tests.rs"]
 mod track_list_tests;
-
-#[cfg(test)]
-#[path = "album/order_tests.rs"]
-mod stacked_sort_tests;
-
-// Every coven file and where coven keeps it.
-#[cfg(test)]
-coven::read!(
-    EveryCovenFile,
-    r#"
-    SELECT stored.id, stored.coordinates
-    FROM coven_files AS stored
-"#
-);
-
-/// Every coven file with its place.
-#[cfg(test)]
-pub(crate) fn every_coven_file(
-) -> bae_store::test_devices::ComparedRead<EveryCovenFileParams, impl std::fmt::Debug> {
-    bae_store::test_devices::ComparedRead::new(EveryCovenFileParams {}, |row| {
-        (row.id, row.coordinates)
-    })
-}
 
 #[cfg(test)]
 #[path = "album_tests.rs"]

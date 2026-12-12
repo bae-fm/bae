@@ -1,7 +1,9 @@
 //! A stacked sort of the album grid: every window, page, position, key, place
 //! and selection of it follows each sort in turn, ties going by album id.
 
-use crate::*;
+use crate::reads::album_grid::tests::{page_of, place_of};
+use crate::reads::album_grid::*;
+use crate::types::{BridgeSortDirection, BridgeSortField};
 use bae_records::test_fixtures::library::RecordsFixture;
 use bae_records::test_fixtures::test_records;
 use bae_store::test_fixtures::temp_db;
@@ -39,7 +41,7 @@ fn added(index: usize) -> usize {
 }
 
 async fn tied_library() -> (Store, bae_util::test_files::TestFolder) {
-    let (db, dir) = temp_db(crate::TEST_SCHEMA).await;
+    let (db, dir) = temp_db(bae_app_base::SCHEMA).await;
     let mut library = RecordsFixture::new()
         .artist(PERSON_FIRST, "Artist Name A")
         .artist(PERSON_SECOND, "Artist Name B");
@@ -55,25 +57,25 @@ async fn tied_library() -> (Store, bae_util::test_files::TestFolder) {
 }
 
 /// Every stack of distinct fields, each either way, the empty one among them.
-fn stacks() -> Vec<Vec<AlbumSortCriterion>> {
+fn stacks() -> Vec<Vec<BridgeSortCriterion>> {
     let fields = [
-        AlbumSortField::Title,
-        AlbumSortField::Artist,
-        AlbumSortField::Year,
-        AlbumSortField::DateAdded,
+        BridgeSortField::Title,
+        BridgeSortField::Artist,
+        BridgeSortField::Year,
+        BridgeSortField::DateAdded,
     ];
     let mut stacks = vec![Vec::new()];
     let mut grown = 0;
     while grown < stacks.len() {
-        let stack: Vec<AlbumSortCriterion> = stacks[grown].clone();
+        let stack: Vec<BridgeSortCriterion> = stacks[grown].clone();
         grown += 1;
         for field in fields {
             if stack.iter().any(|taken| taken.field == field) {
                 continue;
             }
-            for direction in [SortDirection::Ascending, SortDirection::Descending] {
+            for direction in [BridgeSortDirection::Ascending, BridgeSortDirection::Descending] {
                 let mut longer = stack.clone();
-                longer.push(AlbumSortCriterion { field, direction });
+                longer.push(BridgeSortCriterion { field, direction });
                 stacks.push(longer);
             }
         }
@@ -83,14 +85,14 @@ fn stacks() -> Vec<Vec<AlbumSortCriterion>> {
 
 /// A stack of sorts and the albums of [`ALBUMS`], by index, in the order the
 /// grid lists them under it.
-type OrderedStack = (&'static [(AlbumSortField, SortDirection)], &'static [usize]);
+type OrderedStack = (&'static [(BridgeSortField, BridgeSortDirection)], &'static [usize]);
 
 /// Stacks of one to four sorts, and none, over the flat grid. An unknown year
 /// sorts after every year, an album with no credits before every credit list,
 /// the credit lists then as A, A and B, B, and albums the stack ties by id.
 const FLAT_ORDERS: &[OrderedStack] = {
-    use AlbumSortField::{Artist, DateAdded, Title, Year};
-    use SortDirection::{Ascending as Up, Descending as Down};
+    use BridgeSortDirection::{Ascending as Up, Descending as Down};
+    use BridgeSortField::{Artist, DateAdded, Title, Year};
     &[
         // With no sort, the newest first.
         (&[], &[10, 11, 8, 9, 6, 7, 4, 5, 2, 3, 0, 1]),
@@ -110,13 +112,13 @@ const FLAT_ORDERS: &[OrderedStack] = {
 /// A stack over the grid grouped by artist: the artists descending, B's group
 /// first, each group by year and then title descending.
 const GROUPED_ORDER: OrderedStack = {
-    use AlbumSortField::{Artist, Title, Year};
-    use SortDirection::{Ascending as Up, Descending as Down};
+    use BridgeSortDirection::{Ascending as Up, Descending as Down};
+    use BridgeSortField::{Artist, Title, Year};
     (&[(Artist, Down), (Year, Up), (Title, Down)], &[1, 8, 5, 9, 3, 10, 4, 0, 8, 11, 2, 3])
 };
 
-fn sort_of(stack: &[(AlbumSortField, SortDirection)]) -> Vec<AlbumSortCriterion> {
-    stack.iter().map(|&(field, direction)| AlbumSortCriterion { field, direction }).collect()
+fn sort_of(stack: &[(BridgeSortField, BridgeSortDirection)]) -> Vec<BridgeSortCriterion> {
+    stack.iter().map(|&(field, direction)| BridgeSortCriterion { field, direction }).collect()
 }
 
 fn ids_of(albums: &[usize]) -> Vec<String> {
@@ -126,19 +128,13 @@ fn ids_of(albums: &[usize]) -> Vec<String> {
 #[tokio::test]
 async fn a_stacked_sort_orders_the_grid_by_each_sort_in_turn() {
     let (db, _dir) = tied_library().await;
-    let views = LibraryViews::new(db.clone());
     for (stack, albums) in FLAT_ORDERS {
-        let listed: Vec<String> = views
-            .get_albums(&sort_of(stack))
-            .await
-            .unwrap()
-            .into_iter()
-            .map(|album| album.id)
-            .collect();
+        let listed: Vec<String> =
+            page_of(&db, &sort_of(stack), 100).await.into_iter().map(|row| row.album.id).collect();
         assert_eq!(listed, ids_of(albums), "{stack:?}");
     }
     let (stack, albums) = GROUPED_ORDER;
-    let grouped: Vec<String> = window_of(&views, &sort_of(stack), true, ListWindow::top(100))
+    let grouped: Vec<String> = window_of(&db, &sort_of(stack), true, ListWindow::top(100))
         .await
         .into_iter()
         .map(|(id, _key)| id)
@@ -148,13 +144,12 @@ async fn a_stacked_sort_orders_the_grid_by_each_sort_in_turn() {
 
 /// The rows of the grid's window of `limit` rows from `window`'s key.
 async fn window_of(
-    views: &LibraryViews,
-    sort: &[AlbumSortCriterion],
+    db: &Store,
+    sort: &[BridgeSortCriterion],
     group_by_artist: bool,
     window: ListWindow,
 ) -> Vec<(String, OrderKey)> {
-    views
-        .subscribe_album_window(sort, group_by_artist, window)
+    subscribe_album_window(db, sort, group_by_artist, window)
         .next_inline()
         .await
         .expect("the query stays open")
@@ -168,9 +163,9 @@ async fn window_of(
 
 /// The first sort of each stack of [`stacks`]: none, then each field either
 /// way. Each of them starts the stacks that one test below reads.
-const FIRSTS: [Option<(AlbumSortField, SortDirection)>; 9] = {
-    use AlbumSortField::{Artist, DateAdded, Title, Year};
-    use SortDirection::{Ascending as Up, Descending as Down};
+const FIRSTS: [Option<(BridgeSortField, BridgeSortDirection)>; 9] = {
+    use BridgeSortDirection::{Ascending as Up, Descending as Down};
+    use BridgeSortField::{Artist, DateAdded, Title, Year};
     [
         None,
         Some((Title, Up)),
@@ -186,8 +181,8 @@ const FIRSTS: [Option<(AlbumSortField, SortDirection)>; 9] = {
 
 /// Every stack of [`stacks`] that starts with `first`.
 fn stacks_starting_with(
-    first: Option<(AlbumSortField, SortDirection)>,
-) -> Vec<Vec<AlbumSortCriterion>> {
+    first: Option<(BridgeSortField, BridgeSortDirection)>,
+) -> Vec<Vec<BridgeSortCriterion>> {
     stacks()
         .into_iter()
         .filter(|stack| {
@@ -211,13 +206,12 @@ fn every_stack_starts_with_one_of_the_firsts_the_read_tests_split_by() {
 /// positions.
 async fn every_read_agrees_with_its_window_from_the_top(
     group_by_artist: bool,
-    first: Option<(AlbumSortField, SortDirection)>,
+    first: Option<(BridgeSortField, BridgeSortDirection)>,
 ) {
     let (db, _dir) = tied_library().await;
-    let views = LibraryViews::new(db.clone());
     for sort in stacks_starting_with(first) {
         let what = format!("{sort:?} grouped {group_by_artist}");
-        let rows = window_of(&views, &sort, group_by_artist, ListWindow::top(100)).await;
+        let rows = window_of(&db, &sort, group_by_artist, ListWindow::top(100)).await;
         let ids: Vec<&str> = rows.iter().map(|(id, _)| id.as_str()).collect();
         // Albums with no credits are in no artist's group, and an album
         // with two is in two.
@@ -228,17 +222,16 @@ async fn every_read_agrees_with_its_window_from_the_top(
         };
         assert_eq!(rows.len(), cards, "{what}");
         for at in [0, 1, 5, rows.len() - 1] {
-            let key = views.album_key_at(&sort, group_by_artist, at as u64).await.unwrap().unwrap();
+            let key = album_key_at(&db, &sort, group_by_artist, at as u64).await.unwrap().unwrap();
             assert_eq!(key, rows[at].1, "{what} key at {at}");
             let window = ListWindow { from: Some(key.clone()), limit: 3 };
-            let held: Vec<String> = window_of(&views, &sort, group_by_artist, window)
+            let held: Vec<String> = window_of(&db, &sort, group_by_artist, window)
                 .await
                 .into_iter()
                 .map(|(id, _)| id)
                 .collect();
             assert_eq!(held, ids[at..ids.len().min(at + 3)], "{what} window at {at}");
-            let before = views
-                .subscribe_album_position(&sort, group_by_artist, key)
+            let before = subscribe_album_position(&db, &sort, group_by_artist, key)
                 .next_inline()
                 .await
                 .expect("the query stays open")
@@ -246,14 +239,13 @@ async fn every_read_agrees_with_its_window_from_the_top(
                 .unwrap();
             assert_eq!(before, at as u64, "{what} before {at}");
         }
-        let past_end = views.album_key_at(&sort, group_by_artist, 1000).await.unwrap();
+        let past_end = album_key_at(&db, &sort, group_by_artist, 1000).await.unwrap();
         assert_eq!(past_end.as_ref(), rows.last().map(|(_, key)| key), "{what} past end");
 
         // An album's place is its first card, and a range between two
         // cards names the albums between them, each once.
         let (first_id, last_id) = (ids[2], ids[ids.len() - 3]);
-        let place =
-            crate::tests::place_of(&views, &sort, last_id, group_by_artist, None).await.unwrap();
+        let place = place_of(&db, &sort, last_id, group_by_artist, None).await.unwrap();
         let last_at = ids.iter().position(|id| *id == last_id).unwrap();
         assert_eq!(place.position, last_at as u64, "{what} place");
         let first_at = ids.iter().position(|id| *id == first_id).unwrap();
@@ -263,35 +255,36 @@ async fn every_read_agrees_with_its_window_from_the_top(
                 between.push(id);
             }
         }
-        let card = |album_id| crate::album::AlbumCard { album_id, section_id: None };
-        let named = views
-            .album_ids_between(&sort, group_by_artist, card(first_id), card(last_id))
+        let card = |album_id| AlbumCard { album_id, section_id: None };
+        let named = album_ids_between(&db, &sort, group_by_artist, card(first_id), card(last_id))
             .await
             .unwrap();
         assert_eq!(named, between, "{what} between");
 
         // Chosen albums come back in the grid's order.
         let chosen = vec![last_id.to_string(), first_id.to_string()];
-        let listed: Vec<String> = views
-            .albums_in_browse_order(&sort, chosen.clone(), group_by_artist)
-            .await
-            .unwrap()
-            .into_iter()
-            .map(|album| album.id)
-            .collect();
+        let listed: Vec<String> =
+            albums_in_browse_order(&db, &sort, chosen.clone(), group_by_artist)
+                .await
+                .unwrap()
+                .into_iter()
+                .map(|album| album.id)
+                .collect();
         let mut in_order = chosen;
         in_order.sort_by_key(|id| ids.iter().position(|listed| listed == id));
         in_order.dedup();
         assert_eq!(listed, in_order, "{what} chosen");
 
         if !group_by_artist {
-            let page: Vec<String> = views
-                .get_album_page(&sort, 4, 5)
-                .await
-                .unwrap()
-                .into_iter()
-                .map(|album| album.id)
-                .collect();
+            let page: Vec<String> =
+                subscribe_album_page(&db, &sort, ListPage { offset: 4, limit: 5 })
+                    .next_inline()
+                    .await
+                    .expect("the query stays open")
+                    .unwrap()
+                    .into_iter()
+                    .map(|row| row.album.id)
+                    .collect();
             assert_eq!(page, ids[4..9], "{what} page");
         }
     }

@@ -3,6 +3,7 @@
 
 use super::*;
 use crate::manager::tests::*;
+use bae_records::test_fixtures::library_rows::listed_albums;
 use bae_util::test_files::TestFolder;
 
 /// One album of a library fixture, credited to `people`, with no cover.
@@ -57,7 +58,7 @@ async fn a_fixture_playlist_holds_its_tracks_in_order() {
     };
     assert_eq!(playlist.name, "Evening");
     assert!(playlist.yours);
-    let album = &views(manager).get_albums(&[]).await.unwrap()[0];
+    let album = &listed_albums(&manager.store).await[0];
     let release_id = manager.records.get_releases_for_album(&album.id).await.unwrap()[0].id.clone();
     let tracks = manager.records.get_tracks_for_release(&release_id).await.unwrap();
     let entries: Vec<String> = manager
@@ -107,13 +108,7 @@ async fn fixture_albums_land_in_the_order_they_were_added() {
 
     manager.write_fixture(&fixture).await.unwrap();
 
-    let newest_first = views(manager)
-        .get_albums(&[bae_views::AlbumSortCriterion {
-            field: bae_views::AlbumSortField::DateAdded,
-            direction: bae_store::SortDirection::Descending,
-        }])
-        .await
-        .unwrap();
+    let newest_first = listed_albums(&manager.store).await;
     let titles: Vec<&str> = newest_first.iter().map(|album| album.title.as_str()).collect();
     assert_eq!(titles, ["Third", "Second", "First"]);
     let second_people = manager.get_people_for_album(&newest_first[1].id).await.unwrap();
@@ -146,7 +141,7 @@ async fn the_release_editor_opens_a_fixture_album() {
         )]))
         .await
         .unwrap();
-    let albums = views(manager).get_albums(&[]).await.unwrap();
+    let albums = listed_albums(&manager.store).await;
     let release_id =
         manager.records.get_releases_for_album(&albums[0].id).await.unwrap()[0].id.clone();
 
@@ -165,10 +160,9 @@ async fn the_release_editor_opens_a_fixture_album() {
     );
 }
 
-/// An album credited to two artists is credited to both in order, and the
-/// grid grouped by artist lists it under each.
+/// An album credited to two artists is credited to both in order.
 #[tokio::test]
-async fn a_fixture_album_credited_to_two_artists_is_listed_under_each() {
+async fn a_fixture_album_credited_to_two_artists_is_credited_to_both() {
     let (test, _temp_dir) = setup_test_manager().await;
     let manager = test.library.manager();
     let fixture = fixture_of_albums(vec![
@@ -178,7 +172,7 @@ async fn a_fixture_album_credited_to_two_artists_is_listed_under_each() {
 
     manager.write_fixture(&fixture).await.unwrap();
 
-    let albums = views(manager).get_albums(&[]).await.unwrap();
+    let albums = listed_albums(&manager.store).await;
     let shared = albums
         .iter()
         .find(|album| album.title == "Shared Album")
@@ -191,35 +185,6 @@ async fn a_fixture_album_credited_to_two_artists_is_listed_under_each() {
         .map(|artist| artist.artist.name)
         .collect();
     assert_eq!(credited, ["Artist A", "Artist B"]);
-
-    let mut browse =
-        views(manager).subscribe_album_window(&[], true, bae_store::ListWindow::top(10));
-    let grouped = browse.next_inline().await.expect("the query stays open").result.unwrap();
-    let rows = &grouped.rows;
-    let found = views(manager)
-        .subscribe_album_sections(&[])
-        .next_inline()
-        .await
-        .expect("the query stays open")
-        .unwrap();
-    let sections: Vec<(String, Vec<String>)> = found
-        .iter()
-        .map(|section| {
-            let start = section.first_position as usize;
-            let end = start + section.album_count as usize;
-            (
-                section.title.clone(),
-                rows[start..end].iter().map(|(row, _key)| row.album.title.clone()).collect(),
-            )
-        })
-        .collect();
-    assert_eq!(
-        sections,
-        [
-            ("Artist A".to_string(), vec!["Shared Album".to_string()]),
-            ("Artist B".to_string(), vec!["Own Album".to_string(), "Shared Album".to_string()]),
-        ]
-    );
 }
 
 /// An album's cover is stored as its release's cover: the image resized as
@@ -240,7 +205,7 @@ async fn a_fixture_albums_cover_is_its_releases_cover() {
 
     manager.write_fixture(&fixture_of_albums(vec![album])).await.unwrap();
 
-    let albums = views(manager).get_albums(&[]).await.unwrap();
+    let albums = listed_albums(&manager.store).await;
     let release_id =
         manager.records.get_releases_for_album(&albums[0].id).await.unwrap()[0].id.clone();
     let stored = manager
@@ -269,7 +234,7 @@ async fn a_fixture_album_crediting_no_artist_writes_nothing() {
         error,
         crate::LibraryFixtureError::NoPerson { ref album } if album == "Uncredited Album"
     ));
-    assert!(views(manager).get_albums(&[]).await.unwrap().is_empty());
+    assert!(listed_albums(&manager.store).await.is_empty());
 }
 
 /// An album given by discs lands with a medium for each disc, in order, and
@@ -287,7 +252,7 @@ async fn a_fixture_album_of_discs_lands_a_medium_for_each_disc() {
 
     manager.write_fixture(&fixture_of_albums(vec![album])).await.unwrap();
 
-    let album_id = views(manager).get_albums(&[]).await.unwrap()[0].id.clone();
+    let album_id = listed_albums(&manager.store).await[0].id.clone();
     let release_id = manager.records.get_releases_for_album(&album_id).await.unwrap()[0].id.clone();
     let mediums = manager.records.get_release_mediums(&release_id).await.unwrap();
     let positions: Vec<u16> = mediums.iter().map(|medium| medium.position.get()).collect();
@@ -320,7 +285,7 @@ async fn assert_fixture_of_discs_refused(discs: Vec<Vec<String>>) {
         matches!(&refused, crate::LibraryFixtureError::Invalid(detail) if detail.contains("Album Title")),
         "{refused}"
     );
-    assert!(views(manager).get_albums(&[]).await.unwrap().is_empty());
+    assert!(listed_albums(&manager.store).await.is_empty());
 }
 
 /// An album that lists no disc refuses the fixture.
@@ -601,7 +566,7 @@ async fn a_fixtures_playing_album_lays_its_tracks_over_the_disc_image() {
         .await
         .unwrap();
 
-    let albums = views(manager).get_albums(&[]).await.unwrap();
+    let albums = listed_albums(&manager.store).await;
     assert_eq!(
         albums.iter().map(|album| album.title.as_str()).collect::<Vec<_>>(),
         ["Album Title"]
@@ -656,7 +621,7 @@ async fn playback_resumes_the_fixtures_playing_album_in_the_pregap() {
         }))
         .await
         .unwrap();
-    let album_id = views(manager).get_albums(&[]).await.unwrap()[0].id.clone();
+    let album_id = listed_albums(&manager.store).await[0].id.clone();
     let release_id = manager.records.get_releases_for_album(&album_id).await.unwrap()[0].id.clone();
     let pregap_track =
         manager.records.get_tracks_for_release(&release_id).await.unwrap()[1].id.clone();
@@ -728,7 +693,7 @@ async fn a_fixtures_playing_album_plays_each_track_file_whole() {
         .await
         .unwrap();
 
-    let albums = views(manager).get_albums(&[]).await.unwrap();
+    let albums = listed_albums(&manager.store).await;
     let release_id =
         manager.records.get_releases_for_album(&albums[0].id).await.unwrap()[0].id.clone();
     let tracks = manager.records.get_tracks_for_release(&release_id).await.unwrap();
@@ -771,7 +736,7 @@ async fn playback_resumes_the_fixtures_playing_track_file() {
         }))
         .await
         .unwrap();
-    let album_id = views(manager).get_albums(&[]).await.unwrap()[0].id.clone();
+    let album_id = listed_albums(&manager.store).await[0].id.clone();
     let release_id = manager.records.get_releases_for_album(&album_id).await.unwrap()[0].id.clone();
     let second_track =
         manager.records.get_tracks_for_release(&release_id).await.unwrap()[1].id.clone();

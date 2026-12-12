@@ -521,13 +521,12 @@ async fn check_release_surfaces(manager: &LibraryManager, release: &DbRelease) {
     let album_id = release.album_id.clone();
 
     // Grid and count include the album.
-    let views = bae_views::LibraryViews::new(manager.store.clone());
-    let page = views.get_album_page(&[], 0, 10).await.unwrap();
-    assert_eq!(page.len(), 1);
-    assert_eq!(page[0].primary_release_id, release.id);
-    assert_eq!(views.get_album_count().await.unwrap(), 1);
+    let albums = bae_records::test_fixtures::library_rows::listed_albums(&manager.store).await;
+    assert_eq!(albums.len(), 1);
+    assert_eq!(albums[0].id, album_id);
 
     // Album detail carries the release.
+    let views = bae_views::LibraryViews::new(manager.store.clone());
     let detail = views
         .find_album_release_choices(&bae_views::album_detail::AlbumDetailRequest::album(
             album_id.clone(),

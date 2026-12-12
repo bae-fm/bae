@@ -25,7 +25,6 @@ pub mod album_detail;
 pub(crate) mod album_search;
 pub mod artist;
 pub mod artist_search;
-mod browse;
 pub mod composer;
 pub mod composer_detail;
 pub(crate) mod download_batches;
@@ -56,7 +55,6 @@ pub mod track_lists;
 #[cfg(any(test, feature = "test-utils"))]
 pub use activity_bars::{download_bar_on, upload_bar_on};
 pub use activity_bars::{subscribe_download_bar, subscribe_upload_bar, BatchBar, MovingShare};
-pub use browse::*;
 #[cfg(desktop)]
 pub use release_files::{
     ReleaseFileColumn, ReleaseFileOrder, ReleaseFilesRequest, ReleaseFilesSnapshot,
@@ -71,7 +69,6 @@ pub use search::{
 pub use storage_browse::{HeldStorageSelection, StorageSelection, StorageSoleRelease};
 pub use sync_activity::{DownloadQueueActivity, SyncIndicator, TransferBatch, UploadQueueActivity};
 
-pub use album::AlbumCounts;
 pub use artist_search::{ArtistSearchRequest, DbArtistSearchRow};
 pub use composer::WorkDetailProjection;
 pub use library_search::{resolve_library_search_projection, LibrarySearchProjection};
@@ -83,7 +80,6 @@ pub use storage::StorageCounts;
 
 use composer::work_summary;
 
-use bae_records::records::query::*;
 use bae_records::*;
 use bae_store::list_windows::OrderKey;
 use bae_store::ReadContext;

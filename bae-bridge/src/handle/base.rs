@@ -109,12 +109,7 @@ forward! { async this => {
     /// One album as a browse item shows it, read once; `None` when the album
     /// grid doesn't list it.
     fn read_album_item(album_id: String) -> Option<BridgeAlbum> {
-        Ok(this
-            .services
-            .find_album_item(&album_id)
-            .await
-            .map_err(BridgeError::from)?
-            .map(BridgeAlbum::from_core))
+        this.services.find_album_item(&album_id).await.map_err(BridgeError::from)
     }
 
     /// One composer as a browse item shows it, read once; `None` when the
@@ -144,20 +139,16 @@ forward! { async this => {
         to_album_id: String,
         to_section_id: Option<String>,
     ) -> Vec<String> {
-        let sort: Vec<bae_views::AlbumSortCriterion> = sort_criteria
-            .into_iter()
-            .map(BridgeSortCriterion::into_core)
-            .collect();
-        let from = bae_views::album::AlbumCard {
+        let from = crate::reads::album_grid::AlbumCard {
             album_id: &from_album_id,
             section_id: from_section_id.as_deref(),
         };
-        let to = bae_views::album::AlbumCard {
+        let to = crate::reads::album_grid::AlbumCard {
             album_id: &to_album_id,
             section_id: to_section_id.as_deref(),
         };
         this.services
-            .album_ids_between(&sort, group_by_artist, from, to)
+            .album_ids_between(&sort_criteria, group_by_artist, from, to)
             .await
             .map_err(BridgeError::from)
     }
@@ -170,18 +161,10 @@ forward! { async this => {
         album_ids: Vec<String>,
         group_by_artist: bool,
     ) -> Vec<BridgeAlbum> {
-        let sort: Vec<bae_views::AlbumSortCriterion> = sort_criteria
-            .into_iter()
-            .map(BridgeSortCriterion::into_core)
-            .collect();
-        Ok(this
-            .services
-            .albums_in_browse_order(&sort, album_ids, group_by_artist)
+        this.services
+            .albums_in_browse_order(&sort_criteria, album_ids, group_by_artist)
             .await
-            .map_err(BridgeError::from)?
-            .into_iter()
-            .map(BridgeAlbum::from_core)
-            .collect())
+            .map_err(BridgeError::from)
     }
 
     /// The tracks from `anchor_id` to `target_id`, both included, in the

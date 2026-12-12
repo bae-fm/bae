@@ -1,11 +1,8 @@
-//! An album's card, which the album grid and an artist's page show, and the
-//! albums of an artist's page.
+//! An album's card as an artist's page shows it, and the albums of an artist's
+//! page.
 
 use super::*;
-use bae_records::records::query::AlbumSummaryRow;
 use bae_store::list_windows::SortValue;
-use bae_store::statement_optional;
-use bae_types::credits::CreditLine;
 
 // Each album's card: its summary, and whether another device alone holds the
 // audio of its primary release.
@@ -153,71 +150,13 @@ coven::read!(
 "#
 );
 
-// The card of the album `album`, as the album grid lists it; no row for an
-// album the grid doesn't list.
-coven::read!(
-    ListedAlbumCard(album: String),
-    r#"
-    SELECT card.*
-    FROM album_listing AS listing
-    CROSS JOIN @crate::album::card::AlbumCardRow AS card ON card.summary_album_id = listing.album_id
-    WHERE listing.album_id = :album
-"#
-);
-
-impl LibraryViews {
-    /// The album `album_id` as a media browser's item shows it, read once;
-    /// `None` when the album grid doesn't list it.
-    pub async fn find_album_item(
-        &self,
-        album_id: &str,
-    ) -> Result<Option<crate::album_detail::AlbumSummary>, DbError> {
-        let statement = ListedAlbumCardParams { album: album_id.to_string() };
-        let row: Option<DbAlbumSummary> = self
-            .store
-            .read(move |sql| {
-                statement_optional(&sql, &statement)?
-                    .map(|row| row.card.summary.into_row())
-                    .transpose()
-            })
-            .process(|row| row.map(AlbumSummaryRow::process).transpose())
-            .await?;
-        Ok(row.map(crate::album_detail::AlbumSummary::from_raw))
-    }
-}
-
-/// One album card as read: the album, and in a list grouped by artist, the
-/// line of the album's credits that show another artist than the one whose
-/// group lists it (none when it has no others).
-#[derive(Clone, PartialEq)]
-pub(crate) struct AlbumAppearanceRow {
-    pub(crate) row: AlbumSummaryRow,
-    credited_with: Option<CreditLine>,
-    primary_release_unplayable: bool,
-}
-
-impl AlbumAppearanceRow {
-    /// The card `card`, in a group where the album's other credits print
-    /// `credited_with`.
-    pub(crate) fn of(
-        card: AlbumCardRow,
-        credited_with: Option<CreditLine>,
-    ) -> Result<Self, DbError> {
-        Ok(Self {
-            row: card.summary.into_row()?,
-            credited_with,
-            primary_release_unplayable: card.primary_release_unplayable,
-        })
-    }
-
-    pub(crate) fn process(self, group_by_artist: bool) -> Result<DbAlbumAppearance, DbError> {
-        let album = self.row.process()?;
-        let display_artist_line =
-            if group_by_artist { self.credited_with } else { Some(album.artist_line.clone()) };
-        Ok(DbAlbumAppearance {
-            album,
-            display_artist_line,
-            primary_release_unplayable: self.primary_release_unplayable,
-        })
-    }
+/// The card `card` as an artist's page shows its album: its artist line
+/// prints every credit.
+pub(crate) fn appearance_of(card: AlbumCardRow) -> Result<DbAlbumAppearance, DbError> {
+    let album = card.summary.into_row()?.process()?;
+    Ok(DbAlbumAppearance {
+        display_artist_line: Some(album.artist_line.clone()),
+        album,
+        primary_release_unplayable: card.primary_release_unplayable,
+    })
 }

@@ -3,8 +3,9 @@
 //! sorts after it, which the read takes as parameters; and the keys that say
 //! where a row is in it.
 
-use super::*;
-use bae_store::list_windows::SortValue;
+use crate::types::{BridgeSortCriterion, BridgeSortDirection, BridgeSortField};
+use bae_store::list_windows::{OrderKey, SortValue};
+use bae_store::DbError;
 
 // One sort of the grid, a field one way, with the column of the order's rows
 // that holds the field's term when the flat grid sorts by it first.
@@ -26,19 +27,19 @@ coven::choice!(GroupedSort { Artist = sort_artist, ArtistBack = sort_artist_back
 impl GroupedSort {
     /// The artists sorted as `sort`'s Artist criterion sorts them, else
     /// ascending.
-    fn of(sort: &[AlbumSortCriterion]) -> Self {
-        let artist = sort.iter().find(|criterion| criterion.field == AlbumSortField::Artist);
-        match artist.map_or(SortDirection::Ascending, |criterion| criterion.direction) {
-            SortDirection::Ascending => Self::Artist,
-            SortDirection::Descending => Self::ArtistBack,
+    fn of(sort: &[BridgeSortCriterion]) -> Self {
+        let artist = sort.iter().find(|criterion| criterion.field == BridgeSortField::Artist);
+        match artist.map_or(BridgeSortDirection::Ascending, |criterion| criterion.direction) {
+            BridgeSortDirection::Ascending => Self::Artist,
+            BridgeSortDirection::Descending => Self::ArtistBack,
         }
     }
 }
 
 impl SortCode {
-    fn of(criterion: &AlbumSortCriterion) -> Self {
-        use AlbumSortField::{Artist, DateAdded, Title, Year};
-        use SortDirection::{Ascending, Descending};
+    fn of(criterion: &BridgeSortCriterion) -> Self {
+        use BridgeSortDirection::{Ascending, Descending};
+        use BridgeSortField::{Artist, DateAdded, Title, Year};
         match (criterion.field, criterion.direction) {
             (Title, Ascending) => Self::Title,
             (Title, Descending) => Self::TitleBack,
@@ -96,8 +97,8 @@ pub(crate) struct AlbumOrder {
 impl AlbumOrder {
     /// The order under `sort`, which sorts by each field once: a field's
     /// second criterion could tell apart no rows its first ties.
-    pub(crate) fn new(sort: &[AlbumSortCriterion], group_by_artist: bool) -> Self {
-        let mut criteria: Vec<&AlbumSortCriterion> = Vec::new();
+    pub(crate) fn new(sort: &[BridgeSortCriterion], group_by_artist: bool) -> Self {
+        let mut criteria: Vec<&BridgeSortCriterion> = Vec::new();
         for criterion in sort {
             if !criteria.iter().any(|taken| taken.field == criterion.field) {
                 criteria.push(criterion);
@@ -107,7 +108,7 @@ impl AlbumOrder {
         let (lead, later) = if group_by_artist {
             let mut later: Vec<SortCode> = criteria
                 .iter()
-                .filter(|criterion| criterion.field != AlbumSortField::Artist)
+                .filter(|criterion| criterion.field != BridgeSortField::Artist)
                 .map(|criterion| SortCode::of(criterion))
                 .collect();
             if sort.is_empty() {
@@ -126,7 +127,7 @@ impl AlbumOrder {
     }
 
     /// The flat grid's order under `sort`, with the sort it sorts by first.
-    pub(crate) fn flat(sort: &[AlbumSortCriterion]) -> (SortCode, Self) {
+    pub(crate) fn flat(sort: &[BridgeSortCriterion]) -> (SortCode, Self) {
         let order = Self::new(sort, false);
         (order.first(), order)
     }
@@ -154,3 +155,7 @@ impl AlbumOrder {
             .ok_or_else(|| DbError::unreadable("an album grid key", key.values().len()))
     }
 }
+
+#[cfg(test)]
+#[path = "order_tests.rs"]
+mod tests;

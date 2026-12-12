@@ -15,7 +15,7 @@ impl AppServices {
     /// The album grid's reads under `sort`, flat or grouped by artist.
     pub fn album_list(
         &self,
-        sort: Vec<bae_views::AlbumSortCriterion>,
+        sort: Vec<crate::types::BridgeSortCriterion>,
         group_by_artist: bool,
     ) -> ListReads {
         let (window_sort, position_sort) = (sort.clone(), sort.clone());
@@ -30,7 +30,13 @@ impl AppServices {
             move |services, position| {
                 let sort = sort.clone();
                 async move {
-                    services.library.views().album_key_at(&sort, group_by_artist, position).await
+                    crate::reads::album_grid::album_key_at(
+                        services.library.store(),
+                        &sort,
+                        group_by_artist,
+                        position,
+                    )
+                    .await
                 }
             },
         )
@@ -240,14 +246,12 @@ impl AppServices {
     /// write that changes them.
     pub fn subscribe_album_page(
         &self,
-        sort: &[bae_views::AlbumSortCriterion],
+        sort: &[crate::types::BridgeSortCriterion],
         page: bae_store::ListPage,
     ) -> bae_store::live_query::LiveValues<crate::lists::ListRows> {
         let manager = self.library.manager();
         manager.values_until_closed(
-            self.library
-                .views()
-                .subscribe_album_page(sort, page)
+            crate::reads::album_grid::subscribe_album_page(self.library.store(), sort, page)
                 .process(|rows| Ok(crate::lists::ListRows::Albums(rows))),
         )
     }
@@ -449,14 +453,19 @@ impl AppServices {
     /// One window of the album grid under `sort`, flat or grouped by artist.
     pub fn subscribe_album_window(
         &self,
-        sort: &[bae_views::AlbumSortCriterion],
+        sort: &[crate::types::BridgeSortCriterion],
         group_by_artist: bool,
         window: bae_store::ListWindow,
     ) -> crate::lists::LiveListWindow {
         list_window(
             self.library.manager(),
-            self.library.views().subscribe_album_window(sort, group_by_artist, window),
-            crate::lists::resolve_album_window,
+            crate::reads::album_grid::subscribe_album_window(
+                self.library.store(),
+                sort,
+                group_by_artist,
+                window,
+            ),
+            |read| crate::lists::ListWindowValue::of(read, crate::lists::ListRows::Albums),
         )
     }
 
@@ -467,30 +476,36 @@ impl AppServices {
         group_by_artist: bool,
     ) -> bae_store::live_query::LiveValues<crate::lists::ListCount> {
         self.library.manager().values_until_closed(
-            self.library.views().subscribe_album_count(group_by_artist).process(|counts| {
-                Ok(crate::lists::ListCount {
-                    rows: counts.rows,
-                    items: counts.albums,
-                    extra: crate::lists::ListCountExtra::AlbumGrid {
-                        can_shuffle: counts.can_shuffle,
-                        grouped: counts.grouped,
-                        every_card_shows_artist_line: counts.every_card_shows_artist_line,
-                    },
-                })
-            }),
+            crate::reads::album_grid::subscribe_album_count(self.library.store(), group_by_artist)
+                .process(|counts| {
+                    Ok(crate::lists::ListCount {
+                        rows: counts.rows,
+                        items: counts.albums,
+                        extra: crate::lists::ListCountExtra::AlbumGrid {
+                            can_shuffle: counts.can_shuffle,
+                            grouped: counts.grouped,
+                            every_card_shows_artist_line: counts.every_card_shows_artist_line,
+                        },
+                    })
+                }),
         )
     }
 
     /// How many rows of the album grid come before the row at `key`.
     pub fn subscribe_album_position(
         &self,
-        sort: &[bae_views::AlbumSortCriterion],
+        sort: &[crate::types::BridgeSortCriterion],
         group_by_artist: bool,
         key: bae_store::list_windows::OrderKey,
     ) -> crate::lists::LiveListPosition {
         list_position(
             self.library.manager(),
-            self.library.views().subscribe_album_position(sort, group_by_artist, key),
+            crate::reads::album_grid::subscribe_album_position(
+                self.library.store(),
+                sort,
+                group_by_artist,
+                key,
+            ),
         )
     }
 

@@ -2,10 +2,11 @@
 //! release leaving or an artist merging moves them, and every sort's windows
 //! read from an index.
 
-use crate::album::order::{GroupedSort, SortCode};
-use crate::album::{top_reads::*, window_reads::*};
-use crate::tests::{library, place_of};
-use crate::*;
+use super::*;
+use crate::reads::album_grid::order::{GroupedSort, SortCode};
+use crate::reads::album_grid::tests::{page_of, place_of};
+use crate::reads::tests::library;
+use crate::types::{BridgeSortDirection, BridgeSortField};
 use bae_records::test_fixtures::album_listing::*;
 use bae_records::test_fixtures::library::RecordsFixture;
 use bae_records::test_fixtures::people_apart::{
@@ -21,37 +22,39 @@ use bae_store::{ListWindow, WindowRead};
 use bae_util::test_channels::HANG_GUARD;
 use std::collections::BTreeSet;
 
-#[path = "listing_tests/reruns.rs"]
+#[path = "list_tests/reruns.rs"]
 mod reruns;
 
 /// The grid's album ids in `field` order, `direction`.
-async fn album_ids(db: &Store, field: AlbumSortField, direction: SortDirection) -> Vec<String> {
-    crate::LibraryViews::new(db.clone())
-        .get_album_page(&[AlbumSortCriterion { field, direction }], 0, 50)
+async fn album_ids(
+    db: &Store,
+    field: BridgeSortField,
+    direction: BridgeSortDirection,
+) -> Vec<String> {
+    page_of(db, &[BridgeSortCriterion { field, direction }], 50)
         .await
-        .unwrap()
         .into_iter()
-        .map(|album| album.id)
+        .map(|row| row.album.id)
         .collect()
 }
 
 /// The artist list: each artist's id and album count, by name.
 async fn artists(db: &Store) -> Vec<(String, i64)> {
-    crate::test_people::listed_people(db).await
+    db.read_rows(crate::reads::album_grid::EveryArtistListingParams {})
+        .await
+        .unwrap()
+        .into_iter()
+        .map(|row| (row.person_id, row.album_count))
+        .collect()
 }
 
 /// The grid's artist sections under `sort`, as their live query first
 /// delivers them.
 async fn sections_under(
     db: &Store,
-    sort: &[AlbumSortCriterion],
-) -> Vec<crate::LibraryBrowseSection> {
-    crate::LibraryViews::new(db.clone())
-        .subscribe_album_sections(sort)
-        .next_inline()
-        .await
-        .expect("the query stays open")
-        .unwrap()
+    sort: &[BridgeSortCriterion],
+) -> Vec<BridgeLibraryBrowseSection> {
+    subscribe_album_sections(db, sort).next_inline().await.expect("the query stays open").unwrap()
 }
 
 /// The window of the grid's first `limit` rows.
@@ -67,12 +70,11 @@ fn from_key(key: OrderKey, limit: u64) -> ListWindow {
 /// What the grid's live query of `window` first delivers.
 async fn window_under(
     db: &Store,
-    sort: &[AlbumSortCriterion],
+    sort: &[BridgeSortCriterion],
     group_by_artist: bool,
     window: ListWindow,
-) -> WindowRead<DbAlbumAppearance> {
-    crate::LibraryViews::new(db.clone())
-        .subscribe_album_window(sort, group_by_artist, window)
+) -> WindowRead<BridgeAlbumAppearance> {
+    subscribe_album_window(db, sort, group_by_artist, window)
         .next_inline()
         .await
         .expect("the query stays open")
@@ -81,14 +83,13 @@ async fn window_under(
 }
 
 /// A window's rows without their keys.
-fn unkeyed(read: WindowRead<DbAlbumAppearance>) -> Vec<DbAlbumAppearance> {
+fn unkeyed(read: WindowRead<BridgeAlbumAppearance>) -> Vec<BridgeAlbumAppearance> {
     read.rows.into_iter().map(|(row, _key)| row).collect()
 }
 
 /// What the grid's live count first delivers.
 async fn counts_of(db: &Store, group_by_artist: bool) -> AlbumCounts {
-    crate::LibraryViews::new(db.clone())
-        .subscribe_album_count(group_by_artist)
+    subscribe_album_count(db, group_by_artist)
         .next_inline()
         .await
         .expect("the query stays open")
@@ -100,7 +101,7 @@ async fn counts_of(db: &Store, group_by_artist: bool) -> AlbumCounts {
 /// whether every card shows an artist line, as the flat grid's do.
 #[tokio::test]
 async fn the_grid_count_says_whether_the_grid_groups() {
-    let (db, _tmp) = temp_db(crate::TEST_SCHEMA).await;
+    let (db, _tmp) = temp_db(bae_app_base::SCHEMA).await;
     for grouped in [false, true] {
         let counts = counts_of(&db, grouped).await;
         assert_eq!(counts.grouped, grouped);
@@ -120,7 +121,7 @@ const SHUFFLE_TRACK: &str = "1f5e2a30-5b7e-4a52-9c3a-6a0f1d2b3c04";
 /// hold none, and from the first track on, flat or grouped.
 #[tokio::test]
 async fn the_grid_count_says_whether_the_library_has_a_track_to_shuffle() {
-    let (db, _tmp) = temp_db(crate::TEST_SCHEMA).await;
+    let (db, _tmp) = temp_db(bae_app_base::SCHEMA).await;
     for grouped in [false, true] {
         assert!(!counts_of(&db, grouped).await.can_shuffle, "an empty library");
     }
@@ -151,12 +152,11 @@ async fn the_grid_count_says_whether_the_library_has_a_track_to_shuffle() {
 /// The key of the grid's row at `position`.
 async fn key_of_row(
     db: &Store,
-    sort: &[AlbumSortCriterion],
+    sort: &[BridgeSortCriterion],
     group_by_artist: bool,
     position: u64,
 ) -> OrderKey {
-    crate::LibraryViews::new(db.clone())
-        .album_key_at(sort, group_by_artist, position)
+    album_key_at(db, sort, group_by_artist, position)
         .await
         .unwrap()
         .expect("the grid has a row there")
@@ -178,12 +178,12 @@ async fn grouped(db: &Store) -> (Vec<(String, u64, u64)>, Vec<String>) {
 
 #[tokio::test]
 async fn album_grid_sorts_by_credits_as_their_artists_change() {
-    let (db, _tmp) = listed_db(crate::TEST_SCHEMA).await;
+    let (db, _tmp) = listed_db(bae_app_base::SCHEMA).await;
     let ids = |ids: &[&str]| ids.iter().map(|id| id.to_string()).collect::<Vec<_>>();
     // Alpha's album, then Bravo's, then Bravo and Alpha's: the credit list
     // compares in order, so a longer list sorts after its first name alone.
     assert_eq!(
-        album_ids(&db, AlbumSortField::Artist, SortDirection::Ascending).await,
+        album_ids(&db, BridgeSortField::Artist, BridgeSortDirection::Ascending).await,
         ids(&[ALBUM_TWO, ALBUM_ONE, ALBUM_THREE])
     );
 
@@ -206,25 +206,25 @@ async fn album_grid_sorts_by_credits_as_their_artists_change() {
         .await
         .unwrap();
     assert_eq!(
-        album_ids(&db, AlbumSortField::Artist, SortDirection::Ascending).await,
+        album_ids(&db, BridgeSortField::Artist, BridgeSortDirection::Ascending).await,
         ids(&[ALBUM_ONE, ALBUM_THREE, ALBUM_TWO])
     );
     assert_eq!(
-        album_ids(&db, AlbumSortField::Artist, SortDirection::Descending).await,
+        album_ids(&db, BridgeSortField::Artist, BridgeSortDirection::Descending).await,
         ids(&[ALBUM_TWO, ALBUM_THREE, ALBUM_ONE])
     );
 }
 
 #[tokio::test]
 async fn album_grid_puts_unknown_years_last_ascending_and_first_descending() {
-    let (db, _tmp) = listed_db(crate::TEST_SCHEMA).await;
+    let (db, _tmp) = listed_db(bae_app_base::SCHEMA).await;
     let ids = |ids: &[&str]| ids.iter().map(|id| id.to_string()).collect::<Vec<_>>();
     assert_eq!(
-        album_ids(&db, AlbumSortField::Year, SortDirection::Ascending).await,
+        album_ids(&db, BridgeSortField::Year, BridgeSortDirection::Ascending).await,
         ids(&[ALBUM_THREE, ALBUM_ONE, ALBUM_TWO])
     );
     assert_eq!(
-        album_ids(&db, AlbumSortField::Year, SortDirection::Descending).await,
+        album_ids(&db, BridgeSortField::Year, BridgeSortDirection::Descending).await,
         ids(&[ALBUM_TWO, ALBUM_ONE, ALBUM_THREE])
     );
 
@@ -239,7 +239,7 @@ async fn album_grid_puts_unknown_years_last_ascending_and_first_descending() {
             .await
             .unwrap();
         assert_eq!(
-            album_ids(&db, AlbumSortField::Year, SortDirection::Ascending).await,
+            album_ids(&db, BridgeSortField::Year, BridgeSortDirection::Ascending).await,
             ids(&ascending),
             "{year:?}"
         );
@@ -248,17 +248,22 @@ async fn album_grid_puts_unknown_years_last_ascending_and_first_descending() {
 
 #[tokio::test]
 async fn an_album_leaves_the_lists_with_its_last_release() {
-    let (db, _tmp) = listed_db(crate::TEST_SCHEMA).await;
-    assert_eq!(crate::LibraryViews::new(db.clone()).get_album_count().await.unwrap(), 3);
+    let (db, _tmp) = listed_db(bae_app_base::SCHEMA).await;
+    assert_eq!(counts_of(&db, false).await.albums, 3);
     assert_eq!(artists(&db).await, vec![(ALPHA.to_string(), 2), (BRAVO.to_string(), 2)]);
 
     delete_release(&test_records(&db), RELEASE_ONE).await;
-    assert_eq!(crate::LibraryViews::new(db.clone()).get_album_count().await.unwrap(), 2);
-    assert!(!album_ids(&db, AlbumSortField::Title, SortDirection::Ascending)
+    assert_eq!(counts_of(&db, false).await.albums, 2);
+    assert!(!album_ids(&db, BridgeSortField::Title, BridgeSortDirection::Ascending)
         .await
         .contains(&ALBUM_ONE.to_string()));
     assert_eq!(artists(&db).await, vec![(ALPHA.to_string(), 2), (BRAVO.to_string(), 1)]);
-    assert_eq!(crate::test_people::person_count(&db).await, 2);
+    let people = crate::reads::artist_list::subscribe_artist_count(&db)
+        .next_inline()
+        .await
+        .expect("the query stays open")
+        .unwrap();
+    assert_eq!(people, 2);
 
     assert!(test_records(&db).find_album_by_id(ALBUM_ONE).await.unwrap().is_none());
 }
@@ -268,7 +273,7 @@ async fn an_album_leaves_the_lists_with_its_last_release() {
 /// smaller id, and Bravo's albums move under Alpha, whose page Bravo's shows.
 #[test]
 fn a_merge_moves_the_absorbed_artists_albums_under_the_survivor() {
-    bae_store::test_devices::run_two_store_test(crate::TEST_SCHEMA, async |devices| {
+    bae_store::test_devices::run_two_store_test(bae_app_base::SCHEMA, async |devices| {
         let db = devices.a();
         write_listed(&test_records(db)).await;
         devices
@@ -300,11 +305,23 @@ fn a_merge_moves_the_absorbed_artists_albums_under_the_survivor() {
             "the third album credits the survivor twice and lists once"
         );
         assert_eq!(artists(db).await, vec![(ALPHA.to_string(), 3)]);
-        let survivor = crate::test_people::person_page(db, ALPHA).await;
-        assert_eq!(survivor.albums.len(), 3);
-        let absorbed = crate::test_people::person_page(db, BRAVO).await;
+        let views = bae_views::LibraryViews::new(db.clone());
+        let albums = views
+            .subscribe_person_album_count(ALPHA, &bae_views::person_page::PersonSectionKind::Albums)
+            .next_inline()
+            .await
+            .expect("the query stays open")
+            .unwrap();
+        assert_eq!(albums, 3);
+        let absorbed = views
+            .subscribe_person_head(Some(BRAVO.into()))
+            .next_inline()
+            .await
+            .expect("the query stays open")
+            .result
+            .unwrap();
         assert_eq!(
-            absorbed.head.expect("shown as Alpha").artist.id,
+            absorbed.expect("shown as Alpha").artist.id,
             ALPHA,
             "Bravo's page shows the artist it merged into"
         );
@@ -347,7 +364,7 @@ async fn write_grouped(records: &bae_records::Records, third: &str) {
 }
 
 async fn grouped_library() -> (Store, bae_util::test_files::TestFolder) {
-    let (db, dir) = temp_db(crate::TEST_SCHEMA).await;
+    let (db, dir) = temp_db(bae_app_base::SCHEMA).await;
     write_grouped(&test_records(&db), PERSON_C).await;
     (db, dir)
 }
@@ -355,14 +372,16 @@ async fn grouped_library() -> (Store, bae_util::test_files::TestFolder) {
 /// The grid grouped by artist and sorted by title: the albums' titles in
 /// order.
 async fn grouped_by_title(db: &Store) -> Vec<String> {
-    let sort =
-        [AlbumSortCriterion { field: AlbumSortField::Title, direction: SortDirection::Ascending }];
+    let sort = [BridgeSortCriterion {
+        field: BridgeSortField::Title,
+        direction: BridgeSortDirection::Ascending,
+    }];
     let shown = window_under(db, &sort, true, top(20)).await;
     shown.rows.iter().map(|(row, _key)| row.album.title.clone()).collect()
 }
 
 /// The titles of the album grid's rows a page of it delivers.
-fn page_titles(rows: Vec<crate::album_detail::AlbumAppearance>) -> Vec<String> {
+fn page_titles(rows: Vec<BridgeAlbumAppearance>) -> Vec<String> {
     rows.into_iter().map(|row| row.album.title).collect()
 }
 
@@ -372,34 +391,35 @@ fn page_titles(rows: Vec<crate::album_detail::AlbumAppearance>) -> Vec<String> {
 #[tokio::test]
 async fn a_page_holds_the_rows_from_its_first_place() {
     let (db, _dir) = grouped_library().await;
-    let views = crate::LibraryViews::new(db.clone());
-    let sort =
-        [AlbumSortCriterion { field: AlbumSortField::Title, direction: SortDirection::Ascending }];
+    let sort = [BridgeSortCriterion {
+        field: BridgeSortField::Title,
+        direction: BridgeSortDirection::Ascending,
+    }];
     let page = |offset| bae_store::ListPage { offset, limit: 2 };
     let first = |offset| {
         let values =
-            crate::test_pages::page_values(views.subscribe_album_page(&sort, page(offset)));
-        async move { crate::test_pages::next_page(&values).await }
+            crate::reads::tests::page_values(subscribe_album_page(&db, &sort, page(offset)));
+        async move { crate::reads::tests::next_page(&values).await }
     };
     assert_eq!(page_titles(first(1).await), ["Album B", "Album C"]);
     assert_eq!(page_titles(first(4).await), ["Album E"]);
     assert_eq!(page_titles(first(5).await), Vec::<String>::new());
 
-    let live = crate::test_pages::page_values(views.subscribe_album_page(&sort, page(1)));
-    assert_eq!(page_titles(crate::test_pages::next_page(&live).await), ["Album B", "Album C"]);
+    let live = crate::reads::tests::page_values(subscribe_album_page(&db, &sort, page(1)));
+    assert_eq!(page_titles(crate::reads::tests::next_page(&live).await), ["Album B", "Album C"]);
     test_records(&db).rename_album_for_test(&grouped_album(2), "Album C Renamed").await.unwrap();
     assert_eq!(
-        page_titles(crate::test_pages::next_page(&live).await),
+        page_titles(crate::reads::tests::next_page(&live).await),
         ["Album B", "Album C Renamed"]
     );
     // "Album 0" sorts first, so the rows at the page's places move down one.
     test_records(&db).rename_album_for_test(&grouped_album(3), "Album 0").await.unwrap();
-    assert_eq!(page_titles(crate::test_pages::next_page(&live).await), ["Album A", "Album B"]);
+    assert_eq!(page_titles(crate::reads::tests::next_page(&live).await), ["Album A", "Album B"]);
     assert_eq!(page_titles(first(1).await), ["Album A", "Album B"]);
     // "Album Z" sorts last, so they move back up.
     test_records(&db).rename_album_for_test(&grouped_album(3), "Album Z").await.unwrap();
     assert_eq!(
-        page_titles(crate::test_pages::next_page(&live).await),
+        page_titles(crate::reads::tests::next_page(&live).await),
         ["Album B", "Album C Renamed"]
     );
 }
@@ -422,12 +442,12 @@ async fn a_renamed_album_moves_among_its_artists_albums() {
 #[tokio::test]
 async fn artist_sections_cover_unloaded_albums_and_match_page_and_reveal_order() {
     let (db, _dir) = grouped_library().await;
-    for direction in [SortDirection::Ascending, SortDirection::Descending] {
+    for direction in [BridgeSortDirection::Ascending, BridgeSortDirection::Descending] {
         let sort = [
-            AlbumSortCriterion { field: AlbumSortField::Artist, direction },
-            AlbumSortCriterion {
-                field: AlbumSortField::Title,
-                direction: SortDirection::Descending,
+            BridgeSortCriterion { field: BridgeSortField::Artist, direction },
+            BridgeSortCriterion {
+                field: BridgeSortField::Title,
+                direction: BridgeSortDirection::Descending,
             },
         ];
         let at_two = key_of_row(&db, &sort, true, 2).await;
@@ -438,7 +458,7 @@ async fn artist_sections_cover_unloaded_albums_and_match_page_and_reveal_order()
         assert_eq!(counts.albums, 5);
         let sections = sections_under(&db, &sort).await;
         assert_eq!(sections.len(), 3);
-        let page = LibraryViews::new(db.clone()).get_album_page(&sort, 0, 10).await.unwrap();
+        let page: Vec<_> = page_of(&db, &sort, 10).await.into_iter().map(|row| row.album).collect();
         let mut offset = 0;
         for section in &sections {
             assert_eq!(section.first_position, offset);
@@ -447,15 +467,8 @@ async fn artist_sections_cover_unloaded_albums_and_match_page_and_reveal_order()
             assert!(albums.windows(2).all(|pair| pair[0].title > pair[1].title));
             for (position, album) in albums.iter().enumerate() {
                 assert_eq!(
-                    place_of(
-                        &LibraryViews::new(db.clone()),
-                        &sort,
-                        &album.id,
-                        true,
-                        Some(&section.id)
-                    )
-                    .await,
-                    Some(crate::album::AlbumPlace {
+                    place_of(&db, &sort, &album.id, true, Some(&section.id)).await,
+                    Some(BridgeAlbumPlace {
                         position: offset + position as u64,
                         section_id: Some(section.id.clone()),
                     })
@@ -473,9 +486,8 @@ async fn artist_sections_cover_unloaded_albums_and_match_page_and_reveal_order()
 #[tokio::test]
 async fn the_artist_sections_are_their_own_live_query() {
     let (db, _dir) = grouped_library().await;
-    let views = LibraryViews::new(db.clone());
-    let mut browse = views.subscribe_album_window(&[], true, top(1));
-    let mut sections = views.subscribe_album_sections(&[]);
+    let mut browse = subscribe_album_window(&db, &[], true, top(1));
+    let mut sections = subscribe_album_sections(&db, &[]);
     let requests = browse.requests();
     browse.next_inline().await.expect("the query stays open").result.unwrap();
     let first = sections.next_inline().await.expect("the query stays open").unwrap();
@@ -506,16 +518,16 @@ const RENAMED_MUSICBRAINZ_ARTIST: &str = "mb-artist-c";
 /// its new sort name goes; its last release deleted, its section goes.
 #[test]
 fn artist_sections_follow_renames_and_disappearing_groups() {
-    bae_store::test_devices::run_two_store_test(crate::TEST_SCHEMA, async |devices| {
+    bae_store::test_devices::run_two_store_test(bae_app_base::SCHEMA, async |devices| {
         let db = devices.a();
         let third = musicbrainz_artist(RENAMED_MUSICBRAINZ_ARTIST);
         devices.pause().await;
         write_grouped(&test_records(db), &third).await;
-        let sort = [AlbumSortCriterion {
-            field: AlbumSortField::Artist,
-            direction: SortDirection::Ascending,
+        let sort = [BridgeSortCriterion {
+            field: BridgeSortField::Artist,
+            direction: BridgeSortDirection::Ascending,
         }];
-        let mut sections = LibraryViews::new(db.clone()).subscribe_album_sections(&sort);
+        let mut sections = subscribe_album_sections(db, &sort);
         let initial = sections.next_inline().await.expect("the query stays open").unwrap();
         assert_eq!(initial[0].id, third);
 
@@ -559,8 +571,10 @@ async fn collaborations_appear_under_each_credit_but_count_once() {
     let album_id = album_id.as_str();
     let records = test_records(&db);
     records.credit_album_for_test(album_id, &[PERSON_A, PERSON_B]).await.unwrap();
-    let sort =
-        [AlbumSortCriterion { field: AlbumSortField::Title, direction: SortDirection::Descending }];
+    let sort = [BridgeSortCriterion {
+        field: BridgeSortField::Title,
+        direction: BridgeSortDirection::Descending,
+    }];
     let value = window_under(&db, &sort, true, top(20)).await;
     let counts = counts_of(&db, true).await;
     assert_eq!((counts.albums, counts.rows), (5, 6));
@@ -577,8 +591,7 @@ async fn collaborations_appear_under_each_credit_but_count_once() {
         }
     }
     assert_eq!(appearances.into_iter().collect::<BTreeSet<_>>(), [PERSON_A, PERSON_B].into());
-    let views = LibraryViews::new(db.clone());
-    let first = place_of(&views, &sort, album_id, true, None).await;
+    let first = place_of(&db, &sort, album_id, true, None).await;
     assert_eq!(
         first.map(|place| place.position),
         rows.iter().position(|row| row.album.id == album_id).map(|i| i as u64)
@@ -586,7 +599,7 @@ async fn collaborations_appear_under_each_credit_but_count_once() {
     // Each of its artists' groups holds a card of the album, at its place in
     // that group.
     for section in sections.iter().filter(|section| [PERSON_A, PERSON_B].contains(&&*section.id)) {
-        let place = place_of(&views, &sort, album_id, true, Some(&section.id)).await;
+        let place = place_of(&db, &sort, album_id, true, Some(&section.id)).await;
         let place = place.expect("the album has a card in each of its artists' groups");
         assert_eq!(place.section_id.as_deref(), Some(section.id.as_str()));
         let start = section.first_position;
@@ -602,7 +615,7 @@ async fn collaborations_appear_under_each_credit_but_count_once() {
     assert_eq!((counts.albums, counts.rows), (5, 5));
     // B's group no longer holds a card of the album, so its place is its
     // first card, in A's group.
-    let place = place_of(&views, &sort, album_id, true, Some(PERSON_B)).await;
+    let place = place_of(&db, &sort, album_id, true, Some(PERSON_B)).await;
     assert_eq!(place.and_then(|place| place.section_id).as_deref(), Some(PERSON_A));
 }
 
@@ -611,7 +624,7 @@ async fn collaborations_appear_under_each_credit_but_count_once() {
 /// merges A into B, the smaller id, the album lists once under B.
 #[test]
 fn merged_and_repeated_credits_make_one_appearance_per_artist() {
-    bae_store::test_devices::run_two_store_test(crate::TEST_SCHEMA, async |devices| {
+    bae_store::test_devices::run_two_store_test(bae_app_base::SCHEMA, async |devices| {
         let db = devices.a();
         let records = test_records(db);
         write_grouped(&records, PERSON_C).await;
@@ -622,8 +635,7 @@ fn merged_and_repeated_credits_make_one_appearance_per_artist() {
                 test_records(db).find_album_by_id(&grouped_album(4)).await.unwrap().is_some()
             })
             .await;
-        let views = LibraryViews::new(db.clone());
-        let mut counts = views.subscribe_album_count(true);
+        let mut counts = subscribe_album_count(db, true);
         assert_eq!(counts.next_inline().await.expect("the query stays open").unwrap().rows, 6);
 
         merge_apart(devices, ("Artist Name A", "Artist Name B"), "discogs-grouped").await;
@@ -654,31 +666,31 @@ async fn a_selection_is_read_in_the_grids_order() {
     let (db, _dir) = grouped_library().await;
     let album = grouped_album;
     let picked = vec![album(3), album(0), "no-such-album".to_string(), album(4), album(1)];
-    let titles = |albums: Vec<crate::album_detail::AlbumSummary>| {
-        albums.into_iter().map(|album| album.title).collect::<Vec<_>>()
-    };
-    let by_title =
-        [AlbumSortCriterion { field: AlbumSortField::Title, direction: SortDirection::Descending }];
+    let titles =
+        |albums: Vec<BridgeAlbum>| albums.into_iter().map(|album| album.title).collect::<Vec<_>>();
+    let by_title = [BridgeSortCriterion {
+        field: BridgeSortField::Title,
+        direction: BridgeSortDirection::Descending,
+    }];
     assert_eq!(
-        titles(
-            LibraryViews::new(db.clone())
-                .albums_in_browse_order(&by_title, picked.clone(), false)
-                .await
-                .unwrap()
-        ),
+        titles(albums_in_browse_order(&db, &by_title, picked.clone(), false).await.unwrap()),
         ["Album E", "Album D", "Album B", "Album A"]
     );
     let by_artist = [
-        AlbumSortCriterion { field: AlbumSortField::Artist, direction: SortDirection::Ascending },
-        AlbumSortCriterion { field: AlbumSortField::Title, direction: SortDirection::Ascending },
+        BridgeSortCriterion {
+            field: BridgeSortField::Artist,
+            direction: BridgeSortDirection::Ascending,
+        },
+        BridgeSortCriterion {
+            field: BridgeSortField::Title,
+            direction: BridgeSortDirection::Ascending,
+        },
     ];
-    let grouped = LibraryViews::new(db.clone())
-        .albums_in_browse_order(&by_artist, picked, true)
-        .await
-        .unwrap();
-    let page = LibraryViews::new(db.clone()).get_album_page(&by_artist, 0, 10).await.unwrap();
+    let grouped = albums_in_browse_order(&db, &by_artist, picked, true).await.unwrap();
+    let page = page_of(&db, &by_artist, 10).await;
     let expected: Vec<String> = page
         .into_iter()
+        .map(|row| row.album)
         .filter(|album| grouped.iter().any(|picked| picked.id == album.id))
         .map(|album| album.title)
         .collect();
@@ -741,13 +753,13 @@ async fn a_section_says_for_each_album_whether_its_card_shows_an_artist_line() {
         .unwrap();
     for sort in [
         Vec::new(),
-        vec![AlbumSortCriterion {
-            field: AlbumSortField::Title,
-            direction: SortDirection::Descending,
+        vec![BridgeSortCriterion {
+            field: BridgeSortField::Title,
+            direction: BridgeSortDirection::Descending,
         }],
-        vec![AlbumSortCriterion {
-            field: AlbumSortField::Artist,
-            direction: SortDirection::Descending,
+        vec![BridgeSortCriterion {
+            field: BridgeSortField::Artist,
+            direction: BridgeSortDirection::Descending,
         }],
     ] {
         let rows = unkeyed(window_under(&db, &sort, true, top(20)).await);
@@ -773,7 +785,7 @@ async fn a_section_says_for_each_album_whether_its_card_shows_an_artist_line() {
 async fn an_artist_section_carries_the_artists_picture() {
     let (db, _dir) = grouped_library().await;
     let records = bae_records::test_fixtures::test_records(&db);
-    let mut sections = LibraryViews::new(db.clone()).subscribe_album_sections(&[]);
+    let mut sections = subscribe_album_sections(&db, &[]);
     let initial = sections.next_inline().await.expect("the query stays open").unwrap();
     assert!(initial.iter().all(|section| section.image.is_none()));
     let version = bae_records::test_fixtures::live_query::write_person_image(
@@ -839,15 +851,17 @@ fn grouped_top(sort: GroupedSort) -> PlanOf {
 /// whole grid.
 fn seeks_its_window_through(plan_of: PlanOf, read: &str, index: &str) {
     let conn = rusqlite::Connection::open_in_memory().unwrap();
-    crate::TEST_SCHEMA.open_bare_library(&conn);
+    bae_app_base::SCHEMA.open_bare_library(&conn);
     let steps = unbound_plan_steps_on(&conn, plan_of);
     let own: Vec<&str> =
         steps.iter().filter(|step| step.own()).map(|step| step.detail.as_str()).collect();
-    assert_eq!(
-        own.first().and_then(|step| step.split(" (").next()),
-        Some(format!("{read} sorted USING INDEX {index}").as_str()),
-        "{steps:?}"
-    );
+    // The statement names the table by the alias its fragment gives it.
+    let first = own.first().and_then(|step| step.split(" (").next()).map(|step| {
+        let mut words = step.split(' ');
+        let (verb, _alias) = (words.next(), words.next());
+        format!("{} {}", verb.unwrap_or(""), words.collect::<Vec<_>>().join(" "))
+    });
+    assert_eq!(first, Some(format!("{read} USING INDEX {index}")), "{steps:?}");
     assert!(!own.contains(&"USE TEMP B-TREE FOR ORDER BY"), "{index}: {steps:?}");
 }
 
@@ -895,25 +909,28 @@ async fn every_grid_sorts_window_from_the_top_holds_its_first_rows() {
     let (db, _tmp) = library().await;
     db.read(|sql| {
         let mut sorts = bae_store::test_fixtures::list_checks::sorts_of(&[
-            AlbumSortField::Title,
-            AlbumSortField::Artist,
-            AlbumSortField::Year,
-            AlbumSortField::DateAdded,
+            BridgeSortField::Title,
+            BridgeSortField::Artist,
+            BridgeSortField::Year,
+            BridgeSortField::DateAdded,
         ]);
         sorts.push(Vec::new());
         for sort in sorts {
             let criteria: Vec<_> = sort
                 .iter()
-                .map(|&(field, direction)| AlbumSortCriterion { field, direction })
+                .map(|&(field, direction)| BridgeSortCriterion {
+                    field,
+                    direction: BridgeSortDirection::from_core(direction),
+                })
                 .collect();
             for group_by_artist in [false, true] {
-                let order = crate::album::AlbumOrder::new(&criteria, group_by_artist);
+                let order = AlbumOrder::new(&criteria, group_by_artist);
                 bae_store::test_fixtures::list_checks::assert_top_is_first_rows(
                     &format!("{criteria:?}, grouped {group_by_artist}"),
-                    || crate::album::album_key_at_on(&sql, &order, 0),
+                    || album_key_at_on(&sql, &order, 0),
                     |window| {
-                        let rows = sql.reads(&crate::album::album_window_read(&order, window)?)?;
-                        crate::album::album_window_of(window, rows, group_by_artist)
+                        let rows = sql.reads(&album_window_read(&order, window)?)?;
+                        album_window_of(window, rows)
                     },
                 )?;
             }
