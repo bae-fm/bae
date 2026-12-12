@@ -38,7 +38,7 @@
 # instead, which the `baeShots` scheme builds with the shots host app: the
 # `ios-shots-tests` step compiles it with `--build-only` for a change to the
 # scenes and for `builds app-build --test <Class>`, which then runs a class
-# declared under bae-ios/bae/baeShots through `--run-only` (`.app-build`'s
+# declared under bae-ios/bae/TestModules/baeShots through `--run-only` (`.app-build`'s
 # `test ios:shots` line). No other scheme builds either.
 #
 # Usage: bae-ios/test.sh [--bridge-built] [--build-only | --run-only] [--bundle baeAppTests|baeUITests|baeKitTests|baeShots] [<Type>[/<test>] ...]

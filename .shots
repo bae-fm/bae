@@ -3,7 +3,7 @@
 # tagged `shots-<platform>` takes the shots (`builds shots take`).
 shots-declared mac bae-macos/bae/TestModules/baeShots
 shots-declared android bae-android/app/src/test/java/fm/bae/app/shots
-shots-declared ios bae-ios/bae/baeShots
+shots-declared ios bae-ios/bae/TestModules/baeShotsHost/ShotScenes
 shots-preview .bae-preview-row .bae-preview-name .bae-preview-cell
 shots-preview-calls N W
 shots-unshot .bae-a-keyboard .bae-i-statusbar .bae-i-home .bae-i-keyboard
