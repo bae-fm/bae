@@ -521,7 +521,7 @@ async fn check_release_surfaces(manager: &LibraryManager, release: &DbRelease) {
     let album_id = release.album_id.clone();
 
     // Grid and count include the album.
-    let albums = bae_records::test_fixtures::library_rows::listed_albums(&manager.store).await;
+    let albums = bae_views::test_fixtures::listed_albums(&manager.store).await;
     assert_eq!(albums.len(), 1);
     assert_eq!(albums[0].id, album_id);
 

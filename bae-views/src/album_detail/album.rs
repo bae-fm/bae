@@ -171,14 +171,10 @@ impl AlbumSummary {
     }
 }
 
-/// One row of the album grid: an album, listed once when the grid is flat and
-/// under each artist its credits show when grouped by artist.
+/// One album of an artist's page.
 #[derive(Debug, Clone, PartialEq)]
 pub struct AlbumAppearance {
     pub album: AlbumSummary,
-    /// The credit line this card shows: all credits in the flat grid, or
-    /// the other credits, if any, in an artist's group.
-    pub display_artist_line: Option<bae_types::credits::CreditLine>,
     /// Another device alone holds audio from the album's default release.
     pub primary_release_unplayable: bool,
 }
@@ -187,7 +183,6 @@ impl AlbumAppearance {
     pub fn from_raw(raw: DbAlbumAppearance) -> AlbumAppearance {
         AlbumAppearance {
             album: AlbumSummary::from_raw(raw.album),
-            display_artist_line: raw.display_artist_line,
             primary_release_unplayable: raw.primary_release_unplayable,
         }
     }

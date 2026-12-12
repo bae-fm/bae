@@ -51,7 +51,7 @@ impl HighSampleRateTestFixture {
 
         library.import_folder(album_dir, release_id_key).await;
 
-        let albums = bae_records::test_fixtures::library_rows::listed_albums(library.store()).await;
+        let albums = bae_views::test_fixtures::listed_albums(library.store()).await;
         let releases = library.records().get_releases_for_album(&albums[0].id).await?;
         let tracks = library.records().get_tracks_for_release(&releases[0].id).await?;
         let track_id = tracks[0].id.clone();
@@ -393,7 +393,7 @@ async fn test_restore_sends_the_saved_position() {
     let releases = library
         .records()
         .get_releases_for_album(
-            &bae_records::test_fixtures::library_rows::listed_albums(library.store()).await[0].id,
+            &bae_views::test_fixtures::listed_albums(library.store()).await[0].id,
         )
         .await
         .unwrap();
@@ -432,7 +432,7 @@ async fn test_play_persists_then_stop_clears_playback_state() {
     let release_id = library
         .records()
         .get_releases_for_album(
-            &bae_records::test_fixtures::library_rows::listed_albums(library.store()).await[0].id,
+            &bae_views::test_fixtures::listed_albums(library.store()).await[0].id,
         )
         .await
         .unwrap()[0]

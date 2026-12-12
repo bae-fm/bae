@@ -803,8 +803,7 @@ async fn tracks_deleted_clears_a_preloaded_next_then_stops_on_the_current() {
         .library
         .records()
         .get_releases_for_album(
-            &bae_records::test_fixtures::library_rows::listed_albums(lib.library.store()).await[0]
-                .id,
+            &bae_views::test_fixtures::listed_albums(lib.library.store()).await[0].id,
         )
         .await
         .unwrap()[0]

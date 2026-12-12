@@ -20,7 +20,7 @@ async fn pure_reads_use_the_read_connection() {
 
     // At least one read per file of the records' client.
     records.find_album_by_id("missing").await.unwrap();
-    bae_records::test_fixtures::library_rows::listed_albums(&db).await;
+    bae_views::test_fixtures::listed_albums(&db).await;
     records.find_person_by_id("missing").await.unwrap();
     records.find_track_by_id("missing").await.unwrap();
     records.get_track_ids_for_release("missing").await.unwrap();

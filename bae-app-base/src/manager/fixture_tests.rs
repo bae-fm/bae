@@ -3,8 +3,8 @@
 
 use super::*;
 use crate::manager::tests::*;
-use bae_records::test_fixtures::library_rows::listed_albums;
 use bae_util::test_files::TestFolder;
+use bae_views::test_fixtures::listed_albums;
 
 /// One album of a library fixture, credited to `people`, with no cover.
 fn fixture_album(title: &str, artists: &[&str], tracks: &[&str]) -> crate::FixtureAlbum {

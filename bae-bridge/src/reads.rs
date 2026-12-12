@@ -51,28 +51,6 @@ mod tests {
         })
     }
 
-    /// `page`'s values, one per pull, as a media browser pulls a page.
-    pub(super) fn page_values<Row: Clone + PartialEq + Send + 'static>(
-        page: coven::LiveQuery<Vec<Row>, bae_store::DbError>,
-    ) -> bae_store::live_query::LiveValues<Vec<Row>> {
-        bae_store::live_query::LiveValues::new(
-            page,
-            tokio_util::sync::CancellationToken::new(),
-            coven::task::HeardBugs::shared(),
-            bae_store::live_query::UnreturnedResults::new(),
-        )
-    }
-
-    /// The page's next value.
-    pub(super) async fn next_page<Row: Clone + PartialEq + Send + 'static>(
-        values: &bae_store::live_query::LiveValues<Vec<Row>>,
-    ) -> Vec<Row> {
-        tokio::time::timeout(bae_util::test_channels::HANG_GUARD, values.next())
-            .await
-            .expect("a page answers")
-            .expect("the page reads")
-    }
-
     /// A library of 300 albums, made once and copied by each test.
     const LIBRARY: KeptSeeds =
         KeptSeeds { schema: bae_app_base::SCHEMA, version: 1, sizes: &[300], seed };

@@ -3,7 +3,8 @@
 
 use super::*;
 use crate::manager::tests::*;
-use bae_records::test_fixtures::library_rows::{self, listed_albums};
+use bae_records::test_fixtures::library_rows;
+use bae_views::test_fixtures::listed_albums;
 
 /// delete_album removes each release's cover too (same helper, second wiring
 /// site): the cover row is gone with its release.

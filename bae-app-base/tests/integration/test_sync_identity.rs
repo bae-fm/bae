@@ -101,11 +101,7 @@ async fn listed_artist_count(db: &bae_store::Store) -> u64 {
 
 /// The albums the album browse lists.
 async fn listed_albums(db: &bae_store::Store) -> Vec<String> {
-    bae_records::test_fixtures::library_rows::listed_albums(db)
-        .await
-        .into_iter()
-        .map(|album| album.id)
-        .collect()
+    bae_views::test_fixtures::listed_albums(db).await.into_iter().map(|album| album.id).collect()
 }
 
 async fn album_person_ids(records: &bae_records::Records, album_id: &str) -> Vec<String> {

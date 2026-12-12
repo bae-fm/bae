@@ -47,16 +47,16 @@ fn track(id: &str, title: &str) -> (String, String) {
 async fn an_albums_tracks_are_its_main_releases_in_pages() {
     let (views, _db, _tmp) = paged_album().await;
     let page = |offset| {
-        crate::test_pages::page_values(
+        bae_store::test_fixtures::live_query::page_values(
             views.subscribe_album_track_page(ALBUM, bae_store::ListPage { offset, limit: 2 }),
         )
     };
 
-    let rows = crate::test_pages::next_page(&page(0)).await;
+    let rows = bae_store::test_fixtures::live_query::next_page(&page(0)).await;
     assert_eq!(tracks_of(rows), [track(FIRST, "First"), track(SECOND, "Second")]);
-    let rows = crate::test_pages::next_page(&page(2)).await;
+    let rows = bae_store::test_fixtures::live_query::next_page(&page(2)).await;
     assert_eq!(tracks_of(rows), [track(THIRD, "Third")]);
-    let rows = crate::test_pages::next_page(&page(3)).await;
+    let rows = bae_store::test_fixtures::live_query::next_page(&page(3)).await;
     assert_eq!(tracks_of(rows), Vec::<(String, String)>::new());
 }
 
@@ -66,14 +66,14 @@ async fn an_albums_tracks_are_its_main_releases_in_pages() {
 #[tokio::test]
 async fn a_page_follows_a_renamed_track_and_the_count_follows_the_main_release() {
     let (views, db, _tmp) = paged_album().await;
-    let live = crate::test_pages::page_values(
+    let live = bae_store::test_fixtures::live_query::page_values(
         views.subscribe_album_track_page(ALBUM, bae_store::ListPage { offset: 0, limit: 3 }),
     );
-    crate::test_pages::next_page(&live).await;
+    bae_store::test_fixtures::live_query::next_page(&live).await;
 
     test_records(&db).rename_track_for_test(SECOND, "Second Renamed").await.unwrap();
     assert_eq!(
-        tracks_of(crate::test_pages::next_page(&live).await),
+        tracks_of(bae_store::test_fixtures::live_query::next_page(&live).await),
         [track(FIRST, "First"), track(SECOND, "Second Renamed"), track(THIRD, "Third")]
     );
 

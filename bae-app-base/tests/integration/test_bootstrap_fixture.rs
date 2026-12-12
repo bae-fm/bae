@@ -95,9 +95,7 @@ fn a_library_opens_holding_its_fixtures_albums() {
 
     let app = open(&app_dir, &library_id, fixture, &installation);
 
-    let albums = app
-        .runtime
-        .block_on(bae_records::test_fixtures::library_rows::listed_albums(app.library.store()));
+    let albums = app.runtime.block_on(bae_views::test_fixtures::listed_albums(app.library.store()));
     assert_eq!(
         albums.iter().map(|album| album.title.as_str()).collect::<Vec<_>>(),
         ["Album Title"]

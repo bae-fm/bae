@@ -41,8 +41,6 @@ pub struct DbTopPlayable {
 #[derive(Debug, Clone, PartialEq)]
 pub struct DbAlbumAppearance {
     pub album: DbAlbumSummary,
-    /// The credit line this card shows.
-    pub display_artist_line: Option<bae_types::credits::CreditLine>,
     pub primary_release_unplayable: bool,
 }
 

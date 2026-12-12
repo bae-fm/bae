@@ -947,7 +947,6 @@ dependencies = [
  "thiserror 2.0.21",
  "time",
  "tokio",
- "tokio-util",
  "tracing",
  "tracing-android",
  "tracing-etw",

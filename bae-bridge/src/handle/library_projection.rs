@@ -258,17 +258,16 @@ mirror_struct! {
 }
 
 impl crate::types::BridgeAlbumAppearance {
-    /// An album of a person's page as the apps show a grid's row.
+    /// An album of a person's page as the apps show a grid's row: its artist
+    /// line prints every credit.
     pub(crate) fn from_core(appearance: bae_views::album_detail::AlbumAppearance) -> Self {
-        let bae_views::album_detail::AlbumAppearance {
-            album,
-            display_artist_line,
-            primary_release_unplayable,
-        } = appearance;
+        let bae_views::album_detail::AlbumAppearance { album, primary_release_unplayable } =
+            appearance;
+        let album = BridgeAlbum::from_core(album);
         Self {
-            album: BridgeAlbum::from_core(album),
-            display_artist_line,
             primary_release_unplayable,
+            display_artist_line: Some(album.artist_line.clone()),
+            album,
         }
     }
 }

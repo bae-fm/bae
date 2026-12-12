@@ -63,19 +63,19 @@ async fn a_works_children_are_its_parts_then_its_releases_in_pages() {
     let views = LibraryViews::new(db.clone());
 
     let page = |offset| {
-        crate::test_pages::page_values(
+        bae_store::test_fixtures::live_query::page_values(
             views.subscribe_work_child_page(PAGED_WORK, bae_store::ListPage { offset, limit: 3 }),
         )
     };
     let live = page(0);
-    let rows = crate::test_pages::next_page(&live).await;
+    let rows = bae_store::test_fixtures::live_query::next_page(&live).await;
     assert_eq!(children_of(rows), [FIRST_PART, SECOND_PART, ALPHA_RELEASE]);
-    let rows = crate::test_pages::next_page(&page(3)).await;
+    let rows = bae_store::test_fixtures::live_query::next_page(&page(3)).await;
     assert_eq!(children_of(rows), [BETA_RELEASE]);
     let mut count = views.subscribe_work_child_count(PAGED_WORK);
     assert_eq!(count.next_inline().await.expect("the query stays open").unwrap(), 4);
 
     test_records(&db).rename_album_for_test(BETA_ALBUM, "Aardvark Album").await.unwrap();
-    let rows = crate::test_pages::next_page(&live).await;
+    let rows = bae_store::test_fixtures::live_query::next_page(&live).await;
     assert_eq!(children_of(rows), [FIRST_PART, SECOND_PART, BETA_RELEASE]);
 }

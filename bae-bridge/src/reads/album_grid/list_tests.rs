@@ -397,29 +397,42 @@ async fn a_page_holds_the_rows_from_its_first_place() {
     }];
     let page = |offset| bae_store::ListPage { offset, limit: 2 };
     let first = |offset| {
-        let values =
-            crate::reads::tests::page_values(subscribe_album_page(&db, &sort, page(offset)));
-        async move { crate::reads::tests::next_page(&values).await }
+        let values = bae_store::test_fixtures::live_query::page_values(subscribe_album_page(
+            &db,
+            &sort,
+            page(offset),
+        ));
+        async move { bae_store::test_fixtures::live_query::next_page(&values).await }
     };
     assert_eq!(page_titles(first(1).await), ["Album B", "Album C"]);
     assert_eq!(page_titles(first(4).await), ["Album E"]);
     assert_eq!(page_titles(first(5).await), Vec::<String>::new());
 
-    let live = crate::reads::tests::page_values(subscribe_album_page(&db, &sort, page(1)));
-    assert_eq!(page_titles(crate::reads::tests::next_page(&live).await), ["Album B", "Album C"]);
+    let live = bae_store::test_fixtures::live_query::page_values(subscribe_album_page(
+        &db,
+        &sort,
+        page(1),
+    ));
+    assert_eq!(
+        page_titles(bae_store::test_fixtures::live_query::next_page(&live).await),
+        ["Album B", "Album C"]
+    );
     test_records(&db).rename_album_for_test(&grouped_album(2), "Album C Renamed").await.unwrap();
     assert_eq!(
-        page_titles(crate::reads::tests::next_page(&live).await),
+        page_titles(bae_store::test_fixtures::live_query::next_page(&live).await),
         ["Album B", "Album C Renamed"]
     );
     // "Album 0" sorts first, so the rows at the page's places move down one.
     test_records(&db).rename_album_for_test(&grouped_album(3), "Album 0").await.unwrap();
-    assert_eq!(page_titles(crate::reads::tests::next_page(&live).await), ["Album A", "Album B"]);
+    assert_eq!(
+        page_titles(bae_store::test_fixtures::live_query::next_page(&live).await),
+        ["Album A", "Album B"]
+    );
     assert_eq!(page_titles(first(1).await), ["Album A", "Album B"]);
     // "Album Z" sorts last, so they move back up.
     test_records(&db).rename_album_for_test(&grouped_album(3), "Album Z").await.unwrap();
     assert_eq!(
-        page_titles(crate::reads::tests::next_page(&live).await),
+        page_titles(bae_store::test_fixtures::live_query::next_page(&live).await),
         ["Album B", "Album C Renamed"]
     );
 }

@@ -53,6 +53,8 @@ mod sync_activity;
 pub mod track_lists;
 
 #[cfg(any(test, feature = "test-utils"))]
+pub mod test_fixtures;
+#[cfg(any(test, feature = "test-utils"))]
 pub use activity_bars::{download_bar_on, upload_bar_on};
 pub use activity_bars::{subscribe_download_bar, subscribe_upload_bar, BatchBar, MovingShare};
 #[cfg(desktop)]
@@ -139,6 +141,3 @@ mod tests;
 
 #[cfg(test)]
 mod test_people;
-
-#[cfg(test)]
-mod test_pages;

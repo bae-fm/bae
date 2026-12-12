@@ -150,13 +150,8 @@ coven::read!(
 "#
 );
 
-/// The card `card` as an artist's page shows its album: its artist line
-/// prints every credit.
+/// The card `card` as an artist's page shows its album.
 pub(crate) fn appearance_of(card: AlbumCardRow) -> Result<DbAlbumAppearance, DbError> {
     let album = card.summary.into_row()?.process()?;
-    Ok(DbAlbumAppearance {
-        display_artist_line: Some(album.artist_line.clone()),
-        album,
-        primary_release_unplayable: card.primary_release_unplayable,
-    })
+    Ok(DbAlbumAppearance { album, primary_release_unplayable: card.primary_release_unplayable })
 }

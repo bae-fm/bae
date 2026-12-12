@@ -34,3 +34,25 @@ where
 pub fn top_window() -> ListWindow {
     ListWindow::top(50)
 }
+
+/// `page`'s values, one per pull, as a media browser pulls a page.
+pub fn page_values<Row: Clone + PartialEq + Send + 'static>(
+    page: coven::LiveQuery<Vec<Row>, crate::DbError>,
+) -> crate::live_query::LiveValues<Vec<Row>> {
+    crate::live_query::LiveValues::new(
+        page,
+        tokio_util::sync::CancellationToken::new(),
+        coven::task::HeardBugs::shared(),
+        crate::live_query::UnreturnedResults::new(),
+    )
+}
+
+/// The page's next value.
+pub async fn next_page<Row: Clone + PartialEq + Send + 'static>(
+    values: &crate::live_query::LiveValues<Vec<Row>>,
+) -> Vec<Row> {
+    tokio::time::timeout(HANG_GUARD, values.next())
+        .await
+        .expect("a page answers")
+        .expect("the page reads")
+}

@@ -788,7 +788,7 @@ pub(super) async fn restore_test_library() -> RestoreTestLibrary {
     let releases = library
         .records()
         .get_releases_for_album(
-            &bae_records::test_fixtures::library_rows::listed_albums(library.store()).await[0].id,
+            &bae_views::test_fixtures::listed_albums(library.store()).await[0].id,
         )
         .await
         .unwrap();

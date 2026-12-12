@@ -48,7 +48,7 @@ fn page(
     offset: u64,
     limit: u64,
 ) -> bae_store::live_query::LiveValues<Vec<crate::album_detail::AlbumSearchResult>> {
-    crate::test_pages::page_values(
+    bae_store::test_fixtures::live_query::page_values(
         views.subscribe_search_album_page(query, bae_store::ListPage { offset, limit }),
     )
 }
@@ -60,13 +60,16 @@ fn page(
 async fn a_search_page_holds_its_albums_from_its_first_place() {
     let (views, _db, _tmp) = searched_library().await;
 
-    let rows = crate::test_pages::next_page(&page(&views, window_query(), 0, 2)).await;
+    let rows =
+        bae_store::test_fixtures::live_query::next_page(&page(&views, window_query(), 0, 2)).await;
     assert_eq!(titles_of(rows), ["Window A", "Window B"]);
-    let rows = crate::test_pages::next_page(&page(&views, window_query(), 2, 2)).await;
+    let rows =
+        bae_store::test_fixtures::live_query::next_page(&page(&views, window_query(), 2, 2)).await;
     assert_eq!(titles_of(rows), ["Window C"]);
-    let rows = crate::test_pages::next_page(&page(&views, window_query(), 3, 2)).await;
+    let rows =
+        bae_store::test_fixtures::live_query::next_page(&page(&views, window_query(), 3, 2)).await;
     assert!(titles_of(rows).is_empty());
-    let rows = crate::test_pages::next_page(&page(&views, None, 0, 2)).await;
+    let rows = bae_store::test_fixtures::live_query::next_page(&page(&views, None, 0, 2)).await;
     assert!(titles_of(rows).is_empty());
 }
 
@@ -76,10 +79,10 @@ async fn a_search_page_holds_its_albums_from_its_first_place() {
 async fn a_renamed_album_in_a_page_shows_its_new_name_on_the_pages_next_read() {
     let (views, db, _tmp) = searched_library().await;
     let live = page(&views, window_query(), 0, 2);
-    crate::test_pages::next_page(&live).await;
+    bae_store::test_fixtures::live_query::next_page(&live).await;
 
     test_records(&db).rename_album_for_test(WINDOW_B, "Window B Renamed").await.unwrap();
-    let rows = crate::test_pages::next_page(&live).await;
+    let rows = bae_store::test_fixtures::live_query::next_page(&live).await;
     assert_eq!(titles_of(rows), ["Window A", "Window B Renamed"]);
 }
 
@@ -100,7 +103,13 @@ async fn a_search_lists_no_album_past_its_limit() {
     fixture.write(&test_records(&db)).await;
     let views = LibraryViews::new(db.clone());
 
-    let rows = crate::test_pages::next_page(&page(&views, window_query(), listed - 2, 10)).await;
+    let rows = bae_store::test_fixtures::live_query::next_page(&page(
+        &views,
+        window_query(),
+        listed - 2,
+        10,
+    ))
+    .await;
     assert_eq!(
         titles_of(rows),
         [format!("Window {:03}", listed - 2), format!("Window {:03}", listed - 1)]
