@@ -351,13 +351,6 @@ coven::fragment!(
 "#
 );
 
-impl ListedOtherName {
-    /// The name, with the key that names it.
-    pub fn into_name(self) -> OtherName {
-        OtherName { key: self.key, name: self.name }
-    }
-}
-
 // Each artist's other names ([`OtherNames`]) and how many they are, as
 // the artist's page lists them.
 coven::fragment!(

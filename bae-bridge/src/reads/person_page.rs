@@ -14,7 +14,7 @@ const ROWS_SHOWN: i64 = 5;
 // other names and the main picture's version.
 coven::fragment!(
     ListedPersonHead {
-        other_names: json<Vec<bae_records::records::person_names::ListedOtherName>>,
+        other_names: json<Vec<bae_records::credits::OtherName>>,
         version: Option<String>,
     },
     r#"
@@ -158,14 +158,10 @@ coven::read!(
 /// The names under a person's name ("Also known as"), none when the person has
 /// no other name.
 pub(crate) fn also_known_as(
-    names: Vec<bae_records::records::person_names::ListedOtherName>,
+    names: Vec<bae_records::credits::OtherName>,
 ) -> Option<Vec<crate::types::BridgeOtherName>> {
-    (!names.is_empty()).then(|| {
-        names
-            .into_iter()
-            .map(|name| crate::types::BridgeOtherName::from_core(name.into_name()))
-            .collect()
-    })
+    (!names.is_empty())
+        .then(|| names.into_iter().map(crate::types::BridgeOtherName::from_core).collect())
 }
 
 /// The catalog records a person links, one in each catalog.
