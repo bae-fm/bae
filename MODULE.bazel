@@ -186,7 +186,7 @@ RUST_SHA256S = {
 rust = use_extension("@rules_rust//rust:extensions.bzl", "rust")
 
 # The compilers that run on the Mac, for every platform the bridge builds for
-# and for Linux, and rustfmt and rust-analyzer. The stable rustfmt of the
+# but Android (below) and for Linux, and rustfmt and rust-analyzer. The stable rustfmt of the
 # channel, as the commit hook ran it before Bazel; rules_rust's default is a
 # nightly.
 rust.toolchain(
@@ -210,8 +210,6 @@ rust.toolchain(
     extra_target_triples = [
         "aarch64-apple-ios",
         "aarch64-apple-ios-sim",
-        "aarch64-linux-android",
-        "x86_64-linux-android",
         "x86_64-unknown-linux-gnu",
     ],
     sha256s = RUST_SHA256S,
@@ -254,6 +252,57 @@ rust.repository_set(
     target_triple = "aarch64-apple-darwin",
 )
 
+# Android's compilers, selected by //bazel/android:android_exec with the rest of
+# Android's build: the Mac's by default, the box's under linux. A crate's link
+# and its build script run where the NDK's C toolchain does, the Mac (the
+# rules_rust patch).
+[
+    [
+        rust.repository_set(
+            name = name,
+            edition = "2021",
+            exec_compatible_with = exec_compatible_with,
+            exec_triple = exec_triple,
+            sha256s = RUST_SHA256S,
+            target_compatible_with = [
+                "@platforms//os:android",
+                "@platforms//cpu:aarch64",
+            ],
+            target_settings = [target_setting],
+            target_triple = "aarch64-linux-android",
+            versions = ["1.100.1"],
+        ),
+        rust.repository_set(
+            name = name,
+            target_compatible_with = [
+                "@platforms//os:android",
+                "@platforms//cpu:x86_64",
+            ],
+            target_triple = "x86_64-linux-android",
+        ),
+    ]
+    for name, exec_triple, exec_compatible_with, target_setting in [
+        (
+            "rust_macos_aarch64_android",
+            "aarch64-apple-darwin",
+            [
+                "@platforms//os:osx",
+                "@platforms//cpu:aarch64",
+            ],
+            "@@//bazel/android:android_exec_macos",
+        ),
+        (
+            "rust_linux_x86_64_android",
+            "x86_64-unknown-linux-gnu",
+            [
+                "@platforms//os:linux",
+                "@platforms//cpu:x86_64",
+            ],
+            "@@//bazel/android:android_exec_linux",
+        ),
+    ]
+]
+
 use_repo(
     rust,
     "rust_linux_x86_64__x86_64-unknown-linux-gnu__stable_tools",
@@ -268,7 +317,7 @@ register_toolchains("@rust_toolchains//:all")
 bazel_dep(name = "coven")
 git_override(
     module_name = "coven",
-    commit = "c65f59c53b37161adb0c60a1e93cc23e0fa4ffa7",
+    commit = "c4563a913093c58cf34531b41bdb99b91d089ffa",
     remote = "https://github.com/bae-fm/coven",
 )
 

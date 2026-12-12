@@ -17,8 +17,9 @@ exports_files(["maven_install.json"])
 
 # The platform that runs Android's build: `linux` on the Linux workers
 # (//bazel/platforms:linux_x86_64), `macos`, the default, on the Macs. Each
-# platform has its own Android SDK tools, chosen by the toolchains below: a
-# target that needs the SDK finds a toolchain only on the platform this names.
+# platform has its own Android SDK tools, chosen by the toolchains below, and
+# its own Rust compilers for Android (MODULE.bazel): a target that needs them
+# finds them only on the platform this names.
 # Universal, so the tools that the steps run (built for the execution
 # platform) see it too.
 string_flag(

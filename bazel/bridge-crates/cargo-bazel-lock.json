@@ -1,5 +1,5 @@
 {
-  "checksum": "b16c24b372565d2a232e1f5a932e236b6a19cd944c0c7090406fda6672b89743",
+  "checksum": "539128d0bc149c5a044f7a7a04f9e7e6eae12e68e1f0fb40efd7c268a7e8a99c",
   "conditions": {
     "aarch64-apple-darwin": [
       "aarch64-apple-darwin"
@@ -32,12 +32,23 @@
     ],
     "cfg(all(any(target_os = \"linux\", target_os = \"android\"), not(any(all(target_os = \"linux\", target_env = \"\"), getrandom_backend = \"custom\", getrandom_backend = \"linux_raw\", getrandom_backend = \"rdrand\", getrandom_backend = \"rndr\"))))": [
       "aarch64-linux-android",
-      "x86_64-linux-android"
+      "x86_64-linux-android",
+      "x86_64-unknown-linux-gnu"
     ],
     "cfg(all(not(curve25519_dalek_backend = \"fiat\"), not(curve25519_dalek_backend = \"serial\"), target_arch = \"x86_64\"))": [
+      "x86_64-linux-android",
+      "x86_64-unknown-linux-gnu"
+    ],
+    "cfg(all(not(rustix_use_libc), not(miri), target_os = \"linux\", any(target_endian = \"little\", any(target_arch = \"s390x\", target_arch = \"powerpc\")), any(target_arch = \"arm\", all(target_arch = \"aarch64\", target_pointer_width = \"64\"), target_arch = \"riscv64\", all(rustix_use_experimental_asm, target_arch = \"powerpc\"), all(rustix_use_experimental_asm, target_arch = \"powerpc64\"), all(rustix_use_experimental_asm, target_arch = \"s390x\"), all(rustix_use_experimental_asm, target_arch = \"mips\"), all(rustix_use_experimental_asm, target_arch = \"mips32r6\"), all(rustix_use_experimental_asm, target_arch = \"mips64\"), all(rustix_use_experimental_asm, target_arch = \"mips64r6\"), target_arch = \"x86\", all(target_arch = \"x86_64\", target_pointer_width = \"64\"))))": [
+      "x86_64-unknown-linux-gnu"
+    ],
+    "cfg(all(not(windows), any(rustix_use_libc, miri, not(all(target_os = \"linux\", any(target_endian = \"little\", any(target_arch = \"s390x\", target_arch = \"powerpc\")), any(target_arch = \"arm\", all(target_arch = \"aarch64\", target_pointer_width = \"64\"), target_arch = \"riscv64\", all(rustix_use_experimental_asm, target_arch = \"powerpc\"), all(rustix_use_experimental_asm, target_arch = \"powerpc64\"), all(rustix_use_experimental_asm, target_arch = \"s390x\"), all(rustix_use_experimental_asm, target_arch = \"mips\"), all(rustix_use_experimental_asm, target_arch = \"mips32r6\"), all(rustix_use_experimental_asm, target_arch = \"mips64\"), all(rustix_use_experimental_asm, target_arch = \"mips64r6\"), target_arch = \"x86\", all(target_arch = \"x86_64\", target_pointer_width = \"64\")))))))": [
+      "aarch64-apple-darwin",
+      "aarch64-apple-ios",
+      "aarch64-apple-ios-sim",
+      "aarch64-linux-android",
       "x86_64-linux-android"
     ],
-    "cfg(all(not(rustix_use_libc), not(miri), target_os = \"linux\", any(target_endian = \"little\", any(target_arch = \"s390x\", target_arch = \"powerpc\")), any(target_arch = \"arm\", all(target_arch = \"aarch64\", target_pointer_width = \"64\"), target_arch = \"riscv64\", all(rustix_use_experimental_asm, target_arch = \"powerpc\"), all(rustix_use_experimental_asm, target_arch = \"powerpc64\"), all(rustix_use_experimental_asm, target_arch = \"s390x\"), all(rustix_use_experimental_asm, target_arch = \"mips\"), all(rustix_use_experimental_asm, target_arch = \"mips32r6\"), all(rustix_use_experimental_asm, target_arch = \"mips64\"), all(rustix_use_experimental_asm, target_arch = \"mips64r6\"), target_arch = \"x86\", all(target_arch = \"x86_64\", target_pointer_width = \"64\"))))": [],
     "cfg(all(target_arch = \"aarch64\", target_env = \"msvc\", not(windows_raw_dylib)))": [],
     "cfg(all(target_arch = \"aarch64\", target_os = \"android\"))": [
       "aarch64-linux-android"
@@ -54,15 +65,20 @@
     "cfg(all(target_arch = \"wasm32\", target_os = \"wasi\", target_env = \"p2\"))": [],
     "cfg(all(target_arch = \"x86\", target_env = \"gnu\", not(target_abi = \"llvm\"), not(windows_raw_dylib)))": [],
     "cfg(all(target_arch = \"x86\", target_env = \"msvc\", not(windows_raw_dylib)))": [],
-    "cfg(all(target_arch = \"x86_64\", target_env = \"gnu\", not(target_abi = \"llvm\"), not(windows_raw_dylib)))": [],
+    "cfg(all(target_arch = \"x86_64\", target_env = \"gnu\", not(target_abi = \"llvm\"), not(windows_raw_dylib)))": [
+      "x86_64-unknown-linux-gnu"
+    ],
     "cfg(all(target_family = \"wasm\", target_os = \"unknown\"))": [],
     "cfg(all(target_os = \"uefi\", getrandom_backend = \"efi_rng\"))": [],
-    "cfg(all(unix, not(target_os = \"android\"), not(target_vendor = \"apple\"), not(target_arch = \"wasm32\")))": [],
+    "cfg(all(unix, not(target_os = \"android\"), not(target_vendor = \"apple\"), not(target_arch = \"wasm32\")))": [
+      "x86_64-unknown-linux-gnu"
+    ],
     "cfg(all(unix, not(target_os = \"macos\")))": [
       "aarch64-apple-ios",
       "aarch64-apple-ios-sim",
       "aarch64-linux-android",
-      "x86_64-linux-android"
+      "x86_64-linux-android",
+      "x86_64-unknown-linux-gnu"
     ],
     "cfg(any())": [],
     "cfg(any(target_arch = \"aarch64\", target_arch = \"x86\", target_arch = \"x86_64\"))": [
@@ -70,20 +86,24 @@
       "aarch64-apple-ios",
       "aarch64-apple-ios-sim",
       "aarch64-linux-android",
-      "x86_64-linux-android"
+      "x86_64-linux-android",
+      "x86_64-unknown-linux-gnu"
     ],
     "cfg(any(target_arch = \"aarch64\", target_arch = \"x86_64\", target_arch = \"x86\"))": [
       "aarch64-apple-darwin",
       "aarch64-apple-ios",
       "aarch64-apple-ios-sim",
       "aarch64-linux-android",
-      "x86_64-linux-android"
+      "x86_64-linux-android",
+      "x86_64-unknown-linux-gnu"
     ],
     "cfg(any(target_arch = \"x86\", target_arch = \"x86_64\"))": [
-      "x86_64-linux-android"
+      "x86_64-linux-android",
+      "x86_64-unknown-linux-gnu"
     ],
     "cfg(any(target_arch = \"x86_64\", target_arch = \"x86\"))": [
-      "x86_64-linux-android"
+      "x86_64-linux-android",
+      "x86_64-unknown-linux-gnu"
     ],
     "cfg(any(target_os = \"dragonfly\", target_os = \"freebsd\", target_os = \"hurd\", target_os = \"illumos\", target_os = \"cygwin\", all(target_os = \"horizon\", target_arch = \"arm\")))": [],
     "cfg(any(target_os = \"freebsd\", target_os = \"openbsd\", target_os = \"netbsd\", target_os = \"dragonflybsd\", target_os = \"ios\"))": [
@@ -101,13 +121,17 @@
     ],
     "cfg(any(target_os = \"linux\", target_os = \"android\"))": [
       "aarch64-linux-android",
-      "x86_64-linux-android"
+      "x86_64-linux-android",
+      "x86_64-unknown-linux-gnu"
     ],
     "cfg(any(target_os = \"linux\", target_os = \"android\", target_os = \"freebsd\", target_os = \"dragonfly\", target_os = \"netbsd\", target_os = \"openbsd\", target_os = \"illumos\", target_os = \"solaris\", target_os = \"aix\", target_os = \"hurd\"))": [
       "aarch64-linux-android",
-      "x86_64-linux-android"
+      "x86_64-linux-android",
+      "x86_64-unknown-linux-gnu"
     ],
-    "cfg(any(target_os = \"linux\", target_os = \"dragonfly\", target_os = \"freebsd\", target_os = \"netbsd\"))": [],
+    "cfg(any(target_os = \"linux\", target_os = \"dragonfly\", target_os = \"freebsd\", target_os = \"netbsd\"))": [
+      "x86_64-unknown-linux-gnu"
+    ],
     "cfg(any(target_os = \"macos\", target_os = \"ios\"))": [
       "aarch64-apple-darwin",
       "aarch64-apple-ios",
@@ -126,23 +150,28 @@
       "aarch64-apple-ios",
       "aarch64-apple-ios-sim",
       "aarch64-linux-android",
-      "x86_64-linux-android"
+      "x86_64-linux-android",
+      "x86_64-unknown-linux-gnu"
     ],
     "cfg(any(unix, target_os = \"hermit\", target_os = \"wasi\"))": [
       "aarch64-apple-darwin",
       "aarch64-apple-ios",
       "aarch64-apple-ios-sim",
       "aarch64-linux-android",
-      "x86_64-linux-android"
+      "x86_64-linux-android",
+      "x86_64-unknown-linux-gnu"
     ],
     "cfg(any(unix, target_os = \"wasi\"))": [
       "aarch64-apple-darwin",
       "aarch64-apple-ios",
       "aarch64-apple-ios-sim",
       "aarch64-linux-android",
-      "x86_64-linux-android"
+      "x86_64-linux-android",
+      "x86_64-unknown-linux-gnu"
     ],
-    "cfg(any(windows, target_os = \"linux\"))": [],
+    "cfg(any(windows, target_os = \"linux\"))": [
+      "x86_64-unknown-linux-gnu"
+    ],
     "cfg(aws_sdk_unstable)": [],
     "cfg(curve25519_dalek_backend = \"fiat\")": [],
     "cfg(not(all(target_arch = \"wasm32\", any(target_os = \"unknown\", target_os = \"none\"))))": [
@@ -150,17 +179,20 @@
       "aarch64-apple-ios",
       "aarch64-apple-ios-sim",
       "aarch64-linux-android",
-      "x86_64-linux-android"
+      "x86_64-linux-android",
+      "x86_64-unknown-linux-gnu"
     ],
     "cfg(not(all(target_family = \"wasm\", target_os = \"unknown\")))": [
       "aarch64-apple-darwin",
       "aarch64-apple-ios",
       "aarch64-apple-ios-sim",
       "aarch64-linux-android",
-      "x86_64-linux-android"
+      "x86_64-linux-android",
+      "x86_64-unknown-linux-gnu"
     ],
     "cfg(not(any(target_os = \"ios\", target_os = \"android\")))": [
-      "aarch64-apple-darwin"
+      "aarch64-apple-darwin",
+      "x86_64-unknown-linux-gnu"
     ],
     "cfg(not(any(target_os = \"ios\", target_os = \"linux\", target_os = \"macos\", target_os = \"windows\")))": [
       "aarch64-linux-android",
@@ -171,21 +203,24 @@
       "aarch64-apple-ios",
       "aarch64-apple-ios-sim",
       "aarch64-linux-android",
-      "x86_64-linux-android"
+      "x86_64-linux-android",
+      "x86_64-unknown-linux-gnu"
     ],
     "cfg(not(windows))": [
       "aarch64-apple-darwin",
       "aarch64-apple-ios",
       "aarch64-apple-ios-sim",
       "aarch64-linux-android",
-      "x86_64-linux-android"
+      "x86_64-linux-android",
+      "x86_64-unknown-linux-gnu"
     ],
     "cfg(not(windows_raw_dylib))": [
       "aarch64-apple-darwin",
       "aarch64-apple-ios",
       "aarch64-apple-ios-sim",
       "aarch64-linux-android",
-      "x86_64-linux-android"
+      "x86_64-linux-android",
+      "x86_64-unknown-linux-gnu"
     ],
     "cfg(target_arch = \"aarch64\")": [
       "aarch64-apple-darwin",
@@ -196,7 +231,8 @@
     "cfg(target_arch = \"wasm32\")": [],
     "cfg(target_arch = \"x86\")": [],
     "cfg(target_arch = \"x86_64\")": [
-      "x86_64-linux-android"
+      "x86_64-linux-android",
+      "x86_64-unknown-linux-gnu"
     ],
     "cfg(target_env = \"msvc\")": [],
     "cfg(target_feature = \"atomics\")": [],
@@ -206,7 +242,9 @@
     ],
     "cfg(target_os = \"haiku\")": [],
     "cfg(target_os = \"hermit\")": [],
-    "cfg(target_os = \"linux\")": [],
+    "cfg(target_os = \"linux\")": [
+      "x86_64-unknown-linux-gnu"
+    ],
     "cfg(target_os = \"macos\")": [
       "aarch64-apple-darwin"
     ],
@@ -226,7 +264,8 @@
       "aarch64-apple-ios",
       "aarch64-apple-ios-sim",
       "aarch64-linux-android",
-      "x86_64-linux-android"
+      "x86_64-linux-android",
+      "x86_64-unknown-linux-gnu"
     ],
     "cfg(windows)": [],
     "cfg(windows_raw_dylib)": [],
@@ -241,6 +280,9 @@
     "x86_64-pc-windows-gnu": [],
     "x86_64-pc-windows-gnullvm": [],
     "x86_64-pc-windows-msvc": [],
+    "x86_64-unknown-linux-gnu": [
+      "x86_64-unknown-linux-gnu"
+    ],
     "x86_64-uwp-windows-gnu": [],
     "x86_64-uwp-windows-msvc": []
   },
@@ -3835,19 +3877,66 @@
     },
     "block-buffer 0.12.1": {
       "common_attrs": {
-        "crate_features": [
-          "zeroize"
-        ],
-        "deps": [
-          {
-            "id": "hybrid-array 0.4.13",
-            "target": "hybrid_array"
-          },
-          {
-            "id": "zeroize 1.9.0",
-            "target": "zeroize"
+        "crate_features": {
+          "common": [],
+          "selects": {
+            "aarch64-apple-darwin": [
+              "zeroize"
+            ],
+            "aarch64-apple-ios": [
+              "zeroize"
+            ],
+            "aarch64-apple-ios-sim": [
+              "zeroize"
+            ],
+            "aarch64-linux-android": [
+              "zeroize"
+            ],
+            "x86_64-linux-android": [
+              "zeroize"
+            ]
           }
-        ],
+        },
+        "deps": {
+          "common": [
+            {
+              "id": "hybrid-array 0.4.13",
+              "target": "hybrid_array"
+            }
+          ],
+          "selects": {
+            "aarch64-apple-darwin": [
+              {
+                "id": "zeroize 1.9.0",
+                "target": "zeroize"
+              }
+            ],
+            "aarch64-apple-ios": [
+              {
+                "id": "zeroize 1.9.0",
+                "target": "zeroize"
+              }
+            ],
+            "aarch64-apple-ios-sim": [
+              {
+                "id": "zeroize 1.9.0",
+                "target": "zeroize"
+              }
+            ],
+            "aarch64-linux-android": [
+              {
+                "id": "zeroize 1.9.0",
+                "target": "zeroize"
+              }
+            ],
+            "x86_64-linux-android": [
+              {
+                "id": "zeroize 1.9.0",
+                "target": "zeroize"
+              }
+            ]
+          }
+        },
         "edition": "2024"
       },
       "library_target_name": "block_buffer",
@@ -4210,15 +4299,61 @@
     "camino 1.2.2": {
       "build_script_attrs": {},
       "common_attrs": {
-        "crate_features": [
-          "serde1"
-        ],
-        "deps": [
-          {
-            "id": "serde_core 1.0.230",
-            "target": "serde_core"
+        "crate_features": {
+          "common": [],
+          "selects": {
+            "aarch64-apple-darwin": [
+              "serde1"
+            ],
+            "aarch64-apple-ios": [
+              "serde1"
+            ],
+            "aarch64-apple-ios-sim": [
+              "serde1"
+            ],
+            "aarch64-linux-android": [
+              "serde1"
+            ],
+            "x86_64-linux-android": [
+              "serde1"
+            ]
           }
-        ],
+        },
+        "deps": {
+          "common": [],
+          "selects": {
+            "aarch64-apple-darwin": [
+              {
+                "id": "serde_core 1.0.230",
+                "target": "serde_core"
+              }
+            ],
+            "aarch64-apple-ios": [
+              {
+                "id": "serde_core 1.0.230",
+                "target": "serde_core"
+              }
+            ],
+            "aarch64-apple-ios-sim": [
+              {
+                "id": "serde_core 1.0.230",
+                "target": "serde_core"
+              }
+            ],
+            "aarch64-linux-android": [
+              {
+                "id": "serde_core 1.0.230",
+                "target": "serde_core"
+              }
+            ],
+            "x86_64-linux-android": [
+              {
+                "id": "serde_core 1.0.230",
+                "target": "serde_core"
+              }
+            ]
+          }
+        },
         "edition": "2021",
         "extra_deps": [
           ":build_script_build"
@@ -5674,7 +5809,7 @@
       "repository": {
         "Git": {
           "commitish": {
-            "Rev": "c65f59c53b37161adb0c60a1e93cc23e0fa4ffa7"
+            "Rev": "c4563a913093c58cf34531b41bdb99b91d089ffa"
           },
           "remote": "https://github.com/bae-fm/coven",
           "strip_prefix": "crates/coven"
@@ -5831,7 +5966,7 @@
       "repository": {
         "Git": {
           "commitish": {
-            "Rev": "c65f59c53b37161adb0c60a1e93cc23e0fa4ffa7"
+            "Rev": "c4563a913093c58cf34531b41bdb99b91d089ffa"
           },
           "remote": "https://github.com/bae-fm/coven",
           "strip_prefix": "crates/coven-crypto"
@@ -5922,7 +6057,7 @@
       "repository": {
         "Git": {
           "commitish": {
-            "Rev": "c65f59c53b37161adb0c60a1e93cc23e0fa4ffa7"
+            "Rev": "c4563a913093c58cf34531b41bdb99b91d089ffa"
           },
           "remote": "https://github.com/bae-fm/coven",
           "strip_prefix": "crates/coven-database"
@@ -5989,7 +6124,7 @@
       "repository": {
         "Git": {
           "commitish": {
-            "Rev": "c65f59c53b37161adb0c60a1e93cc23e0fa4ffa7"
+            "Rev": "c4563a913093c58cf34531b41bdb99b91d089ffa"
           },
           "remote": "https://github.com/bae-fm/coven",
           "strip_prefix": "crates/coven-format"
@@ -6137,7 +6272,7 @@
       "repository": {
         "Git": {
           "commitish": {
-            "Rev": "c65f59c53b37161adb0c60a1e93cc23e0fa4ffa7"
+            "Rev": "c4563a913093c58cf34531b41bdb99b91d089ffa"
           },
           "remote": "https://github.com/bae-fm/coven",
           "strip_prefix": "crates/coven-foundation"
@@ -6180,7 +6315,7 @@
       "repository": {
         "Git": {
           "commitish": {
-            "Rev": "c65f59c53b37161adb0c60a1e93cc23e0fa4ffa7"
+            "Rev": "c4563a913093c58cf34531b41bdb99b91d089ffa"
           },
           "remote": "https://github.com/bae-fm/coven",
           "strip_prefix": "crates/coven-merge"
@@ -6203,6 +6338,9 @@
           "selects": {
             "aarch64-apple-darwin": [
               "compiler"
+            ],
+            "x86_64-unknown-linux-gnu": [
+              "compiler"
             ]
           }
         },
@@ -6210,6 +6348,12 @@
           "common": [],
           "selects": {
             "aarch64-apple-darwin": [
+              {
+                "id": "sqlive-compose 0.1.0",
+                "target": "sqlive_compose"
+              }
+            ],
+            "x86_64-unknown-linux-gnu": [
               {
                 "id": "sqlive-compose 0.1.0",
                 "target": "sqlive_compose"
@@ -6229,7 +6373,7 @@
       "repository": {
         "Git": {
           "commitish": {
-            "Rev": "c65f59c53b37161adb0c60a1e93cc23e0fa4ffa7"
+            "Rev": "c4563a913093c58cf34531b41bdb99b91d089ffa"
           },
           "remote": "https://github.com/bae-fm/coven",
           "strip_prefix": "crates/coven-schema"
@@ -6404,7 +6548,7 @@
       "repository": {
         "Git": {
           "commitish": {
-            "Rev": "c65f59c53b37161adb0c60a1e93cc23e0fa4ffa7"
+            "Rev": "c4563a913093c58cf34531b41bdb99b91d089ffa"
           },
           "remote": "https://github.com/bae-fm/coven",
           "strip_prefix": "crates/coven-storage"
@@ -6510,7 +6654,7 @@
       "repository": {
         "Git": {
           "commitish": {
-            "Rev": "c65f59c53b37161adb0c60a1e93cc23e0fa4ffa7"
+            "Rev": "c4563a913093c58cf34531b41bdb99b91d089ffa"
           },
           "remote": "https://github.com/bae-fm/coven",
           "strip_prefix": "crates/coven-sync"
@@ -16164,6 +16308,563 @@
                 "id": "zune-jpeg 0.5.15",
                 "target": "zune_jpeg"
               }
+            ],
+            "x86_64-unknown-linux-gnu": [
+              {
+                "alias": "anyhow_1_0_102",
+                "id": "anyhow 1.0.102",
+                "target": "anyhow"
+              },
+              {
+                "alias": "autocfg_1_5_0",
+                "id": "autocfg 1.5.0",
+                "target": "autocfg"
+              },
+              {
+                "alias": "bindgen_0_72_1",
+                "id": "bindgen 0.72.1",
+                "target": "bindgen"
+              },
+              {
+                "alias": "bindgen_0_73_2",
+                "id": "bindgen 0.73.2",
+                "target": "bindgen"
+              },
+              {
+                "alias": "bitflags_2_11_0",
+                "id": "bitflags 2.11.0",
+                "target": "bitflags"
+              },
+              {
+                "alias": "block_buffer_0_12_1",
+                "id": "block-buffer 0.12.1",
+                "target": "block_buffer"
+              },
+              {
+                "alias": "bumpalo_3_20_2",
+                "id": "bumpalo 3.20.2",
+                "target": "bumpalo"
+              },
+              {
+                "alias": "camino_1_2_2",
+                "id": "camino 1.2.2",
+                "target": "camino"
+              },
+              {
+                "alias": "cc_1_2_56",
+                "id": "cc 1.2.56",
+                "target": "cc"
+              },
+              {
+                "alias": "cexpr_0_6_0",
+                "id": "cexpr 0.6.0",
+                "target": "cexpr"
+              },
+              {
+                "alias": "cfg_if_1_0_4",
+                "id": "cfg-if 1.0.4",
+                "target": "cfg_if"
+              },
+              {
+                "alias": "clang_sys_1_8_1",
+                "id": "clang-sys 1.8.1",
+                "target": "clang_sys"
+              },
+              {
+                "alias": "cmake_0_1_57",
+                "id": "cmake 0.1.57",
+                "target": "cmake"
+              },
+              {
+                "alias": "coven_schema_0_1_0",
+                "id": "coven-schema 0.1.0",
+                "target": "coven_schema"
+              },
+              {
+                "alias": "cpufeatures_0_3_0",
+                "id": "cpufeatures 0.3.0",
+                "target": "cpufeatures"
+              },
+              {
+                "alias": "crunchy_0_2_4",
+                "id": "crunchy 0.2.4",
+                "target": "crunchy"
+              },
+              {
+                "alias": "crypto_common_0_2_2",
+                "id": "crypto-common 0.2.2",
+                "target": "crypto_common"
+              },
+              {
+                "alias": "darling_0_24_1",
+                "id": "darling 0.24.1",
+                "target": "darling"
+              },
+              {
+                "alias": "darling_core_0_24_1",
+                "id": "darling_core 0.24.1",
+                "target": "darling_core"
+              },
+              {
+                "alias": "digest_0_11_3",
+                "id": "digest 0.11.3",
+                "target": "digest"
+              },
+              {
+                "alias": "dunce_1_0_5",
+                "id": "dunce 1.0.5",
+                "target": "dunce"
+              },
+              {
+                "alias": "either_1_15_0",
+                "id": "either 1.15.0",
+                "target": "either"
+              },
+              {
+                "alias": "equivalent_1_0_2",
+                "id": "equivalent 1.0.2",
+                "target": "equivalent"
+              },
+              {
+                "alias": "errno_0_3_14",
+                "id": "errno 0.3.14",
+                "target": "errno"
+              },
+              {
+                "alias": "fallible_iterator_0_3_0",
+                "id": "fallible-iterator 0.3.0",
+                "target": "fallible_iterator"
+              },
+              {
+                "alias": "fallible_streaming_iterator_0_1_9",
+                "id": "fallible-streaming-iterator 0.1.9",
+                "target": "fallible_streaming_iterator"
+              },
+              {
+                "alias": "fastrand_2_5_0",
+                "id": "fastrand 2.5.0",
+                "target": "fastrand"
+              },
+              {
+                "alias": "find_msvc_tools_0_1_9",
+                "id": "find-msvc-tools 0.1.9",
+                "target": "find_msvc_tools"
+              },
+              {
+                "alias": "foldhash_0_2_0",
+                "id": "foldhash 0.2.0",
+                "target": "foldhash"
+              },
+              {
+                "alias": "fs_err_3_3_1",
+                "id": "fs-err 3.3.1",
+                "target": "fs_err"
+              },
+              {
+                "alias": "fs_extra_1_3_0",
+                "id": "fs_extra 1.3.0",
+                "target": "fs_extra"
+              },
+              {
+                "alias": "getrandom_0_2_17",
+                "id": "getrandom 0.2.17",
+                "target": "getrandom"
+              },
+              {
+                "alias": "getrandom_0_4_3",
+                "id": "getrandom 0.4.3",
+                "target": "getrandom"
+              },
+              {
+                "alias": "glob_0_3_3",
+                "id": "glob 0.3.3",
+                "target": "glob"
+              },
+              {
+                "alias": "hashbrown_0_16_1",
+                "id": "hashbrown 0.16.1",
+                "target": "hashbrown"
+              },
+              {
+                "alias": "hashbrown_0_17_0",
+                "id": "hashbrown 0.17.0",
+                "target": "hashbrown"
+              },
+              {
+                "alias": "hashlink_0_12_2",
+                "id": "hashlink 0.12.2",
+                "target": "hashlink"
+              },
+              {
+                "alias": "heck_0_5_0",
+                "id": "heck 0.5.0",
+                "target": "heck"
+              },
+              {
+                "alias": "hex_0_4_3",
+                "id": "hex 0.4.3",
+                "target": "hex"
+              },
+              {
+                "alias": "hybrid_array_0_4_13",
+                "id": "hybrid-array 0.4.13",
+                "target": "hybrid_array"
+              },
+              {
+                "alias": "ident_case_1_0_1",
+                "id": "ident_case 1.0.1",
+                "target": "ident_case"
+              },
+              {
+                "alias": "indexmap_2_13_0",
+                "id": "indexmap 2.13.0",
+                "target": "indexmap"
+              },
+              {
+                "alias": "itertools_0_13_0",
+                "id": "itertools 0.13.0",
+                "target": "itertools"
+              },
+              {
+                "alias": "itoa_1_0_17",
+                "id": "itoa 1.0.17",
+                "target": "itoa"
+              },
+              {
+                "alias": "jobserver_0_1_34",
+                "id": "jobserver 0.1.34",
+                "target": "jobserver"
+              },
+              {
+                "alias": "libc_0_2_191",
+                "id": "libc 0.2.191",
+                "target": "libc"
+              },
+              {
+                "alias": "libloading_0_8_9",
+                "id": "libloading 0.8.9",
+                "target": "libloading"
+              },
+              {
+                "alias": "libsqlite3_sys_0_40_0",
+                "id": "libsqlite3-sys 0.40.0",
+                "target": "libsqlite3_sys"
+              },
+              {
+                "alias": "log_0_4_34",
+                "id": "log 0.4.34",
+                "target": "log"
+              },
+              {
+                "alias": "memchr_2_8_0",
+                "id": "memchr 2.8.0",
+                "target": "memchr"
+              },
+              {
+                "alias": "minimal_lexical_0_2_1",
+                "id": "minimal-lexical 0.2.1",
+                "target": "minimal_lexical"
+              },
+              {
+                "alias": "nom_7_1_3",
+                "id": "nom 7.1.3",
+                "target": "nom"
+              },
+              {
+                "alias": "num_cpus_1_17_0",
+                "id": "num_cpus 1.17.0",
+                "target": "num_cpus"
+              },
+              {
+                "alias": "once_cell_1_21_4",
+                "id": "once_cell 1.21.4",
+                "target": "once_cell"
+              },
+              {
+                "alias": "pin_project_lite_0_2_19",
+                "id": "pin-project-lite 0.2.19",
+                "target": "pin_project_lite"
+              },
+              {
+                "alias": "pkg_config_0_3_33",
+                "id": "pkg-config 0.3.33",
+                "target": "pkg_config"
+              },
+              {
+                "alias": "proc_macro_crate_3_5_0",
+                "id": "proc-macro-crate 3.5.0",
+                "target": "proc_macro_crate"
+              },
+              {
+                "alias": "proc_macro2_1_0_107",
+                "id": "proc-macro2 1.0.107",
+                "target": "proc_macro2"
+              },
+              {
+                "alias": "quote_1_0_47",
+                "id": "quote 1.0.47",
+                "target": "quote"
+              },
+              {
+                "alias": "regex_1_12_3",
+                "id": "regex 1.12.3",
+                "target": "regex"
+              },
+              {
+                "alias": "regex_automata_0_4_14",
+                "id": "regex-automata 0.4.14",
+                "target": "regex_automata"
+              },
+              {
+                "alias": "regex_syntax_0_8_10",
+                "id": "regex-syntax 0.8.10",
+                "target": "regex_syntax"
+              },
+              {
+                "alias": "rusqlite_0_42_0",
+                "id": "rusqlite 0.42.0",
+                "target": "rusqlite"
+              },
+              {
+                "alias": "rustc_hash_2_1_1",
+                "id": "rustc-hash 2.1.1",
+                "target": "rustc_hash"
+              },
+              {
+                "alias": "rustc_version_0_4_1",
+                "id": "rustc_version 0.4.1",
+                "target": "rustc_version"
+              },
+              {
+                "alias": "rustix_1_1_5",
+                "id": "rustix 1.1.5",
+                "target": "rustix"
+              },
+              {
+                "alias": "same_file_1_0_6",
+                "id": "same-file 1.0.6",
+                "target": "same_file"
+              },
+              {
+                "alias": "semver_1_0_27",
+                "id": "semver 1.0.27",
+                "target": "semver"
+              },
+              {
+                "alias": "serde_1_0_230",
+                "id": "serde 1.0.230",
+                "target": "serde"
+              },
+              {
+                "alias": "serde_core_1_0_230",
+                "id": "serde_core 1.0.230",
+                "target": "serde_core"
+              },
+              {
+                "alias": "serde_derive_internals_0_29_1",
+                "id": "serde_derive_internals 0.29.1",
+                "target": "serde_derive_internals"
+              },
+              {
+                "alias": "serde_json_1_0_157",
+                "id": "serde_json 1.0.157",
+                "target": "serde_json"
+              },
+              {
+                "alias": "serde_spanned_1_1_2",
+                "id": "serde_spanned 1.1.2",
+                "target": "serde_spanned"
+              },
+              {
+                "alias": "sha2_0_11_0",
+                "id": "sha2 0.11.0",
+                "target": "sha2"
+              },
+              {
+                "alias": "shlex_1_3_0",
+                "id": "shlex 1.3.0",
+                "target": "shlex"
+              },
+              {
+                "alias": "shlex_2_0_1",
+                "id": "shlex 2.0.1",
+                "target": "shlex"
+              },
+              {
+                "alias": "simd_cesu8_1_2_0",
+                "id": "simd_cesu8 1.2.0",
+                "target": "simd_cesu8"
+              },
+              {
+                "alias": "simdutf8_0_1_5",
+                "id": "simdutf8 0.1.5",
+                "target": "simdutf8"
+              },
+              {
+                "alias": "siphasher_1_0_3",
+                "id": "siphasher 1.0.3",
+                "target": "siphasher"
+              },
+              {
+                "alias": "smallvec_1_15_1",
+                "id": "smallvec 1.15.1",
+                "target": "smallvec"
+              },
+              {
+                "alias": "sqlite3_parser_0_17_0",
+                "id": "sqlite3-parser 0.17.0",
+                "target": "sqlite3_parser"
+              },
+              {
+                "alias": "sqlive_compose_0_1_0",
+                "id": "sqlive-compose 0.1.0",
+                "target": "sqlive_compose"
+              },
+              {
+                "alias": "sqlive_reads_0_1_0",
+                "id": "sqlive-reads 0.1.0",
+                "target": "sqlive_reads"
+              },
+              {
+                "alias": "strsim_0_11_1",
+                "id": "strsim 0.11.1",
+                "target": "strsim"
+              },
+              {
+                "alias": "syn_2_0_117",
+                "id": "syn 2.0.117",
+                "target": "syn"
+              },
+              {
+                "alias": "syn_3_0_3",
+                "id": "syn 3.0.3",
+                "target": "syn"
+              },
+              {
+                "alias": "synstructure_0_13_2",
+                "id": "synstructure 0.13.2",
+                "target": "synstructure"
+              },
+              {
+                "alias": "synstructure_0_14_0",
+                "id": "synstructure 0.14.0",
+                "target": "synstructure"
+              },
+              {
+                "alias": "tempfile_3_27_0",
+                "id": "tempfile 3.27.0",
+                "target": "tempfile"
+              },
+              {
+                "alias": "thiserror_2_0_21",
+                "id": "thiserror 2.0.21",
+                "target": "thiserror"
+              },
+              {
+                "alias": "tiny_keccak_2_0_2",
+                "id": "tiny-keccak 2.0.2",
+                "target": "tiny_keccak"
+              },
+              {
+                "alias": "toml_1_1_8_spec_1_1_0",
+                "id": "toml 1.1.8+spec-1.1.0",
+                "target": "toml"
+              },
+              {
+                "alias": "toml_datetime_1_1_2_spec_1_1_0",
+                "id": "toml_datetime 1.1.2+spec-1.1.0",
+                "target": "toml_datetime"
+              },
+              {
+                "alias": "toml_edit_0_25_4_spec_1_1_0",
+                "id": "toml_edit 0.25.4+spec-1.1.0",
+                "target": "toml_edit"
+              },
+              {
+                "alias": "toml_parser_1_1_5_spec_1_1_0",
+                "id": "toml_parser 1.1.5+spec-1.1.0",
+                "target": "toml_parser"
+              },
+              {
+                "alias": "toml_writer_1_1_3_spec_1_1_0",
+                "id": "toml_writer 1.1.3+spec-1.1.0",
+                "target": "toml_writer"
+              },
+              {
+                "alias": "tracing_0_1_44",
+                "id": "tracing 0.1.44",
+                "target": "tracing"
+              },
+              {
+                "alias": "tracing_core_0_1_36",
+                "id": "tracing-core 0.1.36",
+                "target": "tracing_core"
+              },
+              {
+                "alias": "typenum_1_20_1",
+                "id": "typenum 1.20.1",
+                "target": "typenum"
+              },
+              {
+                "alias": "unicode_ident_1_0_24",
+                "id": "unicode-ident 1.0.24",
+                "target": "unicode_ident"
+              },
+              {
+                "alias": "uniffi_meta_0_32_2",
+                "id": "uniffi_meta 0.32.2",
+                "target": "uniffi_meta"
+              },
+              {
+                "alias": "uniffi_pipeline_0_32_2",
+                "id": "uniffi_pipeline 0.32.2",
+                "target": "uniffi_pipeline"
+              },
+              {
+                "alias": "vcpkg_0_2_15",
+                "id": "vcpkg 0.2.15",
+                "target": "vcpkg"
+              },
+              {
+                "alias": "version_check_0_9_5",
+                "id": "version_check 0.9.5",
+                "target": "version_check"
+              },
+              {
+                "alias": "walkdir_2_5_0",
+                "id": "walkdir 2.5.0",
+                "target": "walkdir"
+              },
+              {
+                "alias": "winnow_0_7_15",
+                "id": "winnow 0.7.15",
+                "target": "winnow"
+              },
+              {
+                "alias": "winnow_1_0_3",
+                "id": "winnow 1.0.3",
+                "target": "winnow"
+              },
+              {
+                "alias": "zmij_1_0_21",
+                "id": "zmij 1.0.21",
+                "target": "zmij"
+              },
+              {
+                "alias": "zstd_0_14_5",
+                "id": "zstd 0.14.5",
+                "target": "zstd"
+              },
+              {
+                "alias": "zstd_safe_8_4_0",
+                "id": "zstd-safe 8.4.0",
+                "target": "zstd_safe"
+              },
+              {
+                "alias": "zstd_sys_2_2_0_zstd_1_6_0",
+                "id": "zstd-sys 2.2.0+zstd.1.6.0",
+                "target": "zstd_sys"
+              }
             ]
           }
         },
@@ -16172,6 +16873,153 @@
           "common": [],
           "selects": {
             "aarch64-apple-darwin": [
+              {
+                "alias": "async_trait_0_1_92",
+                "id": "async-trait 0.1.92",
+                "target": "async_trait"
+              },
+              {
+                "alias": "aws_smithy_runtime_api_macros_1_1_0",
+                "id": "aws-smithy-runtime-api-macros 1.1.0",
+                "target": "aws_smithy_runtime_api_macros"
+              },
+              {
+                "alias": "const_random_macro_0_1_16",
+                "id": "const-random-macro 0.1.16",
+                "target": "const_random_macro"
+              },
+              {
+                "alias": "curve25519_dalek_derive_0_1_1",
+                "id": "curve25519-dalek-derive 0.1.1",
+                "target": "curve25519_dalek_derive"
+              },
+              {
+                "alias": "darling_macro_0_24_1",
+                "id": "darling_macro 0.24.1",
+                "target": "darling_macro"
+              },
+              {
+                "alias": "displaydoc_0_2_5",
+                "id": "displaydoc 0.2.5",
+                "target": "displaydoc"
+              },
+              {
+                "alias": "futures_macro_0_3_34",
+                "id": "futures-macro 0.3.34",
+                "target": "futures_macro"
+              },
+              {
+                "alias": "jni_macros_0_22_4",
+                "id": "jni-macros 0.22.4",
+                "target": "jni_macros"
+              },
+              {
+                "alias": "jni_sys_macros_0_4_1",
+                "id": "jni-sys-macros 0.4.1",
+                "target": "jni_sys_macros"
+              },
+              {
+                "alias": "lofty_attr_0_13_0",
+                "id": "lofty_attr 0.13.0",
+                "target": "lofty_attr"
+              },
+              {
+                "alias": "num_enum_derive_0_7_5",
+                "id": "num_enum_derive 0.7.5",
+                "target": "num_enum_derive"
+              },
+              {
+                "alias": "paste_1_0_15",
+                "id": "paste 1.0.15",
+                "target": "paste"
+              },
+              {
+                "alias": "pastey_0_2_3",
+                "id": "pastey 0.2.3",
+                "target": "pastey"
+              },
+              {
+                "alias": "prost_derive_0_14_4",
+                "id": "prost-derive 0.14.4",
+                "target": "prost_derive"
+              },
+              {
+                "alias": "ref_cast_impl_1_0_25",
+                "id": "ref-cast-impl 1.0.25",
+                "target": "ref_cast_impl"
+              },
+              {
+                "alias": "rmcp_macros_3_9_0",
+                "id": "rmcp-macros 3.9.0",
+                "target": "rmcp_macros"
+              },
+              {
+                "alias": "rustversion_1_0_22",
+                "id": "rustversion 1.0.22",
+                "target": "rustversion"
+              },
+              {
+                "alias": "schemars_derive_1_2_1",
+                "id": "schemars_derive 1.2.1",
+                "target": "schemars_derive"
+              },
+              {
+                "alias": "serde_derive_1_0_230",
+                "id": "serde_derive 1.0.230",
+                "target": "serde_derive"
+              },
+              {
+                "alias": "sqlive_compose_macros_0_1_0",
+                "id": "sqlive-compose-macros 0.1.0",
+                "target": "sqlive_compose_macros"
+              },
+              {
+                "alias": "thiserror_impl_1_0_69",
+                "id": "thiserror-impl 1.0.69",
+                "target": "thiserror_impl"
+              },
+              {
+                "alias": "thiserror_impl_2_0_21",
+                "id": "thiserror-impl 2.0.21",
+                "target": "thiserror_impl"
+              },
+              {
+                "alias": "tokio_macros_2_7_2",
+                "id": "tokio-macros 2.7.2",
+                "target": "tokio_macros"
+              },
+              {
+                "alias": "tracing_attributes_0_1_31",
+                "id": "tracing-attributes 0.1.31",
+                "target": "tracing_attributes"
+              },
+              {
+                "alias": "uniffi_internal_macros_0_32_2",
+                "id": "uniffi_internal_macros 0.32.2",
+                "target": "uniffi_internal_macros"
+              },
+              {
+                "alias": "uniffi_macros_0_32_2",
+                "id": "uniffi_macros 0.32.2",
+                "target": "uniffi_macros"
+              },
+              {
+                "alias": "yoke_derive_0_8_4",
+                "id": "yoke-derive 0.8.4",
+                "target": "yoke_derive"
+              },
+              {
+                "alias": "zerofrom_derive_0_1_6",
+                "id": "zerofrom-derive 0.1.6",
+                "target": "zerofrom_derive"
+              },
+              {
+                "alias": "zerovec_derive_0_11_7",
+                "id": "zerovec-derive 0.11.7",
+                "target": "zerovec_derive"
+              }
+            ],
+            "x86_64-unknown-linux-gnu": [
               {
                 "alias": "async_trait_0_1_92",
                 "id": "async-trait 0.1.92",
@@ -17551,37 +18399,129 @@
     },
     "digest 0.11.3": {
       "common_attrs": {
-        "crate_features": [
-          "alloc",
-          "block-api",
-          "default",
-          "mac",
-          "oid",
-          "zeroize"
-        ],
-        "deps": [
-          {
-            "id": "block-buffer 0.12.1",
-            "target": "block_buffer"
-          },
-          {
-            "id": "const-oid 0.10.2",
-            "target": "const_oid"
-          },
-          {
-            "alias": "common",
-            "id": "crypto-common 0.2.2",
-            "target": "crypto_common"
-          },
-          {
-            "id": "ctutils 0.4.5",
-            "target": "ctutils"
-          },
-          {
-            "id": "zeroize 1.9.0",
-            "target": "zeroize"
+        "crate_features": {
+          "common": [
+            "block-api",
+            "default"
+          ],
+          "selects": {
+            "aarch64-apple-darwin": [
+              "alloc",
+              "mac",
+              "oid",
+              "zeroize"
+            ],
+            "aarch64-apple-ios": [
+              "alloc",
+              "mac",
+              "oid",
+              "zeroize"
+            ],
+            "aarch64-apple-ios-sim": [
+              "alloc",
+              "mac",
+              "oid",
+              "zeroize"
+            ],
+            "aarch64-linux-android": [
+              "alloc",
+              "mac",
+              "oid",
+              "zeroize"
+            ],
+            "x86_64-linux-android": [
+              "alloc",
+              "mac",
+              "oid",
+              "zeroize"
+            ]
           }
-        ],
+        },
+        "deps": {
+          "common": [
+            {
+              "id": "block-buffer 0.12.1",
+              "target": "block_buffer"
+            },
+            {
+              "alias": "common",
+              "id": "crypto-common 0.2.2",
+              "target": "crypto_common"
+            }
+          ],
+          "selects": {
+            "aarch64-apple-darwin": [
+              {
+                "id": "const-oid 0.10.2",
+                "target": "const_oid"
+              },
+              {
+                "id": "ctutils 0.4.5",
+                "target": "ctutils"
+              },
+              {
+                "id": "zeroize 1.9.0",
+                "target": "zeroize"
+              }
+            ],
+            "aarch64-apple-ios": [
+              {
+                "id": "const-oid 0.10.2",
+                "target": "const_oid"
+              },
+              {
+                "id": "ctutils 0.4.5",
+                "target": "ctutils"
+              },
+              {
+                "id": "zeroize 1.9.0",
+                "target": "zeroize"
+              }
+            ],
+            "aarch64-apple-ios-sim": [
+              {
+                "id": "const-oid 0.10.2",
+                "target": "const_oid"
+              },
+              {
+                "id": "ctutils 0.4.5",
+                "target": "ctutils"
+              },
+              {
+                "id": "zeroize 1.9.0",
+                "target": "zeroize"
+              }
+            ],
+            "aarch64-linux-android": [
+              {
+                "id": "const-oid 0.10.2",
+                "target": "const_oid"
+              },
+              {
+                "id": "ctutils 0.4.5",
+                "target": "ctutils"
+              },
+              {
+                "id": "zeroize 1.9.0",
+                "target": "zeroize"
+              }
+            ],
+            "x86_64-linux-android": [
+              {
+                "id": "const-oid 0.10.2",
+                "target": "const_oid"
+              },
+              {
+                "id": "ctutils 0.4.5",
+                "target": "ctutils"
+              },
+              {
+                "id": "zeroize 1.9.0",
+                "target": "zeroize"
+              }
+            ]
+          }
+        },
         "edition": "2024"
       },
       "library_target_name": "digest",
@@ -17908,6 +18848,11 @@
               "default",
               "std",
               "use_std"
+            ],
+            "x86_64-unknown-linux-gnu": [
+              "default",
+              "std",
+              "use_std"
             ]
           }
         },
@@ -18128,10 +19073,28 @@
     },
     "errno 0.3.14": {
       "common_attrs": {
-        "crate_features": [
-          "default",
-          "std"
-        ],
+        "crate_features": {
+          "common": [
+            "std"
+          ],
+          "selects": {
+            "aarch64-apple-darwin": [
+              "default"
+            ],
+            "aarch64-apple-ios": [
+              "default"
+            ],
+            "aarch64-apple-ios-sim": [
+              "default"
+            ],
+            "aarch64-linux-android": [
+              "default"
+            ],
+            "x86_64-linux-android": [
+              "default"
+            ]
+          }
+        },
         "deps": {
           "common": [],
           "selects": {
@@ -19573,9 +20536,26 @@
     },
     "getrandom 0.2.17": {
       "common_attrs": {
-        "crate_features": [
-          "std"
-        ],
+        "crate_features": {
+          "common": [],
+          "selects": {
+            "aarch64-apple-darwin": [
+              "std"
+            ],
+            "aarch64-apple-ios": [
+              "std"
+            ],
+            "aarch64-apple-ios-sim": [
+              "std"
+            ],
+            "aarch64-linux-android": [
+              "std"
+            ],
+            "x86_64-linux-android": [
+              "std"
+            ]
+          }
+        },
         "deps": {
           "common": [
             {
@@ -20079,28 +21059,108 @@
     },
     "hashbrown 0.17.0": {
       "common_attrs": {
-        "crate_features": [
-          "allocator-api2",
-          "default",
-          "default-hasher",
-          "equivalent",
-          "inline-more",
-          "raw-entry"
-        ],
-        "deps": [
-          {
-            "id": "allocator-api2 0.2.21",
-            "target": "allocator_api2"
-          },
-          {
-            "id": "equivalent 1.0.2",
-            "target": "equivalent"
-          },
-          {
-            "id": "foldhash 0.2.0",
-            "target": "foldhash"
+        "crate_features": {
+          "common": [
+            "default-hasher"
+          ],
+          "selects": {
+            "aarch64-apple-darwin": [
+              "allocator-api2",
+              "default",
+              "equivalent",
+              "inline-more",
+              "raw-entry"
+            ],
+            "aarch64-apple-ios": [
+              "allocator-api2",
+              "default",
+              "equivalent",
+              "inline-more",
+              "raw-entry"
+            ],
+            "aarch64-apple-ios-sim": [
+              "allocator-api2",
+              "default",
+              "equivalent",
+              "inline-more",
+              "raw-entry"
+            ],
+            "aarch64-linux-android": [
+              "allocator-api2",
+              "default",
+              "equivalent",
+              "inline-more",
+              "raw-entry"
+            ],
+            "x86_64-linux-android": [
+              "allocator-api2",
+              "default",
+              "equivalent",
+              "inline-more",
+              "raw-entry"
+            ]
           }
-        ],
+        },
+        "deps": {
+          "common": [
+            {
+              "id": "foldhash 0.2.0",
+              "target": "foldhash"
+            }
+          ],
+          "selects": {
+            "aarch64-apple-darwin": [
+              {
+                "id": "allocator-api2 0.2.21",
+                "target": "allocator_api2"
+              },
+              {
+                "id": "equivalent 1.0.2",
+                "target": "equivalent"
+              }
+            ],
+            "aarch64-apple-ios": [
+              {
+                "id": "allocator-api2 0.2.21",
+                "target": "allocator_api2"
+              },
+              {
+                "id": "equivalent 1.0.2",
+                "target": "equivalent"
+              }
+            ],
+            "aarch64-apple-ios-sim": [
+              {
+                "id": "allocator-api2 0.2.21",
+                "target": "allocator_api2"
+              },
+              {
+                "id": "equivalent 1.0.2",
+                "target": "equivalent"
+              }
+            ],
+            "aarch64-linux-android": [
+              {
+                "id": "allocator-api2 0.2.21",
+                "target": "allocator_api2"
+              },
+              {
+                "id": "equivalent 1.0.2",
+                "target": "equivalent"
+              }
+            ],
+            "x86_64-linux-android": [
+              {
+                "id": "allocator-api2 0.2.21",
+                "target": "allocator_api2"
+              },
+              {
+                "id": "equivalent 1.0.2",
+                "target": "equivalent"
+              }
+            ]
+          }
+        },
         "edition": "2024"
       },
       "library_target_name": "hashbrown",
@@ -24054,44 +25114,104 @@
             ]
           }
         },
-        "deps": [
-          {
-            "id": "bindgen 0.73.2",
-            "target": "bindgen"
-          },
-          {
-            "id": "cc 1.2.56",
-            "target": "cc"
-          },
-          {
-            "id": "pkg-config 0.3.33",
-            "target": "pkg_config"
-          },
-          {
-            "id": "vcpkg 0.2.15",
-            "target": "vcpkg"
+        "deps": {
+          "common": [
+            {
+              "id": "cc 1.2.56",
+              "target": "cc"
+            },
+            {
+              "id": "pkg-config 0.3.33",
+              "target": "pkg_config"
+            },
+            {
+              "id": "vcpkg 0.2.15",
+              "target": "vcpkg"
+            }
+          ],
+          "selects": {
+            "aarch64-apple-darwin": [
+              {
+                "id": "bindgen 0.73.2",
+                "target": "bindgen"
+              }
+            ],
+            "aarch64-apple-ios": [
+              {
+                "id": "bindgen 0.73.2",
+                "target": "bindgen"
+              }
+            ],
+            "aarch64-apple-ios-sim": [
+              {
+                "id": "bindgen 0.73.2",
+                "target": "bindgen"
+              }
+            ],
+            "aarch64-linux-android": [
+              {
+                "id": "bindgen 0.73.2",
+                "target": "bindgen"
+              }
+            ],
+            "x86_64-linux-android": [
+              {
+                "id": "bindgen 0.73.2",
+                "target": "bindgen"
+              }
+            ]
           }
-        ],
+        },
         "links": "sqlite3",
         "rustc_env": {
           "CARGO_MANIFEST_DIR": "."
         }
       },
       "common_attrs": {
-        "crate_features": [
-          "bindgen",
-          "buildtime_bindgen",
-          "bundled",
-          "bundled_bindings",
-          "cc",
-          "column_metadata",
-          "default",
-          "min_sqlite_version_3_45_3",
-          "pkg-config",
-          "preupdate_hook",
-          "session",
-          "vcpkg"
-        ],
+        "crate_features": {
+          "common": [
+            "bundled",
+            "bundled_bindings",
+            "cc",
+            "column_metadata",
+            "default",
+            "min_sqlite_version_3_45_3",
+            "pkg-config",
+            "vcpkg"
+          ],
+          "selects": {
+            "aarch64-apple-darwin": [
+              "bindgen",
+              "buildtime_bindgen",
+              "preupdate_hook",
+              "session"
+            ],
+            "aarch64-apple-ios": [
+              "bindgen",
+              "buildtime_bindgen",
+              "preupdate_hook",
+              "session"
+            ],
+            "aarch64-apple-ios-sim": [
+              "bindgen",
+              "buildtime_bindgen",
+              "preupdate_hook",
+              "session"
+            ],
+            "aarch64-linux-android": [
+              "bindgen",
+              "buildtime_bindgen",
+              "preupdate_hook",
+              "session"
+            ],
+            "x86_64-linux-android": [
+              "bindgen",
+              "buildtime_bindgen",
+              "preupdate_hook",
+              "session"
+            ]
+          }
+        },
         "edition": "2024",
         "extra_deps": [
           ":build_script_build"
@@ -24129,12 +25249,26 @@
     },
     "linux-raw-sys 0.12.1": {
       "common_attrs": {
-        "crate_features": [
-          "general",
-          "ioctl",
-          "no_std",
-          "prctl"
-        ],
+        "crate_features": {
+          "common": [
+            "general",
+            "ioctl",
+            "no_std"
+          ],
+          "selects": {
+            "aarch64-linux-android": [
+              "prctl"
+            ],
+            "x86_64-linux-android": [
+              "prctl"
+            ],
+            "x86_64-unknown-linux-gnu": [
+              "auxvec",
+              "elf",
+              "errno"
+            ]
+          }
+        },
         "edition": "2021"
       },
       "library_target_name": "linux_raw_sys",
@@ -24392,10 +25526,31 @@
     },
     "log 0.4.34": {
       "common_attrs": {
-        "crate_features": [
-          "alloc",
-          "std"
-        ],
+        "crate_features": {
+          "common": [],
+          "selects": {
+            "aarch64-apple-darwin": [
+              "alloc",
+              "std"
+            ],
+            "aarch64-apple-ios": [
+              "alloc",
+              "std"
+            ],
+            "aarch64-apple-ios-sim": [
+              "alloc",
+              "std"
+            ],
+            "aarch64-linux-android": [
+              "alloc",
+              "std"
+            ],
+            "x86_64-linux-android": [
+              "alloc",
+              "std"
+            ]
+          }
+        },
         "edition": "2021"
       },
       "library_target_name": "log",
@@ -27692,7 +28847,7 @@
       "repository": {
         "Git": {
           "commitish": {
-            "Rev": "c65f59c53b37161adb0c60a1e93cc23e0fa4ffa7"
+            "Rev": "c4563a913093c58cf34531b41bdb99b91d089ffa"
           },
           "remote": "https://github.com/bae-fm/coven",
           "strip_prefix": "crates/panic-as-error"
@@ -29710,43 +30865,163 @@
     },
     "regex 1.12.3": {
       "common_attrs": {
-        "crate_features": [
-          "default",
-          "perf",
-          "perf-backtrack",
-          "perf-cache",
-          "perf-dfa",
-          "perf-inline",
-          "perf-literal",
-          "perf-onepass",
-          "std",
-          "unicode",
-          "unicode-age",
-          "unicode-bool",
-          "unicode-case",
-          "unicode-gencat",
-          "unicode-perl",
-          "unicode-script",
-          "unicode-segment"
-        ],
-        "deps": [
-          {
-            "id": "aho-corasick 1.1.4",
-            "target": "aho_corasick"
-          },
-          {
-            "id": "memchr 2.8.0",
-            "target": "memchr"
-          },
-          {
-            "id": "regex-automata 0.4.14",
-            "target": "regex_automata"
-          },
-          {
-            "id": "regex-syntax 0.8.10",
-            "target": "regex_syntax"
+        "crate_features": {
+          "common": [
+            "std",
+            "unicode-perl"
+          ],
+          "selects": {
+            "aarch64-apple-darwin": [
+              "default",
+              "perf",
+              "perf-backtrack",
+              "perf-cache",
+              "perf-dfa",
+              "perf-inline",
+              "perf-literal",
+              "perf-onepass",
+              "unicode",
+              "unicode-age",
+              "unicode-bool",
+              "unicode-case",
+              "unicode-gencat",
+              "unicode-script",
+              "unicode-segment"
+            ],
+            "aarch64-apple-ios": [
+              "default",
+              "perf",
+              "perf-backtrack",
+              "perf-cache",
+              "perf-dfa",
+              "perf-inline",
+              "perf-literal",
+              "perf-onepass",
+              "unicode",
+              "unicode-age",
+              "unicode-bool",
+              "unicode-case",
+              "unicode-gencat",
+              "unicode-script",
+              "unicode-segment"
+            ],
+            "aarch64-apple-ios-sim": [
+              "default",
+              "perf",
+              "perf-backtrack",
+              "perf-cache",
+              "perf-dfa",
+              "perf-inline",
+              "perf-literal",
+              "perf-onepass",
+              "unicode",
+              "unicode-age",
+              "unicode-bool",
+              "unicode-case",
+              "unicode-gencat",
+              "unicode-script",
+              "unicode-segment"
+            ],
+            "aarch64-linux-android": [
+              "default",
+              "perf",
+              "perf-backtrack",
+              "perf-cache",
+              "perf-dfa",
+              "perf-inline",
+              "perf-literal",
+              "perf-onepass",
+              "unicode",
+              "unicode-age",
+              "unicode-bool",
+              "unicode-case",
+              "unicode-gencat",
+              "unicode-script",
+              "unicode-segment"
+            ],
+            "x86_64-linux-android": [
+              "default",
+              "perf",
+              "perf-backtrack",
+              "perf-cache",
+              "perf-dfa",
+              "perf-inline",
+              "perf-literal",
+              "perf-onepass",
+              "unicode",
+              "unicode-age",
+              "unicode-bool",
+              "unicode-case",
+              "unicode-gencat",
+              "unicode-script",
+              "unicode-segment"
+            ]
           }
-        ],
+        },
+        "deps": {
+          "common": [
+            {
+              "id": "regex-automata 0.4.14",
+              "target": "regex_automata"
+            },
+            {
+              "id": "regex-syntax 0.8.10",
+              "target": "regex_syntax"
+            }
+          ],
+          "selects": {
+            "aarch64-apple-darwin": [
+              {
+                "id": "aho-corasick 1.1.4",
+                "target": "aho_corasick"
+              },
+              {
+                "id": "memchr 2.8.0",
+                "target": "memchr"
+              }
+            ],
+            "aarch64-apple-ios": [
+              {
+                "id": "aho-corasick 1.1.4",
+                "target": "aho_corasick"
+              },
+              {
+                "id": "memchr 2.8.0",
+                "target": "memchr"
+              }
+            ],
+            "aarch64-apple-ios-sim": [
+              {
+                "id": "aho-corasick 1.1.4",
+                "target": "aho_corasick"
+              },
+              {
+                "id": "memchr 2.8.0",
+                "target": "memchr"
+              }
+            ],
+            "aarch64-linux-android": [
+              {
+                "id": "aho-corasick 1.1.4",
+                "target": "aho_corasick"
+              },
+              {
+                "id": "memchr 2.8.0",
+                "target": "memchr"
+              }
+            ],
+            "x86_64-linux-android": [
+              {
+                "id": "aho-corasick 1.1.4",
+                "target": "aho_corasick"
+              },
+              {
+                "id": "memchr 2.8.0",
+                "target": "memchr"
+              }
+            ]
+          }
+        },
         "edition": "2021"
       },
       "library_target_name": "regex",
@@ -29776,46 +31051,170 @@
     },
     "regex-automata 0.4.14": {
       "common_attrs": {
-        "crate_features": [
-          "alloc",
-          "dfa-build",
-          "dfa-onepass",
-          "dfa-search",
-          "hybrid",
-          "meta",
-          "nfa-backtrack",
-          "nfa-pikevm",
-          "nfa-thompson",
-          "perf-inline",
-          "perf-literal",
-          "perf-literal-multisubstring",
-          "perf-literal-substring",
-          "std",
-          "syntax",
-          "unicode",
-          "unicode-age",
-          "unicode-bool",
-          "unicode-case",
-          "unicode-gencat",
-          "unicode-perl",
-          "unicode-script",
-          "unicode-segment",
-          "unicode-word-boundary"
-        ],
-        "deps": [
-          {
-            "id": "aho-corasick 1.1.4",
-            "target": "aho_corasick"
-          },
-          {
-            "id": "memchr 2.8.0",
-            "target": "memchr"
-          },
-          {
-            "id": "regex-syntax 0.8.10",
-            "target": "regex_syntax"
+        "crate_features": {
+          "common": [
+            "alloc",
+            "meta",
+            "nfa-pikevm",
+            "nfa-thompson",
+            "std",
+            "syntax",
+            "unicode-perl",
+            "unicode-word-boundary"
+          ],
+          "selects": {
+            "aarch64-apple-darwin": [
+              "dfa-build",
+              "dfa-onepass",
+              "dfa-search",
+              "hybrid",
+              "nfa-backtrack",
+              "perf-inline",
+              "perf-literal",
+              "perf-literal-multisubstring",
+              "perf-literal-substring",
+              "unicode",
+              "unicode-age",
+              "unicode-bool",
+              "unicode-case",
+              "unicode-gencat",
+              "unicode-script",
+              "unicode-segment"
+            ],
+            "aarch64-apple-ios": [
+              "dfa-build",
+              "dfa-onepass",
+              "dfa-search",
+              "hybrid",
+              "nfa-backtrack",
+              "perf-inline",
+              "perf-literal",
+              "perf-literal-multisubstring",
+              "perf-literal-substring",
+              "unicode",
+              "unicode-age",
+              "unicode-bool",
+              "unicode-case",
+              "unicode-gencat",
+              "unicode-script",
+              "unicode-segment"
+            ],
+            "aarch64-apple-ios-sim": [
+              "dfa-build",
+              "dfa-onepass",
+              "dfa-search",
+              "hybrid",
+              "nfa-backtrack",
+              "perf-inline",
+              "perf-literal",
+              "perf-literal-multisubstring",
+              "perf-literal-substring",
+              "unicode",
+              "unicode-age",
+              "unicode-bool",
+              "unicode-case",
+              "unicode-gencat",
+              "unicode-script",
+              "unicode-segment"
+            ],
+            "aarch64-linux-android": [
+              "dfa-build",
+              "dfa-onepass",
+              "dfa-search",
+              "hybrid",
+              "nfa-backtrack",
+              "perf-inline",
+              "perf-literal",
+              "perf-literal-multisubstring",
+              "perf-literal-substring",
+              "unicode",
+              "unicode-age",
+              "unicode-bool",
+              "unicode-case",
+              "unicode-gencat",
+              "unicode-script",
+              "unicode-segment"
+            ],
+            "x86_64-linux-android": [
+              "dfa-build",
+              "dfa-onepass",
+              "dfa-search",
+              "hybrid",
+              "nfa-backtrack",
+              "perf-inline",
+              "perf-literal",
+              "perf-literal-multisubstring",
+              "perf-literal-substring",
+              "unicode",
+              "unicode-age",
+              "unicode-bool",
+              "unicode-case",
+              "unicode-gencat",
+              "unicode-script",
+              "unicode-segment"
+            ]
           }
-        ],
+        },
+        "deps": {
+          "common": [
+            {
+              "id": "regex-syntax 0.8.10",
+              "target": "regex_syntax"
+            }
+          ],
+          "selects": {
+            "aarch64-apple-darwin": [
+              {
+                "id": "aho-corasick 1.1.4",
+                "target": "aho_corasick"
+              },
+              {
+                "id": "memchr 2.8.0",
+                "target": "memchr"
+              }
+            ],
+            "aarch64-apple-ios": [
+              {
+                "id": "aho-corasick 1.1.4",
+                "target": "aho_corasick"
+              },
+              {
+                "id": "memchr 2.8.0",
+                "target": "memchr"
+              }
+            ],
+            "aarch64-apple-ios-sim": [
+              {
+                "id": "aho-corasick 1.1.4",
+                "target": "aho_corasick"
+              },
+              {
+                "id": "memchr 2.8.0",
+                "target": "memchr"
+              }
+            ],
+            "aarch64-linux-android": [
+              {
+                "id": "aho-corasick 1.1.4",
+                "target": "aho_corasick"
+              },
+              {
+                "id": "memchr 2.8.0",
+                "target": "memchr"
+              }
+            ],
+            "x86_64-linux-android": [
+              {
+                "id": "aho-corasick 1.1.4",
+                "target": "aho_corasick"
+              },
+              {
+                "id": "memchr 2.8.0",
+                "target": "memchr"
+              }
+            ]
+          }
+        },
         "edition": "2021"
       },
       "library_target_name": "regex_automata",
@@ -29879,18 +31278,64 @@
     },
     "regex-syntax 0.8.10": {
       "common_attrs": {
-        "crate_features": [
-          "default",
-          "std",
-          "unicode",
-          "unicode-age",
-          "unicode-bool",
-          "unicode-case",
-          "unicode-gencat",
-          "unicode-perl",
-          "unicode-script",
-          "unicode-segment"
-        ],
+        "crate_features": {
+          "common": [
+            "std",
+            "unicode-perl"
+          ],
+          "selects": {
+            "aarch64-apple-darwin": [
+              "default",
+              "unicode",
+              "unicode-age",
+              "unicode-bool",
+              "unicode-case",
+              "unicode-gencat",
+              "unicode-script",
+              "unicode-segment"
+            ],
+            "aarch64-apple-ios": [
+              "default",
+              "unicode",
+              "unicode-age",
+              "unicode-bool",
+              "unicode-case",
+              "unicode-gencat",
+              "unicode-script",
+              "unicode-segment"
+            ],
+            "aarch64-apple-ios-sim": [
+              "default",
+              "unicode",
+              "unicode-age",
+              "unicode-bool",
+              "unicode-case",
+              "unicode-gencat",
+              "unicode-script",
+              "unicode-segment"
+            ],
+            "aarch64-linux-android": [
+              "default",
+              "unicode",
+              "unicode-age",
+              "unicode-bool",
+              "unicode-case",
+              "unicode-gencat",
+              "unicode-script",
+              "unicode-segment"
+            ],
+            "x86_64-linux-android": [
+              "default",
+              "unicode",
+              "unicode-age",
+              "unicode-bool",
+              "unicode-case",
+              "unicode-gencat",
+              "unicode-script",
+              "unicode-segment"
+            ]
+          }
+        },
         "edition": "2021"
       },
       "library_target_name": "regex_syntax",
@@ -30658,25 +32103,67 @@
     },
     "rusqlite 0.42.0": {
       "common_attrs": {
-        "crate_features": [
-          "blob",
-          "bundled",
-          "cache",
-          "collation",
-          "column_metadata",
-          "default",
-          "fallible_uint",
-          "ffi-sqlite-wasm-rs",
-          "functions",
-          "hashlink",
-          "hooks",
-          "limits",
-          "modern_sqlite",
-          "preupdate_hook",
-          "session",
-          "vtab",
-          "wal"
-        ],
+        "crate_features": {
+          "common": [
+            "blob",
+            "bundled",
+            "cache",
+            "collation",
+            "column_metadata",
+            "default",
+            "ffi-sqlite-wasm-rs",
+            "functions",
+            "hashlink",
+            "modern_sqlite"
+          ],
+          "selects": {
+            "aarch64-apple-darwin": [
+              "fallible_uint",
+              "hooks",
+              "limits",
+              "preupdate_hook",
+              "session",
+              "vtab",
+              "wal"
+            ],
+            "aarch64-apple-ios": [
+              "fallible_uint",
+              "hooks",
+              "limits",
+              "preupdate_hook",
+              "session",
+              "vtab",
+              "wal"
+            ],
+            "aarch64-apple-ios-sim": [
+              "fallible_uint",
+              "hooks",
+              "limits",
+              "preupdate_hook",
+              "session",
+              "vtab",
+              "wal"
+            ],
+            "aarch64-linux-android": [
+              "fallible_uint",
+              "hooks",
+              "limits",
+              "preupdate_hook",
+              "session",
+              "vtab",
+              "wal"
+            ],
+            "x86_64-linux-android": [
+              "fallible_uint",
+              "hooks",
+              "limits",
+              "preupdate_hook",
+              "session",
+              "vtab",
+              "wal"
+            ]
+          }
+        },
         "deps": [
           {
             "id": "bitflags 2.11.0",
@@ -30800,31 +32287,88 @@
     "rustix 1.1.5": {
       "build_script_attrs": {},
       "common_attrs": {
-        "crate_features": [
-          "alloc",
-          "default",
-          "fs",
-          "process",
-          "std",
-          "time"
-        ],
+        "crate_features": {
+          "common": [
+            "alloc",
+            "default",
+            "fs",
+            "std"
+          ],
+          "selects": {
+            "aarch64-apple-darwin": [
+              "process",
+              "time"
+            ],
+            "aarch64-apple-ios": [
+              "process",
+              "time"
+            ],
+            "aarch64-apple-ios-sim": [
+              "process",
+              "time"
+            ],
+            "aarch64-linux-android": [
+              "process",
+              "time"
+            ],
+            "x86_64-linux-android": [
+              "process",
+              "time"
+            ]
+          }
+        },
         "deps": {
           "common": [
             {
               "id": "bitflags 2.11.0",
               "target": "bitflags"
-            },
-            {
-              "alias": "libc_errno",
-              "id": "errno 0.3.14",
-              "target": "errno"
-            },
-            {
-              "id": "libc 0.2.191",
-              "target": "libc"
             }
           ],
           "selects": {
+            "aarch64-apple-darwin": [
+              {
+                "alias": "libc_errno",
+                "id": "errno 0.3.14",
+                "target": "errno"
+              },
+              {
+                "id": "libc 0.2.191",
+                "target": "libc"
+              }
+            ],
+            "aarch64-apple-ios": [
+              {
+                "alias": "libc_errno",
+                "id": "errno 0.3.14",
+                "target": "errno"
+              },
+              {
+                "id": "libc 0.2.191",
+                "target": "libc"
+              }
+            ],
+            "aarch64-apple-ios-sim": [
+              {
+                "alias": "libc_errno",
+                "id": "errno 0.3.14",
+                "target": "errno"
+              },
+              {
+                "id": "libc 0.2.191",
+                "target": "libc"
+              }
+            ],
+            "aarch64-linux-android": [
+              {
+                "alias": "libc_errno",
+                "id": "errno 0.3.14",
+                "target": "errno"
+              },
+              {
+                "id": "libc 0.2.191",
+                "target": "libc"
+              }
+            ],
             "cfg(all(any(target_os = \"linux\", target_os = \"android\"), any(rustix_use_libc, miri, not(all(target_os = \"linux\", any(target_endian = \"little\", any(target_arch = \"s390x\", target_arch = \"powerpc\")), any(target_arch = \"arm\", all(target_arch = \"aarch64\", target_pointer_width = \"64\"), target_arch = \"riscv64\", all(rustix_use_experimental_asm, target_arch = \"powerpc\"), all(rustix_use_experimental_asm, target_arch = \"powerpc64\"), all(rustix_use_experimental_asm, target_arch = \"s390x\"), all(rustix_use_experimental_asm, target_arch = \"mips\"), all(rustix_use_experimental_asm, target_arch = \"mips32r6\"), all(rustix_use_experimental_asm, target_arch = \"mips64\"), all(rustix_use_experimental_asm, target_arch = \"mips64r6\"), target_arch = \"x86\", all(target_arch = \"x86_64\", target_pointer_width = \"64\")))))))": [
               {
                 "id": "linux-raw-sys 0.12.1",
@@ -30837,10 +32381,37 @@
                 "target": "linux_raw_sys"
               }
             ],
+            "cfg(all(not(windows), any(rustix_use_libc, miri, not(all(target_os = \"linux\", any(target_endian = \"little\", any(target_arch = \"s390x\", target_arch = \"powerpc\")), any(target_arch = \"arm\", all(target_arch = \"aarch64\", target_pointer_width = \"64\"), target_arch = \"riscv64\", all(rustix_use_experimental_asm, target_arch = \"powerpc\"), all(rustix_use_experimental_asm, target_arch = \"powerpc64\"), all(rustix_use_experimental_asm, target_arch = \"s390x\"), all(rustix_use_experimental_asm, target_arch = \"mips\"), all(rustix_use_experimental_asm, target_arch = \"mips32r6\"), all(rustix_use_experimental_asm, target_arch = \"mips64\"), all(rustix_use_experimental_asm, target_arch = \"mips64r6\"), target_arch = \"x86\", all(target_arch = \"x86_64\", target_pointer_width = \"64\")))))))": [
+              {
+                "alias": "libc_errno",
+                "id": "errno 0.3.14",
+                "target": "errno"
+              },
+              {
+                "id": "libc 0.2.191",
+                "target": "libc"
+              }
+            ],
             "cfg(windows)": [
+              {
+                "alias": "libc_errno",
+                "id": "errno 0.3.14",
+                "target": "errno"
+              },
               {
                 "id": "windows-sys 0.61.2",
                 "target": "windows_sys"
+              }
+            ],
+            "x86_64-linux-android": [
+              {
+                "alias": "libc_errno",
+                "id": "errno 0.3.14",
+                "target": "errno"
+              },
+              {
+                "id": "libc 0.2.191",
+                "target": "libc"
               }
             ]
           }
@@ -31768,18 +33339,69 @@
     },
     "semver 1.0.27": {
       "common_attrs": {
-        "crate_features": [
-          "default",
-          "serde",
-          "std"
-        ],
-        "deps": [
-          {
-            "alias": "serde",
-            "id": "serde_core 1.0.230",
-            "target": "serde_core"
+        "crate_features": {
+          "common": [
+            "default",
+            "std"
+          ],
+          "selects": {
+            "aarch64-apple-darwin": [
+              "serde"
+            ],
+            "aarch64-apple-ios": [
+              "serde"
+            ],
+            "aarch64-apple-ios-sim": [
+              "serde"
+            ],
+            "aarch64-linux-android": [
+              "serde"
+            ],
+            "x86_64-linux-android": [
+              "serde"
+            ]
           }
-        ],
+        },
+        "deps": {
+          "common": [],
+          "selects": {
+            "aarch64-apple-darwin": [
+              {
+                "alias": "serde",
+                "id": "serde_core 1.0.230",
+                "target": "serde_core"
+              }
+            ],
+            "aarch64-apple-ios": [
+              {
+                "alias": "serde",
+                "id": "serde_core 1.0.230",
+                "target": "serde_core"
+              }
+            ],
+            "aarch64-apple-ios-sim": [
+              {
+                "alias": "serde",
+                "id": "serde_core 1.0.230",
+                "target": "serde_core"
+              }
+            ],
+            "aarch64-linux-android": [
+              {
+                "alias": "serde",
+                "id": "serde_core 1.0.230",
+                "target": "serde_core"
+              }
+            ],
+            "x86_64-linux-android": [
+              {
+                "alias": "serde",
+                "id": "serde_core 1.0.230",
+                "target": "serde_core"
+              }
+            ]
+          }
+        },
         "edition": "2018"
       },
       "library_target_name": "semver",
@@ -31875,13 +33497,31 @@
     "serde_core 1.0.230": {
       "build_script_attrs": {},
       "common_attrs": {
-        "crate_features": [
-          "alloc",
-          "default",
-          "rc",
-          "result",
-          "std"
-        ],
+        "crate_features": {
+          "common": [
+            "alloc",
+            "rc",
+            "result",
+            "std"
+          ],
+          "selects": {
+            "aarch64-apple-darwin": [
+              "default"
+            ],
+            "aarch64-apple-ios": [
+              "default"
+            ],
+            "aarch64-apple-ios-sim": [
+              "default"
+            ],
+            "aarch64-linux-android": [
+              "default"
+            ],
+            "x86_64-linux-android": [
+              "default"
+            ]
+          }
+        },
         "edition": "2021",
         "extra_deps": [
           ":build_script_build"
@@ -32024,13 +33664,29 @@
         "crate_features": {
           "common": [
             "default",
-            "raw_value",
-            "std",
-            "unbounded_depth"
+            "std"
           ],
           "selects": {
             "aarch64-apple-darwin": [
-              "alloc"
+              "alloc",
+              "raw_value",
+              "unbounded_depth"
+            ],
+            "aarch64-apple-ios": [
+              "raw_value",
+              "unbounded_depth"
+            ],
+            "aarch64-apple-ios-sim": [
+              "raw_value",
+              "unbounded_depth"
+            ],
+            "aarch64-linux-android": [
+              "raw_value",
+              "unbounded_depth"
+            ],
+            "x86_64-linux-android": [
+              "raw_value",
+              "unbounded_depth"
             ]
           }
         },
@@ -32467,12 +34123,41 @@
     },
     "sha2 0.11.0": {
       "common_attrs": {
-        "crate_features": [
-          "alloc",
-          "default",
-          "oid",
-          "zeroize"
-        ],
+        "crate_features": {
+          "common": [],
+          "selects": {
+            "aarch64-apple-darwin": [
+              "alloc",
+              "default",
+              "oid",
+              "zeroize"
+            ],
+            "aarch64-apple-ios": [
+              "alloc",
+              "default",
+              "oid",
+              "zeroize"
+            ],
+            "aarch64-apple-ios-sim": [
+              "alloc",
+              "default",
+              "oid",
+              "zeroize"
+            ],
+            "aarch64-linux-android": [
+              "alloc",
+              "default",
+              "oid",
+              "zeroize"
+            ],
+            "x86_64-linux-android": [
+              "alloc",
+              "default",
+              "oid",
+              "zeroize"
+            ]
+          }
+        },
         "deps": {
           "common": [
             {
@@ -32902,11 +34587,36 @@
     },
     "smallvec 1.15.1": {
       "common_attrs": {
-        "crate_features": [
-          "const_generics",
-          "const_new",
-          "union"
-        ],
+        "crate_features": {
+          "common": [],
+          "selects": {
+            "aarch64-apple-darwin": [
+              "const_generics",
+              "const_new",
+              "union"
+            ],
+            "aarch64-apple-ios": [
+              "const_generics",
+              "const_new",
+              "union"
+            ],
+            "aarch64-apple-ios-sim": [
+              "const_generics",
+              "const_new",
+              "union"
+            ],
+            "aarch64-linux-android": [
+              "const_generics",
+              "const_new",
+              "union"
+            ],
+            "x86_64-linux-android": [
+              "const_generics",
+              "const_new",
+              "union"
+            ]
+          }
+        },
         "edition": "2018"
       },
       "library_target_name": "smallvec",
@@ -33457,7 +35167,7 @@
       "repository": {
         "Git": {
           "commitish": {
-            "Rev": "c65f59c53b37161adb0c60a1e93cc23e0fa4ffa7"
+            "Rev": "c4563a913093c58cf34531b41bdb99b91d089ffa"
           },
           "remote": "https://github.com/bae-fm/coven",
           "strip_prefix": "crates/sqlive"
@@ -33479,6 +35189,9 @@
           "common": [],
           "selects": {
             "aarch64-apple-darwin": [
+              "compiler"
+            ],
+            "x86_64-unknown-linux-gnu": [
               "compiler"
             ]
           }
@@ -33520,6 +35233,24 @@
                 "id": "thiserror 2.0.21",
                 "target": "thiserror"
               }
+            ],
+            "x86_64-unknown-linux-gnu": [
+              {
+                "id": "proc-macro2 1.0.107",
+                "target": "proc_macro2"
+              },
+              {
+                "id": "quote 1.0.47",
+                "target": "quote"
+              },
+              {
+                "id": "syn 3.0.3",
+                "target": "syn"
+              },
+              {
+                "id": "thiserror 2.0.21",
+                "target": "thiserror"
+              }
             ]
           }
         },
@@ -33541,7 +35272,7 @@
       "repository": {
         "Git": {
           "commitish": {
-            "Rev": "c65f59c53b37161adb0c60a1e93cc23e0fa4ffa7"
+            "Rev": "c4563a913093c58cf34531b41bdb99b91d089ffa"
           },
           "remote": "https://github.com/bae-fm/coven",
           "strip_prefix": "crates/sqlive-compose"
@@ -33585,7 +35316,7 @@
       "repository": {
         "Git": {
           "commitish": {
-            "Rev": "c65f59c53b37161adb0c60a1e93cc23e0fa4ffa7"
+            "Rev": "c4563a913093c58cf34531b41bdb99b91d089ffa"
           },
           "remote": "https://github.com/bae-fm/coven",
           "strip_prefix": "crates/sqlive-compose-macros"
@@ -33649,7 +35380,7 @@
       "repository": {
         "Git": {
           "commitish": {
-            "Rev": "c65f59c53b37161adb0c60a1e93cc23e0fa4ffa7"
+            "Rev": "c4563a913093c58cf34531b41bdb99b91d089ffa"
           },
           "remote": "https://github.com/bae-fm/coven",
           "strip_prefix": "crates/sqlive-reads"
@@ -35695,11 +37426,29 @@
     },
     "tracing-core 0.1.36": {
       "common_attrs": {
-        "crate_features": [
-          "default",
-          "once_cell",
-          "std"
-        ],
+        "crate_features": {
+          "common": [
+            "once_cell",
+            "std"
+          ],
+          "selects": {
+            "aarch64-apple-darwin": [
+              "default"
+            ],
+            "aarch64-apple-ios": [
+              "default"
+            ],
+            "aarch64-apple-ios-sim": [
+              "default"
+            ],
+            "aarch64-linux-android": [
+              "default"
+            ],
+            "x86_64-linux-android": [
+              "default"
+            ]
+          }
+        },
         "deps": [
           {
             "id": "once_cell 1.21.4",
@@ -38188,7 +39937,7 @@
       "repository": {
         "Git": {
           "commitish": {
-            "Rev": "c65f59c53b37161adb0c60a1e93cc23e0fa4ffa7"
+            "Rev": "c4563a913093c58cf34531b41bdb99b91d089ffa"
           },
           "remote": "https://github.com/bae-fm/coven",
           "strip_prefix": "crates/windows-reserved-names"

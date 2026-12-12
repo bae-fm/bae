@@ -111,6 +111,11 @@ CONFIGS = [
     ),
 ]
 
+# The x86-64 box compiles Android's bridge crates under
+# //bazel/android:android_exec=linux, so the bridge's proc macros and build
+# dependencies build for it too.
+EXEC_TRIPLES = ["x86_64-unknown-linux-gnu"]
+
 # The generator's doctests and binaries' tests: bae builds neither.
 DOC_TESTS = False
 BINARY_TESTS = False
