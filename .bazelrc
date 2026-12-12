@@ -46,10 +46,15 @@ run:box --platforms=@bazel_tools//tools:host_platform
 run:box --//bazel/rust:rust_exec=macos
 run:box --//bazel/android:android_exec=macos
 
-# Any other build, while the box is connected, runs Android's build there
-# (builds bazel adds this config): Android's toolchains then resolve only on the
-# box's platform (bazel/android/BUILD.bazel). The Mac app's steps have no such
-# toolchain, so they stay on the Macs.
+# Any other build, while the box is connected, runs each step on the box that can
+# run there (builds bazel adds this config), for the target it builds for. Linux
+# comes first, so the box runs the code generators, the build-time tools and
+# their build scripts, and Android's whole build: Android's toolchains resolve
+# only on the box's platform (bazel/android/BUILD.bazel). A step that needs macOS
+# (Swift, Apple tools) or a toolchain that exists only for the Mac, such as Rust
+# that builds for Apple's platforms, stays on the Macs.
+build:box_exec --extra_execution_platforms=//bazel/platforms:linux_x86_64
+build:box_exec --//bazel/rust:rust_exec=linux
 build:box_exec --//bazel/android:android_exec=linux
 
 # A build script runs where its C toolchain does, which may be a platform that

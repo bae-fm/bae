@@ -220,8 +220,8 @@ rust.toolchain(
 )
 
 # The compilers that run on Linux, selected by //bazel/rust:rust_exec=linux:
-# rustc compiles for Linux, and for the Mac, whose links and build scripts a Mac
-# runs (the rules_rust patch). The set's name is rules_rust's own for its
+# rustc compiles for Linux, and for the Mac and the iPhone, whose links and build
+# scripts a Mac runs (the rules_rust patch). The set's name is rules_rust's own for its
 # platform. Every call names its target's constraints, which rules_rust
 # otherwise leaves empty, so a toolchain would serve any target.
 rust.repository_set(
@@ -252,10 +252,30 @@ rust.repository_set(
     target_triple = "aarch64-apple-darwin",
 )
 
+rust.repository_set(
+    name = "rust_linux_x86_64",
+    target_compatible_with = [
+        "@platforms//cpu:aarch64",
+        "@platforms//os:ios",
+        "@apple_support//constraints:device",
+    ],
+    target_triple = "aarch64-apple-ios",
+)
+
+rust.repository_set(
+    name = "rust_linux_x86_64",
+    target_compatible_with = [
+        "@platforms//cpu:aarch64",
+        "@platforms//os:ios",
+        "@apple_support//constraints:simulator",
+    ],
+    target_triple = "aarch64-apple-ios-sim",
+)
+
 # Android's compilers, selected by //bazel/android:android_exec with the rest of
 # Android's build: the Mac's by default, the box's under linux. A crate's link
-# and its build script run where the NDK's C toolchain does, the Mac (the
-# rules_rust patch).
+# and its build script run where the NDK's C toolchain does, which the same
+# setting selects (the rules_rust patch).
 [
     [
         rust.repository_set(
