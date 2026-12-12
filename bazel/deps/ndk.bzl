@@ -57,7 +57,7 @@ filegroup(
 
 filegroup(
     name = "bindgen_headers",
-    srcs = glob(["lib/clang/*/include/**", "lib64/clang/*/include/**"]),
+    srcs = glob({headers}),
 )
 """
 
@@ -103,10 +103,17 @@ def _android_ndk_repository_impl(rctx):
         "{sysroot_directory}": sysroot,
         "{executable_extension}": "",
     })
+    # Only a Linux NDK has the lib64 link above, and glob refuses a pattern
+    # that matches nothing.
+    darwin = rctx.attr.host.startswith("darwin")
+    headers = ["lib/clang/*/include/**"]
+    if not darwin:
+        headers.append("lib64/clang/*/include/**")
     rctx.file(
         clang + "/BUILD.bazel",
         rctx.read(clang + "/BUILD.bazel") + _BINDGEN_FILES.format(
-            extension = ".dylib" if rctx.attr.host.startswith("darwin") else ".so",
+            extension = ".dylib" if darwin else ".so",
+            headers = headers,
         ),
     )
     rctx.template(sysroot + "/BUILD.bazel", rctx.attr._template_ndk_sysroot, {
