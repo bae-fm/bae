@@ -331,7 +331,7 @@ where
     }
 
     /// Every entry of the queue now.
-    #[cfg(any(desktop, test, feature = "test-utils"))]
+    #[cfg(any(test, feature = "test-utils"))]
     pub async fn snapshot(&self) -> Result<ReleaseQueueSnapshot<Extra, ()>, DbError> {
         self.store.read(|sql| tables::release_queue_on::<Extra>(&sql)).await
     }
@@ -619,6 +619,16 @@ impl<Extra: QueuedPayload> QueuedReleases<Extra, u8> {
                 "ignored active queue percent for a release no task runs"
             );
         }
+    }
+}
+
+#[cfg(desktop)]
+impl<Progress> QueuedReleases<crate::OutputRequest, Progress> {
+    /// Every entry of the export and save queue now.
+    pub(crate) async fn entries(
+        &self,
+    ) -> Result<ReleaseQueueSnapshot<crate::OutputRequest, ()>, DbError> {
+        self.store.read(|sql| tables::output_queue_on(&sql)).await
     }
 }
 

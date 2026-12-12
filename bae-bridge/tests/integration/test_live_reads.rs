@@ -468,7 +468,7 @@ async fn a_move_to_this_device_entry_reaches_the_reads() {
 }
 
 /// Follow the inspector until it shows a value `accept` takes.
-async fn inspector_until(
+pub(crate) async fn inspector_until(
     inspector: &bae_bridge::live_reads::LiveDetail<bae_bridge::BridgeStorageInspector>,
     accept: impl Fn(&bae_bridge::BridgeStorageInspector) -> bool,
 ) -> bae_bridge::BridgeStorageInspector {

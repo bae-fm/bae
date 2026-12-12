@@ -508,30 +508,3 @@ async fn the_download_batch_holds_each_kind_until_it_has_none_waiting() {
     assert!(cancel_queued_release::<DownloadRequest>(&db, RELEASE_Z).await.unwrap());
     assert_eq!(download_batch(&db).await, vec![batched("pin", RELEASE_C)]);
 }
-
-/// The queue's counts say whether it holds any entry and whether any failed,
-/// so a screen needs no sum of the phases.
-#[tokio::test]
-async fn the_counts_say_whether_any_entry_or_failure_is_held() {
-    let (db, _tmp) = library_of_releases().await;
-    let counts = |db: &Store| {
-        let db = db.clone();
-        async move {
-            let counts = db.read(|sql| DownloadRequest::counts_on(&sql)).await.unwrap();
-            (counts.has_entries, counts.has_failures)
-        }
-    };
-    assert_eq!(counts(&db).await, (false, false));
-
-    enqueue_releases(&db, vec![download(RELEASE_A), download(RELEASE_B)]).await.unwrap();
-    assert_eq!(counts(&db).await, (true, false));
-
-    assert!(fail_queued_release::<DownloadRequest>(&db, RELEASE_A, "offline".to_string())
-        .await
-        .unwrap());
-    assert_eq!(counts(&db).await, (true, true));
-
-    assert!(cancel_queued_release::<DownloadRequest>(&db, RELEASE_A).await.unwrap());
-    assert!(cancel_queued_release::<DownloadRequest>(&db, RELEASE_B).await.unwrap());
-    assert_eq!(counts(&db).await, (false, false));
-}

@@ -230,7 +230,7 @@ impl Transfers {
     pub async fn output_snapshot(&self) -> Result<crate::OutputSnapshot, TransferError> {
         // The table first: every export it reads as active has its percent
         // held from before it started until after it stops.
-        let snapshot = self.outputs.snapshot().await?;
+        let snapshot = self.outputs.entries().await?;
         snapshot.with_progress(&self.outputs.active_progress()).ok_or_else(|| {
             TransferError::Internal(
                 "an export the queue reads as active has no percent".to_string(),

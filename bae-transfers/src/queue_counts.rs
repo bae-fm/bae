@@ -1,8 +1,6 @@
-//! Each queue's pause, and what the download queue's counts are read from. A
-//! composed read spreads [`StoredDownloadCounts`] to count the queue in its
-//! own statement.
+//! Each queue's pause, and what the download queue's counts are read from.
 
-use crate::release_queue::{QueueWait, ReleaseQueueCounts, ReleaseQueueProgress};
+use crate::release_queue::QueueWait;
 
 // Whether the person paused each queue.
 coven::fragment!(
@@ -20,8 +18,8 @@ coven::fragment!(
         queued: u32,
         active: u32,
         failed: u32,
-        has_entries: bool,
-        has_failures: bool,
+        has_entries: sql,
+        has_failures: sql,
     },
     r#"
     SELECT COUNT(*) FILTER (WHERE kept.state = 'queued') AS queued,
@@ -92,34 +90,6 @@ impl OutputQueueWork {
     /// The release the queue runs, if it runs one.
     pub fn active_release(&self) -> Option<&str> {
         self.output_active.as_deref()
-    }
-}
-
-// The download queue's counts and what holds it back.
-coven::fragment!(
-    StoredDownloadCounts,
-    r#"
-    SELECT tally.*, hold.*
-    FROM @crate::queue_counts::DownloadQueueTally AS tally
-    JOIN @crate::queue_counts::DownloadQueueHold AS hold ON 1
-"#
-);
-
-impl StoredDownloadCounts {
-    /// How many entries the download queue holds in each phase, and what
-    /// holds it back.
-    pub fn into_counts(self) -> Result<ReleaseQueueCounts, bae_store::DbError> {
-        let Self { tally, hold } = self;
-        Ok(ReleaseQueueCounts {
-            total: ReleaseQueueProgress {
-                queued: tally.queued,
-                active: tally.active,
-                failed: tally.failed,
-            },
-            has_entries: tally.has_entries,
-            has_failures: tally.has_failures,
-            wait: hold.wait()?,
-        })
     }
 }
 

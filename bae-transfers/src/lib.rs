@@ -25,9 +25,8 @@ mod upload_throughput;
 
 pub use download_entry::{DownloadEntry, DownloadKind, DownloadStep};
 pub use download_snapshot::{
-    DownloadPhase, DownloadProgress, DownloadProgressError, DownloadRate, DownloadRequest,
-    DownloadRow, DownloadTransfer, DownloadTransferProgress, MoveToThisDeviceTransferProgress,
-    MoveToThisDeviceTransfers,
+    DownloadPhase, DownloadProgressError, DownloadRate, DownloadRequest, DownloadTransfer,
+    DownloadTransferProgress, MoveToThisDeviceTransferProgress, MoveToThisDeviceTransfers,
 };
 #[cfg(any(test, feature = "test-utils"))]
 pub use download_snapshot::{DownloadSnapshot, QueuedPin};

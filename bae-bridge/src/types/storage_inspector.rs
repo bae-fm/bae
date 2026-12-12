@@ -36,16 +36,6 @@ pub enum BridgeFileDownload {
     Done,
 }
 
-/// A release file's queued upload: which file, whether it is being sent, and
-/// why it waits when it does. How far it has got is the upload file transfer
-/// keyed by its `file_id`.
-#[derive(Debug, Clone, PartialEq, uniffi::Record)]
-pub struct BridgeFileUpload {
-    pub file_id: String,
-    pub state: super::BridgeUploadFileState,
-    pub pending: Option<super::BridgePendingWait>,
-}
-
 /// The release's entry in one transfer queue. Pausing a whole queue is the
 /// Storage Manager's footer's, not the release's.
 #[derive(Debug, Clone, PartialEq, uniffi::Enum)]

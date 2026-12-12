@@ -1,5 +1,6 @@
 //! What the Storage Manager inspector shows of each file while a release pins.
 
+use crate::test_live_reads::inspector_until as shown_until;
 use bae_app_base::test_libraries::{
     all_files_kept, connect_storage, insert_local_release_with_files, storage_library, TestLibrary,
 };
@@ -9,7 +10,6 @@ use bae_bridge::{
 };
 use bae_transfers::tables::worker_moves;
 use bae_transfers::DownloadRequest;
-use bae_util::test_channels::HANG_GUARD;
 use bae_util::test_files::TestFolder;
 
 /// A library with one release, its one file uploaded and not pinned.
@@ -41,23 +41,6 @@ fn inspector_of(library: &TestLibrary, release_id: &str) -> LiveDetail<BridgeSto
         bae_bridge::live_reads::subscribe_storage_inspector(library.manager(), library.store());
     inspector.set(Some(release_id.to_string())).unwrap();
     inspector
-}
-
-/// The first value `inspector` gives from now that `accept` takes.
-async fn shown_until(
-    inspector: &LiveDetail<BridgeStorageInspector>,
-    accept: impl Fn(&BridgeStorageInspector) -> bool,
-) -> BridgeStorageInspector {
-    tokio::time::timeout(HANG_GUARD, async {
-        loop {
-            let snapshot = inspector.next().await.expect("the inspector reads");
-            if let Some(value) = snapshot.value.filter(|value| accept(value)) {
-                break value;
-            }
-        }
-    })
-    .await
-    .expect("the inspector shows the expected value")
 }
 
 /// Each value the inspector reads of a pinning release is one the library

@@ -4,14 +4,14 @@
 //! set to. The inspector's file details are a read of their own.
 
 use crate::types::{
-    BridgeDownloadKind, BridgeFileDownload, BridgeFileProblem, BridgeFileUpload, BridgePendingWait,
+    BridgeDownloadKind, BridgeFileDownload, BridgeFileProblem, BridgePendingWait,
     BridgeReleaseUpload, BridgeStorageInspector, BridgeStorageInspectorTransfer,
     BridgeTransferCount, BridgeUploadFileState,
 };
 use bae_records::release_storage::ReleaseStorage;
 use bae_store::{at_most_one, DbError, Store};
 use bae_transfers::file_downloads::FileDownloadStage;
-use bae_transfers::{DownloadKind, TransferStage};
+use bae_transfers::TransferStage;
 
 // The release `release` as the inspector's transfers show it: its album's
 // title, its storage row (its files' count and size, its upload and its failed
@@ -47,6 +47,44 @@ coven::read!(
 "#
 );
 
+// Each file waiting in this device's upload queue as the inspector shows it:
+// whether it is being sent, and why it waits when it does.
+coven::fragment!(
+    InspectedUpload {
+        uploading_file: coven::FileId,
+        sending: bool,
+        pending: Option<coven::PendingRecord>,
+        pending_cause: Option<String>,
+    }
+    record BridgeFileUpload {
+        file_id: String = crate::reads::storage_inspector::file_id(uploading_file),
+        state: crate::types::BridgeUploadFileState =
+            crate::reads::storage_inspector::upload_state(sending),
+        pending: Option<crate::types::BridgePendingWait> =
+            crate::reads::storage_inspector::pending_wait(pending, pending_cause),
+    },
+    r#"
+    SELECT queued.uploading_file, queued.sending, queued.pending, queued.pending_cause
+    FROM @bae_records::records::queued_uploads::FileUpload AS queued
+"#
+);
+
+// Each file of a release with a queued or active download: what the download
+// does, and where the file stands in it.
+coven::fragment!(
+    InspectedDownload {
+        kind: bae_transfers::DownloadKind,
+        stage: bae_transfers::file_downloads::FileDownloadStage,
+        download_file_id: sql,
+        download_release_id: sql,
+    },
+    r#"
+    SELECT pinned.download_file_id, pinned.download_release_id,
+           pinned.download_kind AS kind, pinned.download_stage AS stage
+    FROM @bae_transfers::file_downloads::ReleaseFileDownload AS pinned
+"#
+);
+
 // The files of the release `release` in natural filename order, each with its
 // download while the release has one, its upload while it waits in the queue,
 // and what a move that found its original missing or changed waits on.
@@ -56,39 +94,25 @@ coven::read!(
         original_filename: String,
         file_size: Option<u64>,
         stored_file: coven::FileId,
-        download_kind: Option<bae_transfers::DownloadKind>,
-        download_stage: Option<bae_transfers::file_downloads::FileDownloadStage>,
-        upload_file: Option<coven::FileId>,
-        upload_sending: Option<bool>,
-        upload_pending: Option<coven::PendingRecord>,
-        upload_cause: Option<String>,
         move_record: Option<coven::PendingRecord>,
     }
     record Vec<BridgeStorageInspectorFile> {
         id = file_id,
         original_filename,
         file_size: u64 = file_size,
-        upload: Option<crate::types::BridgeFileUpload> = crate::reads::storage_inspector::upload(
-            upload_file,
-            upload_sending,
-            upload_pending,
-            upload_cause,
-        ),
+        upload,
         download: Option<crate::types::BridgeFileDownload> =
-            crate::reads::storage_inspector::download(download_kind, download_stage, stored_file),
+            crate::reads::storage_inspector::download(download, stored_file),
         problem: Option<crate::types::BridgeFileProblem> =
             crate::reads::storage_inspector::problem(move_record),
     },
     r#"
     SELECT file.id AS file_id, file.original_filename, file.file_size, file.file AS stored_file,
-           download.download_kind, download.download_stage,
-           upload.uploading_file AS upload_file, upload.sending AS upload_sending,
-           upload.pending AS upload_pending, upload.pending_cause AS upload_cause,
-           moved.move_record
+           download.*, upload.*, moved.move_record
     FROM @bae_records::records::file_fragments::ReleaseFileName AS file
-    LEFT JOIN @bae_transfers::file_downloads::ReleaseFileDownload AS download
+    LEFT JOIN @crate::reads::storage_inspector::InspectedDownload AS download
            ON download.download_release_id = :release AND download.download_file_id = file.id
-    LEFT JOIN @bae_records::records::queued_uploads::FileUpload AS upload
+    LEFT JOIN @crate::reads::storage_inspector::InspectedUpload AS upload
            ON upload.uploading_file = file.file
     LEFT JOIN @bae_records::records::queued_uploads::OriginalMoveRecord AS moved
            ON moved.original_file = file.file
@@ -97,36 +121,37 @@ coven::read!(
 "#
 );
 
-/// A file's queued upload, with the text of the error behind what it waits on.
-pub(crate) fn upload(
-    file: Option<coven::FileId>,
-    sending: Option<bool>,
+pub(crate) fn file_id(file: coven::FileId) -> String {
+    file.to_string()
+}
+
+pub(crate) fn upload_state(sending: bool) -> BridgeUploadFileState {
+    if sending {
+        BridgeUploadFileState::Uploading
+    } else {
+        BridgeUploadFileState::Waiting
+    }
+}
+
+/// What a queued upload waits on, with the text of the error behind it.
+pub(crate) fn pending_wait(
     pending: Option<coven::PendingRecord>,
     cause: Option<String>,
-) -> Option<BridgeFileUpload> {
-    let (file, sending) = (file?, sending?);
-    Some(BridgeFileUpload {
-        file_id: file.to_string(),
-        state: if sending {
-            BridgeUploadFileState::Uploading
-        } else {
-            BridgeUploadFileState::Waiting
-        },
-        pending: pending.map(|mut record| {
-            record.cause = cause;
-            BridgePendingWait::from_core(bae_sync_status::PendingWait::of(&record))
-        }),
+) -> Option<BridgePendingWait> {
+    pending.map(|mut record| {
+        record.cause = cause;
+        BridgePendingWait::from_core(bae_sync_status::PendingWait::of(&record))
     })
 }
 
 /// Where the file stands in its release's download.
 pub(crate) fn download(
-    kind: Option<DownloadKind>,
-    stage: Option<FileDownloadStage>,
+    download: Option<InspectedDownload>,
     file: coven::FileId,
 ) -> Option<BridgeFileDownload> {
-    let kind = BridgeDownloadKind::from_core(kind?);
-    Some(match stage? {
+    let InspectedDownload { kind, stage } = download?;
+    let kind = BridgeDownloadKind::from_core(kind);
+    Some(match stage {
         FileDownloadStage::Waiting => BridgeFileDownload::Waiting { kind },
         FileDownloadStage::Downloading => {
             BridgeFileDownload::Downloading { kind, file_id: file.to_string() }

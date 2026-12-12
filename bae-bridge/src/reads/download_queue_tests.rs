@@ -135,6 +135,36 @@ async fn the_counts_follow_the_pause() {
     assert_eq!(paused.wait, Some(BridgeQueueWait::Paused));
 }
 
+/// The controls' read says whether the queue holds any entry and whether any
+/// failed, so a screen needs no sum of the phases.
+#[tokio::test]
+async fn the_counts_say_whether_any_entry_or_failure_is_held() {
+    let (db, _tmp) = temp_db(bae_app_base::SCHEMA).await;
+    let releases = release_ids(2);
+    hold(&db, &releases).await;
+    let mut counts = subscribe_download_counts(&db);
+    let mut held = async || {
+        let counts = counts.next_inline().await.expect("open").unwrap();
+        (counts.has_entries, counts.has_failures)
+    };
+    assert_eq!(held().await, (false, false));
+
+    queue(&db, &releases).await;
+    assert_eq!(held().await, (true, false));
+
+    let failed = releases[0].clone();
+    db.call(move |sql| worker_moves::fail_on::<DownloadRequest>(sql, &failed, "offline"))
+        .await
+        .unwrap();
+    assert_eq!(held().await, (true, true));
+
+    let downloads = Downloads::new(db.clone());
+    for release in &releases {
+        downloads.cancel(release).await.unwrap();
+    }
+    assert_eq!(held().await, (false, false));
+}
+
 /// The window from a key and the position search the queue's own key, the
 /// window from the top reads the queue in its key's order, each window joins
 /// each entry to its release and its album by key, and neither they nor the

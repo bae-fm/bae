@@ -42,22 +42,13 @@ coven::fragment!(
 "#
 );
 
-// How many entries of the export and save queue are in each phase, and
-// whether it holds any entry and any failed one.
+// How many entries of the export and save queue are in each phase.
 coven::fragment!(
-    OutputQueueTally {
-        queued: u32,
-        active: u32,
-        failed: u32,
-        has_entries: bool,
-        has_failures: bool,
-    },
+    OutputQueueTally { queued: u32, active: u32, failed: u32 },
     r#"
     SELECT COUNT(*) FILTER (WHERE kept.state = 'queued') AS queued,
            COUNT(*) FILTER (WHERE kept.state = 'active') AS active,
-           COUNT(*) FILTER (WHERE kept.state = 'failed') AS failed,
-           COUNT(*) > 0 AS has_entries,
-           COUNT(*) FILTER (WHERE kept.state = 'failed') > 0 AS has_failures
+           COUNT(*) FILTER (WHERE kept.state = 'failed') AS failed
     FROM output_queue AS kept
 "#
 );
@@ -107,11 +98,14 @@ coven::read!(
 "#
 );
 
+// The download queue's counts and what holds it back.
+#[cfg(any(test, feature = "test-utils"))]
 coven::read!(
     DownloadQueueTotals,
     r#"
-    SELECT counts.*
-    FROM @crate::queue_counts::StoredDownloadCounts AS counts
+    SELECT tally.*, hold.*
+    FROM @crate::queue_counts::DownloadQueueTally AS tally
+    JOIN @crate::queue_counts::DownloadQueueHold AS hold ON 1
 "#
 );
 
@@ -127,7 +121,7 @@ coven::read!(
 
 // Every entry of the download queue in the order queued, each beside its
 // album's title.
-#[cfg(any(desktop, test, feature = "test-utils"))]
+#[cfg(any(test, feature = "test-utils"))]
 coven::read!(
     DownloadQueueEntries,
     r#"
@@ -165,17 +159,6 @@ pub fn entry_phase(
     error: Option<String>,
 ) -> Result<ReleaseQueueState<()>, DbError> {
     phase(state, error).map_err(|problem| unreadable_entry(release_id, problem))
-}
-
-/// What the download of `release_id` does, from its stored `kind` and the
-/// bytes of its folder.
-pub fn download_payload(
-    release_id: &str,
-    kind: crate::DownloadKind,
-    target_dir: Option<Vec<u8>>,
-) -> Result<DownloadRequest, DbError> {
-    let target_dir = target_dir.map(bae_store::path_column::decode).transpose()?;
-    download_request(kind, target_dir).map_err(|problem| unreadable_entry(release_id, problem))
 }
 
 /// What the output of `release_id` writes and where, from its stored folder,
@@ -297,7 +280,9 @@ impl StoredEntry {
 impl DownloadQueueRow {
     /// The entry as the worker takes it.
     fn into_entry(self) -> Result<ReleaseQueueEntry<DownloadRequest>, DbError> {
-        let payload = download_payload(&self.release_id, self.kind, self.target_dir)?;
+        let target_dir = self.target_dir.map(bae_store::path_column::decode).transpose()?;
+        let payload = download_request(self.kind, target_dir)
+            .map_err(|problem| unreadable_entry(&self.release_id, problem))?;
         Ok(ReleaseQueueEntry { release_id: self.release_id, created_at: self.created_at, payload })
     }
 
@@ -359,17 +344,36 @@ impl OutputQueueRow {
 
 /// How many entries the download queue holds in each phase, and what holds it
 /// back.
+#[cfg(any(test, feature = "test-utils"))]
 pub(super) fn download_counts_on(sql: &ReadContext<'_>) -> Result<ReleaseQueueCounts, DbError> {
-    statement_row(sql, &DownloadQueueTotalsParams {})?.counts.into_counts()
+    download_counts_of(statement_row(sql, &DownloadQueueTotalsParams {})?)
+}
+
+/// The download queue's counts as their row holds them.
+#[cfg(any(test, feature = "test-utils"))]
+pub(super) fn download_counts_of(
+    row: DownloadQueueTotalsRow,
+) -> Result<ReleaseQueueCounts, DbError> {
+    let DownloadQueueTotalsRow { tally, hold } = row;
+    Ok(ReleaseQueueCounts {
+        total: ReleaseQueueProgress {
+            queued: tally.queued,
+            active: tally.active,
+            failed: tally.failed,
+        },
+        wait: hold.wait()?,
+    })
 }
 
 /// How many entries the export and save queue holds in each phase, and
 /// whether it is paused: it needs no network.
+#[cfg(any(desktop, test, feature = "test-utils"))]
 pub(super) fn output_counts_on(sql: &ReadContext<'_>) -> Result<ReleaseQueueCounts, DbError> {
     Ok(output_counts_of(statement_row(sql, &OutputQueueTotalsParams {})?))
 }
 
 /// The export and save queue's counts as their row holds them.
+#[cfg(any(desktop, test, feature = "test-utils"))]
 pub(super) fn output_counts_of(row: OutputQueueTotalsRow) -> ReleaseQueueCounts {
     let OutputQueueTotalsRow { tally, pause } = row;
     ReleaseQueueCounts {
@@ -378,8 +382,6 @@ pub(super) fn output_counts_of(row: OutputQueueTotalsRow) -> ReleaseQueueCounts 
             active: tally.active,
             failed: tally.failed,
         },
-        has_entries: tally.has_entries,
-        has_failures: tally.has_failures,
         wait: QueueWait::of(pause.paused, None),
     }
 }
@@ -401,7 +403,7 @@ pub(super) fn output_rows_of(
 }
 
 /// Every entry of the download queue, in the order queued.
-#[cfg(any(desktop, test, feature = "test-utils"))]
+#[cfg(any(test, feature = "test-utils"))]
 pub(super) fn download_rows_on(
     sql: &ReadContext<'_>,
 ) -> Result<Vec<ReleaseQueueRow<DownloadRequest, ()>>, DbError> {
@@ -409,7 +411,7 @@ pub(super) fn download_rows_on(
 }
 
 /// The download queue's entries as their read returned them.
-#[cfg(any(desktop, test, feature = "test-utils"))]
+#[cfg(any(test, feature = "test-utils"))]
 pub(super) fn download_rows_of(
     rows: Vec<DownloadQueueEntriesRow>,
 ) -> Result<Vec<ReleaseQueueRow<DownloadRequest, ()>>, DbError> {

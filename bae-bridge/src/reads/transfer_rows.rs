@@ -1,14 +1,10 @@
 //! An entry of the download queue and of the export and save queue, as the
 //! Downloads list and the Storage Manager's inspector show one.
 
-use crate::types::{
-    BridgeDownloadKind, BridgeDownloadState, BridgeOutputKind, BridgeOutputState,
-    BridgeQueuedRelease,
-};
+use crate::types::{BridgeDownloadState, BridgeOutputKind, BridgeOutputState, BridgeQueuedRelease};
 use bae_records::records::fragments::{AlbumTitle, ReleaseAlbum};
 use bae_store::DbError;
 use bae_transfers::queued_releases::rows;
-use bae_transfers::DownloadKind;
 
 // Each entry of the download queue: the release, how much of it there is, what
 // the download does, the release's album title while the library holds it, and
@@ -21,14 +17,13 @@ coven::fragment!(
         total_size: u64,
         created_at: i64,
         download_kind: bae_transfers::DownloadKind,
-        download_folder: Option<Vec<u8>>,
         entry_state: String,
         entry_error: Option<String>,
     }
     record BridgeDownloadOp {
         release_id,
         kind: crate::types::BridgeDownloadKind =
-            crate::reads::transfer_rows::download_kind(release_id, download_kind, download_folder)?,
+            crate::types::BridgeDownloadKind::from_core(download_kind),
         file_count,
         total_size,
         release: Option<crate::types::BridgeQueuedRelease> =
@@ -39,7 +34,7 @@ coven::fragment!(
     },
     r#"
     SELECT entry.position AS queued_place, entry.release_id, entry.file_count, entry.total_size,
-           entry.created_at, entry.kind AS download_kind, entry.target_dir AS download_folder,
+           entry.created_at, entry.kind AS download_kind,
            entry.state AS entry_state, entry.error AS entry_error, held.*, album.*
     FROM @bae_transfers::queued_releases::rows::DownloadQueueRow AS entry
     LEFT JOIN @bae_records::records::fragments::ReleaseAlbum AS held
@@ -100,17 +95,6 @@ coven::fragment!(
            ON album.album_id = held.album_id
 "#
 );
-
-/// What the download does. A stored kind and folder that no writer stores
-/// together fail the read.
-pub(crate) fn download_kind(
-    release_id: String,
-    kind: DownloadKind,
-    folder: Option<Vec<u8>>,
-) -> Result<BridgeDownloadKind, DbError> {
-    rows::download_payload(&release_id, kind, folder)?;
-    Ok(BridgeDownloadKind::from_core(kind))
-}
 
 /// What the queue's pane shows of the release: nothing once the library no
 /// longer holds it.

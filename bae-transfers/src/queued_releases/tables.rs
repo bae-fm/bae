@@ -47,10 +47,11 @@ pub trait QueuedPayload: QueueWrites + Clone + PartialEq + Send + Sync + 'static
     ) -> impl std::future::Future<Output = ()> + Send;
     /// How many entries the queue holds in each phase, and what holds it
     /// back.
+    #[cfg(any(test, feature = "test-utils"))]
     fn counts_on(sql: &ReadContext<'_>) -> Result<ReleaseQueueCounts, DbError>;
     /// Every entry of the queue, in the order queued, each beside its
     /// release.
-    #[cfg(any(desktop, test, feature = "test-utils"))]
+    #[cfg(any(test, feature = "test-utils"))]
     fn rows_on(sql: &ReadContext<'_>) -> Result<Vec<ReleaseQueueRow<Self, ()>>, DbError>;
     /// Follow every entry of the queue and its counts, read on one snapshot.
     #[cfg(any(test, feature = "test-utils"))]
@@ -79,11 +80,12 @@ impl QueuedPayload for DownloadRequest {
         super::network_changed_from(store, seen)
     }
 
+    #[cfg(any(test, feature = "test-utils"))]
     fn counts_on(sql: &ReadContext<'_>) -> Result<ReleaseQueueCounts, DbError> {
         rows::download_counts_on(sql)
     }
 
-    #[cfg(any(desktop, test, feature = "test-utils"))]
+    #[cfg(any(test, feature = "test-utils"))]
     fn rows_on(sql: &ReadContext<'_>) -> Result<Vec<ReleaseQueueRow<Self, ()>>, DbError> {
         rows::download_rows_on(sql)
     }
@@ -94,7 +96,8 @@ impl QueuedPayload for DownloadRequest {
             coven::Both(rows::DownloadQueueEntriesParams {}, rows::DownloadQueueTotalsParams {});
         store.subscribe(reads).process(|(entries, counts)| {
             let counts = bae_store::exactly_one::<rows::DownloadQueueTotalsParams, _>(counts)?;
-            Ok(queue_snapshot(rows::download_rows_of(entries)?, counts.counts.into_counts()?))
+            let counts = rows::download_counts_of(counts)?;
+            Ok(queue_snapshot(rows::download_rows_of(entries)?, counts))
         })
     }
 
@@ -129,11 +132,12 @@ impl QueuedPayload for OutputRequest {
         std::future::pending()
     }
 
+    #[cfg(any(test, feature = "test-utils"))]
     fn counts_on(sql: &ReadContext<'_>) -> Result<ReleaseQueueCounts, DbError> {
         rows::output_counts_on(sql)
     }
 
-    #[cfg(any(desktop, test, feature = "test-utils"))]
+    #[cfg(any(test, feature = "test-utils"))]
     fn rows_on(sql: &ReadContext<'_>) -> Result<Vec<ReleaseQueueRow<Self, ()>>, DbError> {
         rows::output_rows_on(sql)
     }
@@ -199,11 +203,19 @@ pub(super) fn output_request(
     Ok(OutputRequest { target_dir, kind })
 }
 
-#[cfg(any(desktop, test, feature = "test-utils"))]
+#[cfg(any(test, feature = "test-utils"))]
 pub(crate) fn release_queue_on<P: QueuedPayload>(
     sql: &ReadContext<'_>,
 ) -> Result<ReleaseQueueSnapshot<P, ()>, DbError> {
     Ok(queue_snapshot(P::rows_on(sql)?, P::counts_on(sql)?))
+}
+
+/// Every entry of the export and save queue beside its counts.
+#[cfg(desktop)]
+pub(crate) fn output_queue_on(
+    sql: &ReadContext<'_>,
+) -> Result<ReleaseQueueSnapshot<OutputRequest, ()>, DbError> {
+    Ok(queue_snapshot(rows::output_rows_on(sql)?, rows::output_counts_on(sql)?))
 }
 
 /// The queue that holds `rows` and whose counts are `counts`.
