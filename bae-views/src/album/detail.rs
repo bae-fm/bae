@@ -1,12 +1,8 @@
-//! The album page's reads: the album's head, the choices among its releases
-//! and the shown release's track list. Each is a live query of its own, so a
-//! rating reruns only the head and another release reruns only what changes
-//! with it. The shown release's own detail is the release detail read
-//! (`crate::release`), which the page points at the release the choices
-//! show.
+//! The album page's head, and the track list of one release. The page's
+//! other reads are bae-bridge's.
 
 use super::*;
-use crate::album_detail::{AlbumDetailRequest, AlbumHead, AlbumRating, AlbumSummary};
+use crate::album_detail::{AlbumHead, AlbumRating, AlbumSummary};
 use bae_store::{at_most_one, statement_optional};
 
 // The album `album` as its page's head shows it: the album a list shows, and
@@ -21,27 +17,6 @@ coven::read!(
       ON held.primary_of_album_id = summary.summary_album_id
     JOIN @bae_members::profiles::fragments::AlbumRatingsShown(album: :album) AS ratings ON 1
     WHERE summary.summary_album_id = :album
-"#
-);
-
-// The tracks, by side, of the release the page of the album `album` shows (the
-// one that holds the track `track`, else `chosen`, else the primary release;
-// `track` and `chosen` name nothing when empty), each with the rating it shows,
-// beside the album's compilation flag; no row for an album the library does not hold or
-// that has no releases.
-coven::read!(
-    AlbumTrackListOf(album: String, chosen: String, track: String),
-    r#"
-    SELECT list.*, facts.*
-    FROM @bae_records::records::release_detail::ShownReleaseOfAlbum(
-        album: :album, chosen: :chosen, track: :track) AS shown
-    JOIN @bae_records::records::release_detail::AlbumReleaseOrder(album: :album) AS ordered
-      ON ordered.ordered_index = shown.shown_release_index
-    JOIN @bae_records::records::release_detail::ReleaseTrackList(
-        given: @bae_members::profiles::fragments::OwnTrackRatings) AS list
-      ON list.track_list_release_id = ordered.ordered_id
-    JOIN @bae_records::records::release_detail::ReleaseAlbumFacts AS facts
-      ON facts.album_id = :album
 "#
 );
 
@@ -61,14 +36,6 @@ coven::read!(
 "#
 );
 
-fn track_list_read(request: &AlbumDetailRequest) -> AlbumTrackListOfParams {
-    AlbumTrackListOfParams {
-        album: request.album_id.clone(),
-        chosen: request.chosen_release_id.clone().unwrap_or_default(),
-        track: request.track_id.clone().unwrap_or_default(),
-    }
-}
-
 /// The album's head as its row reads; `None` for no row.
 fn head_of(row: Option<AlbumHeadOfRow>) -> Result<Option<AlbumHead>, DbError> {
     row.map(|row| {
@@ -87,60 +54,18 @@ fn head_of(row: Option<AlbumHeadOfRow>) -> Result<Option<AlbumHead>, DbError> {
     .transpose()
 }
 
-/// The shown release's tracks as their row reads, beside the track the request
-/// named.
-#[derive(Clone, PartialEq)]
-pub struct AlbumTrackListRows {
-    groups: Vec<bae_records::DbTrackGroup>,
-    is_compilation: bool,
-    requested_track_id: Option<String>,
-}
-
-impl AlbumTrackListRows {
-    /// The rows of a release's tracks, the track `requested_track_id` named
-    /// among them.
-    fn of(
-        list: bae_records::records::release_detail::ReleaseTrackList,
-        facts: bae_records::records::release_detail::ReleaseAlbumFacts,
-        requested_track_id: Option<String>,
-    ) -> Result<Self, DbError> {
-        Ok(AlbumTrackListRows {
-            groups: list.track_groups()?,
-            is_compilation: facts.is_compilation(),
-            requested_track_id,
-        })
-    }
-}
-
-fn track_list_of(
-    row: Option<AlbumTrackListOfRow>,
-    requested_track_id: Option<String>,
-) -> Result<Option<AlbumTrackListRows>, DbError> {
-    row.map(|row| AlbumTrackListRows::of(row.list, row.facts, requested_track_id)).transpose()
-}
-
-impl AlbumTrackListRows {
-    /// The track list the page draws, with the requested track revealed when
-    /// the shown release holds it.
-    fn resolve(self) -> crate::album_detail::AlbumTrackList {
-        let track_groups: Vec<crate::album_detail::TrackGroup> = self
-            .groups
-            .into_iter()
-            .map(|group| crate::album_detail::TrackGroup::from_raw(group, self.is_compilation))
-            .collect();
-        let revealed_track = self
-            .requested_track_id
-            .as_deref()
-            .and_then(|requested| crate::album_detail::revealed_track(&track_groups, requested));
-        crate::album_detail::AlbumTrackList { track_groups, revealed_track }
-    }
-}
-
-/// One delivery of the album page's track list as the page shows it.
-pub fn resolve_album_track_list(
-    rows: Option<AlbumTrackListRows>,
-) -> Option<crate::album_detail::AlbumTrackList> {
-    rows.map(AlbumTrackListRows::resolve)
+/// The track list of one release as its row reads.
+fn release_track_list(
+    list: bae_records::records::release_detail::ReleaseTrackList,
+    facts: bae_records::records::release_detail::ReleaseAlbumFacts,
+) -> Result<crate::album_detail::AlbumTrackList, DbError> {
+    let is_compilation = facts.is_compilation();
+    let track_groups = list
+        .track_groups()?
+        .into_iter()
+        .map(|group| crate::album_detail::TrackGroup::from_raw(group, is_compilation))
+        .collect();
+    Ok(crate::album_detail::AlbumTrackList { track_groups })
 }
 
 impl LibraryViews {
@@ -152,22 +77,6 @@ impl LibraryViews {
         self.store.read(move |sql| statement_optional(&sql, &statement)).process(head_of).await
     }
 
-    /// The track list of the album `request` names, read once. `None` for an
-    /// unknown album, or one with no releases.
-    #[cfg(any(test, feature = "test-utils"))]
-    pub async fn find_album_track_list(
-        &self,
-        request: &AlbumDetailRequest,
-    ) -> Result<Option<crate::album_detail::AlbumTrackList>, DbError> {
-        let statement = track_list_read(request);
-        let track_id = request.track_id.clone();
-        self.store
-            .read(move |sql| statement_optional(&sql, &statement))
-            .process(move |row| track_list_of(row, track_id))
-            .await
-            .map(resolve_album_track_list)
-    }
-
     /// The tracks, by side, of the release `release_id`, read once. `None`
     /// for a release the library does not hold.
     pub async fn find_release_track_list(
@@ -177,11 +86,8 @@ impl LibraryViews {
         let statement = ReleaseTrackListOfParams { release: release_id.to_string() };
         self.store
             .read(move |sql| statement_optional(&sql, &statement))
-            .process(|row| {
-                row.map(|row| AlbumTrackListRows::of(row.list, row.facts, None)).transpose()
-            })
+            .process(|row| row.map(|row| release_track_list(row.list, row.facts)).transpose())
             .await
-            .map(resolve_album_track_list)
     }
 
     /// The credits of the album's artist line, as the records read them, for
@@ -234,29 +140,6 @@ impl LibraryViews {
                     .transpose()?
                     .flatten();
                 head_of(row)
-            })
-    }
-
-    /// Follow the track list of the album `initial` names, or none, of the
-    /// release the request chose or holds the track it names.
-    pub fn subscribe_album_track_list(
-        &self,
-        initial: Option<AlbumDetailRequest>,
-    ) -> coven::ReconfigurableLiveQuery<
-        Option<AlbumDetailRequest>,
-        Option<AlbumTrackListRows>,
-        bae_store::DbError,
-    > {
-        self.store
-            .subscribe_reconfigurable(initial, |request| {
-                Ok(coven::Maybe::new(request.clone(), track_list_read))
-            })
-            .process(|_, rows| {
-                rows.map(|(request, rows)| {
-                    track_list_of(at_most_one::<AlbumTrackListOfParams, _>(rows)?, request.track_id)
-                })
-                .transpose()
-                .map(Option::flatten)
             })
     }
 }

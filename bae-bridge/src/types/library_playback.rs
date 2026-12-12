@@ -439,7 +439,7 @@ mirror_enum! {
     variants: { Sided { side_letter }, Disc { disc } },
 }
 
-#[derive(Debug, Clone, uniffi::Record)]
+#[derive(Debug, Clone, PartialEq, uniffi::Record)]
 pub struct BridgeTrackGroup {
     /// The side or disc the group's tracks sit on, which heads the group.
     pub side: BridgeTrackSide,
@@ -456,7 +456,7 @@ pub struct BridgeTrackGroup {
     pub second_column_start: Option<u32>,
 }
 
-#[derive(Debug, Clone, uniffi::Record)]
+#[derive(Debug, Clone, PartialEq, uniffi::Record)]
 pub struct BridgeTrack {
     pub id: String,
     pub title: String,

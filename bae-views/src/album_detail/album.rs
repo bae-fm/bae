@@ -1,6 +1,7 @@
 //! Resolved album types.
 //!
-//! The album page's head and track list ([`AlbumHead`] and [`AlbumTrackList`])
+//! The album page's head and a release's track list ([`AlbumHead`] and
+//! [`AlbumTrackList`])
 //! and the album's summary and rating.
 
 use super::*;
@@ -38,14 +39,11 @@ pub struct AlbumHead {
     pub rating: AlbumRating,
 }
 
-/// The shown release's tracks as the album page draws them.
+/// One release's tracks as its page draws them.
 #[derive(Debug, Clone)]
 pub struct AlbumTrackList {
     /// The tracks by side, in playing order.
     pub track_groups: Vec<TrackGroup>,
-    /// The place of the track the request named when the shown release holds
-    /// it: the page opens at it.
-    pub revealed_track: Option<RevealedTrack>,
 }
 
 /// An album's ratings as its page shows them under the library's rating

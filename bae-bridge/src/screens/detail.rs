@@ -144,10 +144,6 @@ impl DetailValue for crate::types::BridgeAlbumHead {
     type Core = bae_views::album_detail::AlbumHead;
 }
 
-impl DetailValue for crate::types::BridgeAlbumTrackList {
-    type Core = bae_views::album_detail::AlbumTrackList;
-}
-
 impl DetailValue for crate::types::BridgePersonHead {
     type Core = bae_views::person_page::PersonHead;
 }
@@ -377,7 +373,7 @@ detail_subscription! {
     object: AlbumTrackListSubscription,
     built by album_track_list,
     snapshot: BridgeAlbumTrackListSnapshot,
-    value: crate::types::BridgeAlbumTrackList,
+    record: crate::types::BridgeAlbumTrackList,
     id: crate::types::BridgeAlbumDetailRequest = bae_views::album_detail::AlbumDetailRequest,
 }
 

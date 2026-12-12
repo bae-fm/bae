@@ -502,27 +502,6 @@ async fn a_long_group_splits_its_tracks_across_two_columns() {
     );
 }
 
-/// The track list finds the person's stars on each of a release's tracks through
-/// the ratings' key, without scanning their ratings.
-#[tokio::test]
-async fn the_track_list_finds_a_tracks_stars_by_the_ratings_key() {
-    let (db, _tmp) = temp_db(crate::TEST_SCHEMA).await;
-    let plan = query_plan(
-        &db,
-        crate::album::detail::AlbumTrackListOfParams {
-            album: ALBUM_A.into(),
-            chosen: String::new(),
-            track: String::new(),
-        },
-    )
-    .await;
-    assert!(
-        plan.iter().any(|step| step.starts_with("SEARCH rated USING")
-            && step.contains("profile_id=? AND track_id=?")),
-        "SQLite does not find a track's stars by the ratings' key: {plan:#?}"
-    );
-}
-
 /// Reading a long release's whole detail takes work in proportion to its tracks
 /// and files: a bound a few times the steps the read takes on 40 tracks, and far
 /// under what a read that goes over every file or credit once for each of them

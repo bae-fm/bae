@@ -510,8 +510,8 @@ async fn a_release_says_whether_a_catalog_describes_it() {
     assert_eq!(after.records.len(), 1);
 }
 
-/// An album no one rated shows no stars of this person's, no one who rated
-/// it, and no stars on its tracks.
+/// An album no one rated shows no stars of this person's and no one who rated
+/// it.
 #[tokio::test]
 async fn an_album_no_one_rated_shows_no_ratings() {
     let (db, _tmp) = temp_db(crate::TEST_SCHEMA).await;
@@ -525,17 +525,7 @@ async fn an_album_no_one_rated_shows_no_ratings() {
 
     let views = crate::LibraryViews::new(db.clone());
     let head = views.find_album_head(ALBUM_A).await.unwrap().unwrap();
-    let list = views
-        .find_album_track_list(&crate::album_detail::AlbumDetailRequest::album(ALBUM_A.to_string()))
-        .await
-        .unwrap()
-        .unwrap();
-
     assert_eq!(head.rating, crate::album_detail::AlbumRating::Stars { mine: None, raters: None });
-    assert_eq!(
-        list.track_groups[0].tracks[0].rating,
-        crate::album_detail::TrackRating::Stars(None)
-    );
 
     use bae_members::profiles::{RatedItems, RatingSystem};
     bae_members::Profiles::new(db.clone(), coven::FileBudget::for_test())

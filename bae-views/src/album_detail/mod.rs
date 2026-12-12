@@ -50,7 +50,7 @@ pub use composer::*;
 pub use file_kind::{FileKind, FilePlace};
 pub use release::*;
 pub use search::*;
-pub use track::{revealed_track, RevealedTrack, TrackDetail, TrackGroup, TrackRating};
+pub use track::{TrackDetail, TrackGroup, TrackRating};
 
 /// What a list of an album's releases calls one of them, as the apps show it:
 /// [`ReleaseName`] with its media worded. Each app words the rest in the

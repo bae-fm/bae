@@ -47,30 +47,10 @@ pub struct TrackGroup {
     pub second_column_start: Option<u32>,
 }
 
-/// Where a track is in a release's track list: its group, and its place among
-/// the group's tracks, each counted from 0.
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
-pub struct RevealedTrack {
-    pub group_index: u32,
-    pub track_index: u32,
-}
-
-/// The place of the track `requested` among the tracks of `groups`, when the
-/// list has it.
-pub fn revealed_track(groups: &[TrackGroup], requested: &str) -> Option<RevealedTrack> {
-    groups.iter().enumerate().find_map(|(group_index, group)| {
-        let track_index = group.tracks.iter().position(|track| track.id == requested)?;
-        Some(RevealedTrack {
-            group_index: u32::try_from(group_index).expect("a release has fewer than 2^32 groups"),
-            track_index: u32::try_from(track_index).expect("a group has fewer than 2^32 tracks"),
-        })
-    })
-}
-
 impl TrackGroup {
     /// The group `raw` holds, whose tracks show an artist each when the
     /// album is a compilation.
-    pub(crate) fn from_raw(raw: bae_records::DbTrackGroup, is_compilation: bool) -> Self {
+    pub fn from_raw(raw: bae_records::DbTrackGroup, is_compilation: bool) -> Self {
         TrackGroup {
             side: raw.side,
             tracks: raw

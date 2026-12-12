@@ -8,7 +8,6 @@ pub(crate) use card::{
 };
 pub(crate) mod card;
 pub mod detail;
-pub use detail::{resolve_album_track_list, AlbumTrackListRows};
 pub(crate) mod search_albums;
 
 impl LibraryViews {
