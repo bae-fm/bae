@@ -8,6 +8,7 @@ load("@rules_shell//shell:sh_test.bzl", "sh_test")
 load("//bazel:check_packages.bzl", "PACKAGES")
 load("//bazel:check_srcs.bzl", "check_srcs")
 load("//bazel:fragment_steps.bzl", "FRAGMENT_STEPS")
+load("//bazel:mac.bzl", "mac_sh_test")
 load("//bazel:rust_targets.bzl", "RUST_TARGETS")
 load(
     ":checks.bzl",
@@ -17,7 +18,6 @@ load(
     "checker_py_test",
     "crate_check",
     "files_under",
-    "MAC_ONLY",
     "package_check",
     "package_tests",
 )
@@ -132,7 +132,7 @@ crate_check(
     for step in FRAGMENT_STEPS
 ]
 
-sh_test(
+mac_sh_test(
     name = "sql_only_columns",
     srcs = ["run-check.sh"],
     args = ["$(rootpath //bae-fragments-build:sql-only-columns)"] + [
@@ -144,7 +144,6 @@ sh_test(
         for step in FRAGMENT_STEPS
     ],
     tags = ["check"],
-    target_compatible_with = MAC_ONLY,
 )
 
 # coven's crates and its module, which the typed lints come from, are at one
@@ -164,7 +163,7 @@ check_sh_test(
 # The dependencies that a crate declares and no code of it names. The
 # workspace's manifest says what each inherited dependency is.
 [
-    sh_test(
+    mac_sh_test(
         name = "machete/" + crate,
         srcs = ["run-check.sh"],
         args = [
@@ -178,7 +177,6 @@ check_sh_test(
             "@cargo_machete//:cargo-machete",
         ],
         tags = ["check"],
-        target_compatible_with = MAC_ONLY,
     )
     for crate in RUST_TARGETS
 ]
@@ -224,7 +222,7 @@ DENY_MANIFESTS = [":deny_manifest"] + [
 # The advisories are one test and the rest another, since the advisory database
 # changes with no change here, and a license, ban or source does not.
 [
-    sh_test(
+    mac_sh_test(
         name = "deny/" + name,
         srcs = ["run-check.sh"],
         args = [
@@ -246,7 +244,6 @@ DENY_MANIFESTS = [":deny_manifest"] + [
             "check",
             "requires-network",
         ],
-        target_compatible_with = MAC_ONLY,
     )
     for name, checks in [
         ("advisories", ["advisories"]),
@@ -543,7 +540,7 @@ package_tests(
         "html",
         "js",
     ],
-    target_compatible_with = MAC_ONLY,
+    mac = True,
     packages = [
         "design/mocks",
         "design/system/components",
@@ -581,11 +578,11 @@ check_sh_test(
     ],
     env = {"SHELLCHECK_OPTS": "--severity=error"},
     script = "check-actionlint.sh",
-    target_compatible_with = MAC_ONLY,
+    mac = True,
 )
 
 # bae-avalonia's whitespace, as its .editorconfig sets it.
-sh_test(
+mac_sh_test(
     name = "dotnet_format_config",
     srcs = ["run-check.sh"],
     args = [
@@ -608,12 +605,11 @@ sh_test(
         "DOTNET_SKIP_FIRST_TIME_EXPERIENCE": "1",
     },
     tags = ["check"],
-    target_compatible_with = MAC_ONLY,
 )
 
 # builds reads the shots and boards from the checkout's git, which Bazel
 # cannot hash: the check runs on this Mac every time.
-sh_test(
+mac_sh_test(
     name = "shots_without_boards",
     srcs = ["check-shots-without-boards.sh"],
     data = [
@@ -628,21 +624,25 @@ sh_test(
         "external",
         "local",
     ],
-    target_compatible_with = MAC_ONLY,
 )
 
 # ---- The tests of the checkers and the other scripts here, every file of
 # tests/ ----
 
-checker_py_test(
+mac_sh_test(
     name = "design_scripts_test",
+    srcs = ["run-check.sh"],
+    args = ["$(rootpath :design_scripts_test_checker)"],
     data = [
         "check-design-scripts.mjs",
         "@nodejs_macos//:bin/node",
+        checker_program(
+            name = "design_scripts_test",
+            main = "tests/check-design-scripts-test.py",
+        ),
     ],
     env = {"NODE": "$(rootpath @nodejs_macos//:bin/node)"},
-    main = "tests/check-design-scripts-test.py",
-    target_compatible_with = MAC_ONLY,
+    tags = ["checker-test"],
 )
 
 checker_py_test(

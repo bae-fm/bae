@@ -19,12 +19,8 @@ suite that depends on one changed file's test as all of its tests. `bazel test
 load("@rules_python//python:defs.bzl", "py_binary", "py_test")
 load("@rules_shell//shell:sh_test.bzl", "sh_test")
 load("//bazel:check_packages.bzl", "PACKAGES")
+load("//bazel:mac.bzl", "mac_sh_test")
 load("//bazel:rust_targets.bzl", "RUST_TARGETS")
-
-# A check whose tool is a Mac binary (a downloaded cargo-deny, cargo-machete,
-# actionlint, dotnet or node), which the Linux box cannot run: under the box
-# config the check is left out, and the Macs run it.
-MAC_ONLY = ["@platforms//os:macos"]
 
 # The folders of the apps and of the Swift package they share.
 _APP_FOLDERS = [
@@ -53,16 +49,16 @@ def files_under(folder, kind):
         if (package == folder or package.startswith(folder + "/")) and kind in held
     ]
 
-def check_sh_test(name, script, args = [], data = [], env = {}, target_compatible_with = []):
-    """The shell checker `script`, with `data` the files it reads."""
-    sh_test(
+def check_sh_test(name, script, args = [], data = [], env = {}, mac = False):
+    """The shell checker `script`, with `data` the files it reads. `mac` is for
+    one whose tool is a Mac binary (a downloaded actionlint, dotnet or node)."""
+    (mac_sh_test if mac else sh_test)(
         name = name,
         srcs = ["run-check.sh"],
         args = ["$(rootpath %s)" % script] + args,
         data = [script] + data,
         env = env,
         tags = ["check"],
-        target_compatible_with = target_compatible_with,
     )
 
 def checker_py_test(name, main, data = [], **kwargs):
@@ -88,15 +84,14 @@ def checker_program(name, main):
     )
     return ":%s_checker" % name
 
-def _run(name, checker, args, data, env = {}, target_compatible_with = []):
-    sh_test(
+def _run(name, checker, args, data, env = {}, mac = False):
+    (mac_sh_test if mac else sh_test)(
         name = name,
         srcs = ["run-check.sh"],
         args = ["$(rootpath %s)" % checker] + args,
         data = [checker] + data,
         env = env,
         tags = ["check"],
-        target_compatible_with = target_compatible_with,
     )
 
 def package_tests(
@@ -109,13 +104,14 @@ def package_tests(
         packages = None,
         names_files = False,
         env = {},
-        target_compatible_with = []):
+        mac = False):
     """The program `checker` over each package's files of `kinds`, one test for
     each of `packages` (every package, by default) that holds one of them. A
     test reads the package's files of `kinds` and `extra_kinds`, and `data`.
     With `names_files`, for a checker with a list of files it expects, each test
     names its package (`--package`) and the packages inside it (`--nested`),
-    whose files it does not read."""
+    whose files it does not read. `mac` is for a checker that only a Mac
+    runs."""
     for package in PACKAGES if packages == None else packages:
         held = PACKAGES[package]
         if not [kind for kind in kinds if kind in held]:
@@ -137,7 +133,7 @@ def package_tests(
                 if kind in held
             ] + data,
             env = env,
-            target_compatible_with = target_compatible_with,
+            mac = mac,
         )
 
 def package_check(name, main, kinds, **kwargs):

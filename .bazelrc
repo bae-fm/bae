@@ -24,11 +24,12 @@ build --compilation_mode=dbg
 # settings are universal, so the exec configuration keeps those.
 build --incompatible_exclude_starlark_flags_from_exec_config
 
-# A check build, while a cloud box is connected, compiles and lints on its Linux
-# platform (builds bazel adds this config): the Rust builds there for Linux. An
-# app's Rust stays on the Macs, and code that builds only on macOS is left out of
-# these builds by its cfg: the Macs' app builds and CI's Mac jobs cover it. The
-# platform is the x86-64 box's.
+# A test or a check build compiles, lints and tests on a cloud box's Linux
+# platform (builds bazel adds this config, whether or not a box is connected):
+# the Rust builds there for Linux. Code that builds only on macOS is left out of
+# these builds by its cfg: the Macs' app builds and CI's Mac jobs cover it. A
+# test that only a Mac runs builds for the Mac (bazel/mac.bzl). builds bazel adds
+# this config to no app's tests or shots. The platform is the x86-64 box's.
 build:box --//bazel/rust:rust_exec=linux
 build:box --platforms=//bazel/platforms:linux_x86_64
 # The crates as cargo resolves them for Linux: the Mac's frameworks are no
@@ -55,13 +56,13 @@ run:box --//bazel/config:bridge=dev
 # the program's own tools, such as the formatter's Python, build for this Mac.
 run:box --extra_execution_platforms=
 
-# Any other build, while the box is connected, runs each step on the box that can
-# run there (builds bazel adds this config), for the target it builds for. Linux
-# comes first, so the box runs the code generators, the build-time tools and
-# their build scripts, and Android's whole build: Android's toolchains resolve
-# only on the box's platform (bazel/android/BUILD.bazel). A step that needs macOS
-# (Swift, Apple tools) or a toolchain that exists only for the Mac, such as Rust
-# that builds for Apple's platforms, stays on the Macs.
+# Any other build runs on a box each step that can run there (builds bazel adds
+# this config, whether or not a box is connected), for the target it builds for.
+# Linux comes first, so the box runs the code generators, the build-time tools
+# and their build scripts, and Android's whole build: Android's toolchains
+# resolve only on the box's platform (bazel/android/BUILD.bazel). A step that
+# needs macOS (Swift, Apple tools, C and links with Apple's SDK) stays on the
+# Macs.
 build:box_exec --extra_execution_platforms=//bazel/platforms:linux_x86_64
 build:box_exec --//bazel/rust:rust_exec=linux
 build:box_exec --//bazel/android:android_exec=linux

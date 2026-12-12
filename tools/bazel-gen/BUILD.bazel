@@ -1,6 +1,6 @@
-load("@rules_python//python:defs.bzl", "py_binary", "py_test")
+load("@rules_python//python:defs.bzl", "py_binary")
 load("//bazel:check_srcs.bzl", "check_srcs")
-load("//scripts:checks.bzl", "MAC_ONLY")
+load("//bazel:mac.bzl", "mac_toolchain_sh_test")
 
 CARGO = "@rules_rust//rust/toolchain:current_cargo_files"
 
@@ -29,13 +29,17 @@ py_binary(
 # The check that the generated files match the Cargo manifests. cargo reads the
 # crates' sources from the registry of the machine's cargo home (--offline),
 # which Bazel cannot hash, so the test runs on this machine.
-py_test(
+mac_toolchain_sh_test(
     name = "bazel_files",
-    srcs = [GENERATOR],
+    srcs = ["//scripts:run-check.sh"],
     # The files that come from cargo's resolution. Every Bazel command checks
     # the list of packages and their kinds of file as it loads them.
-    args = ["--check"],
+    args = [
+        "$(rootpath :gen)",
+        "--check",
+    ],
     data = [
+        ":gen",
         "//bazel:build_gen_config.py",
         "//bazel/srcs:bazel",
         "//bazel/srcs:json",
@@ -52,12 +56,10 @@ py_test(
         "RUSTC_WRAPPER": "",
     },
     env_inherit = ["HOME"],
-    main = GENERATOR,
     tags = [
         "check",
         "local",
     ],
-    target_compatible_with = MAC_ONLY,
 )
 
 check_srcs()
