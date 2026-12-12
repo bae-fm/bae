@@ -318,6 +318,9 @@ public struct MacAlbumGrid<ExpansionContent: View>: View {
             held.moveDetailCard(to: card)
         }
         .onReceive(uiStore.albumReveals.requests) { request in
+            // An album opened from outside the grid clears the picks, as a
+            // plain click on a card does.
+            selection.clear()
             reveal = request
         }
         .onChange(of: reveal) { _, reveal in

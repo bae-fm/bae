@@ -83,12 +83,6 @@ public struct LibraryView: View {
         .onChange(of: libraryProjections.work.error?.line) { _, line in
             if let line { uiStore.showError(line) }
         }
-        // Opening an album's detail clears the multi-selection.
-        .onChange(of: uiStore.selectedAlbumId) { _, selected in
-            if selected != nil {
-                session.albumSelection.clear()
-            }
-        }
         .countsLayout(countsBody)
     }
 }

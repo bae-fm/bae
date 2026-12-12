@@ -297,7 +297,8 @@ order of the list they were picked in where they land.
 On macOS the person picks several albums in the album grid the same way:
 cmd-click picks or unpicks an album, shift-click picks the albums of the cards
 from the last pick's card to the one clicked, and a plain click clears the
-picks. A shift-click picks each album once, in the grid's order under its sort
+picks, as does an album opened from anywhere else, such as search or a
+person's page. A shift-click picks each album once, in the grid's order under its sort
 and grouping, including albums whose cards are off screen. Grouped by artist,
 each end is the card the person clicked, in its artist's group. A pick or a
 clear that the person makes before a shift-click's albums show as picked
