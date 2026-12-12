@@ -14,6 +14,7 @@ mod list_sort;
 #[cfg(test)]
 mod list_window_cost_tests;
 pub mod members;
+pub mod person_page;
 pub mod person_pictures;
 pub mod person_text;
 pub mod preferences;

@@ -19,20 +19,23 @@ pub struct LinkedRecord {
 
 /// The records `artist` links, MusicBrainz first, each at most once.
 pub fn linked_records(artist: &DbPerson) -> Vec<LinkedRecord> {
-    let record = |catalog: LookupCatalog, id: &Option<String>| {
-        id.as_ref().map(|id| LinkedRecord {
+    linked_records_of(artist.musicbrainz_artist_id.as_deref(), artist.discogs_artist_id.as_deref())
+}
+
+/// The records of an artist who links the MusicBrainz artist `musicbrainz` and
+/// the Discogs artist `discogs`, MusicBrainz first.
+pub fn linked_records_of(musicbrainz: Option<&str>, discogs: Option<&str>) -> Vec<LinkedRecord> {
+    let record = |catalog: LookupCatalog, id: Option<&str>| {
+        id.map(|id| LinkedRecord {
             catalog,
-            record_id: id.clone(),
+            record_id: id.to_string(),
             url: catalog.artist_address(id),
         })
     };
-    [
-        record(LookupCatalog::MusicBrainz, &artist.musicbrainz_artist_id),
-        record(LookupCatalog::Discogs, &artist.discogs_artist_id),
-    ]
-    .into_iter()
-    .flatten()
-    .collect()
+    [record(LookupCatalog::MusicBrainz, musicbrainz), record(LookupCatalog::Discogs, discogs)]
+        .into_iter()
+        .flatten()
+        .collect()
 }
 
 // The artists, each as it shows, that link the record `record` in MusicBrainz.

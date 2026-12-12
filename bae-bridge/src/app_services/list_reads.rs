@@ -291,11 +291,13 @@ impl AppServices {
         &self,
         person_id: &str,
         tiles_per_row: u64,
-    ) -> bae_store::live_query::LiveValues<Vec<bae_views::person_page::PersonSection>> {
+    ) -> bae_store::live_query::LiveValues<crate::types::BridgePersonSections> {
         let manager = self.library.manager();
-        manager.values_until_closed(
-            self.library.views().subscribe_person_sections(person_id, tiles_per_row),
-        )
+        manager.values_until_closed(crate::reads::person_page::subscribe_person_sections(
+            self.library.store(),
+            person_id,
+            tiles_per_row,
+        ))
     }
 
     /// The pictures kept for the person `person_id`, in the order they were kept.
@@ -759,9 +761,13 @@ impl AppServices {
         &self,
         first: &str,
         second: &str,
-    ) -> bae_store::live_query::LiveValues<Option<bae_views::person_merge::MergePreview>> {
+    ) -> bae_store::live_query::LiveValues<Option<crate::types::BridgeMergePreview>> {
         let manager = self.library.manager();
-        manager.values_until_closed(self.library.views().subscribe_merge_preview(first, second))
+        manager.values_until_closed(crate::reads::person_page::subscribe_merge_preview(
+            self.library.store(),
+            first,
+            second,
+        ))
     }
 
     fn subscribe_artist_request_count(

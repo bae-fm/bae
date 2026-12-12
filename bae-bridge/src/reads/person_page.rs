@@ -1,0 +1,318 @@
+//! A person's page (§2.3): its header, the sections it has, and the preview of
+//! the page two people become when they merge ("Editing a person"). Each read
+//! answers for the artist the asked one shows as after merges.
+
+use bae_store::{DbError, Store};
+
+/// How many rows of tiles an *Albums* or a role section shows.
+const TILE_ROWS_SHOWN: i64 = 2;
+/// How many works the *Works* section shows, and how many rows *Members* and
+/// *Member of* show.
+const ROWS_SHOWN: i64 = 5;
+
+// What a header shows of an artist: the name, the catalog records linked, the
+// other names and the main picture's version.
+coven::fragment!(
+    ListedPersonHead {
+        other_names: json<Vec<bae_records::records::person_names::ListedOtherName>>,
+        version: Option<String>,
+    },
+    r#"
+    SELECT artist.person_id, artist.name, artist.musicbrainz_artist_id, artist.discogs_artist_id,
+           names.other_names, image.version
+    FROM @bae_records::records::browse_fragments::PersonRecord AS artist
+    JOIN @bae_records::records::person_names::PersonOtherNames AS names
+      ON names.names_person_id = artist.person_id
+    LEFT JOIN @bae_records::records::files::PersonImageVersion AS image
+           ON image.id = artist.person_id
+"#
+);
+
+// The header of the artist `artist` shows as; no row for an artist the library
+// doesn't hold.
+coven::read!(
+    PersonHeadOf(artist: String)
+    record Option<BridgePersonHead> {
+        person_id = head.person_id,
+        name = head.name,
+        picture: Option<crate::types::BridgeImageRef> =
+            crate::reads::person_image(head.person_id, head.version),
+        also_known_as: Option<Vec<crate::types::BridgeOtherName>> =
+            crate::reads::person_page::also_known_as(head.other_names),
+        linked: Vec<crate::types::BridgeLinkedRecord> =
+            crate::reads::person_page::linked(
+                head.musicbrainz_artist_id, head.discogs_artist_id
+            ),
+        unlinked: Vec<crate::types::BridgeLookupCatalog> =
+            crate::reads::person_page::unlinked(
+                head.musicbrainz_artist_id, head.discogs_artist_id
+            ),
+    },
+    r#"
+    SELECT head.*
+    FROM @bae_records::records::browse_fragments::ShownPerson AS asked
+    JOIN @crate::reads::person_page::ListedPersonHead AS head
+      ON head.person_id = asked.shown_person_id
+    WHERE asked.person_id = :artist
+"#
+);
+
+// The sections of the page of the artist `artist` shows as, in the page's
+// order: how many albums, works or people each lists, how many of its tiles or
+// rows the page shows for a row of `tiles` tiles, and whether it lists more. A
+// *Works* section shows the rows that cover its first `rows` works, parts
+// among them.
+coven::read!(
+    PersonSectionsOf(artist: String, tiles: i64, tile_rows: i64, rows: i64) {
+        section_kind: String,
+        section_role: Option<String>,
+        section_role_words: Option<String>,
+        section_entries: i64,
+        shown: i64,
+        shows_see_all: bool,
+    }
+    record Vec<BridgePersonSection> {
+        kind: crate::types::BridgePersonSectionKind =
+            crate::reads::person_page::section_kind(
+                section_kind, section_role, section_role_words
+            )?,
+        count: u64 = checked section_entries,
+        shown: u64 = checked shown,
+        shows_see_all,
+    },
+    r#"
+    SELECT listed.section_kind, listed.section_role, listed.section_role_words,
+           listed.section_entries,
+           CASE WHEN listed.section_kind = 'works' THEN works.entries
+                ELSE MIN(listed.section_entries, listed.most) END AS shown,
+           listed.section_entries > listed.most AS shows_see_all
+    FROM (SELECT section.*,
+                 CASE WHEN section.section_kind IN ('works', 'members', 'member_of') THEN :rows
+                      ELSE :tile_rows * :tiles END AS most
+          FROM @bae_records::records::browse_fragments::ShownPerson AS asked
+          JOIN @bae_views::person_page::PersonSectionRow AS section
+            ON section.section_holder = asked.shown_person_id
+          WHERE asked.person_id = :artist) AS listed
+    JOIN @bae_views::person_page::PersonWorksRows(artist: :artist, works: :rows) AS works ON 1
+    ORDER BY listed.section_rank, listed.section_role, listed.section_role_words
+"#
+);
+
+// The headers of the artists `first` and `second` show as; no row for one the
+// library doesn't hold.
+coven::read!(
+    PersonHeadsOf(first: String, second: String)
+    record Vec<BridgePersonHead> {
+        person_id = head.person_id,
+        name = head.name,
+        picture: Option<crate::types::BridgeImageRef> =
+            crate::reads::person_image(head.person_id, head.version),
+        also_known_as: Option<Vec<crate::types::BridgeOtherName>> =
+            crate::reads::person_page::also_known_as(head.other_names),
+        linked: Vec<crate::types::BridgeLinkedRecord> =
+            crate::reads::person_page::linked(
+                head.musicbrainz_artist_id, head.discogs_artist_id
+            ),
+        unlinked: Vec<crate::types::BridgeLookupCatalog> =
+            crate::reads::person_page::unlinked(
+                head.musicbrainz_artist_id, head.discogs_artist_id
+            ),
+    },
+    r#"
+    SELECT head.*
+    FROM @bae_records::records::browse_fragments::ShownPerson AS asked
+    JOIN @crate::reads::person_page::ListedPersonHead AS head
+      ON head.person_id = asked.shown_person_id
+    WHERE asked.person_id IN (:first, :second)
+"#
+);
+
+// The sections of each of two people's pages, and of the page they become (no
+// holder): each section either has, once, with what the two list counted once,
+// in the page's order.
+coven::read!(
+    MergeSectionsOf(first: String, second: String) {
+        holder: Option<String>,
+        kind: String,
+        role: Option<String>,
+        role_words: Option<String>,
+        entries: i64,
+        rank: sql
+    },
+    r#"
+    SELECT section.section_holder AS holder, section.section_kind AS kind,
+           section.section_role AS role, section.section_role_words AS role_words,
+           section.section_entries AS entries, section.section_rank AS rank
+    FROM @bae_views::person_page::PersonSectionRow AS section
+    WHERE section.section_holder IN (:first, :second)
+    UNION ALL
+    SELECT NULL, item.item_kind, item.item_role, item.item_role_words,
+           COUNT(DISTINCT item.item_id), MIN(item.item_rank)
+    FROM @bae_views::person_page::PersonSectionItem AS item
+    WHERE item.item_holder IN (:first, :second)
+    GROUP BY item.item_kind, item.item_role, item.item_role_words
+    ORDER BY rank, role, role_words
+"#
+);
+
+/// The names under a person's name ("Also known as"), none when the person has
+/// no other name.
+pub(crate) fn also_known_as(
+    names: Vec<bae_records::records::person_names::ListedOtherName>,
+) -> Option<Vec<crate::types::BridgeOtherName>> {
+    (!names.is_empty()).then(|| {
+        names
+            .into_iter()
+            .map(|name| crate::types::BridgeOtherName::from_core(name.into_name()))
+            .collect()
+    })
+}
+
+/// The catalog records a person links, one in each catalog.
+pub(crate) fn linked(
+    musicbrainz: Option<String>,
+    discogs: Option<String>,
+) -> Vec<crate::types::BridgeLinkedRecord> {
+    bae_records::linked_records_of(musicbrainz.as_deref(), discogs.as_deref())
+        .into_iter()
+        .map(|record| crate::types::BridgeLinkedRecord {
+            catalog: crate::types::BridgeLookupCatalog::from_core(record.catalog),
+            record_id: record.record_id,
+            url: record.url,
+        })
+        .collect()
+}
+
+/// The catalogs a person links no record in.
+pub(crate) fn unlinked(
+    musicbrainz: Option<String>,
+    discogs: Option<String>,
+) -> Vec<crate::types::BridgeLookupCatalog> {
+    let linked = linked(musicbrainz, discogs);
+    bae_catalogs::catalog::LookupCatalog::ALL
+        .into_iter()
+        .map(crate::types::BridgeLookupCatalog::from_core)
+        .filter(|catalog| linked.iter().all(|record| record.catalog != *catalog))
+        .collect()
+}
+
+/// The section a section row's columns name.
+pub(crate) fn section_kind(
+    kind: String,
+    role: Option<String>,
+    role_words: Option<String>,
+) -> Result<crate::types::BridgePersonSectionKind, DbError> {
+    let kind =
+        bae_views::person_page::section_kind_from(&kind, role.as_deref(), role_words.as_deref())?;
+    Ok(crate::types::BridgePersonSectionKind::from_core(kind))
+}
+
+/// Follow the header of the page of the artist the request names, from none;
+/// the value is none for an artist the library doesn't hold.
+pub(crate) fn subscribe_person_head(
+    store: &Store,
+) -> coven::ReconfigurableLiveQuery<Option<String>, Option<crate::types::BridgePersonHead>, DbError>
+{
+    store
+        .subscribe_reconfigurable(None::<String>, |artist| {
+            Ok(coven::Maybe::new(artist.clone(), |artist| PersonHeadOfParams {
+                artist: artist.clone(),
+            }))
+        })
+        .process(|_, rows| {
+            let records = rows.map(|(_, rows)| PersonHeadOfRow::records(rows));
+            Ok(records.transpose()?.flatten())
+        })
+}
+
+/// The catalog records the page of `artist` links, read once; `None` for an
+/// artist the library doesn't hold.
+pub(crate) async fn person_linked_records(
+    store: &Store,
+    artist: &str,
+) -> Result<Option<Vec<crate::types::BridgeLinkedRecord>>, DbError> {
+    let rows = store.read_rows(PersonHeadOfParams { artist: artist.to_string() }).await?;
+    Ok(PersonHeadOfRow::records(rows)?.map(|head| head.linked))
+}
+
+/// Follow the sections the page of `artist` has, for a page that fits
+/// `tiles_per_row` tiles in a row of tiles.
+pub(crate) fn subscribe_person_sections(
+    store: &Store,
+    artist: &str,
+    tiles_per_row: u64,
+) -> coven::LiveQuery<crate::types::BridgePersonSections, DbError> {
+    store
+        .subscribe(PersonSectionsOfParams {
+            artist: artist.to_string(),
+            tiles: bae_store::list_windows::sql_bound(tiles_per_row),
+            tile_rows: TILE_ROWS_SHOWN,
+            rows: ROWS_SHOWN,
+        })
+        .process(|rows| {
+            Ok(crate::types::BridgePersonSections { sections: PersonSectionsOfRow::records(rows)? })
+        })
+}
+
+/// Follow the preview of merging the people `first` and `second`; `None` when
+/// the library lacks either as a person of their own.
+pub(crate) fn subscribe_merge_preview(
+    store: &Store,
+    first: &str,
+    second: &str,
+) -> coven::LiveQuery<Option<crate::types::BridgeMergePreview>, DbError> {
+    let (first, second) = (first.to_string(), second.to_string());
+    let reads = coven::Both(
+        PersonHeadsOfParams { first: first.clone(), second: second.clone() },
+        MergeSectionsOfParams { first: first.clone(), second: second.clone() },
+    );
+    store.subscribe(reads).process(move |(heads, sections)| {
+        let mut heads = PersonHeadsOfRow::records(heads)?;
+        // A person merged away shows as the one they merged into, who is no
+        // person of their own to merge.
+        let mut take = |asked: &str| {
+            heads.iter().position(|head| head.person_id == asked).map(|at| heads.swap_remove(at))
+        };
+        let (Some(first_head), Some(second_head)) = (take(&first), take(&second)) else {
+            return Ok(None);
+        };
+        let sections_of = |holder: Option<&str>| {
+            sections
+                .iter()
+                .filter(|row| row.holder.as_deref() == holder)
+                .map(|row| {
+                    Ok(crate::types::BridgeMergeSection {
+                        kind: section_kind(
+                            row.kind.clone(),
+                            row.role.clone(),
+                            row.role_words.clone(),
+                        )?,
+                        count: u64::try_from(row.entries).map_err(|_error| {
+                            DbError::unreadable("a merge section's count", row.entries)
+                        })?,
+                    })
+                })
+                .collect::<Result<Vec<_>, DbError>>()
+        };
+        // The survivor of the merge keeps its main picture.
+        let picture = if bae_records::merge_survivor(&first, &second) == first {
+            first_head.picture.clone().or_else(|| second_head.picture.clone())
+        } else {
+            second_head.picture.clone().or_else(|| first_head.picture.clone())
+        };
+        let merged = crate::types::BridgeMergedPage { picture, sections: sections_of(None)? };
+        let person = |head: crate::types::BridgePersonHead| {
+            let sections = sections_of(Some(&head.person_id))?;
+            Ok::<_, DbError>(crate::types::BridgeMergePerson { head, sections })
+        };
+        Ok(Some(crate::types::BridgeMergePreview {
+            first: person(first_head)?,
+            second: person(second_head)?,
+            merged,
+        }))
+    })
+}
+
+#[cfg(test)]
+#[path = "person_page_tests.rs"]
+mod tests;

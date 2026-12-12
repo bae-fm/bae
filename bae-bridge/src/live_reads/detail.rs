@@ -90,9 +90,10 @@ pub fn subscribe_track_credits(
 /// the same read.
 pub fn subscribe_person_head(
     library: &LibraryManager,
-    library_views: &LibraryViews,
-) -> crate::live_reads::LiveDetail<bae_views::person_page::PersonHead> {
-    detail_read(library, library_views.subscribe_person_head(None), |head| head)
+    store: &bae_store::Store,
+) -> crate::live_reads::LiveDetail<crate::types::BridgePersonHead> {
+    let query = crate::reads::person_page::subscribe_person_head(store);
+    detail_read(library, query, |head| head)
 }
 
 /// The text the person editor's fields show as it changes, read for the

@@ -1,8 +1,8 @@
-//! A person's page's reads: the header, the sections the page has with their
-//! counts, and each section's window of rows.
+//! The rows of the sections of a person's page: each section's window and
+//! counts.
 
 use crate::composer_detail::PageParts;
-use crate::person_page::{PersonSection, PersonSectionKind};
+use crate::person_page::PersonSectionKind;
 use crate::*;
 use bae_catalogs::catalog::Catalog;
 use bae_records::test_fixtures::library::RecordsFixture;
@@ -12,7 +12,6 @@ use bae_types::credit_role::{CreditRole, CreditRoleKind, CreditedAs};
 
 pub(crate) const PERSON: &str = "0a1b2c3d-0001-4000-8000-000000000001";
 pub(crate) const OTHER: &str = "0a1b2c3d-0001-4000-8000-000000000002";
-const NOBODY: &str = "0a1b2c3d-0001-4000-8000-0000000000ff";
 const ALBUM_OLD: &str = "0a1b2c3d-0002-4000-8000-000000000001";
 const ALBUM_NEW: &str = "0a1b2c3d-0002-4000-8000-000000000002";
 const ALBUM_GUEST: &str = "0a1b2c3d-0002-4000-8000-000000000003";
@@ -59,82 +58,6 @@ pub(crate) async fn seeded() -> (Store, bae_util::test_files::TestFolder) {
         .write(&test_records(&db))
         .await;
     (db, tmp)
-}
-
-async fn sections(db: &Store, artist: &str) -> Vec<PersonSection> {
-    LibraryViews::new(db.clone())
-        .subscribe_person_sections(artist, 3)
-        .next_inline()
-        .await
-        .expect("the query stays open")
-        .unwrap()
-}
-
-#[tokio::test]
-async fn a_page_lists_its_sections_with_their_counts_in_order() {
-    let (db, _tmp) = seeded().await;
-    let found = sections(&db, PERSON).await;
-    let role = |kind: PersonSectionKind, count: u64| PersonSection {
-        kind,
-        count,
-        shown: count,
-        shows_see_all: false,
-    };
-    // The Works section counts the work, not the part beneath it, and shows
-    // the rows of both.
-    assert_eq!(
-        found,
-        vec![
-            role(PersonSectionKind::Albums, 2),
-            PersonSection {
-                kind: PersonSectionKind::Works,
-                count: 1,
-                shown: 2,
-                shows_see_all: false
-            },
-            role(PersonSectionKind::Role(CreditRole::Performer(None)), 2),
-            role(PersonSectionKind::Role(CreditRole::Kind(CreditRoleKind::Producer)), 1),
-        ]
-    );
-}
-
-#[tokio::test]
-async fn a_person_with_no_credits_has_no_section_and_an_unknown_one_has_no_head() {
-    let (db, _tmp) = seeded().await;
-    assert_eq!(sections(&db, NOBODY).await, vec![]);
-    let views = LibraryViews::new(db.clone());
-    let head = views
-        .subscribe_person_head(Some(NOBODY.into()))
-        .next_inline()
-        .await
-        .unwrap()
-        .result
-        .unwrap();
-    assert!(head.is_none());
-}
-
-#[tokio::test]
-async fn the_head_names_the_person_even_when_no_album_lists_them() {
-    let (db, _tmp) = seeded().await;
-    let views = LibraryViews::new(db.clone());
-    let mut live = views.subscribe_person_head(Some(PERSON.into()));
-    let head = live.next_inline().await.unwrap().result.unwrap().expect("a head");
-    assert_eq!(head.artist.name, "Person Name");
-    assert!(head.also_known_as.is_none());
-    assert!(head.linked.is_empty());
-    assert_eq!(head.unlinked, bae_catalogs::catalog::LookupCatalog::ALL);
-    test_records(&db)
-        .link_person_catalog_record_for_test(
-            PERSON,
-            bae_catalogs::catalog::LookupCatalog::Discogs,
-            "77",
-        )
-        .await
-        .unwrap();
-    let head = live.next_inline().await.unwrap().result.unwrap().expect("a head");
-    let linked: Vec<_> = head.linked.iter().map(|record| record.url.as_str()).collect();
-    assert_eq!(linked, ["https://www.discogs.com/artist/77"]);
-    assert_eq!(head.unlinked, [bae_catalogs::catalog::LookupCatalog::MusicBrainz]);
 }
 
 /// The albums of a section from its top, at most `limit`, by id.
@@ -230,106 +153,6 @@ async fn the_works_window_lists_each_work_with_its_parts_beneath() {
     assert_eq!(count, 2);
 }
 
-/// The head hands over the "Also known as" names, or none when the
-/// person has no other name.
-#[tokio::test]
-async fn the_head_lists_the_names_the_person_is_also_known_as() {
-    let (db, _tmp) = seeded().await;
-    let records = test_records(&db);
-    for name in ["Alias Two", "Alias One"] {
-        records
-            .edit_person(
-                PERSON,
-                bae_records::PersonEdit {
-                    added_names: vec![bae_store::EnteredName::parse(name).unwrap()],
-                    ..Default::default()
-                },
-            )
-            .await
-            .unwrap();
-    }
-    let views = LibraryViews::new(db.clone());
-
-    let head = views
-        .subscribe_person_head(Some(PERSON.into()))
-        .next_inline()
-        .await
-        .unwrap()
-        .result
-        .unwrap()
-        .expect("a head");
-
-    let names = head.also_known_as.expect("two other names");
-    let keyed: Vec<_> = names.iter().map(|name| (name.key.as_str(), name.name.as_str())).collect();
-    assert_eq!(keyed, [("alias one", "Alias One"), ("alias two", "Alias Two")]);
-}
-
-/// A name the person and an artist merged into them both have is one name,
-/// listed with the merged artist's own name, which the merge made another
-/// name of the person.
-#[tokio::test]
-async fn a_name_two_merged_artists_hold_is_listed_once() {
-    let (db, _tmp) = seeded().await;
-    let records = test_records(&db);
-    let name = bae_store::EnteredName::parse("Shared Alias").unwrap();
-    records
-        .edit_person(
-            PERSON,
-            bae_records::PersonEdit { added_names: vec![name.clone()], ..Default::default() },
-        )
-        .await
-        .unwrap();
-    records
-        .edit_person(
-            OTHER,
-            bae_records::PersonEdit { added_names: vec![name.clone()], ..Default::default() },
-        )
-        .await
-        .unwrap();
-    records.merge_people(PERSON, OTHER, bae_records::KeptName::This).await.unwrap();
-
-    let head = LibraryViews::new(db.clone())
-        .subscribe_person_head(Some(OTHER.into()))
-        .next_inline()
-        .await
-        .unwrap()
-        .result
-        .unwrap()
-        .expect("a head");
-
-    let names: Vec<_> = head.also_known_as.unwrap().into_iter().map(|name| name.name).collect();
-    assert_eq!(names, ["Other Name", "Shared Alias"]);
-}
-
-/// A section shows two rows of tiles, and **See all** when it lists more;
-/// the page's width sets how many tiles a row holds.
-#[tokio::test]
-async fn a_section_shows_two_rows_of_tiles_and_offers_see_all_past_them() {
-    let (db, _tmp) = seeded().await;
-    let views = LibraryViews::new(db.clone());
-
-    let first = |tiles_per_row| {
-        let views = views.clone();
-        async move {
-            views
-                .subscribe_person_sections(PERSON, tiles_per_row)
-                .next_inline()
-                .await
-                .unwrap()
-                .unwrap()
-                .remove(0)
-        }
-    };
-    // Two albums fill one row of one tile twice over.
-    let one = first(1).await;
-    assert_eq!(
-        (one.kind, one.count, one.shown, one.shows_see_all),
-        (PersonSectionKind::Albums, 2, 2, false)
-    );
-    let zero = first(0).await;
-    assert_eq!((zero.shown, zero.shows_see_all), (0, true));
-}
-
 /// The Works list counts works as its items, not the parts beneath them.
 #[tokio::test]
 async fn the_works_list_counts_works_as_its_items() {
@@ -342,34 +165,4 @@ async fn the_works_list_counts_works_as_its_items() {
         .unwrap();
 
     assert_eq!((count.rows, count.works), (2, 1));
-}
-
-/// The Works section shows the rows that cover its first five works with the
-/// parts beneath them, and offers See all past five works.
-#[tokio::test]
-async fn the_works_section_shows_the_rows_of_its_first_five_works_and_their_parts() {
-    let (db, _tmp) = temp_db(crate::TEST_SCHEMA).await;
-    let mut fixture = RecordsFixture::new().artist(PERSON, "Person Name");
-    // Seven works, each with two parts; titles in order.
-    for (at, title) in ["A", "B", "C", "D", "E", "F", "G"].into_iter().enumerate() {
-        let work = format!("0a1b2c3d-0005-4000-8000-0000000001{at}0");
-        let first = format!("0a1b2c3d-0005-4000-8000-0000000001{at}1");
-        let second = format!("0a1b2c3d-0005-4000-8000-0000000001{at}2");
-        fixture = fixture
-            .work(&work, &format!("Work {title}"))
-            .work_of_type(&first, &format!("Part {title}1"), "part")
-            .work_of_type(&second, &format!("Part {title}2"), "part")
-            .part(&work, &first)
-            .part(&work, &second)
-            .composer(&first, PERSON)
-            .composer(&second, PERSON);
-    }
-    fixture.write(&test_records(&db)).await;
-
-    let works = sections(&db, PERSON).await.remove(0);
-
-    assert_eq!(works.kind, PersonSectionKind::Works);
-    assert_eq!(works.count, 7);
-    assert_eq!(works.shown, 15, "five works with two parts each, and the five works");
-    assert!(works.shows_see_all);
 }

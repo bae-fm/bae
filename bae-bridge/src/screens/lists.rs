@@ -51,9 +51,9 @@ pulled_read! {
 pulled_read! {
     /// The sections a person's page has with their counts, read live.
     PersonSectionsSubscription:
-        bae_store::live_query::LiveValues<Vec<bae_views::person_page::PersonSection>>
+        bae_store::live_query::LiveValues<crate::types::BridgePersonSections>
             => crate::types::BridgePersonSections,
-    converted by crate::types::BridgePersonSections::from_core,
+    converted by std::convert::identity,
     built by person_sections
 }
 
@@ -61,11 +61,9 @@ pulled_read! {
     /// What merging two people shows before anything merges, read live; none
     /// when the library lacks either as a person of their own.
     MergePreviewSubscription:
-        bae_store::live_query::LiveValues<Option<bae_views::person_merge::MergePreview>>
+        bae_store::live_query::LiveValues<Option<crate::types::BridgeMergePreview>>
             => Option<crate::types::BridgeMergePreview>,
-    converted by |preview: Option<bae_views::person_merge::MergePreview>| {
-        preview.map(crate::types::BridgeMergePreview::from_core)
-    },
+    converted by std::convert::identity,
     built by merge_preview
 }
 

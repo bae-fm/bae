@@ -1,8 +1,7 @@
-//! The Members and Member of sections of a person's page: the sections a
-//! band and a member have, and each section's rows, count and keys.
+//! The Members and Member of sections of a person's page: each section's
+//! rows, count and keys.
 
 use crate::person_members::{MembershipSide, PersonMember};
-use crate::person_page::{PersonSection, PersonSectionKind};
 use crate::person_page_tests::{seeded, OTHER, PERSON};
 use crate::*;
 use bae_catalogs::catalog::LookupCatalog;
@@ -50,15 +49,6 @@ async fn band() -> (Store, bae_util::test_files::TestFolder) {
     (db, tmp)
 }
 
-async fn sections(db: &Store, artist: &str) -> Vec<PersonSection> {
-    LibraryViews::new(db.clone())
-        .subscribe_person_sections(artist, 3)
-        .next_inline()
-        .await
-        .expect("the query stays open")
-        .unwrap()
-}
-
 async fn rows(db: &Store, artist: &str, side: MembershipSide, limit: u64) -> Vec<PersonMember> {
     LibraryViews::new(db.clone())
         .subscribe_person_member_window(artist, side, ListWindow { from: None, limit })
@@ -86,46 +76,6 @@ async fn member_id(db: &Store, name: &str) -> String {
 
 fn names(rows: &[PersonMember]) -> Vec<&str> {
     rows.iter().map(|row| row.artist.name.as_str()).collect()
-}
-
-#[tokio::test]
-async fn a_band_has_a_members_section_after_its_works() {
-    let (db, _tmp) = band().await;
-    let kinds: Vec<_> = sections(&db, PERSON)
-        .await
-        .into_iter()
-        .map(|section| (section.kind, section.count))
-        .collect();
-    assert_eq!(
-        kinds[..3],
-        [
-            (PersonSectionKind::Albums, 2),
-            (PersonSectionKind::Works, 1),
-            (PersonSectionKind::Members, 3)
-        ]
-    );
-}
-
-#[tokio::test]
-async fn a_member_has_a_member_of_section_and_a_member_with_no_credit_has_only_it() {
-    let (db, _tmp) = band().await;
-    let other = member_id(&db, "Other Name").await;
-    assert_eq!(other, OTHER, "the member Discogs names is the person who links it");
-    let found = sections(&db, &other).await;
-    assert!(found
-        .iter()
-        .any(|section| section.kind == PersonSectionKind::MemberOf && section.count == 1));
-    let amy = rows(&db, PERSON, MembershipSide::Members, 5).await.remove(0);
-    assert_eq!(amy.artist.name, "Amy Member");
-    assert_eq!(
-        sections(&db, &amy.artist.id).await,
-        [PersonSection {
-            kind: PersonSectionKind::MemberOf,
-            count: 1,
-            shown: 1,
-            shows_see_all: false
-        }]
-    );
 }
 
 #[tokio::test]
@@ -196,19 +146,4 @@ async fn a_window_from_a_key_the_count_and_the_position_of_a_key_agree() {
         .await
         .unwrap()
         .is_none());
-}
-
-#[tokio::test]
-async fn a_members_section_shows_five_rows_and_offers_see_all_past_them() {
-    let (db, _tmp) = seeded().await;
-    let many: Vec<_> = (0..7)
-        .map(|number| member(&format!("{}", 100 + number), &format!("Member {number}"), &[]))
-        .collect();
-    store_members(&db, many).await;
-    let section = sections(&db, PERSON)
-        .await
-        .into_iter()
-        .find(|section| section.kind == PersonSectionKind::Members)
-        .expect("a Members section");
-    assert_eq!((section.count, section.shown, section.shows_see_all), (7, 5, true));
 }

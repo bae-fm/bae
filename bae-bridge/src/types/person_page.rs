@@ -3,28 +3,8 @@
 
 use bae_types::credit_role::CreditedAs;
 
-/// What a person's page shows above its sections.
-#[derive(Debug, Clone, uniffi::Record)]
-pub struct BridgePersonHead {
-    /// The artist the page shows: the one the asked artist merged into, if any.
-    pub person_id: String,
-    pub name: String,
-    /// The main picture; none when the person has none.
-    pub picture: Option<crate::types::BridgeImageRef>,
-    /// The names under the person's name ("Also known as"), none when
-    /// the person has no other name. The editor lists them, and an edit
-    /// renames or removes one by its key.
-    pub also_known_as: Option<Vec<crate::types::BridgeOtherName>>,
-    /// The catalog records the person links, one in each catalog, which the
-    /// editor lists under *Linked to* and opens at their catalog pages.
-    pub linked: Vec<BridgeLinkedRecord>,
-    /// The catalogs the person links no record in, which the editor offers
-    /// **`Link <catalog>…`** for.
-    pub unlinked: Vec<crate::types::BridgeLookupCatalog>,
-}
-
 /// A record a person links in a catalog.
-#[derive(Debug, Clone, uniffi::Record)]
+#[derive(Debug, Clone, PartialEq, uniffi::Record)]
 pub struct BridgeLinkedRecord {
     pub catalog: crate::types::BridgeLookupCatalog,
     pub record_id: String,
@@ -32,36 +12,9 @@ pub struct BridgeLinkedRecord {
     pub url: String,
 }
 
-impl BridgePersonHead {
-    pub(crate) fn from_core(head: bae_views::person_page::PersonHead) -> Self {
-        let bae_views::person_page::PersonHead { artist, picture, also_known_as, linked, unlinked } =
-            head;
-        Self {
-            person_id: artist.id,
-            name: artist.name,
-            picture,
-            also_known_as: also_known_as.map(|names| {
-                names.into_iter().map(crate::types::BridgeOtherName::from_core).collect()
-            }),
-            linked: linked
-                .into_iter()
-                .map(|record| BridgeLinkedRecord {
-                    catalog: crate::types::BridgeLookupCatalog::from_core(record.catalog),
-                    record_id: record.record_id,
-                    url: record.url,
-                })
-                .collect(),
-            unlinked: unlinked
-                .into_iter()
-                .map(crate::types::BridgeLookupCatalog::from_core)
-                .collect(),
-        }
-    }
-}
-
 /// A role as a person page's section request names it: the stored role and
 /// its words, which the app hands back unchanged to open the section.
-#[derive(Debug, Clone, uniffi::Record)]
+#[derive(Debug, Clone, PartialEq, uniffi::Record)]
 pub struct BridgePersonRoleKey {
     pub role: String,
     pub role_words: Option<String>,
@@ -69,7 +22,7 @@ pub struct BridgePersonRoleKey {
 
 /// Which section of a person's page, as a screen names it to read the
 /// section's rows: the section as `BridgePersonSection` gave it.
-#[derive(Debug, Clone, uniffi::Enum)]
+#[derive(Debug, Clone, PartialEq, uniffi::Enum)]
 pub enum BridgePersonSectionKind {
     /// The albums the person made.
     Albums,
@@ -122,39 +75,10 @@ impl BridgePersonSectionKind {
     }
 }
 
-/// A section a page has, with how many tiles or rows it lists.
-#[derive(Debug, Clone, uniffi::Record)]
-pub struct BridgePersonSection {
-    pub kind: BridgePersonSectionKind,
-    /// How many albums (works, for *Works*; people, for *Members* and
-    /// *Member of*) the section lists.
-    pub count: u64,
-    /// How many of them the page shows before **See all**: the first ones.
-    pub shown: u64,
-    /// Whether the section's heading offers **See all**.
-    pub shows_see_all: bool,
-}
-
 /// The sections a person's page has, in the page's order.
-#[derive(Debug, Clone, uniffi::Record)]
+#[derive(Debug, Clone, PartialEq, uniffi::Record)]
 pub struct BridgePersonSections {
-    pub sections: Vec<BridgePersonSection>,
-}
-
-impl BridgePersonSections {
-    pub(crate) fn from_core(sections: Vec<bae_views::person_page::PersonSection>) -> Self {
-        Self {
-            sections: sections
-                .into_iter()
-                .map(|section| BridgePersonSection {
-                    kind: BridgePersonSectionKind::from_core(section.kind),
-                    count: section.count,
-                    shown: section.shown,
-                    shows_see_all: section.shows_see_all,
-                })
-                .collect(),
-        }
-    }
+    pub sections: Vec<crate::types::BridgePersonSection>,
 }
 
 /// One row of a person's *Works* section: a work, or a part listed beneath

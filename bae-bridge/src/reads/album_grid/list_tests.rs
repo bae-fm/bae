@@ -313,15 +313,14 @@ fn a_merge_moves_the_absorbed_artists_albums_under_the_survivor() {
             .expect("the query stays open")
             .unwrap();
         assert_eq!(albums, 3);
-        let absorbed = views
-            .subscribe_person_head(Some(BRAVO.into()))
-            .next_inline()
-            .await
-            .expect("the query stays open")
-            .result
-            .unwrap();
+        let mut head = crate::reads::person_page::subscribe_person_head(db);
+        head.requests().set(Some(BRAVO.into())).unwrap();
+        let mut event = head.next_inline().await.expect("the query stays open");
+        while event.request.as_deref() != Some(BRAVO) {
+            event = head.next_inline().await.expect("the query stays open");
+        }
         assert_eq!(
-            absorbed.expect("shown as Alpha").artist.id,
+            event.result.unwrap().expect("shown as Alpha").person_id,
             ALPHA,
             "Bravo's page shows the artist it merged into"
         );

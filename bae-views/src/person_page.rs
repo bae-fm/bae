@@ -1,9 +1,8 @@
-//! A person's page (§2.3): its header, the sections it has with their counts,
-//! and each section's window of rows. Every read answers for the person
-//! whatever they did: an artist or composer, or anyone credited on a role.
-//! The works come from a composer page's rows (`composer_detail.sql`), the
-//! albums from the albums an artist's credits list (`album_person_link`) and
-//! the role sections from the credits of releases and tracks.
+//! A person's page's sections (§2.3): what each section lists, whatever the
+//! person did: an artist or composer, or anyone credited on a role. The works
+//! come from a composer page's rows (`composer_detail.sql`), the albums from
+//! the albums an artist's credits list (`album_person_link`) and the role
+//! sections from the credits of releases and tracks.
 
 use super::*;
 use crate::album::{
@@ -52,25 +51,6 @@ pub struct WorksCount {
     pub works: u64,
 }
 
-/// What a person's page shows above its sections.
-#[derive(Debug, Clone, PartialEq)]
-pub struct PersonHead {
-    /// The artist the page shows: the survivor of the asked artist's merges.
-    pub artist: DbPerson,
-    /// The main picture; `None` when the person has none or its file has
-    /// no version yet.
-    pub picture: Option<bae_records::ImageRef>,
-    /// The other names under the person's name ("Also known as"), each
-    /// with the key an edit renames or removes it by; `None` when the
-    /// person has no other name.
-    pub also_known_as: Option<Vec<bae_records::credits::OtherName>>,
-    /// The catalog records the person links, one in each catalog.
-    pub linked: Vec<bae_records::LinkedRecord>,
-    /// The catalogs the person links no record in, which the editor offers
-    /// **`Link <catalog>…`** for.
-    pub unlinked: Vec<bae_catalogs::catalog::LookupCatalog>,
-}
-
 /// One section of a page.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub enum PersonSectionKind {
@@ -98,34 +78,10 @@ impl PersonSectionKind {
     }
 }
 
-/// A section a page has, and how many tiles or rows it lists.
-#[derive(Debug, Clone, PartialEq, Eq)]
-pub struct PersonSection {
-    pub kind: PersonSectionKind,
-    /// How many tiles or rows the section lists: albums for an *Albums* or a
-    /// role section, works (not their parts) for *Works*, people for *Members*
-    /// and *Member of*.
-    pub count: u64,
-    /// How many of them the page shows before **See all**: the first of them.
-    /// For *Works* it counts rows, which include the parts beneath each work:
-    /// the rows that cover the first `WORK_ROWS_SHOWN` works with their
-    /// parts.
-    pub shown: u64,
-    /// Whether the section lists more than the page shows, so its heading
-    /// offers **See all**.
-    pub shows_see_all: bool,
-}
-
-/// How many rows of tiles an *Albums* or a role section shows.
-const TILE_ROWS_SHOWN: u64 = 2;
-/// How many works the *Works* section shows, and how many rows *Members* and
-/// *Member of* show.
-const WORK_ROWS_SHOWN: u64 = 5;
-
 // How many rows of the Works list of the artist `artist` shows as cover its
 // first `works` works with the parts beneath them, in the list's order.
-coven::read!(
-    PersonWorksWindow(artist: String, works: i64) { entries: i64 },
+coven::fragment!(
+    PersonWorksRows complete(artist: String, works: i64) { entries: i64 },
     r#"
     SELECT COUNT(*) AS entries
     FROM composer_detail_row AS listing
@@ -139,24 +95,6 @@ coven::read!(
           WHERE first.person_id = listing.person_id AND first.section = 0 AND first.place = 0
           ORDER BY first.group_title_sort_key, first.group_id
           LIMIT :works)
-"#
-);
-
-// The artist `artist` shows as, and the one `also` shows as when it is given,
-// any artist the library holds, each with its other names and the
-// version of its picture; no row for an artist the library doesn't hold.
-coven::read!(
-    PersonHeadRow(artist: String, also: Option<String>),
-    r#"
-    SELECT artist.*, names.*, image.*
-    FROM @bae_records::records::browse_fragments::ShownPerson AS asked
-    JOIN @bae_records::records::browse_fragments::PersonRecord AS artist
-      ON artist.person_id = asked.shown_person_id
-    JOIN @bae_records::records::person_names::PersonOtherNames AS names
-      ON names.names_person_id = asked.shown_person_id
-    LEFT JOIN @bae_records::records::files::PersonImageVersion AS image
-           ON image.id = asked.shown_person_id
-    WHERE asked.person_id = :artist OR asked.person_id = :also
 "#
 );
 
@@ -203,7 +141,7 @@ coven::fragment!(
 // page's order (albums, works, members, member of, then each role, musicians
 // before production before the rest). A section with nothing is no row.
 coven::fragment!(
-    PersonSectionRow {
+    PersonSectionRow complete {
         section_holder: sql,
         section_kind: String,
         section_role: Option<String>,
@@ -229,81 +167,7 @@ pub struct SectionEntry {
     pub entries: i64,
 }
 
-// The sections of the page of the artist `artist` shows as, in the page's
-// order.
-coven::read!(
-    PersonSections(artist: String),
-    r#"
-    SELECT section.*
-    FROM @bae_records::records::browse_fragments::ShownPerson AS asked
-    JOIN @crate::person_page::PersonSectionRow AS section
-      ON section.section_holder = asked.shown_person_id
-    WHERE asked.person_id = :artist
-    ORDER BY section.section_rank, section.section_role, section.section_role_words
-"#
-);
-
 impl LibraryViews {
-    /// Follow the header of the page of the artist `initial` names, or none:
-    /// the artist it shows as, `None` for an artist the library doesn't hold.
-    /// The page moves to another person through the request handle.
-    pub fn subscribe_person_head(
-        &self,
-        initial: Option<String>,
-    ) -> coven::ReconfigurableLiveQuery<Option<String>, Option<PersonHead>, bae_store::DbError>
-    {
-        self.store
-            .subscribe_reconfigurable(initial, |artist| {
-                Ok(coven::Maybe::new(artist.clone(), |artist| PersonHeadRowParams {
-                    artist: artist.clone(),
-                    also: None,
-                }))
-            })
-            .process(|_, rows| {
-                let row = rows
-                    .map(|(_, rows)| at_most_one::<PersonHeadRowParams, _>(rows))
-                    .transpose()?
-                    .flatten();
-                row.map(|row| person_head_of(row.artist, row.names, row.image)).transpose()
-            })
-    }
-
-    /// Follow the sections the page of `artist` has, each with its count and
-    /// how many of its tiles or rows the page shows, for a page that fits
-    /// `tiles_per_row` tiles in a row of tiles.
-    pub fn subscribe_person_sections(
-        &self,
-        artist: &str,
-        tiles_per_row: u64,
-    ) -> coven::LiveQuery<Vec<PersonSection>, bae_store::DbError> {
-        let reads = coven::Both(
-            PersonSectionsParams { artist: artist.to_string() },
-            PersonWorksWindowParams { artist: artist.to_string(), works: WORK_ROWS_SHOWN as i64 },
-        );
-        self.store.subscribe(reads).process(move |(sections, works)| {
-            let works_rows = list_count(exactly_one::<PersonWorksWindowParams, _>(works)?.entries)?;
-            sections
-                .into_iter()
-                .map(|row| person_section_of(section_entry_of(row).1, tiles_per_row, works_rows))
-                .collect()
-        })
-    }
-
-    /// The catalog records the page of `artist` links, read once; `None` for
-    /// an artist the library doesn't hold.
-    pub async fn person_linked_records(
-        &self,
-        artist: &str,
-    ) -> Result<Option<Vec<bae_records::LinkedRecord>>, bae_store::DbError> {
-        let rows = self
-            .store
-            .read_rows(PersonHeadRowParams { artist: artist.to_string(), also: None })
-            .await?;
-        at_most_one::<PersonHeadRowParams, _>(rows)?
-            .map(|row| person_head_of(row.artist, row.names, row.image).map(|head| head.linked))
-            .transpose()
-    }
-
     /// Follow one window of the *Works* section of `artist`'s page: the rows
     /// at or after a key of its order, each a work or a part listed beneath
     /// one.
@@ -482,77 +346,13 @@ fn person_album_window_read(
     })
 }
 
-/// The head of a person as its row's parts read.
-pub(crate) fn person_head_of(
-    artist: bae_records::records::browse_fragments::PersonRecord,
-    names: bae_records::records::person_names::PersonOtherNames,
-    image: Option<bae_records::records::files::PersonImageVersion>,
-) -> Result<PersonHead, DbError> {
-    let (other_names, _count) = names.into_names();
-    let artist = artist.into_person()?;
-    let version = image.and_then(bae_records::records::files::PersonImageVersion::into_version);
-    let also_known_as = (!other_names.is_empty())
-        .then(|| other_names.into_iter().map(|name| name.credit).collect());
-    let linked = bae_records::linked_records(&artist);
-    Ok(PersonHead {
-        picture: bae_records::person_image_ref(&artist.id, version),
-        unlinked: bae_catalogs::catalog::LookupCatalog::ALL
-            .into_iter()
-            .filter(|catalog| linked.iter().all(|record| record.catalog != *catalog))
-            .collect(),
-        linked,
-        artist,
-        also_known_as,
-    })
-}
-
-/// A section's entry as its row reads, with its place in the page's order.
-pub(crate) fn section_entry_of(row: PersonSectionsRow) -> (i64, SectionEntry) {
-    entry_of_section(row.section)
-}
-
-/// A section's entry as the fragment's row reads, with its place in the
-/// page's order.
-pub(crate) fn entry_of_section(section: PersonSectionRow) -> (i64, SectionEntry) {
-    (
-        section.section_rank,
-        SectionEntry {
-            kind: section.section_kind,
-            role: section.section_role,
-            role_words: section.section_role_words,
-            entries: section.section_entries,
-        },
-    )
-}
-
-/// A section as its entry reads.
-pub(crate) fn person_section_of(
-    entry: SectionEntry,
-    tiles_per_row: u64,
-    works_rows: u64,
-) -> Result<PersonSection, DbError> {
-    let kind = section_kind_of(&entry)?;
-    let count = list_count(entry.entries)?;
-    let (limit, shown) = match kind {
-        PersonSectionKind::Works => (WORK_ROWS_SHOWN, works_rows),
-        PersonSectionKind::Members | PersonSectionKind::MemberOf => {
-            (WORK_ROWS_SHOWN, count.min(WORK_ROWS_SHOWN))
-        }
-        PersonSectionKind::Albums | PersonSectionKind::Role(_) => {
-            let limit = TILE_ROWS_SHOWN.saturating_mul(tiles_per_row);
-            (limit, count.min(limit))
-        }
-    };
-    Ok(PersonSection { kind, count, shown, shows_see_all: count > limit })
-}
-
 /// The kind of section an entry is.
 pub(crate) fn section_kind_of(entry: &SectionEntry) -> Result<PersonSectionKind, DbError> {
     section_kind_from(&entry.kind, entry.role.as_deref(), entry.role_words.as_deref())
 }
 
 /// The kind of section its columns name.
-pub(crate) fn section_kind_from(
+pub fn section_kind_from(
     kind: &str,
     role: Option<&str>,
     role_words: Option<&str>,

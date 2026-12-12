@@ -24,24 +24,15 @@ impl BridgeMergeCandidate {
 }
 
 /// A section of a page as the merge preview shows it.
-#[derive(Debug, Clone, uniffi::Record)]
+#[derive(Debug, Clone, PartialEq, uniffi::Record)]
 pub struct BridgeMergeSection {
     pub kind: crate::types::BridgePersonSectionKind,
     /// How many albums or rows the section lists.
     pub count: u64,
 }
 
-impl BridgeMergeSection {
-    fn from_core(section: bae_views::person_merge::MergeSection) -> Self {
-        Self {
-            kind: crate::types::BridgePersonSectionKind::from_core(section.kind),
-            count: section.count,
-        }
-    }
-}
-
 /// One of the two people a merge shows, with the sections their page has.
-#[derive(Debug, Clone, uniffi::Record)]
+#[derive(Debug, Clone, PartialEq, uniffi::Record)]
 pub struct BridgeMergePerson {
     pub head: crate::types::BridgePersonHead,
     /// The sections of their page, in page order.
@@ -49,7 +40,7 @@ pub struct BridgeMergePerson {
 }
 
 /// The one page two people become.
-#[derive(Debug, Clone, uniffi::Record)]
+#[derive(Debug, Clone, PartialEq, uniffi::Record)]
 pub struct BridgeMergedPage {
     /// The main picture the page shows: the survivor's, else the other's;
     /// none when neither has one.
@@ -61,31 +52,9 @@ pub struct BridgeMergedPage {
 
 /// What a merge shows before anything merges: both people with their
 /// sections, and the page they become.
-#[derive(Debug, Clone, uniffi::Record)]
+#[derive(Debug, Clone, PartialEq, uniffi::Record)]
 pub struct BridgeMergePreview {
     pub first: BridgeMergePerson,
     pub second: BridgeMergePerson,
     pub merged: BridgeMergedPage,
-}
-
-impl BridgeMergePreview {
-    pub(crate) fn from_core(preview: bae_views::person_merge::MergePreview) -> Self {
-        let person = |person: bae_views::person_merge::MergePerson| BridgeMergePerson {
-            head: crate::types::BridgePersonHead::from_core(person.head),
-            sections: person.sections.into_iter().map(BridgeMergeSection::from_core).collect(),
-        };
-        Self {
-            first: person(preview.first),
-            second: person(preview.second),
-            merged: BridgeMergedPage {
-                picture: preview.merged.picture,
-                sections: preview
-                    .merged
-                    .sections
-                    .into_iter()
-                    .map(BridgeMergeSection::from_core)
-                    .collect(),
-            },
-        }
-    }
 }

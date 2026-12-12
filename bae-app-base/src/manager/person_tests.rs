@@ -109,31 +109,15 @@ struct CreditedLibrary {
     plain: DbTrack,
 }
 
-/// What the person page of an artist shows: its head and how many albums
-/// its albums section lists.
-struct PersonPage {
-    head: bae_views::person_page::PersonHead,
-    albums: u64,
-}
-
-/// The page of the artist `person_id`, as its views first read it.
-async fn person_page(manager: &LibraryManager, person_id: &str) -> PersonPage {
-    let views = views(manager);
-    let head = views
-        .subscribe_person_head(Some(person_id.to_string()))
-        .next_inline()
-        .await
-        .expect("the query stays open")
-        .result
-        .unwrap()
-        .expect("the artist's page");
-    let albums = views
+/// How many albums the albums section of the page of the artist `person_id`
+/// lists.
+async fn page_albums(manager: &LibraryManager, person_id: &str) -> u64 {
+    views(manager)
         .subscribe_person_album_count(person_id, &bae_views::person_page::PersonSectionKind::Albums)
         .next_inline()
         .await
         .expect("the query stays open")
-        .unwrap();
-    PersonPage { head, albums }
+        .unwrap()
 }
 
 async fn credited_library() -> CreditedLibrary {
@@ -294,29 +278,19 @@ async fn every_surface_prints_the_credits_as_stated() {
 }
 
 /// A credit printing another name still links its artist: the album lists
-/// Artist B, and Artist B's page lists the album and the name.
+/// Artist B, and Artist B's page lists the album.
 #[tokio::test]
 async fn a_printed_name_shows_in_place_of_the_artists_while_the_link_names_the_artist() {
     let library = credited_library().await;
 
     let credits =
         library.manager.library.manager().get_people_for_album(&library.album.id).await.unwrap();
-    let detail = person_page(library.manager.library.manager(), CREDIT_PERSON_B).await;
+    let albums = page_albums(library.manager.library.manager(), CREDIT_PERSON_B).await;
 
     assert_eq!(credits[1].artist.id, CREDIT_PERSON_B);
     assert_eq!(credits[1].artist.name, "Artist B");
     assert_eq!(credits[1].printed(), "B Alias");
-    assert_eq!(detail.albums, 1);
-    assert_eq!(
-        detail
-            .head
-            .also_known_as
-            .iter()
-            .flatten()
-            .map(|name| name.name.as_str())
-            .collect::<Vec<_>>(),
-        ["B Alias"]
-    );
+    assert_eq!(albums, 1);
 }
 
 /// Artist B merged into Artist A: a credit with a printed name keeps it, and
@@ -450,8 +424,6 @@ async fn renaming_or_removing_a_credit_name_reaches_every_credit_printing_it() {
         .await
         .unwrap();
     assert_eq!(printed_lines(&library).await.album_page, "Artist A & Artist B");
-    let detail = person_page(manager.library.manager(), CREDIT_PERSON_B).await;
-    assert!(detail.head.also_known_as.is_none());
 }
 
 /// A typed credit that is one of an artist's other names is a new artist:
@@ -508,13 +480,10 @@ async fn a_typed_credit_matching_a_credit_name_is_a_new_artist() {
     assert_eq!(credits[0].artist.name, "a pseudonym");
 }
 
-/// After a merge the survivor's page shows it under the kept name, the page
-/// of the artist merged away shows the survivor too, and a merge of an
-/// artist merged away says it changed meanwhile.
+/// A merge of an artist merged away says it changed meanwhile.
 #[tokio::test]
-async fn a_merge_leaves_one_artist_page_under_the_kept_name() {
+async fn a_merge_of_an_artist_merged_away_is_refused() {
     let library = credited_library().await;
-    let manager = library.manager.library.manager();
     let records = library.manager.library.records();
     let (survivor, absorbed) = if CREDIT_PERSON_A < CREDIT_PERSON_B {
         (CREDIT_PERSON_A, CREDIT_PERSON_B)
@@ -527,12 +496,6 @@ async fn a_merge_leaves_one_artist_page_under_the_kept_name() {
         .await
         .expect("merge the artists");
 
-    let page = person_page(manager, survivor).await;
-    assert_eq!(
-        page.head.artist.name,
-        manager.get_person_by_id(absorbed).await.unwrap().unwrap().name
-    );
-    assert_eq!(person_page(manager, absorbed).await.head.artist.id, survivor);
     let refused = LibraryError::from(
         records
             .merge_people(absorbed, survivor, bae_records::KeptName::This)

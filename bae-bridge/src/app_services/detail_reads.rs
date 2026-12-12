@@ -60,8 +60,8 @@ impl AppServices {
 
     /// The person page's header as it changes; see
     /// [`live_reads::subscribe_person_head`].
-    pub fn subscribe_person_head(&self) -> LiveDetail<bae_views::person_page::PersonHead> {
-        live_reads::subscribe_person_head(self.library.manager(), self.library.views())
+    pub fn subscribe_person_head(&self) -> LiveDetail<crate::types::BridgePersonHead> {
+        live_reads::subscribe_person_head(self.library.manager(), self.library.store())
     }
 
     /// The text the person editor's fields show as it changes; another

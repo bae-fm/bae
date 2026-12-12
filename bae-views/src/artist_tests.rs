@@ -178,10 +178,6 @@ async fn person_albums_order_by_year_then_title_with_unknown_years_last() {
         .unwrap();
 
     let page = person_page(&db, PERSON_A).await;
-    let head = page.head.expect("artist-a has album links and must resolve");
-
-    assert_eq!(head.artist.id, PERSON_A);
-    assert_eq!(head.also_known_as.expect("one other name").len(), 1);
     assert_eq!(page.album_count, 5);
 
     let album_ids: Vec<&str> = page.albums.iter().map(|a| a.album.id.as_str()).collect();

@@ -158,17 +158,17 @@ impl AppServices {
     where
         L: Clone + Send + 'static,
     {
-        let linked = self
-            .library
-            .views()
-            .person_linked_records(person_id)
-            .await?
-            .ok_or_else(|| PersonCatalogError::PersonMissing(person_id.to_string()))?;
+        let linked =
+            crate::reads::person_page::person_linked_records(self.library.store(), person_id)
+                .await?
+                .ok_or_else(|| PersonCatalogError::PersonMissing(person_id.to_string()))?;
         let languages = self.library.profiles().library_languages().await?;
         let record = |catalog| {
             linked
                 .iter()
-                .find(|record| record.catalog == catalog)
+                .find(|record| {
+                    record.catalog == crate::types::BridgeLookupCatalog::from_core(catalog)
+                })
                 .map(|record| record.record_id.clone())
         };
         let request = PersonSourcesRequest {
