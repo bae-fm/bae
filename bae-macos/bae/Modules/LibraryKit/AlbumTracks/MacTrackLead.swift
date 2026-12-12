@@ -26,15 +26,31 @@ public struct MacTrackLead: View {
     /// own box.
     static let sortPriority: Double = 4
 
-    /// A track's position as the track list draws it, on one line: the list
-    /// measures every one to size the leads' number column.
-    public static func number(_ text: String) -> some View {
+    /// A track's position as the track list draws it, on one line.
+    private static func number(_ text: String) -> some View {
         Text(text)
             .themeText(.detail)
             .monospacedDigit()
             .lineLimit(1)
             .fixedSize()
     }
+
+    /// The width of the widest of `texts` drawn as `number`: the width of
+    /// the leads' number column.
+    public static func widestNumber(of texts: [String]) -> CGFloat {
+        texts.reduce(0) { max($0, numberWidth($1)) }
+    }
+
+    /// The width of `text` drawn as `number`, which SwiftUI lays out once
+    /// for each text: a text's width never changes while the app runs.
+    private static func numberWidth(_ text: String) -> CGFloat {
+        if let width = numberWidths[text] { return width }
+        let width = NSHostingView(rootView: number(text)).fittingSize.width
+        numberWidths[text] = width
+        return width
+    }
+
+    private static var numberWidths: [String: CGFloat] = [:]
 
     public var body: some View {
         let isCurrentPlaying = isCurrent && isPlaying

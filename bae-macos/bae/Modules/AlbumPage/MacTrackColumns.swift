@@ -35,12 +35,16 @@ struct MacTrackColumns: View {
     private var rowHeight: CGFloat = 40
     @ScaledMetric(relativeTo: .body)
     private var rowHeightCompilation: CGFloat = 52
-    /// The widest of the release's position labels, as measured where the
-    /// list lays them out, so every row's number column is as wide.
-    @State
-    private var positionWidth: CGFloat = 0
+    /// The widest of the release's position labels, so every row's number
+    /// column is as wide.
+    private var widestPosition: CGFloat {
+        MacTrackLead.widestNumber(
+            of: groups.flatMap(\.tracks).map(\.positionText)
+        )
+    }
 
     var body: some View {
+        let positionWidth = widestPosition
         VStack(alignment: .leading, spacing: 0) {
             ForEach(Array(groups.enumerated()), id: \.offset) {
                 groupIndex,
@@ -52,13 +56,20 @@ struct MacTrackColumns: View {
                 }
                 HStack(alignment: .top, spacing: ThemeSpace.page) {
                     if let start = group.secondColumnStart {
-                        trackColumn(tracks: Array(group.tracks.prefix(start)))
                         trackColumn(
-                            tracks: Array(group.tracks.dropFirst(start))
+                            tracks: Array(group.tracks.prefix(start)),
+                            positionWidth: positionWidth
+                        )
+                        trackColumn(
+                            tracks: Array(group.tracks.dropFirst(start)),
+                            positionWidth: positionWidth
                         )
                     }
                     else {
-                        trackColumn(tracks: group.tracks)
+                        trackColumn(
+                            tracks: group.tracks,
+                            positionWidth: positionWidth
+                        )
                         // Not a `Spacer`: its default minimum length would
                         // claim its own width rather than take the share a
                         // sibling column takes. No height of its own, so it
@@ -77,30 +88,16 @@ struct MacTrackColumns: View {
                 }
             }
         }
-        .background {
-            // Every position label laid out but not drawn: the stack is as
-            // wide as the widest.
-            ZStack {
-                ForEach(
-                    Set(groups.flatMap(\.tracks).map(\.positionText)).sorted(),
-                    id: \.self
-                ) { text in
-                    MacTrackLead.number(text)
-                }
-            }
-            .hidden()
-            .onGeometryChange(for: CGFloat.self) { geometry in
-                geometry.size.width
-            } action: { width in
-                positionWidth = width
-            }
-        }
         .countsLayout(countsBody)
     }
 
-    private func trackColumn(tracks: [Track]) -> some View {
-        let height = isCompilation ? rowHeightCompilation : rowHeight
-        return VStack(alignment: .leading, spacing: 0) {
+    private func trackColumn(
+        tracks: [Track],
+        positionWidth: CGFloat
+    ) -> some View {
+        TrackColumnLayout(
+            rowHeight: isCompilation ? rowHeightCompilation : rowHeight
+        ) {
             ForEach(tracks, id: \.id) { track in
                 TrackRowView(
                     track: track,
@@ -119,11 +116,67 @@ struct MacTrackColumns: View {
                     playlists: playlists,
                     picking: picking
                 )
-                .id(track.id)
-                .frame(height: height)
             }
         }
         // VoiceOver reads each column in track order before moving to the next.
         .accessibilityElement(children: .contain)
+    }
+}
+
+/// A column of track rows, each `rowHeight` tall and as wide as the column,
+/// one under another. The column's height and each row's place follow from
+/// the number of rows, so the layout asks no row its size.
+private struct TrackColumnLayout: Layout {
+    let rowHeight: CGFloat
+
+    func sizeThatFits(
+        proposal: ProposedViewSize,
+        subviews: Subviews,
+        cache: inout ()
+    ) -> CGSize {
+        CGSize(
+            width: proposal.replacingUnspecifiedDimensions().width,
+            height: rowHeight * CGFloat(subviews.count)
+        )
+    }
+
+    func placeSubviews(
+        in bounds: CGRect,
+        proposal: ProposedViewSize,
+        subviews: Subviews,
+        cache: inout ()
+    ) {
+        let row = ProposedViewSize(width: bounds.width, height: rowHeight)
+        for (index, subview) in subviews.enumerated() {
+            subview.place(
+                at: CGPoint(
+                    x: bounds.minX,
+                    y: bounds.minY + rowHeight * CGFloat(index)
+                ),
+                proposal: row
+            )
+        }
+    }
+
+    /// The column gives no guide of its own, so its parent asks no row
+    /// where its guides are.
+    func explicitAlignment(
+        of guide: HorizontalAlignment,
+        in bounds: CGRect,
+        proposal: ProposedViewSize,
+        subviews: Subviews,
+        cache: inout ()
+    ) -> CGFloat? {
+        nil
+    }
+
+    func explicitAlignment(
+        of guide: VerticalAlignment,
+        in bounds: CGRect,
+        proposal: ProposedViewSize,
+        subviews: Subviews,
+        cache: inout ()
+    ) -> CGFloat? {
+        nil
     }
 }
