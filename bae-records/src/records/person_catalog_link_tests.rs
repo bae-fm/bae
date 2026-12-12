@@ -112,20 +112,10 @@ async fn linking_a_record_another_artist_holds_merges_them() {
 
 /// An artist's linked records list in catalog order, each with the address
 /// of its catalog page.
-#[tokio::test]
-async fn the_linked_records_name_their_catalog_pages() {
-    let (records, _temp) = library(RecordsFixture::new().artist(FIRST, "First").catalog_ids(
-        FIRST,
-        Some("12"),
-        Some("abc"),
-    ))
-    .await;
-    let artist = records.find_person_by_id(FIRST).await.unwrap().unwrap();
-
-    let linked = linked_records(&artist);
-
+#[test]
+fn the_linked_records_name_their_catalog_pages() {
     assert_eq!(
-        linked,
+        linked_records(Some("abc"), Some("12")),
         [
             LinkedRecord {
                 catalog: LookupCatalog::MusicBrainz,
@@ -139,10 +129,7 @@ async fn the_linked_records_name_their_catalog_pages() {
             },
         ]
     );
-    let none = RecordsFixture::new().artist(SECOND, "Second");
-    let (records, _temp) = library(none).await;
-    let artist = records.find_person_by_id(SECOND).await.unwrap().unwrap();
-    assert!(linked_records(&artist).is_empty());
+    assert!(linked_records(None, None).is_empty());
 }
 
 /// The artist that survives a link's merge keeps its own name and sort name:

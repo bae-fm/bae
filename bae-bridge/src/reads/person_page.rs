@@ -173,7 +173,7 @@ pub(crate) fn linked(
     musicbrainz: Option<String>,
     discogs: Option<String>,
 ) -> Vec<crate::types::BridgeLinkedRecord> {
-    bae_records::linked_records_of(musicbrainz.as_deref(), discogs.as_deref())
+    bae_records::linked_records(musicbrainz.as_deref(), discogs.as_deref())
         .into_iter()
         .map(|record| crate::types::BridgeLinkedRecord {
             catalog: crate::types::BridgeLookupCatalog::from_core(record.catalog),
