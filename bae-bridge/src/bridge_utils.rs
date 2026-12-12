@@ -1,5 +1,3 @@
-#[cfg(desktop)]
-use crate::types::BridgeOutputKind;
 use crate::types::{
     BridgeImportDestination, BridgeLookupCatalog, BridgeLookupCatalogSetting,
     BridgeNamePatternError, BridgeSaveBitDepth, BridgeSaveCodec, BridgeSaveFilenamePiece,
@@ -150,23 +148,6 @@ impl BridgeNamePatternError {
             bae_preferences::NamePatternError::StartsWithDot => Self::StartsWithDot,
             bae_preferences::NamePatternError::ForbiddenCharacter(character) => {
                 Self::ForbiddenCharacter { character: character.to_string() }
-            }
-        }
-    }
-}
-
-// The output queue and its bridge functions are desktop-only (handle.rs gates
-// them off ios/android), so this conversion's one consumer is too.
-#[cfg(desktop)]
-impl BridgeOutputKind {
-    /// Display-only: a save carries its preset's resolved name, not an id — the
-    /// queue row never dereferences a preset. No `into_core`; enqueue takes a
-    /// preset id directly.
-    pub(crate) fn from_core(kind: &bae_transfers::OutputKind) -> Self {
-        match kind {
-            bae_transfers::OutputKind::Export => BridgeOutputKind::Export,
-            bae_transfers::OutputKind::Save { preset, .. } => {
-                BridgeOutputKind::Save { preset_name: preset.name.clone() }
             }
         }
     }

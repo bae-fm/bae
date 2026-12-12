@@ -163,19 +163,6 @@ pub fn entry_phase(
     phase(state, error).map_err(|problem| unreadable_entry(release_id, problem))
 }
 
-/// What the output of `release_id` writes and where, from its stored folder,
-/// `kind`, and the preset, filename pattern, folder pattern and extras a save
-/// stores, in that order.
-pub fn output_payload(
-    release_id: &str,
-    target_dir: Vec<u8>,
-    kind: &str,
-    save: [Option<String>; 4],
-) -> Result<crate::OutputRequest, DbError> {
-    super::tables::output_request(bae_store::path_column::decode(target_dir)?, kind, save)
-        .map_err(|problem| unreadable_entry(release_id, problem))
-}
-
 /// An entry's phase from its stored `state` and `error`, or what of them no
 /// writer here stores together.
 fn phase(state: &str, error: Option<String>) -> Result<ReleaseQueueState<()>, String> {
@@ -314,12 +301,12 @@ impl DownloadQueueRow {
 impl OutputQueueRow {
     /// The entry as the worker takes it.
     fn into_entry(self) -> Result<ReleaseQueueEntry<crate::OutputRequest>, DbError> {
-        let payload = output_payload(
-            &self.release_id,
-            self.target_dir,
+        let payload = super::tables::output_request(
+            bae_store::path_column::decode(self.target_dir)?,
             &self.kind,
             [self.preset, self.filename_pattern, self.folder_pattern, self.extras],
-        )?;
+        )
+        .map_err(|problem| unreadable_entry(&self.release_id, problem))?;
         Ok(ReleaseQueueEntry { release_id: self.release_id, created_at: self.created_at, payload })
     }
 

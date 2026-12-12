@@ -15,11 +15,7 @@ coven::fragment!(
         total_size: u64,
         created_at: i64,
         output_folder: Vec<u8>,
-        output_kind: String,
-        preset: Option<String>,
-        filename_pattern: Option<String>,
-        folder_pattern: Option<String>,
-        extras: Option<String>,
+        preset: json<Option<bae_preferences::SavePreset>>,
         entry_state: String,
         entry_error: Option<String>,
     }
@@ -34,20 +30,12 @@ coven::fragment!(
         created_at,
         state: crate::types::BridgeOutputState =
             crate::reads::output_rows::output_state(release_id, entry_state, entry_error)?,
-        kind: crate::types::BridgeOutputKind = crate::reads::output_rows::output_kind(
-            release_id,
-            output_folder,
-            output_kind,
-            preset,
-            filename_pattern,
-            folder_pattern,
-            extras,
-        )?,
+        kind: crate::types::BridgeOutputKind =
+            crate::reads::output_rows::output_kind(preset),
     },
     r#"
     SELECT entry.release_id, entry.file_count, entry.total_size, entry.created_at,
-           entry.target_dir AS output_folder, entry.kind AS output_kind, entry.preset,
-           entry.filename_pattern, entry.folder_pattern, entry.extras,
+           entry.target_dir AS output_folder, entry.preset,
            entry.state AS entry_state, entry.error AS entry_error, held.*, album.*
     FROM @bae_transfers::queued_releases::rows::OutputQueueRow AS entry
     LEFT JOIN @bae_records::records::fragments::ReleaseAlbum AS held
@@ -73,21 +61,11 @@ pub(crate) fn output_folder(release_id: String, folder: Vec<u8>) -> Result<Strin
     Ok(coven::path_text(&folder))
 }
 
-/// What the output produces.
-pub(crate) fn output_kind(
-    release_id: String,
-    folder: Vec<u8>,
-    kind: String,
-    preset: Option<String>,
-    filename_pattern: Option<String>,
-    folder_pattern: Option<String>,
-    extras: Option<String>,
-) -> Result<BridgeOutputKind, DbError> {
-    let payload = rows::output_payload(
-        &release_id,
-        folder,
-        &kind,
-        [preset, filename_pattern, folder_pattern, extras],
-    )?;
-    Ok(BridgeOutputKind::from_core(&payload.kind))
+/// What the output produces, from the preset it saves with; an export has
+/// none.
+pub(crate) fn output_kind(preset: Option<bae_preferences::SavePreset>) -> BridgeOutputKind {
+    match preset {
+        None => BridgeOutputKind::Export,
+        Some(preset) => BridgeOutputKind::Save { preset_name: preset.name },
+    }
 }

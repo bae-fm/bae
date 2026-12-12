@@ -113,6 +113,53 @@ async fn each_queue_shows_the_releases_entry_and_the_upload_names_it() {
     assert!(inspector.has_files);
 }
 
+/// An export and save queue entry that saves shows its preset's name.
+#[tokio::test]
+async fn a_queued_save_names_its_preset() {
+    let (library, _storage, folder) = cloud_library().await;
+    let release = insert_local_release_with_files(
+        &library,
+        &folder,
+        "saved",
+        "Album Title",
+        &[("a.flac", b"a")],
+    )
+    .await;
+    let preset = bae_preferences::SaveSettings::default().presets.remove(0);
+    let outputs = Outputs::new(library.store().clone());
+    outputs.set_paused(true).await.unwrap();
+    let save = OutputKind::Save {
+        preset: preset.clone(),
+        filename_pattern: bae_preferences::NamePattern::new(vec![
+            bae_preferences::NamePiece::Value(bae_preferences::SaveFilenameValue::Artist),
+        ]),
+        folder_pattern: bae_preferences::NamePattern::new(vec![bae_preferences::NamePiece::Value(
+            bae_preferences::SaveFolderValue::Album,
+        )]),
+        extras: bae_preferences::SaveExtras {
+            embed_cover: false,
+            cover_file: false,
+            loudness_tags: false,
+        },
+    };
+    outputs
+        .enqueue_all(vec![ReleaseQueueEntry {
+            release_id: release.id.clone(),
+            created_at: 3,
+            payload: OutputRequest { target_dir: "/exports".into(), kind: save },
+        }])
+        .await
+        .unwrap();
+
+    let inspector = shown(library.store(), &release.id).await;
+
+    let [BridgeStorageInspectorTransfer::Output { operation }] = inspector.transfers.as_slice()
+    else {
+        panic!("only the export queue holds the release: {:?}", inspector.transfers);
+    };
+    assert_eq!(operation.kind, BridgeOutputKind::Save { preset_name: preset.name });
+}
+
 /// A release no queue holds has its files and no transfers.
 #[tokio::test]
 async fn a_release_no_queue_holds_has_no_transfers() {
