@@ -17,6 +17,8 @@ pub mod person_text;
 pub mod preferences;
 pub mod recorded_storage;
 pub mod release_details;
+#[cfg(desktop)]
+pub mod release_files;
 pub mod release_storage;
 pub mod saving;
 pub(crate) mod storage_list;

@@ -1,8 +1,10 @@
 //! A release's files in each order the Storage sheet sorts them by.
 
-use crate::*;
+use super::*;
+use crate::types::BridgeReleaseFileOrder;
 use bae_records::test_fixtures::aggregate_ordering::*;
 use bae_records::test_fixtures::*;
+use bae_records::NewReleaseFile;
 use bae_store::test_fixtures::query_plan::{unbound_plan_steps, PlanOf};
 
 /// A release's files come back in each order the Storage sheet sorts them
@@ -11,8 +13,7 @@ use bae_store::test_fixtures::query_plan::{unbound_plan_steps, PlanOf};
 /// read follows a new order or release in place.
 #[tokio::test]
 async fn release_files_are_read_in_each_order_the_storage_sheet_sorts_by() {
-    use crate::{ReleaseFileColumn, ReleaseFileOrder, ReleaseFilesRequest};
-    let (db, tmp) = release_detail_db(crate::TEST_SCHEMA).await;
+    let (db, tmp) = release_detail_db(bae_app_base::SCHEMA).await;
     for (i, (name, size, mime)) in [
         ("Track 10.flac", 30, "audio/flac"),
         ("cover.jpg", 20, "image/jpeg"),
@@ -38,16 +39,17 @@ async fn release_files_are_read_in_each_order_the_storage_sheet_sorts_by() {
         )
         .await;
     }
-    let order = |column, descending| ReleaseFileOrder { column, descending };
-    let request = |order| Some(ReleaseFilesRequest { release_id: RELEASE_A.to_string(), order });
+    let order = |column, descending| BridgeReleaseFileOrder { column, descending };
+    let request =
+        |order| Some(BridgeReleaseFilesRequest { release_id: RELEASE_A.to_string(), order });
     // The names of the first files the read gives for `asked`.
     async fn names(
         files: &mut coven::ReconfigurableLiveQuery<
-            Option<ReleaseFilesRequest>,
-            Option<Vec<DbFile>>,
+            Option<BridgeReleaseFilesRequest>,
+            Option<Vec<BridgeFile>>,
             bae_store::DbError,
         >,
-        asked: &Option<ReleaseFilesRequest>,
+        asked: &Option<BridgeReleaseFilesRequest>,
     ) -> Vec<String> {
         loop {
             let event = files.next_inline().await.expect("the read runs");
@@ -62,39 +64,40 @@ async fn release_files_are_read_in_each_order_the_storage_sheet_sorts_by() {
             }
         }
     }
-    let first = request(order(ReleaseFileColumn::Name, false));
-    let mut files = crate::LibraryViews::new(db.clone()).subscribe_release_files(first.clone());
+    let first = request(order(BridgeReleaseFileColumn::Name, false));
+    let mut files = subscribe_release_files(&db);
+    files.requests().set(first.clone()).unwrap();
     assert_eq!(
         names(&mut files, &first).await,
         ["album.cue", "cover.jpg", "Track 2.flac", "Track 10.flac"]
     );
     for (column, descending, expected, index) in [
         (
-            ReleaseFileColumn::Name,
+            BridgeReleaseFileColumn::Name,
             true,
             ["Track 10.flac", "Track 2.flac", "cover.jpg", "album.cue"],
             Some("idx_release_files_release_order"),
         ),
         (
-            ReleaseFileColumn::Size,
+            BridgeReleaseFileColumn::Size,
             false,
             ["album.cue", "cover.jpg", "Track 2.flac", "Track 10.flac"],
             None,
         ),
         (
-            ReleaseFileColumn::Size,
+            BridgeReleaseFileColumn::Size,
             true,
             ["Track 10.flac", "Track 2.flac", "cover.jpg", "album.cue"],
             None,
         ),
         (
-            ReleaseFileColumn::Kind,
+            BridgeReleaseFileColumn::Kind,
             false,
             ["album.cue", "Track 2.flac", "Track 10.flac", "cover.jpg"],
             Some("idx_release_files_release_kind"),
         ),
         (
-            ReleaseFileColumn::Kind,
+            BridgeReleaseFileColumn::Kind,
             true,
             ["cover.jpg", "Track 10.flac", "Track 2.flac", "album.cue"],
             Some("idx_release_files_release_kind"),
@@ -130,14 +133,13 @@ async fn release_files_are_read_in_each_order_the_storage_sheet_sorts_by() {
 
 /// The plan of the statement that reads a release's files by `column`, in
 /// `descending` order or not.
-fn plan_of_order(column: ReleaseFileColumn, descending: bool) -> PlanOf {
-    use crate::release_files::*;
+fn plan_of_order(column: BridgeReleaseFileColumn, descending: bool) -> PlanOf {
     match (column, descending) {
-        (ReleaseFileColumn::Name, false) => ReleaseFilesByName::SQL,
-        (ReleaseFileColumn::Name, true) => ReleaseFilesByNameBackward::SQL,
-        (ReleaseFileColumn::Size, false) => ReleaseFilesBySize::SQL,
-        (ReleaseFileColumn::Size, true) => ReleaseFilesBySizeBackward::SQL,
-        (ReleaseFileColumn::Kind, false) => ReleaseFilesByKind::SQL,
-        (ReleaseFileColumn::Kind, true) => ReleaseFilesByKindBackward::SQL,
+        (BridgeReleaseFileColumn::Name, false) => ReleaseFilesByName::SQL,
+        (BridgeReleaseFileColumn::Name, true) => ReleaseFilesByNameBackward::SQL,
+        (BridgeReleaseFileColumn::Size, false) => ReleaseFilesBySize::SQL,
+        (BridgeReleaseFileColumn::Size, true) => ReleaseFilesBySizeBackward::SQL,
+        (BridgeReleaseFileColumn::Kind, false) => ReleaseFilesByKind::SQL,
+        (BridgeReleaseFileColumn::Kind, true) => ReleaseFilesByKindBackward::SQL,
     }
 }

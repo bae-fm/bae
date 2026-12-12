@@ -350,14 +350,16 @@ async fn closing_the_library_ends_a_held_live_read_before_its_store_closes() {
 #[cfg(desktop)]
 #[tokio::test(flavor = "multi_thread")]
 async fn the_release_files_read_answers_the_request_it_is_set_to() {
-    use bae_views::{ReleaseFileColumn, ReleaseFileOrder, ReleaseFilesRequest};
+    use crate::types::{
+        BridgeReleaseFileColumn, BridgeReleaseFileOrder, BridgeReleaseFilesRequest,
+    };
     let (services, _track_ids, _temp_dir) = playing_app_services(1).await;
     let files = services.subscribe_release_files();
-    let request = |release_id: &str| ReleaseFilesRequest {
+    let request = |release_id: &str| BridgeReleaseFilesRequest {
         release_id: release_id.to_string(),
-        order: ReleaseFileOrder { column: ReleaseFileColumn::Size, descending: true },
+        order: BridgeReleaseFileOrder { column: BridgeReleaseFileColumn::Size, descending: true },
     };
-    let answer = |asked: ReleaseFilesRequest| {
+    let answer = |asked: BridgeReleaseFilesRequest| {
         let files = &files;
         async move {
             files.set(Some(asked.clone())).unwrap();

@@ -40,8 +40,6 @@ pub mod person_pages;
 pub mod phone_releases;
 pub mod playlists;
 pub mod release;
-#[cfg(desktop)]
-mod release_files;
 mod release_gallery;
 mod search;
 pub mod storage;
@@ -56,10 +54,6 @@ pub mod test_fixtures;
 #[cfg(any(test, feature = "test-utils"))]
 pub use activity_bars::{download_bar_on, upload_bar_on};
 pub use activity_bars::{subscribe_download_bar, subscribe_upload_bar, BatchBar, MovingShare};
-#[cfg(desktop)]
-pub use release_files::{
-    ReleaseFileColumn, ReleaseFileOrder, ReleaseFilesRequest, ReleaseFilesSnapshot,
-};
 pub use release_gallery::{
     PictureKey, ReleaseGallery, ReleaseGalleryRequest, ReleaseGallerySnapshot, ReleasePicture,
     ReleasePictureKind,

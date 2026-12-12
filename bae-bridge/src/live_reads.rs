@@ -120,8 +120,10 @@ pub type LiveFolderImages =
 /// [`LiveRead::set`]; `None` reads
 /// nothing.
 #[cfg(desktop)]
-pub type LiveReleaseFiles =
-    LiveRead<Option<bae_views::ReleaseFilesRequest>, bae_views::ReleaseFilesSnapshot>;
+pub type LiveReleaseFiles = LiveRead<
+    Option<crate::types::BridgeReleaseFilesRequest>,
+    crate::types::BridgeReleaseFilesSnapshot,
+>;
 
 /// A live read of a release's gallery: the pictures of its files, its embedded
 /// pictures and its catalogs, each with the request it answers. The request

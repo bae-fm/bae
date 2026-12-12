@@ -3,7 +3,7 @@
 
 use super::BridgeFile;
 
-/// What a release's files can be ordered by. Mirrors `ReleaseFileColumn`.
+/// What a release's files can be ordered by.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, uniffi::Enum)]
 pub enum BridgeReleaseFileColumn {
     Name,
@@ -13,15 +13,14 @@ pub enum BridgeReleaseFileColumn {
 
 /// How a list of a release's files is ordered: by `column`, ties by name in
 /// natural order and then by id, the whole order backward when
-/// `descending`. Mirrors `ReleaseFileOrder`.
+/// `descending`.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, uniffi::Record)]
 pub struct BridgeReleaseFileOrder {
     pub column: BridgeReleaseFileColumn,
     pub descending: bool,
 }
 
-/// The release whose files to read, and their order. Mirrors
-/// `ReleaseFilesRequest`.
+/// The release whose files to read, and their order.
 #[derive(Debug, Clone, PartialEq, Eq, uniffi::Record)]
 pub struct BridgeReleaseFilesRequest {
     pub release_id: String,

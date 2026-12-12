@@ -531,7 +531,7 @@ pub fn bridge_clock(ms: Option<i64>) -> Option<BridgeDurationClock> {
     BridgeDurationClock::from_millis(ms)
 }
 
-#[derive(Debug, Clone, uniffi::Record)]
+#[derive(Debug, Clone, PartialEq, uniffi::Record)]
 pub struct BridgeFile {
     pub id: String,
     pub original_filename: String,

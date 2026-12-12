@@ -2,42 +2,10 @@
 //! table by, read through one live subscription whose release and order
 //! change in place.
 
-use super::*;
+use crate::types::{BridgeFile, BridgeReleaseFileColumn, BridgeReleaseFilesRequest};
 use bae_records::records::file_fragments::ReleaseFileRecord;
-
-/// What a release's files can be ordered by: their names in natural order,
-/// their sizes, or their kinds (content types).
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
-pub enum ReleaseFileColumn {
-    Name,
-    Size,
-    Kind,
-}
-
-/// How a list of a release's files is ordered: by `column`, its ties broken
-/// by name in natural order and then by id, the whole order running backward
-/// when `descending`.
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
-pub struct ReleaseFileOrder {
-    pub column: ReleaseFileColumn,
-    pub descending: bool,
-}
-
-/// The release whose files to read, and their order.
-#[derive(Debug, Clone, PartialEq, Eq)]
-pub struct ReleaseFilesRequest {
-    pub release_id: String,
-    pub order: ReleaseFileOrder,
-}
-
-/// What a read of a release's files delivered: the request it answered, and
-/// the files in its order, or `None` once no such release exists. A read for
-/// no request delivers neither.
-#[derive(Debug, Clone)]
-pub struct ReleaseFilesSnapshot {
-    pub request: Option<ReleaseFilesRequest>,
-    pub files: Option<Vec<crate::album_detail::FileDetail>>,
-}
+use bae_store::{DbError, Store};
+use bae_views::album_detail::FileDetail;
 
 // A release's files in each order the Storage sheet sorts them by, one
 // statement for each: by name in natural order, by size or by kind, ties going
@@ -119,25 +87,25 @@ coven::read!(
 );
 
 /// The read of the files `request` names in its order: the file of each row.
-fn release_files_read(request: &ReleaseFilesRequest) -> coven::ReadAs<Option<ReleaseFileRecord>> {
+fn params(request: &BridgeReleaseFilesRequest) -> coven::ReadAs<Option<ReleaseFileRecord>> {
     let release = request.release_id.clone();
     match (request.order.column, request.order.descending) {
-        (ReleaseFileColumn::Name, false) => {
+        (BridgeReleaseFileColumn::Name, false) => {
             coven::ReadAs::new(ReleaseFilesByNameParams { release }, |row| row.file)
         }
-        (ReleaseFileColumn::Name, true) => {
+        (BridgeReleaseFileColumn::Name, true) => {
             coven::ReadAs::new(ReleaseFilesByNameBackwardParams { release }, |row| row.file)
         }
-        (ReleaseFileColumn::Size, false) => {
+        (BridgeReleaseFileColumn::Size, false) => {
             coven::ReadAs::new(ReleaseFilesBySizeParams { release }, |row| row.file)
         }
-        (ReleaseFileColumn::Size, true) => {
+        (BridgeReleaseFileColumn::Size, true) => {
             coven::ReadAs::new(ReleaseFilesBySizeBackwardParams { release }, |row| row.file)
         }
-        (ReleaseFileColumn::Kind, false) => {
+        (BridgeReleaseFileColumn::Kind, false) => {
             coven::ReadAs::new(ReleaseFilesByKindParams { release }, |row| row.file)
         }
-        (ReleaseFileColumn::Kind, true) => {
+        (BridgeReleaseFileColumn::Kind, true) => {
             coven::ReadAs::new(ReleaseFilesByKindBackwardParams { release }, |row| row.file)
         }
     }
@@ -145,30 +113,31 @@ fn release_files_read(request: &ReleaseFilesRequest) -> coven::ReadAs<Option<Rel
 
 /// The files `rows` hold; `None` when there are none, as the library holds no
 /// such release.
-fn release_files(rows: Vec<Option<ReleaseFileRecord>>) -> Result<Option<Vec<DbFile>>, DbError> {
+fn files_of(rows: Vec<Option<ReleaseFileRecord>>) -> Result<Option<Vec<BridgeFile>>, DbError> {
     if rows.is_empty() {
         return Ok(None);
     }
-    rows.into_iter().flatten().map(ReleaseFileRecord::into_file).collect::<Result<_, _>>().map(Some)
+    rows.into_iter()
+        .flatten()
+        .map(|row| Ok(BridgeFile::from_core(FileDetail::from_raw(row.into_file()?))))
+        .collect::<Result<_, DbError>>()
+        .map(Some)
 }
 
-impl LibraryViews {
-    /// Follow the files of the release `initial` names, or none, in its
-    /// order. Another release or order is a new request on the same query.
-    pub fn subscribe_release_files(
-        &self,
-        initial: Option<ReleaseFilesRequest>,
-    ) -> coven::ReconfigurableLiveQuery<
-        Option<ReleaseFilesRequest>,
-        Option<Vec<DbFile>>,
-        bae_store::DbError,
-    > {
-        self.store
-            .subscribe_reconfigurable(initial, |request| {
-                Ok(coven::Maybe::new(request.clone(), release_files_read))
-            })
-            .process(|_, rows| Ok(rows.map(|(_, rows)| release_files(rows)).transpose()?.flatten()))
-    }
+/// Follow the files of the release the request names, from none, in its order.
+/// Another release or order is a new request on the same query.
+pub(crate) fn subscribe_release_files(
+    store: &Store,
+) -> coven::ReconfigurableLiveQuery<
+    Option<BridgeReleaseFilesRequest>,
+    Option<Vec<BridgeFile>>,
+    DbError,
+> {
+    store
+        .subscribe_reconfigurable(None::<BridgeReleaseFilesRequest>, |request| {
+            Ok(coven::Maybe::new(request.clone(), params))
+        })
+        .process(|_, rows| Ok(rows.map(|(_, rows)| files_of(rows)).transpose()?.flatten()))
 }
 
 #[cfg(test)]
