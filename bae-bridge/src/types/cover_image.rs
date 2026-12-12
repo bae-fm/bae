@@ -5,7 +5,7 @@ use super::*;
 /// Where the app reads a cover's bytes from. Every source carries the
 /// identity of its bytes, so the app caches the image it drew under that
 /// identity and does not read the file to learn whether it changed.
-#[derive(Debug, Clone, uniffi::Enum)]
+#[derive(Debug, Clone, PartialEq, Eq, uniffi::Enum)]
 pub enum BridgeCoverImageSource {
     /// The cover of the library release imported from the folder's files.
     Library {
@@ -44,7 +44,7 @@ pub struct BridgeFileVersion {
     pub modified_at_ns: i64,
 }
 
-#[derive(Debug, Clone, uniffi::Enum)]
+#[derive(Debug, Clone, PartialEq, Eq, uniffi::Enum)]
 pub enum BridgeCoverSelection {
     ReleaseImage { file_id: String },
     RemoteCover { selection: BridgeRemoteCoverSelection },

@@ -9,26 +9,21 @@ pulled_read! {
     /// `set_release` names a release.
     ReleaseGallerySubscription:
         crate::live_reads::LiveReleaseGallery => crate::types::BridgeReleaseGallerySnapshot,
-    converted by crate::types::BridgeReleaseGallerySnapshot::from_core,
+    converted by std::convert::identity,
     built by release_gallery
 }
 
 #[uniffi::export]
 impl ReleaseGallerySubscription {
     /// Read the gallery of `release_id` from now on, shown on the picture
-    /// `focus` names while the release has it; `None` reads nothing. A phone
-    /// downloads no catalog pictures, so its gallery has no catalog group;
-    /// a desktop's has one for each catalog.
+    /// `focus` names while the release has it; `None` reads nothing.
     pub fn set_release(
         &self,
         release_id: Option<String>,
         focus: Option<crate::types::BridgeCoverKey>,
     ) -> Result<(), BridgeError> {
-        let request = release_id.map(|release_id| bae_views::ReleaseGalleryRequest {
-            release_id,
-            focus: focus.map(crate::types::BridgeCoverKey::into_picture),
-            downloads_catalogs: cfg!(desktop),
-        });
+        let request = release_id
+            .map(|release_id| crate::types::BridgeReleaseGalleryRequest { release_id, focus });
         self.inner.set(request).map(|_revision| ()).map_err(BridgeError::from)
     }
 }

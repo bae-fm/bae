@@ -691,7 +691,7 @@ pub fn bridge_cloud_provider_label_key(provider: Option<BridgeCloudProvider>) ->
 /// `Cover` carries the cover's `BridgeImageRef` (id + version); `ReleaseFile`
 /// carries its file id and `EmbeddedPicture` its picture id. The UI passes the whole value to
 /// `fetch_release_image` and never inspects it to pick a fetch.
-#[derive(Debug, Clone, uniffi::Enum)]
+#[derive(Debug, Clone, PartialEq, Eq, uniffi::Enum)]
 pub enum BridgeGallerySource {
     Cover { image: BridgeImageRef },
     ReleaseFile { file_id: String },
@@ -740,7 +740,7 @@ pub struct BridgeRemoteCover {
     pub label: BridgeCoverLabel,
 }
 
-#[derive(Debug, Clone, uniffi::Record)]
+#[derive(Debug, Clone, PartialEq, Eq, uniffi::Record)]
 pub struct BridgeRemoteCoverSelection {
     pub image: BridgeRemoteImageSet,
     pub source: BridgeCatalog,

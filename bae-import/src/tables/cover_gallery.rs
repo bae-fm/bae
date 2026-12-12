@@ -2,7 +2,7 @@
 //! the library's tables: the covers its link's catalogs offered when this
 //! device last fetched them, the images of its folder and the pictures its
 //! audio embeds, each source's covers in order, and the cover its draft
-//! chose. A library release's gallery is bae-views' `ReleaseGallery`; its
+//! chose. A library release's gallery is the apps' read in bae-bridge; its
 //! catalog lists are in bae-records (`release_cover_lists.sql`). Fetching
 //! writes the tables, and a refetch replaces what they hold.
 

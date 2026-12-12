@@ -7,7 +7,7 @@ use super::*;
 
 /// What names one picture of a release's gallery, which the app words from
 /// the pieces: core sends no prose about a picture.
-#[derive(Debug, Clone, uniffi::Enum)]
+#[derive(Debug, Clone, PartialEq, Eq, uniffi::Enum)]
 pub enum BridgePictureName {
     /// The release's saved cover.
     Cover,
@@ -26,7 +26,7 @@ pub enum BridgePictureName {
 /// pictures, `image` says where its bytes come from, and `selection` says what
 /// saving it as the release's cover selects, none for the saved cover itself.
 /// `is_cover` is true for the picture the release's saved cover is.
-#[derive(Debug, Clone, uniffi::Record)]
+#[derive(Debug, Clone, PartialEq, Eq, uniffi::Record)]
 pub struct BridgeReleasePicture {
     pub key: BridgeCoverKey,
     pub image: BridgeCoverImageSource,
@@ -40,7 +40,7 @@ pub struct BridgeReleasePicture {
 /// this device has no stored list of the release's catalog pictures: it then
 /// holds at most the saved cover, and the app shows the group's name with its
 /// spinner until the list arrives.
-#[derive(Debug, Clone, uniffi::Record)]
+#[derive(Debug, Clone, PartialEq, Eq, uniffi::Record)]
 pub struct BridgeReleasePictureGroup {
     pub kind: BridgeGalleryGroupKind,
     pub count: u32,
@@ -52,7 +52,7 @@ pub struct BridgeReleasePictureGroup {
 /// The picture a release's gallery shows, the source it is in, its place among
 /// all its pictures counted from zero, how many there are, and the pictures
 /// around it. A lone picture has no neighbours.
-#[derive(Debug, Clone, uniffi::Record)]
+#[derive(Debug, Clone, PartialEq, Eq, uniffi::Record)]
 pub struct BridgeReleaseShown {
     pub picture: BridgeReleasePicture,
     pub group: BridgeGalleryGroupKind,
@@ -69,7 +69,7 @@ pub struct BridgeReleaseShown {
 /// spinner, and `waiting` is whether a catalog's list is still to arrive.
 /// `shown` is the picture the request focused, or the release's cover, or the
 /// first.
-#[derive(Debug, Clone, uniffi::Record)]
+#[derive(Debug, Clone, PartialEq, Eq, uniffi::Record)]
 pub struct BridgeReleaseGallery {
     pub groups: Vec<BridgeReleasePictureGroup>,
     #[cfg(desktop)]
@@ -90,7 +90,7 @@ pub struct BridgeReleaseGallery {
 
 /// What a read of a release's gallery was asked: whose pictures, and the
 /// picture the person focused.
-#[derive(Debug, Clone, uniffi::Record)]
+#[derive(Debug, Clone, PartialEq, Eq, uniffi::Record)]
 pub struct BridgeReleaseGalleryRequest {
     pub release_id: String,
     pub focus: Option<BridgeCoverKey>,
@@ -99,139 +99,8 @@ pub struct BridgeReleaseGalleryRequest {
 /// One value the read delivered: the request it answered, and its gallery, or
 /// none once the library holds no such release. A read for no release
 /// delivers nothing.
-#[derive(Debug, Clone, uniffi::Record)]
+#[derive(Debug, Clone, PartialEq, Eq, uniffi::Record)]
 pub struct BridgeReleaseGallerySnapshot {
     pub request: BridgeReleaseGalleryRequest,
     pub gallery: Option<BridgeReleaseGallery>,
-}
-
-impl BridgeCoverKey {
-    /// The key of a release picture of core.
-    pub(crate) fn of_picture(key: bae_views::PictureKey) -> Self {
-        match key {
-            bae_views::PictureKey::Saved => Self::Saved,
-            bae_views::PictureKey::File(file_id) => Self::File { file_id },
-            bae_views::PictureKey::Embedded(hash) => Self::Embedded { hash },
-            bae_views::PictureKey::Remote(url) => Self::Remote { url },
-        }
-    }
-
-    /// The key of a release picture that this key names.
-    pub(crate) fn into_picture(self) -> bae_views::PictureKey {
-        match self {
-            Self::Saved => bae_views::PictureKey::Saved,
-            Self::File { file_id } => bae_views::PictureKey::File(file_id),
-            Self::Embedded { hash } => bae_views::PictureKey::Embedded(hash),
-            Self::Remote { url } => bae_views::PictureKey::Remote(url),
-        }
-    }
-}
-
-impl BridgeReleasePicture {
-    /// The picture of core's. A phone downloads no catalog picture, so core
-    /// sends it none: one that arrives is a bug, which the bridge's runtime
-    /// reports and answers as an internal error.
-    fn from_core(release_id: &str, picture: bae_views::ReleasePicture) -> Self {
-        let release_image = |source| BridgeCoverImageSource::ReleaseImage {
-            release_id: release_id.to_string(),
-            source: BridgeGallerySource::from_core(source),
-        };
-        let (key, image, name, selection) = match picture.kind {
-            bae_views::ReleasePictureKind::Saved { image } => (
-                BridgeCoverKey::Saved,
-                release_image(bae_records::GallerySource::Cover(image)),
-                BridgePictureName::Cover,
-                None,
-            ),
-            bae_views::ReleasePictureKind::File { file_id, name } => (
-                BridgeCoverKey::File { file_id: file_id.clone() },
-                release_image(bae_records::GallerySource::ReleaseFile { file_id: file_id.clone() }),
-                BridgePictureName::File { name },
-                Some(BridgeCoverSelection::ReleaseImage { file_id }),
-            ),
-            bae_views::ReleasePictureKind::Embedded {
-                picture_id,
-                hash,
-                picture_type,
-                file_count,
-            } => (
-                BridgeCoverKey::Embedded { hash: hash.clone() },
-                release_image(bae_records::GallerySource::EmbeddedPicture { picture_id }),
-                BridgePictureName::Embedded {
-                    picture_type: BridgeCoverImageType::from_core(picture_type),
-                    file_count,
-                },
-                Some(BridgeCoverSelection::EmbeddedCover { hash }),
-            ),
-            #[cfg(not(desktop))]
-            bae_views::ReleasePictureKind::Catalog { .. } => {
-                unreachable!("core sends a phone's gallery no catalog picture")
-            }
-            #[cfg(desktop)]
-            bae_views::ReleasePictureKind::Catalog { cover } => (
-                BridgeCoverKey::Remote { url: cover.image.url.clone() },
-                BridgeCoverImageSource::Remote {
-                    image: BridgeRemoteImageSet::from_core(cover.image.clone()),
-                },
-                BridgePictureName::Catalog { label: BridgeCoverLabel::from_core(cover.label) },
-                Some(BridgeCoverSelection::RemoteCover {
-                    selection: BridgeRemoteCoverSelection {
-                        image: BridgeRemoteImageSet::from_core(cover.image),
-                        source: BridgeCatalog::from_core(cover.source),
-                    },
-                }),
-            ),
-        };
-        Self { key, image, name, selection, is_cover: picture.is_cover }
-    }
-}
-
-impl BridgeReleaseGallery {
-    pub(crate) fn from_core(release_id: &str, gallery: bae_views::ReleaseGallery) -> Self {
-        let picture = |picture| BridgeReleasePicture::from_core(release_id, picture);
-        Self {
-            groups: gallery
-                .groups
-                .into_iter()
-                .map(|group| BridgeReleasePictureGroup {
-                    kind: BridgeGalleryGroupKind::from_core(group.kind),
-                    count: group.count,
-                    #[cfg(desktop)]
-                    waiting: group.waiting,
-                    pictures: group.pictures.into_iter().map(picture).collect(),
-                })
-                .collect(),
-            #[cfg(desktop)]
-            pending: gallery.pending,
-            #[cfg(desktop)]
-            catalog_linked: gallery.catalog_linked,
-            #[cfg(desktop)]
-            waiting: gallery.waiting,
-            cover: gallery.cover.map(BridgeCoverKey::of_picture),
-            shows_strip: gallery.shows_strip,
-            shown: gallery.shown.map(|shown| BridgeReleaseShown {
-                picture: picture(shown.picture),
-                group: BridgeGalleryGroupKind::from_core(shown.group),
-                position: shown.position,
-                total: shown.total,
-                neighbours: shown.neighbours.map(|around| {
-                    BridgeGalleryNeighbours::from_core(around, BridgeCoverKey::of_picture)
-                }),
-            }),
-        }
-    }
-}
-
-impl BridgeReleaseGallerySnapshot {
-    pub(crate) fn from_core(snapshot: bae_views::ReleaseGallerySnapshot) -> Self {
-        let bae_views::ReleaseGallerySnapshot { request, gallery } = snapshot;
-        Self {
-            gallery: gallery
-                .map(|gallery| BridgeReleaseGallery::from_core(&request.release_id, gallery)),
-            request: BridgeReleaseGalleryRequest {
-                release_id: request.release_id,
-                focus: request.focus.map(BridgeCoverKey::of_picture),
-            },
-        }
-    }
 }

@@ -71,6 +71,8 @@ url = { workspace = true }
 time = { workspace = true }
 # The errors the apps' reads fail with as they shape a row.
 rusqlite = { workspace = true }
+# The JSON columns the apps' reads parse to shape a row.
+serde = { workspace = true, features = ["derive"] }
 # The ids the apps' reads bind as one JSON list: the invites a read leaves
 # out, the albums the grid names and the releases the Storage Manager's
 # selection asks of.

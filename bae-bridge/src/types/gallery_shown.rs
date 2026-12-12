@@ -6,7 +6,7 @@ use bae_types::gallery_shown::{GalleryGroupKind, GalleryNeighbours};
 
 /// The source a group of a gallery's pictures comes from, which the app
 /// words.
-#[derive(Debug, Clone, uniffi::Enum)]
+#[derive(Debug, Clone, PartialEq, Eq, uniffi::Enum)]
 pub enum BridgeGalleryGroupKind {
     /// The release's saved cover, when no listed picture is it.
     Cover,
@@ -41,7 +41,7 @@ impl BridgeGalleryGroupKind {
 }
 
 /// The pictures before and after the shown one, wrapping around the ends.
-#[derive(Debug, Clone, uniffi::Record)]
+#[derive(Debug, Clone, PartialEq, Eq, uniffi::Record)]
 pub struct BridgeGalleryNeighbours {
     pub previous: BridgeCoverKey,
     pub next: BridgeCoverKey,

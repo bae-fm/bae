@@ -128,5 +128,7 @@ pub type LiveReleaseFiles = LiveRead<
 /// A live read of a release's gallery: the pictures of its files, its embedded
 /// pictures and its catalogs, each with the request it answers. The request
 /// changes in place through [`LiveRead::set`]; `None` reads nothing.
-pub type LiveReleaseGallery =
-    LiveRead<Option<bae_views::ReleaseGalleryRequest>, bae_views::ReleaseGallerySnapshot>;
+pub type LiveReleaseGallery = LiveRead<
+    Option<crate::types::BridgeReleaseGalleryRequest>,
+    crate::types::BridgeReleaseGallerySnapshot,
+>;

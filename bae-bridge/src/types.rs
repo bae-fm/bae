@@ -108,10 +108,6 @@ mod tests;
 #[path = "types/record_tests.rs"]
 mod record_tests;
 
-#[cfg(test)]
-#[path = "types/release_gallery_tests.rs"]
-mod release_gallery_tests;
-
 mod personal;
 pub use personal::*;
 

@@ -1,8 +1,9 @@
 //! A release's gallery: its groups and their order, which picture is the
-//! saved cover, and what each catalog shows while this device has no stored
-//! list.
+//! saved cover, what each picture is, and what each catalog shows while this
+//! device has no stored list.
 
 use super::*;
+use crate::types::BridgeCoverImageType;
 use bae_catalogs::records::{MetadataRef, ReleaseRecord};
 use bae_catalogs::remote_image::{CoverLabel, CoverStanding, RemoteImageSet};
 use bae_records::test_fixtures::live_query::{live_db, RELEASE_ID};
@@ -92,31 +93,37 @@ async fn cover_from_catalog_image(db: &Store, catalog: Catalog, url: &str) {
 }
 
 type Gallery = coven::ReconfigurableLiveQuery<
-    Option<ReleaseGalleryRequest>,
-    Option<ReleaseGallery>,
+    Option<BridgeReleaseGalleryRequest>,
+    Option<BridgeReleaseGallerySnapshot>,
     bae_store::DbError,
 >;
 
 /// The request for `release`, focused on nothing.
-fn request(release: &str) -> ReleaseGalleryRequest {
-    ReleaseGalleryRequest { release_id: release.to_string(), focus: None, downloads_catalogs: true }
+fn request(release: &str) -> BridgeReleaseGalleryRequest {
+    BridgeReleaseGalleryRequest { release_id: release.to_string(), focus: None }
+}
+
+/// The read of a desktop's gallery, asked for `request`.
+fn subscribe(db: &Store, request: BridgeReleaseGalleryRequest) -> Gallery {
+    let gallery = subscribe_release_gallery(db, true);
+    gallery.requests().set(Some(request)).unwrap();
+    gallery
 }
 
 /// The first gallery the read gives for `release` that `accept` takes.
 async fn gallery_until(
     gallery: &mut Gallery,
     release: &str,
-    accept: impl Fn(&Option<ReleaseGallery>) -> bool,
-) -> Option<ReleaseGallery> {
+    accept: impl Fn(&Option<BridgeReleaseGallery>) -> bool,
+) -> Option<BridgeReleaseGallery> {
     tokio::time::timeout(bae_util::test_channels::HANG_GUARD, async {
         loop {
             let event = gallery.next_inline().await.expect("the read runs");
-            if event.request.as_ref().map(|request| request.release_id.as_str()) != Some(release) {
+            let Some(snapshot) = event.result.unwrap() else {
                 continue;
-            }
-            let read = event.result.unwrap();
-            if accept(&read) {
-                break read;
+            };
+            if snapshot.request.release_id == release && accept(&snapshot.gallery) {
+                break snapshot.gallery;
             }
         }
     })
@@ -125,27 +132,32 @@ async fn gallery_until(
 }
 
 /// The gallery of the release now.
-async fn read(db: &Store) -> ReleaseGallery {
-    let mut gallery =
-        LibraryViews::new(db.clone()).subscribe_release_gallery(Some(request(RELEASE_ID)));
+async fn read(db: &Store) -> BridgeReleaseGallery {
+    let mut gallery = subscribe(db, request(RELEASE_ID));
     gallery_until(&mut gallery, RELEASE_ID, |_| true).await.expect("the library holds the release")
 }
 
-fn names(pictures: &[ReleasePicture]) -> Vec<String> {
+fn names(pictures: &[BridgeReleasePicture]) -> Vec<String> {
     pictures
         .iter()
-        .map(|picture| match &picture.kind {
-            ReleasePictureKind::Saved { .. } => "saved".to_string(),
-            ReleasePictureKind::File { name, .. } => name.clone(),
-            ReleasePictureKind::Embedded { hash, .. } => hash.clone(),
-            ReleasePictureKind::Catalog { cover } => cover.image.url.clone(),
+        .map(|picture| match &picture.key {
+            BridgeCoverKey::Saved => "saved".to_string(),
+            BridgeCoverKey::File { .. } => match &picture.name {
+                BridgePictureName::File { name } => name.clone(),
+                other => panic!("a file is named {other:?}"),
+            },
+            BridgeCoverKey::Embedded { hash } => hash.clone(),
+            BridgeCoverKey::Remote { url } => url.clone(),
         })
         .collect()
 }
 
 /// The pictures of the group of `kind`, none when the gallery has no such
 /// group.
-fn group_of(gallery: &ReleaseGallery, kind: GalleryGroupKind) -> Vec<ReleasePicture> {
+fn group_of(
+    gallery: &BridgeReleaseGallery,
+    kind: BridgeGalleryGroupKind,
+) -> Vec<BridgeReleasePicture> {
     gallery
         .groups
         .iter()
@@ -155,26 +167,26 @@ fn group_of(gallery: &ReleaseGallery, kind: GalleryGroupKind) -> Vec<ReleasePict
 }
 
 /// The saved cover's own entry, none when a picture is the cover.
-fn cover_entry(gallery: &ReleaseGallery) -> Vec<ReleasePicture> {
-    group_of(gallery, GalleryGroupKind::Cover)
+fn cover_entry(gallery: &BridgeReleaseGallery) -> Vec<BridgeReleasePicture> {
+    group_of(gallery, BridgeGalleryGroupKind::Cover)
 }
 
-fn files(gallery: &ReleaseGallery) -> Vec<ReleasePicture> {
-    group_of(gallery, GalleryGroupKind::ReleaseFiles)
+fn files(gallery: &BridgeReleaseGallery) -> Vec<BridgeReleasePicture> {
+    group_of(gallery, BridgeGalleryGroupKind::ReleaseFiles)
 }
 
-fn embedded_pictures(gallery: &ReleaseGallery) -> Vec<ReleasePicture> {
-    group_of(gallery, GalleryGroupKind::Embedded)
+fn embedded_pictures(gallery: &BridgeReleaseGallery) -> Vec<BridgeReleasePicture> {
+    group_of(gallery, BridgeGalleryGroupKind::Embedded)
 }
 
 /// Each catalog group's source name, whether it waits, its count and its
 /// pictures' names.
-fn catalogs(gallery: &ReleaseGallery) -> Vec<(String, bool, u32, Vec<String>)> {
+fn catalogs(gallery: &BridgeReleaseGallery) -> Vec<(String, bool, u32, Vec<String>)> {
     gallery
         .groups
         .iter()
         .filter_map(|group| match &group.kind {
-            GalleryGroupKind::Catalog { source_name } => {
+            BridgeGalleryGroupKind::Catalog { source_name } => {
                 Some((source_name.clone(), group.waiting, group.count, names(&group.pictures)))
             }
             _ => None,
@@ -183,7 +195,7 @@ fn catalogs(gallery: &ReleaseGallery) -> Vec<(String, bool, u32, Vec<String>)> {
 }
 
 /// The names of the pictures that are the saved cover.
-fn covers(gallery: &ReleaseGallery) -> Vec<String> {
+fn covers(gallery: &BridgeReleaseGallery) -> Vec<String> {
     let all = gallery.groups.iter().flat_map(|group| &group.pictures);
     names(&all.filter(|picture| picture.is_cover).cloned().collect::<Vec<_>>())
 }
@@ -192,7 +204,7 @@ fn covers(gallery: &ReleaseGallery) -> Vec<String> {
 /// a PDF the gallery never shows), two embedded pictures and the covers of
 /// two catalogs.
 async fn seeded() -> (Store, bae_util::test_files::TestFolder, bae_util::test_files::TestFolder) {
-    let (db, temp) = live_db(crate::TEST_SCHEMA).await;
+    let (db, temp) = live_db(bae_app_base::SCHEMA).await;
     let files = bae_util::test_files::TestFolder::new();
     bae_records::test_fixtures::write_cover(&records(&db), RELEASE_ID, "saved cover").await;
     image_file(&db, &files, "Back 10.jpg", ContentType::Jpeg).await;
@@ -249,25 +261,25 @@ async fn a_gallery_groups_files_embedded_pictures_and_catalogs_in_order() {
     assert_eq!(covers(&gallery), ["saved"]);
     let embedded_kinds: Vec<_> = embedded_pictures(&gallery)
         .iter()
-        .map(|picture| match &picture.kind {
-            ReleasePictureKind::Embedded { picture_type, file_count, .. } => {
+        .map(|picture| match &picture.name {
+            BridgePictureName::Embedded { picture_type, file_count } => {
                 (*picture_type, *file_count)
             }
             other => panic!("an embedded picture is {other:?}"),
         })
         .collect();
-    assert_eq!(embedded_kinds, [(CoverImageType::Front, 0), (CoverImageType::Back, 0)]);
+    assert_eq!(embedded_kinds, [(BridgeCoverImageType::Front, 0), (BridgeCoverImageType::Back, 0)]);
 }
 
 /// A release with nothing to show has empty groups, and a release the library
 /// does not hold has no gallery.
 #[tokio::test(flavor = "multi_thread")]
 async fn a_release_with_nothing_has_empty_groups_and_a_missing_release_none() {
-    let (db, _temp) = live_db(crate::TEST_SCHEMA).await;
+    let (db, _temp) = live_db(bae_app_base::SCHEMA).await;
     let gallery = read(&db).await;
     assert_eq!(
         gallery,
-        ReleaseGallery {
+        BridgeReleaseGallery {
             groups: vec![],
             pending: vec![],
             waiting: false,
@@ -279,7 +291,7 @@ async fn a_release_with_nothing_has_empty_groups_and_a_missing_release_none() {
     );
 
     let missing = bae_util::test_ids::test_uuid("no such release");
-    let mut read = LibraryViews::new(db.clone()).subscribe_release_gallery(Some(request(&missing)));
+    let mut read = subscribe(&db, request(&missing));
     assert_eq!(gallery_until(&mut read, &missing, |_| true).await, None);
 }
 
@@ -348,7 +360,7 @@ fn pressing(catalog: Catalog, key: &str) -> ReleaseRecord {
 /// catalogs that offer no pictures are left out.
 #[tokio::test(flavor = "multi_thread")]
 async fn with_no_stored_list_each_catalog_the_records_name_is_unlisted() {
-    let (db, _temp) = live_db(crate::TEST_SCHEMA).await;
+    let (db, _temp) = live_db(bae_app_base::SCHEMA).await;
     records(&db)
         .insert_release_records(
             RELEASE_ID,
@@ -377,7 +389,7 @@ async fn with_no_stored_list_each_catalog_the_records_name_is_unlisted() {
 /// the cover has no entry of its own.
 #[tokio::test(flavor = "multi_thread")]
 async fn with_no_stored_list_the_cover_is_first_in_its_own_catalog() {
-    let (db, _temp) = live_db(crate::TEST_SCHEMA).await;
+    let (db, _temp) = live_db(bae_app_base::SCHEMA).await;
     records(&db)
         .insert_release_records(
             RELEASE_ID,
@@ -399,7 +411,7 @@ async fn with_no_stored_list_the_cover_is_first_in_its_own_catalog() {
 /// it.
 #[tokio::test(flavor = "multi_thread")]
 async fn with_no_stored_list_the_covers_catalog_shows_without_a_record() {
-    let (db, _temp) = live_db(crate::TEST_SCHEMA).await;
+    let (db, _temp) = live_db(bae_app_base::SCHEMA).await;
     cover_from_catalog_image(&db, Catalog::MusicBrainz, "https://caa.example/front").await;
 
     let gallery = read(&db).await;
@@ -430,13 +442,12 @@ async fn an_unlinked_release_has_no_catalog_groups() {
 /// and a release with another id is a new request on the same read.
 #[tokio::test(flavor = "multi_thread")]
 async fn a_fetch_reaches_an_open_gallery() {
-    let (db, _temp) = live_db(crate::TEST_SCHEMA).await;
+    let (db, _temp) = live_db(bae_app_base::SCHEMA).await;
     records(&db)
         .insert_release_records(RELEASE_ID, &[pressing(Catalog::Discogs, "d-1")])
         .await
         .unwrap();
-    let mut gallery =
-        LibraryViews::new(db.clone()).subscribe_release_gallery(Some(request(RELEASE_ID)));
+    let mut gallery = subscribe(&db, request(RELEASE_ID));
     let before = gallery_until(&mut gallery, RELEASE_ID, |_| true).await.unwrap();
     assert_eq!(before.pending, ["Discogs"]);
     assert!(before.waiting);
@@ -460,7 +471,7 @@ async fn a_fetch_reaches_an_open_gallery() {
 /// before.
 #[tokio::test(flavor = "multi_thread")]
 async fn a_release_is_linked_when_a_fetch_or_its_records_say_a_catalog_links_it() {
-    let (db, _temp) = live_db(crate::TEST_SCHEMA).await;
+    let (db, _temp) = live_db(bae_app_base::SCHEMA).await;
     assert!(!read(&db).await.catalog_linked, "no records and no fetch name no catalog");
 
     records(&db)
@@ -486,20 +497,21 @@ async fn the_gallery_shows_the_focused_picture_else_the_cover_else_the_first() {
     cover_from(&db, bae_records::NewCoverPicture::ReleaseFile { file_id: back.clone() }).await;
 
     let resting = read(&db).await.shown.expect("the gallery has pictures");
-    assert_eq!(resting.picture.kind.key(), PictureKey::File(back));
+    assert_eq!(resting.picture.key, BridgeCoverKey::File { file_id: back });
 
-    let first = files(&read(&db).await)[0].kind.key();
-    let mut gallery =
-        LibraryViews::new(db.clone()).subscribe_release_gallery(Some(ReleaseGalleryRequest {
+    let first = files(&read(&db).await)[0].key.clone();
+    let mut gallery = subscribe(
+        &db,
+        BridgeReleaseGalleryRequest {
             release_id: RELEASE_ID.to_string(),
             focus: Some(first.clone()),
-            downloads_catalogs: true,
-        }));
+        },
+    );
     let shown = gallery_until(&mut gallery, RELEASE_ID, |_| true)
         .await
         .and_then(|gallery| gallery.shown)
         .expect("the gallery has pictures");
-    assert_eq!((shown.picture.kind.key(), shown.position), (first, 0));
+    assert_eq!((shown.picture.key, shown.position), (first, 0));
     let around = shown.neighbours.expect("the gallery has several pictures");
     assert_ne!(around.previous, around.next);
 }
@@ -510,10 +522,10 @@ async fn the_gallery_shows_the_focused_picture_else_the_cover_else_the_first() {
 async fn the_gallery_names_the_cover_and_says_whether_the_strip_shows() {
     let (db, _temp, _files) = seeded().await;
     let gallery = read(&db).await;
-    assert_eq!(gallery.cover, Some(PictureKey::Saved));
+    assert_eq!(gallery.cover, Some(BridgeCoverKey::Saved));
     assert!(gallery.shows_strip, "several pictures");
 
-    let (db, _temp) = live_db(crate::TEST_SCHEMA).await;
+    let (db, _temp) = live_db(bae_app_base::SCHEMA).await;
     records(&db)
         .insert_release_records(RELEASE_ID, &[pressing(Catalog::Discogs, "d-1")])
         .await
@@ -521,7 +533,7 @@ async fn the_gallery_names_the_cover_and_says_whether_the_strip_shows() {
     let waiting = read(&db).await;
     assert!(waiting.shows_strip, "a lone catalog still to arrive shows the strip");
 
-    let (db, _temp) = live_db(crate::TEST_SCHEMA).await;
+    let (db, _temp) = live_db(bae_app_base::SCHEMA).await;
     let files = bae_util::test_files::TestFolder::new();
     let only = image_file(&db, &files, "front.png", ContentType::Png).await;
     cover_from(&db, bae_records::NewCoverPicture::ReleaseFile { file_id: only }).await;
@@ -535,12 +547,58 @@ async fn the_gallery_names_the_cover_and_says_whether_the_strip_shows() {
 async fn a_device_that_downloads_no_catalog_pictures_has_none() {
     let (db, _temp, _files) = seeded().await;
     cover_from_catalog_image(&db, Catalog::Discogs, "https://discogs.example/2").await;
-    let request = ReleaseGalleryRequest { downloads_catalogs: false, ..request(RELEASE_ID) };
-    let mut read = LibraryViews::new(db.clone()).subscribe_release_gallery(Some(request));
+    let mut read = subscribe_release_gallery(&db, false);
+    read.requests().set(Some(request(RELEASE_ID))).unwrap();
 
     let gallery = gallery_until(&mut read, RELEASE_ID, |_| true).await.unwrap();
 
     assert_eq!(catalogs(&gallery), vec![]);
     assert!(!gallery.waiting && gallery.pending.is_empty());
     assert_eq!(names(&cover_entry(&gallery)), ["saved"]);
+}
+
+/// Each picture is keyed, sourced and selected by what it is: a file by its
+/// id from the release's own copy, an embedded picture by its hash, a catalog's
+/// picture by its address from the catalog, and the saved cover by neither a
+/// selection nor a file.
+#[tokio::test(flavor = "multi_thread")]
+async fn each_picture_is_keyed_sourced_and_selected_by_what_it_is() {
+    let (db, _temp, _files) = seeded().await;
+
+    let gallery = read(&db).await;
+
+    let saved = &cover_entry(&gallery)[0];
+    assert!(matches!(&saved.key, BridgeCoverKey::Saved));
+    assert!(matches!(
+        &saved.image,
+        BridgeCoverImageSource::ReleaseImage { source: BridgeGallerySource::Cover { .. }, .. }
+    ));
+    assert_eq!(saved.selection, None);
+    let file = &files(&gallery)[0];
+    let id = bae_util::test_ids::test_uuid("Back 2.png");
+    assert_eq!(file.key, BridgeCoverKey::File { file_id: id.clone() });
+    assert_eq!(
+        file.image,
+        BridgeCoverImageSource::ReleaseImage {
+            release_id: RELEASE_ID.to_string(),
+            source: BridgeGallerySource::ReleaseFile { file_id: id.clone() },
+        }
+    );
+    assert_eq!(file.selection, Some(BridgeCoverSelection::ReleaseImage { file_id: id }));
+    let embedded = &embedded_pictures(&gallery)[0];
+    let hash = "front-hash".to_string();
+    assert_eq!(embedded.key, BridgeCoverKey::Embedded { hash: hash.clone() });
+    assert_eq!(embedded.selection, Some(BridgeCoverSelection::EmbeddedCover { hash }));
+    let remote = &gallery
+        .groups
+        .iter()
+        .find(|group| matches!(group.kind, BridgeGalleryGroupKind::Catalog { .. }))
+        .expect("a catalog offered pictures")
+        .pictures[0];
+    assert!(matches!(&remote.image, BridgeCoverImageSource::Remote { .. }));
+    assert!(matches!(
+        &remote.name,
+        BridgePictureName::Catalog { label: BridgeCoverLabel::Lead { .. } }
+    ));
+    assert!(matches!(&remote.selection, Some(BridgeCoverSelection::RemoteCover { .. })));
 }

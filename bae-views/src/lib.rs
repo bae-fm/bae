@@ -41,7 +41,6 @@ pub mod person_pages;
 pub mod phone_releases;
 pub mod playlists;
 pub mod release;
-mod release_gallery;
 mod search;
 pub mod storage;
 #[cfg(desktop)]
@@ -59,10 +58,6 @@ pub use activity_bars::{download_bar_on, upload_bar_on};
 pub use activity_bars::{subscribe_download_bar, subscribe_upload_bar, BatchBar, MovingShare};
 #[cfg(any(test, feature = "test-utils"))]
 pub use download_batches::download_batch_on;
-pub use release_gallery::{
-    PictureKey, ReleaseGallery, ReleaseGalleryRequest, ReleaseGallerySnapshot, ReleasePicture,
-    ReleasePictureKind,
-};
 pub use search::{
     LibrarySearchQuery, LibrarySearchSnapshot, LiveLibrarySearch, SEARCH_RESULT_LIMIT,
 };
