@@ -9,6 +9,7 @@ and Gazelle doesn't write. BaeKit builds for macOS and iOS, so its flags name
 no platform's bridge features.
 """
 
+load("//bazel:swift_debug.bzl", "SWIFT_DEBUG_COPTS")
 load("@rules_swift//swift:swift.bzl", "swift_library")
 load("//bazel:check_srcs.bzl", "check_srcs")
 
@@ -29,8 +30,7 @@ def baekit_swift_library(name, srcs, module_name, deps = [], visibility = None, 
         copts = [
             "-swift-version",
             "6",
-            "-DDEBUG",
-        ],
+        ] + SWIFT_DEBUG_COPTS,
         module_name = module_name,
         visibility = visibility,
         deps = deps,

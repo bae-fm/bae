@@ -14,13 +14,14 @@ load("@rules_swift//swift:swift.bzl", "swift_library")
 load("//bazel:check_srcs.bzl", "check_srcs")
 load("//bazel/bridge:features.bzl", "swift_condition_copts")
 load("//bazel/config:features.bzl", "BRIDGE_FEATURES")
+load("//bazel:swift_debug.bzl", "SWIFT_DEBUG_COPTS")
 
-# A Debug build's flags, with the conditions of the bridge's features.
+# The app's Swift flags: DEBUG outside optimized builds, and the conditions of
+# the bridge's features.
 IOS_SWIFT_COPTS = [
     "-swift-version",
     "6",
-    "-DDEBUG",
-] + swift_condition_copts(BRIDGE_FEATURES["ios"])
+] + SWIFT_DEBUG_COPTS + swift_condition_copts(BRIDGE_FEATURES["ios"])
 
 # The app's Swift builds only for iOS: an iOS rule's transition builds it for
 # an iOS platform, and a build for the Mac skips it instead of compiling it

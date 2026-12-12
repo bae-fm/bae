@@ -28,4 +28,11 @@ exports_files([
 ])
 
 # The package's files, by kind, that bae's checks read (bazel/check_srcs.bzl).
+# An optimized build (`-c opt`), whose Rust has no debug assertions and whose
+# Swift no DEBUG condition (swift_debug.bzl).
+config_setting(
+    name = "optimized",
+    values = {"compilation_mode": "opt"},
+)
+
 check_srcs()
