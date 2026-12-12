@@ -59,8 +59,11 @@ macos_application(
 # the NativeLink worker that offers `signing`, and `bazel build //...` leaves
 # it out. The team is the one of Xcode's provisioning profile for the bundle
 # id, which Xcode's automatic signing writes, so no file names it.
+# The finder reads the profiles installed on the Mac it runs on, so it and its
+# tool build for a Mac, whichever platform comes first.
 local_provisioning_profile(
     name = "signing_profile",
+    exec_compatible_with = ["@platforms//os:macos"],
     profile_extension = ".provisionprofile",
     profile_name = "Mac Team Provisioning Profile: fm.bae.desktop",
     tags = ["manual"],
@@ -73,6 +76,11 @@ macos_application(
     bundle_id = "fm.bae.desktop",
     bundle_name = "bae",
     entitlements = "bae/bae.entitlements",
+    # Only a Mac's worker offers `signing`, so each of the app's own steps runs
+    # on a Mac, whichever platform comes first: those of the default group, and
+    # the bundling, which rules_apple runs with the tools of any platform.
+    exec_compatible_with = ["@platforms//os:macos"],
+    exec_group_compatible_with = {"_xplat_tool_group": ["@platforms//os:macos"]},
     exec_properties = {"signing": "1"},
     infoplists = ["//bazel/macos:Info-signed.plist"],
     minimum_os_version = "15.0",
