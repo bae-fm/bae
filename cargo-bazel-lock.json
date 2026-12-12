@@ -1,5 +1,5 @@
 {
-  "checksum": "5ad006bd1c466b1cafb394fd23fb798a14ac14140064953221c1be771edec52e",
+  "checksum": "4668b7178c6961f91012fa10fad8872a3f9c8ba5aa94660a826874be8e29e3fb",
   "conditions": {
     "aarch64-apple-darwin": [
       "aarch64-apple-darwin"
@@ -8591,7 +8591,7 @@
       "repository": {
         "Git": {
           "commitish": {
-            "Rev": "c4563a913093c58cf34531b41bdb99b91d089ffa"
+            "Rev": "da2dd4d08d43d5f932761fd16923d4553ea89121"
           },
           "remote": "https://github.com/bae-fm/coven",
           "strip_prefix": "crates/coven"
@@ -8738,7 +8738,7 @@
       "repository": {
         "Git": {
           "commitish": {
-            "Rev": "c4563a913093c58cf34531b41bdb99b91d089ffa"
+            "Rev": "da2dd4d08d43d5f932761fd16923d4553ea89121"
           },
           "remote": "https://github.com/bae-fm/coven",
           "strip_prefix": "crates/coven-crypto"
@@ -8832,7 +8832,7 @@
       "repository": {
         "Git": {
           "commitish": {
-            "Rev": "c4563a913093c58cf34531b41bdb99b91d089ffa"
+            "Rev": "da2dd4d08d43d5f932761fd16923d4553ea89121"
           },
           "remote": "https://github.com/bae-fm/coven",
           "strip_prefix": "crates/coven-database"
@@ -8902,7 +8902,7 @@
       "repository": {
         "Git": {
           "commitish": {
-            "Rev": "c4563a913093c58cf34531b41bdb99b91d089ffa"
+            "Rev": "da2dd4d08d43d5f932761fd16923d4553ea89121"
           },
           "remote": "https://github.com/bae-fm/coven",
           "strip_prefix": "crates/coven-format"
@@ -9039,7 +9039,7 @@
       "repository": {
         "Git": {
           "commitish": {
-            "Rev": "c4563a913093c58cf34531b41bdb99b91d089ffa"
+            "Rev": "da2dd4d08d43d5f932761fd16923d4553ea89121"
           },
           "remote": "https://github.com/bae-fm/coven",
           "strip_prefix": "crates/coven-foundation"
@@ -9085,7 +9085,7 @@
       "repository": {
         "Git": {
           "commitish": {
-            "Rev": "c4563a913093c58cf34531b41bdb99b91d089ffa"
+            "Rev": "da2dd4d08d43d5f932761fd16923d4553ea89121"
           },
           "remote": "https://github.com/bae-fm/coven",
           "strip_prefix": "crates/coven-merge"
@@ -9124,7 +9124,7 @@
       "repository": {
         "Git": {
           "commitish": {
-            "Rev": "c4563a913093c58cf34531b41bdb99b91d089ffa"
+            "Rev": "da2dd4d08d43d5f932761fd16923d4553ea89121"
           },
           "remote": "https://github.com/bae-fm/coven",
           "strip_prefix": "crates/coven-schema"
@@ -9303,7 +9303,7 @@
       "repository": {
         "Git": {
           "commitish": {
-            "Rev": "c4563a913093c58cf34531b41bdb99b91d089ffa"
+            "Rev": "da2dd4d08d43d5f932761fd16923d4553ea89121"
           },
           "remote": "https://github.com/bae-fm/coven",
           "strip_prefix": "crates/coven-storage"
@@ -9412,7 +9412,7 @@
       "repository": {
         "Git": {
           "commitish": {
-            "Rev": "c4563a913093c58cf34531b41bdb99b91d089ffa"
+            "Rev": "da2dd4d08d43d5f932761fd16923d4553ea89121"
           },
           "remote": "https://github.com/bae-fm/coven",
           "strip_prefix": "crates/coven-sync"
@@ -21099,7 +21099,7 @@
       "repository": {
         "Git": {
           "commitish": {
-            "Rev": "c4563a913093c58cf34531b41bdb99b91d089ffa"
+            "Rev": "da2dd4d08d43d5f932761fd16923d4553ea89121"
           },
           "remote": "https://github.com/bae-fm/coven",
           "strip_prefix": "crates/panic-as-error"
@@ -27156,7 +27156,7 @@
       "repository": {
         "Git": {
           "commitish": {
-            "Rev": "c4563a913093c58cf34531b41bdb99b91d089ffa"
+            "Rev": "da2dd4d08d43d5f932761fd16923d4553ea89121"
           },
           "remote": "https://github.com/bae-fm/coven",
           "strip_prefix": "crates/sqlive"
@@ -27229,7 +27229,7 @@
       "repository": {
         "Git": {
           "commitish": {
-            "Rev": "c4563a913093c58cf34531b41bdb99b91d089ffa"
+            "Rev": "da2dd4d08d43d5f932761fd16923d4553ea89121"
           },
           "remote": "https://github.com/bae-fm/coven",
           "strip_prefix": "crates/sqlive-compose"
@@ -27273,7 +27273,7 @@
       "repository": {
         "Git": {
           "commitish": {
-            "Rev": "c4563a913093c58cf34531b41bdb99b91d089ffa"
+            "Rev": "da2dd4d08d43d5f932761fd16923d4553ea89121"
           },
           "remote": "https://github.com/bae-fm/coven",
           "strip_prefix": "crates/sqlive-compose-macros"
@@ -27340,7 +27340,7 @@
       "repository": {
         "Git": {
           "commitish": {
-            "Rev": "c4563a913093c58cf34531b41bdb99b91d089ffa"
+            "Rev": "da2dd4d08d43d5f932761fd16923d4553ea89121"
           },
           "remote": "https://github.com/bae-fm/coven",
           "strip_prefix": "crates/sqlive-reads"
@@ -32200,7 +32200,7 @@
       "repository": {
         "Git": {
           "commitish": {
-            "Rev": "c4563a913093c58cf34531b41bdb99b91d089ffa"
+            "Rev": "da2dd4d08d43d5f932761fd16923d4553ea89121"
           },
           "remote": "https://github.com/bae-fm/coven",
           "strip_prefix": "crates/windows-reserved-names"
