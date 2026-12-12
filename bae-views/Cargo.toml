@@ -52,7 +52,6 @@ serde_json = { workspace = true }
 # A list's view waits on its window's read, its position's read and the
 # rows on screen together, and ends when its screen cancels it.
 tokio = { workspace = true, features = ["sync", "macros"] }
-tokio-util = { workspace = true }
 # Playlist ids.
 uuid = { workspace = true }
 

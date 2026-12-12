@@ -225,7 +225,6 @@ rust_library(
             "@crates//:serde_json-1.0.157",
             "@crates//:time-0.3.47",
             "@crates//:tokio-1.53.3",
-            "@crates//:tokio-util-0.7.18",
             "@crates//:uuid-1.28.0",
         ],
         "//bazel/config:dev_linux": [
@@ -246,7 +245,6 @@ rust_library(
             "@crates//:serde_json-1.0.157",
             "@crates//:time-0.3.47",
             "@crates//:tokio-1.53.3",
-            "@crates//:tokio-util-0.7.18",
             "@crates//:uuid-1.28.0",
         ],
         "//bazel/config:macos": [
@@ -267,7 +265,6 @@ rust_library(
             "@crates_bridge//:serde_json-1.0.157",
             "@crates_bridge//:time-0.3.47",
             "@crates_bridge//:tokio-1.53.3",
-            "@crates_bridge//:tokio-util-0.7.18",
             "@crates_bridge//:uuid-1.28.0",
         ],
         "//bazel/config:ios": [
@@ -287,7 +284,6 @@ rust_library(
             "@crates_bridge//:serde_json-1.0.157",
             "@crates_bridge//:time-0.3.47",
             "@crates_bridge//:tokio-1.53.3",
-            "@crates_bridge//:tokio-util-0.7.18",
             "@crates_bridge//:uuid-1.28.0",
         ],
         "//bazel/config:android": [
@@ -307,7 +303,6 @@ rust_library(
             "@crates_bridge//:serde_json-1.0.157",
             "@crates_bridge//:time-0.3.47",
             "@crates_bridge//:tokio-1.53.3",
-            "@crates_bridge//:tokio-util-0.7.18",
             "@crates_bridge//:uuid-1.28.0",
         ],
         "//bazel/config:phone_host": [
@@ -327,7 +322,6 @@ rust_library(
             "@crates//:serde_json-1.0.157",
             "@crates//:time-0.3.47",
             "@crates//:tokio-1.53.3",
-            "@crates//:tokio-util-0.7.18",
             "@crates//:uuid-1.28.0",
         ],
         "//bazel/config:app_lint": [
@@ -348,7 +342,6 @@ rust_library(
             "@crates//:serde_json-1.0.157",
             "@crates//:time-0.3.47",
             "@crates//:tokio-1.53.3",
-            "@crates//:tokio-util-0.7.18",
             "@crates//:uuid-1.28.0",
         ],
         "//conditions:default": [],
