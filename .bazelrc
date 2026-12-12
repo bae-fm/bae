@@ -33,10 +33,10 @@ build --incompatible_exclude_starlark_flags_from_exec_config
 build:box --//bazel/rust:rust_exec=linux
 build:box --platforms=//bazel/platforms:linux_x86_64
 # The crates as cargo resolves them for Linux: the Mac's frameworks are no
-# dependencies there. The build-time tools and build scripts, which run on the
-# box too, take the same resolution, so the flag reaches their configuration.
+# dependencies there. The flag stays out of the build tools' configuration, so a
+# test build's tools and proc macros are the ones an app build (`box_exec`) uses,
+# and an app's tests reuse the app build's cached Rust.
 build:box --//bazel/config:bridge=dev_linux
-build:box --experimental_propagate_custom_flag=//bazel/config:bridge
 # The Mac is the first registered execution platform (MODULE.bazel), so every
 # step with no macOS constraint ran there: the build scripts, among them the
 # fragments build, and the tools that read Cargo manifests. Naming Linux here
