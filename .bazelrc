@@ -37,10 +37,14 @@ build:box --platforms=//bazel/platforms:linux_x86_64
 # puts it first, so those run on the box. A step that needs macOS (Swift, Apple
 # tools) or a toolchain that exists only for the Mac still resolves to the Mac.
 build:box --extra_execution_platforms=//bazel/platforms:linux_x86_64
+# Android's build steps, the unit tests' among them, run on the box too: the
+# Mac's Android toolchains resolve only on a Mac (bazel/android/BUILD.bazel).
+build:box --//bazel/android:android_exec=linux
 # A program that `bazel run` starts (the formatter, the BUILD generator) runs on
 # this Mac, so it builds for the Mac.
 run:box --platforms=@bazel_tools//tools:host_platform
 run:box --//bazel/rust:rust_exec=macos
+run:box --//bazel/android:android_exec=macos
 
 # Any other build, while the box is connected, runs Android's build there
 # (builds bazel adds this config): Android's toolchains then resolve only on the

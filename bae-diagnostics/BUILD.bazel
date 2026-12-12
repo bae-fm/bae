@@ -42,6 +42,10 @@ rust_library(
             "--cfg",
             "bae_phone",
         ],
+        "//bazel/config:phone_host_linux": [
+            "--cfg",
+            "bae_phone",
+        ],
         "//bazel/config:app_lint": [],
         "//conditions:default": [],
     }),
@@ -64,6 +68,9 @@ rust_library(
             "default",
         ],
         "//bazel/config:phone_host": [
+            "default",
+        ],
+        "//bazel/config:phone_host_linux": [
             "default",
         ],
         "//bazel/config:app_lint": [
@@ -150,6 +157,19 @@ rust_library(
             "@crates//:tokio-util-0.7.18",
             "@crates//:tracing-0.1.44",
         ],
+        "//bazel/config:phone_host_linux": [
+            "//bae-types:bae-types",
+            "//bae-util:bae-util",
+            "@crates//:coven-0.1.0",
+            "@crates//:reqwest-0.13.5",
+            "@crates//:serde-1.0.230",
+            "@crates//:serde_json-1.0.157",
+            "@crates//:thiserror-2.0.21",
+            "@crates//:time-0.3.47",
+            "@crates//:tokio-1.53.3",
+            "@crates//:tokio-util-0.7.18",
+            "@crates//:tracing-0.1.44",
+        ],
         "//bazel/config:app_lint": [
             "//bae-types:bae-types",
             "//bae-util:bae-util",
@@ -182,6 +202,9 @@ rust_library(
             "@crates_bridge//:async-trait-0.1.92",
         ],
         "//bazel/config:phone_host": [
+            "@crates//:async-trait-0.1.92",
+        ],
+        "//bazel/config:phone_host_linux": [
             "@crates//:async-trait-0.1.92",
         ],
         "//bazel/config:app_lint": [

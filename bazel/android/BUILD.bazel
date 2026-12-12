@@ -74,7 +74,7 @@ string_flag(
             "@platforms//os:linux",
             "@platforms//cpu:x86_64",
         ]),
-        ("macos", "android_sdk", []),
+        ("macos", "android_sdk", ["@platforms//os:osx"]),
     ]
 ]
 
@@ -95,7 +95,7 @@ string_flag(
         toolchain_type = "@bazel_tools//tools/cpp:toolchain_type",
     )
     for exec, repo, clang, constraints in [
-        ("macos", "androidndk", "toolchains/llvm/prebuilt/darwin-x86_64", []),
+        ("macos", "androidndk", "toolchains/llvm/prebuilt/darwin-x86_64", ["@platforms//os:osx"]),
         ("linux", "androidndk_linux", "toolchains/llvm/prebuilt/linux-x86_64", [
             "@platforms//os:linux",
             "@platforms//cpu:x86_64",
@@ -210,11 +210,17 @@ kt_compiler_plugin(
 # with the FFmpeg and libvips dylibs it links.
 filegroup(
     name = "host_bridge",
-    srcs = [
-        "//bazel/bridge:phone_host_shared",
-        "@bae_ffmpeg//:dylibs",
-        "@bae_libvips//:dylibs",
-    ],
+    srcs = ["//bazel/bridge:phone_host_shared"] + select({
+        # The box, which runs the tests under --config=box.
+        "@platforms//os:linux": [
+            "@ffmpeg_linux_x86_64//:all",
+            "@libvips_linux_x86_64//:all",
+        ],
+        "//conditions:default": [
+            "@bae_ffmpeg//:dylibs",
+            "@bae_libvips//:dylibs",
+        ],
+    }),
     visibility = ["//bae-android:__subpackages__"],
 )
 

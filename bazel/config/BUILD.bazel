@@ -17,6 +17,7 @@ string_flag(
         "ios",
         "android",
         "phone_host",
+        "phone_host_linux",
         "app_lint",
     ],
 )
@@ -55,6 +56,12 @@ config_setting(
 config_setting(
     name = "phone_host",
     flag_values = {":bridge": "phone_host"},
+)
+
+# bae-bridge/build-android-host.sh, debug
+config_setting(
+    name = "phone_host_linux",
+    flag_values = {":bridge": "phone_host_linux"},
 )
 
 # scripts/clippy-crates.sh --workspace's run over the libraries and binaries as the apps' releases build them

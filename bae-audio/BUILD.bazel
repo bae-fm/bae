@@ -54,6 +54,9 @@ cargo_build_script(
         "//bazel/config:phone_host": [
             "default",
         ],
+        "//bazel/config:phone_host_linux": [
+            "default",
+        ],
         "//bazel/config:app_lint": [
             "default",
             "test-utils",
@@ -84,6 +87,9 @@ cargo_build_script(
         "//bazel/config:phone_host": [
             "@crates//:ffmpeg-sys-next-8.1.0",
         ],
+        "//bazel/config:phone_host_linux": [
+            "@crates//:ffmpeg-sys-next-8.1.0",
+        ],
         "//bazel/config:app_lint": [
             "@crates//:ffmpeg-sys-next-8.1.0",
         ],
@@ -96,6 +102,7 @@ cargo_build_script(
         "//bazel/config:ios": {},
         "//bazel/config:android": {},
         "//bazel/config:phone_host": {"CARGO_CFG_BAE_PHONE": ""},
+        "//bazel/config:phone_host_linux": {"CARGO_CFG_BAE_PHONE": ""},
         "//bazel/config:app_lint": {},
         "//conditions:default": {},
     }),
@@ -106,6 +113,10 @@ cargo_build_script(
         "//bazel/config:ios": [],
         "//bazel/config:android": [],
         "//bazel/config:phone_host": [
+            "--cfg",
+            "bae_phone",
+        ],
+        "//bazel/config:phone_host_linux": [
             "--cfg",
             "bae_phone",
         ],
@@ -136,6 +147,10 @@ rust_library(
             "--cfg",
             "bae_phone",
         ],
+        "//bazel/config:phone_host_linux": [
+            "--cfg",
+            "bae_phone",
+        ],
         "//bazel/config:app_lint": [],
         "//conditions:default": [],
     }),
@@ -160,6 +175,9 @@ rust_library(
             "default",
         ],
         "//bazel/config:phone_host": [
+            "default",
+        ],
+        "//bazel/config:phone_host_linux": [
             "default",
         ],
         "//bazel/config:app_lint": [
@@ -240,6 +258,20 @@ rust_library(
             "@crates_bridge//:tracing-0.1.44",
         ],
         "//bazel/config:phone_host": [
+            "//bae-types:bae-types",
+            "//bae-util:bae-util",
+            "@crates//:bytes-1.12.1",
+            "@crates//:coven-0.1.0",
+            "@crates//:ffmpeg-next-8.1.0",
+            "@crates//:ffmpeg-sys-next-8.1.0",
+            "@crates//:futures-util-0.3.34",
+            "@crates//:lofty-0.25.4",
+            "@crates//:rtrb-0.3.5",
+            "@crates//:thiserror-2.0.21",
+            "@crates//:tokio-1.53.3",
+            "@crates//:tracing-0.1.44",
+        ],
+        "//bazel/config:phone_host_linux": [
             "//bae-types:bae-types",
             "//bae-util:bae-util",
             "@crates//:bytes-1.12.1",

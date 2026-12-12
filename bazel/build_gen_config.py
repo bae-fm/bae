@@ -98,6 +98,15 @@ CONFIGS = [
     # libraries keep their storage in memory. The shipping bridges' crates stay
     # without that feature, which the Mac's would otherwise share with it.
     _bridge("phone_host", [HOST], "oauth-providers,cast", "build-android-host.sh", cfgs=["bae_phone"]),  # noqa: F821
+    # `phone_host` for Linux, where the box runs the Android app's host tests
+    # under --config=box: its third-party crates for Linux, as `dev_linux`'s.
+    _bridge(
+        "phone_host_linux",
+        ["x86_64-unknown-linux-gnu"],
+        "oauth-providers,cast",
+        "build-android-host.sh",
+        cfgs=["bae_phone"],
+    ),
     # Every member's libraries and binaries with the bridge features an app
     # release turns on: all but the two that only Debug builds add. cargo turns
     # on what they imply.

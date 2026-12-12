@@ -42,6 +42,7 @@ cargo_build_script(
         "//bazel/config:ios": [],
         "//bazel/config:android": [],
         "//bazel/config:phone_host": [],
+        "//bazel/config:phone_host_linux": [],
         "//bazel/config:app_lint": [
             "test-utils",
         ],
@@ -65,6 +66,7 @@ cargo_build_script(
         "//bazel/config:ios": {},
         "//bazel/config:android": {},
         "//bazel/config:phone_host": {"CARGO_CFG_BAE_PHONE": ""},
+        "//bazel/config:phone_host_linux": {"CARGO_CFG_BAE_PHONE": ""},
         "//bazel/config:app_lint": {},
         "//conditions:default": {},
     }),
@@ -75,6 +77,10 @@ cargo_build_script(
         "//bazel/config:ios": [],
         "//bazel/config:android": [],
         "//bazel/config:phone_host": [
+            "--cfg",
+            "bae_phone",
+        ],
+        "//bazel/config:phone_host_linux": [
             "--cfg",
             "bae_phone",
         ],
@@ -104,6 +110,10 @@ rust_library(
             "--cfg",
             "bae_phone",
         ],
+        "//bazel/config:phone_host_linux": [
+            "--cfg",
+            "bae_phone",
+        ],
         "//bazel/config:app_lint": [],
         "//conditions:default": [],
     }),
@@ -118,6 +128,7 @@ rust_library(
         "//bazel/config:ios": [],
         "//bazel/config:android": [],
         "//bazel/config:phone_host": [],
+        "//bazel/config:phone_host_linux": [],
         "//bazel/config:app_lint": [
             "test-utils",
         ],
@@ -196,6 +207,18 @@ rust_library(
             "@crates//:tokio-1.53.3",
             "@crates//:tracing-0.1.44",
         ],
+        "//bazel/config:phone_host_linux": [
+            "//bae-catalogs:bae-catalogs",
+            "//bae-diagnostics:bae-diagnostics",
+            "//bae-pictures:bae-pictures",
+            "//bae-store:bae-store",
+            "//bae-util:bae-util",
+            "@crates//:coven-0.1.0",
+            "@crates//:tempfile-3.27.0",
+            "@crates//:thiserror-2.0.21",
+            "@crates//:tokio-1.53.3",
+            "@crates//:tracing-0.1.44",
+        ],
         "//bazel/config:app_lint": [
             "//bae-catalogs:bae-catalogs",
             "//bae-diagnostics:bae-diagnostics",
@@ -229,6 +252,9 @@ rust_library(
             "@crates_bridge//:async-trait-0.1.92",
         ],
         "//bazel/config:phone_host": [
+            "@crates//:async-trait-0.1.92",
+        ],
+        "//bazel/config:phone_host_linux": [
             "@crates//:async-trait-0.1.92",
         ],
         "//bazel/config:app_lint": [

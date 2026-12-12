@@ -63,9 +63,10 @@ def _android_class_test_impl(ctx):
         path = ":".join(folders.keys())
 
         # The bindings load the host bridge through JNA by the library's name;
-        # it finds FFmpeg's and libvips's dylibs by @rpath, which it names no
-        # folder for.
+        # it finds FFmpeg's and libvips's libraries by @rpath on the Mac, which
+        # it names no folder for, and by the loader's path on the box.
         lines.append('export DYLD_FALLBACK_LIBRARY_PATH="%s"' % path)
+        lines.append('export LD_LIBRARY_PATH="%s"' % path)
         flags.append("-Djna.library.path=%s" % path)
     # The runner's stub runs in this shell rather than its own: macOS drops
     # DYLD_* variables from the environment of a new /bin/bash, and the stub

@@ -58,6 +58,10 @@ cargo_build_script(
             "default",
             "oauth-providers",
         ],
+        "//bazel/config:phone_host_linux": [
+            "default",
+            "oauth-providers",
+        ],
         "//bazel/config:app_lint": [
             "default",
             "oauth-providers",
@@ -82,6 +86,7 @@ cargo_build_script(
         "//bazel/config:ios": {},
         "//bazel/config:android": {},
         "//bazel/config:phone_host": {"CARGO_CFG_BAE_PHONE": ""},
+        "//bazel/config:phone_host_linux": {"CARGO_CFG_BAE_PHONE": ""},
         "//bazel/config:app_lint": {},
         "//conditions:default": {},
     }),
@@ -92,6 +97,10 @@ cargo_build_script(
         "//bazel/config:ios": [],
         "//bazel/config:android": [],
         "//bazel/config:phone_host": [
+            "--cfg",
+            "bae_phone",
+        ],
+        "//bazel/config:phone_host_linux": [
             "--cfg",
             "bae_phone",
         ],
@@ -122,6 +131,10 @@ rust_library(
             "--cfg",
             "bae_phone",
         ],
+        "//bazel/config:phone_host_linux": [
+            "--cfg",
+            "bae_phone",
+        ],
         "//bazel/config:app_lint": [],
         "//conditions:default": [],
     }),
@@ -149,6 +162,10 @@ rust_library(
             "oauth-providers",
         ],
         "//bazel/config:phone_host": [
+            "default",
+            "oauth-providers",
+        ],
+        "//bazel/config:phone_host_linux": [
             "default",
             "oauth-providers",
         ],
@@ -238,6 +255,18 @@ rust_library(
             "@crates//:tokio-1.53.3",
             "@crates//:tokio-util-0.7.18",
         ],
+        "//bazel/config:phone_host_linux": [
+            "//bae-util:bae-util",
+            "@crates//:coven-0.1.0",
+            "@crates//:hex-0.4.3",
+            "@crates//:rusqlite-0.42.0",
+            "@crates//:serde-1.0.230",
+            "@crates//:serde_json-1.0.157",
+            "@crates//:thiserror-2.0.21",
+            "@crates//:time-0.3.47",
+            "@crates//:tokio-1.53.3",
+            "@crates//:tokio-util-0.7.18",
+        ],
         "//bazel/config:app_lint": [
             "//bae-util:bae-util",
             "@crates//:coven-0.1.0",
@@ -274,6 +303,9 @@ rust_library(
             "@crates_bridge//:async-trait-0.1.92",
         ],
         "//bazel/config:phone_host": [
+            "@crates//:async-trait-0.1.92",
+        ],
+        "//bazel/config:phone_host_linux": [
             "@crates//:async-trait-0.1.92",
         ],
         "//bazel/config:app_lint": [

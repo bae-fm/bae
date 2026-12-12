@@ -52,6 +52,9 @@ cargo_build_script(
         "//bazel/config:phone_host": [
             "default",
         ],
+        "//bazel/config:phone_host_linux": [
+            "default",
+        ],
         "//bazel/config:app_lint": [
             "default",
             "test-utils",
@@ -71,6 +74,7 @@ cargo_build_script(
         "//bazel/config:ios": {},
         "//bazel/config:android": {},
         "//bazel/config:phone_host": {"CARGO_CFG_BAE_PHONE": ""},
+        "//bazel/config:phone_host_linux": {"CARGO_CFG_BAE_PHONE": ""},
         "//bazel/config:app_lint": {},
         "//conditions:default": {},
     }),
@@ -81,6 +85,10 @@ cargo_build_script(
         "//bazel/config:ios": [],
         "//bazel/config:android": [],
         "//bazel/config:phone_host": [
+            "--cfg",
+            "bae_phone",
+        ],
+        "//bazel/config:phone_host_linux": [
             "--cfg",
             "bae_phone",
         ],
@@ -115,6 +123,10 @@ rust_library(
             "--cfg",
             "bae_phone",
         ],
+        "//bazel/config:phone_host_linux": [
+            "--cfg",
+            "bae_phone",
+        ],
         "//bazel/config:app_lint": [],
         "//conditions:default": [],
     }),
@@ -137,6 +149,9 @@ rust_library(
             "default",
         ],
         "//bazel/config:phone_host": [
+            "default",
+        ],
+        "//bazel/config:phone_host_linux": [
             "default",
         ],
         "//bazel/config:app_lint": [
@@ -280,6 +295,31 @@ rust_library(
             "@crates_bridge//:uuid-1.28.0",
         ],
         "//bazel/config:phone_host": [
+            "@crates//:coven-0.1.0",
+            "@crates//:hex-0.4.3",
+            "@crates//:icu_casemap-2.4.0",
+            "@crates//:icu_collator-2.4.0",
+            "@crates//:icu_experimental-0.7.0",
+            "@crates//:icu_locale_core-2.4.0",
+            "@crates//:image-0.25.10",
+            "@crates//:jpeg-decoder-0.3.2",
+            "@crates//:libc-0.2.191",
+            "@crates//:lru-0.18.2",
+            "@crates//:natord-1.0.9",
+            "@crates//:rand-0.9.2",
+            "@crates//:reqwest-0.13.5",
+            "@crates//:serde-1.0.230",
+            "@crates//:sha2-0.10.9",
+            "@crates//:thiserror-2.0.21",
+            "@crates//:time-0.3.47",
+            "@crates//:tokio-1.53.3",
+            "@crates//:tokio-util-0.7.18",
+            "@crates//:tracing-0.1.44",
+            "@crates//:tracing-log-0.2.0",
+            "@crates//:tracing-subscriber-0.3.22",
+            "@crates//:uuid-1.28.0",
+        ],
+        "//bazel/config:phone_host_linux": [
             "@crates//:coven-0.1.0",
             "@crates//:hex-0.4.3",
             "@crates//:icu_casemap-2.4.0",

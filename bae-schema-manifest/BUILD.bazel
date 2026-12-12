@@ -42,6 +42,10 @@ rust_library(
             "--cfg",
             "bae_phone",
         ],
+        "//bazel/config:phone_host_linux": [
+            "--cfg",
+            "bae_phone",
+        ],
         "//bazel/config:app_lint": [],
         "//conditions:default": [],
     }),
@@ -68,6 +72,10 @@ rust_library(
             "@crates_bridge//:toml-1.1.8+spec-1.1.0",
         ],
         "//bazel/config:phone_host": [
+            "@crates//:serde-1.0.230",
+            "@crates//:toml-1.1.8+spec-1.1.0",
+        ],
+        "//bazel/config:phone_host_linux": [
             "@crates//:serde-1.0.230",
             "@crates//:toml-1.1.8+spec-1.1.0",
         ],
