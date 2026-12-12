@@ -47,8 +47,8 @@ android_ndk = module_extension(
     environ = ["ANDROID_HOME", "ANDROID_SDK_ROOT", "HOME"],
 )
 
-# What bindgen reads of the NDK's clang folder: its libclang, and the headers
-# libclang finds beside itself.
+# What bindgen reads of the NDK's clang folder: its libclang, and clang's own
+# headers, which MODULE.bazel names with -resource-dir.
 _BINDGEN_FILES = """
 filegroup(
     name = "bindgen_libclang",
@@ -57,7 +57,7 @@ filegroup(
 
 filegroup(
     name = "bindgen_headers",
-    srcs = glob({headers}),
+    srcs = glob(["lib/clang/*/include/**"]),
 )
 """
 
@@ -89,11 +89,6 @@ def _android_ndk_repository_impl(rctx):
     resource_folders = rctx.path(clang + "/lib/clang").readdir()
     if len(resource_folders) != 1:
         fail("the NDK's clang has %d resource folders, not one" % len(resource_folders))
-    # The Linux NDK's libclang looks for its built-in headers (stddef.h) in
-    # lib64/clang, its build's library folder, and the NDK ships them in
-    # lib/clang: bindgen on Linux reads them through this link.
-    if not rctx.attr.host.startswith("darwin") and not rctx.path(clang + "/lib64").exists:
-        rctx.symlink(clang + "/lib", clang + "/lib64")
     rctx.template("BUILD.bazel", rctx.attr._template_ndk_root, {"{clang_directory}": clang})
     rctx.template("target_systems.bzl", rctx.attr._template_target_systems, {})
     rctx.template(clang + "/BUILD.bazel", rctx.attr._template_ndk_clang, {
@@ -103,17 +98,11 @@ def _android_ndk_repository_impl(rctx):
         "{sysroot_directory}": sysroot,
         "{executable_extension}": "",
     })
-    # Only a Linux NDK has the lib64 link above, and glob refuses a pattern
-    # that matches nothing.
     darwin = rctx.attr.host.startswith("darwin")
-    headers = ["lib/clang/*/include/**"]
-    if not darwin:
-        headers.append("lib64/clang/*/include/**")
     rctx.file(
         clang + "/BUILD.bazel",
         rctx.read(clang + "/BUILD.bazel") + _BINDGEN_FILES.format(
             extension = ".dylib" if darwin else ".so",
-            headers = headers,
         ),
     )
     rctx.template(sysroot + "/BUILD.bazel", rctx.attr._template_ndk_sysroot, {

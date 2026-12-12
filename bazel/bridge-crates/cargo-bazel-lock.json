@@ -1,5 +1,5 @@
 {
-  "checksum": "c4ffb0b2471f4fef65b62a1d69b0f40e9a1eb926ea6a8620afa97a8f30640f10",
+  "checksum": "c6ccd2ad4782b7c4193f3692cfc022edf3f899cdcb0329725ccfe2c17fac1c56",
   "conditions": {
     "aarch64-apple-darwin": [
       "aarch64-apple-darwin"
@@ -19463,13 +19463,13 @@
               "LIBCLANG_PATH": "/Applications/Xcode.app/Contents/Developer/Toolchains/XcodeDefault.xctoolchain/usr/lib"
             },
             "aarch64-linux-android": {
-              "BINDGEN_EXTRA_CLANG_ARGS": "--target=aarch64-linux-android26 --sysroot=$${pwd}/external/+android_ndk+androidndk/toolchains/llvm/prebuilt/darwin-x86_64/sysroot -I$${pwd}/external/+native_dists+ffmpeg_android_aarch64/include",
+              "BINDGEN_EXTRA_CLANG_ARGS": "--target=aarch64-linux-android26 --sysroot=$${pwd}/external/+android_ndk+androidndk/toolchains/llvm/prebuilt/darwin-x86_64/sysroot -resource-dir=$${pwd}/external/+android_ndk+androidndk/toolchains/llvm/prebuilt/darwin-x86_64/lib/clang/21 -I$${pwd}/external/+native_dists+ffmpeg_android_aarch64/include",
               "FFMPEG_DIR": "$${pwd}/external/+native_dists+ffmpeg_android_aarch64",
               "HOST_CC": "$(execpath @@//bazel/android:host_cc)",
               "LIBCLANG_PATH": "$(execpath @@//bazel/android:ndk_libclang)"
             },
             "x86_64-linux-android": {
-              "BINDGEN_EXTRA_CLANG_ARGS": "--target=x86_64-linux-android26 --sysroot=$${pwd}/external/+android_ndk+androidndk/toolchains/llvm/prebuilt/darwin-x86_64/sysroot -I$${pwd}/external/+native_dists+ffmpeg_android_x86_64/include",
+              "BINDGEN_EXTRA_CLANG_ARGS": "--target=x86_64-linux-android26 --sysroot=$${pwd}/external/+android_ndk+androidndk/toolchains/llvm/prebuilt/darwin-x86_64/sysroot -resource-dir=$${pwd}/external/+android_ndk+androidndk/toolchains/llvm/prebuilt/darwin-x86_64/lib/clang/21 -I$${pwd}/external/+native_dists+ffmpeg_android_x86_64/include",
               "FFMPEG_DIR": "$${pwd}/external/+native_dists+ffmpeg_android_x86_64",
               "HOST_CC": "$(execpath @@//bazel/android:host_cc)",
               "LIBCLANG_PATH": "$(execpath @@//bazel/android:ndk_libclang)"
@@ -19497,16 +19497,16 @@
             "aarch64-linux-android": [
               "@@//bazel/android:host_cc",
               "@@//bazel/android:host_cc_files",
-              "@@//bazel/android:ndk_bindgen_headers",
               "@@//bazel/android:ndk_libclang",
+              "@@+android_ndk+androidndk//toolchains/llvm/prebuilt/darwin-x86_64:bindgen_headers",
               "@@+android_ndk+androidndk//toolchains/llvm/prebuilt/darwin-x86_64/sysroot:sysroot_includes",
               "@@+native_dists+ffmpeg_android_aarch64//:all"
             ],
             "x86_64-linux-android": [
               "@@//bazel/android:host_cc",
               "@@//bazel/android:host_cc_files",
-              "@@//bazel/android:ndk_bindgen_headers",
               "@@//bazel/android:ndk_libclang",
+              "@@+android_ndk+androidndk//toolchains/llvm/prebuilt/darwin-x86_64:bindgen_headers",
               "@@+android_ndk+androidndk//toolchains/llvm/prebuilt/darwin-x86_64/sysroot:sysroot_includes",
               "@@+native_dists+ffmpeg_android_x86_64//:all"
             ],
@@ -25098,11 +25098,11 @@
               "LIBCLANG_PATH": "/Applications/Xcode.app/Contents/Developer/Toolchains/XcodeDefault.xctoolchain/usr/lib"
             },
             "aarch64-linux-android": {
-              "BINDGEN_EXTRA_CLANG_ARGS": "--target=aarch64-linux-android26 --sysroot=$${pwd}/external/+android_ndk+androidndk/toolchains/llvm/prebuilt/darwin-x86_64/sysroot",
+              "BINDGEN_EXTRA_CLANG_ARGS": "--target=aarch64-linux-android26 --sysroot=$${pwd}/external/+android_ndk+androidndk/toolchains/llvm/prebuilt/darwin-x86_64/sysroot -resource-dir=$${pwd}/external/+android_ndk+androidndk/toolchains/llvm/prebuilt/darwin-x86_64/lib/clang/21",
               "LIBCLANG_PATH": "$(execpath @@//bazel/android:ndk_libclang)"
             },
             "x86_64-linux-android": {
-              "BINDGEN_EXTRA_CLANG_ARGS": "--target=x86_64-linux-android26 --sysroot=$${pwd}/external/+android_ndk+androidndk/toolchains/llvm/prebuilt/darwin-x86_64/sysroot",
+              "BINDGEN_EXTRA_CLANG_ARGS": "--target=x86_64-linux-android26 --sysroot=$${pwd}/external/+android_ndk+androidndk/toolchains/llvm/prebuilt/darwin-x86_64/sysroot -resource-dir=$${pwd}/external/+android_ndk+androidndk/toolchains/llvm/prebuilt/darwin-x86_64/lib/clang/21",
               "LIBCLANG_PATH": "$(execpath @@//bazel/android:ndk_libclang)"
             },
             "x86_64-unknown-linux-gnu": {
@@ -25115,13 +25115,13 @@
           "common": [],
           "selects": {
             "aarch64-linux-android": [
-              "@@//bazel/android:ndk_bindgen_headers",
               "@@//bazel/android:ndk_libclang",
+              "@@+android_ndk+androidndk//toolchains/llvm/prebuilt/darwin-x86_64:bindgen_headers",
               "@@+android_ndk+androidndk//toolchains/llvm/prebuilt/darwin-x86_64/sysroot:sysroot_includes"
             ],
             "x86_64-linux-android": [
-              "@@//bazel/android:ndk_bindgen_headers",
               "@@//bazel/android:ndk_libclang",
+              "@@+android_ndk+androidndk//toolchains/llvm/prebuilt/darwin-x86_64:bindgen_headers",
               "@@+android_ndk+androidndk//toolchains/llvm/prebuilt/darwin-x86_64/sysroot:sysroot_includes"
             ],
             "x86_64-unknown-linux-gnu": [

@@ -105,22 +105,13 @@ string_flag(
 ]
 
 # What bindgen reads for Android, from the NDK of the platform the build script
-# runs on, which the NDK's C toolchain above selects: its libclang, which finds
-# its headers beside itself (MODULE.bazel, BINDGEN_TRIPLES).
+# runs on, which the NDK's C toolchain above selects: its libclang
+# (MODULE.bazel, BINDGEN_TRIPLES).
 alias(
     name = "ndk_libclang",
     actual = select({
         ":android_exec_linux": "@androidndk_linux//toolchains/llvm/prebuilt/linux-x86_64:bindgen_libclang",
         ":android_exec_macos": "@androidndk//toolchains/llvm/prebuilt/darwin-x86_64:bindgen_libclang",
-    }),
-    visibility = ["//visibility:public"],
-)
-
-alias(
-    name = "ndk_bindgen_headers",
-    actual = select({
-        ":android_exec_linux": "@androidndk_linux//toolchains/llvm/prebuilt/linux-x86_64:bindgen_headers",
-        ":android_exec_macos": "@androidndk//toolchains/llvm/prebuilt/darwin-x86_64:bindgen_headers",
     }),
     visibility = ["//visibility:public"],
 )

@@ -422,7 +422,9 @@ LINUX_SYSROOT = "$${pwd}/external/+debian_sysroots+linux_x86_64_sysroot"
 
 XCODE_SDKS = "/Applications/Xcode.app/Contents/Developer/Platforms"
 
-NDK_SYSROOT = "$${pwd}/external/+android_ndk+androidndk/toolchains/llvm/prebuilt/darwin-x86_64/sysroot"
+NDK_CLANG = "$${pwd}/external/+android_ndk+androidndk/toolchains/llvm/prebuilt/darwin-x86_64"
+
+NDK_SYSROOT = NDK_CLANG + "/sysroot"
 
 FFMPEG = "$${pwd}/external/+native_dists+"
 
@@ -442,7 +444,11 @@ HOST_C = {
 # or the box (bazel/android:android_exec): it reads the libclang of that
 # platform's NDK and compiles host programs with that platform's compiler,
 # through targets that select them (bazel/android/BUILD.bazel). The NDK's
-# sysroot headers are the same in both, so bindgen reads the Mac NDK's.
+# sysroot headers are the same in both, so bindgen reads the Mac NDK's, and
+# so are clang's own headers (stddef.h and the rest), which bindgen names with
+# -resource-dir: libclang's own guess at them, from where it is, misses on the
+# box. 21 is the NDK clang's version, its one folder in lib/clang
+# (bazel/deps/ndk.bzl).
 # rules_rust makes each $(execpath) here absolute (${pwd}/...) itself.
 ANDROID_BINDGEN = dict(
     libclang = "$(execpath @@//bazel/android:ndk_libclang)",
@@ -450,7 +456,7 @@ ANDROID_BINDGEN = dict(
     data = [
         "@@+android_ndk+androidndk//toolchains/llvm/prebuilt/darwin-x86_64/sysroot:sysroot_includes",
         "@@//bazel/android:ndk_libclang",
-        "@@//bazel/android:ndk_bindgen_headers",
+        "@@+android_ndk+androidndk//toolchains/llvm/prebuilt/darwin-x86_64:bindgen_headers",
     ],
     host_data = [
         "@@//bazel/android:host_cc",
@@ -503,11 +509,11 @@ BINDGEN_TRIPLES = {
         ],
     ),
     "aarch64-linux-android": dict(
-        clang_args = "--target=aarch64-linux-android26 --sysroot=" + NDK_SYSROOT,
+        clang_args = "--target=aarch64-linux-android26 --sysroot=" + NDK_SYSROOT + " -resource-dir=" + NDK_CLANG + "/lib/clang/21",
         ffmpeg = "ffmpeg_android_aarch64",
     ) | ANDROID_BINDGEN,
     "x86_64-linux-android": dict(
-        clang_args = "--target=x86_64-linux-android26 --sysroot=" + NDK_SYSROOT,
+        clang_args = "--target=x86_64-linux-android26 --sysroot=" + NDK_SYSROOT + " -resource-dir=" + NDK_CLANG + "/lib/clang/21",
         ffmpeg = "ffmpeg_android_x86_64",
     ) | ANDROID_BINDGEN,
 }
