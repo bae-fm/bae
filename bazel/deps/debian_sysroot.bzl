@@ -45,9 +45,12 @@ def _debian_sysroot_impl(rctx):
         rctx.delete(package)
 
     # Debian 13 installs every library under /usr, and base-files, which no
-    # sysroot needs otherwise, links /lib and /lib64 to it; the C library's
-    # linker scripts name /lib/x86_64-linux-gnu.
-    for folder in ("lib", "lib64"):
+    # sysroot needs otherwise, links /lib and /lib64 to it. The C library's
+    # linker scripts name /lib/x86_64-linux-gnu and /lib64, so those two
+    # folders are linked. /lib itself is not: clang looks for GCC in the
+    # sysroot's /lib before its /usr/lib, and from a GCC found in /lib/gcc it
+    # takes the C++ headers from /include, which Debian has under /usr.
+    for folder in ("lib/x86_64-linux-gnu", "lib64"):
         if rctx.path("usr/" + folder).exists and not rctx.path(folder).exists:
             rctx.symlink("usr/" + folder, folder)
     rctx.file("BUILD.bazel", SYSROOT_BUILD)
