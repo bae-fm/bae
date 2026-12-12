@@ -208,21 +208,12 @@ pub struct PerformingRelease {
 impl WorkReleaseRow {
     /// The release.
     pub fn into_release(self) -> Result<PerformingRelease, DbError> {
-        let missing = |what: &str| {
-            DbError::unreadable(
-                format!("the {what} of release {}", self.release_id),
-                None::<String>,
-            )
-        };
         let media = self.media.counts()?;
-        let album_title = self.album_title.clone().ok_or_else(|| missing("album"))?;
-        let release_number = self.release_number.ok_or_else(|| missing("number"))?;
-        let year = self
-            .year
-            .map(|year| {
-                i32::try_from(year).map_err(|_error| DbError::unreadable("a release's year", year))
-            })
-            .transpose()?;
+        let album_title = self.album_title.clone().ok_or_else(|| {
+            DbError::unreadable(format!("the album of release {}", self.release_id), None::<String>)
+        })?;
+        let release_number = release_number(&self.release_id, self.release_number)?;
+        let year = release_year(self.year)?;
         Ok(PerformingRelease {
             media,
             year,
@@ -233,6 +224,22 @@ impl WorkReleaseRow {
             release_number,
         })
     }
+}
+
+/// The year a release's row gives, if it gives one.
+pub fn release_year(year: Option<i64>) -> Result<Option<i32>, DbError> {
+    year.map(|year| {
+        i32::try_from(year).map_err(|_error| DbError::unreadable("a release's year", year))
+    })
+    .transpose()
+}
+
+/// The number of the release `release_id` among its album's releases, which
+/// every release has.
+pub fn release_number(release_id: &str, number: Option<i64>) -> Result<i64, DbError> {
+    number.ok_or_else(|| {
+        DbError::unreadable(format!("the number of release {release_id}"), None::<String>)
+    })
 }
 
 // A release's catalog role credit, with the other name it names, if

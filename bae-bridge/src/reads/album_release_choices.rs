@@ -80,13 +80,9 @@ pub(crate) fn release_choice_name(
     media: Vec<bae_types::pressing::MediaCount>,
     release_number: Option<i64>,
 ) -> Result<crate::types::BridgeReleaseName, DbError> {
-    let year = year
-        .map(|year| {
-            i32::try_from(year).map_err(|_error| DbError::unreadable("a release's year", year))
-        })
-        .transpose()?;
-    let release_number = release_number
-        .ok_or_else(|| DbError::unreadable("a release's number in its album", release_id))?;
+    let year = bae_records::records::browse_fragments::release_year(year)?;
+    let release_number =
+        bae_records::records::browse_fragments::release_number(&release_id, release_number)?;
     Ok(ReleaseName::of(release_name.as_deref(), year, &media, release_number).into())
 }
 

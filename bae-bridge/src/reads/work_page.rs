@@ -68,15 +68,11 @@ coven::read!(
 pub(crate) fn release_name(
     listed: ListedWorkRelease,
 ) -> Result<crate::types::BridgeReleaseName, DbError> {
-    let year = listed
-        .year
-        .map(|year| {
-            i32::try_from(year).map_err(|_error| DbError::unreadable("a release's year", year))
-        })
-        .transpose()?;
-    let number = listed.release_number.ok_or_else(|| {
-        DbError::unreadable("a release's number in its album", listed.release_id.clone())
-    })?;
+    let year = bae_records::records::browse_fragments::release_year(listed.year)?;
+    let number = bae_records::records::browse_fragments::release_number(
+        &listed.release_id,
+        listed.release_number,
+    )?;
     let name = bae_views::album_detail::ReleaseName::of(
         listed.release_name.as_deref(),
         year,

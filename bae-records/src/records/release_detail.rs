@@ -55,11 +55,6 @@ pub fn total_duration_ms_of(total: i64) -> Result<u64, DbError> {
     u64::try_from(total).map_err(|_error| DbError::unreadable("a release's total length", total))
 }
 
-/// `release`'s number in its album from its column.
-fn release_number_of(number: Option<i64>, release: &DbRelease) -> Result<i64, DbError> {
-    number.ok_or_else(|| DbError::unreadable("a release's number in its album", &release.id))
-}
-
 /// A release's cover from the version of its browse copy and the columns that
 /// say what it is made from; `None` when it has no cover.
 fn release_cover_of(
@@ -79,7 +74,8 @@ impl ReleaseDetail {
     pub fn decoded(self) -> Result<DbReleaseDetail, DbError> {
         let release = self.held.release()?;
         let total_duration_ms = total_duration_ms_of(self.total_duration.total_duration_ms)?;
-        let release_number = release_number_of(self.release_number, &release)?;
+        let release_number =
+            crate::records::browse_fragments::release_number(&release.id, self.release_number)?;
         let cover = release_cover_of(
             self.cover.and_then(|cover| cover.version),
             self.cover_source_file,
@@ -174,7 +170,8 @@ impl AlbumPageRelease {
     /// The release the row shows.
     pub fn decoded(self) -> Result<DbAlbumPageRelease, DbError> {
         let release = self.held.release()?;
-        let release_number = release_number_of(self.release_number, &release)?;
+        let release_number =
+            crate::records::browse_fragments::release_number(&release.id, self.release_number)?;
         let cover = release_cover_of(
             self.cover.and_then(|cover| cover.version),
             self.cover_source_file,
