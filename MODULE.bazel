@@ -103,7 +103,7 @@ register_toolchains("@local_config_apple_cc_toolchains//:all")
 # lists it twice and crashes.
 register_execution_platforms(
     "@bazel_tools//tools:host_platform",
-    "//bazel/platforms:linux_arm64",
+    "//bazel/platforms:linux_x86_64",
 )
 
 # The C toolchain for Linux targets, which Xcode's is not for: clang and lld
@@ -115,7 +115,7 @@ register_execution_platforms(
 http_archive = use_repo_rule("@bazel_tools//tools/build_defs/repo:http.bzl", "http_archive")
 
 debian_sysroots = use_extension("//bazel/deps:debian_sysroot.bzl", "debian_sysroots")
-use_repo(debian_sysroots, "linux_arm64_sysroot")
+use_repo(debian_sysroots, "linux_x86_64_sysroot")
 
 llvm = use_extension("@toolchains_llvm//toolchain/extensions:llvm.bzl", "llvm")
 
@@ -124,32 +124,34 @@ llvm = use_extension("@toolchains_llvm//toolchain/extensions:llvm.bzl", "llvm")
         llvm.toolchain(
             name = name,
             distribution = distribution,
-            exec_arch = "aarch64",
+            exec_arch = exec_arch,
             exec_os = exec_os,
             llvm_version = "22.1.8",
             # The sysroot has libstdc++.so and no libstdc++.a, which the
             # toolchain's default links.
-            stdlib = {"linux-aarch64": "dynamic-stdc++"},
+            stdlib = {"linux-x86_64": "dynamic-stdc++"},
             target_settings = target_settings,
         ),
         llvm.sysroot(
             name = name,
-            label = "@@+debian_sysroots+linux_arm64_sysroot//:sysroot",
-            targets = ["linux-aarch64"],
+            label = "@@+debian_sysroots+linux_x86_64_sysroot//:sysroot",
+            targets = ["linux-x86_64"],
         ),
     )
-    for name, exec_os, distribution, target_settings in [
+    for name, exec_os, exec_arch, distribution, target_settings in [
         (
             "llvm_linux",
             "linux",
-            "LLVM-22.1.8-Linux-ARM64.tar.xz",
+            "x86_64",
+            "LLVM-22.1.8-Linux-X64.tar.xz",
             {},
         ),
         (
             "llvm_macos",
             "darwin",
+            "aarch64",
             "LLVM-22.1.8-macOS-ARM64.tar.xz",
-            {"linux-aarch64": ["@@//bazel/rust:rust_exec_macos"]},
+            {"linux-x86_64": ["@@//bazel/rust:rust_exec_macos"]},
         ),
     ]
 ]
@@ -157,28 +159,28 @@ llvm = use_extension("@toolchains_llvm//toolchain/extensions:llvm.bzl", "llvm")
 use_repo(llvm, "llvm_linux", "llvm_macos")
 
 register_toolchains(
-    "@llvm_macos//:cc-toolchain-aarch64-linux",
-    "@llvm_linux//:cc-toolchain-aarch64-linux",
+    "@llvm_macos//:cc-toolchain-x86_64-linux",
+    "@llvm_linux//:cc-toolchain-x86_64-linux",
 )
 
 # rust-toolchain.toml's channel, pinned by checksum.
 RUST_SHA256S = {
     "cargo-1.100.1-aarch64-apple-darwin.tar.xz": "cac3f5071773bce283547d7077c6503762d416f30eaf6cfdb0fca7664bd1887f",
-    "cargo-1.100.1-aarch64-unknown-linux-gnu.tar.xz": "c1996df187de68a3b637a211424ad17988c78eed483199067333081f38989ee9",
+    "cargo-1.100.1-x86_64-unknown-linux-gnu.tar.xz": "f0a81f7ea2e3238e85fadb3b9f5bc03111ed368697a04dd350567f6ed836d638",
     "clippy-1.100.1-aarch64-apple-darwin.tar.xz": "0eb73a6b5b7c6cbf44da39f0da017b23442a500b4ba565ea880af48df10bde82",
-    "clippy-1.100.1-aarch64-unknown-linux-gnu.tar.xz": "36a39a923464d01444ec50b61704abbeefff2f226ad1b0b12e3081f6852aad9c",
+    "clippy-1.100.1-x86_64-unknown-linux-gnu.tar.xz": "b52b5e99cefde12a46f861c39f335a4fc441e5c56bddf1f4884536ebf29a6fd7",
     "llvm-tools-1.100.1-aarch64-apple-darwin.tar.xz": "82033b7ab7a1dfbf4a34e7520cc8d1c743561db5ddd26b0c555bf624dc30790f",
-    "llvm-tools-1.100.1-aarch64-unknown-linux-gnu.tar.xz": "9d5ffafd47bbdc409ec6e8ae7c8ed12f9b056da495d4af9d1d0ebd9f7e6ca9fa",
+    "llvm-tools-1.100.1-x86_64-unknown-linux-gnu.tar.xz": "0b5daa0ac9606041741552495a5bd8824623afe723a05d7f5deb657264c696bd",
     "rust-std-1.100.1-aarch64-apple-darwin.tar.xz": "8095a1b29a4ea8cc9233515a47aacc7708c2ff79a5b9b914242ce4dff1627b84",
     "rust-std-1.100.1-aarch64-apple-ios-sim.tar.xz": "4e9d34e7b0beac7b0eec7299b9eac24b9ca8f75a72a164096f19c31f675823a7",
     "rust-std-1.100.1-aarch64-apple-ios.tar.xz": "48dc655243512242e75aa4d7c4006ae7d137acc25e0d03c340a029ff33f6dddc",
     "rust-std-1.100.1-aarch64-linux-android.tar.xz": "d9daf1a486f35c2fa586ec6404c523bdbb45fc5de4bb491a7e5f8c0f6b798e64",
-    "rust-std-1.100.1-aarch64-unknown-linux-gnu.tar.xz": "0d3133492cb063e54073458f05dc59d7ec05a944f6942f47854b6aef74b6ec26",
+    "rust-std-1.100.1-x86_64-unknown-linux-gnu.tar.xz": "27c6ff8ce7d6a968dc98c74e0c214a92a1e7b61d7c2b027189040bc649a4bdc1",
     "rust-std-1.100.1-x86_64-linux-android.tar.xz": "2d102317b894f02d8624bec3905b17d7b6025e689b1cd8f697fa1eaedd7e84b5",
     "rustc-1.100.1-aarch64-apple-darwin.tar.xz": "48a4996564c1abca4cc127fb6c4a074fa3f30a5a4e28541352410507dd994201",
-    "rustc-1.100.1-aarch64-unknown-linux-gnu.tar.xz": "1c195c642704e29d908f784e4df6b3fd90bc792f8ac8a1b222b1dfa36c8f9e40",
+    "rustc-1.100.1-x86_64-unknown-linux-gnu.tar.xz": "e8e8f0a79da23a7526aea34f2da59e96ea8f51e4ef5e5a3831f71f41e63a495e",
     "rustfmt-1.100.1-aarch64-apple-darwin.tar.xz": "714c9d5f41eaaaf4b436b0880eec137a19daf98966514eeba435fdb040ea18e1",
-    "rustfmt-1.100.1-aarch64-unknown-linux-gnu.tar.xz": "c6a64e6b7fd254fb1aa30c64dc41df583f55a3366f42831b1a2d3103701eeea4",
+    "rustfmt-1.100.1-x86_64-unknown-linux-gnu.tar.xz": "26c96dbf9253c9be9c340233d91ca9e385095335fd8a97a2698373e188620461",
 }
 
 rust = use_extension("@rules_rust//rust:extensions.bzl", "rust")
@@ -210,7 +212,7 @@ rust.toolchain(
         "aarch64-apple-ios-sim",
         "aarch64-linux-android",
         "x86_64-linux-android",
-        "aarch64-unknown-linux-gnu",
+        "x86_64-unknown-linux-gnu",
     ],
     sha256s = RUST_SHA256S,
     # The Mac compiles, unless //bazel/rust:rust_exec names Linux.
@@ -225,26 +227,26 @@ rust.toolchain(
 # platform. Every call names its target's constraints, which rules_rust
 # otherwise leaves empty, so a toolchain would serve any target.
 rust.repository_set(
-    name = "rust_linux_aarch64",
+    name = "rust_linux_x86_64",
     edition = "2021",
     exec_compatible_with = [
         "@platforms//os:linux",
-        "@platforms//cpu:aarch64",
+        "@platforms//cpu:x86_64",
     ],
-    exec_triple = "aarch64-unknown-linux-gnu",
+    exec_triple = "x86_64-unknown-linux-gnu",
     rustfmt_version = "1.100.1",
     sha256s = RUST_SHA256S,
     target_compatible_with = [
-        "@platforms//cpu:aarch64",
+        "@platforms//cpu:x86_64",
         "@platforms//os:linux",
     ],
     target_settings = ["@@//bazel/rust:rust_exec_linux"],
-    target_triple = "aarch64-unknown-linux-gnu",
+    target_triple = "x86_64-unknown-linux-gnu",
     versions = ["1.100.1"],
 )
 
 rust.repository_set(
-    name = "rust_linux_aarch64",
+    name = "rust_linux_x86_64",
     target_compatible_with = [
         "@platforms//cpu:aarch64",
         "@platforms//os:osx",
@@ -254,7 +256,7 @@ rust.repository_set(
 
 use_repo(
     rust,
-    "rust_linux_aarch64__aarch64-unknown-linux-gnu__stable_tools",
+    "rust_linux_x86_64__x86_64-unknown-linux-gnu__stable_tools",
     "rust_macos_aarch64__aarch64-apple-darwin__stable_tools",
     "rust_toolchains",
 )
@@ -335,7 +337,7 @@ LIBCLANG_PATH = "/Applications/Xcode.app/Contents/Developer/Toolchains/XcodeDefa
 # libclang and its headers, and the Debian sysroot that toolchain links with.
 LLVM_LINUX = "$${pwd}/external/toolchains_llvm++llvm+llvm_linux_llvm"
 
-LINUX_SYSROOT = "$${pwd}/external/+debian_sysroots+linux_arm64_sysroot"
+LINUX_SYSROOT = "$${pwd}/external/+debian_sysroots+linux_x86_64_sysroot"
 
 XCODE_SDKS = "/Applications/Xcode.app/Contents/Developer/Platforms"
 
@@ -379,11 +381,11 @@ BINDGEN_TRIPLES = {
         ffmpeg = "ffmpeg_ios_sim",
         data = [],
     ),
-    "aarch64-unknown-linux-gnu": dict(
+    "x86_64-unknown-linux-gnu": dict(
         clang_args = "--sysroot=" + LINUX_SYSROOT + " -resource-dir=" + LLVM_LINUX + "/lib/clang/22",
-        ffmpeg = "ffmpeg_linux_aarch64",
+        ffmpeg = "ffmpeg_linux_x86_64",
         data = [
-            "@@+debian_sysroots+linux_arm64_sysroot//:sysroot",
+            "@@+debian_sysroots+linux_x86_64_sysroot//:sysroot",
             "@@toolchains_llvm++llvm+llvm_linux_llvm//:libclang",
             "@@toolchains_llvm++llvm+llvm_linux_llvm//:include",
         ],
@@ -395,7 +397,7 @@ BINDGEN_TRIPLES = {
             "HOST_CFLAGS": "--sysroot=" + LINUX_SYSROOT + " -fuse-ld=lld --ld-path=" + LLVM_LINUX + "/bin/ld.lld -Wno-unused-command-line-argument",
         },
         host_data = [
-            "@@+debian_sysroots+linux_arm64_sysroot//:sysroot",
+            "@@+debian_sysroots+linux_x86_64_sysroot//:sysroot",
             "@@toolchains_llvm++llvm+llvm_linux_llvm//:ld",
         ],
     ),

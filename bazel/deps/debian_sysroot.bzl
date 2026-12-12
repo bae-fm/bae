@@ -9,23 +9,23 @@ has the C library and its headers, the GCC 12 runtime and C++ library, and
 ALSA's library and headers, which cpal links.
 """
 
-# Package URL to its SHA-256, for arm64.
-ARM64_PACKAGES = {
-    "https://snapshot.debian.org/archive/debian-security/20261201T000000Z/pool/updates/main/g/glibc/libc6_2.36-9+deb12u7_arm64.deb": "84f9a8f8fa182c17e998c6094293ff0f4d504bfdb9b856802cf28b5d272ed303",
-    "https://snapshot.debian.org/archive/debian-security/20261201T000000Z/pool/updates/main/g/glibc/libc6-dev_2.36-9+deb12u7_arm64.deb": "20285d9082f7c0587f72cc79a98f75b60782d7edaa1550e8cfe5a337883fd78e",
-    "https://snapshot.debian.org/archive/debian-security/20261201T000000Z/pool/updates/main/g/glibc/libc-dev-bin_2.36-9+deb12u7_arm64.deb": "4fc3636abaf7abf067fb0402c0d8fd34c60ae9761ac34bdee8bc932d49f4849b",
-    "https://snapshot.debian.org/archive/debian-security/20261201T000000Z/pool/updates/main/l/linux/linux-libc-dev_6.1.192-3_arm64.deb": "c3ce0603f4bfce239f7e81bd528dd7180cda84aef98601455bcb52b5afe1f6d0",
-    "https://snapshot.debian.org/archive/debian/20261201T000000Z/pool/main/libx/libxcrypt/libcrypt1_4.4.33-2_arm64.deb": "eea0ad76ea5eb507127fea0c291622ea4ecdbb71c4b9a8ed9c76ae33fc1a0127",
-    "https://snapshot.debian.org/archive/debian/20261201T000000Z/pool/main/libx/libxcrypt/libcrypt-dev_4.4.33-2_arm64.deb": "8f40a050f6d54b47b0972f77ea29932573e0e6b4521b833c9d825f46a9db8b75",
-    "https://snapshot.debian.org/archive/debian/20261201T000000Z/pool/main/g/gcc-12/libgcc-s1_12.2.0-14+deb12u1_arm64.deb": "576926b283613db80168ddf76380a3bd877602778cf0d226caa7bfbfa71eacf3",
-    "https://snapshot.debian.org/archive/debian/20261201T000000Z/pool/main/g/gcc-12/libgcc-12-dev_12.2.0-14+deb12u1_arm64.deb": "c83d28b7c3397c25f15ae17783fce78716a3d7cd415940940cc2af8dc4db8d6d",
-    "https://snapshot.debian.org/archive/debian/20261201T000000Z/pool/main/g/gcc-12/gcc-12-base_12.2.0-14+deb12u1_arm64.deb": "674cf6cba6d432bd200c45fe866c1652c7a53523cc2e7a613e05bc4abf7b5440",
-    "https://snapshot.debian.org/archive/debian/20261201T000000Z/pool/main/g/gcc-12/libstdc++-12-dev_12.2.0-14+deb12u1_arm64.deb": "b74b18927037498c10c8c5dd7a0abe132b4d90188ca5d6e899a4f777c6d52a74",
-    "https://snapshot.debian.org/archive/debian/20261201T000000Z/pool/main/g/gcc-12/libstdc++6_12.2.0-14+deb12u1_arm64.deb": "26e138c677a985775331373828a6c286c551ff397cb735d00e2383cb273d1cb2",
-    "https://snapshot.debian.org/archive/debian/20261201T000000Z/pool/main/a/alsa-lib/libasound2_1.2.8-1+b1_arm64.deb": "9fa889400fcee4b92c8f4a2fafbb7f2cd33444d9ec1665a71002ab67c06114bb",
-    "https://snapshot.debian.org/archive/debian/20261201T000000Z/pool/main/a/alsa-lib/libasound2-dev_1.2.8-1+b1_arm64.deb": "263668e5ce831d3a8426bd342beba7e94925e893a4a5a285252b8f3ed6b3f5ee",
+# Package URL to its SHA-256, for amd64.
+AMD64_PACKAGES = {
+    "https://snapshot.debian.org/archive/debian-security/20261201T000000Z/pool/updates/main/g/glibc/libc6_2.36-9+deb12u7_amd64.deb": "eba944bd99c2f5142baf573e6294a70f00758083bc3c2dca4c9e445943a3f8e6",
+    "https://snapshot.debian.org/archive/debian-security/20261201T000000Z/pool/updates/main/g/glibc/libc6-dev_2.36-9+deb12u7_amd64.deb": "26d7b128d9cdba9c30028d382aa265514616a6cdc08643f7397a32eba3a3bd60",
+    "https://snapshot.debian.org/archive/debian-security/20261201T000000Z/pool/updates/main/g/glibc/libc-dev-bin_2.36-9+deb12u7_amd64.deb": "176dfc2e819d5b2b0c3626f6c08d79a30c39639001b3a464327a4683b95e3611",
+    "https://snapshot.debian.org/archive/debian-security/20261201T000000Z/pool/updates/main/l/linux/linux-libc-dev_6.1.192-3_amd64.deb": "1b699a9cf27fd36f295b8f7615b73cea8d2d11d43c275c2aca1f4a7a7d14c4ea",
+    "https://snapshot.debian.org/archive/debian/20261201T000000Z/pool/main/libx/libxcrypt/libcrypt1_4.4.33-2_amd64.deb": "f5f60a5cdfd4e4eaa9438ade5078a57741a7a78d659fcb0c701204f523e8bd29",
+    "https://snapshot.debian.org/archive/debian/20261201T000000Z/pool/main/libx/libxcrypt/libcrypt-dev_4.4.33-2_amd64.deb": "81ccd29130f75a9e3adabc80e61921abff42f76761e1f792fa2d1bb69af7f52f",
+    "https://snapshot.debian.org/archive/debian/20261201T000000Z/pool/main/g/gcc-12/libgcc-s1_12.2.0-14+deb12u1_amd64.deb": "3016e62cb4b7cd8038822870601f5ed131befe942774d0f745622cc77d8a88f7",
+    "https://snapshot.debian.org/archive/debian/20261201T000000Z/pool/main/g/gcc-12/libgcc-12-dev_12.2.0-14+deb12u1_amd64.deb": "d720259380a84f2ffc6fe516eff5cbe9c8a005138e8d6a5748747ba4b3404a82",
+    "https://snapshot.debian.org/archive/debian/20261201T000000Z/pool/main/g/gcc-12/gcc-12-base_12.2.0-14+deb12u1_amd64.deb": "1896a2aacf4ad681ff5eacc24a5b0ca4d5d9c9b9c9e4b6de5197bc1e116ea619",
+    "https://snapshot.debian.org/archive/debian/20261201T000000Z/pool/main/g/gcc-12/libstdc++-12-dev_12.2.0-14+deb12u1_amd64.deb": "d28def6c23630432b57cb38a4c2fd67a79d4e0484027386ca6e8d6005c3d7a73",
+    "https://snapshot.debian.org/archive/debian/20261201T000000Z/pool/main/g/gcc-12/libstdc++6_12.2.0-14+deb12u1_amd64.deb": "5cd3171216d4ab0fc911cfe9c35509bf2dd8f47761c43b7f6a4296701551a24d",
+    "https://snapshot.debian.org/archive/debian/20261201T000000Z/pool/main/a/alsa-lib/libasound2_1.2.8-1+b1_amd64.deb": "44c77b076a7b11ae99712439022d822245b1994c435da564ebd320bb676faf4c",
+    "https://snapshot.debian.org/archive/debian/20261201T000000Z/pool/main/a/alsa-lib/libasound2-dev_1.2.8-1+b1_amd64.deb": "6eddd5b43c03cdd769f6b6f4506abcbc84c19d4bada2b3036d1fd921a9875d7a",
     "https://snapshot.debian.org/archive/debian/20261201T000000Z/pool/main/a/alsa-lib/libasound2-data_1.2.8-1_all.deb": "fe0780d2d3674b2977e0acb0d48b448ad72ba1642564b7dc537f55e839984c2d",
-    "https://snapshot.debian.org/archive/debian-security/20261201T000000Z/pool/updates/main/z/zlib/zlib1g_1.2.13.dfsg-1+deb12u1_arm64.deb": "61477d8059daf1765683a73099cc17941e1970acb520fd238646dedf99eb16f6",
+    "https://snapshot.debian.org/archive/debian-security/20261201T000000Z/pool/updates/main/z/zlib/zlib1g_1.2.13.dfsg-1+deb12u1_amd64.deb": "ad9f1ea0537a32c9eaecc619563a9db596a5dee33afce8393b1083f22d301e1d",
 }
 
 SYSROOT_BUILD = """filegroup(
@@ -51,7 +51,7 @@ _debian_sysroot = repository_rule(
 )
 
 def _debian_sysroots_impl(mctx):
-    _debian_sysroot(name = "linux_arm64_sysroot", packages = ARM64_PACKAGES)
+    _debian_sysroot(name = "linux_x86_64_sysroot", packages = AMD64_PACKAGES)
     return mctx.extension_metadata(reproducible = True)
 
 debian_sysroots = module_extension(implementation = _debian_sysroots_impl)

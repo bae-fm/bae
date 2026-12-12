@@ -28,16 +28,15 @@ build --incompatible_exclude_starlark_flags_from_exec_config
 # platform (builds bazel adds this config): the Rust builds there for Linux. An
 # app's Rust stays on the Macs, and code that builds only on macOS is left out of
 # these builds by its cfg: the Macs' app builds and CI's Mac jobs cover it. The
-# platform is the arm64 box's, which runs now; an x86-64 box takes
-# bazel/platforms:linux_x86_64.
+# platform is the x86-64 box's.
 build:box --//bazel/rust:rust_exec=linux
-build:box --platforms=//bazel/platforms:linux_arm64
+build:box --platforms=//bazel/platforms:linux_x86_64
 # The Mac is the first registered execution platform (MODULE.bazel), so every
 # step with no macOS constraint ran there: the build scripts, among them the
 # fragments build, and the tools that read Cargo manifests. Naming Linux here
 # puts it first, so those run on the box. A step that needs macOS (Swift, Apple
 # tools) or a toolchain that exists only for the Mac still resolves to the Mac.
-build:box --extra_execution_platforms=//bazel/platforms:linux_arm64
+build:box --extra_execution_platforms=//bazel/platforms:linux_x86_64
 # A program that `bazel run` starts (the formatter, the BUILD generator) runs on
 # this Mac, so it builds for the Mac.
 run:box --platforms=@bazel_tools//tools:host_platform

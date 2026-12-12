@@ -1,5 +1,5 @@
 {
-  "checksum": "8d37f6a5f2172bd46e591de4557f2b0e28dddb7b516f7f44ca6cbafb1f950355",
+  "checksum": "b16c24b372565d2a232e1f5a932e236b6a19cd944c0c7090406fda6672b89743",
   "conditions": {
     "aarch64-apple-darwin": [
       "aarch64-apple-darwin"
@@ -18499,18 +18499,18 @@
               "HOST_CFLAGS": "-target arm64-apple-macos15.0 -isysroot /Applications/Xcode.app/Contents/Developer/Platforms/MacOSX.platform/Developer/SDKs/MacOSX.sdk",
               "LIBCLANG_PATH": "/Applications/Xcode.app/Contents/Developer/Toolchains/XcodeDefault.xctoolchain/usr/lib"
             },
-            "aarch64-unknown-linux-gnu": {
-              "BINDGEN_EXTRA_CLANG_ARGS": "--sysroot=$${pwd}/external/+debian_sysroots+linux_arm64_sysroot -resource-dir=$${pwd}/external/toolchains_llvm++llvm+llvm_linux_llvm/lib/clang/22 -I$${pwd}/external/+native_dists+ffmpeg_linux_aarch64/include",
-              "FFMPEG_DIR": "$${pwd}/external/+native_dists+ffmpeg_linux_aarch64",
-              "HOST_CFLAGS": "--sysroot=$${pwd}/external/+debian_sysroots+linux_arm64_sysroot -fuse-ld=lld --ld-path=$${pwd}/external/toolchains_llvm++llvm+llvm_linux_llvm/bin/ld.lld -Wno-unused-command-line-argument",
-              "LIBCLANG_PATH": "$${pwd}/external/toolchains_llvm++llvm+llvm_linux_llvm/lib"
-            },
             "x86_64-linux-android": {
               "BINDGEN_EXTRA_CLANG_ARGS": "--target=x86_64-linux-android26 --sysroot=$${pwd}/external/+android_ndk+androidndk/toolchains/llvm/prebuilt/darwin-x86_64/sysroot -I$${pwd}/external/+native_dists+ffmpeg_android_x86_64/include",
               "FFMPEG_DIR": "$${pwd}/external/+native_dists+ffmpeg_android_x86_64",
               "HOST_CC": "/usr/bin/clang",
               "HOST_CFLAGS": "-target arm64-apple-macos15.0 -isysroot /Applications/Xcode.app/Contents/Developer/Platforms/MacOSX.platform/Developer/SDKs/MacOSX.sdk",
               "LIBCLANG_PATH": "/Applications/Xcode.app/Contents/Developer/Toolchains/XcodeDefault.xctoolchain/usr/lib"
+            },
+            "x86_64-unknown-linux-gnu": {
+              "BINDGEN_EXTRA_CLANG_ARGS": "--sysroot=$${pwd}/external/+debian_sysroots+linux_x86_64_sysroot -resource-dir=$${pwd}/external/toolchains_llvm++llvm+llvm_linux_llvm/lib/clang/22 -I$${pwd}/external/+native_dists+ffmpeg_linux_x86_64/include",
+              "FFMPEG_DIR": "$${pwd}/external/+native_dists+ffmpeg_linux_x86_64",
+              "HOST_CFLAGS": "--sysroot=$${pwd}/external/+debian_sysroots+linux_x86_64_sysroot -fuse-ld=lld --ld-path=$${pwd}/external/toolchains_llvm++llvm+llvm_linux_llvm/bin/ld.lld -Wno-unused-command-line-argument",
+              "LIBCLANG_PATH": "$${pwd}/external/toolchains_llvm++llvm+llvm_linux_llvm/lib"
             }
           }
         },
@@ -18530,16 +18530,16 @@
               "@@+android_ndk+androidndk//toolchains/llvm/prebuilt/darwin-x86_64/sysroot:sysroot_includes",
               "@@+native_dists+ffmpeg_android_aarch64//:all"
             ],
-            "aarch64-unknown-linux-gnu": [
-              "@@+debian_sysroots+linux_arm64_sysroot//:sysroot",
-              "@@+native_dists+ffmpeg_linux_aarch64//:all",
-              "@@toolchains_llvm++llvm+llvm_linux_llvm//:include",
-              "@@toolchains_llvm++llvm+llvm_linux_llvm//:ld",
-              "@@toolchains_llvm++llvm+llvm_linux_llvm//:libclang"
-            ],
             "x86_64-linux-android": [
               "@@+android_ndk+androidndk//toolchains/llvm/prebuilt/darwin-x86_64/sysroot:sysroot_includes",
               "@@+native_dists+ffmpeg_android_x86_64//:all"
+            ],
+            "x86_64-unknown-linux-gnu": [
+              "@@+debian_sysroots+linux_x86_64_sysroot//:sysroot",
+              "@@+native_dists+ffmpeg_linux_x86_64//:all",
+              "@@toolchains_llvm++llvm+llvm_linux_llvm//:include",
+              "@@toolchains_llvm++llvm+llvm_linux_llvm//:ld",
+              "@@toolchains_llvm++llvm+llvm_linux_llvm//:libclang"
             ]
           }
         },
@@ -24028,13 +24028,13 @@
               "BINDGEN_EXTRA_CLANG_ARGS": "--target=aarch64-linux-android26 --sysroot=$${pwd}/external/+android_ndk+androidndk/toolchains/llvm/prebuilt/darwin-x86_64/sysroot",
               "LIBCLANG_PATH": "/Applications/Xcode.app/Contents/Developer/Toolchains/XcodeDefault.xctoolchain/usr/lib"
             },
-            "aarch64-unknown-linux-gnu": {
-              "BINDGEN_EXTRA_CLANG_ARGS": "--sysroot=$${pwd}/external/+debian_sysroots+linux_arm64_sysroot -resource-dir=$${pwd}/external/toolchains_llvm++llvm+llvm_linux_llvm/lib/clang/22",
-              "LIBCLANG_PATH": "$${pwd}/external/toolchains_llvm++llvm+llvm_linux_llvm/lib"
-            },
             "x86_64-linux-android": {
               "BINDGEN_EXTRA_CLANG_ARGS": "--target=x86_64-linux-android26 --sysroot=$${pwd}/external/+android_ndk+androidndk/toolchains/llvm/prebuilt/darwin-x86_64/sysroot",
               "LIBCLANG_PATH": "/Applications/Xcode.app/Contents/Developer/Toolchains/XcodeDefault.xctoolchain/usr/lib"
+            },
+            "x86_64-unknown-linux-gnu": {
+              "BINDGEN_EXTRA_CLANG_ARGS": "--sysroot=$${pwd}/external/+debian_sysroots+linux_x86_64_sysroot -resource-dir=$${pwd}/external/toolchains_llvm++llvm+llvm_linux_llvm/lib/clang/22",
+              "LIBCLANG_PATH": "$${pwd}/external/toolchains_llvm++llvm+llvm_linux_llvm/lib"
             }
           }
         },
@@ -24044,13 +24044,13 @@
             "aarch64-linux-android": [
               "@@+android_ndk+androidndk//toolchains/llvm/prebuilt/darwin-x86_64/sysroot:sysroot_includes"
             ],
-            "aarch64-unknown-linux-gnu": [
-              "@@+debian_sysroots+linux_arm64_sysroot//:sysroot",
-              "@@toolchains_llvm++llvm+llvm_linux_llvm//:include",
-              "@@toolchains_llvm++llvm+llvm_linux_llvm//:libclang"
-            ],
             "x86_64-linux-android": [
               "@@+android_ndk+androidndk//toolchains/llvm/prebuilt/darwin-x86_64/sysroot:sysroot_includes"
+            ],
+            "x86_64-unknown-linux-gnu": [
+              "@@+debian_sysroots+linux_x86_64_sysroot//:sysroot",
+              "@@toolchains_llvm++llvm+llvm_linux_llvm//:include",
+              "@@toolchains_llvm++llvm+llvm_linux_llvm//:libclang"
             ]
           }
         },
@@ -33304,20 +33304,20 @@
               "HOST_CC": "/usr/bin/clang",
               "HOST_CFLAGS": "-target arm64-apple-macos15.0 -isysroot /Applications/Xcode.app/Contents/Developer/Platforms/MacOSX.platform/Developer/SDKs/MacOSX.sdk"
             },
-            "aarch64-unknown-linux-gnu": {
-              "HOST_CFLAGS": "--sysroot=$${pwd}/external/+debian_sysroots+linux_arm64_sysroot -fuse-ld=lld --ld-path=$${pwd}/external/toolchains_llvm++llvm+llvm_linux_llvm/bin/ld.lld -Wno-unused-command-line-argument"
-            },
             "x86_64-linux-android": {
               "HOST_CC": "/usr/bin/clang",
               "HOST_CFLAGS": "-target arm64-apple-macos15.0 -isysroot /Applications/Xcode.app/Contents/Developer/Platforms/MacOSX.platform/Developer/SDKs/MacOSX.sdk"
+            },
+            "x86_64-unknown-linux-gnu": {
+              "HOST_CFLAGS": "--sysroot=$${pwd}/external/+debian_sysroots+linux_x86_64_sysroot -fuse-ld=lld --ld-path=$${pwd}/external/toolchains_llvm++llvm+llvm_linux_llvm/bin/ld.lld -Wno-unused-command-line-argument"
             }
           }
         },
         "data": {
           "common": [],
           "selects": {
-            "aarch64-unknown-linux-gnu": [
-              "@@+debian_sysroots+linux_arm64_sysroot//:sysroot",
+            "x86_64-unknown-linux-gnu": [
+              "@@+debian_sysroots+linux_x86_64_sysroot//:sysroot",
               "@@toolchains_llvm++llvm+llvm_linux_llvm//:ld"
             ]
           }

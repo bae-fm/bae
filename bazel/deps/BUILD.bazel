@@ -9,7 +9,7 @@ alias(
     actual = select({
         "//bazel/platforms:is_android_arm64": "@libvips_android_aarch64//:all",
         "//bazel/platforms:is_android_x86_64": "@libvips_android_x86_64//:all",
-        "//bazel/platforms:is_linux_arm64": "@libvips_linux_aarch64//:all",
+        "//bazel/platforms:is_linux_x86_64": "@libvips_linux_x86_64//:all",
         "//conditions:default": "@bae_libvips//:all",
     }),
     visibility = ["//visibility:public"],
@@ -18,7 +18,7 @@ alias(
 alias(
     name = "ffmpeg",
     actual = select({
-        "//bazel/platforms:is_linux_arm64": "@ffmpeg_linux_aarch64//:all",
+        "//bazel/platforms:is_linux_x86_64": "@ffmpeg_linux_x86_64//:all",
         "//conditions:default": "@bae_ffmpeg//:all",
     }),
     visibility = ["//visibility:public"],

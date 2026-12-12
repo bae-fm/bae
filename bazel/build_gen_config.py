@@ -76,7 +76,7 @@ CONFIGS = [
     # `dev` and `app_lint` for Linux as well.
     Config(  # noqa: F821
         "dev_linux",
-        ["aarch64-unknown-linux-gnu"],
+        ["x86_64-unknown-linux-gnu"],
         _workspace(
             lambda name, feature: feature in ("test-utils", "test-instrumentation")
             or (name == "bae-bridge" and feature != "default")
@@ -147,7 +147,7 @@ BUILD_SCRIPT_ENV = {
     "bae-pictures": "select({"
     + '"//bazel/platforms:is_android_arm64": {"LIBVIPS_DIR": "%sandroid_aarch64"}, ' % _LIBVIPS
     + '"//bazel/platforms:is_android_x86_64": {"LIBVIPS_DIR": "%sandroid_x86_64"}, ' % _LIBVIPS
-    + '"//bazel/platforms:is_linux_arm64": {"LIBVIPS_DIR": "%slinux_aarch64"}, ' % _LIBVIPS
+    + '"//bazel/platforms:is_linux_x86_64": {"LIBVIPS_DIR": "%slinux_x86_64"}, ' % _LIBVIPS
     + '"//conditions:default": {"LIBVIPS_DIR": "%smacos"}})' % _LIBVIPS,
 }
 BUILD_SCRIPT_DATA = {
@@ -175,7 +175,7 @@ TEST_RUSTC_FLAGS = [
     f"-Clink-arg=-Wl,-rpath,{origin}/{root}/+native_dists+{dist}/lib"
     for origin in ("@loader_path", "$$ORIGIN")
     for root in ("{test}.runfiles", "../..")
-    for dist in ("ffmpeg_macos", "libvips_macos", "ffmpeg_linux_aarch64", "libvips_linux_aarch64")
+    for dist in ("ffmpeg_macos", "libvips_macos", "ffmpeg_linux_x86_64", "libvips_linux_x86_64")
 ]
 
 # A test reads the files of its own crate and of the member crates it uses,
