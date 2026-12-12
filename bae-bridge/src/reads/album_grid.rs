@@ -33,9 +33,9 @@ coven::fragment!(
     AlbumGridCard { primary_release_unplayable: bool }
     record BridgeAlbumAppearance {
         album: crate::types::BridgeAlbum = crate::reads::album_grid::album_of(summary)?,
+        primary_release_unplayable,
         display_artist_line: Option<crate::types::BridgeCreditLine> =
             crate::reads::album_grid::own_artist_line(summary)?,
-        primary_release_unplayable,
     },
     r#"
     SELECT summary.*,
