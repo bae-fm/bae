@@ -5,6 +5,7 @@
 //! bae-bridge --features test-utils --test integration -- test_live_reads::`.
 
 mod storage_list;
+mod test_album_ratings;
 mod test_album_sort;
 mod test_album_while_importing;
 mod test_avatars;

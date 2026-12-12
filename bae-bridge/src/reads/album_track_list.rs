@@ -81,7 +81,7 @@ fn params(request: &AlbumDetailRequest) -> AlbumTrackListOfParams {
 
 /// Follow the track list of the album the request names, from none, of the
 /// release the request chose or holds the track it names.
-pub(crate) fn subscribe_album_track_list(
+pub fn subscribe_album_track_list(
     store: &Store,
 ) -> coven::ReconfigurableLiveQuery<Option<AlbumDetailRequest>, Option<BridgeAlbumTrackList>, DbError>
 {
