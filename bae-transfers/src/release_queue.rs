@@ -175,15 +175,6 @@ pub struct ReleaseQueueSnapshot<Extra, Progress> {
     pub paused: bool,
 }
 
-/// One release's entries in the download and export queues: what the
-/// storage inspector shows of the release.
-#[cfg(desktop)]
-#[derive(Debug, Clone, PartialEq)]
-pub struct ReleaseQueueEntries {
-    pub download: Option<crate::DownloadRow>,
-    pub output: Option<crate::OutputPhaseRow>,
-}
-
 impl<Extra> ReleaseQueueSnapshot<Extra, ()> {
     /// The same rows with the active one's progress from `progress`, which
     /// holds an entry for every release the queue read as active. `None` when

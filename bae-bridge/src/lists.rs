@@ -27,7 +27,7 @@ pub enum ListRows {
     /// the bands of a member.
     PersonMembers(Vec<bae_views::person_members::PersonMember>),
     /// The download queue's entries, each with its release.
-    Downloads(Vec<bae_transfers::DownloadRow>),
+    Downloads(Vec<crate::types::BridgeDownloadOp>),
     /// The tracks after the playing one, as the queue shows them.
     Upcoming(Vec<bae_playback::QueueItem>),
     /// The artists an artist picker's text finds.
@@ -38,7 +38,7 @@ pub enum ListRows {
     /// The Storage Manager's rows, each a release beside its album.
     Storage(Vec<crate::types::BridgeStorageRow>),
     /// The phones' Releases page's rows.
-    PhoneReleases(Vec<bae_views::phone_releases::PhoneReleaseRow>),
+    PhoneReleases(Vec<crate::types::BridgePhoneReleaseRow>),
     /// An album's tracks as a media browser lists them: its main release's.
     AlbumTracks(Vec<bae_members::profiles::ListedTrack>),
     /// A work's children as a media browser lists them: its parts, then the
@@ -207,7 +207,9 @@ pub fn resolve_storage_window(read: WindowRead<crate::types::BridgeStorageRow>) 
 
 /// The phones' list's count as the list shows it: its releases and their
 /// files' total size.
-pub fn resolve_phone_release_count(counts: bae_views::PhoneReleaseCounts) -> ListCount {
+pub(crate) fn resolve_phone_release_count(
+    counts: crate::reads::phone_releases::PhoneReleaseCounts,
+) -> ListCount {
     ListCount {
         rows: counts.releases,
         items: counts.releases,

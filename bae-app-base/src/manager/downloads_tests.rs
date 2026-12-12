@@ -176,11 +176,9 @@ async fn download_queue_failed_pin_retries() {
 /// Take the network away and wait until the download queue has heard it.
 async fn lose_network(test: &TestManager) {
     test.installation.lose_network();
-    let mut counts = test.library.transfers().subscribe_download_counts();
-    crate::followed::query_matching(&mut counts, |counts| {
-        counts.wait == Some(bae_transfers::QueueWait::Offline)
-    })
-    .await;
+    let mut wait =
+        bae_transfers::queue_counts::subscribe_download_wait(&test.library.manager().store);
+    read_until(&mut wait, |wait| *wait == Some(bae_transfers::QueueWait::Offline)).await;
 }
 
 /// The download queue takes no entry while the device has no usable network,

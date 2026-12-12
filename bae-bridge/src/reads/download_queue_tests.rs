@@ -2,13 +2,17 @@
 //! jump return, which writes rerun them, and how SQLite plans them.
 
 use super::*;
-use crate::download_snapshot::DownloadRequest;
-use crate::queued_releases::tables::{self, worker_moves};
-use crate::release_queue::{ReleaseQueueEntry, ReleaseQueueState};
+use crate::types::{BridgeDownloadState, BridgeQueueWait};
 use bae_records::test_fixtures::*;
 use bae_store::test_fixtures::query_plan::query_plan;
 use bae_store::test_fixtures::*;
-use bae_store::Store;
+use bae_transfers::tables::worker_moves;
+use bae_transfers::{DownloadRequest, Downloads, ReleaseQueueEntry};
+
+/// The key of the entry at `position`.
+async fn key_at(db: &Store, position: u64) -> Option<OrderKey> {
+    download_key_at(db, position).await.unwrap()
+}
 
 /// The ids of `count` releases, which [`hold`] puts in the library.
 fn release_ids(count: usize) -> Vec<String> {
@@ -41,7 +45,7 @@ async fn queue(db: &Store, releases: &[String]) {
             payload: DownloadRequest::Pin,
         })
         .collect();
-    db.call(move |sql| tables::enqueue_releases_on(sql, &entries)).await.unwrap();
+    Downloads::new(db.clone()).enqueue_all(entries).await.unwrap();
 }
 
 /// A window holds its limit of entries from its key on, in the order the
@@ -51,34 +55,31 @@ async fn queue(db: &Store, releases: &[String]) {
 /// before it.
 #[tokio::test]
 async fn a_window_reads_its_entries_and_the_list_length_its_own() {
-    let (db, _tmp) = temp_db(crate::TEST_SCHEMA).await;
+    let (db, _tmp) = temp_db(bae_app_base::SCHEMA).await;
     let releases = queue_pins(&db, 5).await;
-    let downloads = crate::Downloads::new(db.clone());
-    let second = downloads.key_at(1).await.unwrap().expect("a row at 1");
-    let fourth = downloads.key_at(3).await.unwrap().expect("a row at 3");
-    let mut live = downloads.subscribe_window(ListWindow { from: Some(second.clone()), limit: 2 });
+    let second = key_at(&db, 1).await.expect("a row at 1");
+    let fourth = key_at(&db, 3).await.expect("a row at 3");
+    let mut live =
+        subscribe_download_window(&db, ListWindow { from: Some(second.clone()), limit: 2 });
     let read = live.next_inline().await.expect("the query stays open").result.unwrap();
-    let shown: Vec<String> =
-        read.rows.iter().map(|(row, _key)| row.op.release_id.clone()).collect();
+    let shown: Vec<String> = read.rows.iter().map(|(row, _key)| row.release_id.clone()).collect();
     assert_eq!(shown, releases[1..3].to_vec());
     assert_eq!(read.rows[0].1, second);
     assert_ne!(read.rows[1].1, fourth, "the window ends before the fourth entry");
-    let count = downloads.subscribe_row_count().next_inline().await.expect("open").unwrap();
+    let count = subscribe_download_row_count(&db).next_inline().await.expect("open").unwrap();
     assert_eq!(count, 5);
     let before =
-        downloads.subscribe_position(second).next_inline().await.expect("open").result.unwrap();
+        subscribe_download_position(&db, second).next_inline().await.expect("open").result.unwrap();
     assert_eq!(before, 1);
-    let past_the_end = downloads.key_at(99).await.unwrap();
-    assert_eq!(past_the_end, downloads.key_at(4).await.unwrap());
+    assert_eq!(key_at(&db, 99).await, key_at(&db, 4).await);
 }
 
 /// A list with no entries has no key at any position.
 #[tokio::test]
 async fn an_empty_list_has_no_key() {
-    let (db, _tmp) = temp_db(crate::TEST_SCHEMA).await;
-    let downloads = crate::Downloads::new(db.clone());
-    assert_eq!(downloads.key_at(0).await.unwrap(), None);
-    assert_eq!(downloads.key_at(3).await.unwrap(), None);
+    let (db, _tmp) = temp_db(bae_app_base::SCHEMA).await;
+    assert_eq!(key_at(&db, 0).await, None);
+    assert_eq!(key_at(&db, 3).await, None);
 }
 
 /// An entry queued after a window's last row reruns the length and a window
@@ -87,16 +88,15 @@ async fn an_empty_list_has_no_key() {
 /// window nor the length.
 #[tokio::test]
 async fn a_write_after_a_full_window_does_not_rerun_it() {
-    let (db, _tmp) = temp_db(crate::TEST_SCHEMA).await;
+    let (db, _tmp) = temp_db(bae_app_base::SCHEMA).await;
     let releases = release_ids(5);
     hold(&db, &releases).await;
     let (releases, later) = releases.split_at(4);
     queue(&db, releases).await;
-    let downloads = crate::Downloads::new(db.clone());
-    let second = downloads.key_at(1).await.unwrap().expect("a row at 1");
+    let second = key_at(&db, 1).await.expect("a row at 1");
     let mut windows = [ListWindow::top(2), ListWindow { from: Some(second), limit: 50 }]
-        .map(|window| downloads.subscribe_window(window));
-    let mut length = downloads.subscribe_row_count();
+        .map(|window| subscribe_download_window(&db, window));
+    let mut length = subscribe_download_row_count(&db);
     for window in &mut windows {
         window.next_inline().await.expect("the query stays open").result.unwrap();
     }
@@ -120,21 +120,19 @@ async fn a_write_after_a_full_window_does_not_rerun_it() {
 /// phases of its entries.
 #[tokio::test]
 async fn the_counts_follow_the_pause() {
-    let (db, _tmp) = temp_db(crate::TEST_SCHEMA).await;
+    let (db, _tmp) = temp_db(bae_app_base::SCHEMA).await;
     let releases = queue_pins(&db, 2).await;
-    let downloads = crate::Downloads::new(db.clone());
     let started = releases[0].clone();
     db.call(move |sql| worker_moves::activate_on::<DownloadRequest>(sql, &started)).await.unwrap();
-    let running =
-        db.read(|sql| crate::queued_releases::rows::download_counts_on(&sql)).await.unwrap();
+    let mut counts = subscribe_download_counts(&db);
+    let running = counts.next_inline().await.expect("open").unwrap();
     assert_eq!((running.total.queued, running.total.active), (1, 1));
-    assert!(!running.paused());
+    assert_eq!(running.wait, None);
 
-    downloads.set_paused(true).await.unwrap();
-    let paused =
-        db.read(|sql| crate::queued_releases::rows::download_counts_on(&sql)).await.unwrap();
+    Downloads::new(db.clone()).set_paused(true).await.unwrap();
+    let paused = counts.next_inline().await.expect("open").unwrap();
     assert_eq!((paused.total.queued, paused.total.active), (2, 0));
-    assert!(paused.paused());
+    assert_eq!(paused.wait, Some(BridgeQueueWait::Paused));
 }
 
 /// The window from a key and the position search the queue's own key, the
@@ -143,13 +141,13 @@ async fn the_counts_follow_the_pause() {
 /// jump sort anything or build a table first.
 #[tokio::test]
 async fn the_list_reads_are_planned_on_the_queue_order() {
-    let (db, _tmp) = temp_db(crate::TEST_SCHEMA).await;
+    let (db, _tmp) = temp_db(bae_app_base::SCHEMA).await;
     let window = query_plan(&db, DownloadWindowParams { from: 3, limit: 3 }).await.join("\n");
     assert!(window.contains("USING INTEGER PRIMARY KEY (rowid>?)"), "{window}");
     assert!(window.contains("USING INDEX sqlite_autoindex_releases_1 (id=?)"), "{window}");
     assert!(window.contains("USING INDEX sqlite_autoindex_albums_1 (id=?)"), "{window}");
     let top = query_plan(&db, DownloadTopParams { limit: 3 }).await.join("\n");
-    assert!(top.starts_with("SCAN queued"), "{top}");
+    assert!(top.starts_with("SCAN kept"), "{top}");
     assert!(top.contains("USING INDEX sqlite_autoindex_releases_1 (id=?)"), "{top}");
     let before = query_plan(&db, DownloadsBeforeParams { position: 3 }).await.join("\n");
     assert!(before.contains("USING INTEGER PRIMARY KEY (rowid<?)"), "{before}");
@@ -163,16 +161,84 @@ async fn the_list_reads_are_planned_on_the_queue_order() {
 /// A window reads the rows at or after its key whatever phase they are in.
 #[tokio::test]
 async fn a_window_shows_each_entry_in_its_phase() {
-    let (db, _tmp) = temp_db(crate::TEST_SCHEMA).await;
+    let (db, _tmp) = temp_db(bae_app_base::SCHEMA).await;
     let releases = queue_pins(&db, 2).await;
     let failed = releases[1].clone();
     db.call(move |sql| worker_moves::fail_on::<DownloadRequest>(sql, &failed, "refused"))
         .await
         .unwrap();
-    let read = db.read(|sql| download_window_on(&sql, &ListWindow::top(10))).await.unwrap();
-    let phases: Vec<_> = read.rows.into_iter().map(|(row, _key)| row.op.state).collect();
+    let read = subscribe_download_window(&db, ListWindow::top(10))
+        .next_inline()
+        .await
+        .expect("the query stays open")
+        .result
+        .unwrap();
+    let phases: Vec<_> = read.rows.into_iter().map(|(row, _key)| row.state).collect();
     assert_eq!(
         phases,
-        vec![ReleaseQueueState::Queued, ReleaseQueueState::Failed { error: "refused".to_string() },]
+        vec![BridgeDownloadState::Queued, BridgeDownloadState::Failed { error: "refused".into() }]
     );
+}
+
+/// What one window of the list costs to read, at the top, the middle and the
+/// end of a queue of 20,000, 50,000 and 100,000 entries. A measurement, not a
+/// check.
+mod window_cost {
+    use super::*;
+    use bae_records::test_fixtures::bulk_library;
+    use bae_store::test_fixtures::kept_store::KeptSeeds;
+    use bae_store::test_fixtures::window_cost::*;
+    use std::future::Future;
+    use std::path::Path;
+    use std::pin::Pin;
+
+    /// Bumped when `seed` writes different rows, so the kept seeds are made
+    /// again.
+    const SEED_VERSION: u32 = 1;
+
+    /// Releases `start..end` of the records' [`bulk_library`], a download
+    /// queued for each.
+    fn seed<'a>(
+        store: &'a Store,
+        _originals: &'a Path,
+        start: u64,
+        end: u64,
+    ) -> Pin<Box<dyn Future<Output = ()> + 'a>> {
+        Box::pin(async move {
+            store
+                .write(move |sql| {
+                    bulk_library::insert_on(&sql, start, end)?;
+                    let releases: Vec<String> =
+                        (start..end).map(bulk_library::release_id).collect();
+                    bae_transfers::tables::bulk::queue_downloads_on(&sql, start, &releases)?;
+                    Ok::<(), bae_records::IdentityWriteError>(())
+                })
+                .await
+                .unwrap();
+        })
+    }
+
+    const SEEDS: KeptSeeds =
+        KeptSeeds { schema: bae_app_base::SCHEMA, version: SEED_VERSION, sizes: &SIZES, seed };
+
+    #[tokio::test]
+    #[ignore = "measurement: run in release with --ignored --nocapture"]
+    async fn window_cost() {
+        for n in SIZES {
+            let (db, _tmp) = SEEDS.seeded_copy(n).await;
+            measure_reads(
+                &db,
+                "downloads",
+                "queued",
+                n,
+                download_key_at_on,
+                |sql, window| {
+                    let rows = sql.reads(&download_window_read(window)?)?;
+                    Ok(download_window_of(window, rows)?.rows.len())
+                },
+                |sql, key| Ok(bae_store::statement_row(sql, &downloads_before_read(key)?)?.entries),
+            )
+            .await;
+        }
+    }
 }

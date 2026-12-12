@@ -644,49 +644,21 @@ pub(super) async fn pending_records_until(
     crate::followed::value_matching(&mut records, |listed| matches(listed)).await
 }
 
-/// The first inspector the read gives for the release `release_id` that
-/// `accept` takes.
-pub(super) async fn inspector_rows_until(
-    manager: &LibraryManager,
-    release_id: &str,
-    accept: impl Fn(&bae_views::storage_inspector::StorageInspector) -> bool,
-) -> bae_views::storage_inspector::StorageInspector {
-    let mut rows = bae_views::LibraryViews::new(manager.store.clone())
-        .subscribe_storage_inspector(Some(release_id.to_string()));
-    rows_until(&mut rows, accept).await
-}
-
-/// Whether coven lists a pin for every file of `release_id`, whether or not
-/// the inspector shows it.
-pub(super) async fn all_files_kept(manager: &LibraryManager, release_id: &str) -> bool {
-    manager
-        .store
-        .read_row(crate::manager::UnpinnedFilesParams { release: release_id.into() })
-        .await
-        .unwrap()
-        .unpinned
-        == 0
-}
-
-/// The first inspector `rows` gives from now that `accept` takes.
-pub(super) async fn rows_until(
-    rows: &mut coven::ReconfigurableLiveQuery<
-        Option<String>,
-        Option<bae_views::storage_inspector::StorageInspector>,
-        bae_store::DbError,
-    >,
-    accept: impl Fn(&bae_views::storage_inspector::StorageInspector) -> bool,
-) -> bae_views::storage_inspector::StorageInspector {
+/// The first value `read` gives from now that `accept` takes.
+pub(super) async fn read_until<Value: Clone + PartialEq + Send + 'static>(
+    read: &mut coven::LiveQuery<Value, bae_store::DbError>,
+    accept: impl Fn(&Value) -> bool,
+) -> Value {
     tokio::time::timeout(bae_util::test_channels::HANG_GUARD, async {
         loop {
-            let event = rows.next_inline().await.expect("the inspector's read runs");
-            if let Some(value) = event.result.unwrap().filter(|value| accept(value)) {
+            let value = read.next_inline().await.expect("the read runs").unwrap();
+            if accept(&value) {
                 break value;
             }
         }
     })
     .await
-    .expect("the inspector's read gives the expected rows")
+    .expect("the read gives the expected value")
 }
 
 // The harness the storage rows' upkeep tests write through: the pinned

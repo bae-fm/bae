@@ -34,7 +34,7 @@ impl AppHandle {
             BridgeList::Storage { sort, filter, search } => {
                 services.storage_list(sort, filter, search)
             }
-            BridgeList::PhoneReleases { filter } => services.phone_release_list(filter.into_core()),
+            BridgeList::PhoneReleases { filter } => services.phone_release_list(filter),
             BridgeList::ArtistSearch { text } => {
                 services.artist_search_list(BridgeList::search_query(&text))
             }
@@ -228,7 +228,7 @@ impl AppHandle {
                 self.services.subscribe_storage_count(filter, &search)
             }
             BridgeList::PhoneReleases { filter } => {
-                self.services.subscribe_phone_release_count(filter.into_core())
+                self.services.subscribe_phone_release_count(filter)
             }
             BridgeList::ArtistSearch { text } => {
                 self.services.subscribe_artist_search_count(BridgeList::search_query(&text))

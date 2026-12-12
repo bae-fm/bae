@@ -281,21 +281,19 @@ async fn a_file_a_pin_downloads_reads_as_downloading() {
     })
     .await
     .expect("the pin file watch names the file the pin downloads");
-    let pin_of = |inspector: bae_views::storage_inspector::StorageInspector| {
-        inspector
-            .files
-            .into_iter()
-            .find(|row| row.id == file.id)
-            .expect("the release's file")
-            .download
-    };
+    let mut downloads =
+        bae_transfers::file_downloads::subscribe_file_downloads(&manager.store, &release_id);
+    let shown = read_until(&mut downloads, |_| true).await;
     assert_eq!(
-        pin_of(inspector_rows_until(manager, &release_id, |_| true).await),
-        Some(bae_views::storage_inspector::FileDownload::Downloading {
-            kind: bae_transfers::DownloadKind::Pin,
-            file: fetched,
-        }),
-        "the file reads as downloading by the file coven fetches"
+        (shown.get(&file.id), fetched),
+        (
+            Some(&(
+                bae_transfers::DownloadKind::Pin,
+                bae_transfers::file_downloads::FileDownloadStage::Downloading
+            )),
+            file.file
+        ),
+        "the file reads as downloading, and coven fetches it"
     );
     reading.await.unwrap();
     resume.send(()).unwrap();

@@ -532,13 +532,13 @@ async fn insert_release_without_files(manager: &TestManager) -> String {
     release.id
 }
 
-/// The inspector follows a move to this device: the file whose copy has
+/// Each file of a move to this device has its stage: the file whose copy has
 /// landed, the file still downloading, and the file waiting its turn. The
 /// release's progress names the same current file until the copies switch.
 #[tokio::test]
 async fn a_release_moved_to_this_device_lists_its_bytes_while_its_copies_download() {
+    use bae_transfers::file_downloads::FileDownloadStage::{Done, Downloading, Waiting};
     use bae_transfers::DownloadKind::MoveToThisDevice;
-    use bae_views::storage_inspector::FileDownload;
 
     let (test, temp_dir) = setup_test_manager().await;
     let manager = test.library.manager();
@@ -561,9 +561,9 @@ async fn a_release_moved_to_this_device_lists_its_bytes_while_its_copies_downloa
         panic!("the uploaded file is stored");
     };
 
-    let mut inspector = views(manager).subscribe_storage_inspector(Some(release_id.clone()));
-    let read = inspector.next_inline().await.unwrap().result.unwrap().unwrap();
-    assert!(read.files.iter().all(|file| file.download.is_none()));
+    let mut downloads =
+        bae_transfers::file_downloads::subscribe_file_downloads(&manager.store, &release_id);
+    assert!(downloads.next_inline().await.unwrap().unwrap().is_empty());
 
     // Hold the second download before coven can place its copy.
     let (reached, observed) = tokio::sync::oneshot::channel();
@@ -587,13 +587,13 @@ async fn a_release_moved_to_this_device_lists_its_bytes_while_its_copies_downloa
         .expect("the move reached the second file")
         .unwrap();
 
-    let read = inspector.next_inline().await.unwrap().result.unwrap().unwrap();
+    let shown = downloads.next_inline().await.unwrap().unwrap();
     assert_eq!(
-        read.files.iter().map(|file| file.download).collect::<Vec<_>>(),
+        files.iter().map(|file| shown.get(&file.id).copied()).collect::<Vec<_>>(),
         [
-            Some(FileDownload::Done),
-            Some(FileDownload::Downloading { kind: MoveToThisDevice, file: file.file }),
-            Some(FileDownload::Waiting { kind: MoveToThisDevice }),
+            Some((MoveToThisDevice, Done)),
+            Some((MoveToThisDevice, Downloading)),
+            Some((MoveToThisDevice, Waiting)),
         ]
     );
 
@@ -628,8 +628,7 @@ async fn a_release_moved_to_this_device_lists_its_bytes_while_its_copies_downloa
     .expect("a release whose files switched is listed no more")
     .unwrap();
     assert!(download_queue_now(manager).await.rows.is_empty());
-    let read = inspector.next_inline().await.unwrap().result.unwrap().unwrap();
-    assert!(read.files.iter().all(|file| file.download.is_none()));
+    assert!(downloads.next_inline().await.unwrap().unwrap().is_empty());
 }
 
 #[tokio::test]

@@ -18,6 +18,7 @@ mod test_live_reads;
 mod test_person_link;
 mod test_resolve_track_ids;
 mod test_scan_cost;
+mod test_storage_inspector;
 mod test_storage_state_machine;
 mod test_transfer;
 

@@ -469,9 +469,9 @@ async fn a_move_to_this_device_entry_reaches_the_reads() {
 
 /// Follow the inspector until it shows a value `accept` takes.
 async fn inspector_until(
-    inspector: &bae_bridge::live_reads::LiveDetail<bae_views::storage_inspector::StorageInspector>,
-    accept: impl Fn(&bae_views::storage_inspector::StorageInspector) -> bool,
-) -> bae_views::storage_inspector::StorageInspector {
+    inspector: &bae_bridge::live_reads::LiveDetail<bae_bridge::BridgeStorageInspector>,
+    accept: impl Fn(&bae_bridge::BridgeStorageInspector) -> bool,
+) -> bae_bridge::BridgeStorageInspector {
     tokio::time::timeout(HANG_GUARD, async {
         loop {
             let snapshot = inspector.next().await.expect("the inspector reads");
@@ -491,9 +491,9 @@ async fn inspector_until(
 async fn the_inspector_shows_each_files_upload_and_its_missing_original() {
     let (manager, _storage, temp, release, file_id) = queued_upload_library("inspected").await;
     let inspector =
-        bae_bridge::live_reads::subscribe_storage_inspector(manager.manager(), &views(&manager));
+        bae_bridge::live_reads::subscribe_storage_inspector(manager.manager(), manager.store());
     inspector.set(Some(release.id.clone())).unwrap();
-    use bae_views::storage_inspector::StorageInspectorTransfer;
+    use bae_bridge::BridgeStorageInspectorTransfer as StorageInspectorTransfer;
     let waiting = inspector_until(&inspector, |value| {
         value.files.iter().any(|row| row.id == file_id && row.upload.is_some())
     })
@@ -509,8 +509,7 @@ async fn the_inspector_shows_each_files_upload_and_its_missing_original() {
     assert_eq!(manager.transfers().drain_uploads_expecting_work().await.unwrap(), 0);
     inspector_until(&inspector, |value| {
         value.files.iter().any(|row| {
-            row.id == file_id
-                && row.problem == Some(bae_views::storage_inspector::FileProblem::OriginalMissing)
+            row.id == file_id && row.problem == Some(bae_bridge::BridgeFileProblem::OriginalMissing)
         })
     })
     .await;
@@ -522,7 +521,7 @@ async fn the_inspector_shows_each_files_upload_and_its_missing_original() {
 async fn the_inspector_shows_the_error_an_upload_met() {
     let (manager, storage, _temp, release, file_id) = queued_upload_library("refused").await;
     let inspector =
-        bae_bridge::live_reads::subscribe_storage_inspector(manager.manager(), &views(&manager));
+        bae_bridge::live_reads::subscribe_storage_inspector(manager.manager(), manager.store());
     inspector.set(Some(release.id.clone())).unwrap();
     storage
         .set_faults(coven::Faults {
@@ -540,7 +539,7 @@ async fn the_inspector_shows_the_error_an_upload_met() {
                     .upload
                     .as_ref()
                     .and_then(|upload| upload.pending.as_ref())
-                    .and_then(|wait| wait.cause.as_deref())
+                    .and_then(|wait| wait.reason.detail.as_deref())
                     .is_some_and(|cause| cause.contains("500"))
         })
     })

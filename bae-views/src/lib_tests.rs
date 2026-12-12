@@ -112,7 +112,6 @@ mod window_cost {
         for n in SIZES {
             let (db, _copy) = seeded_copy(n).await;
             let db = &db;
-            measure_downloads(db, n).await;
             bae_playback::tables::window_cost::measure_playback_queue(db, n).await;
         }
     }
@@ -163,22 +162,6 @@ mod window_cost {
             }
         }
         records.insert_files_for_test(files).await.unwrap();
-    }
-
-    /// What the downloads list's reads cost.
-    async fn measure_downloads(db: &Store, n: u64) {
-        measure_reads(
-            db,
-            "downloads",
-            "queued",
-            n,
-            bae_transfers::download_list::download_key_at_on,
-            |sql, window| {
-                Ok(bae_transfers::download_list::download_window_on(sql, window)?.rows.len())
-            },
-            bae_transfers::download_list::downloads_before_on,
-        )
-        .await;
     }
 }
 

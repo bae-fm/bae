@@ -521,8 +521,8 @@ pulled_read! {
 pulled_read! {
     /// How many downloads are in each phase, and whether the queue is paused.
     DownloadCountsSubscription:
-        LiveValues<bae_transfers::ReleaseQueueCounts> => crate::types::BridgeDownloadCounts,
-    converted by crate::types::BridgeDownloadCounts::from_core,
+        LiveValues<crate::types::BridgeDownloadCounts> => crate::types::BridgeDownloadCounts,
+    converted by std::convert::identity,
     built by download_counts
 }
 

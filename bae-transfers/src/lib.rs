@@ -8,6 +8,7 @@
 pub mod download_batch;
 pub mod download_entry;
 mod download_snapshot;
+pub mod file_downloads;
 pub mod file_progress;
 mod file_transfers;
 mod outbox_watch;
@@ -40,13 +41,9 @@ pub use output_snapshot::{
     OutputEntry, OutputKind, OutputPhase, OutputPhaseRow, OutputRequest, OutputSnapshot,
     OutputState,
 };
-#[cfg(any(test, feature = "test-utils"))]
-pub use queued_releases::download_list;
 pub use queued_releases::tables;
 use queued_releases::QueuedReleases;
 pub use queued_releases::{ActiveEntry, Finished, RunningOp};
-#[cfg(desktop)]
-pub use release_queue::ReleaseQueueEntries;
 pub use release_queue::{
     transfer_summary, QueueWait, QueuedRelease, ReleaseQueueCounts, ReleaseQueueOp,
     ReleaseQueueProgress, ReleaseQueueRow, TransferCount, TransferStage,

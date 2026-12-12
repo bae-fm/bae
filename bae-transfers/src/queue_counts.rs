@@ -156,3 +156,21 @@ impl DownloadQueueHold {
             .transpose()
     }
 }
+
+// What holds the download queue back.
+#[cfg(any(test, feature = "test-utils"))]
+coven::read!(
+    DownloadHeldBy,
+    r#"
+    SELECT hold.*
+    FROM @crate::queue_counts::DownloadQueueHold AS hold
+"#
+);
+
+/// Follow what holds the download queue back, for a test that waits for it.
+#[cfg(any(test, feature = "test-utils"))]
+pub fn subscribe_download_wait(
+    store: &bae_store::Store,
+) -> coven::LiveQuery<Option<QueueWait>, bae_store::DbError> {
+    store.subscribe_row(DownloadHeldByParams {}).process(|row| row.hold.wait())
+}

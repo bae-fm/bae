@@ -196,9 +196,7 @@ impl BridgeListRows {
             crate::lists::ListRows::PersonMembers(rows) => BridgeListRows::PersonMembers {
                 rows: rows.into_iter().map(crate::types::BridgePersonMember::from_core).collect(),
             },
-            crate::lists::ListRows::Downloads(rows) => BridgeListRows::Downloads {
-                rows: rows.into_iter().map(crate::types::BridgeDownloadOp::from_core).collect(),
-            },
+            crate::lists::ListRows::Downloads(rows) => BridgeListRows::Downloads { rows },
             crate::lists::ListRows::Upcoming(rows) => BridgeListRows::Upcoming {
                 rows: rows.into_iter().map(crate::types::BridgeQueueEntry::from_core).collect(),
             },
@@ -211,9 +209,7 @@ impl BridgeListRows {
             crate::lists::ListRows::PersonMerge(rows) => BridgeListRows::PersonMerge {
                 rows: rows.into_iter().map(crate::types::BridgeMergeCandidate::from_core).collect(),
             },
-            crate::lists::ListRows::PhoneReleases(rows) => BridgeListRows::PhoneReleases {
-                rows: rows.into_iter().map(crate::BridgePhoneReleaseRow::from_core).collect(),
-            },
+            crate::lists::ListRows::PhoneReleases(rows) => BridgeListRows::PhoneReleases { rows },
             crate::lists::ListRows::Storage(rows) => BridgeListRows::Storage { rows },
             crate::lists::ListRows::AlbumTracks(rows) => BridgeListRows::AlbumTracks {
                 rows: rows.into_iter().map(crate::types::BridgeBrowseTrack::from_core).collect(),

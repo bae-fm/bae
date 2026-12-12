@@ -156,14 +156,19 @@ impl AppServices {
     /// The reads of the phones' Releases page under `filter`.
     pub fn phone_release_list(
         &self,
-        filter: bae_views::PhoneReleaseFilter,
+        filter: crate::screens::BridgePhoneReleaseFilter,
     ) -> crate::lists::view::ListReads {
         super::list_reads::list_reads(
             self,
             move |services, window| services.subscribe_phone_release_window(filter, window),
             move |services, key| services.subscribe_phone_release_position(filter, key),
             move |services, position| async move {
-                services.library.views().phone_release_key_at(filter, position).await
+                crate::reads::phone_releases::phone_release_key_at(
+                    services.library.store(),
+                    filter,
+                    position,
+                )
+                .await
             },
         )
     }
@@ -171,12 +176,16 @@ impl AppServices {
     /// One window of the phones' Releases page under `filter`.
     pub fn subscribe_phone_release_window(
         &self,
-        filter: bae_views::PhoneReleaseFilter,
+        filter: crate::screens::BridgePhoneReleaseFilter,
         window: bae_store::ListWindow,
     ) -> crate::lists::LiveListWindow {
         super::list_reads::list_window(
             self.library.manager(),
-            self.library.views().subscribe_phone_release_window(filter, window),
+            crate::reads::phone_releases::subscribe_phone_release_window(
+                self.library.store(),
+                filter,
+                window,
+            ),
             |read| crate::lists::ListWindowValue::of(read, crate::lists::ListRows::PhoneReleases),
         )
     }
@@ -185,13 +194,14 @@ impl AppServices {
     /// their files' total size.
     pub fn subscribe_phone_release_count(
         &self,
-        filter: bae_views::PhoneReleaseFilter,
+        filter: crate::screens::BridgePhoneReleaseFilter,
     ) -> bae_store::live_query::LiveValues<crate::lists::ListCount> {
         self.library.manager().values_until_closed(
-            self.library
-                .views()
-                .subscribe_phone_release_counts(filter)
-                .process(|counts| Ok(crate::lists::resolve_phone_release_count(counts))),
+            crate::reads::phone_releases::subscribe_phone_release_counts(
+                self.library.store(),
+                filter,
+            )
+            .process(|counts| Ok(crate::lists::resolve_phone_release_count(counts))),
         )
     }
 
@@ -199,12 +209,16 @@ impl AppServices {
     /// before the row at `key`.
     pub fn subscribe_phone_release_position(
         &self,
-        filter: bae_views::PhoneReleaseFilter,
+        filter: crate::screens::BridgePhoneReleaseFilter,
         key: bae_store::list_windows::OrderKey,
     ) -> crate::lists::LiveListPosition {
         super::list_reads::list_position(
             self.library.manager(),
-            self.library.views().subscribe_phone_release_position(filter, key),
+            crate::reads::phone_releases::subscribe_phone_release_position(
+                self.library.store(),
+                filter,
+                key,
+            ),
         )
     }
 

@@ -38,13 +38,11 @@ pub mod person_members;
 pub mod person_merge;
 pub mod person_page;
 pub mod person_pages;
-pub mod phone_releases;
 pub mod playlists;
 pub mod release;
 mod search;
 pub mod storage;
 #[cfg(desktop)]
-pub mod storage_inspector;
 mod storage_totals;
 #[cfg(any(test, feature = "test-utils"))]
 pub mod test_storage;
@@ -67,9 +65,6 @@ pub use upload_batch::upload_batch_on;
 pub use artist_search::{ArtistSearchRequest, DbArtistSearchRow};
 pub use library_search::{resolve_library_search_projection, LibrarySearchProjection};
 pub use models::*;
-pub use phone_releases::{
-    PhoneReleaseCounts, PhoneReleaseFilter, PhoneReleasePlace, PhoneReleaseRow,
-};
 
 use composer::work_summary;
 

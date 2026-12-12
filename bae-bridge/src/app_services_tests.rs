@@ -169,10 +169,10 @@ async fn the_upcoming_list_follows_the_playing_track_through_its_window_and_coun
 /// entry as `matches` looks for.
 #[cfg(desktop)]
 async fn inspected_export_until(
-    inspector: &crate::live_reads::LiveDetail<bae_views::storage_inspector::StorageInspector>,
-    matches: impl Fn(&bae_transfers::OutputPhaseRow) -> bool,
-) -> bae_transfers::OutputPhaseRow {
-    use bae_views::storage_inspector::StorageInspectorTransfer;
+    inspector: &crate::live_reads::LiveDetail<crate::types::BridgeStorageInspector>,
+    matches: impl Fn(&crate::types::BridgeOutputOp) -> bool,
+) -> crate::types::BridgeOutputOp {
+    use crate::types::BridgeStorageInspectorTransfer as StorageInspectorTransfer;
     loop {
         let snapshot = tokio::time::timeout(HANG_GUARD, inspector.next())
             .await
@@ -209,8 +209,8 @@ async fn a_queued_release_shows_its_title_as_edited_while_it_waits() {
     let queued = inspected_export_until(&inspector, |row| row.release.is_some()).await;
     let release = queued.release.as_ref().unwrap();
     assert_eq!(release.title, "Album Title");
-    assert_eq!(queued.op.file_count, 0);
-    assert_eq!(queued.op.release_id, release_id);
+    assert_eq!(queued.file_count, 0);
+    assert_eq!(queued.release_id, release_id);
 
     editor
         .apply_release_metadata_user_edit(
@@ -260,7 +260,7 @@ async fn a_queued_release_shows_its_title_as_edited_while_it_waits() {
 #[cfg(desktop)]
 #[tokio::test(flavor = "multi_thread")]
 async fn the_storage_inspector_reads_the_release_it_is_set_to() {
-    use bae_views::storage_inspector::StorageInspectorTransfer;
+    use crate::types::BridgeStorageInspectorTransfer as StorageInspectorTransfer;
     let (services, _track_ids, temp_dir) = playing_app_services(1).await;
     let release_id = "c61a9e19-f3ba-4728-842c-c59dbc82e238";
     let transfers = services.library.transfers();
@@ -286,7 +286,7 @@ async fn the_storage_inspector_reads_the_release_it_is_set_to() {
     let [StorageInspectorTransfer::Output { operation }] = shown.transfers.as_slice() else {
         panic!("only the export queue holds the release: {:?}", shown.transfers);
     };
-    assert_eq!(operation.op.release_id, release_id);
+    assert_eq!(operation.release_id, release_id);
     assert!(shown.files.is_empty(), "the seeded release has no files");
 
     let missing = "f0a5c8e2-7d61-4b9e-a3c4-1e2d3f4a5b6c";

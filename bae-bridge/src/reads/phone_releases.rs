@@ -3,25 +3,16 @@
 //! on this phone, sorted by album title and filtered by whether this phone
 //! keeps every file whole, and the count and total size of the shown list.
 //!
-//! It reads `release_listing` (`storage.sql`) with statements of its own and no
-//! index of its own: a phone's library lists in one pass.
+//! It has statements of its own and no index of its own: a phone's library
+//! lists in one pass.
 
-use super::*;
-use bae_records::records::query::AlbumSummaryRow;
-use bae_store::list_windows::{sql_bound, OrderKey, SortValue};
-use bae_store::{ListWindow, WindowRead};
+use crate::screens::{BridgePhoneReleaseFilter, BridgePhoneReleasePlace};
+use crate::types::{BridgeCreditLine, BridgeImageRef};
+use bae_records::records::fragments::AlbumSummary;
+use bae_store::list_windows::{sql_bound, ListWindow, OrderKey, SortValue, WindowRead};
+use bae_store::{DbError, Store};
 
-/// Which releases the phones' list keeps.
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
-pub enum PhoneReleaseFilter {
-    All,
-    /// The releases this phone keeps whole.
-    Pinned,
-    /// Every other release.
-    NotPinned,
-}
-
-impl PhoneReleaseFilter {
+impl BridgePhoneReleaseFilter {
     /// The value of `pinned` the statements keep releases by: 1 for the
     /// pinned ones, 0 for the others, `None` for every release.
     fn pinned(self) -> Option<i64> {
@@ -33,47 +24,20 @@ impl PhoneReleaseFilter {
     }
 }
 
-/// Where a release's files are on this phone.
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
-pub enum PhoneReleasePlace {
-    /// This phone keeps every file whole.
-    Pinned,
-    /// This phone's download queue holds it, waiting or downloading.
-    Pinning,
-    /// Its files are in storage and not pinned here.
-    InCloud,
-    /// Its files are on one other device only.
-    OnAnotherDevice,
-}
-
-/// One row of the phones' list.
-#[derive(Debug, Clone, PartialEq, Eq)]
-pub struct PhoneReleaseRow {
-    pub release_id: String,
-    /// The release's album title.
-    pub title: String,
-    /// The album's credits.
-    pub artist_line: bae_types::credits::CreditLine,
-    pub total_size: u64,
-    pub place: PhoneReleasePlace,
-    /// The album's cover, its primary release's, or `None` when it has none.
-    pub cover: Option<bae_records::ImageRef>,
-}
-
-/// How many releases the phones' list shows and their files' total size.
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
-pub struct PhoneReleaseCounts {
-    pub releases: u64,
-    pub total_size: u64,
-}
-
 // Each release of the phones' list with where its files are on this phone
 // (`place`: 0 pinned, 1 pinning, 2 in the cloud, 3 on another device): every
 // file pinned here comes first, then the download queue's entry, then whether
 // the files are stored. A pin that failed leaves the release where its files
 // are.
 coven::fragment!(
-    PhoneListing { place: i64, phone_added: sql, phone_album_id: sql, phone_title_key: sql },
+    PhoneListing {
+        place: sql,
+        phone_release_id: sql,
+        phone_total_size: sql,
+        phone_added: sql,
+        phone_album_id: sql,
+        phone_title_key: sql,
+    },
     r#"
     SELECT kept.release_id AS phone_release_id, kept.album_id AS phone_album_id,
            kept.total_size AS phone_total_size,
@@ -82,7 +46,29 @@ coven::fragment!(
                 WHEN kept.download_queued = 1 THEN 1
                 WHEN kept.stored = 0 THEN 3
                 ELSE 2 END AS place
-    FROM release_listing AS kept
+    FROM @bae_views::fragments::ReleaseListing AS kept
+"#
+);
+
+// Each release of the phones' list as its row shows it.
+coven::fragment!(
+    PhoneListRow { release_id: String, total_size: i64, place: i64 }
+    record BridgePhoneReleaseRow {
+        release_id,
+        title: String = crate::reads::phone_releases::title(album)?,
+        artist_line: crate::types::BridgeCreditLine =
+            crate::reads::phone_releases::artist_line(album)?,
+        total_size: u64 = checked total_size,
+        place: crate::screens::BridgePhoneReleasePlace =
+            crate::reads::phone_releases::place_of(place)?,
+        cover: Option<crate::types::BridgeImageRef> = crate::reads::phone_releases::cover(album)?,
+    },
+    r#"
+    SELECT listed.phone_release_id AS release_id, listed.phone_total_size AS total_size,
+           listed.place, album.*
+    FROM @crate::reads::phone_releases::PhoneListing AS listed
+    CROSS JOIN @bae_records::records::fragments::AlbumSummary AS album
+            ON album.summary_album_id = listed.phone_album_id
 "#
 );
 
@@ -112,10 +98,10 @@ coven::read!(
     r#"
     SELECT listed.phone_title_key AS key_0, listed.phone_title_key AS key_1,
            listed.phone_added AS key_2, listed.phone_release_id AS key_3,
-           listed.*, album.*
-    FROM @crate::phone_releases::PhoneListing AS listed
-    CROSS JOIN @bae_records::records::fragments::AlbumSummary AS album
-            ON album.summary_album_id = listed.phone_album_id
+           shown.*
+    FROM @crate::reads::phone_releases::PhoneListing AS listed
+    CROSS JOIN @crate::reads::phone_releases::PhoneListRow AS shown
+            ON shown.release_id = listed.phone_release_id
     WHERE (:pinned IS NULL OR (listed.place = 0) = :pinned)
       AND (listed.phone_title_key, listed.phone_title_key,
            listed.phone_added, listed.phone_release_id)
@@ -137,10 +123,10 @@ coven::read!(
     r#"
     SELECT listed.phone_title_key AS key_0, listed.phone_title_key AS key_1,
            listed.phone_added AS key_2, listed.phone_release_id AS key_3,
-           listed.*, album.*
-    FROM @crate::phone_releases::PhoneListing AS listed
-    CROSS JOIN @bae_records::records::fragments::AlbumSummary AS album
-            ON album.summary_album_id = listed.phone_album_id
+           shown.*
+    FROM @crate::reads::phone_releases::PhoneListing AS listed
+    CROSS JOIN @crate::reads::phone_releases::PhoneListRow AS shown
+            ON shown.release_id = listed.phone_release_id
     WHERE (:pinned IS NULL OR (listed.place = 0) = :pinned)
     ORDER BY listed.phone_title_key, listed.phone_title_key,
              listed.phone_added, listed.phone_release_id
@@ -161,7 +147,7 @@ coven::read!(
     },
     r#"
     SELECT COUNT(*) AS rows_before
-    FROM @crate::phone_releases::PhoneListing AS listed
+    FROM @crate::reads::phone_releases::PhoneListing AS listed
     WHERE (:pinned IS NULL OR (listed.place = 0) = :pinned)
       AND (listed.phone_title_key, listed.phone_title_key,
            listed.phone_added, listed.phone_release_id)
@@ -182,13 +168,13 @@ coven::read!(
     r#"
     SELECT listed.phone_title_key AS key_0, listed.phone_title_key AS key_1,
            listed.phone_added AS key_2, listed.phone_release_id AS key_3
-    FROM @crate::phone_releases::PhoneListing AS listed
+    FROM @crate::reads::phone_releases::PhoneListing AS listed
     WHERE (:pinned IS NULL OR (listed.place = 0) = :pinned)
     ORDER BY listed.phone_title_key, listed.phone_title_key,
              listed.phone_added, listed.phone_release_id
     LIMIT 1 OFFSET min(:position,
         (SELECT COUNT(*)
-         FROM @crate::phone_releases::PhoneListing AS counted
+         FROM @crate::reads::phone_releases::PhoneListing AS counted
          WHERE (:pinned IS NULL OR (counted.place = 0) = :pinned)) - 1)
 "#
 );
@@ -199,40 +185,51 @@ coven::read!(
     PhoneReleaseTotals(pinned: Option<i64>) { releases: u64, total_size: u64 },
     r#"
     SELECT COUNT(*) AS releases, COALESCE(SUM(listed.phone_total_size), 0) AS total_size
-    FROM @crate::phone_releases::PhoneListing AS listed
+    FROM @crate::reads::phone_releases::PhoneListing AS listed
     WHERE :pinned IS NULL OR (listed.place = 0) = :pinned
 "#
 );
 
-fn place_of(place: i64) -> Result<PhoneReleasePlace, DbError> {
+pub(crate) fn place_of(place: i64) -> Result<BridgePhoneReleasePlace, DbError> {
     match place {
-        0 => Ok(PhoneReleasePlace::Pinned),
-        1 => Ok(PhoneReleasePlace::Pinning),
-        2 => Ok(PhoneReleasePlace::InCloud),
-        3 => Ok(PhoneReleasePlace::OnAnotherDevice),
+        0 => Ok(BridgePhoneReleasePlace::Pinned),
+        1 => Ok(BridgePhoneReleasePlace::Pinning),
+        2 => Ok(BridgePhoneReleasePlace::InCloud),
+        3 => Ok(BridgePhoneReleasePlace::OnAnotherDevice),
         place => Err(DbError::unreadable("a release's place on this phone", place)),
     }
 }
 
-/// A row of the list's window as its read returns it: its key and its two
-/// halves.
-type ListedRow = (OrderKey, PhoneListing, bae_records::records::fragments::AlbumSummary);
+/// The release's album title.
+pub(crate) fn title(album: AlbumSummary) -> Result<String, DbError> {
+    Ok(album.into_row()?.process()?.title)
+}
+
+/// The album's credits.
+pub(crate) fn artist_line(album: AlbumSummary) -> Result<BridgeCreditLine, DbError> {
+    Ok(album.into_row()?.process()?.artist_line)
+}
+
+/// The album's cover, its primary release's, or `None` when it has none.
+pub(crate) fn cover(album: AlbumSummary) -> Result<Option<BridgeImageRef>, DbError> {
+    let album = album.into_row()?.process()?;
+    Ok(bae_records::cover_ref(&album.primary_release_id, album.cover_version))
+}
+
+/// A row of the list's window as its read returns it: its key and its row.
+type ListedRow = (OrderKey, PhoneListRow);
 
 /// The read of the list's rows in `window` under `filter`, each with its key:
 /// from the order's first row for a window from the top, else from the key.
 fn phone_window_read(
-    filter: PhoneReleaseFilter,
+    filter: BridgePhoneReleaseFilter,
     window: &ListWindow,
 ) -> Result<coven::ReadAs<ListedRow>, DbError> {
     let (pinned, limit) = (filter.pinned(), sql_bound(window.limit));
     macro_rules! keyed {
         ($statement:expr) => {
             coven::ReadAs::new($statement, |row| {
-                (
-                    OrderKey::new(vec![row.key_0, row.key_1, row.key_2, row.key_3]),
-                    row.listed,
-                    row.album,
-                )
+                (OrderKey::new(vec![row.key_0, row.key_1, row.key_2, row.key_3]), row.shown)
             })
         };
     }
@@ -254,99 +251,77 @@ fn key_values(key: &OrderKey) -> Result<[SortValue; 4], DbError> {
 fn phone_window_of(
     window: &ListWindow,
     rows: Vec<ListedRow>,
-) -> Result<WindowRead<PhoneReleaseRow>, DbError> {
+) -> Result<WindowRead<BridgePhoneReleaseRow>, DbError> {
     let rows = rows
         .into_iter()
-        .map(|(key, listed, album)| Ok((phone_row_of(listed, album)?, key)))
+        .map(|(key, shown)| Ok((shown.record()?, key)))
         .collect::<Result<Vec<_>, DbError>>()?;
     Ok(WindowRead { window: window.clone(), rows })
 }
 
-fn phone_row_of(
-    listed: PhoneListing,
-    album: bae_records::records::fragments::AlbumSummary,
-) -> Result<PhoneReleaseRow, DbError> {
-    let album: AlbumSummaryRow = album.into_row()?;
-    let album = album.process()?;
-    let cover = bae_records::cover_ref(&album.primary_release_id, album.cover_version);
-    Ok(PhoneReleaseRow {
-        release_id: listed.phone_release_id,
-        title: album.title,
-        artist_line: album.artist_line,
-        total_size: u64::try_from(listed.phone_total_size).map_err(|_negative| {
-            DbError::unreadable("a release's size", listed.phone_total_size)
-        })?,
-        place: place_of(listed.place)?,
-        cover,
-    })
+/// Follow one window of the list under `filter`: the releases from a key of
+/// its order on.
+pub(crate) fn subscribe_phone_release_window(
+    store: &Store,
+    filter: BridgePhoneReleaseFilter,
+    initial: ListWindow,
+) -> coven::ReconfigurableLiveQuery<ListWindow, WindowRead<BridgePhoneReleaseRow>, DbError> {
+    store
+        .subscribe_reconfigurable(initial, move |window| phone_window_read(filter, window))
+        .process(phone_window_of)
 }
 
-impl LibraryViews {
-    /// Follow one window of the phones' list under `filter`: the releases from
-    /// a key of its order on, each with its album's title and credits, its
-    /// files' size and where they are on this phone.
-    pub fn subscribe_phone_release_window(
-        &self,
-        filter: PhoneReleaseFilter,
-        initial: ListWindow,
-    ) -> coven::ReconfigurableLiveQuery<ListWindow, WindowRead<PhoneReleaseRow>, bae_store::DbError>
-    {
-        self.store
-            .subscribe_reconfigurable(initial, move |window| phone_window_read(filter, window))
-            .process(phone_window_of)
-    }
+/// Follow how many releases of the list under `filter` come before the row at
+/// a key. The caller sets a new key on the same live query.
+pub(crate) fn subscribe_phone_release_position(
+    store: &Store,
+    filter: BridgePhoneReleaseFilter,
+    initial: OrderKey,
+) -> coven::ReconfigurableLiveQuery<OrderKey, u64, DbError> {
+    store
+        .subscribe_reconfigurable(initial, move |key| {
+            let [key_0, key_1, key_2, key_3] = key_values(key)?;
+            let statement =
+                PhoneReleasesBeforeParams { pinned: filter.pinned(), key_0, key_1, key_2, key_3 };
+            Ok(coven::ReadAs::new(statement, |row| row.rows_before))
+        })
+        .process(|_, before| bae_store::exactly_one::<coven::ReadAs<u64>, _>(before))
+}
 
-    /// Follow how many releases of the phones' list under `filter` come before
-    /// the row at a key. The caller sets a new key on the same live query.
-    pub fn subscribe_phone_release_position(
-        &self,
-        filter: PhoneReleaseFilter,
-        initial: OrderKey,
-    ) -> coven::ReconfigurableLiveQuery<OrderKey, u64, bae_store::DbError> {
-        self.store
-            .subscribe_reconfigurable(initial, move |key| {
-                let [key_0, key_1, key_2, key_3] = key_values(key)?;
-                let statement = PhoneReleasesBeforeParams {
-                    pinned: filter.pinned(),
-                    key_0,
-                    key_1,
-                    key_2,
-                    key_3,
-                };
-                Ok(coven::ReadAs::new(statement, |row| row.rows_before))
-            })
-            .process(|_, before| bae_store::exactly_one::<coven::ReadAs<u64>, _>(before))
-    }
+/// The key of the release at `position` of the list under `filter`, or of its
+/// last row when it ends before it; `None` for an empty list.
+pub(crate) async fn phone_release_key_at(
+    store: &Store,
+    filter: BridgePhoneReleaseFilter,
+    position: u64,
+) -> Result<Option<OrderKey>, DbError> {
+    let statement =
+        PhoneReleaseKeyAtParams { pinned: filter.pinned(), position: sql_bound(position) };
+    store
+        .read(move |sql| {
+            Ok(bae_store::statement_optional(&sql, &statement)?
+                .map(|row| OrderKey::new(vec![row.key_0, row.key_1, row.key_2, row.key_3])))
+        })
+        .await
+}
 
-    /// The key of the release at `position` of the phones' list under
-    /// `filter`, or of its last row when it ends before it; `None` for an
-    /// empty list.
-    pub async fn phone_release_key_at(
-        &self,
-        filter: PhoneReleaseFilter,
-        position: u64,
-    ) -> Result<Option<OrderKey>, DbError> {
-        let statement =
-            PhoneReleaseKeyAtParams { pinned: filter.pinned(), position: sql_bound(position) };
-        self.store
-            .read(move |sql| {
-                Ok(bae_store::statement_optional(&sql, &statement)?
-                    .map(|row| OrderKey::new(vec![row.key_0, row.key_1, row.key_2, row.key_3])))
-            })
-            .await
-    }
+/// How many releases the list shows and their files' total size.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub(crate) struct PhoneReleaseCounts {
+    pub(crate) releases: u64,
+    pub(crate) total_size: u64,
+}
 
-    /// Follow how many releases the phones' list under `filter` shows and
-    /// their files' total size. The count is a query of its own, apart from
-    /// the rows, because every release added or removed changes it.
-    pub fn subscribe_phone_release_counts(
-        &self,
-        filter: PhoneReleaseFilter,
-    ) -> coven::LiveQuery<PhoneReleaseCounts, bae_store::DbError> {
-        self.store.subscribe_row(PhoneReleaseTotalsParams { pinned: filter.pinned() }).process(
-            |row| Ok(PhoneReleaseCounts { releases: row.releases, total_size: row.total_size }),
-        )
-    }
+/// Follow how many releases the list under `filter` shows and their files'
+/// total size. The count is a query of its own, apart from the rows, because
+/// every release added or removed changes it.
+pub(crate) fn subscribe_phone_release_counts(
+    store: &Store,
+    filter: BridgePhoneReleaseFilter,
+) -> coven::LiveQuery<PhoneReleaseCounts, DbError> {
+    store.subscribe_row(PhoneReleaseTotalsParams { pinned: filter.pinned() }).process(|row| {
+        Ok(PhoneReleaseCounts { releases: row.releases, total_size: row.total_size })
+    })
 }
 
 #[cfg(test)]

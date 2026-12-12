@@ -748,7 +748,7 @@ coven::read!(
 );
 
 // How many of the release `release`'s files coven lists no pin for.
-#[cfg(test)]
+#[cfg(any(test, feature = "test-utils"))]
 coven::read!(
     UnpinnedFiles(release: String) { unpinned: i64 },
     r#"
@@ -758,6 +758,18 @@ coven::read!(
       AND NOT EXISTS (SELECT 1 FROM coven_pins AS pin WHERE pin.file = file.stored_file)
 "#
 );
+
+/// Whether coven lists a pin for every file of `release_id`.
+#[cfg(any(test, feature = "test-utils"))]
+pub async fn all_files_kept(manager: &LibraryManager, release_id: &str) -> bool {
+    manager
+        .store
+        .read_row(UnpinnedFilesParams { release: release_id.into() })
+        .await
+        .unwrap()
+        .unpinned
+        == 0
+}
 
 // Each release whose storage row's pinned or file count differs from the one
 // probed from its files, or that has no storage row, and each whose listing
@@ -913,10 +925,6 @@ mod downloads_tests;
 #[cfg(test)]
 #[path = "downloads_batch_tests.rs"]
 mod downloads_batch_tests;
-
-#[cfg(test)]
-#[path = "downloads_inspector_tests.rs"]
-mod downloads_inspector_tests;
 
 #[cfg(test)]
 #[path = "locality_tests.rs"]

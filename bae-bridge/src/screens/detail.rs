@@ -198,22 +198,14 @@ impl DetailValue for crate::types::BridgeInvalidCandidateFiles {
     type Core = Vec<bae_import::MappingFile>;
 }
 
-// Gated on the target, as the export queue its transfers include is.
-#[cfg(desktop)]
-impl DetailValue for crate::types::BridgeStorageInspector {
-    type Core = bae_views::storage_inspector::StorageInspector;
-}
-
 detail_subscription! {
+    // Gated on the target, as the export queue its transfers include is.
     #[cfg(desktop)]
     object: StorageInspectorSubscription,
     built by storage_inspector,
     snapshot: BridgeStorageInspectorSnapshot,
-    value: crate::types::BridgeStorageInspector,
-}
-
-impl DetailValue for crate::types::BridgeFile {
-    type Core = bae_views::album_detail::FileDetail;
+    record: crate::types::BridgeStorageInspector,
+    id: String = String,
 }
 
 detail_subscription! {
@@ -221,7 +213,8 @@ detail_subscription! {
     object: StorageFileSubscription,
     built by storage_file,
     snapshot: BridgeStorageFileSnapshot,
-    value: crate::types::BridgeFile,
+    record: crate::types::BridgeFile,
+    id: String = String,
 }
 
 detail_subscription! {

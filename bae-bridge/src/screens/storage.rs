@@ -72,8 +72,7 @@ pulled_read! {
     built by storage_output_queue
 }
 
-/// Which releases the phones' Releases page keeps. Mirrors
-/// `PhoneReleaseFilter`.
+/// Which releases the phones' Releases page keeps.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, uniffi::Enum)]
 pub enum BridgePhoneReleaseFilter {
     All,
@@ -83,52 +82,11 @@ pub enum BridgePhoneReleaseFilter {
     NotPinned,
 }
 
-/// Where a release's files are on this phone. Mirrors `PhoneReleasePlace`.
+/// Where a release's files are on this phone.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, uniffi::Enum)]
 pub enum BridgePhoneReleasePlace {
     Pinned,
     Pinning,
     InCloud,
     OnAnotherDevice,
-}
-
-mirror_enum! {
-    BridgePhoneReleaseFilter = bae_views::PhoneReleaseFilter,
-    into_core: pub(crate) fn,
-    variants: { All, Pinned, NotPinned },
-}
-
-mirror_enum! {
-    BridgePhoneReleasePlace = bae_views::PhoneReleasePlace,
-    from_core: pub(crate) fn,
-    variants: { Pinned, Pinning, InCloud, OnAnotherDevice },
-}
-
-/// One release of the phones' Releases page. Mirrors `PhoneReleaseRow`.
-#[derive(Debug, Clone, PartialEq, Eq, uniffi::Record)]
-pub struct BridgePhoneReleaseRow {
-    pub release_id: String,
-    /// The release's album title.
-    pub title: String,
-    /// The album's credits.
-    pub artist_line: crate::types::BridgeCreditLine,
-    /// The total size in bytes of the release's files. The UI formats it.
-    pub total_size: u64,
-    pub place: BridgePhoneReleasePlace,
-    /// Reference to the album's cover, or `None`. The UI fetches the bytes by
-    /// id and caches under `(id, version)`.
-    pub cover: Option<crate::types::BridgeImageRef>,
-}
-
-impl BridgePhoneReleaseRow {
-    pub(crate) fn from_core(row: bae_views::PhoneReleaseRow) -> Self {
-        Self {
-            release_id: row.release_id,
-            title: row.title,
-            artist_line: row.artist_line,
-            total_size: row.total_size,
-            place: BridgePhoneReleasePlace::from_core(row.place),
-            cover: row.cover,
-        }
-    }
 }

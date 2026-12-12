@@ -13,6 +13,7 @@ mod profiles;
 mod records;
 mod storage;
 
+pub use crate::manager::all_files_kept;
 #[cfg(test)]
 pub(crate) use devices::run_first_device_test;
 pub use devices::{run_library_test, run_two_device_test, TestDevice, TwoDevices};

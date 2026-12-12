@@ -1,21 +1,22 @@
-//! The Storage Manager inspector's live read on [`AppServices`].
+//! The Storage Manager inspector's live reads.
 
 use super::*;
-use bae_views::storage_inspector::StorageInspector;
+use crate::reads::storage_inspector;
+use bae_store::Store;
 
-/// The Storage Manager inspector's release as it changes, read for the id
-/// the subscription is set to: its files, each beside its download and its
-/// upload while one waits, and its entry in the download, export and
-/// upload queues, all read for this release alone and at once, with the
-/// error behind each upload's record when coven keeps it. A
+/// The Storage Manager inspector's release as it changes, read for the id the
+/// subscription is set to: its files, each beside its download and its upload
+/// while one waits, and its entry in the download, export and upload queues. A
 /// change that leaves what it shows as it was sends nothing; how fast its
-/// uploads and downloads go are their transfers. Another release is a
-/// new id on the same read.
+/// uploads and downloads go are their transfers. Another release is a new id on
+/// the same read.
 pub fn subscribe_storage_inspector(
     library: &LibraryManager,
-    library_views: &LibraryViews,
-) -> crate::live_reads::LiveDetail<StorageInspector> {
-    detail_read(library, library_views.subscribe_storage_inspector(None), |inspector| inspector)
+    store: &Store,
+) -> crate::live_reads::LiveDetail<crate::types::BridgeStorageInspector> {
+    detail_read(library, storage_inspector::subscribe_storage_inspector(store, None), |inspector| {
+        inspector
+    })
 }
 
 /// Returns the release file whose id the subscription is set to, as the
@@ -25,7 +26,7 @@ pub fn subscribe_storage_inspector(
 /// subscription.
 pub fn subscribe_storage_file(
     library: &LibraryManager,
-    library_views: &LibraryViews,
-) -> crate::live_reads::LiveDetail<bae_views::album_detail::FileDetail> {
-    detail_read(library, library_views.subscribe_storage_file(None), |file| file)
+    store: &Store,
+) -> crate::live_reads::LiveDetail<crate::types::BridgeFile> {
+    detail_read(library, storage_inspector::subscribe_storage_file(store, None), |file| file)
 }

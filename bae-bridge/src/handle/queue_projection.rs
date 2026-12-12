@@ -50,7 +50,7 @@ impl crate::types::BridgeMoveToThisDeviceProgress {
 }
 
 impl crate::types::BridgeDownloadState {
-    pub(super) fn from_core(state: bae_transfers::DownloadPhase) -> Self {
+    pub(crate) fn from_core(state: bae_transfers::DownloadPhase) -> Self {
         match state {
             bae_transfers::DownloadPhase::Queued => Self::Queued,
             bae_transfers::DownloadPhase::Active { progress: () } => Self::Active,
@@ -59,90 +59,14 @@ impl crate::types::BridgeDownloadState {
     }
 }
 
-impl crate::types::BridgeDownloadOp {
-    pub(crate) fn from_core(row: bae_transfers::DownloadRow) -> Self {
-        let bae_transfers::ReleaseQueueRow { op, release } = row;
-        let bae_transfers::ReleaseQueueOp {
-            release_id,
-            created_at,
-            file_count,
-            total_size,
-            payload,
-            state,
-        } = op;
-        let kind = match payload {
-            bae_transfers::DownloadRequest::Pin => crate::types::BridgeDownloadKind::Pin,
-            #[cfg(desktop)]
-            bae_transfers::DownloadRequest::MoveToThisDevice { .. } => {
-                crate::types::BridgeDownloadKind::MoveToThisDevice
-            }
-        };
-        crate::types::BridgeDownloadOp {
-            release_id,
-            kind,
-            file_count,
-            total_size,
-            release: release.map(crate::types::BridgeQueuedRelease::from_core),
-            created_at,
-            state: crate::types::BridgeDownloadState::from_core(state),
-        }
-    }
-}
-
-impl crate::types::BridgeDownloadCounts {
-    pub(crate) fn from_core(counts: bae_transfers::ReleaseQueueCounts) -> Self {
-        let bae_transfers::ReleaseQueueCounts { total, has_entries, has_failures, wait } = counts;
-        crate::types::BridgeDownloadCounts {
-            total: crate::types::BridgeDownloadProgress::from_core(total),
-            has_entries,
-            has_failures,
-            wait: wait.map(crate::types::BridgeQueueWait::from_core),
-        }
-    }
-}
-
-impl crate::types::BridgeDownloadProgress {
-    pub(super) fn from_core(p: bae_transfers::DownloadProgress) -> Self {
-        let bae_transfers::ReleaseQueueProgress { queued, active, failed } = p;
-        crate::types::BridgeDownloadProgress { queued, active, failed }
-    }
-}
-
-#[cfg(desktop)]
 impl crate::types::BridgeOutputState {
-    pub(super) fn from_core(state: bae_transfers::OutputPhase) -> Self {
+    pub(crate) fn from_core(state: bae_transfers::OutputPhase) -> Self {
         use crate::types::BridgeOutputState;
         use bae_transfers::OutputPhase;
         match state {
             OutputPhase::Queued => BridgeOutputState::Queued,
             OutputPhase::Active { progress: () } => BridgeOutputState::Active,
             OutputPhase::Failed { error } => BridgeOutputState::Failed { error },
-        }
-    }
-}
-
-#[cfg(desktop)]
-impl crate::types::BridgeOutputOp {
-    pub(super) fn from_core(row: bae_transfers::OutputPhaseRow) -> Self {
-        let bae_transfers::ReleaseQueueRow { op, release } = row;
-        let bae_transfers::ReleaseQueueOp {
-            release_id,
-            created_at,
-            file_count,
-            total_size,
-            payload,
-            state,
-        } = op;
-        let bae_transfers::OutputRequest { target_dir, kind } = payload;
-        crate::types::BridgeOutputOp {
-            release_id,
-            target_dir: coven::path_text(&target_dir),
-            file_count,
-            total_size,
-            release: release.map(crate::types::BridgeQueuedRelease::from_core),
-            created_at,
-            state: crate::types::BridgeOutputState::from_core(state),
-            kind: crate::types::BridgeOutputKind::from_core(&kind),
         }
     }
 }

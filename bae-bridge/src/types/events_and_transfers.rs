@@ -235,12 +235,6 @@ pub struct BridgeQueuedRelease {
     pub title: String,
 }
 
-mirror_struct! {
-    BridgeQueuedRelease = bae_transfers::QueuedRelease,
-    from_core: pub(crate) fn,
-    fields: { title },
-}
-
 /// What a queued download does. Mirrors `DownloadKind`.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, uniffi::Enum)]
 pub enum BridgeDownloadKind {
@@ -269,26 +263,6 @@ pub enum BridgeMoveToThisDeviceStatus {
     Failed {
         error: String,
     },
-}
-
-/// One queued download: a whole release being pinned or moved to this device. Mirrors
-/// `DownloadRow`.
-#[derive(Debug, Clone, uniffi::Record)]
-pub struct BridgeDownloadOp {
-    pub release_id: String,
-    pub kind: BridgeDownloadKind,
-    /// How many files the release had when the person queued it, which the
-    /// row keeps after the library no longer has the release.
-    pub file_count: u64,
-    /// The total size in bytes of the release's files when the person queued
-    /// it. The UI formats it.
-    pub total_size: u64,
-    /// The release as the library holds it now; `None` once the library no
-    /// longer has it.
-    pub release: Option<BridgeQueuedRelease>,
-    /// Enqueue time as Unix epoch milliseconds, for the queued relative label.
-    pub created_at: i64,
-    pub state: BridgeDownloadState,
 }
 
 /// What the album-detail download control shows for one release: the join of
@@ -388,25 +362,11 @@ pub fn bridge_upload_queue_wait_key(wait: BridgeUploadQueueWait) -> String {
 }
 
 /// Per-state counts for the download queue, per release or overall.
-#[derive(Debug, Clone, Default, uniffi::Record)]
+#[derive(Debug, Clone, Default, PartialEq, Eq, uniffi::Record)]
 pub struct BridgeDownloadProgress {
     pub queued: u32,
     pub active: u32,
     pub failed: u32,
-}
-
-/// How many downloads are in each phase, and what holds the queue back: what
-/// the Pinning pane's summary and controls show. Its rows are the
-/// pane's list (`BridgeList::Downloads`).
-#[derive(Debug, Clone, uniffi::Record)]
-pub struct BridgeDownloadCounts {
-    pub total: BridgeDownloadProgress,
-    /// Whether the queue holds any entry, in any phase.
-    pub has_entries: bool,
-    /// Whether any entry failed.
-    pub has_failures: bool,
-    /// What holds the queue back.
-    pub wait: Option<BridgeQueueWait>,
 }
 
 /// A catalog key whose message takes `count`, and the count: a part of a
@@ -466,28 +426,6 @@ pub enum BridgeOutputState {
 pub enum BridgeOutputKind {
     Export,
     Save { preset_name: String },
-}
-
-/// One queued release output: an export or a preset save. Mirrors `OutputRow`.
-#[derive(Debug, Clone, uniffi::Record)]
-pub struct BridgeOutputOp {
-    pub release_id: String,
-    /// The chosen destination, as `coven::path_text` shows its path; the
-    /// release's folder is rebuilt under it.
-    pub target_dir: String,
-    /// How many files the release had when the person queued it, which the
-    /// row keeps after the library no longer has the release.
-    pub file_count: u64,
-    /// The total size in bytes of the release's files when the person queued
-    /// it. The UI formats it.
-    pub total_size: u64,
-    /// The release as the library holds it now; `None` once the library no
-    /// longer has it.
-    pub release: Option<BridgeQueuedRelease>,
-    /// Enqueue time as Unix epoch milliseconds, for the queued relative label.
-    pub created_at: i64,
-    pub state: BridgeOutputState,
-    pub kind: BridgeOutputKind,
 }
 
 /// Localization key for one release's upload phase alone, the word beside

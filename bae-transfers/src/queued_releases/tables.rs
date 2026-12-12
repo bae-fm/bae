@@ -3,8 +3,7 @@
 //! is paused (`release_queues`), as functions over coven's SQL contexts. The
 //! queue owners ([`crate::QueuedReleases`]) are the only writers; the panes,
 //! the detail views and the sync activity read the same tables through live
-//! queries, whose statements are in `rows` and
-//! [`download_list`](super::download_list).
+//! queries, whose statements are in `rows` and in the apps' reads.
 //!
 //! Its tables are `tables.sql`, and the statements that write them are in
 //! `writes`.
@@ -86,28 +85,17 @@ impl QueuedPayload for DownloadRequest {
 
     #[cfg(any(desktop, test, feature = "test-utils"))]
     fn rows_on(sql: &ReadContext<'_>) -> Result<Vec<ReleaseQueueRow<Self, ()>>, DbError> {
-        let every = bae_store::ListWindow::top(u64::MAX);
-        let read = super::download_list::download_window_on(sql, &every)?;
-        Ok(read.rows.into_iter().map(|(row, _key)| row).collect())
+        rows::download_rows_on(sql)
     }
 
     #[cfg(any(test, feature = "test-utils"))]
     fn subscribe_queue(store: &Store) -> coven::LiveQuery<ReleaseQueueSnapshot<Self, ()>, DbError> {
-        use super::download_list::{download_window_of, DownloadTopParams};
-        let every = bae_store::ListWindow::top(u64::MAX);
-        let entries = DownloadTopParams { limit: bae_store::list_windows::sql_bound(every.limit) };
-        store.subscribe(coven::Both(entries, rows::DownloadQueueTotalsParams {})).process(
-            move |(entries, counts)| {
-                let entries = entries
-                    .into_iter()
-                    .map(|row| (row.position, row.entry, row.release, row.album))
-                    .collect();
-                let read = download_window_of(&every, entries)?;
-                let rows = read.rows.into_iter().map(|(row, _key)| row).collect();
-                let counts = bae_store::exactly_one::<rows::DownloadQueueTotalsParams, _>(counts)?;
-                Ok(queue_snapshot(rows, counts.counts.into_counts()?))
-            },
-        )
+        let reads =
+            coven::Both(rows::DownloadQueueEntriesParams {}, rows::DownloadQueueTotalsParams {});
+        store.subscribe(reads).process(|(entries, counts)| {
+            let counts = bae_store::exactly_one::<rows::DownloadQueueTotalsParams, _>(counts)?;
+            Ok(queue_snapshot(rows::download_rows_of(entries)?, counts.counts.into_counts()?))
+        })
     }
 
     /// Cancelling a pin removes what it downloaded: the release's files

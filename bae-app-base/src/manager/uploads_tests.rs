@@ -508,32 +508,27 @@ async fn an_upload_whose_release_is_deleted_leaves_the_queue() {
     assert!(manager.library.store().pending().await.unwrap().is_empty());
 }
 
-/// When a queued file's original is missing, the inspector marks the file's
-/// original missing. The inspector's query matches the move's record to the
-/// file by the original's path.
+/// When a queued file's original is missing, the move's record that says so
+/// is read with that file: the read matches the move's record to the file by
+/// the original's path.
 #[tokio::test]
-async fn the_inspector_marks_a_missing_original_on_its_file() {
-    use bae_views::storage_inspector::FileProblem;
-    let (manager, temp, release, _file_id) = queued_upload_fixture("inspector-move").await;
-    temp.remove("inspector-move/a.flac");
+async fn a_missing_original_is_read_with_its_file() {
+    let (manager, temp, release, _file_id) = queued_upload_fixture("missing-move").await;
+    temp.remove("missing-move/a.flac");
     assert_eq!(manager.library.transfers().drain_uploads_expecting_work().await.unwrap(), 0);
-    let mut inspector = bae_views::LibraryViews::new(manager.library.manager().store.clone())
-        .subscribe_storage_inspector(Some(release.id.clone()));
-    let mut last = None;
-    let shown = tokio::time::timeout(bae_util::test_channels::HANG_GUARD, async {
-        loop {
-            let event = inspector.next_inline().await.expect("the inspector's read runs");
-            let value = event.result.unwrap().expect("the library holds the release");
-            last = Some(value.files.clone());
-            let problems: Vec<_> = value.files.iter().filter_map(|file| file.problem).collect();
-            if !problems.is_empty() {
-                break problems;
-            }
-        }
-    })
-    .await
-    .unwrap_or_else(|_| panic!("the move's record reaches the inspector: {last:?}"));
-    assert_eq!(shown, vec![FileProblem::OriginalMissing]);
+    let mut problems = bae_records::records::queued_uploads::subscribe_move_problems(
+        &manager.library.manager().store,
+        &release.id,
+    );
+    let shown =
+        crate::manager::tests::read_until(&mut problems, |records| !records.is_empty()).await;
+    assert_eq!(
+        shown
+            .iter()
+            .map(|record| bae_sync_status::FileProblem::of_reason(&record.reason))
+            .collect::<Vec<_>>(),
+        vec![Some(bae_sync_status::FileProblem::OriginalMissing)]
+    );
 }
 
 /// A release's cover, carried by the `covers` row whose key is the release

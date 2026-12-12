@@ -3,15 +3,14 @@
 //! queued, active or failed, in order, and whether the queue is paused. The
 //! task and its progress live here, since neither outlives the process.
 
-pub mod download_list;
 pub mod rows;
 pub mod tables;
 mod writes;
 
 use crate::download_snapshot::DownloadRequest;
+use crate::release_queue::ReleaseQueueEntry;
 #[cfg(any(desktop, test, feature = "test-utils"))]
 use crate::release_queue::ReleaseQueueSnapshot;
-use crate::release_queue::{ReleaseQueueCounts, ReleaseQueueEntry};
 use bae_store::DbError;
 use bae_store::Store;
 use bae_store::WriteContext;
@@ -570,60 +569,6 @@ impl<Progress> QueuedReleases<DownloadRequest, Progress>
 where
     Progress: Clone + PartialEq + Send + Sync + 'static,
 {
-    /// Follow one window of the downloads list, the entries from one on in
-    /// the order the person queued them, each beside its release. Coven
-    /// reruns the query only when a write changes a row at or before the
-    /// window's last row.
-    pub fn subscribe_window(
-        &self,
-        initial: bae_store::ListWindow,
-    ) -> coven::ReconfigurableLiveQuery<
-        bae_store::ListWindow,
-        bae_store::WindowRead<crate::DownloadRow>,
-        bae_store::DbError,
-    > {
-        self.store
-            .subscribe_reconfigurable(initial, download_list::download_window_read)
-            .process(download_list::download_window_of)
-    }
-
-    /// Follow how many entries the downloads list has, apart from its
-    /// windows' rows.
-    pub fn subscribe_row_count(&self) -> coven::LiveQuery<u64, bae_store::DbError> {
-        self.store
-            .subscribe_row(download_list::DownloadListLengthParams {})
-            .process(|row| Ok(row.entries))
-    }
-
-    /// Follow how many entries come before the entry at `initial`; the
-    /// caller changes the key on the same query.
-    pub fn subscribe_position(
-        &self,
-        initial: bae_store::list_windows::OrderKey,
-    ) -> coven::ReconfigurableLiveQuery<bae_store::list_windows::OrderKey, u64, bae_store::DbError>
-    {
-        self.store.subscribe_reconfigurable(initial, download_list::downloads_before_read).process(
-            |_, rows| {
-                Ok(bae_store::exactly_one::<download_list::DownloadsBeforeParams, _>(rows)?.entries)
-            },
-        )
-    }
-
-    /// The key of the entry at `position`, or of the last one when the list
-    /// ends before it; `None` for an empty list.
-    pub async fn key_at(
-        &self,
-        position: u64,
-    ) -> Result<Option<bae_store::list_windows::OrderKey>, bae_store::DbError> {
-        self.store.read(move |sql| download_list::download_key_at_on(&sql, position)).await
-    }
-
-    /// Follow how many downloads are in each phase, and whether the queue is
-    /// paused.
-    pub fn subscribe_counts(&self) -> coven::LiveQuery<ReleaseQueueCounts, bae_store::DbError> {
-        rows::subscribe_download_counts(&self.store)
-    }
-
     /// Queue to pin, in the order given, each of `release_ids` not wholly
     /// pinned on this device, in one write that decides which: the write
     /// skips one waiting, downloading or pinned, queues again, in its place,

@@ -119,7 +119,6 @@ mod queue_projection;
 pub(crate) mod root;
 mod service_status;
 #[cfg(desktop)]
-mod storage_inspector;
 mod subscriptions;
 mod sync_status;
 

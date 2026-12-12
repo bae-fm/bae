@@ -1,7 +1,6 @@
 //! The queues' read fragments and the reads they compose: each entry's row
 //! beside its release's album title, how many entries a queue holds in each
-//! phase, and whether it is paused. The downloads list's window is in
-//! [`super::download_list`].
+//! phase, and whether it is paused.
 
 use super::tables::{download_request, QueuedPayload};
 use crate::download_snapshot::DownloadRequest;
@@ -19,6 +18,15 @@ coven::fragment!(
     r#"
     SELECT kept.position, kept.release_id, kept.created_at, kept.file_count, kept.total_size,
            kept.state, kept.error, kept.kind, kept.target_dir
+    FROM download_queue AS kept
+"#
+);
+
+// The download queue's order: each entry's place, in the order queued.
+coven::fragment!(
+    DownloadQueuePlace complete,
+    r#"
+    SELECT kept.position
     FROM download_queue AS kept
 "#
 );
@@ -117,6 +125,22 @@ coven::read!(
 "#
 );
 
+// Every entry of the download queue in the order queued, each beside its
+// album's title.
+#[cfg(any(desktop, test, feature = "test-utils"))]
+coven::read!(
+    DownloadQueueEntries,
+    r#"
+    SELECT entry.*, release.*, album.*
+    FROM @crate::queued_releases::rows::DownloadQueueRow AS entry
+    LEFT JOIN @bae_records::records::fragments::ReleaseAlbum AS release
+           ON release.release_id = entry.release_id
+    LEFT JOIN @bae_records::records::fragments::AlbumTitle AS album
+           ON album.album_id = release.album_id
+    ORDER BY entry.position
+"#
+);
+
 // Every entry of the export and save queue in the order queued, each beside
 // its album's title.
 #[cfg(any(desktop, test, feature = "test-utils"))]
@@ -133,6 +157,40 @@ coven::read!(
 "#
 );
 
+/// The phase of the entry of `release_id` from its stored `state` and
+/// `error`.
+pub fn entry_phase(
+    release_id: &str,
+    state: &str,
+    error: Option<String>,
+) -> Result<ReleaseQueueState<()>, DbError> {
+    phase(state, error).map_err(|problem| unreadable_entry(release_id, problem))
+}
+
+/// What the download of `release_id` does, from its stored `kind` and the
+/// bytes of its folder.
+pub fn download_payload(
+    release_id: &str,
+    kind: crate::DownloadKind,
+    target_dir: Option<Vec<u8>>,
+) -> Result<DownloadRequest, DbError> {
+    let target_dir = target_dir.map(bae_store::path_column::decode).transpose()?;
+    download_request(kind, target_dir).map_err(|problem| unreadable_entry(release_id, problem))
+}
+
+/// What the output of `release_id` writes and where, from its stored folder,
+/// `kind`, and the preset, filename pattern, folder pattern and extras a save
+/// stores, in that order.
+pub fn output_payload(
+    release_id: &str,
+    target_dir: Vec<u8>,
+    kind: &str,
+    save: [Option<String>; 4],
+) -> Result<crate::OutputRequest, DbError> {
+    super::tables::output_request(bae_store::path_column::decode(target_dir)?, kind, save)
+        .map_err(|problem| unreadable_entry(release_id, problem))
+}
+
 /// An entry's phase from its stored `state` and `error`, or what of them no
 /// writer here stores together.
 fn phase(state: &str, error: Option<String>) -> Result<ReleaseQueueState<()>, String> {
@@ -146,7 +204,7 @@ fn phase(state: &str, error: Option<String>) -> Result<ReleaseQueueState<()>, St
 
 /// What a queue's pane shows of a release: nothing once the library no longer
 /// holds it. Every release the library holds is filed under an album it holds.
-fn queued_release(
+pub fn queued_release(
     release_id: &str,
     release: Option<ReleaseAlbum>,
     album: Option<AlbumTitle>,
@@ -158,27 +216,6 @@ fn queued_release(
             format!("the album of queued release {release_id}"),
             None::<String>,
         )),
-    }
-}
-
-#[cfg(desktop)]
-impl crate::release_queue::ReleaseQueueEntries {
-    /// A release's entries in the download and export queues, from each
-    /// queue's row of it, beside the release and its album's title.
-    pub fn of_rows(
-        download: Option<DownloadQueueRow>,
-        output: Option<OutputQueueRow>,
-        release: &ReleaseAlbum,
-        album: &AlbumTitle,
-    ) -> Result<Self, DbError> {
-        Ok(Self {
-            download: download
-                .map(|row| row.into_row(Some(release.clone()), Some(album.clone())))
-                .transpose()?,
-            output: output
-                .map(|row| row.into_row(Some(release.clone()), Some(album.clone())))
-                .transpose()?,
-        })
     }
 }
 
@@ -260,13 +297,11 @@ impl StoredEntry {
 impl DownloadQueueRow {
     /// The entry as the worker takes it.
     fn into_entry(self) -> Result<ReleaseQueueEntry<DownloadRequest>, DbError> {
-        let target_dir = self.target_dir.map(bae_store::path_column::decode).transpose()?;
-        let payload = download_request(self.kind, target_dir)
-            .map_err(|problem| unreadable_entry(&self.release_id, problem))?;
+        let payload = download_payload(&self.release_id, self.kind, self.target_dir)?;
         Ok(ReleaseQueueEntry { release_id: self.release_id, created_at: self.created_at, payload })
     }
 
-    /// The entry as the pane shows it, beside its release.
+    /// The entry as a reader of the queue shows it, beside its release.
     pub(super) fn into_row(
         self,
         release: Option<ReleaseAlbum>,
@@ -289,12 +324,12 @@ impl DownloadQueueRow {
 impl OutputQueueRow {
     /// The entry as the worker takes it.
     fn into_entry(self) -> Result<ReleaseQueueEntry<crate::OutputRequest>, DbError> {
-        let payload = super::tables::output_request(
-            bae_store::path_column::decode(self.target_dir)?,
+        let payload = output_payload(
+            &self.release_id,
+            self.target_dir,
             &self.kind,
             [self.preset, self.filename_pattern, self.folder_pattern, self.extras],
-        )
-        .map_err(|problem| unreadable_entry(&self.release_id, problem))?;
+        )?;
         Ok(ReleaseQueueEntry { release_id: self.release_id, created_at: self.created_at, payload })
     }
 
@@ -326,14 +361,6 @@ impl OutputQueueRow {
 /// back.
 pub(super) fn download_counts_on(sql: &ReadContext<'_>) -> Result<ReleaseQueueCounts, DbError> {
     statement_row(sql, &DownloadQueueTotalsParams {})?.counts.into_counts()
-}
-
-/// Follow how many downloads are in each phase, and whether the queue is
-/// paused.
-pub(super) fn subscribe_download_counts(
-    store: &bae_store::Store,
-) -> coven::LiveQuery<ReleaseQueueCounts, DbError> {
-    store.subscribe_row(DownloadQueueTotalsParams {}).process(|row| row.counts.into_counts())
 }
 
 /// How many entries the export and save queue holds in each phase, and
@@ -370,5 +397,21 @@ pub(super) fn output_rows_on(
 pub(super) fn output_rows_of(
     rows: Vec<OutputQueueEntriesRow>,
 ) -> Result<Vec<ReleaseQueueRow<crate::OutputRequest, ()>>, DbError> {
+    rows.into_iter().map(|row| row.entry.into_row(row.release, row.album)).collect()
+}
+
+/// Every entry of the download queue, in the order queued.
+#[cfg(any(desktop, test, feature = "test-utils"))]
+pub(super) fn download_rows_on(
+    sql: &ReadContext<'_>,
+) -> Result<Vec<ReleaseQueueRow<DownloadRequest, ()>>, DbError> {
+    download_rows_of(bae_store::statement_rows(sql, &DownloadQueueEntriesParams {})?)
+}
+
+/// The download queue's entries as their read returned them.
+#[cfg(any(desktop, test, feature = "test-utils"))]
+pub(super) fn download_rows_of(
+    rows: Vec<DownloadQueueEntriesRow>,
+) -> Result<Vec<ReleaseQueueRow<DownloadRequest, ()>>, DbError> {
     rows.into_iter().map(|row| row.entry.into_row(row.release, row.album)).collect()
 }

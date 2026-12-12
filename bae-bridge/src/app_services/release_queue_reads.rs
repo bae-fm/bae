@@ -14,7 +14,8 @@ impl AppServices {
             |services, window| services.subscribe_download_window(window),
             |services, key| services.subscribe_download_position(key),
             |services, position| async move {
-                services.library.transfers().download_key_at(position).await
+                crate::reads::download_queue::download_key_at(services.library.store(), position)
+                    .await
             },
         )
     }
@@ -30,7 +31,7 @@ impl AppServices {
     ) -> crate::lists::LiveListWindow {
         super::list_reads::list_window(
             self.library.manager(),
-            self.library.transfers().subscribe_download_window(window),
+            crate::reads::download_queue::subscribe_download_window(self.library.store(), window),
             |read| crate::lists::ListWindowValue::of(read, crate::lists::ListRows::Downloads),
         )
     }
@@ -41,7 +42,7 @@ impl AppServices {
     ) -> bae_store::live_query::LiveValues<crate::lists::ListCount> {
         super::list_reads::list_rows(
             self.library.manager(),
-            self.library.transfers().subscribe_download_row_count(),
+            crate::reads::download_queue::subscribe_download_row_count(self.library.store()),
         )
     }
 
@@ -52,7 +53,7 @@ impl AppServices {
     ) -> crate::lists::LiveListPosition {
         super::list_reads::list_position(
             self.library.manager(),
-            self.library.transfers().subscribe_download_position(key),
+            crate::reads::download_queue::subscribe_download_position(self.library.store(), key),
         )
     }
 
@@ -61,10 +62,10 @@ impl AppServices {
     /// one after each write that changes them.
     pub fn subscribe_download_counts(
         &self,
-    ) -> bae_store::live_query::LiveValues<bae_transfers::ReleaseQueueCounts> {
-        self.library
-            .manager()
-            .values_until_closed(self.library.transfers().subscribe_download_counts())
+    ) -> bae_store::live_query::LiveValues<crate::types::BridgeDownloadCounts> {
+        self.library.manager().values_until_closed(
+            crate::reads::download_queue::subscribe_download_counts(self.library.store()),
+        )
     }
 
     /// How far each downloading release has come (a pin's bytes, or a

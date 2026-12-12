@@ -573,10 +573,11 @@ async fn retrying_a_refused_upload_uploads_it() {
     .await
     .expect("the retry's pass ends");
     assert!(matches!(answer, bae_sync_status::SyncRetryOutcome::Synced), "{answer:?}");
-    inspector_rows_until(manager.library.manager(), &release.id, |rows| {
-        rows.files.iter().all(|file| file.upload.is_none())
-    })
-    .await;
+    let mut queued = bae_records::records::queued_uploads::subscribe_queued_file_count(
+        &manager.library.manager().store,
+        &release.id,
+    );
+    crate::manager::tests::read_until(&mut queued, |count| *count == 0).await;
     pending_records_until(manager.library.manager(), <[_]>::is_empty).await;
     manager.library.manager().close().await.unwrap();
 }

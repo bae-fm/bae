@@ -1,0 +1,204 @@
+//! The Downloads list's reads: its window, how many entries it has, how many
+//! come before an entry, the key of the entry at a position, and how many
+//! entries are in each phase. The list's order is the order queued, and an
+//! entry's key is its place in it.
+
+use crate::types::{BridgeDownloadOp, BridgeDownloadProgress, BridgeQueueWait};
+use bae_store::list_windows::{sql_bound, ListWindow, OrderKey, SortValue, WindowRead};
+use bae_store::{statement_optional, DbError, ReadContext, Store};
+use bae_transfers::queue_counts::DownloadQueueHold;
+
+// The entries at or after the place `from`, at most `limit` of them. A window
+// read returns its order's column ahead of any `*`, which coven needs to
+// narrow a full window to the writes at or before its last row.
+coven::read!(
+    DownloadWindow(from: i64, limit: i64) { position: i64 },
+    r#"
+    SELECT shown.queued_place AS position, shown.*
+    FROM @crate::reads::transfer_rows::ShownDownload AS shown
+    WHERE shown.queued_place >= :from
+    ORDER BY shown.queued_place
+    LIMIT :limit
+"#
+);
+
+// [`DownloadWindow`] from the list's top.
+coven::read!(
+    DownloadTop(limit: i64) { position: i64 },
+    r#"
+    SELECT shown.queued_place AS position, shown.*
+    FROM @crate::reads::transfer_rows::ShownDownload AS shown
+    ORDER BY shown.queued_place
+    LIMIT :limit
+"#
+);
+
+// How many entries the list has.
+coven::read!(
+    DownloadListLength { entries: u64 },
+    r#"
+    SELECT COUNT(*) AS entries
+    FROM @bae_transfers::queued_releases::rows::DownloadQueuePlace AS entry
+"#
+);
+
+// How many entries come before the place `position`.
+coven::read!(
+    DownloadsBefore(position: i64) { entries: u64 },
+    r#"
+    SELECT COUNT(*) AS entries
+    FROM @bae_transfers::queued_releases::rows::DownloadQueuePlace AS entry
+    WHERE entry.position < :position
+"#
+);
+
+// The place of the entry at `index`, counted from the list's top, or of the
+// last entry when the list ends before it. SQLite reads the offset -1 of an
+// empty list as 0, where there is no row.
+coven::read!(
+    DownloadPlaceAt(index: i64) { position: i64 },
+    r#"
+    SELECT entry.position
+    FROM @bae_transfers::queued_releases::rows::DownloadQueuePlace AS entry
+    ORDER BY entry.position
+    LIMIT 1 OFFSET min(
+        :index,
+        (SELECT COUNT(*)
+         FROM @bae_transfers::queued_releases::rows::DownloadQueuePlace AS counted) - 1)
+"#
+);
+
+// How many entries of the queue are in each phase, and what holds it back.
+coven::read!(
+    DownloadCountsShown {
+        queued: u32,
+        active: u32,
+        failed: u32,
+        has_entries: bool,
+        has_failures: bool,
+    }
+    record Option<BridgeDownloadCounts> {
+        total: crate::types::BridgeDownloadProgress =
+            crate::reads::download_queue::progress(queued, active, failed),
+        has_entries,
+        has_failures,
+        wait: Option<crate::types::BridgeQueueWait> = crate::reads::download_queue::wait(hold)?,
+    },
+    r#"
+    SELECT tally.queued, tally.active, tally.failed, tally.has_entries, tally.has_failures, hold.*
+    FROM @bae_transfers::queue_counts::DownloadQueueTally AS tally
+    JOIN @bae_transfers::queue_counts::DownloadQueueHold AS hold ON 1
+"#
+);
+
+pub(crate) fn progress(queued: u32, active: u32, failed: u32) -> BridgeDownloadProgress {
+    BridgeDownloadProgress { queued, active, failed }
+}
+
+pub(crate) fn wait(hold: DownloadQueueHold) -> Result<Option<BridgeQueueWait>, DbError> {
+    Ok(hold.wait()?.map(BridgeQueueWait::from_core))
+}
+
+/// The key of the entry at the place `position`.
+fn key_of(position: i64) -> OrderKey {
+    OrderKey::new(vec![SortValue::Integer(position)])
+}
+
+/// The place `key` names. Only [`key_of`] makes the list's keys.
+fn place_of(key: &OrderKey) -> Result<i64, DbError> {
+    match key.values() {
+        [SortValue::Integer(position)] => Ok(*position),
+        values => Err(DbError::unreadable("a download list key", values)),
+    }
+}
+
+/// An entry of the list as its window's read returns it: its place and the
+/// entry.
+type ListedDownload = (i64, crate::reads::transfer_rows::ShownDownload);
+
+/// The read of the list's entries in `window`: from the list's top with a
+/// statement of its own, else from the window's key.
+fn download_window_read(window: &ListWindow) -> Result<coven::ReadAs<ListedDownload>, DbError> {
+    let limit = sql_bound(window.limit);
+    Ok(match &window.from {
+        None => coven::ReadAs::new(DownloadTopParams { limit }, |row| (row.position, row.shown)),
+        Some(from) => {
+            coven::ReadAs::new(DownloadWindowParams { from: place_of(from)?, limit }, |row| {
+                (row.position, row.shown)
+            })
+        }
+    })
+}
+
+/// The entries of `window` as their read returned them.
+fn download_window_of(
+    window: &ListWindow,
+    rows: Vec<ListedDownload>,
+) -> Result<WindowRead<BridgeDownloadOp>, DbError> {
+    let rows = rows
+        .into_iter()
+        .map(|(position, shown)| Ok((shown.record()?, key_of(position))))
+        .collect::<Result<_, DbError>>()?;
+    Ok(WindowRead { window: window.clone(), rows })
+}
+
+/// The read of how many entries of the list come before the entry at `key`.
+fn downloads_before_read(key: &OrderKey) -> Result<DownloadsBeforeParams, DbError> {
+    Ok(DownloadsBeforeParams { position: place_of(key)? })
+}
+
+/// The key of the entry at `index`, or of the last one when the list ends
+/// before it; `None` for an empty list.
+fn download_key_at_on(sql: &ReadContext<'_>, index: u64) -> Result<Option<OrderKey>, DbError> {
+    Ok(statement_optional(sql, &DownloadPlaceAtParams { index: sql_bound(index) })?
+        .map(|row| key_of(row.position)))
+}
+
+/// Follow one window of the list: the entries from one on, in the order
+/// queued.
+pub(crate) fn subscribe_download_window(
+    store: &Store,
+    initial: ListWindow,
+) -> coven::ReconfigurableLiveQuery<ListWindow, WindowRead<BridgeDownloadOp>, DbError> {
+    store.subscribe_reconfigurable(initial, download_window_read).process(download_window_of)
+}
+
+/// Follow how many entries the list has, apart from its windows' rows.
+pub(crate) fn subscribe_download_row_count(store: &Store) -> coven::LiveQuery<u64, DbError> {
+    store.subscribe_row(DownloadListLengthParams {}).process(|row| Ok(row.entries))
+}
+
+/// Follow how many entries come before the entry at `initial`; the caller
+/// changes the key on the same query.
+pub(crate) fn subscribe_download_position(
+    store: &Store,
+    initial: OrderKey,
+) -> coven::ReconfigurableLiveQuery<OrderKey, u64, DbError> {
+    store
+        .subscribe_reconfigurable(initial, downloads_before_read)
+        .process(|_, rows| Ok(bae_store::exactly_one::<DownloadsBeforeParams, _>(rows)?.entries))
+}
+
+/// The key of the entry at `position`, or of the last one when the list ends
+/// before it; `None` for an empty list.
+pub(crate) async fn download_key_at(
+    store: &Store,
+    position: u64,
+) -> Result<Option<OrderKey>, DbError> {
+    store.read(move |sql| download_key_at_on(&sql, position)).await
+}
+
+/// Follow how many downloads are in each phase, and whether the queue is
+/// paused.
+pub(crate) fn subscribe_download_counts(
+    store: &Store,
+) -> coven::LiveQuery<BridgeDownloadCounts, DbError> {
+    store.subscribe(DownloadCountsShownParams {}).process(|rows| {
+        DownloadCountsShownRow::records(rows)?
+            .ok_or_else(|| DbError::unreadable("the download queue's counts", "no row"))
+    })
+}
+
+#[cfg(test)]
+#[path = "download_queue_tests.rs"]
+mod tests;

@@ -54,8 +54,7 @@ async fn release_detail_orders_track_artists_and_keeps_tracks_without_artists() 
 }
 
 /// A release's detail lists its files in natural order of their names, case
-/// aside, and the read under it walks the index of each release's files in
-/// that order, with their downloads and uploads.
+/// aside.
 #[tokio::test]
 async fn release_detail_files_are_in_case_insensitive_natural_order() {
     let (db, tmp) = release_detail_db(crate::TEST_SCHEMA).await;
@@ -65,17 +64,6 @@ async fn release_detail_files_are_in_case_insensitive_natural_order() {
     let names: Vec<&str> =
         detail.files.files.iter().map(|f| f.original_filename.as_str()).collect();
     assert_eq!(names, FILES_IN_NATURAL_ORDER, "the release's detail");
-
-    let plan = query_plan(
-        &db,
-        crate::storage_inspector::InspectedFilesParams { release: RELEASE_A.into() },
-    )
-    .await;
-    assert!(
-        plan.iter().any(|step| step.contains("USING INDEX idx_release_files_release_order"))
-            && !plan.iter().any(|step| step.contains("TEMP B-TREE") && step.contains("ORDER BY")),
-        "the inspector's files walk the release's order index without sorting: {plan:?}"
-    );
 }
 
 const CREDIT_ALBUM: &str = "a7c1e5d2-3b4f-4c68-9d0e-1f2a3b4c5d01";

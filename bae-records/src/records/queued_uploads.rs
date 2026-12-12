@@ -95,6 +95,81 @@ coven::fragment!(
 "#
 );
 
+// Each file waiting in this device's upload queue: whether this process is
+// sending it now, the record of what it waits for, and the text of the error
+// behind that record when coven keeps it.
+coven::fragment!(
+    FileUpload complete {
+        uploading_file: coven::FileId,
+        sending: bool,
+        pending: Option<coven::PendingRecord>,
+        pending_cause: Option<String>,
+    },
+    r#"
+    SELECT upload.file AS uploading_file, upload.sending, upload.pending,
+           (SELECT kept.cause FROM coven_pending AS kept
+            WHERE kept.file = upload.file AND kept.record = upload.pending) AS pending_cause
+    FROM coven_uploads AS upload
+"#
+);
+
+// Each file the person imported, by where its original is, with what the
+// first move that found that original missing or changed waits on; NULL while
+// no move did.
+coven::fragment!(
+    OriginalMoveRecord complete {
+        original_file: coven::FileId,
+        move_record: Option<coven::PendingRecord>,
+    },
+    r#"
+    SELECT original.file AS original_file,
+           (SELECT kept.record FROM coven_pending AS kept
+            WHERE kept.position = (SELECT MIN(failed.position) FROM coven_pending AS failed
+                                   WHERE failed.subject_kind = 'move'
+                                     AND failed.reason_kind = 'original'
+                                     AND failed.original_path = original.path)) AS move_record
+    FROM coven_user_files AS original
+"#
+);
+
+// What each file of the release `:release` waits on because a move found its
+// original missing or changed.
+#[cfg(any(test, feature = "test-utils"))]
+coven::read!(
+    ReleaseMoveProblems(release: String) { move_record: Option<coven::PendingRecord> },
+    r#"
+    SELECT moved.move_record
+    FROM @crate::records::file_fragments::ReleaseFileName AS file
+    JOIN @crate::records::queued_uploads::OriginalMoveRecord AS moved
+      ON moved.original_file = file.file
+    WHERE file.release_id = :release AND moved.move_record IS NOT NULL
+"#
+);
+
+/// Follow what each file of `release_id` waits on because a move found its
+/// original missing or changed, for a test that waits for one.
+#[cfg(any(test, feature = "test-utils"))]
+pub fn subscribe_move_problems(
+    store: &bae_store::Store,
+    release_id: &str,
+) -> coven::LiveQuery<Vec<coven::PendingRecord>, DbError> {
+    store
+        .subscribe(ReleaseMoveProblemsParams { release: release_id.to_string() })
+        .process(|rows| Ok(rows.into_iter().filter_map(|row| row.move_record).collect()))
+}
+
+/// Follow how many of `release_id`'s files wait in this device's upload
+/// queue, for a test that waits for them to leave it.
+#[cfg(any(test, feature = "test-utils"))]
+pub fn subscribe_queued_file_count(
+    store: &bae_store::Store,
+    release_id: &str,
+) -> coven::LiveQuery<i64, DbError> {
+    store
+        .subscribe_row(ReleaseQueuedFileCountParams { release: release_id.to_string() })
+        .process(|row| Ok(row.queued))
+}
+
 impl UploadQueueHeld {
     /// What holds the upload queue back; `None` when nothing does.
     pub fn wait(&self) -> Result<Option<UploadQueueWait>, DbError> {

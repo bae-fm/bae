@@ -216,50 +216,6 @@ impl Transfers {
         self.downloads.subscribe()
     }
 
-    /// Follow one window of the download queue's entries as the Downloads
-    /// pane draws them: the entries from one on, in the order queued.
-    pub fn subscribe_download_window(
-        &self,
-        initial: bae_store::ListWindow,
-    ) -> coven::ReconfigurableLiveQuery<
-        bae_store::ListWindow,
-        bae_store::WindowRead<crate::DownloadRow>,
-        bae_store::DbError,
-    > {
-        self.downloads.subscribe_window(initial)
-    }
-
-    /// Follow how many downloads the queue holds.
-    pub fn subscribe_download_row_count(&self) -> coven::LiveQuery<u64, bae_store::DbError> {
-        self.downloads.subscribe_row_count()
-    }
-
-    /// Follow how many downloads come before the row at `key`.
-    pub fn subscribe_download_position(
-        &self,
-        key: bae_store::list_windows::OrderKey,
-    ) -> coven::ReconfigurableLiveQuery<bae_store::list_windows::OrderKey, u64, bae_store::DbError>
-    {
-        self.downloads.subscribe_position(key)
-    }
-
-    /// The key of the download at `position`, or of the last one; `None`
-    /// for an empty queue.
-    pub async fn download_key_at(
-        &self,
-        position: u64,
-    ) -> Result<Option<bae_store::list_windows::OrderKey>, bae_store::DbError> {
-        self.downloads.key_at(position).await
-    }
-
-    /// Follow how many downloads are in each phase, and whether the queue is
-    /// paused: what the Downloads pane's controls show of them.
-    pub fn subscribe_download_counts(
-        &self,
-    ) -> coven::LiveQuery<crate::ReleaseQueueCounts, bae_store::DbError> {
-        self.downloads.subscribe_counts()
-    }
-
     /// Hear how far the active download has come (a pin's bytes, or a
     /// move-to-this-device's), by release, and each change to it.
     pub fn watch_download_transfers(

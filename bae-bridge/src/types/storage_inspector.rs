@@ -1,8 +1,7 @@
-use super::{BridgeDownloadKind, BridgeDownloadOp, BridgeOutputOp};
+use super::{BridgeDownloadKind, BridgeDownloadOp, BridgeOutputOp, BridgeStorageInspectorFile};
 
 /// What the Storage Manager's inspector shows of the release it is set to.
-/// Mirrors `StorageInspector`.
-#[derive(Debug, Clone, uniffi::Record)]
+#[derive(Debug, Clone, PartialEq, uniffi::Record)]
 pub struct BridgeStorageInspector {
     /// The release's entry in each transfer queue that holds one: downloads,
     /// then exports, then uploads; while coven fetches the copies its pins
@@ -13,21 +12,7 @@ pub struct BridgeStorageInspector {
     pub files: Vec<BridgeStorageInspectorFile>,
 }
 
-/// One release file in the inspector: its name and size, beside its upload while one waits,
-/// where its download stands while the release pins or moves to this device,
-/// and what a move found wrong with its original. Mirrors `StorageInspectorFile`.
-#[derive(Debug, Clone, uniffi::Record)]
-pub struct BridgeStorageInspectorFile {
-    pub id: String,
-    pub original_filename: String,
-    /// In bytes. The UI formats it.
-    pub file_size: u64,
-    pub upload: Option<BridgeFileUpload>,
-    pub download: Option<BridgeFileDownload>,
-    pub problem: Option<BridgeFileProblem>,
-}
-
-/// What a move found wrong with a file's original. Mirrors `FileProblem`.
+/// What a move found wrong with a file's original.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, uniffi::Enum)]
 pub enum BridgeFileProblem {
     /// The original is gone, so the move's upload waits for it.
@@ -37,7 +22,7 @@ pub enum BridgeFileProblem {
 }
 
 /// Where a release's file stands while the release pins or moves to this
-/// device. Mirrors `FileDownload`.
+/// device.
 #[derive(Debug, Clone, PartialEq, Eq, uniffi::Enum)]
 pub enum BridgeFileDownload {
     Waiting {
@@ -53,15 +38,17 @@ pub enum BridgeFileDownload {
 
 /// A release file's queued upload: which file, whether it is being sent, and
 /// why it waits when it does. How far it has got is the upload file transfer
-/// keyed by its `file_id`. Mirrors `StorageInspectorUpload`.
-#[derive(Debug, Clone, uniffi::Record)]
+/// keyed by its `file_id`.
+#[derive(Debug, Clone, PartialEq, uniffi::Record)]
 pub struct BridgeFileUpload {
     pub file_id: String,
     pub state: super::BridgeUploadFileState,
     pub pending: Option<super::BridgePendingWait>,
 }
 
-#[derive(Debug, Clone, uniffi::Enum)]
+/// The release's entry in one transfer queue. Pausing a whole queue is the
+/// Storage Manager's footer's, not the release's.
+#[derive(Debug, Clone, PartialEq, uniffi::Enum)]
 pub enum BridgeStorageInspectorTransfer {
     /// `summary` counts the release's files waiting and kept, each left out
     /// at zero, while its download waits or runs.
