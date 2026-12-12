@@ -84,11 +84,17 @@ struct Key {
     latest: BridgeFastValue,
     /// When the key's last value went out; `None` until its first does.
     sent_at: Option<Instant>,
-    /// Whether `latest` changed since the key's last value went out.
-    unsent: bool,
-    /// The part of the store's count of a change in `latest` that has not
-    /// gone out.
-    count: Option<Unreturned>,
+    /// Whether the host has `latest`.
+    state: Latest,
+}
+
+/// Whether the host has a key's latest value.
+enum Latest {
+    Sent,
+    /// `latest` changed since the key's last value went out, with the part
+    /// of the store's count of a change in it, if a live query's read made
+    /// one.
+    Unsent(Option<Unreturned>),
 }
 
 /// When a key's latest value goes out.
@@ -105,10 +111,10 @@ enum Due {
 
 impl Key {
     fn due(&self) -> Due {
-        match self.sent_at {
-            _ if !self.unsent => Due::Sent,
-            None => Due::Now,
-            Some(at) => Due::At(at + INTERVAL),
+        match (&self.state, self.sent_at) {
+            (Latest::Sent, _) => Due::Sent,
+            (Latest::Unsent(_), None) => Due::Now,
+            (Latest::Unsent(_), Some(at)) => Due::At(at + INTERVAL),
         }
     }
 }
@@ -154,8 +160,9 @@ impl Held {
         if let Values::Open(keys) = &mut self.values {
             for (key, entry) in keys.iter_mut().filter(|(_, entry)| entry.due().by(now)) {
                 entry.sent_at = Some(now);
-                entry.unsent = false;
-                self.handed.hold_part(entry.count.take());
+                if let Latest::Unsent(count) = std::mem::replace(&mut entry.state, Latest::Sent) {
+                    self.handed.hold_part(count);
+                }
                 changes.insert(key.clone(), Some(entry.latest.clone()));
             }
         }
@@ -199,14 +206,16 @@ impl Writes<'_> {
         match self.keys.get_mut(&key) {
             Some(entry) => {
                 if entry.latest != value {
-                    self.wakes |= !entry.unsent;
                     entry.latest = value;
-                    entry.unsent = true;
+                    if let Latest::Sent = entry.state {
+                        entry.state = Latest::Unsent(None);
+                        self.wakes = true;
+                    }
                 }
                 // A value that has not gone out holds this read's change,
                 // whether or not this write changed it.
-                if entry.unsent && entry.count.is_none() {
-                    entry.count = self.count.cloned();
+                if let Latest::Unsent(count @ None) = &mut entry.state {
+                    *count = self.count.cloned();
                 }
             }
             None => {
@@ -214,7 +223,8 @@ impl Writes<'_> {
                 // as its new value alone.
                 let gone = self.gone.remove(&key).flatten();
                 let count = self.count.cloned().or(gone);
-                self.keys.insert(key, Key { latest: value, sent_at: None, unsent: true, count });
+                let state = Latest::Unsent(count);
+                self.keys.insert(key, Key { latest: value, sent_at: None, state });
                 self.wakes = true;
             }
         }
@@ -229,7 +239,11 @@ impl Writes<'_> {
         #[cfg(test)]
         self.written.push(BridgeFastValueChange { key: key.to_vec(), value: None });
         if entry.sent_at.is_some() {
-            self.gone.insert(key.to_vec(), self.count.cloned().or(entry.count));
+            let unsent = match entry.state {
+                Latest::Unsent(count) => count,
+                Latest::Sent => None,
+            };
+            self.gone.insert(key.to_vec(), self.count.cloned().or(unsent));
             self.wakes = true;
         }
     }
