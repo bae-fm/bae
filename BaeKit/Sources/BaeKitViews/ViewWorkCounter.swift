@@ -5,7 +5,7 @@ import BaeKit
 
     /// Each kind of SwiftUI work of a view that a counter counts
     /// (`CountsBody`, `countsLayout`).
-    public enum ViewWork: Sendable {
+    public enum ViewWork: CaseIterable, Sendable {
         /// The view's body ran.
         case body
         /// SwiftUI asked a view of the body for its size.
@@ -18,62 +18,132 @@ import BaeKit
     }
 
     /// What counts the SwiftUI work of a window's views: a test makes one and
-    /// puts it in the window's environment (`viewWorkCounter`), and reads the
-    /// counts once the work is over.
+    /// puts it in the window's environment (`viewWorkCounter`), starts an
+    /// interaction (`startInteraction`), and reads the interaction's counts
+    /// once the app has settled.
     @MainActor
     public final class ViewWorkCounter {
         private var counts: [String: ViewCounts] = [:]
+        /// The interaction the counts are of, a number that no interaction
+        /// of any counter shares, so that a laid-out view's mark
+        /// (`CountedNode`) from an earlier interaction never matches.
+        private var interaction = ViewWorkCounter.newInteraction()
+        /// The view instances that have run their body in the interaction.
+        private var ranBody: Set<Namespace.ID> = []
+        private static var interactions = 0
+        /// Whether a layout question came in this turn of the main run loop.
+        private var turnLaidOut = false
+
+        /// The turns of the main run loop, since the interaction started, in
+        /// which SwiftUI asked any counted view of the window a layout
+        /// question: how many times the window laid out.
+        public private(set) var layoutTurns = 0
 
         public init() {}
 
-        /// Counts one piece of `work` of the views named `view`
+        private static func newInteraction() -> Int {
+            interactions += 1
+            return interactions
+        }
+
+        /// Forgets every count, so that the counts from here on are those of
+        /// the interaction the test performs next.
+        public func startInteraction() {
+            counts = [:]
+            ranBody = []
+            layoutTurns = 0
+            interaction = Self.newInteraction()
+        }
+
+        /// Counts a run of the body of `instance`, a view named `view`
         /// (`ViewWorkNames`).
-        func count(_ work: ViewWork, of view: String) {
-            counts[view, default: ViewCounts()].add(work)
+        func countBody(of view: String, instance: Namespace.ID) {
+            count(.body, of: view, first: ranBody.insert(instance).inserted)
+        }
+
+        /// Counts a layout question, `work`, that SwiftUI asked `node`, a view
+        /// of the body of a view named `view`.
+        func countLayout(_ work: ViewWork, of view: String, node: CountedNode) {
+            let first = node.interaction != interaction
+            node.interaction = interaction
+            count(work, of: view, first: first)
+        }
+
+        /// Counts one piece of `work` of the views named `view`; `first`
+        /// when it is the first work of its instance in the interaction.
+        private func count(_ work: ViewWork, of view: String, first: Bool) {
+            counts[view, default: ViewCounts()]
+                .add(work, firstOfItsInstance: first)
+            if work != .body, !turnLaidOut {
+                turnLaidOut = true
+                layoutTurns += 1
+                // The first question of a later turn counts another turn.
+                DispatchQueue.main.async { [weak self] in
+                    MainActor.assumeIsolated { self?.turnLaidOut = false }
+                }
+            }
         }
 
         /// The work SwiftUI has done in the window for the views named
         /// `view`: a view type's name after the names of the types it is
         /// declared in, such as `MacWelcomeHome.Content`, without its module,
         /// its generic arguments or the scopes of private types. Nil when no
-        /// such view has run its body in the window.
+        /// such view has run its body or been laid out in the window.
         public func work(of view: String) -> ViewCounts? {
             counts[view]
         }
+
+        /// The work of every view that has run its body or been laid out in
+        /// the window, by name.
+        public var allWork: [String: ViewCounts] { counts }
+    }
+
+    /// One view of a body that SwiftUI lays out, as a counter counts it: the
+    /// counter marks it with the interaction it last did work in, so it
+    /// counts each such view once in an interaction.
+    @MainActor
+    final class CountedNode {
+        var interaction = 0
+
+        nonisolated init() {}
     }
 
     /// The SwiftUI work of one view: of every instance of its type in the
     /// window, in all.
     public struct ViewCounts: Equatable, Sendable {
-        /// How many times its body ran.
-        public var bodies = 0
-        /// How many times SwiftUI asked a view of its body for its size.
-        public var sizes = 0
-        /// How many times SwiftUI placed a view of its body.
-        public var placements = 0
-        /// How many times SwiftUI asked a view of its body where one of its
-        /// alignment guides is.
-        public var alignments = 0
+        /// How many times each kind of work was done.
+        private var done: [ViewWork: Int] = [:]
+        /// How many of its instances ran their body.
+        public private(set) var instances = 0
+        /// How many of the views its bodies built SwiftUI asked a layout
+        /// question.
+        public private(set) var laidOut = 0
 
         public init() {}
 
-        mutating func add(_ work: ViewWork) {
-            switch work {
-            case .body: bodies += 1
-            case .size: sizes += 1
-            case .placement: placements += 1
-            case .alignment: alignments += 1
-            }
+        /// How many times `work` was done: how many times its body ran, or
+        /// SwiftUI asked a view of its body for its size, placed one, or
+        /// asked one where one of its alignment guides is.
+        public func count(of work: ViewWork) -> Int {
+            done[work, default: 0]
         }
 
-        /// The work done since `earlier`, a reading of the same view.
-        public static func - (later: Self, earlier: Self) -> Self {
-            var since = Self()
-            since.bodies = later.bodies - earlier.bodies
-            since.sizes = later.sizes - earlier.sizes
-            since.placements = later.placements - earlier.placements
-            since.alignments = later.alignments - earlier.alignments
-            return since
+        /// How many times its body ran.
+        public var bodies: Int { count(of: .body) }
+        /// How many times SwiftUI asked a view of its body for its size.
+        public var sizes: Int { count(of: .size) }
+        /// How many times SwiftUI placed a view of its body.
+        public var placements: Int { count(of: .placement) }
+
+        mutating func add(_ work: ViewWork, firstOfItsInstance first: Bool) {
+            done[work, default: 0] += 1
+            guard first else { return }
+            if work == .body {
+                instances += 1
+            }
+            else {
+                laidOut += 1
+            }
         }
     }
 

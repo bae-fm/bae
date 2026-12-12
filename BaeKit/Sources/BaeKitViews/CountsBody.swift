@@ -12,13 +12,19 @@ import SwiftUI
     ///
     /// The read counts the run. SwiftUI also updates a view's dynamic
     /// properties when it then finds the body needs no new run, so the
-    /// update counts nothing.
+    /// update counts nothing. Each instance of the view has its own
+    /// namespace, by which the counter tells whether the instance has run
+    /// its body yet in the interaction. A namespace keeps no value in the
+    /// view, so SwiftUI still finds a view equal to the one it replaces when
+    /// its other properties are.
     @propertyWrapper
     public struct CountsBody: DynamicProperty {
         /// The type of the view or modifier that declares the property.
         let view: Any.Type
         @Environment(\.viewWorkCounter)
         private var counter
+        @Namespace
+        private var instance
 
         public init(_ view: Any.Type) {
             self.view = view
@@ -32,7 +38,7 @@ import SwiftUI
                 counter: counter,
                 view: ViewWorkNames.name(of: view)
             )
-            counted.counter?.count(.body, of: counted.view)
+            counted.counter?.countBody(of: counted.view, instance: instance)
             return counted
         }
     }

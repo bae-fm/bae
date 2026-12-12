@@ -3,6 +3,7 @@ load("//bazel/macos:swift.bzl", "bae_swift_test_library")
 bae_swift_test_library(
     name = "baeAppLibraryChangeTests",
     srcs = [
+        "AlbumDetailOpensTests.swift",
         "AlbumLeavesTheListTests.swift",
         "ArtistCreditRemovalTests.swift",
         "GroupedGridScrollTests.swift",

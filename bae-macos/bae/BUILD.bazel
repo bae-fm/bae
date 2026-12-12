@@ -313,7 +313,7 @@ bae_mac_test(
 )
 
 # The tests that need a library no other test can share: they change it, or
-# read an album that several artists share.
+# read an album that several artists share or the album of twelve discs.
 bae_mac_test(
     name = "baeAppLibraryChangeTests",
     command_line_args = NEWEST_FIRST,

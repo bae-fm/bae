@@ -37,18 +37,26 @@ import SwiftUI
     }
 
     /// Passes its one child the proposal, place and alignment guides it gets,
-    /// and counts each request on `counter` under `view`.
+    /// and counts each request on `counter` under `view`. Its cache is the
+    /// mark of the view it wraps, which SwiftUI keeps while the view stays.
     private struct CountingLayout: Layout {
         let counter: ViewWorkCounter
         /// The name the counter counts under (`ViewWorkNames`).
         let view: String
 
+        func makeCache(subviews: Subviews) -> CountedNode {
+            CountedNode()
+        }
+
+        /// Keeps the mark: SwiftUI's default makes a new cache.
+        func updateCache(_ cache: inout CountedNode, subviews: Subviews) {}
+
         func sizeThatFits(
             proposal: ProposedViewSize,
             subviews: Subviews,
-            cache: inout ()
+            cache: inout CountedNode
         ) -> CGSize {
-            count(.size)
+            count(.size, cache)
             return child(subviews).sizeThatFits(proposal)
         }
 
@@ -56,9 +64,9 @@ import SwiftUI
             in bounds: CGRect,
             proposal: ProposedViewSize,
             subviews: Subviews,
-            cache: inout ()
+            cache: inout CountedNode
         ) {
-            count(.placement)
+            count(.placement, cache)
             child(subviews).place(at: bounds.origin, proposal: proposal)
         }
 
@@ -67,9 +75,9 @@ import SwiftUI
             in bounds: CGRect,
             proposal: ProposedViewSize,
             subviews: Subviews,
-            cache: inout ()
+            cache: inout CountedNode
         ) -> CGFloat? {
-            count(.alignment)
+            count(.alignment, cache)
             return child(subviews).dimensions(in: proposal)[explicit: guide]
                 .map { bounds.minX + $0 }
         }
@@ -79,9 +87,9 @@ import SwiftUI
             in bounds: CGRect,
             proposal: ProposedViewSize,
             subviews: Subviews,
-            cache: inout ()
+            cache: inout CountedNode
         ) -> CGFloat? {
-            count(.alignment)
+            count(.alignment, cache)
             return child(subviews).dimensions(in: proposal)[explicit: guide]
                 .map { bounds.minY + $0 }
         }
@@ -96,8 +104,10 @@ import SwiftUI
             return subviews[0]
         }
 
-        private func count(_ work: ViewWork) {
-            MainActor.assumeIsolated { counter.count(work, of: view) }
+        private func count(_ work: ViewWork, _ node: CountedNode) {
+            MainActor.assumeIsolated {
+                counter.countLayout(work, of: view, node: node)
+            }
         }
     }
 #else

@@ -34,6 +34,8 @@ bae_swift_test_library(
         "ViewWorkCounter+Bodies.swift",
         "Wait+Grid.swift",
         "WithAppQueue.swift",
+        "WorkBudgets.swift",
+        "WorkBudgets+OpenAlbumDetail.swift",
         "WorkCount.swift",
     ],
     module_name = "baeAppTestSupport",

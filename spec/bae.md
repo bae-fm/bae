@@ -8037,6 +8037,17 @@ what the window builds, such as the root of a view that AppKit or UIKit hosts.
 A commit hook refuses a view of the Mac app, the iOS app or BaeKit that does
 not count its work, and a release build counts nothing.
 
+A test also reads, for each view type, how many of its instances ran their
+body and how many views of its bodies SwiftUI laid out, and the turns of the
+main run loop in which the window laid out. An interaction test fails when a
+view type or the window does more than its budget in the interaction. By
+default, a budget allows one body run for each instance that ran its body, and
+for each laid-out view in each such turn two size questions, one placement and
+two alignment questions. The window may lay out in at most two turns. The
+tests' budget table names each exception to a default: the view type or the
+window, the interaction, the number and the reason. The first such test opens
+the twelve-disc album's detail on the Mac's grid.
+
 ### 11.7 When the Mac and iOS apps have settled
 
 A debug build of the Mac app tells a hosted test when the app has settled after
