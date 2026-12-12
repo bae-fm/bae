@@ -554,6 +554,19 @@ crate.annotation(
     crate = "sqlite3-parser",
 )
 
+# cpal's ALSA bindings on Linux link the sysroot's ALSA (bazel/deps/
+# debian_sysroot.bzl): the build script's pkg-config reads the sysroot's
+# alsa.pc and prefixes its paths with the sysroot. The build host's own ALSA,
+# if it has one, is built against a newer glibc than the sysroot's.
+crate.annotation(
+    build_script_data = ["@@+debian_sysroots+linux_x86_64_sysroot//:sysroot"],
+    build_script_env = {
+        "PKG_CONFIG_LIBDIR": LINUX_SYSROOT + "/usr/lib/x86_64-linux-gnu/pkgconfig",
+        "PKG_CONFIG_SYSROOT_DIR": LINUX_SYSROOT,
+    },
+    crate = "alsa-sys",
+)
+
 # .cargo/config.toml's [env]: SQLite as coven builds it.
 crate.annotation(
     build_script_env = THIRD_PARTY_C | {

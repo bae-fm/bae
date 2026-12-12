@@ -1,5 +1,5 @@
 {
-  "checksum": "8f0ff600b279458a3ed8972ca87773fbf43e9fb2f010014ba54fa8c7b5932c24",
+  "checksum": "81005062325f9c78ef2121dceade9649e2ec5dec1e91364eae515a0c77b9935a",
   "conditions": {
     "aarch64-apple-darwin": [
       "aarch64-apple-darwin"
@@ -632,6 +632,13 @@
     },
     "alsa-sys 0.4.0": {
       "build_script_attrs": {
+        "build_script_env": {
+          "PKG_CONFIG_LIBDIR": "$${pwd}/external/+debian_sysroots+linux_x86_64_sysroot/usr/lib/x86_64-linux-gnu/pkgconfig",
+          "PKG_CONFIG_SYSROOT_DIR": "$${pwd}/external/+debian_sysroots+linux_x86_64_sysroot"
+        },
+        "data": [
+          "@@+debian_sysroots+linux_x86_64_sysroot//:sysroot"
+        ],
         "deps": [
           {
             "id": "pkg-config 0.3.33",
