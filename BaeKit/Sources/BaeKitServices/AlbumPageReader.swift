@@ -58,7 +58,11 @@ public final class AlbumPageReader {
     /// Show the album and release `request` names, opening the reads on first
     /// use. Another album or release moves each read in place.
     public func show(_ request: BridgeAlbumDetailRequest) {
-        if self.request?.albumId != request.albumId {
+        // An assignment tells the page's view to draw again, so an empty
+        // state, such as the one before the first show, stays.
+        if self.request?.albumId != request.albumId,
+            state.value != nil || state.delivered || state.error != nil
+        {
             state = LibraryProjectionState()
         }
         if self.request != request {

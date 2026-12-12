@@ -258,7 +258,8 @@ extension LibraryView {
                     state: session.albumGrid,
                     heading: headingContent
                 ) { albumId in
-                    AlbumDetailView(albumId: albumId)
+                    AlbumDetailView(albumId: albumId, library: library)
+                        .equatable()
                 }
                 .deleteAlbumConfirmation(
                     albumId: $albumIdPendingDelete,

@@ -14,21 +14,16 @@ import SwiftUI
 
 // MARK: - AlbumDetailView (wiring view)
 
-public struct AlbumDetailView: View {
+public struct AlbumDetailView: View, Equatable {
     @CountsBody(AlbumDetailView.self)
     private var countsBody
 
     let albumId: String
-
-    public init(albumId: String) {
-        self.albumId = albumId
-    }
+    let library: Library
     @Environment(Playback.self)
     var playback
     @Environment(Queue.self)
     var queue
-    @Environment(Library.self)
-    var library
     @Environment(ReleaseEditor.self)
     var releaseEditor
     @Environment(Sync.self)
@@ -73,13 +68,25 @@ public struct AlbumDetailView: View {
     /// to show `albumId` and the release chosen on its page whenever either
     /// changes.
     @State
-    private var pageReader: AlbumPageReader?
+    private var pageReader: AlbumPageReader
+
+    public init(albumId: String, library: Library) {
+        self.albumId = albumId
+        self.library = library
+        _pageReader = State(initialValue: AlbumPageReader(library: library))
+    }
+
+    /// The detail of the same album in the same library: SwiftUI then keeps
+    /// the view it has and runs no body. Without this, the reader that each
+    /// new value makes for the state's start, which SwiftUI drops, makes
+    /// every new value look new.
+    public nonisolated static func == (lhs: Self, rhs: Self) -> Bool {
+        lhs.albumId == rhs.albumId && lhs.library === rhs.library
+    }
 
     /// What the reads last returned for the album shown, or why one failed.
     private var albumRead: LibraryProjectionState<AlbumDetail> {
-        guard let state = pageReader?.state else {
-            return LibraryProjectionState()
-        }
+        let state = pageReader.state
         return LibraryProjectionState(
             value: state.value.map(AlbumDetail.init(page:)),
             delivered: state.delivered,
@@ -198,7 +205,7 @@ public struct AlbumDetailView: View {
         }
         .onDisappear {
             uiStore.pickedTracks.clear()
-            pageReader?.close()
+            pageReader.close()
             uiStore.dismissAllModals()
             exportTask?.cancel()
             storageTask?.cancel()
@@ -257,9 +264,7 @@ public struct AlbumDetailView: View {
     /// changes what it shows in place. A read of another album that fails
     /// shows its failure in place of the last album.
     private func showAlbum() {
-        let reader = pageReader ?? AlbumPageReader(library: library)
-        pageReader = reader
-        reader.show(albumRequest)
+        pageReader.show(albumRequest)
     }
 
     /// What shows before the album page's reads deliver their first
@@ -272,7 +277,7 @@ public struct AlbumDetailView: View {
                 error: error,
                 look: .centered,
                 action: error.retryAction {
-                    pageReader?.retry()
+                    pageReader.retry()
                 }
             )
         }
