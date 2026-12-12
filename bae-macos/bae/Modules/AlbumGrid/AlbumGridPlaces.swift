@@ -104,23 +104,41 @@ final class AlbumPlaceReads {
     @MainActor
     private final class Read {
         var subscription: ScreenSubscription<PulledValues<BridgeAlbumPlace?>>?
-        /// Core's last answer: nil before it answers.
-        var answer: BridgeAlbumPlace??
+        /// What core's read last gave, a place or why it failed: nil
+        /// before it gives either.
+        var last: Result<BridgeAlbumPlace?, any Error>?
         var follows: [Int: Follow] = [:]
+
+        /// Keeps `result` and hands it to every follow.
+        func give(_ result: Result<BridgeAlbumPlace?, any Error>) {
+            last = result
+            for follow in follows.values {
+                follow.take(result)
+            }
+        }
     }
 
     /// What one follow hands each answer and each failure to.
     private struct Follow {
         let onPlace: @MainActor (BridgeAlbumPlace?) -> Void
         let showError: @MainActor (any Error) -> Void
+
+        @MainActor
+        func take(_ result: Result<BridgeAlbumPlace?, any Error>) {
+            switch result {
+            case .success(let place): onPlace(place)
+            case .failure(let error): showError(error)
+            }
+        }
     }
 
     private var reads: [AlbumPlaceRequest: Read] = [:]
     private var nextFollow = 0
 
     /// Follow where core places `request`'s card until the calling task is
-    /// cancelled, handing `onPlace` each place, starting with core's last
-    /// answer when another follow already reads `request`.
+    /// cancelled, handing `onPlace` each place and `showError` each failure,
+    /// starting with the last of either when another follow already reads
+    /// `request`.
     func follow(
         _ request: AlbumPlaceRequest,
         in library: Library,
@@ -130,9 +148,10 @@ final class AlbumPlaceReads {
         let id = nextFollow
         nextFollow += 1
         let read = reads[request] ?? start(request, in: library)
-        read.follows[id] = Follow(onPlace: onPlace, showError: showError)
-        if case .some(let place) = read.answer {
-            onPlace(place)
+        let follow = Follow(onPlace: onPlace, showError: showError)
+        read.follows[id] = follow
+        if let last = read.last {
+            follow.take(last)
         }
         await Task.untilCancelled()
         read.follows[id] = nil
@@ -156,17 +175,10 @@ final class AlbumPlaceReads {
                 request.sectionId
             ),
             onValue: { [weak read] place in
-                guard let read else { return }
-                read.answer = .some(place)
-                for follow in read.follows.values {
-                    follow.onPlace(place)
-                }
+                read?.give(.success(place))
             },
             onError: { [weak read] error in
-                guard let read else { return }
-                for follow in read.follows.values {
-                    follow.showError(error)
-                }
+                read?.give(.failure(error))
             }
         )
         return read

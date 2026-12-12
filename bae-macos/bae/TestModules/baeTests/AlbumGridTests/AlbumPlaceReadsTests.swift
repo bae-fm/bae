@@ -1,5 +1,6 @@
 import BaeKit
 import BaeKitServices
+import BaeKitStore
 import Observation
 import Testing
 
@@ -107,4 +108,36 @@ struct AlbumPlaceReadsTests {
         try await Wait.until { taken.places["open"] != nil }
         #expect(started.count == 2)
     }
+
+    @Test("A follow that joins a read that failed gets the failure")
+    func aJoiningFollowTakesTheLastFailure() async throws {
+        let asked = Counter()
+        let library = Library(albumPlaceReads: { _, _, _, _ in
+            PulledValues(read: {
+                if asked.increment() == 1 { throw PlaceReadFailure() }
+                try await Task.sleep(for: .seconds(3600))
+                throw CancellationError()
+            })
+        })
+        let reads = AlbumPlaceReads()
+        let failed = Counter()
+        let follows = { () -> Task<Void, Never> in
+            Task {
+                await reads.follow(
+                    Self.request,
+                    in: library,
+                    onPlace: { _ in },
+                    showError: { _ in failed.increment() }
+                )
+            }
+        }
+        let first = follows()
+        defer { first.cancel() }
+        try await Wait.until { failed.count == 1 }
+        let second = follows()
+        defer { second.cancel() }
+        try await Wait.until { failed.count == 2 }
+    }
 }
+
+private struct PlaceReadFailure: Error {}
