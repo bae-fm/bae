@@ -15,6 +15,8 @@ mod list_sort;
 #[cfg(test)]
 mod list_window_cost_tests;
 pub mod members;
+#[cfg(desktop)]
+pub mod output_rows;
 pub mod person_page;
 pub mod person_pictures;
 pub mod person_text;
@@ -27,6 +29,7 @@ pub mod release_files;
 pub mod release_gallery;
 pub mod release_storage;
 pub mod saving;
+#[cfg(desktop)]
 pub mod storage_inspector;
 pub(crate) mod storage_list;
 pub mod storage_queues;

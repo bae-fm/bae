@@ -13,6 +13,7 @@ use super::writes::{self, QueueWrites};
 use crate::download_entry::DownloadKind;
 use crate::download_snapshot::DownloadRequest;
 use crate::output_snapshot::{OutputKind, OutputRequest};
+#[cfg(any(desktop, test, feature = "test-utils"))]
 use crate::release_queue::ReleaseQueueCounts;
 #[cfg(desktop)]
 use crate::release_queue::ReleaseQueueEntry;

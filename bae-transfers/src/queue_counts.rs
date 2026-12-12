@@ -4,7 +4,7 @@ use crate::release_queue::QueueWait;
 
 // Whether the person paused each queue.
 coven::fragment!(
-    QueuePause { paused: bool, queue: sql },
+    QueuePause { paused: sql, queue: sql },
     r#"
     SELECT kept.queue, kept.paused
     FROM release_queues AS kept
@@ -15,9 +15,9 @@ coven::fragment!(
 // holds any entry and any failed one.
 coven::fragment!(
     DownloadQueueTally {
-        queued: u32,
-        active: u32,
-        failed: u32,
+        queued: sql,
+        active: sql,
+        failed: sql,
         has_entries: sql,
         has_failures: sql,
     },

@@ -118,7 +118,6 @@ mod playback_persistence;
 mod queue_projection;
 pub(crate) mod root;
 mod service_status;
-#[cfg(desktop)]
 mod subscriptions;
 mod sync_status;
 

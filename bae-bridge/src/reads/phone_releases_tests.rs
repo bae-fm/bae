@@ -3,10 +3,10 @@
 //! uploaded.
 
 use super::*;
-use bae_views::test_storage::{queue_upload, run_on_library_with_storage};
 use bae_records::test_fixtures::storage_listing::{
     insert_file, write_library, RELEASE_EARLY, RELEASE_LATE,
 };
+use bae_views::test_storage::{queue_upload, run_on_library_with_storage};
 
 async fn window(
     store: &Store,

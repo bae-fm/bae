@@ -44,6 +44,7 @@ mod release_playability;
 mod seek_bar;
 mod storage;
 mod storage_failure;
+#[cfg(desktop)]
 mod storage_inspector;
 mod sync_activity;
 mod track_list;
@@ -93,6 +94,7 @@ pub use release_playability::*;
 pub use seek_bar::*;
 pub use storage::*;
 pub use storage_failure::*;
+#[cfg(desktop)]
 pub use storage_inspector::*;
 pub use sync_activity::*;
 pub use track_list::*;

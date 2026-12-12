@@ -59,6 +59,7 @@ impl crate::types::BridgeDownloadState {
     }
 }
 
+#[cfg(desktop)]
 impl crate::types::BridgeOutputState {
     pub(crate) fn from_core(state: bae_transfers::OutputPhase) -> Self {
         use crate::types::BridgeOutputState;

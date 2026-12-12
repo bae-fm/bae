@@ -4,10 +4,11 @@
 
 use super::tables::{download_request, QueuedPayload};
 use crate::download_snapshot::DownloadRequest;
+#[cfg(any(desktop, test, feature = "test-utils"))]
 use crate::release_queue::{
-    QueueWait, QueuedRelease, ReleaseQueueCounts, ReleaseQueueEntry, ReleaseQueueOp,
-    ReleaseQueueProgress, ReleaseQueueRow, ReleaseQueueState,
+    QueueWait, ReleaseQueueCounts, ReleaseQueueOp, ReleaseQueueProgress, ReleaseQueueRow,
 };
+use crate::release_queue::{QueuedRelease, ReleaseQueueEntry, ReleaseQueueState};
 use bae_records::records::fragments::{AlbumTitle, ReleaseAlbum};
 use bae_store::ReadContext;
 use bae_store::{statement_row, DbError};
@@ -44,7 +45,7 @@ coven::fragment!(
 
 // How many entries of the export and save queue are in each phase.
 coven::fragment!(
-    OutputQueueTally { queued: u32, active: u32, failed: u32 },
+    OutputQueueTally { queued: sql, active: sql, failed: sql },
     r#"
     SELECT COUNT(*) FILTER (WHERE kept.state = 'queued') AS queued,
            COUNT(*) FILTER (WHERE kept.state = 'active') AS active,
@@ -101,19 +102,20 @@ coven::read!(
 // The download queue's counts and what holds it back.
 #[cfg(any(test, feature = "test-utils"))]
 coven::read!(
-    DownloadQueueTotals,
+    DownloadQueueTotals { queued: u32, active: u32, failed: u32 },
     r#"
-    SELECT tally.*, hold.*
+    SELECT tally.queued, tally.active, tally.failed, hold.*
     FROM @crate::queue_counts::DownloadQueueTally AS tally
     JOIN @crate::queue_counts::DownloadQueueHold AS hold ON 1
 "#
 );
 
 // The export and save queue's counts and its pause.
+#[cfg(any(desktop, test, feature = "test-utils"))]
 coven::read!(
-    OutputQueueTotals,
+    OutputQueueTotals { queued: u32, active: u32, failed: u32, paused: bool },
     r#"
-    SELECT tally.*, pause.*
+    SELECT tally.queued, tally.active, tally.failed, pause.paused
     FROM @crate::queued_releases::rows::OutputQueueTally AS tally
     JOIN @crate::queue_counts::QueuePause AS pause ON pause.queue = 'output'
 "#
@@ -241,6 +243,7 @@ pub(super) fn subscribe_network_usable(
 }
 
 /// What every queue's row stores of an entry, whatever the entry carries.
+#[cfg(any(desktop, test, feature = "test-utils"))]
 struct StoredEntry {
     release_id: String,
     created_at: i64,
@@ -250,6 +253,7 @@ struct StoredEntry {
     error: Option<String>,
 }
 
+#[cfg(any(desktop, test, feature = "test-utils"))]
 impl StoredEntry {
     /// The entry as a reader of its queue shows it, with `payload` what its
     /// queue's own columns say, beside its release.
@@ -287,6 +291,7 @@ impl DownloadQueueRow {
     }
 
     /// The entry as a reader of the queue shows it, beside its release.
+    #[cfg(any(test, feature = "test-utils"))]
     pub(super) fn into_row(
         self,
         release: Option<ReleaseAlbum>,
@@ -354,13 +359,9 @@ pub(super) fn download_counts_on(sql: &ReadContext<'_>) -> Result<ReleaseQueueCo
 pub(super) fn download_counts_of(
     row: DownloadQueueTotalsRow,
 ) -> Result<ReleaseQueueCounts, DbError> {
-    let DownloadQueueTotalsRow { tally, hold } = row;
+    let DownloadQueueTotalsRow { queued, active, failed, hold } = row;
     Ok(ReleaseQueueCounts {
-        total: ReleaseQueueProgress {
-            queued: tally.queued,
-            active: tally.active,
-            failed: tally.failed,
-        },
+        total: ReleaseQueueProgress { queued, active, failed },
         wait: hold.wait()?,
     })
 }
@@ -375,14 +376,10 @@ pub(super) fn output_counts_on(sql: &ReadContext<'_>) -> Result<ReleaseQueueCoun
 /// The export and save queue's counts as their row holds them.
 #[cfg(any(desktop, test, feature = "test-utils"))]
 pub(super) fn output_counts_of(row: OutputQueueTotalsRow) -> ReleaseQueueCounts {
-    let OutputQueueTotalsRow { tally, pause } = row;
+    let OutputQueueTotalsRow { queued, active, failed, paused } = row;
     ReleaseQueueCounts {
-        total: ReleaseQueueProgress {
-            queued: tally.queued,
-            active: tally.active,
-            failed: tally.failed,
-        },
-        wait: QueueWait::of(pause.paused, None),
+        total: ReleaseQueueProgress { queued, active, failed },
+        wait: QueueWait::of(paused, None),
     }
 }
 

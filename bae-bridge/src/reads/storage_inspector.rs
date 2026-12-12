@@ -41,7 +41,7 @@ coven::read!(
       ON storage.release_id = :release
     LEFT JOIN @crate::reads::transfer_rows::ShownDownload AS download
            ON download.release_id = :release
-    LEFT JOIN @crate::reads::transfer_rows::ShownOutput AS output
+    LEFT JOIN @crate::reads::output_rows::ShownOutput AS output
            ON output.release_id = :release
     WHERE held.release_id = :release
 "#
@@ -292,7 +292,6 @@ coven::read!(
 /// Follow the release file `initial` names, or none, as the inspector's file
 /// details show it; none while the library holds no such file. Another file is
 /// a new request on the same query.
-#[cfg(desktop)]
 pub(crate) fn subscribe_storage_file(
     store: &Store,
     initial: Option<String>,
