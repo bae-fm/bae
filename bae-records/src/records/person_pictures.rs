@@ -49,31 +49,6 @@ coven::fragment!(
 "#
 );
 
-/// A kept picture as a page shows it.
-#[derive(Debug, Clone, PartialEq, Eq)]
-pub struct KeptPicture {
-    pub picture_id: String,
-    /// The picture's bytes by version; `None` while its file has no version.
-    pub image: Option<ImageRef>,
-    /// Whether the artist's page shows it.
-    pub is_main: bool,
-    /// The address of the source picture it copies; `None` for a picture
-    /// added from a file.
-    pub origin_url: Option<String>,
-}
-
-impl KeptPersonPicture {
-    /// The picture as a page shows it.
-    pub fn into_picture(self) -> KeptPicture {
-        KeptPicture {
-            image: person_picture_ref(&self.picture_id, self.picture_version),
-            picture_id: self.picture_id,
-            is_main: self.picture_is_main,
-            origin_url: self.picture_origin_url,
-        }
-    }
-}
-
 /// Keeping a picture an artist was given as image bytes failed.
 #[derive(Debug, thiserror::Error)]
 pub enum KeptImageError {

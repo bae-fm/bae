@@ -302,9 +302,12 @@ impl AppServices {
     pub fn subscribe_person_pictures(
         &self,
         person_id: &str,
-    ) -> bae_store::live_query::LiveValues<bae_views::person_page::KeptPersonPictures> {
+    ) -> bae_store::live_query::LiveValues<crate::types::BridgePersonPictures> {
         let manager = self.library.manager();
-        manager.values_until_closed(self.library.views().subscribe_person_pictures(person_id))
+        manager.values_until_closed(crate::reads::person_pictures::subscribe_person_pictures(
+            self.library.store(),
+            person_id,
+        ))
     }
 
     /// The picture `picture_id` kept for the person `person_id`; none once the
@@ -313,12 +316,13 @@ impl AppServices {
         &self,
         person_id: &str,
         picture_id: &str,
-    ) -> bae_store::live_query::LiveValues<Option<bae_records::records::person_pictures::KeptPicture>>
-    {
+    ) -> bae_store::live_query::LiveValues<Option<crate::types::BridgePersonPicture>> {
         let manager = self.library.manager();
-        manager.values_until_closed(
-            self.library.views().subscribe_person_picture(person_id, picture_id),
-        )
+        manager.values_until_closed(crate::reads::person_pictures::subscribe_person_picture(
+            self.library.store(),
+            person_id,
+            picture_id,
+        ))
     }
 
     /// Whether the library keeps a copy of the source picture at `url` for the
@@ -329,8 +333,11 @@ impl AppServices {
         url: &str,
     ) -> bae_store::live_query::LiveValues<bool> {
         let manager = self.library.manager();
-        manager
-            .values_until_closed(self.library.views().subscribe_source_picture_kept(person_id, url))
+        manager.values_until_closed(crate::reads::person_pictures::subscribe_source_picture_kept(
+            self.library.store(),
+            person_id,
+            url,
+        ))
     }
 
     /// The bio and links the page of `person_id` shows for a device set to

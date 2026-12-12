@@ -131,9 +131,12 @@ impl AppServices {
         // The library answers for the addresses of the pictures the sources
         // show, and the read moves to new addresses as the sources answer.
         let kept = AskedRead::new(
-            self.library
-                .manager()
-                .until_closed(self.library.views().subscribe_source_pictures_kept(person_id)),
+            self.library.manager().until_closed(
+                crate::reads::person_pictures::subscribe_source_pictures_kept(
+                    self.library.store(),
+                    person_id,
+                ),
+            ),
             Vec::new(),
             SourcePictureSections::addresses,
         );
