@@ -11,7 +11,7 @@ import SwiftUI
 /// One row in an album's track list: a `MacTrackRow` with its stars' slot
 /// that follows the pointer, flashes when a jump arrives at its track, plays on a double click
 /// and offers its context menu.
-struct TrackRowView: View {
+struct TrackRowView: View, @MainActor Equatable {
     @CountsBody(TrackRowView.self)
     private var countsBody
 
@@ -115,6 +115,19 @@ struct TrackRowView: View {
             )
         )
         .countsLayout(countsBody)
+    }
+
+    /// Whether the row shows what `other` shows. A row's actions act on its
+    /// track through the album page's services, which stay while the page
+    /// shows the release, so two rows of the same values act alike, and
+    /// SwiftUI runs no body for a row whose values stay when the page runs
+    /// its own.
+    static func == (lhs: Self, rhs: Self) -> Bool {
+        lhs.track == rhs.track && lhs.artist == rhs.artist
+            && lhs.positionWidth == rhs.positionWidth
+            && lhs.isCurrent == rhs.isCurrent && lhs.isPlaying == rhs.isPlaying
+            && lhs.playlists.offersTheSame(as: rhs.playlists)
+            && (lhs.picking == nil) == (rhs.picking == nil)
     }
 
     /// The track's rating, with the heart the person just chose in place of

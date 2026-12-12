@@ -47,6 +47,12 @@ public struct TrackPlaylistChoices {
         self.onNewPlaylist = onNewPlaylist
     }
 
+    /// Whether the menu offers what `other`'s offers: the same playlists,
+    /// and a new playlist or not.
+    public func offersTheSame(as other: TrackPlaylistChoices) -> Bool {
+        targets == other.targets && canCreate == other.canCreate
+    }
+
     /// No playlists: the menu offers none.
     public static var none: TrackPlaylistChoices {
         TrackPlaylistChoices(

@@ -116,6 +116,7 @@ struct MacTrackColumns: View {
                     playlists: playlists,
                     picking: picking
                 )
+                .equatable()
             }
         }
         // VoiceOver reads each column in track order before moving to the next.

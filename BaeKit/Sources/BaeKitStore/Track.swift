@@ -1,7 +1,7 @@
 import BaeKit
 import Foundation
 
-public struct Track: Identifiable, Sendable {
+public struct Track: Identifiable, Equatable, Sendable {
     public let id: String
     public var title: String
     public var durationClock: BridgeDurationClock
