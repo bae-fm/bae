@@ -8,11 +8,15 @@
 //! that for every async reader of a live query in bae.
 //!
 //! In debug builds, coven counts a live query that a write changed until
-//! its run returns; from just before that run until the reader pulls again
-//! or the query ends, the store's [`UnreturnedResults`] counts it here, so a
-//! test that waits for both counts to read zero waits until each change has
-//! reached its reader and the reader has handed it on: a reader pulls again
-//! only after it handed the value to the screen.
+//! its run returns. From just before that run, the store's
+//! [`UnreturnedResults`] counts the result here, until the reader that
+//! handles it asks for the next one, so a test that waits for both counts to
+//! read zero waits until each change has reached the screen. A reader that
+//! handles a result takes it with [`LiveResults::next`], and asks again only
+//! after it handled it. A reader that passes a result on to another reader
+//! takes it with [`LiveResults::next_counted`] and passes its part of the
+//! count along ([`Counted`]), so that only the last reader, such as the one
+//! the app calls, ends it.
 
 use coven::task::{BugSinkRef, TaskFailed};
 use std::future::Future;
@@ -94,8 +98,8 @@ struct Held<L: LiveQueryEvent> {
 }
 
 /// In debug builds, a store's count of the runs of its live queries that
-/// have started and whose result its reader has not yet handed on, which is
-/// until the reader pulls again or the query ends: a run that returned
+/// have started and whose result the last reader of it has not yet handled,
+/// which is until that reader asks again or ends: a run that returned
 /// nothing new counts no more once it returns. The store reads it after
 /// coven's count of its undelivered live queries
 /// (`Store::undelivered_live_queries`), since a run's count starts before
@@ -117,7 +121,7 @@ impl UnreturnedResults {
         }
     }
 
-    /// How many runs have started whose result no reader has taken.
+    /// How many runs have started whose result no reader has handled.
     #[cfg(debug_assertions)]
     pub fn count(&self) -> usize {
         self.count.load(Ordering::SeqCst)
@@ -135,17 +139,44 @@ impl UnreturnedResults {
 }
 
 /// One run's part of its store's [`UnreturnedResults`], from just before the
-/// run until the reader that took its result pulls again, the query ends or
-/// the result is dropped.
-struct Unreturned {
+/// run until it is dropped. A result that two readers each pass on has one
+/// part for each, so the clone of a part counts too.
+pub struct Unreturned {
     #[cfg(debug_assertions)]
     count: Arc<AtomicUsize>,
+}
+
+impl Clone for Unreturned {
+    fn clone(&self) -> Self {
+        #[cfg(debug_assertions)]
+        self.count.fetch_add(1, Ordering::SeqCst);
+        Self {
+            #[cfg(debug_assertions)]
+            count: Arc::clone(&self.count),
+        }
+    }
 }
 
 impl Drop for Unreturned {
     fn drop(&mut self) {
         #[cfg(debug_assertions)]
         self.count.fetch_sub(1, Ordering::SeqCst);
+    }
+}
+
+/// A value on its way to the reader that handles it, with the part of its
+/// store's count that lasts until that reader asks for the next one. A value
+/// that came from no live query's run, such as a transfer's progress, has
+/// none.
+pub struct Counted<T> {
+    pub value: T,
+    pub count: Option<Unreturned>,
+}
+
+impl<T> Counted<T> {
+    /// `value`, which came from no live query's run.
+    pub fn uncounted(value: T) -> Self {
+        Self { value, count: None }
     }
 }
 
@@ -158,17 +189,17 @@ pub struct LiveResults<L: LiveQueryEvent> {
     /// Where a panic of a run no reader waits for goes.
     bugs: BugSinkRef,
     /// The count of the store whose query this is, which each run's result
-    /// is part of until a reader takes it.
+    /// is part of until the reader that handles it asks again.
     unreturned: UnreturnedResults,
-    /// The part of the count of the result the last read returned, until the
-    /// reader pulls again.
+    /// The part of the count of the result [`Self::next`] last returned,
+    /// until the reader asks again.
     handed: Option<Unreturned>,
 }
 
 impl<L: CovenLiveQuery> LiveResults<L> {
     /// `query`'s results, reporting a panic around a run to `bugs`, each
     /// run's result counted in `unreturned`, the count of the store the query
-    /// reads, until a reader takes it.
+    /// reads, until the reader that handles it asks again.
     pub fn new(query: L, bugs: BugSinkRef, unreturned: UnreturnedResults) -> Self {
         Self {
             held: Arc::new(Mutex::new(Held { query, unread: None })),
@@ -181,17 +212,25 @@ impl<L: CovenLiveQuery> LiveResults<L> {
     /// The first result at once, then one each time a write or a new
     /// request changes the result; `None` once the query has ended, a run
     /// panicked outside the query, which goes to the bug sink, or the
-    /// runtime shut down. Pulling again ends the count of the result the
-    /// last pull returned.
+    /// runtime shut down. For a reader that handles each result: asking
+    /// again ends the count of the result the last call returned.
     pub async fn next(&mut self) -> Option<L::Event> {
+        let Counted { value, count } = self.next_counted().await?;
+        self.handed = count;
+        Some(value)
+    }
+
+    /// [`Self::next`] for a reader that passes each result on to another:
+    /// the result comes with its part of the count, which this query keeps
+    /// no hold on.
+    pub async fn next_counted(&mut self) -> Option<Counted<L::Event>> {
         self.handed = None;
         loop {
             let changed = {
                 // A poisoned lock ends the query (`Run::Poisoned`).
                 let mut held = self.held.lock().ok()?;
                 if let Some((event, taken)) = held.unread.take() {
-                    self.handed = Some(taken);
-                    return Some(event);
+                    return Some(Counted { value: event, count: Some(taken) });
                 }
                 if held.query.has_ended() {
                     return None;

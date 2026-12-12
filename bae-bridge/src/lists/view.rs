@@ -11,6 +11,10 @@
 //! answer of the window's live query and of its position's, until each
 //! reruns, and nothing else.
 //!
+//! In debug builds, the store counts each value from the run of its query
+//! until the screen asks for the value after it (`Counted`), so the view
+//! passes each answer's part of the count on with the value it makes.
+//!
 //! The view runs as a task of the owner that opens it ([`ListView::open`]), which
 //! holds the list's reads. The screen holds a [`ListViewHandle`]: it sends
 //! the rows on screen through it and receives the window's rows.
@@ -19,6 +23,7 @@ use super::{ListPosition, ListRows, ListWindowValue, LiveListPosition, LiveListW
 use bae_app_base::CancellationToken;
 use bae_store::list_windows::OrderKey;
 use bae_store::live_query::LiveQueryError;
+use bae_store::live_results::{Counted, Unreturned};
 use bae_store::ListWindow;
 use std::future::Future;
 use std::pin::Pin;
@@ -50,6 +55,20 @@ impl Visible {
 pub struct ListViewValue {
     pub start: u64,
     pub rows: ListRows,
+}
+
+/// A value on its way to the screen.
+type Sent = Counted<Result<ListViewValue, LiveQueryError>>;
+
+/// `value` takes the place of the value waiting to be sent, if one is,
+/// keeping its part of the count when `value` has none of its own.
+fn give_way(
+    unsent: &mut Option<Sent>,
+    value: Result<ListViewValue, LiveQueryError>,
+    count: Option<Unreturned>,
+) {
+    let waiting = unsent.take().and_then(|waiting| waiting.count);
+    *unsent = Some(Counted { value, count: count.or(waiting) });
 }
 
 /// The key of the row at a position, read once by offset: `None` for a list
@@ -154,6 +173,9 @@ struct State {
     start: Option<u64>,
     /// Whether `answer` and `start` changed since the view last sent them.
     fresh: bool,
+    /// The part of the store's count of the latest answer that no value the
+    /// view sends holds yet.
+    count: Option<Unreturned>,
 }
 
 impl State {
@@ -259,22 +281,26 @@ impl State {
     }
 
     /// The next answer of the window's read or the position's.
-    async fn answer(&self) -> Answer {
+    async fn answer(&self) -> Counted<Answer> {
         let window = async {
             match &self.window {
-                Some(read) => read.next().await,
+                Some(read) => read.next_counted().await,
                 None => std::future::pending().await,
             }
         };
         let position = async {
             match &self.position {
-                Some(read) => read.next().await,
+                Some(read) => read.next_counted().await,
                 None => std::future::pending().await,
             }
         };
         tokio::select! {
-            answer = window => Answer::Window(answer),
-            position = position => Answer::Position(position),
+            answer = window => {
+                Counted { value: Answer::Window(answer.value), count: answer.count }
+            }
+            position = position => {
+                Counted { value: Answer::Position(position.value), count: position.count }
+            }
         }
     }
 
@@ -302,8 +328,12 @@ impl ListView {
         let (shown, watched) = watch::channel(visible);
         let (sent, received) = mpsc::channel(1);
         let view = ListView { reads, state: State::default() };
-        let handle =
-            ListViewHandle { visible: shown, values: tokio::sync::Mutex::new(received), stop };
+        let handle = ListViewHandle {
+            visible: shown,
+            values: tokio::sync::Mutex::new(received),
+            handed: std::sync::Mutex::new(None),
+            stop,
+        };
         (handle, view.run(watched, sent))
     }
 
@@ -329,26 +359,23 @@ impl ListView {
     /// `values` the window's rows each time both reads have answered: the
     /// first once both answer, then one each time either answers again. A
     /// failed read is sent as its error, and the view goes on. A value the
-    /// screen has not taken yet gives way to a later one. The view ends its
-    /// reads and returns once the screen's handle is gone, or once its reads
-    /// are cancelled, as closing the library cancels them: a cancelled read
-    /// answers at once every time it is asked, so it has nothing more to
-    /// send.
-    async fn run(
-        mut self,
-        mut visible: watch::Receiver<Visible>,
-        values: mpsc::Sender<Result<ListViewValue, LiveQueryError>>,
-    ) {
-        let mut unsent: Option<Result<ListViewValue, LiveQueryError>> = None;
+    /// screen has not taken yet gives way to a later one, and each value
+    /// takes with it the parts of the store's count of the answers it was
+    /// made from. The view ends its reads and returns once the screen's
+    /// handle is gone, or once its reads are cancelled, as closing the
+    /// library cancels them: a cancelled read answers at once every time it
+    /// is asked, so it has nothing more to send.
+    async fn run(mut self, mut visible: watch::Receiver<Visible>, values: mpsc::Sender<Sent>) {
+        let mut unsent: Option<Sent> = None;
         loop {
             let shown = *visible.borrow_and_update();
             match self.place(shown).await {
                 Ok(()) => {}
                 Err(LiveQueryError::Cancelled) => break,
-                Err(error) => unsent = Some(Err(error)),
+                Err(error) => give_way(&mut unsent, Err(error), self.state.count.take()),
             }
             if let Some(value) = self.state.take_fresh() {
-                unsent = Some(Ok(value));
+                give_way(&mut unsent, Ok(value), self.state.count.take());
             }
             tokio::select! {
                 biased;
@@ -364,10 +391,13 @@ impl ListView {
                     }
                 }
                 answer = self.state.answer() => {
-                    match self.state.take(answer) {
+                    self.state.count = answer.count.or(self.state.count.take());
+                    match self.state.take(answer.value) {
                         Ok(()) => {}
                         Err(LiveQueryError::Cancelled) => break,
-                        Err(error) => unsent = Some(Err(error)),
+                        Err(error) => {
+                            give_way(&mut unsent, Err(error), self.state.count.take());
+                        }
                     }
                 }
             }
@@ -381,7 +411,10 @@ impl ListView {
 /// view.
 pub struct ListViewHandle {
     visible: watch::Sender<Visible>,
-    values: tokio::sync::Mutex<mpsc::Receiver<Result<ListViewValue, LiveQueryError>>>,
+    values: tokio::sync::Mutex<mpsc::Receiver<Sent>>,
+    /// The part of the store's count of the value [`Self::next`] last
+    /// returned, until the screen asks again or cancels.
+    handed: std::sync::Mutex<Option<Unreturned>>,
     stop: CancellationToken,
 }
 
@@ -396,18 +429,47 @@ impl ListViewHandle {
     /// read is answered as its error. Once the view has ended, or the handle
     /// is cancelled, the answer is that it was cancelled.
     pub async fn next(&self) -> Result<ListViewValue, LiveQueryError> {
+        self.handed().take();
         let mut values = self.values.lock().await;
         tokio::select! {
             biased;
-            () = self.stop.cancelled() => Err(LiveQueryError::Cancelled),
-            value = values.recv() => value.unwrap_or(Err(LiveQueryError::Cancelled)),
+            () = self.stop.cancelled() => {
+                discard(&mut values);
+                Err(LiveQueryError::Cancelled)
+            }
+            sent = values.recv() => match sent {
+                Some(sent) => {
+                    let mut handed = self.handed();
+                    if !self.stop.is_cancelled() {
+                        *handed = sent.count;
+                    }
+                    sent.value
+                }
+                None => Err(LiveQueryError::Cancelled),
+            },
         }
     }
 
     /// End the view, and settle a waiting `next`.
     pub fn cancel(&self) {
         self.stop.cancel();
+        self.handed().take();
+        // A waiting `next` holds the values, and discards them itself.
+        if let Ok(mut values) = self.values.try_lock() {
+            discard(&mut values);
+        }
     }
+
+    fn handed(&self) -> std::sync::MutexGuard<'_, Option<Unreturned>> {
+        self.handed.lock().expect("list view count mutex poisoned")
+    }
+}
+
+/// Take no more values, and drop the one waiting, which the screen never
+/// will.
+fn discard(values: &mut mpsc::Receiver<Sent>) {
+    values.close();
+    while values.try_recv().is_ok() {}
 }
 
 impl Drop for ListViewHandle {

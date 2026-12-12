@@ -17,12 +17,12 @@
 //! awaits a coven query reports such a bug, and every subscription a surface
 //! pulls is awaited here, so each takes the bug sink it reports to.
 
-use crate::live_results::LiveResults;
+use crate::live_results::{Counted, LiveResults, Unreturned};
 use tokio_util::sync::CancellationToken;
 
 mod read;
 mod values;
-/// The count of a store's live-query runs whose result no read has taken.
+/// The count of a store's live-query runs whose result no reader has handled.
 pub use crate::live_results::UnreturnedResults;
 /// Where a live source reports a panic around a coven run.
 pub use coven::task::BugSinkRef;
@@ -75,6 +75,9 @@ pub struct CancellableLiveQuery<Request, Projection, E = crate::DbError> {
         Option<LiveResults<coven::ReconfigurableLiveQuery<Request, Projection, E>>>,
     >,
     cancellation: CancellationToken,
+    /// The part of the store's count of the event [`Self::next`] last
+    /// returned, until the reader asks again or cancels.
+    handed: std::sync::Mutex<Option<Unreturned>>,
     /// Where a bug a run of the query carries goes as it arrives.
     bugs: coven::task::BugSinkRef,
     /// How often the query had run when it last returned an event, kept
@@ -91,7 +94,8 @@ where
 {
     /// `query`, ended by `cancel` or by `cancellation`, reporting a bug a
     /// run carries to `bugs`, each run's result counted in `unreturned`, the
-    /// count of the store the query reads, until a read takes it.
+    /// count of the store the query reads, until the reader that handles it
+    /// asks again.
     pub fn new(
         query: coven::ReconfigurableLiveQuery<Request, Projection, E>,
         cancellation: CancellationToken,
@@ -104,6 +108,7 @@ where
             runs: std::sync::Mutex::new(query.runs()),
             query: tokio::sync::Mutex::new(Some(LiveResults::new(query, bugs.clone(), unreturned))),
             cancellation,
+            handed: std::sync::Mutex::new(None),
             bugs,
         }
     }
@@ -138,19 +143,38 @@ where
 
     /// The next value, its revision, and why it was produced — or the end of
     /// the subscription. Query errors are events, not the end; one that
-    /// carries a bug is reported as it arrives.
+    /// carries a bug is reported as it arrives. For a reader that handles
+    /// each event: asking again ends the count of the one the last call
+    /// returned.
     pub async fn next(
         &self,
     ) -> Result<coven::ReconfigurableLiveQueryEvent<Request, Projection, E>, LiveQueryCancelled>
     {
+        let event = self.next_counted().await?;
+        Ok(self.keep(event))
+    }
+
+    /// [`Self::next`] for a reader that passes each event on to another: the
+    /// event comes with its part of the store's count.
+    pub async fn next_counted(
+        &self,
+    ) -> Result<
+        Counted<coven::ReconfigurableLiveQueryEvent<Request, Projection, E>>,
+        LiveQueryCancelled,
+    > {
+        self.handed.lock().expect("live query count mutex poisoned").take();
         tokio::select! {
             biased;
             () = self.cancellation.cancelled() => Err(LiveQueryCancelled),
             event = async {
                 let mut query = self.query.lock().await;
                 let query = query.as_mut().ok_or(LiveQueryCancelled)?;
-                let event = query.next().await.ok_or(LiveQueryCancelled);
-                if let Ok(coven::ReconfigurableLiveQueryEvent { result: Err(error), .. }) = &event {
+                let event = query.next_counted().await.ok_or(LiveQueryCancelled);
+                if let Ok(Counted {
+                    value: coven::ReconfigurableLiveQueryEvent { result: Err(error), .. },
+                    ..
+                }) = &event
+                {
                     coven::task::report_carried(self.bugs.as_ref(), error);
                 }
                 #[cfg(any(test, feature = "test-utils"))]
@@ -165,10 +189,21 @@ where
 }
 
 impl<Request, Projection, E> CancellableLiveQuery<Request, Projection, E> {
+    /// `event`'s value, its part of the count kept until the reader asks
+    /// again; a cancelled query keeps none, as its reader asks no more.
+    pub(crate) fn keep<T>(&self, event: Counted<T>) -> T {
+        let mut handed = self.handed.lock().expect("live query count mutex poisoned");
+        if !self.cancellation.is_cancelled() {
+            *handed = event.count;
+        }
+        event.value
+    }
+
     /// Refuse every later request and settle a waiting read. The query itself
     /// lives until [`Self::close`] takes it, or until this is dropped.
     pub(crate) fn cancel(&self) {
         self.cancellation.cancel();
+        self.handed.lock().expect("live query count mutex poisoned").take();
         self.requests.lock().expect("live query request mutex poisoned").take();
     }
 

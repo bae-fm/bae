@@ -427,7 +427,7 @@ async fn the_transfers_name_only_the_files_being_sent() {
     });
     let mut watch = test.library.transfers().watch_outbox_transfers();
     assert_eq!(
-        watch.next().await.unwrap().unwrap(),
+        watch.next_counted().await.unwrap().value.unwrap(),
         bae_transfers::OutboxTransfers {
             releases: Default::default(),
             total: bae_transfers::UploadTransfer { bar: None, throughput_bps: 0 },
@@ -449,7 +449,7 @@ async fn the_transfers_name_only_the_files_being_sent() {
     });
     let sending = tokio::time::timeout(bae_util::test_channels::HANG_GUARD, async {
         loop {
-            let current = watch.next().await.unwrap().unwrap();
+            let current = watch.next_counted().await.unwrap().value.unwrap();
             if current.total.bar.is_some() {
                 break current;
             }
@@ -467,7 +467,7 @@ async fn the_transfers_name_only_the_files_being_sent() {
     drain.await.unwrap().unwrap();
     tokio::time::timeout(bae_util::test_channels::HANG_GUARD, async {
         loop {
-            let current = watch.next().await.unwrap().unwrap();
+            let current = watch.next_counted().await.unwrap().value.unwrap();
             if current.releases.is_empty() && current.total.bar.is_none() {
                 break;
             }
@@ -496,7 +496,7 @@ async fn a_file_sent_in_one_request_moves_its_release_as_it_goes() {
     .await;
     let mut watch = test.library.transfers().watch_outbox_transfers();
     let mut files = test.library.transfers().watch_upload_file_transfers();
-    watch.next().await.unwrap().unwrap();
+    watch.next_counted().await.unwrap().value.unwrap();
 
     // The memory provider takes a request's bytes as it starts, then holds
     // the answer.
@@ -514,7 +514,7 @@ async fn a_file_sent_in_one_request_moves_its_release_as_it_goes() {
     });
     let bar = tokio::time::timeout(bae_util::test_channels::HANG_GUARD, async {
         loop {
-            let current = watch.next().await.unwrap().unwrap();
+            let current = watch.next_counted().await.unwrap().value.unwrap();
             let bar = current.releases.get(&release.id).map(|transfer| transfer.bar);
             if bar.is_some_and(|bar| bar.bytes_done > 0) {
                 break bar.unwrap();

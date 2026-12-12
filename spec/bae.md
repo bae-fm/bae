@@ -8004,7 +8004,7 @@ A write's call returns before core runs the live queries the write changed, so a
 debug build of core counts those changes in each open library for the apps: each
 live query that a write changed, from the write until a run of the query
 returns, and each run's result from just before the run until the read that
-pulls it pulls again or ends. An interaction test launches a debug build of the
+handles it pulls again or ends. An interaction test launches a debug build of the
 app on the real core, with the library's keys in memory. When the device has no
 library, the launch creates one, or two for a test of two libraries, each with
 S3 storage that the test process keeps in memory, as every phone's library has
@@ -8044,7 +8044,11 @@ end runs, no read is unanswered, and core has delivered every change of the
 library's live queries to the reads that pull them (§11.5). Core counts a
 result until its read pulls again or ends, and a read pulls again only after it
 handed the value on to the screen, so the signal sees each turn between core's
-answer and the screen. Each read that a view schedules counts from the body
+answer and the screen. A result that core passes on before a screen has it,
+such as a long list's window, an Activity bar or the outbox's transfers in a
+stream of fast values, counts until the app pulls again from the object that
+gave it the value. A result that playback reads for itself counts until
+playback has acted on it. Each read that a view schedules counts from the body
 that schedules it, or opens in the model instead of in `.task`: a view
 schedules a read through `readTask`, `readOnAppear` or `readOnChange`, which
 count it from the body until its task or action starts. A hosted test takes one

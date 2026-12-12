@@ -7,7 +7,7 @@
 use crate::upload_throughput::UploadThroughput;
 use crate::UploadBar;
 use bae_records::DbSendingUploads;
-use bae_store::live_results::LiveResults;
+use bae_store::live_results::{Counted, LiveResults};
 use std::collections::{BTreeMap, HashMap};
 
 /// How far the files being sent have gone together and how fast they go.
@@ -148,17 +148,24 @@ impl OutboxTransfersWatch {
     /// Every release's transfer and the total, once the query next reads or
     /// the watch next moves, or the failure that kept the query from
     /// reading; `None` once either has ended with its store.
-    pub async fn next(&mut self) -> Option<Result<OutboxTransfers, bae_store::DbError>> {
+    pub async fn next_counted(
+        &mut self,
+    ) -> Option<Counted<Result<OutboxTransfers, bae_store::DbError>>> {
         loop {
+            let mut count = None;
             tokio::select! {
-                read = self.sending.next() => match read? {
-                    #[expect(
-                        clippy::read_kept_state,
-                        reason = "kept finding: keeps the last read of the files coven is uploading between deliveries"
-                    )]
-                    Ok(sending) => self.read = Some(sending),
-                    Err(error) => return Some(Err(error)),
-                },
+                read = self.sending.next_counted() => {
+                    let read = read?;
+                    count = read.count;
+                    match read.value {
+                        #[expect(
+                            clippy::read_kept_state,
+                            reason = "kept finding: keeps the last read of the files coven is uploading between deliveries"
+                        )]
+                        Ok(sending) => self.read = Some(sending),
+                        Err(error) => return Some(Counted { value: Err(error), count }),
+                    }
+                }
                 changes = self.watch.next() => {
                     crate::file_progress::apply(&mut self.progress, changes?);
                 }
@@ -174,12 +181,13 @@ impl OutboxTransfersWatch {
                     clippy::read_kept_state,
                     reason = "kept finding: reads each file's rate from the window of rate samples it keeps between deliveries"
                 )]
-                return Some(Ok(OutboxTransfers::of(
+                let transfers = OutboxTransfers::of(
                     sending,
                     &self.throughput.rates(now),
                     &self.progress,
                     &self.diagnostics,
-                )));
+                );
+                return Some(Counted { value: Ok(transfers), count });
             }
         }
     }

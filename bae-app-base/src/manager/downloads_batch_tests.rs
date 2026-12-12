@@ -279,7 +279,7 @@ async fn the_pin_bar_rows_list_the_release_downloading() {
 async fn pin_bar_until(bars: &mut crate::DownloadBarWatch, want: f64) {
     tokio::time::timeout(bae_util::test_channels::HANG_GUARD, async {
         loop {
-            let told = bars.next().await.expect("the watch stays open").unwrap();
+            let told = bars.next_counted().await.expect("the watch stays open").value.unwrap();
             if told == want {
                 return;
             }

@@ -10,6 +10,7 @@ use std::sync::Arc;
 
 use crate::AppServices;
 use bae_app_base::CancellationToken;
+use bae_store::live_results::{Counted, Unreturned};
 
 use crate::fast_value_stream::{BridgeOutboxFeeds, FastValueStream, StreamValues, StreamWriter};
 use crate::operation_runtime::OperationRuntime;
@@ -104,25 +105,25 @@ fn write_outbox_transfers(
     releases: &StreamWriter,
     total: &StreamWriter,
     transfers: bae_transfers::OutboxTransfers,
+    count: Option<&Unreturned>,
 ) {
-    releases.reset(
-        transfers
-            .releases
-            .into_iter()
-            .map(|(release_id, transfer)| {
-                (
-                    release_id.into_bytes(),
-                    BridgeFastValue::ReleaseUpload {
-                        transfer: crate::types::BridgeReleaseUploadTransfer::from_core(transfer),
-                    },
-                )
-            })
-            .collect(),
-    );
-    match upload_total(transfers.total) {
-        Some(value) => total.set_only(value),
-        None => total.remove_only(),
-    }
+    let held = transfers
+        .releases
+        .into_iter()
+        .map(|(release_id, transfer)| {
+            (
+                release_id.into_bytes(),
+                BridgeFastValue::ReleaseUpload {
+                    transfer: crate::types::BridgeReleaseUploadTransfer::from_core(transfer),
+                },
+            )
+        })
+        .collect();
+    releases.deliver(count, |writes| writes.reset(held));
+    total.deliver(count, |writes| match upload_total(transfers.total) {
+        Some(value) => writes.set_only(value),
+        None => writes.remove_only(),
+    });
 }
 
 /// Two new streams written by one feed, which ends once the host has
@@ -175,17 +176,17 @@ pub(crate) fn outbox_transfer_feeds(
     let (releases, total) = feed_pair(runtime, run, move |services, releases, total| {
         let mut transfers = services.watch_outbox_transfers();
         async move {
-            while let Some(next) = transfers.next().await {
+            while let Some(Counted { value: next, count }) = transfers.next_counted().await {
                 let next = match next {
                     Ok(next) => next,
                     Err(error) => {
                         let error = BridgeError::database_query(error);
-                        releases.fail(error.clone());
-                        total.fail(error);
+                        releases.fail(error.clone(), count.as_ref());
+                        total.fail(error, count.as_ref());
                         continue;
                     }
                 };
-                write_outbox_transfers(&releases, &total, next);
+                write_outbox_transfers(&releases, &total, next, count.as_ref());
             }
         }
     });
@@ -227,7 +228,7 @@ pub(crate) fn activity_bars(runtime: OperationRuntime, run: impl RunFeed) -> Arc
     feed(runtime, run, move |services, writer| {
         let mut bars = services.watch_activity_bars();
         async move {
-            while let Some(change) = bars.next().await {
+            while let Some(change) = bars.next_counted().await {
                 write_activity_bar(&writer, change);
             }
         }
@@ -237,8 +238,9 @@ pub(crate) fn activity_bars(runtime: OperationRuntime, run: impl RunFeed) -> Arc
 /// Write one line's bar under the line's key. A failed read takes the line's
 /// bar from the stream and tells the stream's puller the error; the line's
 /// next read writes the bar again.
-fn write_activity_bar(writer: &StreamWriter, change: bae_app_base::ActivityBarChange) {
+fn write_activity_bar(writer: &StreamWriter, change: Counted<bae_app_base::ActivityBarChange>) {
     use crate::types::BridgeActivityLine;
+    let Counted { value: change, count } = change;
     let line = match change.line {
         bae_app_base::ActivityLine::Uploads => BridgeActivityLine::Uploads,
         bae_app_base::ActivityLine::Pins => BridgeActivityLine::Pins,
@@ -246,8 +248,12 @@ fn write_activity_bar(writer: &StreamWriter, change: bae_app_base::ActivityBarCh
     };
     let key = line.stream_key();
     match change.bar {
-        Ok(fraction) => writer.set(key, BridgeFastValue::BatchShare { fraction }),
-        Err(error) => writer.remove_and_fail(&key, BridgeError::database_query(error)),
+        Ok(fraction) => writer.deliver(count.as_ref(), |writes| {
+            writes.set(key, BridgeFastValue::BatchShare { fraction })
+        }),
+        Err(error) => {
+            writer.remove_and_fail(&key, BridgeError::database_query(error), count.as_ref())
+        }
     }
 }
 

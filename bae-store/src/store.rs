@@ -119,8 +119,8 @@ impl Store {
 
     /// In debug builds, how many changes of the store's live queries have
     /// yet to reach their reader: the queries that a write changed and coven
-    /// has not run since, and the runs whose result bae's results layer
-    /// holds ([`crate::live_results::UnreturnedResults`]). A test that acts
+    /// has not run since, and the runs whose result the last reader of it
+    /// has not handled ([`crate::live_results::UnreturnedResults`]). A test that acts
     /// as a person does waits until it reads zero before it reads the screen.
     #[cfg(debug_assertions)]
     pub fn undelivered_live_queries(&self) -> usize {
@@ -132,7 +132,7 @@ impl Store {
     }
 
     /// The count of the store's live-query runs whose result no reader has
-    /// taken, for each `LiveResults` over the store's queries.
+    /// handled, for each `LiveResults` over the store's queries.
     pub fn unreturned_results(&self) -> crate::live_results::UnreturnedResults {
         self.inner.unreturned.clone()
     }

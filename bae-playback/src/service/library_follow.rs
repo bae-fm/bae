@@ -7,12 +7,17 @@
 //! branch never throws away a read in flight; the loop's only branch is a
 //! channel receive.
 
+use bae_store::live_results::{Counted, Unreturned};
 use tracing::{debug, warn};
 
 pub(super) struct LibraryFollow<Request, Value> {
     requests: coven::LiveQueryRequests<Request>,
     request: Request,
-    reads: tokio::sync::mpsc::UnboundedReceiver<(Request, Value)>,
+    reads: tokio::sync::mpsc::UnboundedReceiver<(Request, Counted<Value>)>,
+    /// The part of the store's count of the value [`Self::next`] last
+    /// returned, until the loop asks again, which it does once it has acted
+    /// on the value.
+    handed: Option<Unreturned>,
     task: bae_diagnostics::ReportedTask,
 }
 
@@ -29,7 +34,7 @@ where
     /// ends the query, and the follow reads nothing more. A follow that panics
     /// is reported through `diagnostics` and reads nothing more either. Each
     /// run's result counts in `unreturned`, the count of the store the query
-    /// reads, until the follow takes it.
+    /// reads, until the loop has acted on it and asks for the next.
     #[expect(
         clippy::disallowed_methods,
         reason = "the follow runs on the runtime its caller runs on, and the LibraryFollow that holds its task stops it"
@@ -51,11 +56,11 @@ where
             &tokio::runtime::Handle::current(),
             "follow a library read for playback",
             async move {
-                while let Some(event) = query.next().await {
+                while let Some(Counted { value: event, count }) = query.next_counted().await {
                     let request = event.request.clone();
                     match event.result {
                         Ok(value) => {
-                            if tx.send((request, value)).is_err() {
+                            if tx.send((request, Counted { value, count })).is_err() {
                                 return;
                             }
                         }
@@ -67,7 +72,7 @@ where
             // closed store: the service plays on without the follow.
             |_| {},
         );
-        Self { requests, request, reads, task }
+        Self { requests, request, reads, handed: None, task }
     }
 
     /// Point the read at `request`, unless it already reads it. A follow
@@ -85,12 +90,14 @@ where
     /// The next value read for the current request. Reads that answer an
     /// earlier request are skipped.
     pub(super) async fn next(&mut self) -> (Request, Value) {
+        self.handed = None;
         loop {
-            let Some((request, value)) = self.reads.recv().await else {
+            let Some((request, read)) = self.reads.recv().await else {
                 return std::future::pending().await;
             };
             if request == self.request {
-                return (request, value);
+                self.handed = read.count;
+                return (request, read.value);
             }
         }
     }

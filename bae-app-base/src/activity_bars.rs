@@ -6,9 +6,11 @@
 //! download line's watch adds the progress of the releases downloading as its
 //! kind, from the download queue. A watch computes its bar again from its
 //! query's latest rows and its latest progress whenever either changes, and
-//! a change to another line's batch or progress does not wake it.
+//! a change to another line's batch or progress does not wake it. Each
+//! watch passes on with its bar the part of the store's count of the rows it
+//! computed the bar from, until the app has the bar (`Counted`).
 
-use bae_store::live_results::LiveResults;
+use bae_store::live_results::{Counted, LiveResults};
 use bae_store::DbError;
 use bae_transfers::{DownloadKind, DownloadTransfer, ReleaseTransfersWatch};
 use bae_views::BatchBar;
@@ -94,23 +96,28 @@ impl UploadBarWatch {
     /// read for the first time, and returns the bar, or the failure that kept
     /// the query from reading. Returns `None` once the query or the upload
     /// watch stops because its store closed.
-    pub async fn next(&mut self) -> Option<Result<f64, DbError>> {
+    pub async fn next_counted(&mut self) -> Option<Counted<Result<f64, DbError>>> {
         loop {
+            let mut count = None;
             tokio::select! {
-                read = self.rows.next() => match read? {
-                    #[expect(
-                        clippy::read_kept_state,
-                        reason = "keeps the bar rows' query's latest result, to add it to the upload watch's latest progress each time either changes; the latest value of each input, not a copy of what it sent"
-                    )]
-                    Ok(rows) => self.read = Some(rows),
-                    Err(error) => return Some(Err(error)),
-                },
+                read = self.rows.next_counted() => {
+                    let read = read?;
+                    count = read.count;
+                    match read.value {
+                        #[expect(
+                            clippy::read_kept_state,
+                            reason = "keeps the bar rows' query's latest result, to add it to the upload watch's latest progress each time either changes; the latest value of each input, not a copy of what it sent"
+                        )]
+                        Ok(rows) => self.read = Some(rows),
+                        Err(error) => return Some(Counted { value: Err(error), count }),
+                    }
+                }
                 changes = self.uploads.next() => {
                     bae_transfers::file_progress::apply(&mut self.sent, changes?);
                 }
             }
             if let Some(rows) = &self.read {
-                return Some(Ok(upload_bar(rows, &self.sent)));
+                return Some(Counted { value: Ok(upload_bar(rows, &self.sent)), count });
             }
         }
     }
@@ -145,17 +152,22 @@ impl DownloadBarWatch {
     /// of the other kind's releases changes nothing the bar uses, so it ends
     /// no wait. Returns `None` once the query or the download queue stops because its
     /// store closed.
-    pub async fn next(&mut self) -> Option<Result<f64, DbError>> {
+    pub async fn next_counted(&mut self) -> Option<Counted<Result<f64, DbError>>> {
         loop {
+            let mut count = None;
             tokio::select! {
-                read = self.rows.next() => match read? {
-                    #[expect(
-                        clippy::read_kept_state,
-                        reason = "keeps the bar rows' query's latest result, to add it to the download queue's latest progress of its kind each time either changes; the latest value of each input, not a copy of what it sent"
-                    )]
-                    Ok(rows) => self.read = Some(rows),
-                    Err(error) => return Some(Err(error)),
-                },
+                read = self.rows.next_counted() => {
+                    let read = read?;
+                    count = read.count;
+                    match read.value {
+                        #[expect(
+                            clippy::read_kept_state,
+                            reason = "keeps the bar rows' query's latest result, to add it to the download queue's latest progress of its kind each time either changes; the latest value of each input, not a copy of what it sent"
+                        )]
+                        Ok(rows) => self.read = Some(rows),
+                        Err(error) => return Some(Counted { value: Err(error), count }),
+                    }
+                }
                 downloading = self.downloads.next() => {
                     let downloaded = kind_fractions(self.kind, &downloading?);
                     if downloaded == self.downloaded {
@@ -171,7 +183,7 @@ impl DownloadBarWatch {
                 }
             }
             if let Some(rows) = &self.read {
-                return Some(Ok(download_bar(rows, &self.downloaded)));
+                return Some(Counted { value: Ok(download_bar(rows, &self.downloaded)), count });
             }
         }
     }
@@ -213,13 +225,13 @@ impl ActivityBarsWatch {
 
     /// Waits until a line's watch tells its bar, and returns the line with
     /// it. Returns `None` once a line's watch stops because its store closed.
-    pub async fn next(&mut self) -> Option<ActivityBarChange> {
+    pub async fn next_counted(&mut self) -> Option<Counted<ActivityBarChange>> {
         let (line, bar) = tokio::select! {
-            bar = self.uploads.next() => (ActivityLine::Uploads, bar?),
-            bar = self.pins.next() => (ActivityLine::Pins, bar?),
-            bar = self.moves.next() => (ActivityLine::MovingToThisDevice, bar?),
+            bar = self.uploads.next_counted() => (ActivityLine::Uploads, bar?),
+            bar = self.pins.next_counted() => (ActivityLine::Pins, bar?),
+            bar = self.moves.next_counted() => (ActivityLine::MovingToThisDevice, bar?),
         };
-        Some(ActivityBarChange { line, bar })
+        Some(Counted { value: ActivityBarChange { line, bar: bar.value }, count: bar.count })
     }
 }
 

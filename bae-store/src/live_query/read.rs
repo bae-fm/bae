@@ -5,6 +5,7 @@
 //! last.
 
 use super::{CancellableLiveQuery, LiveQueryError};
+use crate::live_results::Counted;
 use std::collections::BTreeSet;
 use std::future::Future;
 use std::pin::Pin;
@@ -106,9 +107,18 @@ impl<Request, Value, E> LiveRead<Request, Value, E> {
     }
 
     /// The next value that answers the request last set, or the end of the
-    /// read. Query errors are values, not the end.
+    /// read. Query errors are values, not the end. For a reader that handles
+    /// each value: asking again ends the count of the one the last call
+    /// returned.
     pub async fn next(&self) -> Result<Value, LiveQueryError<E>> {
-        self.read.next().await
+        let value = self.read.next_counted().await;
+        self.read.keep(value)
+    }
+
+    /// [`Self::next`] for a reader that passes each value on to another: the
+    /// value comes with its part of the store's count.
+    pub async fn next_counted(&self) -> Counted<Result<Value, LiveQueryError<E>>> {
+        self.read.next_counted().await
     }
 
     /// Stop reading, settle a waiting [`next`](Self::next), and drop the
@@ -125,7 +135,12 @@ type Pending<'a, T> = Pin<Box<dyn Future<Output = T> + Send + 'a>>;
 trait Resolved<Request, Value, E>: Send + Sync {
     fn set(&self, request: Request) -> Result<u64, LiveQueryError<E>>;
 
-    fn next(&self) -> Pending<'_, Result<Value, LiveQueryError<E>>>;
+    fn next_counted(&self) -> Pending<'_, Counted<Result<Value, LiveQueryError<E>>>>;
+
+    fn keep(
+        &self,
+        value: Counted<Result<Value, LiveQueryError<E>>>,
+    ) -> Result<Value, LiveQueryError<E>>;
 
     fn cancel(&self) -> Pending<'_, ()>;
 }
@@ -158,10 +173,13 @@ where
         Ok(revision)
     }
 
-    fn next(&self) -> Pending<'_, Result<Value, LiveQueryError<E>>> {
+    fn next_counted(&self) -> Pending<'_, Counted<Result<Value, LiveQueryError<E>>>> {
         Box::pin(async move {
             loop {
-                let event = self.query.next().await?;
+                let Counted { value: event, count } = match self.query.next_counted().await {
+                    Ok(event) => event,
+                    Err(cancelled) => return Counted::uncounted(Err(cancelled.into())),
+                };
                 let answers = self
                     .current
                     .lock()
@@ -171,7 +189,12 @@ where
                 if !answers {
                     continue;
                 }
-                let projection = event.result.map_err(LiveQueryError::Query)?;
+                let projection = match event.result {
+                    Ok(projection) => projection,
+                    Err(error) => {
+                        return Counted { value: Err(LiveQueryError::Query(error)), count }
+                    }
+                };
                 let read = ReadFor { request: &event.request, revision: event.revision.0 };
                 let value = {
                     let mut resolve =
@@ -179,10 +202,17 @@ where
                     resolve(read, projection)
                 };
                 if let Some(value) = value {
-                    return Ok(value);
+                    return Counted { value: Ok(value), count };
                 }
             }
         })
+    }
+
+    fn keep(
+        &self,
+        value: Counted<Result<Value, LiveQueryError<E>>>,
+    ) -> Result<Value, LiveQueryError<E>> {
+        self.query.keep(value)
     }
 
     fn cancel(&self) -> Pending<'_, ()> {

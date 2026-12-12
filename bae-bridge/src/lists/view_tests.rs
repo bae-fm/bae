@@ -113,6 +113,7 @@ mod artists {
     fn live<Request, Projection>(
         query: coven::ReconfigurableLiveQuery<Request, Projection, bae_store::DbError>,
         closing: &CancellationToken,
+        db: &Store,
     ) -> CancellableLiveQuery<Request, Projection, bae_store::DbError>
     where
         Request: Clone + PartialEq + Send + Sync + 'static,
@@ -122,7 +123,7 @@ mod artists {
             query,
             closing.child_token(),
             coven::task::HeardBugs::shared(),
-            bae_store::live_query::UnreturnedResults::new(),
+            db.unreturned_results(),
         )
     }
 
@@ -134,13 +135,21 @@ mod artists {
         ListReads {
             window: Box::new(move |window| {
                 LiveListWindow::new(
-                    live(subscribe_artist_window(&for_window, &[], window), &window_closing),
+                    live(
+                        subscribe_artist_window(&for_window, &[], window),
+                        &window_closing,
+                        &for_window,
+                    ),
                     |_, read| Some(ListWindowValue::of(read, ListRows::Artists)),
                 )
             }),
             position: Box::new(move |key| {
                 LiveListPosition::new(
-                    live(subscribe_artist_position(&for_position, &[], key), &position_closing),
+                    live(
+                        subscribe_artist_position(&for_position, &[], key),
+                        &position_closing,
+                        &for_position,
+                    ),
                     |read, rows_before| {
                         Some(ListPosition { key: read.request.clone(), rows_before })
                     },
@@ -324,5 +333,62 @@ mod artists {
             .expect("the view's task ends once its reads are cancelled")
             .expect("the view's task does not panic");
         assert!(matches!(view.next().await, Err(LiveQueryError::Cancelled)));
+    }
+
+    /// A value counts in its store's count until the screen has it and asks
+    /// for the next one: while it waits for the handle's `next`, after the
+    /// view has gone back to its reads, and after `next` has returned it.
+    #[tokio::test]
+    async fn a_value_counts_until_the_screen_asks_for_the_next_one() {
+        let (db, _dir) = hundred_people().await;
+        let unreturned = db.unreturned_results();
+        let (view, run) = ListView::open(
+            reads(&db, &CancellationToken::new()),
+            Visible::new(0, 9),
+            CancellationToken::new(),
+        );
+        #[expect(
+            clippy::disallowed_methods,
+            reason = "the test joins the view's task, so a panic in it fails the test"
+        )]
+        let task = tokio::spawn(run);
+        // The view's task sends the value and reads on before it yields, so
+        // once the value waits here the view has asked its reads again.
+        tokio::time::timeout(HANG_GUARD, async {
+            while view.values.lock().await.is_empty() {
+                tokio::task::yield_now().await;
+            }
+        })
+        .await
+        .expect("the view sends its first value");
+        assert_eq!(unreturned.count(), 1, "the value waits for the screen");
+
+        let first = tokio::time::timeout(HANG_GUARD, view.next()).await.unwrap().unwrap();
+        assert_eq!(names(&first), named(0..30));
+        assert_eq!(unreturned.count(), 1, "the screen has not asked again");
+
+        tokio::select! {
+            biased;
+            _ = view.next() => panic!("nothing wrote, so no value comes"),
+            () = std::future::ready(()) => {}
+        }
+        assert_eq!(unreturned.count(), 0, "the screen asked for the next value");
+
+        // "Artist Name 000a" sorts onto the screen.
+        write_person(&db, "ff", "Artist Name 000a").await;
+        tokio::time::timeout(HANG_GUARD, async {
+            while view.values.lock().await.is_empty() {
+                tokio::task::yield_now().await;
+            }
+        })
+        .await
+        .expect("the view sends the value the write changed");
+        view.cancel();
+        assert_eq!(unreturned.count(), 0, "a cancelled view's screen takes nothing more");
+        drop(view);
+        tokio::time::timeout(HANG_GUARD, task)
+            .await
+            .expect("the view's task ends with its handle")
+            .expect("the view's task does not panic");
     }
 }

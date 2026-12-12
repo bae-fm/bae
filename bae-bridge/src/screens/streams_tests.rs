@@ -176,6 +176,7 @@ fn each_outbox_delivery_writes_both_streams_whole() {
             .into(),
             total: sending,
         },
+        None,
     );
     assert!(matches!(
         release_values.latest(b"release-1"),
@@ -190,6 +191,7 @@ fn each_outbox_delivery_writes_both_streams_whole() {
             releases: [("release-2".to_string(), release(9))].into(),
             total: UploadTransfer { bar: None, throughput_bps: 0 },
         },
+        None,
     );
     assert_eq!(release_values.latest(b"release-1"), None);
     assert!(matches!(
@@ -211,18 +213,39 @@ fn each_activity_line_writes_its_bar_under_its_number() {
     use bae_app_base::{ActivityBarChange, ActivityLine};
     let values = StreamValues::new();
     let writer = StreamWriter::new(values.clone());
-    write_activity_bar(&writer, ActivityBarChange { line: ActivityLine::Uploads, bar: Ok(0.25) });
-    write_activity_bar(&writer, ActivityBarChange { line: ActivityLine::Pins, bar: Ok(0.625) });
     write_activity_bar(
         &writer,
-        ActivityBarChange { line: ActivityLine::MovingToThisDevice, bar: Ok(0.0) },
+        bae_store::live_results::Counted::uncounted(ActivityBarChange {
+            line: ActivityLine::Uploads,
+            bar: Ok(0.25),
+        }),
+    );
+    write_activity_bar(
+        &writer,
+        bae_store::live_results::Counted::uncounted(ActivityBarChange {
+            line: ActivityLine::Pins,
+            bar: Ok(0.625),
+        }),
+    );
+    write_activity_bar(
+        &writer,
+        bae_store::live_results::Counted::uncounted(ActivityBarChange {
+            line: ActivityLine::MovingToThisDevice,
+            bar: Ok(0.0),
+        }),
     );
     assert_eq!(values.latest(b"0"), Some(BridgeFastValue::BatchShare { fraction: 0.25 }));
     assert_eq!(values.latest(b"1"), Some(BridgeFastValue::BatchShare { fraction: 0.625 }));
     assert_eq!(values.latest(b"2"), Some(BridgeFastValue::BatchShare { fraction: 0.0 }));
 
     let failure = bae_store::DbError::Io(std::io::Error::other("the read failed"));
-    write_activity_bar(&writer, ActivityBarChange { line: ActivityLine::Pins, bar: Err(failure) });
+    write_activity_bar(
+        &writer,
+        bae_store::live_results::Counted::uncounted(ActivityBarChange {
+            line: ActivityLine::Pins,
+            bar: Err(failure),
+        }),
+    );
     assert_eq!(values.latest(b"1"), None);
     assert_eq!(values.latest(b"0"), Some(BridgeFastValue::BatchShare { fraction: 0.25 }));
 }

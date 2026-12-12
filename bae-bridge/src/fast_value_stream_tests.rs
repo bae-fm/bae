@@ -259,7 +259,7 @@ fn a_failed_read_is_pulled_after_the_keys_it_emptied() {
     writer.set("a", share(0.5));
     pulled_now(&runtime, &values);
 
-    writer.fail(BridgeError::internal("the read failed"));
+    writer.fail(BridgeError::internal("the read failed"), None);
 
     assert_eq!(pulled_now(&runtime, &values), Some(Ok(vec![gone("a")])));
     assert_eq!(pulled_now(&runtime, &values), Some(Err(BridgeError::internal("the read failed"))));
@@ -299,8 +299,65 @@ fn a_cancelled_stream_holds_nothing_and_takes_no_write() {
     assert_eq!(pulled_now(&runtime, &values), Some(Err(BridgeError::Cancelled)));
 
     writer.set("b", share(0.1));
-    writer.fail(BridgeError::internal("after the cancel"));
+    writer.fail(BridgeError::internal("after the cancel"), None);
     drop(writer);
     assert_eq!(values.latest(b"b"), None);
     assert_eq!(pulled_now(&runtime, &values), Some(Err(BridgeError::Cancelled)));
+}
+
+/// A live query that answers once.
+struct AnswersOnce(Option<u8>);
+
+impl bae_store::live_results::LiveQueryEvent for AnswersOnce {
+    type Event = u8;
+}
+
+impl bae_store::live_results::CovenLiveQuery for AnswersOnce {
+    fn changed(&self) -> impl Future<Output = ()> + Send + 'static {
+        std::future::ready(())
+    }
+
+    fn run_changed(&mut self) -> Option<u8> {
+        self.0.take()
+    }
+
+    fn has_ended(&self) -> bool {
+        self.0.is_none()
+    }
+}
+
+/// What a live query's read wrote counts in the store's count while it waits
+/// for the host, also once a later write that no read made replaces it, and
+/// after it is pulled, until the host pulls again or cancels.
+#[test]
+fn what_a_read_wrote_counts_until_the_host_pulls_again() {
+    paused_clock().block_on(async {
+        let unreturned = bae_store::live_query::UnreturnedResults::new();
+        let read = async || {
+            let mut query = bae_store::live_results::LiveResults::new(
+                AnswersOnce(Some(1)),
+                coven::task::HeardBugs::shared(),
+                unreturned.clone(),
+            );
+            query.next_counted().await.expect("the query answers once").count
+        };
+        let values = StreamValues::new();
+        let writer = StreamWriter::new(values.clone());
+
+        writer.deliver(read().await.as_ref(), |writes| writes.set("bar".into(), share(0.25)));
+        writer.set("bar", share(0.5));
+        assert_eq!(unreturned.count(), 1, "the change waits for the host");
+
+        assert_eq!(values.next().await.unwrap(), [holds("bar", share(0.5))]);
+        assert_eq!(unreturned.count(), 1, "the host has not pulled again");
+
+        let mut pull = std::pin::pin!(values.next());
+        assert!(poll_once(pull.as_mut()).is_pending());
+        assert_eq!(unreturned.count(), 0, "the host pulled again");
+
+        writer.deliver(read().await.as_ref(), |writes| writes.set("bar".into(), share(0.75)));
+        assert_eq!(unreturned.count(), 1, "the change waits for the host");
+        values.cancel();
+        assert_eq!(unreturned.count(), 0, "a cancelled stream's host takes nothing more");
+    });
 }

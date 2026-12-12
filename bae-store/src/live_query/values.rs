@@ -34,7 +34,7 @@ where
 pub trait IntoLiveSource<T> {
     /// The source, reporting a panic around a coven run to `bugs`, and
     /// counting each run's result in `unreturned`, the count of the store
-    /// the query reads, until a pull takes it.
+    /// the query reads, until the pull after the one that takes it.
     fn into_live_source(
         self,
         bugs: coven::task::BugSinkRef,
@@ -87,7 +87,8 @@ pub struct LiveValues<T> {
 impl<T: Clone + PartialEq + Send + 'static> LiveValues<T> {
     /// `query`'s values, ended by `cancellation`, reporting a bug a failed
     /// read carries to `bugs`, each run's result counted in `unreturned`, the
-    /// count of the store the query reads, until a pull takes it.
+    /// count of the store the query reads, until the pull after the one that
+    /// takes it.
     pub fn new(
         query: impl IntoLiveSource<T>,
         cancellation: CancellationToken,
