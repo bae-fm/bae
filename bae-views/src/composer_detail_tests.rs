@@ -1,16 +1,11 @@
 //! A composer's page: its works under every work they are part of, then its
-//! unlinked release and track credits, each part opened by a heading, read in
-//! windows through the page's index and kept in order as the rows it reads
+//! unlinked release and track credits, kept in order as the rows it reads
 //! change.
 
-use crate::album_detail::{ComposerDetailItem, ComposerHeading};
-use crate::composer_detail::PageParts;
 use crate::*;
 use bae_catalogs::catalog::Catalog;
 use bae_records::test_fixtures::library::RecordsFixture;
 use bae_records::test_fixtures::test_records;
-use bae_store::test_fixtures::live_query::top_window;
-use bae_store::test_fixtures::query_plan::{unbound_plan_steps, PlanOf, PlanStep};
 use bae_store::test_fixtures::temp_db;
 use bae_types::credit_role::{CreditRoleKind, CreditedAs};
 
@@ -81,21 +76,14 @@ async fn write_page(db: &Store) {
         .await;
 }
 
-/// What a row of a page shows, as the tests read it.
-#[derive(Debug, PartialEq)]
-enum Shown {
-    /// A work, its id, and whether it is listed as a part.
-    Work(&'static str, bool),
-    /// A credit, by its id.
-    Credit(&'static str),
-}
+/// What a row of a page shows, as the tests read it: its part of the page (0
+/// the works, 1 the release credits, 2 the track credits) and the work or
+/// credit.
+type Shown = (i64, &'static str);
 
-use bae_util::test_channels::HANG_GUARD;
-use Shown::{Credit, Work};
-
-/// The rows of `artist`'s page, each with whether it opens a heading, by
-/// what they show: the work's or the credit's id, matched to the fixture's.
-async fn page(db: &Store, artist: &str) -> Vec<(bool, Shown)> {
+/// The rows of `artist`'s page by what they show: the work's or the credit's
+/// id, matched to the fixture's.
+async fn page(db: &Store, artist: &str) -> Vec<Shown> {
     let ids = [
         ALPHA_PARENT,
         BETA_PARENT,
@@ -110,35 +98,28 @@ async fn page(db: &Store, artist: &str) -> Vec<(bool, Shown)> {
         CREDIT_ON_TRACK_ONE,
     ];
     let named = |id: &str| *ids.iter().find(|known| **known == id).expect("a fixture id");
-    crate::test_people::composer_page_rows(db, artist)
+    crate::test_people::composer_page_items(db, artist)
         .await
         .into_iter()
-        .map(|row| {
-            let shown = match row.item {
-                DbComposerDetailItem::Work { work, part } => Work(named(&work.work.id), part),
-                DbComposerDetailItem::ReleaseCredit(credit) => Credit(named(&credit.role.id)),
-                DbComposerDetailItem::TrackCredit(credit) => Credit(named(&credit.role.id)),
-            };
-            (row.opens_heading, shown)
-        })
+        .map(|(section, item)| (section, named(&item)))
         .collect()
 }
 
 /// The page [`write_page`] makes for its composer.
-fn whole_page() -> Vec<(bool, Shown)> {
+fn whole_page() -> Vec<Shown> {
     vec![
-        (true, Work(ALPHA_PARENT, false)),
-        (false, Work(MOVEMENT_ONE, true)),
-        (false, Work(BETA_PARENT, false)),
-        (false, Work(MOVEMENT_ONE, true)),
-        (false, Work(MOVEMENT_TWO, true)),
-        (false, Work(DELTA_SOLO, false)),
-        (false, Work(GAMMA_WORK, false)),
-        (false, Work(PART_OF_GAMMA, true)),
-        (true, Credit(CREDIT_ON_FIRST)),
-        (false, Credit(CREDIT_ON_SECOND)),
-        (true, Credit(CREDIT_ON_TRACK_ZERO)),
-        (false, Credit(CREDIT_ON_TRACK_ONE)),
+        (0, ALPHA_PARENT),
+        (0, MOVEMENT_ONE),
+        (0, BETA_PARENT),
+        (0, MOVEMENT_ONE),
+        (0, MOVEMENT_TWO),
+        (0, DELTA_SOLO),
+        (0, GAMMA_WORK),
+        (0, PART_OF_GAMMA),
+        (1, CREDIT_ON_FIRST),
+        (1, CREDIT_ON_SECOND),
+        (2, CREDIT_ON_TRACK_ZERO),
+        (2, CREDIT_ON_TRACK_ONE),
     ]
 }
 
@@ -150,7 +131,7 @@ async fn a_composer_page_lists_each_work_under_every_work_it_is_part_of_then_its
     // Movement One is part of both parents and shows under each; Gamma Work,
     // credited and heading a credited part, shows once.
     assert_eq!(page(&db, COMPOSER).await, whole_page());
-    assert_eq!(page(&db, OTHER_COMPOSER).await, vec![(true, Work(DELTA_SOLO, false))]);
+    assert_eq!(page(&db, OTHER_COMPOSER).await, vec![(0, DELTA_SOLO)]);
 }
 
 /// A range or a pick among a composer's credited tracks comes in the order its
@@ -180,45 +161,6 @@ async fn a_composers_credited_track_ranges_and_picks_follow_the_order_of_its_pag
     );
 }
 
-#[tokio::test]
-async fn each_part_of_the_page_opens_its_heading() {
-    let (db, _tmp) = temp_db(crate::TEST_SCHEMA).await;
-    write_page(&db).await;
-    let views = LibraryViews::new(db.clone());
-    let mut live = views.subscribe_composer_detail_window(COMPOSER, top_window());
-    let window = live.next_inline().await.expect("the query stays open").result.unwrap();
-    let rows: Vec<_> = window
-        .rows
-        .into_iter()
-        .map(|(row, _key)| crate::composer_detail::composer_detail_row_of(row))
-        .collect();
-    let count = views
-        .subscribe_composer_detail_count(COMPOSER, PageParts::Whole)
-        .next_inline()
-        .await
-        .expect("the query stays open")
-        .unwrap();
-    assert_eq!(count, 12);
-    let headings = rows
-        .iter()
-        .enumerate()
-        .filter_map(|(at, row)| row.heading.map(|heading| (at, heading)))
-        .collect::<Vec<_>>();
-    assert_eq!(
-        headings,
-        vec![
-            (0, ComposerHeading::Works),
-            (8, ComposerHeading::Credits),
-            (10, ComposerHeading::Recordings)
-        ]
-    );
-    let parts = rows
-        .iter()
-        .filter(|row| matches!(row.item, ComposerDetailItem::Work { part: true, .. }))
-        .count();
-    assert_eq!(parts, 4);
-}
-
 /// A heading work another device names otherwise moves its group, the rows
 /// it heads with it; a retitled album moves its release's credits; credits a
 /// work an edit comes to link leave the page.
@@ -245,18 +187,17 @@ fn the_page_keeps_its_order_as_titles_and_credits_change() {
             .await;
         let mut expected = whole_page();
         let alpha = expected.drain(0..2).collect::<Vec<_>>();
-        expected.splice(6..6, alpha.into_iter().map(|(_, shown)| (false, shown)));
-        expected[0].0 = true;
+        expected.splice(6..6, alpha);
         assert_eq!(page(db, COMPOSER).await, expected);
 
         records.rename_album_for_test(ALBUM_FIRST, "album Third").await.unwrap();
         assert_eq!(
             page(db, COMPOSER).await[8..],
             [
-                (true, Credit(CREDIT_ON_SECOND)),
-                (false, Credit(CREDIT_ON_FIRST)),
-                (true, Credit(CREDIT_ON_TRACK_ZERO)),
-                (false, Credit(CREDIT_ON_TRACK_ONE)),
+                (1, CREDIT_ON_SECOND),
+                (1, CREDIT_ON_FIRST),
+                (2, CREDIT_ON_TRACK_ZERO),
+                (2, CREDIT_ON_TRACK_ONE),
             ]
         );
 
@@ -273,84 +214,7 @@ fn the_page_keeps_its_order_as_titles_and_credits_change() {
         records.apply_release_links_for_test(RELEASE_FIRST, links).await.unwrap();
         assert_eq!(
             page(db, COMPOSER).await[8..],
-            [(true, Credit(CREDIT_ON_SECOND)), (true, Credit(CREDIT_ON_TRACK_ZERO))]
+            [(1, CREDIT_ON_SECOND), (2, CREDIT_ON_TRACK_ZERO)]
         );
     });
-}
-
-#[tokio::test]
-async fn the_page_rows_follow_writes_in_their_windows() {
-    let (db, _tmp) = temp_db(crate::TEST_SCHEMA).await;
-    write_page(&db).await;
-    let views = LibraryViews::new(db.clone());
-    let from = views
-        .composer_detail_key_at(COMPOSER, PageParts::Whole, 8)
-        .await
-        .unwrap()
-        .expect("a row at 8");
-    let mut live = views
-        .subscribe_composer_detail_window(COMPOSER, ListWindow { from: Some(from), limit: 50 });
-    let mut count = views.subscribe_composer_detail_count(COMPOSER, PageParts::Whole);
-    let first = live.next_inline().await.expect("the query stays open").result.unwrap();
-    assert_eq!(count.next_inline().await.expect("the query stays open").unwrap(), 12);
-    assert_eq!(first.rows.len(), 4);
-
-    // An edit applying a catalog that credits nobody on the second release.
-    test_records(&db)
-        .apply_release_links_for_test(RELEASE_SECOND, RecordsFixture::new().rows())
-        .await
-        .unwrap();
-    let after = tokio::time::timeout(HANG_GUARD, live.next_inline())
-        .await
-        .expect("a credit leaving the page wakes its rows")
-        .expect("the query stays open")
-        .result
-        .unwrap();
-    assert_eq!(count.next_inline().await.expect("the query stays open").unwrap(), 11);
-    assert_eq!(after.rows.len(), 3);
-    assert!(after.rows[0].0.opens_heading);
-
-    let other = views
-        .subscribe_composer_detail_count(OTHER_COMPOSER, PageParts::Whole)
-        .next_inline()
-        .await
-        .expect("the query stays open")
-        .unwrap();
-    assert_eq!(other, 1);
-}
-
-/// The page's window, from a key or from its top, searches the page's index
-/// and sorts nothing there, and reads each row's work or credit by its key, so
-/// a window costs its own rows however long the page is.
-#[tokio::test]
-async fn a_composer_page_window_seeks_the_pages_index_and_builds_no_whole_table() {
-    let (db, _tmp) = temp_db(crate::TEST_SCHEMA).await;
-    write_page(&db).await;
-    let reads: [PlanOf; 2] = [
-        crate::composer_detail::ComposerPageWindow::SQL,
-        crate::composer_detail::ComposerPageTop::SQL,
-    ];
-    for plan_of in reads {
-        let steps = unbound_plan_steps(&db, plan_of).await;
-        assert_reads_the_page_index(&steps);
-    }
-}
-
-/// Asserts that `steps` search the page's index, build no whole table and sort
-/// nothing in the statement's own SELECT.
-fn assert_reads_the_page_index(steps: &[PlanStep]) {
-    let seeks = steps.iter().any(|step| {
-        step.detail.starts_with("SEARCH listing USING")
-            && step.detail.contains("idx_composer_detail_row_order")
-    });
-    assert!(seeks, "{steps:?}");
-    assert!(
-        !steps.iter().any(|step| step.detail.starts_with("MATERIALIZE")
-            || (step.own() && step.detail.contains("TEMP B-TREE"))
-            || step.detail.starts_with("SCAN work")
-            // The links of the works' performances, which a work's cover
-            // finds through its work.
-            || step.detail.starts_with("SCAN performed")),
-        "{steps:?}"
-    );
 }

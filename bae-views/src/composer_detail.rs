@@ -1,34 +1,51 @@
-//! A composer's page: the composer and the work it opens first, and the
-//! page's rows (its works, then its unlinked release credits, then its
-//! unlinked track credits) read in windows from `composer_detail_row`, which
-//! holds them in the page's order.
+//! A composer's page's rows, `composer_detail_row`, which holds each page's
+//! rows in the page's order, and the order of the tracks a page credits. The
+//! apps' interface reads the rows through [`ComposerPageListing`].
 //!
 //! Its tables and the triggers keeping them are `composer_detail.sql`.
 
 use super::*;
-use crate::album_detail::{ComposerDetailItem, ComposerDetailRow, ComposerHeading};
-use crate::composer::work_summary;
 use crate::track_lists::track_ids;
-use bae_store::list_windows::SortValue;
-use bae_store::statement_optional;
 
-/// Which rows of a composer's page a read lists: the whole page, or its
-/// works alone, which a person's *Works* section shows.
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
-pub enum PageParts {
-    Whole,
-    WorksOnly,
-}
+// Each row of each composer's page: the composer, the part of the page, the
+// group, what the page orders it by and the work or credit it shows.
+coven::fragment!(
+    ComposerPageListing complete {
+        entry: sql,
+        person_id: sql,
+        section: sql,
+        group_id: sql,
+        group_title_sort_key: sql,
+        sort_group_album: sql,
+        sort_group_order: sql,
+        sort_place: sql,
+        sort_title: sql,
+        sort_position: sql,
+        place: sql,
+        item_id: sql
+    },
+    r#"
+    SELECT listing.entry, listing.person_id, listing.section, listing.group_id,
+           listing.group_title_sort_key, listing.sort_group_album, listing.sort_group_order,
+           listing.sort_place, listing.sort_title, listing.sort_position, listing.place,
+           listing.item_id
+    FROM composer_detail_row AS listing
+"#
+);
 
-impl PageParts {
-    /// The last part of the page (`composer_detail_row.section`) the reads list.
-    pub(crate) fn max_section(self) -> i64 {
-        match self {
-            Self::Whole => 2,
-            Self::WorksOnly => 0,
-        }
-    }
-}
+// The rows of the composer `artist`'s page, in the order it lists them.
+#[cfg(test)]
+coven::read!(
+    ComposerPageItems(artist: String) { section: i64, item_id: String },
+    r#"
+    SELECT listing.section, listing.item_id
+    FROM composer_detail_row AS listing
+    WHERE listing.person_id = (SELECT asked.shown_person_id
+              FROM @bae_records::records::browse_fragments::ShownPerson AS asked
+              WHERE asked.person_id = :artist)
+    ORDER BY listing.section, listing.group_title_sort_key, listing.sort_group_album, listing.sort_group_order, listing.group_id, listing.sort_place, listing.sort_title, listing.sort_position, listing.item_id
+"#
+);
 
 impl LibraryViews {
     /// The tracks of the composer `person_id`'s unlinked track credits from
@@ -55,193 +72,7 @@ impl LibraryViews {
         let statement = ComposerCreditPickedTracksParams { artist: person_id, picked };
         Ok(track_ids!(self.store.read_rows(statement).await?))
     }
-
-    /// Follow one window of `person_id`'s page: the rows at or after a key of
-    /// its order, which coven reruns for a write at or before the last of them.
-    pub fn subscribe_composer_detail_window(
-        &self,
-        person_id: &str,
-        initial: ListWindow,
-    ) -> coven::ReconfigurableLiveQuery<
-        ListWindow,
-        WindowRead<DbComposerDetailRow>,
-        bae_store::DbError,
-    > {
-        let person_id = person_id.to_string();
-        self.store
-            .subscribe_reconfigurable(initial, move |window| {
-                composer_page_window_read(&person_id, PageParts::Whole, window)
-            })
-            .process(composer_page_window_of)
-    }
-
-    /// Follow one page of the rows of `person_id`'s composer page: the rows
-    /// at the page's places as each write leaves them.
-    pub fn subscribe_composer_detail_page(
-        &self,
-        person_id: &str,
-        page: ListPage,
-    ) -> coven::LiveQuery<Vec<ComposerDetailRow>, bae_store::DbError> {
-        let person_id = person_id.to_string();
-        self.store.subscribe(composer_page_read(&person_id, page)).process(|rows| {
-            Ok(rows
-                .into_iter()
-                .map(row_of_entry)
-                .collect::<Result<Vec<_>, _>>()?
-                .into_iter()
-                .map(composer_detail_row_of)
-                .collect())
-        })
-    }
-
-    /// Follow how many rows `person_id`'s page holds. The count runs as a
-    /// separate query from the windows' rows.
-    pub fn subscribe_composer_detail_count(
-        &self,
-        person_id: &str,
-        parts: PageParts,
-    ) -> coven::LiveQuery<u64, bae_store::DbError> {
-        let person_id = person_id.to_string();
-        self.store
-            .subscribe_row(ComposerPageLengthParams {
-                artist: person_id,
-                max_section: parts.max_section(),
-            })
-            .process(|row| list_count(row.entries))
-    }
-
-    /// Follow how many rows of `person_id`'s page come before the row at a
-    /// key; the caller changes the key on the same query.
-    pub fn subscribe_composer_detail_position(
-        &self,
-        person_id: &str,
-        parts: PageParts,
-        initial: OrderKey,
-    ) -> coven::ReconfigurableLiveQuery<OrderKey, u64, bae_store::DbError> {
-        let person_id = person_id.to_string();
-        self.store
-            .subscribe_reconfigurable(initial, move |key| {
-                composer_page_rows_before_read(&person_id, parts, key)
-            })
-            .process(|_, rows| {
-                list_count(exactly_one::<ComposerPageRowsBeforeParams, _>(rows)?.entries)
-            })
-    }
-
-    /// The key of the row at `position` of `person_id`'s page, or of its last
-    /// row when it ends before it; `None` for an empty page.
-    pub async fn composer_detail_key_at(
-        &self,
-        person_id: &str,
-        parts: PageParts,
-        position: u64,
-    ) -> Result<Option<OrderKey>, DbError> {
-        let person_id = person_id.to_string();
-        self.store.read(move |sql| composer_page_key_at_on(&sql, &person_id, parts, position)).await
-    }
 }
-
-/// A row of a composer's page as its read found it, with the heading it
-/// opens.
-pub fn composer_detail_row_of(raw: DbComposerDetailRow) -> ComposerDetailRow {
-    let DbComposerDetailRow { entry, group: _, opens_heading, item } = raw;
-    let item = match item {
-        DbComposerDetailItem::Work { work, part } => ComposerDetailItem::Work { work, part },
-        DbComposerDetailItem::ReleaseCredit(credit) => ComposerDetailItem::ReleaseCredit(credit),
-        DbComposerDetailItem::TrackCredit(credit) => ComposerDetailItem::TrackCredit(credit),
-    };
-    ComposerDetailRow { id: entry, heading: opens_heading.then(|| heading_over(&item)), item }
-}
-
-/// Where a composer's page puts its headings: one over each of its parts
-/// (`composer_detail_row.section`), opened by the part's first row
-/// ([`ComposerPageEntry`]), worded by what the part lists.
-fn heading_over(item: &ComposerDetailItem) -> ComposerHeading {
-    match item {
-        ComposerDetailItem::Work { .. } => ComposerHeading::Works,
-        ComposerDetailItem::ReleaseCredit(_) => ComposerHeading::Credits,
-        ComposerDetailItem::TrackCredit(_) => ComposerHeading::Recordings,
-    }
-}
-
-// What each row of a composer's page shows, by the row's number: a work with
-// its summary and cover, or a credit with its role and its release's album,
-// and for a track credit its track and the composer; and whether the row is
-// the first of its part of the page, which opens the part's heading.
-coven::fragment!(
-    ComposerPageEntry { opens_heading: bool, row_group: String },
-    r#"
-    SELECT listing.entry AS row_entry, listing.section AS part, listing.place AS indent,
-           listing.group_id AS row_group,
-           ((SELECT first.entry FROM composer_detail_row AS first
-             WHERE first.person_id = listing.person_id AND first.section = listing.section
-             ORDER BY first.section, first.group_title_sort_key, first.sort_group_album, first.sort_group_order, first.group_id, first.sort_place, first.sort_title, first.sort_position, first.item_id
-             LIMIT 1) = listing.entry) AS opens_heading,
-           work.*, work_cover.*, release_credit.*, track_credit.*, album.*, composer.*,
-           credited_track.*
-    FROM composer_detail_row AS listing
-    LEFT JOIN @bae_records::records::browse_fragments::WorkSummary AS work
-           ON listing.section = 0 AND work.work_id = listing.item_id
-    LEFT JOIN @bae_records::records::files::CoverVersion AS work_cover
-           ON work_cover.id = work.representative_release_id
-    LEFT JOIN @bae_records::records::browse_fragments::ReleaseRoleCredit AS release_credit
-           ON listing.section = 1 AND release_credit.role_id = listing.item_id
-    LEFT JOIN @bae_records::records::browse_fragments::TrackRoleCredit AS track_credit
-           ON listing.section = 2 AND track_credit.role_id = listing.item_id
-    LEFT JOIN @bae_records::records::track_display::ListedTracks(
-        given: @bae_members::profiles::fragments::OwnTrackRatings) AS credited_track
-           ON credited_track.listed_track_id = track_credit.track_id
-    LEFT JOIN @bae_records::records::fragments::ReleaseAlbum AS release
-           ON listing.section <> 0 AND release.release_id = listing.group_id
-    LEFT JOIN @bae_records::records::browse_fragments::AlbumRecord AS album
-           ON album.album_id = release.album_id
-    LEFT JOIN @bae_records::records::browse_fragments::PersonRecord AS composer
-           ON listing.section = 2 AND composer.person_id = listing.person_id
-"#
-);
-
-// The rows of the composer `artist`'s page at or after a key of its order, at
-// most `limit`, each with its key. The order is the page's index's: its terms
-// after the artist, which end with terms that tell every row of a page apart.
-coven::read!(
-    ComposerPageWindow(
-        artist: String,
-        max_section: i64,
-        order_key_0: SortValue,
-        order_key_1: SortValue,
-        order_key_2: SortValue,
-        order_key_3: SortValue,
-        order_key_4: SortValue,
-        order_key_5: SortValue,
-        order_key_6: SortValue,
-        order_key_7: SortValue,
-        order_key_8: SortValue,
-        limit: i64
-    ) { order_key_0: SortValue, order_key_1: SortValue, order_key_2: SortValue, order_key_3: SortValue, order_key_4: SortValue, order_key_5: SortValue, order_key_6: SortValue, order_key_7: SortValue, order_key_8: SortValue },
-    r#"
-    SELECT listing.section AS order_key_0,
-           listing.group_title_sort_key AS order_key_1,
-           listing.sort_group_album AS order_key_2,
-           listing.sort_group_order AS order_key_3,
-           listing.group_id AS order_key_4,
-           listing.sort_place AS order_key_5,
-           listing.sort_title AS order_key_6,
-           listing.sort_position AS order_key_7,
-           listing.item_id AS order_key_8,
-           shown.*
-    FROM composer_detail_row AS listing
-    CROSS JOIN @crate::composer_detail::ComposerPageEntry AS shown
-            ON shown.row_entry = listing.entry
-    WHERE listing.person_id = (SELECT asked.shown_person_id
-              FROM @bae_records::records::browse_fragments::ShownPerson AS asked
-              WHERE asked.person_id = :artist)
-      AND listing.section <= :max_section
-      AND (listing.section, listing.group_title_sort_key, listing.sort_group_album, listing.sort_group_order, listing.group_id, listing.sort_place, listing.sort_title, listing.sort_position, listing.item_id)
-          >= (:order_key_0, :order_key_1, :order_key_2, :order_key_3, :order_key_4, :order_key_5, :order_key_6, :order_key_7, :order_key_8)
-    ORDER BY listing.section, listing.group_title_sort_key, listing.sort_group_album, listing.sort_group_order, listing.group_id, listing.sort_place, listing.sort_title, listing.sort_position, listing.item_id
-    LIMIT :limit
-"#
-);
 
 // The track credits of the composer `artist`'s page numbered from 1 in its
 // order: the tracks of its unlinked track credits, one row for each credit.
@@ -284,300 +115,6 @@ coven::read!(
     ORDER BY shown.place
 "#
 );
-
-// [`ComposerPageWindow`] from the page's top.
-coven::read!(
-    ComposerPageTop(
-        artist: String,
-        max_section: i64,
-        limit: i64
-    ) { order_key_0: SortValue, order_key_1: SortValue, order_key_2: SortValue, order_key_3: SortValue, order_key_4: SortValue, order_key_5: SortValue, order_key_6: SortValue, order_key_7: SortValue, order_key_8: SortValue },
-    r#"
-    SELECT listing.section AS order_key_0,
-           listing.group_title_sort_key AS order_key_1,
-           listing.sort_group_album AS order_key_2,
-           listing.sort_group_order AS order_key_3,
-           listing.group_id AS order_key_4,
-           listing.sort_place AS order_key_5,
-           listing.sort_title AS order_key_6,
-           listing.sort_position AS order_key_7,
-           listing.item_id AS order_key_8,
-           shown.*
-    FROM composer_detail_row AS listing
-    CROSS JOIN @crate::composer_detail::ComposerPageEntry AS shown
-            ON shown.row_entry = listing.entry
-    WHERE listing.person_id = (SELECT asked.shown_person_id
-              FROM @bae_records::records::browse_fragments::ShownPerson AS asked
-              WHERE asked.person_id = :artist)
-      AND listing.section <= :max_section
-    ORDER BY listing.section, listing.group_title_sort_key, listing.sort_group_album, listing.sort_group_order, listing.group_id, listing.sort_place, listing.sort_title, listing.sort_position, listing.item_id
-    LIMIT :limit
-"#
-);
-
-// The rows of the composer `artist`'s page at the places from `offset`, at
-// most `limit`.
-coven::read!(
-    ComposerPageRows(artist: String, max_section: i64, offset: i64, limit: i64),
-    r#"
-    SELECT shown.*
-    FROM composer_detail_row AS listing
-    CROSS JOIN @crate::composer_detail::ComposerPageEntry AS shown
-            ON shown.row_entry = listing.entry
-    WHERE listing.person_id = (SELECT asked.shown_person_id
-              FROM @bae_records::records::browse_fragments::ShownPerson AS asked
-              WHERE asked.person_id = :artist)
-      AND listing.section <= :max_section
-    ORDER BY listing.section, listing.group_title_sort_key, listing.sort_group_album, listing.sort_group_order, listing.group_id, listing.sort_place, listing.sort_title, listing.sort_position, listing.item_id
-    LIMIT :limit OFFSET :offset
-"#
-);
-
-// How many rows the composer `artist`'s page lists, and how many of them are
-// works, not the parts beneath a work.
-coven::read!(
-    ComposerPageLength(artist: String, max_section: i64) { entries: i64, works: i64 },
-    r#"
-    SELECT COUNT(*) AS entries,
-           COALESCE(SUM(listing.section = 0 AND listing.place = 0), 0) AS works
-    FROM composer_detail_row AS listing
-    WHERE listing.person_id = (SELECT asked.shown_person_id
-              FROM @bae_records::records::browse_fragments::ShownPerson AS asked
-              WHERE asked.person_id = :artist)
-      AND listing.section <= :max_section
-"#
-);
-
-// How many rows of the composer `artist`'s page come before a key of its
-// order.
-coven::read!(
-    ComposerPageRowsBefore(
-        artist: String,
-        max_section: i64,
-        order_key_0: SortValue,
-        order_key_1: SortValue,
-        order_key_2: SortValue,
-        order_key_3: SortValue,
-        order_key_4: SortValue,
-        order_key_5: SortValue,
-        order_key_6: SortValue,
-        order_key_7: SortValue,
-        order_key_8: SortValue
-    ) { entries: i64 },
-    r#"
-    SELECT COUNT(*) AS entries
-    FROM composer_detail_row AS listing
-    WHERE listing.person_id = (SELECT asked.shown_person_id
-              FROM @bae_records::records::browse_fragments::ShownPerson AS asked
-              WHERE asked.person_id = :artist)
-      AND listing.section <= :max_section
-      AND (listing.section, listing.group_title_sort_key, listing.sort_group_album, listing.sort_group_order, listing.group_id, listing.sort_place, listing.sort_title, listing.sort_position, listing.item_id)
-          < (:order_key_0, :order_key_1, :order_key_2, :order_key_3, :order_key_4, :order_key_5, :order_key_6, :order_key_7, :order_key_8)
-"#
-);
-
-// The key of the row at the place `index` of the composer `artist`'s page, or
-// of its last row when the page ends before it. SQLite reads the offset -1 of
-// an empty page as 0, where there is no row.
-coven::read!(
-    ComposerPageKeyAt(artist: String, max_section: i64, index: i64) { order_key_0: SortValue, order_key_1: SortValue, order_key_2: SortValue, order_key_3: SortValue, order_key_4: SortValue, order_key_5: SortValue, order_key_6: SortValue, order_key_7: SortValue, order_key_8: SortValue },
-    r#"
-    SELECT listing.section AS order_key_0,
-           listing.group_title_sort_key AS order_key_1,
-           listing.sort_group_album AS order_key_2,
-           listing.sort_group_order AS order_key_3,
-           listing.group_id AS order_key_4,
-           listing.sort_place AS order_key_5,
-           listing.sort_title AS order_key_6,
-           listing.sort_position AS order_key_7,
-           listing.item_id AS order_key_8
-    FROM composer_detail_row AS listing
-    WHERE listing.person_id = (SELECT asked.shown_person_id
-              FROM @bae_records::records::browse_fragments::ShownPerson AS asked
-              WHERE asked.person_id = :artist)
-      AND listing.section <= :max_section
-    ORDER BY listing.section, listing.group_title_sort_key, listing.sort_group_album, listing.sort_group_order, listing.group_id, listing.sort_place, listing.sort_title, listing.sort_position, listing.item_id
-    LIMIT 1 OFFSET min(
-        :index,
-        (SELECT COUNT(*) FROM composer_detail_row AS counted
-         WHERE counted.person_id = (SELECT asked2.shown_person_id
-              FROM @bae_records::records::browse_fragments::ShownPerson AS asked2
-              WHERE asked2.person_id = :artist)
-           AND counted.section <= :max_section) - 1)
-"#
-);
-
-/// The nine values of the page's order `key` holds. Only the page's reads make
-/// its keys.
-fn page_key_values(key: &OrderKey) -> Result<[SortValue; 9], DbError> {
-    key.values_array().ok_or_else(|| DbError::unreadable("a composer page key", key.values().len()))
-}
-
-/// The read of the `window` of `person_id`'s page, each row with its key: from
-/// the page's first row for a window from its top, else from the window's key.
-pub(crate) fn composer_page_window_read(
-    person_id: &str,
-    parts: PageParts,
-    window: &ListWindow,
-) -> Result<coven::ReadAs<(ComposerPageEntry, OrderKey)>, DbError> {
-    let artist = person_id.to_string();
-    let max_section = parts.max_section();
-    let limit = bae_store::list_windows::sql_bound(window.limit);
-    macro_rules! rows {
-        ($statement:expr) => {
-            coven::ReadAs::new($statement, |row| {
-                let key = OrderKey::new(vec![
-                    row.order_key_0,
-                    row.order_key_1,
-                    row.order_key_2,
-                    row.order_key_3,
-                    row.order_key_4,
-                    row.order_key_5,
-                    row.order_key_6,
-                    row.order_key_7,
-                    row.order_key_8,
-                ]);
-                (row.shown, key)
-            })
-        };
-    }
-    Ok(match &window.from {
-        None => rows!(ComposerPageTopParams { artist, max_section, limit }),
-        Some(from) => {
-            let [order_key_0, order_key_1, order_key_2, order_key_3, order_key_4, order_key_5, order_key_6, order_key_7, order_key_8] =
-                page_key_values(from)?;
-            rows!(ComposerPageWindowParams {
-                artist,
-                max_section,
-                order_key_0,
-                order_key_1,
-                order_key_2,
-                order_key_3,
-                order_key_4,
-                order_key_5,
-                order_key_6,
-                order_key_7,
-                order_key_8,
-                limit,
-            })
-        }
-    })
-}
-
-/// The `window` of a composer's page as its read returned it, each row with
-/// its key.
-pub(crate) fn composer_page_window_of(
-    window: &ListWindow,
-    rows: Vec<(ComposerPageEntry, OrderKey)>,
-) -> Result<WindowRead<DbComposerDetailRow>, DbError> {
-    let rows = rows
-        .into_iter()
-        .map(|(shown, key)| Ok((row_of_entry(shown)?, key)))
-        .collect::<Result<_, DbError>>()?;
-    Ok(WindowRead { window: window.clone(), rows })
-}
-
-/// The read of the rows of `person_id`'s page at `page`'s places.
-fn composer_page_read(person_id: &str, page: ListPage) -> coven::ReadAs<ComposerPageEntry> {
-    let statement = ComposerPageRowsParams {
-        artist: person_id.to_string(),
-        max_section: PageParts::Whole.max_section(),
-        offset: bae_store::list_windows::sql_bound(page.offset),
-        limit: bae_store::list_windows::sql_bound(page.limit),
-    };
-    coven::ReadAs::new(statement, |row| row.shown)
-}
-
-/// The read of how many rows of `person_id`'s page come before the row at
-/// `key`.
-fn composer_page_rows_before_read(
-    person_id: &str,
-    parts: PageParts,
-    key: &OrderKey,
-) -> Result<ComposerPageRowsBeforeParams, DbError> {
-    let [order_key_0, order_key_1, order_key_2, order_key_3, order_key_4, order_key_5, order_key_6, order_key_7, order_key_8] =
-        page_key_values(key)?;
-    let statement = ComposerPageRowsBeforeParams {
-        artist: person_id.to_string(),
-        max_section: parts.max_section(),
-        order_key_0,
-        order_key_1,
-        order_key_2,
-        order_key_3,
-        order_key_4,
-        order_key_5,
-        order_key_6,
-        order_key_7,
-        order_key_8,
-    };
-    Ok(statement)
-}
-
-/// The key of the row at `position` of `person_id`'s page, or of its last row.
-fn composer_page_key_at_on(
-    sql: &ReadContext<'_>,
-    person_id: &str,
-    parts: PageParts,
-    position: u64,
-) -> Result<Option<OrderKey>, DbError> {
-    let statement = ComposerPageKeyAtParams {
-        artist: person_id.to_string(),
-        max_section: parts.max_section(),
-        index: bae_store::list_windows::sql_bound(position),
-    };
-    Ok(statement_optional(sql, &statement)?.map(|row| {
-        OrderKey::new(vec![
-            row.order_key_0,
-            row.order_key_1,
-            row.order_key_2,
-            row.order_key_3,
-            row.order_key_4,
-            row.order_key_5,
-            row.order_key_6,
-            row.order_key_7,
-            row.order_key_8,
-        ])
-    }))
-}
-
-/// A row of a composer's page, read by its part of the page: the works (0),
-/// the release credits (1) or the track credits (2).
-pub(crate) fn row_of_entry(entry: ComposerPageEntry) -> Result<DbComposerDetailRow, DbError> {
-    let ComposerPageEntry {
-        row_entry,
-        part,
-        indent,
-        row_group,
-        opens_heading,
-        work,
-        work_cover,
-        release_credit,
-        track_credit,
-        credited_track,
-        album,
-        composer,
-    } = entry;
-    let missing = |what: &str| {
-        DbError::unreadable(format!("the {what} of composer page row {row_entry}"), part)
-    };
-    let item = match part {
-        0 => DbComposerDetailItem::Work {
-            work: work_summary(work.ok_or_else(|| missing("work"))?, work_cover)?,
-            part: indent == Some(1),
-        },
-        1 => DbComposerDetailItem::ReleaseCredit(DbReleaseRoleSummary {
-            role: release_credit.ok_or_else(|| missing("credit"))?.into_role()?,
-            album: album.ok_or_else(|| missing("album"))?.into_album()?,
-        }),
-        2 => DbComposerDetailItem::TrackCredit(DbTrackRoleSummary {
-            role: track_credit.ok_or_else(|| missing("credit"))?.into_role()?,
-            track: bae_members::profiles::ListedTrack::of_left_joined(credited_track)?,
-            artist: composer.ok_or_else(|| missing("composer"))?.into_person()?,
-        }),
-        other => return Err(DbError::unreadable("a composer page row's section", other)),
-    };
-    Ok(DbComposerDetailRow { entry: row_entry, group: row_group, opens_heading, item })
-}
 
 #[cfg(test)]
 #[path = "composer_detail_tests.rs"]

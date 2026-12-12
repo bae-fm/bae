@@ -53,18 +53,13 @@ pub(crate) async fn person_page(db: &Store, person_id: &str) -> PersonPageRead {
     PersonPageRead { albums, album_count }
 }
 
-/// The rows of the composer page of `person_id` from its top, as its window
-/// reads them.
-pub(crate) async fn composer_page_rows(db: &Store, person_id: &str) -> Vec<DbComposerDetailRow> {
-    LibraryViews::new(db.clone())
-        .subscribe_composer_detail_window(person_id, ListWindow { from: None, limit: 100 })
-        .next_inline()
+/// The rows of the composer page of `person_id`, in the order it lists them:
+/// each row's part of the page and the work or credit it shows.
+pub(crate) async fn composer_page_items(db: &Store, person_id: &str) -> Vec<(i64, String)> {
+    db.read_rows(crate::composer_detail::ComposerPageItemsParams { artist: person_id.to_string() })
         .await
-        .expect("the query stays open")
-        .result
         .unwrap()
-        .rows
         .into_iter()
-        .map(|(row, _key)| row)
+        .map(|row| (row.section, row.item_id))
         .collect()
 }

@@ -35,15 +35,18 @@ async fn composer_page(
 
 /// Whether the composer page of `person_id` holds no rows yet.
 async fn composer_page_is_empty(db: &Store, person_id: &str) -> bool {
-    bae_views::LibraryViews::new(db.clone())
-        .subscribe_composer_detail_window(person_id, ListWindow { from: None, limit: 1 })
-        .next_inline()
-        .await
-        .expect("the query stays open")
-        .result
-        .unwrap()
-        .rows
-        .is_empty()
+    crate::reads::composer_page::subscribe_composer_page_window(
+        db,
+        person_id,
+        ListWindow { from: None, limit: 1 },
+    )
+    .next_inline()
+    .await
+    .expect("the query stays open")
+    .result
+    .unwrap()
+    .rows
+    .is_empty()
 }
 
 /// A media browser's composer item shows what the list's row shows, and there

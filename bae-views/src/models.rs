@@ -108,30 +108,6 @@ pub struct DbWorkSummary {
     pub composer_names: Option<String>,
 }
 
-/// One row of a composer's page (`composer_detail_row`): its number, whether
-/// it opens a heading over its part of the page, and what it shows.
-#[derive(Debug, Clone, PartialEq)]
-pub struct DbComposerDetailRow {
-    pub entry: i64,
-    /// The row's group: the work heading it in the works, else the release a
-    /// credit is on.
-    pub group: String,
-    pub opens_heading: bool,
-    pub item: DbComposerDetailItem,
-}
-
-/// What a row of a composer's page shows.
-#[derive(Debug, Clone, PartialEq)]
-pub enum DbComposerDetailItem {
-    /// A work, `part` when it is listed under the work heading its group.
-    Work {
-        work: DbWorkSummary,
-        part: bool,
-    },
-    ReleaseCredit(DbReleaseRoleSummary),
-    TrackCredit(DbTrackRoleSummary),
-}
-
 /// One child of a work as a media browser lists it, as its row read it: a
 /// work that is part of it, or a release that performs it.
 #[derive(Debug, Clone, PartialEq)]
@@ -151,19 +127,6 @@ pub struct DbWorkReleaseSummary {
     pub release_number: i64,
     /// The version of the release's cover; `None` when it has none.
     pub cover_version: Option<String>,
-}
-
-#[derive(Debug, Clone, PartialEq)]
-pub struct DbReleaseRoleSummary {
-    pub role: DbReleasePersonRole,
-    pub album: DbAlbum,
-}
-
-#[derive(Debug, Clone, PartialEq)]
-pub struct DbTrackRoleSummary {
-    pub role: DbTrackPersonRole,
-    pub track: bae_members::profiles::ListedTrack,
-    pub artist: DbPerson,
 }
 
 /// Raw per-release slim aggregate for summary views (storage rows, release

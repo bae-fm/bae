@@ -2,19 +2,13 @@
 //! the releases that perform it and the recordings of it. Each part is a
 //! read of its own, since a page shows one live query for each concern.
 
-use super::work_rows::{WorkItemOfParams, WorkItemOfRow};
+use super::work_rows::{work_item, WorkItemOfParams};
+use crate::types::{BridgeListedTrack, BridgeWorkSummary};
 use bae_store::{DbError, Store};
 
 // The parts of the work `work`, in the order its page lists them.
 coven::read!(
-    WorkPartsOf(work: String)
-    record Vec<BridgeWorkSummary> {
-        work_id = listed.work_id,
-        title = listed.title,
-        composer_names = listed.composers,
-        representative_cover: Option<crate::types::BridgeImageRef> =
-            crate::reads::work_rows::cover(listed),
-    },
+    WorkPartsOf(work: String),
     r#"
     SELECT listed.*
     FROM @bae_records::records::browse_fragments::WorkChildren(work: :work) AS child
@@ -92,50 +86,17 @@ pub(crate) fn cover(listed: ListedWorkRelease) -> Option<crate::types::BridgeIma
     bae_records::cover_ref(&listed.release_id, listed.cover_version)
 }
 
-// A track as every list of tracks shows it, with the rating the person gave
-// it.
-coven::fragment!(
-    ListedTrackRow { listed: json<bae_records::records::track_display::ListedTrackDocument> },
-    r#"
-    SELECT track.listed_track_id, track.listed
-    FROM @bae_records::records::track_display::ListedTracks(
-        given: @bae_members::profiles::fragments::OwnTrackRatings) AS track
-"#
-);
-
 // The tracks that perform the work `work`, in the order its page lists them.
 coven::read!(
-    WorkTracksOf(work: String)
-    record Vec<BridgeListedTrack> {
-        track_id = listed.listed_track_id,
-        display: crate::types::BridgeTrackDisplay = crate::reads::work_page::display(listed),
-        duration_clock: crate::types::BridgeDurationClock =
-            crate::reads::work_page::duration_clock(listed),
-        rating: crate::types::BridgeTrackRating = crate::reads::work_page::rating(listed),
-    },
+    WorkTracksOf(work: String),
     r#"
     SELECT listed.*
     FROM @bae_views::composer::WorkTracksOrdered(work: :work) AS shown
-    JOIN @crate::reads::work_page::ListedTrackRow AS listed
+    JOIN @crate::reads::work_rows::ListedTrackRow AS listed
       ON listed.listed_track_id = shown.track_id
     ORDER BY shown.place
 "#
 );
-
-/// What playback shows of the track a document writes.
-pub(crate) fn display(listed: ListedTrackRow) -> crate::types::BridgeTrackDisplay {
-    crate::types::BridgeTrackDisplay::from_core(listed.listed.into_parts().1)
-}
-
-/// The track's length as a clock label's fields.
-pub(crate) fn duration_clock(listed: ListedTrackRow) -> crate::types::BridgeDurationClock {
-    crate::types::BridgeDurationClock::of_length(listed.listed.duration_ms)
-}
-
-/// How the row shows the person's rating of the track.
-pub(crate) fn rating(listed: ListedTrackRow) -> crate::types::BridgeTrackRating {
-    crate::types::BridgeTrackRating::from_core(listed.listed.rating)
-}
 
 // How many parts the work `work` has, how many releases perform it and how many
 // tracks, which decide the sections its page shows.
@@ -162,10 +123,10 @@ coven::read!(
 );
 
 /// A subscription to one part of a work's page: it shows nothing until the
-/// request names a work. `$read` builds the part's read of the work, and the
-/// part's rows become the value `$records` builds.
+/// request names a work. `$read` builds the part's read of the work, and
+/// `$shown` makes the part's value of the read's rows.
 macro_rules! work_part_subscription {
-    ($(#[$meta:meta])* $name:ident, $read:ident, $row:ident, $value:ty) => {
+    ($(#[$meta:meta])* $name:ident, $read:ident, $shown:expr, $value:ty) => {
         $(#[$meta])*
         pub(crate) fn $name(
             store: &Store,
@@ -175,7 +136,7 @@ macro_rules! work_part_subscription {
                     Ok(coven::Maybe::new(work.clone(), |work| $read { work: work.clone() }))
                 })
                 .process(|_, rows| {
-                    let value = rows.map(|(_, rows)| $row::records(rows));
+                    let value = rows.map(|(_, rows)| $shown(rows));
                     Ok(value.transpose()?)
                 })
         }
@@ -192,10 +153,7 @@ pub(crate) fn subscribe_work_head(
         .subscribe_reconfigurable(None::<String>, |work| {
             Ok(coven::Maybe::new(work.clone(), |work| WorkItemOfParams { work: work.clone() }))
         })
-        .process(|_, rows| {
-            let head = rows.map(|(_, rows)| WorkItemOfRow::records(rows));
-            Ok(head.transpose()?.flatten())
-        })
+        .process(|_, rows| work_item(rows.and_then(|(_, rows)| rows.into_iter().next())))
 }
 
 /// Follow the sizes of the sections of the page of the work the request names,
@@ -217,21 +175,21 @@ work_part_subscription!(
     /// Follow the parts of the work the request names, from none.
     subscribe_work_parts,
     WorkPartsOfParams,
-    WorkPartsOfRow,
+    |rows: Vec<WorkPartsOfRow>| rows.into_iter().map(|row| row.listed.record()).collect(),
     Vec<BridgeWorkSummary>
 );
 work_part_subscription!(
     /// Follow the releases that perform the work the request names, from none.
     subscribe_work_releases,
     WorkReleasesOfParams,
-    WorkReleasesOfRow,
+    WorkReleasesOfRow::records,
     Vec<BridgeWorkReleaseSummary>
 );
 work_part_subscription!(
     /// Follow the tracks that perform the work the request names, from none.
     subscribe_work_tracks,
     WorkTracksOfParams,
-    WorkTracksOfRow,
+    |rows: Vec<WorkTracksOfRow>| rows.into_iter().map(|row| row.listed.record()).collect(),
     Vec<BridgeListedTrack>
 );
 

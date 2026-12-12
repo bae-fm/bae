@@ -263,65 +263,6 @@ impl BridgeWorkSummary {
     }
 }
 
-impl BridgeReleaseRoleSummary {
-    pub(super) fn from_core(s: bae_views::DbReleaseRoleSummary) -> Self {
-        let bae_views::DbReleaseRoleSummary { role, album } = s;
-        let bae_records::DbReleasePersonRole {
-            release_id,
-            role,
-            source: _,
-            credit: _,
-            id: _,
-            person_id: _,
-            position: _,
-            created_at: _,
-        } = role;
-        let bae_records::DbAlbum {
-            id: album_id,
-            title: album_title,
-            year: _,
-            is_compilation: _,
-            created_at: _,
-        } = album;
-        BridgeReleaseRoleSummary {
-            release_id,
-            album_id,
-            album_title,
-            role: crate::types::BridgeCreditRole::from_core(role),
-        }
-    }
-}
-
-impl BridgeTrackRoleSummary {
-    pub(super) fn from_core(s: bae_views::DbTrackRoleSummary) -> Self {
-        let bae_views::DbTrackRoleSummary { role, track, artist } = s;
-        let bae_records::DbTrackPersonRole {
-            track_id: _,
-            person_id,
-            role,
-            source: _,
-            credit: _,
-            id: _,
-            position: _,
-            created_at: _,
-        } = role;
-        let bae_records::DbPerson {
-            name: person_name,
-            id: _,
-            sort_name: _,
-            discogs_artist_id: _,
-            musicbrainz_artist_id: _,
-            created_at: _,
-        } = artist;
-        BridgeTrackRoleSummary {
-            track: crate::types::BridgeListedTrack::from_core(track),
-            person_id,
-            person_name,
-            role: crate::types::BridgeCreditRole::from_core(role),
-        }
-    }
-}
-
 impl crate::types::BridgeWorkChild {
     pub(crate) fn from_core(child: bae_views::album_detail::WorkChild) -> Self {
         match child {
@@ -355,38 +296,6 @@ impl BridgeWorkReleaseSummary {
             media: bae_types::pressing::media_terms(&media),
             cover,
         }
-    }
-}
-
-mirror_enum! {
-    crate::types::BridgeComposerHeading = bae_views::album_detail::ComposerHeading,
-    from_core: pub(super) fn,
-    variants: { Works, Credits, Recordings },
-}
-
-impl crate::types::BridgeComposerDetailRow {
-    pub(crate) fn from_core(row: bae_views::album_detail::ComposerDetailRow) -> Self {
-        use bae_views::album_detail::ComposerDetailItem;
-        let bae_views::album_detail::ComposerDetailRow { id, heading, item } = row;
-        let item = match item {
-            ComposerDetailItem::Work { work, part } => {
-                crate::types::BridgeComposerDetailItem::Work {
-                    work: BridgeWorkSummary::from_core(work),
-                    part,
-                }
-            }
-            ComposerDetailItem::ReleaseCredit(credit) => {
-                crate::types::BridgeComposerDetailItem::ReleaseCredit {
-                    credit: BridgeReleaseRoleSummary::from_core(credit),
-                }
-            }
-            ComposerDetailItem::TrackCredit(credit) => {
-                crate::types::BridgeComposerDetailItem::TrackCredit {
-                    credit: BridgeTrackRoleSummary::from_core(credit),
-                }
-            }
-        };
-        Self { id, heading: heading.map(crate::types::BridgeComposerHeading::from_core), item }
     }
 }
 

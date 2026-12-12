@@ -1,7 +1,6 @@
 //! The rows of the sections of a person's page: each section's window and
 //! counts.
 
-use crate::composer_detail::PageParts;
 use crate::person_page::PersonSectionKind;
 use crate::*;
 use bae_catalogs::catalog::Catalog;
@@ -122,47 +121,4 @@ async fn a_role_section_lists_each_album_once_whichever_credit_holds_the_role() 
     let (db, _tmp) = seeded().await;
     let piano = PersonSectionKind::Role(CreditRole::Performer(None));
     assert_eq!(album_ids(&db, &piano, 5).await, [ALBUM_GUEST, ALBUM_NEW]);
-}
-
-#[tokio::test]
-async fn the_works_window_lists_each_work_with_its_parts_beneath() {
-    let (db, _tmp) = seeded().await;
-    let views = LibraryViews::new(db.clone());
-    let read = views
-        .subscribe_person_works_window(PERSON, ListWindow { from: None, limit: 5 })
-        .next_inline()
-        .await
-        .unwrap()
-        .result
-        .unwrap();
-    let works: Vec<_> = read
-        .rows
-        .into_iter()
-        .map(|(row, _key)| (row.work.work.id, row.part, row.page_work_id))
-        .collect();
-    assert_eq!(
-        works,
-        [(WORK.to_string(), false, WORK.to_string()), (PART.to_string(), true, WORK.to_string())]
-    );
-    let count = views
-        .subscribe_composer_detail_count(PERSON, PageParts::WorksOnly)
-        .next_inline()
-        .await
-        .unwrap()
-        .unwrap();
-    assert_eq!(count, 2);
-}
-
-/// The Works list counts works as its items, not the parts beneath them.
-#[tokio::test]
-async fn the_works_list_counts_works_as_its_items() {
-    let (db, _tmp) = seeded().await;
-    let count = LibraryViews::new(db.clone())
-        .subscribe_person_works_count(PERSON)
-        .next_inline()
-        .await
-        .unwrap()
-        .unwrap();
-
-    assert_eq!((count.rows, count.works), (2, 1));
 }

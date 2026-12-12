@@ -187,7 +187,7 @@ impl AppHandle {
             BridgePagedList::Composers { .. } => services.subscribe_composer_count(),
             BridgePagedList::ComposerPage { person_id } => services.subscribe_composer_page_count(
                 &person_id,
-                bae_views::composer_detail::PageParts::Whole,
+                crate::reads::composer_page::PageParts::Whole,
             ),
             BridgePagedList::AlbumTracks { album_id } => {
                 services.subscribe_album_track_count(&album_id)
@@ -217,7 +217,7 @@ impl AppHandle {
             BridgeList::Composers { .. } => self.services.subscribe_composer_count(),
             BridgeList::ComposerPage { person_id } => self.services.subscribe_composer_page_count(
                 &person_id,
-                bae_views::composer_detail::PageParts::Whole,
+                crate::reads::composer_page::PageParts::Whole,
             ),
             BridgeList::PersonSection { person_id, section } => {
                 self.services.subscribe_person_section_count(&person_id, &section.into_core()?)

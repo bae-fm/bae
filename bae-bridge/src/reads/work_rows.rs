@@ -1,35 +1,75 @@
-//! A work as a media browser's item shows it: its title, its composers' names
-//! and the cover of the release that shows it.
+//! A work and a track as their rows show them.
 
 use bae_store::{DbError, Store};
 
 // A work as a row shows it: its id and title, its composers' names joined in
-// credit order, the release whose cover it shows and that cover's version.
+// credit order, the release whose cover it shows and that cover's version. The
+// version is a subquery, not a join, so that a read that left-joins works keeps
+// its own index instead of building every work's row first.
 coven::fragment!(
     ListedWork {
         composers: Option<String>,
         cover_version: Option<String>,
+    }
+    record BridgeWorkSummary {
+        work_id,
+        title,
+        composer_names = composers,
+        representative_cover: Option<crate::types::BridgeImageRef> =
+            crate::reads::work_rows::cover(representative_release_id, cover_version),
     },
     r#"
     SELECT work.work_id, work.title, work.composers, work.representative_release_id,
-           cover.version AS cover_version
+           (SELECT cover.version
+            FROM @bae_records::records::files::CoverVersion AS cover
+            WHERE cover.id = work.representative_release_id) AS cover_version
     FROM @bae_records::records::browse_fragments::WorkSummary AS work
-    LEFT JOIN @bae_records::records::files::CoverVersion AS cover
-           ON cover.id = work.representative_release_id
 "#
 );
+
+// A track as every list of tracks shows it, with the rating the person gave
+// it.
+coven::fragment!(
+    ListedTrackRow { listed: json<bae_records::records::track_display::ListedTrackDocument> }
+    record BridgeListedTrack {
+        track_id = listed_track_id,
+        display: crate::types::BridgeTrackDisplay = crate::reads::work_rows::display(listed),
+        duration_clock: crate::types::BridgeDurationClock =
+            crate::reads::work_rows::duration_clock(listed),
+        rating: crate::types::BridgeTrackRating = crate::reads::work_rows::rating(listed),
+    },
+    r#"
+    SELECT track.listed_track_id, track.listed
+    FROM @bae_records::records::track_display::ListedTracks(
+        given: @bae_members::profiles::fragments::OwnTrackRatings) AS track
+"#
+);
+
+/// What playback shows of the track a document writes.
+pub(crate) fn display(
+    listed: bae_records::records::track_display::ListedTrackDocument,
+) -> crate::types::BridgeTrackDisplay {
+    crate::types::BridgeTrackDisplay::from_core(listed.into_parts().1)
+}
+
+/// The track's length as a clock label's fields.
+pub(crate) fn duration_clock(
+    listed: bae_records::records::track_display::ListedTrackDocument,
+) -> crate::types::BridgeDurationClock {
+    crate::types::BridgeDurationClock::of_length(listed.duration_ms)
+}
+
+/// How the row shows the person's rating of the track.
+pub(crate) fn rating(
+    listed: bae_records::records::track_display::ListedTrackDocument,
+) -> crate::types::BridgeTrackRating {
+    crate::types::BridgeTrackRating::from_core(listed.rating)
+}
 
 // The work `work` as a media browser's item shows it; no row for a work the
 // library does not hold.
 coven::read!(
-    WorkItemOf(work: String)
-    record Option<BridgeWorkSummary> {
-        work_id = listed.work_id,
-        title = listed.title,
-        composer_names = listed.composers,
-        representative_cover: Option<crate::types::BridgeImageRef> =
-            crate::reads::work_rows::cover(listed),
-    },
+    WorkItemOf(work: String),
     r#"
     SELECT listed.*
     FROM @crate::reads::work_rows::ListedWork AS listed
@@ -39,8 +79,18 @@ coven::read!(
 
 /// The cover of the release a work shows the cover of; none when no release
 /// performs the work or the release has no cover.
-pub(crate) fn cover(listed: ListedWork) -> Option<crate::types::BridgeImageRef> {
-    bae_records::cover_ref(&listed.representative_release_id?, listed.cover_version)
+pub(crate) fn cover(
+    release: Option<String>,
+    version: Option<String>,
+) -> Option<crate::types::BridgeImageRef> {
+    bae_records::cover_ref(&release?, version)
+}
+
+/// The work a [`WorkItemOf`] read found; `None` when it found none.
+pub(crate) fn work_item(
+    row: Option<WorkItemOfRow>,
+) -> Result<Option<crate::types::BridgeWorkSummary>, DbError> {
+    Ok(row.map(|row| row.listed.record()).transpose()?)
 }
 
 /// One work as a media browser's item shows it, read once; `None` for a work
@@ -50,7 +100,7 @@ pub async fn find_work_item(
     work: &str,
 ) -> Result<Option<crate::types::BridgeWorkSummary>, DbError> {
     let rows = store.read_rows(WorkItemOfParams { work: work.to_string() }).await?;
-    Ok(WorkItemOfRow::records(rows)?)
+    work_item(rows.into_iter().next())
 }
 
 #[cfg(test)]

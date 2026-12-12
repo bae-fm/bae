@@ -64,14 +64,14 @@ coven::fragment!(
     r#"
     SELECT COUNT(*) AS entries
     FROM @bae_records::records::browse_fragments::ShownPerson AS asked
-    JOIN @bae_views::person_page::PersonWorksList AS listing
-      ON listing.works_holder = asked.shown_person_id
+    JOIN @bae_views::composer_detail::ComposerPageListing AS listing
+      ON listing.person_id = asked.shown_person_id AND listing.section = 0
     WHERE asked.person_id = :artist
-      AND listing.works_group IN (
-          SELECT first.works_group
-          FROM @bae_views::person_page::PersonWorksList AS first
-          WHERE first.works_holder = listing.works_holder AND first.works_place = 0
-          ORDER BY first.works_sort_key, first.works_group
+      AND listing.group_id IN (
+          SELECT first.group_id
+          FROM @bae_views::composer_detail::ComposerPageListing AS first
+          WHERE first.person_id = listing.person_id AND first.section = 0 AND first.place = 0
+          ORDER BY first.group_title_sort_key, first.group_id
           LIMIT :works)
 "#
 );

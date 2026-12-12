@@ -61,7 +61,7 @@ pub struct BridgeAlbumSearchResult {
     pub cover: Option<BridgeImageRef>,
 }
 
-#[derive(Debug, Clone, uniffi::Record)]
+#[derive(Debug, Clone, PartialEq, uniffi::Record)]
 pub struct BridgeReleaseRoleSummary {
     pub release_id: String,
     pub album_id: String,
@@ -69,9 +69,9 @@ pub struct BridgeReleaseRoleSummary {
     pub role: crate::types::BridgeCreditRole,
 }
 
-#[derive(Debug, Clone, uniffi::Record)]
+#[derive(Debug, Clone, PartialEq, uniffi::Record)]
 pub struct BridgeTrackRoleSummary {
-    pub track: BridgeListedTrack,
+    pub track: crate::types::BridgeListedTrack,
     pub person_id: String,
     pub person_name: String,
     pub role: crate::types::BridgeCreditRole,
@@ -79,7 +79,7 @@ pub struct BridgeTrackRoleSummary {
 
 /// One row of a composer's page, in the page's order: its works, then its
 /// unlinked release credits, then its unlinked track credits.
-#[derive(Debug, Clone, uniffi::Record)]
+#[derive(Debug, Clone, PartialEq, uniffi::Record)]
 pub struct BridgeComposerDetailRow {
     /// What a screen tells the row apart by.
     pub id: i64,
@@ -90,7 +90,7 @@ pub struct BridgeComposerDetailRow {
 }
 
 /// The heading over a part of a composer's page.
-#[derive(Debug, Clone, Copy, uniffi::Enum)]
+#[derive(Debug, Clone, Copy, PartialEq, uniffi::Enum)]
 pub enum BridgeComposerHeading {
     Works,
     Credits,
@@ -98,12 +98,12 @@ pub enum BridgeComposerHeading {
 }
 
 /// What a row of a composer's page shows.
-#[derive(Debug, Clone, uniffi::Enum)]
+#[derive(Debug, Clone, PartialEq, uniffi::Enum)]
 pub enum BridgeComposerDetailItem {
     /// A work; `part` when it is listed under the work heading its group,
     /// which the page indents it below.
     Work {
-        work: BridgeWorkSummary,
+        work: crate::types::BridgeWorkSummary,
         part: bool,
     },
     ReleaseCredit {

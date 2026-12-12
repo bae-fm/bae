@@ -1,39 +1,7 @@
 //! Resolved composer/work types and their pure projections from DB aggregates.
 
 use super::*;
-use crate::{DbReleaseRoleSummary, DbTrackRoleSummary, DbWorkReleaseSummary, DbWorkSummary};
-
-/// One row of a composer's page: its id, the heading it opens when it is the
-/// first of its part of the page, and what it shows.
-#[derive(Debug, Clone, PartialEq)]
-pub struct ComposerDetailRow {
-    pub id: i64,
-    pub heading: Option<ComposerHeading>,
-    pub item: ComposerDetailItem,
-}
-
-/// The heading over a part of a composer's page.
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
-pub enum ComposerHeading {
-    /// Over its works.
-    Works,
-    /// Over its unlinked release credits.
-    Credits,
-    /// Over its unlinked track credits.
-    Recordings,
-}
-
-/// What a row of a composer's page shows.
-#[derive(Debug, Clone, PartialEq)]
-pub enum ComposerDetailItem {
-    /// A work, `part` when it is listed under the work heading its group.
-    Work {
-        work: DbWorkSummary,
-        part: bool,
-    },
-    ReleaseCredit(DbReleaseRoleSummary),
-    TrackCredit(DbTrackRoleSummary),
-}
+use crate::{DbWorkReleaseSummary, DbWorkSummary};
 
 /// One child of a work as a media browser lists it: its parts, then the
 /// releases that perform it.

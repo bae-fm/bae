@@ -2,6 +2,7 @@
 
 use super::*;
 use crate::reads::work_rows::find_work_item;
+use crate::types::{BridgeListedTrack, BridgeWorkSummary};
 use bae_records::test_fixtures::composed_work::*;
 use bae_records::test_fixtures::library::RecordsFixture;
 use bae_records::test_fixtures::*;
@@ -9,7 +10,7 @@ use bae_store::test_fixtures::temp_db;
 
 async fn parts_of(db: &Store, work: &str) -> Vec<BridgeWorkSummary> {
     let rows = db.read_rows(WorkPartsOfParams { work: work.to_string() }).await.unwrap();
-    WorkPartsOfRow::records(rows).unwrap()
+    rows.into_iter().map(|row| row.listed.record().unwrap()).collect()
 }
 
 async fn releases_of(db: &Store, work: &str) -> Vec<BridgeWorkReleaseSummary> {
@@ -19,7 +20,7 @@ async fn releases_of(db: &Store, work: &str) -> Vec<BridgeWorkReleaseSummary> {
 
 async fn tracks_of(db: &Store, work: &str) -> Vec<BridgeListedTrack> {
     let rows = db.read_rows(WorkTracksOfParams { work: work.to_string() }).await.unwrap();
-    WorkTracksOfRow::records(rows).unwrap()
+    rows.into_iter().map(|row| row.listed.record().unwrap()).collect()
 }
 
 #[tokio::test]

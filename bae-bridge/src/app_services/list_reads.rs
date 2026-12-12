@@ -86,7 +86,7 @@ impl AppServices {
 
     /// The reads of `person_id`'s composer page.
     pub fn composer_page_list(&self, person_id: String) -> ListReads {
-        let parts = bae_views::composer_detail::PageParts::Whole;
+        let parts = crate::reads::composer_page::PageParts::Whole;
         let (window_id, position_id) = (person_id.clone(), person_id.clone());
         list_reads(
             self,
@@ -97,11 +97,13 @@ impl AppServices {
             move |services, position| {
                 let person_id = person_id.clone();
                 async move {
-                    services
-                        .library
-                        .views()
-                        .composer_detail_key_at(&person_id, parts, position)
-                        .await
+                    crate::reads::composer_page::composer_page_key_at(
+                        services.library.store(),
+                        &person_id,
+                        parts,
+                        position,
+                    )
+                    .await
                 }
             },
         )
@@ -117,7 +119,7 @@ impl AppServices {
         let (window_kind, position_kind) = (kind.clone(), kind.clone());
         match kind {
             bae_views::person_page::PersonSectionKind::Works => {
-                let parts = bae_views::composer_detail::PageParts::WorksOnly;
+                let parts = crate::reads::composer_page::PageParts::WorksOnly;
                 list_reads(
                     self,
                     move |services, window| {
@@ -129,11 +131,13 @@ impl AppServices {
                     move |services, position| {
                         let person_id = person_id.clone();
                         async move {
-                            services
-                                .library
-                                .views()
-                                .composer_detail_key_at(&person_id, parts, position)
-                                .await
+                            crate::reads::composer_page::composer_page_key_at(
+                                services.library.store(),
+                                &person_id,
+                                parts,
+                                position,
+                            )
+                            .await
                         }
                     },
                 )
@@ -277,10 +281,12 @@ impl AppServices {
     ) -> bae_store::live_query::LiveValues<crate::lists::ListRows> {
         let manager = self.library.manager();
         manager.values_until_closed(
-            self.library
-                .views()
-                .subscribe_composer_detail_page(person_id, page)
-                .process(|rows| Ok(crate::lists::ListRows::ComposerPage(rows))),
+            crate::reads::composer_page::subscribe_composer_page(
+                self.library.store(),
+                person_id,
+                page,
+            )
+            .process(|rows| Ok(crate::lists::ListRows::ComposerPage(rows))),
         )
     }
 
@@ -604,8 +610,12 @@ impl AppServices {
     ) -> crate::lists::LiveListWindow {
         list_window(
             self.library.manager(),
-            self.library.views().subscribe_composer_detail_window(person_id, window),
-            crate::lists::resolve_composer_detail_window,
+            crate::reads::composer_page::subscribe_composer_page_window(
+                self.library.store(),
+                person_id,
+                window,
+            ),
+            |read| crate::lists::ListWindowValue::of(read, crate::lists::ListRows::ComposerPage),
         )
     }
 
@@ -613,11 +623,16 @@ impl AppServices {
     pub fn subscribe_composer_page_count(
         &self,
         person_id: &str,
-        parts: bae_views::composer_detail::PageParts,
+        parts: crate::reads::composer_page::PageParts,
     ) -> bae_store::live_query::LiveValues<crate::lists::ListCount> {
         list_rows(
             self.library.manager(),
-            self.library.views().subscribe_composer_detail_count(person_id, parts),
+            crate::reads::composer_page::subscribe_composer_page_length(
+                self.library.store(),
+                person_id,
+                parts,
+            )
+            .process(|length| Ok(length.rows)),
         )
     }
 
@@ -626,12 +641,17 @@ impl AppServices {
     pub fn subscribe_composer_page_position(
         &self,
         person_id: &str,
-        parts: bae_views::composer_detail::PageParts,
+        parts: crate::reads::composer_page::PageParts,
         key: bae_store::list_windows::OrderKey,
     ) -> crate::lists::LiveListPosition {
         list_position(
             self.library.manager(),
-            self.library.views().subscribe_composer_detail_position(person_id, parts, key),
+            crate::reads::composer_page::subscribe_composer_page_position(
+                self.library.store(),
+                person_id,
+                parts,
+                key,
+            ),
         )
     }
 
@@ -657,7 +677,11 @@ impl AppServices {
     ) -> crate::lists::LiveListWindow {
         list_window(
             self.library.manager(),
-            self.library.views().subscribe_person_works_window(person_id, window),
+            crate::reads::composer_page::subscribe_person_works_window(
+                self.library.store(),
+                person_id,
+                window,
+            ),
             |read| crate::lists::ListWindowValue::of(read, crate::lists::ListRows::PersonWorks),
         )
     }
@@ -713,10 +737,15 @@ impl AppServices {
         match kind {
             bae_views::person_page::PersonSectionKind::Works => {
                 self.library.manager().values_until_closed(
-                    self.library.views().subscribe_person_works_count(person_id).process(|count| {
+                    crate::reads::composer_page::subscribe_composer_page_length(
+                        self.library.store(),
+                        person_id,
+                        crate::reads::composer_page::PageParts::WorksOnly,
+                    )
+                    .process(|length| {
                         Ok(crate::lists::ListCount {
-                            rows: count.rows,
-                            items: count.works,
+                            rows: length.rows,
+                            items: length.works,
                             extra: crate::lists::ListCountExtra::None,
                         })
                     }),

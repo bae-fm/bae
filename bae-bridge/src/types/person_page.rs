@@ -83,7 +83,7 @@ pub struct BridgePersonSections {
 
 /// One row of a person's *Works* section: a work, or a part listed beneath
 /// the work it is part of.
-#[derive(Debug, Clone, uniffi::Record)]
+#[derive(Debug, Clone, PartialEq, uniffi::Record)]
 pub struct BridgePersonWork {
     /// What a screen tells the row apart by.
     pub id: i64,
@@ -93,17 +93,6 @@ pub struct BridgePersonWork {
     /// The work whose page the row opens: the work itself, and for a part the
     /// work it is listed beneath.
     pub page_work_id: String,
-}
-
-impl BridgePersonWork {
-    pub(crate) fn from_core(row: bae_views::person_page::PersonWork) -> Self {
-        Self {
-            id: row.id,
-            work: crate::types::BridgeWorkSummary::from_core(row.work),
-            part: row.part,
-            page_work_id: row.page_work_id,
-        }
-    }
 }
 
 /// One row of a *Members* or *Member of* section: a person, or a band, with

@@ -1,6 +1,3 @@
-use bae_records::DbWork;
-use bae_views::album_detail::{ComposerDetailItem, ComposerDetailRow, ComposerHeading};
-use bae_views::DbWorkSummary;
 use std::sync::Arc;
 
 fn track_row(
@@ -400,40 +397,6 @@ fn upload_progress_keeps_the_counts_and_their_phase() {
     assert_eq!(value.queued, 1);
     assert_eq!(value.uploading, 2);
     assert_eq!(value.activity, crate::types::BridgeUploadActivity::Uploading);
-}
-
-#[test]
-fn composer_detail_row_conversion_carries_its_heading_and_part() {
-    let created_at = bae_util::timestamp::parse_rfc3339("2026-01-01T00:00:00Z").unwrap();
-    let row = ComposerDetailRow {
-        id: 7,
-        heading: Some(ComposerHeading::Works),
-        item: ComposerDetailItem::Work {
-            work: DbWorkSummary {
-                work: DbWork {
-                    id: "work-child-a".to_string(),
-                    title: "Child Work A".to_string(),
-                    disambiguation: None,
-                    work_type: Some("part".to_string()),
-                    musicbrainz_work_id: "mb-work-child-a".to_string(),
-                    created_at,
-                },
-                composer_names: Some("Composer Name A".to_string()),
-                representative_cover: None,
-            },
-            part: true,
-        },
-    };
-
-    let bridge = crate::types::BridgeComposerDetailRow::from_core(row);
-
-    assert_eq!(bridge.id, 7);
-    assert!(matches!(bridge.heading, Some(crate::types::BridgeComposerHeading::Works)));
-    let crate::types::BridgeComposerDetailItem::Work { work, part } = bridge.item else {
-        panic!("a work row stays a work row");
-    };
-    assert!(part);
-    assert_eq!(work.work_id, "work-child-a");
 }
 
 /// A start that failed crosses as sync failed, its cause the category line

@@ -19,10 +19,10 @@ pub enum ListRows {
     /// The composer list's rows.
     Composers(Vec<crate::types::BridgeComposerSummary>),
     /// A composer's page's rows: its works, then its unlinked credits.
-    ComposerPage(Vec<bae_views::album_detail::ComposerDetailRow>),
+    ComposerPage(Vec<crate::types::BridgeComposerDetailRow>),
     /// The *Works* section of a person's page: its works, each with the
     /// parts beneath it.
-    PersonWorks(Vec<bae_views::person_page::PersonWork>),
+    PersonWorks(Vec<crate::types::BridgePersonWork>),
     /// A membership section of a person's page: the members of a band, or
     /// the bands of a member.
     PersonMembers(Vec<bae_views::person_members::PersonMember>),
@@ -145,17 +145,6 @@ fn album_rows(rows: Vec<bae_views::DbAlbumAppearance>) -> ListRows {
             .map(crate::types::BridgeAlbumAppearance::from_core)
             .collect(),
     )
-}
-
-/// One delivery of a composer's page's window as the page shows it.
-pub fn resolve_composer_detail_window(
-    read: WindowRead<bae_views::DbComposerDetailRow>,
-) -> ListWindowValue {
-    ListWindowValue::of(read, |rows| {
-        ListRows::ComposerPage(
-            rows.into_iter().map(bae_views::composer_detail::composer_detail_row_of).collect(),
-        )
-    })
 }
 
 /// One delivery of an artist search window: the artists it holds, each beside

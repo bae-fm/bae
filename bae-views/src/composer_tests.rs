@@ -4,38 +4,12 @@
 use crate::*;
 use bae_catalogs::catalog::Catalog;
 use bae_records::test_fixtures::aggregate_ordering::*;
-use bae_records::test_fixtures::composed_work::*;
 use bae_records::test_fixtures::library::RecordsFixture;
 use bae_records::test_fixtures::people_apart::merge_apart;
 use bae_records::test_fixtures::*;
 use bae_store::test_fixtures::*;
 use bae_types::credit_role::part::{Instrument, Part};
 use bae_types::credit_role::{CreditRole, CreditRoleKind, CreditedAs};
-
-#[tokio::test]
-async fn composer_page_lists_a_part_under_its_parent_with_its_representative_release() {
-    let (db, _tmp) = composed_work_db(crate::TEST_SCHEMA).await;
-    write_cover(&test_records(&db), RELEASE_A, "cover bytes").await;
-
-    let rows = crate::test_people::composer_page_rows(&db, PERSON_COMPOSER).await;
-
-    let works = rows
-        .into_iter()
-        .map(|row| match row.item {
-            DbComposerDetailItem::Work { work, part } => {
-                (work.work.id, part, work.representative_cover.map(|cover| cover.id))
-            }
-            other => panic!("the composer holds no credits: {other:?}"),
-        })
-        .collect::<Vec<_>>();
-    assert_eq!(
-        works,
-        vec![
-            (WORK_PARENT_A.to_string(), false, None),
-            (WORK_CHILD_A.to_string(), true, Some(RELEASE_A.to_string())),
-        ]
-    );
-}
 
 const LISTED_SURVIVOR: &str = "87afe278-5071-4811-a8fb-06ad2ed2d01c";
 const LISTED_ABSORBED: &str = "cc0b10bd-7e72-4e7a-85f6-6c6d5d5dc691";
@@ -105,13 +79,11 @@ fn composer_list_counts_a_merged_composer_under_its_survivor() {
             vec![(LISTED_SURVIVOR.to_string(), 2, 2)],
             "the absorbed composer's work and release count under the survivor"
         );
-        let survivor = crate::test_people::composer_page_rows(db, LISTED_SURVIVOR).await;
-        assert!(
-            matches!(&survivor[0].item,
-                DbComposerDetailItem::Work { work, .. } if work.work.id == LISTED_WORK_ONE),
-            "the page opens with the first work"
+        assert_eq!(
+            crate::test_people::composer_page_items(db, LISTED_SURVIVOR).await,
+            [(0, LISTED_WORK_ONE.to_string()), (0, LISTED_WORK_TWO.to_string())],
+            "the absorbed composer's work is on the survivor's page"
         );
-        assert_eq!(survivor.len(), 2, "the absorbed composer's work is on the survivor's page");
     });
 }
 
@@ -146,18 +118,9 @@ async fn composer_list_counts_a_role_credit_until_a_work_links_it() {
         .write(&records)
         .await;
     assert_eq!(listed_composers(&db).await, vec![(LISTED_CREDITED.to_string(), 0, 0)]);
-    let credits = crate::test_people::composer_page_rows(&db, LISTED_CREDITED)
-        .await
-        .into_iter()
-        .map(|row| match row.item {
-            DbComposerDetailItem::ReleaseCredit(credit) => ("release", credit.role.id),
-            DbComposerDetailItem::TrackCredit(credit) => ("track", credit.role.id),
-            DbComposerDetailItem::Work { .. } => panic!("the artist is credited on no work"),
-        })
-        .collect::<Vec<_>>();
     assert_eq!(
-        credits,
-        vec![("release", release_role.to_string()), ("track", track_role.to_string()),]
+        crate::test_people::composer_page_items(&db, LISTED_CREDITED).await,
+        [(1, release_role.to_string()), (2, track_role.to_string())]
     );
 
     // An edit applying a catalog finds the track performing a work the artist
@@ -174,10 +137,10 @@ async fn composer_list_counts_a_role_credit_until_a_work_links_it() {
         .await
         .unwrap();
     assert_eq!(listed_composers(&db).await, vec![(LISTED_CREDITED.to_string(), 1, 1)]);
-    let rows = crate::test_people::composer_page_rows(&db, LISTED_CREDITED).await;
-    assert!(
-        rows.iter().all(|row| matches!(row.item, DbComposerDetailItem::Work { .. })),
-        "linked credits leave the page: {rows:?}"
+    assert_eq!(
+        crate::test_people::composer_page_items(&db, LISTED_CREDITED).await,
+        [(0, LISTED_WORK_ONE.to_string())],
+        "linked credits leave the page"
     );
 
     // Deleting the release takes its track, credits and links with it, the
@@ -243,19 +206,12 @@ async fn composer_list_counts_writing_role_credits_and_the_page_lists_every_role
     let (db, _tmp) = temp_db(crate::TEST_SCHEMA).await;
     credits(true).write(&test_records(&db)).await;
     assert_eq!(listed_composers(&db).await, vec![(LISTED_CREDITED.to_string(), 0, 0)]);
-    let shown = crate::test_people::composer_page_rows(&db, LISTED_CREDITED)
-        .await
-        .into_iter()
-        .map(|row| match row.item {
-            DbComposerDetailItem::ReleaseCredit(credit) => credit.role.role,
-            DbComposerDetailItem::TrackCredit(credit) => credit.role.role,
-            DbComposerDetailItem::Work { .. } => panic!("the artist is credited on no work"),
-        })
-        .collect::<Vec<_>>();
+    // The page lists all four credits: the producer's and the guitarist's on
+    // the release or a track, the mixer's and the writer's.
+    let shown = crate::test_people::composer_page_items(&db, LISTED_CREDITED).await;
     assert_eq!(shown.len(), 4, "{shown:?}");
-    assert!(shown.contains(&CreditedAs::of(CreditRoleKind::Producer)));
-    assert!(shown.contains(&mixer));
-    assert!(shown.contains(&CreditedAs::of(CreditRoleKind::Writer)));
+    assert!(shown.iter().all(|(section, _)| *section != 0), "{shown:?}");
+    assert!(shown.contains(&(2, writer.to_string())), "{shown:?}");
 }
 
 #[tokio::test]
@@ -327,5 +283,5 @@ async fn deleting_the_release_performing_a_composers_work_removes_the_composer()
     delete_release(&records, LISTED_RELEASE_ONE).await;
 
     assert_eq!(listed_composers(&db).await, vec![(LISTED_ABSORBED.to_string(), 1, 1)]);
-    assert!(crate::test_people::composer_page_rows(&db, LISTED_SURVIVOR).await.is_empty());
+    assert_eq!(crate::test_people::composer_page_items(&db, LISTED_SURVIVOR).await, []);
 }

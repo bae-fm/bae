@@ -13,44 +13,6 @@ use bae_store::list_windows::SortValue;
 use bae_store::statement_optional;
 use bae_types::credit_role::{CreditRole, CreditedAs};
 
-/// One row of a person's *Works* section: a work, or a part listed beneath
-/// the work it is part of.
-#[derive(Debug, Clone, PartialEq)]
-pub struct PersonWork {
-    /// What a screen tells the row apart by: a work shows once for each work
-    /// it is part of.
-    pub id: i64,
-    pub work: DbWorkSummary,
-    /// Whether the row is a part, which the section draws beneath its work.
-    pub part: bool,
-    /// The work whose page the row opens: the work itself, and for a part the
-    /// work it is listed beneath.
-    pub page_work_id: String,
-}
-
-/// The row of the *Works* section that a composer page row is. A row of the
-/// section's reads is always a work, since they list the page's works part
-/// alone.
-fn person_work_of(row: DbComposerDetailRow) -> Result<PersonWork, DbError> {
-    match row.item {
-        DbComposerDetailItem::Work { work, part } => {
-            let page_work_id = if part { row.group } else { work.work.id.clone() };
-            Ok(PersonWork { id: row.entry, work, part, page_work_id })
-        }
-        DbComposerDetailItem::ReleaseCredit(_) | DbComposerDetailItem::TrackCredit(_) => {
-            Err(DbError::unreadable("a person page's works row", row.entry))
-        }
-    }
-}
-
-/// How long the Works list of a person's page is: its rows, which include the
-/// parts beneath each work, and how many of them are works.
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
-pub struct WorksCount {
-    pub rows: u64,
-    pub works: u64,
-}
-
 /// One section of a page.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub enum PersonSectionKind {
@@ -77,24 +39,6 @@ impl PersonSectionKind {
         }
     }
 }
-
-// The rows of each person's Works list: each work and the parts beneath it,
-// with the work that heads the row's group, the row's place in the group and
-// the group's place in the list's order.
-coven::fragment!(
-    PersonWorksList complete {
-        works_holder: sql,
-        works_group: sql,
-        works_place: sql,
-        works_sort_key: sql
-    },
-    r#"
-    SELECT listing.person_id AS works_holder, listing.group_id AS works_group,
-           listing.place AS works_place, listing.group_title_sort_key AS works_sort_key
-    FROM composer_detail_row AS listing
-    WHERE listing.section = 0
-"#
-);
 
 // Each album or work that a section of a person's page lists, one row for
 // each: its holder, the section's kind ('albums', 'works', 'members', 'member_of' or 'role'), the
@@ -166,51 +110,6 @@ pub struct SectionEntry {
 }
 
 impl LibraryViews {
-    /// Follow one window of the *Works* section of `artist`'s page: the rows
-    /// at or after a key of its order, each a work or a part listed beneath
-    /// one.
-    pub fn subscribe_person_works_window(
-        &self,
-        artist: &str,
-        initial: ListWindow,
-    ) -> coven::ReconfigurableLiveQuery<ListWindow, WindowRead<PersonWork>, bae_store::DbError>
-    {
-        let artist = artist.to_string();
-        self.store
-            .subscribe_reconfigurable(initial, move |window| {
-                crate::composer_detail::composer_page_window_read(
-                    &artist,
-                    crate::composer_detail::PageParts::WorksOnly,
-                    window,
-                )
-            })
-            .process(|window, rows| {
-                let read = crate::composer_detail::composer_page_window_of(window, rows)?;
-                let rows = read
-                    .rows
-                    .into_iter()
-                    .map(|(row, key)| Ok((person_work_of(row)?, key)))
-                    .collect::<Result<_, DbError>>()?;
-                Ok(WindowRead { window: read.window, rows })
-            })
-    }
-
-    /// Follow how long the Works list of `artist`'s page is: its rows, which
-    /// include the parts beneath each work, and how many of them are works.
-    pub fn subscribe_person_works_count(
-        &self,
-        artist: &str,
-    ) -> coven::LiveQuery<WorksCount, bae_store::DbError> {
-        self.store
-            .subscribe_row(crate::composer_detail::ComposerPageLengthParams {
-                artist: artist.to_string(),
-                max_section: crate::composer_detail::PageParts::WorksOnly.max_section(),
-            })
-            .process(|row| {
-                Ok(WorksCount { rows: list_count(row.entries)?, works: list_count(row.works)? })
-            })
-    }
-
     /// Follow one window of the albums of the section of `artist`'s page that
     /// `kind` names, an *Albums* or a role section: the rows from a key of its
     /// order on.
