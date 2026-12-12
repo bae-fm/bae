@@ -31,6 +31,15 @@ single_version_override(
 )
 
 bazel_dep(name = "rules_swift", version = "4.4.0")
+
+# rules_swift's swift_library registers its compile and its archive step in one
+# exec group, so exec_properties that ask for cores reach both. The patch gives
+# the compile a group of its own (//bazel:swift_library.bzl).
+single_version_override(
+    module_name = "rules_swift",
+    patch_strip = 1,
+    patches = ["//bazel/patches:rules_swift-compile-exec-group.patch"],
+)
 bazel_dep(name = "rules_swift_package_manager", version = "1.26.0")
 
 # Gazelle with the Swift plugin, which writes the BUILD file of each folder

@@ -1,6 +1,6 @@
 load("@rules_cc//cc:cc_library.bzl", "cc_library")
-load("@rules_swift//swift:swift.bzl", "swift_library")
 load("//bazel:check_srcs.bzl", "check_srcs")
+load("//bazel:swift_library.bzl", "parallel_swift_library")
 load("//BaeKit:swift.bzl", "APPLE_ONLY")
 
 # BaeKit's modules, one for each folder of Sources but BaeBridge's, whose
@@ -32,7 +32,7 @@ cc_library(
 # The generated uniffi bindings, which call into the bridge's library: each
 # platform's own bindings and library, as the configuration of the app that
 # depends on BaeKit selects.
-swift_library(
+parallel_swift_library(
     name = "BaeBridge",
     target_compatible_with = APPLE_ONLY,
     srcs = ["Sources/BaeBridge/BaeBridgeBootstrap.swift"] + select({
@@ -45,6 +45,8 @@ swift_library(
         "-DSWIFT_PACKAGE",
     ],
     module_name = "BaeBridge",
+    # The bootstrap file and the platform's bindings.
+    source_count = 2,
     visibility = ["//BaeKit:__subpackages__"],
     deps = select({
         "@platforms//os:ios": [
@@ -74,7 +76,7 @@ genrule(
 
 # The mapping from a scan's name to its picture, as a module of the Mac tests'
 # fixtures and the iPhone's shots and UI tests, which import it.
-swift_library(
+parallel_swift_library(
     name = "BoardScan",
     target_compatible_with = APPLE_ONLY,
     testonly = True,
@@ -91,7 +93,7 @@ swift_library(
 )
 
 # The silent audio that the iPhone's UI tests play.
-swift_library(
+parallel_swift_library(
     name = "SilentCDAudio",
     target_compatible_with = APPLE_ONLY,
     testonly = True,

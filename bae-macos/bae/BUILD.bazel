@@ -1,11 +1,11 @@
 load("@rules_apple//apple:apple.bzl", "local_provisioning_profile")
 load("@rules_apple//apple:macos.bzl", "macos_application")
 load("@rules_apple//apple:resources.bzl", "apple_resource_group")
-load("@rules_swift//swift:swift.bzl", "swift_library")
 load("//bazel:check_srcs.bzl", "check_srcs")
 load("//bazel/macos:python_step.bzl", "python_step")
 load("//bazel/macos:resources.bzl", "apple_verbatim_resources")
 load("//bazel/macos:swift.bzl", "SWIFT_COPTS")
+load("//bazel:swift_library.bzl", "SEVERAL_FILES", "parallel_swift_library")
 load("//bazel/macos:swift_sources.bzl", "swift_sources")
 load("//bazel/macos:tests.bzl", "bae_mac_test", "bae_mac_ui_test")
 
@@ -124,12 +124,13 @@ TEST_RESOURCES = [
 # The shots harness, which builds carries (@shots_harness): the tests' waits,
 # their reader of the accessibility tree, the virtual display and the shots'
 # renderer.
-swift_library(
+parallel_swift_library(
     name = "ShotsHarness",
     testonly = True,
     srcs = ["@shots_harness//:mac"],
     copts = SWIFT_COPTS,
     module_name = "ShotsHarness",
+    source_count = SEVERAL_FILES,
     visibility = ["//visibility:public"],
 )
 

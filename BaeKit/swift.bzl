@@ -10,7 +10,7 @@ no platform's bridge features.
 """
 
 load("//bazel:swift_debug.bzl", "SWIFT_DEBUG_COPTS")
-load("@rules_swift//swift:swift.bzl", "swift_library")
+load("//bazel:swift_library.bzl", "parallel_swift_library")
 load("//bazel:check_srcs.bzl", "check_srcs")
 
 # BaeKit builds only for Apple's platforms: a build for another, such as a
@@ -32,7 +32,7 @@ def baekit_swift_library(name, srcs, module_name, deps = [], visibility = None, 
         visibility: who may import it.
         **kwargs: swift_library's other attributes.
     """
-    swift_library(
+    parallel_swift_library(
         name = name,
         srcs = srcs,
         copts = [

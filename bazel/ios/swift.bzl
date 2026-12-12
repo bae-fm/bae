@@ -10,10 +10,10 @@ declare the folder's files for bae's checks (check_srcs()), which every BUILD
 file declares and Gazelle doesn't write.
 """
 
-load("@rules_swift//swift:swift.bzl", "swift_library")
 load("//bazel:check_srcs.bzl", "check_srcs")
 load("//bazel/bridge:features.bzl", "platform_condition_copts")
 load("//bazel:swift_debug.bzl", "SWIFT_DEBUG_COPTS")
+load("//bazel:swift_library.bzl", "parallel_swift_library")
 
 # The app's Swift flags: DEBUG outside optimized builds, and the conditions of
 # the bridge's features.
@@ -38,7 +38,7 @@ def bae_ios_swift_library(name, srcs, module_name, deps = [], visibility = None,
         visibility: who may import it.
         **kwargs: swift_library's other attributes.
     """
-    swift_library(
+    parallel_swift_library(
         name = name,
         srcs = srcs,
         copts = IOS_SWIFT_COPTS,
@@ -70,7 +70,7 @@ def bae_ios_swift_test_library(name, srcs, module_name, deps = [], visibility = 
     # iPhone app's folder.
     if visibility == None:
         visibility = ["//bae-ios/bae:__subpackages__"]
-    swift_library(
+    parallel_swift_library(
         name = name,
         testonly = True,
         srcs = srcs,
