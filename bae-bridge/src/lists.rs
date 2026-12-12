@@ -25,7 +25,7 @@ pub enum ListRows {
     PersonWorks(Vec<crate::types::BridgePersonWork>),
     /// A membership section of a person's page: the members of a band, or
     /// the bands of a member.
-    PersonMembers(Vec<bae_views::person_members::PersonMember>),
+    PersonMembers(Vec<crate::types::BridgePersonMember>),
     /// The download queue's entries, each with its release.
     Downloads(Vec<crate::types::BridgeDownloadOp>),
     /// The tracks after the playing one, as the queue shows them.

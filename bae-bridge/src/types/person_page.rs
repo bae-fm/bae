@@ -94,27 +94,3 @@ pub struct BridgePersonWork {
     /// work it is listed beneath.
     pub page_work_id: String,
 }
-
-/// One row of a *Members* or *Member of* section: a person, or a band, with
-/// what the member plays there.
-#[derive(Debug, Clone, uniffi::Record)]
-pub struct BridgePersonMember {
-    pub person_id: String,
-    pub name: String,
-    /// The main picture; none when the person has none, which the row draws
-    /// as an empty picture.
-    pub picture: Option<crate::types::BridgeImageRef>,
-    /// What the member plays in the band, none when no catalog says.
-    pub instruments: Vec<String>,
-}
-
-impl BridgePersonMember {
-    pub(crate) fn from_core(member: bae_views::person_members::PersonMember) -> Self {
-        Self {
-            person_id: member.artist.id,
-            name: member.artist.name,
-            picture: member.picture,
-            instruments: member.instruments,
-        }
-    }
-}

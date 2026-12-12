@@ -157,11 +157,13 @@ impl AppServices {
                     move |services, position| {
                         let person_id = person_id.clone();
                         async move {
-                            services
-                                .library
-                                .views()
-                                .person_member_key_at(&person_id, key_side, position)
-                                .await
+                            crate::reads::person_members::person_member_key_at(
+                                services.library.store(),
+                                &person_id,
+                                key_side,
+                                position,
+                            )
+                            .await
                         }
                     },
                 )
@@ -690,12 +692,17 @@ impl AppServices {
     pub fn subscribe_person_member_window(
         &self,
         person_id: &str,
-        side: bae_views::person_members::MembershipSide,
+        side: crate::reads::person_members::MembershipSide,
         window: bae_store::ListWindow,
     ) -> crate::lists::LiveListWindow {
         list_window(
             self.library.manager(),
-            self.library.views().subscribe_person_member_window(person_id, side, window),
+            crate::reads::person_members::subscribe_person_member_window(
+                self.library.store(),
+                person_id,
+                side,
+                window,
+            ),
             |read| crate::lists::ListWindowValue::of(read, crate::lists::ListRows::PersonMembers),
         )
     }
@@ -705,12 +712,17 @@ impl AppServices {
     pub fn subscribe_person_member_position(
         &self,
         person_id: &str,
-        side: bae_views::person_members::MembershipSide,
+        side: crate::reads::person_members::MembershipSide,
         key: bae_store::list_windows::OrderKey,
     ) -> crate::lists::LiveListPosition {
         list_position(
             self.library.manager(),
-            self.library.views().subscribe_person_member_position(person_id, side, key),
+            crate::reads::person_members::subscribe_person_member_position(
+                self.library.store(),
+                person_id,
+                side,
+                key,
+            ),
         )
     }
 
@@ -754,9 +766,11 @@ impl AppServices {
             bae_views::person_page::PersonSectionKind::Members
             | bae_views::person_page::PersonSectionKind::MemberOf => list_rows(
                 self.library.manager(),
-                self.library
-                    .views()
-                    .subscribe_person_member_count(person_id, membership_side(kind)),
+                crate::reads::person_members::subscribe_person_member_count(
+                    self.library.store(),
+                    person_id,
+                    membership_side(kind),
+                ),
             ),
             _ => list_rows(
                 self.library.manager(),
@@ -896,11 +910,11 @@ pub(super) fn list_position(
 /// The side of a person's page a membership section lists.
 fn membership_side(
     kind: &bae_views::person_page::PersonSectionKind,
-) -> bae_views::person_members::MembershipSide {
+) -> crate::reads::person_members::MembershipSide {
     match kind {
         bae_views::person_page::PersonSectionKind::MemberOf => {
-            bae_views::person_members::MembershipSide::MemberOf
+            crate::reads::person_members::MembershipSide::MemberOf
         }
-        _ => bae_views::person_members::MembershipSide::Members,
+        _ => crate::reads::person_members::MembershipSide::Members,
     }
 }

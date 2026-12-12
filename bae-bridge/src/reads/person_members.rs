@@ -1,0 +1,243 @@
+//! The *Members* and *Member of* sections of a person's page (§2.3): the
+//! people a band has as members, or the bands a person is a member of, each
+//! row a person with their picture, their name and what they play. A section
+//! lists its people by name, then id, as keyed windows like the other lists
+//! of a page, and its length counts them.
+
+use bae_records::records::person_members::PersonMembershipEntry;
+use bae_store::list_windows::{sql_bound, OrderKey, SortValue};
+use bae_store::query::to_u64;
+use bae_store::{exactly_one, statement_optional, DbError, ListWindow, Store, WindowRead};
+
+/// Which people a membership section lists.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum MembershipSide {
+    /// *Members*: the members of the band the page is of.
+    Members,
+    /// *Member of*: the bands the person the page is of is a member of.
+    MemberOf,
+}
+
+impl MembershipSide {
+    /// Whether the page's person is the band, and the section lists members.
+    fn as_band(self) -> bool {
+        self == Self::Members
+    }
+}
+
+// Each person of a membership section of the page of the artist `artist`, with
+// the version of their main picture and what they play, and the sort key of
+// their name, which the section orders them by.
+coven::fragment!(
+    ListedPersonMember(artist: String, as_band: bool) {
+        member_sort_key: sql,
+        version: Option<String>,
+    }
+    record BridgePersonMember {
+        person_id,
+        name,
+        picture: Option<crate::types::BridgeImageRef> =
+            crate::reads::person_image(person_id, version),
+        instruments: Vec<String> = crate::reads::person_members::instruments(entry)?,
+    },
+    r#"
+    SELECT entry.entry_sort_key AS member_sort_key, artist.person_id, artist.name, image.version,
+           entry.*
+    FROM @bae_records::records::person_members::PersonMembershipEntry(artist: :artist, as_band: :as_band) AS entry
+    JOIN @bae_records::records::browse_fragments::PersonRecord AS artist
+      ON artist.person_id = entry.entry_person
+    LEFT JOIN @bae_records::records::files::PersonImageVersion AS image
+           ON image.id = entry.entry_person
+"#
+);
+
+// The people of a membership section from a key of its order on, at most
+// `limit`, each with its key: the name's sort key, then the artist's id.
+coven::read!(
+    PersonMemberWindow(
+        artist: String,
+        as_band: bool,
+        order_key_0: SortValue,
+        order_key_1: SortValue,
+        limit: i64
+    ) { order_key_0: SortValue, order_key_1: SortValue },
+    r#"
+    SELECT shown.member_sort_key AS order_key_0, shown.person_id AS order_key_1, shown.*
+    FROM @crate::reads::person_members::ListedPersonMember(artist: :artist, as_band: :as_band) AS shown
+    WHERE (shown.member_sort_key, shown.person_id) >= (:order_key_0, :order_key_1)
+    ORDER BY shown.member_sort_key, shown.person_id
+    LIMIT :limit
+"#
+);
+
+// [`PersonMemberWindow`] from the section's top.
+coven::read!(
+    PersonMemberTop(artist: String, as_band: bool, limit: i64)
+        { order_key_0: SortValue, order_key_1: SortValue },
+    r#"
+    SELECT shown.member_sort_key AS order_key_0, shown.person_id AS order_key_1, shown.*
+    FROM @crate::reads::person_members::ListedPersonMember(artist: :artist, as_band: :as_band) AS shown
+    ORDER BY shown.member_sort_key, shown.person_id
+    LIMIT :limit
+"#
+);
+
+// How many people a membership section lists.
+coven::read!(
+    PersonMemberCount(artist: String, as_band: bool) { entries: i64 },
+    r#"
+    SELECT COUNT(*) AS entries
+    FROM @bae_records::records::person_members::PersonMembershipEntry(artist: :artist, as_band: :as_band) AS entry
+"#
+);
+
+// How many people of a membership section come before a key of its order.
+coven::read!(
+    PersonMembersBefore(
+        artist: String,
+        as_band: bool,
+        order_key_0: SortValue,
+        order_key_1: SortValue
+    ) { entries: i64 },
+    r#"
+    SELECT COUNT(*) AS entries
+    FROM @bae_records::records::person_members::PersonMembershipEntry(artist: :artist, as_band: :as_band) AS entry
+    WHERE (entry.entry_sort_key, entry.entry_person) < (:order_key_0, :order_key_1)
+"#
+);
+
+// The key of the person at the place `index` of a membership section, or of
+// its last when the section ends before it.
+coven::read!(
+    PersonMemberKeyAt(artist: String, as_band: bool, index: i64)
+        { order_key_0: SortValue, order_key_1: SortValue },
+    r#"
+    SELECT entry.entry_sort_key AS order_key_0, entry.entry_person AS order_key_1
+    FROM @bae_records::records::person_members::PersonMembershipEntry(artist: :artist, as_band: :as_band) AS entry
+    ORDER BY entry.entry_sort_key, entry.entry_person
+    LIMIT 1 OFFSET min(
+        :index,
+        (SELECT COUNT(*)
+         FROM @bae_records::records::person_members::PersonMembershipEntry(artist: :artist, as_band: :as_band) AS counted) - 1)
+"#
+);
+
+/// What the member of `entry` plays in the band.
+pub(crate) fn instruments(entry: PersonMembershipEntry) -> Result<Vec<String>, DbError> {
+    entry.into_instruments()
+}
+
+/// Follow one window of the membership section `side` of `artist`'s page: the
+/// rows from a key of its order on.
+pub(crate) fn subscribe_person_member_window(
+    store: &Store,
+    artist: &str,
+    side: MembershipSide,
+    initial: ListWindow,
+) -> coven::ReconfigurableLiveQuery<ListWindow, WindowRead<BridgePersonMember>, DbError> {
+    let artist = artist.to_string();
+    store
+        .subscribe_reconfigurable(initial, move |window| {
+            person_member_window_read(&artist, side, window)
+        })
+        .process(|window, rows| {
+            let rows = rows
+                .into_iter()
+                .map(|(shown, key)| Ok((shown.record()?, key)))
+                .collect::<Result<_, DbError>>()?;
+            Ok(WindowRead { window: window.clone(), rows })
+        })
+}
+
+/// Follow how many people the membership section `side` of `artist`'s page
+/// lists.
+pub(crate) fn subscribe_person_member_count(
+    store: &Store,
+    artist: &str,
+    side: MembershipSide,
+) -> coven::LiveQuery<u64, DbError> {
+    store
+        .subscribe_row(PersonMemberCountParams {
+            artist: artist.to_string(),
+            as_band: side.as_band(),
+        })
+        .process(|row| to_u64(row.entries, "a count"))
+}
+
+/// Follow how many people of the membership section come before the row at a
+/// key; the caller changes the key on the same query.
+pub(crate) fn subscribe_person_member_position(
+    store: &Store,
+    artist: &str,
+    side: MembershipSide,
+    initial: OrderKey,
+) -> coven::ReconfigurableLiveQuery<OrderKey, u64, DbError> {
+    let artist = artist.to_string();
+    store
+        .subscribe_reconfigurable(initial, move |key| {
+            let [order_key_0, order_key_1] = member_key_values(key)?;
+            Ok(PersonMembersBeforeParams {
+                artist: artist.clone(),
+                as_band: side.as_band(),
+                order_key_0,
+                order_key_1,
+            })
+        })
+        .process(|_, rows| {
+            to_u64(exactly_one::<PersonMembersBeforeParams, _>(rows)?.entries, "a count")
+        })
+}
+
+/// The key of the person at `position` of the membership section `side`, or of
+/// its last when it ends before it; `None` for an empty section.
+pub(crate) async fn person_member_key_at(
+    store: &Store,
+    artist: &str,
+    side: MembershipSide,
+    position: u64,
+) -> Result<Option<OrderKey>, DbError> {
+    let statement = PersonMemberKeyAtParams {
+        artist: artist.to_string(),
+        as_band: side.as_band(),
+        index: sql_bound(position),
+    };
+    store
+        .read(move |sql| {
+            Ok(statement_optional(&sql, &statement)?
+                .map(|row| OrderKey::new(vec![row.order_key_0, row.order_key_1])))
+        })
+        .await
+}
+
+/// The two values a membership section's order `key` holds.
+fn member_key_values(key: &OrderKey) -> Result<[SortValue; 2], DbError> {
+    key.values_array()
+        .ok_or_else(|| DbError::unreadable("a person page's membership key", key.values().len()))
+}
+
+/// The read of the `window` of a membership section, each person with their
+/// key.
+fn person_member_window_read(
+    artist: &str,
+    side: MembershipSide,
+    window: &ListWindow,
+) -> Result<coven::ReadAs<(ListedPersonMember, OrderKey)>, DbError> {
+    let (artist, as_band) = (artist.to_string(), side.as_band());
+    let limit = sql_bound(window.limit);
+    Ok(match &window.from {
+        None => coven::ReadAs::new(PersonMemberTopParams { artist, as_band, limit }, |row| {
+            (row.shown, OrderKey::new(vec![row.order_key_0, row.order_key_1]))
+        }),
+        Some(from) => {
+            let [order_key_0, order_key_1] = member_key_values(from)?;
+            coven::ReadAs::new(
+                PersonMemberWindowParams { artist, as_band, order_key_0, order_key_1, limit },
+                |row| (row.shown, OrderKey::new(vec![row.order_key_0, row.order_key_1])),
+            )
+        }
+    })
+}
+
+#[cfg(test)]
+#[path = "person_members_tests.rs"]
+mod tests;

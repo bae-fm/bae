@@ -186,9 +186,7 @@ impl BridgeListRows {
             crate::lists::ListRows::Composers(rows) => BridgeListRows::Composers { rows },
             crate::lists::ListRows::ComposerPage(rows) => BridgeListRows::ComposerPage { rows },
             crate::lists::ListRows::PersonWorks(rows) => BridgeListRows::PersonWorks { rows },
-            crate::lists::ListRows::PersonMembers(rows) => BridgeListRows::PersonMembers {
-                rows: rows.into_iter().map(crate::types::BridgePersonMember::from_core).collect(),
-            },
+            crate::lists::ListRows::PersonMembers(rows) => BridgeListRows::PersonMembers { rows },
             crate::lists::ListRows::Downloads(rows) => BridgeListRows::Downloads { rows },
             crate::lists::ListRows::Upcoming(rows) => BridgeListRows::Upcoming {
                 rows: rows.into_iter().map(crate::types::BridgeQueueEntry::from_core).collect(),

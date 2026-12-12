@@ -18,6 +18,7 @@ mod list_window_cost_tests;
 pub mod members;
 #[cfg(desktop)]
 pub mod output_rows;
+pub mod person_members;
 pub mod person_page;
 pub mod person_pictures;
 pub mod person_text;

@@ -330,4 +330,4 @@ pub(crate) fn subscribe_merge_preview(
 
 #[cfg(test)]
 #[path = "person_page_tests.rs"]
-mod tests;
+pub(super) mod tests;

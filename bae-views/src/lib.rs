@@ -34,7 +34,6 @@ pub mod history;
 mod library_search;
 mod models;
 mod name_keys;
-pub mod person_members;
 pub mod person_merge;
 pub mod person_page;
 pub mod person_pages;
@@ -110,9 +109,6 @@ fn list_count(count: i64) -> Result<u64, DbError> {
     u64::try_from(count).map_err(|_error| DbError::unreadable("a list's count", count))
 }
 
-#[cfg(test)]
-#[path = "person_members_tests.rs"]
-mod person_members_tests;
 #[cfg(test)]
 #[path = "person_merge_tests.rs"]
 mod person_merge_tests;

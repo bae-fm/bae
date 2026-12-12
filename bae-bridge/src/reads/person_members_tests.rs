@@ -1,13 +1,13 @@
 //! The Members and Member of sections of a person's page: each section's
 //! rows, count and keys.
 
-use crate::person_members::{MembershipSide, PersonMember};
-use crate::person_page_tests::{seeded, OTHER, PERSON};
-use crate::*;
+use super::*;
+use crate::reads::person_page::tests::{seeded, OTHER, PERSON};
 use bae_catalogs::catalog::LookupCatalog;
 use bae_catalogs::person_fill::{FilledMemberships, PersonFill};
 use bae_catalogs::person_sources::CatalogMembership;
 use bae_records::test_fixtures::test_records;
+use bae_store::Store;
 
 /// The Discogs artist `OTHER` links.
 const OTHER_DISCOGS_ID: &str = "3";
@@ -49,9 +49,13 @@ async fn band() -> (Store, bae_util::test_files::TestFolder) {
     (db, tmp)
 }
 
-async fn rows(db: &Store, artist: &str, side: MembershipSide, limit: u64) -> Vec<PersonMember> {
-    LibraryViews::new(db.clone())
-        .subscribe_person_member_window(artist, side, ListWindow { from: None, limit })
+async fn rows(
+    db: &Store,
+    artist: &str,
+    side: MembershipSide,
+    limit: u64,
+) -> Vec<BridgePersonMember> {
+    subscribe_person_member_window(db, artist, side, ListWindow { from: None, limit })
         .next_inline()
         .await
         .expect("the query stays open")
@@ -68,14 +72,13 @@ async fn member_id(db: &Store, name: &str) -> String {
     rows(db, PERSON, MembershipSide::Members, 10)
         .await
         .into_iter()
-        .find(|row| row.artist.name == name)
+        .find(|row| row.name == name)
         .unwrap_or_else(|| panic!("a member named {name}"))
-        .artist
-        .id
+        .person_id
 }
 
-fn names(rows: &[PersonMember]) -> Vec<&str> {
-    rows.iter().map(|row| row.artist.name.as_str()).collect()
+fn names(rows: &[BridgePersonMember]) -> Vec<&str> {
+    rows.iter().map(|row| row.name.as_str()).collect()
 }
 
 #[tokio::test]
@@ -102,48 +105,40 @@ async fn a_member_lists_its_bands() {
 #[tokio::test]
 async fn a_window_from_a_key_the_count_and_the_position_of_a_key_agree() {
     let (db, _tmp) = band().await;
-    let views = LibraryViews::new(db.clone());
     assert_eq!(
         names(&rows(&db, PERSON, MembershipSide::Members, 2).await),
         ["Amy Member", "Other Name"]
     );
-    let key = views
-        .person_member_key_at(PERSON, MembershipSide::Members, 1)
+    let key = person_member_key_at(&db, PERSON, MembershipSide::Members, 1)
         .await
         .unwrap()
         .expect("a key");
-    let from = views
-        .subscribe_person_member_window(
-            PERSON,
-            MembershipSide::Members,
-            ListWindow { from: Some(key.clone()), limit: 5 },
-        )
-        .next_inline()
-        .await
-        .unwrap()
-        .result
-        .unwrap();
-    let from: Vec<_> = from.rows.into_iter().map(|(row, _)| row.artist.name).collect();
+    let from = subscribe_person_member_window(
+        &db,
+        PERSON,
+        MembershipSide::Members,
+        ListWindow { from: Some(key.clone()), limit: 5 },
+    )
+    .next_inline()
+    .await
+    .unwrap()
+    .result
+    .unwrap();
+    let from: Vec<_> = from.rows.into_iter().map(|(row, _)| row.name).collect();
     assert_eq!(from, ["Other Name", "Zed Member"]);
-    let before = views
-        .subscribe_person_member_position(PERSON, MembershipSide::Members, key)
+    let before = subscribe_person_member_position(&db, PERSON, MembershipSide::Members, key)
         .next_inline()
         .await
         .unwrap()
         .result
         .unwrap();
     assert_eq!(before, 1);
-    let count = views
-        .subscribe_person_member_count(PERSON, MembershipSide::Members)
+    let count = subscribe_person_member_count(&db, PERSON, MembershipSide::Members)
         .next_inline()
         .await
         .unwrap()
         .unwrap();
     assert_eq!(count, 3);
     let other = member_id(&db, "Other Name").await;
-    assert!(views
-        .person_member_key_at(&other, MembershipSide::Members, 0)
-        .await
-        .unwrap()
-        .is_none());
+    assert!(person_member_key_at(&db, &other, MembershipSide::Members, 0).await.unwrap().is_none());
 }
