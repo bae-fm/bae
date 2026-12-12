@@ -44,7 +44,7 @@ public struct LibraryProjectionState<Value: Sendable>: Sendable {
 @MainActor
 @Observable
 public final class LibraryProjectionStore {
-    /// What the work pane shows, which its four reads answer together.
+    /// What the work pane shows, which its five reads answer together.
     public var work: LibraryProjectionState<WorkPageValue> { workPage.state }
     public private(set) var search = LibraryProjectionState<SearchResults>()
     /// Every playlist this device holds, read from the first

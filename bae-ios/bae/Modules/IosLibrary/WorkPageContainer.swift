@@ -15,7 +15,7 @@ public struct WorkPageContainer: View {
 
     @Environment(Library.self)
     private var library
-    /// The page's four reads, which show the work in place.
+    /// The page's five reads, which show the work in place.
     @State
     private var reader: WorkPageReader?
     @Environment(\.openLibraryRoute)
