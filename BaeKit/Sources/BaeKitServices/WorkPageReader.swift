@@ -2,6 +2,9 @@ import BaeKit
 import BaeKitStore
 import Foundation
 import Observation
+import os.log
+
+private let logger = Logger.bae("WorkPageReader")
 
 /// What a work's page shows: the work, its parts, the releases that perform
 /// it and its recordings, with how many of each the page lists.
@@ -145,6 +148,9 @@ public final class WorkPageReader {
                 self.refresh()
             },
             onError: { [weak self] _, error in
+                logger.error(
+                    "a work page read failed: \(String(reflecting: error))"
+                )
                 self?.failure = DisplayError(error)
                 self?.refresh()
             }
