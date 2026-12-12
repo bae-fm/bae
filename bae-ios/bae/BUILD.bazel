@@ -50,11 +50,16 @@ ON_MAC = select({
 
 # The actions that sign with the team's identity run on this Mac's worker, the
 # only one that advertises `signing` and has a pool `main`: its codesign reaches
-# the identity, and the display worker's finds none.
+# the identity, and the display worker's finds none. A target that asks for
+# `signing` asks it of each of its steps, its bundling steps among them, which
+# rules_apple runs in an exec group of their own on any platform, so it also
+# constrains that group to a Mac: no other platform offers `signing`.
 SIGNING = {
     "pool": "main",
     "signing": "1",
 }
+
+SIGNING_BUNDLES_ON = {"_xplat_tool_group": ["@platforms//os:macos"]}
 
 # The device types the app runs on: xcodegen's default for an iOS app, which
 # project.yml keeps.
@@ -109,6 +114,7 @@ ios_application(
     name = "bae_on_mac",
     bundle_id = "fm.bae.bae",
     bundle_name = "bae",
+    exec_group_compatible_with = SIGNING_BUNDLES_ON,
     exec_properties = SIGNING,
     families = ["iphone"],
     infoplists = [":info_plist"],
@@ -211,6 +217,7 @@ ios_unit_test(
         "BAE_UI_TESTING_LIBRARY_FIXTURE": "PlugIns/baeAppTests.xctest/Library/library.json",
         "BAE_UI_TESTING_LOG": "hosted-tests.log",
     },
+    bundle_exec_group_compatible_with = SIGNING_BUNDLES_ON,
     bundle_exec_properties = SIGNING,
     exec_properties = {
         "display": "1",

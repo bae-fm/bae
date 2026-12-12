@@ -1,22 +1,25 @@
 diff --git a/apple/internal/testing/apple_test_assembler.bzl b/apple/internal/testing/apple_test_assembler.bzl
 --- a/apple/internal/testing/apple_test_assembler.bzl
 +++ b/apple/internal/testing/apple_test_assembler.bzl
-@@ -27,6 +27,7 @@
+@@ -27,6 +27,8 @@
          "deps",
          "base_bundle_id",
          "bundle_id",
++        "bundle_exec_group_compatible_with",
 +        "bundle_exec_properties",
          "bundle_id_suffix",
          "bundle_name",
          "families",
-@@ -114,6 +115,11 @@
+@@ -114,6 +116,13 @@
          if x in test_attrs:
              bundle_attrs[x] = test_attrs[x]
  
 +    # The bundle's actions, such as its signing, may ask for workers other than
-+    # the test action's.
++    # the test action's, and its exec groups for platforms of their own.
 +    if "bundle_exec_properties" in bundle_attrs:
 +        bundle_attrs["exec_properties"] = bundle_attrs.pop("bundle_exec_properties")
++    if "bundle_exec_group_compatible_with" in bundle_attrs:
++        bundle_attrs["exec_group_compatible_with"] = bundle_attrs.pop("bundle_exec_group_compatible_with")
 +
      # `bundle_name` is either provided or the default is `name`.
      bundle_name = bundle_attrs.pop("bundle_name", None) or name
@@ -24,10 +27,16 @@ diff --git a/apple/internal/testing/apple_test_assembler.bzl b/apple/internal/te
 diff --git a/apple/internal/macro_factory.bzl b/apple/internal/macro_factory.bzl
 --- a/apple/internal/macro_factory.bzl
 +++ b/apple/internal/macro_factory.bzl
-@@ -84,6 +84,12 @@
+@@ -84,6 +84,18 @@
          "additional_linker_inputs": binary_linking_attrs["additional_linker_inputs"],
          "base_bundle_id": signing_attrs["base_bundle_id"],
          "bundle_id": signing_attrs["bundle_id"],
++        "bundle_exec_group_compatible_with": attr.string_list_dict(
++            configurable = False,
++            doc = """
++The exec_group_compatible_with of the test bundle.
++""",
++        ),
 +        "bundle_exec_properties": attr.string_dict(
 +            configurable = False,
 +            doc = """

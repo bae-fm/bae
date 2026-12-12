@@ -103,17 +103,23 @@ ios_xctestrun_runner(
     name = "device_runner",
 )
 
+# The display program it builds runs on the Mac that runs the tests, so the
+# runner and its tools build for a Mac, whichever platform comes first.
 mac_runner(
     name = "hosted_tests_runner",
     display = "//bae-ios:hosted_tests_display",
+    exec_compatible_with = ["@platforms//os:macos"],
     runner = ":device_runner",
     visibility = ["//bae-ios/bae:__pkg__"],
 )
 
 # The team's wildcard provisioning profile, from this Mac's Xcode, which signs
-# the iPhone app that the hosted tests run on this Mac.
+# the iPhone app that the hosted tests run on this Mac. The finder reads the
+# profiles installed on the Mac it runs on, so it and its tool build for a Mac,
+# whichever platform comes first.
 local_provisioning_profile(
     name = "team_provisioning_profile",
+    exec_compatible_with = ["@platforms//os:macos"],
     profile_name = "iOS Team Provisioning Profile: *",
     tags = ["manual"],
     visibility = ["//bae-ios/bae:__pkg__"],

@@ -125,6 +125,17 @@ alias(
     visibility = ["//visibility:public"],
 )
 
+# The NDK's LLVM tools of the platform that runs Android's build, which strip
+# the bridge (jni_libs.bzl).
+alias(
+    name = "ndk_binaries",
+    actual = select({
+        ":android_exec_linux": "@androidndk_linux//toolchains/llvm/prebuilt/linux-x86_64:all_binaries",
+        ":android_exec_macos": "@androidndk//toolchains/llvm/prebuilt/darwin-x86_64:all_binaries",
+    }),
+    visibility = ["//visibility:public"],
+)
+
 # The C compiler for the programs that an Android crate's build script compiles
 # and runs where it runs (cc-rs's HOST_CC): the lemon parser generator, and a
 # program that prints FFmpeg's versions. cc-rs passes the target's flags too,

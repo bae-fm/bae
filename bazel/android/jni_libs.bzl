@@ -49,8 +49,11 @@ android_jni_libs = rule(
             doc = "The dists whose lib/*.so ship beside the bridge.",
         ),
         "_ndk_binaries": attr.label(
-            default = "@androidndk//toolchains/llvm/prebuilt/darwin-x86_64:all_binaries",
+            default = "//bazel/android:ndk_binaries",
             cfg = "exec",
         ),
     },
+    # The step runs on the platform of the Android toolchain, which
+    # //bazel/android:android_exec selects, as the NDK's tools do.
+    toolchains = ["@rules_android//toolchains/android:toolchain_type"],
 )

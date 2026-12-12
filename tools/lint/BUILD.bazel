@@ -7,6 +7,11 @@ load(":defs.bzl", "lint_test")
 
 exports_files(["defs.bzl"])
 
+# The lints' tools are Mac programs (SwiftLint's release, Xcode's
+# swift-format, the Mac's JDK), so their steps run on a Mac, whichever platform
+# the build is for.
+MAC = ["@platforms//os:macos"]
+
 sh_binary(
     name = "report",
     srcs = ["report.sh"],
@@ -19,6 +24,7 @@ sh_binary(
 
 lint_test(
     name = "swiftlint",
+    exec_compatible_with = MAC,
     srcs = ["//bazel/srcs:swift"],
     data = ["//:.swiftlint.yml"],
     mnemonic = "SwiftLint",
@@ -37,6 +43,7 @@ lint_test(
 
 lint_test(
     name = "swift_format_lint",
+    exec_compatible_with = MAC,
     srcs = ["//bazel/srcs:swift"],
     data = ["//bazel/srcs:swift_format"],
     mnemonic = "SwiftFormatLint",
@@ -51,6 +58,7 @@ lint_test(
 
 lint_test(
     name = "ktlint",
+    exec_compatible_with = MAC,
     srcs = ["//bazel/srcs:kt"],
     data = [
         "//bazel/srcs:editorconfig",
@@ -70,6 +78,7 @@ lint_test(
 
 lint_test(
     name = "detekt",
+    exec_compatible_with = MAC,
     srcs = ["//bazel/srcs:kt"],
     data = [
         "//bazel/srcs:yml",

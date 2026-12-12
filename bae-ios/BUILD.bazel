@@ -27,6 +27,7 @@ swift_binary(
         "-swift-version",
         "6",
     ],
+    target_compatible_with = ["@platforms//os:macos"],
     visibility = ["//bazel/ios:__pkg__"],
 )
 
