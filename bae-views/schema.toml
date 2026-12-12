@@ -8,7 +8,7 @@ sql = [
     "src/composer_detail.sql",
     "src/storage.sql",
     "src/storage_totals.sql",
-    "src/sync_activity.sql",
+    "src/upload_batch.sql",
     "src/search.sql",
     "src/name_keys.sql",
 ]

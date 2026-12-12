@@ -224,7 +224,7 @@ final class CommonSubscriptions {
         syncing = ScreenSubscription(
             appHandle.subscribeSyncing(),
             onValue: { [syncActivityStore] value in
-                syncActivityStore.apply(syncing: value)
+                syncActivityStore.apply(syncing: value.syncing)
             },
             onError: { [syncActivityStore] error in
                 syncActivityStore.fail(error, in: .syncing)

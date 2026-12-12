@@ -233,7 +233,7 @@ class OpenLibrary(
             ScreenSubscription(
                 appHandle.subscribeSyncing().let { pulled(it::next, it::cancel) },
                 scope,
-                onValue = activity::applySyncing,
+                onValue = { activity.applySyncing(it.syncing) },
                 onError = { error -> failedActivityRead("syncing", SyncActivityStore.Read.SYNCING, error) },
             )
         screenSubscriptions +=

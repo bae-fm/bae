@@ -1,27 +1,6 @@
 //! Everything sync is doing on this device, as the activity indicator and
 //! the Activity panel show it.
 
-/// What the activity indicator in the title bar shows. Mirrors
-/// `bae_views::SyncIndicator`.
-#[derive(Debug, Clone, PartialEq, uniffi::Record)]
-pub struct BridgeSyncIndicator {
-    /// Bytes are moving: the indicator spins. A pass alone doesn't count.
-    pub moving: bool,
-    /// A queue is held and no bytes move: the indicator shows a pause
-    /// symbol, and that queue's line says what holds it.
-    pub held: bool,
-    /// Sync's failure, such as being offline: the panel lists it under
-    /// Needs attention, and the indicator shows a warning while it does.
-    pub failure: Option<super::BridgeError>,
-}
-
-impl BridgeSyncIndicator {
-    pub(crate) fn from_core(indicator: bae_views::SyncIndicator) -> Self {
-        let bae_views::SyncIndicator { failure, moving, held } = indicator;
-        Self { moving, held, failure: failure.map(super::BridgeError::from_core) }
-    }
-}
-
 /// A transfer line of the Activity panel, as the stream of the Activity bars
 /// keys its bar: under the line's number as decimal text, `"0"` for
 /// Uploading. Each app builds a line's key from its number, so no app spells
@@ -38,63 +17,6 @@ impl BridgeActivityLine {
     /// The key the stream of the Activity bars holds this line's bar under.
     pub(crate) fn stream_key(self) -> Vec<u8> {
         (self as u8).to_string().into_bytes()
-    }
-}
-
-/// The releases a transfer line's batch holds, and how many of them are
-/// done: the line's count, "1 of 3 releases". Mirrors
-/// `bae_views::TransferBatch`.
-#[derive(Debug, Clone, Copy, PartialEq, Eq, uniffi::Record)]
-pub struct BridgeTransferBatch {
-    pub done: u32,
-    pub total: u32,
-}
-
-mirror_struct! {
-    BridgeTransferBatch = bae_views::TransferBatch,
-    from_core: fn,
-    fields: { done, total },
-}
-
-/// The Uploading line: the releases with files queued to upload since none
-/// had any. Mirrors `bae_views::UploadQueueActivity`.
-#[derive(Debug, Clone, PartialEq, Eq, uniffi::Record)]
-pub struct BridgeUploadQueueActivity {
-    pub batch: BridgeTransferBatch,
-    /// What holds the upload queue back, shown in place of the count. The
-    /// line ends in Resume, not Pause, while the person paused the queue.
-    pub wait: Option<super::BridgeUploadQueueWait>,
-}
-
-impl BridgeUploadQueueActivity {
-    pub(crate) fn from_core(uploads: bae_views::UploadQueueActivity) -> Self {
-        Self {
-            batch: BridgeTransferBatch::from_core(uploads.batch),
-            wait: uploads.wait.map(super::BridgeUploadQueueWait::from_core),
-        }
-    }
-}
-
-/// The Pinning or the Moving to This Mac line: the releases queued as that kind
-/// since none of it waited or downloaded. Mirrors
-/// `bae_views::DownloadQueueActivity`.
-#[derive(Debug, Clone, PartialEq, Eq, uniffi::Record)]
-pub struct BridgeDownloadQueueActivity {
-    pub batch: BridgeTransferBatch,
-    /// What holds the download queue back, shown in place of the count.
-    pub wait: Option<super::BridgeQueueWait>,
-    /// The person paused the download queue: the line ends in Resume, not
-    /// Pause.
-    pub paused: bool,
-}
-
-impl BridgeDownloadQueueActivity {
-    pub(crate) fn from_core(downloads: bae_views::DownloadQueueActivity) -> Self {
-        Self {
-            batch: BridgeTransferBatch::from_core(downloads.batch),
-            paused: downloads.paused(),
-            wait: downloads.wait.map(super::BridgeQueueWait::from_core),
-        }
     }
 }
 

@@ -25,6 +25,8 @@ pub(crate) mod storage_list;
 pub mod storage_queues;
 pub mod storage_row;
 pub mod storage_selection;
+pub mod sync_activity;
+pub mod sync_status;
 pub mod work_page;
 pub mod work_rows;
 

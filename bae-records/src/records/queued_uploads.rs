@@ -51,6 +51,15 @@ coven::fragment!(
 "#
 );
 
+// Whether this process is sending a file now, of any kind: a release's, or a
+// cover's, an artist picture's or an avatar's. One row always.
+coven::fragment!(
+    UploadSending complete { upload_sending: bool },
+    r#"
+    SELECT EXISTS (SELECT 1 FROM coven_sending) AS upload_sending
+"#
+);
+
 // What holds the upload queue back, as one row: `upload_wait` names the wait
 // ([`UploadQueueHeld::wait`] gives what it names) and `upload_wait_at` is the earliest
 // time coven gives a file's wait to end. Each file's wait is coven's, as

@@ -1,5 +1,5 @@
 use super::*;
-use crate::sync_activity::tests::{
+use crate::test_storage::{
     queue_upload, run_on_library_with_storage, write_releases_with_files, FILE_LATE,
 };
 use bae_records::test_fixtures::storage_listing::{RELEASE_EARLY, RELEASE_LATE};
@@ -31,7 +31,7 @@ async fn upload_all_but_the_late_file(
 /// once bae stores its file, and an empty bar once the batch empties.
 #[test]
 fn the_upload_bar_is_the_share_of_its_batch_stored() {
-    run_on_library_with_storage(async |store, originals| {
+    run_on_library_with_storage(crate::TEST_SCHEMA, async |store, _storage, originals| {
         let records = bae_records::test_fixtures::test_records(store);
         write_releases_with_files(store, originals).await;
         assert_eq!(upload_bar_now(store).await, empty_bar(), "the upload queue is empty");
@@ -57,7 +57,7 @@ fn the_upload_bar_is_the_share_of_its_batch_stored() {
 /// the queue.
 #[test]
 fn a_release_removed_from_the_library_counts_none_of_its_bytes() {
-    run_on_library_with_storage(async |store, originals| {
+    run_on_library_with_storage(crate::TEST_SCHEMA, async |store, _storage, originals| {
         let records = bae_records::test_fixtures::test_records(store);
         write_releases_with_files(store, originals).await;
         queue_upload(store, RELEASE_EARLY).await;

@@ -1531,7 +1531,6 @@ version = "0.0.0-dev"
 dependencies = [
  "bae-catalogs",
  "bae-desktop-cfg",
- "bae-diagnostics",
  "bae-fragments-build",
  "bae-import",
  "bae-members",

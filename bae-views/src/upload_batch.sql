@@ -1,5 +1,5 @@
--- The releases with files queued to upload since none had any: what the
--- Activity panel's Uploading line counts. Only membership: whether a release
+-- The releases with files queued to upload since none had any: the upload
+-- batch. Only membership: whether a release
 -- is done is read from release_storage. Kept by the triggers below in the
 -- write that changes a release's queued files. Never synced.
 CREATE TABLE IF NOT EXISTS upload_batch (

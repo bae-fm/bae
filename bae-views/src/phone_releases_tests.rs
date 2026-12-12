@@ -3,7 +3,7 @@
 //! uploaded.
 
 use super::*;
-use crate::sync_activity::tests::{queue_upload, run_on_library_with_storage};
+use crate::test_storage::{queue_upload, run_on_library_with_storage};
 use bae_records::test_fixtures::storage_listing::{
     insert_file, write_library, RELEASE_EARLY, RELEASE_LATE,
 };
@@ -34,7 +34,7 @@ async fn counts(views: &LibraryViews, filter: PhoneReleaseFilter) -> PhoneReleas
 
 /// A library of two releases, the first uploaded, and the views over it.
 fn on_uploaded_library(test: impl AsyncFnOnce(&LibraryViews) + Send + 'static) {
-    run_on_library_with_storage(async |store, originals| {
+    run_on_library_with_storage(crate::TEST_SCHEMA, async |store, _storage, originals| {
         write_library(&bae_records::test_fixtures::test_records(store)).await;
         insert_file(
             store,

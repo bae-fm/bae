@@ -290,12 +290,10 @@ async fn a_listed_release_counts_the_file_being_sent() {
     drain.await.unwrap().unwrap();
 }
 
-/// The sync activity spins as a file's send starts, while nothing joins or
-/// leaves the queue, the Uploading line's bar rows list the file being sent
-/// with its share of the batch, and the release's line goes once the send
-/// ends.
+/// While a file is sent, the Uploading line's bar rows list it with its share
+/// of the batch, and the batch empties once the send ends.
 #[tokio::test]
-async fn the_sync_activity_follows_a_send_as_it_starts_and_ends() {
+async fn the_upload_bar_rows_list_the_file_being_sent() {
     let (test, temp_dir) = setup_test_manager().await;
     let manager = test.library.manager();
     let home = connect_test_cloud(&test).await;
@@ -307,16 +305,6 @@ async fn the_sync_activity_follows_a_send_as_it_starts_and_ends() {
         &[("a.flac", b"bytes-a")],
     )
     .await;
-    let mut indicator = views(test.library.manager()).subscribe_sync_indicator();
-    let mut line = views(test.library.manager()).subscribe_uploading_line();
-    assert_eq!(
-        crate::followed::value_matching(&mut line, |_| true).await,
-        Some(bae_views::UploadQueueActivity {
-            batch: bae_views::TransferBatch { done: 0, total: 1 },
-            wait: Some(bae_records::UploadQueueWait::Paused { by: bae_records::PausedBy::Person }),
-        }),
-        "the helper queues the file with uploads paused"
-    );
     // Held in flight until its start is read.
     let (started, created) = tokio::sync::oneshot::channel();
     let (resume, resumed) = tokio::sync::oneshot::channel();
@@ -330,17 +318,7 @@ async fn the_sync_activity_follows_a_send_as_it_starts_and_ends() {
         let transfers = test.library.transfers().clone();
         async move { transfers.drain_uploads_for_test().await }
     });
-    crate::followed::value_matching(&mut indicator, |next| next.moving).await;
-    assert_eq!(
-        crate::followed::value_matching(&mut line, |next| {
-            next.as_ref().is_some_and(|line| line.wait.is_none())
-        })
-        .await,
-        Some(bae_views::UploadQueueActivity {
-            batch: bae_views::TransferBatch { done: 0, total: 1 },
-            wait: None
-        })
-    );
+    created.await.unwrap();
     let files = release_files(manager, &release.id).await;
     let bar = manager.store.read(|sql| bae_views::upload_bar_on(&sql)).await.unwrap();
     assert_eq!(bar.moving, [bae_views::MovingShare { key: files[0].file, share: 1.0 }]);
@@ -361,10 +339,9 @@ async fn the_sync_activity_follows_a_send_as_it_starts_and_ends() {
             paused: false,
         }
     );
-    created.await.unwrap();
     resume.send(()).unwrap();
-    while crate::followed::value_matching(&mut line, |_| true).await.is_some() {}
     drain.await.unwrap().unwrap();
+    assert_eq!(manager.store.read(|sql| bae_views::upload_batch_on(&sql)).await.unwrap(), (0, 0));
 }
 
 /// The releases uploading run in the order their uploads were admitted, not

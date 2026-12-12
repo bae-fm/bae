@@ -479,3 +479,113 @@ pub(crate) fn needs_reset_state() -> coven::SyncState {
 pub(crate) fn synced() -> coven::SyncState {
     coven::SyncState::Synced
 }
+
+/// The text coven keeps for an S3 failure the provider answered.
+const ANSWERED_S3: &str = "S3 answered HTTP 503";
+
+/// A storage failure the provider answered with `ANSWERED_S3`.
+fn answered(failure: coven::StorageFailure) -> coven::PendingReason {
+    coven::PendingReason::Storage { provider: coven::CloudProvider::S3, failure, answered: true }
+}
+
+/// Sync in `state` shows a failure. Every state a failure names does,
+/// whatever named it.
+fn assert_shows_a_failure(state: coven::SyncState) {
+    assert!(alone(state.clone()).failure().is_some(), "{state:?}");
+}
+
+/// A pass that failed shows as sync's failure.
+#[test]
+fn a_failed_pass_shows_a_failure() {
+    assert_shows_a_failure(ended(
+        coven::LastPass::Failed {
+            failure: coven::StatusFailure::Storage(coven::StorageFailure::Protocol),
+            error: ANSWERED_S3.into(),
+        },
+        coven::SyncState::Failed,
+    ));
+}
+
+/// A pass that went offline shows as sync's failure.
+#[test]
+fn an_offline_pass_shows_a_failure() {
+    assert_shows_a_failure(ended(
+        coven::LastPass::Offline {
+            failure: coven::StorageFailure::Network,
+            error: "unreachable".into(),
+        },
+        coven::SyncState::Offline,
+    ));
+}
+
+/// A blocked slot shows the error that blocked it as sync's failure.
+#[test]
+fn a_blocked_slot_with_its_error_shows_a_failure() {
+    assert_shows_a_failure(blocked(
+        answered(coven::StorageFailure::Protocol),
+        Some(ANSWERED_S3),
+        coven::SyncState::Failed,
+    ));
+}
+
+/// A blocked slot with no error kept still shows a failure.
+#[test]
+fn a_blocked_slot_with_no_error_shows_a_failure() {
+    assert_shows_a_failure(blocked(
+        answered(coven::StorageFailure::Protocol),
+        None,
+        coven::SyncState::Failed,
+    ));
+}
+
+/// coven's own failed operation shows as sync's failure.
+#[test]
+fn a_failed_operation_shows_a_failure() {
+    let operation = coven::PendingRecord::new(
+        coven::PendingSubject::Operation {
+            id: coven::OperationId(5),
+            kind: coven::OperationKind::Invite,
+        },
+        answered(coven::StorageFailure::Protocol),
+    );
+    assert_shows_a_failure(ended(
+        coven::LastPass::Failed {
+            failure: coven::StatusFailure::Operation(operation),
+            error: "the invite failed".into(),
+        },
+        coven::SyncState::Failed,
+    ));
+}
+
+/// A pending record that names the state shows as sync's failure.
+#[test]
+fn a_pending_record_shows_a_failure() {
+    assert_shows_a_failure(coven::SyncState::NoAccess(coven::SyncCause::Pending(record(
+        answered(coven::StorageFailure::PermissionDenied),
+    ))));
+}
+
+/// Another copy of this device shows as sync's failure.
+#[test]
+fn a_replaced_copy_shows_a_failure() {
+    assert_shows_a_failure(coven::SyncState::NeedsReset {
+        reason: coven::ResetReason::Replaced,
+        unsent: coven::UnsentWork { writes: 0, files: 0 },
+    });
+}
+
+/// A pending record that names the state shows the error coven keeps beside
+/// it, in the category of its reason.
+#[test]
+fn a_pending_records_failure_shows_its_error() {
+    let mut pending = record(answered(coven::StorageFailure::Authentication));
+    pending.cause = Some(ANSWERED_S3.into());
+    let failed = alone(coven::SyncState::NoAccess(coven::SyncCause::Pending(pending)));
+    assert_eq!(
+        failed.failure(),
+        Some(UiError::diagnostic(
+            bae_diagnostics::storage_category(coven::StorageFailure::Authentication),
+            ANSWERED_S3,
+        ))
+    );
+}

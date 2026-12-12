@@ -834,39 +834,59 @@ impl AppServices {
 
     delegate_async!(playback, playback_save_state => save_state() -> ());
 
-    // The sync status, each value read from its tables in one go.
-    delegate_values_of!(manager, subscribe_sync_status => subscribe_sync_status() -> bae_sync_status::SyncStatusSnapshot);
-
-    // What the activity indicator shows and each line of the Activity panel,
-    // each its own live query.
-    pub fn subscribe_sync_indicator(
+    // The sync status, what the activity indicator shows and each line of the
+    // Activity panel, each its own live query.
+    pub fn subscribe_sync_status(
         &self,
-    ) -> bae_store::live_query::LiveValues<bae_views::SyncIndicator> {
-        self.library.manager().values_until_closed(self.library.views().subscribe_sync_indicator())
+    ) -> bae_store::live_query::LiveValues<crate::types::BridgeSyncStatusSnapshot> {
+        self.library.manager().values_until_closed(
+            crate::reads::sync_status::subscribe_sync_status(self.library.store()),
+        )
     }
 
-    pub fn subscribe_syncing(&self) -> bae_store::live_query::LiveValues<bool> {
-        self.library.manager().values_until_closed(self.library.views().subscribe_syncing())
+    pub fn subscribe_sync_indicator(
+        &self,
+    ) -> bae_store::live_query::LiveValues<crate::types::BridgeSyncIndicator> {
+        self.library.manager().values_until_closed(
+            crate::reads::sync_activity::subscribe_sync_indicator(self.library.store()),
+        )
+    }
+
+    pub fn subscribe_syncing(
+        &self,
+    ) -> bae_store::live_query::LiveValues<crate::types::BridgeSyncing> {
+        self.library.manager().values_until_closed(crate::reads::sync_activity::subscribe_syncing(
+            self.library.store(),
+        ))
     }
 
     pub fn subscribe_uploading_line(
         &self,
-    ) -> bae_store::live_query::LiveValues<Option<bae_views::UploadQueueActivity>> {
-        self.library.manager().values_until_closed(self.library.views().subscribe_uploading_line())
+    ) -> bae_store::live_query::LiveValues<Option<crate::types::BridgeUploadQueueActivity>> {
+        self.library.manager().values_until_closed(
+            crate::reads::sync_activity::subscribe_uploading_line(self.library.store()),
+        )
     }
 
     pub fn subscribe_pinning_line(
         &self,
-    ) -> bae_store::live_query::LiveValues<Option<bae_views::DownloadQueueActivity>> {
-        self.library.manager().values_until_closed(self.library.views().subscribe_pinning_line())
+    ) -> bae_store::live_query::LiveValues<Option<crate::types::BridgeDownloadQueueActivity>> {
+        self.subscribe_download_line(bae_transfers::DownloadKind::Pin)
     }
 
     pub fn subscribe_moving_to_this_device_line(
         &self,
-    ) -> bae_store::live_query::LiveValues<Option<bae_views::DownloadQueueActivity>> {
-        self.library
-            .manager()
-            .values_until_closed(self.library.views().subscribe_moving_to_this_device_line())
+    ) -> bae_store::live_query::LiveValues<Option<crate::types::BridgeDownloadQueueActivity>> {
+        self.subscribe_download_line(bae_transfers::DownloadKind::MoveToThisDevice)
+    }
+
+    fn subscribe_download_line(
+        &self,
+        kind: bae_transfers::DownloadKind,
+    ) -> bae_store::live_query::LiveValues<Option<crate::types::BridgeDownloadQueueActivity>> {
+        self.library.manager().values_until_closed(
+            crate::reads::sync_activity::subscribe_download_line(self.library.store(), kind),
+        )
     }
 
     delegate_lib!(store, library_name => store_name() -> String);

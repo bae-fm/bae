@@ -19,6 +19,7 @@ import uniffi.bae_bridge.BridgeRecordedStorage
 import uniffi.bae_bridge.BridgeRefusedInvite
 import uniffi.bae_bridge.BridgeSyncIndicator
 import uniffi.bae_bridge.BridgeSyncStatusSnapshot
+import uniffi.bae_bridge.BridgeSyncing
 import uniffi.bae_bridge.BridgeUploadQueueActivity
 import uniffi.bae_bridge.CanCreatePlaylistSubscription
 import uniffi.bae_bridge.CastPickerListsNothingSubscription
@@ -119,13 +120,13 @@ internal class FakeSyncIndicatorSubscription : SyncIndicatorSubscription(NoHandl
 
 /** Whether sync is syncing, which a test hands the app a value at a time. */
 internal class FakeSyncingSubscription : SyncingSubscription(NoHandle) {
-    private val values = Channel<Boolean>(Channel.UNLIMITED)
+    private val values = Channel<BridgeSyncing>(Channel.UNLIMITED)
 
     fun deliver(value: Boolean) {
-        values.trySend(value)
+        values.trySend(BridgeSyncing(syncing = value))
     }
 
-    override suspend fun next(): Boolean = values.receive()
+    override suspend fun next(): BridgeSyncing = values.receive()
 
     override suspend fun cancel() {
         values.close(BridgeException.Cancelled())

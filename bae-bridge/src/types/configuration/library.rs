@@ -326,55 +326,13 @@ pub struct BridgePlaybackContext {
     pub source_title: Option<String>,
 }
 
-#[derive(Debug, Clone, uniffi::Record)]
-pub struct BridgeSyncStatusSnapshot {
-    /// The top block of the Sync page: the state in words, its color, its
-    /// cause and its fix, and when sync last finished.
-    pub shown: BridgeSyncShown,
-    /// A storage setup runs: a setup screen's, or one past its point of no
-    /// return that sync's connection finishes after a relaunch.
-    pub setup_running: bool,
-    /// The library has a cloud home: this device has a storage location
-    /// recorded, or a setup of one runs.
-    pub has_cloud_home: bool,
-    /// A storage setup that ended undone with no setup screen there to hear
-    /// it, shown until the person dismisses it with
-    /// `AppHandle::dismiss_undone_storage_setup`.
-    pub undone_setup: Option<BridgeUndoneStorageSetup>,
-}
-
 /// A storage setup that ended undone, and why: its line says storage isn't
 /// set up and to set it up again.
-#[derive(Debug, Clone, uniffi::Record)]
+#[derive(Debug, Clone, PartialEq, uniffi::Record)]
 pub struct BridgeUndoneStorageSetup {
     /// Which setup it was, for dismissing it.
     pub operation: i64,
     pub error: BridgeError,
-}
-
-impl BridgeSyncStatusSnapshot {
-    pub(crate) fn from_core(snapshot: bae_sync_status::SyncStatusSnapshot) -> Self {
-        let shown = BridgeSyncShown::from_core(snapshot.shown());
-        let has_cloud_home = snapshot.has_cloud_home();
-        let bae_sync_status::SyncStatusSnapshot {
-            coven: _,
-            error: _,
-            retry_effect: _,
-            storage_setup,
-            location: _,
-        } = snapshot;
-        let setup_running = storage_setup == Some(bae_sync_status::StorageSetupState::Running);
-        let undone_setup = match storage_setup {
-            Some(bae_sync_status::StorageSetupState::Undone { operation, why }) => {
-                Some(BridgeUndoneStorageSetup {
-                    operation: operation.0,
-                    error: crate::types::BridgeError::from_core(why),
-                })
-            }
-            Some(bae_sync_status::StorageSetupState::Running) | None => None,
-        };
-        Self { shown, setup_running, has_cloud_home, undone_setup }
-    }
 }
 
 /// The color a sync state reads in.

@@ -4,29 +4,24 @@
 
 use super::*;
 use crate::manager::tests::*;
+use bae_transfers::DownloadKind;
 use bae_util::test_files::TestFolder;
 
-fn batch(done: u32, total: u32) -> bae_views::TransferBatch {
-    bae_views::TransferBatch { done, total }
+fn batch(done: u32, total: u32) -> (u32, u32) {
+    (done, total)
 }
 
-/// The Pinning line as one read finds it now.
-async fn pins_line(manager: &LibraryManager) -> Option<bae_views::DownloadQueueActivity> {
-    crate::followed::value_matching(&mut views(manager).subscribe_pinning_line(), |_| true).await
+/// The batch of the download line of `kind` now, as `(done, total)`; `None`
+/// while it holds no release, and the line doesn't show.
+async fn batch_now(manager: &LibraryManager, kind: DownloadKind) -> Option<(u32, u32)> {
+    let (done, total) =
+        manager.store.read(move |sql| bae_views::download_batch_on(&sql, kind)).await.unwrap();
+    (total > 0).then_some((done, total))
 }
 
-/// The Moving to this device line as one read finds it now.
-async fn moves_line(manager: &LibraryManager) -> Option<bae_views::DownloadQueueActivity> {
-    crate::followed::value_matching(
-        &mut views(manager).subscribe_moving_to_this_device_line(),
-        |_| true,
-    )
-    .await
-}
-
-/// The Pinning line's batch now; `None` while it shows no line.
-async fn pins_now(manager: &LibraryManager) -> Option<bae_views::TransferBatch> {
-    pins_line(manager).await.map(|pins| pins.batch)
+/// The Pinning line's batch now.
+async fn pins_now(manager: &LibraryManager) -> Option<(u32, u32)> {
+    batch_now(manager, DownloadKind::Pin).await
 }
 
 /// `count` releases stored in the cloud, none of their files kept here, each
@@ -129,9 +124,9 @@ async fn a_cancelled_pin_stays_in_the_count_and_never_counts_done() {
 }
 
 /// Pins and moves-to-this-device share the download queue but each line counts its
-/// own batch: a move-to-this-device done counts only on its own line, a failed pin
+/// own batch: a move-to-this-device done counts only on its own line, and a failed pin
 /// queued again as a move-to-this-device joins the move-to-this-device batch and stays in the
-/// pin batch it left, and both lines carry the queue's one hold.
+/// pin batch it left.
 #[cfg(desktop)]
 #[tokio::test]
 async fn pins_and_moves_to_this_device_are_counted_apart() {
@@ -146,14 +141,10 @@ async fn pins_and_moves_to_this_device_are_counted_apart() {
         .move_releases_to_this_device(vec![releases[2].clone(), releases[3].clone()], &folder)
         .await
         .unwrap();
-    let line = |batch| bae_views::DownloadQueueActivity {
-        batch,
-        wait: Some(bae_transfers::QueueWait::Paused),
+    let both = async || {
+        (pins_now(manager).await, batch_now(manager, DownloadKind::MoveToThisDevice).await)
     };
-    assert_eq!(
-        (pins_line(manager).await, moves_line(manager).await),
-        (Some(line(batch(0, 2))), Some(line(batch(0, 2))))
-    );
+    assert_eq!(both().await, (Some(batch(0, 2)), Some(batch(0, 2))));
 
     // The move-to-this-device of the third release, as the worker runs it: its files
     // switched to this device in the write that ends its entry. Starting it
@@ -198,10 +189,7 @@ async fn pins_and_moves_to_this_device_are_counted_apart() {
         .unwrap();
     transfers.set_downloads_paused(true).await.unwrap();
     assert_eq!(
-        (
-            pins_line(manager).await.map(|pins| pins.batch),
-            moves_line(manager).await.map(|line| line.batch)
-        ),
+        both().await,
         (Some(batch(0, 2)), Some(batch(1, 2))),
         "the move-to-this-device done counts on its own line"
     );
@@ -220,10 +208,7 @@ async fn pins_and_moves_to_this_device_are_counted_apart() {
         .unwrap();
     transfers.move_releases_to_this_device(vec![releases[0].clone()], &folder).await.unwrap();
     assert_eq!(
-        (
-            pins_line(manager).await.map(|pins| pins.batch),
-            moves_line(manager).await.map(|line| line.batch)
-        ),
+        both().await,
         (Some(batch(0, 2)), Some(batch(1, 3))),
         "the failed pin, queued again to move to this device, is in both batches"
     );
@@ -252,7 +237,7 @@ async fn the_pin_bar_fills_with_each_release_pinned() {
     let releases = pinnable_releases(&test, 2).await;
     let first = release_size(manager, &releases[0]).await as f64;
     let total = first + release_size(manager, &releases[1]).await as f64;
-    let mut bars = manager.watch_download_bar(bae_transfers::DownloadKind::Pin);
+    let mut bars = manager.watch_download_bar(DownloadKind::Pin);
 
     queue_pins(manager, &releases).await;
     pin_bar_until(&mut bars, 0.0).await;
@@ -275,7 +260,7 @@ async fn the_pin_bar_rows_list_the_release_downloading() {
     let _entry = transfers.started_pin_entry_for_test(&releases[0]).await;
     let pins = manager
         .store
-        .read(|sql| bae_views::download_bar_on(&sql, bae_transfers::DownloadKind::Pin))
+        .read(|sql| bae_views::download_bar_on(&sql, DownloadKind::Pin))
         .await
         .unwrap();
     assert_eq!(
@@ -284,7 +269,7 @@ async fn the_pin_bar_rows_list_the_release_downloading() {
     );
     let moves = manager
         .store
-        .read(|sql| bae_views::download_bar_on(&sql, bae_transfers::DownloadKind::MoveToThisDevice))
+        .read(|sql| bae_views::download_bar_on(&sql, DownloadKind::MoveToThisDevice))
         .await
         .unwrap();
     assert_eq!(moves.moving, []);

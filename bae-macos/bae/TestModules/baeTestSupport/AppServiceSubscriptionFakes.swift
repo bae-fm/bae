@@ -148,7 +148,7 @@ final class FakeUploadingLine: UploadingLineSubscription, @unchecked Sendable {
 
 /// Whether sync is syncing, which never changes: a pull waits until it is cancelled.
 final class SilentSyncing: SyncingSubscription, @unchecked Sendable {
-    let values = PullQueue<Bool>()
+    let values = PullQueue<BridgeSyncing>()
 
     init() {
         super.init(noHandle: SyncingSubscription.NoHandle())
@@ -158,7 +158,9 @@ final class SilentSyncing: SyncingSubscription, @unchecked Sendable {
         super.init(unsafeFromHandle: handle)
     }
 
-    override func next() async throws -> Bool { try await values.next() }
+    override func next() async throws -> BridgeSyncing {
+        try await values.next()
+    }
 
     override func cancel() async throws { values.cancel() }
 }

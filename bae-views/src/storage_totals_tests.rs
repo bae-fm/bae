@@ -6,7 +6,7 @@ use crate::storage_totals::{
     StoredTotalsAllParams, StoredTotalsKeptParams, StoredTotalsLocalParams,
     StoredTotalsRemoteParams,
 };
-use crate::sync_activity::tests::{queue_upload, run_on_library_with_storage};
+use crate::test_storage::{queue_upload, run_on_library_with_storage};
 use bae_records::test_fixtures::storage_listing::{
     insert_file, write_library, RELEASE_EARLY, RELEASE_LATE,
 };
@@ -66,7 +66,7 @@ async fn upload_queued(store: &Store) {
 /// release removed.
 #[test]
 fn the_stored_totals_match_a_count_of_the_storage_rows_after_each_write() {
-    run_on_library_with_storage(async |store, originals| {
+    run_on_library_with_storage(crate::TEST_SCHEMA, async |store, _storage, originals| {
         let records = bae_records::test_fixtures::test_records(store);
         write_library(&records).await;
         assert_eq!(checked_totals(store, "releases added").await, [(2, 0), (2, 0), (0, 0)]);

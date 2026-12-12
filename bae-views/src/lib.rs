@@ -1,9 +1,10 @@
 //! The library's views in its store: the listing and search tables, and what
 //! the album list, the detail views, library search, the artist picker, the
-//! Storage Manager and the sync activity read, with the shapes a screen shows
-//! them in. Their SQL is functions over coven's read context; [`LibraryViews`]
-//! runs them through the store and resolves what they read into what a
-//! screen shows.
+//! Storage Manager read, with the shapes a screen shows them in, and the
+//! batches of the transfer queues that the releases' progress is counted over.
+//! Their SQL is functions over coven's read context; [`LibraryViews`] runs
+//! them through the store and resolves what they read into what a screen
+//! shows.
 //!
 //! Their tables are the SQL files beside the listings that read them: the
 //! album grid's (`album/listing.sql`), the artist list's (`artist.sql`), the
@@ -27,7 +28,7 @@ pub mod artist;
 pub mod artist_search;
 pub mod composer;
 pub mod composer_detail;
-pub(crate) mod download_batches;
+pub mod download_batches;
 pub mod fragments;
 pub mod history;
 mod library_search;
@@ -46,14 +47,18 @@ pub mod storage;
 #[cfg(desktop)]
 pub mod storage_inspector;
 mod storage_totals;
-mod sync_activity;
+#[cfg(any(test, feature = "test-utils"))]
+pub mod test_storage;
 pub mod track_lists;
+pub mod upload_batch;
 
 #[cfg(any(test, feature = "test-utils"))]
 pub mod test_fixtures;
 #[cfg(any(test, feature = "test-utils"))]
 pub use activity_bars::{download_bar_on, upload_bar_on};
 pub use activity_bars::{subscribe_download_bar, subscribe_upload_bar, BatchBar, MovingShare};
+#[cfg(any(test, feature = "test-utils"))]
+pub use download_batches::download_batch_on;
 pub use release_gallery::{
     PictureKey, ReleaseGallery, ReleaseGalleryRequest, ReleaseGallerySnapshot, ReleasePicture,
     ReleasePictureKind,
@@ -61,7 +66,8 @@ pub use release_gallery::{
 pub use search::{
     LibrarySearchQuery, LibrarySearchSnapshot, LiveLibrarySearch, SEARCH_RESULT_LIMIT,
 };
-pub use sync_activity::{DownloadQueueActivity, SyncIndicator, TransferBatch, UploadQueueActivity};
+#[cfg(any(test, feature = "test-utils"))]
+pub use upload_batch::upload_batch_on;
 
 pub use artist_search::{ArtistSearchRequest, DbArtistSearchRow};
 pub use library_search::{resolve_library_search_projection, LibrarySearchProjection};

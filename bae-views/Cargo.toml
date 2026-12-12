@@ -28,8 +28,6 @@ bae-catalogs = { workspace = true }
 bae-sync-status = { workspace = true }
 bae-store = { workspace = true }
 bae-records = { workspace = true }
-# The error a sync failure shows.
-bae-diagnostics = { workspace = true }
 # The transfer queues' entries and the storage transition each release is
 # in, as the detail views, the Storage Manager and the activity read them.
 bae-transfers = { workspace = true }
@@ -81,7 +79,8 @@ tokio = { workspace = true, features = ["full", "test-util"] }
 default = []
 # The artist search over every stored artist, a work's page, and an album
 # page request with no chosen release, which tests read.
-test-utils = []
+# The library its batches' tests run on, which the apps' reads' tests share.
+test-utils = ["bae-store/test-utils", "bae-records/test-utils", "bae-util/test-utils", "bae-transfers/test-utils"]
 
 [lints]
 workspace = true

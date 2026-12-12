@@ -267,7 +267,6 @@ rust_library(
     deps = select({
         "//bazel/config:dev": [
             "//bae-catalogs:bae-catalogs",
-            "//bae-diagnostics:bae-diagnostics",
             "//bae-import:bae-import",
             "//bae-members:bae-members",
             "//bae-playback:bae-playback",
@@ -287,7 +286,6 @@ rust_library(
         ],
         "//bazel/config:dev_linux": [
             "//bae-catalogs:bae-catalogs",
-            "//bae-diagnostics:bae-diagnostics",
             "//bae-import:bae-import",
             "//bae-members:bae-members",
             "//bae-playback:bae-playback",
@@ -307,7 +305,6 @@ rust_library(
         ],
         "//bazel/config:macos": [
             "//bae-catalogs:bae-catalogs",
-            "//bae-diagnostics:bae-diagnostics",
             "//bae-import:bae-import",
             "//bae-members:bae-members",
             "//bae-playback:bae-playback",
@@ -327,7 +324,6 @@ rust_library(
         ],
         "//bazel/config:macos_opt": [
             "//bae-catalogs:bae-catalogs",
-            "//bae-diagnostics:bae-diagnostics",
             "//bae-import:bae-import",
             "//bae-members:bae-members",
             "//bae-playback:bae-playback",
@@ -347,7 +343,6 @@ rust_library(
         ],
         "//bazel/config:ios": [
             "//bae-catalogs:bae-catalogs",
-            "//bae-diagnostics:bae-diagnostics",
             "//bae-members:bae-members",
             "//bae-playback:bae-playback",
             "//bae-records:bae-records",
@@ -366,7 +361,6 @@ rust_library(
         ],
         "//bazel/config:ios_opt": [
             "//bae-catalogs:bae-catalogs",
-            "//bae-diagnostics:bae-diagnostics",
             "//bae-members:bae-members",
             "//bae-playback:bae-playback",
             "//bae-records:bae-records",
@@ -385,7 +379,6 @@ rust_library(
         ],
         "//bazel/config:android": [
             "//bae-catalogs:bae-catalogs",
-            "//bae-diagnostics:bae-diagnostics",
             "//bae-members:bae-members",
             "//bae-playback:bae-playback",
             "//bae-records:bae-records",
@@ -404,7 +397,6 @@ rust_library(
         ],
         "//bazel/config:phone_host": [
             "//bae-catalogs:bae-catalogs",
-            "//bae-diagnostics:bae-diagnostics",
             "//bae-members:bae-members",
             "//bae-playback:bae-playback",
             "//bae-records:bae-records",
@@ -423,7 +415,6 @@ rust_library(
         ],
         "//bazel/config:phone_host_linux": [
             "//bae-catalogs:bae-catalogs",
-            "//bae-diagnostics:bae-diagnostics",
             "//bae-members:bae-members",
             "//bae-playback:bae-playback",
             "//bae-records:bae-records",
@@ -442,7 +433,6 @@ rust_library(
         ],
         "//bazel/config:app_lint": [
             "//bae-catalogs:bae-catalogs",
-            "//bae-diagnostics:bae-diagnostics",
             "//bae-import:bae-import",
             "//bae-members:bae-members",
             "//bae-playback:bae-playback",
@@ -522,7 +512,6 @@ rust_test(
     }),
     data = [
         "//bae-catalogs:files",
-        "//bae-diagnostics:files",
         "//bae-import:files",
         "//bae-members:files",
         "//bae-playback:files",

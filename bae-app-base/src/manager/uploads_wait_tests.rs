@@ -42,21 +42,15 @@ async fn the_upload_queue_says_it_is_paused() {
 }
 
 /// The first upload queue the Storage Manager's list gives that `accept`
-/// takes, once the Activity panel's Uploading line says the same wait.
+/// takes.
 async fn upload_queue_until(
     manager: &LibraryManager,
     accept: impl Fn(&UploadQueueRun) -> bool,
 ) -> UploadQueueRun {
     let mut queue = subscribe_upload_queue_run(manager);
-    let run =
-        crate::followed::query_matching(&mut queue, |queue| queue.as_ref().is_some_and(&accept))
-            .await
-            .expect("a file is queued");
-    crate::followed::value_matching(&mut views(manager).subscribe_uploading_line(), |line| {
-        line.as_ref().is_some_and(|uploads| uploads.wait == run.wait)
-    })
-    .await;
-    run
+    crate::followed::query_matching(&mut queue, |queue| queue.as_ref().is_some_and(&accept))
+        .await
+        .expect("a file is queued")
 }
 
 /// The earliest time coven gives a queued file's retry to end, in
