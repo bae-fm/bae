@@ -227,18 +227,42 @@ rust_library(
 rust_test(
     name = "unit_tests",
     crate = ":bae-identify",
-    crate_features = [
-        "default",
-        "test-utils",
-    ],
-    deps = [
-        "//bae-catalogs:bae-catalogs",
-        "//bae-types:bae-types",
-        "//bae-util:bae-util",
-        "@crates//:serde_json-1.0.157",
-    ],
-    proc_macro_deps = [],
-    aliases = {},
+    crate_features = select({
+        "//bazel/config:dev": [
+            "default",
+            "test-utils",
+        ],
+        "//bazel/config:dev_linux": [
+            "default",
+            "test-utils",
+        ],
+        "//conditions:default": [],
+    }),
+    deps = select({
+        "//bazel/config:dev": [
+            "//bae-catalogs:bae-catalogs",
+            "//bae-types:bae-types",
+            "//bae-util:bae-util",
+            "@crates//:serde_json-1.0.157",
+        ],
+        "//bazel/config:dev_linux": [
+            "//bae-catalogs:bae-catalogs",
+            "//bae-types:bae-types",
+            "//bae-util:bae-util",
+            "@crates//:serde_json-1.0.157",
+        ],
+        "//conditions:default": [],
+    }),
+    proc_macro_deps = select({
+        "//bazel/config:dev": [],
+        "//bazel/config:dev_linux": [],
+        "//conditions:default": [],
+    }),
+    aliases = select({
+        "//bazel/config:dev": {},
+        "//bazel/config:dev_linux": {},
+        "//conditions:default": {},
+    }),
     data = [
         "//bae-catalogs:files",
         "//bae-types:files",
@@ -252,6 +276,7 @@ rust_test(
     size = "medium",
     target_compatible_with = select({
         "//bazel/config:dev": [],
+        "//bazel/config:dev_linux": [],
         "//conditions:default": ["@platforms//:incompatible"],
     }),
 )

@@ -275,23 +275,52 @@ rust_test(
         "test-fixtures/musicbrainz-recording-credits.json",
         "test-fixtures/musicbrainz-release-credits.json",
     ],
-    crate_features = [
-        "default",
-        "test-instrumentation",
-        "test-utils",
-    ],
-    deps = [
-        "//bae-types:bae-types",
-        "//bae-util:bae-util",
-        "@crates//:axum-0.8.9",
-        "@crates//:coven-0.1.0",
-        "@crates//:image-0.25.10",
-        "@crates//:rand-0.9.2",
-        "@crates//:time-0.3.47",
-        "@crates//:tokio-1.53.3",
-    ],
-    proc_macro_deps = [],
-    aliases = {},
+    crate_features = select({
+        "//bazel/config:dev": [
+            "default",
+            "test-instrumentation",
+            "test-utils",
+        ],
+        "//bazel/config:dev_linux": [
+            "default",
+            "test-instrumentation",
+            "test-utils",
+        ],
+        "//conditions:default": [],
+    }),
+    deps = select({
+        "//bazel/config:dev": [
+            "//bae-types:bae-types",
+            "//bae-util:bae-util",
+            "@crates//:axum-0.8.9",
+            "@crates//:coven-0.1.0",
+            "@crates//:image-0.25.10",
+            "@crates//:rand-0.9.2",
+            "@crates//:time-0.3.47",
+            "@crates//:tokio-1.53.3",
+        ],
+        "//bazel/config:dev_linux": [
+            "//bae-types:bae-types",
+            "//bae-util:bae-util",
+            "@crates//:axum-0.8.9",
+            "@crates//:coven-0.1.0",
+            "@crates//:image-0.25.10",
+            "@crates//:rand-0.9.2",
+            "@crates//:time-0.3.47",
+            "@crates//:tokio-1.53.3",
+        ],
+        "//conditions:default": [],
+    }),
+    proc_macro_deps = select({
+        "//bazel/config:dev": [],
+        "//bazel/config:dev_linux": [],
+        "//conditions:default": [],
+    }),
+    aliases = select({
+        "//bazel/config:dev": {},
+        "//bazel/config:dev_linux": {},
+        "//conditions:default": {},
+    }),
     data = [
         "//bae-diagnostics:files",
         "//bae-types:files",
@@ -305,6 +334,7 @@ rust_test(
     size = "medium",
     target_compatible_with = select({
         "//bazel/config:dev": [],
+        "//bazel/config:dev_linux": [],
         "//conditions:default": ["@platforms//:incompatible"],
     }),
 )

@@ -1,6 +1,7 @@
 load("@rules_cc//cc:cc_library.bzl", "cc_library")
 load("@rules_swift//swift:swift.bzl", "swift_library")
 load("//bazel:check_srcs.bzl", "check_srcs")
+load("//BaeKit:swift.bzl", "APPLE_ONLY")
 
 # BaeKit's modules, one for each folder of Sources but BaeBridge's, whose
 # BUILD files Gazelle writes (BaeKit/swift.bzl):
@@ -33,6 +34,7 @@ cc_library(
 # depends on BaeKit selects.
 swift_library(
     name = "BaeBridge",
+    target_compatible_with = APPLE_ONLY,
     srcs = ["Sources/BaeBridge/BaeBridgeBootstrap.swift"] + select({
         "@platforms//os:ios": ["//bazel/ios:bae_bridge_ios.swift"],
         "//conditions:default": ["//bazel/macos:bindings"],
@@ -74,6 +76,7 @@ genrule(
 # fixtures and the iPhone's shots and UI tests, which import it.
 swift_library(
     name = "BoardScan",
+    target_compatible_with = APPLE_ONLY,
     testonly = True,
     srcs = ["UITestSupport/BoardScan.swift"],
     copts = [
@@ -90,6 +93,7 @@ swift_library(
 # The silent audio that the iPhone's UI tests play.
 swift_library(
     name = "SilentCDAudio",
+    target_compatible_with = APPLE_ONLY,
     testonly = True,
     srcs = ["UITestSupport/SilentCDAudio.swift"],
     copts = [

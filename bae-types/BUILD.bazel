@@ -217,13 +217,32 @@ rust_test(
         "test-fixtures/pressing-vocabulary/musicbrainz-release-packaging.txt",
         "test-fixtures/pressing-vocabulary/musicbrainz-release-statuses.txt",
     ],
-    crate_features = [
-        "default",
-        "test-utils",
-    ],
-    deps = [],
-    proc_macro_deps = [],
-    aliases = {},
+    crate_features = select({
+        "//bazel/config:dev": [
+            "default",
+            "test-utils",
+        ],
+        "//bazel/config:dev_linux": [
+            "default",
+            "test-utils",
+        ],
+        "//conditions:default": [],
+    }),
+    deps = select({
+        "//bazel/config:dev": [],
+        "//bazel/config:dev_linux": [],
+        "//conditions:default": [],
+    }),
+    proc_macro_deps = select({
+        "//bazel/config:dev": [],
+        "//bazel/config:dev_linux": [],
+        "//conditions:default": [],
+    }),
+    aliases = select({
+        "//bazel/config:dev": {},
+        "//bazel/config:dev_linux": {},
+        "//conditions:default": {},
+    }),
     data = [
         "//bae-util:files",
         "//bazel/deps:ffmpeg",
@@ -235,6 +254,7 @@ rust_test(
     size = "medium",
     target_compatible_with = select({
         "//bazel/config:dev": [],
+        "//bazel/config:dev_linux": [],
         "//conditions:default": ["@platforms//:incompatible"],
     }),
 )

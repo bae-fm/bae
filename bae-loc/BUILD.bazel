@@ -157,10 +157,26 @@ rust_test(
     compile_data = [
         "//bae-bridge:loc/catalog.toml",
     ],
-    crate_features = [],
-    deps = [],
-    proc_macro_deps = [],
-    aliases = {},
+    crate_features = select({
+        "//bazel/config:dev": [],
+        "//bazel/config:dev_linux": [],
+        "//conditions:default": [],
+    }),
+    deps = select({
+        "//bazel/config:dev": [],
+        "//bazel/config:dev_linux": [],
+        "//conditions:default": [],
+    }),
+    proc_macro_deps = select({
+        "//bazel/config:dev": [],
+        "//bazel/config:dev_linux": [],
+        "//conditions:default": [],
+    }),
+    aliases = select({
+        "//bazel/config:dev": {},
+        "//bazel/config:dev_linux": {},
+        "//conditions:default": {},
+    }),
     data = [
         "//bae-gen:files",
         "//bazel/deps:ffmpeg",
@@ -172,6 +188,7 @@ rust_test(
     size = "medium",
     target_compatible_with = select({
         "//bazel/config:dev": [],
+        "//bazel/config:dev_linux": [],
         "//conditions:default": ["@platforms//:incompatible"],
     }),
 )

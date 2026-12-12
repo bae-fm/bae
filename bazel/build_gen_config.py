@@ -70,9 +70,9 @@ CONFIGS = [
         edges="normal,build,dev",
         what="scripts/clippy-crates.sh --workspace's run over every target on this Mac",
     ),
-    # `dev` for Linux, where a build under --config=box runs: cargo builds some
-    # members differently there (the Mac's frameworks are no dependencies), so
-    # Linux is a configuration of its own. Its third-party crates are those of
+    # `dev` for Linux, where a build under --config=box runs, its tests among
+    # them: cargo builds some members differently there (the Mac's frameworks
+    # are no dependencies), so Linux is a configuration of its own. Its third-party crates are those of
     # `dev` and `app_lint` for Linux as well.
     Config(  # noqa: F821
         "dev_linux",
@@ -82,6 +82,7 @@ CONFIGS = [
             or (name == "bae-bridge" and feature != "default")
         ),
         edges="normal,build,dev",
+        tests=True,
         what="scripts/clippy-crates.sh --workspace's run over every target, for the Linux workers",
     ),
     # The Mac and iPhone bridges, then as an optimized build (`-c opt`) makes

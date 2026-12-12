@@ -13,6 +13,14 @@ load("//bazel:swift_debug.bzl", "SWIFT_DEBUG_COPTS")
 load("@rules_swift//swift:swift.bzl", "swift_library")
 load("//bazel:check_srcs.bzl", "check_srcs")
 
+# BaeKit builds only for Apple's platforms: a build for another, such as a
+# check under --config=box, which builds for Linux, leaves its modules out.
+APPLE_ONLY = select({
+    "@platforms//os:macos": [],
+    "@platforms//os:ios": [],
+    "//conditions:default": ["@platforms//:incompatible"],
+})
+
 def baekit_swift_library(name, srcs, module_name, deps = [], visibility = None, **kwargs):
     """A module of BaeKit: the Swift files of one folder.
 
@@ -32,6 +40,7 @@ def baekit_swift_library(name, srcs, module_name, deps = [], visibility = None, 
             "6",
         ] + SWIFT_DEBUG_COPTS,
         module_name = module_name,
+        target_compatible_with = APPLE_ONLY,
         visibility = visibility,
         deps = deps,
         **kwargs

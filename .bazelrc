@@ -31,6 +31,11 @@ build --incompatible_exclude_starlark_flags_from_exec_config
 # platform is the x86-64 box's.
 build:box --//bazel/rust:rust_exec=linux
 build:box --platforms=//bazel/platforms:linux_x86_64
+# The crates as cargo resolves them for Linux: the Mac's frameworks are no
+# dependencies there. The build-time tools and build scripts, which run on the
+# box too, take the same resolution, so the flag reaches their configuration.
+build:box --//bazel/config:bridge=dev_linux
+build:box --experimental_propagate_custom_flag=//bazel/config:bridge
 # The Mac is the first registered execution platform (MODULE.bazel), so every
 # step with no macOS constraint ran there: the build scripts, among them the
 # fragments build, and the tools that read Cargo manifests. Naming Linux here
@@ -45,6 +50,7 @@ build:box --//bazel/android:android_exec=linux
 run:box --platforms=@bazel_tools//tools:host_platform
 run:box --//bazel/rust:rust_exec=macos
 run:box --//bazel/android:android_exec=macos
+run:box --//bazel/config:bridge=dev
 # It also drops the box's platform from the front of the execution platforms, so
 # the program's own tools, such as the formatter's Python, build for this Mac.
 run:box --extra_execution_platforms=

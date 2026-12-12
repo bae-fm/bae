@@ -295,20 +295,46 @@ rust_library(
 rust_test(
     name = "unit_tests",
     crate = ":bae-track-audio",
-    crate_features = [
-        "default",
-        "test-utils",
-    ],
-    deps = [
-        "//bae-audio:bae-audio",
-        "//bae-diagnostics:bae-diagnostics",
-        "//bae-store:bae-store",
-        "//bae-util:bae-util",
-        "@crates//:coven-0.1.0",
-        "@crates//:tokio-1.53.3",
-    ],
-    proc_macro_deps = [],
-    aliases = {},
+    crate_features = select({
+        "//bazel/config:dev": [
+            "default",
+            "test-utils",
+        ],
+        "//bazel/config:dev_linux": [
+            "default",
+            "test-utils",
+        ],
+        "//conditions:default": [],
+    }),
+    deps = select({
+        "//bazel/config:dev": [
+            "//bae-audio:bae-audio",
+            "//bae-diagnostics:bae-diagnostics",
+            "//bae-store:bae-store",
+            "//bae-util:bae-util",
+            "@crates//:coven-0.1.0",
+            "@crates//:tokio-1.53.3",
+        ],
+        "//bazel/config:dev_linux": [
+            "//bae-audio:bae-audio",
+            "//bae-diagnostics:bae-diagnostics",
+            "//bae-store:bae-store",
+            "//bae-util:bae-util",
+            "@crates//:coven-0.1.0",
+            "@crates//:tokio-1.53.3",
+        ],
+        "//conditions:default": [],
+    }),
+    proc_macro_deps = select({
+        "//bazel/config:dev": [],
+        "//bazel/config:dev_linux": [],
+        "//conditions:default": [],
+    }),
+    aliases = select({
+        "//bazel/config:dev": {},
+        "//bazel/config:dev_linux": {},
+        "//conditions:default": {},
+    }),
     data = [
         "//bae-audio:files",
         "//bae-diagnostics:files",
@@ -324,6 +350,7 @@ rust_test(
     size = "medium",
     target_compatible_with = select({
         "//bazel/config:dev": [],
+        "//bazel/config:dev_linux": [],
         "//conditions:default": ["@platforms//:incompatible"],
     }),
 )
