@@ -72,10 +72,18 @@ final class AlbumGridLists {
     private(set) var kept: AlbumGridCard?
     /// Where core places the open album's card, under the drawn list's
     /// order and the next list's.
-    let openPlaces = AlbumGridPlaces()
+    let openPlaces: AlbumGridPlaces
     /// Where core places the kept card, under the drawn list's order and
     /// the next list's.
-    let keptPlaces = AlbumGridPlaces()
+    let keptPlaces: AlbumGridPlaces
+
+    /// The open card and the kept card share core's reads: when the grid
+    /// keeps the open card on top, both take each of core's answers at once.
+    init() {
+        let reads = AlbumPlaceReads()
+        openPlaces = AlbumGridPlaces(reads: reads)
+        keptPlaces = AlbumGridPlaces(reads: reads)
+    }
 
     /// Draws `source` when the grid draws no list yet.
     func start(_ source: AlbumGridSource) {

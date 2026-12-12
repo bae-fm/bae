@@ -26,6 +26,14 @@ final class AlbumGridPlaces {
     /// How many follows read each request.
     @ObservationIgnored
     private var follows: [AlbumPlaceRequest: Int] = [:]
+    /// Core's reads, which this and the grid's other places share.
+    @ObservationIgnored
+    private let reads: AlbumPlaceReads
+
+    init(reads: AlbumPlaceReads) {
+        self.reads = reads
+    }
+
     /// Core's answer for `request`: nil before it answers, and an answer of
     /// nil when core places no such card.
     func answer(_ request: AlbumPlaceRequest) -> BridgeAlbumPlace?? {
@@ -58,21 +66,15 @@ final class AlbumGridPlaces {
         showError: @escaping @MainActor (any Error) -> Void
     ) async {
         follows[request, default: 0] += 1
-        let pulls = ScreenSubscription(
-            library.albumPlaceReads(
-                request.sortCriteria,
-                request.albumId,
-                request.groupByArtist,
-                request.sectionId
-            ),
-            onValue: { [weak self] place in
+        await reads.follow(
+            request,
+            in: library,
+            onPlace: { [weak self] place in
                 self?.take(place, for: request)
                 onPlace(place)
             },
-            onError: { error in showError(error) }
+            showError: showError
         )
-        await Task.untilCancelled()
-        pulls.stop()
         follows[request] = follows[request].flatMap { $0 > 1 ? $0 - 1 : nil }
     }
 
@@ -88,5 +90,85 @@ final class AlbumGridPlaces {
         var next = answers.filter { follows[$0.key] != nil }
         next[request] = .some(place)
         answers = next
+    }
+}
+
+/// Core's live reads of where it places album cards: one read for each
+/// request, however many follows read it, so that every follow of a request
+/// takes each of core's answers in the same call. Two reads of one request
+/// would each answer in a delivery of its own, and the grid would draw
+/// again for each.
+@MainActor
+final class AlbumPlaceReads {
+    /// One live read and the follows that read it.
+    @MainActor
+    private final class Read {
+        var subscription: ScreenSubscription<PulledValues<BridgeAlbumPlace?>>?
+        /// Core's last answer: nil before it answers.
+        var answer: BridgeAlbumPlace??
+        var follows: [Int: Follow] = [:]
+    }
+
+    /// What one follow hands each answer and each failure to.
+    private struct Follow {
+        let onPlace: @MainActor (BridgeAlbumPlace?) -> Void
+        let showError: @MainActor (any Error) -> Void
+    }
+
+    private var reads: [AlbumPlaceRequest: Read] = [:]
+    private var nextFollow = 0
+
+    /// Follow where core places `request`'s card until the calling task is
+    /// cancelled, handing `onPlace` each place, starting with core's last
+    /// answer when another follow already reads `request`.
+    func follow(
+        _ request: AlbumPlaceRequest,
+        in library: Library,
+        onPlace: @escaping @MainActor (BridgeAlbumPlace?) -> Void,
+        showError: @escaping @MainActor (any Error) -> Void
+    ) async {
+        let id = nextFollow
+        nextFollow += 1
+        let read = reads[request] ?? start(request, in: library)
+        read.follows[id] = Follow(onPlace: onPlace, showError: showError)
+        if case .some(let place) = read.answer {
+            onPlace(place)
+        }
+        await Task.untilCancelled()
+        read.follows[id] = nil
+        if read.follows.isEmpty {
+            read.subscription?.stop()
+            reads[request] = nil
+        }
+    }
+
+    private func start(
+        _ request: AlbumPlaceRequest,
+        in library: Library
+    ) -> Read {
+        let read = Read()
+        reads[request] = read
+        read.subscription = ScreenSubscription(
+            library.albumPlaceReads(
+                request.sortCriteria,
+                request.albumId,
+                request.groupByArtist,
+                request.sectionId
+            ),
+            onValue: { [weak read] place in
+                guard let read else { return }
+                read.answer = .some(place)
+                for follow in read.follows.values {
+                    follow.onPlace(place)
+                }
+            },
+            onError: { [weak read] error in
+                guard let read else { return }
+                for follow in read.follows.values {
+                    follow.showError(error)
+                }
+            }
+        )
+        return read
     }
 }
