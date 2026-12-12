@@ -41,8 +41,6 @@ async fn test_delete_album_deletes_all_releases() {
 
     manager.delete_album(&album.id).await.unwrap();
 
-    let album_result = views(manager).find_album_head(&album.id).await.unwrap();
-    assert!(album_result.is_none());
     assert!(manager.get_album_by_id(&album.id).await.unwrap().is_none(), "the album row goes");
     let releases = album_releases(manager, &album.id).await;
     assert!(releases.is_empty());
@@ -51,8 +49,8 @@ async fn test_delete_album_deletes_all_releases() {
 /// Deleting an album deletes every release it holds and what each release
 /// owns: its tracks and their places in the queue, its files and cover, and
 /// the coven files they reference with the pins on them. The person's own
-/// files stay, another album stays whole, and the album's live reads follow
-/// the delete: the grid stops listing it and its detail reads none.
+/// files stay, another album stays whole, and the grid stops listing the
+/// album.
 #[tokio::test]
 async fn delete_album_deletes_its_releases_and_what_they_own() {
     let (test, temp) = setup_test_manager().await;
@@ -113,24 +111,11 @@ async fn delete_album_deletes_its_releases_and_what_they_own() {
     };
     assert_eq!(listed(&listed_albums(&manager.store).await).len(), 2);
     assert_eq!(album_releases(manager, &album_id).await.len(), 2);
-    let mut detail = views(manager).subscribe_album_head(Some(album_id.clone()));
-    let shown = detail.next_inline().await.expect("the query stays open").result.unwrap();
-    assert!(shown.is_some(), "the album shows");
 
     manager.delete_album(&album_id).await.unwrap();
 
     let after = listed_albums(&manager.store).await;
     assert_eq!(listed(&after), std::slice::from_ref(&other.album_id));
-    tokio::time::timeout(bae_util::test_channels::HANG_GUARD, async {
-        loop {
-            let value = detail.next_inline().await.expect("the query stays open").result.unwrap();
-            if value.is_none() {
-                return;
-            }
-        }
-    })
-    .await
-    .expect("the detail follows the delete");
 
     for release_id in [&kept, &local] {
         assert!(find_release(manager, release_id).await.is_none());

@@ -14,8 +14,7 @@ async fn test_delete_release_with_single_release_empties_album() {
 
     manager.library.manager().delete_release(&release.id).await.unwrap();
 
-    let album_result = views(manager.library.manager()).find_album_head(&album.id).await.unwrap();
-    assert!(album_result.is_none());
+    assert!(find_album(manager.library.manager(), &album.id).await.is_none());
     let releases = album_releases(manager.library.manager(), &album.id).await;
     assert!(releases.is_empty());
 }
@@ -214,14 +213,8 @@ fn devices_setting_different_primaries_converge_on_one() {
     crate::test_libraries::run_two_device_test(check_converging_primaries);
 }
 
-async fn primary_of(db: &bae_store::Store, album_id: &str) -> String {
-    bae_views::LibraryViews::new(db.clone())
-        .find_album_head(album_id)
-        .await
-        .unwrap()
-        .expect("the album holds releases")
-        .album
-        .primary_release_id
+async fn primary_of(records: &bae_records::Records, album_id: &str) -> String {
+    records.get_releases_for_album(album_id).await.unwrap()[0].id.clone()
 }
 
 async fn check_converging_primaries(devices: &mut crate::test_libraries::TwoDevices) {
@@ -234,7 +227,7 @@ async fn check_converging_primaries(devices: &mut crate::test_libraries::TwoDevi
     }
     let orders = || library_rows::album_release_orders(&album.id);
     devices.converge_rows(orders).await;
-    assert_eq!(primary_of(devices.b().store(), &album.id).await, releases[0].id);
+    assert_eq!(primary_of(devices.b().records(), &album.id).await, releases[0].id);
 
     devices.pause().await;
     devices.a().records().set_album_primary_release(&album.id, &releases[1].id).await.unwrap();
@@ -243,8 +236,8 @@ async fn check_converging_primaries(devices: &mut crate::test_libraries::TwoDevi
     devices.converge_rows(orders).await;
 
     let lower = std::cmp::min(&releases[1].id, &releases[2].id).clone();
-    assert_eq!(primary_of(devices.a().store(), &album.id).await, lower);
-    assert_eq!(primary_of(devices.b().store(), &album.id).await, lower);
+    assert_eq!(primary_of(devices.a().records(), &album.id).await, lower);
+    assert_eq!(primary_of(devices.b().records(), &album.id).await, lower);
 }
 
 #[tokio::test]
@@ -336,60 +329,6 @@ async fn release_cover_version_moves_when_the_cover_row_is_reupserted() {
         .cover
         .expect("cover reference present after overwrite");
     assert_ne!(before.version, after.version, "overwriting the cover must move its version");
-}
-
-#[tokio::test]
-async fn album_detail_cover_is_versioned_and_moves_on_overwrite() {
-    let (manager, _temp_dir, album, release) = manager_with_release().await;
-
-    // No cover row yet: the detail carries no cover reference.
-    let head = views(manager.library.manager())
-        .find_album_head(&album.id)
-        .await
-        .unwrap()
-        .expect("head present for known album");
-    assert!(head.album.cover.is_none());
-
-    store_test_cover(manager.library.manager(), &release.id, b"cover").await;
-    let before = views(manager.library.manager())
-        .find_album_head(&album.id)
-        .await
-        .unwrap()
-        .unwrap()
-        .album
-        .cover
-        .expect("cover reference present once the row exists");
-    assert_eq!(before.id, release.id);
-
-    // Replace the cover (what change_cover does): new bytes.
-    store_test_cover(manager.library.manager(), &release.id, b"replacement cover").await;
-    let after = views(manager.library.manager())
-        .find_album_head(&album.id)
-        .await
-        .unwrap()
-        .unwrap()
-        .album
-        .cover
-        .expect("cover reference present after overwrite");
-
-    // The summary the UI re-renders against carries a changed version, which
-    // fires the per-field re-render and reloads the cover.
-    assert_ne!(before.version, after.version);
-}
-
-#[tokio::test]
-async fn find_album_head_returns_none_when_releases_vanish() {
-    let (test, _temp_dir) = setup_test_manager().await;
-    let manager = test.library.manager();
-    let album = create_test_album();
-    manager.records.insert_album(&album).await.unwrap();
-
-    let head = views(manager)
-        .find_album_head(&album.id)
-        .await
-        .expect("empty album aggregate must resolve without an error");
-
-    assert!(head.is_none());
 }
 
 #[tokio::test]

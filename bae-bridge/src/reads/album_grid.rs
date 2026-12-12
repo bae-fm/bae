@@ -74,8 +74,13 @@ coven::read!(
 
 /// The album `summary` is of, with its cover.
 pub(crate) fn album_of(summary: AlbumSummary) -> Result<BridgeAlbum, DbError> {
-    let album = summary.into_row()?.process()?;
-    Ok(BridgeAlbum {
+    Ok(bridge_album(summary.into_row()?.process()?))
+}
+
+/// The app's album of the decoded summary, with the cover of its primary
+/// release.
+pub(crate) fn bridge_album(album: bae_records::DbAlbumSummary) -> BridgeAlbum {
+    BridgeAlbum {
         cover: bae_records::cover_ref(&album.primary_release_id, album.cover_version),
         id: album.id,
         title: album.title,
@@ -83,7 +88,7 @@ pub(crate) fn album_of(summary: AlbumSummary) -> Result<BridgeAlbum, DbError> {
         is_compilation: album.is_compilation,
         artist_line: album.artist_line,
         primary_release_id: album.primary_release_id,
-    })
+    }
 }
 
 /// The credit line of every credit of the album `summary` is of: the line a

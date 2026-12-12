@@ -140,10 +140,6 @@ pub(crate) trait DetailValue {
     type Core;
 }
 
-impl DetailValue for crate::types::BridgeAlbumHead {
-    type Core = bae_views::album_detail::AlbumHead;
-}
-
 impl DetailValue for crate::types::BridgePersonHead {
     type Core = bae_views::person_page::PersonHead;
 }
@@ -346,7 +342,8 @@ detail_subscription! {
     object: AlbumHeadSubscription,
     built by album_head,
     snapshot: BridgeAlbumHeadSnapshot,
-    value: crate::types::BridgeAlbumHead,
+    record: crate::types::BridgeAlbumHead,
+    id: String = String,
 }
 
 detail_subscription! {

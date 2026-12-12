@@ -10,7 +10,6 @@ use bae_records::test_fixtures::*;
 use bae_records::DbPerson;
 use bae_store::test_fixtures::query_plan::query_plan_steps;
 use bae_store::test_fixtures::*;
-use bae_types::credits::PersonPageLink;
 
 /// B's search tables are local, written by B's triggers as it applies A's
 /// writes: an album A writes, then renames, is found on B by each title in
@@ -508,61 +507,6 @@ async fn a_release_says_whether_a_catalog_describes_it() {
 
     assert_eq!(before.records.len(), 0);
     assert_eq!(after.records.len(), 1);
-}
-
-/// An album no one rated shows no stars of this person's and no one who rated
-/// it.
-#[tokio::test]
-async fn an_album_no_one_rated_shows_no_ratings() {
-    let (db, _tmp) = temp_db(crate::TEST_SCHEMA).await;
-    RecordsFixture::new()
-        .artist(PERSON_ALBUM, "Album Artist A")
-        .album(ALBUM_A, "Album Title A", None, &[PERSON_ALBUM])
-        .release(ALBUM_A, RELEASE_A)
-        .tracks(RELEASE_A, &[(TRACK_A, "Track A")])
-        .write(&test_records(&db))
-        .await;
-
-    let views = crate::LibraryViews::new(db.clone());
-    let head = views.find_album_head(ALBUM_A).await.unwrap().unwrap();
-    assert_eq!(head.rating, crate::album_detail::AlbumRating::Stars { mine: None, raters: None });
-
-    use bae_members::profiles::{RatedItems, RatingSystem};
-    bae_members::Profiles::new(db.clone(), coven::FileBudget::for_test())
-        .set_rating_system(RatedItems::Albums, RatingSystem::Heart)
-        .await
-        .unwrap();
-    let head = crate::LibraryViews::new(db).find_album_head(ALBUM_A).await.unwrap().unwrap();
-    assert_eq!(
-        head.rating,
-        crate::album_detail::AlbumRating::Heart { hearted: false, hearters: None }
-    );
-}
-
-/// The album's artist line names the id of each artist it credits, which the
-/// apps link to the artist's page.
-#[tokio::test]
-async fn the_album_detail_artist_line_names_each_artist_it_credits() {
-    let (db, _tmp) = temp_db(crate::TEST_SCHEMA).await;
-    RecordsFixture::new()
-        .artist(PERSON_ALBUM, "Album Artist A")
-        .album(ALBUM_A, "Album Title A", None, &[PERSON_ALBUM])
-        .release(ALBUM_A, RELEASE_A)
-        .tracks(RELEASE_A, &[(TRACK_A, "Track A")])
-        .write(&test_records(&db))
-        .await;
-
-    let head = crate::LibraryViews::new(db).find_album_head(ALBUM_A).await.unwrap().unwrap();
-
-    let linked: Vec<(&str, Option<PersonPageLink>)> = head
-        .album
-        .artist_line
-        .names
-        .iter()
-        .map(|credited| (credited.name.as_str(), credited.link.clone()))
-        .collect();
-    let album_artist = PersonPageLink::Artist { id: PERSON_ALBUM.to_string() };
-    assert_eq!(linked, [("Album Artist A", Some(album_artist))]);
 }
 
 /// Searching with a limit keeps the first results in title order, tracks and

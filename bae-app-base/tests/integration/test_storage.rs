@@ -151,7 +151,6 @@ async fn test_local_delete_preserves_files() {
         bae_util::http::Http::for_test(),
     )
     .await;
-    let db = library.store().clone();
 
     let discogs_release = create_test_discogs_release();
     let release_id_key = fakes.seed_discogs_test_release(discogs_release);
@@ -184,10 +183,8 @@ async fn test_local_delete_preserves_files() {
         .expect("get tracks after delete");
     assert!(tracks_after.is_empty(), "Tracks should be deleted from database");
 
-    let album_after = bae_views::LibraryViews::new(db.clone())
-        .find_album_head(&album_id)
-        .await
-        .expect("get album after delete");
+    let album_after =
+        library.manager().get_album_by_id(&album_id).await.expect("get album after delete");
     assert!(album_after.is_none(), "Album should no longer be shown (was last release)");
 
     for path in &original_files {
@@ -220,7 +217,6 @@ async fn run_import_with_cover_test() {
         bae_util::http::Http::for_test(),
     )
     .await;
-    let db = library.store().clone();
     let records = library.records().clone();
 
     let discogs_release = create_test_discogs_release();
@@ -337,15 +333,9 @@ async fn run_import_with_cover_test() {
         .get_album_id_for_release(&release_id)
         .await
         .expect("Failed to get album_id");
-    let album = bae_views::LibraryViews::new(db.clone())
-        .find_album_head(&album_id)
-        .await
-        .expect("Failed to get album")
-        .expect("Album should exist");
-    assert_eq!(
-        album.album.primary_release_id, release_id,
-        "an album's first release is its primary",
-    );
+    let releases =
+        library.records().get_releases_for_album(&album_id).await.expect("Failed to get releases");
+    assert_eq!(releases[0].id, release_id, "an album's first release is its primary",);
 
     info!("Import with cover selection test passed");
 }

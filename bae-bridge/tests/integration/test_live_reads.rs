@@ -143,7 +143,7 @@ async fn album_detail_delivers_while_sync_shaped_load_runs() {
         }
     }));
 
-    let values = bae_bridge::live_reads::subscribe_album_head(manager.manager(), &views(&manager));
+    let values = bae_bridge::live_reads::subscribe_album_head(manager.manager(), manager.store());
     values.set(Some(album.id.clone())).unwrap();
     let delivered = tokio::time::timeout(HANG_GUARD, async {
         loop {
@@ -183,7 +183,7 @@ async fn album_detail_moves_between_albums_on_one_subscription() {
         insert_release(manager.records(), &test_release(&album.id)).await;
         albums.push(album);
     }
-    let values = bae_bridge::live_reads::subscribe_album_head(manager.manager(), &views(&manager));
+    let values = bae_bridge::live_reads::subscribe_album_head(manager.manager(), manager.store());
     let next_for = |id: Option<String>| {
         let values = &values;
         async move {
@@ -211,6 +211,36 @@ async fn album_detail_moves_between_albums_on_one_subscription() {
 
     values.set(None).unwrap();
     assert!(next_for(None).await.value.is_none());
+}
+
+/// The album page's head follows the delete of its album: it reads none.
+#[tokio::test]
+async fn the_album_head_follows_the_delete_of_its_album() {
+    let (manager, _storage, _temp_dir) = open_library().await;
+    let album = test_album();
+    manager.records().insert_album(&album).await.unwrap();
+    insert_release(manager.records(), &test_release(&album.id)).await;
+    let values = bae_bridge::live_reads::subscribe_album_head(manager.manager(), manager.store());
+    values.set(Some(album.id.clone())).unwrap();
+    let shows = |present: bool| {
+        let values = &values;
+        async move {
+            loop {
+                let snapshot = tokio::time::timeout(HANG_GUARD, values.next())
+                    .await
+                    .expect("the album detail delivers")
+                    .expect("the album detail resolves");
+                if snapshot.id.is_some() && snapshot.value.is_some() == present {
+                    return;
+                }
+            }
+        }
+    };
+    shows(true).await;
+
+    manager.manager().delete_album(&album.id).await.unwrap();
+
+    shows(false).await;
 }
 
 /// A release's storage choices follow whether the library syncs within its one read:

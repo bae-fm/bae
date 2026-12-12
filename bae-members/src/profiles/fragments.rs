@@ -103,8 +103,8 @@ impl AlbumRatingsShown {
     }
 }
 
-// [`AlbumRatingsShown`]'s row, whose plan a test reads.
-#[cfg(test)]
+// [`AlbumRatingsShown`]'s row, which tests read, and whose plan one reads.
+#[cfg(any(test, feature = "test-utils"))]
 coven::read!(
     AlbumRatingsRead(album: String),
     r#"
@@ -112,6 +112,18 @@ coven::read!(
     FROM @crate::profiles::fragments::AlbumRatingsShown(album: :album) AS ratings
 "#
 );
+
+/// The library's rating system for albums and the ratings of the album
+/// `album` it shows, followed as they change.
+#[cfg(any(test, feature = "test-utils"))]
+pub fn subscribe_album_ratings(
+    store: &bae_store::Store,
+    album: &str,
+) -> coven::LiveQuery<(RatingSystem, AlbumRatings), DbError> {
+    store.subscribe(AlbumRatingsReadParams { album: album.to_string() }).process(|rows| {
+        bae_store::exactly_one::<AlbumRatingsReadParams, _>(rows)?.ratings.into_ratings()
+    })
+}
 
 impl ProfileRow {
     /// The person as a row beside their work shows them.

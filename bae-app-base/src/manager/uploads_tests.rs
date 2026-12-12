@@ -466,8 +466,7 @@ async fn check_release_surfaces(manager: &LibraryManager, release: &DbRelease) {
     assert_eq!(albums[0].id, album_id);
 
     // Album detail carries the release.
-    let views = bae_views::LibraryViews::new(manager.store.clone());
-    assert!(views.find_album_head(&album_id).await.unwrap().is_some(), "album surfaces");
+    assert!(manager.get_album_by_id(&album_id).await.unwrap().is_some(), "album surfaces");
     let detail_ids: Vec<_> =
         album_releases(manager, &album_id).await.into_iter().map(|r| r.id).collect();
     assert_eq!(detail_ids, vec![release.id.clone()]);

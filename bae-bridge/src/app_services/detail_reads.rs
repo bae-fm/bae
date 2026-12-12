@@ -5,13 +5,13 @@
 use super::*;
 use crate::live_reads;
 use crate::live_reads::LiveDetail;
-use bae_views::album_detail::{AlbumDetailRequest, AlbumHead};
+use bae_views::album_detail::AlbumDetailRequest;
 
 impl AppServices {
     /// The album page's head as it changes; see
     /// [`live_reads::subscribe_album_head`].
-    pub fn subscribe_album_head(&self) -> LiveDetail<AlbumHead> {
-        live_reads::subscribe_album_head(self.library.manager(), self.library.views())
+    pub fn subscribe_album_head(&self) -> LiveDetail<crate::types::BridgeAlbumHead> {
+        live_reads::subscribe_album_head(self.library.manager(), self.library.store())
     }
 
     /// The album page's release choices as they change; see

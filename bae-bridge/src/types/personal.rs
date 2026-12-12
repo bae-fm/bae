@@ -188,36 +188,45 @@ pub enum BridgeHearter {
 }
 
 impl BridgeAlbumRating {
-    pub(crate) fn from_core(rating: bae_views::album_detail::AlbumRating) -> Self {
-        use bae_views::album_detail::{AlbumRating, Hearter, Rater};
-        match rating {
-            AlbumRating::Hidden => Self::Hidden,
-            AlbumRating::Stars { mine, raters } => Self::Stars {
-                mine: mine.map(BridgeStars::from_core),
-                raters: raters.map(|raters| {
-                    raters
+    /// The album's ratings `ratings` under the library's rating system for
+    /// albums.
+    pub(crate) fn of(
+        system: bae_members::profiles::RatingSystem,
+        ratings: bae_members::collections::AlbumRatings,
+    ) -> Self {
+        use bae_members::profiles::RatingSystem;
+        match system {
+            RatingSystem::Hidden => Self::Hidden,
+            RatingSystem::Stars => {
+                let raters = ratings.has_raters.then(|| {
+                    ratings
+                        .mine
+                        .map(|_| BridgeRater::You)
                         .into_iter()
-                        .map(|rater| match rater {
-                            Rater::You => BridgeRater::You,
-                            Rater::Member { name, stars } => {
-                                BridgeRater::Member { name, stars: BridgeStars::from_core(stars) }
-                            }
-                        })
+                        .chain(ratings.others.into_iter().map(|other| BridgeRater::Member {
+                            name: other.name,
+                            stars: BridgeStars::from_core(other.stars),
+                        }))
                         .collect()
-                }),
-            },
-            AlbumRating::Heart { hearted, hearters } => Self::Heart {
-                hearted,
-                hearters: hearters.map(|hearters| {
-                    hearters
+                });
+                Self::Stars { mine: ratings.mine.map(BridgeStars::from_core), raters }
+            }
+            RatingSystem::Heart => {
+                let hearted = ratings.mine.is_some();
+                let hearters = ratings.has_raters.then(|| {
+                    hearted
+                        .then_some(BridgeHearter::You)
                         .into_iter()
-                        .map(|hearter| match hearter {
-                            Hearter::You => BridgeHearter::You,
-                            Hearter::Member { name } => BridgeHearter::Member { name },
-                        })
+                        .chain(
+                            ratings
+                                .others
+                                .into_iter()
+                                .map(|other| BridgeHearter::Member { name: other.name }),
+                        )
                         .collect()
-                }),
-            },
+                });
+                Self::Heart { hearted, hearters }
+            }
         }
     }
 }

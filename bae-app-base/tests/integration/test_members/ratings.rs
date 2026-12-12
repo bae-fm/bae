@@ -1,32 +1,35 @@
 use super::*;
-use bae_members::collections::{RatingTarget, Stars};
+use bae_members::collections::{AlbumRatings, OtherRating, RatingTarget, Stars};
+use bae_members::profiles::fragments::subscribe_album_ratings;
 use bae_members::profiles::{RatedItems, RatingSystem};
-use bae_views::album_detail::{AlbumRating, Hearter, Rater};
 
-/// The album head's next value that `wanted` accepts, failing when none comes.
-async fn head_matching(
-    values: &mut coven::ReconfigurableLiveQuery<
-        Option<String>,
-        Option<bae_views::album_detail::AlbumHead>,
-        bae_store::DbError,
-    >,
-    wanted: impl Fn(&bae_views::album_detail::AlbumHead) -> bool,
-) -> bae_views::album_detail::AlbumHead {
+/// The album's next ratings that `wanted` accepts, failing when none comes.
+async fn ratings_matching(
+    values: &mut coven::LiveQuery<(RatingSystem, AlbumRatings), bae_store::DbError>,
+    wanted: impl Fn(&(RatingSystem, AlbumRatings)) -> bool,
+) -> (RatingSystem, AlbumRatings) {
     tokio::time::timeout(bae_util::test_channels::HANG_GUARD, async {
         loop {
-            let event = values.next_inline().await.expect("the album head's read stays open");
-            if let Some(head) = event.result.expect("the album head reads") {
-                if wanted(&head) {
-                    return head;
-                }
+            let ratings = values
+                .next_inline()
+                .await
+                .expect("the album ratings' read stays open")
+                .expect("the album ratings read");
+            if wanted(&ratings) {
+                return ratings;
             }
         }
     })
     .await
-    .expect("the album head never showed the value waited for")
+    .expect("the album's ratings never showed the value waited for")
 }
 
-/// Rowan rates an album on his own device and Robin's page names him; an
+/// `name`'s rating of `stars`, beside this person's own.
+fn other(name: &str, stars: Stars) -> OtherRating {
+    OtherRating { name: name.to_string(), stars }
+}
+
+/// Rowan rates an album on his own device and Robin reads his rating under his name; an
 /// admin then removes Rowan, and his rating still names him beside Robin's
 /// own (§5.4: a removed person's ratings stay under their identity). Rowan's
 /// removed device keeps its copy: his rating shows there as his own, and he
@@ -64,9 +67,8 @@ fn a_removed_person_s_rating_still_names_them() {
         let _often = (sync_often(&owner), sync_often(&rowan_library));
 
         // Rowan's device rates the album once it has the album.
-        let mut rowans = bae_views::LibraryViews::new(rowan_library.store().clone())
-            .subscribe_album_head(Some(album.clone()));
-        head_matching(&mut rowans, |_| true).await;
+        let mut rowans = subscribe_album_ratings(rowan_library.store(), &album);
+        ratings_matching(&mut rowans, |_| true).await;
         rowan_library
             .profiles()
             .set_rating(RatingTarget::Album(album.clone()), Some(Stars::Two))
@@ -80,63 +82,40 @@ fn a_removed_person_s_rating_still_names_them() {
             .set_rating(RatingTarget::Album(album.clone()), Some(Stars::Four))
             .await
             .unwrap();
-        let mut robins = bae_views::LibraryViews::new(owner.store().clone())
-            .subscribe_album_head(Some(album.clone()));
-        let both = head_matching(&mut robins, |head| {
-            matches!(&head.rating, AlbumRating::Stars { raters: Some(raters), .. } if raters.len() == 2)
+        let mut robins = subscribe_album_ratings(owner.store(), &album);
+        let both = ratings_matching(&mut robins, |(_, ratings)| {
+            ratings.mine.is_some() && !ratings.others.is_empty()
         })
         .await;
-        assert_eq!(
-            both.rating,
-            AlbumRating::Stars {
-                mine: Some(Stars::Four),
-                raters: Some(vec![
-                    Rater::You,
-                    Rater::Member { name: "Rowan".to_string(), stars: Stars::Two }
-                ]),
-            }
-        );
+        assert_eq!(both.0, RatingSystem::Stars);
+        assert_eq!(both.1.mine, Some(Stars::Four));
+        assert_eq!(both.1.others, [other("Rowan", Stars::Two)]);
 
         owner.profiles().set_rating_system(RatedItems::Albums, RatingSystem::Heart).await.unwrap();
         let hearts =
-            head_matching(&mut robins, |head| matches!(head.rating, AlbumRating::Heart { .. }))
-                .await;
-        assert_eq!(
-            hearts.rating,
-            AlbumRating::Heart { hearted: true, hearters: Some(vec![Hearter::You]) }
-        );
+            ratings_matching(&mut robins, |(system, _)| *system == RatingSystem::Heart).await;
+        assert_eq!(hearts.1.mine, Some(Stars::Four));
+        assert_eq!(hearts.1.others, []);
 
         // Rowan's device must receive both changes while it can still sync.
-        head_matching(&mut rowans, |head| matches!(head.rating, AlbumRating::Heart { .. })).await;
+        ratings_matching(&mut rowans, |(system, _)| *system == RatingSystem::Heart).await;
         owner.profiles().set_rating_system(RatedItems::Albums, RatingSystem::Stars).await.unwrap();
-        let rowans_stars = AlbumRating::Stars {
-            mine: Some(Stars::Two),
-            raters: Some(vec![
-                Rater::You,
-                Rater::Member { name: "Robin".to_string(), stars: Stars::Four },
-            ]),
+        let rowans_stars = |(system, ratings): &(RatingSystem, AlbumRatings)| {
+            *system == RatingSystem::Stars
+                && ratings.mine == Some(Stars::Two)
+                && ratings.others == [other("Robin", Stars::Four)]
         };
-        head_matching(&mut rowans, |head| head.rating == rowans_stars).await;
+        ratings_matching(&mut rowans, rowans_stars).await;
 
         // An admin removes Rowan. His rating stays, under his name.
         let mut running = owner.membership().subscribe_running_admin_changes();
         owner.membership().remove_member(&rowan.id).await.unwrap();
         bae_app_base::followed::query_matching(&mut running, |running| *running == 0).await;
-        let after = bae_views::LibraryViews::new(owner.store().clone())
-            .find_album_head(&album)
-            .await
-            .unwrap()
-            .expect("the album is still there");
-        assert_eq!(
-            after.rating,
-            AlbumRating::Stars {
-                mine: Some(Stars::Four),
-                raters: Some(vec![
-                    Rater::You,
-                    Rater::Member { name: "Rowan".to_string(), stars: Stars::Two }
-                ]),
-            }
-        );
+        let after =
+            ratings_matching(&mut subscribe_album_ratings(owner.store(), &album), |_| true).await;
+        assert_eq!(after.0, RatingSystem::Stars);
+        assert_eq!(after.1.mine, Some(Stars::Four));
+        assert_eq!(after.1.others, [other("Rowan", Stars::Two)]);
 
         // Rowan's device learns its person was removed. It keeps its copy:
         // his stars still show as his, and he can still rate.
@@ -149,20 +128,19 @@ fn a_removed_person_s_rating_still_names_them() {
             )
         })
         .await;
-        let rowans_views = bae_views::LibraryViews::new(rowan_library.store().clone());
-        let removed = rowans_views
-            .find_album_head(&album)
-            .await
-            .unwrap()
-            .expect("the album is still on the removed device");
-        assert_eq!(removed.rating, rowans_stars);
+        let removed =
+            ratings_matching(&mut subscribe_album_ratings(rowan_library.store(), &album), |_| true)
+                .await;
+        assert!(rowans_stars(&removed), "{removed:?}");
         rowan_library
             .profiles()
             .set_rating(RatingTarget::Album(album.clone()), Some(Stars::Five))
             .await
             .unwrap();
-        let rerated = rowans_views.find_album_head(&album).await.unwrap().unwrap();
-        assert!(matches!(rerated.rating, AlbumRating::Stars { mine: Some(Stars::Five), .. }));
+        let rerated =
+            ratings_matching(&mut subscribe_album_ratings(rowan_library.store(), &album), |_| true)
+                .await;
+        assert_eq!(rerated.1.mine, Some(Stars::Five));
         rowan_library.manager().close().await.unwrap();
         owner.manager().close().await.unwrap();
     });

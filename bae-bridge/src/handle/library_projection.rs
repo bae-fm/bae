@@ -183,16 +183,6 @@ impl BridgeReleaseSummary {
     }
 }
 
-impl BridgeAlbumHead {
-    pub(crate) fn from_core(head: bae_views::album_detail::AlbumHead) -> Self {
-        let bae_views::album_detail::AlbumHead { album, rating } = head;
-        BridgeAlbumHead {
-            album: BridgeAlbum::from_core(album),
-            rating: crate::types::BridgeAlbumRating::from_core(rating),
-        }
-    }
-}
-
 mirror_struct! {
     BridgeAlbum = bae_views::album_detail::AlbumSummary,
     from_core: pub(crate) fn,

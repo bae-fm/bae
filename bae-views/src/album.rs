@@ -114,6 +114,3 @@ mod track_list_tests;
 #[cfg(test)]
 #[path = "album_tests.rs"]
 mod tests;
-
-#[cfg(test)]
-mod detail_tests;

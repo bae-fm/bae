@@ -24,7 +24,6 @@ fn create_test_track(release_id: &str, track_number: i32) -> DbTrack {
 #[tokio::test]
 async fn test_delete_album_integration() {
     let (library, _temp_dir) = bae_app_base::test_libraries::setup_test_library().await;
-    let db = library.store().clone();
     let records = library.records().clone();
     let album = test_album();
     let release = test_release(&album.id);
@@ -42,9 +41,7 @@ async fn test_delete_album_integration() {
 
     library.manager().delete_album(&album.id).await.unwrap();
 
-    let album_result =
-        bae_views::LibraryViews::new(db.clone()).find_album_head(&album.id).await.unwrap();
-    assert!(album_result.is_none());
+    assert!(library.manager().get_album_by_id(&album.id).await.unwrap().is_none());
 
     let releases = library.records().get_releases_for_album(&album.id).await.unwrap();
     assert!(releases.is_empty());
@@ -96,7 +93,6 @@ async fn test_delete_release_integration() {
 #[tokio::test]
 async fn test_delete_last_release_deletes_album() {
     let (library, _temp_dir) = bae_app_base::test_libraries::setup_test_library().await;
-    let db = library.store().clone();
     let records = library.records().clone();
     let album = test_album();
     let release = test_release(&album.id);
@@ -110,24 +106,15 @@ async fn test_delete_last_release_deletes_album() {
 
     library.manager().delete_release(&release.id).await.unwrap();
 
-    let album_result =
-        bae_views::LibraryViews::new(db.clone()).find_album_head(&album.id).await.unwrap();
-    assert!(album_result.is_none());
     assert!(library.manager().get_album_by_id(&album.id).await.unwrap().is_none());
 
     let releases = library.records().get_releases_for_album(&album.id).await.unwrap();
     assert!(releases.is_empty());
 }
 
-/// The album's primary release, as its detail names it.
-async fn primary_release_of(db: &bae_store::Store, album_id: &str) -> String {
-    bae_views::LibraryViews::new(db.clone())
-        .find_album_head(album_id)
-        .await
-        .unwrap()
-        .expect("an album with a release has a head")
-        .album
-        .primary_release_id
+/// The album's primary release, the first of its releases.
+async fn primary_release_of(records: &bae_records::Records, album_id: &str) -> String {
+    records.get_releases_for_album(album_id).await.unwrap()[0].id.clone()
 }
 
 /// Deleting the primary release makes the next-ordered one primary in the
@@ -135,7 +122,6 @@ async fn primary_release_of(db: &bae_store::Store, album_id: &str) -> String {
 #[tokio::test]
 async fn test_deleting_the_primary_release_makes_the_next_one_primary() {
     let (library, _temp_dir) = bae_app_base::test_libraries::setup_test_library().await;
-    let db = library.store().clone();
     let records = library.records().clone();
     let album = test_album();
     let release1 = test_release(&album.id);
@@ -151,17 +137,17 @@ async fn test_deleting_the_primary_release_makes_the_next_one_primary() {
             .unwrap();
     }
     assert_eq!(
-        primary_release_of(&db, &album.id).await,
+        primary_release_of(&records, &album.id).await,
         release1.id,
         "an album's first release is its primary"
     );
     library.records().set_album_primary_release(&album.id, &release3.id).await.unwrap();
-    assert_eq!(primary_release_of(&db, &album.id).await, release3.id);
+    assert_eq!(primary_release_of(&records, &album.id).await, release3.id);
 
     library.manager().delete_release(&release3.id).await.unwrap();
 
     assert_eq!(
-        primary_release_of(&db, &album.id).await,
+        primary_release_of(&records, &album.id).await,
         release1.id,
         "the lowest-ordered release left is the primary"
     );
@@ -170,7 +156,6 @@ async fn test_deleting_the_primary_release_makes_the_next_one_primary() {
 #[tokio::test]
 async fn test_deleting_another_release_keeps_the_primary() {
     let (library, _temp_dir) = bae_app_base::test_libraries::setup_test_library().await;
-    let db = library.store().clone();
     let records = library.records().clone();
     let album = test_album();
     let release1 = test_release(&album.id);
@@ -192,14 +177,13 @@ async fn test_deleting_another_release_keeps_the_primary() {
 
     library.manager().delete_release(&release1.id).await.unwrap();
 
-    assert_eq!(primary_release_of(&db, &album.id).await, release2.id);
+    assert_eq!(primary_release_of(&records, &album.id).await, release2.id);
 }
 
 /// Making a release primary that is not one of the album's is refused.
 #[tokio::test]
 async fn test_a_release_of_another_album_cannot_be_made_primary() {
     let (library, _temp_dir) = bae_app_base::test_libraries::setup_test_library().await;
-    let db = library.store().clone();
     let records = library.records().clone();
     let album = test_album();
     let other = test_album();
@@ -233,5 +217,5 @@ async fn test_a_release_of_another_album_cannot_be_made_primary() {
         "another album's release is not this album's to make primary: {refused:?}"
     );
     assert_eq!(refused.unwrap_err().category(), bae_diagnostics::UiErrorCategory::ChangedMeanwhile);
-    assert_eq!(primary_release_of(&db, &album.id).await, release.id);
+    assert_eq!(primary_release_of(&records, &album.id).await, release.id);
 }

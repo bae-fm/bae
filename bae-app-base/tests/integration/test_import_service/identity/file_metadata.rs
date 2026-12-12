@@ -135,11 +135,7 @@ async fn the_seeded_draft_for_a_cue_folder_matches_its_commit_layout() {
     assert_eq!(release.pressing.typed.year, None, "the tags state no year");
     assert!(release.pressing.facts.media.is_empty(), "and no medium");
 
-    let album_credits = bae_views::LibraryViews::new(f.library.store().clone())
-        .find_db_album_credits(&album_id)
-        .await
-        .unwrap()
-        .expect("album credits");
+    let album_credits = f.library.records().get_people_for_album(&album_id).await.unwrap();
     let committed_album_person_assignments: Vec<PersonAssignment> = album_credits
         .iter()
         .map(|artist| file_tag_artist_assignment(&artist.artist.name))

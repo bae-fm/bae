@@ -1,8 +1,6 @@
 //! Resolved album types.
 //!
-//! The album page's head and a release's track list ([`AlbumHead`] and
-//! [`AlbumTrackList`])
-//! and the album's summary and rating.
+//! A release's track list ([`AlbumTrackList`]) and the album's summary.
 
 use super::*;
 use crate::DbAlbumAppearance;
@@ -30,15 +28,6 @@ impl AlbumDetailRequest {
     }
 }
 
-/// What the album page's head shows: the album, with its credit line linked
-/// and its cover, and how the page shows its ratings.
-#[derive(Debug, Clone, PartialEq)]
-pub struct AlbumHead {
-    pub album: AlbumSummary,
-    /// How the page shows the album's ratings, and who gave them.
-    pub rating: AlbumRating,
-}
-
 /// One release's tracks as its page draws them.
 #[derive(Debug, Clone)]
 pub struct AlbumTrackList {
@@ -46,93 +35,7 @@ pub struct AlbumTrackList {
     pub track_groups: Vec<TrackGroup>,
 }
 
-/// An album's ratings as its page shows them under the library's rating
-/// system for albums, which the album's own read supplies.
-#[derive(Debug, Clone, PartialEq, Eq)]
-pub enum AlbumRating {
-    /// *None*: the page shows no rating.
-    Hidden,
-    /// *Stars*: the person's stars, and who rated the album.
-    Stars {
-        /// The stars this person gave the album.
-        mine: Option<Stars>,
-        /// Who rated the album: this person first, when they did, then each
-        /// other person who did, by name then id. None when nobody rated the
-        /// album.
-        raters: Option<Vec<Rater>>,
-    },
-    /// *Heart*: whether this person hearted the album, and who did.
-    Heart {
-        hearted: bool,
-        /// Who has a heart on the album: this person first, when they do,
-        /// then each other person who does, by name then id. None when
-        /// nobody has a heart on the album.
-        hearters: Option<Vec<Hearter>>,
-    },
-}
-
-/// One person who rated an album, as the album's rating line names them.
-#[derive(Debug, Clone, PartialEq, Eq)]
-pub enum Rater {
-    /// This person; their stars are [`AlbumRating::Stars::mine`].
-    You,
-    Member {
-        name: String,
-        stars: Stars,
-    },
-}
-
-/// One person who has a heart on an album, as the album's heart line names
-/// them.
-#[derive(Debug, Clone, PartialEq, Eq)]
-pub enum Hearter {
-    You,
-    Member { name: String },
-}
-
-impl AlbumRating {
-    pub(crate) fn of(
-        system: bae_members::profiles::RatingSystem,
-        raw: bae_members::collections::AlbumRatings,
-    ) -> Self {
-        use bae_members::profiles::RatingSystem;
-        match system {
-            RatingSystem::Hidden => Self::Hidden,
-            RatingSystem::Stars => {
-                let raters =
-                    raw.has_raters.then(|| {
-                        raw.mine
-                            .map(|_| Rater::You)
-                            .into_iter()
-                            .chain(raw.others.into_iter().map(|other| Rater::Member {
-                                name: other.name,
-                                stars: other.stars,
-                            }))
-                            .collect()
-                    });
-                Self::Stars { mine: raw.mine, raters }
-            }
-            RatingSystem::Heart => {
-                let hearted = raw.mine.is_some();
-                let hearters = raw.has_raters.then(|| {
-                    hearted
-                        .then_some(Hearter::You)
-                        .into_iter()
-                        .chain(
-                            raw.others
-                                .into_iter()
-                                .map(|other| Hearter::Member { name: other.name }),
-                        )
-                        .collect()
-                });
-                Self::Heart { hearted, hearters }
-            }
-        }
-    }
-}
-
-/// The slim projection a list view renders. The album page's [`AlbumHead`]
-/// carries one.
+/// The slim projection a list view renders.
 #[derive(Debug, Clone, PartialEq)]
 pub struct AlbumSummary {
     pub id: String,

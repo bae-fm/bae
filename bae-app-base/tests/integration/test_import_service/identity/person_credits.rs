@@ -391,10 +391,8 @@ async fn a_discogs_credit_imports_with_its_printed_name_and_join() {
     let (_, album_id) =
         import_and_wait(&f, dir, bae_import::test_imports::discogs_release(release_key)).await;
 
-    let views = bae_views::LibraryViews::new(f.library.store().clone());
-    let head = views.find_album_head(&album_id).await.unwrap().expect("the imported album");
-    let credits = views.find_db_album_credits(&album_id).await.unwrap().expect("the credits");
-    assert_eq!(head.album.artist_line.plain_text(), "A Variation & Artist B");
+    let credits = f.library.records().get_people_for_album(&album_id).await.unwrap();
+    assert_eq!(bae_records::credits::library_line(&credits).plain_text(), "A Variation & Artist B");
     assert_eq!(credits[0].artist.name, "Artist A");
     assert_eq!(credits[0].printed(), "A Variation");
 }

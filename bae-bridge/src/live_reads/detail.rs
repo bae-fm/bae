@@ -8,9 +8,10 @@ use super::*;
 /// subscription is set to; another album is a new id on the same read.
 pub fn subscribe_album_head(
     library: &LibraryManager,
-    library_views: &LibraryViews,
-) -> crate::live_reads::LiveDetail<bae_views::album_detail::AlbumHead> {
-    detail_read(library, library_views.subscribe_album_head(None), |head| head)
+    store: &bae_store::Store,
+) -> crate::live_reads::LiveDetail<crate::types::BridgeAlbumHead> {
+    let query = crate::reads::album_head::subscribe_album_head(store);
+    detail_read(library, query, |head| head)
 }
 
 /// The release choices of the album page as they change, read for the

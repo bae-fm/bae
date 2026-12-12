@@ -3,6 +3,7 @@
 
 pub mod admin_changes;
 pub mod album_grid;
+pub mod album_head;
 pub mod album_release;
 pub mod album_release_choices;
 pub mod album_track_list;

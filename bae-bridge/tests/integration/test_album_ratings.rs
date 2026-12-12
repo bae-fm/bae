@@ -2,7 +2,10 @@
 //! track list's of each track, under each rating system.
 
 use bae_app_base::test_libraries::storage_library;
-use bae_bridge::{BridgeAlbumTrackList, BridgeStars, BridgeTrackRating};
+use bae_bridge::{
+    BridgeAlbumHead, BridgeAlbumRating, BridgeAlbumTrackList, BridgeHearter, BridgeRater,
+    BridgeStars, BridgeTrackRating,
+};
 use bae_members::collections::{RatingTarget, Stars};
 use bae_util::test_ids::test_uuid;
 
@@ -11,6 +14,16 @@ type TrackList = coven::ReconfigurableLiveQuery<
     Option<BridgeAlbumTrackList>,
     bae_store::DbError,
 >;
+
+type Head =
+    coven::ReconfigurableLiveQuery<Option<String>, Option<BridgeAlbumHead>, bae_store::DbError>;
+
+/// The page's head of the album `album`.
+fn head_of(store: &bae_store::Store, album: &str) -> Head {
+    let head = bae_bridge::reads::album_head::subscribe_album_head(store);
+    head.requests().set(Some(album.to_string())).unwrap();
+    head
+}
 
 /// The page's track list of the album `album`.
 fn track_list_of(store: &bae_store::Store, album: &str) -> TrackList {
@@ -27,7 +40,6 @@ fn track_list_of(store: &bae_store::Store, album: &str) -> TrackList {
 /// track.
 #[tokio::test]
 async fn rating_delivers_a_new_album_detail() {
-    use bae_views::album_detail::{AlbumRating, Rater};
     let directory = bae_util::test_files::TestFolder::new();
     let (library, _storage) = storage_library(
         directory.path(),
@@ -48,20 +60,22 @@ async fn rating_delivers_a_new_album_detail() {
     )
     .await;
 
-    let views = bae_views::LibraryViews::new(library.store().clone());
-    let mut heads = views.subscribe_album_head(Some(album.clone()));
+    let mut heads = head_of(library.store(), &album);
     let mut tracks = track_list_of(library.store(), &album);
     let first = next_matching(&mut heads, |_| true).await;
-    assert_eq!(first.rating, AlbumRating::Stars { mine: None, raters: None });
+    assert_eq!(first.rating, BridgeAlbumRating::Stars { mine: None, raters: None });
 
     profiles.set_rating(RatingTarget::Album(album.clone()), Some(Stars::Four)).await.unwrap();
     let rated = next_matching(&mut heads, |head| {
-        head.rating != AlbumRating::Stars { mine: None, raters: None }
+        head.rating != BridgeAlbumRating::Stars { mine: None, raters: None }
     })
     .await;
     assert_eq!(
         rated.rating,
-        AlbumRating::Stars { mine: Some(Stars::Four), raters: Some(vec![Rater::You]) }
+        BridgeAlbumRating::Stars {
+            mine: Some(BridgeStars::Four),
+            raters: Some(vec![BridgeRater::You])
+        }
     );
 
     profiles.set_rating(RatingTarget::Track(track.clone()), Some(Stars::Two)).await.unwrap();
@@ -86,7 +100,6 @@ async fn rating_delivers_a_new_album_detail() {
 #[tokio::test]
 async fn the_rating_systems_shape_the_album_detail_s_ratings() {
     use bae_members::profiles::{RatedItems, RatingSystem};
-    use bae_views::album_detail::{AlbumRating, Hearter, Rater};
     let directory = bae_util::test_files::TestFolder::new();
     let (library, _storage) = storage_library(
         directory.path(),
@@ -106,15 +119,14 @@ async fn the_rating_systems_shape_the_album_detail_s_ratings() {
         &[(&track, "Only")],
     )
     .await;
-    let views = bae_views::LibraryViews::new(library.store().clone());
-    let mut heads = views.subscribe_album_head(Some(album.clone()));
+    let mut heads = head_of(library.store(), &album);
     let mut tracks = track_list_of(library.store(), &album);
     next_matching(&mut heads, |_| true).await;
 
     profiles.set_rating_system(RatedItems::Albums, RatingSystem::Heart).await.unwrap();
     profiles.set_rating_system(RatedItems::Tracks, RatingSystem::Heart).await.unwrap();
     next_matching(&mut heads, |head| {
-        head.rating == AlbumRating::Heart { hearted: false, hearters: None }
+        head.rating == BridgeAlbumRating::Heart { hearted: false, hearters: None }
     })
     .await;
     next_matching(&mut tracks, |list| {
@@ -125,7 +137,8 @@ async fn the_rating_systems_shape_the_album_detail_s_ratings() {
     profiles.set_hearted(RatingTarget::Album(album.clone()), true).await.unwrap();
     profiles.set_hearted(RatingTarget::Track(track.clone()), true).await.unwrap();
     next_matching(&mut heads, |head| {
-        head.rating == AlbumRating::Heart { hearted: true, hearters: Some(vec![Hearter::You]) }
+        head.rating
+            == BridgeAlbumRating::Heart { hearted: true, hearters: Some(vec![BridgeHearter::You]) }
     })
     .await;
     next_matching(&mut tracks, |list| {
@@ -137,19 +150,22 @@ async fn the_rating_systems_shape_the_album_detail_s_ratings() {
     profiles.set_rating_system(RatedItems::Albums, RatingSystem::Stars).await.unwrap();
     next_matching(&mut heads, |head| {
         head.rating
-            == AlbumRating::Stars { mine: Some(Stars::Five), raters: Some(vec![Rater::You]) }
+            == BridgeAlbumRating::Stars {
+                mine: Some(BridgeStars::Five),
+                raters: Some(vec![BridgeRater::You]),
+            }
     })
     .await;
 
     // Taking the heart off clears the rating.
     profiles.set_hearted(RatingTarget::Album(album.clone()), false).await.unwrap();
     next_matching(&mut heads, |head| {
-        head.rating == AlbumRating::Stars { mine: None, raters: None }
+        head.rating == BridgeAlbumRating::Stars { mine: None, raters: None }
     })
     .await;
 
     profiles.set_rating_system(RatedItems::Albums, RatingSystem::Hidden).await.unwrap();
-    next_matching(&mut heads, |head| head.rating == AlbumRating::Hidden).await;
+    next_matching(&mut heads, |head| head.rating == BridgeAlbumRating::Hidden).await;
     drop((heads, tracks));
     library.manager().close().await.unwrap();
 }
