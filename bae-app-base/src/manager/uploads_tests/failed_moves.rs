@@ -9,7 +9,7 @@ use super::*;
 /// then shows the release as stored on this device only.
 #[tokio::test]
 async fn a_failed_move_shows_on_the_storage_row_until_cancelled() {
-    use bae_views::album_detail::StorageRowStatus;
+    use crate::manager::listed_releases_tests::{listed_releases, FAILED, ON_ONE_DEVICE};
     let (manager, temp, release, _file_id) = queued_upload_fixture("failed-row").await;
     let other = insert_local_release_with_files(
         manager.library.manager(),
@@ -21,32 +21,28 @@ async fn a_failed_move_shows_on_the_storage_row_until_cancelled() {
     .await;
     temp.write("failed-row/a.flac", b"changed after the move");
     manager.library.transfers().drain_uploads_expecting_work().await.unwrap();
+    // Each release's place and the file whose changed original failed its
+    // move, by release.
     let statuses = || async {
-        let sort = bae_views::StorageSortCriterion {
-            field: bae_views::StorageSortField::Storage,
-            direction: bae_store::SortDirection::Ascending,
-        };
-        views(manager.library.manager())
-            .get_storage_page(&sort, bae_views::StorageFilter::All, 0, 10)
+        listed_releases(manager.library.manager())
             .await
-            .unwrap()
-            .rows
             .into_iter()
-            .map(|row| (row.release.id, row.status))
-            .collect::<Vec<_>>()
+            .map(|listed| (listed.id, listed.place, listed.failed_move_file))
+            .collect::<std::collections::BTreeSet<_>>()
     };
     assert_eq!(
         statuses().await,
-        vec![
-            (release.id.clone(), StorageRowStatus::MoveFailed { file_name: "a.flac".into() }),
-            (other.id.clone(), StorageRowStatus::OnOneDevice),
-        ]
+        std::collections::BTreeSet::from([
+            (release.id.clone(), FAILED, Some("a.flac".to_string())),
+            (other.id.clone(), ON_ONE_DEVICE, None),
+        ]),
+        "the failed move names its file"
     );
     manager.library.transfers().cancel_release_transition(&release.id).await.unwrap();
     let rested = statuses().await;
     assert_eq!(rested.len(), 2);
     assert!(
-        rested.iter().all(|(_, status)| *status == StorageRowStatus::OnOneDevice),
+        rested.iter().all(|(_, place, file)| *place == ON_ONE_DEVICE && file.is_none()),
         "both releases are stored on this device only: {rested:?}"
     );
 }

@@ -203,7 +203,7 @@ forward! { async this => {
         to: String,
     ) -> Vec<String> {
         this.services
-            .storage_ids_between(&sort.into_core(), filter.into_core(), &search, &from, &to)
+            .storage_ids_between(&sort, filter, &search, &from, &to)
             .await
             .map_err(BridgeError::from)
     }
@@ -211,7 +211,7 @@ forward! { async this => {
     /// Every release the Storage Manager list under `filter` and the `search`
     /// text shows: what Select All selects.
     fn storage_ids(filter: crate::types::BridgeStorageFilter, search: String) -> Vec<String> {
-        this.services.storage_ids(filter.into_core(), &search).await.map_err(BridgeError::from)
+        this.services.storage_ids(filter, &search).await.map_err(BridgeError::from)
     }
 
     fn set_primary_release(album_id: String, release_id: String) -> () {

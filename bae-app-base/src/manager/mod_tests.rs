@@ -606,14 +606,7 @@ pub(super) async fn offered(
     manager: &LibraryManager,
     release_id: &str,
 ) -> Vec<ReleaseStorageAction> {
-    storage_page(manager, bae_views::StorageFilter::All, 0, 10)
-        .await
-        .rows
-        .into_iter()
-        .find(|row| row.release.id == release_id)
-        .expect("the release is listed")
-        .release
-        .storage_actions
+    super::listed_releases_tests::listed_release(manager, release_id).await.actions
 }
 
 /// Wait until coven no longer lists this release's uploads. The upload
@@ -886,46 +879,6 @@ pub(super) async fn add_track_audio_sources(
         .collect::<Vec<_>>();
     manager.insert_audio_format_with_segments_for_test(&audio_format, &segments).await.unwrap();
     files
-}
-
-pub(super) fn sort_by_album_title_asc() -> bae_views::StorageSortCriterion {
-    bae_views::StorageSortCriterion {
-        field: bae_views::StorageSortField::AlbumTitle,
-        direction: bae_store::SortDirection::Ascending,
-    }
-}
-
-/// A page of the storage list under `filter`, ordered by album title
-/// ascending — the ordering every assertion below reads rows in.
-pub(super) async fn storage_page(
-    manager: &LibraryManager,
-    filter: bae_views::StorageFilter,
-    offset: u64,
-    limit: u64,
-) -> bae_views::album_detail::StoragePage {
-    bae_views::LibraryViews::new(manager.store.clone())
-        .get_storage_page(&sort_by_album_title_asc(), filter, offset, limit)
-        .await
-        .unwrap()
-}
-
-/// The release ids of the Storage Manager list under `filter`, sorted by
-/// storage in `direction`.
-pub(super) async fn by_storage(
-    manager: &LibraryManager,
-    filter: bae_views::StorageFilter,
-    direction: bae_store::SortDirection,
-) -> Vec<String> {
-    let sort =
-        bae_views::StorageSortCriterion { field: bae_views::StorageSortField::Storage, direction };
-    bae_views::LibraryViews::new(manager.store.clone())
-        .get_storage_page(&sort, filter, 0, 10)
-        .await
-        .unwrap()
-        .rows
-        .into_iter()
-        .map(|row| row.release.id)
-        .collect()
 }
 
 /// The opener the queued-upload tests share: a manager on a connected test

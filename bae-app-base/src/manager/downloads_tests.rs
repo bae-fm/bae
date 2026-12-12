@@ -218,7 +218,8 @@ async fn a_pin_waits_while_the_network_is_down() {
 /// ahead of anything.
 #[tokio::test]
 async fn a_queued_pin_shows_queued_and_a_failed_one_its_error() {
-    use bae_views::album_detail::{DownloadEntryStep, StorageRowStatus};
+    use super::listed_releases_tests::{listed_releases, FAILED, PINNING};
+    use bae_transfers::{DownloadEntry, DownloadKind, DownloadStep};
     let (test, temp_dir) = setup_test_manager().await;
     let manager = test.library.manager();
     let transfers = test.library.transfers();
@@ -231,21 +232,17 @@ async fn a_queued_pin_shows_queued_and_a_failed_one_its_error() {
     transfers.set_downloads_paused(true).await.unwrap();
     transfers.enqueue_pins(vec![first.clone(), second.clone(), third.clone()]).await.unwrap();
 
+    // Each release's place and the entry the download queue holds for it, in
+    // title order.
     let statuses = || async {
-        let sort = bae_views::StorageSortCriterion {
-            field: bae_views::StorageSortField::AlbumTitle,
-            direction: bae_store::SortDirection::Ascending,
-        };
-        views(manager)
-            .get_storage_page(&sort, bae_views::StorageFilter::All, 0, 10)
+        listed_releases(manager)
             .await
-            .unwrap()
-            .rows
             .into_iter()
-            .map(|row| row.status)
+            .map(|release| (release.place, release.download))
             .collect::<Vec<_>>()
     };
-    let waiting = || StorageRowStatus::Pinning(DownloadEntryStep::Queued);
+    let pin = |step| (PINNING, Some(DownloadEntry { kind: DownloadKind::Pin, step }));
+    let waiting = || pin(DownloadStep::Queued);
     assert_eq!(statuses().await, vec![waiting(), waiting(), waiting()]);
 
     assert!(activate_download(manager, &first).await.unwrap());
@@ -256,9 +253,15 @@ async fn a_queued_pin_shows_queued_and_a_failed_one_its_error() {
     assert_eq!(
         statuses().await,
         vec![
-            StorageRowStatus::DownloadFailed {
-                error: "the network connection was lost".to_string()
-            },
+            (
+                FAILED,
+                Some(DownloadEntry {
+                    kind: DownloadKind::Pin,
+                    step: DownloadStep::Failed {
+                        error: "the network connection was lost".to_string()
+                    }
+                })
+            ),
             waiting(),
             waiting(),
         ],
@@ -518,12 +521,12 @@ async fn a_failed_pins_retry_pins_the_release_again() {
     );
 }
 
-/// A release is pinning while the download queue holds it waiting or
+/// A release is pinning (it sorts as pinning) while the download queue holds it waiting or
 /// downloading, in the write that changes the queue: a failure, a cancel, a
 /// finish each return it to its resting place, and a retry, a refreshed
 /// listing row or the library opening keep it pinning.
 #[tokio::test]
-async fn a_release_sorts_as_pinning_while_the_download_queue_holds_it() {
+async fn a_release_is_pinning_while_the_download_queue_holds_it() {
     let (test, temp_dir) = setup_test_manager().await;
     let manager = test.library.manager();
     let transfers = test.library.transfers();
@@ -531,12 +534,19 @@ async fn a_release_sorts_as_pinning_while_the_download_queue_holds_it() {
     let dir = |name: &str| temp_dir.path().join(name);
     let first = uploaded_release(manager, &temp_dir, &dir("first"), "Album Title A", false).await;
     let second = uploaded_release(manager, &temp_dir, &dir("second"), "Album Title B", false).await;
-    let ascending =
-        || by_storage(manager, bae_views::StorageFilter::All, bae_store::SortDirection::Ascending);
-    let resting = vec![first.clone(), second.clone()];
-    let second_pinning = vec![second.clone(), first.clone()];
-    // A failed download sorts first, as a pinning one does, ahead of the rest.
-    let second_failed = vec![second.clone(), first.clone()];
+    use super::listed_releases_tests::{listed_releases, FAILED, IN_STORAGE, PINNING};
+    // Each release's place, in title order.
+    let ascending = || async {
+        listed_releases(manager)
+            .await
+            .into_iter()
+            .map(|release| (release.id, release.place))
+            .collect::<Vec<_>>()
+    };
+    let resting = vec![(first.clone(), IN_STORAGE), (second.clone(), IN_STORAGE)];
+    let second_pinning = vec![(first.clone(), IN_STORAGE), (second.clone(), PINNING)];
+    // A failed download is a place of its own.
+    let second_failed = vec![(first.clone(), IN_STORAGE), (second.clone(), FAILED)];
     assert_eq!(ascending().await, resting);
 
     transfers.set_downloads_paused(true).await.unwrap();

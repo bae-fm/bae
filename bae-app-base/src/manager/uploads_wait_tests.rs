@@ -2,30 +2,14 @@
 //! once, and what a release's row says of a missing original.
 
 use super::*;
+use crate::manager::listed_releases_tests::listed_release;
 use crate::manager::tests::*;
 use bae_records::{PausedBy, UploadQueueWait};
 
 /// The name of the file whose missing original the move of `release_id`
-/// waits for, as the release's Storage Manager row says.
+/// waits for, as the release's listing says.
 async fn row_missing(manager: &LibraryManager, release_id: &str) -> Option<String> {
-    views(manager)
-        .get_storage_page(
-            &bae_views::StorageSortCriterion {
-                field: bae_views::StorageSortField::AlbumTitle,
-                direction: bae_store::SortDirection::Ascending,
-            },
-            bae_views::StorageFilter::All,
-            0,
-            50,
-        )
-        .await
-        .unwrap()
-        .rows
-        .into_iter()
-        .find(|row| row.release.id == release_id)
-        .and_then(|row| row.release.upload)
-        .expect("the release has files waiting")
-        .missing
+    listed_release(manager, release_id).await.upload.expect("the release has files waiting").missing
 }
 
 /// The upload queue says what holds it back, once for the queue and on no

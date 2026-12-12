@@ -1,12 +1,12 @@
-//! The Storage Manager list's window from its top, whole or under the Local
-//! or Uploaded filter, as one compiled read for each sort:
-//! [`super::window_reads`] and [`super::kept_window_reads`] with no key to
-//! start from.
+//! The key of the release at a position of the Storage Manager list, or of its
+//! last row when it ends before the position, one compiled read for each sort,
+//! of the whole list and of the Local or Uploaded one. An empty list has no
+//! row: SQLite reads its offset of -1 as 0.
 
-// [`super::window_reads::AllWindowTitle`] from the list's top.
+// The key at a position of the whole list sorted by album title ascending.
 coven::read!(
-    AllTopTitle(
-        limit: i64
+    AllKeyAtTitle(
+        position: i64
     ) {
         key_0: bae_store::list_windows::SortValue,
         key_1: bae_store::list_windows::SortValue,
@@ -15,21 +15,19 @@ coven::read!(
     },
     r#"
     SELECT entry.album_title_sort_key AS key_0, entry.album_title_sort_key AS key_1,
-           entry.created_at AS key_2, entry.release_id AS key_3,
-           shown.*
-    FROM release_listing AS entry
-    CROSS JOIN @crate::storage::row::StorageListRow AS shown
-            ON shown.row_release_id = entry.release_id
+           entry.created_at AS key_2, entry.release_id AS key_3
+    FROM @bae_views::fragments::ReleaseListing AS entry
     ORDER BY entry.album_title_sort_key, entry.album_title_sort_key,
              entry.created_at, entry.release_id
-    LIMIT :limit
+    LIMIT 1 OFFSET min(:position,
+        (SELECT COUNT(*) FROM @bae_views::fragments::ReleaseListing AS counted) - 1)
 "#
 );
 
-// [`super::window_reads::AllWindowTitleBack`] from the list's top.
+// The key at a position of the whole list sorted by album title descending.
 coven::read!(
-    AllTopTitleBack(
-        limit: i64
+    AllKeyAtTitleBack(
+        position: i64
     ) {
         key_0: bae_store::list_windows::SortValue,
         key_1: bae_store::list_windows::SortValue,
@@ -38,21 +36,19 @@ coven::read!(
     },
     r#"
     SELECT entry.sort_title_back AS key_0, entry.album_title_sort_key AS key_1,
-           entry.created_at AS key_2, entry.release_id AS key_3,
-           shown.*
-    FROM release_listing AS entry
-    CROSS JOIN @crate::storage::row::StorageListRow AS shown
-            ON shown.row_release_id = entry.release_id
+           entry.created_at AS key_2, entry.release_id AS key_3
+    FROM @bae_views::fragments::ReleaseListing AS entry
     ORDER BY entry.sort_title_back, entry.album_title_sort_key,
              entry.created_at, entry.release_id
-    LIMIT :limit
+    LIMIT 1 OFFSET min(:position,
+        (SELECT COUNT(*) FROM @bae_views::fragments::ReleaseListing AS counted) - 1)
 "#
 );
 
-// [`super::window_reads::AllWindowArtist`] from the list's top.
+// The key at a position of the whole list sorted by artist ascending.
 coven::read!(
-    AllTopArtist(
-        limit: i64
+    AllKeyAtArtist(
+        position: i64
     ) {
         key_0: bae_store::list_windows::SortValue,
         key_1: bae_store::list_windows::SortValue,
@@ -61,21 +57,19 @@ coven::read!(
     },
     r#"
     SELECT entry.sort_artist AS key_0, entry.album_title_sort_key AS key_1,
-           entry.created_at AS key_2, entry.release_id AS key_3,
-           shown.*
-    FROM release_listing AS entry
-    CROSS JOIN @crate::storage::row::StorageListRow AS shown
-            ON shown.row_release_id = entry.release_id
+           entry.created_at AS key_2, entry.release_id AS key_3
+    FROM @bae_views::fragments::ReleaseListing AS entry
     ORDER BY entry.sort_artist, entry.album_title_sort_key,
              entry.created_at, entry.release_id
-    LIMIT :limit
+    LIMIT 1 OFFSET min(:position,
+        (SELECT COUNT(*) FROM @bae_views::fragments::ReleaseListing AS counted) - 1)
 "#
 );
 
-// [`super::window_reads::AllWindowArtistBack`] from the list's top.
+// The key at a position of the whole list sorted by artist descending.
 coven::read!(
-    AllTopArtistBack(
-        limit: i64
+    AllKeyAtArtistBack(
+        position: i64
     ) {
         key_0: bae_store::list_windows::SortValue,
         key_1: bae_store::list_windows::SortValue,
@@ -84,21 +78,19 @@ coven::read!(
     },
     r#"
     SELECT entry.sort_artist_back AS key_0, entry.album_title_sort_key AS key_1,
-           entry.created_at AS key_2, entry.release_id AS key_3,
-           shown.*
-    FROM release_listing AS entry
-    CROSS JOIN @crate::storage::row::StorageListRow AS shown
-            ON shown.row_release_id = entry.release_id
+           entry.created_at AS key_2, entry.release_id AS key_3
+    FROM @bae_views::fragments::ReleaseListing AS entry
     ORDER BY entry.sort_artist_back, entry.album_title_sort_key,
              entry.created_at, entry.release_id
-    LIMIT :limit
+    LIMIT 1 OFFSET min(:position,
+        (SELECT COUNT(*) FROM @bae_views::fragments::ReleaseListing AS counted) - 1)
 "#
 );
 
-// [`super::window_reads::AllWindowMedia`] from the list's top.
+// The key at a position of the whole list sorted by media ascending.
 coven::read!(
-    AllTopMedia(
-        limit: i64
+    AllKeyAtMedia(
+        position: i64
     ) {
         key_0: bae_store::list_windows::SortValue,
         key_1: bae_store::list_windows::SortValue,
@@ -107,21 +99,19 @@ coven::read!(
     },
     r#"
     SELECT entry.sort_media AS key_0, entry.album_title_sort_key AS key_1,
-           entry.created_at AS key_2, entry.release_id AS key_3,
-           shown.*
-    FROM release_listing AS entry
-    CROSS JOIN @crate::storage::row::StorageListRow AS shown
-            ON shown.row_release_id = entry.release_id
+           entry.created_at AS key_2, entry.release_id AS key_3
+    FROM @bae_views::fragments::ReleaseListing AS entry
     ORDER BY entry.sort_media, entry.album_title_sort_key,
              entry.created_at, entry.release_id
-    LIMIT :limit
+    LIMIT 1 OFFSET min(:position,
+        (SELECT COUNT(*) FROM @bae_views::fragments::ReleaseListing AS counted) - 1)
 "#
 );
 
-// [`super::window_reads::AllWindowMediaBack`] from the list's top.
+// The key at a position of the whole list sorted by media descending.
 coven::read!(
-    AllTopMediaBack(
-        limit: i64
+    AllKeyAtMediaBack(
+        position: i64
     ) {
         key_0: bae_store::list_windows::SortValue,
         key_1: bae_store::list_windows::SortValue,
@@ -130,21 +120,19 @@ coven::read!(
     },
     r#"
     SELECT entry.sort_media_back AS key_0, entry.album_title_sort_key AS key_1,
-           entry.created_at AS key_2, entry.release_id AS key_3,
-           shown.*
-    FROM release_listing AS entry
-    CROSS JOIN @crate::storage::row::StorageListRow AS shown
-            ON shown.row_release_id = entry.release_id
+           entry.created_at AS key_2, entry.release_id AS key_3
+    FROM @bae_views::fragments::ReleaseListing AS entry
     ORDER BY entry.sort_media_back, entry.album_title_sort_key,
              entry.created_at, entry.release_id
-    LIMIT :limit
+    LIMIT 1 OFFSET min(:position,
+        (SELECT COUNT(*) FROM @bae_views::fragments::ReleaseListing AS counted) - 1)
 "#
 );
 
-// [`super::window_reads::AllWindowFiles`] from the list's top.
+// The key at a position of the whole list sorted by file count ascending.
 coven::read!(
-    AllTopFiles(
-        limit: i64
+    AllKeyAtFiles(
+        position: i64
     ) {
         key_0: bae_store::list_windows::SortValue,
         key_1: bae_store::list_windows::SortValue,
@@ -153,21 +141,19 @@ coven::read!(
     },
     r#"
     SELECT entry.file_count AS key_0, entry.album_title_sort_key AS key_1,
-           entry.created_at AS key_2, entry.release_id AS key_3,
-           shown.*
-    FROM release_listing AS entry
-    CROSS JOIN @crate::storage::row::StorageListRow AS shown
-            ON shown.row_release_id = entry.release_id
+           entry.created_at AS key_2, entry.release_id AS key_3
+    FROM @bae_views::fragments::ReleaseListing AS entry
     ORDER BY entry.file_count, entry.album_title_sort_key,
              entry.created_at, entry.release_id
-    LIMIT :limit
+    LIMIT 1 OFFSET min(:position,
+        (SELECT COUNT(*) FROM @bae_views::fragments::ReleaseListing AS counted) - 1)
 "#
 );
 
-// [`super::window_reads::AllWindowFilesBack`] from the list's top.
+// The key at a position of the whole list sorted by file count descending.
 coven::read!(
-    AllTopFilesBack(
-        limit: i64
+    AllKeyAtFilesBack(
+        position: i64
     ) {
         key_0: bae_store::list_windows::SortValue,
         key_1: bae_store::list_windows::SortValue,
@@ -176,21 +162,19 @@ coven::read!(
     },
     r#"
     SELECT entry.sort_files_back AS key_0, entry.album_title_sort_key AS key_1,
-           entry.created_at AS key_2, entry.release_id AS key_3,
-           shown.*
-    FROM release_listing AS entry
-    CROSS JOIN @crate::storage::row::StorageListRow AS shown
-            ON shown.row_release_id = entry.release_id
+           entry.created_at AS key_2, entry.release_id AS key_3
+    FROM @bae_views::fragments::ReleaseListing AS entry
     ORDER BY entry.sort_files_back, entry.album_title_sort_key,
              entry.created_at, entry.release_id
-    LIMIT :limit
+    LIMIT 1 OFFSET min(:position,
+        (SELECT COUNT(*) FROM @bae_views::fragments::ReleaseListing AS counted) - 1)
 "#
 );
 
-// [`super::window_reads::AllWindowSize`] from the list's top.
+// The key at a position of the whole list sorted by size ascending.
 coven::read!(
-    AllTopSize(
-        limit: i64
+    AllKeyAtSize(
+        position: i64
     ) {
         key_0: bae_store::list_windows::SortValue,
         key_1: bae_store::list_windows::SortValue,
@@ -199,21 +183,19 @@ coven::read!(
     },
     r#"
     SELECT entry.total_size AS key_0, entry.album_title_sort_key AS key_1,
-           entry.created_at AS key_2, entry.release_id AS key_3,
-           shown.*
-    FROM release_listing AS entry
-    CROSS JOIN @crate::storage::row::StorageListRow AS shown
-            ON shown.row_release_id = entry.release_id
+           entry.created_at AS key_2, entry.release_id AS key_3
+    FROM @bae_views::fragments::ReleaseListing AS entry
     ORDER BY entry.total_size, entry.album_title_sort_key,
              entry.created_at, entry.release_id
-    LIMIT :limit
+    LIMIT 1 OFFSET min(:position,
+        (SELECT COUNT(*) FROM @bae_views::fragments::ReleaseListing AS counted) - 1)
 "#
 );
 
-// [`super::window_reads::AllWindowSizeBack`] from the list's top.
+// The key at a position of the whole list sorted by size descending.
 coven::read!(
-    AllTopSizeBack(
-        limit: i64
+    AllKeyAtSizeBack(
+        position: i64
     ) {
         key_0: bae_store::list_windows::SortValue,
         key_1: bae_store::list_windows::SortValue,
@@ -222,21 +204,19 @@ coven::read!(
     },
     r#"
     SELECT entry.sort_size_back AS key_0, entry.album_title_sort_key AS key_1,
-           entry.created_at AS key_2, entry.release_id AS key_3,
-           shown.*
-    FROM release_listing AS entry
-    CROSS JOIN @crate::storage::row::StorageListRow AS shown
-            ON shown.row_release_id = entry.release_id
+           entry.created_at AS key_2, entry.release_id AS key_3
+    FROM @bae_views::fragments::ReleaseListing AS entry
     ORDER BY entry.sort_size_back, entry.album_title_sort_key,
              entry.created_at, entry.release_id
-    LIMIT :limit
+    LIMIT 1 OFFSET min(:position,
+        (SELECT COUNT(*) FROM @bae_views::fragments::ReleaseListing AS counted) - 1)
 "#
 );
 
-// [`super::window_reads::AllWindowStorage`] from the list's top.
+// The key at a position of the whole list sorted by storage ascending.
 coven::read!(
-    AllTopStorage(
-        limit: i64
+    AllKeyAtStorage(
+        position: i64
     ) {
         key_0: bae_store::list_windows::SortValue,
         key_1: bae_store::list_windows::SortValue,
@@ -245,21 +225,19 @@ coven::read!(
     },
     r#"
     SELECT entry.storage_order AS key_0, entry.album_title_sort_key AS key_1,
-           entry.created_at AS key_2, entry.release_id AS key_3,
-           shown.*
-    FROM release_listing AS entry
-    CROSS JOIN @crate::storage::row::StorageListRow AS shown
-            ON shown.row_release_id = entry.release_id
+           entry.created_at AS key_2, entry.release_id AS key_3
+    FROM @bae_views::fragments::ReleaseListing AS entry
     ORDER BY entry.storage_order, entry.album_title_sort_key,
              entry.created_at, entry.release_id
-    LIMIT :limit
+    LIMIT 1 OFFSET min(:position,
+        (SELECT COUNT(*) FROM @bae_views::fragments::ReleaseListing AS counted) - 1)
 "#
 );
 
-// [`super::window_reads::AllWindowStorageBack`] from the list's top.
+// The key at a position of the whole list sorted by storage descending.
 coven::read!(
-    AllTopStorageBack(
-        limit: i64
+    AllKeyAtStorageBack(
+        position: i64
     ) {
         key_0: bae_store::list_windows::SortValue,
         key_1: bae_store::list_windows::SortValue,
@@ -268,21 +246,19 @@ coven::read!(
     },
     r#"
     SELECT entry.sort_storage_back AS key_0, entry.album_title_sort_key AS key_1,
-           entry.created_at AS key_2, entry.release_id AS key_3,
-           shown.*
-    FROM release_listing AS entry
-    CROSS JOIN @crate::storage::row::StorageListRow AS shown
-            ON shown.row_release_id = entry.release_id
+           entry.created_at AS key_2, entry.release_id AS key_3
+    FROM @bae_views::fragments::ReleaseListing AS entry
     ORDER BY entry.sort_storage_back, entry.album_title_sort_key,
              entry.created_at, entry.release_id
-    LIMIT :limit
+    LIMIT 1 OFFSET min(:position,
+        (SELECT COUNT(*) FROM @bae_views::fragments::ReleaseListing AS counted) - 1)
 "#
 );
 
-// [`super::window_reads::AllWindowAdded`] from the list's top.
+// The key at a position of the whole list sorted by date added, oldest first.
 coven::read!(
-    AllTopAdded(
-        limit: i64
+    AllKeyAtAdded(
+        position: i64
     ) {
         key_0: bae_store::list_windows::SortValue,
         key_1: bae_store::list_windows::SortValue,
@@ -291,21 +267,19 @@ coven::read!(
     },
     r#"
     SELECT entry.created_at AS key_0, entry.album_title_sort_key AS key_1,
-           entry.created_at AS key_2, entry.release_id AS key_3,
-           shown.*
-    FROM release_listing AS entry
-    CROSS JOIN @crate::storage::row::StorageListRow AS shown
-            ON shown.row_release_id = entry.release_id
+           entry.created_at AS key_2, entry.release_id AS key_3
+    FROM @bae_views::fragments::ReleaseListing AS entry
     ORDER BY entry.created_at, entry.album_title_sort_key,
              entry.created_at, entry.release_id
-    LIMIT :limit
+    LIMIT 1 OFFSET min(:position,
+        (SELECT COUNT(*) FROM @bae_views::fragments::ReleaseListing AS counted) - 1)
 "#
 );
 
-// [`super::window_reads::AllWindowAddedBack`] from the list's top.
+// The key at a position of the whole list sorted by date added, newest first.
 coven::read!(
-    AllTopAddedBack(
-        limit: i64
+    AllKeyAtAddedBack(
+        position: i64
     ) {
         key_0: bae_store::list_windows::SortValue,
         key_1: bae_store::list_windows::SortValue,
@@ -314,22 +288,20 @@ coven::read!(
     },
     r#"
     SELECT entry.sort_added_back AS key_0, entry.album_title_sort_key AS key_1,
-           entry.created_at AS key_2, entry.release_id AS key_3,
-           shown.*
-    FROM release_listing AS entry
-    CROSS JOIN @crate::storage::row::StorageListRow AS shown
-            ON shown.row_release_id = entry.release_id
+           entry.created_at AS key_2, entry.release_id AS key_3
+    FROM @bae_views::fragments::ReleaseListing AS entry
     ORDER BY entry.sort_added_back, entry.album_title_sort_key,
              entry.created_at, entry.release_id
-    LIMIT :limit
+    LIMIT 1 OFFSET min(:position,
+        (SELECT COUNT(*) FROM @bae_views::fragments::ReleaseListing AS counted) - 1)
 "#
 );
 
-// [`super::kept_window_reads::KeptWindowTitle`] from the list's top.
+// The key at a position of the Local or Uploaded list sorted by album title ascending.
 coven::read!(
-    KeptTopTitle(
+    KeptKeyAtTitle(
         stored: i64,
-        limit: i64
+        position: i64
     ) {
         key_0: bae_store::list_windows::SortValue,
         key_1: bae_store::list_windows::SortValue,
@@ -338,23 +310,21 @@ coven::read!(
     },
     r#"
     SELECT entry.album_title_sort_key AS key_0, entry.album_title_sort_key AS key_1,
-           entry.created_at AS key_2, entry.release_id AS key_3,
-           shown.*
-    FROM release_listing AS entry
-    CROSS JOIN @crate::storage::row::StorageListRow AS shown
-            ON shown.row_release_id = entry.release_id
+           entry.created_at AS key_2, entry.release_id AS key_3
+    FROM @bae_views::fragments::ReleaseListing AS entry
     WHERE entry.stored = :stored
     ORDER BY entry.album_title_sort_key, entry.album_title_sort_key,
              entry.created_at, entry.release_id
-    LIMIT :limit
+    LIMIT 1 OFFSET min(:position,
+        (SELECT COUNT(*) FROM @bae_views::fragments::ReleaseListing AS counted WHERE counted.stored = :stored) - 1)
 "#
 );
 
-// [`super::kept_window_reads::KeptWindowTitleBack`] from the list's top.
+// The key at a position of the Local or Uploaded list sorted by album title descending.
 coven::read!(
-    KeptTopTitleBack(
+    KeptKeyAtTitleBack(
         stored: i64,
-        limit: i64
+        position: i64
     ) {
         key_0: bae_store::list_windows::SortValue,
         key_1: bae_store::list_windows::SortValue,
@@ -363,23 +333,21 @@ coven::read!(
     },
     r#"
     SELECT entry.sort_title_back AS key_0, entry.album_title_sort_key AS key_1,
-           entry.created_at AS key_2, entry.release_id AS key_3,
-           shown.*
-    FROM release_listing AS entry
-    CROSS JOIN @crate::storage::row::StorageListRow AS shown
-            ON shown.row_release_id = entry.release_id
+           entry.created_at AS key_2, entry.release_id AS key_3
+    FROM @bae_views::fragments::ReleaseListing AS entry
     WHERE entry.stored = :stored
     ORDER BY entry.sort_title_back, entry.album_title_sort_key,
              entry.created_at, entry.release_id
-    LIMIT :limit
+    LIMIT 1 OFFSET min(:position,
+        (SELECT COUNT(*) FROM @bae_views::fragments::ReleaseListing AS counted WHERE counted.stored = :stored) - 1)
 "#
 );
 
-// [`super::kept_window_reads::KeptWindowArtist`] from the list's top.
+// The key at a position of the Local or Uploaded list sorted by artist ascending.
 coven::read!(
-    KeptTopArtist(
+    KeptKeyAtArtist(
         stored: i64,
-        limit: i64
+        position: i64
     ) {
         key_0: bae_store::list_windows::SortValue,
         key_1: bae_store::list_windows::SortValue,
@@ -388,23 +356,21 @@ coven::read!(
     },
     r#"
     SELECT entry.sort_artist AS key_0, entry.album_title_sort_key AS key_1,
-           entry.created_at AS key_2, entry.release_id AS key_3,
-           shown.*
-    FROM release_listing AS entry
-    CROSS JOIN @crate::storage::row::StorageListRow AS shown
-            ON shown.row_release_id = entry.release_id
+           entry.created_at AS key_2, entry.release_id AS key_3
+    FROM @bae_views::fragments::ReleaseListing AS entry
     WHERE entry.stored = :stored
     ORDER BY entry.sort_artist, entry.album_title_sort_key,
              entry.created_at, entry.release_id
-    LIMIT :limit
+    LIMIT 1 OFFSET min(:position,
+        (SELECT COUNT(*) FROM @bae_views::fragments::ReleaseListing AS counted WHERE counted.stored = :stored) - 1)
 "#
 );
 
-// [`super::kept_window_reads::KeptWindowArtistBack`] from the list's top.
+// The key at a position of the Local or Uploaded list sorted by artist descending.
 coven::read!(
-    KeptTopArtistBack(
+    KeptKeyAtArtistBack(
         stored: i64,
-        limit: i64
+        position: i64
     ) {
         key_0: bae_store::list_windows::SortValue,
         key_1: bae_store::list_windows::SortValue,
@@ -413,23 +379,21 @@ coven::read!(
     },
     r#"
     SELECT entry.sort_artist_back AS key_0, entry.album_title_sort_key AS key_1,
-           entry.created_at AS key_2, entry.release_id AS key_3,
-           shown.*
-    FROM release_listing AS entry
-    CROSS JOIN @crate::storage::row::StorageListRow AS shown
-            ON shown.row_release_id = entry.release_id
+           entry.created_at AS key_2, entry.release_id AS key_3
+    FROM @bae_views::fragments::ReleaseListing AS entry
     WHERE entry.stored = :stored
     ORDER BY entry.sort_artist_back, entry.album_title_sort_key,
              entry.created_at, entry.release_id
-    LIMIT :limit
+    LIMIT 1 OFFSET min(:position,
+        (SELECT COUNT(*) FROM @bae_views::fragments::ReleaseListing AS counted WHERE counted.stored = :stored) - 1)
 "#
 );
 
-// [`super::kept_window_reads::KeptWindowMedia`] from the list's top.
+// The key at a position of the Local or Uploaded list sorted by media ascending.
 coven::read!(
-    KeptTopMedia(
+    KeptKeyAtMedia(
         stored: i64,
-        limit: i64
+        position: i64
     ) {
         key_0: bae_store::list_windows::SortValue,
         key_1: bae_store::list_windows::SortValue,
@@ -438,23 +402,21 @@ coven::read!(
     },
     r#"
     SELECT entry.sort_media AS key_0, entry.album_title_sort_key AS key_1,
-           entry.created_at AS key_2, entry.release_id AS key_3,
-           shown.*
-    FROM release_listing AS entry
-    CROSS JOIN @crate::storage::row::StorageListRow AS shown
-            ON shown.row_release_id = entry.release_id
+           entry.created_at AS key_2, entry.release_id AS key_3
+    FROM @bae_views::fragments::ReleaseListing AS entry
     WHERE entry.stored = :stored
     ORDER BY entry.sort_media, entry.album_title_sort_key,
              entry.created_at, entry.release_id
-    LIMIT :limit
+    LIMIT 1 OFFSET min(:position,
+        (SELECT COUNT(*) FROM @bae_views::fragments::ReleaseListing AS counted WHERE counted.stored = :stored) - 1)
 "#
 );
 
-// [`super::kept_window_reads::KeptWindowMediaBack`] from the list's top.
+// The key at a position of the Local or Uploaded list sorted by media descending.
 coven::read!(
-    KeptTopMediaBack(
+    KeptKeyAtMediaBack(
         stored: i64,
-        limit: i64
+        position: i64
     ) {
         key_0: bae_store::list_windows::SortValue,
         key_1: bae_store::list_windows::SortValue,
@@ -463,23 +425,21 @@ coven::read!(
     },
     r#"
     SELECT entry.sort_media_back AS key_0, entry.album_title_sort_key AS key_1,
-           entry.created_at AS key_2, entry.release_id AS key_3,
-           shown.*
-    FROM release_listing AS entry
-    CROSS JOIN @crate::storage::row::StorageListRow AS shown
-            ON shown.row_release_id = entry.release_id
+           entry.created_at AS key_2, entry.release_id AS key_3
+    FROM @bae_views::fragments::ReleaseListing AS entry
     WHERE entry.stored = :stored
     ORDER BY entry.sort_media_back, entry.album_title_sort_key,
              entry.created_at, entry.release_id
-    LIMIT :limit
+    LIMIT 1 OFFSET min(:position,
+        (SELECT COUNT(*) FROM @bae_views::fragments::ReleaseListing AS counted WHERE counted.stored = :stored) - 1)
 "#
 );
 
-// [`super::kept_window_reads::KeptWindowFiles`] from the list's top.
+// The key at a position of the Local or Uploaded list sorted by file count ascending.
 coven::read!(
-    KeptTopFiles(
+    KeptKeyAtFiles(
         stored: i64,
-        limit: i64
+        position: i64
     ) {
         key_0: bae_store::list_windows::SortValue,
         key_1: bae_store::list_windows::SortValue,
@@ -488,23 +448,21 @@ coven::read!(
     },
     r#"
     SELECT entry.file_count AS key_0, entry.album_title_sort_key AS key_1,
-           entry.created_at AS key_2, entry.release_id AS key_3,
-           shown.*
-    FROM release_listing AS entry
-    CROSS JOIN @crate::storage::row::StorageListRow AS shown
-            ON shown.row_release_id = entry.release_id
+           entry.created_at AS key_2, entry.release_id AS key_3
+    FROM @bae_views::fragments::ReleaseListing AS entry
     WHERE entry.stored = :stored
     ORDER BY entry.file_count, entry.album_title_sort_key,
              entry.created_at, entry.release_id
-    LIMIT :limit
+    LIMIT 1 OFFSET min(:position,
+        (SELECT COUNT(*) FROM @bae_views::fragments::ReleaseListing AS counted WHERE counted.stored = :stored) - 1)
 "#
 );
 
-// [`super::kept_window_reads::KeptWindowFilesBack`] from the list's top.
+// The key at a position of the Local or Uploaded list sorted by file count descending.
 coven::read!(
-    KeptTopFilesBack(
+    KeptKeyAtFilesBack(
         stored: i64,
-        limit: i64
+        position: i64
     ) {
         key_0: bae_store::list_windows::SortValue,
         key_1: bae_store::list_windows::SortValue,
@@ -513,23 +471,21 @@ coven::read!(
     },
     r#"
     SELECT entry.sort_files_back AS key_0, entry.album_title_sort_key AS key_1,
-           entry.created_at AS key_2, entry.release_id AS key_3,
-           shown.*
-    FROM release_listing AS entry
-    CROSS JOIN @crate::storage::row::StorageListRow AS shown
-            ON shown.row_release_id = entry.release_id
+           entry.created_at AS key_2, entry.release_id AS key_3
+    FROM @bae_views::fragments::ReleaseListing AS entry
     WHERE entry.stored = :stored
     ORDER BY entry.sort_files_back, entry.album_title_sort_key,
              entry.created_at, entry.release_id
-    LIMIT :limit
+    LIMIT 1 OFFSET min(:position,
+        (SELECT COUNT(*) FROM @bae_views::fragments::ReleaseListing AS counted WHERE counted.stored = :stored) - 1)
 "#
 );
 
-// [`super::kept_window_reads::KeptWindowSize`] from the list's top.
+// The key at a position of the Local or Uploaded list sorted by size ascending.
 coven::read!(
-    KeptTopSize(
+    KeptKeyAtSize(
         stored: i64,
-        limit: i64
+        position: i64
     ) {
         key_0: bae_store::list_windows::SortValue,
         key_1: bae_store::list_windows::SortValue,
@@ -538,23 +494,21 @@ coven::read!(
     },
     r#"
     SELECT entry.total_size AS key_0, entry.album_title_sort_key AS key_1,
-           entry.created_at AS key_2, entry.release_id AS key_3,
-           shown.*
-    FROM release_listing AS entry
-    CROSS JOIN @crate::storage::row::StorageListRow AS shown
-            ON shown.row_release_id = entry.release_id
+           entry.created_at AS key_2, entry.release_id AS key_3
+    FROM @bae_views::fragments::ReleaseListing AS entry
     WHERE entry.stored = :stored
     ORDER BY entry.total_size, entry.album_title_sort_key,
              entry.created_at, entry.release_id
-    LIMIT :limit
+    LIMIT 1 OFFSET min(:position,
+        (SELECT COUNT(*) FROM @bae_views::fragments::ReleaseListing AS counted WHERE counted.stored = :stored) - 1)
 "#
 );
 
-// [`super::kept_window_reads::KeptWindowSizeBack`] from the list's top.
+// The key at a position of the Local or Uploaded list sorted by size descending.
 coven::read!(
-    KeptTopSizeBack(
+    KeptKeyAtSizeBack(
         stored: i64,
-        limit: i64
+        position: i64
     ) {
         key_0: bae_store::list_windows::SortValue,
         key_1: bae_store::list_windows::SortValue,
@@ -563,23 +517,21 @@ coven::read!(
     },
     r#"
     SELECT entry.sort_size_back AS key_0, entry.album_title_sort_key AS key_1,
-           entry.created_at AS key_2, entry.release_id AS key_3,
-           shown.*
-    FROM release_listing AS entry
-    CROSS JOIN @crate::storage::row::StorageListRow AS shown
-            ON shown.row_release_id = entry.release_id
+           entry.created_at AS key_2, entry.release_id AS key_3
+    FROM @bae_views::fragments::ReleaseListing AS entry
     WHERE entry.stored = :stored
     ORDER BY entry.sort_size_back, entry.album_title_sort_key,
              entry.created_at, entry.release_id
-    LIMIT :limit
+    LIMIT 1 OFFSET min(:position,
+        (SELECT COUNT(*) FROM @bae_views::fragments::ReleaseListing AS counted WHERE counted.stored = :stored) - 1)
 "#
 );
 
-// [`super::kept_window_reads::KeptWindowStorage`] from the list's top.
+// The key at a position of the Local or Uploaded list sorted by storage ascending.
 coven::read!(
-    KeptTopStorage(
+    KeptKeyAtStorage(
         stored: i64,
-        limit: i64
+        position: i64
     ) {
         key_0: bae_store::list_windows::SortValue,
         key_1: bae_store::list_windows::SortValue,
@@ -588,23 +540,21 @@ coven::read!(
     },
     r#"
     SELECT entry.storage_order AS key_0, entry.album_title_sort_key AS key_1,
-           entry.created_at AS key_2, entry.release_id AS key_3,
-           shown.*
-    FROM release_listing AS entry
-    CROSS JOIN @crate::storage::row::StorageListRow AS shown
-            ON shown.row_release_id = entry.release_id
+           entry.created_at AS key_2, entry.release_id AS key_3
+    FROM @bae_views::fragments::ReleaseListing AS entry
     WHERE entry.stored = :stored
     ORDER BY entry.storage_order, entry.album_title_sort_key,
              entry.created_at, entry.release_id
-    LIMIT :limit
+    LIMIT 1 OFFSET min(:position,
+        (SELECT COUNT(*) FROM @bae_views::fragments::ReleaseListing AS counted WHERE counted.stored = :stored) - 1)
 "#
 );
 
-// [`super::kept_window_reads::KeptWindowStorageBack`] from the list's top.
+// The key at a position of the Local or Uploaded list sorted by storage descending.
 coven::read!(
-    KeptTopStorageBack(
+    KeptKeyAtStorageBack(
         stored: i64,
-        limit: i64
+        position: i64
     ) {
         key_0: bae_store::list_windows::SortValue,
         key_1: bae_store::list_windows::SortValue,
@@ -613,23 +563,21 @@ coven::read!(
     },
     r#"
     SELECT entry.sort_storage_back AS key_0, entry.album_title_sort_key AS key_1,
-           entry.created_at AS key_2, entry.release_id AS key_3,
-           shown.*
-    FROM release_listing AS entry
-    CROSS JOIN @crate::storage::row::StorageListRow AS shown
-            ON shown.row_release_id = entry.release_id
+           entry.created_at AS key_2, entry.release_id AS key_3
+    FROM @bae_views::fragments::ReleaseListing AS entry
     WHERE entry.stored = :stored
     ORDER BY entry.sort_storage_back, entry.album_title_sort_key,
              entry.created_at, entry.release_id
-    LIMIT :limit
+    LIMIT 1 OFFSET min(:position,
+        (SELECT COUNT(*) FROM @bae_views::fragments::ReleaseListing AS counted WHERE counted.stored = :stored) - 1)
 "#
 );
 
-// [`super::kept_window_reads::KeptWindowAdded`] from the list's top.
+// The key at a position of the Local or Uploaded list sorted by date added, oldest first.
 coven::read!(
-    KeptTopAdded(
+    KeptKeyAtAdded(
         stored: i64,
-        limit: i64
+        position: i64
     ) {
         key_0: bae_store::list_windows::SortValue,
         key_1: bae_store::list_windows::SortValue,
@@ -638,23 +586,21 @@ coven::read!(
     },
     r#"
     SELECT entry.created_at AS key_0, entry.album_title_sort_key AS key_1,
-           entry.created_at AS key_2, entry.release_id AS key_3,
-           shown.*
-    FROM release_listing AS entry
-    CROSS JOIN @crate::storage::row::StorageListRow AS shown
-            ON shown.row_release_id = entry.release_id
+           entry.created_at AS key_2, entry.release_id AS key_3
+    FROM @bae_views::fragments::ReleaseListing AS entry
     WHERE entry.stored = :stored
     ORDER BY entry.created_at, entry.album_title_sort_key,
              entry.created_at, entry.release_id
-    LIMIT :limit
+    LIMIT 1 OFFSET min(:position,
+        (SELECT COUNT(*) FROM @bae_views::fragments::ReleaseListing AS counted WHERE counted.stored = :stored) - 1)
 "#
 );
 
-// [`super::kept_window_reads::KeptWindowAddedBack`] from the list's top.
+// The key at a position of the Local or Uploaded list sorted by date added, newest first.
 coven::read!(
-    KeptTopAddedBack(
+    KeptKeyAtAddedBack(
         stored: i64,
-        limit: i64
+        position: i64
     ) {
         key_0: bae_store::list_windows::SortValue,
         key_1: bae_store::list_windows::SortValue,
@@ -663,14 +609,12 @@ coven::read!(
     },
     r#"
     SELECT entry.sort_added_back AS key_0, entry.album_title_sort_key AS key_1,
-           entry.created_at AS key_2, entry.release_id AS key_3,
-           shown.*
-    FROM release_listing AS entry
-    CROSS JOIN @crate::storage::row::StorageListRow AS shown
-            ON shown.row_release_id = entry.release_id
+           entry.created_at AS key_2, entry.release_id AS key_3
+    FROM @bae_views::fragments::ReleaseListing AS entry
     WHERE entry.stored = :stored
     ORDER BY entry.sort_added_back, entry.album_title_sort_key,
              entry.created_at, entry.release_id
-    LIMIT :limit
+    LIMIT 1 OFFSET min(:position,
+        (SELECT COUNT(*) FROM @bae_views::fragments::ReleaseListing AS counted WHERE counted.stored = :stored) - 1)
 "#
 );

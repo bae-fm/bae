@@ -4,53 +4,15 @@
 //! list-window helpers here serve every list's tests.
 
 use crate::*;
-use bae_records::test_fixtures::library::RecordsFixture;
+use bae_records::test_fixtures::credited_albums::ALBUM_AB;
 use bae_records::test_fixtures::test_records;
 use bae_store::test_fixtures::query_plan::PlanStep;
 use bae_store::test_fixtures::temp_db;
 
-const PERSON_A: &str = "3d0f8a52-6c1e-4b8e-9a51-0f6f1e2c7a01";
-const PERSON_B: &str = "3d0f8a52-6c1e-4b8e-9a51-0f6f1e2c7a02";
-const PERSON_C: &str = "3d0f8a52-6c1e-4b8e-9a51-0f6f1e2c7a03";
-const ARTIST_VARIOUS: &str = "3d0f8a52-6c1e-4b8e-9a51-0f6f1e2c7a04";
-const ALBUM_A: &str = "5a7c2e10-91b3-4f6d-8e2a-1c0b9d8e7f01";
-const ALBUM_AB: &str = "5a7c2e10-91b3-4f6d-8e2a-1c0b9d8e7f02";
-const ALBUM_AC: &str = "5a7c2e10-91b3-4f6d-8e2a-1c0b9d8e7f03";
-const ALBUM_VARIOUS: &str = "5a7c2e10-91b3-4f6d-8e2a-1c0b9d8e7f04";
-
-/// Artists A, B, C and Various Artists, and four albums: "Third" credited to
-/// A alone, "First" to A then B, "Second" to A then C (titles that do not
-/// sort the albums the way their credits do), and a compilation credited to
-/// Various Artists whose one track carries its own credit, C, and whose other
-/// track has none. Each album holds one release.
+/// The albums of [`bae_records::test_fixtures::credited_albums`] in a library.
 async fn credited_library() -> (Store, bae_util::test_files::TestFolder) {
     let (db, dir) = temp_db(crate::TEST_SCHEMA).await;
-    let compilation_release = "9e2d4c6b-8a0f-4e1d-b3c5-7a9b1d3f5e04";
-    let track_credited = "d4b6f8a0-1c3e-4a5c-9e1a-3c5e7a9c1e01";
-    RecordsFixture::new()
-        .artist(PERSON_A, "Artist A")
-        .artist(PERSON_B, "Artist B")
-        .artist(PERSON_C, "Artist C")
-        .artist(ARTIST_VARIOUS, "Various Artists")
-        .album(ALBUM_A, "Third", None, &[PERSON_A])
-        .album(ALBUM_AB, "First", None, &[PERSON_A, PERSON_B])
-        .album(ALBUM_AC, "Second", None, &[PERSON_A, PERSON_C])
-        .album(ALBUM_VARIOUS, "Compilation", None, &[ARTIST_VARIOUS])
-        .compilation(ALBUM_VARIOUS)
-        .release(ALBUM_A, "9e2d4c6b-8a0f-4e1d-b3c5-7a9b1d3f5e01")
-        .release(ALBUM_AB, "9e2d4c6b-8a0f-4e1d-b3c5-7a9b1d3f5e02")
-        .release(ALBUM_AC, "9e2d4c6b-8a0f-4e1d-b3c5-7a9b1d3f5e03")
-        .release(ALBUM_VARIOUS, compilation_release)
-        .tracks(
-            compilation_release,
-            &[
-                (track_credited, "Track Credited"),
-                ("d4b6f8a0-1c3e-4a5c-9e1a-3c5e7a9c1e02", "Track Uncredited"),
-            ],
-        )
-        .track_credits(track_credited, &[PERSON_C])
-        .write(&test_records(&db))
-        .await;
+    bae_records::test_fixtures::credited_albums::credited_albums().write(&test_records(&db)).await;
     (db, dir)
 }
 
@@ -88,28 +50,6 @@ async fn a_track_search_row_names_its_own_credits_else_its_albums() {
     );
 }
 
-/// "A" sorts before "A & B", which sorts before "A & C", whatever the titles
-/// say, in the storage table.
-#[tokio::test]
-async fn sorting_by_artist_compares_every_credit_in_order() {
-    let (db, _dir) = credited_library().await;
-
-    let storage = LibraryViews::new(db.clone())
-        .get_storage_page(
-            &StorageSortCriterion {
-                field: StorageSortField::ArtistNames,
-                direction: SortDirection::Ascending,
-            },
-            StorageFilter::All,
-            0,
-            10,
-        )
-        .await
-        .unwrap();
-    let expected = [ALBUM_A, ALBUM_AB, ALBUM_AC, ALBUM_VARIOUS];
-    assert_eq!(storage.rows.iter().map(|row| row.album.id.as_str()).collect::<Vec<_>>(), expected);
-}
-
 /// Whether `step` sorts rows for an ORDER BY.
 fn sorts_for_order_by(step: &PlanStep) -> bool {
     step.detail.starts_with("USE TEMP B-TREE FOR") && step.detail.ends_with("ORDER BY")
@@ -129,49 +69,12 @@ pub(super) async fn library() -> (Store, bae_util::test_files::TestFolder) {
     (db, tmp)
 }
 
-pub(super) fn both_ways<F: Copy>(field: F) -> [(F, SortDirection); 2] {
-    [(field, SortDirection::Ascending), (field, SortDirection::Descending)]
-}
-
-#[tokio::test]
-async fn storage_pages_list_credits_in_order_and_allow_none() {
-    let (db, _tmp) = temp_db(crate::TEST_SCHEMA).await;
-    let (first, second) =
-        ("7e7d8df5-8292-4287-80be-7abd24f5a992", "863911c6-a6b6-40a7-8096-b85eb877f7c7");
-    let (empty, extra) =
-        ("f6506bc5-0b41-44de-862f-1668e72c08c6", "049faa5b-52d9-4109-832b-f6853740c876");
-    RecordsFixture::new()
-        .artist(first, "Artist Name First")
-        .artist(second, "Artist Name Second")
-        .album(empty, "Album Title Empty", Some(2026), &[])
-        .album(extra, "Album Title Extra", Some(2026), &[first, second])
-        .release(empty, "7c3d0881-e6d0-4252-8075-709b2282bcc1")
-        .release(extra, "ba00ebe0-da50-428a-8ceb-2389d9a9f232")
-        .write(&test_records(&db))
-        .await;
-
-    let storage_sort = StorageSortCriterion {
-        field: StorageSortField::AlbumTitle,
-        direction: SortDirection::Ascending,
-    };
-    let rows = crate::LibraryViews::new(db.clone())
-        .get_storage_page(&storage_sort, StorageFilter::All, 0, 10)
-        .await
-        .unwrap()
-        .rows;
-    assert_eq!(rows.len(), 2);
-    assert_eq!(rows[0].album.artist_line.plain_text(), "");
-    assert_eq!(rows[1].album.artist_line.plain_text(), "Artist Name First, Artist Name Second");
-}
-
 /// What one window of each paged list costs to read, at the top, the middle
 /// and the end of the list, at 20,000, 50,000 and 100,000 rows: reached by a
 /// jump, which reads it by its offset, and by scrolling, which reads it from
 /// the row beside it: the row after the window at the top,
 /// and the row before it lower down. Each window is read by the reads its live
-/// query runs, its rows decoded as that query decodes them. At 100,000 rows
-/// the Storage Manager list is also measured narrowed by a search that finds
-/// nearly every release and by one that finds few. A measurement, not
+/// query runs, its rows decoded as that query decodes them. A measurement, not
 /// a check: run it in release with
 ///
 /// ```sh
@@ -203,92 +106,12 @@ mod window_cost {
         SEEDS.seeded_copy(n).await
     }
 
-    async fn measure_storage_list(
-        db: &Store,
-        list: &str,
-        name: &str,
-        n: u64,
-        sort: &StorageSortCriterion,
-        filter: StorageFilter,
-        search: &str,
-    ) {
-        let order = crate::storage::StorageList::new(sort, filter, search);
-        let (jumped, windowed, counted) = (order.clone(), order.clone(), order);
-        measure_reads(
-            db,
-            list,
-            name,
-            n,
-            move |sql, position| crate::storage::storage_key_at_on(sql, &jumped, position),
-            move |sql, window| {
-                Ok(crate::storage::storage_window_on(sql, &windowed, window)?.rows.len())
-            },
-            move |sql, key| crate::storage::storage_rows_before_on(sql, &counted, key),
-        )
-        .await;
-    }
-
-    async fn measure_storage(db: &Store, n: u64) {
-        for filter in [StorageFilter::All, StorageFilter::Local] {
-            for field in [
-                StorageSortField::AlbumTitle,
-                StorageSortField::ArtistNames,
-                StorageSortField::Media,
-                StorageSortField::FileCount,
-                StorageSortField::TotalSize,
-                StorageSortField::Storage,
-                StorageSortField::DateAdded,
-            ] {
-                for (field, direction) in both_ways(field) {
-                    let sort = StorageSortCriterion { field, direction };
-                    let name = format!("{filter:?}_{field:?}_{direction:?}");
-                    measure_storage_list(db, "storage", &name, n, &sort, filter, "").await;
-                }
-            }
-        }
-    }
-
-    /// What a search narrowing the Storage Manager list costs: counting what it
-    /// finds, and each read of the narrowed list. `album` is in every title;
-    /// `album 123` is in about one title in a thousand.
-    async fn measure_storage_search(db: &Store, n: u64) {
-        for (name, text) in [("broad", "album"), ("rare", "album 123")] {
-            let scope = crate::storage::StorageScope::new(StorageFilter::All, text);
-            let counted = scope.clone();
-            let timing = median(db, move |sql| {
-                let (count, _) = crate::storage::storage_counts_on(sql, &counted)?;
-                Ok(count as usize)
-            })
-            .await;
-            report("storage_search", name, "count", "all", 0, n, timing);
-            let found = db
-                .read(move |sql| Ok(crate::storage::storage_counts_on(&sql, &scope)?.0))
-                .await
-                .unwrap();
-            for (field, direction) in [
-                (StorageSortField::AlbumTitle, SortDirection::Ascending),
-                (StorageSortField::AlbumTitle, SortDirection::Descending),
-                (StorageSortField::DateAdded, SortDirection::Descending),
-                (StorageSortField::Storage, SortDirection::Ascending),
-            ] {
-                let sort = StorageSortCriterion { field, direction };
-                let name = format!("{name}_{field:?}_{direction:?}");
-                let filter = StorageFilter::All;
-                measure_storage_list(db, "storage_search", &name, found, &sort, filter, text).await;
-            }
-        }
-    }
-
     #[tokio::test(flavor = "multi_thread")]
     #[ignore = "measurement: run in release with --ignored --nocapture"]
     async fn window_cost() {
         for n in SIZES {
             let (db, _copy) = seeded_copy(n).await;
             let db = &db;
-            measure_storage(db, n).await;
-            if n == 100_000 {
-                measure_storage_search(db, n).await;
-            }
             measure_downloads(db, n).await;
             bae_playback::tables::window_cost::measure_playback_queue(db, n).await;
         }

@@ -10,9 +10,9 @@ use crate::types::{
     BridgeArtistSummary, BridgeComposerSummary, BridgeError, BridgeGallerySource, BridgeList,
     BridgePagedList, BridgePreviewTarget, BridgeReleaseRoleSummary, BridgeReleaseSummary,
     BridgeRepeatMode, BridgeSaveSyncConfig, BridgeSearchResults, BridgeSortCriterion,
-    BridgeStorageFilter, BridgeStorageRow, BridgeStorageRowStatus, BridgeStoreKeyState,
-    BridgeTrack, BridgeTrackGroup, BridgeTrackRoleSummary, BridgeUploadReleasesOutcome,
-    BridgeWorkDetail, BridgeWorkReleaseSummary, BridgeWorkSummary,
+    BridgeStorageFilter, BridgeStoreKeyState, BridgeTrack, BridgeTrackGroup,
+    BridgeTrackRoleSummary, BridgeUploadReleasesOutcome, BridgeWorkDetail,
+    BridgeWorkReleaseSummary, BridgeWorkSummary,
 };
 #[cfg(desktop)]
 use crate::types::{BridgeCoverSelection, BridgeDiscogsSaveOutcome, BridgeFile};

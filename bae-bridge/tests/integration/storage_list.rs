@@ -1,62 +1,43 @@
 //! The Storage Manager's list as the integration tests read it: a window of
 //! its rows, its count and its selection, each a live read of its own.
 
-use bae_app_base::LibraryManager;
 use bae_bridge::lists::{ListCount, ListRows, ListWindowValue, LiveListWindow};
+use bae_bridge::{
+    AppServices, BridgeSortDirection, BridgeStorageFilter, BridgeStorageRow, BridgeStorageSort,
+    BridgeStorageSortField,
+};
 use bae_store::live_query::LiveValues;
 use bae_store::ListWindow;
-use bae_views::album_detail::StorageRow;
-use bae_views::{LibraryViews, StorageFilter, StorageSortCriterion, StorageSortField};
 
 /// The list ordered by album title, ascending.
-pub(crate) fn by_title() -> StorageSortCriterion {
-    StorageSortCriterion {
-        field: StorageSortField::AlbumTitle,
-        direction: bae_store::SortDirection::Ascending,
+pub(crate) fn by_title() -> BridgeStorageSort {
+    BridgeStorageSort {
+        field: BridgeStorageSortField::AlbumTitle,
+        direction: BridgeSortDirection::Ascending,
     }
 }
 
 /// The window of up to `limit` rows from the top of the list under `sort` and
 /// `filter`, nothing searched.
 pub(crate) fn storage_top(
-    manager: &LibraryManager,
-    views: &LibraryViews,
-    sort: &StorageSortCriterion,
-    filter: StorageFilter,
+    services: &AppServices,
+    sort: &BridgeStorageSort,
+    filter: BridgeStorageFilter,
     limit: u64,
 ) -> LiveListWindow {
-    storage_window(manager, views, sort, filter, ListWindow::top(limit))
-}
-
-/// `window` of the list under `sort` and `filter`, nothing searched.
-pub(crate) fn storage_window(
-    manager: &LibraryManager,
-    views: &LibraryViews,
-    sort: &StorageSortCriterion,
-    filter: StorageFilter,
-    window: ListWindow,
-) -> LiveListWindow {
-    LiveListWindow::new(
-        manager.until_closed(views.subscribe_storage_window(sort, filter, "", window)),
-        |_, read| Some(bae_bridge::lists::resolve_storage_window(read)),
-    )
+    services.subscribe_storage_window(sort, filter, "", ListWindow::top(limit))
 }
 
 /// How many rows the list under `filter` holds, and their total size.
 pub(crate) fn storage_count(
-    manager: &LibraryManager,
-    views: &LibraryViews,
-    filter: StorageFilter,
+    services: &AppServices,
+    filter: BridgeStorageFilter,
 ) -> LiveValues<ListCount> {
-    manager.values_until_closed(
-        views
-            .subscribe_storage_count(filter, "")
-            .process(|counts| Ok(bae_bridge::lists::resolve_storage_count(counts))),
-    )
+    services.subscribe_storage_count(filter, "")
 }
 
 /// The rows a delivered window holds.
-pub(crate) fn storage_rows(value: &ListWindowValue) -> &[StorageRow] {
+pub(crate) fn storage_rows(value: &ListWindowValue) -> &[BridgeStorageRow] {
     match &value.rows {
         ListRows::Storage(rows) => rows,
         _ => panic!("the Storage Manager's window holds its rows"),
@@ -66,14 +47,8 @@ pub(crate) fn storage_rows(value: &ListWindowValue) -> &[StorageRow] {
 /// The selection of the list under `filter`, nothing searched. The selection
 /// is empty until the test sets one.
 pub(crate) fn storage_selection(
-    manager: &LibraryManager,
-    views: &LibraryViews,
-    filter: StorageFilter,
+    services: &AppServices,
+    filter: BridgeStorageFilter,
 ) -> bae_bridge::live_reads::LiveStorageSelection {
-    bae_bridge::live_reads::LiveStorageSelection::new(
-        manager.until_closed(views.subscribe_storage_selection(filter, "", Default::default())),
-        |read, projection| {
-            Some(bae_views::storage::resolve_storage_selection(read.request, projection))
-        },
-    )
+    services.subscribe_storage_selection(filter, "")
 }

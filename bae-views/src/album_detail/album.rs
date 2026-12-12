@@ -154,7 +154,7 @@ pub struct AlbumSummary {
 impl AlbumSummary {
     /// The album as its row reads it, its cover the one its primary release's
     /// cover version names.
-    pub(crate) fn from_raw(raw: DbAlbumSummary) -> AlbumSummary {
+    pub fn from_raw(raw: DbAlbumSummary) -> AlbumSummary {
         let primary_release_id = raw.primary_release_id;
         let cover = cover_ref(&primary_release_id, raw.cover_version);
         AlbumSummary {

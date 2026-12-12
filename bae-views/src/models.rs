@@ -2,8 +2,6 @@
 //! what a screen shows.
 
 use bae_records::*;
-use bae_store::*;
-use time::UtcDateTime;
 
 /// Raw combined search-result aggregate. No formatting — resolving it
 /// produces the display-ready `crate::album_detail::SearchResults`.
@@ -205,52 +203,6 @@ pub struct DbReleaseSummary {
     pub total_size: u64,
     /// The storage actions the release offers, as SQL decided them.
     pub actions: bae_transfers::DbStorageActions,
-}
-
-/// Raw storage-page row: a release summary joined with its parent album summary,
-/// both halves from one SQL query, and what its storage state shows. The storage views resolve them into
-/// `ReleaseSummary` / `AlbumSummary`, which the UI normalizes into slices.
-#[derive(Debug, Clone, PartialEq)]
-pub struct DbStorageRow {
-    pub release: DbReleaseSummary,
-    /// When the release was added to the library.
-    pub date_added: UtcDateTime,
-    /// The version of the release's own cover; `None` when it has none.
-    pub release_cover_version: Option<String>,
-    pub album: DbAlbumSummary,
-    pub status: crate::album_detail::StorageRowStatus,
-}
-
-/// The columns the Storage Manager view renders, as sort keys.
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
-pub enum StorageSortField {
-    AlbumTitle,
-    ArtistNames,
-    Media,
-    FileCount,
-    TotalSize,
-    /// Where the release's files are, ascending: uploading, pinning, local,
-    /// pinned, in the cloud only.
-    Storage,
-    /// When the release was added, oldest first ascending.
-    DateAdded,
-}
-
-/// A single sort criterion for storage-page queries.
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
-pub struct StorageSortCriterion {
-    pub field: StorageSortField,
-    pub direction: SortDirection,
-}
-
-/// Filter applied to a storage-page query — the three mutually-exclusive
-/// choices the Storage Manager shows: every release, the local ones, or the
-/// uploaded ones.
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
-pub enum StorageFilter {
-    All,
-    Remote,
-    Local,
 }
 
 /// What the Storage Manager's inspector shows of one release, read at once

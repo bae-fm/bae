@@ -39,7 +39,6 @@ mod composer;
 mod file_kind;
 mod release;
 mod search;
-mod storage;
 mod track;
 
 pub use album::*;
@@ -51,7 +50,6 @@ pub use composer::*;
 pub use file_kind::{FileKind, FilePlace};
 pub use release::*;
 pub use search::*;
-pub use storage::*;
 pub use track::{revealed_track, RevealedTrack, TrackDetail, TrackGroup, TrackRating};
 
 /// What a list of an album's releases calls one of them, as the apps show it:

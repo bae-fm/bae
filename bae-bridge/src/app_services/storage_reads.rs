@@ -9,8 +9,8 @@ impl AppServices {
     /// search text `search`.
     pub fn storage_list(
         &self,
-        sort: bae_views::StorageSortCriterion,
-        filter: bae_views::StorageFilter,
+        sort: crate::types::BridgeStorageSort,
+        filter: crate::types::BridgeStorageFilter,
         search: String,
     ) -> crate::lists::view::ListReads {
         let (window_sort, window_search) = (sort, search.clone());
@@ -26,7 +26,14 @@ impl AppServices {
             move |services, position| {
                 let search = search.clone();
                 async move {
-                    services.library.views().storage_key_at(&sort, filter, &search, position).await
+                    crate::reads::storage_list::storage_key_at(
+                        services.library.store(),
+                        &sort,
+                        filter,
+                        &search,
+                        position,
+                    )
+                    .await
                 }
             },
         )
@@ -36,14 +43,20 @@ impl AppServices {
     /// search text `search`.
     pub fn subscribe_storage_window(
         &self,
-        sort: &bae_views::StorageSortCriterion,
-        filter: bae_views::StorageFilter,
+        sort: &crate::types::BridgeStorageSort,
+        filter: crate::types::BridgeStorageFilter,
         search: &str,
         window: bae_store::ListWindow,
     ) -> crate::lists::LiveListWindow {
         super::list_reads::list_window(
             self.library.manager(),
-            self.library.views().subscribe_storage_window(sort, filter, search, window),
+            crate::reads::storage_list::subscribe_storage_window(
+                self.library.store(),
+                sort,
+                filter,
+                search,
+                window,
+            ),
             crate::lists::resolve_storage_window,
         )
     }
@@ -52,14 +65,16 @@ impl AppServices {
     /// size, and whether the search narrows it.
     pub fn subscribe_storage_count(
         &self,
-        filter: bae_views::StorageFilter,
+        filter: crate::types::BridgeStorageFilter,
         search: &str,
     ) -> bae_store::live_query::LiveValues<crate::lists::ListCount> {
         self.library.manager().values_until_closed(
-            self.library
-                .views()
-                .subscribe_storage_count(filter, search)
-                .process(|counts| Ok(crate::lists::resolve_storage_count(counts))),
+            crate::reads::storage_list::subscribe_storage_count(
+                self.library.store(),
+                filter,
+                search,
+            )
+            .process(|counts| Ok(crate::lists::resolve_storage_count(counts))),
         )
     }
 
@@ -67,14 +82,20 @@ impl AppServices {
     /// `key`.
     pub fn subscribe_storage_position(
         &self,
-        sort: &bae_views::StorageSortCriterion,
-        filter: bae_views::StorageFilter,
+        sort: &crate::types::BridgeStorageSort,
+        filter: crate::types::BridgeStorageFilter,
         search: &str,
         key: bae_store::list_windows::OrderKey,
     ) -> crate::lists::LiveListPosition {
         super::list_reads::list_position(
             self.library.manager(),
-            self.library.views().subscribe_storage_position(sort, filter, search, key),
+            crate::reads::storage_list::subscribe_storage_position(
+                self.library.store(),
+                sort,
+                filter,
+                search,
+                key,
+            ),
         )
     }
 
@@ -83,17 +104,23 @@ impl AppServices {
     /// empty, and the caller changes it on this same subscription.
     pub fn subscribe_storage_selection(
         &self,
-        filter: bae_views::StorageFilter,
+        filter: crate::types::BridgeStorageFilter,
         search: &str,
     ) -> crate::live_reads::LiveStorageSelection {
+        let scope = crate::reads::storage_list::order::StorageScope::new(filter, search);
         crate::live_reads::LiveStorageSelection::new(
-            self.library.manager().until_closed(self.library.views().subscribe_storage_selection(
-                filter,
-                search,
-                Default::default(),
-            )),
-            |read, projection| {
-                Some(bae_views::storage::resolve_storage_selection(read.request, projection))
+            self.library.manager().until_closed(
+                crate::reads::storage_selection::subscribe_storage_selection(
+                    self.library.store(),
+                    &scope,
+                    Default::default(),
+                ),
+            ),
+            |read, held| {
+                Some(crate::screens::BridgeStorageSelection {
+                    asked: read.request.iter().cloned().collect(),
+                    held,
+                })
             },
         )
     }
@@ -181,6 +208,34 @@ impl AppServices {
         )
     }
 
-    delegate_view!(storage_ids_between => storage_ids_between(sort: &bae_views::StorageSortCriterion, filter: bae_views::StorageFilter, search: &str, from: &str, to: &str) -> Vec<String>);
-    delegate_view!(storage_ids => storage_ids(filter: bae_views::StorageFilter, search: &str) -> Vec<String>);
+    /// The releases the Storage Manager list under `sort`, `filter` and the
+    /// `search` text shows from the release `from` to the release `to`.
+    pub async fn storage_ids_between(
+        &self,
+        sort: &crate::types::BridgeStorageSort,
+        filter: crate::types::BridgeStorageFilter,
+        search: &str,
+        from: &str,
+        to: &str,
+    ) -> Result<Vec<String>, bae_store::DbError> {
+        crate::reads::storage_list::storage_ids_between(
+            self.library.store(),
+            sort,
+            filter,
+            search,
+            from,
+            to,
+        )
+        .await
+    }
+
+    /// Every release the Storage Manager list under `filter` and the `search`
+    /// text shows.
+    pub async fn storage_ids(
+        &self,
+        filter: crate::types::BridgeStorageFilter,
+        search: &str,
+    ) -> Result<Vec<String>, bae_store::DbError> {
+        crate::reads::storage_list::storage_ids(self.library.store(), filter, search).await
+    }
 }

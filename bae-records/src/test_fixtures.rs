@@ -157,6 +157,7 @@ pub mod bulk_library;
 pub mod bulk_tracks;
 pub mod chunked_tracks;
 pub mod composed_work;
+pub mod credited_albums;
 pub mod labels;
 pub mod library;
 pub mod library_rows;

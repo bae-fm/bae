@@ -649,30 +649,6 @@ impl BridgeCloudProvider {
 }
 
 mirror_enum! {
-    BridgeStorageSortField = bae_views::StorageSortField,
-    from_core: fn,
-    into_core: fn,
-    variants: { AlbumTitle, ArtistNames, Media, FileCount, TotalSize, Storage, DateAdded },
-}
-
-mirror_struct! {
-    BridgeStorageSort = bae_views::StorageSortCriterion,
-    from_core: pub(crate) fn,
-    into_core: pub(crate) fn,
-    fields: {
-        field: (BridgeStorageSortField),
-        direction: (BridgeSortDirection),
-    },
-}
-
-mirror_enum! {
-    BridgeStorageFilter = bae_views::StorageFilter,
-    from_core: pub(crate) fn,
-    into_core: pub(crate) fn,
-    variants: { All, Remote, Local },
-}
-
-mirror_enum! {
     BridgeSortDirection = bae_store::SortDirection,
     from_core: pub(crate) fn,
     into_core: pub(crate) fn,

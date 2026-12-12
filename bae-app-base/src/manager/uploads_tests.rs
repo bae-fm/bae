@@ -2,6 +2,7 @@
 //! cancelled move leaves, retrying, and the storage list's view of an upload.
 
 use super::*;
+use crate::manager::listed_releases_tests::listed_release;
 use crate::manager::tests::*;
 use bae_records::{DbRelease, NewReleaseFile};
 use bae_util::test_files::TestFolder;
@@ -145,15 +146,8 @@ async fn check_upload_offered(
             .expect("the release exists")
             .summary
             .storage_actions;
-        let row = storage_page(manager, bae_views::StorageFilter::All, 0, 10)
-            .await
-            .rows
-            .into_iter()
-            .find(|row| row.release.id == release_id)
-            .expect("the release is listed")
-            .release
-            .storage_actions;
-        assert_eq!(detail, row, "the detail and the storage row agree");
+        let row = listed_release(manager, &release_id).await.actions;
+        assert_eq!(detail, row, "the detail and the listing agree");
         detail
     };
 
@@ -172,11 +166,10 @@ async fn check_upload_offered(
     assert!(detail.contains("coven refused to move a file"), "coven's reason: {detail}");
 }
 
-/// The Storage Manager row of a release with files waiting to upload says
-/// how many wait, offers only cancelling, and reads as settled once they
-/// have uploaded.
+/// The listing of a release with files waiting to upload says how many wait,
+/// offers only cancelling, and reads as settled once they have uploaded.
 #[tokio::test]
-async fn a_storage_row_reads_its_queued_upload_from_the_queue() {
+async fn a_listed_release_reads_its_queued_upload_from_the_queue() {
     let (test, temp_dir) = setup_test_manager().await;
     let manager = test.library.manager();
     let transfers = test.library.transfers();
@@ -189,28 +182,9 @@ async fn a_storage_row_reads_its_queued_upload_from_the_queue() {
         &[("a.flac", b"bytes-a"), ("b.flac", b"bytes-b")],
     )
     .await;
-    let row = |manager: LibraryManager, release_id: String| async move {
-        bae_views::LibraryViews::new(manager.store.clone())
-            .get_storage_page(
-                &bae_views::StorageSortCriterion {
-                    field: bae_views::StorageSortField::AlbumTitle,
-                    direction: bae_store::SortDirection::Ascending,
-                },
-                bae_views::StorageFilter::All,
-                0,
-                50,
-            )
-            .await
-            .unwrap()
-            .rows
-            .into_iter()
-            .find(|row| row.release.id == release_id)
-            .expect("the release is listed")
-    };
-    let summary = |row: bae_views::album_detail::StorageRow| row.release;
-    let queued = summary(row(test.library.manager().clone(), release.id.clone()).await);
+    let queued = listed_release(manager, &release.id).await;
     assert_eq!(
-        queued.upload,
+        queued.upload.map(bae_views::album_detail::ReleaseUpload::from_raw),
         Some(bae_views::album_detail::ReleaseUpload {
             progress: bae_records::UploadProgress { queued: 2, uploading: 0 },
             summary: vec![bae_transfers::TransferCount {
@@ -224,18 +198,18 @@ async fn a_storage_row_reads_its_queued_upload_from_the_queue() {
         })
     );
     assert!(queued.transitioning);
-    assert!(queued.storage_actions.is_empty());
+    assert!(queued.actions.is_empty());
 
     transfers.drain_uploads_expecting_work().await.unwrap();
-    let uploaded = summary(row(test.library.manager().clone(), release.id.clone()).await);
-    assert_eq!(uploaded.upload, None);
+    let uploaded = listed_release(manager, &release.id).await;
+    assert!(uploaded.upload.is_none());
     assert!(!uploaded.transitioning);
 }
 
-/// A selection of releases offers what every one of them offers, and only
-/// cancelling while one of them is mid-transition: its files wait to upload.
+/// A release offers only cancelling while it is mid-transition: its files
+/// wait to upload.
 #[tokio::test]
-async fn a_selection_with_a_release_mid_upload_offers_only_cancelling() {
+async fn a_release_mid_upload_offers_only_cancelling() {
     let (test, temp_dir) = setup_test_manager().await;
     let manager = test.library.manager();
     let transfers = test.library.transfers();
@@ -248,33 +222,22 @@ async fn a_selection_with_a_release_mid_upload_offers_only_cancelling() {
         &[("a.flac", b"bytes-a")],
     )
     .await;
-    let selection = |manager: LibraryManager, release_id: String| async move {
-        let asked = std::collections::BTreeSet::from([release_id]);
-        let mut live = bae_views::LibraryViews::new(manager.store.clone())
-            .subscribe_storage_selection(bae_views::StorageFilter::All, "", asked.clone());
-        let value = live.next_inline().await.expect("the query stays open").result.unwrap();
-        bae_views::storage::resolve_storage_selection(&asked, value)
-            .held
-            .expect("the list holds the release")
-    };
-
-    let queued = selection(test.library.manager().clone(), release.id.clone()).await;
-    assert_eq!(queued.release_ids.len(), 1);
+    let queued = listed_release(manager, &release.id).await;
     assert!(queued.actions.is_empty());
-    assert!(queued.cancel_only, "files wait to upload: the selection offers only Cancel");
+    assert!(queued.cancel_only, "files wait to upload: the release offers only Cancel");
 
     transfers.drain_uploads_expecting_work().await.unwrap();
-    let uploaded = selection(test.library.manager().clone(), release.id.clone()).await;
+    let uploaded = listed_release(manager, &release.id).await;
     assert!(uploaded
         .actions
         .contains(&bae_types::release_storage::ReleaseStorageAction::MoveToThisDevice));
     assert!(!uploaded.cancel_only);
 }
 
-/// A file being sent counts as uploading in its release's row while its
+/// A file being sent counts as uploading in its release's listing while its
 /// upload is in flight.
 #[tokio::test]
-async fn a_storage_row_counts_the_file_being_sent() {
+async fn a_listed_release_counts_the_file_being_sent() {
     let (test, temp_dir) = setup_test_manager().await;
     let manager = test.library.manager();
     let home = connect_test_cloud(&test).await;
@@ -286,15 +249,14 @@ async fn a_storage_row_counts_the_file_being_sent() {
         &[("a.flac", b"bytes-a")],
     )
     .await;
-    let mut browse = views(manager).subscribe_storage_window(
-        &bae_views::StorageSortCriterion {
-            field: bae_views::StorageSortField::AlbumTitle,
-            direction: bae_store::SortDirection::Ascending,
-        },
-        bae_views::StorageFilter::All,
-        "",
-        bae_store::ListWindow::top(50),
-    );
+    let mut browse = manager
+        .store
+        .subscribe(crate::manager::held_queues::SendingFilesReadParams {})
+        .process(|rows| {
+            Ok::<_, bae_store::DbError>(
+                rows.into_iter().map(|row| (row.release_id, row.sending_files)).collect::<Vec<_>>(),
+            )
+        });
     let (started, created) = tokio::sync::oneshot::channel();
     let (resume, resumed) = tokio::sync::oneshot::channel();
     home.hold_next_creation(
@@ -309,12 +271,8 @@ async fn a_storage_row_counts_the_file_being_sent() {
     });
     tokio::time::timeout(bae_util::test_channels::HANG_GUARD, async {
         loop {
-            let event = browse.next_inline().await.expect("the browse query answers");
-            let projection = event.result.unwrap();
-            let sending = projection.rows.iter().any(|(row, _key)| {
-                row.release.id == release.id
-                    && row.release.upload.as_ref().is_some_and(|upload| upload.sending == 1)
-            });
+            let rows = browse.next_inline().await.expect("the browse query answers").unwrap();
+            let sending = rows.iter().any(|row| row.0 == release.id && row.1 == 1);
             if sending {
                 break;
             }

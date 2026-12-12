@@ -363,7 +363,7 @@ pub fn bridge_transfer_action_key(action: BridgeReleaseStorageAction) -> String 
 /// Slim per-release row for list views (storage manager, release pickers). The
 /// fat sibling is `BridgeRelease`; the bridge mirrors each half as its own type
 /// so UI consumers can populate separate summary and detail stores.
-#[derive(Debug, Clone, uniffi::Record)]
+#[derive(Debug, Clone, PartialEq, uniffi::Record)]
 pub struct BridgeReleaseSummary {
     pub id: String,
     pub album_id: String,

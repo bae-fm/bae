@@ -37,6 +37,6 @@ coven::fragment!(
                WHEN 'media_back' THEN sorted.sort_media_back
                WHEN 'added_back' THEN sorted.sort_added_back
                ELSE '' END COLLATE descending AS lead_back
-    FROM release_listing AS sorted
+    FROM @bae_views::fragments::ReleaseListing AS sorted
 "#
 );

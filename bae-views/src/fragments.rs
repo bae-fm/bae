@@ -47,6 +47,40 @@ coven::fragment!(
 "#
 );
 
+// Each release the Storage Manager lists (`release_listing`): its album's title
+// key and credit key, its media, when it was added, its files' count and size,
+// whether they are stored, how many are pinned and how many wait in this
+// device's upload queue, whether this device's download queue holds it or it
+// failed, whether its move failed, and where it sorts by storage. Each `sort_`
+// column is one way of one of the list's sorts, which an index leads with:
+// `_back` runs its field descending.
+coven::fragment!(
+    ReleaseListing complete,
+    r#"
+    SELECT listing.release_id, listing.album_id, listing.album_title_sort_key,
+           listing.credit_sort_key, listing.credit_person_ids, listing.media_empty,
+           listing.media_key, listing.created_at, listing.file_count, listing.total_size,
+           listing.stored, listing.pinned_count, listing.queued_count,
+           listing.download_queued, listing.download_failed, listing.move_failed,
+           listing.storage_order, listing.sort_title_back, listing.sort_artist,
+           listing.sort_artist_back, listing.sort_media, listing.sort_media_back,
+           listing.sort_files_back, listing.sort_size_back, listing.sort_storage_back,
+           listing.sort_added_back
+    FROM release_listing AS listing
+"#
+);
+
+// How many releases hold each value of `stored` and their files' total size
+// (`storage_totals`): one row for the releases this device holds and one for
+// the releases that are only in storage, which the totals' triggers keep.
+coven::fragment!(
+    StorageTotals complete,
+    r#"
+    SELECT held.stored, held.release_count, held.total_size
+    FROM storage_totals AS held
+"#
+);
+
 // Each artist the artist list shows (`artist_listing`), one an album the
 // library shows credits: its name, its name's sort key in the device's
 // language, the sort key of its sort name (else name), which orders the grid

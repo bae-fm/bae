@@ -32,29 +32,14 @@ async fn probed_pinned_releases(manager: &LibraryManager) -> std::collections::B
         .collect()
 }
 
-/// The pinned marker each release shows in the Storage Manager list.
+/// The releases the library lists as stored in the cloud with every file
+/// pinned on this device.
 async fn listed_pinned_releases(manager: &LibraryManager) -> std::collections::BTreeSet<String> {
-    bae_views::LibraryViews::new(manager.store.clone())
-        .get_storage_page(
-            &bae_views::StorageSortCriterion {
-                field: bae_views::StorageSortField::AlbumTitle,
-                direction: bae_store::SortDirection::Ascending,
-            },
-            bae_views::StorageFilter::All,
-            0,
-            100,
-        )
+    super::listed_releases_tests::listed_releases(manager)
         .await
-        .unwrap()
-        .rows
         .into_iter()
-        .filter(|row| {
-            matches!(
-                row.release.storage_state,
-                bae_views::album_detail::ReleaseStorageState::InStorage { pinned: true }
-            )
-        })
-        .map(|row| row.release.id)
+        .filter(|release| release.stored && release.pinned)
+        .map(|release| release.id)
         .collect()
 }
 

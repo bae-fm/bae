@@ -8,12 +8,11 @@ use super::kept_window_reads::*;
 use super::key_reads::*;
 use super::order::{StorageLead, StorageList, StorageScope};
 use super::position_reads::*;
-use super::row::StorageRowParts;
 use super::top_reads::*;
 use super::window_reads::*;
-use super::*;
-use bae_store::list_windows::sql_bound;
-use bae_store::statement_optional;
+use crate::reads::storage_row::StorageListRow;
+use bae_store::list_windows::{sql_bound, ListWindow, OrderKey, WindowRead};
+use bae_store::{statement_optional, DbError, ReadContext};
 
 /// The key a row of a read with the columns `key_0` on says it is at.
 macro_rules! key_of {
@@ -30,7 +29,7 @@ macro_rules! keyed_rows {
 }
 
 /// A row of the list's window: its key and the row as read.
-pub(crate) type StorageWindowRow = (OrderKey, super::row::StorageListRow);
+pub(crate) type StorageWindowRow = (OrderKey, StorageListRow);
 
 /// The read of the list's rows in `window`, each with its key. A window from
 /// the top reads from the order's first row, and one from a key from the
@@ -180,21 +179,21 @@ pub(crate) fn storage_window_read(
 pub(crate) fn storage_window_of(
     window: &ListWindow,
     rows: Vec<StorageWindowRow>,
-) -> Result<WindowRead<StorageRowParts>, DbError> {
+) -> Result<WindowRead<crate::types::BridgeStorageRow>, DbError> {
     let rows = rows
         .into_iter()
-        .map(|(key, shown)| Ok((shown.into_parts()?, key)))
+        .map(|(key, shown)| Ok((shown.record()?, key)))
         .collect::<Result<Vec<_>, DbError>>()?;
     Ok(WindowRead { window: window.clone(), rows })
 }
 
 /// The list's rows in `window`, each with its key.
-#[cfg(any(test, feature = "test-utils"))]
+#[cfg(test)]
 pub(crate) fn storage_window_on(
     sql: &ReadContext<'_>,
     list: &StorageList,
     window: &ListWindow,
-) -> Result<WindowRead<StorageRowParts>, DbError> {
+) -> Result<WindowRead<crate::types::BridgeStorageRow>, DbError> {
     storage_window_of(window, sql.reads(&storage_window_read(list, window)?)?)
 }
 

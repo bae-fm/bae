@@ -1,24 +1,24 @@
 //! The stored totals against a count and sum over every release's storage
-//! row after each kind of write that adds, changes or removes one, and the
-//! plan of their read.
+//! row after each kind of write that adds, changes or removes one.
 
 use super::*;
 use crate::storage_totals::{
-    StoredTotalsAllParams, StoredTotalsLocalParams, StoredTotalsRemoteParams,
+    StoredTotalsAllParams, StoredTotalsKeptParams, StoredTotalsLocalParams,
+    StoredTotalsRemoteParams,
 };
 use crate::sync_activity::tests::{queue_upload, run_on_library_with_storage};
 use bae_records::test_fixtures::storage_listing::{
     insert_file, write_library, RELEASE_EARLY, RELEASE_LATE,
 };
 use bae_store::statement_row;
-use bae_store::test_fixtures::query_plan::unbound_plan;
 
 /// The count and size the list shows under All, Local and Remote, in that
 /// order.
 type Totals = [(u64, u64); 3];
 
-const FILTERS: [StorageFilter; 3] =
-    [StorageFilter::All, StorageFilter::Local, StorageFilter::Remote];
+/// The `stored` values the totals are kept under: every release, the ones
+/// this device holds and the ones only in storage.
+const STORED: [Option<i64>; 3] = [None, Some(0), Some(1)];
 
 /// Each filter's count and size as the Storage Manager reads them with no
 /// search, after checking each against a count and sum over every release's
@@ -27,11 +27,12 @@ async fn checked_totals(store: &Store, after: &'static str) -> Totals {
     let (read, counted) = store
         .read(|sql| {
             let mut read = Vec::new();
-            for filter in FILTERS {
-                read.push(crate::storage::storage_counts_on(
-                    &sql,
-                    &crate::storage::StorageScope::new(filter, ""),
-                )?);
+            for stored in STORED {
+                let totals = statement_row(&sql, &StoredTotalsKeptParams { stored })?;
+                read.push((
+                    totals.release_count.expect("the stored totals hold their rows"),
+                    totals.total_size.expect("the stored totals hold their rows"),
+                ));
             }
             let all = statement_row(&sql, &StoredTotalsAllParams {})?;
             let local = statement_row(&sql, &StoredTotalsLocalParams {})?;
@@ -120,17 +121,4 @@ fn the_stored_totals_match_a_count_of_the_storage_rows_after_each_write() {
             [(0, 0), (0, 0), (0, 0)]
         );
     });
-}
-
-/// The count and size with no search read the stored totals alone: one row
-/// by its key under Local or Remote, the table's two rows under All, and no
-/// release's storage row.
-#[tokio::test]
-async fn the_totals_read_the_stored_totals_alone() {
-    let (db, _tmp) = bae_store::test_fixtures::temp_db(crate::TEST_SCHEMA).await;
-    assert_eq!(unbound_plan(&db, AllStorageTotals::SQL).await, vec!["SCAN held".to_string()]);
-    assert_eq!(
-        unbound_plan(&db, KeptStorageTotals::SQL).await,
-        vec!["SEARCH held USING INTEGER PRIMARY KEY (rowid=?)".to_string()]
-    );
 }

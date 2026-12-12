@@ -84,7 +84,7 @@ where
 /// A live read of the rows of the selected releases the Storage Manager list
 /// holds. The selection changes in place through [`LiveRead::set`].
 pub type LiveStorageSelection =
-    LiveRead<std::collections::BTreeSet<String>, bae_views::StorageSelection>;
+    LiveRead<std::collections::BTreeSet<String>, crate::screens::BridgeStorageSelection>;
 
 /// A live read of an import list's selected rows: what they hold and which
 /// actions the person can take on them. The surface changes the selected keys

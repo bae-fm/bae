@@ -2,12 +2,12 @@
 //! Coven uses MemoryStorage for cloud reads and writes; bae owns the release
 //! transitions, their progress, and their subscribed storage values.
 
+use bae_bridge::BridgeStorageFilter as StorageFilter;
 use bae_records::GallerySource;
 use bae_transfers::TransferProgress;
 use bae_util::test_channels::HANG_GUARD;
 use bae_util::test_files::TestFolder;
 use bae_views::album_detail::ReleaseStorageState;
-use bae_views::StorageFilter;
 use std::path::Path;
 
 // ---------------------------------------------------------------------------
@@ -89,11 +89,22 @@ async fn pin_with_events(
     (events, outcome)
 }
 
+/// Wait until the list shows the release as `expected` says where its files
+/// are.
 async fn expect_storage_state(
     subscription: &bae_bridge::lists::LiveListWindow,
     release_id: &str,
     expected: ReleaseStorageState,
 ) {
+    let status = match expected {
+        ReleaseStorageState::OnOneDevice => bae_bridge::BridgeStorageRowStatus::OnOneDevice,
+        ReleaseStorageState::InStorage { pinned: false } => {
+            bae_bridge::BridgeStorageRowStatus::InStorage
+        }
+        ReleaseStorageState::InStorage { pinned: true } => {
+            bae_bridge::BridgeStorageRowStatus::Pinned
+        }
+    };
     loop {
         let value = tokio::time::timeout(HANG_GUARD, subscription.next())
             .await
@@ -101,7 +112,7 @@ async fn expect_storage_state(
             .expect("storage projection resolves");
         if crate::storage_list::storage_rows(&value)
             .iter()
-            .any(|row| row.release.id == release_id && row.release.storage_state == expected)
+            .any(|row| row.release.id == release_id && row.status == status)
         {
             return;
         }
@@ -383,10 +394,9 @@ async fn transition_completions_deliver_storage_values() {
         &[("a.flac", b"round-trip-bytes")],
     )
     .await;
-    let views = bae_views::LibraryViews::new(mgr.store().clone());
+    let services = bae_bridge::test_services::start_services(&mgr).await.unwrap();
     let values = crate::storage_list::storage_top(
-        mgr.manager(),
-        &views,
+        &services,
         &crate::storage_list::by_title(),
         StorageFilter::All,
         50,
@@ -430,20 +440,18 @@ async fn selected_releases_leave_the_local_list_with_their_upload() {
     mgr.transfers().upload_release(&first).await.unwrap();
     mgr.transfers().upload_release(&second).await.unwrap();
 
-    let views = bae_views::LibraryViews::new(mgr.store().clone());
+    let services = bae_bridge::test_services::start_services(&mgr).await.unwrap();
     let selected: std::collections::BTreeSet<String> =
         [first.clone(), second.clone()].into_iter().collect();
     // One row on screen, so one selected release sits outside it.
     let values = crate::storage_list::storage_top(
-        mgr.manager(),
-        &views,
+        &services,
         &crate::storage_list::by_title(),
         StorageFilter::Local,
         1,
     );
-    let counts = crate::storage_list::storage_count(mgr.manager(), &views, StorageFilter::Local);
-    let selection =
-        crate::storage_list::storage_selection(mgr.manager(), &views, StorageFilter::Local);
+    let counts = crate::storage_list::storage_count(&services, StorageFilter::Local);
+    let selection = crate::storage_list::storage_selection(&services, StorageFilter::Local);
     selection.set(selected.clone()).unwrap();
 
     let window = tokio::time::timeout(HANG_GUARD, values.next())
@@ -480,7 +488,7 @@ async fn selected_releases_leave_the_local_list_with_their_upload() {
 async fn next_held_with(
     selection: &bae_bridge::live_reads::LiveStorageSelection,
     count: usize,
-) -> bae_views::HeldStorageSelection {
+) -> bae_bridge::BridgeHeldStorageSelection {
     next_selection_with(selection, |value| {
         value.held.as_ref().is_some_and(|held| held.release_ids.len() == count)
     })
@@ -493,8 +501,8 @@ async fn next_held_with(
 /// it.
 async fn next_selection_with(
     selection: &bae_bridge::live_reads::LiveStorageSelection,
-    holds: impl Fn(&bae_views::StorageSelection) -> bool,
-) -> bae_views::StorageSelection {
+    holds: impl Fn(&bae_bridge::BridgeStorageSelection) -> bool,
+) -> bae_bridge::BridgeStorageSelection {
     loop {
         let value = tokio::time::timeout(HANG_GUARD, selection.next())
             .await
@@ -532,15 +540,14 @@ async fn a_selection_is_offered_the_actions_all_its_releases_allow() {
     .await;
     pin_with_events(&mgr, &pinned).await.1.expect("pin task completes");
 
-    let views = bae_views::LibraryViews::new(mgr.store().clone());
-    let selection =
-        crate::storage_list::storage_selection(mgr.manager(), &views, StorageFilter::All);
+    let services = bae_bridge::test_services::start_services(&mgr).await.unwrap();
+    let selection = crate::storage_list::storage_selection(&services, StorageFilter::All);
     let select = |selected: &[&String]| {
         selection.set(selected.iter().map(|id| (*id).clone()).collect()).unwrap();
     };
     select(&[&pinned, &unpinned]);
 
-    use bae_types::release_storage::ReleaseStorageAction::{MoveToThisDevice, Pin};
+    use bae_bridge::BridgeReleaseStorageAction::{MoveToThisDevice, Pin};
     let both = next_held_with(&selection, 2).await;
     assert_eq!(
         both.actions,
@@ -551,4 +558,175 @@ async fn a_selection_is_offered_the_actions_all_its_releases_allow() {
     select(&[&unpinned]);
     let one = next_held_with(&selection, 1).await;
     assert_eq!(one.actions, [Pin, MoveToThisDevice]);
+}
+
+/// The ids of the rows of the next window `values` delivers.
+async fn next_storage_ids(values: &bae_bridge::lists::LiveListWindow) -> Vec<String> {
+    let value = tokio::time::timeout(HANG_GUARD, values.next())
+        .await
+        .expect("the storage window delivers")
+        .expect("the storage window resolves");
+    crate::storage_list::storage_rows(&value).iter().map(|row| row.release.id.clone()).collect()
+}
+
+/// A release of `size` bytes, uploaded: the Storage Manager lists it as in
+/// storage.
+async fn uploaded_release_of(
+    mgr: &bae_app_base::test_libraries::TestLibrary,
+    tmp: &TestFolder,
+    name: &str,
+    size: usize,
+) -> String {
+    let (id, _) = crate::create_local_release(
+        mgr.manager(),
+        tmp,
+        &tmp.path().join(name),
+        &[("a.flac", &vec![0u8; size])],
+    )
+    .await;
+    mgr.transfers().upload_release(&id).await.unwrap();
+    mgr.transfers().drain_uploads_expecting_work().await.unwrap();
+    id
+}
+
+/// Each filter lists its own releases, and its count and total size are those
+/// of the releases it lists: the uploaded ones under Uploaded, the ones only
+/// on this device under Local.
+#[tokio::test]
+async fn each_filter_lists_counts_and_sizes_its_own_releases() {
+    use bae_bridge::lists::ListCountExtra;
+    bae_util::test_logs::install();
+    let tmp = TestFolder::new();
+    let mgr = setup_with_cloud(&tmp).await;
+    let uploaded = uploaded_release_of(&mgr, &tmp, "remote", 100).await;
+    let other_uploaded = uploaded_release_of(&mgr, &tmp, "other-remote", 50).await;
+    let (local, _) = crate::create_local_release(
+        mgr.manager(),
+        &tmp,
+        &tmp.path().join("local"),
+        &[("a.flac", &vec![0u8; 1_000])],
+    )
+    .await;
+    let services = bae_bridge::test_services::start_services(&mgr).await.unwrap();
+
+    let mut expected = [
+        (StorageFilter::All, vec![uploaded.clone(), other_uploaded.clone(), local.clone()], 1_150),
+        (StorageFilter::Local, vec![local.clone()], 1_000),
+        (StorageFilter::Remote, vec![uploaded.clone(), other_uploaded.clone()], 150),
+    ];
+    for (filter, ids, size) in &mut expected {
+        let values = crate::storage_list::storage_top(
+            &services,
+            &crate::storage_list::by_title(),
+            *filter,
+            50,
+        );
+        let mut listed = next_storage_ids(&values).await;
+        listed.sort();
+        ids.sort();
+        assert_eq!(&listed, ids, "{filter:?}");
+        let counted = crate::storage_list::storage_count(&services, *filter).next().await.unwrap();
+        assert_eq!(counted.rows as usize, ids.len(), "{filter:?}");
+        assert_eq!(
+            counted.extra,
+            ListCountExtra::Storage { total_size: *size, searching: false },
+            "{filter:?}"
+        );
+    }
+}
+
+/// Sorting by storage puts the releases waiting or downloading to be pinned
+/// first, then the local ones, then the cloud-only ones, each row showing
+/// where it sorts; descending reverses it, and each filter keeps the order
+/// among the releases it shows.
+#[tokio::test]
+async fn sorting_by_storage_orders_the_rows_by_where_their_files_are() {
+    use bae_bridge::{BridgeDownloadEntryStep, BridgeSortDirection, BridgeStorageRowStatus};
+    bae_util::test_logs::install();
+    let tmp = TestFolder::new();
+    let mgr = setup_with_cloud(&tmp).await;
+    let cloud = uploaded_release_of(&mgr, &tmp, "cloud", 10).await;
+    let pinning = uploaded_release_of(&mgr, &tmp, "pinning", 10).await;
+    let (local, _) = crate::create_local_release(
+        mgr.manager(),
+        &tmp,
+        &tmp.path().join("local"),
+        &[("a.flac", b"local")],
+    )
+    .await;
+    mgr.transfers().set_downloads_paused(true).await.unwrap();
+    mgr.transfers().enqueue_pins(vec![pinning.clone()]).await.unwrap();
+    let services = bae_bridge::test_services::start_services(&mgr).await.unwrap();
+
+    let sorted = |direction, filter| {
+        let sort = bae_bridge::BridgeStorageSort {
+            field: bae_bridge::BridgeStorageSortField::Storage,
+            direction,
+        };
+        crate::storage_list::storage_top(&services, &sort, filter, 50)
+    };
+    let ascending = vec![pinning.clone(), local.clone(), cloud.clone()];
+    let all = sorted(BridgeSortDirection::Ascending, StorageFilter::All);
+    let value = tokio::time::timeout(HANG_GUARD, all.next()).await.unwrap().unwrap();
+    let rows = crate::storage_list::storage_rows(&value);
+    assert_eq!(rows.iter().map(|row| row.release.id.clone()).collect::<Vec<_>>(), ascending);
+    assert_eq!(
+        rows.iter().map(|row| row.status.clone()).collect::<Vec<_>>(),
+        vec![
+            BridgeStorageRowStatus::Pinning { step: BridgeDownloadEntryStep::Queued },
+            BridgeStorageRowStatus::OnOneDevice,
+            BridgeStorageRowStatus::InStorage,
+        ],
+        "each row shows where it sorts"
+    );
+    let mut descending = ascending.clone();
+    descending.reverse();
+    assert_eq!(
+        next_storage_ids(&sorted(BridgeSortDirection::Descending, StorageFilter::All)).await,
+        descending
+    );
+    assert_eq!(
+        next_storage_ids(&sorted(BridgeSortDirection::Ascending, StorageFilter::Local)).await,
+        vec![local.clone()]
+    );
+    assert_eq!(
+        next_storage_ids(&sorted(BridgeSortDirection::Ascending, StorageFilter::Remote)).await,
+        vec![pinning.clone(), cloud.clone()]
+    );
+}
+
+/// A selection of releases offers only cancelling while one of them is
+/// mid-transition (its files wait to upload), and what every one of them
+/// offers once it has uploaded.
+#[tokio::test]
+async fn a_selection_with_a_release_mid_upload_offers_only_cancelling() {
+    bae_util::test_logs::install();
+    let tmp = TestFolder::new();
+    let mgr = setup_with_cloud(&tmp).await;
+    let (release, _) = crate::create_local_release(
+        mgr.manager(),
+        &tmp,
+        &tmp.path().join("queued"),
+        &[("a.flac", b"bytes-a")],
+    )
+    .await;
+    mgr.transfers().upload_release(&release).await.unwrap();
+    let services = bae_bridge::test_services::start_services(&mgr).await.unwrap();
+    let selection = crate::storage_list::storage_selection(&services, StorageFilter::All);
+    selection.set(std::iter::once(release.clone()).collect()).unwrap();
+
+    let queued = next_held_with(&selection, 1).await;
+    assert!(queued.actions.is_empty());
+    assert!(queued.cancel_only, "files wait to upload: the selection offers only Cancel");
+
+    mgr.transfers().drain_uploads_expecting_work().await.unwrap();
+    loop {
+        let held = next_held_with(&selection, 1).await;
+        if !held.cancel_only {
+            assert!(held
+                .actions
+                .contains(&bae_bridge::BridgeReleaseStorageAction::MoveToThisDevice));
+            break;
+        }
+    }
 }

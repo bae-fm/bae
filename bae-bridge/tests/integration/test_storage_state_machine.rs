@@ -421,7 +421,7 @@ async fn detaching_audio_whose_names_write_as_one_is_refused() {
 async fn next_storage_release(
     subscription: &bae_bridge::lists::LiveListWindow,
     release_id: &str,
-) -> bae_views::album_detail::ReleaseSummary {
+) -> bae_bridge::BridgeReleaseSummary {
     loop {
         let value = tokio::time::timeout(HANG_GUARD, subscription.next())
             .await
@@ -438,7 +438,7 @@ async fn next_storage_release(
 
 #[tokio::test]
 async fn storage_subscription_delivers_actions_when_storage_is_set_up() {
-    use bae_types::release_storage::ReleaseStorageAction;
+    use bae_bridge::BridgeReleaseStorageAction as ReleaseStorageAction;
 
     let tmp = TestFolder::new();
     let (mgr, cloud) = setup_manager(&tmp).await;
@@ -448,12 +448,11 @@ async fn storage_subscription_delivers_actions_when_storage_is_set_up() {
     let (release_id, _files) =
         crate::create_local_release(mgr.manager(), &tmp, &source_dir, &[("a.flac", b"a")]).await;
 
-    let views = bae_views::LibraryViews::new(mgr.store().clone());
+    let services = bae_bridge::test_services::start_services(&mgr).await.unwrap();
     let values = crate::storage_list::storage_top(
-        mgr.manager(),
-        &views,
+        &services,
         &crate::storage_list::by_title(),
-        bae_views::StorageFilter::All,
+        bae_bridge::BridgeStorageFilter::All,
         50,
     );
     let before = next_storage_release(&values, &release_id).await;

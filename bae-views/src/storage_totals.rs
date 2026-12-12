@@ -1,53 +1,21 @@
 //! The Storage Manager's count and total size under each filter with no
 //! search: the `storage_totals` table, which triggers keep from the releases'
-//! storage rows, and its reads.
+//! storage rows, and the tests of that.
 
+#[cfg(test)]
 use super::*;
 
-// How many releases the library holds and their files' total size, from the
-// stored totals' two rows.
+// The stored totals' count and size under the `stored` value `stored`, every
+// release's with none.
+#[cfg(test)]
 coven::read!(
-    AllStorageTotals { release_count: Option<u64>, total_size: Option<u64> },
+    StoredTotalsKept(stored: Option<i64>) { release_count: Option<u64>, total_size: Option<u64> },
     r#"
     SELECT SUM(held.release_count) AS release_count, SUM(held.total_size) AS total_size
-    FROM storage_totals AS held
+    FROM @crate::fragments::StorageTotals AS held
+    WHERE (:stored IS NULL OR held.stored = :stored)
 "#
 );
-
-// How many releases hold the `stored` value `stored` and their files' total
-// size, from its stored totals.
-coven::read!(
-    KeptStorageTotals(stored: i64) { release_count: u64, total_size: u64 },
-    r#"
-    SELECT held.release_count, held.total_size
-    FROM storage_totals AS held
-    WHERE held.stored = :stored
-"#
-);
-
-/// The count and total size a stored totals read returns; `None` where the
-/// stored totals hold no row to sum.
-pub(crate) type StoredTotals = Option<(u64, u64)>;
-
-/// The read of how many releases hold the `stored` value `stored` (every
-/// release with `None`) and their files' total size, as the stored totals
-/// hold them.
-pub(crate) fn storage_totals_read(stored: Option<i64>) -> coven::ReadAs<StoredTotals> {
-    match stored {
-        Some(stored) => coven::ReadAs::new(KeptStorageTotalsParams { stored }, |row| {
-            Some((row.release_count, row.total_size))
-        }),
-        None => coven::ReadAs::new(AllStorageTotalsParams {}, |row| {
-            row.release_count.zip(row.total_size)
-        }),
-    }
-}
-
-/// The count and total size from the one row a stored totals read returned.
-pub(crate) fn storage_totals_of(rows: Vec<StoredTotals>) -> Result<(u64, u64), DbError> {
-    bae_store::exactly_one::<coven::ReadAs<StoredTotals>, _>(rows)?
-        .ok_or_else(|| DbError::unreadable("the stored totals", None::<String>))
-}
 
 // How many releases each storage filter keeps, and their size: every release,
 // those this device holds, and those only the cloud holds.

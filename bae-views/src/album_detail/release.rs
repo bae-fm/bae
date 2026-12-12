@@ -51,7 +51,7 @@ pub struct ReleaseSummary {
 impl ReleaseSummary {
     /// Builds a release summary from its raw row. [`ReleaseDetail::from_raw`]
     /// calls it too.
-    pub(crate) fn from_raw(raw: DbReleaseSummary, cover: Option<ImageRef>) -> ReleaseSummary {
+    pub fn from_raw(raw: DbReleaseSummary, cover: Option<ImageRef>) -> ReleaseSummary {
         let storage_state = storage_state(raw.remote, raw.pinned);
         let upload = raw.upload.map(ReleaseUpload::from_raw);
         ReleaseSummary {

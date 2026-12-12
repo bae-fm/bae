@@ -45,7 +45,6 @@ mod release_files;
 mod release_gallery;
 mod search;
 pub mod storage;
-mod storage_browse;
 #[cfg(desktop)]
 pub mod storage_inspector;
 mod storage_totals;
@@ -68,7 +67,6 @@ pub use release_gallery::{
 pub use search::{
     LibrarySearchQuery, LibrarySearchSnapshot, LiveLibrarySearch, SEARCH_RESULT_LIMIT,
 };
-pub use storage_browse::{HeldStorageSelection, StorageSelection, StorageSoleRelease};
 pub use sync_activity::{DownloadQueueActivity, SyncIndicator, TransferBatch, UploadQueueActivity};
 
 pub use artist_search::{ArtistSearchRequest, DbArtistSearchRow};
@@ -78,7 +76,6 @@ pub use models::*;
 pub use phone_releases::{
     PhoneReleaseCounts, PhoneReleaseFilter, PhoneReleasePlace, PhoneReleaseRow,
 };
-pub use storage::StorageCounts;
 
 use composer::work_summary;
 
@@ -87,7 +84,6 @@ use bae_store::list_windows::OrderKey;
 use bae_store::ReadContext;
 use bae_store::*;
 use bae_util::search_text::search_pattern;
-use std::collections::BTreeSet;
 use time::UtcDateTime;
 
 include!(concat!(env!("OUT_DIR"), "/schema.rs"));

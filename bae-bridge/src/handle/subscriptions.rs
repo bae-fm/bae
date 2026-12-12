@@ -32,7 +32,7 @@ impl AppHandle {
             BridgeList::Downloads => services.download_list(),
             BridgeList::Upcoming { shuffled } => services.upcoming_list(shuffled),
             BridgeList::Storage { sort, filter, search } => {
-                services.storage_list(sort.into_core(), filter.into_core(), search)
+                services.storage_list(sort, filter, search)
             }
             BridgeList::PhoneReleases { filter } => services.phone_release_list(filter.into_core()),
             BridgeList::ArtistSearch { text } => {
@@ -225,7 +225,7 @@ impl AppHandle {
             BridgeList::Downloads => self.services.subscribe_download_count(),
             BridgeList::Upcoming { shuffled } => self.services.subscribe_upcoming_count(shuffled),
             BridgeList::Storage { filter, search, .. } => {
-                self.services.subscribe_storage_count(filter.into_core(), &search)
+                self.services.subscribe_storage_count(filter, &search)
             }
             BridgeList::PhoneReleases { filter } => {
                 self.services.subscribe_phone_release_count(filter.into_core())
@@ -371,7 +371,7 @@ impl AppHandle {
         search: String,
     ) -> Arc<crate::StorageSelectionSubscription> {
         crate::screens::storage_selection(
-            self.services.subscribe_storage_selection(filter.into_core(), &search),
+            self.services.subscribe_storage_selection(filter, &search),
             self.runtime.clone(),
         )
     }

@@ -6,10 +6,10 @@ use bae_app_base::test_libraries::{
     insert_local_release_with_files, insert_release, insert_release_with_queued_uploads,
     storage_library, test_album, test_release, TestLibrary,
 };
+use bae_bridge::BridgeStorageRowStatus as StorageRowStatus;
 use bae_records::DbRelease;
 use bae_util::test_channels::HANG_GUARD;
 use bae_util::test_files::TestFolder;
-use bae_views::album_detail::StorageRowStatus;
 use bae_views::LibraryViews;
 use coven::MemoryStorage;
 use std::sync::Arc;
@@ -274,23 +274,18 @@ async fn a_pin_reaches_the_storage_view_without_a_sync_cycle() {
     manager.transfers().upload_release(&release.id).await.unwrap();
     manager.transfers().drain_uploads_expecting_work().await.unwrap();
 
+    let services = bae_bridge::test_services::start_services(&manager).await.unwrap();
     let values = crate::storage_list::storage_top(
-        manager.manager(),
-        &views(&manager),
+        &services,
         &crate::storage_list::by_title(),
-        bae_views::StorageFilter::All,
+        bae_bridge::BridgeStorageFilter::All,
         50,
     );
     let pinned = |value: &bae_bridge::lists::ListWindowValue| {
         crate::storage_list::storage_rows(value)
             .iter()
             .find(|row| row.release.id == release.id)
-            .map(|row| {
-                matches!(
-                    row.release.storage_state,
-                    bae_views::album_detail::ReleaseStorageState::InStorage { pinned: true }
-                )
-            })
+            .map(|row| row.status == StorageRowStatus::Pinned)
     };
     let first = values.next().await.unwrap();
     assert_eq!(pinned(&first), Some(false));
@@ -325,7 +320,7 @@ async fn next_storage_value(
 async fn a_storage_window_moves_in_place_and_the_count_is_its_own() {
     let (manager, _storage, _temp_dir) = open_library().await;
     seed_albums(&manager, 3).await;
-    let views = views(&manager);
+    let services = bae_bridge::test_services::start_services(&manager).await.unwrap();
     let titles = |value: &bae_bridge::lists::ListWindowValue| {
         crate::storage_list::storage_rows(value)
             .iter()
@@ -333,9 +328,9 @@ async fn a_storage_window_moves_in_place_and_the_count_is_its_own() {
             .collect::<Vec<_>>()
     };
     let ascending = crate::storage_list::by_title();
-    let all = bae_views::StorageFilter::All;
-    let values = crate::storage_list::storage_top(manager.manager(), &views, &ascending, all, 2);
-    let counts = crate::storage_list::storage_count(manager.manager(), &views, all);
+    let all = bae_bridge::BridgeStorageFilter::All;
+    let values = crate::storage_list::storage_top(&services, &ascending, all, 2);
+    let counts = crate::storage_list::storage_count(&services, all);
 
     let first = next_storage_value(&values).await;
     assert_eq!(titles(&first), vec!["Album 0", "Album 1"]);
@@ -346,24 +341,21 @@ async fn a_storage_window_moves_in_place_and_the_count_is_its_own() {
     let scrolled = next_storage_value(&values).await;
     assert_eq!(titles(&scrolled), vec!["Album 1", "Album 2"]);
 
-    let descending = bae_views::StorageSortCriterion {
-        direction: bae_store::SortDirection::Descending,
+    let descending = bae_bridge::BridgeStorageSort {
+        direction: bae_bridge::BridgeSortDirection::Descending,
         ..ascending
     };
-    let resorted = crate::storage_list::storage_top(manager.manager(), &views, &descending, all, 2);
+    let resorted = crate::storage_list::storage_top(&services, &descending, all, 2);
     assert_eq!(titles(&next_storage_value(&resorted).await), vec!["Album 2", "Album 1"]);
 
-    let local = bae_views::StorageFilter::Local;
-    let local_counts = crate::storage_list::storage_count(manager.manager(), &views, local);
+    let local = bae_bridge::BridgeStorageFilter::Local;
+    let local_counts = crate::storage_list::storage_count(&services, local);
     let counted = local_counts.next().await.unwrap();
-    assert_eq!(counted.rows, views.get_storage_count(local).await.unwrap());
+    assert_eq!(counted.rows, 3, "every seeded release is local");
     assert_eq!(counted.items, counted.rows);
     assert_eq!(
         counted.extra,
-        bae_bridge::lists::ListCountExtra::Storage {
-            total_size: views.get_storage_total_size(local).await.unwrap(),
-            searching: false,
-        }
+        bae_bridge::lists::ListCountExtra::Storage { total_size: 0, searching: false }
     );
 }
 
@@ -386,15 +378,14 @@ async fn a_move_to_this_device_entry_reaches_the_reads() {
     manager.transfers().upload_release(&release_id).await.unwrap();
     manager.transfers().drain_uploads_expecting_work().await.unwrap();
 
-    let views = views(&manager);
+    let services = bae_bridge::test_services::start_services(&manager).await.unwrap();
     let band =
         bae_bridge::live_reads::subscribe_release_storage_band(manager.manager(), manager.store());
     band.set(Some(release_id.clone())).unwrap();
     let storage_browse = crate::storage_list::storage_top(
-        manager.manager(),
-        &views,
+        &services,
         &crate::storage_list::by_title(),
-        bae_views::StorageFilter::All,
+        bae_bridge::BridgeStorageFilter::All,
         50,
     );
     let waiting = Some(bae_bridge::BridgeMoveToThisDeviceStatus::Queued);
@@ -434,9 +425,9 @@ async fn a_move_to_this_device_entry_reaches_the_reads() {
     until(
         "the row shows the move-to-this-device",
         || storage_browse.next(),
-        row_shows(StorageRowStatus::MovingToThisDevice(
-            bae_views::album_detail::DownloadEntryStep::Queued,
-        )),
+        row_shows(StorageRowStatus::MovingToThisDevice {
+            step: bae_bridge::BridgeDownloadEntryStep::Queued,
+        }),
     )
     .await;
 

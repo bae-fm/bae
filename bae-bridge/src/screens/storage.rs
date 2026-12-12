@@ -2,67 +2,23 @@
 
 use crate::types::BridgeError;
 
-/// The Storage Manager's answer for a selection of releases. Mirrors
-/// `StorageSelection`.
-#[derive(Debug, Clone, uniffi::Record)]
+/// The Storage Manager's answer for a selection of releases.
+#[derive(Debug, Clone, PartialEq, uniffi::Record)]
 pub struct BridgeStorageSelection {
     /// The release ids the app last asked about, held or not, so the app can
     /// tell which request this answers.
     pub asked: Vec<String>,
     /// The asked releases the list holds; `None` when it holds none of them.
-    pub held: Option<BridgeHeldStorageSelection>,
-}
-
-/// The selected releases the Storage Manager list holds, in a window or not,
-/// and what the storage actions may do to them. Mirrors
-/// `HeldStorageSelection`.
-#[derive(Debug, Clone, uniffi::Record)]
-pub struct BridgeHeldStorageSelection {
-    pub release_ids: Vec<String>,
-    /// The one release the list holds among those asked about, when it holds
-    /// exactly one, with its album's title.
-    pub sole: Option<BridgeStorageSoleRelease>,
-    /// The storage actions every held release allows.
-    pub actions: Vec<crate::types::BridgeReleaseStorageAction>,
-    /// Whether a held release is mid-transition or its move failed: the
-    /// selection offers only cancelling.
-    pub cancel_only: bool,
+    pub held: Option<crate::types::BridgeHeldStorageSelection>,
 }
 
 /// The one release the Storage Manager list holds among the selected ones:
 /// the release the inspector shows, and its album's title, which the Unpin
-/// alert names. Mirrors `StorageSoleRelease`.
+/// alert names.
 #[derive(Debug, Clone, PartialEq, Eq, uniffi::Record)]
 pub struct BridgeStorageSoleRelease {
     pub release_id: String,
     pub album_title: String,
-}
-
-impl BridgeStorageSelection {
-    fn from_core(selection: bae_views::StorageSelection) -> Self {
-        Self {
-            asked: selection.asked,
-            held: selection.held.map(BridgeHeldStorageSelection::from_core),
-        }
-    }
-}
-
-impl BridgeHeldStorageSelection {
-    fn from_core(held: bae_views::HeldStorageSelection) -> Self {
-        Self {
-            release_ids: held.release_ids,
-            sole: held.sole.map(|sole| BridgeStorageSoleRelease {
-                release_id: sole.release_id,
-                album_title: sole.album_title,
-            }),
-            actions: held
-                .actions
-                .into_iter()
-                .map(crate::types::BridgeReleaseStorageAction::from_core)
-                .collect(),
-            cancel_only: held.cancel_only,
-        }
-    }
 }
 
 pulled_read! {
@@ -71,7 +27,7 @@ pulled_read! {
     /// and the selection starts empty.
     StorageSelectionSubscription:
         crate::live_reads::LiveStorageSelection => BridgeStorageSelection,
-    converted by BridgeStorageSelection::from_core,
+    converted by |selection| selection,
     built by storage_selection
 }
 

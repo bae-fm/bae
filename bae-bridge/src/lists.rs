@@ -36,7 +36,7 @@ pub enum ListRows {
     /// page.
     PersonMerge(Vec<bae_views::person_merge::MergeCandidate>),
     /// The Storage Manager's rows, each a release beside its album.
-    Storage(Vec<bae_views::album_detail::StorageRow>),
+    Storage(Vec<crate::types::BridgeStorageRow>),
     /// The phones' Releases page's rows.
     PhoneReleases(Vec<bae_views::phone_releases::PhoneReleaseRow>),
     /// An album's tracks as a media browser lists them: its main release's.
@@ -187,7 +187,9 @@ pub fn resolve_person_merge_window(
 
 /// The Storage Manager list's count as the list shows it: its releases, their
 /// files' total size, and whether a search narrows it.
-pub fn resolve_storage_count(counts: bae_views::StorageCounts) -> ListCount {
+pub(crate) fn resolve_storage_count(
+    counts: crate::reads::storage_list::StorageCounts,
+) -> ListCount {
     ListCount {
         rows: counts.rows,
         items: counts.rows,
@@ -199,12 +201,8 @@ pub fn resolve_storage_count(counts: bae_views::StorageCounts) -> ListCount {
 }
 
 /// One delivery of a Storage Manager window as the list shows it.
-pub fn resolve_storage_window(read: WindowRead<bae_views::DbStorageRow>) -> ListWindowValue {
-    ListWindowValue::of(read, |rows| {
-        ListRows::Storage(
-            rows.into_iter().map(bae_views::album_detail::StorageRow::from_raw).collect(),
-        )
-    })
+pub fn resolve_storage_window(read: WindowRead<crate::types::BridgeStorageRow>) -> ListWindowValue {
+    ListWindowValue::of(read, ListRows::Storage)
 }
 
 /// The phones' list's count as the list shows it: its releases and their

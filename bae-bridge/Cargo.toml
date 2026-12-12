@@ -71,8 +71,9 @@ url = { workspace = true }
 time = { workspace = true }
 # The errors the apps' reads fail with as they shape a row.
 rusqlite = { workspace = true }
-# The ids the apps' reads bind as one JSON list: the invites a read leaves out
-# and the albums the grid names.
+# The ids the apps' reads bind as one JSON list: the invites a read leaves
+# out, the albums the grid names and the releases the Storage Manager's
+# selection asks of.
 serde_json = { workspace = true }
 # Joins the catalogs' searches for a name typed into an artist picker.
 futures-util = { workspace = true }

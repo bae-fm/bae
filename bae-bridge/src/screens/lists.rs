@@ -218,9 +218,7 @@ impl BridgeListRows {
             crate::lists::ListRows::PhoneReleases(rows) => BridgeListRows::PhoneReleases {
                 rows: rows.into_iter().map(crate::BridgePhoneReleaseRow::from_core).collect(),
             },
-            crate::lists::ListRows::Storage(rows) => BridgeListRows::Storage {
-                rows: rows.into_iter().map(crate::types::BridgeStorageRow::from_core).collect(),
-            },
+            crate::lists::ListRows::Storage(rows) => BridgeListRows::Storage { rows },
             crate::lists::ListRows::AlbumTracks(rows) => BridgeListRows::AlbumTracks {
                 rows: rows.into_iter().map(crate::types::BridgeBrowseTrack::from_core).collect(),
             },

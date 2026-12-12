@@ -146,47 +146,10 @@ mirror_struct! {
     fields: { release_id, track_id },
 }
 
-mirror_struct! {
-    BridgeStorageRow = bae_views::album_detail::StorageRow,
-    from_core: pub(crate) fn,
-    fields: {
-        release: (BridgeReleaseSummary),
-        album: (BridgeAlbum),
-        status: (BridgeStorageRowStatus),
-        cancel_only: (into),
-        date_added: (into),
-    },
-}
-
-mirror_enum! {
-    crate::types::BridgeDownloadEntryStep = bae_views::album_detail::DownloadEntryStep,
-    from_core: fn,
-    variants: {
-        Queued,
-        Running,
-    },
-}
-
-mirror_enum! {
-    BridgeStorageRowStatus = bae_views::album_detail::StorageRowStatus,
-    from_core: fn,
-    variants: {
-        DownloadFailed { error },
-        MoveFailed { file_name },
-        MoveToThisDeviceFailed { error },
-        Uploading,
-        Pinning(step: (crate::types::BridgeDownloadEntryStep)),
-        MovingToThisDevice(step: (crate::types::BridgeDownloadEntryStep)),
-        OnOneDevice,
-        Pinned,
-        InStorage,
-    },
-}
-
 /// Not a `mirror_struct`: the media cross worded as well as typed, so a
 /// surface draws them without asking the bridge.
 impl BridgeReleaseSummary {
-    pub(super) fn from_core(summary: bae_views::album_detail::ReleaseSummary) -> Self {
+    pub(crate) fn from_core(summary: bae_views::album_detail::ReleaseSummary) -> Self {
         let bae_views::album_detail::ReleaseSummary {
             id,
             album_id,

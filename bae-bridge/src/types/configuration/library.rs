@@ -202,25 +202,8 @@ pub struct BridgeArtistSortCriterion {
     pub direction: BridgeSortDirection,
 }
 
-/// One row on the Storage Manager: a release paired with its parent
-/// album, what its storage state shows, and when the release was added. The
-/// UI splits these into separate slices (releases + summaries) so in-band
-/// metadata changes (album rename, pin toggle) re-render affected rows
-/// without list rebuilds.
-#[derive(Debug, Clone, uniffi::Record)]
-pub struct BridgeStorageRow {
-    pub release: BridgeReleaseSummary,
-    pub album: BridgeAlbum,
-    pub status: BridgeStorageRowStatus,
-    /// Whether Cancel is the only action the release offers: it is
-    /// mid-transition, or its move failed.
-    pub cancel_only: bool,
-    pub date_added: std::time::SystemTime,
-}
-
 /// What a Storage Manager row's storage state shows: where its files are, in
 /// the order the list sorts by storage, or the download queue's entry for it.
-/// Mirrors `StorageRowStatus`.
 #[derive(Debug, Clone, PartialEq, Eq, uniffi::Enum)]
 pub enum BridgeStorageRowStatus {
     /// The download queue holds a pin of it failed, with the error.
@@ -250,7 +233,7 @@ pub enum BridgeStorageRowStatus {
 }
 
 /// Where a release stands in the download queue while its files are coming to
-/// this device or into a folder. Mirrors `DownloadEntryStep`.
+/// this device or into a folder.
 #[derive(Debug, Clone, PartialEq, Eq, uniffi::Enum)]
 pub enum BridgeDownloadEntryStep {
     /// Waiting its turn.
@@ -259,7 +242,7 @@ pub enum BridgeDownloadEntryStep {
     Running,
 }
 
-/// Column the Storage Manager can sort by. Mirrors `StorageSortField`.
+/// Column the Storage Manager can sort by.
 #[derive(Debug, Clone, Copy, uniffi::Enum)]
 pub enum BridgeStorageSortField {
     AlbumTitle,
@@ -280,7 +263,7 @@ pub struct BridgeStorageSort {
 }
 
 /// Filter applied to the Storage Manager list: every release, the uploaded
-/// ones, or the local ones. Mirrors `StorageFilter`.
+/// ones, or the local ones.
 #[derive(Debug, Clone, Copy, uniffi::Enum)]
 pub enum BridgeStorageFilter {
     All,

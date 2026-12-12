@@ -2,8 +2,11 @@
 //! statement or is its parameter, and what the list keeps; and the keys that
 //! say where a row is in it.
 
-use super::*;
-use bae_store::list_windows::SortValue;
+use crate::types::{
+    BridgeSortDirection, BridgeStorageFilter, BridgeStorageSort, BridgeStorageSortField,
+};
+use bae_store::list_windows::{OrderKey, SortValue};
+use bae_store::DbError;
 use bae_util::search_text::search_pattern;
 
 /// The Storage Manager's sort, a field one way.
@@ -26,9 +29,9 @@ pub(crate) enum StorageLead {
 }
 
 impl StorageLead {
-    fn of(sort: &StorageSortCriterion) -> Self {
-        use SortDirection::{Ascending, Descending};
-        use StorageSortField::{
+    fn of(sort: &BridgeStorageSort) -> Self {
+        use BridgeSortDirection::{Ascending, Descending};
+        use BridgeStorageSortField::{
             AlbumTitle, ArtistNames, DateAdded, FileCount, Media, Storage, TotalSize,
         };
         match (sort.field, sort.direction) {
@@ -50,7 +53,7 @@ impl StorageLead {
     }
 
     /// The code [`super::order_fragments::StorageOrder`] takes for the sort.
-    pub(super) fn code(self) -> &'static str {
+    pub(crate) fn code(self) -> &'static str {
         match self {
             Self::Title => "title",
             Self::TitleBack => "title_back",
@@ -85,9 +88,9 @@ pub(crate) enum StorageScope {
 impl StorageScope {
     /// What the list under `filter` and the `search` text keeps. Blank text
     /// narrows nothing.
-    pub(crate) fn new(filter: StorageFilter, search: &str) -> Self {
+    pub(crate) fn new(filter: BridgeStorageFilter, search: &str) -> Self {
         let stored = stored_value(filter);
-        match crate::LibrarySearchQuery::parse(search) {
+        match bae_views::LibrarySearchQuery::parse(search) {
             Some(query) => Self::Found { pattern: search_pattern(query.as_str()), stored },
             None => stored.map_or(Self::All, Self::Kept),
         }
@@ -96,7 +99,7 @@ impl StorageScope {
     /// The `stored` value and the search pattern the scope keeps releases by,
     /// each `None` when it keeps every one: what a statement for any scope
     /// binds.
-    pub(super) fn bound(&self) -> (Option<i64>, Option<String>) {
+    pub(crate) fn bound(&self) -> (Option<i64>, Option<String>) {
         match self {
             Self::All => (None, None),
             Self::Kept(stored) => (Some(*stored), None),
@@ -107,11 +110,11 @@ impl StorageScope {
 
 /// The value of `stored` a filter keeps (1 for uploaded, 0 for local), or
 /// `None` when it keeps both.
-fn stored_value(filter: StorageFilter) -> Option<i64> {
+fn stored_value(filter: BridgeStorageFilter) -> Option<i64> {
     match filter {
-        StorageFilter::All => None,
-        StorageFilter::Remote => Some(1),
-        StorageFilter::Local => Some(0),
+        BridgeStorageFilter::All => None,
+        BridgeStorageFilter::Remote => Some(1),
+        BridgeStorageFilter::Local => Some(0),
     }
 }
 
@@ -124,12 +127,12 @@ pub(crate) struct StorageList {
 }
 
 impl StorageList {
-    pub(crate) fn new(sort: &StorageSortCriterion, filter: StorageFilter, search: &str) -> Self {
+    pub(crate) fn new(sort: &BridgeStorageSort, filter: BridgeStorageFilter, search: &str) -> Self {
         Self { lead: StorageLead::of(sort), scope: StorageScope::new(filter, search) }
     }
 
     /// The values `key` names. Only the list's own reads make its keys.
-    pub(super) fn values_of<const N: usize>(key: &OrderKey) -> Result<[SortValue; N], DbError> {
+    pub(crate) fn values_of<const N: usize>(key: &OrderKey) -> Result<[SortValue; N], DbError> {
         key.values_array()
             .ok_or_else(|| DbError::unreadable("a storage list key", key.values().len()))
     }
