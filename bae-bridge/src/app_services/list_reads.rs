@@ -196,7 +196,7 @@ impl AppServices {
     /// (`None`) finds none.
     pub fn artist_search_list(&self, query: Option<bae_views::LibrarySearchQuery>) -> ListReads {
         self.artist_search_reads(
-            query.map(bae_views::ArtistSearchRequest::finding),
+            query.map(crate::reads::artist_search::ArtistSearchRequest::finding),
             crate::lists::resolve_artist_search_window,
         )
     }
@@ -210,7 +210,10 @@ impl AppServices {
         query: Option<bae_views::LibrarySearchQuery>,
     ) -> ListReads {
         self.artist_search_reads(
-            query.map(|query| bae_views::ArtistSearchRequest { query, excluding: Some(person_id) }),
+            query.map(|query| crate::reads::artist_search::ArtistSearchRequest {
+                query,
+                excluding: Some(person_id),
+            }),
             crate::lists::resolve_person_merge_window,
         )
     }
@@ -219,9 +222,9 @@ impl AppServices {
     /// `resolve` shows them.
     fn artist_search_reads(
         &self,
-        request: Option<bae_views::ArtistSearchRequest>,
+        request: Option<crate::reads::artist_search::ArtistSearchRequest>,
         resolve: fn(
-            bae_store::list_windows::WindowRead<bae_views::DbArtistSearchRow>,
+            bae_store::list_windows::WindowRead<crate::types::BridgeMergeCandidate>,
         ) -> crate::lists::ListWindowValue,
     ) -> ListReads {
         let (window_request, position_request) = (request.clone(), request.clone());
@@ -230,10 +233,11 @@ impl AppServices {
             move |services, window| {
                 list_window(
                     services.library.manager(),
-                    services
-                        .library
-                        .views()
-                        .subscribe_artist_search_window(window_request.clone(), window),
+                    crate::reads::artist_search::subscribe_artist_search_window(
+                        services.library.store(),
+                        window_request.clone(),
+                        window,
+                    ),
                     resolve,
                 )
             },
@@ -242,7 +246,14 @@ impl AppServices {
             },
             move |services, position| {
                 let request = request.clone();
-                async move { services.library.views().artist_search_key_at(request, position).await }
+                async move {
+                    crate::reads::artist_search::artist_search_key_at(
+                        services.library.store(),
+                        request,
+                        position,
+                    )
+                    .await
+                }
             },
         )
     }
@@ -798,7 +809,9 @@ impl AppServices {
         &self,
         query: Option<bae_views::LibrarySearchQuery>,
     ) -> bae_store::live_query::LiveValues<crate::lists::ListCount> {
-        self.subscribe_artist_request_count(query.map(bae_views::ArtistSearchRequest::finding))
+        self.subscribe_artist_request_count(
+            query.map(crate::reads::artist_search::ArtistSearchRequest::finding),
+        )
     }
 
     /// How many people a merge's finder finds for `query`, everyone but
@@ -808,9 +821,9 @@ impl AppServices {
         person_id: String,
         query: Option<bae_views::LibrarySearchQuery>,
     ) -> bae_store::live_query::LiveValues<crate::lists::ListCount> {
-        self.subscribe_artist_request_count(
-            query.map(|query| bae_views::ArtistSearchRequest { query, excluding: Some(person_id) }),
-        )
+        self.subscribe_artist_request_count(query.map(|query| {
+            crate::reads::artist_search::ArtistSearchRequest { query, excluding: Some(person_id) }
+        }))
     }
 
     /// What merging the people `first` and `second` shows.
@@ -829,23 +842,30 @@ impl AppServices {
 
     fn subscribe_artist_request_count(
         &self,
-        request: Option<bae_views::ArtistSearchRequest>,
+        request: Option<crate::reads::artist_search::ArtistSearchRequest>,
     ) -> bae_store::live_query::LiveValues<crate::lists::ListCount> {
         list_rows(
             self.library.manager(),
-            self.library.views().subscribe_artist_search_count(request),
+            crate::reads::artist_search::subscribe_artist_search_count(
+                self.library.store(),
+                request,
+            ),
         )
     }
 
     /// How many of the artists `request` finds come before the row at `key`.
     fn subscribe_artist_search_position(
         &self,
-        query: Option<bae_views::ArtistSearchRequest>,
+        query: Option<crate::reads::artist_search::ArtistSearchRequest>,
         key: bae_store::list_windows::OrderKey,
     ) -> crate::lists::LiveListPosition {
         list_position(
             self.library.manager(),
-            self.library.views().subscribe_artist_search_position(query, key),
+            crate::reads::artist_search::subscribe_artist_search_position(
+                self.library.store(),
+                query,
+                key,
+            ),
         )
     }
 

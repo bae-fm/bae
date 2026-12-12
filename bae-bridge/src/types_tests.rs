@@ -206,49 +206,6 @@ mod conversion_roundtrip {
     }
 
     #[test]
-    fn artist_search_result_keeps_identity_fields() {
-        let core = bae_views::album_detail::ArtistSearchResult {
-            matched_other_name: Some("Printed Name".to_string()),
-            says: Some(bae_catalogs::musicbrainz::MbArtistSays {
-                country: Some("XX".to_string()),
-                ..Default::default()
-            }),
-            artist: bae_records::DbPerson {
-                id: "artist-1".to_string(),
-                name: "Artist Name".to_string(),
-                sort_name: Some("Name, Artist".to_string()),
-                discogs_artist_id: Some("discogs-1".to_string()),
-                musicbrainz_artist_id: Some("musicbrainz-1".to_string()),
-                created_at: bae_util::timestamp::parse_rfc3339("2026-01-01T00:00:00Z").unwrap(),
-            },
-            image: Some(bae_records::ImageRef {
-                id: "artist-1".to_string(),
-                version: "image-1".to_string(),
-                image_type: bae_records::LibraryImageType::Artist,
-            }),
-        };
-
-        let bridge = BridgeArtistSearchResult::from_core(core);
-        assert_eq!(bridge.artist.person_id, "artist-1");
-        assert_eq!(bridge.artist.name, "Artist Name");
-        assert_eq!(bridge.artist.sort_name.as_deref(), Some("Name, Artist"));
-        assert_eq!(bridge.artist.discogs_artist_id.as_deref(), Some("discogs-1"));
-        assert_eq!(bridge.artist.musicbrainz_artist_id.as_deref(), Some("musicbrainz-1"));
-        assert_eq!(bridge.image.map(|image| image.id), Some("artist-1".to_string()));
-        assert_eq!(bridge.matched_other_name.as_deref(), Some("Printed Name"));
-        assert_eq!(
-            bridge.says,
-            Some(BridgeCatalogSays::MusicBrainz {
-                disambiguation: None,
-                kind: None,
-                country: Some("XX".to_string()),
-                begin: None,
-                end: None,
-            })
-        );
-    }
-
-    #[test]
     fn export_preset_round_trips() {
         let core = bae_preferences::SavePreset {
             id: "preset-1".to_string(),

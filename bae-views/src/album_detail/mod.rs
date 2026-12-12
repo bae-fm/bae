@@ -20,13 +20,11 @@ use bae_records::{cover_ref, ImageRef};
 use bae_types::release_storage::ReleaseStorageAction;
 
 mod album;
-mod artist;
 mod file_kind;
 mod release;
 mod search;
 
 pub use album::*;
-pub use artist::*;
 pub use bae_members::collections::Stars;
 pub use bae_members::profiles::{ListedTrack, TrackRating};
 pub use bae_records::{storage_state, ReleaseName, ReleaseStorageState};

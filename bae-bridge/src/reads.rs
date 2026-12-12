@@ -8,6 +8,7 @@ pub mod album_release;
 pub mod album_release_choices;
 pub mod album_track_list;
 pub mod artist_list;
+pub mod artist_search;
 pub mod composer_list;
 pub mod composer_page;
 pub mod download_queue;

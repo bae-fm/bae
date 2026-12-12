@@ -380,22 +380,25 @@ async fn an_imported_artist_is_searchable_with_its_picture() {
 
     fixture.import(&key).await.unwrap_or_else(|error| panic!("import failed: {error}"));
 
-    let mut search = bae_views::LibraryViews::new(fixture.library.store().clone())
-        .subscribe_artist_search_window(
-            bae_views::LibrarySearchQuery::parse("Track Artist")
-                .map(bae_views::ArtistSearchRequest::finding),
-            bae_store::ListWindow::top(50),
-        );
-    let found = search.next_inline().await.expect("the artist search stays open").result.unwrap();
-    let result = found
-        .rows
+    let found = bae_views::LibraryViews::new(fixture.library.store().clone())
+        .search_artists(
+            &bae_views::LibrarySearchQuery::parse("Track Artist").expect("the text is not blank"),
+            50,
+        )
+        .await
+        .unwrap();
+    let artist = found
         .into_iter()
-        .map(|(row, _key)| row.into_result().0)
-        .find(|result| {
-            result.artist.discogs_artist_id.as_deref() == Some(&track_person_id.to_string())
-        })
+        .find(|artist| artist.discogs_artist_id.as_deref() == Some(&track_person_id.to_string()))
         .expect("the track artist is searchable");
-    let image = result.image.expect("the searched artist shows its picture");
+    let version = bae_records::test_fixtures::stored_image_version(
+        fixture.library.records(),
+        bae_records::synced::PERSON_IMAGES_NAMESPACE,
+        &artist.id,
+    )
+    .await;
+    let image = bae_records::person_image_ref(&artist.id, Some(version))
+        .expect("the found artist has a picture");
     let bytes = fixture
         .library
         .records()

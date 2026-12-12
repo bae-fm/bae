@@ -191,15 +191,8 @@ impl BridgeListRows {
             crate::lists::ListRows::Upcoming(rows) => BridgeListRows::Upcoming {
                 rows: rows.into_iter().map(crate::types::BridgeQueueEntry::from_core).collect(),
             },
-            crate::lists::ListRows::ArtistSearch(rows) => BridgeListRows::ArtistSearch {
-                rows: rows
-                    .into_iter()
-                    .map(crate::types::BridgeArtistSearchResult::from_core)
-                    .collect(),
-            },
-            crate::lists::ListRows::PersonMerge(rows) => BridgeListRows::PersonMerge {
-                rows: rows.into_iter().map(crate::types::BridgeMergeCandidate::from_core).collect(),
-            },
+            crate::lists::ListRows::ArtistSearch(rows) => BridgeListRows::ArtistSearch { rows },
+            crate::lists::ListRows::PersonMerge(rows) => BridgeListRows::PersonMerge { rows },
             crate::lists::ListRows::PhoneReleases(rows) => BridgeListRows::PhoneReleases { rows },
             crate::lists::ListRows::Storage(rows) => BridgeListRows::Storage { rows },
             crate::lists::ListRows::AlbumTracks(rows) => BridgeListRows::AlbumTracks {

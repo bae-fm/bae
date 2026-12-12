@@ -34,7 +34,6 @@ pub mod history;
 mod library_search;
 mod models;
 mod name_keys;
-pub mod person_merge;
 pub mod person_page;
 pub mod person_pages;
 pub mod playlists;
@@ -61,7 +60,6 @@ pub use search::{
 #[cfg(any(test, feature = "test-utils"))]
 pub use upload_batch::upload_batch_on;
 
-pub use artist_search::{ArtistSearchRequest, DbArtistSearchRow};
 pub use library_search::{resolve_library_search_projection, LibrarySearchProjection};
 pub use models::*;
 
@@ -108,10 +106,6 @@ impl LibraryViews {
 fn list_count(count: i64) -> Result<u64, DbError> {
     u64::try_from(count).map_err(|_error| DbError::unreadable("a list's count", count))
 }
-
-#[cfg(test)]
-#[path = "person_merge_tests.rs"]
-mod person_merge_tests;
 
 #[cfg(test)]
 #[path = "lib_tests.rs"]

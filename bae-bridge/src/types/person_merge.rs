@@ -3,24 +3,11 @@
 //! become, which counts each section.
 
 /// A person the merge's finder found.
-#[derive(Debug, Clone, uniffi::Record)]
+#[derive(Debug, Clone, PartialEq, uniffi::Record)]
 pub struct BridgeMergeCandidate {
     pub found: crate::types::BridgeArtistSearchResult,
     /// The sections the person's page has, in page order.
     pub sections: Vec<crate::types::BridgePersonSectionKind>,
-}
-
-impl BridgeMergeCandidate {
-    pub(crate) fn from_core(candidate: bae_views::person_merge::MergeCandidate) -> Self {
-        Self {
-            found: crate::types::BridgeArtistSearchResult::from_core(candidate.found),
-            sections: candidate
-                .sections
-                .into_iter()
-                .map(crate::types::BridgePersonSectionKind::from_core)
-                .collect(),
-        }
-    }
 }
 
 /// A section of a page as the merge preview shows it.

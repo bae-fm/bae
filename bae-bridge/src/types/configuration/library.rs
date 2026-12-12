@@ -137,33 +137,6 @@ pub struct BridgeComposerSortCriterion {
     pub direction: BridgeSortDirection,
 }
 
-/// One existing library artist offered by an artist picker. This keeps every
-/// stored identity field so equal display names remain distinguishable.
-#[derive(Debug, Clone, uniffi::Record)]
-pub struct BridgeArtistSearchResult {
-    pub artist: BridgeExistingPerson,
-    pub image: Option<BridgeImageRef>,
-    /// The artist's other name that the search text matched, which
-    /// explains why the picker found the artist.
-    pub matched_other_name: Option<String>,
-    /// What the artist's MusicBrainz record says of them; none when it says
-    /// nothing.
-    pub says: Option<crate::types::BridgeCatalogSays>,
-}
-
-impl BridgeArtistSearchResult {
-    pub(crate) fn from_core(result: bae_views::album_detail::ArtistSearchResult) -> Self {
-        let bae_views::album_detail::ArtistSearchResult { artist, image, matched_other_name, says } =
-            result;
-        Self {
-            artist: BridgeExistingPerson::from_core(bae_records::ExistingPerson::from(artist)),
-            image,
-            matched_other_name,
-            says: says.map(crate::types::BridgeCatalogSays::of_musicbrainz),
-        }
-    }
-}
-
 #[derive(Debug, Clone, Copy, PartialEq, Eq, uniffi::Enum)]
 pub enum BridgeArtistSortField {
     Name,

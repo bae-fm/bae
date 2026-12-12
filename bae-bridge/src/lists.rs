@@ -31,10 +31,10 @@ pub enum ListRows {
     /// The tracks after the playing one, as the queue shows them.
     Upcoming(Vec<bae_playback::QueueItem>),
     /// The artists an artist picker's text finds.
-    ArtistSearch(Vec<bae_views::album_detail::ArtistSearchResult>),
+    ArtistSearch(Vec<crate::types::BridgeArtistSearchResult>),
     /// The people a merge's finder finds, each with the sections of their
     /// page.
-    PersonMerge(Vec<bae_views::person_merge::MergeCandidate>),
+    PersonMerge(Vec<crate::types::BridgeMergeCandidate>),
     /// The Storage Manager's rows, each a release beside its album.
     Storage(Vec<crate::types::BridgeStorageRow>),
     /// The phones' Releases page's rows.
@@ -133,31 +133,21 @@ pub struct ListPosition {
 /// live query, and each read answers the key last set.
 pub type LiveListPosition = LiveRead<OrderKey, ListPosition>;
 
-/// One delivery of an artist search window: the artists it holds, each beside
-/// its image and its other names.
+/// One delivery of an artist search window: the artists it holds.
 pub fn resolve_artist_search_window(
-    read: WindowRead<bae_views::DbArtistSearchRow>,
+    read: WindowRead<crate::types::BridgeMergeCandidate>,
 ) -> ListWindowValue {
     ListWindowValue::of(read, |rows| {
-        ListRows::ArtistSearch(rows.into_iter().map(|row| row.into_result().0).collect())
+        ListRows::ArtistSearch(rows.into_iter().map(|row| row.found).collect())
     })
 }
 
 /// One delivery of the merge finder's window: the people it holds, each with
 /// the sections of their page.
 pub fn resolve_person_merge_window(
-    read: WindowRead<bae_views::DbArtistSearchRow>,
+    read: WindowRead<crate::types::BridgeMergeCandidate>,
 ) -> ListWindowValue {
-    ListWindowValue::of(read, |rows| {
-        ListRows::PersonMerge(
-            rows.into_iter()
-                .map(|row| {
-                    let (found, sections) = row.into_result();
-                    bae_views::person_merge::MergeCandidate { found, sections }
-                })
-                .collect(),
-        )
-    })
+    ListWindowValue::of(read, ListRows::PersonMerge)
 }
 
 /// The Storage Manager list's count as the list shows it: its releases, their

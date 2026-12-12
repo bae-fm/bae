@@ -90,11 +90,6 @@ pub struct SectionEntry {
     pub entries: i64,
 }
 
-/// The kind of section an entry is.
-pub(crate) fn section_kind_of(entry: &SectionEntry) -> Result<PersonSectionKind, DbError> {
-    section_kind_from(&entry.kind, entry.role.as_deref(), entry.role_words.as_deref())
-}
-
 /// The kind of section its columns name.
 pub fn section_kind_from(
     kind: &str,
