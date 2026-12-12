@@ -17,7 +17,7 @@
 //! awaits a coven query reports such a bug, and every subscription a surface
 //! pulls is awaited here, so each takes the bug sink it reports to.
 
-use crate::live_results::{Counted, LiveResults, Unreturned};
+use crate::live_results::{Counted, Handed, LiveResults};
 use tokio_util::sync::CancellationToken;
 
 mod read;
@@ -77,7 +77,7 @@ pub struct CancellableLiveQuery<Request, Projection, E = crate::DbError> {
     cancellation: CancellationToken,
     /// The part of the store's count of the event [`Self::next`] last
     /// returned, until the reader asks again or cancels.
-    handed: std::sync::Mutex<Option<Unreturned>>,
+    handed: std::sync::Mutex<Handed>,
     /// Where a bug a run of the query carries goes as it arrives.
     bugs: coven::task::BugSinkRef,
     /// How often the query had run when it last returned an event, kept
@@ -108,7 +108,7 @@ where
             runs: std::sync::Mutex::new(query.runs()),
             query: tokio::sync::Mutex::new(Some(LiveResults::new(query, bugs.clone(), unreturned))),
             cancellation,
-            handed: std::sync::Mutex::new(None),
+            handed: std::sync::Mutex::new(Handed::default()),
             bugs,
         }
     }
@@ -151,7 +151,7 @@ where
     ) -> Result<coven::ReconfigurableLiveQueryEvent<Request, Projection, E>, LiveQueryCancelled>
     {
         let event = self.next_counted().await?;
-        Ok(self.keep(event))
+        Ok(self.handed().hold(event))
     }
 
     /// [`Self::next`] for a reader that passes each event on to another: the
@@ -162,7 +162,7 @@ where
         Counted<coven::ReconfigurableLiveQueryEvent<Request, Projection, E>>,
         LiveQueryCancelled,
     > {
-        self.handed.lock().expect("live query count mutex poisoned").take();
+        self.handed().asks_again();
         tokio::select! {
             biased;
             () = self.cancellation.cancelled() => Err(LiveQueryCancelled),
@@ -189,21 +189,16 @@ where
 }
 
 impl<Request, Projection, E> CancellableLiveQuery<Request, Projection, E> {
-    /// `event`'s value, its part of the count kept until the reader asks
-    /// again; a cancelled query keeps none, as its reader asks no more.
-    pub(crate) fn keep<T>(&self, event: Counted<T>) -> T {
-        let mut handed = self.handed.lock().expect("live query count mutex poisoned");
-        if !self.cancellation.is_cancelled() {
-            *handed = event.count;
-        }
-        event.value
+    /// The part of the store's count of what the reader last took.
+    pub(crate) fn handed(&self) -> std::sync::MutexGuard<'_, Handed> {
+        self.handed.lock().expect("live query count mutex poisoned")
     }
 
     /// Refuse every later request and settle a waiting read. The query itself
     /// lives until [`Self::close`] takes it, or until this is dropped.
     pub(crate) fn cancel(&self) {
         self.cancellation.cancel();
-        self.handed.lock().expect("live query count mutex poisoned").take();
+        self.handed().end();
         self.requests.lock().expect("live query request mutex poisoned").take();
     }
 

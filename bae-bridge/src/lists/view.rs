@@ -23,7 +23,7 @@ use super::{ListPosition, ListRows, ListWindowValue, LiveListPosition, LiveListW
 use bae_app_base::CancellationToken;
 use bae_store::list_windows::OrderKey;
 use bae_store::live_query::LiveQueryError;
-use bae_store::live_results::{Counted, Unreturned};
+use bae_store::live_results::{Counted, Handed, Unreturned};
 use bae_store::ListWindow;
 use std::future::Future;
 use std::pin::Pin;
@@ -331,7 +331,7 @@ impl ListView {
         let handle = ListViewHandle {
             visible: shown,
             values: tokio::sync::Mutex::new(received),
-            handed: std::sync::Mutex::new(None),
+            handed: std::sync::Mutex::new(Handed::default()),
             stop,
         };
         (handle, view.run(watched, sent))
@@ -414,7 +414,7 @@ pub struct ListViewHandle {
     values: tokio::sync::Mutex<mpsc::Receiver<Sent>>,
     /// The part of the store's count of the value [`Self::next`] last
     /// returned, until the screen asks again or cancels.
-    handed: std::sync::Mutex<Option<Unreturned>>,
+    handed: std::sync::Mutex<Handed>,
     stop: CancellationToken,
 }
 
@@ -429,7 +429,7 @@ impl ListViewHandle {
     /// read is answered as its error. Once the view has ended, or the handle
     /// is cancelled, the answer is that it was cancelled.
     pub async fn next(&self) -> Result<ListViewValue, LiveQueryError> {
-        self.handed().take();
+        self.handed().asks_again();
         let mut values = self.values.lock().await;
         tokio::select! {
             biased;
@@ -438,13 +438,7 @@ impl ListViewHandle {
                 Err(LiveQueryError::Cancelled)
             }
             sent = values.recv() => match sent {
-                Some(sent) => {
-                    let mut handed = self.handed();
-                    if !self.stop.is_cancelled() {
-                        *handed = sent.count;
-                    }
-                    sent.value
-                }
+                Some(sent) => self.handed().hold(sent),
                 None => Err(LiveQueryError::Cancelled),
             },
         }
@@ -453,14 +447,14 @@ impl ListViewHandle {
     /// End the view, and settle a waiting `next`.
     pub fn cancel(&self) {
         self.stop.cancel();
-        self.handed().take();
+        self.handed().end();
         // A waiting `next` holds the values, and discards them itself.
         if let Ok(mut values) = self.values.try_lock() {
             discard(&mut values);
         }
     }
 
-    fn handed(&self) -> std::sync::MutexGuard<'_, Option<Unreturned>> {
+    fn handed(&self) -> std::sync::MutexGuard<'_, Handed> {
         self.handed.lock().expect("list view count mutex poisoned")
     }
 }

@@ -17,7 +17,7 @@ use std::collections::{BTreeMap, HashMap};
 use std::sync::{Arc, Mutex, MutexGuard, PoisonError};
 
 use bae_app_base::CancellationToken;
-use bae_store::live_results::Unreturned;
+use bae_store::live_results::{Handed, Unreturned};
 use tokio::sync::Notify;
 use tokio::time::{Duration, Instant};
 
@@ -54,7 +54,7 @@ struct Held {
     /// The parts of the store's count of what the last pull answered, until
     /// the host pulls again. In debug builds the store counts a change from
     /// the run of its query until the host asks for what comes after it.
-    handed: Vec<Unreturned>,
+    handed: Handed,
     /// Every change the feed wrote, sent or not, in order.
     #[cfg(test)]
     written: Vec<BridgeFastValueChange>,
@@ -148,14 +148,14 @@ impl Held {
     fn take_due(&mut self, now: Instant) -> Vec<BridgeFastValueChange> {
         let mut changes: BTreeMap<Vec<u8>, Option<BridgeFastValue>> = BTreeMap::new();
         for (key, count) in std::mem::take(&mut self.gone) {
-            self.handed.extend(count);
+            self.handed.hold_part(count);
             changes.insert(key, None);
         }
         if let Values::Open(keys) = &mut self.values {
             for (key, entry) in keys.iter_mut().filter(|(_, entry)| entry.due().by(now)) {
                 entry.sent_at = Some(now);
                 entry.unsent = false;
-                self.handed.extend(entry.count.take());
+                self.handed.hold_part(entry.count.take());
                 changes.insert(key.clone(), Some(entry.latest.clone()));
             }
         }
@@ -264,7 +264,7 @@ impl StreamValues {
                 values: Values::Open(HashMap::new()),
                 gone: BTreeMap::new(),
                 failure: None,
-                handed: Vec::new(),
+                handed: Handed::default(),
                 #[cfg(test)]
                 written: Vec::new(),
             }),
@@ -319,7 +319,7 @@ impl StreamValues {
         }
         // The host that cancelled waits for none of these.
         held.gone.values_mut().for_each(|count| *count = None);
-        held.handed.clear();
+        held.handed.end();
         held.failure = None;
         drop(held);
         self.unpulled.notify_one();
@@ -329,7 +329,7 @@ impl StreamValues {
     /// due, in byte order; else the feed's failed read; else, on a cancelled
     /// stream, that it was cancelled. Waits until a value is due.
     async fn next(&self) -> Result<Vec<BridgeFastValueChange>, BridgeError> {
-        lock(&self.held).handed.clear();
+        lock(&self.held).handed.asks_again();
         loop {
             let unpulled = self.unpulled.notified();
             let due_at = {
@@ -339,7 +339,7 @@ impl StreamValues {
                     return Ok(changes);
                 }
                 if let Some(Failure { error, count }) = held.failure.take() {
-                    held.handed.extend(count);
+                    held.handed.hold_part(count);
                     return Err(error);
                 }
                 if let Values::Cancelled = held.values {

@@ -7,7 +7,7 @@
 //! branch never throws away a read in flight; the loop's only branch is a
 //! channel receive.
 
-use bae_store::live_results::{Counted, Unreturned};
+use bae_store::live_results::{Counted, Handed};
 use tracing::{debug, warn};
 
 pub(super) struct LibraryFollow<Request, Value> {
@@ -17,7 +17,7 @@ pub(super) struct LibraryFollow<Request, Value> {
     /// The part of the store's count of the value [`Self::next`] last
     /// returned, until the loop asks again, which it does once it has acted
     /// on the value.
-    handed: Option<Unreturned>,
+    handed: Handed,
     task: bae_diagnostics::ReportedTask,
 }
 
@@ -72,7 +72,7 @@ where
             // closed store: the service plays on without the follow.
             |_| {},
         );
-        Self { requests, request, reads, handed: None, task }
+        Self { requests, request, reads, handed: Handed::default(), task }
     }
 
     /// Point the read at `request`, unless it already reads it. A follow
@@ -90,14 +90,13 @@ where
     /// The next value read for the current request. Reads that answer an
     /// earlier request are skipped.
     pub(super) async fn next(&mut self) -> (Request, Value) {
-        self.handed = None;
+        self.handed.asks_again();
         loop {
             let Some((request, read)) = self.reads.recv().await else {
                 return std::future::pending().await;
             };
             if request == self.request {
-                self.handed = read.count;
-                return (request, read.value);
+                return (request, self.handed.hold(read));
             }
         }
     }

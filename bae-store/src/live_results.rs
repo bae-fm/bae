@@ -180,6 +180,41 @@ impl<T> Counted<T> {
     }
 }
 
+/// What a reader keeps of the store's count for what it last took: the parts
+/// of those values, until it asks for the next or ends.
+#[derive(Default)]
+pub struct Handed {
+    held: Vec<Unreturned>,
+    /// Whether the reader ended, so that it keeps no more.
+    ended: bool,
+}
+
+impl Handed {
+    /// The value of `counted`, whose part of the count the reader keeps.
+    pub fn hold<T>(&mut self, counted: Counted<T>) -> T {
+        self.hold_part(counted.count);
+        counted.value
+    }
+
+    /// Keep `count`, a part of the count of what the reader takes now.
+    pub fn hold_part(&mut self, count: Option<Unreturned>) {
+        if !self.ended {
+            self.held.extend(count);
+        }
+    }
+
+    /// The reader asks for the next value: it has handled what it took.
+    pub fn asks_again(&mut self) {
+        self.held.clear();
+    }
+
+    /// The reader ended, and takes nothing more.
+    pub fn end(&mut self) {
+        self.held.clear();
+        self.ended = true;
+    }
+}
+
 /// A live query whose results async code takes one at a time. Each run goes
 /// to the blocking pool, and a run whose reader stopped waiting keeps its
 /// result for the next read, so a reader that drops [`Self::next`], as a
@@ -193,7 +228,7 @@ pub struct LiveResults<L: LiveQueryEvent> {
     unreturned: UnreturnedResults,
     /// The part of the count of the result [`Self::next`] last returned,
     /// until the reader asks again.
-    handed: Option<Unreturned>,
+    handed: Handed,
 }
 
 impl<L: CovenLiveQuery> LiveResults<L> {
@@ -205,7 +240,7 @@ impl<L: CovenLiveQuery> LiveResults<L> {
             held: Arc::new(Mutex::new(Held { query, unread: None })),
             bugs,
             unreturned,
-            handed: None,
+            handed: Handed::default(),
         }
     }
 
@@ -215,16 +250,15 @@ impl<L: CovenLiveQuery> LiveResults<L> {
     /// runtime shut down. For a reader that handles each result: asking
     /// again ends the count of the result the last call returned.
     pub async fn next(&mut self) -> Option<L::Event> {
-        let Counted { value, count } = self.next_counted().await?;
-        self.handed = count;
-        Some(value)
+        let result = self.next_counted().await?;
+        Some(self.handed.hold(result))
     }
 
     /// [`Self::next`] for a reader that passes each result on to another:
     /// the result comes with its part of the count, which this query keeps
     /// no hold on.
     pub async fn next_counted(&mut self) -> Option<Counted<L::Event>> {
-        self.handed = None;
+        self.handed.asks_again();
         loop {
             let changed = {
                 // A poisoned lock ends the query (`Run::Poisoned`).

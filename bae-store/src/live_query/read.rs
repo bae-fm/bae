@@ -212,7 +212,7 @@ where
         &self,
         value: Counted<Result<Value, LiveQueryError<E>>>,
     ) -> Result<Value, LiveQueryError<E>> {
-        self.query.keep(value)
+        self.query.handed().hold(value)
     }
 
     fn cancel(&self) -> Pending<'_, ()> {
