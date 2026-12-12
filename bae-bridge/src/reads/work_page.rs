@@ -119,14 +119,10 @@ coven::read!(
     },
     r#"
     SELECT listed.*
-    FROM @bae_records::records::browse_fragments::WorkPerformances AS shown
-    JOIN @bae_records::records::browse_fragments::TrackWorkLink AS link
-      ON link.link_id = shown.link_id
+    FROM @bae_views::composer::WorkTracksOrdered(work: :work) AS shown
     JOIN @crate::reads::work_page::ListedTrackRow AS listed
-      ON listed.listed_track_id = link.track_id
-    WHERE shown.work_id = :work
-    ORDER BY shown.title_key, shown.album_id, shown.album_order, shown.release_id,
-             link.track_position, link.position
+      ON listed.listed_track_id = shown.track_id
+    ORDER BY shown.place
 "#
 );
 
