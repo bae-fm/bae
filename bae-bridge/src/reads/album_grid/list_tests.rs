@@ -305,13 +305,15 @@ fn a_merge_moves_the_absorbed_artists_albums_under_the_survivor() {
             "the third album credits the survivor twice and lists once"
         );
         assert_eq!(artists(db).await, vec![(ALPHA.to_string(), 3)]);
-        let views = bae_views::LibraryViews::new(db.clone());
-        let albums = views
-            .subscribe_person_album_count(ALPHA, &bae_views::person_page::PersonSectionKind::Albums)
-            .next_inline()
-            .await
-            .expect("the query stays open")
-            .unwrap();
+        let albums = crate::reads::person_albums::subscribe_person_album_count(
+            db,
+            ALPHA,
+            &bae_views::person_page::PersonSectionKind::Albums,
+        )
+        .next_inline()
+        .await
+        .expect("the query stays open")
+        .unwrap();
         assert_eq!(albums, 3);
         let mut head = crate::reads::person_page::subscribe_person_head(db);
         head.requests().set(Some(BRAVO.into())).unwrap();

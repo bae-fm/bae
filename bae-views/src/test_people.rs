@@ -1,5 +1,4 @@
-//! The artist list and a person page's albums, read once through the queries
-//! their screens follow.
+//! The artist list and a composer page's rows, read once.
 
 use crate::*;
 
@@ -16,41 +15,6 @@ pub(crate) async fn listed_people(db: &Store) -> Vec<(String, i64)> {
 /// How many artists the artist list holds.
 pub(crate) async fn person_count(db: &Store) -> u64 {
     LibraryViews::new(db.clone()).listed_artist_count().await.unwrap()
-}
-
-/// A person page's albums section as its views first read it: the albums from
-/// its top and the section's count.
-pub(crate) struct PersonPageRead {
-    pub albums: Vec<DbAlbumAppearance>,
-    pub album_count: u64,
-}
-
-/// The page of `person_id`, read through the queries the person page follows.
-pub(crate) async fn person_page(db: &Store, person_id: &str) -> PersonPageRead {
-    use crate::person_page::PersonSectionKind;
-    let views = LibraryViews::new(db.clone());
-    let albums = views
-        .subscribe_person_album_window(
-            person_id,
-            &PersonSectionKind::Albums,
-            ListWindow { from: None, limit: 100 },
-        )
-        .next_inline()
-        .await
-        .expect("the query stays open")
-        .result
-        .unwrap()
-        .rows
-        .into_iter()
-        .map(|(album, _key)| album)
-        .collect();
-    let album_count = views
-        .subscribe_person_album_count(person_id, &PersonSectionKind::Albums)
-        .next_inline()
-        .await
-        .expect("the query stays open")
-        .unwrap();
-    PersonPageRead { albums, album_count }
 }
 
 /// The rows of the composer page of `person_id`, in the order it lists them:

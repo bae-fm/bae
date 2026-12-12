@@ -2,15 +2,10 @@
 //! person did: an artist or composer, or anyone credited on a role. The works
 //! come from a composer page's rows (`composer_detail.sql`), the albums from
 //! the albums an artist's credits list (`album_person_link`) and the role
-//! sections from the credits of releases and tracks.
+//! sections from the credits of releases and tracks. The apps' interface reads
+//! each section's rows.
 
 use super::*;
-use crate::album::{
-    appearance_of, AlbumCardRow, PersonAlbumCountParams, PersonAlbumKeyAtParams,
-    PersonAlbumTopParams, PersonAlbumWindowParams, PersonAlbumsBeforeParams,
-};
-use bae_store::list_windows::SortValue;
-use bae_store::statement_optional;
 use bae_types::credit_role::{CreditRole, CreditedAs};
 
 /// One section of a page.
@@ -24,20 +19,6 @@ pub enum PersonSectionKind {
     MemberOf,
     /// The albums the person holds this role on.
     Role(CreditRole),
-}
-
-impl PersonSectionKind {
-    /// The columns a role section's credits hold its role in, `None` for the
-    /// sections that are no role.
-    fn role_columns(&self) -> (Option<String>, Option<String>) {
-        match self {
-            Self::Role(role) => {
-                let columns = CreditedAs { role: role.clone(), qualifiers: Vec::new() }.columns();
-                (Some(columns.role.to_string()), columns.role_words)
-            }
-            Self::Albums | Self::Works | Self::Members | Self::MemberOf => (None, None),
-        }
-    }
 }
 
 // Each album or work that a section of a person's page lists, one row for
@@ -107,140 +88,6 @@ pub struct SectionEntry {
     pub role: Option<String>,
     pub role_words: Option<String>,
     pub entries: i64,
-}
-
-impl LibraryViews {
-    /// Follow one window of the albums of the section of `artist`'s page that
-    /// `kind` names, an *Albums* or a role section: the rows from a key of its
-    /// order on.
-    pub fn subscribe_person_album_window(
-        &self,
-        artist: &str,
-        kind: &PersonSectionKind,
-        initial: ListWindow,
-    ) -> coven::ReconfigurableLiveQuery<ListWindow, WindowRead<DbAlbumAppearance>, bae_store::DbError>
-    {
-        let artist = artist.to_string();
-        let (role, role_words) = kind.role_columns();
-        self.store
-            .subscribe_reconfigurable(initial, move |window| {
-                person_album_window_read(&artist, &role, &role_words, window)
-            })
-            .process(|window, rows| {
-                let rows = rows
-                    .into_iter()
-                    .map(|(card, key)| Ok((appearance_of(card)?, key)))
-                    .collect::<Result<_, DbError>>()?;
-                Ok(WindowRead { window: window.clone(), rows })
-            })
-    }
-
-    /// Follow how many albums the section `kind` of `artist`'s page lists.
-    pub fn subscribe_person_album_count(
-        &self,
-        artist: &str,
-        kind: &PersonSectionKind,
-    ) -> coven::LiveQuery<u64, bae_store::DbError> {
-        let (role, role_words) = kind.role_columns();
-        self.store
-            .subscribe_row(PersonAlbumCountParams { artist: artist.to_string(), role, role_words })
-            .process(|row| list_count(row.entries))
-    }
-
-    /// Follow how many albums of the section `kind` come before the row at a
-    /// key; the caller changes the key on the same query.
-    pub fn subscribe_person_album_position(
-        &self,
-        artist: &str,
-        kind: &PersonSectionKind,
-        initial: OrderKey,
-    ) -> coven::ReconfigurableLiveQuery<OrderKey, u64, bae_store::DbError> {
-        let artist = artist.to_string();
-        let (role, role_words) = kind.role_columns();
-        self.store
-            .subscribe_reconfigurable(initial, move |key| {
-                let [order_key_0, order_key_1, order_key_2] = album_key_values(key)?;
-                Ok(PersonAlbumsBeforeParams {
-                    artist: artist.clone(),
-                    role: role.clone(),
-                    role_words: role_words.clone(),
-                    order_key_0,
-                    order_key_1,
-                    order_key_2,
-                })
-            })
-            .process(|_, rows| {
-                list_count(exactly_one::<PersonAlbumsBeforeParams, _>(rows)?.entries)
-            })
-    }
-
-    /// The key of the album at `position` of the section `kind`, or of its
-    /// last when it ends before it; `None` for an empty section.
-    pub async fn person_album_key_at(
-        &self,
-        artist: &str,
-        kind: &PersonSectionKind,
-        position: u64,
-    ) -> Result<Option<OrderKey>, DbError> {
-        let (role, role_words) = kind.role_columns();
-        let statement = PersonAlbumKeyAtParams {
-            artist: artist.to_string(),
-            role,
-            role_words,
-            index: bae_store::list_windows::sql_bound(position),
-        };
-        self.store
-            .read(move |sql| {
-                Ok(statement_optional(&sql, &statement)?.map(|row| {
-                    OrderKey::new(vec![row.order_key_0, row.order_key_1, row.order_key_2])
-                }))
-            })
-            .await
-    }
-}
-
-/// The three values an album section's order `key` holds.
-fn album_key_values(key: &OrderKey) -> Result<[SortValue; 3], DbError> {
-    key.values_array()
-        .ok_or_else(|| DbError::unreadable("a person page's album key", key.values().len()))
-}
-
-/// The read of the `window` of an album section, each card with its key.
-fn person_album_window_read(
-    artist: &str,
-    role: &Option<String>,
-    role_words: &Option<String>,
-    window: &ListWindow,
-) -> Result<coven::ReadAs<(AlbumCardRow, OrderKey)>, DbError> {
-    let (artist, role, role_words) = (artist.to_string(), role.clone(), role_words.clone());
-    let limit = bae_store::list_windows::sql_bound(window.limit);
-    Ok(match &window.from {
-        None => {
-            coven::ReadAs::new(PersonAlbumTopParams { artist, role, role_words, limit }, |row| {
-                (row.card, OrderKey::new(vec![row.order_key_0, row.order_key_1, row.order_key_2]))
-            })
-        }
-        Some(from) => {
-            let [order_key_0, order_key_1, order_key_2] = album_key_values(from)?;
-            coven::ReadAs::new(
-                PersonAlbumWindowParams {
-                    artist,
-                    role,
-                    role_words,
-                    order_key_0,
-                    order_key_1,
-                    order_key_2,
-                    limit,
-                },
-                |row| {
-                    (
-                        row.card,
-                        OrderKey::new(vec![row.order_key_0, row.order_key_1, row.order_key_2]),
-                    )
-                },
-            )
-        }
-    })
 }
 
 /// The kind of section an entry is.

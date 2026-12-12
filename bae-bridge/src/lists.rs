@@ -133,20 +133,6 @@ pub struct ListPosition {
 /// live query, and each read answers the key last set.
 pub type LiveListPosition = LiveRead<OrderKey, ListPosition>;
 
-/// One delivery of a window of an album section of a person's page.
-pub fn resolve_album_window(read: WindowRead<bae_views::DbAlbumAppearance>) -> ListWindowValue {
-    ListWindowValue::of(read, album_rows)
-}
-
-fn album_rows(rows: Vec<bae_views::DbAlbumAppearance>) -> ListRows {
-    ListRows::Albums(
-        rows.into_iter()
-            .map(bae_views::album_detail::AlbumAppearance::from_raw)
-            .map(crate::types::BridgeAlbumAppearance::from_core)
-            .collect(),
-    )
-}
-
 /// One delivery of an artist search window: the artists it holds, each beside
 /// its image and its other names.
 pub fn resolve_artist_search_window(

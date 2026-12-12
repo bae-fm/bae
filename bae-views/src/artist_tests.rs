@@ -1,10 +1,9 @@
 //! The artist views: the artist list, its search and sorts, an artist's
 //! detail, and the list's live query.
 
-use crate::test_people::{listed_people, person_count, person_page};
+use crate::test_people::{listed_people, person_count};
 use crate::*;
 use bae_records::test_fixtures::library::RecordsFixture;
-use bae_records::test_fixtures::library_rows;
 use bae_records::test_fixtures::{test_records, PERSON_A, PERSON_PRIMARY};
 use bae_store::test_fixtures::temp_db;
 
@@ -177,46 +176,9 @@ async fn person_albums_order_by_year_then_title_with_unknown_years_last() {
         .await
         .unwrap();
 
-    let page = person_page(&db, PERSON_A).await;
-    assert_eq!(page.album_count, 5);
-
-    let album_ids: Vec<&str> = page.albums.iter().map(|a| a.album.id.as_str()).collect();
+    let album_ids = LibraryViews::new(db.clone()).person_album_ids(PERSON_A).await.unwrap();
     assert_eq!(
         album_ids,
         vec![ALBUM_1999, ALBUM_2001_LOWER, ALBUM_2001_UPPER, ALBUM_JUNCTION, ALBUM_NULL,]
     );
-}
-
-/// An artist's page marks an album whose primary release has audio that
-/// another device alone holds, and stops marking it once that device is the
-/// one reading.
-#[test]
-fn person_albums_follow_the_primary_releases_audio_location() {
-    use bae_records::test_fixtures::storage_listing::import_file;
-    use bae_util::content_type::ContentType::Flac;
-
-    const RELEASE: &str = "5b2f7f4d-1d58-4a1c-9c60-0c0f1c0b7a11";
-    bae_store::test_devices::run_two_store_test(crate::TEST_SCHEMA, async |devices| {
-        let (a, b) = (devices.a(), devices.b());
-        let folder = bae_util::test_files::TestFolder::new();
-        RecordsFixture::new()
-            .artist(PERSON_A, "Artist Name A")
-            .album(ALBUM_1999, "Album Title 1999", Some(1999), &[PERSON_A])
-            .release(ALBUM_1999, RELEASE)
-            .write(&test_records(a))
-            .await;
-        devices.converge_rows(library_rows::every_release).await;
-        let unplayable = |store: Store| async move {
-            let page = person_page(&store, PERSON_A).await;
-            page.albums.iter().map(|album| album.primary_release_unplayable).collect::<Vec<_>>()
-        };
-        assert_eq!(unplayable(b.clone()).await, vec![false]);
-
-        import_file(a, &folder, RELEASE, "track.flac", Flac).await;
-        devices.converge_rows(library_rows::every_release_file).await;
-        devices.converge_rows(bae_store::test_devices::every_coven_file).await;
-
-        assert_eq!(unplayable(b.clone()).await, vec![true]);
-        assert_eq!(unplayable(a.clone()).await, vec![false]);
-    });
 }

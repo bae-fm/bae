@@ -112,9 +112,6 @@ fn list_count(count: i64) -> Result<u64, DbError> {
 #[cfg(test)]
 #[path = "person_merge_tests.rs"]
 mod person_merge_tests;
-#[cfg(test)]
-#[path = "person_page_tests.rs"]
-mod person_page_tests;
 
 #[cfg(test)]
 #[path = "lib_tests.rs"]

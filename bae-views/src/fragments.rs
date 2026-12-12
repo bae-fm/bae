@@ -188,6 +188,20 @@ coven::read!(
 "#
 );
 
+// The albums of the page of the artist `person` shows as, in its order.
+#[cfg(any(test, feature = "test-utils"))]
+coven::read!(
+    PersonAlbumIds(person: String) { album_id: String },
+    r#"
+    SELECT linked.album_id
+    FROM @crate::fragments::AlbumPersonLink AS linked
+    WHERE linked.person_id = (SELECT shown.shown_person_id
+              FROM @bae_records::records::browse_fragments::ShownPerson AS shown
+              WHERE shown.person_id = :person)
+    ORDER BY linked.sort_year, linked.title_sort_key, linked.album_id
+"#
+);
+
 // Every [`ArtistListing`] row, by name, ties going by id.
 #[cfg(test)]
 coven::read!(
@@ -209,6 +223,19 @@ coven::read!(
     ORDER BY entry.title_sort_key, entry.track_id
 "#
 );
+
+#[cfg(any(test, feature = "test-utils"))]
+impl crate::LibraryViews {
+    /// The albums the *Albums* section of the page of `person_id` lists, in
+    /// its order.
+    pub async fn person_album_ids(
+        &self,
+        person_id: &str,
+    ) -> Result<Vec<String>, bae_store::DbError> {
+        let statement = PersonAlbumIdsParams { person: person_id.to_string() };
+        Ok(self.store.read_rows(statement).await?.into_iter().map(|row| row.album_id).collect())
+    }
+}
 
 #[cfg(test)]
 #[path = "fragments_tests.rs"]

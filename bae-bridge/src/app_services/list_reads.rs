@@ -179,11 +179,13 @@ impl AppServices {
                 move |services, position| {
                     let (person_id, kind) = (person_id.clone(), kind.clone());
                     async move {
-                        services
-                            .library
-                            .views()
-                            .person_album_key_at(&person_id, &kind, position)
-                            .await
+                        crate::reads::person_albums::person_album_key_at(
+                            services.library.store(),
+                            &person_id,
+                            &kind,
+                            position,
+                        )
+                        .await
                     }
                 },
             ),
@@ -666,8 +668,13 @@ impl AppServices {
     ) -> crate::lists::LiveListWindow {
         list_window(
             self.library.manager(),
-            self.library.views().subscribe_person_album_window(person_id, kind, window),
-            crate::lists::resolve_album_window,
+            crate::reads::person_albums::subscribe_person_album_window(
+                self.library.store(),
+                person_id,
+                kind,
+                window,
+            ),
+            |read| crate::lists::ListWindowValue::of(read, crate::lists::ListRows::Albums),
         )
     }
 
@@ -736,7 +743,12 @@ impl AppServices {
     ) -> crate::lists::LiveListPosition {
         list_position(
             self.library.manager(),
-            self.library.views().subscribe_person_album_position(person_id, kind, key),
+            crate::reads::person_albums::subscribe_person_album_position(
+                self.library.store(),
+                person_id,
+                kind,
+                key,
+            ),
         )
     }
 
@@ -774,7 +786,11 @@ impl AppServices {
             ),
             _ => list_rows(
                 self.library.manager(),
-                self.library.views().subscribe_person_album_count(person_id, kind),
+                crate::reads::person_albums::subscribe_person_album_count(
+                    self.library.store(),
+                    person_id,
+                    kind,
+                ),
             ),
         }
     }

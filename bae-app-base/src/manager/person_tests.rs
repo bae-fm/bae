@@ -111,13 +111,8 @@ struct CreditedLibrary {
 
 /// How many albums the albums section of the page of the artist `person_id`
 /// lists.
-async fn page_albums(manager: &LibraryManager, person_id: &str) -> u64 {
-    views(manager)
-        .subscribe_person_album_count(person_id, &bae_views::person_page::PersonSectionKind::Albums)
-        .next_inline()
-        .await
-        .expect("the query stays open")
-        .unwrap()
+async fn page_albums(manager: &LibraryManager, person_id: &str) -> usize {
+    views(manager).person_album_ids(person_id).await.unwrap().len()
 }
 
 async fn credited_library() -> CreditedLibrary {

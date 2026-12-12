@@ -2,11 +2,6 @@
 //! albums a search lists (`search_albums`).
 
 use super::*;
-pub(crate) use card::{
-    appearance_of, AlbumCardRow, PersonAlbumCountParams, PersonAlbumKeyAtParams,
-    PersonAlbumTopParams, PersonAlbumWindowParams, PersonAlbumsBeforeParams,
-};
-pub(crate) mod card;
 pub(crate) mod search_albums;
 
 impl LibraryViews {

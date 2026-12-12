@@ -3,7 +3,6 @@
 //! The album's summary, and one album of an artist's page.
 
 use super::*;
-use crate::DbAlbumAppearance;
 use bae_records::DbAlbumSummary;
 
 /// The slim projection a list view renders.
@@ -37,23 +36,6 @@ impl AlbumSummary {
             artist_line: raw.artist_line,
             primary_release_id,
             cover,
-        }
-    }
-}
-
-/// One album of an artist's page.
-#[derive(Debug, Clone, PartialEq)]
-pub struct AlbumAppearance {
-    pub album: AlbumSummary,
-    /// Another device alone holds audio from the album's default release.
-    pub primary_release_unplayable: bool,
-}
-
-impl AlbumAppearance {
-    pub fn from_raw(raw: DbAlbumAppearance) -> AlbumAppearance {
-        AlbumAppearance {
-            album: AlbumSummary::from_raw(raw.album),
-            primary_release_unplayable: raw.primary_release_unplayable,
         }
     }
 }

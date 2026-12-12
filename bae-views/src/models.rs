@@ -35,13 +35,6 @@ pub struct DbTopPlayable {
     pub track_id: String,
 }
 
-/// One album of an artist's page, as its row read it.
-#[derive(Debug, Clone, PartialEq)]
-pub struct DbAlbumAppearance {
-    pub album: DbAlbumSummary,
-    pub primary_release_unplayable: bool,
-}
-
 #[derive(Debug, Clone, PartialEq)]
 pub struct DbComposerSummary {
     pub artist: DbPerson,
