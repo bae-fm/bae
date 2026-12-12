@@ -1,4 +1,4 @@
-//! The screens' live reads over the library and its views: each follows
+//! The screens' live reads over the library: each follows
 //! the library's state as writes, transfers and transitions change it, and
 //! moves to another id or view in place.
 
@@ -10,7 +10,6 @@ use bae_bridge::BridgeStorageRowStatus as StorageRowStatus;
 use bae_records::DbRelease;
 use bae_util::test_channels::HANG_GUARD;
 use bae_util::test_files::TestFolder;
-use bae_views::LibraryViews;
 use coven::MemoryStorage;
 use std::sync::Arc;
 
@@ -24,11 +23,6 @@ async fn open_library() -> (TestLibrary, Arc<MemoryStorage>, TestFolder) {
     )
     .await;
     (library, storage, dir)
-}
-
-/// The library's views over its store.
-fn views(library: &TestLibrary) -> LibraryViews {
-    LibraryViews::new(library.store().clone())
 }
 
 /// `count` albums titled "Album 0", "Album 1", …, each with one release.
