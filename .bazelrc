@@ -45,6 +45,9 @@ build:box --//bazel/android:android_exec=linux
 run:box --platforms=@bazel_tools//tools:host_platform
 run:box --//bazel/rust:rust_exec=macos
 run:box --//bazel/android:android_exec=macos
+# It also drops the box's platform from the front of the execution platforms, so
+# the program's own tools, such as the formatter's Python, build for this Mac.
+run:box --extra_execution_platforms=
 
 # Any other build, while the box is connected, runs each step on the box that can
 # run there (builds bazel adds this config), for the target it builds for. Linux
