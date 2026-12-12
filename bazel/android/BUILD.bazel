@@ -9,6 +9,7 @@ load("@rules_kotlin//kotlin:jvm.bzl", "kt_jvm_binary")
 load(":generated.bzl", "generated_outputs")
 load(":jni_libs.bzl", "android_jni_libs")
 load(":robolectric.bzl", "robolectric_runtimes")
+load("@androidndk//:target_systems.bzl", "CPU_CONSTRAINT", "TARGET_SYSTEM_NAMES")
 load("//bazel:check_srcs.bzl", "check_srcs")
 
 # The app's Maven lock, which Gazelle resolves imports against
@@ -76,6 +77,110 @@ string_flag(
         ("macos", "android_sdk", []),
     ]
 ]
+
+# The NDK's C toolchain for each Android target, of each platform: the Mac's
+# NDK under :android_exec=macos and the box's under linux (bazel/deps/ndk.bzl).
+# A Rust crate for Android links, and its build script runs, where this
+# toolchain does (the rules_rust patch).
+[
+    toolchain(
+        name = "ndk_toolchain_%s_%s" % (exec, system),
+        exec_compatible_with = constraints,
+        target_compatible_with = [
+            "@platforms//os:android",
+            CPU_CONSTRAINT[system],
+        ],
+        target_settings = [":android_exec_" + exec],
+        toolchain = "@%s//%s:cc_toolchain_%s" % (repo, clang, system),
+        toolchain_type = "@bazel_tools//tools/cpp:toolchain_type",
+    )
+    for exec, repo, clang, constraints in [
+        ("macos", "androidndk", "toolchains/llvm/prebuilt/darwin-x86_64", []),
+        ("linux", "androidndk_linux", "toolchains/llvm/prebuilt/linux-x86_64", [
+            "@platforms//os:linux",
+            "@platforms//cpu:x86_64",
+        ]),
+    ]
+    for system in TARGET_SYSTEM_NAMES
+]
+
+# What bindgen reads for Android, from the NDK of the platform the build script
+# runs on, which the NDK's C toolchain above selects: its libclang, which finds
+# its headers beside itself (MODULE.bazel, BINDGEN_TRIPLES).
+alias(
+    name = "ndk_libclang",
+    actual = select({
+        ":android_exec_linux": "@androidndk_linux//toolchains/llvm/prebuilt/linux-x86_64:bindgen_libclang",
+        ":android_exec_macos": "@androidndk//toolchains/llvm/prebuilt/darwin-x86_64:bindgen_libclang",
+    }),
+    visibility = ["//visibility:public"],
+)
+
+alias(
+    name = "ndk_bindgen_headers",
+    actual = select({
+        ":android_exec_linux": "@androidndk_linux//toolchains/llvm/prebuilt/linux-x86_64:bindgen_headers",
+        ":android_exec_macos": "@androidndk//toolchains/llvm/prebuilt/darwin-x86_64:bindgen_headers",
+    }),
+    visibility = ["//visibility:public"],
+)
+
+# The C compiler for the programs that an Android crate's build script compiles
+# and runs where it runs (cc-rs's HOST_CC): the lemon parser generator, and a
+# program that prints FFmpeg's versions. cc-rs passes the target's flags too,
+# so each script puts its platform's target and SDK after them, where they win.
+# The Linux one finds the execution root from its own path.
+genrule(
+    name = "host_cc_linux_script",
+    outs = ["host_cc_linux.sh"],
+    cmd = """
+    {
+        echo '#!/bin/sh'
+        echo 'root="$${0%/$@}"'
+        echo 'llvm="$$root/external/toolchains_llvm++llvm+llvm_linux_llvm"'
+        echo 'exec "$$llvm/bin/clang" "$$@" --target=x86_64-unknown-linux-gnu --sysroot="$$root/external/+debian_sysroots+linux_x86_64_sysroot" -fuse-ld=lld --ld-path="$$llvm/bin/ld.lld" -Wno-unused-command-line-argument'
+    } > $@
+    chmod +x $@
+    """,
+    executable = True,
+)
+
+genrule(
+    name = "host_cc_macos_script",
+    outs = ["host_cc_macos.sh"],
+    cmd = """
+    {
+        echo '#!/bin/sh'
+        echo 'exec /usr/bin/clang "$$@" -target arm64-apple-macos15.0 -isysroot /Applications/Xcode.app/Contents/Developer/Platforms/MacOSX.platform/Developer/SDKs/MacOSX.sdk'
+    } > $@
+    chmod +x $@
+    """,
+    executable = True,
+)
+
+alias(
+    name = "host_cc",
+    actual = select({
+        ":android_exec_linux": ":host_cc_linux_script",
+        ":android_exec_macos": ":host_cc_macos_script",
+    }),
+    visibility = ["//visibility:public"],
+)
+
+# What the Linux compiler above reads.
+filegroup(
+    name = "host_cc_files",
+    srcs = select({
+        ":android_exec_linux": [
+            "@@+debian_sysroots+linux_x86_64_sysroot//:sysroot",
+            "@@toolchains_llvm++llvm+llvm_linux_llvm//:clang",
+            "@@toolchains_llvm++llvm+llvm_linux_llvm//:ld",
+            "@@toolchains_llvm++llvm+llvm_linux_llvm//:include",
+        ],
+        ":android_exec_macos": [],
+    }),
+    visibility = ["//visibility:public"],
+)
 
 # Kotlin for bae.javaVersion's JVM (bae-android/gradle.properties). A library's
 # dependents compile against its ABI jar, which an edit to a function's body

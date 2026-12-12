@@ -326,9 +326,20 @@ git_override(
 bazel_dep(name = "rules_android_ndk", version = "0.1.5")
 
 android_ndk = use_extension("//bazel/deps:ndk.bzl", "android_ndk")
-use_repo(android_ndk, "androidndk")
+use_repo(android_ndk, "androidndk", "androidndk_linux")
 
-register_toolchains("@androidndk//:all")
+# Each NDK's C toolchains, selected by //bazel/android:android_exec with the
+# rest of Android's build (bazel/android/BUILD.bazel).
+register_toolchains(
+    "//bazel/android:ndk_toolchain_macos_arm-linux-androideabi",
+    "//bazel/android:ndk_toolchain_macos_aarch64-linux-android",
+    "//bazel/android:ndk_toolchain_macos_i686-linux-android",
+    "//bazel/android:ndk_toolchain_macos_x86_64-linux-android",
+    "//bazel/android:ndk_toolchain_linux_arm-linux-androideabi",
+    "//bazel/android:ndk_toolchain_linux_aarch64-linux-android",
+    "//bazel/android:ndk_toolchain_linux_i686-linux-android",
+    "//bazel/android:ndk_toolchain_linux_x86_64-linux-android",
+)
 
 # FFmpeg and libvips for each platform (bazel/deps/dists.bzl).
 native_dists = use_extension("//bazel/deps:dists.bzl", "native_dists")
@@ -406,6 +417,25 @@ HOST_C = {
     "HOST_CFLAGS": "-target arm64-apple-macos15.0 -isysroot " + MACOS_SDK,
 }
 
+# An Android crate's build script runs where the NDK's C toolchain does, the Mac
+# or the box (bazel/android:android_exec): it reads the libclang of that
+# platform's NDK and compiles host programs with that platform's compiler,
+# through targets that select them (bazel/android/BUILD.bazel). The NDK's
+# sysroot headers are the same in both, so bindgen reads the Mac NDK's.
+ANDROID_BINDGEN = dict(
+    libclang = "$${pwd}/$(execpath @@//bazel/android:ndk_libclang)",
+    host_c = {"HOST_CC": "$${pwd}/$(execpath @@//bazel/android:host_cc)"},
+    data = [
+        "@@+android_ndk+androidndk//toolchains/llvm/prebuilt/darwin-x86_64/sysroot:sysroot_includes",
+        "@@//bazel/android:ndk_libclang",
+        "@@//bazel/android:ndk_bindgen_headers",
+    ],
+    host_data = [
+        "@@//bazel/android:host_cc",
+        "@@//bazel/android:host_cc_files",
+    ],
+)
+
 # Each triple's clang arguments for bindgen, its FFmpeg, and the files both
 # read.
 BINDGEN_TRIPLES = {
@@ -451,19 +481,13 @@ BINDGEN_TRIPLES = {
         ],
     ),
     "aarch64-linux-android": dict(
-        libclang = LIBCLANG_PATH,
-        host_c = HOST_C,
         clang_args = "--target=aarch64-linux-android26 --sysroot=" + NDK_SYSROOT,
         ffmpeg = "ffmpeg_android_aarch64",
-        data = ["@@+android_ndk+androidndk//toolchains/llvm/prebuilt/darwin-x86_64/sysroot:sysroot_includes"],
-    ),
+    ) | ANDROID_BINDGEN,
     "x86_64-linux-android": dict(
-        libclang = LIBCLANG_PATH,
-        host_c = HOST_C,
         clang_args = "--target=x86_64-linux-android26 --sysroot=" + NDK_SYSROOT,
         ffmpeg = "ffmpeg_android_x86_64",
-        data = ["@@+android_ndk+androidndk//toolchains/llvm/prebuilt/darwin-x86_64/sysroot:sysroot_includes"],
-    ),
+    ) | ANDROID_BINDGEN,
 }
 
 # The C that build scripts compile, as cargo's dev profile compiles a
