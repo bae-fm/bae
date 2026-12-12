@@ -78,23 +78,21 @@ impl PersonSectionKind {
     }
 }
 
-// How many rows of the Works list of the artist `artist` shows as cover its
-// first `works` works with the parts beneath them, in the list's order.
+// The rows of each person's Works list: each work and the parts beneath it,
+// with the work that heads the row's group, the row's place in the group and
+// the group's place in the list's order.
 coven::fragment!(
-    PersonWorksRows complete(artist: String, works: i64) { entries: i64 },
+    PersonWorksList complete {
+        works_holder: sql,
+        works_group: sql,
+        works_place: sql,
+        works_sort_key: sql
+    },
     r#"
-    SELECT COUNT(*) AS entries
+    SELECT listing.person_id AS works_holder, listing.group_id AS works_group,
+           listing.place AS works_place, listing.group_title_sort_key AS works_sort_key
     FROM composer_detail_row AS listing
-    WHERE listing.person_id = (SELECT asked.shown_person_id
-              FROM @bae_records::records::browse_fragments::ShownPerson AS asked
-              WHERE asked.person_id = :artist)
-      AND listing.section = 0
-      AND listing.group_id IN (
-          SELECT first.group_id
-          FROM composer_detail_row AS first
-          WHERE first.person_id = listing.person_id AND first.section = 0 AND first.place = 0
-          ORDER BY first.group_title_sort_key, first.group_id
-          LIMIT :works)
+    WHERE listing.section = 0
 "#
 );
 

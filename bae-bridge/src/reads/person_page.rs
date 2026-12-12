@@ -57,6 +57,25 @@ coven::read!(
 "#
 );
 
+// How many rows of the Works list of the artist `artist` shows as cover its
+// first `works` works with the parts beneath them, in the list's order.
+coven::fragment!(
+    ShownWorksRows complete(artist: String, works: i64) { entries: i64 },
+    r#"
+    SELECT COUNT(*) AS entries
+    FROM @bae_records::records::browse_fragments::ShownPerson AS asked
+    JOIN @bae_views::person_page::PersonWorksList AS listing
+      ON listing.works_holder = asked.shown_person_id
+    WHERE asked.person_id = :artist
+      AND listing.works_group IN (
+          SELECT first.works_group
+          FROM @bae_views::person_page::PersonWorksList AS first
+          WHERE first.works_holder = listing.works_holder AND first.works_place = 0
+          ORDER BY first.works_sort_key, first.works_group
+          LIMIT :works)
+"#
+);
+
 // The sections of the page of the artist `artist` shows as, in the page's
 // order: how many albums, works or people each lists, how many of its tiles or
 // rows the page shows for a row of `tiles` tiles, and whether it lists more. A
@@ -93,7 +112,7 @@ coven::read!(
           JOIN @bae_views::person_page::PersonSectionRow AS section
             ON section.section_holder = asked.shown_person_id
           WHERE asked.person_id = :artist) AS listed
-    JOIN @bae_views::person_page::PersonWorksRows(artist: :artist, works: :rows) AS works ON 1
+    JOIN @crate::reads::person_page::ShownWorksRows(artist: :artist, works: :rows) AS works ON 1
     ORDER BY listed.section_rank, listed.section_role, listed.section_role_words
 "#
 );
