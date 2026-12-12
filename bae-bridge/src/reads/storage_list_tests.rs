@@ -12,6 +12,7 @@ use bae_records::test_fixtures::credited_albums::{
 use bae_records::test_fixtures::storage_listing::*;
 use bae_records::test_fixtures::test_records;
 use bae_records::test_fixtures::{delete_release, RELEASE_Z};
+use bae_store::test_fixtures::kept_store::KeptSeeds;
 use bae_store::test_fixtures::query_plan::{unbound_plan, unbound_plan_steps, PlanOf};
 use bae_store::test_fixtures::temp_db;
 
@@ -22,11 +23,7 @@ pub(super) fn sort(field: Fields, direction: Direction) -> BridgeStorageSort {
     BridgeStorageSort { field, direction }
 }
 
-pub(super) fn by_title_sort() -> BridgeStorageSort {
-    by_title()
-}
-
-fn by_title() -> BridgeStorageSort {
+pub(super) fn by_title() -> BridgeStorageSort {
     sort(Fields::AlbumTitle, Direction::Ascending)
 }
 
@@ -45,40 +42,21 @@ fn both_ways(field: Fields) -> [(Fields, Direction); 2] {
 }
 
 /// A library of 300 releases, each with an album, an artist and zero to three
-/// files.
+/// files, made once and copied by each test. Its version differs from the one
+/// of `reads::tests`' library of the same schema and size, since a kept seed's
+/// folder is named for those and not for its seed.
+const LIBRARY: KeptSeeds = KeptSeeds {
+    schema: bae_app_base::SCHEMA,
+    version: 2,
+    sizes: &[300],
+    seed: |store, originals, start, end| {
+        Box::pin(super::cost_tests::seed(store, originals, start, end))
+    },
+};
+
+/// A copy of [`LIBRARY`].
 async fn library() -> (Store, bae_util::test_files::TestFolder) {
-    let (db, tmp) = temp_db(bae_app_base::SCHEMA).await;
-    let records = test_records(&db);
-    db.write(|sql| {
-        bulk_library::insert_on(&sql, 0, 300)?;
-        Ok::<(), bae_records::IdentityWriteError>(())
-    })
-    .await
-    .unwrap();
-    for i in 0..300 {
-        for j in 0..i % 4 {
-            let original = tmp.join(format!("{i}-{j}"));
-            tmp.open_with(&original, std::fs::OpenOptions::new().write(true).create_new(true))
-                .set_len(1000 + (i * 7 + j) % 50_000)
-                .unwrap();
-            records
-                .insert_file_for_test(
-                    &bae_records::NewReleaseFile {
-                        id: bulk_library::file_id(i, j),
-                        release_id: bulk_library::release_id(i),
-                        original_filename: format!("{j:02}.flac"),
-                        content_type: bae_util::content_type::ContentType::Flac,
-                        role: bae_records::ReleaseFileRole::Other,
-                        source_audio: None,
-                        created_at: bulk_library::created_at(i),
-                    },
-                    &original,
-                )
-                .await
-                .unwrap();
-        }
-    }
-    (db, tmp)
+    LIBRARY.seeded_copy(300).await
 }
 
 /// The rows of the list under `sort`, `filter` and `search`, read as one

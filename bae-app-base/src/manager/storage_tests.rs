@@ -2,10 +2,9 @@
 //! are, and the queued counts each release's storage row keeps.
 
 use super::*;
-use crate::manager::listed_releases_tests::{
-    listed_release, listed_releases, IN_STORAGE, ON_ONE_DEVICE, PINNED, PINNING, UPLOADING,
-};
+use crate::manager::listed_releases_tests::{listed_release, listed_releases};
 use crate::manager::tests::*;
+use bae_views::fragments::StoragePlace;
 
 // The queued count and first queued place `release_storage` keeps per
 // release, and the queued count `release_listing` copies, against those
@@ -184,7 +183,7 @@ async fn listed_releases_offer_state_appropriate_actions() {
     let actions: std::collections::HashMap<_, _> = listed_releases(manager)
         .await
         .into_iter()
-        .map(|release| (release.id, release.actions))
+        .map(|release| (release.id, release.actions.offered.list()))
         .collect();
 
     assert_eq!(actions[&pinned], vec![Unpin, MoveToThisDevice]);
@@ -205,7 +204,7 @@ async fn listed_releases_offer_no_actions_without_storage() {
 
     let listed = listed_releases(manager).await;
     assert_eq!(listed.len(), 1);
-    assert!(listed[0].actions.is_empty());
+    assert!(listed[0].actions.offered.list().is_empty());
 }
 
 /// A release is in storage once it is uploaded, and stays only on this device
@@ -227,10 +226,10 @@ async fn a_release_is_listed_as_stored_once_it_is_uploaded() {
 
     let local = listed_release(manager, &local_release.id).await;
     assert!(!local.stored);
-    assert_eq!(local.place, ON_ONE_DEVICE);
+    assert_eq!(local.place, StoragePlace::OnOneDevice);
     let remote = listed_release(manager, &remote_id).await;
     assert!(remote.stored);
-    assert_ne!(remote.place, ON_ONE_DEVICE);
+    assert_ne!(remote.place, StoragePlace::OnOneDevice);
 }
 
 /// Each release's place is where it sorts by storage: uploading first (a
@@ -278,11 +277,11 @@ async fn each_release_is_listed_at_the_place_its_files_are() {
     assert_eq!(
         places,
         vec![
-            (cloud, IN_STORAGE),
-            (pinned, PINNED),
-            (local, ON_ONE_DEVICE),
-            (pinning, PINNING),
-            (uploading, UPLOADING),
+            (cloud, StoragePlace::InStorage),
+            (pinned, StoragePlace::Pinned),
+            (local, StoragePlace::OnOneDevice),
+            (pinning, StoragePlace::Pinning),
+            (uploading, StoragePlace::Uploading),
         ]
     );
 }

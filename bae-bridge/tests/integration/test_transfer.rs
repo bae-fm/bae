@@ -589,11 +589,15 @@ async fn uploaded_release_of(
     id
 }
 
-/// Each filter lists its own releases, and its count and total size are those
-/// of the releases it lists: the uploaded ones under Uploaded, the ones only
-/// on this device under Local.
-#[tokio::test]
-async fn each_filter_lists_counts_and_sizes_its_own_releases() {
+/// `filter` lists the releases of a library it shows, and counts and sizes
+/// them: the library holds two uploaded releases, of 100 and 50 bytes, and one
+/// of 1,000 bytes only on this device. `shown` picks the releases `filter`
+/// shows from the uploaded ones and the local one.
+async fn the_filter_lists_counts_and_sizes(
+    filter: StorageFilter,
+    shown: fn([String; 2], String) -> Vec<String>,
+    size: u64,
+) {
     use bae_bridge::lists::ListCountExtra;
     bae_util::test_logs::install();
     let tmp = TestFolder::new();
@@ -608,31 +612,38 @@ async fn each_filter_lists_counts_and_sizes_its_own_releases() {
     )
     .await;
     let services = bae_bridge::test_services::start_services(&mgr).await.unwrap();
+    let mut expected = shown([uploaded, other_uploaded], local);
 
-    let mut expected = [
-        (StorageFilter::All, vec![uploaded.clone(), other_uploaded.clone(), local.clone()], 1_150),
-        (StorageFilter::Local, vec![local.clone()], 1_000),
-        (StorageFilter::Remote, vec![uploaded.clone(), other_uploaded.clone()], 150),
-    ];
-    for (filter, ids, size) in &mut expected {
-        let values = crate::storage_list::storage_top(
-            &services,
-            &crate::storage_list::by_title(),
-            *filter,
-            50,
-        );
-        let mut listed = next_storage_ids(&values).await;
-        listed.sort();
-        ids.sort();
-        assert_eq!(&listed, ids, "{filter:?}");
-        let counted = crate::storage_list::storage_count(&services, *filter).next().await.unwrap();
-        assert_eq!(counted.rows as usize, ids.len(), "{filter:?}");
-        assert_eq!(
-            counted.extra,
-            ListCountExtra::Storage { total_size: *size, searching: false },
-            "{filter:?}"
-        );
-    }
+    let values =
+        crate::storage_list::storage_top(&services, &crate::storage_list::by_title(), filter, 50);
+    let mut listed = next_storage_ids(&values).await;
+    listed.sort();
+    expected.sort();
+    assert_eq!(listed, expected);
+    let counted = crate::storage_list::storage_count(&services, filter).next().await.unwrap();
+    assert_eq!(counted.rows as usize, expected.len());
+    assert_eq!(counted.extra, ListCountExtra::Storage { total_size: size, searching: false });
+}
+
+#[tokio::test]
+async fn the_all_filter_lists_counts_and_sizes_every_release() {
+    the_filter_lists_counts_and_sizes(
+        StorageFilter::All,
+        |[first, second], local| vec![first, second, local],
+        1_150,
+    )
+    .await;
+}
+
+#[tokio::test]
+async fn the_local_filter_lists_counts_and_sizes_the_releases_on_this_device_only() {
+    the_filter_lists_counts_and_sizes(StorageFilter::Local, |_, local| vec![local], 1_000).await;
+}
+
+#[tokio::test]
+async fn the_uploaded_filter_lists_counts_and_sizes_the_uploaded_releases() {
+    the_filter_lists_counts_and_sizes(StorageFilter::Remote, |uploaded, _| uploaded.to_vec(), 150)
+        .await;
 }
 
 /// Sorting by storage puts the releases waiting or downloading to be pinned

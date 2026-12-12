@@ -146,7 +146,7 @@ async fn check_upload_offered(
             .expect("the release exists")
             .summary
             .storage_actions;
-        let row = listed_release(manager, &release_id).await.actions;
+        let row = listed_release(manager, &release_id).await.actions.offered.list();
         assert_eq!(detail, row, "the detail and the listing agree");
         detail
     };
@@ -197,13 +197,13 @@ async fn a_listed_release_reads_its_queued_upload_from_the_queue() {
             missing: None,
         })
     );
-    assert!(queued.transitioning);
-    assert!(queued.actions.is_empty());
+    assert!(queued.actions.transitioning);
+    assert!(queued.actions.offered.list().is_empty());
 
     transfers.drain_uploads_expecting_work().await.unwrap();
     let uploaded = listed_release(manager, &release.id).await;
     assert!(uploaded.upload.is_none());
-    assert!(!uploaded.transitioning);
+    assert!(!uploaded.actions.transitioning);
 }
 
 /// A release offers only cancelling while it is mid-transition: its files
@@ -223,15 +223,20 @@ async fn a_release_mid_upload_offers_only_cancelling() {
     )
     .await;
     let queued = listed_release(manager, &release.id).await;
-    assert!(queued.actions.is_empty());
-    assert!(queued.cancel_only, "files wait to upload: the release offers only Cancel");
+    assert!(queued.actions.offered.list().is_empty());
+    assert!(
+        queued.actions.offered.cancel_only,
+        "files wait to upload: the release offers only Cancel"
+    );
 
     transfers.drain_uploads_expecting_work().await.unwrap();
     let uploaded = listed_release(manager, &release.id).await;
     assert!(uploaded
         .actions
+        .offered
+        .list()
         .contains(&bae_types::release_storage::ReleaseStorageAction::MoveToThisDevice));
-    assert!(!uploaded.cancel_only);
+    assert!(!uploaded.actions.offered.cancel_only);
 }
 
 /// A file being sent counts as uploading in its release's listing while its

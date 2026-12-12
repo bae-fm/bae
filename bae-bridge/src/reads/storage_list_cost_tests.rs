@@ -35,7 +35,7 @@ const SEEDS: KeptSeeds = KeptSeeds {
     clippy::disallowed_methods,
     reason = "file system: seeds the kept originals under target/bench-seed, files no library holds"
 )]
-async fn seed(db: &Store, originals: &std::path::Path, start: u64, end: u64) {
+pub(super) async fn seed(db: &Store, originals: &std::path::Path, start: u64, end: u64) {
     let records = bae_records::test_fixtures::test_records(db);
     db.write(move |sql| {
         bulk_library::insert_on(&sql, start, end)?;

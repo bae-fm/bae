@@ -70,6 +70,39 @@ coven::fragment!(
 "#
 );
 
+/// Where a release's files are, as the Storage Manager sorts its rows by
+/// storage, in that order: what the listing's `storage_order` numbers.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord)]
+pub enum StoragePlace {
+    /// Its download queue entry failed, or its move to the cloud did.
+    Failed,
+    /// Files of it wait in this device's upload queue.
+    Uploading,
+    /// This device's download queue holds it, waiting or downloading.
+    Pinning,
+    OnOneDevice,
+    /// Uploaded, every file pinned on this device.
+    Pinned,
+    /// Uploaded, and not wholly pinned on this device.
+    InStorage,
+}
+
+impl StoragePlace {
+    /// The place `storage_order` numbers, as `storage.sql`'s column works it
+    /// out; `None` for a number it gives no place.
+    pub fn of_storage_order(storage_order: i64) -> Option<Self> {
+        Some(match storage_order {
+            0 => Self::Failed,
+            1 => Self::Uploading,
+            2 => Self::Pinning,
+            3 => Self::OnOneDevice,
+            4 => Self::Pinned,
+            5 => Self::InStorage,
+            _ => return None,
+        })
+    }
+}
+
 // How many releases hold each value of `stored` and their files' total size
 // (`storage_totals`): one row for the releases this device holds and one for
 // the releases that are only in storage, which the totals' triggers keep.

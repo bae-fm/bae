@@ -10,6 +10,7 @@ use bae_store::DbError;
 use bae_transfers::download_entry::QueuedDownloadEntry;
 use bae_transfers::storage_actions::ReleaseStorageActions;
 use bae_transfers::{DownloadEntry, DownloadKind, DownloadStep};
+use bae_views::fragments::StoragePlace;
 
 // Each release of the Storage Manager's list as its row shows it: where it
 // sorts by storage and when it was added, from its listing row; its storage
@@ -114,30 +115,43 @@ pub(crate) fn status(
 ) -> Result<BridgeStorageRowStatus, DbError> {
     let download = download.map(|queued| queued.entry()).transpose()?;
     let failed_move_file = storage.failed_move().map(|(file, _cause)| file.to_string());
-    status_of(storage_order, download, failed_move_file)
+    let place = StoragePlace::of_storage_order(storage_order).ok_or_else(|| {
+        DbError::unreadable(
+            "a release's storage state",
+            format!("storage order {storage_order} names no place"),
+        )
+    })?;
+    status_of(place, download, failed_move_file)
         .map_err(|reason| DbError::unreadable("a release's storage state", reason))
 }
 
-/// The status of a release at the place `storage_order` names, with its
-/// download queue entry and, while its move has failed, the name of the file
+/// The status of a release at `place`, with its download queue entry and, while its move has failed, the name of the file
 /// whose original changed. When both a download and the move failed, the
 /// status is the failed download.
 fn status_of(
-    storage_order: i64,
+    place: StoragePlace,
     download: Option<DownloadEntry>,
     failed_move_file: Option<String>,
 ) -> Result<BridgeStorageRowStatus, String> {
-    Ok(match (storage_order, download, failed_move_file) {
-        (0, Some(DownloadEntry { kind, step: DownloadStep::Failed { error } }), _) => match kind {
+    Ok(match (place, download, failed_move_file) {
+        (
+            StoragePlace::Failed,
+            Some(DownloadEntry { kind, step: DownloadStep::Failed { error } }),
+            _,
+        ) => match kind {
             DownloadKind::Pin => BridgeStorageRowStatus::DownloadFailed { error },
             DownloadKind::MoveToThisDevice => {
                 BridgeStorageRowStatus::MoveToThisDeviceFailed { error }
             }
         },
-        (0, _, Some(file_name)) => BridgeStorageRowStatus::MoveFailed { file_name },
-        (0, ..) => return Err("the listing says a download failed but the queue holds none".into()),
-        (1, ..) => BridgeStorageRowStatus::Uploading,
-        (2, Some(DownloadEntry { kind, step }), _) => {
+        (StoragePlace::Failed, _, Some(file_name)) => {
+            BridgeStorageRowStatus::MoveFailed { file_name }
+        }
+        (StoragePlace::Failed, ..) => {
+            return Err("the listing says a download failed but the queue holds none".into())
+        }
+        (StoragePlace::Uploading, ..) => BridgeStorageRowStatus::Uploading,
+        (StoragePlace::Pinning, Some(DownloadEntry { kind, step }), _) => {
             let step = match step {
                 DownloadStep::Queued => BridgeDownloadEntryStep::Queued,
                 DownloadStep::Running => BridgeDownloadEntryStep::Running,
@@ -154,11 +168,12 @@ fn status_of(
                 }
             }
         }
-        (2, ..) => return Err("the listing says a download waits but the queue holds none".into()),
-        (3, ..) => BridgeStorageRowStatus::OnOneDevice,
-        (4, ..) => BridgeStorageRowStatus::Pinned,
-        (5, ..) => BridgeStorageRowStatus::InStorage,
-        (order, ..) => return Err(format!("storage order {order} names no place")),
+        (StoragePlace::Pinning, ..) => {
+            return Err("the listing says a download waits but the queue holds none".into())
+        }
+        (StoragePlace::OnOneDevice, ..) => BridgeStorageRowStatus::OnOneDevice,
+        (StoragePlace::Pinned, ..) => BridgeStorageRowStatus::Pinned,
+        (StoragePlace::InStorage, ..) => BridgeStorageRowStatus::InStorage,
     })
 }
 

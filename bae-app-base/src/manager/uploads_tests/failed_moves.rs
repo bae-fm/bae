@@ -9,7 +9,8 @@ use super::*;
 /// then shows the release as stored on this device only.
 #[tokio::test]
 async fn a_failed_move_shows_on_the_storage_row_until_cancelled() {
-    use crate::manager::listed_releases_tests::{listed_releases, FAILED, ON_ONE_DEVICE};
+    use crate::manager::listed_releases_tests::listed_releases;
+    use bae_views::fragments::StoragePlace;
     let (manager, temp, release, _file_id) = queued_upload_fixture("failed-row").await;
     let other = insert_local_release_with_files(
         manager.library.manager(),
@@ -33,8 +34,8 @@ async fn a_failed_move_shows_on_the_storage_row_until_cancelled() {
     assert_eq!(
         statuses().await,
         std::collections::BTreeSet::from([
-            (release.id.clone(), FAILED, Some("a.flac".to_string())),
-            (other.id.clone(), ON_ONE_DEVICE, None),
+            (release.id.clone(), StoragePlace::Failed, Some("a.flac".to_string())),
+            (other.id.clone(), StoragePlace::OnOneDevice, None),
         ]),
         "the failed move names its file"
     );
@@ -42,7 +43,7 @@ async fn a_failed_move_shows_on_the_storage_row_until_cancelled() {
     let rested = statuses().await;
     assert_eq!(rested.len(), 2);
     assert!(
-        rested.iter().all(|(_, place, file)| *place == ON_ONE_DEVICE && file.is_none()),
+        rested.iter().all(|(_, place, file)| *place == StoragePlace::OnOneDevice && file.is_none()),
         "both releases are stored on this device only: {rested:?}"
     );
 }

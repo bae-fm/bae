@@ -606,7 +606,7 @@ pub(super) async fn offered(
     manager: &LibraryManager,
     release_id: &str,
 ) -> Vec<ReleaseStorageAction> {
-    super::listed_releases_tests::listed_release(manager, release_id).await.actions
+    super::listed_releases_tests::listed_release(manager, release_id).await.actions.offered.list()
 }
 
 /// Wait until coven no longer lists this release's uploads. The upload

@@ -1,7 +1,7 @@
 //! The Storage Manager list's order under each sort, on small libraries whose
 //! releases differ in the one thing the sort reads.
 
-use super::tests::{by_title_sort, listed_rows, sort};
+use super::tests::{by_title, listed_rows, sort};
 use super::*;
 use crate::types::{BridgeSortDirection, BridgeStorageSortField};
 use bae_records::test_fixtures::library::RecordsFixture;
@@ -54,7 +54,7 @@ async fn releases_tied_on_title_and_date_keep_their_order_across_windows() {
         .write(&test_records(&db))
         .await;
 
-    let sort = by_title_sort();
+    let sort = by_title();
     let all = BridgeStorageFilter::All;
     let mut first = subscribe_storage_window(&db, &sort, all, "", ListWindow::top(1));
     let first = first.next_inline().await.unwrap().result.unwrap();
@@ -238,7 +238,7 @@ async fn each_row_carries_its_own_releases_cover() {
             .unwrap();
     }
 
-    let rows = listed_rows(&db, &by_title_sort(), BridgeStorageFilter::All, "").await.rows;
+    let rows = listed_rows(&db, &by_title(), BridgeStorageFilter::All, "").await.rows;
     let row_of = |release: &str| {
         &rows.iter().find(|(row, _key)| row.release.id == release).expect("the release is listed").0
     };
