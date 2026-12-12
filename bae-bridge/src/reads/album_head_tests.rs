@@ -2,6 +2,8 @@
 //! ratings and its cover.
 
 use super::*;
+use crate::types::{BridgeHearter, BridgeRater, BridgeStars};
+use bae_members::collections::{AlbumRatings, OtherRating, Stars};
 use bae_members::profiles::{RatedItems, RatingSystem};
 use bae_records::test_fixtures::aggregate_ordering::aggregate_db;
 use bae_records::test_fixtures::library::RecordsFixture;
@@ -132,4 +134,36 @@ async fn the_head_s_cover_is_versioned_and_moves_on_overwrite() {
     write_cover(&records, RELEASE_A, "replacement cover").await;
     let after = head_of(&db, ALBUM_A).await.album.cover.expect("the cover is stored");
     assert_ne!(before.version, after.version);
+}
+
+/// The page names who rated an album with this person first, when they did,
+/// then each other person, and draws another person's heart as theirs.
+#[test]
+fn the_raters_are_this_person_first_then_the_others() {
+    let ratings = || AlbumRatings {
+        mine: Some(Stars::Four),
+        others: vec![OtherRating { name: "Member A".to_string(), stars: Stars::Two }],
+        has_raters: true,
+    };
+
+    assert_eq!(
+        BridgeAlbumRating::of(RatingSystem::Stars, ratings()),
+        BridgeAlbumRating::Stars {
+            mine: Some(BridgeStars::Four),
+            raters: Some(vec![
+                BridgeRater::You,
+                BridgeRater::Member { name: "Member A".to_string(), stars: BridgeStars::Two },
+            ]),
+        }
+    );
+    assert_eq!(
+        BridgeAlbumRating::of(RatingSystem::Heart, ratings()),
+        BridgeAlbumRating::Heart {
+            hearted: true,
+            hearters: Some(vec![
+                BridgeHearter::You,
+                BridgeHearter::Member { name: "Member A".to_string() },
+            ]),
+        }
+    );
 }
