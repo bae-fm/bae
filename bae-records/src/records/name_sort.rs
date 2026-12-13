@@ -66,7 +66,13 @@ impl super::Records {
     /// every start, and to call again after it failed.
     pub async fn set_sort_language(&self, tag: &str) -> Result<(), SortLanguageError> {
         let language = NameKeys::for_language(tag)?.tag().to_string();
-        Ok(self.write_sort_language(Some(language)).await?)
+        self.store
+            .call_bulk(move |sql| {
+                let stored = bae_store::statement_row(sql, &NameSortStateParams {})?;
+                stored.write_language(sql, &language)
+            })
+            .await?;
+        Ok(())
     }
 
     /// Write every stored name key again, in the language the device already
@@ -75,22 +81,10 @@ impl super::Records {
     /// reads or writes it, so no row has a key from different data than the
     /// rest.
     pub async fn settle_name_keys(&self) -> Result<(), DbError> {
-        self.write_sort_language(None).await
-    }
-
-    /// Order in `language` (the stored one when `None`) with this build's
-    /// collation data, unless the device already does.
-    async fn write_sort_language(&self, language: Option<String>) -> Result<(), DbError> {
         self.store
-            .call_bulk(move |sql| {
-                let NameSortStateRow { language: stored, data_version: version } =
-                    bae_store::statement_row(sql, &NameSortStateParams {})?;
-                let language = language.unwrap_or_else(|| stored.clone());
-                if stored == language && version == DATA_VERSION {
-                    return Ok(());
-                }
-                sql.run(&SetNameSortParams { language: &language, data_version: DATA_VERSION })?;
-                Ok(())
+            .call_bulk(|sql| {
+                let stored = bae_store::statement_row(sql, &NameSortStateParams {})?;
+                stored.write_language(sql, &stored.language)
             })
             .await
     }
@@ -105,6 +99,20 @@ impl super::Records {
                 Ok(())
             })
             .await
+    }
+}
+
+impl NameSortStateRow {
+    /// Write the explicit language and this build's data version when either changed.
+    fn write_language(
+        &self,
+        sql: &bae_store::BulkContext<'_>,
+        language: &str,
+    ) -> Result<(), DbError> {
+        if self.language != language || self.data_version != DATA_VERSION {
+            sql.run(&SetNameSortParams { language, data_version: DATA_VERSION })?;
+        }
+        Ok(())
     }
 }
 
