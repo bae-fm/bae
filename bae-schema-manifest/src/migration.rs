@@ -194,16 +194,29 @@ impl StaticIndexes {
         migration: &mut Migration,
     ) -> Result<Self, ManifestError> {
         let mut indexes = Self { functions: Default::default(), collations: Default::default() };
+        // coven registers app SQL functions by name, ignoring ASCII case.
+        let mut arguments_by_name = std::collections::BTreeMap::new();
         for (crate_name, manifest) in manifests {
             for function in &manifest.functions {
-                let index = (desktop || !function.desktop).then(|| {
+                let index = if desktop || !function.desktop {
+                    let name = function.name.to_ascii_lowercase();
+                    if let Some(arguments) =
+                        arguments_by_name.insert(name.clone(), function.arguments)
+                    {
+                        return Err(ManifestError(format!(
+                            "{crate_name}/schema.toml: SQL function {name} appears with {arguments} and {} arguments",
+                            function.arguments,
+                        )));
+                    }
                     let index = migration.functions.len();
                     migration.functions.push(DeclaredFunction {
                         name: function.name.clone(),
                         arguments: function.arguments,
                     });
-                    index
-                });
+                    Some(index)
+                } else {
+                    None
+                };
                 if indexes.functions.insert(function.static_name.clone(), index).is_some() {
                     return Err(ManifestError(format!(
                         "{crate_name}/schema.toml: the static {} is declared twice",

@@ -114,14 +114,14 @@ fn a_part_naming_an_undeclared_function_is_refused_by_name() {
 }
 
 #[test]
-fn parts_distinguish_overloads_of_the_same_sql_function() {
+fn a_device_schema_refuses_overloads_of_the_same_sql_function() {
     let mut files = library();
     files.insert(
         PathBuf::from("bae-b/schema.toml"),
         r#"
 [[function]]
 static = "S_TWO"
-name = "bae_s"
+name = "BAE_S"
 arguments = 2
 version = 1
 compute = "crate::s_two"
@@ -131,22 +131,14 @@ sql = ["c.sql"]
 functions = ["bae_store::S"]
 
 [[part]]
-sql = ["c.sql"]
+sql = ["d.sql"]
 functions = ["crate::S_TWO"]
 "#
         .to_owned(),
     );
-    let desktop = migration(&|path| read(&files, path), true).unwrap();
-    let arities: Vec<_> = desktop.parts[1..]
-        .iter()
-        .map(|part| {
-            let [index] = part.functions.as_slice() else { panic!("one function per part") };
-            let function = &desktop.functions[*index];
-            assert_eq!(function.name, "bae_s");
-            function.arguments
-        })
-        .collect();
-    assert_eq!(arities, [1, 2]);
+    files.insert(PathBuf::from("bae-b/d.sql"), "CREATE TABLE d (id TEXT);".to_owned());
+    let error = migration(&|path| read(&files, path), true).unwrap_err().to_string();
+    assert!(error.contains("SQL function bae_s appears with 1 and 2 arguments"), "{error}");
 }
 
 #[test]
