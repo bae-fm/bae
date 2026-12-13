@@ -126,11 +126,9 @@ register_execution_platforms(
 )
 
 # The C toolchain for Linux targets, which Xcode's is not for: clang and lld
-# against a pinned Debian sysroot (bazel/deps/debian_sysroot.bzl), run on Linux
-# to link what compiles there (proc macros), and on a Mac to build for Linux. Only the targets for Linux
-# are registered, so Xcode's stays the one toolchain for Apple targets. The one
-# that runs on a Mac resolves only under rust_exec=macos: under linux the Mac
-# comes first, and would otherwise take the C steps of Linux targets.
+# against a pinned Debian sysroot (bazel/deps/debian_sysroot.bzl), which run on
+# Linux and link what compiles there. Only the target for Linux is registered,
+# so Xcode's stays the one toolchain for Apple targets.
 http_archive = use_repo_rule("@bazel_tools//tools/build_defs/repo:http.bzl", "http_archive")
 
 debian_sysroots = use_extension("//bazel/deps:debian_sysroot.bzl", "debian_sysroots")
@@ -138,52 +136,28 @@ use_repo(debian_sysroots, "linux_x86_64_sysroot")
 
 llvm = use_extension("@toolchains_llvm//toolchain/extensions:llvm.bzl", "llvm")
 
-[
-    (
-        llvm.toolchain(
-            name = name,
-            distribution = distribution,
-            exec_arch = exec_arch,
-            exec_os = exec_os,
-            llvm_version = "22.1.8",
-            # The sysroot has libstdc++.so and no libstdc++.a, which the
-            # toolchain's default links.
-            stdlib = {"linux-x86_64": "dynamic-stdc++"},
-            target_settings = target_settings,
-        ),
-        llvm.sysroot(
-            name = name,
-            label = "@@+debian_sysroots+linux_x86_64_sysroot//:sysroot",
-            targets = ["linux-x86_64"],
-        ),
-    )
-    for name, exec_os, exec_arch, distribution, target_settings in [
-        # Bazel keys the fetched distribution by the repository's name and
-        # the distribution's attributes: coven declares this name and these
-        # attributes, so both use one copy in the repository cache.
-        (
-            "llvm_linux_x86_64",
-            "linux",
-            "x86_64",
-            "LLVM-22.1.8-Linux-X64.tar.xz",
-            {},
-        ),
-        (
-            "llvm_macos",
-            "darwin",
-            "aarch64",
-            "LLVM-22.1.8-macOS-ARM64.tar.xz",
-            {"linux-x86_64": ["@@//bazel/rust:rust_exec_macos"]},
-        ),
-    ]
-]
-
-use_repo(llvm, "llvm_linux_x86_64", "llvm_macos")
-
-register_toolchains(
-    "@llvm_macos//:cc-toolchain-x86_64-linux",
-    "@llvm_linux_x86_64//:cc-toolchain-x86_64-linux",
+# Bazel keys the fetched distribution by the repository's name and the
+# distribution's attributes: coven declares this name and these attributes, so
+# both use one copy in the repository cache.
+llvm.toolchain(
+    name = "llvm_linux_x86_64",
+    distribution = "LLVM-22.1.8-Linux-X64.tar.xz",
+    exec_arch = "x86_64",
+    exec_os = "linux",
+    llvm_version = "22.1.8",
+    # The sysroot has libstdc++.so and no libstdc++.a, which the toolchain's
+    # default links.
+    stdlib = {"linux-x86_64": "dynamic-stdc++"},
 )
+llvm.sysroot(
+    name = "llvm_linux_x86_64",
+    label = "@@+debian_sysroots+linux_x86_64_sysroot//:sysroot",
+    targets = ["linux-x86_64"],
+)
+
+use_repo(llvm, "llvm_linux_x86_64")
+
+register_toolchains("@llvm_linux_x86_64//:cc-toolchain-x86_64-linux")
 
 # rust-toolchain.toml's channel, pinned by checksum.
 RUST_SHA256S = {
@@ -208,9 +182,9 @@ RUST_SHA256S = {
 rust = use_extension("@rules_rust//rust:extensions.bzl", "rust")
 
 # The compilers that run on the Mac, for every platform the bridge builds for
-# but Android (below) and for Linux, and rustfmt and rust-analyzer. The stable rustfmt of the
-# channel, as the commit hook ran it before Bazel; rules_rust's default is a
-# nightly.
+# but Android (below), and rustfmt and rust-analyzer. Only the compilers that run
+# on Linux (below) build for Linux. The stable rustfmt of the channel, as the
+# commit hook ran it before Bazel; rules_rust's default is a nightly.
 rust.toolchain(
     edition = "2021",
     # rustc's default on Apple targets is -Csplit-debuginfo=packed, which runs
@@ -232,7 +206,6 @@ rust.toolchain(
     extra_target_triples = [
         "aarch64-apple-ios",
         "aarch64-apple-ios-sim",
-        "x86_64-unknown-linux-gnu",
     ],
     sha256s = RUST_SHA256S,
     # The Mac compiles, unless //bazel/rust:rust_exec names Linux.
