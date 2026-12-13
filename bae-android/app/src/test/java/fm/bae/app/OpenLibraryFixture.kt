@@ -63,6 +63,7 @@ internal fun testSession(
     stores: OpenLibraryStores,
     scope: CoroutineScope,
     bugs: BugReports = BugReports(),
+    errors: ErrorDisplays = NoErrorDisplays,
 ): OpenLibrary {
     val context = RuntimeEnvironment.getApplication()
     return OpenLibrary(
@@ -81,9 +82,9 @@ internal fun testSession(
                         scope = scope,
                     ),
                 scope = scope,
-                messages = SessionMessages(scope, NoErrorDisplays),
+                messages = SessionMessages(scope, errors),
                 bugs = bugs,
-                errors = NoErrorDisplays,
+                errors = errors,
             ),
         appContext = context,
     )

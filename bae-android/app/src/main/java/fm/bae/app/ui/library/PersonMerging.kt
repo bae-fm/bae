@@ -22,7 +22,6 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
-import fm.bae.app.DisplayError
 import fm.bae.app.R
 import fm.bae.app.data.ListPageState
 import fm.bae.app.data.LiveValue
@@ -33,7 +32,6 @@ import fm.bae.app.session.OpenLibrary
 import fm.bae.app.ui.appearance.ThemeSpace
 import fm.bae.app.ui.components.AndroidDialog
 import fm.bae.app.ui.components.AndroidLibraryRow
-import fm.bae.app.ui.components.AndroidNotice
 import fm.bae.app.ui.components.AndroidRadio
 import fm.bae.app.ui.components.AndroidScreen
 import fm.bae.app.ui.components.AndroidTextField
@@ -42,8 +40,8 @@ import fm.bae.app.ui.components.DialogParts
 import fm.bae.app.ui.components.NoticeLook
 import fm.bae.app.ui.components.PageErrorNotice
 import fm.bae.app.ui.components.focusOnShow
-import fm.bae.app.ui.components.retryAction
 import fm.bae.app.ui.rememberScreenRows
+import fm.bae.app.ui.settings.ReadFailure
 import fm.bae.app.ui.work.countsLayout
 import kotlinx.coroutines.flow.distinctUntilChanged
 import uniffi.bae_bridge_people.BridgeKeptName
@@ -235,7 +233,7 @@ fun personMergeParts(
                     null -> {}
 
                     is LiveValue.Failed -> {
-                        MergePreviewFailure(shown.error, onRetry)
+                        ReadFailure(shown.error, onRetry, look = NoticeLook.QUIET)
                     }
 
                     is LiveValue.Current -> {
@@ -265,19 +263,5 @@ private fun MergePreviewOf(
         second = MergeCardShown(preview.second.head.name, preview.second.head.picture, lines(preview.second.sections)),
         merged = MergeCardShown(keptName, preview.merged.picture, lines(preview.merged.sections)),
         modifier = Modifier.countsLayout("MergePreviewOf"),
-    )
-}
-
-/** Why the merge preview could not be read. */
-@Composable
-private fun MergePreviewFailure(
-    error: DisplayError,
-    onRetry: () -> Unit,
-) {
-    AndroidNotice(
-        error,
-        look = NoticeLook.QUIET,
-        action = error.retryAction(onClick = onRetry),
-        modifier = Modifier.countsLayout("MergePreviewFailure"),
     )
 }

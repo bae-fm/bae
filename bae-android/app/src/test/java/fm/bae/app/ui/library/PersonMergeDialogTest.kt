@@ -1,48 +1,148 @@
 package fm.bae.app.ui.library
 
 import android.app.Application
-import androidx.compose.ui.test.assertIsDisplayed
+import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.ui.test.hasSetTextAction
 import androidx.compose.ui.test.junit4.v2.createComposeRule
+import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
+import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.performTextInput
 import fm.bae.app.BaeRobolectricTestRunner
-import fm.bae.app.DisplayError
-import fm.bae.app.data.LiveValue
+import fm.bae.app.CoreAnswered
+import fm.bae.app.CoreWaits
+import fm.bae.app.HARBOR_ARTIST
+import fm.bae.app.LocalCoreWaits
+import fm.bae.app.MARA_ARTIST
+import fm.bae.app.OpenLibraryHandle
+import fm.bae.app.activity.SessionPictures
+import fm.bae.app.core.LibraryOnCore
+import fm.bae.app.core.assertWithinBudget
+import fm.bae.app.core.counting
+import fm.bae.app.core.requireShown
+import fm.bae.app.core.waitUntilShown
+import fm.bae.app.playback.FakeMergePreviewSubscription
 import fm.bae.app.ui.TestTheme
-import fm.bae.app.ui.components.AndroidDialog
+import fm.bae.app.ui.work.Interaction
+import kotlinx.coroutines.runBlocking
+import org.junit.After
+import org.junit.Before
 import org.junit.Rule
 import org.junit.Test
+import org.junit.rules.TemporaryFolder
 import org.junit.runner.RunWith
 import org.robolectric.annotation.Config
-import uniffi.bae_bridge.BridgeKeptName
+import uniffi.bae_bridge.BridgeList
+import uniffi.bae_bridge.BridgeListRows
+import uniffi.bae_bridge.MergePreviewSubscription
+import uniffi.bae_bridge_shared.BridgeErrorCategory
+import uniffi.bae_bridge_shared.BridgeException
+import java.util.concurrent.atomic.AtomicBoolean
 
 @RunWith(BaeRobolectricTestRunner::class)
-@Config(sdk = [35], application = Application::class)
+@Config(sdk = [35], application = Application::class, qualifiers = "en-rUS-w411dp-h914dp")
 class PersonMergeDialogTest {
     @get:Rule
     val compose = createComposeRule()
 
+    @get:Rule
+    val folder = TemporaryFolder()
+
+    private val waits = CoreWaits()
+    private lateinit var library: LibraryOnCore
+
+    @Before
+    fun openTheLibrary() {
+        library = LibraryOnCore(folder, FIXTURE, waits, ::failFirstPreview)
+        compose.registerIdlingResource(CoreAnswered(waits))
+    }
+
+    @After
+    fun closeTheLibrary() = library.close()
+
     @Test
-    fun aRetryablePreviewFailureShowsDetailsAndRetry() {
+    fun retryShowsThePreviewCoreReads() {
+        showThePerson()
+        compose.onNodeWithContentDescription("More").performClick()
+        compose.onNodeWithText("Merge…").performClick()
+        compose.onNode(hasSetTextAction()).performTextInput(HARBOR_ARTIST.substringBefore(' '))
+        compose.waitUntilShown(HARBOR_ARTIST)
+        compose.onNodeWithText(HARBOR_ARTIST).performClick()
+        compose.waitUntilShown(READ_FAILURE)
+        compose.requireShown("Details")
+        compose.onNodeWithText("↓").assertDoesNotExist()
+
+        val counter =
+            compose.counting {
+                compose.onNodeWithText("Retry").performClick()
+                compose.waitUntilShown("↓")
+            }
+
+        compose.requireShown("Merge $MARA_ARTIST and $HARBOR_ARTIST?")
+        compose.onNodeWithText(READ_FAILURE).assertDoesNotExist()
+        compose.onNodeWithText("Retry").assertDoesNotExist()
+        assertWithinBudget(Interaction.RETRY_MERGE_PREVIEW, counter)
+    }
+
+    private fun showThePerson() {
+        val session = library.session
+        val personId =
+            runBlocking {
+                session.appHandle.subscribeListView(BridgeList.ArtistSearch(MARA_ARTIST), 0u, 0u).use {
+                    (it.next().rows as BridgeListRows.ArtistSearch)
+                        .rows
+                        .single()
+                        .artist.personId
+                }
+            }
         compose.setContent {
             TestTheme {
-                AndroidDialog(
-                    onDismissRequest = {},
-                    parts =
-                        personMergeParts(
-                            personName = "Mara Quill",
-                            otherName = "Mara Quil",
-                            read = { LiveValue.Failed(DisplayError("Could not read the preview.", "Database busy.")) },
-                            onRetry = {},
-                            kept = BridgeKeptName.THIS,
-                            onKeep = {},
-                            onMerge = {},
-                            onDismiss = {},
-                        ),
-                )
+                CompositionLocalProvider(LocalCoreWaits provides waits) {
+                    SessionPictures(session) {
+                        PersonScreen(
+                            session = session,
+                            personId = personId,
+                            onBack = {},
+                            backLabel = "Back to library",
+                            opens = PersonOpens({}, {}, {}),
+                            onSeeAll = {},
+                        )
+                    }
+                }
             }
         }
-        compose.onNodeWithText("Could not read the preview.").assertIsDisplayed()
-        compose.onNodeWithText("Details").assertIsDisplayed()
-        compose.onNodeWithText("Retry").assertIsDisplayed()
+        compose.waitUntilShown(MARA_ARTIST)
+    }
+
+    private fun failFirstPreview(handle: OpenLibraryHandle): OpenLibraryHandle =
+        object : OpenLibraryHandle by handle {
+            private val firstRead = AtomicBoolean(true)
+
+            override fun subscribeMergePreview(
+                firstId: String,
+                secondId: String,
+            ): MergePreviewSubscription =
+                if (firstRead.getAndSet(false)) {
+                    FakeMergePreviewSubscription().apply {
+                        pulls.fail(BridgeException.Diagnostic(BridgeErrorCategory.DatabaseBusy, "database is busy"))
+                    }
+                } else {
+                    handle.subscribeMergePreview(firstId, secondId)
+                }
+        }
+
+    private companion object {
+        const val READ_FAILURE = "Something went wrong reading your library."
+        val FIXTURE =
+            """
+            {
+              "albums": [
+                {"title": "Copper Thimble Ledger", "artists": ["$MARA_ARTIST"], "tracks": ["Copper Thread at Furnace Nine"]},
+                {"title": "Night Kettle Ferry", "artists": ["$HARBOR_ARTIST"], "tracks": ["Orchard at Kiln Six"]}
+              ],
+              "playlists": [],
+              "works": []
+            }
+            """.trimIndent()
     }
 }

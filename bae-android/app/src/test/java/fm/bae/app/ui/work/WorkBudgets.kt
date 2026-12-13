@@ -289,6 +289,9 @@ enum class Interaction {
     /** A tap on an artist's result opens the artist. */
     OPEN_SEARCH_ARTIST,
 
+    /** Retry on a failed merge preview reads it again and shows the preview. */
+    RETRY_MERGE_PREVIEW,
+
     /** A tap on a composer's result opens the composer. */
     OPEN_SEARCH_COMPOSER,
 

@@ -2,6 +2,8 @@ package fm.bae.app.core
 
 import fm.bae.app.BugReports
 import fm.bae.app.CoreWaits
+import fm.bae.app.LocaleErrorDisplays
+import fm.bae.app.OpenLibraryHandle
 import fm.bae.app.counting
 import fm.bae.app.createLibraryOnMemoryStorage
 import fm.bae.app.data.LibraryOpenProgress
@@ -35,6 +37,7 @@ import java.io.File
  * (bae-bridge/build-android-host.sh), its keys in memory and its home in [folder], on [fixture], which core writes
  * into the library before its services start (bae-app-base's `LibraryFixture`). With [waits], the session counts its
  * reads, its calls and its undelivered changes there, as a debug build's session counts them in the app's.
+ * [wrapHandle] lets a test make one of the open library's calls fail while the others still run on it.
  *
  * Closing it disposes the session as the app does and closes core, and fails the test when core reported a bug.
  */
@@ -42,6 +45,7 @@ internal class LibraryOnCore(
     folder: TemporaryFolder,
     fixture: String,
     waits: CoreWaits? = null,
+    wrapHandle: (OpenLibraryHandle) -> OpenLibraryHandle = { it },
 ) : AutoCloseable {
     /** The bugs core reported, which a test that passes has none of. */
     private val coreBugs = mutableListOf<String>()
@@ -67,7 +71,7 @@ internal class LibraryOnCore(
             LibraryOpenProgress(host, scope, bugs).use { progress ->
                 initAppOnFixture(libraryId, false, fixtureFile.absolutePath, host, progress.opening)
             }
-        val counted = waits.counting(handle)
+        val counted = wrapHandle(waits.counting(handle))
         val started = runBlocking { SessionStartSubscriptions.start(counted) }
         session =
             testSession(
@@ -77,6 +81,7 @@ internal class LibraryOnCore(
                 stores = started.stores(),
                 scope = scope,
                 bugs = bugs,
+                errors = LocaleErrorDisplays(context),
             )
         session.wireUp(scope, started)
         awaitSync(handle)

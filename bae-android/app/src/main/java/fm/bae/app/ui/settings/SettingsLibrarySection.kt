@@ -37,14 +37,20 @@ import uniffi.bae_bridge.BridgeLibraryState
 
 private val logger = BaeLogger("bae.SettingsLibrarySection")
 
-/** A read Settings needs that failed: the failure where its rows would be, and Retry when it can help. */
+/** A failed read where its rows would be, with Retry when it can help. */
 @Composable
 fun ReadFailure(
     error: DisplayError,
     onRetry: () -> Unit,
     modifier: Modifier = Modifier,
+    look: NoticeLook = NoticeLook.FILLED,
 ) {
-    AndroidNotice(error, action = error.retryAction(onClick = onRetry), modifier = modifier.countsLayout("ReadFailure"))
+    AndroidNotice(
+        error,
+        look = look,
+        action = error.retryAction(onClick = onRetry),
+        modifier = modifier.countsLayout("ReadFailure"),
+    )
 }
 
 @Composable
