@@ -177,7 +177,6 @@ pub(super) fn summary_of(
         metadata_draft,
         metadata_draft_is_blank: flags.draft_blank,
         metadata_provenance,
-        pressing_unknown: matches!(&release_link, Some(crate::ReleaseLink::Album(_))),
         release_link,
         cover: row.cover.map(|cover| folder_scans::cover_choice_of(cover, &key)).transpose()?,
         records: row

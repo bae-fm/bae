@@ -490,7 +490,7 @@ struct ImportMetadataCardLayoutTests {
                     search: { _ in .fixed([]) }
                 ),
                 records: { nil },
-                pressingUnknown: false
+                catalogLink: nil
             ),
             tracks: ReleaseEditorTracks(
                 images: { nil },

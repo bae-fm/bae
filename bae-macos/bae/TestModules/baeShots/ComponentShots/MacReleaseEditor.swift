@@ -237,7 +237,7 @@ extension ShotScene {
             album: { album },
             albumActions: inertAlbumActions,
             records: { identified ? draft.head.records : nil },
-            pressingUnknown: false
+            catalogLink: nil
         )
     }
 

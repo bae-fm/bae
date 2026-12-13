@@ -724,7 +724,6 @@ impl crate::types::BridgeCandidateDraftSummary {
             metadata_draft_is_blank,
             metadata_provenance,
             release_link,
-            pressing_unknown,
             cover,
             has_cover_files,
             source_audio,
@@ -742,7 +741,6 @@ impl crate::types::BridgeCandidateDraftSummary {
             metadata_provenance: metadata_provenance
                 .map(crate::types::BridgeMetadataProvenance::from_core),
             release_link: release_link.map(crate::types::BridgeReleaseLink::from_core),
-            pressing_unknown,
             cover: cover.map(crate::types::BridgeCoverChoice::from_core),
             has_cover_files,
             source_audio: source_audio.map(bae_bridge_shared::BridgeSourceAudioSummary::from_core),

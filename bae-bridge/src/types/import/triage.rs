@@ -533,14 +533,12 @@ pub enum BridgeMetadataProvenance {
 }
 
 /// What a candidate is linked to in the catalogs, independent of its draft.
-/// Mirrors `bae_import::ReleaseLink`.
 #[derive(Debug, Clone, PartialEq, Eq, uniffi::Enum)]
 pub enum BridgeReleaseLink {
     /// The pressing picked for the folder.
     Pressing { link: BridgePressingLink },
-    /// The album the folder's copy is a pressing of, its pressing unknown:
-    /// the album in each catalog that files it, in catalog order.
-    Album { albums: Vec<crate::types::BridgeMetadataRef> },
+    /// The folder links to a catalog album without a pressing.
+    AlbumWithoutPressing,
 }
 
 #[cfg(desktop)]
@@ -550,14 +548,7 @@ impl BridgeReleaseLink {
             bae_import::ReleaseLink::Pressing(pressing) => {
                 Self::Pressing { link: BridgePressingLink::from_core(pressing) }
             }
-            bae_import::ReleaseLink::Album(album) => Self::Album {
-                albums: album
-                    .albums()
-                    .iter()
-                    .cloned()
-                    .map(crate::types::BridgeMetadataRef::from_core)
-                    .collect(),
-            },
+            bae_import::ReleaseLink::Album(_) => Self::AlbumWithoutPressing,
         }
     }
 }

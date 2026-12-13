@@ -66,7 +66,6 @@ unread = [
     "BridgeReleaseDetails.album_id",
     "BridgeReleaseFact::Released.year",
     "BridgeReleaseGallery.cover",
-    "BridgeReleaseLink::Album.albums",
     "BridgeReleaseLink::Pressing.link",
     "BridgeReleaseRoleSummary.release_id",
     "BridgeReleaseRoleSummary.role",

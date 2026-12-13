@@ -239,8 +239,6 @@ pub struct CandidateDraftSummary {
     pub metadata_provenance: Option<MetadataProvenance>,
     /// What the candidate is linked to in the catalogs, which Unlink clears.
     pub release_link: Option<ReleaseLink>,
-    /// Whether the candidate links to a catalog album without a pressing.
-    pub pressing_unknown: bool,
     pub cover: Option<CoverChoice>,
     /// Whether the folder has an image the cover picker offers.
     pub has_cover_files: bool,

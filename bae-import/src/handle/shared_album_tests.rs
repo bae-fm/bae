@@ -28,7 +28,7 @@ async fn linking_the_album_takes_what_its_pressings_share() {
         pane_fixture_with(fakes.providers(), bae_util::http::Http::for_test()).await;
     store_two_pressings(&handle, &fakes, &hash).await;
     let before = pane(&handle, &key).await;
-    assert!(!before.draft().unwrap().pressing_unknown);
+    assert_eq!(before.draft().unwrap().release_link, None);
     let bae_identify::IdentifyStateView::Found { offers_shared_album, .. } =
         before.resumed_identify_state.clone()
     else {
@@ -47,9 +47,8 @@ async fn linking_the_album_takes_what_its_pressings_share() {
 
     handle.link_candidate_shared_album(key.clone()).await.unwrap();
 
-    assert_eq!(link(&handle, &hash).await, Some(ReleaseLink::Album(album())));
     let after = pane(&handle, &key).await;
-    assert!(after.draft().unwrap().pressing_unknown);
+    assert_eq!(after.draft().unwrap().release_link, Some(ReleaseLink::Album(album())));
     assert_eq!(after.live.standing, Some(PendingStanding::Identified));
     assert_eq!(after.draft().unwrap().metadata_draft.album_title, "Album Title");
     assert_eq!(after.draft().unwrap().metadata_draft.pressing.year, "1996");
@@ -110,7 +109,6 @@ async fn a_pick_replaces_the_album_link() {
 
     pick(&handle, &key, "mb-pressing-2").await;
 
-    assert!(!pane(&handle, &key).await.draft().unwrap().pressing_unknown);
     assert_eq!(
         link(&handle, &hash).await,
         Some(ReleaseLink::Pressing(bae_identify::PressingLink {

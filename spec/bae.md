@@ -2120,8 +2120,8 @@ entry of a list, in the order the pane draws them, and the app draws the rows
 as they come:
 
 - Summary: one row with the draft's album values and pressing, whether the
-  draft is blank, where it was read from, the release the candidate is linked
-  to, whether that link names an album without a pressing, the picked release's
+  draft is blank, where it was read from, the candidate's link to a pressing or
+  to an album without a pressing, the picked release's
   status in the library, the cover choice, whether the folder has artwork
   the cover picker offers, the audio line over the folder's
   audio files, how many tracks the draft holds, how many of them nobody has

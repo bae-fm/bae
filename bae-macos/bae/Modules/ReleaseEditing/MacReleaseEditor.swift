@@ -239,8 +239,8 @@ struct ReleaseEditorCard {
     /// catalog's first; `nil` while none does, and the card then draws no
     /// records line and no Unlink.
     let records: @MainActor () -> [BridgeReleaseRecord]?
-    /// Whether the link names an album and no pressing of it.
-    let pressingUnknown: Bool
+    /// The candidate's catalog link, which can name an album without its pressing.
+    let catalogLink: BridgeReleaseLink?
 }
 
 /// The card's cover and what it does: a click opens Change cover, and a
@@ -394,7 +394,7 @@ private struct ReleaseEditorCardView: View {
     private func recordsLine(_ records: [BridgeReleaseRecord]) -> some View {
         HStack(spacing: ThemeSpace.related + ThemeSpace.line) {
             MacRecordLinks(records: records)
-            if card.pressingUnknown {
+            if case .albumWithoutPressing = card.catalogLink {
                 Text("Pressing unknown")
                     .themeText(.detail)
                     .foregroundStyle(Theme.textSecondary)

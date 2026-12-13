@@ -77,7 +77,6 @@ extension CandidateDraft {
                 metadataDraftIsBlank: metadataDraftIsBlank,
                 metadataProvenance: metadataProvenance,
                 releaseLink: releaseLink,
-                pressingUnknown: false,
                 cover: cover,
                 hasCoverFiles: hasCoverFiles,
                 sourceAudio: sourceAudio,

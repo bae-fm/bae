@@ -187,7 +187,7 @@ public struct ReleaseEditorView: View {
             album: { session.filedAlbum },
             albumActions: session.albumActions,
             records: { session.head?.records },
-            pressingUnknown: false
+            catalogLink: nil
         )
     }
 
