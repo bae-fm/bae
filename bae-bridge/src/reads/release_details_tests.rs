@@ -214,12 +214,12 @@ async fn every_name_links_to_a_page() {
     let BridgeCreditsSection::Musicians { credits: musicians } = &details.credit_sections[0] else {
         panic!("the first section is Musicians");
     };
-    assert_eq!(musicians[0].people[0].link, Some(BridgePersonLink::Artist { id: id(PIA) }));
+    assert_eq!(musicians[0].people[0].link, BridgePersonLink::Artist { id: id(PIA) });
     let BridgeCreditsSection::Production { credits: production } = &details.credit_sections[2]
     else {
         panic!("the third section is Production");
     };
-    assert_eq!(production[0].people[0].link, Some(BridgePersonLink::Artist { id: id(PRO) }));
+    assert_eq!(production[0].people[0].link, BridgePersonLink::Artist { id: id(PRO) });
     let BridgeCreditsSection::Works { works, .. } = &details.credit_sections[1] else {
         panic!("the second section is Works");
     };
@@ -227,7 +227,7 @@ async fn every_name_links_to_a_page() {
         works[0].composers.as_ref().unwrap().people,
         vec![BridgeNameLink {
             name: "Com Poser".to_string(),
-            link: Some(BridgePersonLink::Composer { id: id(COM) }),
+            link: BridgePersonLink::Composer { id: id(COM) },
             picture: None,
         }]
     );

@@ -29,19 +29,3 @@ fn only_the_ordinary_official_release_goes_unnamed_in_a_pressing_line() {
         assert_eq!(status.is_named(), status != ReleaseStatus::Official, "{status:?}");
     }
 }
-
-#[test]
-fn a_pressing_has_details_when_its_line_would_name_one() {
-    use crate::pressing::{Packaging, PressingFacts};
-    let none = PressingFacts::default();
-    assert!(!none.has_details());
-    let official =
-        PressingFacts { status: Some(ReleaseStatus::Official), ..PressingFacts::default() };
-    assert!(!official.has_details());
-    let promotion =
-        PressingFacts { status: Some(ReleaseStatus::Promotion), ..PressingFacts::default() };
-    assert!(promotion.has_details());
-    let packaged =
-        PressingFacts { packaging: Packaging::ALL.first().copied(), ..PressingFacts::default() };
-    assert!(packaged.has_details());
-}

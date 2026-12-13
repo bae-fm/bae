@@ -72,8 +72,8 @@ pub struct DbDetailsWork {
     pub title: String,
     /// How many works it is a part of, among those listed.
     pub depth: u32,
-    /// The work this row opens, its listed parent for a part.
-    pub page_work_id: String,
+    /// The work this entry is listed under, when it is a part.
+    pub parent_work_id: Option<String>,
     pub composers: Vec<DbNamedPerson>,
     /// The tracks that perform it, in playing order; empty when they are
     /// every track.
@@ -119,7 +119,7 @@ struct WorkJson {
     work_id: String,
     title: String,
     depth: u32,
-    page_work_id: String,
+    parent_work_id: Option<String>,
     composers: Vec<NamedPersonJson>,
     tracks: Vec<PlaceJson>,
 }
@@ -226,7 +226,7 @@ pub fn details_works_of_json(json: &str) -> Result<Vec<DbDetailsWork>, DbError> 
                 work_id: work.work_id,
                 title: work.title,
                 depth: work.depth,
-                page_work_id: work.page_work_id,
+                parent_work_id: work.parent_work_id,
                 composers: persons_of(DOCUMENT, work.composers)?,
                 tracks: runs_of(&places_of(DOCUMENT, work.tracks)?),
             })

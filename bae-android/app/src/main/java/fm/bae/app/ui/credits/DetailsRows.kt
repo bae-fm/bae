@@ -284,7 +284,7 @@ private fun DetailsCredits(
     }
 }
 
-/** [names] as the person's language lists them, each name that has a page opening it with [open]. */
+/** [names] as the person's language lists them, each name opening its page with [open]. */
 @Composable
 fun linkedNames(
     names: List<BridgeNameLink>,
@@ -301,12 +301,11 @@ fun linkedNames(
                 val start = text.indexOf(person.name, from)
                 check(start >= 0) { "${person.name} is not in $text, which lists it" }
                 from = start + person.name.length
-                val link = person.link ?: continue
                 addLink(
                     LinkAnnotation.Clickable(
                         tag = person.name,
                         styles = styles,
-                        linkInteractionListener = { open(link) },
+                        linkInteractionListener = { open(person.link) },
                     ),
                     start,
                     from,

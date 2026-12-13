@@ -2,7 +2,27 @@
 //! credits and works come from records' fragments, each name with the page
 //! the library views give it.
 
+use crate::types::{
+    BridgeCopyLine, BridgeCoveredTracks, BridgeCreditsSection, BridgeDetailsCredit,
+    BridgeDetailsWork, BridgeFactLine, BridgeNameLink, BridgePeopleLine, BridgeReleaseHead,
+    BridgeTrackRun, BridgeWorksHeading,
+};
+use bae_bridge_shared::{
+    BridgeCreditRole, BridgeDurationUnits, BridgePersonLink, BridgeReleaseRecord,
+    BridgeSourceAudioSummary,
+};
+use bae_records::records::details_rows::{
+    details_credits_of_json, details_works_of_json, track_works_of_json, DbNamedPerson,
+    DbPersonPage, DbTrackRun,
+};
+use bae_records::records::release_detail::{DbReleasePressing, ReleasePressing};
 use bae_store::{DbError, Store};
+use bae_types::credit_role::CreditSection;
+use bae_types::pressing::{
+    area_term, edition_labels, edition_terms, edition_year, localized, media_terms,
+    pressing_details, FactTerm,
+};
+use bae_util::duration::DurationUnits;
 
 // The Details of the release `release`: what it states of itself beside its
 // album's title and credits and the release's credit and work lists; no row
@@ -26,9 +46,9 @@ coven::read!(
         cover: Option<bae_bridge_shared::BridgeImageRef> =
             crate::reads::release_details::cover(release_id, cover_version),
         head: crate::types::BridgeReleaseHead =
-            crate::types::release_head(stated, album_year)?,
+            crate::reads::release_details::release_head(stated, album_year)?,
         credit_sections: Vec<crate::types::BridgeCreditsSection> =
-            crate::types::release_credit_sections(credit_rows, work_rows)?,
+            crate::reads::release_details::release_credit_sections(credit_rows, work_rows)?,
     },
     r#"
     SELECT stated.*, stated.pressing_release_id AS release_id, stated.album_id AS album_id,
@@ -62,7 +82,7 @@ coven::read!(
         position_text: String =
             crate::reads::release_details::position_text(shown_track_id, shown_place)?,
         sections: Vec<crate::types::BridgeCreditsSection> =
-            crate::types::track_credit_sections(credit_rows, work_rows)?,
+            crate::reads::release_details::track_credit_sections(credit_rows, work_rows)?,
     },
     r#"
     SELECT sections.sections_track_id, sections.sections_track_id AS shown_track_id,
@@ -95,6 +115,157 @@ pub(crate) fn cover(
 pub(crate) fn position_text(track: String, place: Option<String>) -> Result<String, DbError> {
     bae_records::records::work_fragments::position_of_place_json(&track, place.as_deref())
         .map(|position| position.text())
+}
+
+/// The display lines of one pressing.
+pub(crate) fn release_head(
+    pressing: ReleasePressing,
+    album_year: Option<i32>,
+) -> Result<BridgeReleaseHead, DbError> {
+    let DbReleasePressing { year, labels, facts, duration_ms, audio, catalogs } =
+        pressing.decoded()?;
+    let labels = edition_labels(&labels);
+    let area = facts.area.map(area_term);
+    let phone_edition =
+        fact_line(edition_terms(edition_year(year, album_year), labels.clone(), area.clone()));
+    let edition = fact_line(edition_terms(None, labels, area));
+    let mut medium_terms = media_terms(&facts.media);
+    medium_terms.extend(pressing_details(facts.status, facts.packaging, facts.discogs_details));
+    let medium = fact_line(medium_terms);
+    let length = DurationUnits::from_millis(duration_ms).map(BridgeDurationUnits::from_core);
+    Ok(BridgeReleaseHead {
+        year: year.or(album_year),
+        edition,
+        phone_edition,
+        copy: (medium.is_some() || length.is_some()).then_some(BridgeCopyLine { medium, length }),
+        audio: audio.map(BridgeSourceAudioSummary::from_core),
+        catalogs: catalogs.into_iter().map(BridgeReleaseRecord::from_core).collect(),
+    })
+}
+
+fn fact_line(terms: Vec<FactTerm>) -> Option<BridgeFactLine> {
+    (!terms.is_empty())
+        .then(|| BridgeFactLine { separator: localized("core.audio.list_separator"), terms })
+}
+
+fn name_link(person: DbNamedPerson) -> Result<BridgeNameLink, DbError> {
+    let picture = bae_records::person_image_ref(&person.person_id, person.picture_version);
+    let page = person
+        .page
+        .ok_or_else(|| DbError::unreadable("a credited person's page", &person.person_id))?;
+    let link = match page {
+        DbPersonPage::Artist => BridgePersonLink::Artist { id: person.person_id },
+        DbPersonPage::Composer => BridgePersonLink::Composer { id: person.person_id },
+    };
+    Ok(BridgeNameLink { name: person.name, link, picture })
+}
+
+fn people_line(people: Vec<DbNamedPerson>) -> Result<Option<BridgePeopleLine>, DbError> {
+    if people.is_empty() {
+        return Ok(None);
+    }
+    let people = people.into_iter().map(name_link).collect::<Result<_, _>>()?;
+    Ok(Some(BridgePeopleLine { people }))
+}
+
+fn covered_tracks(runs: Vec<DbTrackRun>) -> Option<BridgeCoveredTracks> {
+    match runs.as_slice() {
+        [] => None,
+        [run] if run.count == 1 => Some(BridgeCoveredTracks::One { position: run.first.text() }),
+        _ => Some(BridgeCoveredTracks::Runs {
+            runs: runs
+                .into_iter()
+                .map(|run| BridgeTrackRun {
+                    first: run.first.text(),
+                    last: run.last.text(),
+                    count: run.count,
+                })
+                .collect(),
+        }),
+    }
+}
+
+/// The sections of a release's Details in display order.
+pub(crate) fn release_credit_sections(
+    credit_rows: String,
+    work_rows: String,
+) -> Result<Vec<BridgeCreditsSection>, DbError> {
+    let works = details_works_of_json(&work_rows)?
+        .into_iter()
+        .map(|work| {
+            let page_work_id = work.parent_work_id.unwrap_or_else(|| work.work_id.clone());
+            Ok(BridgeDetailsWork {
+                work_id: work.work_id,
+                title: work.title,
+                depth: work.depth,
+                page_work_id,
+                composers: people_line(work.composers)?,
+                tracks: covered_tracks(work.tracks),
+            })
+        })
+        .collect::<Result<_, DbError>>()?;
+    credit_sections(&credit_rows, works, BridgeWorksHeading::Works, false)
+}
+
+/// The sections of a track's Credits in display order.
+pub(crate) fn track_credit_sections(
+    credit_rows: String,
+    work_rows: String,
+) -> Result<Vec<BridgeCreditsSection>, DbError> {
+    let works = track_works_of_json(&work_rows)?;
+    let heading =
+        if works.len() == 1 { BridgeWorksHeading::Work } else { BridgeWorksHeading::Works };
+    let works = works
+        .into_iter()
+        .map(|work| {
+            Ok(BridgeDetailsWork {
+                page_work_id: work.work_id.clone(),
+                work_id: work.work_id,
+                title: work.title,
+                depth: 0,
+                composers: people_line(work.composers)?,
+                tracks: None,
+            })
+        })
+        .collect::<Result<_, DbError>>()?;
+    credit_sections(&credit_rows, works, heading, true)
+}
+
+fn credit_sections(
+    credit_rows: &str,
+    works: Vec<BridgeDetailsWork>,
+    heading: BridgeWorksHeading,
+    works_first: bool,
+) -> Result<Vec<BridgeCreditsSection>, DbError> {
+    let mut musicians = Vec::new();
+    let mut production = Vec::new();
+    let mut other = Vec::new();
+    for row in details_credits_of_json(credit_rows)? {
+        let section = match row.section {
+            CreditSection::Musicians => &mut musicians,
+            CreditSection::Production => &mut production,
+            CreditSection::Other => &mut other,
+        };
+        let tracks = covered_tracks(row.runs());
+        let people: Vec<BridgeNameLink> =
+            row.people.into_iter().map(name_link).collect::<Result<_, _>>()?;
+        let picture = people.iter().find_map(|person| person.picture.clone());
+        let role = BridgeCreditRole::from_core(row.role);
+        section.push(BridgeDetailsCredit { role, people, picture, tracks });
+    }
+    let musicians =
+        (!musicians.is_empty()).then_some(BridgeCreditsSection::Musicians { credits: musicians });
+    let works = (!works.is_empty()).then_some(BridgeCreditsSection::Works { heading, works });
+    let first = if works_first { [works, musicians] } else { [musicians, works] };
+    Ok(first
+        .into_iter()
+        .chain([
+            (!production.is_empty())
+                .then_some(BridgeCreditsSection::Production { credits: production }),
+            (!other.is_empty()).then_some(BridgeCreditsSection::Other { credits: other }),
+        ])
+        .flatten()
+        .collect())
 }
 
 /// Follow the Details of the release the request names, from none.

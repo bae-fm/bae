@@ -23,20 +23,13 @@ public struct MacNameText: View {
     }
 
     public var body: some View {
-        Group {
-            if let link = person.link {
-                MacLinkText(text: person.name, tint: linkTint) { onOpen(link) }
-            }
-            else {
-                Text(verbatim: person.name)
-            }
-        }
-        .countsLayout(countsBody)
+        MacLinkText(text: person.name, tint: linkTint) { onOpen(person.link) }
+            .countsLayout(countsBody)
     }
 }
 
 /// The names of a row as one sentence, joined as the viewer's language joins
-/// a list, with each name that has a page a link inside the text.
+/// a list, with each name linked to the person's page.
 public struct MacPeopleText: View {
     @CountsBody(MacPeopleText.self)
     private var countsBody
@@ -44,8 +37,7 @@ public struct MacPeopleText: View {
     let people: [BridgeNameLink]
     /// A word before the names, such as "by".
     var lead: String?
-    /// The colour of the lead, of the words between names and of a name with
-    /// no page.
+    /// The colour of the lead and the words between names.
     var wordColor: Color = Theme.textPrimary
     /// The colour of a name that opens a page.
     var linkColor: Color = Theme.textPrimary

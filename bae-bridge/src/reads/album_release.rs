@@ -86,12 +86,10 @@ pub(crate) fn edition_terms(
 ) -> Result<Vec<bae_bridge_shared::BridgeFactTerm>, DbError> {
     let pressing = decoded(release)?.release.pressing;
     let album_year = facts.year()?;
-    let own_year = pressing.typed.year.filter(|year| Some(*year) != album_year);
-    let area = BridgePressingFacts::from_core(pressing.facts).area;
-    Ok(bae_bridge_shared::bridge_edition_terms(
-        own_year.map(|year| BridgeFactTerm::Year { year }),
+    Ok(bae_types::pressing::edition_terms(
+        bae_types::pressing::edition_year(pressing.typed.year, album_year),
         bae_types::pressing::edition_labels(&pressing.typed.labels),
-        area,
+        pressing.facts.area.map(bae_types::pressing::area_term),
     ))
 }
 

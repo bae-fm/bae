@@ -114,6 +114,11 @@ pub fn media_terms(media: &[MediaCount]) -> Vec<FactTerm> {
         .collect()
 }
 
+/// The release year to show alongside the album's year.
+pub fn edition_year(year: Option<i32>, album_year: Option<i32>) -> Option<FactTerm> {
+    year.filter(|year| Some(*year) != album_year).map(|year| FactTerm::Year { year })
+}
+
 /// The year, paired labels and numbers, and area, in edition line order.
 pub fn edition_terms(
     year: Option<FactTerm>,

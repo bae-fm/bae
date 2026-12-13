@@ -28,7 +28,6 @@ pub mod artist;
 pub mod artist_search;
 pub mod composer;
 pub mod composer_detail;
-pub mod credits_section;
 pub mod download_batches;
 pub mod fragments;
 pub mod history;
@@ -38,7 +37,6 @@ mod name_keys;
 pub mod person_page;
 pub mod person_pages;
 pub mod playlists;
-pub mod release_head;
 mod search;
 pub mod storage;
 #[cfg(desktop)]

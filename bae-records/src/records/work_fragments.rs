@@ -67,8 +67,8 @@ coven::fragment!(
         SELECT reach.ancestor_id, MIN(performed.track_position)
         FROM reach JOIN performed ON performed.work_id = reach.work_id
         GROUP BY reach.ancestor_id),
-    tree(work_id, page_work_id, depth, sort_path) AS (
-        SELECT listed.work_id, listed.work_id, 0,
+    tree(work_id, parent_work_id, depth, sort_path) AS (
+        SELECT listed.work_id, NULL, 0,
                printf('%012d', first_track.track_position) || '/' || listed.work_id
         FROM listed
         JOIN first_track ON first_track.work_id = listed.work_id
@@ -84,7 +84,7 @@ coven::fragment!(
           AND instr(tree.sort_path, part.child_work_id) = 0)
     SELECT COALESCE(json_group_array(json_object(
                'work_id', work.id, 'title', work.title, 'depth', tree.depth,
-               'page_work_id', tree.page_work_id,
+               'parent_work_id', tree.parent_work_id,
                'composers', json(@crate::records::work_fragments::WorkComposerPeople(
                    parent: work, pages: (SELECT * FROM pages))),
                'tracks', json(CASE WHEN covering.covers_all THEN '[]'
