@@ -1,5 +1,6 @@
 import BaeKit
 import BaeKitServices
+import BaeKitStore
 import BaeKitViews
 import IosComponents
 import SwiftUI
@@ -33,18 +34,11 @@ public struct PlaylistsScreenContainer: View {
         IosScreen(Text("Playlists"), back: back) {
             GeometryReader { screen in
                 ScrollView {
-                    LiveReadContainer(open: library.playlistReads.playlists) { state, retry in
-                        switch state {
-                        case .reading:
-                            EmptyView()
-                        case .failed(let error):
-                            DetailReadFailure(
-                                title: Text("Could not load your playlists"),
-                                error: error,
-                                retry: retry
-                            )
-                        case .read(let list):
-                            countRead(list)
+                    playlistRead(library.playlistReads.playlists) { list in
+                        playlistRead({ library.playlistReads.playlistCount(false) }) { count in
+                            playlistRead(library.playlistReads.canCreatePlaylist) { canCreate in
+                                content(list, count: count, canCreate: canCreate)
+                            }
                         }
                     }
                     .environment(\.iosScreenRemainingHeight, screen.size.height)
@@ -61,8 +55,11 @@ public struct PlaylistsScreenContainer: View {
         .countsLayout(countsBody)
     }
 
-    private func countRead(_ list: [BridgePlaylistListRow]) -> some View {
-        LiveReadContainer(open: { library.playlistReads.playlistCount(false) }) { state, retry in
+    private func playlistRead<Value: Sendable, Content: View>(
+        _ open: @escaping () -> PulledValues<Value>,
+        @ViewBuilder content: @escaping (Value) -> Content
+    ) -> some View {
+        LiveReadContainer(open: open) { state, retry in
             switch state {
             case .reading:
                 EmptyView()
@@ -72,27 +69,8 @@ public struct PlaylistsScreenContainer: View {
                     error: error,
                     retry: retry
                 )
-            case .read(let count):
-                canCreateRead(list, count: count)
-            }
-        }
-    }
-
-    /// The playlists with the New playlist button, which shows once the
-    /// person's read of whether they can make a playlist has answered.
-    private func canCreateRead(_ list: [BridgePlaylistListRow], count: UInt64) -> some View {
-        LiveReadContainer(open: library.playlistReads.canCreatePlaylist) { state, retry in
-            switch state {
-            case .reading:
-                EmptyView()
-            case .failed(let error):
-                DetailReadFailure(
-                    title: Text("Could not load your playlists"),
-                    error: error,
-                    retry: retry
-                )
-            case .read(let canCreate):
-                content(list, count: count, canCreate: canCreate)
+            case .read(let value):
+                content(value)
             }
         }
     }
