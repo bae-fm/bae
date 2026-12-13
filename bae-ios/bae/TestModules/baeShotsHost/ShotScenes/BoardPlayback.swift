@@ -29,14 +29,10 @@ enum BoardPlayback {
     )
 
     /// Kitchen refusing more PIN attempts, as core words it.
-    static var kitchenRefusal: (receiver: String, error: DisplayError) {
-        (
-            kitchen.name,
-            DisplayError(
-                line: BridgeErrorCategory.airPlayLockedOut(receiver: kitchen.name).localizedLine
-            )
-        )
-    }
+    static let kitchenRefusal = BridgeError.Diagnostic(
+        category: .airPlayLockedOut(receiver: kitchen.name),
+        detail: "pair-setup M2: MaxTries"
+    )
 
     /// A first pairing with a receiver that shows a four-digit PIN, as its
     /// last try went.

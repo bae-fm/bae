@@ -275,22 +275,25 @@ public final class CastStart {
             CastStart(cast: .stub(), report: { _ in })
         }
 
-        /// A start whose cast is `connecting`, or whose last cast a receiver
-        /// named `refusal.receiver` refused with `refusal.error`, as the
-        /// pictures of the receiver lists and of the refusal draw it.
-        public static func drawn(
-            connecting: Connecting? = nil,
-            refusal: (receiver: String, error: DisplayError)? = nil
-        ) -> CastStart {
+        /// A start whose cast the receiver list shows connecting.
+        public static func drawn(connecting: Connecting) -> CastStart {
             let start = stub()
             start.connecting = connecting
-            start.refusal = refusal.map {
-                Refusal(
-                    receiver: $0.receiver,
-                    error: $0.error,
+            return start
+        }
+
+        /// A start whose cast the receiver refused, as core reports it.
+        public static func drawn(refusal error: BridgeError) -> CastStart {
+            let start = stub()
+            guard
+                let refusal = start.receiverRefusal(
+                    error,
                     attempt: Attempt(number: 0)
                 )
+            else {
+                preconditionFailure("The board requires a receiver refusal")
             }
+            start.refusal = refusal
             return start
         }
     #endif
