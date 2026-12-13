@@ -14,7 +14,7 @@ use bae_records::test_fixtures::storage_listing::*;
 use bae_records::test_fixtures::test_records;
 use bae_records::test_fixtures::{delete_release, RELEASE_Z};
 use bae_store::test_fixtures::kept_store::KeptSeeds;
-use bae_store::test_fixtures::query_plan::{unbound_plan, unbound_plan_steps, PlanOf};
+use bae_store::test_fixtures::query_plan::{sql_of, unbound_plan, unbound_plan_steps, PlanOf};
 use bae_store::test_fixtures::temp_db;
 
 type Fields = BridgeStorageSortField;
@@ -223,24 +223,56 @@ async fn every_storage_sort_seeks_its_window_through_its_index() {
 }
 
 /// A searched window, from a key or the top, count of rows before a key and
-/// jump never scan the listing: they reach it by the albums the search finds.
+/// jump never scan the listing under any sort: they reach it by the albums the
+/// search finds.
 #[tokio::test]
 async fn a_searched_storage_read_never_scans_the_listing() {
     use super::found_reads::*;
+    use bae_store::list_windows::SortValue;
     let (db, _tmp) = temp_db(bae_app_base::SCHEMA).await;
-    let found: [PlanOf; 5] =
-        [FoundWindow::SQL, FoundTop::SQL, FoundBefore::SQL, FoundKeyAt::SQL, FoundTotals::SQL];
-    for plan_of in found {
-        let steps = unbound_plan_steps(&db, plan_of).await;
-        assert!(
-            !steps.iter().any(|step| ["entry", "sorted", "counted", "kept", "listing"].iter().any(
-                |alias| {
-                    step.detail == format!("SCAN {alias}")
-                        || step.detail.starts_with(&format!("SCAN {alias} "))
-                }
-            )),
-            "{steps:?}"
-        );
+    for field in FIELDS {
+        for (field, direction) in both_ways(field) {
+            let sort =
+                StorageList::new(&self::sort(field, direction), BridgeStorageFilter::All, "").lead;
+            let key = || SortValue::Integer(0);
+            let search = || Some("%".to_string());
+            let found = [
+                sql_of(&FoundWindowParams {
+                    sort,
+                    search: search(),
+                    stored: None,
+                    limit: 5,
+                    key_0: key(),
+                    key_1: key(),
+                    key_2: key(),
+                    key_3: key(),
+                }),
+                sql_of(&FoundTopParams { sort, search: search(), stored: None, limit: 5 }),
+                sql_of(&FoundBeforeParams {
+                    sort,
+                    search: search(),
+                    stored: None,
+                    key_0: key(),
+                    key_1: key(),
+                    key_2: key(),
+                    key_3: key(),
+                }),
+                sql_of(&FoundKeyAtParams { sort, search: search(), stored: None, position: 0 }),
+                FoundTotals::SQL,
+            ];
+            for plan_of in found {
+                let steps = unbound_plan_steps(&db, plan_of).await;
+                assert!(
+                    !steps.iter().any(|step| ["entry", "counted", "kept", "listing"].iter().any(
+                        |alias| {
+                            step.detail == format!("SCAN {alias}")
+                                || step.detail.starts_with(&format!("SCAN {alias} "))
+                        }
+                    )),
+                    "{sort:?}: {steps:?}"
+                );
+            }
+        }
     }
 }
 
@@ -263,7 +295,7 @@ fn window_of_five_from(from: bae_store::list_windows::OrderKey) -> ListWindow {
 }
 
 /// For each sort, the statement compiled for it and the searched list's,
-/// which takes the sort as a parameter, show the releases in one order, and
+/// which take the sort as a choice, show the releases in one order, and
 /// the rows before a key, the jump, a window from a key, a range and the
 /// positions agree with it, whole, filtered and searched.
 #[tokio::test]
@@ -494,41 +526,40 @@ async fn the_storage_list_answers_the_releases_between_two_and_all_of_them() {
 
 /// A Storage Manager window that holds as many rows as its limit reruns for
 /// a release that sorts at or before its last row, and not for one that
-/// sorts after it.
+/// sorts after it, whether or not a search narrows the list.
 #[tokio::test]
 async fn a_release_after_a_full_storage_window_reruns_nothing() {
     use bae_records::test_fixtures::library::RecordsFixture;
-    let (db, _tmp) = temp_db(bae_app_base::SCHEMA).await;
-    let album = |at: u32| format!("7c4d2e6a-8b0f-4a2c-9d3e-5f7a9b1c3d{at:02}");
-    let release = |at: u32| format!("7c4d2e6a-8b0f-4a2c-9d3e-5f7a9b1c3e{at:02}");
-    let mut fixture = RecordsFixture::new();
-    for (at, title) in [(0, "Album B"), (1, "Album C"), (2, "Album D")] {
-        fixture = fixture.album(&album(at), title, None, &[]).release(&album(at), &release(at));
+    for search in ["", "album"] {
+        let (db, _tmp) = temp_db(bae_app_base::SCHEMA).await;
+        let album = |at: u32| format!("7c4d2e6a-8b0f-4a2c-9d3e-5f7a9b1c3d{at:02}");
+        let release = |at: u32| format!("7c4d2e6a-8b0f-4a2c-9d3e-5f7a9b1c3e{at:02}");
+        let mut fixture = RecordsFixture::new();
+        for (at, title) in [(0, "Album B"), (1, "Album C"), (2, "Album D")] {
+            fixture = fixture.album(&album(at), title, None, &[]).release(&album(at), &release(at));
+        }
+        fixture.write(&test_records(&db)).await;
+        // Album B and Album C.
+        let mut live = subscribe_storage_window(
+            &db,
+            &by_title(),
+            BridgeStorageFilter::All,
+            search,
+            ListWindow::top(2),
+        );
+        live.next_inline().await.expect("the query stays open").result.unwrap();
+
+        // A second release of Album D, which changes what no search finds.
+        RecordsFixture::new().release(&album(2), &release(3)).write(&test_records(&db)).await;
+        assert!(!live.is_marked_for_rerun(), "{search:?}: Album D sorts after the last row");
+
+        RecordsFixture::new()
+            .album(&album(4), "Album A", None, &[])
+            .release(&album(4), &release(4))
+            .write(&test_records(&db))
+            .await;
+        assert!(live.is_marked_for_rerun(), "{search:?}: Album A sorts first");
     }
-    fixture.write(&test_records(&db)).await;
-    // Album B and Album C.
-    let mut live = subscribe_storage_window(
-        &db,
-        &by_title(),
-        BridgeStorageFilter::All,
-        "",
-        ListWindow::top(2),
-    );
-    live.next_inline().await.expect("the query stays open").result.unwrap();
-
-    RecordsFixture::new()
-        .album(&album(3), "Album E", None, &[])
-        .release(&album(3), &release(3))
-        .write(&test_records(&db))
-        .await;
-    assert!(!live.is_marked_for_rerun(), "Album E sorts after the window's last row");
-
-    RecordsFixture::new()
-        .album(&album(4), "Album A", None, &[])
-        .release(&album(4), &release(4))
-        .write(&test_records(&db))
-        .await;
-    assert!(live.is_marked_for_rerun(), "Album A sorts first");
 }
 
 /// A window from the top holds the list's first rows under every sort, whole,

@@ -6,7 +6,7 @@
 // shows when it shows only one of the two, and none when it shows neither.
 coven::read!(
     StorageBetween(
-        sort: String,
+        sort: crate::reads::storage_list::order::StorageLead,
         stored: Option<i64>,
         search: Option<String>,
         from: String,
@@ -16,9 +16,9 @@ coven::read!(
     WITH ranked AS MATERIALIZED (
              SELECT entry.release_id,
                     ROW_NUMBER() OVER (
-                        ORDER BY entry.lead, entry.lead_back, entry.album_title_sort_key,
+                        ORDER BY entry.{sort}, entry.album_title_sort_key,
                                  entry.created_at, entry.release_id) AS number
-             FROM @crate::reads::storage_list::order_fragments::StorageOrder(sort: :sort) AS entry
+             FROM @bae_views::fragments::ReleaseListing AS entry
              WHERE (:stored IS NULL OR entry.stored = :stored)
                AND (:search IS NULL OR entry.album_id IN (
                         SELECT found.album_id

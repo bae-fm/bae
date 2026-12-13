@@ -1,6 +1,6 @@
 //! Which Storage Manager list a read is of: the sort, which picks a compiled
-//! statement or is its parameter, and what the list keeps; and the keys that
-//! say where a row is in it.
+//! statement, and what the list keeps; and the keys that say where a row is in
+//! it.
 
 use crate::types::{BridgeStorageFilter, BridgeStorageSort, BridgeStorageSortField};
 use bae_bridge_shared::BridgeSortDirection;
@@ -8,24 +8,24 @@ use bae_store::list_windows::{OrderKey, SortValue};
 use bae_store::DbError;
 use bae_util::search_text::search_pattern;
 
-/// The Storage Manager's sort, a field one way.
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
-pub(crate) enum StorageLead {
-    Title,
-    TitleBack,
-    Artist,
-    ArtistBack,
-    Media,
-    MediaBack,
-    Files,
-    FilesBack,
-    Size,
-    SizeBack,
-    Storage,
-    StorageBack,
-    Added,
-    AddedBack,
-}
+// The Storage Manager's sort, a field one way, with the column of
+// `release_listing` that sorts it.
+coven::choice!(StorageLead {
+    Title = album_title_sort_key,
+    TitleBack = sort_title_back,
+    Artist = sort_artist,
+    ArtistBack = sort_artist_back,
+    Media = sort_media,
+    MediaBack = sort_media_back,
+    Files = file_count,
+    FilesBack = sort_files_back,
+    Size = total_size,
+    SizeBack = sort_size_back,
+    Storage = storage_order,
+    StorageBack = sort_storage_back,
+    Added = created_at,
+    AddedBack = sort_added_back
+});
 
 impl StorageLead {
     fn of(sort: &BridgeStorageSort) -> Self {
@@ -50,26 +50,6 @@ impl StorageLead {
             (DateAdded, Descending) => Self::AddedBack,
         }
     }
-
-    /// The code [`super::order_fragments::StorageOrder`] takes for the sort.
-    pub(crate) fn code(self) -> &'static str {
-        match self {
-            Self::Title => "title",
-            Self::TitleBack => "title_back",
-            Self::Artist => "artist",
-            Self::ArtistBack => "artist_back",
-            Self::Media => "media",
-            Self::MediaBack => "media_back",
-            Self::Files => "files",
-            Self::FilesBack => "files_back",
-            Self::Size => "size",
-            Self::SizeBack => "size_back",
-            Self::Storage => "storage",
-            Self::StorageBack => "storage_back",
-            Self::Added => "added",
-            Self::AddedBack => "added_back",
-        }
-    }
 }
 
 /// Which releases a Storage Manager list keeps.
@@ -79,8 +59,7 @@ pub(crate) enum StorageScope {
     All,
     /// The releases the Local or Uploaded filter keeps, by their `stored`.
     Kept(i64),
-    /// The releases whose album the search finds, under a filter or none. A
-    /// read of them reaches them by their albums and sorts only those.
+    /// The releases whose album the search finds, under a filter or none.
     Found { pattern: String, stored: Option<i64> },
 }
 

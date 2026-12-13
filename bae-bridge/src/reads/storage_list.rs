@@ -3,8 +3,8 @@
 //! selection takes, each a live read or a read of its own under the list's
 //! sort, filter and search.
 //!
-//! Each sort has its own compiled reads, which read from the sort's index
-//! (`storage.sql`), so a window sorts nothing.
+//! Each sort has its own compiled reads. A list no search narrows reads from
+//! the sort's index (`storage.sql`), so its window sorts nothing.
 
 use crate::types::{BridgeStorageFilter, BridgeStorageRow, BridgeStorageSort};
 use bae_store::list_windows::{ListWindow, OrderKey, WindowRead};
@@ -16,7 +16,6 @@ mod kept_window_reads;
 mod key_reads;
 mod lists;
 pub(crate) mod order;
-pub(crate) mod order_fragments;
 mod position_reads;
 mod reads;
 mod top_reads;
@@ -196,13 +195,7 @@ fn storage_ids_between_on(
     to: String,
 ) -> Result<Vec<String>, DbError> {
     let (stored, search) = list.scope.bound();
-    let statement = reads::StorageBetweenParams {
-        sort: list.lead.code().to_string(),
-        stored,
-        search,
-        from,
-        to,
-    };
+    let statement = reads::StorageBetweenParams { sort: list.lead, stored, search, from, to };
     Ok(statement_rows(sql, &statement)?.into_iter().map(|row| row.release_id).collect())
 }
 
