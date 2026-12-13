@@ -3,6 +3,7 @@ package fm.bae.app.playback
 import android.os.Looper
 import androidx.media3.common.Player
 import fm.bae.app.BaeRobolectricTestRunner
+import fm.bae.app.OpenLibraryHandle
 import fm.bae.app.plainCreditText
 import fm.bae.app.session.PlaybackService
 import kotlinx.coroutines.CoroutineScope
@@ -14,7 +15,6 @@ import org.junit.runner.RunWith
 import org.robolectric.RuntimeEnvironment
 import org.robolectric.Shadows.shadowOf
 import org.robolectric.annotation.Config
-import uniffi.bae_bridge.AppHandleInterface
 import uniffi.bae_bridge.BridgeRepeatMode
 
 /**
@@ -72,7 +72,7 @@ class RepeatModeMappingTest {
         return player(handle) to handle
     }
 
-    private fun player(handle: AppHandleInterface): BaeCorePlayer =
+    private fun player(handle: OpenLibraryHandle): BaeCorePlayer =
         BaeCorePlayer(
             applicationLooper = Looper.getMainLooper(),
             appHandle = handle,
