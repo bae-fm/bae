@@ -180,14 +180,17 @@ common --repo_env=ASPECT_TOOLS_TELEMETRY=-all
 # config only adds lints and filters the tests: it changes no compile's flags or
 # environment, so a check shares its compiles with the tests and app builds.
 # What the typed lints need of a crate's compile is in bazel/member_rustc.bzl.
+# The lints' settings apply to every command, not only to the checks: only the
+# lint aspects read them, and a setting that differs from the last command's
+# makes Bazel analyze the whole build again.
+build --@coven//tools/typed-lints:manifests=//bazel/srcs:toml
+build --@rules_rust//rust/settings:rustfmt.toml=//:rustfmt.toml
+build --@rules_rust//rust/settings:clippy.toml=//:clippy.toml
+build --@rules_rust//rust/settings:clippy_flags=-Dwarnings
 build:check --aspects=@coven//tools/typed-lints:aspect.bzl%typed_lints_aspect
-build:check --@coven//tools/typed-lints:manifests=//bazel/srcs:toml
 build:check --output_groups=+clippy_checks
 build:check --aspects=@rules_rust//rust:defs.bzl%rustfmt_aspect
 build:check --output_groups=+rustfmt_checks
-build:check --@rules_rust//rust/settings:rustfmt.toml=//:rustfmt.toml
-build:check --@rules_rust//rust/settings:clippy.toml=//:clippy.toml
-build:check --@rules_rust//rust/settings:clippy_flags=-Dwarnings
 test:check --test_tag_filters=check
 
 # Java 17, the Android app's bae.javaVersion (bae-android/gradle.properties),
