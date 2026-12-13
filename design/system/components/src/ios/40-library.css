@@ -67,9 +67,8 @@
 .bae-i-albumhead { display: flex; flex-direction: column; align-items: center; gap: var(--space-inline); padding: var(--space-related) var(--space-edge) var(--space-section); text-align: center; }
 .bae-i-albumhead-cover { flex: none; display: flex; margin-bottom: var(--space-group); }
 .bae-i-albumhead-title { font: var(--type-title-ios-weight) var(--type-title-ios-size)/var(--type-title-ios-line-height) var(--font-sans); text-wrap: balance; }
-.bae-i-albumhead-byline { display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: var(--space-inline) var(--space-related); }
+.bae-i-albumhead-byline { display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: var(--space-inline) var(--space-related); text-wrap: balance; }
 .bae-i-albumhead-artist { color: var(--text-secondary); }
-.bae-i-albumhead-year { color: var(--text-tertiary); }
 .bae-i-albumhead-mark { display: inline-flex; vertical-align: middle; margin-left: var(--space-related); }
 .bae-i-albumhead-actions { align-self: stretch; display: flex; flex-direction: column; margin-top: var(--space-group); }
 .bae-i-albumhead-unplayable { display: flex; align-items: center; justify-content: center; gap: var(--space-related); color: var(--text-secondary); }

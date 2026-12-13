@@ -169,7 +169,7 @@
     return h('div', { className: 'bae-a-albumhead' }, h(Artwork, { title: props.cover || props.title, size: 240, radius: 'radius-cover', missing: props.noCover }),
       h('div', { className: 'bae-a-albumhead-title' }, props.title),
       h('div', { className: 'bae-a-albumhead-byline' },
-        h('span', { className: 'bae-a-albumhead-artist' }, props.artist, props.year ? h('span', { className: 'bae-a-albumhead-year' }, ' · ' + props.year) : null, mark),
+        h('span', { className: 'bae-a-albumhead-artist' }, props.artist, props.year ? ' · ' + props.year : null, mark),
         props.release ? h(AndroidButton, { kind: 'outlined', small: true, menu: true }, props.release) : null),
       h('div', { className: 'bae-a-albumhead-actions' },
         props.unplayable ? h('div', { className: 'bae-a-albumhead-unplayable' }, h('span', null, 'Not on this device'), h(AndroidIconButton, { icon: 'info', label: 'Show where it is', size: 'medium', tone: 'muted' })) : null,

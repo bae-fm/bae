@@ -118,7 +118,7 @@ public struct IosAlbumHeader<Actions: View>: View {
             if let year {
                 Text(verbatim: FactList.separator + year)
                     .themeText(.body)
-                    .foregroundStyle(Theme.textTertiary)
+                    .foregroundStyle(Theme.textSecondary)
             }
             ratingMark
         }

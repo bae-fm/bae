@@ -31,7 +31,6 @@ import androidx.compose.ui.unit.dp
 import fm.bae.app.R
 import fm.bae.app.creditRoleText
 import fm.bae.app.currentLocale
-import fm.bae.app.ui.BaeTheme
 import fm.bae.app.ui.appearance.ThemeSpace
 import fm.bae.app.ui.appearance.ThemeText
 import fm.bae.app.ui.components.AndroidDivider
@@ -161,7 +160,7 @@ fun DetailsRow(
         }
         tracks?.let {
             Box(modifier = Modifier.semantics(mergeDescendants = true) { traversalIndex = 1f }) {
-                Text(text = it, style = ThemeText.detail.style, color = BaeTheme.colors.textTertiary)
+                Text(text = it, style = ThemeText.detail.style, color = MaterialTheme.colorScheme.onSurfaceVariant)
             }
         }
     }

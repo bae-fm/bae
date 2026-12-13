@@ -12,7 +12,6 @@ kt_jvm_library(
         "//bae-android/app/src/main/java/fm/bae/app",
         "//bae-android/app/src/main/java/fm/bae/app/data",
         "//bae-android/app/src/main/java/fm/bae/app/session",
-        "//bae-android/app/src/main/java/fm/bae/app/ui",
         "//bae-android/app/src/main/java/fm/bae/app/ui/appearance",
         "//bae-android/app/src/main/java/fm/bae/app/ui/components",
         "//bae-android/bridge",

@@ -170,7 +170,7 @@
       h('div', { className: 'bae-i-albumhead-cover', role: props.noCover ? null : 'button', 'aria-label': props.noCover ? null : props.title }, h(Artwork, { title: props.title, size: 240, radius: 'radius-cover', missing: props.noCover })),
       h('div', { className: 'bae-i-albumhead-title' }, props.title),
       h('div', { className: 'bae-i-albumhead-byline' },
-        h('span', { className: 'bae-i-albumhead-artist' }, props.artist, props.year ? h('span', { className: 'bae-i-albumhead-year' }, ' · ' + props.year) : null, mark),
+        h('span', { className: 'bae-i-albumhead-artist' }, props.artist, props.year ? ' · ' + props.year : null, mark),
         props.release ? h(IosPullDownButton, { tinted: true }, props.release) : null),
       h('div', { className: 'bae-i-albumhead-actions' },
         props.unplayable ? h('div', { className: 'bae-i-albumhead-unplayable' }, h('span', null, 'Not on this device'),

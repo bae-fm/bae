@@ -5,6 +5,7 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
+import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
@@ -17,7 +18,6 @@ import fm.bae.app.R
 import fm.bae.app.durationUnitsText
 import fm.bae.app.factSeparator
 import fm.bae.app.text
-import fm.bae.app.ui.BaeTheme
 import fm.bae.app.ui.appearance.ThemeSpace
 import fm.bae.app.ui.appearance.ThemeText
 import fm.bae.app.ui.components.SiteLinkRow
@@ -117,6 +117,7 @@ private fun ReleaseLines(lines: List<String>) {
                 .countsLayout("ReleaseLines"),
         verticalArrangement = Arrangement.spacedBy(ThemeSpace.line),
     ) {
-        lines.forEach { Text(text = it, style = ThemeText.detail.style, color = BaeTheme.colors.textTertiary) }
+        val color = MaterialTheme.colorScheme.onSurfaceVariant
+        lines.forEach { Text(text = it, style = ThemeText.detail.style, color = color) }
     }
 }

@@ -23,16 +23,13 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.selected
 import androidx.compose.ui.semantics.semantics
-import androidx.compose.ui.text.SpanStyle
-import androidx.compose.ui.text.buildAnnotatedString
+import androidx.compose.ui.text.style.LineBreak
 import androidx.compose.ui.text.style.TextAlign
-import androidx.compose.ui.text.withStyle
 import androidx.compose.ui.unit.dp
 import fm.bae.app.R
 import fm.bae.app.creditLineText
 import fm.bae.app.factSeparator
 import fm.bae.app.text
-import fm.bae.app.ui.BaeTheme
 import fm.bae.app.ui.appearance.SymbolIcons
 import fm.bae.app.ui.appearance.ThemeIcon
 import fm.bae.app.ui.appearance.ThemeRadius
@@ -171,7 +168,7 @@ private fun ReleaseMenu(
     }
 }
 
-/** The artist, then the year in tertiary text, with the person's rating as the library's system shows it after them. */
+/** The artist, then the year, with the person's rating as the library's system shows it after them. */
 @Composable
 private fun ArtistYearAndRating(
     artist: String,
@@ -196,18 +193,13 @@ private fun ArtistYearAndRating(
             }
         }
     val separator = LocalContext.current.factSeparator()
-    val tertiary = BaeTheme.colors.textTertiary
-    val line =
-        buildAnnotatedString {
-            append(artist)
-            if (year != null) withStyle(SpanStyle(color = tertiary)) { append(" $separator$year") }
-        }
+    val line = if (year != null) "$artist $separator$year" else artist
     // The board centres the mark on the text's middle, so its foot passes the line's bottom by a little under a
     // point; the mark hangs that far below the line's top and the line grows to hold it.
     Row(verticalAlignment = Alignment.Top, modifier = Modifier.countsLayout("ArtistYearAndRating")) {
         Text(
             text = line,
-            style = ThemeText.body.style,
+            style = ThemeText.body.style.copy(lineBreak = LineBreak.Heading),
             color = MaterialTheme.colorScheme.onSurfaceVariant,
             textAlign = TextAlign.Center,
         )

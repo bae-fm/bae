@@ -77,7 +77,7 @@ public struct IosReleaseDetails: View {
                     ForEach(Array(lines.enumerated()), id: \.offset) { _, line in
                         Text(verbatim: line)
                             .themeText(.detail)
-                            .foregroundStyle(Theme.textTertiary)
+                            .foregroundStyle(Theme.textSecondary)
                     }
                 }
                 .padding(.top, ThemeSpace.section)
@@ -160,7 +160,7 @@ private struct IosReleaseCreditRow: View {
             if let tracks {
                 Text(verbatim: tracks)
                     .themeText(.detail)
-                    .foregroundStyle(Theme.textTertiary)
+                    .foregroundStyle(Theme.textSecondary)
             }
         }
         .padding(.vertical, ThemeSpace.compact)
