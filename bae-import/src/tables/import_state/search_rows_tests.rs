@@ -273,8 +273,7 @@ async fn a_started_search_asks_only_the_catalogs_the_library_asks() {
     );
 }
 
-/// A library that asks no catalog is in an invalid state: a search it starts
-/// fails, and the search the key held before stays as it was.
+/// A search without a usable catalog leaves the current search in place.
 #[tokio::test]
 async fn a_search_fails_when_the_library_asks_no_catalog() {
     use SourceAvailability::{NotConfigured, Off};
@@ -287,7 +286,7 @@ async fn a_search_fails_when_the_library_asks_no_catalog() {
         .await
         .unwrap_err();
     assert!(matches!(error, crate::ImportError::NoCatalogAsked), "{error:?}");
-    assert_eq!(error.category(), bae_diagnostics::UiErrorCategory::Config);
+    assert_eq!(error.category(), bae_diagnostics::UiErrorCategory::NoCatalogAsked);
     assert!(is_current(&tables, key, run).await);
 }
 

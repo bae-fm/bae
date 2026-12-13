@@ -47,6 +47,8 @@ pub enum UiErrorCategory {
     CandidateImportInProgress,
     /// Identification is still answering for the candidate.
     CandidateBeingIdentified,
+    /// A search has no usable source in Import settings.
+    NoCatalogAsked,
     /// This device already imported a release from the candidate's files.
     FilesAlreadyImported,
     /// The album an import files its release under was deleted after the

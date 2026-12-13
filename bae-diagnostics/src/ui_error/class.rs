@@ -20,6 +20,7 @@ pub enum UiErrorClass {
     PersonLookupFailed,
     CandidateImportInProgress,
     CandidateBeingIdentified,
+    NoCatalogAsked,
     FilesAlreadyImported,
     AlbumGone,
     MetadataTrackCount,
@@ -75,7 +76,7 @@ pub enum UiErrorClass {
 
 impl UiErrorClass {
     /// Every class, each once.
-    const ALL: [Self; 64] = [
+    const ALL: [Self; 65] = [
         Self::Database,
         Self::DatabaseBusy,
         Self::DatabaseDamaged,
@@ -89,6 +90,7 @@ impl UiErrorClass {
         Self::PersonLookupFailed,
         Self::CandidateImportInProgress,
         Self::CandidateBeingIdentified,
+        Self::NoCatalogAsked,
         Self::FilesAlreadyImported,
         Self::AlbumGone,
         Self::MetadataTrackCount,
@@ -158,6 +160,7 @@ impl UiErrorClass {
             Self::PersonLookupFailed => "person_lookup_failed",
             Self::CandidateImportInProgress => "candidate_import_in_progress",
             Self::CandidateBeingIdentified => "candidate_being_identified",
+            Self::NoCatalogAsked => "no_catalog_asked",
             Self::FilesAlreadyImported => "files_already_imported",
             Self::AlbumGone => "album_gone",
             Self::MetadataTrackCount => "metadata_track_count",
@@ -287,6 +290,7 @@ impl UiErrorClass {
             | Self::DeviceRemoved
             | Self::CandidateImportInProgress
             | Self::CandidateBeingIdentified
+            | Self::NoCatalogAsked
             | Self::FilesAlreadyImported
             | Self::AlbumGone
             | Self::MetadataTrackCount
@@ -336,6 +340,7 @@ impl UiErrorCategory {
             Self::PersonLookupFailed { .. } => K::PersonLookupFailed,
             Self::CandidateImportInProgress => K::CandidateImportInProgress,
             Self::CandidateBeingIdentified => K::CandidateBeingIdentified,
+            Self::NoCatalogAsked => K::NoCatalogAsked,
             Self::FilesAlreadyImported => K::FilesAlreadyImported,
             Self::AlbumGone => K::AlbumGone,
             Self::MetadataTrackCount { .. } => K::MetadataTrackCount,
@@ -407,6 +412,7 @@ impl UiErrorCategory {
             K::ImportData => Self::ImportData,
             K::CandidateImportInProgress => Self::CandidateImportInProgress,
             K::CandidateBeingIdentified => Self::CandidateBeingIdentified,
+            K::NoCatalogAsked => Self::NoCatalogAsked,
             K::FilesAlreadyImported => Self::FilesAlreadyImported,
             K::AlbumGone => Self::AlbumGone,
             K::ReleaseChangedSinceOpened => Self::ReleaseChangedSinceOpened,

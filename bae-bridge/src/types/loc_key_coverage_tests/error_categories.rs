@@ -27,6 +27,7 @@ pub(super) fn keys() -> Vec<String> {
         BridgeErrorCategory::FolderPatternInvalid,
         BridgeErrorCategory::CandidateImportInProgress,
         BridgeErrorCategory::CandidateBeingIdentified,
+        BridgeErrorCategory::NoCatalogAsked,
         BridgeErrorCategory::FilesAlreadyImported,
         BridgeErrorCategory::AlbumGone,
         BridgeErrorCategory::Export,

@@ -33,6 +33,8 @@ pub enum BridgeErrorCategory {
     CandidateImportInProgress,
     /// A bulk import reached a row identification is still answering.
     CandidateBeingIdentified,
+    /// A search has no usable source in Import settings.
+    NoCatalogAsked,
     /// This device already imported a release from the candidate's files.
     FilesAlreadyImported,
     /// The album an import files its release under was deleted after the
@@ -253,6 +255,7 @@ pub fn bridge_error_category_key(category: BridgeErrorCategory) -> String {
         BridgeErrorCategory::CandidateBeingIdentified => {
             "core.import.error.candidate_being_identified"
         }
+        BridgeErrorCategory::NoCatalogAsked => "core.import.error.no_catalog_asked",
         BridgeErrorCategory::FilesAlreadyImported => "core.import.error.files_already_imported",
         BridgeErrorCategory::AlbumGone => "core.import.error.album_gone",
         BridgeErrorCategory::MetadataTrackCount { .. } => "core.import.error.metadata_track_count",
@@ -361,6 +364,7 @@ mirror_enum! {
         PersonLookupFailed { person },
         CandidateImportInProgress,
         CandidateBeingIdentified,
+        NoCatalogAsked,
         FilesAlreadyImported,
         AlbumGone,
         MetadataTrackCount { folder_tracks, release_tracks },

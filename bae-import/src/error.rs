@@ -109,7 +109,7 @@ pub enum ImportError {
 
     /// A typed search was started while the library's settings ask no
     /// catalog: each is switched off or lacks its key.
-    #[error("Set up a metadata source in Import settings before searching")]
+    #[error("no metadata source was available for the search")]
     NoCatalogAsked,
 
     /// This device already imported a release from these files: one folder
@@ -607,7 +607,7 @@ impl ImportError {
             Self::ImportWriting => C::ChangedMeanwhile,
             Self::CandidateImportInProgress => C::CandidateImportInProgress,
             Self::CandidateBeingIdentified => C::CandidateBeingIdentified,
-            Self::NoCatalogAsked => C::Config,
+            Self::NoCatalogAsked => C::NoCatalogAsked,
             Self::FilesAlreadyImported { .. } => C::FilesAlreadyImported,
             Self::AlbumGone { .. } => C::AlbumGone,
             Self::MetadataTrackCount { folder_tracks, release_tracks } => C::MetadataTrackCount {

@@ -150,6 +150,7 @@ impl From<bae_diagnostics::UiError> for AutomationError {
             | UiErrorCategory::ChangedMeanwhile
             | UiErrorCategory::GroupingBlocked(_) => Self::Import(detail),
             UiErrorCategory::Config
+            | UiErrorCategory::NoCatalogAsked
             | UiErrorCategory::InvalidEdit(_)
             | UiErrorCategory::WatchedFolderOverlap
             | UiErrorCategory::FilenamePatternInvalid

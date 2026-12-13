@@ -8871,6 +8871,7 @@ detail:
 | `FilenamePatternInvalid`, `FolderPatternInvalid` | fixes the file or folder name pattern in Settings: a save named by a pattern that can't make a name wrote nothing, and the detail says why |
 | `WatchedFolderOverlap` | watches another folder: the one they asked for lies in a watched folder, or holds one that bae started watching while it added theirs, and the detail names both |
 | `CandidateImportInProgress`, `CandidateBeingIdentified` | waits |
+| `NoCatalogAsked` | sets up a metadata source in Import settings before searching |
 | `FilesAlreadyImported` | finds the release this device already imported from these files; they aren't imported again |
 | `AlbumGone` | picks another album or New album: the album the import files under was deleted after the import was prepared, and nothing was written |
 | `MetadataTrackCount` | picks another release: its number of tracks can't be laid on the audio (§3.4) |
@@ -8906,7 +8907,7 @@ detail:
 | `UnfinishedInstallationUnreadable` | discards the unfinished join or restore of the library the category names, which this device can't read; listing what is under way fails until it is gone (§5.6) |
 
 These show their line alone, without the detail (§9.6): `SyncUpdateRequired`,
-`DeviceRemoved`, `CandidateImportInProgress`, `CandidateBeingIdentified`,
+`DeviceRemoved`, `CandidateImportInProgress`, `CandidateBeingIdentified`, `NoCatalogAsked`,
 `FilesAlreadyImported`, `AlbumGone`, `MetadataTrackCount`, `TiedMediums`,
 `ReleaseChangedSinceOpened`, `TrackDataWouldBeLost`, `ChangedMeanwhile`, `InvalidEdit`,
 `StorageLocationChangeUnsupported`, `KeychainEntitlementMissing`,

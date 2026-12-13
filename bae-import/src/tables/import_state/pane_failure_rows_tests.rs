@@ -19,6 +19,7 @@ fn every_failure_class_reads_back_as_itself() {
         C::ImportData,
         C::CandidateImportInProgress,
         C::CandidateBeingIdentified,
+        C::NoCatalogAsked,
         C::FilesAlreadyImported,
         C::AlbumGone,
         C::MetadataTrackCount { folder_tracks: 12, release_tracks: 10 },

@@ -154,6 +154,16 @@ fn expected_local_and_draft_failures_keep_their_presentation() {
 }
 
 #[test]
+fn a_search_without_catalogs_has_its_own_localized_settings_notice() {
+    let BridgeError::Diagnostic { category, .. } = BridgeError::from(ImportError::NoCatalogAsked)
+    else {
+        panic!("a search without catalogs returns a diagnostic");
+    };
+    assert!(!category.detail_adds_to_line());
+    assert_eq!(bridge_error_category_key(category), "core.import.error.no_catalog_asked");
+}
+
+#[test]
 fn artwork_request_conditions_remain_expected_at_the_bridge() {
     for status in [403, 500] {
         let error = ImportError::from(bae_catalogs::remote_image::RemoteImageError::Status {

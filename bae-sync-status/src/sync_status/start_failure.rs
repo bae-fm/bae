@@ -101,6 +101,7 @@ impl FailureColumns {
             | K::PersonLookupFailed
             | K::CandidateImportInProgress
             | K::CandidateBeingIdentified
+            | K::NoCatalogAsked
             | K::FilesAlreadyImported
             | K::AlbumGone
             | K::MetadataTrackCount

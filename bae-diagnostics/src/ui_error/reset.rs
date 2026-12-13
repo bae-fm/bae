@@ -31,6 +31,7 @@ impl UiErrorCategory {
             | Self::Credentials
             | Self::Membership
             | Self::Config
+            | Self::NoCatalogAsked
             | Self::Internal
             | Self::SyncUpdateRequired
             | Self::DeviceResetRequired
