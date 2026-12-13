@@ -26,8 +26,7 @@ struct InvalidCandidateSelectionTests {
                     files: { files.query() }
                 ),
                 importStore: store,
-                uiStore: UiStore(),
-                bugReporter: RecordingBugReporter()
+                uiStore: UiStore()
             )
         }
     }
@@ -127,8 +126,8 @@ struct InvalidCandidateSelectionTests {
         #expect(reads.store.selectedInvalidCandidates[key]?.imageRead == nil)
     }
 
-    /// A folder that stops failing validation has no head. When it fails
-    /// again under the same key, its later values reach the pane.
+    /// A folder that stops failing validation has no head, and the pane draws
+    /// none. When it fails again under the same key, it is drawn again.
     @Test("a folder that fails again under its key is drawn again")
     func aFolderThatFailsAgainIsDrawnAgain() async throws {
         let reads = Reads()
@@ -143,7 +142,10 @@ struct InvalidCandidateSelectionTests {
         }
 
         reads.head.emit(id: key, value: nil)
-        try await Wait.until { reads.head.asks() >= 3 }
+        try await Wait.until {
+            reads.store.selectedInvalidCandidates.isEmpty
+        }
+        #expect(reads.store.invalidCandidateShown(whileSelecting: key) == nil)
         reads.head.emit(id: key, value: Self.second)
         try await Wait.until {
             reads.store.selectedInvalidCandidates[key]?.head == Self.second

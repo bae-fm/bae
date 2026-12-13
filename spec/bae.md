@@ -2167,7 +2167,8 @@ with what the file is, whether it is damaged and why, and, as a column of its
 own, whether the second player holds the whole of it. The pane draws a newly
 selected broken folder by the same rule as a Found candidate: once all three
 reads have returned a value for its key, keeping the previous folder until
-then, and after that each part redraws on its own read's values.
+then, and after that each part redraws on its own read's values. Once the head
+read returns nothing, the pane draws no broken folder.
 
 Each statement binds only the selected key and finds the candidate's scan row,
 and the content hash the scan stored, by that key, never by a value another

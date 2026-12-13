@@ -139,7 +139,7 @@ public class ImportStore {
     var previousCandidate: Candidate? { setAsideCandidates.value }
     /// The selected folder that failed validation, as the pane looking into
     /// it reads it, by key; the key leaves when the selection moves off it or
-    /// its read says the folder no longer fails.
+    /// its head read says the folder no longer fails.
     var selectedInvalidCandidates: [Data: InvalidFolder] = [:]
     /// The folder the pane drew before the selection moved, which the pane
     /// keeps drawing until the three reads of the newly selected folder have
@@ -286,25 +286,12 @@ public class ImportStore {
     }
 
     /// Show the folder that failed validation at `key`, with its head, images
-    /// and files as their reads first returned them for `key`. The folder the
+    /// and files as their reads last returned them for `key`. The folder the
     /// pane drew until now leaves with this call, so no frame draws the parts
     /// of two folders.
     func showInvalidCandidate(key: Data, folder: InvalidFolder) {
         setAsideFolders.release()
         selectedInvalidCandidates[key] = folder
-    }
-
-    /// The next value of one part of the folder shown for `key`; `false`
-    /// when no folder is shown for `key`.
-    func applyInvalid<Value>(
-        key: Data,
-        part: WritableKeyPath<InvalidFolder, Value>,
-        value: Value
-    ) -> Bool {
-        guard var folder = selectedInvalidCandidates[key] else { return false }
-        folder[keyPath: part] = value
-        selectedInvalidCandidates[key] = folder
-        return true
     }
 
     /// The folder that failed validation the pane draws for the selected
@@ -319,7 +306,10 @@ public class ImportStore {
     /// Keep drawing the folder shown for `key` while the selection moves to
     /// another, which the pane replaces once the other has returned whole.
     func setAsideInvalidCandidate(forKey key: Data) {
-        setAsideFolders.keep(selectedInvalidCandidates.removeValue(forKey: key))
+        guard
+            let folder = selectedInvalidCandidates.removeValue(forKey: key)
+        else { return }
+        setAsideFolders.keep(folder)
     }
 
     /// Show no folder that failed validation: the selection moved off every
