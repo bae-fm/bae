@@ -16,23 +16,6 @@ fn cue_image_release() -> DiscogsRelease {
     )
 }
 
-async fn imported_cue_image(
-) -> (bae_app_base::test_libraries::TestLibrary, bae_app_base::test_libraries::ImportedRelease) {
-    bae_util::test_logs::install();
-    bae_app_base::test_libraries::imported_release_setup(
-        cue_image_release(),
-        "test",
-        coven::IdSource::new_id(&coven::UuidIds).to_string(),
-        |album| {
-            let fixtures = bae_audio::test_fixtures::cue_flac_dir();
-            album.copy_fixture(fixtures.join("Test Album.flac"), album.join("Test Album.flac"));
-            album.copy_fixture(fixtures.join("Test Album.cue"), album.join("Test Album.cue"));
-        },
-    )
-    .await
-    .expect("import the CUE image")
-}
-
 /// The 3-track CUE image fixture, imported, with the fixture file
 /// `fixture` beside it as `name`: an audio file of the release, on this
 /// device only, that no track plays from, with the image's audio facts and
@@ -46,7 +29,19 @@ async fn imported_with_carried_audio(
     bae_app_base::test_libraries::ImportedRelease,
     String,
 ) {
-    let (library, imported) = imported_cue_image().await;
+    bae_util::test_logs::install();
+    let (library, imported) = bae_app_base::test_libraries::imported_release_setup(
+        cue_image_release(),
+        "test",
+        coven::IdSource::new_id(&coven::UuidIds).to_string(),
+        |album| {
+            let fixtures = bae_audio::test_fixtures::cue_flac_dir();
+            album.copy_fixture(fixtures.join("Test Album.flac"), album.join("Test Album.flac"));
+            album.copy_fixture(fixtures.join("Test Album.cue"), album.join("Test Album.cue"));
+        },
+    )
+    .await
+    .expect("import the CUE image");
     let id = add_carried_audio(
         &library,
         &imported.release_id,
@@ -62,21 +57,59 @@ async fn imported_with_carried_audio(
 
 #[tokio::test]
 async fn saving_an_open_release_reports_its_missing_cue_sheet() {
-    let (library, imported) = imported_cue_image().await;
+    use bae_records::test_fixtures::{self, ALBUM_A, RELEASE_A, RELEASE_B, TRACK_A};
+
+    let (store, folder, heard) =
+        bae_store::test_fixtures::temp_db_hearing_bugs(bae_app_base::SCHEMA).await;
+    let library = bae_app_base::test_libraries::TestLibrary::open(
+        store,
+        bae_app_dir::AppDir::under_home(folder.path()).unwrap(),
+        bae_catalogs::fake_catalogs::FakeCatalogs::offline().providers(),
+        bae_util::http::Http::for_test(),
+    )
+    .await;
     let records = library.records();
-    let editor = library.release_editor();
-    let form = editor.open_release_edit(&imported.release_id).await.unwrap();
-    let audio = records.get_release_audio(&imported.release_id).await.unwrap();
-    let carving = audio.carved.first().expect("the import stored the CUE carvings");
-    let release = records.find_release_by_id(&imported.release_id).await.unwrap().unwrap();
-    let other = coven::IdSource::new_id(&coven::UuidIds).to_string();
-    records
-        .insert_release(&bae_records::DbRelease::new_test(&release.album_id, &other))
+    test_fixtures::person_album_release()
+        .tracks(RELEASE_A, &[(TRACK_A, "Track")])
+        .release(ALBUM_A, RELEASE_B)
+        .write(records)
+        .await;
+    test_fixtures::audio::store_audio(records, &folder, RELEASE_A, TRACK_A, false).await;
+    let sheet = bae_util::test_ids::test_uuid("the-carving-sheet");
+    test_fixtures::aggregate_ordering::insert_file(
+        library.store(),
+        &folder,
+        bae_records::NewReleaseFile::new(
+            RELEASE_A,
+            "album.cue",
+            bae_util::content_type::ContentType::from_mime("application/x-cue"),
+            bae_records::ReleaseFileRole::TrackSheet,
+            sheet.clone(),
+            library.store().now_utc(),
+        ),
+        1,
+    )
+    .await;
+    let sheet_to_store = sheet.clone();
+    library
+        .store()
+        .call(move |sql| {
+            bae_records::records::file_writes::insert_carved_track_row(
+                sql,
+                TRACK_A,
+                &sheet_to_store,
+                "image.flac",
+            )
+        })
         .await
         .unwrap();
+
+    let editor = library.release_editor();
+    let form = editor.open_release_edit(RELEASE_A).await.unwrap();
+    let audio = records.get_release_audio(RELEASE_A).await.unwrap();
     assert_eq!(
         records
-            .move_sheet_to_another_release_for_test(carving.sheet_file_id.clone(), other)
+            .move_sheet_to_another_release_for_test(sheet.clone(), RELEASE_B.to_string())
             .await
             .unwrap(),
         1,
@@ -87,11 +120,12 @@ async fn saving_an_open_release_reports_its_missing_cue_sheet() {
         .await
         .unwrap_err();
 
-    let bae_import::ReleaseEditError::Database(bae_store::DbError::Bug { .. }) = &error else {
+    let bae_import::ReleaseEditError::Database(bae_store::DbError::Bug { bug, .. }) = &error else {
         panic!("expected the missing sheet to be reported, got {error}");
     };
-    assert!(error.to_string().contains(&carving.sheet_file_id), "{error}");
-    assert_eq!(records.get_release_audio(&imported.release_id).await.unwrap(), audio);
+    assert!(error.to_string().contains(&sheet), "{error}");
+    assert_eq!(heard.take(), std::slice::from_ref(bug.as_ref()));
+    assert_eq!(records.get_release_audio(RELEASE_A).await.unwrap(), audio);
 }
 
 /// The audio file `name` made from the fixture `fixture`, added to the
