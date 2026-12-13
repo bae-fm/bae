@@ -4,18 +4,21 @@ import XCTest
 /// the test reads what the interaction did only then.
 final class SettledTests: XCTestCase {
     @MainActor
-    func testAMenuTrackingNotificationWithoutAMenuFailsTheTest() async {
+    func testBeginningMenuTrackingWithoutAMenuFailsTheTest() async {
+        expectMissingMenu("NSMenuDidBeginTrackingNotification")
+    }
+
+    @MainActor
+    func testEndingMenuTrackingWithoutAMenuFailsTheTest() async {
+        expectMissingMenu("NSMenuDidEndTrackingNotification")
+    }
+
+    @MainActor
+    private func expectMissingMenu(_ notification: String) {
         let appKit = MacAppKit()
-        for notification in [
-            "NSMenuDidBeginTrackingNotification", "NSMenuDidEndTrackingNotification",
-        ] {
-            XCTExpectFailure("AppKit menu tracking notifications must name a menu") {
-                withExtendedLifetime(appKit) {
-                    NotificationCenter.default.post(
-                        name: Notification.Name(notification),
-                        object: nil
-                    )
-                }
+        XCTExpectFailure("AppKit menu tracking notifications must name a menu") {
+            withExtendedLifetime(appKit) {
+                NotificationCenter.default.post(name: Notification.Name(notification), object: nil)
             }
         }
     }
