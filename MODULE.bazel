@@ -77,6 +77,10 @@ bazel_dep(name = "rules_rust", version = "0.75.0")
 # its build script. The exec-groups patch gives each its own exec group, and
 # records rustc's link where the compiling platform has no C toolchain for the
 # target.
+#
+# A crate_universe crate reads no bridge configuration, so the third-party-crates
+# patch builds every such library in //bazel/config:bridge's default: each one
+# compiles once, whichever bridge configuration depends on it.
 single_version_override(
     module_name = "rules_rust",
     patch_strip = 1,
@@ -84,6 +88,7 @@ single_version_override(
         "//bazel/patches:rules_rust-failed-build-script-runfiles.patch",
         "//bazel/patches:rules_rust-compiles-stage-what-they-read.patch",
         "//bazel/patches:rules_rust-exec-groups.patch",
+        "//bazel/patches:rules_rust-third-party-crates-compile-once.patch",
     ],
 )
 
