@@ -13,6 +13,8 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.unit.Dp
+import androidx.compose.ui.unit.dp
 import fm.bae.app.R
 import fm.bae.app.data.ImageContent
 import fm.bae.app.data.LiveValue
@@ -31,6 +33,10 @@ import fm.bae.app.ui.settings.ReadFailure
 import fm.bae.app.ui.work.countsLayout
 import uniffi.bae_bridge_people.BridgeFetchedSource
 import uniffi.bae_bridge_people.BridgePersonPicture
+
+/** The viewer's controls sit 48 points from its top and bottom edges. */
+private val VIEWER_INSET = 48.dp
+private val VIEWER_CONTROL_HEIGHT = 48.dp
 
 /** A picture opened over the pictures screen: a kept one, or one a source shows. */
 sealed interface ViewedPicture {
@@ -89,48 +95,75 @@ fun PersonPictureViewer(
     onClose: () -> Unit,
     onAct: (PictureAct) -> Unit,
 ) {
-    Column(
+    BoxWithConstraints(
         modifier =
             Modifier
                 .fillMaxSize()
                 .background(BaeTheme.colors.imageViewer)
                 .countsLayout("PersonPictureViewer"),
     ) {
-        Row(modifier = Modifier.fillMaxWidth().padding(horizontal = ThemeSpace.inline)) {
-            AndroidIconButton(
-                SymbolIcons.Close,
-                stringResource(R.string.close),
-                onClick = onClose,
-                tone = IconTone.ON_FILL,
-            )
-        }
-        BoxWithConstraints(modifier = Modifier.weight(1f).fillMaxWidth(), contentAlignment = Alignment.Center) {
-            when (viewed) {
-                is ViewedPicture.Kept -> {
-                    PictureTile(picture = viewed.picture.image, size = maxWidth)
-                }
-
-                is ViewedPicture.Source -> {
-                    PictureTile(content = ImageContent.SourcePicture(viewed.address), size = maxWidth)
-                }
-            }
-        }
-        Text(
-            text =
-                when (viewed) {
-                    is ViewedPicture.Kept -> stringResource(R.string.person_pictures_kept_where)
-                    is ViewedPicture.Source -> stringResource(R.string.person_pictures_from, viewed.source.siteName())
-                },
-            style = ThemeText.detail.style,
-            color = BaeTheme.colors.onFillSecondary,
-            modifier = Modifier.padding(ThemeSpace.edge),
+        val controlSpace = VIEWER_INSET + VIEWER_CONTROL_HEIGHT
+        val pictureSize = minOf(maxWidth, (maxHeight - controlSpace * 2 - ThemeSpace.page).coerceAtLeast(0.dp))
+        AndroidIconButton(
+            SymbolIcons.Close,
+            stringResource(R.string.close),
+            onClick = onClose,
+            modifier = Modifier.align(Alignment.TopStart).padding(start = ThemeSpace.group, top = VIEWER_INSET),
+            tone = IconTone.ON_FILL,
+        )
+        ViewerPicture(
+            viewed = viewed,
+            size = pictureSize,
+            modifier = Modifier.align(Alignment.Center).fillMaxWidth(),
         )
         Row(
-            modifier = Modifier.fillMaxWidth().padding(ThemeSpace.edge),
-            horizontalArrangement = Arrangement.SpaceBetween,
+            modifier =
+                Modifier
+                    .align(Alignment.BottomCenter)
+                    .fillMaxWidth()
+                    .padding(start = ThemeSpace.edge, end = ThemeSpace.edge, bottom = VIEWER_INSET),
+            horizontalArrangement = if (viewed is ViewedPicture.Kept) Arrangement.SpaceBetween else Arrangement.Center,
         ) {
             ViewerActions(viewed, kept, onRetryKept, onAct)
         }
+    }
+}
+
+/** The picture and its source caption stay together at the center of the viewer. */
+@Composable
+private fun ViewerPicture(
+    viewed: ViewedPicture,
+    size: Dp,
+    modifier: Modifier,
+) {
+    Column(
+        modifier = modifier.countsLayout("ViewerPicture"),
+        horizontalAlignment = Alignment.CenterHorizontally,
+        verticalArrangement = Arrangement.spacedBy(ThemeSpace.group),
+    ) {
+        val caption =
+            when (viewed) {
+                is ViewedPicture.Kept -> {
+                    PictureTile(picture = viewed.picture.image, size = size)
+                    stringResource(R.string.person_pictures_kept_where)
+                }
+
+                is ViewedPicture.Source -> {
+                    PictureTile(content = ImageContent.SourcePicture(viewed.address), size = size)
+                    stringResource(R.string.person_pictures_from, viewed.source.siteName())
+                }
+            }
+        Text(
+            text = caption,
+            style = ThemeText.detail.style,
+            color = BaeTheme.colors.onFillSecondary,
+            modifier =
+                if (viewed is ViewedPicture.Kept) {
+                    Modifier.align(Alignment.Start).padding(horizontal = ThemeSpace.edge)
+                } else {
+                    Modifier
+                },
+        )
     }
 }
 

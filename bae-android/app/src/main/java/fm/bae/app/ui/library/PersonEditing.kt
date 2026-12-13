@@ -292,7 +292,10 @@ private fun Section(
     title: String,
     content: @Composable () -> Unit,
 ) {
-    Column(verticalArrangement = Arrangement.spacedBy(ThemeSpace.group), modifier = Modifier.countsLayout("Section")) {
+    Column(
+        verticalArrangement = Arrangement.spacedBy(ThemeSpace.group),
+        modifier = Modifier.padding(top = ThemeSpace.compact).countsLayout("Section"),
+    ) {
         AndroidEditSection(title)
         content()
     }
