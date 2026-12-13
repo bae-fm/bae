@@ -5,6 +5,8 @@ import BaeKitViews
 enum Interaction {
     /// A click on an album's card in the grid opens the album's detail.
     case openAlbumDetail
+    /// A click on Less or More changes the album header's Detail setting.
+    case changeAlbumDetail
 }
 
 extension ViewWork {

@@ -37,32 +37,51 @@ private struct AlbumDetailChoice: View {
     private var library
     @Environment(UiStore.self)
     private var uiStore
+    private enum Write {
+        case pending(BridgeAlbumHeadDetail, Task<Void, Never>)
+        case cancelled(Task<Void, Never>)
+
+        var selection: BridgeAlbumHeadDetail? {
+            if case .pending(let selection, _) = self {
+                selection
+            }
+            else {
+                nil
+            }
+        }
+
+        var task: Task<Void, Never> {
+            switch self {
+            case .pending(_, let task), .cancelled(let task): task
+            }
+        }
+    }
+
     @State
-    private var pending: BridgeAlbumHeadDetail?
-    @State
-    private var write: Task<Void, Never>?
+    private var write: Write?
 
     var body: some View {
         MacPictureChoice(
             label: String(localized: "Detail"),
             values: [BridgeAlbumHeadDetail.less, .more],
-            selected: pending ?? configStore.config.albumHeadDetail,
+            selected: write?.selection ?? configStore.config.albumHeadDetail,
             title: { $0.title },
             onSelect: setDetail,
             picture: { MacAlbumSketch(level: $0) }
         )
         .onDisappear {
-            write?.cancel()
-            pending = nil
+            if let task = write?.task {
+                task.cancel()
+                write = .cancelled(task)
+            }
         }
         .countsLayout(countsBody)
     }
 
     private func setDetail(_ detail: BridgeAlbumHeadDetail) {
-        let previous = write
+        let previous = write?.task
         previous?.cancel()
-        pending = detail
-        write = Task {
+        let task = Task {
             await previous?.value
             guard !Task.isCancelled else { return }
             do {
@@ -72,12 +91,12 @@ private struct AlbumDetailChoice: View {
                 // The view stops drawing the pending value below.
             }
             catch {
-                if !Task.isCancelled { uiStore.showError(error, in: .settings) }
+                uiStore.showError(error, in: .settings)
             }
             guard !Task.isCancelled else { return }
-            pending = nil
             write = nil
         }
+        write = .pending(detail, task)
     }
 }
 
