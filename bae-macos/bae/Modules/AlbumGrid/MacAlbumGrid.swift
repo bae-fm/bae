@@ -473,8 +473,10 @@ extension MacAlbumGrid {
     private func slotContent(_ cell: AlbumGridCell) -> AlbumGridSlotContent {
         var shows = AlbumGridSlotContent.Shows(cell: cell)
         if cell.isDetail {
-            shows.openCount = openCount
-            shows.revealedTrackId = reveal?.trackId
+            shows.detail = AlbumGridSlotContent.Detail(
+                openCount: openCount,
+                revealedTrackId: reveal?.trackId
+            )
         }
         return AlbumGridSlotContent(shows: shows) { AnyView(slot(cell)) }
     }

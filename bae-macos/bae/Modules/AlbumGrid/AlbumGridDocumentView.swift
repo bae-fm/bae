@@ -54,11 +54,17 @@ struct AlbumGridSlotContent {
     /// The values the view is built from.
     struct Shows: Equatable {
         let cell: AlbumGridCell
+        /// What only the detail's view is built from; nil for any other cell.
+        var detail: Detail?
+    }
+
+    /// The values of the detail's view beside its cell.
+    struct Detail: Equatable {
         /// How many details the grid has opened where none stood, which the
-        /// detail's view is named by; zero for any other cell.
-        var openCount = 0
-        /// The track the detail reveals; nil for any other cell.
-        var revealedTrackId: String?
+        /// detail's view is named by.
+        let openCount: Int
+        /// The track the detail reveals, if any.
+        let revealedTrackId: String?
     }
 
     let shows: Shows
