@@ -249,7 +249,12 @@ private fun CenteredNotice(
                 verticalAlignment = Alignment.CenterVertically,
             ) {
                 if (hasDetails) {
-                    AndroidButton(kind = ButtonKind.TEXT, onClick = onDetails, stage = stage) {
+                    AndroidButton(
+                        kind = ButtonKind.TEXT,
+                        tone = ButtonTone.NEUTRAL,
+                        onClick = onDetails,
+                        stage = stage,
+                    ) {
                         Text(stringResource(R.string.details))
                     }
                 }
@@ -341,7 +346,7 @@ private fun FramedNotice(
 private val BELOW_BUTTONS_PULL_TOP = 5.5.dp
 private val BELOW_BUTTONS_PULL_BOTTOM = 13.5.dp
 
-/** A notice's buttons in a row: Details first, then the primary [action]. */
+/** A notice's buttons in a row: Details first, plain, then the primary [action], the one in the accent. */
 @Composable
 private fun NoticeButtonRow(
     hasDetails: Boolean,
@@ -351,7 +356,7 @@ private fun NoticeButtonRow(
 ) {
     Row(modifier = modifier.countsLayout("NoticeButtonRow")) {
         if (hasDetails) {
-            AndroidButton(onClick = onDetails, kind = ButtonKind.TEXT) {
+            AndroidButton(onClick = onDetails, kind = ButtonKind.TEXT, tone = ButtonTone.NEUTRAL) {
                 Text(stringResource(R.string.details))
             }
         }

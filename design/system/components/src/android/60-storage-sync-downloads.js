@@ -9,7 +9,7 @@
     var centered = props.layout === 'centered';
     var stage = !!props.stage;
     var primary = props.action ? h(AndroidButton, { key: 'p', kind: centered ? 'tonal' : 'text', stage: stage }, props.action) : null;
-    var secondary = props.secondary ? h(AndroidButton, { key: 's', kind: 'text', stage: stage }, props.secondary) : null;
+    var secondary = props.secondary ? h(AndroidButton, { key: 's', kind: 'text', neutral: true, stage: stage }, props.secondary) : null;
     var dismiss = props.dismiss ? h('span', { key: 'x', className: 'bae-a-notice-dismiss' }, h(AndroidInlineIconButton, { icon: 'close', label: 'Dismiss' })) : null;
     if (centered) {
       // The glyph sits beside the title only; a subtitle is its own smaller, grey line under them, so the two lines read as a heading and what to do.

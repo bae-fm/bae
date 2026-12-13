@@ -47,9 +47,9 @@ enum class ButtonAlign { TEXT, FIELD }
 
 /**
  * Material's button of the [kind] given, with the shared primary fill for a filled one and no added
- * elevation. A [ButtonTone.DESTRUCTIVE] button is the danger colour, and the [ButtonTone.NEUTRAL] one
- * beside it (Cancel, Keep) the screen's text colour, so the accent and the danger colour never sit side
- * by side. [icon] leads the words, as the album page's pin control draws it. [large] is the welcome
+ * elevation. A [ButtonTone.DESTRUCTIVE] button is the danger colour, and a [ButtonTone.NEUTRAL] one
+ * beside another button (Cancel, Keep, a notice's Details) the screen's text colour, so only one button
+ * of a row has colour. [icon] leads the words, as the album page's pin control draws it. [large] is the welcome
  * screen's size. [alignTo] moves a text button's words over the text or field above it, cancelling the
  * button's own 12dp side padding. An outlined [small] button is 32dp tall with 12dp beside its words; a [menu]
  * button opens a menu, which its down arrow after the words says. A [stage] button sits on the gallery's backdrop,
