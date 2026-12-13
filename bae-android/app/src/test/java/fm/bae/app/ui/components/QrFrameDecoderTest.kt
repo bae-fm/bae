@@ -45,57 +45,61 @@ class QrFrameDecoderTest {
         assertTrue(imageProxy.closed)
     }
 
+    // Arm's length is 25 to 30 cm.
     @Test
-    fun aRestoreCodeWithItsS3KeyReadsFromArmsLength() {
-        assertReadsFromArmsLength(DenseCodes.restoreCodeWithKey(Random(1)))
-    }
+    fun aRestoreCodeWithItsS3KeyReadsFrom25Cm() = assertReadsFrom(DenseCodes.restoreCodeWithKey(Random(1)), 25.0)
 
     @Test
-    fun anInviteWithItsS3KeyReadsFromArmsLength() {
-        assertReadsFromArmsLength(DenseCodes.inviteWithKey(Random(2)))
-    }
+    fun aRestoreCodeWithItsS3KeyReadsFrom30Cm() = assertReadsFrom(DenseCodes.restoreCodeWithKey(Random(1)), 30.0)
+
+    @Test
+    fun anInviteWithItsS3KeyReadsFrom25Cm() = assertReadsFrom(DenseCodes.inviteWithKey(Random(2)), 25.0)
+
+    @Test
+    fun anInviteWithItsS3KeyReadsFrom30Cm() = assertReadsFrom(DenseCodes.inviteWithKey(Random(2)), 30.0)
 
     // Packed, a code with its S3 key is a QR code of version 12 or 13, whose
     // modules a phone still resolves held back at 40 or 45 cm.
     @Test
-    fun aRestoreCodeWithItsS3KeyReadsFromFartherBack() {
-        assertReadsFrom(DenseCodes.restoreCodeWithKey(Random(1)), FARTHER_BACK_CM)
-    }
+    fun aRestoreCodeWithItsS3KeyReadsFrom40Cm() = assertReadsFrom(DenseCodes.restoreCodeWithKey(Random(1)), 40.0)
 
     @Test
-    fun anInviteWithItsS3KeyReadsFromFartherBack() {
-        assertReadsFrom(DenseCodes.inviteWithKey(Random(2)), FARTHER_BACK_CM)
-    }
+    fun aRestoreCodeWithItsS3KeyReadsFrom45Cm() = assertReadsFrom(DenseCodes.restoreCodeWithKey(Random(1)), 45.0)
 
-    private fun assertReadsFromArmsLength(text: String) = assertReadsFrom(text, ARMS_LENGTH_CM)
+    @Test
+    fun anInviteWithItsS3KeyReadsFrom40Cm() = assertReadsFrom(DenseCodes.inviteWithKey(Random(2)), 40.0)
 
-    // A phone held [distancesCm] from the Mac's screen, at a few tilts, frames
+    @Test
+    fun anInviteWithItsS3KeyReadsFrom45Cm() = assertReadsFrom(DenseCodes.inviteWithKey(Random(2)), 45.0)
+
+    // A phone held [distanceCm] from the Mac's screen, at a few tilts, frames
     // the code as the scanner's camera delivers it. A live scan analyses
-    // several frames a second, so most of them reading is a scan that lands.
+    // several frames a second, so most of them reading is a scan that lands,
+    // and the tilts left once most have read are not rendered.
     private fun assertReadsFrom(
         text: String,
-        distancesCm: List<Double>,
+        distanceCm: Double,
     ) {
         val decoder = QrFrameDecoder()
-        for (distanceCm in distancesCm) {
-            val read =
-                TILTS_DEGREES.count { tilt ->
+        val enough = TILTS_DEGREES.size * 2 / 3
+        val read =
+            TILTS_DEGREES
+                .asSequence()
+                .filter { tilt ->
                     val luma = MacQrScene(MAC_DISPLAY, distanceCm, tilt).luma(text, QR_ANALYSIS_WIDTH, QR_ANALYSIS_HEIGHT, ROW_STRIDE)
                     val frame = FakeImageProxy(QR_ANALYSIS_WIDTH, QR_ANALYSIS_HEIGHT, ROW_STRIDE, luma)
                     decoder.analyze(frame) == QrFrameOutcome.Found(text)
-                }
-            assertTrue(
-                "${text.length}-char code read in $read of ${TILTS_DEGREES.size} frames from $distanceCm cm",
-                read >= TILTS_DEGREES.size * 2 / 3,
-            )
-        }
+                }.take(enough)
+                .count()
+        assertTrue(
+            "${text.length}-char code read in $read of ${TILTS_DEGREES.size} frames from $distanceCm cm",
+            read == enough,
+        )
     }
 
     private companion object {
         /** As QRCode.swift draws a code. */
         val MAC_DISPLAY = MacQrDisplay(sidePoints = 360.0, quietZoneModules = 4, correction = ErrorCorrectionLevel.L)
-        val ARMS_LENGTH_CM = listOf(25.0, 30.0)
-        val FARTHER_BACK_CM = listOf(40.0, 45.0)
         val TILTS_DEGREES = listOf(0.0, 2.0, 4.0, 7.0, 11.0, 17.0)
 
         // Camera rows are padded past the frame's width.

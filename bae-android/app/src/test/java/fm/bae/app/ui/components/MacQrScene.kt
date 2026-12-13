@@ -4,6 +4,7 @@ import com.google.zxing.EncodeHintType
 import com.google.zxing.qrcode.decoder.ErrorCorrectionLevel
 import com.google.zxing.qrcode.encoder.Encoder
 import java.util.Random
+import kotlin.math.ceil
 import kotlin.math.cos
 import kotlin.math.exp
 import kotlin.math.roundToInt
@@ -32,9 +33,16 @@ internal class MacQrScene(
         val sidePixels = display.sidePoints / SCREEN_POINTS_PER_INCH * CM_PER_INCH * pixelsPerCm
         val pixelsPerModule = sidePixels / modules.size
         val tilt = Math.toRadians(tiltDegrees)
-        val image = FloatArray(width * height)
-        for (y in 0 until height) {
-            for (x in 0 until width) {
+        // Only the pixels the code and its blur reach differ from the window
+        // around it, so the rest of the frame is not rendered.
+        val reach = ceil(sidePixels / 2 * (cos(tilt) + sin(tilt))).toInt() + BLUR_RADIUS + 1
+        val left = maxOf(0, width / 2 - reach)
+        val top = maxOf(0, height / 2 - reach)
+        val patchWidth = minOf(width, width / 2 + reach) - left
+        val patchHeight = minOf(height, height / 2 + reach) - top
+        val image = FloatArray(patchWidth * patchHeight)
+        for (y in top until top + patchHeight) {
+            for (x in left until left + patchWidth) {
                 var sum = 0f
                 for (sample in 0 until SUBSAMPLES * SUBSAMPLES) {
                     // Offset from the frame's centre, turned into the code's own axes.
@@ -50,15 +58,19 @@ internal class MacQrScene(
                             else -> SCREEN_WHITE
                         }
                 }
-                image[y * width + x] = sum / (SUBSAMPLES * SUBSAMPLES)
+                image[(y - top) * patchWidth + (x - left)] = sum / (SUBSAMPLES * SUBSAMPLES)
             }
         }
-        val blurred = blur(image, width, height)
+        val blurred = blur(image, patchWidth, patchHeight)
         val noise = Random(NOISE_SEED)
         val luma = ByteArray(rowStride * height)
         for (y in 0 until height) {
             for (x in 0 until width) {
-                val value = blurred[y * width + x] + noise.nextInt(2 * NOISE + 1) - NOISE
+                val px = x - left
+                val py = y - top
+                val inPatch = px in 0 until patchWidth && py in 0 until patchHeight
+                val screen = if (inPatch) blurred[py * patchWidth + px] else DARK_MODE_WINDOW
+                val value = screen + noise.nextInt(2 * NOISE + 1) - NOISE
                 luma[y * rowStride + x] = value.roundToInt().coerceIn(0, MAX_LUMA).toByte()
             }
         }
