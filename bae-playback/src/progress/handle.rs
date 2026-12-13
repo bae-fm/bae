@@ -1,5 +1,6 @@
 use super::timeline::TimelineFold;
-use super::{PlaybackPositions, PlaybackProgress, PlaybackValues};
+use super::{PlaybackPositions, PlaybackProgress, PlaybackValues, ProgressReceiver};
+use bae_store::live_results::Counted;
 use bae_util::task_failure::caught_sync;
 use std::sync::{Arc, Mutex, PoisonError};
 use tokio::sync::mpsc as tokio_mpsc;
@@ -83,8 +84,8 @@ impl PlaybackProgressHandle {
     /// through `diagnostics`, written to the row as the failure when that
     /// works, and forwarded as a `PlaybackError` after the event it could not
     /// write, which halts the service as any playback error does.
-    pub fn new(
-        mut progress_rx: tokio_mpsc::UnboundedReceiver<PlaybackProgress>,
+    pub(crate) fn new(
+        mut progress_rx: ProgressReceiver,
         runtime_handle: tokio::runtime::Handle,
         clock: crate::PlaybackClockRef,
         row: crate::tables::PlaybackNowRow,
@@ -104,8 +105,10 @@ impl PlaybackProgressHandle {
             let mut positions = PlaybackPositions::initial();
             let mut fold = TimelineFold::new();
             loop {
-                match progress_rx.recv().await {
-                    Some(progress) => {
+                match progress_rx.recv_counted().await {
+                    // The event's part of the count drops at the end of this
+                    // arm, once the rows it changes are written.
+                    Some(Counted { value: progress, count: _on_its_way }) => {
                         let mut write_failure = None;
                         let folded = caught_sync("fold a playback event", || {
                             let change = values.change_for(&progress);

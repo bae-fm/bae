@@ -120,7 +120,8 @@ async fn a_failed_preview_leaves_the_main_track_playing() {
         thread::follow_progress(&service.command_tx, progress);
     }
     while let Ok(message) = commands.try_recv() {
-        let (PlaybackMessage::Asked(command) | PlaybackMessage::Own { command, .. }) = message;
+        let (PlaybackMessage::Asked { command, .. } | PlaybackMessage::Own { command, .. }) =
+            message;
         let _served = service.handle_command(command).await;
     }
     assert!(!service.preview.is_active());

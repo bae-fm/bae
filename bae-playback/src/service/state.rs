@@ -149,6 +149,22 @@ impl PlaybackService {
         }
     }
 
+    /// Count a load on this device as a change on its way until it lands: the
+    /// `TrackReady` that turns it into playing or paused comes after the
+    /// command that started it. A load that waits on storage or on a remote
+    /// device is what the screens show meanwhile, and counts nothing.
+    pub(super) fn follow_load(&mut self) {
+        let under_way = !self.renderer.is_remote()
+            && self
+                .loading_track()
+                .is_some_and(|track| !self.file_buffers.fetches_from_storage(track.track_id()));
+        if !under_way {
+            self.load_under_way = None;
+        } else if self.load_under_way.is_none() {
+            self.load_under_way = Some(self.store.undelivered_changes().start());
+        }
+    }
+
     /// Return the current slot as the public `PlaybackState`. A loading
     /// state also says whether its track fetches from storage. The state
     /// leaves out the position: `PositionUpdate` and `Seeked` events carry

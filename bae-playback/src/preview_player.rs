@@ -19,6 +19,7 @@ use crate::audio_output::{
     AudioEvent, AudioEventReceiver, AudioOutputControls, AudioOutputDevice, AudioState,
     PlayerOutput,
 };
+use crate::progress::ProgressSender;
 use crate::progress::{emit_progress, PlaybackProgress, PositionMotion, PreviewState};
 use crate::service::{dispatch_command, OwnCommands, PlaybackCommand};
 use crate::source::TrackFmt;
@@ -35,14 +36,13 @@ use bae_util::task_failure::TaskFailed;
 use coven::{FileBudget, FileLease};
 use std::path::Path;
 use std::time::Duration;
-use tokio::sync::mpsc as tokio_mpsc;
 use tracing::{error, info, warn};
 
 /// A started preview failed: tell the screens why and end the preview. It is
 /// a preview's failure, not playback's, so nothing here halts the main player;
 /// ending the preview hands the main player back any resume it owed.
 fn preview_failed(
-    progress_tx: &tokio_mpsc::UnboundedSender<PlaybackProgress>,
+    progress_tx: &ProgressSender,
     command_tx: &OwnCommands,
     reason: crate::PlaybackErrorReason,
 ) {
@@ -55,7 +55,7 @@ fn preview_failed(
 /// ends with the failure. (The fill has already failed the buffer with the
 /// same error, unblocking the decoder.)
 fn preview_fill_error_handler(
-    progress_tx: tokio_mpsc::UnboundedSender<PlaybackProgress>,
+    progress_tx: ProgressSender,
     command_tx: OwnCommands,
 ) -> bae_track_audio::data_source::FillErrorHandler {
     Box::new(move |error| {
@@ -99,7 +99,7 @@ pub(crate) struct PreviewPlayer {
     runtime: tokio::runtime::Handle,
     /// Progress sink, cloned from the service so preview emits the same
     /// `PlaybackProgress` stream the UI already subscribes to.
-    progress_tx: tokio_mpsc::UnboundedSender<PlaybackProgress>,
+    progress_tx: ProgressSender,
     /// Command sink, used by the event listener to post `PreviewCompleted`
     /// back to the service's command loop.
     command_tx: OwnCommands,
@@ -163,7 +163,7 @@ struct ActivePreview {
 impl PreviewPlayer {
     pub(crate) fn new(
         runtime: tokio::runtime::Handle,
-        progress_tx: tokio_mpsc::UnboundedSender<PlaybackProgress>,
+        progress_tx: ProgressSender,
         command_tx: OwnCommands,
         position_update_interval_ms: u32,
         diagnostics: Diagnostics,
@@ -640,7 +640,7 @@ impl PreviewPlayer {
 fn spawn_preview_listener(
     runtime: &tokio::runtime::Handle,
     diagnostics: &Diagnostics,
-    progress_tx: tokio_mpsc::UnboundedSender<PlaybackProgress>,
+    progress_tx: ProgressSender,
     command_tx: OwnCommands,
     audio_events: AudioEventReceiver,
 ) -> ReportedTask {
@@ -664,7 +664,7 @@ fn spawn_preview_listener(
 /// into preview progress until the preview completes or fails.
 async fn listen_to_preview(
     diagnostics: Diagnostics,
-    progress_tx: tokio_mpsc::UnboundedSender<PlaybackProgress>,
+    progress_tx: ProgressSender,
     command_tx: OwnCommands,
     mut audio_events: AudioEventReceiver,
 ) {

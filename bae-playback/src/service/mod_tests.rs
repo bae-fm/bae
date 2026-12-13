@@ -194,7 +194,7 @@ pub(super) async fn seeded_store_with_track_length(
 }
 
 pub(super) async fn test_playback_service(
-) -> (SeededStore, PlaybackService, tokio_mpsc::UnboundedReceiver<PlaybackProgress>) {
+) -> (SeededStore, PlaybackService, crate::progress::ProgressReceiver) {
     seeded_playback_service(&[]).await
 }
 
@@ -241,7 +241,7 @@ pub(crate) fn playback_failed_operations(
 
 pub(super) async fn seeded_playback_service(
     releases: &[(&str, &[&str])],
-) -> (SeededStore, PlaybackService, tokio_mpsc::UnboundedReceiver<PlaybackProgress>) {
+) -> (SeededStore, PlaybackService, crate::progress::ProgressReceiver) {
     let store = seeded_store(releases).await;
     let (service, progress_rx) =
         playback_service_over(store.store(), bae_diagnostics::Diagnostics::noop());
@@ -254,7 +254,7 @@ pub(super) async fn seeded_playback_service(
 pub(super) fn playback_service_over(
     db: &bae_store::Store,
     diagnostics: bae_diagnostics::Diagnostics,
-) -> (PlaybackService, tokio_mpsc::UnboundedReceiver<PlaybackProgress>) {
+) -> (PlaybackService, crate::progress::ProgressReceiver) {
     let (service, _commands, progress_rx) = playback_service_and_commands_over(db, diagnostics);
     (service, progress_rx)
 }
@@ -267,10 +267,11 @@ pub(super) fn playback_service_and_commands_over(
 ) -> (
     PlaybackService,
     tokio_mpsc::UnboundedReceiver<PlaybackMessage>,
-    tokio_mpsc::UnboundedReceiver<PlaybackProgress>,
+    crate::progress::ProgressReceiver,
 ) {
     let (command_tx, command_rx) = OwnCommands::channel();
-    let (progress_tx, progress_rx) = tokio_mpsc::unbounded_channel();
+    let (progress_tx, progress_rx) =
+        crate::progress::progress_channel(bae_store::live_results::UndeliveredChanges::new());
     let preview = PreviewPlayer::new(
         tokio::runtime::Handle::current(),
         progress_tx.clone(),
@@ -303,6 +304,7 @@ pub(super) fn playback_service_and_commands_over(
         listening: None,
         buffered_listening: Vec::new(),
         audible_completion: None,
+        load_under_way: None,
         load_generation_counter: 0,
         remote_sessions_started: 0,
         preloaded_next: None,
@@ -469,7 +471,7 @@ pub(super) const NEXT_TRACK: &str = "3f806c94-b5d7-4e28-a143-9c5e70b12d3a";
 /// halts playback (the progress self-subscription turns it into `HaltOnError`),
 /// so its absence is what says the playing track was left alone.
 pub(super) fn drained_a_playback_error(
-    progress_rx: &mut tokio_mpsc::UnboundedReceiver<PlaybackProgress>,
+    progress_rx: &mut crate::progress::ProgressReceiver,
 ) -> bool {
     let mut saw_error = false;
     while let Ok(progress) = progress_rx.try_recv() {
@@ -481,7 +483,7 @@ pub(super) fn drained_a_playback_error(
 }
 
 pub(super) fn drained_track_completed_ids(
-    progress_rx: &mut tokio_mpsc::UnboundedReceiver<PlaybackProgress>,
+    progress_rx: &mut crate::progress::ProgressReceiver,
 ) -> Vec<String> {
     let mut ids = Vec::new();
     while let Ok(progress) = progress_rx.try_recv() {
@@ -514,7 +516,7 @@ pub(super) fn side_paused_between(
 
 /// Every state the service emitted since the last drain.
 pub(super) fn drained_states(
-    progress_rx: &mut tokio_mpsc::UnboundedReceiver<PlaybackProgress>,
+    progress_rx: &mut crate::progress::ProgressReceiver,
 ) -> Vec<PlaybackState> {
     let mut states = Vec::new();
     while let Ok(progress) = progress_rx.try_recv() {
@@ -660,7 +662,7 @@ async fn seed_track(
 /// media.
 pub(super) async fn remote_service(
     releases: &[(&str, &[&str])],
-) -> (SeededStore, PlaybackService, tokio_mpsc::UnboundedReceiver<PlaybackProgress>) {
+) -> (SeededStore, PlaybackService, crate::progress::ProgressReceiver) {
     let (home, service, rx) = seeded_playback_service(releases).await;
     for (release_id, tracks) in releases {
         for track_id in *tracks {
@@ -693,12 +695,8 @@ pub(super) fn test_device() -> crate::renderer::CastReceiver {
 pub(super) async fn playing_remote_fixture(
     tracks: &[&str],
     position: StreamPosition,
-) -> (
-    SeededStore,
-    PlaybackService,
-    Arc<Mutex<FakeChannelState>>,
-    tokio_mpsc::UnboundedReceiver<PlaybackProgress>,
-) {
+) -> (SeededStore, PlaybackService, Arc<Mutex<FakeChannelState>>, crate::progress::ProgressReceiver)
+{
     remote_fixture_from(tracks, position, TrackPhase::Playing).await
 }
 
@@ -708,12 +706,8 @@ pub(super) async fn remote_fixture_from(
     tracks: &[&str],
     position: StreamPosition,
     phase: TrackPhase,
-) -> (
-    SeededStore,
-    PlaybackService,
-    Arc<Mutex<FakeChannelState>>,
-    tokio_mpsc::UnboundedReceiver<PlaybackProgress>,
-) {
+) -> (SeededStore, PlaybackService, Arc<Mutex<FakeChannelState>>, crate::progress::ProgressReceiver)
+{
     const RELEASE: &str = "e6cdc1f3-3a7b-473e-86aa-fe093cc5e94e";
     let (home, mut service, rx) = remote_service(&[(RELEASE, tracks)]).await;
     fill_test_release(&mut service, RELEASE).await;
@@ -730,12 +724,9 @@ pub(super) async fn remote_fixture_from(
 
 /// [`playing_remote_fixture`] over one track at position zero, waited until the
 /// device has taken its first load.
-pub(super) async fn remote_over_fake() -> (
-    SeededStore,
-    PlaybackService,
-    Arc<Mutex<FakeChannelState>>,
-    tokio_mpsc::UnboundedReceiver<PlaybackProgress>,
-) {
+pub(super) async fn remote_over_fake(
+) -> (SeededStore, PlaybackService, Arc<Mutex<FakeChannelState>>, crate::progress::ProgressReceiver)
+{
     let (home, service, state, rx) =
         playing_remote_fixture(&["08c7ff07-b56a-4e16-8df6-ae2967fa0806"], StreamPosition::START)
             .await;

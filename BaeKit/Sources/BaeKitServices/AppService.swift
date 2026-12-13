@@ -338,8 +338,9 @@ open class AppService: @unchecked Sendable, Observable {
         }
 
         /// How many changes of the library's live queries core has yet to
-        /// hand the screen reads that pull them: a write's change reaches
-        /// its reads after the write's call returns.
+        /// hand the screen reads that pull them, with the changes playback
+        /// has yet to write: each reaches its reads after the call that
+        /// asked for it returns.
         public nonisolated var undeliveredChanges: UInt64 {
             undeliveredLiveQueryChanges(handle: appHandle)
         }

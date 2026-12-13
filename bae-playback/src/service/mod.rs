@@ -383,7 +383,7 @@ pub struct PlaybackService {
     /// panic as the bug it is.
     diagnostics: Diagnostics,
     command_tx: OwnCommands,
-    progress_tx: tokio_mpsc::UnboundedSender<PlaybackProgress>,
+    progress_tx: crate::progress::ProgressSender,
     /// The queue: its tables, which the queue screens read, and the entry
     /// playing.
     playback_queue: PlaybackQueue,
@@ -407,6 +407,9 @@ pub struct PlaybackService {
     listening: Option<history::Listening>,
     buffered_listening: Vec<history::BufferedListening>,
     audible_completion: Option<AudibleCompletion>,
+    /// The count's part for a load on this device that has not landed
+    /// ([`Self::follow_load`]).
+    load_under_way: Option<bae_store::live_results::Undelivered>,
     /// Numbers each decoder load so a `TrackReady` from an abandoned load can be
     /// told from the live one.
     load_generation_counter: u64,

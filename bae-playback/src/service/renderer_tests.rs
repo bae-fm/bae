@@ -304,10 +304,7 @@ async fn ending_remote_playback_after_a_seek_resumes_at_the_seek_target() {
 /// The positions `rx` holds for `track_id`, in track time. A paused load sends
 /// its position as a position, never as a `Seeked`, so the helper panics on a
 /// `Seeked`.
-fn shown_positions(
-    rx: &mut tokio_mpsc::UnboundedReceiver<PlaybackProgress>,
-    track_id: &str,
-) -> Vec<i64> {
+fn shown_positions(rx: &mut crate::progress::ProgressReceiver, track_id: &str) -> Vec<i64> {
     let mut shown = Vec::new();
     while let Ok(progress) = rx.try_recv() {
         match progress {
@@ -925,7 +922,8 @@ async fn a_receiver_that_refuses_a_pause_ends_airplay() {
 
     service.pause().await;
     while let Ok(message) = commands.try_recv() {
-        let (PlaybackMessage::Asked(command) | PlaybackMessage::Own { command, .. }) = message;
+        let (PlaybackMessage::Asked { command, .. } | PlaybackMessage::Own { command, .. }) =
+            message;
         let _served = service.handle_command(command).await;
     }
 

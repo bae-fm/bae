@@ -1,5 +1,7 @@
 use super::*;
 
+use bae_store::live_results::UndeliveredChanges;
+
 use bae_util::worker_thread::{WorkerEnd, WorkerThread};
 
 impl PlayingTrack {
@@ -346,9 +348,11 @@ impl PlaybackState {
 /// Ask `thread` to shut down, warning if it already has.
 fn ask_to_shut_down(
     thread: &tokio_mpsc::UnboundedSender<PlaybackMessage>,
+    changes: &UndeliveredChanges,
     reply: oneshot::Sender<()>,
 ) {
-    if let Err(unsent) = thread.send(PlaybackMessage::Asked(PlaybackCommand::Shutdown(reply))) {
+    let shutdown = PlaybackMessage::asked(PlaybackCommand::Shutdown(reply), changes);
+    if let Err(unsent) = thread.send(shutdown) {
         warn!("playback command channel closed; dropped {:?}", unsent.0);
     }
 }
@@ -373,6 +377,8 @@ pub struct PlaybackHandle {
     playing_bytes: tokio::sync::watch::Receiver<Option<crate::track_buffered::PlayingBytes>>,
     local_zone: Arc<tokio::sync::watch::Sender<Option<crate::LocalZoneRef>>>,
     replay_gain_mode: crate::ReplayGainModeCell,
+    /// The store's count, which each command is part of until it is served.
+    changes: UndeliveredChanges,
 }
 impl PlaybackHandle {
     pub(super) fn new(
@@ -381,8 +387,9 @@ impl PlaybackHandle {
         playing_bytes: tokio::sync::watch::Receiver<Option<crate::track_buffered::PlayingBytes>>,
         local_zone: Arc<tokio::sync::watch::Sender<Option<crate::LocalZoneRef>>>,
         replay_gain_mode: crate::ReplayGainModeCell,
+        changes: UndeliveredChanges,
     ) -> Self {
-        Self { worker, progress_handle, playing_bytes, local_zone, replay_gain_mode }
+        Self { worker, progress_handle, playing_bytes, local_zone, replay_gain_mode, changes }
     }
 
     /// Play by the device's loudness setting `mode` from now on: the track
@@ -407,12 +414,13 @@ impl PlaybackHandle {
 
     /// Fire-and-forget; the service runs commands in order on its own thread.
     fn dispatch(&self, command: PlaybackCommand) {
-        self.worker.dispatch(PlaybackMessage::Asked(command));
+        self.worker.dispatch(PlaybackMessage::asked(command, &self.changes));
     }
 
     /// Send `command`, or say how the thread ended.
     fn send(&self, command: PlaybackCommand) -> Result<(), WorkerEnd> {
-        self.worker.send(PlaybackMessage::Asked(command)).map_err(|ended| ended.end)
+        let message = PlaybackMessage::asked(command, &self.changes);
+        self.worker.send(message).map_err(|ended| ended.end)
     }
 
     /// Send the play `command` builds around its reply, and wait for what it
@@ -748,7 +756,7 @@ impl PlaybackHandle {
         self.worker
             .stop_and_join_async(|thread| {
                 let (tx, rx) = oneshot::channel();
-                ask_to_shut_down(thread, tx);
+                ask_to_shut_down(thread, &self.changes, tx);
                 await_shutdown_ack(rx)
             })
             .await;
@@ -759,7 +767,7 @@ impl PlaybackHandle {
     pub fn stop_and_join(&self) {
         self.worker.stop_and_join(|thread| {
             let (tx, _rx) = oneshot::channel();
-            ask_to_shut_down(thread, tx);
+            ask_to_shut_down(thread, &self.changes, tx);
         });
     }
 

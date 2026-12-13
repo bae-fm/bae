@@ -18,6 +18,9 @@
 
 use super::*;
 
+use crate::progress::{progress_channel, ProgressSender};
+use bae_store::live_results::{Undelivered, UndeliveredChanges};
+
 use bae_util::task_failure::{caught, caught_sync, Bug};
 use bae_util::worker_thread::WorkerThread;
 use std::ops::ControlFlow;
@@ -29,9 +32,17 @@ const PLAYBACK_THREAD: &str = "playback service thread";
 #[derive(Debug)]
 pub(crate) enum PlaybackMessage {
     /// From the handle, for whichever service serves it.
-    Asked(PlaybackCommand),
+    Asked { command: PlaybackCommand, undelivered: Undelivered },
     /// From a service's own parts, for that service alone.
-    Own { service: u64, command: PlaybackCommand },
+    Own { service: u64, command: PlaybackCommand, undelivered: Undelivered },
+}
+
+impl PlaybackMessage {
+    /// `command` as the handle sends it, counted in `changes` as a change on
+    /// its way until a service has served it.
+    pub(crate) fn asked(command: PlaybackCommand, changes: &UndeliveredChanges) -> Self {
+        Self::Asked { command, undelivered: changes.start() }
+    }
 }
 
 /// The device a service opens its outputs from, which tells the given report
@@ -44,29 +55,38 @@ pub(super) type ServiceAudioDevice =
 pub(crate) struct OwnCommands {
     service: u64,
     channel: tokio_mpsc::UnboundedSender<PlaybackMessage>,
+    changes: UndeliveredChanges,
 }
 
 impl OwnCommands {
     /// The first service's, over the thread's `channel`.
-    fn first(channel: tokio_mpsc::UnboundedSender<PlaybackMessage>) -> Self {
-        Self { service: 0, channel }
+    fn first(
+        channel: tokio_mpsc::UnboundedSender<PlaybackMessage>,
+        changes: UndeliveredChanges,
+    ) -> Self {
+        Self { service: 0, channel, changes }
     }
 
     /// A first service's commands, over a channel of their own.
     #[cfg(test)]
     pub(crate) fn channel() -> (Self, tokio_mpsc::UnboundedReceiver<PlaybackMessage>) {
         let (channel, messages) = tokio_mpsc::unbounded_channel();
-        (Self::first(channel), messages)
+        (Self::first(channel, UndeliveredChanges::new()), messages)
     }
 
     fn of_the_next_service(&self) -> Self {
-        Self { service: self.service + 1, channel: self.channel.clone() }
+        Self {
+            service: self.service + 1,
+            channel: self.channel.clone(),
+            changes: self.changes.clone(),
+        }
     }
 }
 
 /// Send a service a command of its own, warning if the thread has shut down.
 pub(crate) fn dispatch_command(commands: &OwnCommands, command: PlaybackCommand) {
-    let message = PlaybackMessage::Own { service: commands.service, command };
+    let undelivered = commands.changes.start();
+    let message = PlaybackMessage::Own { service: commands.service, command, undelivered };
     if let Err(unsent) = commands.channel.send(message) {
         warn!("playback command channel closed; dropped {:?}", unsent.0);
     }
@@ -77,12 +97,12 @@ pub(crate) fn dispatch_command(commands: &OwnCommands, command: PlaybackCommand)
 async fn next_command(
     messages: &mut tokio_mpsc::UnboundedReceiver<PlaybackMessage>,
     service: u64,
-) -> Option<PlaybackCommand> {
+) -> Option<(PlaybackCommand, Undelivered)> {
     loop {
         match messages.recv().await? {
-            PlaybackMessage::Asked(command) => return Some(command),
-            PlaybackMessage::Own { service: sender, command } if sender == service => {
-                return Some(command)
+            PlaybackMessage::Asked { command, undelivered } => return Some((command, undelivered)),
+            PlaybackMessage::Own { service: sender, command, undelivered } if sender == service => {
+                return Some((command, undelivered))
             }
             PlaybackMessage::Own { command, .. } => {
                 debug!("dropped {command:?}: the service it was for has ended");
@@ -96,7 +116,7 @@ async fn next_command(
 /// which ends the wait with none.
 fn next_starter(
     messages: &mut tokio_mpsc::UnboundedReceiver<PlaybackMessage>,
-) -> Option<PlaybackCommand> {
+) -> Option<(PlaybackCommand, Undelivered)> {
     loop {
         let message =
             messages.blocking_recv().expect("the thread holds a sender of its own channel");
@@ -104,18 +124,18 @@ fn next_starter(
             PlaybackMessage::Own { command, .. } => {
                 debug!("dropped {command:?}: the service it was for has ended");
             }
-            PlaybackMessage::Asked(PlaybackCommand::Shutdown(reply)) => {
+            PlaybackMessage::Asked { command: PlaybackCommand::Shutdown(reply), .. } => {
                 if reply.send(()).is_err() {
                     debug!("shutdown asked for by a caller that stopped waiting");
                 }
                 return None;
             }
-            PlaybackMessage::Asked(PlaybackCommand::SaveState(reply)) => {
+            PlaybackMessage::Asked { command: PlaybackCommand::SaveState(reply), .. } => {
                 if reply.send(()).is_err() {
                     debug!("state save asked for by a caller that stopped waiting");
                 }
             }
-            PlaybackMessage::Asked(command) => return Some(command),
+            PlaybackMessage::Asked { command, undelivered } => return Some((command, undelivered)),
         }
     }
 }
@@ -127,7 +147,7 @@ enum ServiceStart {
     Launch { restore_playback: bool },
     /// After another service ended, taking up what that one left, to serve
     /// `starter` first. A service that ends before serving it takes it along.
-    AfterAnEnd { starter: PlaybackCommand },
+    AfterAnEnd { starter: (PlaybackCommand, Undelivered) },
 }
 
 /// What the thread starts each service from, and what outlives them.
@@ -142,7 +162,7 @@ struct PlaybackThread {
     queue_tables: crate::tables::PlaybackQueueTables,
     diagnostics: Diagnostics,
     runtime_handle: tokio::runtime::Handle,
-    progress_tx: tokio_mpsc::UnboundedSender<PlaybackProgress>,
+    progress_tx: ProgressSender,
     progress_handle: PlaybackProgressHandle,
     position_update_interval_ms: u32,
     clock: crate::PlaybackClockRef,
@@ -167,7 +187,7 @@ impl PlaybackThread {
         messages: &mut tokio_mpsc::UnboundedReceiver<PlaybackMessage>,
         restore_playback: bool,
     ) {
-        let mut commands = OwnCommands::first(channel);
+        let mut commands = OwnCommands::first(channel, self.store.undelivered_changes());
         let mut start = ServiceStart::Launch { restore_playback };
         loop {
             // Each event it follows catches its own panic; a panic outside
@@ -316,6 +336,7 @@ impl PlaybackThread {
             clock: self.clock.clone(),
             local_zone: self.local_zone.clone(),
             replay_gain_mode: self.replay_gain_mode.clone(),
+            load_under_way: None,
             staged_sides: advance::track_infos_follow(
                 &self.store,
                 "the staged crossing's sides",
@@ -410,7 +431,7 @@ impl PlaybackService {
         fetch_window: u64,
     ) -> PlaybackHandle {
         let replay_gain_mode = crate::ReplayGainModeCell::new(replay_gain_mode);
-        let (progress_tx, progress_rx) = tokio_mpsc::unbounded_channel();
+        let (progress_tx, progress_rx) = progress_channel(store.undelivered_changes());
         let arbiter = FetchArbiter::with_window(fetch_window);
         let (playing_bytes, playing_bytes_rx) = tokio::sync::watch::channel(None);
         let (local_zone_tx, local_zone) =
@@ -424,6 +445,7 @@ impl PlaybackService {
             diagnostics.clone(),
         );
         let bugs = diagnostics.bug_sink();
+        let changes = store.undelivered_changes();
         let thread = PlaybackThread {
             store,
             records,
@@ -457,6 +479,7 @@ impl PlaybackService {
             playing_bytes_rx,
             Arc::new(local_zone_tx),
             replay_gain_mode,
+            changes,
         )
     }
 
@@ -464,26 +487,34 @@ impl PlaybackService {
     /// a shutdown has been served.
     pub(super) async fn run(
         &mut self,
-        mut starter: Option<PlaybackCommand>,
+        mut starter: Option<(PlaybackCommand, Undelivered)>,
         commands: &mut tokio_mpsc::UnboundedReceiver<PlaybackMessage>,
     ) {
         info!("PlaybackService started");
         let service = self.command_tx.service;
         let mut countdown = deadline_wait::DeadlineWait::new();
         let mut audible = deadline_wait::DeadlineWait::new();
+        // The count of the command served last, until the next turn has
+        // counted the load it left under way.
+        let mut served = None;
         loop {
-            let follows =
-                caught_sync("follow the deadlines, the staged sides and the held tracks", || {
+            let follows = caught_sync(
+                "follow the deadlines, the staged sides, the held tracks and a load",
+                || {
                     countdown.follow(self.side_pause_countdown_deadline(), self.clock.as_ref());
                     audible.follow(self.audible_deadline(), self.clock.as_ref());
                     self.follow_staged_sides();
                     self.follow_held_tracks();
-                });
+                    self.follow_load();
+                },
+            );
             if let Err(failed) = follows {
                 self.recover_from_panic(failed).await;
                 continue;
             }
-            let wake = if let Some(command) = starter.take() {
+            drop(served.take());
+            let wake = if let Some((command, undelivered)) = starter.take() {
+                served = Some(undelivered);
                 Wake::Command(command)
             } else {
                 tokio::select! {
@@ -491,7 +522,10 @@ impl PlaybackService {
                     () = audio_events_ready(&self.output) => Wake::AudioEvents,
                     deadline = countdown.elapsed(), if countdown.is_armed() => Wake::CountdownElapsed(deadline),
                     _ = audible.elapsed(), if audible.is_armed() => Wake::AudibleDeadline,
-                    Some(command) = next_command(commands, service) => Wake::Command(command),
+                    Some((command, undelivered)) = next_command(commands, service) => {
+                        served = Some(undelivered);
+                        Wake::Command(command)
+                    }
                     (held, infos) = self.held_tracks.next() => Wake::HeldTracks { held, infos },
                     () = self.file_buffers.storage_fetch_changed() => Wake::StorageFetch,
                     else => break,

@@ -24,7 +24,7 @@ async fn on_a_manual_clock() -> (
     SeededStore,
     PlaybackService,
     Arc<crate::ManualPlaybackClock>,
-    tokio_mpsc::UnboundedReceiver<PlaybackProgress>,
+    crate::progress::ProgressReceiver,
 ) {
     let (home, mut service, _device, rx) = remote_over_fake().await;
     let clock = Arc::new(crate::ManualPlaybackClock::new(test_clock_start()));
@@ -41,7 +41,7 @@ async fn hear(service: &mut PlaybackService, status: ReceiverStatus) {
 }
 
 /// The position updates `rx` holds, in track time, each with how it moves on.
-fn updates(rx: &mut tokio_mpsc::UnboundedReceiver<PlaybackProgress>) -> Vec<(i64, PositionMotion)> {
+fn updates(rx: &mut crate::progress::ProgressReceiver) -> Vec<(i64, PositionMotion)> {
     let mut shown = Vec::new();
     while let Ok(progress) = rx.try_recv() {
         if let PlaybackProgress::PositionUpdate { position_ms, motion, .. } = progress {

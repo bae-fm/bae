@@ -23,7 +23,7 @@ use std::future::Future;
 use std::sync::{Arc, Mutex};
 
 #[cfg(debug_assertions)]
-use std::sync::atomic::{AtomicUsize, Ordering};
+use tokio::sync::watch;
 
 /// What one result of a coven live query is: a value or the query's error,
 /// and for a query with a request, the request and revision it answers. This
@@ -109,7 +109,7 @@ struct Held<L: LiveQueryEvent> {
 #[derive(Clone)]
 pub struct UndeliveredChanges {
     #[cfg(debug_assertions)]
-    count: Arc<AtomicUsize>,
+    count: Arc<watch::Sender<usize>>,
 }
 
 impl UndeliveredChanges {
@@ -119,20 +119,31 @@ impl UndeliveredChanges {
     pub fn new() -> Self {
         Self {
             #[cfg(debug_assertions)]
-            count: Arc::new(AtomicUsize::new(0)),
+            count: Arc::new(watch::Sender::new(0)),
         }
     }
 
     /// How many changes are on their way.
     #[cfg(debug_assertions)]
     pub fn count(&self) -> usize {
-        self.count.load(Ordering::SeqCst)
+        *self.count.borrow()
+    }
+
+    /// Resolves once nothing that this count holds is on its way. A test with
+    /// no live query of its own waits for this before it reads a row.
+    #[cfg(all(debug_assertions, any(test, feature = "test-utils")))]
+    pub async fn none_left(&self) {
+        self.count
+            .subscribe()
+            .wait_for(|count| *count == 0)
+            .await
+            .expect("the count this waits on keeps the sender");
     }
 
     /// One change's part of the count, from now until the part drops.
     pub fn start(&self) -> Undelivered {
         #[cfg(debug_assertions)]
-        self.count.fetch_add(1, Ordering::SeqCst);
+        self.count.send_modify(|count| *count += 1);
         Undelivered {
             #[cfg(debug_assertions)]
             count: Arc::clone(&self.count),
@@ -144,15 +155,16 @@ impl UndeliveredChanges {
 /// [`UndeliveredChanges::start`] until it is dropped. A result that two
 /// readers each pass on has one part for each, so the clone of a part counts
 /// too.
+#[derive(Debug)]
 pub struct Undelivered {
     #[cfg(debug_assertions)]
-    count: Arc<AtomicUsize>,
+    count: Arc<watch::Sender<usize>>,
 }
 
 impl Clone for Undelivered {
     fn clone(&self) -> Self {
         #[cfg(debug_assertions)]
-        self.count.fetch_add(1, Ordering::SeqCst);
+        self.count.send_modify(|count| *count += 1);
         Self {
             #[cfg(debug_assertions)]
             count: Arc::clone(&self.count),
@@ -163,7 +175,7 @@ impl Clone for Undelivered {
 impl Drop for Undelivered {
     fn drop(&mut self) {
         #[cfg(debug_assertions)]
-        self.count.fetch_sub(1, Ordering::SeqCst);
+        self.count.send_modify(|count| *count -= 1);
     }
 }
 

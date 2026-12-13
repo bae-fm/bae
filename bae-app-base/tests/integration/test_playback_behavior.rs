@@ -16,5 +16,6 @@ mod queue_and_pregap;
 mod remote_sparse_buffer;
 mod row_failure;
 mod service_restart;
+mod settled;
 mod side_and_navigation;
 mod side_pause_countdown;

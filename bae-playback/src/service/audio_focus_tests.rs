@@ -45,7 +45,7 @@ impl crate::AudioFocusSystem for CountingAudioFocus {
 /// A service whose platform shares the speaker through `system`.
 async fn service_sharing_the_speaker(
     system: Arc<CountingAudioFocus>,
-) -> (SeededStore, PlaybackService, tokio_mpsc::UnboundedReceiver<PlaybackProgress>) {
+) -> (SeededStore, PlaybackService, crate::progress::ProgressReceiver) {
     let (home, mut service, progress_rx) =
         seeded_playback_service(&[(FOCUS_RELEASE, &[TRACK_T, FOCUS_NEXT])]).await;
     service.audio_focus = crate::AudioFocus::Shared(system);

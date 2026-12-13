@@ -10,14 +10,14 @@ async fn a_service_reads_none_of_what_an_ended_service_sent_itself() {
     let (ended, mut messages) = OwnCommands::channel();
     let fresh = ended.of_the_next_service();
     dispatch_command(&ended, PlaybackCommand::HaltOnError);
-    ended.channel.send(PlaybackMessage::Asked(PlaybackCommand::Pause)).unwrap();
+    ended.channel.send(PlaybackMessage::asked(PlaybackCommand::Pause, &ended.changes)).unwrap();
     dispatch_command(&ended, PlaybackCommand::OutputInvalidated);
     dispatch_command(&fresh, PlaybackCommand::Stop);
 
     let first = next_command(&mut messages, fresh.service).await;
-    assert!(matches!(first, Some(PlaybackCommand::Pause)), "{first:?}");
+    assert!(matches!(first, Some((PlaybackCommand::Pause, _))), "{first:?}");
     let second = next_command(&mut messages, fresh.service).await;
-    assert!(matches!(second, Some(PlaybackCommand::Stop)), "{second:?}");
+    assert!(matches!(second, Some((PlaybackCommand::Stop, _))), "{second:?}");
 }
 
 /// A decoder left from an ended service can still fail after the restart; its
@@ -32,7 +32,7 @@ async fn a_decoder_left_by_an_ended_service_does_not_fail_the_fresh_one() {
     dispatch_command(&fresh, PlaybackCommand::Stop);
 
     let first = next_command(&mut messages, fresh.service).await;
-    assert!(matches!(first, Some(PlaybackCommand::Stop)), "{first:?}");
+    assert!(matches!(first, Some((PlaybackCommand::Stop, _))), "{first:?}");
 }
 
 /// A fresh service takes up the repeat mode and the level the tables and rows

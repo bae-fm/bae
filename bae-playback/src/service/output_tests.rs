@@ -395,9 +395,7 @@ async fn a_level_out_of_range_is_held_to_silent_and_full_where_it_is_set() {
 /// level it ends on is announced once, which is the one write of the row.
 #[tokio::test]
 async fn a_volume_drag_moves_the_output_and_announces_only_where_it_ends() {
-    fn announced(
-        progress_rx: &mut tokio::sync::mpsc::UnboundedReceiver<PlaybackProgress>,
-    ) -> Vec<f32> {
+    fn announced(progress_rx: &mut crate::progress::ProgressReceiver) -> Vec<f32> {
         let mut volumes = Vec::new();
         while let Ok(progress) = progress_rx.try_recv() {
             if let PlaybackProgress::VolumeChanged { volume } = progress {

@@ -6,7 +6,7 @@ use tokio::time::timeout;
 /// sender that feeds it. The `TestFolder` holds the library.
 async fn started() -> (
     PlaybackProgressHandle,
-    tokio_mpsc::UnboundedSender<PlaybackProgress>,
+    crate::progress::ProgressSender,
     bae_store::Store,
     bae_util::test_files::TestFolder,
 ) {
@@ -19,7 +19,7 @@ async fn started_reporting(
     diagnostics: bae_diagnostics::Diagnostics,
 ) -> (
     PlaybackProgressHandle,
-    tokio_mpsc::UnboundedSender<PlaybackProgress>,
+    crate::progress::ProgressSender,
     bae_store::Store,
     bae_util::test_files::TestFolder,
 ) {
@@ -27,7 +27,8 @@ async fn started_reporting(
     let db =
         bae_store::Store::new_test(crate::TEST_SCHEMA, tmp.path(), Arc::new(coven::SystemClock))
             .await;
-    let (progress_tx, progress_rx) = tokio_mpsc::unbounded_channel();
+    let (progress_tx, progress_rx) =
+        crate::progress::progress_channel(bae_store::live_results::UndeliveredChanges::new());
     let handle = PlaybackProgressHandle::new(
         progress_rx,
         tokio::runtime::Handle::current(),

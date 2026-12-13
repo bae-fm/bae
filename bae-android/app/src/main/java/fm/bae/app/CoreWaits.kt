@@ -123,9 +123,10 @@ val CoreWaits?.readsContext: CoroutineContext get() = this?.reads ?: EmptyCorout
 val LocalCoreWaits = staticCompositionLocalOf<CoreWaits?> { null }
 
 /**
- * The changes of the open libraries' live queries that core has not delivered to the reads that pull them: a write's
- * call returns before core runs the queries it changed, and a screen shows the change only once the run's result
- * reaches its read. Core counts them in a debug build ([coreUndeliveredChanges]).
+ * The changes of the open libraries' live queries that core has not delivered to the reads that pull them, with the
+ * changes playback has yet to write: a write's call returns before core runs the queries it changed, a playback call
+ * returns before playback writes what it asked for, and a screen shows a change only once its query's result reaches
+ * its read. Core counts them in a debug build ([coreUndeliveredChanges]).
  */
 class UndeliveredChanges {
     /** Each library a session holds open, from its open until the session closes its handle. */

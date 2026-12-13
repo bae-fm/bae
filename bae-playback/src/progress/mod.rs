@@ -1,13 +1,14 @@
+mod channel;
 pub mod handle;
 pub mod timeline;
 use crate::renderer::CastReceiver;
 use crate::service::PlaybackState;
 use crate::timeline::{StreamPosition, TrackTimeline};
+pub(crate) use channel::{progress_channel, ProgressReceiver, ProgressSender};
 #[cfg(any(test, feature = "test-utils"))]
 pub use handle::PlaybackPositionsWatch;
 pub use handle::{PlaybackProgressFeed, PlaybackProgressHandle};
 pub use timeline::{PlaybackTimeline, PreviewTimelinePoint, TimelinePoint};
-use tokio::sync::mpsc as tokio_mpsc;
 use tracing::warn;
 
 /// Display-ready state of preview (source-window audition) playback. Carries
@@ -451,10 +452,7 @@ impl PlaybackProgress {
 
 /// Emit a progress event to subscribers. Logs at warn-level if no subscribers
 /// remain (the progress fan-out task has shut down).
-pub(crate) fn emit_progress(
-    tx: &tokio_mpsc::UnboundedSender<PlaybackProgress>,
-    event: PlaybackProgress,
-) {
+pub(crate) fn emit_progress(tx: &ProgressSender, event: PlaybackProgress) {
     if let Err(err) = tx.send(event) {
         warn!("playback progress channel closed; dropped {:?}", err.0);
     }
