@@ -237,21 +237,15 @@ internal class FakeConfigSubscription : ConfigSubscription(NoHandle) {
 
 /** The recorded storage: a pull waits until a test delivers or the app cancels. */
 internal class FakeRecordedStorageSubscription : RecordedStorageSubscription(NoHandle) {
-    private val values = Channel<BridgeRecordedStorage>(Channel.UNLIMITED)
+    private val pulls = PullChannel<BridgeRecordedStorage>()
 
-    fun deliver(recordedStorage: BridgeRecordedStorage) {
-        values.trySend(recordedStorage)
-    }
+    fun deliver(recordedStorage: BridgeRecordedStorage) = pulls.deliver(recordedStorage)
 
-    override suspend fun next(): BridgeRecordedStorage = values.receive()
+    override suspend fun next(): BridgeRecordedStorage = pulls.next()
 
-    override suspend fun cancel() {
-        values.close(BridgeException.Cancelled())
-    }
+    override suspend fun cancel() = pulls.cancel()
 
-    override fun close() {
-        values.close(BridgeException.Cancelled())
-    }
+    override fun close() = pulls.cancel()
 }
 
 /** Playback values a test hands the app a value at a time: each pull waits for the next. */

@@ -388,7 +388,7 @@ object WorkBudgets {
                 NoRootNode("menuActionsForScreenReaders", open, 6, RETURNS_A_MODIFIER),
                 NoRootNode("opensMenuOnLongPress", open, 6, RETURNS_A_MODIFIER),
             )
-        } + settingsNoRootNode
+        }
 
     private val exceptions: List<Exception> =
         Interaction.OPEN_ALBUM_DETAIL.let { open ->
@@ -401,23 +401,31 @@ object WorkBudgets {
                 Exception("AndroidTrackRow", open, Work.COMPOSITIONS, 12, MEASURED_OVER_DEFAULT),
                 Exception("TransferLinesBlock", open, Work.COMPOSITIONS, 2, MEASURED_OVER_DEFAULT),
             )
-        } + settingsExceptions
+        }
 
     private val frameExceptions: List<FrameException> =
-        listOf(FrameException(Interaction.OPEN_ALBUM_DETAIL, 4, MEASURED_OVER_DEFAULT)) + settingsFrameExceptions
+        listOf(FrameException(Interaction.OPEN_ALBUM_DETAIL, 4, MEASURED_OVER_DEFAULT))
 
-    private val allNoRootNode: List<NoRootNode> =
-        noRootNode + LibraryScreenBudgets.noRootNode + LibraryMembersBudgets.noRootNode + WelcomeRestoreBudgets.noRootNode +
-            LibraryBrowseBudgets.noRootNode + LibrarySearchBudgets.noRootNode
+    private class BudgetTable(
+        val noRootNode: List<NoRootNode>,
+        val exceptions: List<Exception>,
+        val frameExceptions: List<FrameException>,
+    )
 
-    private val allExceptions: List<Exception> =
-        exceptions + LibraryScreenBudgets.exceptions + LibraryMembersBudgets.exceptions + WelcomeRestoreBudgets.exceptions +
-            LibraryBrowseBudgets.exceptions + LibrarySearchBudgets.exceptions
+    private val tables =
+        listOf(
+            BudgetTable(noRootNode, exceptions, frameExceptions),
+            BudgetTable(settingsNoRootNode, settingsExceptions, settingsFrameExceptions),
+            BudgetTable(LibraryScreenBudgets.noRootNode, LibraryScreenBudgets.exceptions, LibraryScreenBudgets.frameExceptions),
+            BudgetTable(LibraryMembersBudgets.noRootNode, LibraryMembersBudgets.exceptions, LibraryMembersBudgets.frameExceptions),
+            BudgetTable(WelcomeRestoreBudgets.noRootNode, WelcomeRestoreBudgets.exceptions, WelcomeRestoreBudgets.frameExceptions),
+            BudgetTable(LibraryBrowseBudgets.noRootNode, LibraryBrowseBudgets.exceptions, LibraryBrowseBudgets.frameExceptions),
+            BudgetTable(LibrarySearchBudgets.noRootNode, LibrarySearchBudgets.exceptions, LibrarySearchBudgets.frameExceptions),
+        )
 
-    private val allFrameExceptions: List<FrameException> =
-        frameExceptions + LibraryScreenBudgets.frameExceptions + LibraryMembersBudgets.frameExceptions +
-            WelcomeRestoreBudgets.frameExceptions +
-            LibraryBrowseBudgets.frameExceptions + LibrarySearchBudgets.frameExceptions
+    private val allNoRootNode = tables.flatMap(BudgetTable::noRootNode)
+    private val allExceptions = tables.flatMap(BudgetTable::exceptions)
+    private val allFrameExceptions = tables.flatMap(BudgetTable::frameExceptions)
 
     /** Each composable and View class whose work in [interaction] [counter] found over its budget, with its counts. */
     fun overBudget(
