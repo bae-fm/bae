@@ -71,12 +71,19 @@ final class MacAlertElement: NSObject {
     }
 
     override func accessibilityActivate() -> Bool {
-        let selector = NSSelectorFromString("accessibilityPerformPress")
-        guard isButton, element.responds(to: selector),
+        let press = "AXPress"
+        let selector = NSSelectorFromString("accessibilityPerformAction:")
+        guard isButton,
+            let actions = Self.attribute("accessibilityActionNames", of: element) as? [String],
+            actions.contains(press),
+            element.responds(to: selector),
             let implementation = element.method(for: selector)
         else { return false }
-        // NSObject.perform assumes an object result. The AppKit action returns BOOL.
-        typealias Press = @convention(c) (AnyObject, Selector) -> ObjCBool
-        return unsafeBitCast(implementation, to: Press.self)(element, selector).boolValue
+
+        // Alert buttons advertise AXPress through their action list even when
+        // accessibilityPerformPress declines it.
+        typealias PerformAction = @convention(c) (AnyObject, Selector, AnyObject) -> Void
+        unsafeBitCast(implementation, to: PerformAction.self)(element, selector, press as NSString)
+        return true
     }
 }
