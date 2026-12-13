@@ -6,7 +6,7 @@ extension WorkBudgets {
     /// default.
     static let openAlbumDetailTurns = TurnException(
         interaction: .openAlbumDetail,
-        turns: 8,
+        turns: 5,
         reason:
             "the click, the detail's slot, the read of the album's page and the cover's picture each lay the window out in a turn of their own, and the grid lays it out again for each of core's answers of where the open card stands, which arrive in one or several deliveries"
     )
@@ -34,9 +34,7 @@ extension WorkBudgets {
                     "MacAlbumActions": [.size: 20, .alignment: 76],
                     "MacAlbumHeader": [.size: 20, .alignment: 66],
                     "MacAlbumHeaderContainer": [.size: 20, .alignment: 66],
-                    "MacAlbumPanel": [
-                        .size: 10, .placement: 5, .alignment: 48,
-                    ],
+                    "MacAlbumPanel": [.alignment: 48],
                     "MacButton": [.size: 151, .alignment: 250],
                     "MacCloseButton": [.alignment: 16],
                     "MacEyebrow": [.size: 240, .alignment: 792],
@@ -45,15 +43,13 @@ extension WorkBudgets {
                     "MacMoreMenu": [.size: 25, .alignment: 101],
                     "MacTrackColumns": [.alignment: 66],
                     "PrimaryButtonStyle.Face": [.size: 25, .alignment: 101],
-                    "SecondaryButtonStyle.Face": [
-                        .size: 25, .alignment: 101,
-                    ],
+                    "SecondaryButtonStyle.Face": [.size: 25, .alignment: 101],
                 ]
             ),
             (
                 "the slot runs as it is made, as the detail says it has read what it shows and which album it shows, and as the detail gives its height",
                 [
-                    "AlbumExpansionSlot": [.body: 4]
+                    "AlbumExpansionSlot": [.body: 3]
                 ]
             ),
             (
@@ -66,23 +62,21 @@ extension WorkBudgets {
             (
                 "the main window lays out again in each turn in which the grid or the detail's slot changes, and its stacks ask each child several times",
                 [
-                    "LibraryView": [
-                        .size: 14, .placement: 14, .alignment: 28,
-                    ],
+                    "LibraryView": [.size: 12, .placement: 12, .alignment: 24],
                     "MacAlbumGrid": [
-                        .size: 14, .placement: 14, .alignment: 28,
+                        .size: 12, .placement: 12, .alignment: 24,
                     ],
                     "MacMainWindow": [
-                        .size: 38, .placement: 15, .alignment: 45,
+                        .size: 24, .placement: 12, .alignment: 36,
                     ],
                     "MacMainWindowContainer": [
-                        .size: 23, .placement: 15, .alignment: 38,
+                        .size: 12, .placement: 12, .alignment: 24,
                     ],
                     "MainWindowChrome": [
-                        .size: 31, .placement: 15, .alignment: 46,
+                        .size: 12, .placement: 12, .alignment: 24,
                     ],
                     "MainWindowRoot": [
-                        .size: 31, .placement: 15, .alignment: 31,
+                        .size: 12, .placement: 12, .alignment: 12,
                     ],
                 ]
             ),
@@ -108,13 +102,13 @@ extension WorkBudgets {
             (
                 "the grid draws again for the click, for core's place of the card, for the detail's slot and for the detail's height",
                 [
-                    "MacAlbumGrid": [.body: 4]
+                    "MacAlbumGrid": [.body: 3]
                 ]
             ),
             (
                 "the root of each hosted slot and of the heading runs again each time the grid draws and sets its root anew",
                 [
-                    "ModalHosted": [.body: 15]
+                    "ModalHosted": [.body: 11]
                 ]
             ),
         ]
