@@ -190,6 +190,9 @@ enum class Interaction {
     /** Continuing with the restore code of an S3 library on a new phone's welcome asks for the storage's key. */
     ENTER_RESTORE_CODE,
 
+    /** Typing or pasting into a restore code field groups the characters around the caret. */
+    TYPE_RESTORE_CODE,
+
     /** Cancel on the S3 key dialog goes back to the welcome's code buttons. */
     CANCEL_S3_KEY,
 

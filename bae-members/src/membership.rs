@@ -13,7 +13,9 @@ pub use adding_device::AddingDevice;
 pub use admin_operations::{InviteError, RefusedInviteDismissError};
 pub use devices::{DeviceCutOff, DeviceError, DeviceRemoval, WAITING_SCREEN_CHECK_INTERVAL};
 pub use invite_shown::{invite_shown, InviteProgress, InviteShown};
-pub use restore_code::{entered, grouped, grouped_code_characters, RestoreCodeShare};
+pub use restore_code::{
+    entered, grouped, grouped_code_positions, GroupedCodePositions, RestoreCodeShare,
+};
 pub mod fragments;
 mod members;
 #[cfg(any(test, feature = "test-utils"))]

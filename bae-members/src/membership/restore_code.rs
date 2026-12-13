@@ -58,10 +58,40 @@ pub fn grouped(code: &str) -> String {
     grouped_code_characters(code).map(|(character, _)| character).collect()
 }
 
-/// The characters of a displayed code and their original byte offsets. The spaces
+/// A grouped code and the boundaries between Unicode characters it maps in both directions.
+pub struct GroupedCodePositions {
+    pub text: String,
+    pub original_to_display: Vec<usize>,
+    pub display_to_original: Vec<usize>,
+}
+
+/// Map removed separators to the end of the preceding character. A space added
+/// between groups maps back to the end of the preceding original character.
+pub fn grouped_code_positions(code: &str) -> GroupedCodePositions {
+    let mut text = String::new();
+    let mut original_to_display = vec![0];
+    let mut display_to_original = vec![0];
+    let mut original_end = 0;
+    let mut display_end = 0;
+    for (character, source) in grouped_code_characters(code) {
+        text.push(character);
+        if let Some(start) = source {
+            original_to_display.resize(start + 1, display_end);
+            display_end = display_to_original.len();
+            original_to_display.push(display_end);
+            original_end = start + 1;
+        }
+        display_to_original.push(original_end);
+    }
+    original_to_display.resize(code.chars().count() + 1, display_end);
+    GroupedCodePositions { text, original_to_display, display_to_original }
+}
+
+/// The characters of a displayed code and their original character offsets. The spaces
 /// between groups have no corresponding character in the original string.
-pub fn grouped_code_characters(code: &str) -> impl Iterator<Item = (char, Option<usize>)> + '_ {
-    code.char_indices()
+fn grouped_code_characters(code: &str) -> impl Iterator<Item = (char, Option<usize>)> + '_ {
+    code.chars()
+        .enumerate()
         .filter(|(_, character)| *character != '-' && !character.is_whitespace())
         .enumerate()
         .flat_map(|(index, (original, character))| {

@@ -40,32 +40,36 @@ pub struct BridgeCodeEditorText {
 
 #[uniffi::export]
 pub fn bridge_code_editor_text(code: String) -> BridgeCodeEditorText {
-    let mut text = String::new();
-    let mut original_to_display = vec![0];
-    let mut display_to_original = vec![0];
-    let mut original_byte_end = 0;
-    let mut original_end = 0;
-    let mut display_end = 0;
-    for (character, source_byte) in bae_members::membership::grouped_code_characters(&code) {
-        text.push(character);
-        if let Some(start_byte) = source_byte {
-            let start = original_end + code[original_byte_end..start_byte].encode_utf16().count();
-            // Removed separators leave the cursor at the end of the preceding character.
-            original_to_display.resize(start + 1, display_end);
-            for unit in 1..=character.len_utf16() {
-                original_to_display.push(display_to_original.len() as u64);
-                display_to_original.push((start + unit) as u64);
-            }
-            original_byte_end = start_byte + character.len_utf8();
-            original_end = start + character.len_utf16();
-            display_end = (display_to_original.len() - 1) as u64;
+    let bae_members::membership::GroupedCodePositions {
+        text,
+        original_to_display,
+        display_to_original,
+    } = bae_members::membership::grouped_code_positions(&code);
+    let original_to_display = utf16_code_positions(&original_to_display, &code, &text);
+    let display_to_original = utf16_code_positions(&display_to_original, &text, &code);
+    BridgeCodeEditorText { text, original_to_display, display_to_original }
+}
+
+/// Translate the mapped character boundaries to UTF-16. A two-unit character
+/// also maps its interior offset to the interior of the same character.
+fn utf16_code_positions(boundaries: &[usize], from: &str, to: &str) -> Vec<u64> {
+    let to_offsets: Vec<u64> = std::iter::once(0)
+        .chain(to.chars().scan(0, |offset, character| {
+            *offset += character.len_utf16() as u64;
+            Some(*offset)
+        }))
+        .collect();
+    let mut offsets = vec![to_offsets[boundaries[0]]];
+    for (character, pair) in from.chars().zip(boundaries.windows(2)) {
+        let end = to_offsets[pair[1]];
+        let units = character.len_utf16();
+        if pair[0] == pair[1] {
+            offsets.extend(std::iter::repeat_n(end, units));
         } else {
-            display_to_original.push(original_end as u64);
+            offsets.extend(end + 1 - units as u64..=end);
         }
     }
-    let original_length = original_end + code[original_byte_end..].encode_utf16().count();
-    original_to_display.resize(original_length + 1, display_end);
-    BridgeCodeEditorText { text, original_to_display, display_to_original }
+    offsets
 }
 
 /// A step closing or removing the open library runs, in the order they run.

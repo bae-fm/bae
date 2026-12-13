@@ -17,6 +17,14 @@ fn a_code_with_a_short_last_group_keeps_it() {
 }
 
 #[test]
+fn grouped_code_maps_removed_and_inserted_separators_to_the_preceding_character() {
+    let grouped = grouped_code_positions(" -AB𐐷C-D ");
+    assert_eq!(grouped.text, "AB𐐷C D");
+    assert_eq!(grouped.original_to_display, [0, 0, 0, 1, 2, 3, 4, 4, 6, 6]);
+    assert_eq!(grouped.display_to_original, [0, 3, 4, 5, 6, 6, 8]);
+}
+
+#[test]
 fn the_code_as_shown_is_the_code_when_typed_back() {
     assert_eq!(entered(&grouped(CODE)), CODE);
 }

@@ -1,5 +1,6 @@
 package fm.bae.app.core
 
+import androidx.compose.ui.test.SemanticsNodeInteraction
 import androidx.compose.ui.test.assertIsNotEnabled
 import androidx.compose.ui.test.hasSetTextAction
 import androidx.compose.ui.test.junit4.v2.createAndroidComposeRule
@@ -39,11 +40,11 @@ class RestoreCodeEnteredTest {
             compose.onNodeWithText("Enter code").performClick()
             val field = compose.onNode(hasSetTextAction())
             val afterPrefix = code.substringAfter(' ')
-            field.performTextInput("--")
+            type(field, "--")
             compose.onNodeWithText("Continue").assertIsNotEnabled()
-            field.performTextInput(code.substringBefore(' '))
-            field.performTextInput(afterPrefix.take(1))
-            field.performTextInput(afterPrefix.drop(1).replace(' ', '-'))
+            type(field, code.substringBefore(' '))
+            type(field, afterPrefix.take(1))
+            type(field, afterPrefix.drop(1).replace(' ', '-'))
             compose.waitForIdle()
 
             val counter = compose.counting { compose.onNodeWithText("Continue").performClick() }
@@ -51,5 +52,13 @@ class RestoreCodeEnteredTest {
             compose.requireShown("Enter your credentials for your S3 storage.")
             assertEquals(emptyList<String>(), WorkBudgets.overBudget(Interaction.ENTER_RESTORE_CODE, counter))
         }
+    }
+
+    private fun type(
+        field: SemanticsNodeInteraction,
+        text: String,
+    ) {
+        val counter = compose.counting { field.performTextInput(text) }
+        assertWithinBudget(Interaction.TYPE_RESTORE_CODE, counter)
     }
 }
