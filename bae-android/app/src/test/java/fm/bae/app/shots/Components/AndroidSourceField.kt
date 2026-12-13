@@ -21,12 +21,12 @@ import fm.bae.app.ui.library.EditField
 import fm.bae.app.ui.library.SourcesShown
 import fm.bae.app.ui.library.TextMenuItems
 import org.junit.Test
-import uniffi.bae_bridge.BridgeLinksMenu
-import uniffi.bae_bridge.BridgePersonSource
-import uniffi.bae_bridge.BridgePersonSourceMenus
-import uniffi.bae_bridge.BridgeTextMenu
-import uniffi.bae_bridge.BridgeTextMenuRow
-import uniffi.bae_bridge.BridgeTextRowState
+import uniffi.bae_bridge_people.BridgeLinksMenu
+import uniffi.bae_bridge_people.BridgePersonSource
+import uniffi.bae_bridge_people.BridgePersonSourceMenus
+import uniffi.bae_bridge_people.BridgeTextMenu
+import uniffi.bae_bridge_people.BridgeTextMenuRow
+import uniffi.bae_bridge_people.BridgeTextRowState
 
 class AndroidSourceFieldShots : BaeBoardShot() {
     @Test

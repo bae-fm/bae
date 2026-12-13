@@ -185,7 +185,7 @@ internal fun PersonMergeDialog(
     var kept by remember(person.personId, otherId) { mutableStateOf(BridgeKeptName.THIS) }
     val read =
         rememberPersonRead(session, person.personId, "a merge preview", listOf(otherId)) {
-            it.peopleArea.mergePreview(person.personId, otherId)
+            it.mergePreview(person.personId, otherId)
         }
     AndroidDialog(
         onDismissRequest = onDismiss,

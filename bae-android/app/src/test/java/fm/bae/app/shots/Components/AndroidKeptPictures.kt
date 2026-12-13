@@ -4,7 +4,7 @@ import androidx.compose.runtime.Composable
 import fm.bae.app.ui.PreviewData
 import fm.bae.app.ui.library.AndroidKeptPictures
 import org.junit.Test
-import uniffi.bae_bridge.BridgePersonPicture
+import uniffi.bae_bridge_people.BridgePersonPicture
 
 class AndroidKeptPicturesShots : BaeBoardShot() {
     @Test

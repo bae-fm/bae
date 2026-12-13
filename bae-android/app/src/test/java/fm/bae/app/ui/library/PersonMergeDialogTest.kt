@@ -33,9 +33,10 @@ import org.junit.Test
 import org.junit.rules.TemporaryFolder
 import org.junit.runner.RunWith
 import org.robolectric.annotation.Config
-import uniffi.bae_bridge.BridgeList
-import uniffi.bae_bridge.BridgeListRows
-import uniffi.bae_bridge.MergePreviewSubscription
+import uniffi.bae_bridge_people.BridgePeopleInterface
+import uniffi.bae_bridge_people.BridgePeopleList
+import uniffi.bae_bridge_people.BridgePeopleListRows
+import uniffi.bae_bridge_people.MergePreviewSubscription
 import uniffi.bae_bridge_shared.BridgeErrorCategory
 import uniffi.bae_bridge_shared.BridgeException
 import java.util.concurrent.atomic.AtomicBoolean
@@ -98,8 +99,8 @@ class PersonMergeDialogTest {
         val session = library.session
         val personId =
             runBlocking {
-                session.appHandle.subscribeListView(BridgeList.ArtistSearch(MARA_ARTIST), 0u, 0u).use {
-                    (it.next().rows as BridgeListRows.ArtistSearch)
+                session.appHandle.peopleArea.subscribeListView(BridgePeopleList.ArtistSearch(MARA_ARTIST), 0u, 0u).use {
+                    (it.next().rows as BridgePeopleListRows.ArtistSearch)
                         .rows
                         .single()
                         .artist.personId
@@ -126,22 +127,27 @@ class PersonMergeDialogTest {
         compose.waitUntilShown(MARA_ARTIST)
     }
 
-    private fun failFirstPreview(handle: OpenLibraryHandle): OpenLibraryHandle =
-        object : OpenLibraryHandle by handle {
-            private val firstRead = AtomicBoolean(true)
+    private fun failFirstPreview(handle: OpenLibraryHandle): OpenLibraryHandle {
+        val people = handle.peopleArea
+        return object : OpenLibraryHandle by handle {
+            override val peopleArea: BridgePeopleInterface =
+                object : BridgePeopleInterface by people {
+                    private val firstRead = AtomicBoolean(true)
 
-            override fun subscribeMergePreview(
-                firstId: String,
-                secondId: String,
-            ): MergePreviewSubscription =
-                if (firstRead.getAndSet(false)) {
-                    FakeMergePreviewSubscription().apply {
-                        pulls.fail(BridgeException.Diagnostic(BridgeErrorCategory.DatabaseBusy, "database is busy"))
-                    }
-                } else {
-                    handle.subscribeMergePreview(firstId, secondId)
+                    override fun subscribeMergePreview(
+                        firstId: String,
+                        secondId: String,
+                    ): MergePreviewSubscription =
+                        if (firstRead.getAndSet(false)) {
+                            FakeMergePreviewSubscription().apply {
+                                pulls.fail(BridgeException.Diagnostic(BridgeErrorCategory.DatabaseBusy, "database is busy"))
+                            }
+                        } else {
+                            people.subscribeMergePreview(firstId, secondId)
+                        }
                 }
         }
+    }
 
     private companion object {
         const val READ_FAILURE = "Something went wrong reading your library."
