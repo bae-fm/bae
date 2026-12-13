@@ -199,18 +199,15 @@ impl BridgePlaybackErrorReason {
     }
 }
 
-impl BridgeAudioOutputProblem {
-    pub(crate) fn from_core(problem: bae_playback::AudioOutputProblem) -> Self {
-        use bae_playback::AudioOutputProblem;
-        match problem {
-            AudioOutputProblem::DeviceUnavailable => Self::DeviceUnavailable,
-            AudioOutputProblem::UnsupportedFormat => Self::UnsupportedFormat,
-            AudioOutputProblem::AirPlayRefused => Self::AirPlayRefused,
-            AudioOutputProblem::AirPlayPairingLost { receiver } => {
-                Self::AirPlayPairingLost { receiver: BridgeCastReceiver::from_core(receiver) }
-            }
-        }
-    }
+mirror_enum! {
+    BridgeAudioOutputProblem = bae_playback::AudioOutputProblem,
+    from_core: fn,
+    variants: {
+        DeviceUnavailable,
+        UnsupportedFormat,
+        AirPlayRefused,
+        AirPlayPairingLost { receiver: (BridgeCastReceiver) },
+    },
 }
 
 #[cfg(all(test, desktop))]
