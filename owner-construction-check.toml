@@ -424,7 +424,7 @@ task_types = [
     "bae_bridge_people::screens::detail::WorkTracksSubscription",
     "bae_bridge_people::screens::detail::WorkSectionsSubscription",
     # One fast-changing value feed a screen pulls from while it is open.
-    "bae_bridge::types::events_and_transfers::FastValueStream",
+    "bae_bridge::screens::streams::FastValueStream",
     # One subscriber's watch on the Subsonic server, and on a server's status.
     "bae_subsonic::status::SubsonicWatch",
     "bae_util::server::ServerWatch",
@@ -1905,7 +1905,7 @@ live_query_types = ["coven::LiveQuery", "coven::ReconfigurableLiveQuery", "bae_s
 statement_rows = ["coven::Row"]
 column_values = ["coven::types::FromSql"]
 request_query_types = ["coven::ReconfigurableLiveQuery", "bae_store::live_query::CancellableLiveQuery", "bae_store::live_query::read::LiveRead"]
-value_stream_types = ["coven::TransferWatch", "bae_transfers::release_transfers::ReleaseTransfersWatch", "bae_bridge::types::events_and_transfers::FastValueStream"]
+value_stream_types = ["coven::TransferWatch", "bae_transfers::release_transfers::ReleaseTransfersWatch", "bae_bridge::screens::streams::FastValueStream"]
 kept_state_types = ["std::sync::Mutex", "tokio::sync::Mutex", "std::cell::RefCell", "std::cell::Cell", "std::sync::OnceLock", "std::cell::OnceCell", "std::sync::atomic::AtomicBool", "std::sync::atomic::AtomicU8", "std::sync::atomic::AtomicU32", "std::sync::atomic::AtomicU64"]
 plumbing = [
     "bae-store/src/live_query.rs",

@@ -10,30 +10,65 @@ use crate::AppServices;
 use bae_store::live_results::{Counted, Unreturned};
 
 use crate::types::{
-    BridgeFastValue, BridgeMoveToThisDeviceFeeds, BridgeOutboxFeeds, FastValueStream,
+    BridgeFastValue, BridgeFastValueChange, BridgeMoveToThisDeviceFeeds, BridgeOutboxFeeds,
 };
-use bae_bridge_shared::fast_value_stream::{feed, feed_pair, StreamWriter};
+use bae_bridge_shared::fast_value_stream::{feed, feed_pair, StreamPulls, StreamWriter, Writes};
 use bae_bridge_shared::BridgeError;
 use bae_bridge_shared::OperationRuntime;
 
-/// What runs a stream's writes over the library's services.
-pub(crate) trait RunFeed:
-    bae_bridge_shared::fast_value_stream::RunFeed<AppServices>
-{
+/// The keyed values a feed writes and the app pulls.
+#[derive(uniffi::Object)]
+pub struct FastValueStream {
+    pulls: StreamPulls<BridgeFastValue>,
 }
 
-impl<F: bae_bridge_shared::fast_value_stream::RunFeed<AppServices>> RunFeed for F {}
+impl FastValueStream {
+    pub(crate) fn over(pulls: StreamPulls<BridgeFastValue>) -> Arc<Self> {
+        Arc::new(Self { pulls })
+    }
+}
 
-/// Every release's progress in one read of a release transfer watch as its
-/// stream holds it: under each release's id, the value `value` gives, and
-/// nothing for a release it gives none.
+#[cfg(test)]
+impl FastValueStream {
+    pub fn latest(&self, key: Vec<u8>) -> Option<BridgeFastValue> {
+        self.pulls.latest(&key)
+    }
+
+    pub fn written(&self) -> Vec<BridgeFastValueChange> {
+        self.pulls.written().into_iter().map(BridgeFastValueChange::from).collect()
+    }
+}
+
+#[uniffi::export]
+impl FastValueStream {
+    /// Cancel the feed and remove every value from the stream.
+    pub fn cancel(&self) {
+        self.pulls.cancel();
+    }
+}
+
+#[uniffi::export(async_runtime = "tokio")]
+impl FastValueStream {
+    /// Wait for the keys whose latest value the app has yet to pull. The
+    /// stream sends a key's first value and its removal immediately, and
+    /// sends updates to that key at most once every quarter second. A failed
+    /// read clears its keys before the stream reports the failure. On
+    /// cancellation the stream reports which keys went away, then answers
+    /// subsequent pulls with a cancellation error.
+    pub async fn next(self: Arc<Self>) -> Result<Vec<BridgeFastValueChange>, BridgeError> {
+        let changes = self.pulls.pull("FastValueStream.next").await?;
+        Ok(changes.into_iter().map(BridgeFastValueChange::from).collect())
+    }
+}
+
+/// A delivery of transfer progress, keyed by release id.
 fn release_transfers_held<Progress>(
     transfers: BTreeMap<String, Progress>,
-    value: impl Fn(Progress) -> Option<BridgeFastValue>,
+    value: impl Fn(Progress) -> BridgeFastValue,
 ) -> HashMap<Vec<u8>, BridgeFastValue> {
     transfers
         .into_iter()
-        .filter_map(|(release_id, progress)| Some((release_id.into_bytes(), value(progress)?)))
+        .map(|(release_id, progress)| (release_id.into_bytes(), value(progress)))
         .collect()
 }
 
@@ -110,7 +145,7 @@ fn write_outbox_transfers(
 /// written by one read of the outbox's transfers.
 pub(crate) fn outbox_transfer_feeds(
     runtime: OperationRuntime,
-    run: impl RunFeed,
+    run: impl FnOnce(bae_app_base::CancellationToken, Writes<AppServices>),
 ) -> BridgeOutboxFeeds {
     let (releases, total) = feed_pair(runtime, run, move |services, releases, total| {
         let mut transfers = services.watch_outbox_transfers();
@@ -129,49 +164,55 @@ pub(crate) fn outbox_transfer_feeds(
             }
         }
     });
-    BridgeOutboxFeeds::Streams { releases, total }
+    BridgeOutboxFeeds::Streams {
+        releases: FastValueStream::over(releases),
+        total: FastValueStream::over(total),
+    }
 }
 
 /// The stream [`AppHandle::feed_upload_file_shares`](crate::AppHandle::feed_upload_file_shares) hands out.
 pub(crate) fn upload_file_shares(
     runtime: OperationRuntime,
-    run: impl RunFeed,
+    run: impl FnOnce(bae_app_base::CancellationToken, Writes<AppServices>),
 ) -> Arc<FastValueStream> {
-    feed(runtime, run, move |services, writer| {
+    FastValueStream::over(feed(runtime, run, move |services, writer| {
         let mut files = services.watch_upload_file_transfers();
         async move {
             while let Some(changes) = files.next().await {
                 write_file_changes(&writer, changes);
             }
         }
-    })
+    }))
 }
 
 /// The stream [`AppHandle::feed_pin_file_shares`](crate::AppHandle::feed_pin_file_shares) hands out.
 pub(crate) fn pin_file_shares(
     runtime: OperationRuntime,
-    run: impl RunFeed,
+    run: impl FnOnce(bae_app_base::CancellationToken, Writes<AppServices>),
 ) -> Arc<FastValueStream> {
-    feed(runtime, run, move |services, writer| {
+    FastValueStream::over(feed(runtime, run, move |services, writer| {
         let mut files = services.watch_pin_file_transfers();
         async move {
             while let Some(changes) = files.next().await {
                 write_file_changes(&writer, changes);
             }
         }
-    })
+    }))
 }
 
 /// The stream [`AppHandle::feed_activity_bars`](crate::AppHandle::feed_activity_bars) hands out.
-pub(crate) fn activity_bars(runtime: OperationRuntime, run: impl RunFeed) -> Arc<FastValueStream> {
-    feed(runtime, run, move |services, writer| {
+pub(crate) fn activity_bars(
+    runtime: OperationRuntime,
+    run: impl FnOnce(bae_app_base::CancellationToken, Writes<AppServices>),
+) -> Arc<FastValueStream> {
+    FastValueStream::over(feed(runtime, run, move |services, writer| {
         let mut bars = services.watch_activity_bars();
         async move {
             while let Some(change) = bars.next_counted().await {
                 write_activity_bar(&writer, change);
             }
         }
-    })
+    }))
 }
 
 /// Write one line's bar under the line's key. A failed read takes the line's
@@ -199,30 +240,25 @@ fn write_activity_bar(
     }
 }
 
-/// A download as the pins' stream holds it: its progress if it is a pin,
-/// else nothing.
-fn pin_value(transfer: bae_transfers::DownloadTransfer) -> Option<BridgeFastValue> {
-    match transfer {
-        bae_transfers::DownloadTransfer::Pin(progress) => Some(BridgeFastValue::Download {
-            progress: crate::types::BridgeDownloadTransferProgress::from_core(progress),
-        }),
-        bae_transfers::DownloadTransfer::MoveToThisDevice(_) => None,
+fn pin_value(progress: bae_transfers::DownloadTransferProgress) -> BridgeFastValue {
+    BridgeFastValue::Download {
+        progress: crate::types::BridgeDownloadTransferProgress::from_core(progress),
     }
 }
 
 /// The stream [`AppHandle::feed_download_transfers`](crate::AppHandle::feed_download_transfers) hands out.
 pub(crate) fn download_transfers(
     runtime: OperationRuntime,
-    run: impl RunFeed,
+    run: impl FnOnce(bae_app_base::CancellationToken, Writes<AppServices>),
 ) -> Arc<FastValueStream> {
-    feed(runtime, run, move |services, writer| {
+    FastValueStream::over(feed(runtime, run, move |services, writer| {
         let mut transfers = services.watch_download_transfers();
         async move {
-            while let Some(downloads) = transfers.next().await {
+            while let Some(downloads) = transfers.next_pins().await {
                 writer.reset(release_transfers_held(downloads, pin_value));
             }
         }
-    })
+    }))
 }
 
 /// Write the current move's release and file progress under their own keys.
@@ -233,16 +269,16 @@ fn write_move_to_this_device_transfers(
 ) {
     files.reset(file_shares_held(transfers.files));
     releases.reset(release_transfers_held(transfers.releases, |progress| {
-        Some(BridgeFastValue::MoveToThisDevice {
+        BridgeFastValue::MoveToThisDevice {
             progress: crate::types::BridgeMoveToThisDeviceProgress::from_core(progress),
-        })
+        }
     }));
 }
 
 /// The pair of streams [`AppHandle::feed_move_to_this_device_transfers`](crate::AppHandle::feed_move_to_this_device_transfers) hands out.
 pub(crate) fn move_to_this_device_transfers(
     runtime: OperationRuntime,
-    run: impl RunFeed,
+    run: impl FnOnce(bae_app_base::CancellationToken, Writes<AppServices>),
 ) -> BridgeMoveToThisDeviceFeeds {
     let (releases, files) = feed_pair(runtime, run, move |services, releases, files| {
         let mut transfers = services.watch_download_transfers();
@@ -252,28 +288,34 @@ pub(crate) fn move_to_this_device_transfers(
             }
         }
     });
-    BridgeMoveToThisDeviceFeeds::Streams { releases, files }
+    BridgeMoveToThisDeviceFeeds::Streams {
+        releases: FastValueStream::over(releases),
+        files: FastValueStream::over(files),
+    }
 }
 
 /// The stream [`AppHandle::feed_track_buffered`](crate::AppHandle::feed_track_buffered) hands out.
-pub(crate) fn track_buffered(runtime: OperationRuntime, run: impl RunFeed) -> Arc<FastValueStream> {
-    feed(runtime, run, move |services, writer| {
+pub(crate) fn track_buffered(
+    runtime: OperationRuntime,
+    run: impl FnOnce(bae_app_base::CancellationToken, Writes<AppServices>),
+) -> Arc<FastValueStream> {
+    FastValueStream::over(feed(runtime, run, move |services, writer| {
         let mut buffered = services.follow_track_buffered();
         async move {
             while let Some(held) = buffered.next().await {
                 writer.reset(track_buffered_held(held));
             }
         }
-    })
+    }))
 }
 
 #[cfg(desktop)]
 /// The stream [`AppHandle::feed_import_percents`](crate::AppHandle::feed_import_percents) hands out.
 pub(crate) fn import_percents(
     runtime: OperationRuntime,
-    run: impl RunFeed,
+    run: impl FnOnce(bae_app_base::CancellationToken, Writes<AppServices>),
 ) -> Arc<FastValueStream> {
-    feed(runtime, run, move |services, writer| {
+    FastValueStream::over(feed(runtime, run, move |services, writer| {
         let mut percents = services.watch_import_percents();
         async move {
             loop {
@@ -293,7 +335,7 @@ pub(crate) fn import_percents(
                 }
             }
         }
-    })
+    }))
 }
 
 // Gated on the target, not on `desktop`: bae-transfers gates `mod export` itself on
@@ -302,18 +344,18 @@ pub(crate) fn import_percents(
 /// The stream [`AppHandle::feed_export_percents`](crate::AppHandle::feed_export_percents) hands out.
 pub(crate) fn export_percents(
     runtime: OperationRuntime,
-    run: impl RunFeed,
+    run: impl FnOnce(bae_app_base::CancellationToken, Writes<AppServices>),
 ) -> Arc<FastValueStream> {
-    feed(runtime, run, move |services, writer| {
+    FastValueStream::over(feed(runtime, run, move |services, writer| {
         let mut transfers = services.watch_output_transfers();
         async move {
             while let Some(exports) = transfers.next().await {
                 writer.reset(release_transfers_held(exports, |percent| {
-                    Some(BridgeFastValue::ExportPercent { percent })
+                    BridgeFastValue::ExportPercent { percent }
                 }));
             }
         }
-    })
+    }))
 }
 
 /// The playing track's held stretches as their stream holds them: under its

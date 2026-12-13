@@ -15,7 +15,8 @@ use bae_app_base::CancellationToken;
 use bae_bridge_shared::WatchedValues;
 use tokio::sync::watch;
 
-use crate::types::{BridgeFastValue, FastValueStream};
+use super::FastValueStream;
+use crate::types::BridgeFastValue;
 use bae_bridge_shared::fast_value_stream::{ProgressStream, ProgressWriter};
 use bae_bridge_shared::OperationRuntime;
 use bae_bridge_shared::{
@@ -43,7 +44,7 @@ impl BridgeLibraryOpening {
     /// the open runs a step, and nothing once the open ends. A cancelled
     /// stream holds nothing from then on.
     pub fn feed_open_steps(&self) -> Arc<FastValueStream> {
-        self.steps.feed()
+        FastValueStream::over(self.steps.feed())
     }
 }
 
@@ -95,7 +96,7 @@ impl BridgeLibrarySetup {
     /// the call runs, and nothing once it ends. A cancelled stream holds
     /// nothing from then on.
     pub fn feed_setup_steps(&self) -> Arc<FastValueStream> {
-        self.steps.feed()
+        FastValueStream::over(self.steps.feed())
     }
 
     /// Where a restore, a join or a reset stands, and whether its Cancel can

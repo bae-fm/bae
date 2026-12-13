@@ -7,12 +7,18 @@
 use std::sync::Arc;
 
 use super::*;
-use crate::types::{BridgeOutboxFeeds, FastValueStream};
+use crate::screens::FastValueStream;
+use crate::types::BridgeOutboxFeeds;
 
 impl AppHandle {
     /// Where a stream's feed runs: as the library's work, until the stream
     /// is cancelled or dropped or the library closes.
-    fn run_feed(&self) -> impl crate::screens::RunFeed + '_ {
+    fn run_feed(
+        &self,
+    ) -> impl FnOnce(
+        bae_app_base::CancellationToken,
+        bae_bridge_shared::fast_value_stream::Writes<AppServices>,
+    ) + '_ {
         |stop, writes| self.deliver_until(stop, writes)
     }
 }

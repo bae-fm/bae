@@ -75,6 +75,7 @@ pub use release_edit::*;
 pub use release_gallery::*;
 pub use setup::*;
 pub use storage::*;
+pub use streams::FastValueStream;
 pub(crate) use streams::*;
 
 pulled_read! {

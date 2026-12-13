@@ -43,8 +43,8 @@ impl ImportList {
     /// an action runs, and nothing once it ends. A stream handed out before
     /// it holds no later action's progress, and a cancelled one holds
     /// nothing from then on, a running action's included.
-    pub fn selection_action_progress(&self) -> std::sync::Arc<crate::types::FastValueStream> {
-        self.selection_progress.feed()
+    pub fn selection_action_progress(&self) -> std::sync::Arc<super::FastValueStream> {
+        super::FastValueStream::over(self.selection_progress.feed())
     }
 
     /// Read the list `request` shows through its view, which keeps one live

@@ -12,10 +12,6 @@
 //! going away (done or failed), and a value written after the key stood for
 //! [`INTERVAL`] (a transfer that moves again after a pause) go out at once.
 //!
-//! uniffi exports no generic object, so the machinery here is generic over
-//! the value a stream holds, and [`fast_value_stream!`] declares the object
-//! and the change record of one value type.
-
 use std::collections::{BTreeMap, HashMap};
 use std::future::Future;
 use std::pin::Pin;
@@ -442,105 +438,9 @@ impl<V: Clone + PartialEq> Drop for StreamPulls<V> {
     }
 }
 
-/// A stream object that [`fast_value_stream!`] declares, built over the pulls
-/// of its values.
-pub trait FastStream: Send + Sync + 'static {
-    type Value: Clone + PartialEq + Send + 'static;
-
-    fn over(pulls: StreamPulls<Self::Value>) -> Arc<Self>;
-}
-
-/// Declares `$object`, the uniffi object a host pulls values of `$value`
-/// from, and `$change`, the record one pull answers for each key.
-#[macro_export]
-macro_rules! fast_value_stream {
-    (
-        $(#[doc = $doc:literal])*
-        $object:ident => $value:ty,
-        $(#[doc = $change_doc:literal])*
-        change: $change:ident
-    ) => {
-        $(#[doc = $change_doc])*
-        #[derive(Debug, Clone, PartialEq, uniffi::Record)]
-        pub struct $change {
-            pub key: Vec<u8>,
-            pub value: Option<$value>,
-        }
-
-        $(#[doc = $doc])*
-        #[derive(uniffi::Object)]
-        pub struct $object {
-            pulls: $crate::fast_value_stream::StreamPulls<$value>,
-        }
-
-        impl $crate::fast_value_stream::FastStream for $object {
-            type Value = $value;
-
-            fn over(
-                pulls: $crate::fast_value_stream::StreamPulls<$value>,
-            ) -> std::sync::Arc<Self> {
-                std::sync::Arc::new(Self { pulls })
-            }
-        }
-
-        #[cfg(test)]
-        impl $object {
-            /// What ends the stream's feed.
-            pub fn stop(&self) -> bae_app_base::CancellationToken {
-                self.pulls.stop()
-            }
-
-            /// The key's latest value, sent or not.
-            pub fn latest(&self, key: Vec<u8>) -> Option<$value> {
-                self.pulls.latest(&key)
-            }
-
-            /// Every change the feed wrote, sent or not, in order.
-            pub fn written(&self) -> Vec<$change> {
-                self.pulls.written().into_iter().map(|(key, value)| $change { key, value }).collect()
-            }
-        }
-
-        #[uniffi::export]
-        impl $object {
-            /// End the stream's feed: from now on it holds nothing, and
-            /// nothing writes it.
-            pub fn cancel(&self) {
-                self.pulls.cancel();
-            }
-        }
-
-        #[uniffi::export(async_runtime = "tokio")]
-        impl $object {
-            /// The keys whose value changed since that key's value last went
-            /// out, in byte order, each with its latest value, or with none
-            /// for a key that went away. A key's value goes out at most once
-            /// every quarter second; its first value, its going away and a
-            /// value after it stood a quarter second go out at once. Waits
-            /// until a value is due. A failed read of the feed answers as
-            /// that error once the keys it emptied are pulled; the stream
-            /// fills again with the next read. Once cancelled, the next pull
-            /// answers that each key went away, and every pull after it that
-            /// it was cancelled.
-            pub async fn next(
-                self: std::sync::Arc<Self>,
-            ) -> Result<Vec<$change>, $crate::BridgeError> {
-                let changes = self.pulls.pull(concat!(stringify!($object), ".next")).await?;
-                Ok(changes.into_iter().map(|(key, value)| $change { key, value }).collect())
-            }
-        }
-    };
-}
-
 /// What a feed does to write its stream: from `S`, the services lent for the
 /// call, the watch it follows, and the writing that follows it.
 pub type Writes<S> = Box<dyn FnOnce(&S) -> Pin<Box<dyn Future<Output = ()> + Send>> + Send>;
-
-/// Where a feed's writes run: as the library's work, until the token it is
-/// handed is cancelled, as cancelling or dropping the stream does.
-pub trait RunFeed<S>: FnOnce(CancellationToken, Writes<S>) {}
-
-impl<S, F: FnOnce(CancellationToken, Writes<S>)> RunFeed<S> for F {}
 
 /// Run `feeding`, a feed writing a stream, as `library`'s own work until
 /// `stop` is cancelled or the library closes. It is built on the runtime
@@ -569,11 +469,11 @@ pub fn deliver_until(
     clippy::disallowed_methods,
     reason = "fast_value_stream.rs defines each stream beside the writer its feed writes"
 )]
-pub fn feed<S: 'static, Stream: FastStream, Fut>(
+pub fn feed<S: 'static, V: Clone + PartialEq + Send + 'static, Fut>(
     runtime: OperationRuntime,
-    run: impl RunFeed<S>,
-    writes: impl FnOnce(&S, StreamWriter<Stream::Value>) -> Fut + Send + 'static,
-) -> Arc<Stream>
+    run: impl FnOnce(CancellationToken, Writes<S>),
+    writes: impl FnOnce(&S, StreamWriter<V>) -> Fut + Send + 'static,
+) -> StreamPulls<V>
 where
     Fut: Future<Output = ()> + Send + 'static,
 {
@@ -581,7 +481,7 @@ where
     let stop = CancellationToken::new();
     let writer = StreamWriter::new(values.clone());
     run(stop.clone(), Box::new(move |services| Box::pin(writes(services, writer))));
-    Stream::over(StreamPulls::new(values, stop, runtime))
+    StreamPulls::new(values, stop, runtime)
 }
 
 /// Two new streams written by one feed, which ends once the host has
@@ -591,13 +491,11 @@ where
     clippy::disallowed_methods,
     reason = "fast_value_stream.rs defines each stream beside the writer its feed writes"
 )]
-pub fn feed_pair<S: 'static, Stream: FastStream, Fut>(
+pub fn feed_pair<S: 'static, V: Clone + PartialEq + Send + 'static, Fut>(
     runtime: OperationRuntime,
-    run: impl RunFeed<S>,
-    writes: impl FnOnce(&S, StreamWriter<Stream::Value>, StreamWriter<Stream::Value>) -> Fut
-        + Send
-        + 'static,
-) -> (Arc<Stream>, Arc<Stream>)
+    run: impl FnOnce(CancellationToken, Writes<S>),
+    writes: impl FnOnce(&S, StreamWriter<V>, StreamWriter<V>) -> Fut + Send + 'static,
+) -> (StreamPulls<V>, StreamPulls<V>)
 where
     Fut: Future<Output = ()> + Send + 'static,
 {
@@ -622,8 +520,8 @@ where
         }),
     );
     (
-        Stream::over(StreamPulls::new(first_values, first_stop, runtime.clone())),
-        Stream::over(StreamPulls::new(second_values, second_stop, runtime)),
+        StreamPulls::new(first_values, first_stop, runtime.clone()),
+        StreamPulls::new(second_values, second_stop, runtime),
     )
 }
 
@@ -719,10 +617,10 @@ impl<V: Clone + PartialEq + Send + 'static> ProgressStream<V> {
         clippy::disallowed_methods,
         reason = "fast_value_stream.rs defines each stream beside the writer its calls write"
     )]
-    pub fn feed<Stream: FastStream<Value = V>>(&self) -> Arc<Stream> {
+    pub fn feed(&self) -> StreamPulls<V> {
         let values = StreamValues::new();
         *self.values.lock().unwrap() = Some(values.clone());
-        Stream::over(StreamPulls::new(values, CancellationToken::new(), self.runtime.clone()))
+        StreamPulls::new(values, CancellationToken::new(), self.runtime.clone())
     }
 
     /// Where one call writes: the stream last handed out, or nowhere before

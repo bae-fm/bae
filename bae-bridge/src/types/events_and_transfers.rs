@@ -1,4 +1,5 @@
 use super::*;
+use crate::screens::FastValueStream;
 
 /// What one analyzer pass over an image read. Mirrors
 /// `bae_import::extraction::ArtworkAnalysis`.
@@ -153,16 +154,17 @@ pub enum BridgeFastValue {
     SelectionActionProgress { progress: super::BridgeSelectionActionProgress },
 }
 
-fast_value_stream! {
-    /// The values of each key one fast stream names, written by the feed that
-    /// makes them until the stream is cancelled or dropped, or the library
-    /// closes, and pulled by the host. Cancelled, it holds nothing and
-    /// nothing writes it.
-    FastValueStream => BridgeFastValue,
-    /// One key of a `FastValueStream` whose value changed since the host last
-    /// pulled it: its latest value, or `None` for a key the stream no longer
-    /// names.
-    change: BridgeFastValueChange
+/// A key and its latest value, or `None` when the key leaves the stream.
+#[derive(Debug, Clone, PartialEq, uniffi::Record)]
+pub struct BridgeFastValueChange {
+    pub key: Vec<u8>,
+    pub value: Option<BridgeFastValue>,
+}
+
+impl From<bae_bridge_shared::fast_value_stream::Change<BridgeFastValue>> for BridgeFastValueChange {
+    fn from((key, value): bae_bridge_shared::fast_value_stream::Change<BridgeFastValue>) -> Self {
+        Self { key, value }
+    }
 }
 
 /// What `feed_outbox_transfers` hands the host: the two streams one read of

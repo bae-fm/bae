@@ -7,7 +7,8 @@ use std::sync::Arc;
 #[cfg(test)]
 use std::sync::Mutex;
 
-use crate::types::{BridgeClosingProgress, BridgeClosingStep, BridgeFastValue, FastValueStream};
+use super::FastValueStream;
+use crate::types::{BridgeClosingProgress, BridgeClosingStep, BridgeFastValue};
 use bae_bridge_shared::fast_value_stream::{ProgressStream, ProgressWriter};
 use bae_bridge_shared::OperationRuntime;
 
@@ -53,7 +54,7 @@ impl BridgeLibraryClosing {
     /// the close runs a step, and nothing once it ends. A cancelled stream
     /// holds nothing from then on.
     pub fn feed_closing_steps(&self) -> Arc<FastValueStream> {
-        self.steps.feed()
+        FastValueStream::over(self.steps.feed())
     }
 }
 

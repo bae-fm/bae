@@ -23,24 +23,18 @@ pub trait PulledRead: Send + Sync + 'static {
 
 /// A read over one coven live query: its errors are the query's, and its end
 /// can't fail.
-macro_rules! live_query_read {
-    ($read:ty => $value:ty $(, over [$($generics:tt)*])?) => {
-        impl$(<$($generics)*>)? PulledRead for $read {
-            type Value = $value;
+impl<T: Clone + PartialEq + Send + Sync + 'static> PulledRead for LiveValues<T> {
+    type Value = T;
 
-            async fn next(&self) -> Result<$value, BridgeError> {
-                <$read>::next(self).await.map_err(BridgeError::from)
-            }
+    async fn next(&self) -> Result<T, BridgeError> {
+        LiveValues::next(self).await.map_err(BridgeError::from)
+    }
 
-            async fn cancel(&self) -> Result<(), BridgeError> {
-                <$read>::cancel(self).await;
-                Ok(())
-            }
-        }
-    };
+    async fn cancel(&self) -> Result<(), BridgeError> {
+        LiveValues::cancel(self).await;
+        Ok(())
+    }
 }
-
-live_query_read!(LiveValues<T> => T, over [T: Clone + PartialEq + Send + Sync + 'static]);
 
 impl<W, V> PulledRead for crate::WatchedValues<W, V>
 where

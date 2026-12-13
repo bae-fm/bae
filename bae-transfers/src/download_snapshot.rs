@@ -150,6 +150,21 @@ pub enum DownloadTransfer {
     MoveToThisDevice(MoveToThisDeviceTransferProgress),
 }
 
+impl DownloadTransfer {
+    /// The progress of releases this delivery is pinning, by release id.
+    pub fn pin_releases(
+        downloads: BTreeMap<String, Self>,
+    ) -> BTreeMap<String, DownloadTransferProgress> {
+        downloads
+            .into_iter()
+            .filter_map(|(release, transfer)| match transfer {
+                Self::Pin(progress) => Some((release, progress)),
+                Self::MoveToThisDevice(_) => None,
+            })
+            .collect()
+    }
+}
+
 /// One delivery of progress for releases moving to this device and the
 /// files they are downloading, each keyed by what the app draws.
 pub struct MoveToThisDeviceTransfers {
@@ -174,6 +189,11 @@ impl From<BTreeMap<String, DownloadTransfer>> for MoveToThisDeviceTransfers {
 }
 
 impl ReleaseTransfersWatch<DownloadTransfer> {
+    /// Follow the progress of releases this device is pinning.
+    pub async fn next_pins(&mut self) -> Option<BTreeMap<String, DownloadTransferProgress>> {
+        self.next().await.map(DownloadTransfer::pin_releases)
+    }
+
     /// Follow the release and current-file progress of moves to this device.
     pub async fn next_moves_to_this_device(&mut self) -> Option<MoveToThisDeviceTransfers> {
         self.next().await.map(MoveToThisDeviceTransfers::from)

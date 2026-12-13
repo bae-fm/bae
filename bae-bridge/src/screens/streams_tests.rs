@@ -70,7 +70,7 @@ fn a_download_stream_holds_only_its_own_kind_of_download() {
         (StreamWriter::new(pin_values.clone()), StreamWriter::new(local_values.clone()));
     let files = StreamWriter::new(StreamValues::new());
     let write = |read: std::collections::BTreeMap<String, DownloadTransfer>| {
-        pins.reset(release_transfers_held(read.clone(), pin_value));
+        pins.reset(release_transfers_held(DownloadTransfer::pin_releases(read.clone()), pin_value));
         write_move_to_this_device_transfers(&locals, &files, read.into());
     };
 
