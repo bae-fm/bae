@@ -124,11 +124,19 @@ impl DigestChallenge {
             if params.is_empty() {
                 break;
             }
-            let (name, value) = params.split_once('=')?;
-            let name = name.trim_end_matches([' ', '\t']);
-            if !is_token(name) {
+            let (name, rest) = token(params);
+            if name.is_empty() {
                 return None;
             }
+            let rest = rest.trim_start_matches([' ', '\t']);
+            let Some(value) = rest.strip_prefix('=') else {
+                // A token followed by space and credentials starts another
+                // scheme. A bare name here cannot supply a parameter value.
+                if !token(rest).0.is_empty() {
+                    break;
+                }
+                return None;
+            };
             let name = name.to_ascii_lowercase();
             let (value, rest) = parameter_value(value.trim_start_matches([' ', '\t']))?;
             match name.as_str() {
@@ -170,19 +178,19 @@ impl DigestChallenge {
     }
 }
 
-fn is_token(value: &str) -> bool {
-    !value.is_empty()
-        && value
-            .bytes()
-            .all(|byte| byte.is_ascii_alphanumeric() || b"!#$%&'*+-.^_\x60|~".contains(&byte))
+fn token(input: &str) -> (&str, &str) {
+    let length = input
+        .bytes()
+        .take_while(|byte| byte.is_ascii_alphanumeric() || b"!#$%&'*+-.^_\x60|~".contains(byte))
+        .count();
+    input.split_at(length)
 }
 
 /// Read one HTTP auth parameter value and leave its separator to the caller.
 fn parameter_value(input: &str) -> Option<(String, &str)> {
     let Some(quoted) = input.strip_prefix('"') else {
-        let end = input.find(',').unwrap_or(input.len());
-        let value = input[..end].trim_end_matches([' ', '\t']);
-        return is_token(value).then(|| (value.to_string(), &input[end..]));
+        let (value, rest) = token(input);
+        return (!value.is_empty()).then(|| (value.to_string(), rest));
     };
 
     let mut chars = quoted.chars();

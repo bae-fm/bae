@@ -42,16 +42,42 @@ fn a_challenge_reads_and_answers_escaped_quotes_and_backslashes() {
 }
 
 #[test]
-fn a_challenge_rejects_malformed_parameters() {
-    for header in [
-        r#"Digest realm="airplay", extension, nonce="abc""#,
-        r#"Digest realm="airplay", nonce="abc"#,
-        r#"Digest realm="airplay" nonce="abc", nonce="def""#,
-        r#"Digest realm="airplay", nonce="abc", extension="#,
-        r#"Digest realm="airplay", nonce="abc", nonce="def""#,
-    ] {
-        assert_eq!(DigestChallenge::from_header(header), None, "{header}");
-    }
+fn a_challenge_rejects_a_parameter_without_an_equals_sign() {
+    let header = r#"Digest realm="airplay", nonce="abc", extension"#;
+    assert_eq!(DigestChallenge::from_header(header), None);
+}
+
+#[test]
+fn a_challenge_rejects_an_unclosed_quoted_value() {
+    let header = r#"Digest realm="airplay", nonce="abc"#;
+    assert_eq!(DigestChallenge::from_header(header), None);
+}
+
+#[test]
+fn a_challenge_rejects_parameters_without_a_comma() {
+    let header = r#"Digest realm="airplay" nonce="abc", nonce="def""#;
+    assert_eq!(DigestChallenge::from_header(header), None);
+}
+
+#[test]
+fn a_challenge_rejects_a_missing_value() {
+    let header = r#"Digest realm="airplay", nonce="abc", extension="#;
+    assert_eq!(DigestChallenge::from_header(header), None);
+}
+
+#[test]
+fn a_challenge_rejects_a_duplicate_parameter() {
+    let header = r#"Digest realm="airplay", nonce="abc", nonce="def""#;
+    assert_eq!(DigestChallenge::from_header(header), None);
+}
+
+#[test]
+fn a_challenge_followed_by_another_scheme_keeps_its_own_parameters() {
+    let header = r#"Digest realm="airplay", nonce="abc", Basic realm="other""#;
+    assert_eq!(
+        DigestChallenge::from_header(header),
+        Some(DigestChallenge { realm: "airplay".into(), nonce: "abc".into() })
+    );
 }
 
 /// The answer is RFC 2617's response without `qop` and with an empty
