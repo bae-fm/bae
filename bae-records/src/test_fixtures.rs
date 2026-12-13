@@ -1,6 +1,9 @@
 //! Test databases on a schema and the rows tests seed them with, for the
 //! tests of this crate and every crate that builds on it.
 
+#[cfg(desktop)]
+pub use crate::records::test_capabilities::TestMetadataEdit;
+
 /// The schema this crate's tests open their stores on, and the tests of the
 /// crates above it that hold no part of the schema: records' and release
 /// storage's parts.

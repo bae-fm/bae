@@ -132,7 +132,7 @@ fn a_done_row_follows_its_library_album() {
                                 rows.credits.push(artist);
                             }
                         }
-                        rows.album_people = credits;
+                        *rows.album_people = credits;
                     })
                     .await
                     .unwrap()

@@ -47,7 +47,7 @@ async fn a_done_row_reads_its_library_release() {
         .save_release_metadata_for_test(&release_id, |rows| {
             rows.picked.push(artist.clone());
             rows.credits.push(person_row);
-            rows.album_people = vec![bae_records::DbAlbumPerson::new(
+            *rows.album_people = vec![bae_records::DbAlbumPerson::new(
                 &coven::UuidIds,
                 &album_id,
                 &artist,

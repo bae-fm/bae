@@ -253,6 +253,18 @@ impl Records {
     }
 }
 
+/// The fields the test metadata save can edit.
+#[cfg(desktop)]
+pub struct TestMetadataEdit<'a> {
+    pub album: &'a mut DbAlbum,
+    pub pressing: &'a mut bae_types::pressing::TypedPressing,
+    pub track_updates: &'a mut Vec<(String, DbTrack)>,
+    pub credits: &'a mut Vec<DbPerson>,
+    pub picked: &'a mut Vec<String>,
+    pub album_people: &'a mut Vec<DbAlbumPerson>,
+    pub track_people: &'a mut Vec<DbTrackPerson>,
+}
+
 impl Records {
     /// Write `rows` in one write through the records' own row inserts, each
     /// kind in the order [`LibraryRows`] lists them.
@@ -268,23 +280,25 @@ impl Records {
 
     /// Save `release_id`'s metadata as a person's edit of it does: the
     /// album, the release, its tracks and their credits as they stand, with
-    /// what `edit` changes of them. The save keeps what the pressing is, so
-    /// an `edit` that changes it panics:
-    /// [`Records::change_release_pressing_facts`] changes that.
+    /// what `edit` changes of them. [`Records::change_release_pressing_facts`]
+    /// changes the pressing's facts.
     #[cfg(desktop)]
     pub async fn save_release_metadata_for_test(
         &self,
         release_id: &str,
-        edit: impl FnOnce(&mut ReleaseMetadataRows),
+        edit: impl FnOnce(TestMetadataEdit<'_>),
     ) -> Result<(), crate::ReleaseEditSaveError> {
         let read = self.find_release_to_edit(release_id).await?.expect("the release");
         let mut rows = self.release_metadata_for_test(release_id).await?;
-        let facts = rows.release.pressing.facts.clone();
-        edit(&mut rows);
-        assert_eq!(
-            rows.release.pressing.facts, facts,
-            "a metadata save keeps what the pressing is: change_release_pressing_facts changes it"
-        );
+        edit(TestMetadataEdit {
+            album: &mut rows.album,
+            pressing: &mut rows.release.pressing.typed,
+            track_updates: &mut rows.track_updates,
+            credits: &mut rows.credits,
+            picked: &mut rows.picked,
+            album_people: &mut rows.album_people,
+            track_people: &mut rows.track_people,
+        });
         let fills =
             self.unanswered_fills_for_test(&rows.credits, &rows.picked, GonePicked::Refuse).await;
         self.update_release_metadata_user_edit(rows, read, fills).await
@@ -485,7 +499,7 @@ impl Records {
         }
         let now = self.store.now_utc();
         self.save_release_metadata_for_test(&release, |rows| {
-            rows.album_people = artists
+            *rows.album_people = artists
                 .iter()
                 .zip(0..)
                 .map(|(artist, position)| {
@@ -511,7 +525,7 @@ impl Records {
     ) -> Result<(), crate::ReleaseEditSaveError> {
         let track = self.find_track_by_id(track_id).await?.expect("the track to rename");
         self.save_release_metadata_for_test(&track.release_id, |rows| {
-            for (id, track) in &mut rows.track_updates {
+            for (id, track) in rows.track_updates.iter_mut() {
                 if id == track_id {
                     track.title = title.to_string();
                 }

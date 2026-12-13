@@ -5,6 +5,27 @@
 use super::*;
 use crate::test_fixtures::{ALBUM_A, RELEASE_A, TRACK_A};
 
+#[tokio::test]
+async fn a_metadata_edit_changes_the_year_and_keeps_the_pressings_media() {
+    use bae_types::pressing::{made_of, Medium};
+
+    let (db, _temp) = bae_store::test_fixtures::temp_db(crate::test_fixtures::TEST_SCHEMA).await;
+    let records = crate::test_fixtures::test_records(&db);
+    crate::test_fixtures::album_with_releases(&records, ALBUM_A, "Album Title", &[RELEASE_A]).await;
+    let facts = made_of(Medium::Cd, 2);
+    let media = facts.media.clone();
+    records.change_release_pressing_facts(RELEASE_A, |held| *held = facts).await.unwrap();
+
+    records
+        .save_release_metadata_for_test(RELEASE_A, |edit| edit.pressing.year = Some(2000))
+        .await
+        .unwrap();
+
+    let pressing = records.find_release_by_id(RELEASE_A).await.unwrap().unwrap().pressing;
+    assert_eq!(pressing.typed.year, Some(2000));
+    assert_eq!(pressing.facts.media, media);
+}
+
 /// A write that lands after an editor opened makes its save refuse, and the
 /// refusal is decided in the save's write: the check reads the release there,
 /// so it sees the write that landed, and the release keeps what that write
