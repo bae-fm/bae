@@ -42,9 +42,9 @@ impl BridgeDiscogsSaveOutcome {
 #[uniffi::export]
 pub fn bridge_catalog_site(
     catalog: bae_bridge_shared::BridgeCatalog,
-) -> crate::types::BridgeLinkSite {
-    use crate::types::BridgeLinkSite as S;
+) -> bae_bridge_shared::BridgeLinkSite {
     use bae_bridge_shared::BridgeCatalog as C;
+    use bae_bridge_shared::BridgeLinkSite as S;
     match catalog {
         C::MusicBrainz => S::MusicBrainz,
         C::Discogs => S::Discogs,
@@ -141,25 +141,6 @@ pub enum BridgeLibraryState {
         /// The `Core` table key of the line that says so.
         line_key: String,
     },
-}
-
-#[derive(Debug, Clone, PartialEq, uniffi::Record)]
-pub struct BridgeAlbum {
-    pub id: String,
-    pub title: String,
-    pub year: Option<i32>,
-    pub is_compilation: bool,
-    /// The album's credit line: each credit's printed name, with the join its
-    /// source prints after it. The apps word it in the viewer's language.
-    pub artist_line: BridgeCreditLine,
-    /// The album's primary release, its lowest-ordered one: it provides the
-    /// album's cover art and is the default playback target.
-    /// `set_album_primary_release` orders another release first.
-    pub primary_release_id: String,
-    /// Reference to the album's cover (the primary release's cover), or `None`
-    /// when it has no cover. The UI fetches the bytes by id and caches under
-    /// `(id, version)`; the version moves when the cover changes.
-    pub cover: Option<BridgeImageRef>,
 }
 
 /// Where a release's files are: on the one device holding its originals, or

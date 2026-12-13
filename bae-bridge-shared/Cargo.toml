@@ -4,6 +4,7 @@ version = "0.1.0"
 edition = "2021"
 license = "LicenseRef-UNLICENSED"
 publish = false
+links = "bae_bridge_shared_sql"
 
 [lib]
 name = "bae_bridge_shared"
@@ -11,6 +12,7 @@ name = "bae_bridge_shared"
 [build-dependencies]
 # Sets the `desktop` cfg for the crate's desktop-only code.
 bae-desktop-cfg = { workspace = true }
+bae-fragments-build = { workspace = true }
 
 [dependencies]
 bae-app-base = { workspace = true }

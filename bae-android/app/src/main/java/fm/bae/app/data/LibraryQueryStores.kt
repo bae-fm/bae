@@ -16,9 +16,6 @@ import uniffi.bae_bridge.BridgeAlbumHead
 import uniffi.bae_bridge.BridgeAlbumReleaseChoices
 import uniffi.bae_bridge.BridgeAlbumTrackList
 import uniffi.bae_bridge.BridgeLibrarySearchSnapshot
-import uniffi.bae_bridge.BridgeListedTrack
-import uniffi.bae_bridge.BridgePersonEditText
-import uniffi.bae_bridge.BridgePersonHead
 import uniffi.bae_bridge.BridgePlaylistEntries
 import uniffi.bae_bridge.BridgePlaylistHead
 import uniffi.bae_bridge.BridgeRelease
@@ -26,11 +23,14 @@ import uniffi.bae_bridge.BridgeReleaseDetails
 import uniffi.bae_bridge.BridgeReleaseStorageBand
 import uniffi.bae_bridge.BridgeSearchResults
 import uniffi.bae_bridge.BridgeTrackCredits
-import uniffi.bae_bridge.BridgeWorkReleaseSummary
-import uniffi.bae_bridge.BridgeWorkSections
-import uniffi.bae_bridge.BridgeWorkSummary
+import uniffi.bae_bridge_people.BridgePersonEditText
+import uniffi.bae_bridge_people.BridgePersonEditTextRequest
+import uniffi.bae_bridge_people.BridgePersonHead
+import uniffi.bae_bridge_people.BridgeWorkReleaseSummary
+import uniffi.bae_bridge_people.BridgeWorkSections
 import uniffi.bae_bridge_shared.BridgeException
-import uniffi.bae_bridge_shared.BridgePersonEditTextRequest
+import uniffi.bae_bridge_shared.BridgeListedTrack
+import uniffi.bae_bridge_shared.BridgeWorkSummary
 
 private val logger = BaeLogger("bae.LibraryQueryStores")
 

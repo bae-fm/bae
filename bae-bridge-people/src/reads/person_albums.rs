@@ -2,8 +2,8 @@
 //! section's cards, as the album grid shows them, read in windows, counts and
 //! positions in year order.
 
-use crate::reads::album_grid::AlbumGridCard;
 use crate::types::BridgeAlbumAppearance;
+use bae_bridge_shared::reads::album_card::AlbumGridCard;
 use bae_store::list_windows::{sql_bound, OrderKey, SortValue};
 use bae_store::query::to_u64;
 use bae_store::{exactly_one, statement_optional, DbError, ListWindow, Store, WindowRead};
@@ -74,7 +74,7 @@ coven::read!(
            card.*
     FROM @crate::reads::person_albums::PersonSectionAlbum(artist: :artist, role: :role, role_words: :role_words) AS member
     JOIN @bae_views::fragments::AlbumListing AS listing ON listing.album_id = member.member_album
-    CROSS JOIN @crate::reads::album_grid::AlbumGridCard AS card ON card.summary_album_id = listing.album_id
+    CROSS JOIN @bae_bridge_shared::reads::album_card::AlbumGridCard AS card ON card.summary_album_id = listing.album_id
     WHERE (listing.sort_year, listing.title_sort_key, listing.album_id)
           >= (:order_key_0, :order_key_1, :order_key_2)
     ORDER BY listing.sort_year, listing.title_sort_key, listing.album_id
@@ -97,7 +97,7 @@ coven::read!(
            card.*
     FROM @crate::reads::person_albums::PersonSectionAlbum(artist: :artist, role: :role, role_words: :role_words) AS member
     JOIN @bae_views::fragments::AlbumListing AS listing ON listing.album_id = member.member_album
-    CROSS JOIN @crate::reads::album_grid::AlbumGridCard AS card ON card.summary_album_id = listing.album_id
+    CROSS JOIN @bae_bridge_shared::reads::album_card::AlbumGridCard AS card ON card.summary_album_id = listing.album_id
     ORDER BY listing.sort_year, listing.title_sort_key, listing.album_id
     LIMIT :limit
 "#
@@ -181,7 +181,7 @@ pub(crate) fn subscribe_person_album_window(
 }
 
 /// Follow how many albums the section `kind` of `artist`'s page lists.
-pub(crate) fn subscribe_person_album_count(
+pub fn subscribe_person_album_count(
     store: &Store,
     artist: &str,
     kind: &PersonSectionKind,

@@ -24,9 +24,6 @@ bae-fragments-build = { workspace = true }
 
 [dependencies]
 async-trait = { workspace = true }
-# The local cache: the tiles the open library's viewer zooms pictures from,
-# and the catalog images a person's sources are fetched through.
-bae-local-cache = { workspace = true }
 # The tile edge and levels of a picture's tiles, which the viewer zooms from.
 bae-pictures = { workspace = true }
 # The bootstrap that opens a library, and the open library the handle starts
@@ -35,6 +32,7 @@ bae-app-base = { workspace = true }
 bae-app-dir = { workspace = true }
 # What every area of the bridge uses.
 bae-bridge-shared = { workspace = true }
+bae-bridge-people = { workspace = true }
 # The library's records and the store the bridge mirrors.
 bae-sync-status = { workspace = true }
 bae-store = { workspace = true }
@@ -76,8 +74,6 @@ serde = { workspace = true, features = ["derive"] }
 # out, the albums the grid names and the releases the Storage Manager's
 # selection asks of.
 serde_json = { workspace = true }
-# Joins the catalogs' searches for a name typed into an artist picker.
-futures-util = { workspace = true }
 uuid = { workspace = true, features = ["v4"] }
 libsqlite3-sys = { workspace = true, features = ["session", "bundled"] }
 

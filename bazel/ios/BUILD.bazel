@@ -33,6 +33,7 @@ config_setting(
     for component in [
         "bae_bridge",
         "bae_bridge_shared",
+        "bae_bridge_people",
     ]
 ]
 
@@ -41,6 +42,7 @@ filegroup(
     srcs = [
         ":bae_bridge_bindings",
         ":bae_bridge_shared_bindings",
+        ":bae_bridge_people_bindings",
     ],
     visibility = ["//BaeKit:__pkg__"],
 )
@@ -75,6 +77,7 @@ cc_library(
     hdrs = [
         "//bazel/bridge:ios/bae_bridgeFFI.h",
         "//bazel/bridge:ios/bae_bridge_sharedFFI.h",
+        "//bazel/bridge:ios/bae_bridge_peopleFFI.h",
     ],
     aspect_hints = [":ffi_module"],
     visibility = ["//BaeKit:__pkg__"],

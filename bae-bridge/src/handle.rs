@@ -1,4 +1,5 @@
 use crate::AppServices;
+use bae_bridge_people::{BridgePeople, PeopleServices};
 use bae_playback::QueueEntryId;
 use std::sync::PoisonError;
 use tracing::info;
@@ -20,6 +21,7 @@ use bae_bridge_shared::{BridgeError, BridgeGallerySource, BridgePreviewTarget};
 #[derive(uniffi::Object)]
 pub struct AppHandle {
     services: AppServices,
+    people: std::sync::Arc<PeopleServices>,
     /// The open library the interfaces read.
     library: bae_app_base::OpenLibrary,
     /// The composition root's open library, which the handle closes or
@@ -47,7 +49,6 @@ mod editing_projection;
 mod fast_values;
 #[cfg(desktop)]
 mod import_list;
-mod person_edits;
 #[cfg(desktop)]
 mod release_edit;
 #[cfg(desktop)]
@@ -275,6 +276,7 @@ impl AppHandle {
         let library = root::open_library(&root).clone();
         Self {
             services: AppServices::new(library.clone()),
+            people: std::sync::Arc::new(PeopleServices::new(library.clone())),
             library,
             root,
             runtime: bae_bridge_shared::OperationRuntime::new(
@@ -349,6 +351,11 @@ impl Drop for AppHandle {
 
 #[uniffi::export]
 impl AppHandle {
+    /// The open library's people pages and artist pickers.
+    pub fn people(&self) -> std::sync::Arc<BridgePeople> {
+        self.people.bridge_handle(self.runtime.clone())
+    }
+
     /// Close the library so nothing of this process holds its files: close it
     /// through the composition root, which stops each of its servers and
     /// services and closes the store, then shut the app runtime down, waiting for every task on it to end. After a removal deleted the

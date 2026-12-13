@@ -8,21 +8,11 @@ pub enum BridgeList {
     Artists { sort: Vec<crate::types::BridgeArtistSortCriterion> },
     /// The composer list under `sort`.
     Composers { sort: Vec<crate::types::BridgeComposerSortCriterion> },
-    /// The rows of a composer's page.
-    ComposerPage { person_id: String },
-    /// The tiles or rows of one section of a person's page.
-    PersonSection { person_id: String, section: bae_bridge_shared::BridgePersonSectionKind },
     /// The download queue, in the order queued.
     Downloads,
     /// The context's tracks after the playing one, in the context lane's
     /// position order, or in its shuffled order when `shuffled` is true.
     Upcoming { shuffled: bool },
-    /// The artists an artist picker's `text` finds; blank text finds none.
-    ArtistSearch { text: String },
-    /// The people a merge's finder finds for `text`, everyone bae knows but
-    /// `person_id`, each with the sections their page has; blank text finds
-    /// none.
-    PersonMerge { person_id: String, text: String },
     /// The Storage Manager's releases under `sort` and `filter`, narrowed by
     /// the library search `search` finds when it is not blank.
     Storage {
@@ -45,12 +35,8 @@ pub enum BridgePagedList {
     AlbumGrid { sort: Vec<crate::types::BridgeSortCriterion> },
     /// The composer list under `sort`.
     Composers { sort: Vec<crate::types::BridgeComposerSortCriterion> },
-    /// The rows of a composer's page.
-    ComposerPage { person_id: String },
     /// An album's tracks: its main release's, in playing order.
     AlbumTracks { album_id: String },
-    /// A work's children: its parts, then the releases that perform it.
-    WorkChildren { work_id: String },
     /// The albums library search lists for `query`: the first it finds, up
     /// to library search's result limit (`SEARCH_RESULT_LIMIT`), in title
     /// order. A blank query lists none.
@@ -69,26 +55,11 @@ pub enum BridgeListRows {
     Composers {
         rows: Vec<crate::types::BridgeComposerSummary>,
     },
-    ComposerPage {
-        rows: Vec<crate::types::BridgeComposerDetailRow>,
-    },
-    PersonWorks {
-        rows: Vec<crate::types::BridgePersonWork>,
-    },
-    PersonMembers {
-        rows: Vec<crate::types::BridgePersonMember>,
-    },
     Downloads {
         rows: Vec<crate::types::BridgeDownloadOp>,
     },
     Upcoming {
         rows: Vec<crate::types::BridgeQueueEntry>,
-    },
-    ArtistSearch {
-        rows: Vec<crate::types::BridgeArtistSearchResult>,
-    },
-    PersonMerge {
-        rows: Vec<crate::types::BridgeMergeCandidate>,
     },
     PhoneReleases {
         rows: Vec<crate::BridgePhoneReleaseRow>,
@@ -98,9 +69,6 @@ pub enum BridgeListRows {
     },
     AlbumTracks {
         rows: Vec<crate::types::BridgeListedTrack>,
-    },
-    WorkChildren {
-        rows: Vec<crate::types::BridgeWorkChild>,
     },
     SearchAlbums {
         rows: Vec<crate::types::BridgeAlbumSearchResult>,

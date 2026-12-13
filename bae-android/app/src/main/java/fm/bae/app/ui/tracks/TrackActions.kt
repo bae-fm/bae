@@ -16,7 +16,7 @@ import fm.bae.app.ui.credits.TrackCreditsTarget
 import fm.bae.app.ui.credits.rememberDetailsOpens
 import fm.bae.app.ui.navigation.AlbumTarget
 import fm.bae.app.ui.navigation.LocalCatalogOpens
-import uniffi.bae_bridge.BridgeListedTrack
+import uniffi.bae_bridge_shared.BridgeListedTrack
 
 /**
  * What the items every track menu shares do to a track, whichever list draws it: add it to the queue, to a playlist,

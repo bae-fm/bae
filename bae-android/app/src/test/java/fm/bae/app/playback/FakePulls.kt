@@ -3,47 +3,48 @@ package fm.bae.app.playback
 import kotlinx.coroutines.channels.Channel
 import uniffi.bae_bridge.AddDeviceStatusSubscription
 import uniffi.bae_bridge.BridgeAddDeviceStatus
-import uniffi.bae_bridge.BridgeCatalogSearchState
 import uniffi.bae_bridge.BridgeDownloadCounts
 import uniffi.bae_bridge.BridgeInvite
 import uniffi.bae_bridge.BridgeLibraryMember
 import uniffi.bae_bridge.BridgeMediaControlPlayback
 import uniffi.bae_bridge.BridgeMembersView
 import uniffi.bae_bridge.BridgeMembership
-import uniffi.bae_bridge.BridgeMergePreview
-import uniffi.bae_bridge.BridgePersonPicture
-import uniffi.bae_bridge.BridgePersonPictures
-import uniffi.bae_bridge.BridgePersonSections
-import uniffi.bae_bridge.BridgePersonShownText
-import uniffi.bae_bridge.BridgePersonSourceMenus
-import uniffi.bae_bridge.BridgePersonSourcePictures
 import uniffi.bae_bridge.BridgePreviewState
 import uniffi.bae_bridge.BridgeQueueEntry
 import uniffi.bae_bridge.BridgeQueueStatus
-import uniffi.bae_bridge.CatalogArtistSearchSubscription
 import uniffi.bae_bridge.DownloadCountsSubscription
 import uniffi.bae_bridge.LibraryNameSubscription
 import uniffi.bae_bridge.MediaControlSubscription
 import uniffi.bae_bridge.MemberSubscription
 import uniffi.bae_bridge.MembersSubscription
 import uniffi.bae_bridge.MembersViewSubscription
-import uniffi.bae_bridge.MergePreviewSubscription
 import uniffi.bae_bridge.NoHandle
 import uniffi.bae_bridge.OpenInviteSubscription
-import uniffi.bae_bridge.PersonPictureSubscription
-import uniffi.bae_bridge.PersonPicturesSubscription
-import uniffi.bae_bridge.PersonSectionsSubscription
-import uniffi.bae_bridge.PersonShownTextSubscription
-import uniffi.bae_bridge.PersonSourceMenusSubscription
-import uniffi.bae_bridge.PersonSourcePicturesSubscription
 import uniffi.bae_bridge.PreviewSubscription
 import uniffi.bae_bridge.QueueStatusSubscription
 import uniffi.bae_bridge.SessionUpNextSubscription
-import uniffi.bae_bridge.SourcePictureKeptSubscription
 import uniffi.bae_bridge.UnmeteredOnlySubscription
 import uniffi.bae_bridge.UpNextSubscription
 import uniffi.bae_bridge.UploadsPausedSubscription
+import uniffi.bae_bridge_people.BridgeCatalogSearchState
+import uniffi.bae_bridge_people.BridgeMergePreview
+import uniffi.bae_bridge_people.BridgePersonPicture
+import uniffi.bae_bridge_people.BridgePersonPictures
+import uniffi.bae_bridge_people.BridgePersonSections
+import uniffi.bae_bridge_people.BridgePersonShownText
+import uniffi.bae_bridge_people.BridgePersonSourceMenus
+import uniffi.bae_bridge_people.BridgePersonSourcePictures
+import uniffi.bae_bridge_people.CatalogArtistSearchSubscription
+import uniffi.bae_bridge_people.MergePreviewSubscription
+import uniffi.bae_bridge_people.PersonPictureSubscription
+import uniffi.bae_bridge_people.PersonPicturesSubscription
+import uniffi.bae_bridge_people.PersonSectionsSubscription
+import uniffi.bae_bridge_people.PersonShownTextSubscription
+import uniffi.bae_bridge_people.PersonSourceMenusSubscription
+import uniffi.bae_bridge_people.PersonSourcePicturesSubscription
+import uniffi.bae_bridge_people.SourcePictureKeptSubscription
 import uniffi.bae_bridge_shared.BridgeException
+import uniffi.bae_bridge_people.NoHandle as PeopleNoHandle
 
 /**
  * What a test hands a pulled subscription in place of core: each value or
@@ -87,7 +88,7 @@ internal class FakeLibraryNameSubscription : LibraryNameSubscription(NoHandle) {
 }
 
 /** A person page's sections a test hands the app. */
-internal class FakePersonSectionsSubscription : PersonSectionsSubscription(NoHandle) {
+internal class FakePersonSectionsSubscription : PersonSectionsSubscription(PeopleNoHandle) {
     val pulls = PullChannel<BridgePersonSections>()
 
     override suspend fun next(): BridgePersonSections = pulls.next()
@@ -98,7 +99,7 @@ internal class FakePersonSectionsSubscription : PersonSectionsSubscription(NoHan
 }
 
 /** The pictures kept for a person, which a test hands the app. */
-internal class FakePersonPicturesSubscription : PersonPicturesSubscription(NoHandle) {
+internal class FakePersonPicturesSubscription : PersonPicturesSubscription(PeopleNoHandle) {
     val pulls = PullChannel<BridgePersonPictures>()
 
     override suspend fun next(): BridgePersonPictures = pulls.next()
@@ -109,7 +110,7 @@ internal class FakePersonPicturesSubscription : PersonPicturesSubscription(NoHan
 }
 
 /** One picture kept for a person, which a test hands the app. */
-internal class FakePersonPictureSubscription : PersonPictureSubscription(NoHandle) {
+internal class FakePersonPictureSubscription : PersonPictureSubscription(PeopleNoHandle) {
     val pulls = PullChannel<BridgePersonPicture?>()
 
     override suspend fun next(): BridgePersonPicture? = pulls.next()
@@ -120,7 +121,7 @@ internal class FakePersonPictureSubscription : PersonPictureSubscription(NoHandl
 }
 
 /** The bio and links a person's page shows, which a test hands the app. */
-internal class FakePersonShownTextSubscription : PersonShownTextSubscription(NoHandle) {
+internal class FakePersonShownTextSubscription : PersonShownTextSubscription(PeopleNoHandle) {
     val pulls = PullChannel<BridgePersonShownText>()
 
     override suspend fun next(): BridgePersonShownText = pulls.next()
@@ -131,7 +132,7 @@ internal class FakePersonShownTextSubscription : PersonShownTextSubscription(NoH
 }
 
 /** The source menus of a person's editor, which a test hands the app. */
-internal class FakePersonSourceMenusSubscription : PersonSourceMenusSubscription(NoHandle) {
+internal class FakePersonSourceMenusSubscription : PersonSourceMenusSubscription(PeopleNoHandle) {
     val pulls = PullChannel<BridgePersonSourceMenus>()
 
     override suspend fun next(): BridgePersonSourceMenus = pulls.next()
@@ -142,7 +143,7 @@ internal class FakePersonSourceMenusSubscription : PersonSourceMenusSubscription
 }
 
 /** The pictures the sources of a person show, which a test hands the app. */
-internal class FakePersonSourcePicturesSubscription : PersonSourcePicturesSubscription(NoHandle) {
+internal class FakePersonSourcePicturesSubscription : PersonSourcePicturesSubscription(PeopleNoHandle) {
     val pulls = PullChannel<BridgePersonSourcePictures>()
 
     override suspend fun next(): BridgePersonSourcePictures = pulls.next()
@@ -153,7 +154,7 @@ internal class FakePersonSourcePicturesSubscription : PersonSourcePicturesSubscr
 }
 
 /** Where a search of a catalog's artists stands, which a test hands the app. */
-internal class FakeCatalogArtistSearchSubscription : CatalogArtistSearchSubscription(NoHandle) {
+internal class FakeCatalogArtistSearchSubscription : CatalogArtistSearchSubscription(PeopleNoHandle) {
     val pulls = PullChannel<BridgeCatalogSearchState>()
 
     override suspend fun next(): BridgeCatalogSearchState = pulls.next()
@@ -164,7 +165,7 @@ internal class FakeCatalogArtistSearchSubscription : CatalogArtistSearchSubscrip
 }
 
 /** What merging two people shows, which a test hands the app. */
-internal class FakeMergePreviewSubscription : MergePreviewSubscription(NoHandle) {
+internal class FakeMergePreviewSubscription : MergePreviewSubscription(PeopleNoHandle) {
     val pulls = PullChannel<BridgeMergePreview?>()
 
     override suspend fun next(): BridgeMergePreview? = pulls.next()
@@ -318,7 +319,7 @@ internal class FakeUploadsPausedSubscription : UploadsPausedSubscription(NoHandl
 }
 
 /** Whether the library keeps a copy of a source picture, which a test hands the app. */
-internal class FakeSourcePictureKeptSubscription : SourcePictureKeptSubscription(NoHandle) {
+internal class FakeSourcePictureKeptSubscription : SourcePictureKeptSubscription(PeopleNoHandle) {
     val pulls = PullChannel<Boolean>()
 
     override suspend fun next(): Boolean = pulls.next()

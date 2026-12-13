@@ -43,13 +43,13 @@ import fm.bae.app.ui.components.SiteLinkRow
 import fm.bae.app.ui.components.name
 import fm.bae.app.ui.work.countsLayout
 import fm.bae.app.yearText
-import uniffi.bae_bridge.BridgePersonBio
-import uniffi.bae_bridge.BridgePersonHead
-import uniffi.bae_bridge.BridgePersonSection
-import uniffi.bae_bridge.BridgePersonShownText
-import uniffi.bae_bridge.BridgePersonSource
-import uniffi.bae_bridge.BridgeWebLink
-import uniffi.bae_bridge_shared.BridgePersonSectionKind
+import uniffi.bae_bridge_people.BridgePersonBio
+import uniffi.bae_bridge_people.BridgePersonHead
+import uniffi.bae_bridge_people.BridgePersonSection
+import uniffi.bae_bridge_people.BridgePersonSectionKind
+import uniffi.bae_bridge_people.BridgePersonShownText
+import uniffi.bae_bridge_people.BridgePersonSource
+import uniffi.bae_bridge_people.BridgeWebLink
 
 /** What a tap on a row of a person's page opens: an album, a work or another person's page. */
 class PersonOpens(

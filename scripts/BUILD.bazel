@@ -261,6 +261,7 @@ genrule(
     srcs = [
         "//bae-bridge:check_srcs_rs",
         "//bae-bridge-shared:check_srcs_rs",
+        "//bae-bridge-people:check_srcs_rs",
     ],
     outs = ["uniffi_boundary_exports.json"],
     cmd = "$(execpath :uniffi_boundary_checker) --root=. --write-async-exports=$@",
@@ -295,7 +296,7 @@ package_tests(
     name = "screen_pulls",
     args = ["--bridge"],
     checker = ":screen_pulls_checker",
-    data = ["//bae-bridge-shared:check_srcs_rs"],
+    data = ["//bae-bridge-shared:check_srcs_rs", "//bae-bridge-people:check_srcs_rs"],
     kinds = ["rs"],
     packages = ["bae-bridge"],
 )
@@ -327,6 +328,7 @@ genrule(
     srcs = [
         "//bae-bridge:check_srcs_rs",
         "//bae-bridge-shared:check_srcs_rs",
+        "//bae-bridge-people:check_srcs_rs",
     ],
     outs = ["fast_value_stream_calls.json"],
     cmd = "$(execpath :fast_value_stream_boundary_checker) --root=. --write-stream-calls=$@",
@@ -343,7 +345,7 @@ package_tests(
     name = "fast_value_stream_boundary",
     args = ["--bridge"],
     checker = ":fast_value_stream_boundary_checker",
-    data = ["//bae-bridge-shared:check_srcs_rs"],
+    data = ["//bae-bridge-shared:check_srcs_rs", "//bae-bridge-people:check_srcs_rs"],
     kinds = ["rs"],
     packages = ["bae-bridge"],
 )

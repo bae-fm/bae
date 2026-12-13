@@ -96,26 +96,28 @@ public struct PersonReads: Sendable {
     /// The reads of a person's page through `handle`.
     public init(handle: any AppHandleProtocol) {
         self.init(
-            head: { DetailQuery(handle.subscribePersonHead()) },
+            head: { DetailQuery(handle.people().subscribePersonHead()) },
             sections: {
                 PulledValues(
-                    handle.subscribePersonSections(
-                        personId: $0,
-                        tilesPerRow: $1
-                    )
+                    handle.people()
+                        .subscribePersonSections(
+                            personId: $0,
+                            tilesPerRow: $1
+                        )
                 )
             },
             shownText: {
                 PulledValues(
-                    try handle.subscribePersonShownText(
-                        personId: $0,
-                        deviceLanguage: $1
-                    )
+                    try handle.people()
+                        .subscribePersonShownText(
+                            personId: $0,
+                            deviceLanguage: $1
+                        )
                 )
             },
             albums: { personId, kind in
                 BridgeListQueries(
-                    handle: handle,
+                    people: handle.people(),
                     list: .personSection(personId: personId, section: kind)
                 ) { rows in
                     guard case .albums(let albums) = rows else {
@@ -128,7 +130,7 @@ public struct PersonReads: Sendable {
             },
             members: { personId, kind in
                 BridgeListQueries(
-                    handle: handle,
+                    people: handle.people(),
                     list: .personSection(personId: personId, section: kind)
                 ) { rows in
                     guard case .personMembers(let members) = rows else {
@@ -141,7 +143,7 @@ public struct PersonReads: Sendable {
             },
             works: { personId in
                 BridgeListQueries(
-                    handle: handle,
+                    people: handle.people(),
                     list: .personSection(personId: personId, section: .works)
                 ) { rows in
                     guard case .personWorks(let works) = rows else {

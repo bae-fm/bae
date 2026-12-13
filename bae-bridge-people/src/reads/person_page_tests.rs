@@ -3,9 +3,8 @@
 use super::*;
 use crate::reads::person_members::{subscribe_person_member_window, MembershipSide};
 use crate::types::{BridgeMergeSection, BridgePersonHead, BridgePersonSection};
-use bae_bridge_shared::{
-    BridgeCreditRole, BridgeLookupCatalog, BridgePersonRoleKey, BridgePersonSectionKind,
-};
+use crate::types::{BridgePersonRoleKey, BridgePersonSectionKind};
+use bae_bridge_shared::{BridgeCreditRole, BridgeLookupCatalog};
 use bae_catalogs::catalog::{Catalog, LookupCatalog};
 use bae_catalogs::person_fill::{FilledMemberships, PersonFill};
 use bae_catalogs::person_sources::CatalogMembership;

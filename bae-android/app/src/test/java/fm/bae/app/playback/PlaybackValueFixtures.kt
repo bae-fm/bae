@@ -1,7 +1,6 @@
 package fm.bae.app.playback
 
 import fm.bae.app.creditLineNamed
-import uniffi.bae_bridge.BridgeListedTrack
 import uniffi.bae_bridge.BridgeLoadingTrack
 import uniffi.bae_bridge.BridgeNowPlayingDisplay
 import uniffi.bae_bridge.BridgeNowPlayingTrack
@@ -16,10 +15,11 @@ import uniffi.bae_bridge.BridgeQueueEntry
 import uniffi.bae_bridge.BridgeQueueStatus
 import uniffi.bae_bridge.BridgeRepeatMode
 import uniffi.bae_bridge.BridgeTimelinePoint
-import uniffi.bae_bridge.BridgeTrackDisplay
-import uniffi.bae_bridge.BridgeTrackRating
 import uniffi.bae_bridge_shared.BridgeDurationClock
 import uniffi.bae_bridge_shared.BridgeImageRef
+import uniffi.bae_bridge_shared.BridgeListedTrack
+import uniffi.bae_bridge_shared.BridgeTrackDisplay
+import uniffi.bae_bridge_shared.BridgeTrackRating
 
 internal fun playbackValues(
     state: BridgePlaybackValueState,

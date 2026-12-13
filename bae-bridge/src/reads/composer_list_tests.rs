@@ -35,7 +35,7 @@ async fn composer_page(
 
 /// Whether the composer page of `person_id` holds no rows yet.
 async fn composer_page_is_empty(db: &Store, person_id: &str) -> bool {
-    crate::reads::composer_page::subscribe_composer_page_window(
+    bae_bridge_people::reads::composer_page::subscribe_composer_page_window(
         db,
         person_id,
         ListWindow { from: None, limit: 1 },

@@ -32,10 +32,10 @@ import fm.bae.app.ui.settings.ReadFailure
 import fm.bae.app.ui.settings.SettingsRead
 import fm.bae.app.ui.work.countsLayout
 import kotlinx.coroutines.delay
-import uniffi.bae_bridge.BridgeCatalogArtistMatch
-import uniffi.bae_bridge.BridgeCatalogSays
-import uniffi.bae_bridge.BridgeCatalogSearchState
-import uniffi.bae_bridge.BridgePersonHead
+import uniffi.bae_bridge_people.BridgeCatalogArtistMatch
+import uniffi.bae_bridge_people.BridgeCatalogSays
+import uniffi.bae_bridge_people.BridgeCatalogSearchState
+import uniffi.bae_bridge_people.BridgePersonHead
 import uniffi.bae_bridge_shared.BridgeLookupCatalog
 
 /**
@@ -67,7 +67,7 @@ internal fun PersonLinkScreen(
         onBack = onClose,
         onPick = { match ->
             session.messages.perform("link ${head.personId} to ${match.recordId}") {
-                session.appHandle.linkPersonCatalogRecord(head.personId, catalog, match.recordId)
+                session.appHandle.peopleArea.linkPersonCatalogRecord(head.personId, catalog, match.recordId)
             }
             onClose()
         },

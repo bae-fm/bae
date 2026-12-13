@@ -6,8 +6,8 @@ import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.RuntimeEnvironment
 import org.robolectric.annotation.Config
-import uniffi.bae_bridge.BridgeReleaseName
 import uniffi.bae_bridge_shared.BridgeFactTerm
+import uniffi.bae_bridge_shared.BridgeReleaseName
 import uniffi.bae_bridge_shared.BridgeTermLabel
 
 /**

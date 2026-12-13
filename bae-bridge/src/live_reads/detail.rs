@@ -86,30 +86,6 @@ pub fn subscribe_track_credits(
     detail_read(library, query, |credits| credits)
 }
 
-/// The header of the person page as it changes: the person the read is set
-/// to, shown as the artist it merged into; another person is a new id on
-/// the same read.
-pub fn subscribe_person_head(
-    library: &LibraryManager,
-    store: &bae_store::Store,
-) -> bae_bridge_shared::live_reads::LiveDetail<crate::types::BridgePersonHead> {
-    let query = crate::reads::person_page::subscribe_person_head(store);
-    detail_read(library, query, |head| head)
-}
-
-/// The text the person editor's fields show as it changes, read for the
-/// person and language the subscription is set to.
-pub fn subscribe_person_edit_text(
-    library: &LibraryManager,
-    store: &bae_store::Store,
-) -> bae_bridge_shared::live_reads::LiveDetail<
-    crate::types::BridgePersonEditText,
-    bae_bridge_shared::BridgePersonEditTextRequest,
-> {
-    let query = crate::reads::person_text::subscribe_person_edit_text(store);
-    detail_read(library, query, |text| text)
-}
-
 /// The playlist page's head as it changes; another playlist is a new id on
 /// the same read, and the value is none once the playlist is gone.
 pub fn subscribe_playlist_head(
@@ -126,54 +102,4 @@ pub fn subscribe_playlist_entries(
     library_views: &LibraryViews,
 ) -> bae_bridge_shared::live_reads::LiveDetail<bae_views::playlists::PlaylistEntries> {
     detail_read(library, library_views.subscribe_playlist_entries(None), |entries| entries)
-}
-
-/// The page of a work shows the work itself as it changes; another work is a new id on
-/// the same read.
-pub fn subscribe_work_head(
-    library: &LibraryManager,
-    store: &bae_store::Store,
-) -> bae_bridge_shared::live_reads::LiveDetail<crate::types::BridgeWorkSummary> {
-    let query = crate::reads::work_page::subscribe_work_head(store);
-    detail_read(library, query, |value| value)
-}
-
-/// The page of a work shows the parts of a work as it changes; another work is a new id on
-/// the same read.
-pub fn subscribe_work_parts(
-    library: &LibraryManager,
-    store: &bae_store::Store,
-) -> bae_bridge_shared::live_reads::LiveDetail<Vec<crate::types::BridgeWorkSummary>> {
-    let query = crate::reads::work_page::subscribe_work_parts(store);
-    detail_read(library, query, |value| value)
-}
-
-/// The page of a work shows the releases that perform a work as it changes; another work is a new id on
-/// the same read.
-pub fn subscribe_work_releases(
-    library: &LibraryManager,
-    store: &bae_store::Store,
-) -> bae_bridge_shared::live_reads::LiveDetail<Vec<crate::types::BridgeWorkReleaseSummary>> {
-    let query = crate::reads::work_page::subscribe_work_releases(store);
-    detail_read(library, query, |value| value)
-}
-
-/// The page of a work shows the tracks that perform a work as it changes; another work is a new id on
-/// the same read.
-pub fn subscribe_work_tracks(
-    library: &LibraryManager,
-    store: &bae_store::Store,
-) -> bae_bridge_shared::live_reads::LiveDetail<Vec<crate::types::BridgeListedTrack>> {
-    let query = crate::reads::work_page::subscribe_work_tracks(store);
-    detail_read(library, query, |value| value)
-}
-
-/// The page of a work shows the sizes of its sections as they change; another work
-/// is a new id on the same read.
-pub fn subscribe_work_sections(
-    library: &LibraryManager,
-    store: &bae_store::Store,
-) -> bae_bridge_shared::live_reads::LiveDetail<crate::types::BridgeWorkSections> {
-    let query = crate::reads::work_page::subscribe_work_sections(store);
-    detail_read(library, query, |value| value)
 }

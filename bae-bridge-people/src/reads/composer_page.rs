@@ -4,11 +4,11 @@
 //! works alone. Each read answers for the artist the asked one shows as after
 //! merges.
 
-use crate::reads::work_rows::ListedTrackRow;
 use crate::types::{
     BridgeComposerDetailItem, BridgeComposerDetailRow, BridgeComposerHeading, BridgePersonWork,
     BridgeReleaseRoleSummary, BridgeTrackRoleSummary,
 };
+use bae_bridge_shared::reads::work_rows::ListedTrackRow;
 use bae_records::records::browse_fragments::{
     AlbumRecord, PersonRecord, ReleaseRoleCredit, TrackRoleCredit,
 };
@@ -60,13 +60,13 @@ coven::fragment!(
              LIMIT 1) = listing.entry) AS opens_heading,
            work.*, release_credit.*, track_credit.*, album.*, composer.*, credited_track.*
     FROM @bae_views::composer_detail::ComposerPageListing AS listing
-    LEFT JOIN @crate::reads::work_rows::ListedWork AS work
+    LEFT JOIN @bae_bridge_shared::reads::work_rows::ListedWork AS work
            ON listing.section = 0 AND work.work_id = listing.item_id
     LEFT JOIN @bae_records::records::browse_fragments::ReleaseRoleCredit AS release_credit
            ON listing.section = 1 AND release_credit.role_id = listing.item_id
     LEFT JOIN @bae_records::records::browse_fragments::TrackRoleCredit AS track_credit
            ON listing.section = 2 AND track_credit.role_id = listing.item_id
-    LEFT JOIN @crate::reads::work_rows::ListedTrackRow AS credited_track
+    LEFT JOIN @bae_bridge_shared::reads::work_rows::ListedTrackRow AS credited_track
            ON credited_track.listed_track_id = track_credit.track_id
     LEFT JOIN @bae_records::records::fragments::ReleaseAlbum AS release
            ON listing.section <> 0 AND release.release_id = listing.group_id
@@ -465,7 +465,7 @@ fn missing_item(what: &str, row_entry: i64, part: i64) -> DbError {
 
 /// Follow one window of `person_id`'s page: the rows at or after a key of its
 /// order, which coven reruns for a write at or before the last of them.
-pub(crate) fn subscribe_composer_page_window(
+pub fn subscribe_composer_page_window(
     store: &Store,
     person_id: &str,
     initial: ListWindow,

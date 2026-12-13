@@ -13,7 +13,7 @@ import fm.bae.app.ui.appearance.ThemeText
 import fm.bae.app.ui.components.AndroidMenuEntry
 import fm.bae.app.ui.components.AndroidSpinner
 import fm.bae.app.ui.work.countsLayout
-import uniffi.bae_bridge.BridgePersonSource
+import uniffi.bae_bridge_people.BridgePersonSource
 
 /** A source's row while it asks. */
 @Composable

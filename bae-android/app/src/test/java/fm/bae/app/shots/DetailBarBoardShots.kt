@@ -26,18 +26,18 @@ import fm.bae.app.ui.library.PlaylistOwnerActions
 import fm.bae.app.ui.library.WorkDetailContent
 import fm.bae.app.ui.library.WorkPage
 import org.junit.Test
-import uniffi.bae_bridge.BridgeListedTrack
 import uniffi.bae_bridge.BridgeMemberRef
 import uniffi.bae_bridge.BridgeNowPlayingDisplay
 import uniffi.bae_bridge.BridgePlaylistCover
 import uniffi.bae_bridge.BridgePlaylistHead
-import uniffi.bae_bridge.BridgeReleaseName
 import uniffi.bae_bridge.BridgeSharing
-import uniffi.bae_bridge.BridgeTrackDisplay
-import uniffi.bae_bridge.BridgeTrackRating
 import uniffi.bae_bridge.BridgeTrackSpan
-import uniffi.bae_bridge.BridgeWorkSections
+import uniffi.bae_bridge_people.BridgeWorkSections
 import uniffi.bae_bridge_shared.BridgeDurationClock
+import uniffi.bae_bridge_shared.BridgeListedTrack
+import uniffi.bae_bridge_shared.BridgeReleaseName
+import uniffi.bae_bridge_shared.BridgeTrackDisplay
+import uniffi.bae_bridge_shared.BridgeTrackRating
 
 /**
  * The shots of the album, work and playlist pages with their header scrolled under the bar, which then shows the

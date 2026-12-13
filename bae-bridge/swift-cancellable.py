@@ -36,19 +36,24 @@ def main():
     features = {name for name in sys.argv[2].split(",") if name}
     out = pathlib.Path(sys.argv[3])
 
-    groups = tomllib.loads(GROUPS.read_text())
-    names = list(groups["every_build"])
-    for cfg, group in groups["cfg"].items():
-        if compiled(cfg, desktop, features):
-            names.extend(group)
-    listed = groups["every_build"] + [n for g in groups["cfg"].values() for n in g]
-    twice = sorted({n for n in listed if listed.count(n) > 1})
-    if twice:
-        sys.exit(f"swift-cancellable.toml lists these in more than one group: {twice}")
+    crates = tomllib.loads(GROUPS.read_text())["crates"]
+    lines = []
+    for crate, groups in crates.items():
+        every_build = groups["every_build"]
+        cfg_groups = groups.get("cfg", {})
+        listed = every_build + [name for group in cfg_groups.values() for name in group]
+        twice = sorted({name for name in listed if listed.count(name) > 1})
+        if twice:
+            sys.exit(f"swift-cancellable.toml lists these more than once for {crate}: {twice}")
 
-    lines = ["[crates.bae_bridge.bindings.swift]", "async_cancellable = ["]
-    lines += [f'    "{name}",' for name in sorted(names)]
-    lines += ["]", ""]
+        names = list(every_build)
+        for cfg, group in cfg_groups.items():
+            if compiled(cfg, desktop, features):
+                names.extend(group)
+
+        lines.extend([f"[crates.{crate}.bindings.swift]", "async_cancellable = ["])
+        lines.extend(f'    "{name}",' for name in sorted(names))
+        lines.extend(["]", ""])
     out.write_text("\n".join(lines))
 
 

@@ -35,12 +35,12 @@ import fm.bae.app.ui.components.name
 import fm.bae.app.ui.settings.ReadFailure
 import fm.bae.app.ui.settings.SettingsRead
 import fm.bae.app.ui.work.countsLayout
-import uniffi.bae_bridge.BridgePersonEditText
-import uniffi.bae_bridge.BridgePersonHead
-import uniffi.bae_bridge.BridgePersonPictures
-import uniffi.bae_bridge.BridgePersonSourceMenus
+import uniffi.bae_bridge_people.BridgePersonEditText
+import uniffi.bae_bridge_people.BridgePersonEditTextRequest
+import uniffi.bae_bridge_people.BridgePersonHead
+import uniffi.bae_bridge_people.BridgePersonPictures
+import uniffi.bae_bridge_people.BridgePersonSourceMenus
 import uniffi.bae_bridge_shared.BridgeLookupCatalog
-import uniffi.bae_bridge_shared.BridgePersonEditTextRequest
 
 /** The field whose source menu is open, with what the sources answer while it is. */
 class OpenMenu(
@@ -111,7 +111,7 @@ internal fun PersonEditScreen(
                 onClose = onClose,
                 onSave = {
                     draft.edit()?.let { edit ->
-                        session.messages.perform("edit person $id") { session.appHandle.editPerson(id, edit) }
+                        session.messages.perform("edit person $id") { session.appHandle.peopleArea.editPerson(id, edit) }
                     }
                     onClose()
                 },

@@ -182,3 +182,42 @@ extension BridgeListQueries {
 #endif
 
 extension ListViewDelivery: Equatable where Row: Equatable {}
+
+extension BridgeListQueries {
+    /// The reads of a people list as its view and count deliver them.
+    public init(
+        people: BridgePeople,
+        list: BridgePeopleList,
+        rows: @escaping @Sendable (BridgePeopleListRows) -> [Row]
+    ) {
+        self.init(
+            view: { first, last in
+                let subscription = try people.subscribeListView(
+                    list: list,
+                    first: first,
+                    last: last
+                )
+                return ListViewQuery(
+                    setVisible: {
+                        subscription.setVisible(first: $0, last: $1)
+                    },
+                    values: PulledValues(subscription) { value in
+                        ListViewDelivery(
+                            start: Int(value.start),
+                            rows: rows(value.rows)
+                        )
+                    }
+                )
+            },
+            count: {
+                PulledValues(try people.subscribeListCount(list: list)) {
+                    BridgeListCount(
+                        rows: $0.rows,
+                        items: $0.items,
+                        extra: .none
+                    )
+                }
+            }
+        )
+    }
+}

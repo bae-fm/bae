@@ -22,32 +22,16 @@ pub enum ListRows {
     Artists(Vec<crate::types::BridgeArtistSummary>),
     /// The composer list's rows.
     Composers(Vec<crate::types::BridgeComposerSummary>),
-    /// A composer's page's rows: its works, then its unlinked credits.
-    ComposerPage(Vec<crate::types::BridgeComposerDetailRow>),
-    /// The *Works* section of a person's page: its works, each with the
-    /// parts beneath it.
-    PersonWorks(Vec<crate::types::BridgePersonWork>),
-    /// A membership section of a person's page: the members of a band, or
-    /// the bands of a member.
-    PersonMembers(Vec<crate::types::BridgePersonMember>),
     /// The download queue's entries, each with its release.
     Downloads(Vec<crate::types::BridgeDownloadOp>),
     /// The tracks after the playing one, as the queue shows them.
     Upcoming(Vec<bae_playback::QueueItem>),
-    /// The artists an artist picker's text finds.
-    ArtistSearch(Vec<crate::types::BridgeArtistSearchResult>),
-    /// The people a merge's finder finds, each with the sections of their
-    /// page.
-    PersonMerge(Vec<crate::types::BridgeMergeCandidate>),
     /// The Storage Manager's rows, each a release beside its album.
     Storage(Vec<crate::types::BridgeStorageRow>),
     /// The phones' Releases page's rows.
     PhoneReleases(Vec<crate::types::BridgePhoneReleaseRow>),
     /// An album's tracks as a media browser lists them: its main release's.
     AlbumTracks(Vec<crate::types::BridgeListedTrack>),
-    /// A work's children as a media browser lists them: its parts, then the
-    /// releases that perform it.
-    WorkChildren(Vec<crate::types::BridgeWorkChild>),
     /// The albums a library search lists, in title order.
     SearchAlbums(Vec<bae_views::album_detail::AlbumSearchResult>),
     /// History's plays, newest first.
@@ -89,23 +73,6 @@ pub enum ListCountExtra {
         narrowed: Option<bae_import::NarrowedCount>,
         tabs: bae_import::TriageTabCounts,
     },
-}
-
-/// One delivery of an artist search window: the artists it holds.
-pub fn resolve_artist_search_window(
-    read: WindowRead<crate::types::BridgeMergeCandidate>,
-) -> ListWindowValue {
-    ListWindowValue::of(read, |rows| {
-        ListRows::ArtistSearch(rows.into_iter().map(|row| row.found).collect())
-    })
-}
-
-/// One delivery of the merge finder's window: the people it holds, each with
-/// the sections of their page.
-pub fn resolve_person_merge_window(
-    read: WindowRead<crate::types::BridgeMergeCandidate>,
-) -> ListWindowValue {
-    ListWindowValue::of(read, ListRows::PersonMerge)
 }
 
 /// The Storage Manager list's count as the list shows it: its releases, their

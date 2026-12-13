@@ -11,14 +11,14 @@ import fm.bae.app.ui.playback.SeekBarState
 import fm.bae.app.ui.playback.SeekBarWords
 import fm.bae.app.ui.playback.SeekLineLook
 import fm.bae.fastvalues.LatestStream
-import uniffi.bae_bridge.BridgeListedTrack
 import uniffi.bae_bridge.BridgeNowPlayingDisplay
 import uniffi.bae_bridge.BridgeTrackBuffered
-import uniffi.bae_bridge.BridgeTrackDisplay
-import uniffi.bae_bridge.BridgeTrackRating
 import uniffi.bae_bridge.BridgeTrackSpan
 import uniffi.bae_bridge_shared.BridgeDurationClock
 import uniffi.bae_bridge_shared.BridgeImageRef
+import uniffi.bae_bridge_shared.BridgeListedTrack
+import uniffi.bae_bridge_shared.BridgeTrackDisplay
+import uniffi.bae_bridge_shared.BridgeTrackRating
 
 private const val TRACK_ID = "shot-track"
 private const val DEFAULT_DURATION_SECONDS = 303L

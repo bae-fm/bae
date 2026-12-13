@@ -1,4 +1,8 @@
 use bae_bridge_shared::*;
+pub(crate) use bae_bridge_shared::{
+    BridgeAlbum, BridgeAlbumAppearance, BridgeListedTrack, BridgeReleaseName, BridgeTrackRating,
+    BridgeWorkSummary,
+};
 use url::Url;
 
 // The records of the bridge that contain these name types that the shared
@@ -9,6 +13,10 @@ uniffi::use_remote_type!(bae_bridge_shared::BridgeDurationClock);
 uniffi::use_remote_type!(bae_bridge_shared::BridgeFactTerm);
 uniffi::use_remote_type!(bae_bridge_shared::BridgeImageRef);
 uniffi::use_remote_type!(bae_bridge_shared::BridgePersonLink);
+uniffi::use_remote_type!(bae_bridge_shared::BridgeReleaseName);
+uniffi::use_remote_type!(bae_bridge_shared::BridgeAlbumAppearance);
+uniffi::use_remote_type!(bae_bridge_shared::BridgeListedTrack);
+uniffi::use_remote_type!(bae_bridge_shared::BridgeWorkSummary);
 uniffi::use_remote_type!(bae_bridge_shared::BridgeTermLabel);
 uniffi::use_remote_type!(bae_bridge_shared::Url);
 
@@ -33,11 +41,6 @@ mod library_playback;
 mod live_results;
 mod operation_rejection;
 mod pending;
-mod person_edit;
-mod person_merge;
-mod person_page;
-mod person_sources;
-mod person_texts;
 mod picture;
 mod picture_tiles;
 mod play_outcome;
@@ -70,11 +73,6 @@ pub use library_playback::*;
 pub use live_results::*;
 pub use operation_rejection::*;
 pub use pending::*;
-pub use person_edit::*;
-pub use person_merge::*;
-pub use person_page::*;
-pub use person_sources::*;
-pub use person_texts::*;
 pub use picture::*;
 pub use picture_tiles::*;
 pub use playback_values::*;

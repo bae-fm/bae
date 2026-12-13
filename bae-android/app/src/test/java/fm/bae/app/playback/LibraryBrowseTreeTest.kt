@@ -19,11 +19,11 @@ import org.junit.Assert.assertTrue
 import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.annotation.Config
-import uniffi.bae_bridge.BridgeComposerDetailItem
-import uniffi.bae_bridge.BridgeComposerDetailRow
-import uniffi.bae_bridge.BridgeComposerHeading
-import uniffi.bae_bridge.BridgeReleaseRoleSummary
-import uniffi.bae_bridge.BridgeWorkChild
+import uniffi.bae_bridge_people.BridgeComposerDetailItem
+import uniffi.bae_bridge_people.BridgeComposerDetailRow
+import uniffi.bae_bridge_people.BridgeComposerHeading
+import uniffi.bae_bridge_people.BridgeReleaseRoleSummary
+import uniffi.bae_bridge_people.BridgeWorkChild
 import uniffi.bae_bridge_shared.BridgeCreditRole
 import uniffi.bae_bridge_shared.BridgeErrorCategory
 import uniffi.bae_bridge_shared.BridgeException

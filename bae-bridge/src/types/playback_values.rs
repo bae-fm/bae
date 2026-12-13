@@ -1,6 +1,4 @@
-use super::{
-    BridgeCastReceiver, BridgeCountdown, BridgeCreditLine, BridgeImageRef, BridgeListedTrack,
-};
+use super::{BridgeCastReceiver, BridgeCountdown, BridgeListedTrack};
 use bae_bridge_shared::BridgePreviewTarget;
 
 /// The prepared track the playback row names, as the apps' playback screens
@@ -42,21 +40,6 @@ pub struct BridgePlayingTrack {
     pub duration_ms: Option<u64>,
 }
 
-/// A track as the now-playing bar, the queue, and the system media controls
-/// show it, read from the library's current state.
-#[derive(Debug, Clone, PartialEq, uniffi::Record)]
-pub struct BridgeTrackDisplay {
-    pub title: String,
-    pub artist_line: BridgeCreditLine,
-    pub album_id: String,
-    /// The release the track is on, which may be any of its album's releases.
-    pub release_id: String,
-    pub album_title: String,
-    /// The track's own release's cover, versioned so the UI's art cache key
-    /// changes with the cover bytes; `None` when that release has no cover.
-    pub cover_image: Option<BridgeImageRef>,
-}
-
 mirror_struct! {
     BridgeNowPlayingTrack = bae_playback::NowPlayingTrack,
     from_core: fn,
@@ -67,19 +50,6 @@ mirror_struct! {
     BridgePlayingTrack = bae_playback::PlayingTrack,
     from_core: fn,
     fields: { track_id, duration_ms },
-}
-
-mirror_struct! {
-    BridgeTrackDisplay = bae_playback::TrackDisplay,
-    from_core: pub(crate) fn,
-    fields: {
-        title,
-        artist_line,
-        album_id,
-        release_id,
-        album_title,
-        cover_image,
-    },
 }
 
 #[derive(Debug, Clone, PartialEq, Eq, uniffi::Record)]

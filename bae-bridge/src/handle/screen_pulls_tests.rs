@@ -118,6 +118,7 @@ fn each_pull_answers_at_once_with_the_creator_s_profile() {
     // A person's page shows the bio and links of the device's language, and
     // nothing for a person who keeps none; a tag that is no language fails.
     let shown_text = handle
+        .people()
         .subscribe_person_shown_text(
             "00000000-0000-4000-8000-000000000098".to_string(),
             "en-US".to_string(),
@@ -126,7 +127,7 @@ fn each_pull_answers_at_once_with_the_creator_s_profile() {
     let nothing = pull_until(&handle, || Box::pin(shown_text.clone().next()), |_| true);
     assert!(nothing.bio.is_none() && nothing.links.is_none(), "{nothing:?}");
     assert!(matches!(
-        handle.subscribe_person_shown_text(
+        handle.people().subscribe_person_shown_text(
             "00000000-0000-4000-8000-000000000098".to_string(),
             "not a tag!".to_string()
         ),
@@ -138,7 +139,7 @@ fn each_pull_answers_at_once_with_the_creator_s_profile() {
     // The sources are asked for people of the library only, and Discogs
     // needs a stored key to be searched.
     assert!(matches!(
-        handle.runtime.block_on(handle.clone().subscribe_person_source_menus(
+        handle.runtime.block_on(handle.people().subscribe_person_source_menus(
             "00000000-0000-4000-8000-000000000098".to_string(),
             Some("en".to_string())
         )),
@@ -148,7 +149,7 @@ fn each_pull_answers_at_once_with_the_creator_s_profile() {
         })
     ));
     assert!(matches!(
-        handle.runtime.block_on(handle.clone().subscribe_person_source_menus(
+        handle.runtime.block_on(handle.people().subscribe_person_source_menus(
             "00000000-0000-4000-8000-000000000098".to_string(),
             Some("not a tag!".to_string())
         )),
@@ -160,7 +161,7 @@ fn each_pull_answers_at_once_with_the_creator_s_profile() {
     // A search that needs the key says so as a state, never as an error.
     let search = handle
         .runtime
-        .block_on(handle.clone().subscribe_catalog_artist_search(
+        .block_on(handle.people().subscribe_catalog_artist_search(
             bae_bridge_shared::BridgeLookupCatalog::Discogs,
             "Anyone".to_string(),
         ))
@@ -169,9 +170,9 @@ fn each_pull_answers_at_once_with_the_creator_s_profile() {
         pull_until(
             &handle,
             || Box::pin(search.clone().next()),
-            |state| *state != crate::types::BridgeCatalogSearchState::Searching,
+            |state| *state != bae_bridge_people::BridgeCatalogSearchState::Searching,
         ),
-        crate::types::BridgeCatalogSearchState::NeedsKey
+        bae_bridge_people::BridgeCatalogSearchState::NeedsKey
     );
     // The creator's own page follows them by member id.
     let page = handle.subscribe_member(creator.membership.id.clone()).unwrap();

@@ -7,6 +7,7 @@ import android.util.LruCache
 import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.exifinterface.media.ExifInterface
 import fm.bae.app.BaeLogger
+import fm.bae.app.peopleArea
 import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.CoroutineStart
@@ -169,7 +170,7 @@ class ImageStore(
             handle.fetchReleaseImageBytes(releaseId, source, pixels)
         },
         fetchAvatarBytes = { handle.avatar(it) },
-        fetchSourcePictureBytes = { handle.sourcePictureBytes(it) },
+        fetchSourcePictureBytes = { handle.peopleArea.sourcePictureBytes(it) },
     )
 
     private val decoded = bitmapCache(decodedBudget)

@@ -1,6 +1,7 @@
 //! The records, enums and errors that several areas of the bridge hand the
 //! apps.
 
+mod album;
 mod bootstrap;
 mod configuration;
 #[cfg(desktop)]
@@ -14,17 +15,17 @@ mod credit_role;
 mod editing;
 mod events_and_transfers;
 mod gallery_shown;
+mod generated;
 #[cfg(desktop)]
 mod import;
 mod library_playback;
 mod library_standing;
+mod listed_track;
 mod lookup_catalog;
 mod membership;
 mod message;
 mod open_error;
 mod pending;
-mod person_page;
-mod person_texts;
 mod personal;
 mod picture;
 mod play_outcome;
@@ -33,12 +34,15 @@ mod pressing;
 mod release_details;
 mod release_files;
 mod release_gallery;
+mod release_name;
 mod release_playability;
 mod storage;
 mod storage_failure;
 mod track_list;
 mod web_address;
+mod work_summary;
 
+pub use album::*;
 pub use bootstrap::*;
 pub use configuration::*;
 pub use cover_image::*;
@@ -48,17 +52,18 @@ pub use credit_role::*;
 pub use editing::*;
 pub use events_and_transfers::*;
 pub use gallery_shown::*;
+pub use generated::*;
 #[cfg(desktop)]
 pub use import::*;
 pub use library_playback::*;
 pub use library_standing::*;
+pub use listed_track::BridgeTrackDisplay;
+pub use listed_track::BridgeTrackRating;
 pub use lookup_catalog::*;
 pub use membership::*;
 pub use message::*;
 pub use open_error::*;
 pub use pending::*;
-pub use person_page::*;
-pub use person_texts::*;
 pub use personal::*;
 pub use play_outcome::*;
 pub use playback_values::*;
@@ -66,6 +71,7 @@ pub use pressing::*;
 pub use release_details::*;
 pub use release_files::*;
 pub use release_gallery::*;
+pub use release_name::*;
 pub use release_playability::*;
 pub use storage::*;
 pub use storage_failure::*;

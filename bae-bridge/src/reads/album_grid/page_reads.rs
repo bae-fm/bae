@@ -24,7 +24,7 @@ coven::read!(
                    entry.third, entry.third_back, entry.fourth,
                    entry.fourth_back, entry.album_id
           LIMIT :limit OFFSET :offset) AS picked
-    CROSS JOIN @crate::reads::album_grid::AlbumGridCard AS shown ON shown.summary_album_id = picked.key_7
+    CROSS JOIN @bae_bridge_shared::reads::album_card::AlbumGridCard AS shown ON shown.summary_album_id = picked.key_7
     ORDER BY picked.key_0, picked.key_1, picked.key_2, picked.key_3,
              picked.key_4, picked.key_5, picked.key_6, picked.key_7
 "#

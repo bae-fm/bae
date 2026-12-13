@@ -115,20 +115,6 @@ impl BridgeReleaseSummary {
     }
 }
 
-mirror_struct! {
-    BridgeAlbum = bae_views::album_detail::AlbumSummary,
-    from_core: pub(crate) fn,
-    fields: {
-        id,
-        title,
-        year,
-        is_compilation,
-        artist_line,
-        primary_release_id,
-        cover,
-    },
-}
-
 impl BridgeComposerSummary {
     pub(crate) fn from_core(s: bae_views::DbComposerSummary) -> Self {
         let count_line = s.count_line();
@@ -168,24 +154,6 @@ impl BridgeArtistSummary {
             created_at: _,
         } = artist;
         BridgeArtistSummary { person_id, name, count_line, image }
-    }
-}
-
-impl BridgeWorkSummary {
-    pub(crate) fn from_core(s: bae_views::DbWorkSummary) -> Self {
-        let bae_views::DbWorkSummary { work, representative_cover, composer_names } = s;
-        let bae_records::DbWork {
-            id: work_id,
-            title,
-            // No screen shows the work's disambiguation or type.
-            disambiguation: _,
-            work_type: _,
-            // The source id the row was deduped on isn't surfaced.
-            musicbrainz_work_id: _,
-            // Row timestamp isn't surfaced.
-            created_at: _,
-        } = work;
-        BridgeWorkSummary { work_id, title, composer_names, representative_cover }
     }
 }
 

@@ -4,7 +4,7 @@ import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
-import uniffi.bae_bridge.BridgeNameChange
+import uniffi.bae_bridge_people.BridgeNameChange
 import uniffi.bae_bridge_shared.BridgeOtherName
 
 class PersonEditDraftTest {

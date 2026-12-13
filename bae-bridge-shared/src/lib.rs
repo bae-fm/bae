@@ -4,6 +4,7 @@
 //! several areas hand the apps.
 
 uniffi::setup_scaffolding!();
+coven::records!();
 
 #[macro_use]
 extern crate bae_mirror;
@@ -19,6 +20,7 @@ pub mod lists;
 pub mod live_reads;
 mod oauth;
 mod operation_runtime;
+pub mod reads;
 mod screens;
 mod types;
 mod watched_values;

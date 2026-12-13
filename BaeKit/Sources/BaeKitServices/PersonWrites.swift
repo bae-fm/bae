@@ -80,45 +80,53 @@ public final class PersonWrites: Sendable, Observable {
     /// The writes through `handle`.
     public convenience init(handle: any AppHandleProtocol) {
         self.init(
-            edit: { try await handle.editPerson(personId: $0, edit: $1) },
+            edit: {
+                try await handle.people().editPerson(personId: $0, edit: $1)
+            },
             keepPicture: {
-                try await handle.keepPersonPicture(
-                    personId: $0,
-                    bytes: $1,
-                    originUrl: nil
-                )
+                try await handle.people()
+                    .keepPersonPicture(
+                        personId: $0,
+                        bytes: $1,
+                        originUrl: nil
+                    )
             },
             setMainPicture: {
-                try await handle.setMainPersonPicture(
-                    personId: $0,
-                    pictureId: $1
-                )
+                try await handle.people()
+                    .setMainPersonPicture(
+                        personId: $0,
+                        pictureId: $1
+                    )
             },
             removePicture: {
-                try await handle.removePersonPicture(
-                    personId: $0,
-                    pictureId: $1
-                )
+                try await handle.people()
+                    .removePersonPicture(
+                        personId: $0,
+                        pictureId: $1
+                    )
             },
             linkRecord: {
-                try await handle.linkPersonCatalogRecord(
-                    personId: $0,
-                    catalog: $1,
-                    recordId: $2
-                )
+                try await handle.people()
+                    .linkPersonCatalogRecord(
+                        personId: $0,
+                        catalog: $1,
+                        recordId: $2
+                    )
             },
             keepSourcePicture: {
-                _ = try await handle.keepPersonSourcePicture(
-                    personId: $0,
-                    url: $1
-                )
+                _ = try await handle.people()
+                    .keepPersonSourcePicture(
+                        personId: $0,
+                        url: $1
+                    )
             },
             merge: {
-                try await handle.mergePeople(
-                    personId: $0,
-                    otherPersonId: $1,
-                    kept: $2
-                )
+                try await handle.people()
+                    .mergePeople(
+                        personId: $0,
+                        otherPersonId: $1,
+                        kept: $2
+                    )
             }
         )
     }

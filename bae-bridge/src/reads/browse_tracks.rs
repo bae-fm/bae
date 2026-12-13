@@ -10,7 +10,7 @@ coven::read!(
     r#"
     SELECT listed.*
     FROM @bae_records::records::spread_fragments::TrackRow AS track
-    JOIN @crate::reads::work_rows::ListedTrackRow AS listed
+    JOIN @bae_bridge_shared::reads::work_rows::ListedTrackRow AS listed
       ON listed.listed_track_id = track.track_id
     WHERE track.track_id = :track AND track.release_id = :release
 "#
@@ -26,7 +26,7 @@ coven::read!(
     FROM @bae_records::records::fragments::PrimaryReleaseOfAlbum AS chosen
     CROSS JOIN @bae_records::records::spread_fragments::TrackRow AS track
             ON track.release_id = chosen.primary_release_id
-    CROSS JOIN @crate::reads::work_rows::ListedTrackRow AS listed
+    CROSS JOIN @bae_bridge_shared::reads::work_rows::ListedTrackRow AS listed
             ON listed.listed_track_id = track.track_id
     WHERE chosen.primary_of_album_id = :album
     ORDER BY track.position

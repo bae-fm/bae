@@ -13,7 +13,7 @@ use super::answer_watch::{ask_panics, AnswerWatch, AskedRead, LibraryRead};
 
 /// Why a person's page could not ask the catalogs.
 #[derive(Debug, thiserror::Error)]
-pub enum PersonCatalogError {
+pub(crate) enum PersonCatalogError {
     #[error(transparent)]
     Database(#[from] bae_store::DbError),
     /// The artist is no person of this library.
@@ -38,7 +38,7 @@ pub enum PersonCatalogError {
 /// The menus of a person's editor, pulled as the sources answer and as the
 /// language the editor shows changes, until cancelled; cancelling them ends
 /// the asks.
-pub type PersonSourceMenusWatch = SourcesWatch<Option<BridgePersonEditText>, SourceMenus>;
+pub(crate) type PersonSourceMenusWatch = SourcesWatch<Option<BridgePersonEditText>, SourceMenus>;
 
 /// What a person's sources say, pulled with a live read `L` of the library.
 pub(super) type SourcesWatch<L, V> = AnswerWatch<SourcesSnapshot, L, V>;
@@ -46,18 +46,18 @@ pub(super) type SourcesWatch<L, V> = AnswerWatch<SourcesSnapshot, L, V>;
 /// The pictures the sources of a person show, each with whether a picture kept
 /// for the person copies it: pulled as the sources answer and as the person's
 /// kept pictures change, ended as the menus are.
-pub type PersonSourcePicturesWatch = SourcesWatch<KeptFlags, SourcePictureSections>;
+pub(crate) type PersonSourcePicturesWatch = SourcesWatch<KeptFlags, SourcePictureSections>;
 
 /// For each address asked, whether a picture kept for the person copies the
 /// source picture at it.
 pub(super) type KeptFlags = Vec<(String, bool)>;
 
 /// Where a search of a catalog's artists stands, pulled as it changes.
-pub type CatalogSearchWatch =
+pub(crate) type CatalogSearchWatch =
     bae_bridge_shared::WatchedValues<CatalogSearchState, CatalogSearchState>;
 
 impl PersonCatalogError {
-    pub fn category(&self) -> bae_diagnostics::UiErrorCategory {
+    pub(crate) fn category(&self) -> bae_diagnostics::UiErrorCategory {
         use bae_diagnostics::UiErrorCategory as C;
         match self {
             Self::Database(error) => bae_diagnostics::database_category(error),
@@ -71,7 +71,7 @@ impl PersonCatalogError {
     }
 }
 
-impl AppServices {
+impl PeopleServices {
     /// The session that asks the catalogs for a person's page: Discogs with
     /// the stored key where this device keeps one, which a phone does not.
     pub(super) async fn person_catalog_session(
@@ -96,7 +96,7 @@ impl AppServices {
     /// library does not keep it, as the sources the person's linked records
     /// lead to answer. The language follows the one the editor's text read
     /// shows for the same ask.
-    pub async fn subscribe_person_source_menus(
+    pub(crate) async fn subscribe_person_source_menus(
         &self,
         person_id: &str,
         language: Option<&str>,
@@ -125,7 +125,7 @@ impl AppServices {
 
     /// The pictures the sources the person `person_id`'s linked records lead
     /// to show, as they answer.
-    pub async fn subscribe_person_source_pictures(
+    pub(crate) async fn subscribe_person_source_pictures(
         &self,
         person_id: &str,
     ) -> Result<PersonSourcePicturesWatch, PersonCatalogError> {
@@ -192,7 +192,7 @@ impl AppServices {
 
     /// Search `catalog` for the artists listed under `name`, which the
     /// watch follows from searching to the answer.
-    pub async fn subscribe_catalog_artist_search(
+    pub(crate) async fn subscribe_catalog_artist_search(
         &self,
         catalog: LookupCatalog,
         name: &str,
@@ -217,7 +217,7 @@ impl AppServices {
     /// person that takes the record has what its sources give fetched first,
     /// through the session a person's page asks, and stored in the same
     /// write.
-    pub async fn link_person_catalog_record(
+    pub(crate) async fn link_person_catalog_record(
         &self,
         person_id: &str,
         catalog: LookupCatalog,
@@ -263,13 +263,16 @@ impl AppServices {
 
     /// The bytes of the picture a source shows at `url`, which core fetches
     /// and caches on every platform.
-    pub async fn source_picture_bytes(&self, url: &str) -> Result<Vec<u8>, PersonCatalogError> {
+    pub(crate) async fn source_picture_bytes(
+        &self,
+        url: &str,
+    ) -> Result<Vec<u8>, PersonCatalogError> {
         Ok(self.library.remote_images().fetch_required(url).await?.bytes)
     }
 
     /// Keep the picture at `url`, which a source shows, for the person
     /// `person_id`. Returns the picture's id.
-    pub async fn keep_person_picture_from_url(
+    pub(crate) async fn keep_person_picture_from_url(
         &self,
         person_id: &str,
         url: &str,

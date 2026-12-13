@@ -44,11 +44,6 @@ import uniffi.bae_bridge.BridgeAlbumReleaseSnapshot
 import uniffi.bae_bridge.BridgeAlbumTrackList
 import uniffi.bae_bridge.BridgeAlbumTrackListSnapshot
 import uniffi.bae_bridge.BridgeLibrarySearchSnapshot
-import uniffi.bae_bridge.BridgeListedTrack
-import uniffi.bae_bridge.BridgePersonEditText
-import uniffi.bae_bridge.BridgePersonEditTextSnapshot
-import uniffi.bae_bridge.BridgePersonHead
-import uniffi.bae_bridge.BridgePersonHeadSnapshot
 import uniffi.bae_bridge.BridgeRelease
 import uniffi.bae_bridge.BridgeReleaseDetails
 import uniffi.bae_bridge.BridgeReleaseDetailsSnapshot
@@ -57,29 +52,35 @@ import uniffi.bae_bridge.BridgeReleaseStorageBandSnapshot
 import uniffi.bae_bridge.BridgeSearchResults
 import uniffi.bae_bridge.BridgeTrackCredits
 import uniffi.bae_bridge.BridgeTrackCreditsSnapshot
-import uniffi.bae_bridge.BridgeWorkHeadSnapshot
-import uniffi.bae_bridge.BridgeWorkPartsSnapshot
-import uniffi.bae_bridge.BridgeWorkReleaseSummary
-import uniffi.bae_bridge.BridgeWorkReleasesSnapshot
-import uniffi.bae_bridge.BridgeWorkSections
-import uniffi.bae_bridge.BridgeWorkSectionsSnapshot
-import uniffi.bae_bridge.BridgeWorkSummary
-import uniffi.bae_bridge.BridgeWorkTracksSnapshot
 import uniffi.bae_bridge.LibrarySearchSubscription
 import uniffi.bae_bridge.NoHandle
-import uniffi.bae_bridge.PersonEditTextSubscription
-import uniffi.bae_bridge.PersonHeadSubscription
 import uniffi.bae_bridge.ReleaseDetailsSubscription
 import uniffi.bae_bridge.ReleaseStorageBandSubscription
 import uniffi.bae_bridge.TrackCreditsSubscription
-import uniffi.bae_bridge.WorkHeadSubscription
-import uniffi.bae_bridge.WorkPartsSubscription
-import uniffi.bae_bridge.WorkReleasesSubscription
-import uniffi.bae_bridge.WorkSectionsSubscription
-import uniffi.bae_bridge.WorkTracksSubscription
+import uniffi.bae_bridge_people.BridgePersonEditText
+import uniffi.bae_bridge_people.BridgePersonEditTextRequest
+import uniffi.bae_bridge_people.BridgePersonEditTextSnapshot
+import uniffi.bae_bridge_people.BridgePersonHead
+import uniffi.bae_bridge_people.BridgePersonHeadSnapshot
+import uniffi.bae_bridge_people.BridgeWorkHeadSnapshot
+import uniffi.bae_bridge_people.BridgeWorkPartsSnapshot
+import uniffi.bae_bridge_people.BridgeWorkReleaseSummary
+import uniffi.bae_bridge_people.BridgeWorkReleasesSnapshot
+import uniffi.bae_bridge_people.BridgeWorkSections
+import uniffi.bae_bridge_people.BridgeWorkSectionsSnapshot
+import uniffi.bae_bridge_people.BridgeWorkTracksSnapshot
+import uniffi.bae_bridge_people.PersonEditTextSubscription
+import uniffi.bae_bridge_people.PersonHeadSubscription
+import uniffi.bae_bridge_people.WorkHeadSubscription
+import uniffi.bae_bridge_people.WorkPartsSubscription
+import uniffi.bae_bridge_people.WorkReleasesSubscription
+import uniffi.bae_bridge_people.WorkSectionsSubscription
+import uniffi.bae_bridge_people.WorkTracksSubscription
 import uniffi.bae_bridge_shared.BridgeErrorCategory
 import uniffi.bae_bridge_shared.BridgeException
-import uniffi.bae_bridge_shared.BridgePersonEditTextRequest
+import uniffi.bae_bridge_shared.BridgeListedTrack
+import uniffi.bae_bridge_shared.BridgeWorkSummary
+import uniffi.bae_bridge_people.NoHandle as PeopleNoHandle
 
 @RunWith(BaeRobolectricTestRunner::class)
 @Config(sdk = [35])
@@ -265,7 +266,7 @@ internal class FakeAlbumTrackListSubscription(
 
 internal class FakePersonHeadSubscription(
     val read: FakeDetailRead<String, BridgePersonHead>,
-) : PersonHeadSubscription(NoHandle) {
+) : PersonHeadSubscription(PeopleNoHandle) {
     override fun setId(id: String) = read.setId(id)
 
     override suspend fun next(): BridgePersonHeadSnapshot = read.next().let { (id, value) -> BridgePersonHeadSnapshot(id, value) }
@@ -277,7 +278,7 @@ internal class FakePersonHeadSubscription(
 
 internal class FakePersonEditTextSubscription(
     val read: FakeDetailRead<BridgePersonEditTextRequest, BridgePersonEditText>,
-) : PersonEditTextSubscription(NoHandle) {
+) : PersonEditTextSubscription(PeopleNoHandle) {
     override fun setId(id: BridgePersonEditTextRequest) = read.setId(id)
 
     override suspend fun next(): BridgePersonEditTextSnapshot = read.next().let { (id, value) -> BridgePersonEditTextSnapshot(id, value) }
@@ -326,7 +327,7 @@ internal class FakeTrackCreditsSubscription(
 
 internal class FakeWorkHeadSubscription(
     val read: FakeDetailRead<String, BridgeWorkSummary>,
-) : WorkHeadSubscription(NoHandle) {
+) : WorkHeadSubscription(PeopleNoHandle) {
     override fun setId(id: String) = read.setId(id)
 
     override suspend fun next(): BridgeWorkHeadSnapshot = read.next().let { (id, value) -> BridgeWorkHeadSnapshot(id, value) }
@@ -338,7 +339,7 @@ internal class FakeWorkHeadSubscription(
 
 internal class FakeWorkPartsSubscription(
     val read: FakeDetailRead<String, List<BridgeWorkSummary>>,
-) : WorkPartsSubscription(NoHandle) {
+) : WorkPartsSubscription(PeopleNoHandle) {
     override fun setId(id: String) = read.setId(id)
 
     override suspend fun next(): BridgeWorkPartsSnapshot = read.next().let { (id, value) -> BridgeWorkPartsSnapshot(id, value) }
@@ -350,7 +351,7 @@ internal class FakeWorkPartsSubscription(
 
 internal class FakeWorkReleasesSubscription(
     val read: FakeDetailRead<String, List<BridgeWorkReleaseSummary>>,
-) : WorkReleasesSubscription(NoHandle) {
+) : WorkReleasesSubscription(PeopleNoHandle) {
     override fun setId(id: String) = read.setId(id)
 
     override suspend fun next(): BridgeWorkReleasesSnapshot = read.next().let { (id, value) -> BridgeWorkReleasesSnapshot(id, value) }
@@ -362,7 +363,7 @@ internal class FakeWorkReleasesSubscription(
 
 internal class FakeWorkTracksSubscription(
     val read: FakeDetailRead<String, List<BridgeListedTrack>>,
-) : WorkTracksSubscription(NoHandle) {
+) : WorkTracksSubscription(PeopleNoHandle) {
     override fun setId(id: String) = read.setId(id)
 
     override suspend fun next(): BridgeWorkTracksSnapshot = read.next().let { (id, value) -> BridgeWorkTracksSnapshot(id, value) }
@@ -374,7 +375,7 @@ internal class FakeWorkTracksSubscription(
 
 internal class FakeWorkSectionsSubscription(
     val read: FakeDetailRead<String, BridgeWorkSections>,
-) : WorkSectionsSubscription(NoHandle) {
+) : WorkSectionsSubscription(PeopleNoHandle) {
     override fun setId(id: String) = read.setId(id)
 
     override suspend fun next(): BridgeWorkSectionsSnapshot = read.next().let { (id, value) -> BridgeWorkSectionsSnapshot(id, value) }

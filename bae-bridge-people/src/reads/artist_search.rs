@@ -4,8 +4,9 @@
 //! new queries for each new text. The finder's rows show the sections a
 //! person's page has, in page order, and never a count.
 
+use crate::types::BridgePersonSectionKind;
 use crate::types::{BridgeCatalogSays, BridgeMergeCandidate};
-use bae_bridge_shared::{BridgeExistingPerson, BridgePersonSectionKind};
+use bae_bridge_shared::BridgeExistingPerson;
 use bae_records::records::browse_fragments::PersonDescriptionRecord;
 use bae_store::list_windows::{key, key_values, sql_bound, OrderKey, SortValue};
 use bae_store::{exactly_one, statement_optional, DbError, ListWindow, Store, WindowRead};

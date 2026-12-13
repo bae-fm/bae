@@ -2,9 +2,6 @@ package fm.bae.app.playback
 
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.channels.Channel
-import uniffi.bae_bridge.BridgeAlbum
-import uniffi.bae_bridge.BridgeAlbumAppearance
-import uniffi.bae_bridge.BridgeComposerDetailRow
 import uniffi.bae_bridge.BridgeComposerSummary
 import uniffi.bae_bridge.BridgeListCount
 import uniffi.bae_bridge.BridgeListCountExtra
@@ -14,6 +11,8 @@ import uniffi.bae_bridge.ListCountSubscription
 import uniffi.bae_bridge.ListPageSubscription
 import uniffi.bae_bridge.ListViewSubscription
 import uniffi.bae_bridge.NoHandle
+import uniffi.bae_bridge_shared.BridgeAlbum
+import uniffi.bae_bridge_shared.BridgeAlbumAppearance
 import uniffi.bae_bridge_shared.BridgeException
 
 /**
@@ -234,15 +233,6 @@ internal class FakeAlbumList(
             rows = value
         }
 }
-
-/** A composer's page as the bridge lists it, over [rows] in the order of their numbers as text. */
-internal class FakeComposerPage(
-    rows: List<BridgeComposerDetailRow> = emptyList(),
-) : FakeList<BridgeComposerDetailRow>(
-        rows,
-        idOf = { it.id.toString() },
-        wrap = { BridgeListRows.ComposerPage(it) },
-    )
 
 /** The composer list as the bridge lists it, with no composers. */
 internal class FakeComposerList :

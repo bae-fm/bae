@@ -30,7 +30,7 @@ import fm.bae.app.ui.library.AndroidAlbumGrid
 import fm.bae.app.ui.library.AndroidLibraryScreen
 import fm.bae.app.ui.library.LibraryBrowserState
 import org.junit.Test
-import uniffi.bae_bridge.BridgeAlbumAppearance
+import uniffi.bae_bridge_shared.BridgeAlbumAppearance
 
 /** The component shots of `AndroidLibraryScreen`, one for each row of its preview. */
 class AndroidLibraryScreenShots : BaeBoardShot() {

@@ -15,11 +15,11 @@ import org.junit.runner.RunWith
 import org.robolectric.RuntimeEnvironment
 import org.robolectric.Shadows.shadowOf
 import org.robolectric.annotation.Config
-import uniffi.bae_bridge.BridgeListedTrack
 import uniffi.bae_bridge.BridgeQueueEntry
-import uniffi.bae_bridge.BridgeTrackDisplay
-import uniffi.bae_bridge.BridgeTrackRating
 import uniffi.bae_bridge_shared.BridgeDurationClock
+import uniffi.bae_bridge_shared.BridgeListedTrack
+import uniffi.bae_bridge_shared.BridgeTrackDisplay
+import uniffi.bae_bridge_shared.BridgeTrackRating
 
 /**
  * The current-item index the Media3 [State] carries ([BaeCorePlayer.getState]).

@@ -2,7 +2,6 @@ package fm.bae.app
 
 import fm.bae.app.ui.PreviewData
 import fm.bae.app.ui.albumdetail.AlbumPage
-import uniffi.bae_bridge.BridgeAlbum
 import uniffi.bae_bridge.BridgeAlbumHead
 import uniffi.bae_bridge.BridgeAlbumHeadDetail
 import uniffi.bae_bridge.BridgeAlbumRating
@@ -22,7 +21,6 @@ import uniffi.bae_bridge.BridgeDownloadProgress
 import uniffi.bae_bridge.BridgeLibrary
 import uniffi.bae_bridge.BridgeLibraryState
 import uniffi.bae_bridge.BridgeListedCastReceiver
-import uniffi.bae_bridge.BridgeListedTrack
 import uniffi.bae_bridge.BridgeLookupCatalogSetting
 import uniffi.bae_bridge.BridgeLoudness
 import uniffi.bae_bridge.BridgeMcpConfig
@@ -38,7 +36,6 @@ import uniffi.bae_bridge.BridgeQueueWait
 import uniffi.bae_bridge.BridgeRecordedStorage
 import uniffi.bae_bridge.BridgeRelease
 import uniffi.bae_bridge.BridgeReleaseChoice
-import uniffi.bae_bridge.BridgeReleaseName
 import uniffi.bae_bridge.BridgeReleasePlayability
 import uniffi.bae_bridge.BridgeReleaseStorageBand
 import uniffi.bae_bridge.BridgeReleaseStorageState
@@ -53,20 +50,23 @@ import uniffi.bae_bridge.BridgeStorageKind
 import uniffi.bae_bridge.BridgeStoragePart
 import uniffi.bae_bridge.BridgeSubsonicConfig
 import uniffi.bae_bridge.BridgeSubsonicNetwork
-import uniffi.bae_bridge.BridgeTrackDisplay
 import uniffi.bae_bridge.BridgeTrackGroup
-import uniffi.bae_bridge.BridgeTrackRating
-import uniffi.bae_bridge.BridgeWorkReleaseSummary
-import uniffi.bae_bridge.BridgeWorkSummary
+import uniffi.bae_bridge_people.BridgeWorkReleaseSummary
+import uniffi.bae_bridge_shared.BridgeAlbum
 import uniffi.bae_bridge_shared.BridgeCastTranscodeFormat
 import uniffi.bae_bridge_shared.BridgeCountLabel
 import uniffi.bae_bridge_shared.BridgeCreditLine
 import uniffi.bae_bridge_shared.BridgeDurationClock
 import uniffi.bae_bridge_shared.BridgeImageRef
 import uniffi.bae_bridge_shared.BridgeImportDestination
+import uniffi.bae_bridge_shared.BridgeListedTrack
 import uniffi.bae_bridge_shared.BridgeLookupCatalog
+import uniffi.bae_bridge_shared.BridgeReleaseName
 import uniffi.bae_bridge_shared.BridgeSidePauseCountdown
 import uniffi.bae_bridge_shared.BridgeStorageLocation
+import uniffi.bae_bridge_shared.BridgeTrackDisplay
+import uniffi.bae_bridge_shared.BridgeTrackRating
+import uniffi.bae_bridge_shared.BridgeWorkSummary
 
 /**
  * Plain `Bridge*` data-class constructors for the JVM unit tests. These build

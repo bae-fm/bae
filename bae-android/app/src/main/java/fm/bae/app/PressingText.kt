@@ -2,9 +2,9 @@ package fm.bae.app
 
 import android.content.Context
 import uniffi.bae_bridge.BridgeFactLine
-import uniffi.bae_bridge.BridgeReleaseName
-import uniffi.bae_bridge.BridgeWorkReleaseSummary
+import uniffi.bae_bridge_people.BridgeWorkReleaseSummary
 import uniffi.bae_bridge_shared.BridgeFactTerm
+import uniffi.bae_bridge_shared.BridgeReleaseName
 import uniffi.bae_bridge_shared.BridgeTermLabel
 import java.util.Locale
 

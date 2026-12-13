@@ -14,7 +14,11 @@ import uniffi.bae_bridge.ListCountSubscription
 import uniffi.bae_bridge.ListViewSubscription
 import uniffi.bae_bridge.MemberSubscription
 import uniffi.bae_bridge.OpenInviteSubscription
-import uniffi.bae_bridge.PersonShownTextSubscription
+import uniffi.bae_bridge_people.BridgePeopleInterface
+import uniffi.bae_bridge_people.BridgePeopleList
+import uniffi.bae_bridge_people.PeopleListCountSubscription
+import uniffi.bae_bridge_people.PeopleListViewSubscription
+import uniffi.bae_bridge_people.PersonShownTextSubscription
 import uniffi.bae_bridge_shared.BridgePreviewTarget
 import java.lang.reflect.InvocationHandler
 import java.lang.reflect.InvocationTargetException
@@ -199,11 +203,32 @@ class BridgeCallsInFlight {
         override fun subscribeListCount(list: BridgeList): ListCountSubscription =
             whileRunning("subscribeListCount") { handle.subscribeListCount(list) }
 
-        override fun subscribePersonShownText(
-            personId: String,
-            deviceLanguage: String,
-        ): PersonShownTextSubscription =
-            whileRunning("subscribePersonShownText") { handle.subscribePersonShownText(personId, deviceLanguage) }
+        override val peopleArea: BridgePeopleInterface by lazy {
+            val people = handle.peopleArea
+            val counted =
+                Proxy.newProxyInstance(
+                    BridgePeopleInterface::class.java.classLoader,
+                    arrayOf(BridgePeopleInterface::class.java),
+                    CountingCalls(people),
+                ) as BridgePeopleInterface
+            object : BridgePeopleInterface by counted {
+                // These calls can throw a bridge error before they return.
+                override fun subscribePersonShownText(
+                    personId: String,
+                    deviceLanguage: String,
+                ): PersonShownTextSubscription =
+                    whileRunning("subscribePersonShownText") { people.subscribePersonShownText(personId, deviceLanguage) }
+
+                override fun subscribeListView(
+                    list: BridgePeopleList,
+                    first: ULong,
+                    last: ULong,
+                ): PeopleListViewSubscription = whileRunning("subscribeListView") { people.subscribeListView(list, first, last) }
+
+                override fun subscribeListCount(list: BridgePeopleList): PeopleListCountSubscription =
+                    whileRunning("subscribeListCount") { people.subscribeListCount(list) }
+            }
+        }
 
         override fun followAddDevice(pairing: String): AddDeviceStatusSubscription =
             whileRunning("followAddDevice") { handle.followAddDevice(pairing) }
@@ -244,11 +269,11 @@ class BridgeCallsInFlight {
     }
 
     /**
-     * Runs each call on [handle] between [started] and [ended]. A suspending function's last argument is its caller's
-     * continuation; the handler hands [handle] one that ends the count before it resumes the caller.
+     * Runs each call on [receiver] between [started] and [ended]. A suspending function's last argument is its
+     * caller's continuation. The handler hands [receiver] one that ends the count before it resumes the caller.
      */
     private inner class CountingCalls(
-        private val handle: OpenLibraryHandle,
+        private val receiver: Any,
     ) : InvocationHandler {
         override fun invoke(
             proxy: Any,
@@ -268,7 +293,7 @@ class BridgeCallsInFlight {
                 try {
                     // Method.invoke takes its arguments as varargs; only a debug build makes the spread's copy.
                     @Suppress("SpreadOperator")
-                    method.invoke(handle, *arguments)
+                    method.invoke(receiver, *arguments)
                 } catch (e: InvocationTargetException) {
                     ended(call)
                     // A proxy would wrap the bridge's error, which its interface doesn't declare, so a suspending

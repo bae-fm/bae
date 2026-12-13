@@ -18,12 +18,12 @@ import uniffi.bae_bridge.BridgeHearter
 import uniffi.bae_bridge.BridgeRater
 import uniffi.bae_bridge.BridgeRelease
 import uniffi.bae_bridge.BridgeReleaseChoice
-import uniffi.bae_bridge.BridgeReleaseName
 import uniffi.bae_bridge.BridgeReleasePlayability
 import uniffi.bae_bridge_shared.BridgeDurationUnits
 import uniffi.bae_bridge_shared.BridgeEditionLabel
 import uniffi.bae_bridge_shared.BridgeFactTerm
 import uniffi.bae_bridge_shared.BridgeOtherDevice
+import uniffi.bae_bridge_shared.BridgeReleaseName
 import uniffi.bae_bridge_shared.BridgeStars
 import uniffi.bae_bridge_shared.BridgeTermLabel
 

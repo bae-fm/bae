@@ -2,7 +2,6 @@ package fm.bae.app.ui.albumdetail
 
 import fm.bae.app.data.LiveQueryState
 import fm.bae.app.data.Shown
-import uniffi.bae_bridge.BridgeAlbum
 import uniffi.bae_bridge.BridgeAlbumDetailRequest
 import uniffi.bae_bridge.BridgeAlbumHead
 import uniffi.bae_bridge.BridgeAlbumRating
@@ -11,6 +10,7 @@ import uniffi.bae_bridge.BridgeAlbumTrackList
 import uniffi.bae_bridge.BridgeRelease
 import uniffi.bae_bridge.BridgeReleaseChoice
 import uniffi.bae_bridge.BridgeTrackGroup
+import uniffi.bae_bridge_shared.BridgeAlbum
 
 /**
  * What the album page's four reads last answered together: the album's head, the choices among its

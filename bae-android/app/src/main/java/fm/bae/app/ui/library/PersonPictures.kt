@@ -41,8 +41,8 @@ import fm.bae.app.ui.settings.ReadFailure
 import fm.bae.app.ui.settings.SettingsRead
 import fm.bae.app.ui.work.countsLayout
 import kotlinx.coroutines.launch
-import uniffi.bae_bridge.BridgePersonPicture
-import uniffi.bae_bridge.BridgePersonPictures
+import uniffi.bae_bridge_people.BridgePersonPicture
+import uniffi.bae_bridge_people.BridgePersonPictures
 import java.io.IOException
 
 private val logger = BaeLogger("bae.PersonPictures")
@@ -69,7 +69,7 @@ internal fun rememberPictureAdder(
                 try {
                     val bytes = readPickedImage(context, uri)
                     session.messages.perform("keep a picture of $personId") {
-                        session.appHandle.keepPersonPicture(personId, bytes, null)
+                        session.appHandle.peopleArea.keepPersonPicture(personId, bytes, null)
                     }
                 } catch (e: IOException) {
                     logger.error("could not read the picked picture", e)

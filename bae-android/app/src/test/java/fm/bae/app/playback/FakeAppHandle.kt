@@ -19,12 +19,10 @@ import uniffi.bae_bridge.BridgeAccessKeyOutcome
 import uniffi.bae_bridge.BridgeAddDevice
 import uniffi.bae_bridge.BridgeAddDeviceRequest
 import uniffi.bae_bridge.BridgeAdminChangePlace
-import uniffi.bae_bridge.BridgeAlbum
 import uniffi.bae_bridge.BridgeAlbumHeadDetail
 import uniffi.bae_bridge.BridgeAlbumSearchResult
 import uniffi.bae_bridge.BridgeBrowsingFor
 import uniffi.bae_bridge.BridgeCacheLimitChoice
-import uniffi.bae_bridge.BridgeComposerDetailRow
 import uniffi.bae_bridge.BridgeComposerSummary
 import uniffi.bae_bridge.BridgeConfig
 import uniffi.bae_bridge.BridgeCopyReset
@@ -35,13 +33,11 @@ import uniffi.bae_bridge.BridgeInviteAccess
 import uniffi.bae_bridge.BridgeInviteLifetime
 import uniffi.bae_bridge.BridgeInviteScreenHold
 import uniffi.bae_bridge.BridgeJoinRequest
-import uniffi.bae_bridge.BridgeKeptName
 import uniffi.bae_bridge.BridgeLibraryClosing
 import uniffi.bae_bridge.BridgeLibraryRemoval
 import uniffi.bae_bridge.BridgeLibrarySetup
 import uniffi.bae_bridge.BridgeList
 import uniffi.bae_bridge.BridgeListRows
-import uniffi.bae_bridge.BridgeListedTrack
 import uniffi.bae_bridge.BridgeLocalTimeZone
 import uniffi.bae_bridge.BridgeLoudness
 import uniffi.bae_bridge.BridgeMemberRole
@@ -72,8 +68,6 @@ import uniffi.bae_bridge.BridgeSyncRetryOutcome
 import uniffi.bae_bridge.BridgeTopPlayable
 import uniffi.bae_bridge.BridgeTrack
 import uniffi.bae_bridge.BridgeUploadReleasesOutcome
-import uniffi.bae_bridge.BridgeWorkChild
-import uniffi.bae_bridge.BridgeWorkSummary
 import uniffi.bae_bridge.CastPickerListsNothingSubscription
 import uniffi.bae_bridge.ConfigSubscription
 import uniffi.bae_bridge.DeviceStorageSubscription
@@ -103,11 +97,10 @@ import uniffi.bae_bridge.StorageOutputQueueSubscription
 import uniffi.bae_bridge.StorageSelectionSubscription
 import uniffi.bae_bridge.StorageUploadQueueSubscription
 import uniffi.bae_bridge.TrackCreditsSubscription
-import uniffi.bae_bridge.WorkHeadSubscription
-import uniffi.bae_bridge.WorkPartsSubscription
-import uniffi.bae_bridge.WorkReleasesSubscription
-import uniffi.bae_bridge.WorkSectionsSubscription
-import uniffi.bae_bridge.WorkTracksSubscription
+import uniffi.bae_bridge_people.BridgeComposerDetailRow
+import uniffi.bae_bridge_people.BridgePeople
+import uniffi.bae_bridge_people.BridgeWorkChild
+import uniffi.bae_bridge_shared.BridgeAlbum
 import uniffi.bae_bridge_shared.BridgeCancellation
 import uniffi.bae_bridge_shared.BridgeCastTranscodeFormat
 import uniffi.bae_bridge_shared.BridgeCoverImageSource
@@ -115,6 +108,7 @@ import uniffi.bae_bridge_shared.BridgeException
 import uniffi.bae_bridge_shared.BridgeGallerySource
 import uniffi.bae_bridge_shared.BridgeImageRef
 import uniffi.bae_bridge_shared.BridgeImportDestination
+import uniffi.bae_bridge_shared.BridgeListedTrack
 import uniffi.bae_bridge_shared.BridgeLookupCatalog
 import uniffi.bae_bridge_shared.BridgePlayOutcome
 import uniffi.bae_bridge_shared.BridgePreviewTarget
@@ -143,7 +137,13 @@ internal open class FakeAppHandle(
     private val searchTopPlayable: (query: String) -> BridgeTopPlayable? = { null },
     private val initialSearchError: (query: String) -> uniffi.bae_bridge_shared.BridgeException? = { null },
     var deliverSearchResultsImmediately: Boolean = true,
-) : FakePersonPageHandle() {
+) : SettingsFakeAppHandle() {
+    private val people = FakePeople(composerDetailRows, workChildren)
+
+    override fun people(): BridgePeople = people
+
+    override suspend fun setLibraryLanguages(languages: List<String>) = unfaked("setLibraryLanguages")
+
     private val composerList = FakeComposerList()
 
     var pauseCount = 0
@@ -278,15 +278,11 @@ internal open class FakeAppHandle(
         when (list) {
             is BridgePagedList.AlbumGrid -> albumList
             is BridgePagedList.Composers -> composerList
-            is BridgePagedList.ComposerPage -> composerPage(list.personId)
             is BridgePagedList.AlbumTracks -> albumTrackList(list.albumId)
-            is BridgePagedList.WorkChildren -> workChildList(list.workId)
             is BridgePagedList.SearchAlbums -> searchAlbumList(list.query)
         }
 
-    private val composerPageLists = mutableMapOf<String, FakeComposerPage>()
     private val albumTrackLists = mutableMapOf<String, FakeList<BridgeListedTrack>>()
-    private val workChildLists = mutableMapOf<String, FakeList<BridgeWorkChild>>()
     private val searchAlbumLists = mutableMapOf<String, FakeList<BridgeAlbumSearchResult>>()
 
     /** The list [list] names, which a test changes and delivers; any other list is not faked. */
@@ -294,7 +290,6 @@ internal open class FakeAppHandle(
         when (list) {
             is BridgeList.AlbumGrid -> albumList
             is BridgeList.Composers -> composerList
-            is BridgeList.ComposerPage -> composerPage(list.personId)
             else -> unfaked("the list $list")
         }
 
@@ -336,16 +331,6 @@ internal open class FakeAppHandle(
     override fun subscribeAlbumTrackList(): AlbumTrackListSubscription =
         FakeAlbumTrackListSubscription(FakeDetailRead { albumDetails[it.albumId]?.trackList })
 
-    override fun subscribeWorkHead(): WorkHeadSubscription = FakeWorkHeadSubscription(FakeDetailRead { null })
-
-    override fun subscribeWorkParts(): WorkPartsSubscription = FakeWorkPartsSubscription(FakeDetailRead { null })
-
-    override fun subscribeWorkReleases(): WorkReleasesSubscription = FakeWorkReleasesSubscription(FakeDetailRead { null })
-
-    override fun subscribeWorkTracks(): WorkTracksSubscription = FakeWorkTracksSubscription(FakeDetailRead { null })
-
-    override fun subscribeWorkSections(): WorkSectionsSubscription = FakeWorkSectionsSubscription(FakeDetailRead { null })
-
     override fun subscribeReleaseDetails(): ReleaseDetailsSubscription = FakeReleaseDetailsSubscription(FakeDetailRead { null })
 
     override fun subscribeReleaseStorageBand(): ReleaseStorageBandSubscription = FakeReleaseStorageBandSubscription(FakeDetailRead { null })
@@ -361,27 +346,10 @@ internal open class FakeAppHandle(
             }
         }.also(searchSubscriptions::add)
 
-    /** The composer [personId]'s page rows, which a test changes and delivers. */
-    private fun composerPage(personId: String): FakeComposerPage =
-        composerPageLists.getOrPut(personId) { FakeComposerPage(composerDetailRows[personId].orEmpty()) }
-
-    /** The work [workId]'s children as the bridge lists them. */
-    private fun workChildList(workId: String): FakeList<BridgeWorkChild> =
-        workChildLists.getOrPut(workId) {
-            FakeList(workChildren[workId].orEmpty(), ::workChildId, { BridgeListRows.WorkChildren(it) })
-        }
-
     /** The album [albumId]'s tracks as the bridge lists them, which a test changes and delivers. */
     fun albumTrackList(albumId: String): FakeList<BridgeListedTrack> =
         albumTrackLists.getOrPut(albumId) {
             FakeList(albumTracks[albumId].orEmpty(), { it.trackId }, { BridgeListRows.AlbumTracks(it) })
-        }
-
-    /** A work's child as the fake work child list orders it: by the part's work id or the release's id. */
-    private fun workChildId(child: BridgeWorkChild): String =
-        when (child) {
-            is BridgeWorkChild.Part -> child.work.workId
-            is BridgeWorkChild.Release -> child.release.releaseId
         }
 
     /**
@@ -415,8 +383,6 @@ internal open class FakeAppHandle(
     override suspend fun readAlbumItem(albumId: String): BridgeAlbum? = albumDetails[albumId]?.album
 
     override suspend fun readComposerItem(personId: String): BridgeComposerSummary? = null
-
-    override suspend fun readWorkItem(workId: String): BridgeWorkSummary? = null
 
     override suspend fun playRelease(
         releaseId: String,
@@ -912,14 +878,6 @@ internal open class FakeAppHandle(
 
     override suspend fun setAvatar(bytes: ByteArray?) {
         unfaked("setAvatar")
-    }
-
-    override suspend fun mergePeople(
-        personId: String,
-        otherPersonId: String,
-        kept: BridgeKeptName,
-    ) {
-        unfaked("mergePeople")
     }
 
     override suspend fun setHistorySharing(sharing: BridgeHistorySharing) {

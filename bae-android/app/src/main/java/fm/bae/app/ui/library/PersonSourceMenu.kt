@@ -14,12 +14,12 @@ import fm.bae.app.ui.appearance.ThemeSpace
 import fm.bae.app.ui.appearance.ThemeText
 import fm.bae.app.ui.components.AndroidSpinner
 import fm.bae.app.ui.settings.ReadFailure
-import uniffi.bae_bridge.BridgeFetchedSource
-import uniffi.bae_bridge.BridgeLinksRowState
-import uniffi.bae_bridge.BridgePersonSource
-import uniffi.bae_bridge.BridgePersonSourceMenus
-import uniffi.bae_bridge.BridgeTextMenu
-import uniffi.bae_bridge.BridgeTextRowState
+import uniffi.bae_bridge_people.BridgeFetchedSource
+import uniffi.bae_bridge_people.BridgeLinksRowState
+import uniffi.bae_bridge_people.BridgePersonSource
+import uniffi.bae_bridge_people.BridgePersonSourceMenus
+import uniffi.bae_bridge_people.BridgeTextMenu
+import uniffi.bae_bridge_people.BridgeTextRowState
 
 /** The fields of the editor that take a value from a source's menu. */
 enum class EditField { NAME, BIO, LINKS }

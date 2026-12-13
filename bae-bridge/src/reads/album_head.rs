@@ -33,7 +33,7 @@ pub(crate) fn album(summary: AlbumSummary) -> Result<BridgeAlbum, DbError> {
     let artist_line = bae_records::credits::linked_library_line(&credits);
     let mut album = summary.process_with(&credits)?;
     album.artist_line = artist_line;
-    Ok(super::album_grid::bridge_album(album))
+    Ok(bae_bridge_shared::reads::album_card::bridge_album(album))
 }
 
 /// The album's ratings as the library's rating system for albums shows them.

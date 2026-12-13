@@ -43,9 +43,9 @@ import fm.bae.app.ui.appearance.ThemeSize
 import fm.bae.app.ui.appearance.ThemeSpace
 import fm.bae.app.ui.appearance.ThemeText
 import fm.bae.app.ui.work.countsLayout
-import uniffi.bae_bridge.BridgeListedTrack
-import uniffi.bae_bridge.BridgeTrackDisplay
 import uniffi.bae_bridge_shared.BridgeImageRef
+import uniffi.bae_bridge_shared.BridgeListedTrack
+import uniffi.bae_bridge_shared.BridgeTrackDisplay
 
 /** The position column's least width, which the now-playing icon in the number's place also fits. */
 private val positionColumnMinWidth = 40.dp

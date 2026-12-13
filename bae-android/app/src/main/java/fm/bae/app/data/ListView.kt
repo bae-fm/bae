@@ -8,6 +8,8 @@ import fm.bae.screensubscription.ScreenSubscription
 import kotlinx.coroutines.CoroutineScope
 import uniffi.bae_bridge.BridgeLibraryBrowseSection
 import uniffi.bae_bridge.BridgeListCount
+import uniffi.bae_bridge.BridgeListCountExtra
+import uniffi.bae_bridge_people.BridgePeopleListCount
 import uniffi.bae_bridge_shared.BridgeException
 
 /** One delivery of a list's view: the rows of the window core keeps around the rows on screen, the first at [start]. */
@@ -139,3 +141,5 @@ class OpenList<Row>(
         countDeliveries = null
     }
 }
+
+internal fun BridgePeopleListCount.asListCount(): BridgeListCount = BridgeListCount(rows, items, BridgeListCountExtra.None)

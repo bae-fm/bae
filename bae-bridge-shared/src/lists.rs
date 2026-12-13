@@ -4,6 +4,7 @@
 //! [`list_subscriptions!`](crate::list_subscriptions), the objects an app
 //! pulls them from.
 
+pub mod reads;
 pub mod values;
 pub mod view;
 

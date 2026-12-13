@@ -4,19 +4,20 @@ import androidx.media3.common.MediaItem
 import androidx.media3.common.MediaMetadata
 import fm.bae.app.BaeLogger
 import fm.bae.app.data.PagedLists
+import fm.bae.app.peopleArea
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.runBlocking
 import uniffi.bae_bridge.AppHandleInterface
-import uniffi.bae_bridge.BridgeAlbum
-import uniffi.bae_bridge.BridgeAlbumAppearance
-import uniffi.bae_bridge.BridgeComposerDetailRow
 import uniffi.bae_bridge.BridgeComposerSortCriterion
 import uniffi.bae_bridge.BridgeComposerSortField
 import uniffi.bae_bridge.BridgeComposerSummary
 import uniffi.bae_bridge.BridgeSortCriterion
 import uniffi.bae_bridge.BridgeSortField
+import uniffi.bae_bridge_people.BridgeComposerDetailRow
+import uniffi.bae_bridge_shared.BridgeAlbum
+import uniffi.bae_bridge_shared.BridgeAlbumAppearance
 import uniffi.bae_bridge_shared.BridgeException
 import uniffi.bae_bridge_shared.BridgeSortDirection
 import java.util.LinkedHashMap
@@ -201,7 +202,7 @@ class LibraryBrowseTree<Owner : Any>(
             }
 
             is BrowseId.Work -> {
-                reportingFailure(onQueryError) { handle.readWorkItem(id.workId) }?.let(nodes::work)
+                reportingFailure(onQueryError) { handle.peopleArea.readWorkItem(id.workId) }?.let(nodes::work)
             }
 
             is BrowseId.Track -> {

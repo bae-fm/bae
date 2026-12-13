@@ -4,8 +4,8 @@
 use crate::types::{
     BridgeAlbum, BridgeAlbumPlace, BridgeLibraryBrowseSection, BridgeSortCriterion,
 };
-use bae_bridge_shared::BridgeCreditLine;
-use bae_records::records::fragments::AlbumSummary;
+use bae_bridge_shared::reads::album_card::{album_of, AlbumGridCard};
+use bae_bridge_shared::BridgeAlbumAppearance;
 use bae_store::list_windows::OrderKey;
 use bae_store::{exactly_one, DbError, ListPage, ListWindow, ReadContext, Store, WindowRead};
 use std::collections::BTreeSet;
@@ -26,27 +26,6 @@ use list::{
 };
 use order::AlbumOrder;
 pub use place::{album_ids_between, subscribe_album_place, AlbumCard};
-
-// Each album card the grid shows: its summary, and whether another device
-// alone holds the audio of its primary release.
-coven::fragment!(
-    AlbumGridCard { primary_release_unplayable: bool }
-    record BridgeAlbumAppearance {
-        album: crate::types::BridgeAlbum = crate::reads::album_grid::album_of(summary)?,
-        primary_release_unplayable,
-        display_artist_line: Option<bae_bridge_shared::BridgeCreditLine> =
-            crate::reads::album_grid::own_artist_line(summary)?,
-    },
-    r#"
-    SELECT summary.*,
-           EXISTS (SELECT 1
-                   FROM @bae_records::release_storage::ReleaseStorage AS storage
-                   WHERE storage.release_id = summary.primary_release
-                     AND storage.audio_elsewhere_device IS NOT NULL)
-               AS primary_release_unplayable
-    FROM @bae_records::records::fragments::AlbumSummary AS summary
-"#
-);
 
 // The album `album` as the grid lists it; no row for an album the grid
 // doesn't list.
@@ -71,31 +50,6 @@ coven::read!(
     ORDER BY listed.name_sort_key, listed.person_id
 "#
 );
-
-/// The album `summary` is of, with its cover.
-pub(crate) fn album_of(summary: AlbumSummary) -> Result<BridgeAlbum, DbError> {
-    Ok(bridge_album(summary.into_row()?.process()?))
-}
-
-/// The app's album of the decoded summary, with the cover of its primary
-/// release.
-pub(crate) fn bridge_album(album: bae_records::DbAlbumSummary) -> BridgeAlbum {
-    BridgeAlbum {
-        cover: bae_records::cover_ref(&album.primary_release_id, album.cover_version),
-        id: album.id,
-        title: album.title,
-        year: album.year,
-        is_compilation: album.is_compilation,
-        artist_line: album.artist_line,
-        primary_release_id: album.primary_release_id,
-    }
-}
-
-/// The credit line of every credit of the album `summary` is of: the line a
-/// card of the flat grid shows.
-pub(crate) fn own_artist_line(summary: AlbumSummary) -> Result<Option<BridgeCreditLine>, DbError> {
-    Ok(Some(summary.into_row()?.process()?.artist_line))
-}
 
 /// How many rows the album grid has, and whether the library has a track to
 /// shuffle.

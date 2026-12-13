@@ -8,10 +8,8 @@ pub mod album_release;
 pub mod album_release_choices;
 pub mod album_track_list;
 pub mod artist_list;
-pub mod artist_search;
 pub mod browse_tracks;
 pub mod composer_list;
-pub mod composer_page;
 pub mod download_queue;
 pub mod invites;
 mod list_sort;
@@ -20,11 +18,6 @@ mod list_window_cost_tests;
 pub mod members;
 #[cfg(desktop)]
 pub mod output_rows;
-pub mod person_albums;
-pub mod person_members;
-pub mod person_page;
-pub mod person_pictures;
-pub mod person_text;
 pub mod phone_releases;
 pub mod preferences;
 pub mod recorded_storage;
@@ -43,8 +36,6 @@ pub mod storage_selection;
 pub mod sync_activity;
 pub mod sync_status;
 pub mod transfer_rows;
-pub mod work_page;
-pub mod work_rows;
 
 /// A person's image at the version a row read; `None` when the person has
 /// none.

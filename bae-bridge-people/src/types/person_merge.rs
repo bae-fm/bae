@@ -7,13 +7,13 @@
 pub struct BridgeMergeCandidate {
     pub found: crate::types::BridgeArtistSearchResult,
     /// The sections the person's page has, in page order.
-    pub sections: Vec<bae_bridge_shared::BridgePersonSectionKind>,
+    pub sections: Vec<crate::types::BridgePersonSectionKind>,
 }
 
 /// A section of a page as the merge preview shows it.
 #[derive(Debug, Clone, PartialEq, uniffi::Record)]
 pub struct BridgeMergeSection {
-    pub kind: bae_bridge_shared::BridgePersonSectionKind,
+    pub kind: crate::types::BridgePersonSectionKind,
     /// How many albums or rows the section lists.
     pub count: u64,
 }

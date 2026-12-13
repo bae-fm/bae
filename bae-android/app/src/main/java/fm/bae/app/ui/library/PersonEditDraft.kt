@@ -1,12 +1,12 @@
 package fm.bae.app.ui.library
 
-import uniffi.bae_bridge.BridgeBioEdit
-import uniffi.bae_bridge.BridgeLanguageTextEdit
-import uniffi.bae_bridge.BridgeLinksEdit
-import uniffi.bae_bridge.BridgeNameChange
-import uniffi.bae_bridge.BridgeNameEdit
-import uniffi.bae_bridge.BridgePersonEdit
-import uniffi.bae_bridge.BridgePersonSource
+import uniffi.bae_bridge_people.BridgeBioEdit
+import uniffi.bae_bridge_people.BridgeLanguageTextEdit
+import uniffi.bae_bridge_people.BridgeLinksEdit
+import uniffi.bae_bridge_people.BridgeNameChange
+import uniffi.bae_bridge_people.BridgeNameEdit
+import uniffi.bae_bridge_people.BridgePersonEdit
+import uniffi.bae_bridge_people.BridgePersonSource
 import uniffi.bae_bridge_shared.BridgeOtherName
 
 /** The key of the first name the person added in this editor; the key of the next ends in its position. */

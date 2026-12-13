@@ -1,5 +1,6 @@
 use bae_bridge::reads::album_grid::{subscribe_album_page, subscribe_album_place};
-use bae_bridge::{BridgeAlbum, BridgeSortCriterion, BridgeSortField};
+use bae_bridge::{BridgeSortCriterion, BridgeSortField};
+use bae_bridge_shared::BridgeAlbum;
 use bae_bridge_shared::BridgeSortDirection;
 use bae_records::{DbAlbum, DbAlbumPerson, DbPerson, DbRelease};
 use time::{Duration, UtcDateTime};

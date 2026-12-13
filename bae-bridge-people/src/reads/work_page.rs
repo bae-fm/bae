@@ -14,7 +14,7 @@ coven::read!(
     r#"
     SELECT listed.*
     FROM @bae_records::records::browse_fragments::WorkChildren(work: :work) AS child
-    JOIN @crate::reads::work_rows::ListedWork AS listed
+    JOIN @bae_bridge_shared::reads::work_rows::ListedWork AS listed
       ON child.section = 0 AND listed.work_id = child.item_id
     ORDER BY child.place, child.title_key, child.item_id
 "#
@@ -73,7 +73,7 @@ coven::read!(
     r#"
     SELECT child.*, part.*, release.*
     FROM @bae_records::records::browse_fragments::WorkChildren(work: :work) AS child
-    LEFT JOIN @crate::reads::work_rows::ListedWork AS part
+    LEFT JOIN @bae_bridge_shared::reads::work_rows::ListedWork AS part
            ON child.section = 0 AND part.work_id = child.item_id
     LEFT JOIN @crate::reads::work_page::ListedWorkRelease AS release
            ON child.section = 1 AND release.release_id = child.item_id
@@ -164,7 +164,7 @@ coven::read!(
     r#"
     SELECT listed.*
     FROM @bae_views::composer::WorkTracksOrdered(work: :work) AS shown
-    JOIN @crate::reads::work_rows::ListedTrackRow AS listed
+    JOIN @bae_bridge_shared::reads::work_rows::ListedTrackRow AS listed
       ON listed.listed_track_id = shown.track_id
     ORDER BY shown.place
 "#

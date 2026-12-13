@@ -108,11 +108,11 @@ public struct WorkPageReads: Sendable {
     /// The reads of a work's page through `handle`.
     public init(handle: any AppHandleProtocol) {
         self.init(
-            head: { DetailQuery(handle.subscribeWorkHead()) },
-            parts: { DetailQuery(handle.subscribeWorkParts()) },
-            releases: { DetailQuery(handle.subscribeWorkReleases()) },
-            tracks: { DetailQuery(handle.subscribeWorkTracks()) },
-            sections: { DetailQuery(handle.subscribeWorkSections()) }
+            head: { DetailQuery(handle.people().subscribeWorkHead()) },
+            parts: { DetailQuery(handle.people().subscribeWorkParts()) },
+            releases: { DetailQuery(handle.people().subscribeWorkReleases()) },
+            tracks: { DetailQuery(handle.people().subscribeWorkTracks()) },
+            sections: { DetailQuery(handle.people().subscribeWorkSections()) }
         )
     }
 }

@@ -59,6 +59,7 @@ crate_order = [
     "bae-mcp",
     "bae-app-desktop",
     "bae-bridge-shared",
+    "bae-bridge-people",
     "bae-bridge",
 ]
 
@@ -72,6 +73,7 @@ capability_types = [
     "bae_playback::airplay_output::AirPlaySink",
     "bae_playback::airplay_output::AirPlayStreamControl",
     "bae_bridge::app_services::AppServices",
+    "bae_bridge_people::app_services::PeopleServices",
     "bae_app_base::open_library::OpenLibrary",
     "bae_import::extraction::analyzer::ArtworkAnalyzer",
     "bae_bridge::types::events_and_transfers::ArtworkAnalyzerCallback",
@@ -352,18 +354,21 @@ task_types = [
     "bae_bridge::screens::MembersSubscription",
     "bae_bridge::screens::OpenInviteSubscription",
     "bae_bridge::screens::MembersViewSubscription",
-    "bae_bridge::screens::detail::PersonEditTextSubscription",
-    "bae_bridge::screens::detail::PersonHeadSubscription",
-    "bae_bridge::screens::lists::MergePreviewSubscription",
-    "bae_bridge::screens::lists::PersonPicturesSubscription",
-    "bae_bridge::screens::lists::PersonPictureSubscription",
-    "bae_bridge::screens::lists::PersonShownTextSubscription",
-    "bae_bridge::screens::lists::PersonSourceMenusSubscription",
-    "bae_bridge::screens::lists::PersonSourcePicturesSubscription",
-    "bae_bridge::screens::lists::SourcePictureKeptSubscription",
-    "bae_bridge::screens::lists::CatalogArtistSearchSubscription",
-    "bae_bridge::screens::lists::CatalogPeopleSubscription",
-    "bae_bridge::screens::lists::PersonSectionsSubscription",
+    "bae_bridge_people::screens::detail::PersonEditTextSubscription",
+    "bae_bridge_people::screens::detail::PersonHeadSubscription",
+    "bae_bridge_people::screens::MergePreviewSubscription",
+    "bae_bridge_people::screens::PersonPicturesSubscription",
+    "bae_bridge_people::screens::PersonPictureSubscription",
+    "bae_bridge_people::screens::PersonShownTextSubscription",
+    "bae_bridge_people::screens::PersonSourceMenusSubscription",
+    "bae_bridge_people::screens::PersonSourcePicturesSubscription",
+    "bae_bridge_people::screens::SourcePictureKeptSubscription",
+    "bae_bridge_people::screens::CatalogArtistSearchSubscription",
+    "bae_bridge_people::screens::CatalogPeopleSubscription",
+    "bae_bridge_people::screens::PersonSectionsSubscription",
+    "bae_bridge_people::screens::lists::PeopleListCountSubscription",
+    "bae_bridge_people::screens::lists::PeopleListPageSubscription",
+    "bae_bridge_people::screens::lists::PeopleListViewSubscription",
     "bae_bridge::screens::MemberSubscription",
     "bae_bridge::screens::PlaybackTimelineSubscription",
     "bae_bridge::screens::PlaybackValuesSubscription",
@@ -412,11 +417,11 @@ task_types = [
     "bae_bridge::screens::detail::TrackCreditsSubscription",
     "bae_bridge::screens::UnmeteredOnlySubscription",
     "bae_bridge::screens::UploadsPausedSubscription",
-    "bae_bridge::screens::detail::WorkHeadSubscription",
-    "bae_bridge::screens::detail::WorkPartsSubscription",
-    "bae_bridge::screens::detail::WorkReleasesSubscription",
-    "bae_bridge::screens::detail::WorkTracksSubscription",
-    "bae_bridge::screens::detail::WorkSectionsSubscription",
+    "bae_bridge_people::screens::detail::WorkHeadSubscription",
+    "bae_bridge_people::screens::detail::WorkPartsSubscription",
+    "bae_bridge_people::screens::detail::WorkReleasesSubscription",
+    "bae_bridge_people::screens::detail::WorkTracksSubscription",
+    "bae_bridge_people::screens::detail::WorkSectionsSubscription",
     # One fast-changing value feed a screen pulls from while it is open.
     "bae_bridge::types::events_and_transfers::FastValueStream",
     # One subscriber's watch on the Subsonic server, and on a server's status.
@@ -573,10 +578,10 @@ task_types = [
     # One subscriber's pulls of what a watch channel holds.
     "bae_bridge_shared::watched_values::WatchedValues",
     # An outside answer's pulls, with a live read of the library to answer with.
-    "bae_bridge::app_services::answer_watch::AnswerWatch",
+    "bae_bridge_people::app_services::answer_watch::AnswerWatch",
     # The live read of the library that an answer watch moves to what the
     # answer says.
-    "bae_bridge::app_services::answer_watch::AskedRead",
+    "bae_bridge_people::app_services::answer_watch::AskedRead",
     "bae_bridge::screens::setup::BridgeLibrarySetup",
     "bae_bridge::screens::setup::BridgeLibraryOpening",
     "bae_bridge::screens::closing::BridgeLibraryClosing",
@@ -597,6 +602,8 @@ task_types = [
 # Only the owner makes and returns one; a holder receives it when it is built
 # and keeps it for its one piece of work.
 [handles]
+# The app's interface to the open library's people services.
+"bae_bridge_people::BridgePeople" = "bae_bridge_people::app_services::PeopleServices"
 # Where one close or removal writes its steps: the send end of the stream
 # the app pulls from the closing it made.
 "bae_bridge::screens::closing::ClosingSteps" = "bae_bridge::screens::closing::ClosingFeed"
@@ -846,12 +853,15 @@ task_types = [
     "ImportService::start_reading_tags_through",
     "ImportService::start_with",
 ]
-# Starts a list view's task with the list's reads; its handle stops it.
+# The factory starts the list view as a library task. Each service opens it
+# through the library manager it holds.
+"bae-bridge-shared/src/lists/reads.rs" = ["open_list_view"]
 "bae-bridge/src/app_services/list_reads.rs" = ["AppServices::open_list_view"]
+"bae-bridge-people/src/app_services/list_reads.rs" = ["PeopleServices::open_list_view"]
 # Builds an answer watch with the state its pulls keep of its two inputs, the
 # asked read with the request it last asked, and what the pulls have heard of
 # the asks' panic once it arrives or the asks end.
-"bae-bridge/src/app_services/answer_watch.rs" = [
+"bae-bridge-people/src/app_services/answer_watch.rs" = [
     "AnswerWatch::new",
     "AnswerWatch::panicked",
     "AskedRead::new",
@@ -910,6 +920,7 @@ task_types = [
 # parts it holds that nothing else shares; a static holds what the process
 # shares. Each row is the owner's own construction.
 "bae-bridge/src/app_services.rs" = ["AppServices::new"]
+"bae-bridge-people/src/app_services.rs" = ["PeopleServices::new"]
 "bae-audio/src/encode.rs" = [
     "StreamingEncoder::new",
     "StreamingEncoder::seekable",

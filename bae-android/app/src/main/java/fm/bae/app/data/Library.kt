@@ -1,17 +1,16 @@
 package fm.bae.app.data
 
+import fm.bae.app.peopleArea
 import fm.bae.screensubscription.PulledSubscription
 import fm.bae.screensubscription.map
 import fm.bae.screensubscription.pulled
 import uniffi.bae_bridge.AppHandleInterface
-import uniffi.bae_bridge.BridgeAlbumAppearance
 import uniffi.bae_bridge.BridgeAlbumDetailRequest
 import uniffi.bae_bridge.BridgeAlbumHead
 import uniffi.bae_bridge.BridgeAlbumReleaseChoices
 import uniffi.bae_bridge.BridgeAlbumTrackList
 import uniffi.bae_bridge.BridgeArtistSortCriterion
 import uniffi.bae_bridge.BridgeArtistSummary
-import uniffi.bae_bridge.BridgeCatalogSearchState
 import uniffi.bae_bridge.BridgeComposerSortCriterion
 import uniffi.bae_bridge.BridgeComposerSummary
 import uniffi.bae_bridge.BridgeDownloadOp
@@ -20,16 +19,6 @@ import uniffi.bae_bridge.BridgeLibraryBrowseSection
 import uniffi.bae_bridge.BridgeLibrarySearchSnapshot
 import uniffi.bae_bridge.BridgeList
 import uniffi.bae_bridge.BridgeListRows
-import uniffi.bae_bridge.BridgeListedTrack
-import uniffi.bae_bridge.BridgeMergeCandidate
-import uniffi.bae_bridge.BridgeMergePreview
-import uniffi.bae_bridge.BridgePersonEditText
-import uniffi.bae_bridge.BridgePersonHead
-import uniffi.bae_bridge.BridgePersonPictures
-import uniffi.bae_bridge.BridgePersonSections
-import uniffi.bae_bridge.BridgePersonShownText
-import uniffi.bae_bridge.BridgePersonSourceMenus
-import uniffi.bae_bridge.BridgePersonSourcePictures
 import uniffi.bae_bridge.BridgePhoneReleaseFilter
 import uniffi.bae_bridge.BridgePhoneReleaseRow
 import uniffi.bae_bridge.BridgePlaylistEntries
@@ -40,13 +29,27 @@ import uniffi.bae_bridge.BridgeReleaseDetails
 import uniffi.bae_bridge.BridgeReleaseStorageBand
 import uniffi.bae_bridge.BridgeSortCriterion
 import uniffi.bae_bridge.BridgeTrackCredits
-import uniffi.bae_bridge.BridgeWorkReleaseSummary
-import uniffi.bae_bridge.BridgeWorkSections
-import uniffi.bae_bridge.BridgeWorkSummary
 import uniffi.bae_bridge.LibrarySearchSubscription
+import uniffi.bae_bridge_people.BridgeCatalogSearchState
+import uniffi.bae_bridge_people.BridgeMergeCandidate
+import uniffi.bae_bridge_people.BridgeMergePreview
+import uniffi.bae_bridge_people.BridgePeopleList
+import uniffi.bae_bridge_people.BridgePeopleListRows
+import uniffi.bae_bridge_people.BridgePersonEditText
+import uniffi.bae_bridge_people.BridgePersonEditTextRequest
+import uniffi.bae_bridge_people.BridgePersonHead
+import uniffi.bae_bridge_people.BridgePersonPictures
+import uniffi.bae_bridge_people.BridgePersonSectionKind
+import uniffi.bae_bridge_people.BridgePersonSections
+import uniffi.bae_bridge_people.BridgePersonShownText
+import uniffi.bae_bridge_people.BridgePersonSourceMenus
+import uniffi.bae_bridge_people.BridgePersonSourcePictures
+import uniffi.bae_bridge_people.BridgeWorkReleaseSummary
+import uniffi.bae_bridge_people.BridgeWorkSections
+import uniffi.bae_bridge_shared.BridgeAlbumAppearance
+import uniffi.bae_bridge_shared.BridgeListedTrack
 import uniffi.bae_bridge_shared.BridgeLookupCatalog
-import uniffi.bae_bridge_shared.BridgePersonEditTextRequest
-import uniffi.bae_bridge_shared.BridgePersonSectionKind
+import uniffi.bae_bridge_shared.BridgeWorkSummary
 
 /**
  * One value a detail read delivered: the id it was read for, and that item's detail, or none once
@@ -146,6 +149,33 @@ class Library(
             sections = sections,
         )
 
+    /** The window and count of one people list. */
+    private fun <Row> peopleListReads(
+        list: BridgePeopleList,
+        rows: (BridgePeopleListRows) -> List<Row>,
+    ): ListReads<Row> =
+        ListReads(
+            view = { first, last ->
+                handle.peopleArea.subscribeListView(list, first.toULong(), last.toULong()).let { subscription ->
+                    val pulls =
+                        pulled(subscription::next, subscription::cancel).map {
+                            ListViewDelivery(it.start.toInt(), rows(it.rows))
+                        }
+                    object : ListViewRead<Row>, PulledSubscription<ListViewDelivery<Row>> by pulls {
+                        override fun setVisible(
+                            first: Int,
+                            last: Int,
+                        ) = subscription.setVisible(first.toULong(), last.toULong())
+                    }
+                }
+            },
+            count = {
+                handle.peopleArea.subscribeListCount(list).let {
+                    pulled(it::next, it::cancel).map { count -> count.asListCount() }
+                }
+            },
+        )
+
     /**
      * Each detail view keeps one live read, and the view sets that read's id to each item it
      * shows. The album page runs four: the album's head, which takes the album; and its release choices,
@@ -221,7 +251,7 @@ class Library(
 
     /** A person's page header, read for the person the page shows; after a merge it shows the person merged into. */
     internal fun personHead(): DetailRead<String, BridgePersonHead> =
-        handle.subscribePersonHead().let { read ->
+        handle.peopleArea.subscribePersonHead().let { read ->
             BridgeDetailRead(
                 set = read::setId,
                 pulls = pulled(read::next, read::cancel).map { DetailDelivery(it.id, it.value) },
@@ -231,7 +261,7 @@ class Library(
 
     /** The text the person editor's fields show, read for the person and library language it asks. */
     fun personEditText(): DetailRead<BridgePersonEditTextRequest, BridgePersonEditText> =
-        handle.subscribePersonEditText().let { read ->
+        handle.peopleArea.subscribePersonEditText().let { read ->
             BridgeDetailRead(
                 set = read::setId,
                 pulls = pulled(read::next, read::cancel).map { DetailDelivery(it.id, it.value) },
@@ -241,7 +271,7 @@ class Library(
 
     /** The pictures kept for [personId], in the order they were kept. */
     fun personPictures(personId: String): PulledSubscription<BridgePersonPictures> =
-        handle.subscribePersonPictures(personId).let { pulled(it::next, it::cancel) }
+        handle.peopleArea.subscribePersonPictures(personId).let { pulled(it::next, it::cancel) }
 
     /**
      * The source menus of [personId]'s editor for the library language [language] (none: the library's first), each
@@ -251,21 +281,21 @@ class Library(
         personId: String,
         language: String?,
     ): PulledSubscription<BridgePersonSourceMenus> =
-        handle.subscribePersonSourceMenus(personId, language).let { pulled(it::next, it::cancel) }
+        handle.peopleArea.subscribePersonSourceMenus(personId, language).let { pulled(it::next, it::cancel) }
 
     /**
      * The pictures the sources of [personId]'s linked records show, each section as its source answers, each picture
      * with whether a copy of it is kept.
      */
     suspend fun personSourcePictures(personId: String): PulledSubscription<BridgePersonSourcePictures> =
-        handle.subscribePersonSourcePictures(personId).let { pulled(it::next, it::cancel) }
+        handle.peopleArea.subscribePersonSourcePictures(personId).let { pulled(it::next, it::cancel) }
 
     /** Whether the library keeps a copy of the source picture at [address] for [personId]. */
     fun keptSourcePicture(
         personId: String,
         address: String,
     ): PulledSubscription<Boolean> {
-        val read = handle.subscribeSourcePictureKept(personId, address)
+        val read = handle.peopleArea.subscribeSourcePictureKept(personId, address)
         return pulled(read::next, read::cancel)
     }
 
@@ -274,18 +304,18 @@ class Library(
         catalog: BridgeLookupCatalog,
         name: String,
     ): PulledSubscription<BridgeCatalogSearchState> =
-        handle.subscribeCatalogArtistSearch(catalog, name).let { pulled(it::next, it::cancel) }
+        handle.peopleArea.subscribeCatalogArtistSearch(catalog, name).let { pulled(it::next, it::cancel) }
 
     /** The sections the page of [personId] has, with their counts and how many rows the page shows of each. */
     fun personSections(personId: String): PulledSubscription<BridgePersonSections> =
-        handle.subscribePersonSections(personId, PHONE_TILES_PER_ROW).let { pulled(it::next, it::cancel) }
+        handle.peopleArea.subscribePersonSections(personId, PHONE_TILES_PER_ROW).let { pulled(it::next, it::cancel) }
 
     /** The bio and links the page of [personId] shows for a device set to the language [deviceLanguage], a tag. */
     fun personShownText(
         personId: String,
         deviceLanguage: String,
     ): PulledSubscription<BridgePersonShownText> =
-        handle.subscribePersonShownText(personId, deviceLanguage).let { pulled(it::next, it::cancel) }
+        handle.peopleArea.subscribePersonShownText(personId, deviceLanguage).let { pulled(it::next, it::cancel) }
 
     /**
      * The rows of one section of [personId]'s page: albums for the Albums and role sections, the works with their
@@ -295,7 +325,7 @@ class Library(
         personId: String,
         section: BridgePersonSectionKind,
     ): ListReads<PersonRow> =
-        listReads(BridgeList.PersonSection(personId, section)) { rows ->
+        peopleListReads(BridgePeopleList.PersonSection(personId, section)) { rows ->
             when (section) {
                 BridgePersonSectionKind.Works -> {
                     personWorkRows(rows).map(PersonRow::Work)
@@ -306,13 +336,13 @@ class Library(
                 }
 
                 else -> {
-                    albumRows(rows).map(PersonRow::Album)
+                    peopleAlbumRows(rows).map(PersonRow::Album)
                 }
             }
         }
 
     internal fun workHead(): DetailRead<String, BridgeWorkSummary> =
-        handle.subscribeWorkHead().let { read ->
+        handle.peopleArea.subscribeWorkHead().let { read ->
             BridgeDetailRead(
                 set = read::setId,
                 pulls = pulled(read::next, read::cancel).map { DetailDelivery(it.id, it.value) },
@@ -321,7 +351,7 @@ class Library(
         }
 
     internal fun workParts(): DetailRead<String, List<BridgeWorkSummary>> =
-        handle.subscribeWorkParts().let { read ->
+        handle.peopleArea.subscribeWorkParts().let { read ->
             BridgeDetailRead(
                 set = read::setId,
                 pulls = pulled(read::next, read::cancel).map { DetailDelivery(it.id, it.value) },
@@ -330,7 +360,7 @@ class Library(
         }
 
     internal fun workReleases(): DetailRead<String, List<BridgeWorkReleaseSummary>> =
-        handle.subscribeWorkReleases().let { read ->
+        handle.peopleArea.subscribeWorkReleases().let { read ->
             BridgeDetailRead(
                 set = read::setId,
                 pulls = pulled(read::next, read::cancel).map { DetailDelivery(it.id, it.value) },
@@ -339,7 +369,7 @@ class Library(
         }
 
     internal fun workTracks(): DetailRead<String, List<BridgeListedTrack>> =
-        handle.subscribeWorkTracks().let { read ->
+        handle.peopleArea.subscribeWorkTracks().let { read ->
             BridgeDetailRead(
                 set = read::setId,
                 pulls = pulled(read::next, read::cancel).map { DetailDelivery(it.id, it.value) },
@@ -348,7 +378,7 @@ class Library(
         }
 
     internal fun workSections(): DetailRead<String, BridgeWorkSections> =
-        handle.subscribeWorkSections().let { read ->
+        handle.peopleArea.subscribeWorkSections().let { read ->
             BridgeDetailRead(
                 set = read::setId,
                 pulls = pulled(read::next, read::cancel).map { DetailDelivery(it.id, it.value) },
@@ -406,14 +436,14 @@ class Library(
     internal fun personMergeList(
         personId: String,
         text: String,
-    ): ListReads<BridgeMergeCandidate> = listReads(BridgeList.PersonMerge(personId, text), rows = ::personMergeRows)
+    ): ListReads<BridgeMergeCandidate> = peopleListReads(BridgePeopleList.PersonMerge(personId, text), rows = ::personMergeRows)
 
     /** What merging the people [firstId] and [secondId] shows before anything merges; none once either is gone. */
     fun mergePreview(
         firstId: String,
         secondId: String,
     ): PulledSubscription<BridgeMergePreview?> {
-        val read = handle.subscribeMergePreview(firstId, secondId)
+        val read = handle.peopleArea.subscribeMergePreview(firstId, secondId)
         return pulled(read::next, read::cancel)
     }
 

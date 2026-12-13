@@ -48,11 +48,12 @@ from source_tokens import (
 BRIDGE_ROOT = "bae-bridge/src"
 SHARED_ROOT = "bae-bridge-shared/src"
 # The crates whose types the apps pull from.
-BRIDGE_ROOTS = (BRIDGE_ROOT, SHARED_ROOT)
+PEOPLE_ROOT = "bae-bridge-people/src"
+BRIDGE_ROOTS = (BRIDGE_ROOT, SHARED_ROOT, PEOPLE_ROOT)
 # The screens modules: the bridge's, and the shared crate's, whose macros
 # declare the pull objects.
-SCREENS_FILES = ("bae-bridge/src/screens.rs", "bae-bridge-shared/src/screens.rs")
-SCREENS_DIR = "bae-bridge/src/screens/"
+SCREENS_FILES = ("bae-bridge/src/screens.rs", "bae-bridge-shared/src/screens.rs", "bae-bridge-people/src/screens.rs")
+SCREENS_DIR = ("bae-bridge/src/screens/", "bae-bridge-people/src/screens/")
 STREAM_FILE = "bae-bridge-shared/src/fast_value_stream.rs"
 # The apps' library service, its live reads and its lists: Rust values the
 # screens' pull objects wrap, which no app pulls from, so a `next` method
@@ -64,6 +65,8 @@ LIBRARY_SERVICE_FILES = (
     "bae-bridge-shared/src/live_reads.rs",
     "bae-bridge-shared/src/lists.rs",
     "bae-bridge-shared/src/watched_values.rs",
+    "bae-bridge-people/src/app_services.rs",
+    "bae-bridge-people/src/live_reads.rs",
 )
 LIBRARY_SERVICE_DIRS = (
     "bae-bridge/src/app_services/",
@@ -71,6 +74,7 @@ LIBRARY_SERVICE_DIRS = (
     "bae-bridge/src/lists/",
     "bae-bridge-shared/src/live_reads/",
     "bae-bridge-shared/src/lists/",
+    "bae-bridge-people/src/app_services/",
 )
 
 # The callback interfaces the bridge may declare: platform services core

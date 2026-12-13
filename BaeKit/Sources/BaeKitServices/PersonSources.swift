@@ -67,31 +67,38 @@ public final class PersonSources: Sendable, Observable {
         self.init(
             menus: { personId, language in
                 PulledValues(
-                    try await handle.subscribePersonSourceMenus(
-                        personId: personId,
-                        language: language
-                    )
+                    try await handle.people()
+                        .subscribePersonSourceMenus(
+                            personId: personId,
+                            language: language
+                        )
                 )
             },
             pictures: { personId in
                 PulledValues(
-                    try await handle.subscribePersonSourcePictures(
-                        personId: personId
-                    )
+                    try await handle.people()
+                        .subscribePersonSourcePictures(
+                            personId: personId
+                        )
                 )
             },
             searchCatalog: {
                 PulledValues(
-                    try await handle.subscribeCatalogArtistSearch(
-                        catalog: $0,
-                        name: $1
-                    )
+                    try await handle.people()
+                        .subscribeCatalogArtistSearch(
+                            catalog: $0,
+                            name: $1
+                        )
                 )
             },
             catalogPeople: {
-                PulledValues(try await handle.subscribeCatalogPeople(name: $0))
+                PulledValues(
+                    try await handle.people().subscribeCatalogPeople(name: $0)
+                )
             },
-            pictureBytes: { try await handle.sourcePictureBytes(url: $0) }
+            pictureBytes: {
+                try await handle.people().sourcePictureBytes(url: $0)
+            }
         )
     }
 }

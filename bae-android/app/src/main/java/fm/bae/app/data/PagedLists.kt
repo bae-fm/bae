@@ -1,18 +1,21 @@
 package fm.bae.app.data
 
+import fm.bae.app.peopleArea
 import fm.bae.screensubscription.map
 import fm.bae.screensubscription.pulled
 import uniffi.bae_bridge.AppHandleInterface
-import uniffi.bae_bridge.BridgeAlbumAppearance
 import uniffi.bae_bridge.BridgeAlbumSearchResult
-import uniffi.bae_bridge.BridgeComposerDetailRow
 import uniffi.bae_bridge.BridgeComposerSortCriterion
 import uniffi.bae_bridge.BridgeComposerSummary
 import uniffi.bae_bridge.BridgeListRows
-import uniffi.bae_bridge.BridgeListedTrack
 import uniffi.bae_bridge.BridgePagedList
 import uniffi.bae_bridge.BridgeSortCriterion
-import uniffi.bae_bridge.BridgeWorkChild
+import uniffi.bae_bridge_people.BridgeComposerDetailRow
+import uniffi.bae_bridge_people.BridgePeopleListRows
+import uniffi.bae_bridge_people.BridgePeoplePagedList
+import uniffi.bae_bridge_people.BridgeWorkChild
+import uniffi.bae_bridge_shared.BridgeAlbumAppearance
+import uniffi.bae_bridge_shared.BridgeListedTrack
 
 /**
  * The library's lists as a media browser reads them, a page at a time: each page a live read of the rows from the
@@ -38,6 +41,24 @@ class PagedLists(
             count = { handle.subscribeListPageCount(list).let { pulled(it::next, it::cancel) } },
         )
 
+    /** The page and count of a people list. */
+    private fun <Row> peoplePageReads(
+        list: BridgePeoplePagedList,
+        rows: (BridgePeopleListRows) -> List<Row>,
+    ): PageReads<Row> =
+        PageReads(
+            page = { offset, limit ->
+                handle.peopleArea.subscribeListPage(list, offset.toULong(), limit.toULong()).let {
+                    pulled(it::next, it::cancel).map(rows)
+                }
+            },
+            count = {
+                handle.peopleArea.subscribeListPageCount(list).let {
+                    pulled(it::next, it::cancel).map { count -> count.asListCount() }
+                }
+            },
+        )
+
     /** The album grid under one sort, flat, a page at a time. */
     fun albumPages(sortCriteria: List<BridgeSortCriterion>): PageReads<BridgeAlbumAppearance> =
         pageReads(BridgePagedList.AlbumGrid(sortCriteria), ::albumRows)
@@ -48,7 +69,7 @@ class PagedLists(
 
     /** One composer's page rows, a page at a time. */
     fun composerPagePages(personId: String): PageReads<BridgeComposerDetailRow> =
-        pageReads(BridgePagedList.ComposerPage(personId), ::composerPageRows)
+        peoplePageReads(BridgePeoplePagedList.ComposerPage(personId), ::composerPageRows)
 
     /** The albums library search lists for [query] as a media browser lists them, in title order. */
     fun searchAlbumPages(query: String): PageReads<BridgeAlbumSearchResult> =
@@ -64,7 +85,7 @@ class PagedLists(
 
     /** The work [workId]'s children as a media browser lists them: its parts, then the releases that perform it. */
     fun workChildPages(workId: String): PageReads<BridgeWorkChild> =
-        pageReads(BridgePagedList.WorkChildren(workId)) { rows ->
-            (rows as? BridgeListRows.WorkChildren)?.rows ?: error("a work's children delivered rows of another list")
+        peoplePageReads(BridgePeoplePagedList.WorkChildren(workId)) { rows ->
+            (rows as? BridgePeopleListRows.WorkChildren)?.rows ?: error("a work's children delivered rows of another list")
         }
 }

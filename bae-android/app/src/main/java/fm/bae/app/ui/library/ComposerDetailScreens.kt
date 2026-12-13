@@ -28,10 +28,10 @@ import fm.bae.app.ui.playback.AndroidNowPlayingBarContainer
 import fm.bae.app.ui.tracks.TrackActions
 import fm.bae.app.ui.tracks.rememberTrackActions
 import fm.bae.app.ui.work.countsLayout
-import uniffi.bae_bridge.BridgeListedTrack
-import uniffi.bae_bridge.BridgeWorkReleaseSummary
-import uniffi.bae_bridge.BridgeWorkSections
-import uniffi.bae_bridge.BridgeWorkSummary
+import uniffi.bae_bridge_people.BridgeWorkReleaseSummary
+import uniffi.bae_bridge_people.BridgeWorkSections
+import uniffi.bae_bridge_shared.BridgeListedTrack
+import uniffi.bae_bridge_shared.BridgeWorkSummary
 
 /** What a work's page shows: the work, its parts, the releases that perform it, its recordings and their [sections]. */
 data class WorkPage(

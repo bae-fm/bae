@@ -13,26 +13,10 @@
 //! the pull objects this file and its submodules build, and no other code
 //! builds one.
 
-use bae_bridge_shared::{BridgeError, PulledRead};
+use bae_bridge_shared::BridgeError;
+#[cfg(desktop)]
+use bae_bridge_shared::PulledRead;
 use bae_store::live_query::LiveValues;
-
-impl<S, L, V> PulledRead for crate::AnswerWatch<S, L, V>
-where
-    S: Clone + Send + Sync + 'static,
-    L: Clone + PartialEq + Send + Sync + 'static,
-    V: Send + Sync + 'static,
-{
-    type Value = V;
-
-    async fn next(&self) -> Result<V, BridgeError> {
-        crate::AnswerWatch::next(self).await.map_err(BridgeError::from)
-    }
-
-    async fn cancel(&self) -> Result<(), BridgeError> {
-        crate::AnswerWatch::cancel(self);
-        Ok(())
-    }
-}
 
 #[cfg(desktop)]
 impl PulledRead for crate::live_reads::LiveImportCandidate {

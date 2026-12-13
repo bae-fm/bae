@@ -404,7 +404,7 @@ extension Library {
     ) -> ArtistSearchOpener {
         { text in
             BridgeListQueries(
-                handle: handle,
+                people: handle.people(),
                 list: .artistSearch(text: text),
                 rows: Self.artistSearchRows
             )
@@ -457,7 +457,7 @@ extension Library {
     }
 
     private static func artistSearchRows(
-        _ rows: BridgeListRows
+        _ rows: BridgePeopleListRows
     ) -> [BridgeArtistSearchResult] {
         guard case .artistSearch(let rows) = rows else {
             preconditionFailure(

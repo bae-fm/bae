@@ -28,7 +28,7 @@ coven::read!(
            shown.*
     FROM @crate::reads::album_grid::order_fragments::FlatAlbumOrder(
              first: :first, second: :second, third: :third, fourth: :fourth) AS entry
-    CROSS JOIN @crate::reads::album_grid::AlbumGridCard AS shown
+    CROSS JOIN @bae_bridge_shared::reads::album_card::AlbumGridCard AS shown
             ON shown.summary_album_id = entry.album_id
     ORDER BY entry.{sort}, entry.second, entry.second_back,
              entry.third, entry.third_back, entry.fourth,
@@ -65,7 +65,7 @@ coven::read!(
            beside.*
     FROM @crate::reads::album_grid::order_fragments::GroupedAlbumOrder(
              first: :first, second: :second, third: :third, fourth: :fourth) AS entry
-    CROSS JOIN @crate::reads::album_grid::AlbumGridCard AS shown
+    CROSS JOIN @bae_bridge_shared::reads::album_card::AlbumGridCard AS shown
             ON shown.summary_album_id = entry.album_id
     CROSS JOIN @bae_records::records::fragments::AlbumCreditsBeside AS beside
             ON beside.beside_album_id = entry.album_id

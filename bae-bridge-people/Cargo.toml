@@ -1,0 +1,48 @@
+[package]
+name = "bae-bridge-people"
+version = "0.1.0"
+edition = "2021"
+license = "LicenseRef-UNLICENSED"
+publish = false
+links = "bae_bridge_people_sql"
+
+[build-dependencies]
+bae-desktop-cfg = { workspace = true }
+bae-fragments-build = { workspace = true }
+
+[dependencies]
+bae-app-base = { workspace = true }
+bae-bridge-shared = { workspace = true }
+bae-catalogs = { workspace = true }
+bae-diagnostics = { workspace = true }
+bae-local-cache = { workspace = true }
+bae-members = { workspace = true }
+bae-mirror = { workspace = true }
+bae-records = { workspace = true }
+bae-store = { workspace = true }
+bae-types = { workspace = true }
+bae-util = { workspace = true }
+bae-views = { workspace = true }
+coven = { workspace = true }
+futures-util = { workspace = true }
+serde_json = { workspace = true }
+thiserror = { workspace = true }
+tokio = { workspace = true, features = ["full"] }
+uniffi = { workspace = true, features = ["tokio"] }
+
+[target.'cfg(not(any(target_os = "ios", target_os = "android", bae_phone)))'.dependencies]
+bae-import = { workspace = true }
+
+[dev-dependencies]
+bae-local-cache = { workspace = true, features = ["test-utils"] }
+bae-preferences = { workspace = true }
+time = { workspace = true }
+bae-app-base = { workspace = true, features = ["test-utils"] }
+bae-catalogs = { workspace = true, features = ["test-utils"] }
+bae-records = { workspace = true, features = ["test-utils"] }
+bae-store = { workspace = true, features = ["test-utils"] }
+bae-util = { workspace = true, features = ["test-utils"] }
+bae-views = { workspace = true, features = ["test-utils"] }
+
+[lints]
+workspace = true

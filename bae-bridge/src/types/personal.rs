@@ -218,42 +218,6 @@ impl BridgeAlbumRating {
     }
 }
 
-/// A track's rating as its row shows it under the library's rating system
-/// for tracks.
-#[derive(Debug, Clone, Copy, PartialEq, Eq, uniffi::Enum)]
-pub enum BridgeTrackRating {
-    /// *None*: the row shows no rating.
-    Hidden,
-    /// *Stars*: the stars this person gave the track.
-    Stars { mine: Option<BridgeStars> },
-    /// *Heart*: whether this person hearted the track.
-    Heart { hearted: bool },
-}
-
-impl BridgeTrackRating {
-    pub(crate) fn from_core(rating: bae_views::album_detail::TrackRating) -> Self {
-        use bae_views::album_detail::TrackRating;
-        match rating {
-            TrackRating::Hidden => Self::Hidden,
-            TrackRating::Stars(mine) => Self::Stars { mine: mine.map(BridgeStars::from_core) },
-            TrackRating::Heart(hearted) => Self::Heart { hearted },
-        }
-    }
-}
-
-impl BridgeListedTrack {
-    pub(crate) fn from_core(track: bae_members::profiles::ListedTrack) -> Self {
-        let bae_members::profiles::ListedTrack { track_id, display, duration_ms, rating } = track;
-        Self {
-            track_id,
-            display: BridgeTrackDisplay::from_core(display),
-            duration_clock: BridgeDurationClock::of_length(duration_ms),
-            duration_ms,
-            rating: BridgeTrackRating::from_core(rating),
-        }
-    }
-}
-
 /// A person as a screen's row refers to them: who made a playlist, whose play
 /// it is.
 #[derive(Debug, Clone, PartialEq, Eq, uniffi::Record)]

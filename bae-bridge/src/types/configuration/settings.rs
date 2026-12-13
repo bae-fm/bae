@@ -156,19 +156,6 @@ pub fn bridge_playback_error_reason_line(
     }
 }
 
-/// A watch of an outside answer ends as its library read does, or with the
-/// bug its asks panicked with, which their task has reported.
-impl From<crate::AnswerWatchError> for BridgeError {
-    fn from(error: crate::AnswerWatchError) -> Self {
-        match error {
-            crate::AnswerWatchError::Read(error) => error.into(),
-            crate::AnswerWatchError::AskPanicked(bug) => {
-                Self::unfinished(bae_util::task_failure::TaskFailed::Panicked(bug))
-            }
-        }
-    }
-}
-
 /// A metadata source's switch failed on its preference or on the searches it
 /// closes, each crossing as that error does.
 impl From<crate::MetadataSourceSwitchError> for BridgeError {

@@ -79,18 +79,24 @@ public final class PersonEditorReads: Sendable, Observable {
     /// The reads of `handle`.
     public convenience init(handle: any AppHandleProtocol) {
         self.init(
-            editText: { KeyedDetailQuery(handle.subscribePersonEditText()) },
+            editText: {
+                KeyedDetailQuery(handle.people().subscribePersonEditText())
+            },
             pictures: {
-                PulledValues(handle.subscribePersonPictures(personId: $0))
+                PulledValues(
+                    handle.people().subscribePersonPictures(personId: $0)
+                )
             },
             picture: {
                 PulledValues(
-                    handle.subscribePersonPicture(personId: $0, pictureId: $1)
+                    handle.people()
+                        .subscribePersonPicture(personId: $0, pictureId: $1)
                 )
             },
             sourcePictureKept: {
                 PulledValues(
-                    handle.subscribeSourcePictureKept(personId: $0, url: $1)
+                    handle.people()
+                        .subscribeSourcePictureKept(personId: $0, url: $1)
                 )
             },
             mergeFinder: Self.mergeFinder(handle),
@@ -104,7 +110,7 @@ public final class PersonEditorReads: Sendable, Observable {
     {
         { personId, text in
             BridgeListQueries<BridgeMergeCandidate>(
-                handle: handle,
+                people: handle.people(),
                 list: .personMerge(personId: personId, text: text)
             ) { rows in
                 guard case .personMerge(let rows) = rows else {
@@ -123,7 +129,8 @@ public final class PersonEditorReads: Sendable, Observable {
     {
         { first, second in
             PulledValues(
-                handle.subscribeMergePreview(firstId: first, secondId: second)
+                handle.people()
+                    .subscribeMergePreview(firstId: first, secondId: second)
             )
         }
     }

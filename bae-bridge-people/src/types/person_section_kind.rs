@@ -1,3 +1,4 @@
+use bae_bridge_shared::{BridgeCreditRole, BridgeError};
 use bae_types::credit_role::CreditedAs;
 
 /// A role as a person page's section request names it: the stored role and
@@ -21,7 +22,7 @@ pub enum BridgePersonSectionKind {
     /// The bands the person is a member of.
     MemberOf,
     /// The albums the person holds a role on, headed by the role.
-    Role { heading: crate::BridgeCreditRole, role: BridgePersonRoleKey },
+    Role { heading: BridgeCreditRole, role: BridgePersonRoleKey },
 }
 
 impl BridgePersonSectionKind {
@@ -39,16 +40,14 @@ impl BridgePersonSectionKind {
                         role: columns.role.to_string(),
                         role_words: columns.role_words,
                     },
-                    heading: crate::BridgeCreditRole::from_core(credited),
+                    heading: BridgeCreditRole::from_core(credited),
                 }
             }
         }
     }
 
     /// The section named, refused when a role key names no role.
-    pub fn into_core(
-        self,
-    ) -> Result<bae_views::person_page::PersonSectionKind, crate::BridgeError> {
+    pub fn into_core(self) -> Result<bae_views::person_page::PersonSectionKind, BridgeError> {
         Ok(match self {
             Self::Albums => bae_views::person_page::PersonSectionKind::Albums,
             Self::Works => bae_views::person_page::PersonSectionKind::Works,
@@ -56,7 +55,7 @@ impl BridgePersonSectionKind {
             Self::MemberOf => bae_views::person_page::PersonSectionKind::MemberOf,
             Self::Role { role, heading: _ } => bae_views::person_page::PersonSectionKind::Role(
                 CreditedAs::from_columns(&role.role, role.role_words, "[]")
-                    .map_err(crate::BridgeError::config)?
+                    .map_err(BridgeError::config)?
                     .role,
             ),
         })

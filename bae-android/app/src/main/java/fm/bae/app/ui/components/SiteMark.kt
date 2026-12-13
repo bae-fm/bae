@@ -24,7 +24,7 @@ import fm.bae.app.R
 import fm.bae.app.ui.appearance.ThemeSpace
 import fm.bae.app.ui.appearance.ThemeText
 import fm.bae.app.ui.work.countsLayout
-import uniffi.bae_bridge.BridgeLinkSite
+import uniffi.bae_bridge_shared.BridgeLinkSite
 
 /** The drawable of each mark: the site's own logo in the design system's 16-point grid. */
 private val BridgeLinkSite.drawable: Int

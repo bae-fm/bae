@@ -10,16 +10,16 @@ use super::*;
 
 /// Where the catalogs' search for a typed name stands, pulled as it answers
 /// and as the library comes to link or stops linking the records it found.
-pub type CatalogPeopleWatch =
+pub(crate) type CatalogPeopleWatch =
     AnswerWatch<CatalogPeopleState, Vec<CatalogPerson>, CatalogPeopleState>;
 
-impl AppServices {
+impl PeopleServices {
     /// Search the catalogs this device asks (MusicBrainz, and Discogs with a
     /// stored key) for the people listed under `name`, which the watch
     /// follows from searching to the answer, with only the people whose
     /// record no library person links. A search that panics is reported as a
     /// bug and ends the watch with it.
-    pub async fn subscribe_catalog_people(
+    pub(crate) async fn subscribe_catalog_people(
         &self,
         name: &str,
     ) -> Result<CatalogPeopleWatch, PersonCatalogError> {

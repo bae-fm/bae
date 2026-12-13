@@ -3,6 +3,7 @@
 //! library: a pull answers once the library read has answered, then after each
 //! change of the answer or of the read.
 
+use bae_bridge_shared::BridgeError;
 use bae_store::live_query::{CancellableLiveQuery, LiveQueryError, LiveValues};
 use bae_util::task_failure::Bug;
 
@@ -229,6 +230,19 @@ impl<S: Clone + Send + Sync + 'static, L: Clone + Send + 'static, V> AnswerWatch
 impl<S, L, V> Drop for AnswerWatch<S, L, V> {
     fn drop(&mut self) {
         self.stop.cancel();
+    }
+}
+
+/// A watch of an outside answer ends as its library read does, or with the
+/// bug its asks panicked with, which their task has reported.
+impl From<crate::AnswerWatchError> for BridgeError {
+    fn from(error: crate::AnswerWatchError) -> Self {
+        match error {
+            crate::AnswerWatchError::Read(error) => error.into(),
+            crate::AnswerWatchError::AskPanicked(bug) => {
+                Self::unfinished(bae_util::task_failure::TaskFailed::Panicked(bug))
+            }
+        }
     }
 }
 

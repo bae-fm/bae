@@ -17,12 +17,12 @@ import fm.bae.app.ui.rememberScreenScope
 import fm.bae.app.ui.work.countsLayout
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.launch
-import uniffi.bae_bridge.BridgeAlbum
 import uniffi.bae_bridge.BridgeAlbumRating
 import uniffi.bae_bridge.BridgeRatingTarget
 import uniffi.bae_bridge.BridgeRelease
 import uniffi.bae_bridge.BridgeReleaseStorageAction
 import uniffi.bae_bridge.BridgeReleaseStorageBand
+import uniffi.bae_bridge_shared.BridgeAlbum
 
 /**
  * The heart the person chose for an album, which the page keeps showing until the write returns.

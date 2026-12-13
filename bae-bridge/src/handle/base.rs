@@ -116,12 +116,6 @@ forward! { AppHandle: async this => {
         this.services.find_composer_item(&person_id).await.map_err(BridgeError::from)
     }
 
-    /// One work as a browse item shows it, read once; `None` when the work
-    /// doesn't exist.
-    fn read_work_item(work_id: String) -> Option<crate::types::BridgeWorkSummary> {
-        this.services.find_work_item(&work_id).await.map_err(BridgeError::from)
-    }
-
     /// The albums of the grid's cards from the card of `from_album_id` to the
     /// card of `to_album_id`, both included, each album once, in the grid's
     /// order under `sort_criteria` and `group_by_artist`: what a shift-click

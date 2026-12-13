@@ -10,7 +10,7 @@ import fm.bae.app.ui.PreviewData
 import fm.bae.app.ui.library.AlbumGridLayout
 import fm.bae.app.ui.library.AndroidAlbumGrid
 import org.junit.Test
-import uniffi.bae_bridge.BridgeAlbumAppearance
+import uniffi.bae_bridge_shared.BridgeAlbumAppearance
 
 /** The component shots of `AndroidAlbumGrid`, one for each row of its preview. */
 class AndroidAlbumGridShots : BaeBoardShot() {

@@ -3,14 +3,14 @@ package fm.bae.app.playback
 import android.net.Uri
 import androidx.media3.common.MediaItem
 import androidx.media3.common.MediaMetadata
-import uniffi.bae_bridge.BridgeComposerDetailItem
-import uniffi.bae_bridge.BridgeComposerDetailRow
 import uniffi.bae_bridge.BridgeComposerSummary
-import uniffi.bae_bridge.BridgeListedTrack
-import uniffi.bae_bridge.BridgeWorkChild
-import uniffi.bae_bridge.BridgeWorkSummary
+import uniffi.bae_bridge_people.BridgeComposerDetailItem
+import uniffi.bae_bridge_people.BridgeComposerDetailRow
+import uniffi.bae_bridge_people.BridgeWorkChild
 import uniffi.bae_bridge_shared.BridgeCreditLine
 import uniffi.bae_bridge_shared.BridgeImageRef
+import uniffi.bae_bridge_shared.BridgeListedTrack
+import uniffi.bae_bridge_shared.BridgeWorkSummary
 
 /**
  * Builds the [MediaItem] browse nodes the [LibraryBrowseTree] serves, from the

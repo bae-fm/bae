@@ -6,19 +6,19 @@ import fm.bae.app.ErrorDisplays
 import fm.bae.app.R
 import fm.bae.app.diagnosticDetail
 import kotlinx.coroutines.CoroutineScope
-import uniffi.bae_bridge.BridgeAlbumAppearance
 import uniffi.bae_bridge.BridgeArtistSortCriterion
 import uniffi.bae_bridge.BridgeArtistSummary
 import uniffi.bae_bridge.BridgeComposerSortCriterion
 import uniffi.bae_bridge.BridgeComposerSummary
 import uniffi.bae_bridge.BridgeDownloadOp
 import uniffi.bae_bridge.BridgeHistoryPlay
-import uniffi.bae_bridge.BridgeMergeCandidate
 import uniffi.bae_bridge.BridgePhoneReleaseFilter
 import uniffi.bae_bridge.BridgePhoneReleaseRow
 import uniffi.bae_bridge.BridgeSortCriterion
+import uniffi.bae_bridge_people.BridgeMergeCandidate
+import uniffi.bae_bridge_people.BridgePersonSectionKind
+import uniffi.bae_bridge_shared.BridgeAlbumAppearance
 import uniffi.bae_bridge_shared.BridgeException
-import uniffi.bae_bridge_shared.BridgePersonSectionKind
 
 class PageError(
     val error: DisplayError,

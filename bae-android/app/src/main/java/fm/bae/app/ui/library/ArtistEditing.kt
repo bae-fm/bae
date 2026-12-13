@@ -14,7 +14,7 @@ import fm.bae.app.ui.components.AndroidIconButton
 import fm.bae.app.ui.components.AndroidMenu
 import fm.bae.app.ui.components.AndroidMenuAction
 import fm.bae.app.ui.work.countsLayout
-import uniffi.bae_bridge.BridgeMergeCandidate
+import uniffi.bae_bridge_people.BridgeMergeCandidate
 
 /** What the artist page opens over itself, or in its place: nothing, or one step of an edit or a merge. */
 sealed interface ArtistTask {

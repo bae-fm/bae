@@ -1,8 +1,8 @@
 package fm.bae.app.data
 
-import uniffi.bae_bridge.BridgeAlbumAppearance
-import uniffi.bae_bridge.BridgePersonMember
-import uniffi.bae_bridge.BridgePersonWork
+import uniffi.bae_bridge_people.BridgePersonMember
+import uniffi.bae_bridge_people.BridgePersonWork
+import uniffi.bae_bridge_shared.BridgeAlbumAppearance
 
 /** One row of a section of a person's page: an album, a work of the Works section, or a member of a band. */
 sealed interface PersonRow {

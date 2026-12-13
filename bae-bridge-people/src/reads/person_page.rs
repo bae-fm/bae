@@ -91,7 +91,7 @@ coven::read!(
         shows_see_all: bool,
     }
     record Vec<BridgePersonSection> {
-        kind: bae_bridge_shared::BridgePersonSectionKind =
+        kind: crate::types::BridgePersonSectionKind =
             crate::reads::person_page::section_kind(
                 section_kind, section_role, section_role_words
             )?,
@@ -216,15 +216,15 @@ pub(crate) fn section_kind(
     kind: String,
     role: Option<String>,
     role_words: Option<String>,
-) -> Result<bae_bridge_shared::BridgePersonSectionKind, DbError> {
+) -> Result<crate::types::BridgePersonSectionKind, DbError> {
     let kind =
         bae_views::person_page::section_kind_from(&kind, role.as_deref(), role_words.as_deref())?;
-    Ok(bae_bridge_shared::BridgePersonSectionKind::from_core(kind))
+    Ok(crate::types::BridgePersonSectionKind::from_core(kind))
 }
 
 /// Follow the header of the page of the artist the request names, from none;
 /// the value is none for an artist the library doesn't hold.
-pub(crate) fn subscribe_person_head(
+pub fn subscribe_person_head(
     store: &Store,
 ) -> coven::ReconfigurableLiveQuery<Option<String>, Option<crate::types::BridgePersonHead>, DbError>
 {

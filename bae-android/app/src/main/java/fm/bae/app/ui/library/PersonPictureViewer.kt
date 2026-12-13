@@ -27,8 +27,8 @@ import fm.bae.app.ui.components.ButtonKind
 import fm.bae.app.ui.components.IconTone
 import fm.bae.app.ui.settings.ReadFailure
 import fm.bae.app.ui.work.countsLayout
-import uniffi.bae_bridge.BridgeFetchedSource
-import uniffi.bae_bridge.BridgePersonPicture
+import uniffi.bae_bridge_people.BridgeFetchedSource
+import uniffi.bae_bridge_people.BridgePersonPicture
 
 /** A picture opened over the pictures screen: a kept one, or one a source shows. */
 sealed interface ViewedPicture {
@@ -56,15 +56,15 @@ enum class PictureAct {
     ) {
         when {
             this == USE_AS_MAIN && viewed is ViewedPicture.Kept -> {
-                session.appHandle.setMainPersonPicture(personId, viewed.picture.pictureId)
+                session.appHandle.peopleArea.setMainPersonPicture(personId, viewed.picture.pictureId)
             }
 
             this == REMOVE && viewed is ViewedPicture.Kept -> {
-                session.appHandle.removePersonPicture(personId, viewed.picture.pictureId)
+                session.appHandle.peopleArea.removePersonPicture(personId, viewed.picture.pictureId)
             }
 
             this == KEEP && viewed is ViewedPicture.Source -> {
-                session.appHandle.keepPersonSourcePicture(personId, viewed.address)
+                session.appHandle.peopleArea.keepPersonSourcePicture(personId, viewed.address)
             }
 
             else -> {

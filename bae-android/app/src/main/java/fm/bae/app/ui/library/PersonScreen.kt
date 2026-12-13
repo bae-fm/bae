@@ -38,10 +38,10 @@ import fm.bae.app.ui.settings.ReadFailure
 import fm.bae.app.ui.settings.SettingsRead
 import fm.bae.app.ui.work.countsLayout
 import fm.bae.screensubscription.PulledSubscription
-import uniffi.bae_bridge.BridgePersonHead
-import uniffi.bae_bridge.BridgePersonSection
-import uniffi.bae_bridge.BridgeWebLink
-import uniffi.bae_bridge_shared.BridgePersonSectionKind
+import uniffi.bae_bridge_people.BridgePersonHead
+import uniffi.bae_bridge_people.BridgePersonSection
+import uniffi.bae_bridge_people.BridgePersonSectionKind
+import uniffi.bae_bridge_people.BridgeWebLink
 
 /**
  * A person's page: an artist's, a composer's or any credited person's. The bar shows the person's small picture and
@@ -128,7 +128,7 @@ private fun PersonTaskDialogs(
                 onMerge = { kept ->
                     val otherId = task.other.found.artist.personId
                     session.messages.perform("merge artist ${person.personId} with $otherId") {
-                        session.appHandle.mergePeople(person.personId, otherId, kept)
+                        session.appHandle.peopleArea.mergePeople(person.personId, otherId, kept)
                     }
                 },
                 onDismiss = onDone,

@@ -1,6 +1,14 @@
-use super::*;
+use crate::BridgePeople;
+use bae_bridge_shared::BridgeError;
 
-forward! { AppHandle: async this => {
+forward! { BridgePeople: async this => {
+    /// One work as a browse item shows it, read once; `None` when the work
+    /// doesn't exist.
+    fn read_work_item(work_id: String) -> Option<crate::types::BridgeWorkSummary> {
+        this.services.find_work_item(&work_id).await.map_err(BridgeError::from)
+    }
+
+
     /// Change the person `person_id` as `edit` says, in one write: their name, other names and the bio and links of each language it changes.
     fn edit_person(person_id: String, edit: crate::types::BridgePersonEdit) -> () {
         Ok(this.services.edit_person(&person_id, edit.into_core()?).await?)

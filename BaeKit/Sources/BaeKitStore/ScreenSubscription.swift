@@ -256,6 +256,8 @@ extension StorageSetupFinishingSubscription: PulledSubscription {}
 extension ListViewSubscription: PulledSubscription {}
 extension ListCountSubscription: PulledSubscription {}
 extension ListPageSubscription: PulledSubscription {}
+extension PeopleListViewSubscription: PulledSubscription {}
+extension PeopleListCountSubscription: PulledSubscription {}
 extension AlbumSectionsSubscription: PulledSubscription {}
 extension AlbumPlaceSubscription: PulledSubscription {}
 extension AlbumSelectionSubscription: PulledSubscription {}

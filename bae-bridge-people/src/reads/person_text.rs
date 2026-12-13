@@ -2,8 +2,8 @@
 //! (§2.3), and what their editor shows in the library language its fields
 //! show ("Editing a person"; §5.3).
 
+use crate::types::BridgePersonEditTextRequest;
 use crate::types::{BridgeEditLanguage, BridgePersonBio, BridgePersonSource, BridgeWebLink};
-use bae_bridge_shared::BridgePersonEditTextRequest;
 use bae_store::{DbError, Store};
 
 // The bio and links the artist `artist` shows as keeps in the language the

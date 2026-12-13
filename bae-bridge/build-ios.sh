@@ -253,7 +253,7 @@ SLICE_ARGUMENTS+=(-library "$SIM_MERGED" -headers "$SWIFT_BINDINGS_DIR/headers")
 # The headers are copied only when their content changed, so the xcframework's
 # own freshness check below sees an unchanged build as unchanged.
 mkdir -p "$SWIFT_BINDINGS_DIR/headers"
-for header in bae_bridgeFFI.h bae_bridge_sharedFFI.h; do
+for header in bae_bridgeFFI.h bae_bridge_sharedFFI.h bae_bridge_peopleFFI.h; do
     cmp -s "$SWIFT_BINDINGS_DIR/$header" "$SWIFT_BINDINGS_DIR/headers/$header" ||
         cp "$SWIFT_BINDINGS_DIR/$header" "$SWIFT_BINDINGS_DIR/headers/"
 done

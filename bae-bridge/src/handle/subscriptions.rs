@@ -25,22 +25,12 @@ impl AppHandle {
             }
             BridgeList::Artists { sort } => services.artist_list(sort),
             BridgeList::Composers { sort } => services.composer_list(sort),
-            BridgeList::ComposerPage { person_id } => services.composer_page_list(person_id),
-            BridgeList::PersonSection { person_id, section } => {
-                services.person_section_list(person_id, section.into_core()?)
-            }
             BridgeList::Downloads => services.download_list(),
             BridgeList::Upcoming { shuffled } => services.upcoming_list(shuffled),
             BridgeList::Storage { sort, filter, search } => {
                 services.storage_list(sort, filter, search)
             }
             BridgeList::PhoneReleases { filter } => services.phone_release_list(filter),
-            BridgeList::ArtistSearch { text } => {
-                services.artist_search_list(BridgeList::search_query(&text))
-            }
-            BridgeList::PersonMerge { person_id, text } => {
-                services.person_merge_list(person_id, BridgeList::search_query(&text))
-            }
             BridgeList::History { member } => {
                 services.history_list(BridgeList::history_filter(member)?)
             }
@@ -67,115 +57,14 @@ impl AppHandle {
         let live = match list {
             BridgePagedList::AlbumGrid { sort } => services.subscribe_album_page(&sort, page),
             BridgePagedList::Composers { sort } => services.subscribe_composer_page(&sort, page),
-            BridgePagedList::ComposerPage { person_id } => {
-                services.subscribe_composer_page_rows(&person_id, page)
-            }
             BridgePagedList::AlbumTracks { album_id } => {
                 services.subscribe_album_track_page(&album_id, page)
-            }
-            BridgePagedList::WorkChildren { work_id } => {
-                services.subscribe_work_child_page(&work_id, page)
             }
             BridgePagedList::SearchAlbums { query } => {
                 services.subscribe_search_album_page(BridgeList::search_query(&query), page)
             }
         };
         crate::screens::list_page(live, self.runtime.clone())
-    }
-
-    /// The sections the page of the person `person_id` has, with their counts
-    /// and how many of their tiles or rows the page shows, for a page that
-    /// fits `tiles_per_row` tiles in a row.
-    pub fn subscribe_person_sections(
-        &self,
-        person_id: String,
-        tiles_per_row: u64,
-    ) -> Arc<crate::PersonSectionsSubscription> {
-        crate::screens::person_sections(
-            self.services.subscribe_person_sections(&person_id, tiles_per_row),
-            self.runtime.clone(),
-        )
-    }
-
-    /// The pictures kept for the person `person_id`.
-    pub fn subscribe_person_pictures(
-        &self,
-        person_id: String,
-    ) -> Arc<crate::PersonPicturesSubscription> {
-        crate::screens::person_pictures(
-            self.services.subscribe_person_pictures(&person_id),
-            self.runtime.clone(),
-        )
-    }
-
-    /// The picture `picture_id` kept for the person `person_id`.
-    pub fn subscribe_person_picture(
-        &self,
-        person_id: String,
-        picture_id: String,
-    ) -> Arc<crate::PersonPictureSubscription> {
-        crate::screens::person_picture(
-            self.services.subscribe_person_picture(&person_id, &picture_id),
-            self.runtime.clone(),
-        )
-    }
-
-    /// Whether the library keeps a copy of the source picture at `url` for the
-    /// person `person_id`.
-    pub fn subscribe_source_picture_kept(
-        &self,
-        person_id: String,
-        url: String,
-    ) -> Arc<crate::SourcePictureKeptSubscription> {
-        crate::screens::source_picture_kept(
-            self.services.subscribe_source_picture_kept(&person_id, &url),
-            self.runtime.clone(),
-        )
-    }
-
-    /// What merging the people `first_id` and `second_id` shows before
-    /// anything merges.
-    pub fn subscribe_merge_preview(
-        &self,
-        first_id: String,
-        second_id: String,
-    ) -> Arc<crate::MergePreviewSubscription> {
-        crate::screens::merge_preview(
-            self.services.subscribe_merge_preview(&first_id, &second_id),
-            self.runtime.clone(),
-        )
-    }
-
-    /// The bio and links the page of the person `person_id` shows for a
-    /// device set to the language `device_language`, a language tag. Fails
-    /// for a tag that is no language.
-    pub fn subscribe_person_shown_text(
-        &self,
-        person_id: String,
-        device_language: String,
-    ) -> Result<Arc<crate::PersonShownTextSubscription>, BridgeError> {
-        Ok(crate::screens::person_shown_text(
-            self.services.subscribe_person_shown_text(&person_id, &device_language).map_err(
-                |error| {
-                    BridgeError::diagnostic(bae_bridge_shared::BridgeErrorCategory::Config, error)
-                },
-            )?,
-            self.runtime.clone(),
-        ))
-    }
-
-    /// The text the person editor's fields show, nothing until `set_id` names
-    /// the person and the library language.
-    pub fn subscribe_person_edit_text(&self) -> Arc<crate::PersonEditTextSubscription> {
-        crate::screens::person_edit_text(
-            self.services.subscribe_person_edit_text(),
-            self.runtime.clone(),
-        )
-    }
-
-    /// The person page's header read, showing nothing until `set_id`.
-    pub fn subscribe_person_head(&self) -> Arc<crate::PersonHeadSubscription> {
-        crate::screens::person_head(self.services.subscribe_person_head(), self.runtime.clone())
     }
 
     /// Read live how many rows the paged list `list` has, with the values its
@@ -188,15 +77,8 @@ impl AppHandle {
         let live = match list {
             BridgePagedList::AlbumGrid { .. } => services.subscribe_album_count(false),
             BridgePagedList::Composers { .. } => services.subscribe_composer_count(),
-            BridgePagedList::ComposerPage { person_id } => services.subscribe_composer_page_count(
-                &person_id,
-                crate::reads::composer_page::PageParts::Whole,
-            ),
             BridgePagedList::AlbumTracks { album_id } => {
                 services.subscribe_album_track_count(&album_id)
-            }
-            BridgePagedList::WorkChildren { work_id } => {
-                services.subscribe_work_child_count(&work_id)
             }
             BridgePagedList::SearchAlbums { query } => {
                 services.subscribe_search_album_count(BridgeList::search_query(&query))
@@ -218,13 +100,6 @@ impl AppHandle {
             }
             BridgeList::Artists { .. } => self.services.subscribe_artist_count(),
             BridgeList::Composers { .. } => self.services.subscribe_composer_count(),
-            BridgeList::ComposerPage { person_id } => self.services.subscribe_composer_page_count(
-                &person_id,
-                crate::reads::composer_page::PageParts::Whole,
-            ),
-            BridgeList::PersonSection { person_id, section } => {
-                self.services.subscribe_person_section_count(&person_id, &section.into_core()?)
-            }
             BridgeList::Downloads => self.services.subscribe_download_count(),
             BridgeList::Upcoming { shuffled } => self.services.subscribe_upcoming_count(shuffled),
             BridgeList::Storage { filter, search, .. } => {
@@ -233,12 +108,6 @@ impl AppHandle {
             BridgeList::PhoneReleases { filter } => {
                 self.services.subscribe_phone_release_count(filter)
             }
-            BridgeList::ArtistSearch { text } => {
-                self.services.subscribe_artist_search_count(BridgeList::search_query(&text))
-            }
-            BridgeList::PersonMerge { person_id, text } => self
-                .services
-                .subscribe_person_merge_count(person_id, BridgeList::search_query(&text)),
             BridgeList::History { member } => {
                 self.services.subscribe_history_count(BridgeList::history_filter(member)?)
             }
@@ -358,31 +227,6 @@ impl AppHandle {
             self.services.subscribe_playlist_entries(),
             self.runtime.clone(),
         )
-    }
-
-    /// The work page's head read, showing nothing until `set_id`.
-    pub fn subscribe_work_head(&self) -> Arc<crate::WorkHeadSubscription> {
-        crate::screens::work_head(self.services.subscribe_work_head(), self.runtime.clone())
-    }
-
-    /// The work page's parts read, showing nothing until `set_id`.
-    pub fn subscribe_work_parts(&self) -> Arc<crate::WorkPartsSubscription> {
-        crate::screens::work_parts(self.services.subscribe_work_parts(), self.runtime.clone())
-    }
-
-    /// The work page's releases read, showing nothing until `set_id`.
-    pub fn subscribe_work_releases(&self) -> Arc<crate::WorkReleasesSubscription> {
-        crate::screens::work_releases(self.services.subscribe_work_releases(), self.runtime.clone())
-    }
-
-    /// The work page's tracks read, showing nothing until `set_id`.
-    pub fn subscribe_work_tracks(&self) -> Arc<crate::WorkTracksSubscription> {
-        crate::screens::work_tracks(self.services.subscribe_work_tracks(), self.runtime.clone())
-    }
-
-    /// The work page's sections read, showing nothing until `set_id`.
-    pub fn subscribe_work_sections(&self) -> Arc<crate::WorkSectionsSubscription> {
-        crate::screens::work_sections(self.services.subscribe_work_sections(), self.runtime.clone())
     }
 
     /// Read live the rows of the selected releases that the Storage Manager

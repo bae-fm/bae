@@ -215,66 +215,66 @@ fn a_merge_picker_finds_the_other_artists_and_a_merge_leaves_one() {
     let (first, second) = (listed[0].0.clone(), listed[1].0.clone());
 
     // The finder over everyone shows each person's sections, not a count.
-    let people = crate::types::BridgeList::PersonMerge {
+    let people = bae_bridge_people::BridgePeopleList::PersonMerge {
         person_id: first.clone(),
         text: "artist name".to_string(),
     };
-    let view = handle.handle().subscribe_list_view(people, 0, 9).unwrap();
+    let view = handle.handle().people().subscribe_list_view(people, 0, 9).unwrap();
     let found = runtime.block_on(view.next()).expect("person finder value");
-    let crate::types::BridgeListRows::PersonMerge { rows } = found.rows else {
+    let bae_bridge_people::BridgePeopleListRows::PersonMerge { rows } = found.rows else {
         panic!("the person finder holds merge candidates");
     };
     assert_eq!(rows.len(), 1);
     assert_eq!(rows[0].found.artist.person_id, second);
-    assert!(matches!(rows[0].sections[..], [bae_bridge_shared::BridgePersonSectionKind::Albums]));
+    assert!(matches!(rows[0].sections[..], [bae_bridge_people::BridgePersonSectionKind::Albums]));
 
     runtime
-        .block_on(Arc::clone(handle.handle()).merge_people(
+        .block_on(handle.handle().people().merge_people(
             first.clone(),
             second.clone(),
-            crate::types::BridgeKeptName::Other,
+            bae_bridge_people::BridgeKeptName::Other,
         ))
         .expect("merge the artists");
     // The artist with the smaller id survives the merge.
     let survivor = first.clone().min(second.clone());
     assert_eq!(artists(), [(survivor.clone(), "Artist Name B".to_string())]);
 
-    let edit = |name: &str| crate::types::BridgePersonEdit {
-        name: Some(crate::types::BridgeNameEdit {
+    let edit = |name: &str| bae_bridge_people::BridgePersonEdit {
+        name: Some(bae_bridge_people::BridgeNameEdit {
             name: name.to_string(),
-            source: Some(crate::types::BridgePersonSource::Discogs),
+            source: Some(bae_bridge_people::BridgePersonSource::Discogs),
         }),
         name_changes: Default::default(),
         added_names: vec!["Other Printed".to_string()],
-        texts: vec![crate::types::BridgeLanguageTextEdit {
+        texts: vec![bae_bridge_people::BridgeLanguageTextEdit {
             language: "en".to_string(),
-            bio: Some(crate::types::BridgeBioEdit {
+            bio: Some(bae_bridge_people::BridgeBioEdit {
                 text: "A bio.".to_string(),
-                picked: Some(crate::types::BridgePersonSource::Wikipedia),
+                picked: Some(bae_bridge_people::BridgePersonSource::Wikipedia),
             }),
-            links: Some(crate::types::BridgeLinksEdit {
+            links: Some(bae_bridge_people::BridgeLinksEdit {
                 urls: vec!["https://en.wikipedia.org/wiki/X".to_string()],
-                source: Some(crate::types::BridgePersonSource::Wikipedia),
+                source: Some(bae_bridge_people::BridgePersonSource::Wikipedia),
             }),
         }],
     };
     runtime
-        .block_on(Arc::clone(handle.handle()).edit_person(survivor.clone(), edit("Edited Person")))
+        .block_on(handle.handle().people().edit_person(survivor.clone(), edit("Edited Person")))
         .expect("edit the person");
     assert_eq!(artists(), [(survivor.clone(), "Edited Person".to_string())]);
     runtime
-        .block_on(Arc::clone(handle.handle()).link_person_catalog_record(
+        .block_on(handle.handle().people().link_person_catalog_record(
             survivor.clone(),
             bae_bridge_shared::BridgeLookupCatalog::MusicBrainz,
             "mb-record".to_string(),
         ))
         .expect("link the person's record");
-    let again = runtime.block_on(Arc::clone(handle.handle()).link_person_catalog_record(
+    let again = runtime.block_on(handle.handle().people().link_person_catalog_record(
         survivor.clone(),
         bae_bridge_shared::BridgeLookupCatalog::MusicBrainz,
         "another-record".to_string(),
     ));
     assert!(again.is_err(), "a second record in a catalog is refused");
-    let blank = runtime.block_on(Arc::clone(handle.handle()).edit_person(survivor, edit("  ")));
+    let blank = runtime.block_on(handle.handle().people().edit_person(survivor, edit("  ")));
     assert!(blank.is_err(), "a blank name is refused");
 }

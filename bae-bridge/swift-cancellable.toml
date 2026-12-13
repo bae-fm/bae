@@ -8,11 +8,11 @@
 # uniffi-bindgen refuses a name the generated interface lacks, so each name
 # sits in the group of the cfg that compiles its callable, spelled as the Rust
 # spells it. build-macos.sh and build-ios.sh write the names of the groups
-# their build compiles into the generator's config in their build folder
+# their build compiles for each component into the generator's config
 # (swift-cancellable.py). A callable whose cfg changes moves to its group in
 # the same commit.
 
-# The callables every build compiles.
+[crates.bae_bridge]
 every_build = [
     "AddDeviceStatusSubscription.cancel",
     "AddDeviceStatusSubscription.next",
@@ -94,7 +94,6 @@ every_build = [
     "AppHandle.read_composer_item",
     "AppHandle.read_release_track",
     "AppHandle.read_search_top_playable",
-    "AppHandle.read_work_item",
     "AppHandle.reconnect_sync",
     "AppHandle.release_memory",
     "AppHandle.remove_device",
@@ -262,19 +261,9 @@ every_build = [
     "UpNextSubscription.next",
     "UploadsPausedSubscription.cancel",
     "UploadsPausedSubscription.next",
-    "WorkHeadSubscription.cancel",
-    "WorkHeadSubscription.next",
-    "WorkPartsSubscription.cancel",
-    "WorkPartsSubscription.next",
-    "WorkReleasesSubscription.cancel",
-    "WorkReleasesSubscription.next",
-    "WorkTracksSubscription.cancel",
-    "WorkTracksSubscription.next",
-    "WorkSectionsSubscription.cancel",
-    "WorkSectionsSubscription.next",
 ]
 
-[cfg]
+[crates.bae_bridge.cfg]
 'desktop' = [
     "AppHandle.add_watched_folder",
     "AppHandle.apply_release_edit_catalog",
@@ -447,4 +436,25 @@ every_build = [
 
 'feature = "cloudkit"' = [
     "AppHandle.use_cloudkit",
+]
+
+[crates.bae_bridge_people]
+every_build = [
+    "BridgePeople.read_work_item",
+    "PeopleListCountSubscription.cancel",
+    "PeopleListCountSubscription.next",
+    "PeopleListPageSubscription.cancel",
+    "PeopleListPageSubscription.next",
+    "PeopleListViewSubscription.cancel",
+    "PeopleListViewSubscription.next",
+    "WorkHeadSubscription.cancel",
+    "WorkHeadSubscription.next",
+    "WorkPartsSubscription.cancel",
+    "WorkPartsSubscription.next",
+    "WorkReleasesSubscription.cancel",
+    "WorkReleasesSubscription.next",
+    "WorkSectionsSubscription.cancel",
+    "WorkSectionsSubscription.next",
+    "WorkTracksSubscription.cancel",
+    "WorkTracksSubscription.next",
 ]
