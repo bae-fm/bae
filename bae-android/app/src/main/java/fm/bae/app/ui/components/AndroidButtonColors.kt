@@ -37,10 +37,12 @@ internal fun stageTonalColors(): ButtonColors =
         disabledContentColor = disabledContent(),
     )
 
-/** A text button on the dark gallery backdrop, where neutral actions use the text colour for fills. */
+/** A text button uses the dark palette on the gallery backdrop in both appearances. */
 @Composable
-internal fun stageTextColors(tone: ButtonTone): ButtonColors =
-    textColors(if (tone == ButtonTone.NEUTRAL) BaeTheme.colors.onFill else stageScheme().primary)
+internal fun stageTextColors(tone: ButtonTone): ButtonColors {
+    val scheme = stageScheme()
+    return textColors(tone.color(scheme), scheme)
+}
 
 @Composable
 internal fun outlinedColors(tone: Color): ButtonColors =
@@ -48,15 +50,18 @@ internal fun outlinedColors(tone: Color): ButtonColors =
 
 /** A text button's colours: the accent unless a [tone] says another, whatever colour surrounds the button. */
 @Composable
-internal fun textColors(tone: Color?): ButtonColors =
+internal fun textColors(
+    tone: Color?,
+    scheme: ColorScheme = MaterialTheme.colorScheme,
+): ButtonColors =
     ButtonDefaults.textButtonColors(
-        contentColor = tone ?: MaterialTheme.colorScheme.primary,
-        disabledContentColor = disabledContent(),
+        contentColor = tone ?: scheme.primary,
+        disabledContentColor = disabledContent(scheme.onSurface),
     )
 
 /** A disabled button's words: the screen's text at 38%, whatever the kind and tone. */
 @Composable
-internal fun disabledContent(): Color = MaterialTheme.colorScheme.onSurface.copy(alpha = DISABLED_ALPHA)
+internal fun disabledContent(color: Color = MaterialTheme.colorScheme.onSurface) = color.copy(alpha = DISABLED_ALPHA)
 
 /** A disabled filled or tonal button's fill, and a plain outlined one's outline: the screen's text at 12%. */
 @Composable

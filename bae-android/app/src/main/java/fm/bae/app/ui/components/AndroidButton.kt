@@ -11,6 +11,7 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonColors
 import androidx.compose.material3.ButtonDefaults
+import androidx.compose.material3.ColorScheme
 import androidx.compose.material3.FilledTonalButton
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
@@ -73,7 +74,7 @@ fun AndroidButton(
     val sized = modifier.sizedFor(alignTo, large, small)
     val labelled = withMenuArrow(menu, withIcon(icon, content))
     val padding = if (small) PaddingValues(horizontal = ThemeSpace.group) else ButtonDefaults.ContentPadding
-    val toneColor = tone.color()
+    val toneColor = tone.color(MaterialTheme.colorScheme)
     when (kind) {
         ButtonKind.FILLED -> {
             Button(
@@ -143,13 +144,12 @@ private fun filledColors(tone: ButtonTone): ButtonColors =
     }
 
 /** The tone's text colour, or null where the button's own is kept. */
-@Composable
-private fun ButtonTone.color(): Color? =
+internal fun ButtonTone.color(scheme: ColorScheme): Color? =
     when (this) {
         ButtonTone.DEFAULT -> null
-        ButtonTone.DESTRUCTIVE -> MaterialTheme.colorScheme.error
-        ButtonTone.NEUTRAL -> MaterialTheme.colorScheme.onSurface
-        ButtonTone.INVERSE -> MaterialTheme.colorScheme.inversePrimary
+        ButtonTone.DESTRUCTIVE -> scheme.error
+        ButtonTone.NEUTRAL -> scheme.onSurface
+        ButtonTone.INVERSE -> scheme.inversePrimary
     }
 
 /** The button's label [content], with a down arrow after it when [menu]. */

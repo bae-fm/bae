@@ -147,7 +147,7 @@ private fun ViewerActions(
             AndroidButton(
                 onClick = { onAct(PictureAct.REMOVE) },
                 kind = ButtonKind.TEXT,
-                tone = ButtonTone.NEUTRAL,
+                tone = ButtonTone.DESTRUCTIVE,
                 alignTo = ButtonAlign.TEXT,
                 stage = true,
             ) {
@@ -156,6 +156,7 @@ private fun ViewerActions(
             AndroidButton(
                 onClick = { onAct(PictureAct.USE_AS_MAIN) },
                 kind = ButtonKind.TEXT,
+                tone = ButtonTone.NEUTRAL,
                 stage = true,
                 enabled = !viewed.picture.isMain,
             ) { Text(stringResource(R.string.person_pictures_use_as_main)) }

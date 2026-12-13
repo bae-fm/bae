@@ -30,5 +30,5 @@
       h('div', { className: 'bae-pp-viewer-top' }, h(p.Close)),
       h(PictureTile, { title: props.title || 'Juno Vale', variant: kept && sel[1] === '1' ? null : '2', size: Number(p.width) }),
       h('div', { className: 'bae-pp-viewer-where' }, kept ? 'Kept in your library' : 'From ' + sel[0] + ', not kept'),
-      h('div', { className: 'bae-pp-viewer-acts' }, kept ? [h(p.Action, { key: 'r', neutral: true }, 'Remove'), h(p.Action, { key: 'm', off: isMain }, 'Use as main')] : h(p.Action, { off: !!already }, already ? 'Kept' : 'Keep')));
+      h('div', { className: 'bae-pp-viewer-acts' }, kept ? [h(p.Action, { key: 'r', destructive: true, alignTo: 'text' }, 'Remove'), h(p.Action, { key: 'm', neutral: true, off: isMain }, 'Use as main')] : h(p.Action, { off: !!already }, already ? 'Kept' : 'Keep')));
   }
