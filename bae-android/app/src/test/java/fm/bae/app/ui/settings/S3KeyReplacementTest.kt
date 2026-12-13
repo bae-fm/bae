@@ -1,5 +1,6 @@
 package fm.bae.app.ui.settings
 
+import fm.bae.app.BaeRobolectricTestRunner
 import fm.bae.app.DisplayError
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.ExperimentalCoroutinesApi
@@ -10,6 +11,8 @@ import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
+import org.junit.runner.RunWith
+import org.robolectric.annotation.Config
 import uniffi.bae_bridge.BridgeAccessKeyOutcome
 import uniffi.bae_bridge_shared.BridgeCancellation
 import uniffi.bae_bridge_shared.BridgeErrorCategory
@@ -20,6 +23,8 @@ import uniffi.bae_bridge_shared.NoHandle
  * Replacing the S3 key from the Sync page: the dialog shows each way the call ends, Cancel stops the check, and a
  * call the person cancelled too late still tells the page how it ended.
  */
+@RunWith(BaeRobolectricTestRunner::class)
+@Config(sdk = [35])
 @OptIn(ExperimentalCoroutinesApi::class)
 class S3KeyReplacementTest {
     @Test

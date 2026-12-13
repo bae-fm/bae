@@ -1,5 +1,6 @@
 package fm.bae.app.data
 
+import fm.bae.app.BaeRobolectricTestRunner
 import fm.bae.app.DisplayError
 import fm.bae.app.ErrorDisplays
 import fm.bae.app.NoErrorDisplays
@@ -16,6 +17,8 @@ import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
+import org.junit.runner.RunWith
+import org.robolectric.annotation.Config
 import uniffi.bae_bridge.BridgeSyncRetryOutcome
 import uniffi.bae_bridge_shared.BridgeErrorCategory
 import uniffi.bae_bridge_shared.BridgeException
@@ -26,6 +29,8 @@ import uniffi.bae_bridge_shared.BridgePlayOutcome
  * again; a failure with no screen shows to dismiss; success and cancellations
  * show nothing.
  */
+@RunWith(BaeRobolectricTestRunner::class)
+@Config(sdk = [35])
 class SessionMessagesTest {
     private val messages = SessionMessages(CoroutineScope(SupervisorJob() + Dispatchers.Unconfined), NoErrorDisplays)
 

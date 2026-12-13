@@ -140,17 +140,15 @@ private class FakeImageProxy(
     var closed = false
         private set
 
-    private var cropRect = Rect(0, 0, width, height)
-
     override fun close() {
         closed = true
     }
 
-    override fun getCropRect(): Rect = cropRect
+    // QR analysis reads the whole frame, and Rect is a stub of android.jar
+    // that throws on the JVM.
+    override fun getCropRect(): Rect = throw UnsupportedOperationException("The crop is not used by QR analysis")
 
-    override fun setCropRect(rect: Rect?) {
-        cropRect = rect ?: Rect(0, 0, width, height)
-    }
+    override fun setCropRect(rect: Rect?): Unit = throw UnsupportedOperationException("The crop is not used by QR analysis")
 
     override fun getFormat(): Int = ImageFormat.YUV_420_888
 
