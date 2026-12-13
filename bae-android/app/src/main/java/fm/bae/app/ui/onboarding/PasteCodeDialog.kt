@@ -1,6 +1,12 @@
 package fm.bae.app.ui.onboarding
 
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.derivedStateOf
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
+import androidx.compose.runtime.structuralEqualityPolicy
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
 import fm.bae.app.R
@@ -23,12 +29,12 @@ class PasteDialogText(
 @Composable
 fun PasteCodeDialog(
     text: PasteDialogText,
-    pasteInput: String,
-    onInputChange: (String) -> Unit,
     onConfirm: (String) -> Unit,
     onDismiss: () -> Unit,
 ) {
-    val groupedCode = codeInGroups(pasteInput)
+    var pasteInput by remember { mutableStateOf("") }
+    val groupedCode by remember { derivedStateOf { codeInGroups(pasteInput) } }
+    val canConfirm by remember { derivedStateOf(structuralEqualityPolicy()) { groupedCode.isNotEmpty() } }
     AndroidDialog(
         width = WIDE_DIALOG_WIDTH,
         onDismissRequest = onDismiss,
@@ -37,7 +43,7 @@ fun PasteCodeDialog(
         content = {
             AndroidTextField(
                 value = pasteInput,
-                onValueChange = onInputChange,
+                onValueChange = { pasteInput = it },
                 label = text.label,
                 kind = TextFieldKind.CODE,
             )
@@ -46,7 +52,7 @@ fun PasteCodeDialog(
             DialogAction(
                 text.confirmLabel,
                 { onConfirm(groupedCode) },
-                enabled = groupedCode.isNotEmpty(),
+                enabled = canConfirm,
             ),
         dismiss = DialogAction(stringResource(R.string.cancel), onDismiss),
         modifier = Modifier.countsLayout("PasteCodeDialog"),

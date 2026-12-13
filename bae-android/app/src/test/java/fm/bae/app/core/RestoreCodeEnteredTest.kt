@@ -39,17 +39,24 @@ class RestoreCodeEnteredTest {
             compose.waitUntilShown("Enter code")
             compose.onNodeWithText("Enter code").performClick()
             val field = compose.onNode(hasSetTextAction())
-            val afterPrefix = code.substringAfter(' ')
-            type(field, "--")
-            compose.onNodeWithText("Continue").assertIsNotEnabled()
-            type(field, code.substringBefore(' '))
-            type(field, afterPrefix.take(1))
-            type(field, afterPrefix.drop(1).replace(' ', '-'))
+            field.performClick()
             compose.waitForIdle()
+            val afterPrefix = code.substringAfter(' ')
+            val separators = type(field, "--")
+            compose.onNodeWithText("Continue").assertIsNotEnabled()
+            val typing =
+                listOf(
+                    separators,
+                    type(field, code.substringBefore(' ')),
+                    type(field, afterPrefix.take(1)),
+                    type(field, afterPrefix.drop(1).replace(' ', '-')),
+                )
 
             val counter = compose.counting { compose.onNodeWithText("Continue").performClick() }
 
             compose.requireShown("Enter your credentials for your S3 storage.")
+            val typingOverBudget = typing.flatMap { WorkBudgets.overBudget(Interaction.TYPE_RESTORE_CODE, it) }.distinct()
+            assertEquals(emptyList<String>(), typingOverBudget)
             assertEquals(emptyList<String>(), WorkBudgets.overBudget(Interaction.ENTER_RESTORE_CODE, counter))
         }
     }
@@ -57,8 +64,5 @@ class RestoreCodeEnteredTest {
     private fun type(
         field: SemanticsNodeInteraction,
         text: String,
-    ) {
-        val counter = compose.counting { field.performTextInput(text) }
-        assertWithinBudget(Interaction.TYPE_RESTORE_CODE, counter)
-    }
+    ) = compose.counting { field.performTextInput(text) }
 }

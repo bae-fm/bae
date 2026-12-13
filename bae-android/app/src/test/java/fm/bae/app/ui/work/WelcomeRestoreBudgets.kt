@@ -7,9 +7,20 @@ package fm.bae.app.ui.work
 internal object WelcomeRestoreBudgets {
     private const val EMITS_NO_NODE = "emits no node in this interaction or returns a value; it runs with each run of its caller"
     private const val MEASURED_OVER_DEFAULT = "the count measured in this interaction; no reason for work over the default is known"
+    private const val UPDATES_CONTINUE = "it updates Continue when the field first has a code"
 
     val noRootNode: List<WorkBudgets.NoRootNode> =
         listOf(
+            WorkBudgets.NoRootNode("AndroidDialog", Interaction.TYPE_RESTORE_CODE, 2, UPDATES_CONTINUE),
+            WorkBudgets.NoRootNode(
+                "AndroidTextField",
+                Interaction.TYPE_RESTORE_CODE,
+                1,
+                "it composes the edited text without measuring the field again",
+            ),
+            WorkBudgets.NoRootNode("PasteCodeDialog", Interaction.TYPE_RESTORE_CODE, 1, UPDATES_CONTINUE),
+            WorkBudgets.NoRootNode("disabledContent", Interaction.TYPE_RESTORE_CODE, 1, UPDATES_CONTINUE),
+            WorkBudgets.NoRootNode("textColors", Interaction.TYPE_RESTORE_CODE, 1, UPDATES_CONTINUE),
             WorkBudgets.NoRootNode("AndroidS3KeyFields", Interaction.ENTER_RESTORE_CODE, 1, EMITS_NO_NODE),
             WorkBudgets.NoRootNode("AndroidWelcomeLibrariesContainer", Interaction.ENTER_RESTORE_CODE, 1, EMITS_NO_NODE),
             WorkBudgets.NoRootNode("DialogScrim", Interaction.ENTER_RESTORE_CODE, 1, EMITS_NO_NODE),

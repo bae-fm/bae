@@ -60,7 +60,6 @@ internal class CodeScreenText(
 private class CodeScreenCallbacks(
     val onScan: () -> Unit,
     val onShowCodeDialog: () -> Unit,
-    val onCodeInputChange: (String) -> Unit,
     val onEnterCode: (String) -> Unit,
     val onDismissCodeDialog: () -> Unit,
 )
@@ -112,7 +111,6 @@ internal fun CodeScreen(
     showsError: Boolean = true,
 ) {
     var showCodeDialog by remember { mutableStateOf(false) }
-    var codeInput by remember { mutableStateOf("") }
     val savedCodes = flow.savedCodes
     CodeScreenContent(
         text = text,
@@ -122,7 +120,6 @@ internal fun CodeScreen(
             if (savedCodes != null) SavedCodesSection(codes = savedCodes, onOpen = flow::openSaved)
         },
         showCodeDialog = showCodeDialog,
-        codeInput = codeInput,
         callbacks =
             CodeScreenCallbacks(
                 onScan = {
@@ -131,10 +128,8 @@ internal fun CodeScreen(
                 },
                 onShowCodeDialog = {
                     flow.error = null
-                    codeInput = ""
                     showCodeDialog = true
                 },
-                onCodeInputChange = { codeInput = it },
                 onEnterCode = { code ->
                     showCodeDialog = false
                     flow.enter(step, codeAsEntered(code), CodeSource.TYPED)
@@ -157,7 +152,6 @@ private fun CodeScreenContent(
     libraries: WelcomeLibrariesView?,
     savedCodes: @Composable () -> Unit,
     showCodeDialog: Boolean,
-    codeInput: String,
     callbacks: CodeScreenCallbacks,
     modifier: Modifier = Modifier,
 ) {
@@ -197,8 +191,6 @@ private fun CodeScreenContent(
                     label = stringResource(R.string.onboarding_code_label),
                     confirmLabel = stringResource(R.string.continue_action),
                 ),
-            pasteInput = codeInput,
-            onInputChange = callbacks.onCodeInputChange,
             onConfirm = callbacks.onEnterCode,
             onDismiss = callbacks.onDismissCodeDialog,
         )
@@ -390,12 +382,10 @@ fun AndroidWelcomeHome(
         libraries = libraries,
         savedCodes = savedCodes,
         showCodeDialog = false,
-        codeInput = "",
         callbacks =
             CodeScreenCallbacks(
                 onScan = {},
                 onShowCodeDialog = {},
-                onCodeInputChange = {},
                 onEnterCode = {},
                 onDismissCodeDialog = {},
             ),
