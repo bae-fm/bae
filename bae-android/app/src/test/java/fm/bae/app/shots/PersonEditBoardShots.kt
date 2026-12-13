@@ -6,14 +6,29 @@ import android.graphics.Canvas
 import android.graphics.ColorMatrix
 import android.graphics.ColorMatrixColorFilter
 import android.graphics.Paint
+import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.IntrinsicSize
+import androidx.compose.foundation.layout.offset
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.widthIn
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.unit.dp
+import builds.shots.WindowOverScreen
+import builds.shots.windowOverScreen
 import fm.bae.app.data.ImageStore
 import fm.bae.app.data.LiveValue
 import fm.bae.app.data.LocalImageStore
 import fm.bae.app.ui.PreviewData
+import fm.bae.app.ui.appearance.ThemeRadius
 import fm.bae.app.ui.appearance.ThemeSpace
 import fm.bae.app.ui.library.EditField
 import fm.bae.app.ui.library.PersonEditActions
@@ -159,6 +174,7 @@ class PersonEditBoardShots : BaeBoardShot() {
 
 /** Where the bio's menu opens on the editor board, under the bio's label. */
 private val BIO_MENU_TOP = 428.dp
+private val BIO_MENU_MAX_WIDTH = 300.dp
 
 private const val ENGLISH_BIO =
     "Juno Vale is a singer and pianist who writes slow, close songs for voice and piano. " +
@@ -326,13 +342,27 @@ private fun Editor(otherNames: List<String> = emptyList()) {
 private fun EditorWithMenu(sources: BridgePersonSourceMenus) {
     Box {
         Editor()
-        OpenMenu(top = BIO_MENU_TOP, end = ThemeSpace.section) {
-            TextMenuItems(
-                SourcesShown({ LiveValue.Current(sources) }) {},
-                EditField.BIO,
-                { it.bio },
-                BridgePersonSource.WIKIPEDIA,
-            ) { _, _ -> }
+        WindowOverScreen {
+            Column(
+                modifier =
+                    Modifier
+                        .align(Alignment.TopEnd)
+                        .offset(y = BIO_MENU_TOP)
+                        .padding(end = ThemeSpace.section)
+                        .widthIn(max = BIO_MENU_MAX_WIDTH)
+                        .width(IntrinsicSize.Max)
+                        .windowOverScreen()
+                        .clip(RoundedCornerShape(ThemeRadius.card))
+                        .background(MaterialTheme.colorScheme.surfaceContainerHigh)
+                        .padding(ThemeSpace.compact),
+            ) {
+                TextMenuItems(
+                    SourcesShown({ LiveValue.Current(sources) }) {},
+                    EditField.BIO,
+                    { it.bio },
+                    BridgePersonSource.WIKIPEDIA,
+                ) { _, _ -> }
+            }
         }
     }
 }
@@ -356,7 +386,39 @@ private fun Portraits(content: @Composable () -> Unit) =
 private fun monochrome(bytes: ByteArray): ByteArray {
     val color = checkNotNull(BitmapFactory.decodeByteArray(bytes, 0, bytes.size))
     val gray = Bitmap.createBitmap(color.width, color.height, Bitmap.Config.ARGB_8888)
-    val paint = Paint().apply { colorFilter = ColorMatrixColorFilter(ColorMatrix().apply { setSaturation(0f) }) }
+    val contrast = 1.1f
+    val offset = 127.5f * (1f - contrast)
+    val filter =
+        ColorMatrix().apply {
+            setSaturation(0f)
+            postConcat(
+                ColorMatrix(
+                    floatArrayOf(
+                        contrast,
+                        0f,
+                        0f,
+                        0f,
+                        offset,
+                        0f,
+                        contrast,
+                        0f,
+                        0f,
+                        offset,
+                        0f,
+                        0f,
+                        contrast,
+                        0f,
+                        offset,
+                        0f,
+                        0f,
+                        0f,
+                        1f,
+                        0f,
+                    ),
+                ),
+            )
+        }
+    val paint = Paint().apply { colorFilter = ColorMatrixColorFilter(filter) }
     Canvas(gray).drawBitmap(color, 0f, 0f, paint)
     return ByteArrayOutputStream().use { output ->
         check(gray.compress(Bitmap.CompressFormat.PNG, 100, output))
