@@ -17,6 +17,7 @@ async fn keeping_the_draft_makes_the_folder_unmatched() {
         standing(&handle, &key).await,
         PendingStanding::NeedsYou { reason: NeedsYouReason::NotFound }
     );
+    assert_eq!(pane(&handle, &key).await.live.needs_you, Some(NeedsYouReason::NotFound));
     let before = pane(&handle, &key).await.draft().unwrap().metadata_draft.clone();
 
     handle.keep_candidate_draft(key.clone()).await.unwrap();

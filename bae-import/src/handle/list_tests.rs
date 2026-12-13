@@ -151,16 +151,7 @@ async fn identifying_shows_a_queued_and_a_running_run_until_it_ends() {
 #[tokio::test(flavor = "multi_thread")]
 async fn a_row_leaves_its_stored_entry_while_an_import_owns_it() {
     let (handle, _tmp, key, _hash) = pane_fixture().await;
-    let stored = handle
-        .load_candidate(&key)
-        .await
-        .unwrap()
-        .expect("the candidate reads back")
-        .live
-        .standing
-        .clone()
-        .expect("the candidate is on Found")
-        .state();
+    let stored = standing(&handle, &key).await.state();
     // The entry past All Found's menu holds the state under.
     let entry = match stored {
         crate::PendingState::NeedsYou

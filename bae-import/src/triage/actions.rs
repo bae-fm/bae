@@ -88,8 +88,8 @@ pub struct CandidateLiveState {
     /// The commands the row offers by itself, apart from the ones a selection
     /// of several rows offers, from [`CandidateAction::ROW`].
     pub actions: Vec<CandidateAction>,
-    /// Where the row stands among Found's states; `None` off Found.
-    pub standing: Option<PendingStanding>,
+    /// Why the candidate is waiting for the person, when it is in Needs you.
+    pub needs_you: Option<NeedsYouReason>,
 }
 
 impl CandidateLiveState {
@@ -100,21 +100,17 @@ impl CandidateLiveState {
         facts: TriageRuntimeFacts,
         standing: Option<PendingStanding>,
     ) -> Self {
-        Self { actions, standing, facts }
+        let needs_you = match standing {
+            Some(PendingStanding::NeedsYou { reason }) => Some(reason),
+            _ => None,
+        };
+        Self { actions, needs_you, facts }
     }
 
     /// What the row's own menu offers: each command the row offers, for that
     /// one row, each able to run.
     pub fn offers(&self) -> Vec<super::SelectionOffer> {
         row_offers(&self.actions)
-    }
-
-    /// Why the candidate is waiting for the person, when it is in Needs you.
-    pub fn needs_you(&self) -> Option<NeedsYouReason> {
-        match &self.standing {
-            Some(PendingStanding::NeedsYou { reason }) => Some(*reason),
-            _ => None,
-        }
     }
 }
 

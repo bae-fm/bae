@@ -788,7 +788,23 @@ pub(super) async fn standing(
     handle: &ImportServiceHandle,
     key: &crate::CandidateKey,
 ) -> PendingStanding {
-    pane(handle, key).await.live.standing.clone().expect("the candidate is on Found")
+    let request = crate::ImportListRequest::of(crate::ImportListView::default());
+    let window = handle
+        .services
+        .tables
+        .read_import_window(request, bae_store::ListWindow::top(50))
+        .await
+        .unwrap();
+    window
+        .rows
+        .into_iter()
+        .find_map(|(item, _)| match item {
+            crate::ImportListItem::Candidate { row, live, .. } if &row.candidate_key == key => {
+                live.standing
+            }
+            _ => None,
+        })
+        .expect("the candidate is on Found")
 }
 
 /// The fixture candidate, picked as `release_id`.

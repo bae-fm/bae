@@ -296,7 +296,7 @@ impl crate::types::BridgeCandidateLiveState {
         Self {
             import: live.facts.import.map(crate::types::BridgeImportStep::from_core),
             offers: offers.into_iter().map(crate::types::BridgeSelectionOffer::from_core).collect(),
-            needs_you: live.needs_you().map(crate::types::BridgeNeedsYouReason::from_core),
+            needs_you: live.needs_you.map(crate::types::BridgeNeedsYouReason::from_core),
         }
     }
 }

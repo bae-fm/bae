@@ -50,7 +50,7 @@ async fn linking_the_album_takes_what_its_pressings_share() {
 
     let after = pane(&handle, &key).await;
     assert_eq!(after.draft().unwrap().release_link, Some(ReleaseLink::Album(album())));
-    assert_eq!(after.live.standing, Some(PendingStanding::Identified));
+    assert_eq!(standing(&handle, &key).await, PendingStanding::Identified);
     assert_eq!(after.draft().unwrap().metadata_draft.album_title, "Album Title");
     assert_eq!(after.draft().unwrap().metadata_draft.pressing.year, "1996");
     let label = after
