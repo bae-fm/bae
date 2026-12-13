@@ -22,9 +22,10 @@ struct NowPlayingStorageWaitTests {
     func waitTurnsTheArc() async throws {
         let held = [BridgeTrackSpan(start: 0, end: 0.08)]
         let size = NSSize(width: 1_100, height: 120)
-        try await AppHostedView.open(
+        try await AppHostedWindow.with(
             bar(held: held)
                 .frame(width: size.width, height: size.height),
+            in: .stores,
             size: size
         ) { _, host in
             try await SnapshotTestSupport.settle(host)
@@ -45,10 +46,11 @@ struct NowPlayingStorageWaitTests {
     @Test("a shot's fixed clock holds the arc still")
     func fixedClockHoldsTheArc() async throws {
         let size = NSSize(width: 1_100, height: 120)
-        try await AppHostedView.open(
+        try await AppHostedWindow.with(
             bar(held: [])
                 .environment(\.clockNow, ShotClock.now)
                 .frame(width: size.width, height: size.height),
+            in: .stores,
             size: size
         ) { _, host in
             try await SnapshotTestSupport.settle(host)

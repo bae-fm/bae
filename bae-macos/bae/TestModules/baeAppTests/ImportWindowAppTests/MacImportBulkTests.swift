@@ -114,6 +114,7 @@ struct MacImportBulkTests {
                 .background(Theme.background)
                 .frame(width: paneSize.width, height: paneSize.height)
             ),
+            in: .mainWindow,
             size: paneSize
         ) {
             try await body($0, $1)

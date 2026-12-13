@@ -105,6 +105,7 @@ struct ReleaseEditorWaitTests {
             // The session opens no release of the library, so the library
             // answers its artist assignments from the preview's rows.
             .environment(PreviewData.artistAssignmentsLibrary()),
+            in: .mainWindow,
             size: size
         ) { _, host in
             // The editor draws nothing until the reads send each part of the

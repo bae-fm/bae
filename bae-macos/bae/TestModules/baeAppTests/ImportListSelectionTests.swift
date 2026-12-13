@@ -320,7 +320,7 @@ enum ImportListHosting {
         _ body: (AppImportList) async throws -> Value
     ) async throws -> Value {
         try await GridHost.alone {
-            let service = try await AppHostedWindow.service()
+            let service = try await GridHost.service()
             let stores = try await AppStores.read(from: service)
             let slot = stores.importList
             slot.setTab(.pending)
@@ -378,6 +378,7 @@ enum ImportListHosting {
                 imageStore: imageStore
             )
             .frame(width: size.width, height: size.height),
+            in: .mainWindow,
             size: size
         ) { _, host in
             try await SnapshotTestSupport.settle(host)
@@ -425,7 +426,7 @@ struct AppImportList {
         _ body: (NSWindow, NSHostingView<AnyView>) async throws -> Value
     ) async throws -> Value {
         try await SnapshotTestSupport.withHostedWindow(
-            AppHostedWindow.installed(view, in: service),
+            AppHostedWindow.installed(view, in: .mainWindow, over: service),
             size: size,
             body
         )

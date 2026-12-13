@@ -56,6 +56,7 @@ struct ImportListSplitResizeTests {
                 maxHeight: .infinity,
                 alignment: .topLeading
             ),
+            in: .mainWindow,
             size: size
         ) { window, host in
             try await SnapshotTestSupport.settle(host)
@@ -110,6 +111,7 @@ struct ImportListSplitResizeTests {
                 Color.blue
             }
             .frame(width: size.width, height: size.height),
+            in: .mainWindow,
             size: size
         ) { window, host in
             try await SnapshotTestSupport.settle(host)
@@ -118,8 +120,7 @@ struct ImportListSplitResizeTests {
                     .compactMap { $0 as? ImportSplitGrip }.first
             )
             #expect(asked.listWidth == ImportSplitNSView.idealWidth)
-            let list = asked.list
-            let pane = asked.pane
+            let (list, pane) = (asked.list, asked.pane)
             func event(_ type: NSEvent.EventType, x: CGFloat) throws -> NSEvent
             {
                 try #require(

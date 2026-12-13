@@ -140,6 +140,7 @@ struct ImportMappingPaneTests {
                 importDestination: .constant(.thisDevice)
             )
             .frame(width: size.width, height: size.height),
+            in: .mainWindow,
             size: size
         ) { _, host in
             try await SnapshotTestSupport.settle(host)

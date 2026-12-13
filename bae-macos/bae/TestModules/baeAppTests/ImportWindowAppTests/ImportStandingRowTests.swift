@@ -63,6 +63,7 @@ struct ImportStandingRowTests {
                 .preferredColorScheme(.light)
                 .background(.white)
                 .frame(width: size.width),
+            in: .mainWindow,
             size: size
         ) { _, host in
             try await SnapshotTestSupport.settle(host)

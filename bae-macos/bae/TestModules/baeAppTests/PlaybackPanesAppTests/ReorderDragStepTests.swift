@@ -66,12 +66,13 @@ struct ReorderDragStepTests {
         let items = Array(PreviewData.queueEntries.prefix(5))
         let coordinator = QueueDragCoordinator()
         let recorder = try HostedResize.counter()
-        try await AppHostedView.open(
+        try await AppHostedWindow.with(
             ScrollView {
                 Self.lane(items, coordinator)
             }
             .coordinateSpace(name: "queuePane")
             .motionRecorder(recorder),
+            in: .stores,
             size: Self.size
         ) { window, host in
             try await SnapshotTestSupport.settle(host)

@@ -42,6 +42,7 @@ struct ImportMappingTracksLayoutTests {
                 artistSearch: { _ in .fixed([], answers: UnansweredCount()) }
             )
             .frame(width: tableWidth, height: size.height, alignment: .leading),
+            in: .mainWindow,
             size: size
         ) { _, host in
             try await SnapshotTestSupport.settle(host)
@@ -87,6 +88,7 @@ struct ImportMappingTracksLayoutTests {
                 artistSearch: { _ in .fixed([], answers: UnansweredCount()) }
             )
             .frame(width: tableWidth, height: size.height, alignment: .leading),
+            in: .mainWindow,
             size: size
         ) { window, host in
             try await SnapshotTestSupport.settle(host)
@@ -311,6 +313,7 @@ extension ImportMappingTracksLayoutTests {
                 artistSearch: { _ in .fixed([], answers: UnansweredCount()) }
             )
             .frame(width: tableWidth, height: size.height, alignment: .leading),
+            in: .mainWindow,
             size: size
         ) { window, host in
             try await SnapshotTestSupport.settle(host)

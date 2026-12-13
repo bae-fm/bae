@@ -129,7 +129,7 @@ struct InlineFieldHeightTests {
         _ body: (NSWindow, NSView) async throws -> Value
     ) async throws -> Value {
         let session = release.session
-        return try await AppHostedView.open(
+        return try await AppHostedWindow.with(
             ReleaseMetadataHeader(
                 values: session.values,
                 pressingOffers: session.facts.pressingOffers,
@@ -144,6 +144,7 @@ struct InlineFieldHeightTests {
             .preferredColorScheme(.light)
             .background(.white)
             .frame(width: Self.size.width, height: Self.size.height),
+            in: .stores,
             size: Self.size
         ) {
             try await body($0, $1)
@@ -160,8 +161,8 @@ private struct OpenedRelease {
     var title: String { session.values.albumTitle }
 
     static func open() async throws -> OpenedRelease {
-        let editor = try await AppHostedView.store(ReleaseEditor.self)
-        let releaseId = try await AppHostedView.firstReleaseId()
+        let editor = try await AppHostedWindow.store(ReleaseEditor.self)
+        let releaseId = try await AppHostedWindow.firstReleaseId()
         let session = ReleaseMetadataEditSession(
             releaseId: releaseId,
             opened: try await editor.openReleaseEdit(releaseId),

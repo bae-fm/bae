@@ -32,12 +32,13 @@ struct NowPlayingBarOrderTests {
             ),
             castControl: AnyView(cast)
         )
-        let nodes = try await AppHostedView.open(
+        let nodes = try await AppHostedWindow.with(
             VStack {
                 MacSectionTabs(selection: .library, onSelect: { _ in })
                 bar
             }
             .frame(width: size.width, height: size.height),
+            in: .stores,
             size: size
         ) { window, host in
             try await SnapshotTestSupport.settle(host)

@@ -31,6 +31,7 @@ struct FindOnlineSearchingTests {
                 onSelect: { _ in }
             )
             .frame(width: size.width, height: size.height),
+            in: .mainWindow,
             size: size
         ) { _, host in
             try await SnapshotTestSupport.settle(host)

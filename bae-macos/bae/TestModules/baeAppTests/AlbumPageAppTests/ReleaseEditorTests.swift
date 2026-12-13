@@ -88,6 +88,7 @@ struct ReleaseEditorTests {
                 albumRow: { EmptyView() }
             )
             .frame(width: size.width, height: size.height),
+            in: .mainWindow,
             size: size
         ) { window, host in
             try await SnapshotTestSupport.settle(host)
@@ -167,6 +168,7 @@ struct ReleaseEditorTests {
             .background(Theme.background)
             .preferredColorScheme(.dark)
             .frame(width: width, height: size.height, alignment: .topLeading),
+            in: .mainWindow,
             size: size
         ) { _, host in
             try await SnapshotTestSupport.settle(host)

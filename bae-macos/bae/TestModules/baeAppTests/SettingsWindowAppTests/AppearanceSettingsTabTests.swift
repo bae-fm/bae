@@ -36,8 +36,9 @@ struct AppearanceSettingsTabTests {
 
     private func savedDetail() async throws {
         let counter = ViewWorkCounter()
-        try await AppHostedView.open(
+        try await AppHostedWindow.with(
             AppearanceSettingsTab().environment(\.viewWorkCounter, counter),
+            in: .stores,
             size: Self.size
         ) { window, host in
             let service = try await GridHost.service()

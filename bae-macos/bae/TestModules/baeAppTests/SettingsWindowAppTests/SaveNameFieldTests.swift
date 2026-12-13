@@ -295,8 +295,9 @@ struct MacFileNameFieldLayoutTests {
     /// rest, rather than invalidating the hosting view on every pass.
     @Test("clicking into a name field leaves the layout at rest")
     func focusingANameFieldSettlesLayout() async throws {
-        try await AppHostedView.open(
+        try await AppHostedWindow.with(
             FormatsSettingsTab(),
+            in: .stores,
             size: NSSize(width: 690, height: 632)
         ) { window, host in
             try await SnapshotTestSupport.settle(host)

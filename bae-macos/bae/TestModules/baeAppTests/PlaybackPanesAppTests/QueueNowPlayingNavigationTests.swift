@@ -37,12 +37,13 @@ struct QueueNowPlayingNavigationTests {
         let target = try await GridHost.library()
         let ui = target.uiStore
         let store = target.playbackStore
-        try await AppHostedView.open(
+        try await AppHostedWindow.with(
             MacSidePaneContainer(
                 initialHoveredEntry: nil,
                 onClose: {},
                 onInsertTracks: { _, _ in }
             ),
+            in: .stores,
             size: NSSize(width: 420, height: 720)
         ) { window, host in
             // The core plays nothing in a run, so the app's own store is

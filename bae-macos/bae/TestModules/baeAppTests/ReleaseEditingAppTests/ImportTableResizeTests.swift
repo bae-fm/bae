@@ -30,8 +30,7 @@ struct ImportTableResizeTests {
             folder: FileManager.default.temporaryDirectory
                 .appendingPathComponent("table-resize-\(UUID().uuidString)")
         )
-        let widest: CGFloat = 1_000
-        let size = NSSize(width: widest, height: 900)
+        let size = NSSize(width: 1_000, height: 900)
         try await AppHostedWindow.with(
             ScrollView {
                 MacImportTable(
@@ -46,6 +45,7 @@ struct ImportTableResizeTests {
                 maxHeight: .infinity,
                 alignment: .topLeading
             ),
+            in: .mainWindow,
             size: size
         ) { window, host in
             try await SnapshotTestSupport.settle(host)

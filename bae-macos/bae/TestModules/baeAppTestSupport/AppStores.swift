@@ -16,7 +16,7 @@ struct AppStores {
 
     /// What `service` installs, read in one window inside `GridHost.alone`.
     static func read(from service: AppService) async throws -> AppStores {
-        try await AppHostedView.read(
+        try await AppHostedWindow.read(
             in: service,
             what: "the probe to read the app's stores"
         ) { found in

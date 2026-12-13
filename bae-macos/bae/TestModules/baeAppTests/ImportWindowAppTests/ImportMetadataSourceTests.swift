@@ -374,6 +374,7 @@ struct ImportMetadataCardLayoutTests {
                 draftIsBlank: true,
                 recorder: recorder
             ),
+            in: .mainWindow,
             size: NSSize(width: 900, height: 900)
         ) { _, host in
             try await SnapshotTestSupport.settle(host)
@@ -429,6 +430,7 @@ struct ImportMetadataCardLayoutTests {
                 draftIsBlank: false,
                 recorder: recorder
             ),
+            in: .mainWindow,
             size: size
         ) { _, host in
             try await SnapshotTestSupport.settle(host)
@@ -629,6 +631,7 @@ extension ImportMetadataCardLayoutTests {
         try await AppHostedWindow.with(
             SourceAudioLine(sourceAudio: sourceAudio)
                 .frame(width: size.width, height: size.height),
+            in: .mainWindow,
             size: size
         ) { _, host in
             try await SnapshotTestSupport.settle(host)
@@ -654,6 +657,7 @@ extension ImportMetadataCardLayoutTests {
                 draftIsBlank: false,
                 recorder: recorder
             ),
+            in: .mainWindow,
             size: NSSize(width: 900, height: 520)
         ) { _, host in
             try await SnapshotTestSupport.settle(host)

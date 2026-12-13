@@ -401,6 +401,7 @@ struct MetadataApplicationEditingTests {
                 albumRow: { EmptyView() }
             )
             .frame(width: size.width, height: size.height),
+            in: .mainWindow,
             size: size
         ) { window, host in
             host.layoutSubtreeIfNeeded()

@@ -21,6 +21,7 @@ struct ImportCandidateSelectionTests {
                 isGroupMember: false
             )
             .frame(width: size.width, height: size.height),
+            in: .mainWindow,
             size: size
         ) { _, host in
 

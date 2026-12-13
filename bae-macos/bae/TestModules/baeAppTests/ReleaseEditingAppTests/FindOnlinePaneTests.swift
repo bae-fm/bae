@@ -233,6 +233,7 @@ enum FindOnlineRendering {
     ) async throws -> Value {
         try await AppHostedWindow.with(
             view.frame(width: size.width, height: size.height),
+            in: .mainWindow,
             size: size
         ) {
             try await body($0, $1)
