@@ -21,7 +21,7 @@ export declare function MacStep(props: MacStepProps): React.ReactElement;
 export declare function MacStepActions(props: { children?: React.ReactNode }): React.ReactElement;
 
 /** A macOS alert: title, message, and its buttons stacked full width as children. */
-export interface MacAlertProps { title: string; warning?: string; message?: string; details?: string; suppress?: string; suppressOn?: boolean; children?: React.ReactNode }
+export interface MacAlertProps { title: string; warning?: string; message?: string; details?: string; suppress?: string; suppressOn?: boolean; overSheet?: boolean; children?: React.ReactNode }
 export declare function MacAlert(props: MacAlertProps): React.ReactElement;
 
 /** A segmented control; options is comma-separated, selected names the chosen one. */

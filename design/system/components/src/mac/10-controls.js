@@ -49,7 +49,8 @@
       var over = Array.prototype.some.call(el.querySelectorAll('button'), function (b) { return b.scrollWidth > b.clientWidth + 0.5; });
       if (over) stackState[1](true);
     });
-    return h('div', { className: 'bae-m-scrim bae-m-scrim-panel' },
+    // `overSheet`: the alert is raised over a sheet, and macOS greys the window's three buttons.
+    return h('div', { className: cx('bae-m-scrim bae-m-scrim-panel', props.overSheet && 'bae-m-scrim-over-sheet') },
       h('div', { role: 'alertdialog', 'aria-label': props.title, className: 'bae-m-face-sheet bae-m-alert' },
         h('div', { className: 'bae-m-alert-title' }, props.title),
         // `warning`: what the choice costs, as a quiet notice between the title and the message ("Unsent changes will be lost").
