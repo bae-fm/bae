@@ -16,11 +16,12 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.MenuDefaults
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.shadow
 import androidx.compose.ui.unit.dp
 import builds.shots.WindowOverScreen
 import builds.shots.windowOverScreen
@@ -353,7 +354,7 @@ private fun EditorWithMenu(sources: BridgePersonSourceMenus) {
                         .widthIn(max = BIO_MENU_MAX_WIDTH)
                         .width(IntrinsicSize.Max)
                         .windowOverScreen()
-                        .clip(RoundedCornerShape(ThemeRadius.card))
+                        .shadow(MenuDefaults.ShadowElevation, RoundedCornerShape(ThemeRadius.card))
                         .background(MaterialTheme.colorScheme.surfaceContainerHigh)
                         .padding(ThemeSpace.compact),
             ) {
