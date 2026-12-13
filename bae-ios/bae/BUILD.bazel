@@ -36,16 +36,12 @@ SIMULATOR_ENV = {"BUILDS_SIMULATOR_TYPE": "com.apple.CoreSimulator.SimDeviceType
 
 SIMULATOR_RUNNER = "//bazel/ios:simulator_runner"
 
-# A simulator test runs in a build for the simulator, and the hosted tests in
-# a build for a device (--ios_multi_cpus=arm64), whose app runs on this Mac.
+# A simulator test runs in a build for the simulator, which is a build's
+# default. The hosted tests build themselves for a device (ios_device_build),
+# whose app runs on this Mac.
 ON_SIMULATOR = select({
     "//bazel/ios:device_build": ["@platforms//:incompatible"],
     "//conditions:default": [],
-})
-
-ON_MAC = select({
-    "//bazel/ios:device_build": [],
-    "//conditions:default": ["@platforms//:incompatible"],
 })
 
 # The actions that sign with the team's identity run on this Mac's worker, the
@@ -216,7 +212,8 @@ PLIST
 # BAE_HOSTED_TESTS_DISPLAY. The bundle signs with the team's identity on this
 # Mac's worker, and the run takes this Mac's display worker, which shows
 # windows: the team's profile lets the app run on this Mac. A hosted test shows a screen and reads it
-# after each input, with no launch: the 40 ran 0.02 to 1.4 s each.
+# after each input, with no launch: the 40 ran 0.02 to 1.4 s each. The test is
+# `manual`, so that only a command that names it runs it.
 ios_unit_test(
     name = "baeAppTests",
     env = {
@@ -233,11 +230,14 @@ ios_unit_test(
         "signing": "1",
     },
     infoplists = [":app_tests_info_plist"],
+    ios_device_build = True,
     minimum_os_version = MINIMUM_OS,
     provisioning_profile = "//bazel/ios:team_provisioning_profile",
     runner = "//bazel/ios:hosted_tests_runner",
-    tags = ["display"],
-    target_compatible_with = ON_MAC,
+    tags = [
+        "display",
+        "manual",
+    ],
     test_host = ":bae_on_mac",
     timeout = "moderate",
     deps = [

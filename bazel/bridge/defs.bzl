@@ -24,7 +24,15 @@ _APPLE_OPTIONS = [
     "//command_line_option:watchos_minimum_os",
 ]
 
-_OPTIONS = _APPLE_OPTIONS + ["//command_line_option:platforms"]
+_OPTIONS = _APPLE_OPTIONS + [
+    # The iOS CPUs that a command or a test that builds for a device asks for.
+    # The bridge names its own CPU, so an Apple build clears them: Bazel names
+    # the configuration's output folder by each option that differs from the
+    # command's, and a test that builds for a device would compile the bridge
+    # apart from the app's build.
+    "//command_line_option:ios_multi_cpus",
+    "//command_line_option:platforms",
+]
 
 def _bridge_transition_impl(settings, attr):
     out = {option: settings[option] for option in _OPTIONS}
@@ -44,6 +52,7 @@ def _bridge_transition_impl(settings, attr):
             "//command_line_option:cpu": cpu,
             "//command_line_option:fission": [],
             "//command_line_option:grte_top": None,
+            "//command_line_option:ios_multi_cpus": [],
             "//command_line_option:ios_minimum_os": attr.minimum_os if attr.apple_platform_type == "ios" else None,
             "//command_line_option:macos_minimum_os": attr.minimum_os if attr.apple_platform_type == "macos" else None,
             "//command_line_option:minimum_os_version": attr.minimum_os,

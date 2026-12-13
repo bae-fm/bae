@@ -1,0 +1,43 @@
+--- a/apple/internal/rule_factory.bzl	2026-12-12 19:31:19
++++ b/apple/internal/rule_factory.bzl	2026-12-12 19:31:19
+@@ -41,6 +41,19 @@
+     "coverage_files_aspect",
+ )
+ 
++# A test with ios_device_build set builds itself, its test host and its modules
++# for a device, with no --ios_multi_cpus on the command line.
++def _test_transition_impl(_settings, attr):
++    if not attr.ios_device_build:
++        return {}
++    return {"//command_line_option:ios_multi_cpus": ["arm64"]}
++
++_test_transition = transition(
++    implementation = _test_transition_impl,
++    inputs = [],
++    outputs = ["//command_line_option:ios_multi_cpus"],
++)
++
+ # Returns the common set of rule attributes to support Apple test rules.
+ # TODO(b/246990309): Move _COMMON_TEST_ATTRS to rule attrs in a follow up CL.
+ _COMMON_TEST_ATTRS = {
+@@ -66,6 +79,12 @@
+ List of environment variables to inherit from the external environment.
+ """,
+     ),
++    "ios_device_build": attr.bool(
++        doc = """
++Build the test for an iOS device, as --ios_multi_cpus=arm64 does.
++""",
++        default = False,
++    ),
+     "runner": attr.label(
+         doc = """
+ The runner target that will provide the logic on how to run the tests. Needs to provide the
+@@ -172,6 +191,7 @@
+ 
+     return rule(
+         implementation = implementation,
++        cfg = _test_transition,
+         attrs = dicts.add(
+             rule_attrs.common_tool_attrs(),
+             _COMMON_TEST_ATTRS,
