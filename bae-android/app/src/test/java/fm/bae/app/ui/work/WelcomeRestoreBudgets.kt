@@ -11,14 +11,12 @@ internal object WelcomeRestoreBudgets {
 
     val noRootNode: List<WorkBudgets.NoRootNode> =
         listOf(
-            WorkBudgets.NoRootNode("AndroidDialog", Interaction.TYPE_RESTORE_CODE, 2, UPDATES_CONTINUE),
             WorkBudgets.NoRootNode(
                 "AndroidTextField",
                 Interaction.TYPE_RESTORE_CODE,
                 1,
                 "it composes the edited text without measuring the field again",
             ),
-            WorkBudgets.NoRootNode("PasteCodeDialog", Interaction.TYPE_RESTORE_CODE, 1, UPDATES_CONTINUE),
             WorkBudgets.NoRootNode("disabledContent", Interaction.TYPE_RESTORE_CODE, 1, UPDATES_CONTINUE),
             WorkBudgets.NoRootNode("textColors", Interaction.TYPE_RESTORE_CODE, 1, UPDATES_CONTINUE),
             WorkBudgets.NoRootNode("AndroidS3KeyFields", Interaction.ENTER_RESTORE_CODE, 1, EMITS_NO_NODE),

@@ -52,7 +52,7 @@ fun PasteCodeDialog(
             DialogAction(
                 text.confirmLabel,
                 { onConfirm(groupedCode) },
-                enabled = canConfirm,
+                enabled = { canConfirm },
             ),
         dismiss = DialogAction(stringResource(R.string.cancel), onDismiss),
         modifier = Modifier.countsLayout("PasteCodeDialog"),

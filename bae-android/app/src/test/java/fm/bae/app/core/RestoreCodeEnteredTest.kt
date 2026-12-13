@@ -1,12 +1,16 @@
 package fm.bae.app.core
 
+import androidx.compose.ui.semantics.SemanticsActions
+import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.test.SemanticsNodeInteraction
 import androidx.compose.ui.test.assertIsNotEnabled
 import androidx.compose.ui.test.hasSetTextAction
 import androidx.compose.ui.test.junit4.v2.createAndroidComposeRule
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.performSemanticsAction
 import androidx.compose.ui.test.performTextInput
+import androidx.compose.ui.text.TextRange
 import fm.bae.app.BaeRobolectricTestRunner
 import fm.bae.app.CoreAnswered
 import fm.bae.app.NewPhoneTestApp
@@ -14,6 +18,7 @@ import fm.bae.app.activity.MainActivity
 import fm.bae.app.ui.work.Interaction
 import fm.bae.app.ui.work.WorkBudgets
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
 import org.junit.Rule
 import org.junit.Test
 import org.junit.rules.TemporaryFolder
@@ -41,14 +46,18 @@ class RestoreCodeEnteredTest {
             val field = compose.onNode(hasSetTextAction())
             field.performClick()
             compose.waitForIdle()
+            val prefix = code.substringBefore(' ')
             val afterPrefix = code.substringAfter(' ')
             val separators = type(field, "--")
             compose.onNodeWithText("Continue").assertIsNotEnabled()
+            val firstGroup = type(field, prefix)
+            val acrossBoundary = type(field, afterPrefix.take(1))
+            assertCaretAfterFirstGroup(field, prefix, afterPrefix.first())
             val typing =
                 listOf(
                     separators,
-                    type(field, code.substringBefore(' ')),
-                    type(field, afterPrefix.take(1)),
+                    firstGroup,
+                    acrossBoundary,
                     type(field, afterPrefix.drop(1).replace(' ', '-')),
                 )
 
@@ -65,4 +74,19 @@ class RestoreCodeEnteredTest {
         field: SemanticsNodeInteraction,
         text: String,
     ) = compose.counting { field.performTextInput(text) }
+
+    private fun assertCaretAfterFirstGroup(
+        field: SemanticsNodeInteraction,
+        prefix: String,
+        nextCharacter: Char,
+    ) {
+        val grouped = "$prefix $nextCharacter"
+        val semantics = field.fetchSemanticsNode().config
+        assertEquals(grouped, semantics[SemanticsProperties.EditableText].text)
+        assertEquals(TextRange(semantics[SemanticsProperties.InputText].length), semantics[SemanticsProperties.TextSelectionRange])
+        // Setting the same selection reports no change. Pass positions in the displayed text.
+        field.performSemanticsAction(SemanticsActions.SetSelection) { select ->
+            assertFalse(select(grouped.length, grouped.length, false))
+        }
+    }
 }

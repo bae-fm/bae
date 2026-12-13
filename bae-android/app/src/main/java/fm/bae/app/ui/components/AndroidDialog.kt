@@ -84,10 +84,18 @@ val NARROW_DIALOG_WIDTH = 320.dp
 class DialogAction(
     val label: String,
     val onClick: () -> Unit,
-    val enabled: Boolean = true,
+    val enabled: () -> Boolean,
     val destructive: Boolean = false,
     val filled: Boolean = false,
-)
+) {
+    constructor(
+        label: String,
+        onClick: () -> Unit,
+        enabled: Boolean = true,
+        destructive: Boolean = false,
+        filled: Boolean = false,
+    ) : this(label, onClick, { enabled }, destructive, filled)
+}
 
 /**
  * A dialog's last row, at its right: [dismiss] (Cancel) first, then the [action], in the accent, in the
@@ -105,25 +113,37 @@ fun AndroidDialogActions(
         modifier = Modifier.countsLayout("AndroidDialogActions"),
     ) {
         dismiss?.let {
-            AndroidButton(
+            DialogActionButton(
+                action = it,
                 kind = ButtonKind.TEXT,
                 tone = if (action != null) ButtonTone.NEUTRAL else ButtonTone.DEFAULT,
-                onClick = it.onClick,
-                enabled = it.enabled,
-            ) {
-                Text(it.label)
-            }
+            )
         }
         action?.let {
-            AndroidButton(
+            DialogActionButton(
+                action = it,
                 kind = if (it.filled) ButtonKind.FILLED else ButtonKind.TEXT,
                 tone = if (it.destructive) ButtonTone.DESTRUCTIVE else ButtonTone.DEFAULT,
-                onClick = it.onClick,
-                enabled = it.enabled,
-            ) {
-                Text(it.label)
-            }
+            )
         }
+    }
+}
+
+/** The button reads its own availability where it draws. */
+@Composable
+private fun DialogActionButton(
+    action: DialogAction,
+    kind: ButtonKind,
+    tone: ButtonTone,
+) {
+    AndroidButton(
+        kind = kind,
+        tone = tone,
+        onClick = action.onClick,
+        enabled = action.enabled(),
+        modifier = Modifier.countsLayout("DialogActionButton"),
+    ) {
+        Text(action.label)
     }
 }
 
