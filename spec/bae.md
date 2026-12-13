@@ -6723,9 +6723,9 @@ While the keyboard is open on a phone, it covers the mini player, and on
 iOS screen readers skip the mini player until the keyboard closes.
 While the full player is open on iOS, screen readers skip the library and the
 screens pushed over it, and read only the full player and the sheets over it.
-The iOS full player shows a spinner until the first queue status gives it the
-repeat mode. If the queue status read fails, bae closes the player and shows
-the read error.
+On iOS, the library stays visible until the full player knows the track and
+its playback settings. If the queue status read fails, bae closes the player
+and shows the read error.
 The seek bar of the Mac's now-playing bar and of Android's now-playing bar
 shows which ranges of the current track its file's buffer holds, as a lighter
 stretch under the played part. bae maps each buffered byte range to the track's timeline using

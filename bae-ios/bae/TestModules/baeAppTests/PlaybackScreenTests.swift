@@ -22,15 +22,17 @@ final class PlaybackScreenTests: XCTestCase {
         screens.openFullPlayer()
         let screen = try await HostedScreen.view(
             service.installEnvironment(
-                IosFullPlayerContainer()
+                Text("Library page")
+                    .modifier(IosFullPlayerContainer(animates: false))
                     .environment(playback)
                     .environment(screens)
             ),
             for: self
         )
 
-        let loading = HostedQuery(kind: .any, label: .exactly("Loading"))
-        _ = try await screen.element(loading)
+        let libraryPage = HostedQuery.text("Library page")
+        _ = try await screen.element(libraryPage)
+        XCTAssertNil(screen.find(HostedScreen.fullPlayerQueue))
         XCTAssertTrue(screens.isFullPlayerOpen)
         playback.applyQueueStatus(
             BridgeQueueStatus(
@@ -45,7 +47,7 @@ final class PlaybackScreenTests: XCTestCase {
         )
 
         _ = try await screen.element(HostedScreen.fullPlayerQueue)
-        try await screen.gone(loading)
+        try await screen.gone(libraryPage)
     }
 
     /// The full player names the track playing and offers Play while it is

@@ -49,18 +49,7 @@ public struct LibraryOpenScreen: View {
                         }
                 }
                 .readsPeople(while: path)
-                .castCodeSheet(shown: !playbackScreens.isFullPlayerOpen)
-                .accessibilityHidden(playbackScreens.isFullPlayerOpen)
-                .overlay {
-                    if playbackScreens.isFullPlayerOpen {
-                        IosFullPlayerContainer()
-                            .transition(.move(edge: .bottom))
-                    }
-                }
-                .countedAnimation(
-                    animatesFullPlayer ? .snappy : nil,
-                    value: playbackScreens.isFullPlayerOpen
-                )
+                .modifier(IosFullPlayerContainer(animates: animatesFullPlayer))
                 .overlay {
                     IosSidePauseContainer()
                     CastRefusalAlertContainer()

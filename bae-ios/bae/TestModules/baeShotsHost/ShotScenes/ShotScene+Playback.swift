@@ -230,7 +230,10 @@ extension ShotScene {
                 isEmpty: true
             )
         )
-        return libraryStage(shot, covering: AnyView(IosFullPlayerContainer())) { $0 }
+        shot.screens.openFullPlayer()
+        return libraryStage(shot) { screen in
+            screen.modifier(IosFullPlayerContainer(animates: false))
+        }
     }
 
     /// The queue sheet over the library, with the playing track, `upNext`

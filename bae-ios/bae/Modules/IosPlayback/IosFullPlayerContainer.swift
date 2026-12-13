@@ -6,33 +6,62 @@ import IosLibrary
 import IosServices
 import SwiftUI
 
-/// The full player over the open library, from the playback store: the
-/// track playing, its position, the transport, the volume, and Play on…,
-/// the queue and repeat, which open the Play on and queue sheets over it.
-/// Swiping the card down closes it, and so does playback ending or a failed
-/// read of what plays, which the mini player then says. More opens the track
-/// menu of the track playing; a page it opens shows once the player closes.
-public struct IosFullPlayerContainer: View {
-
-    public init() {}
-    @CountsBody(IosFullPlayerContainer.self)
-    private var countsBody
+/// Presents the full player over the library once its reads can draw the
+/// complete card. The library stays available while the first settings read
+/// is pending. A failed read or the end of playback closes the player.
+public struct IosFullPlayerContainer: ViewModifier {
+    private let animates: Bool
 
     @Environment(PlaybackScreens.self)
     private var screens
+    @Environment(PlaybackStore.self)
+    private var playbackStore
     @Environment(\.openLibraryRoute)
     private var open
 
-    public var body: some View {
-        TrackMenuHost { opener in IosFullPlayerScreen(opener: opener) }
-            .environment(
-                \.openLibraryRoute,
-                { route in
-                    screens.closeFullPlayer()
-                    open(route)
+    public init(animates: Bool) {
+        self.animates = animates
+    }
+
+    public func body(content: Content) -> some View {
+        let requested = screens.isFullPlayerOpen
+        let track = requested ? playbackStore.nowPlaying.nowPlayingTrack : nil
+        let unavailable =
+            requested
+            && (track == nil || playbackStore.valuesReadFailure != nil
+                || playbackStore.queueStatusReadFailure != nil)
+        let shown: (track: BridgeNowPlayingTrack, settings: PlaybackSettings)? =
+            track.flatMap { track in
+                guard !unavailable, let settings = playbackStore.settings else { return nil }
+                return (track, settings)
+            }
+        return
+            content
+            .castCodeSheet(shown: shown == nil)
+            .accessibilityHidden(shown != nil)
+            .overlay {
+                if let shown {
+                    TrackMenuHost { opener in
+                        IosFullPlayerScreen(
+                            opener: opener,
+                            track: shown.track,
+                            settings: shown.settings
+                        )
+                    }
+                    .environment(
+                        \.openLibraryRoute,
+                        { route in
+                            screens.closeFullPlayer()
+                            open(route)
+                        }
+                    )
+                    .transition(.move(edge: .bottom))
                 }
-            )
-            .countsLayout(countsBody)
+            }
+            .countedAnimation(animates ? .snappy : nil, value: shown != nil)
+            .onChange(of: unavailable, initial: true) { _, unavailable in
+                if unavailable { screens.closeFullPlayer() }
+            }
     }
 }
 
@@ -42,6 +71,8 @@ private struct IosFullPlayerScreen: View {
     private var countsBody
 
     let opener: TrackMenuOpener
+    let track: BridgeNowPlayingTrack
+    let settings: PlaybackSettings
 
     @Environment(PlaybackStore.self)
     private var playbackStore
@@ -66,29 +97,12 @@ private struct IosFullPlayerScreen: View {
     private var isQueueOpen = false
 
     var body: some View {
-        let content = playerContent
-        Group {
-            if let content {
-                IosPullToClose(close: { screens.closeFullPlayer() }) {
-                    Group {
-                        switch content {
-                        case .waiting:
-                            IosSpinner()
-                                .frame(maxWidth: .infinity, maxHeight: .infinity)
-                                .background(Theme.background)
-                        case .ready(let track, let settings):
-                            player(track, settings: settings)
-                        }
-                    }
-                    .accessibilityAction(.escape) { screens.closeFullPlayer() }
-                }
-                // The card's background draws under the status bar and home indicator.
-                .ignoresSafeArea()
-            }
+        IosPullToClose(close: { screens.closeFullPlayer() }) {
+            player
+                .accessibilityAction(.escape) { screens.closeFullPlayer() }
         }
-        .onChange(of: content != nil, initial: true) { _, open in
-            if !open { screens.closeFullPlayer() }
-        }
+        // The card's background draws under the status bar and home indicator.
+        .ignoresSafeArea()
         .environmentSheet(isPresented: $isQueueOpen) {
             IosPlaybackQueue()
         }
@@ -104,24 +118,7 @@ private struct IosFullPlayerScreen: View {
         .countsLayout(countsBody)
     }
 
-    private enum Content {
-        case waiting
-        case ready(BridgeNowPlayingTrack, PlaybackSettings)
-    }
-
-    private var playerContent: Content? {
-        guard playbackStore.valuesReadFailure == nil,
-            playbackStore.queueStatusReadFailure == nil,
-            let track = playbackStore.nowPlaying.nowPlayingTrack
-        else { return nil }
-        guard let settings = playbackStore.settings else { return .waiting }
-        return .ready(track, settings)
-    }
-
-    private func player(
-        _ track: BridgeNowPlayingTrack,
-        settings: PlaybackSettings
-    ) -> some View {
+    private var player: some View {
         let nowPlaying = playbackStore.nowPlaying
         let library = track.display.library
         return IosFullPlayer(
