@@ -14,8 +14,6 @@ public struct IosFullPlayerContainer: ViewModifier {
 
     @Environment(PlaybackScreens.self)
     private var screens
-    @Environment(PlaybackStore.self)
-    private var playbackStore
     @Environment(\.openLibraryRoute)
     private var open
 
@@ -24,17 +22,13 @@ public struct IosFullPlayerContainer: ViewModifier {
     }
 
     public func body(content: Content) -> some View {
-        let readiness = playbackStore.fullPlayerReadiness
-        let shown = screens.isFullPlayerOpen && readiness == .ready
-        let unavailable = screens.isFullPlayerOpen && readiness == .unavailable
-        return
-            content
-            .castCodeSheet(shown: !shown)
-            .accessibilityHidden(shown)
+        content
+            .castCodeSheet(shown: !screens.isFullPlayerPresented)
+            .accessibilityHidden(screens.isFullPlayerPresented)
             .overlay {
-                if shown {
+                if screens.isFullPlayerOpen {
                     TrackMenuHost { opener in
-                        IosFullPlayerScreen(opener: opener)
+                        IosFullPlayerScreen(opener: opener, animates: animates)
                     }
                     .environment(
                         \.openLibraryRoute,
@@ -46,10 +40,7 @@ public struct IosFullPlayerContainer: ViewModifier {
                     .transition(.move(edge: .bottom))
                 }
             }
-            .countedAnimation(animates ? .snappy : nil, value: shown)
-            .onChange(of: unavailable, initial: true) { _, unavailable in
-                if unavailable { screens.closeFullPlayer() }
-            }
+            .countedAnimation(animates ? .snappy : nil, value: screens.isFullPlayerOpen)
     }
 }
 
@@ -59,6 +50,7 @@ private struct IosFullPlayerScreen: View {
     private var countsBody
 
     let opener: TrackMenuOpener
+    let animates: Bool
 
     @Environment(PlaybackStore.self)
     private var playbackStore
@@ -83,31 +75,61 @@ private struct IosFullPlayerScreen: View {
     private var isQueueOpen = false
 
     var body: some View {
+        let read = playerRead
         Group {
-            if let track = playbackStore.nowPlaying.nowPlayingTrack,
-                let settings = playbackStore.settings
-            {
+            if case .ready(let track, let settings) = read {
                 IosPullToClose(close: { screens.closeFullPlayer() }) {
                     player(track, settings: settings)
                         .accessibilityAction(.escape) { screens.closeFullPlayer() }
                 }
                 // The card's background draws under the status bar and home indicator.
                 .ignoresSafeArea()
+                .environmentSheet(isPresented: $isQueueOpen) {
+                    IosPlaybackQueue()
+                }
+                .environmentSheet(
+                    isPresented: Binding(
+                        get: { screens.isCastPickerOpen },
+                        set: { screens.setCastPickerOpen($0) }
+                    )
+                ) {
+                    IosPlaybackCastPicker()
+                }
+                .castCodeSheet(shown: !isQueueOpen && !screens.isCastPickerOpen)
+                .onAppear { screens.fullPlayerDidAppear() }
+                .transition(.move(edge: .bottom))
             }
         }
-        .environmentSheet(isPresented: $isQueueOpen) {
-            IosPlaybackQueue()
+        .countedAnimation(animates ? .snappy : nil, value: read.isReady)
+        .onChange(of: read.isUnavailable, initial: true) { _, unavailable in
+            if unavailable { screens.closeFullPlayer() }
         }
-        .environmentSheet(
-            isPresented: Binding(
-                get: { screens.isCastPickerOpen },
-                set: { screens.setCastPickerOpen($0) }
-            )
-        ) {
-            IosPlaybackCastPicker()
-        }
-        .castCodeSheet(shown: !isQueueOpen && !screens.isCastPickerOpen)
         .countsLayout(countsBody)
+    }
+
+    private enum Read {
+        case unavailable
+        case waiting
+        case ready(BridgeNowPlayingTrack, PlaybackSettings)
+
+        var isReady: Bool {
+            if case .ready = self { return true }
+            return false
+        }
+
+        var isUnavailable: Bool {
+            if case .unavailable = self { return true }
+            return false
+        }
+    }
+
+    private var playerRead: Read {
+        guard playbackStore.valuesReadFailure == nil,
+            playbackStore.queueStatusReadFailure == nil,
+            let track = playbackStore.nowPlaying.nowPlayingTrack
+        else { return .unavailable }
+        guard let settings = playbackStore.settings else { return .waiting }
+        return .ready(track, settings)
     }
 
     private func player(_ track: BridgeNowPlayingTrack, settings: PlaybackSettings) -> some View {
