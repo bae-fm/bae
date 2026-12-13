@@ -86,8 +86,8 @@ coven::fragment!(
 "#
 );
 
-// The rows of the grid grouped by artist, each album under each artist its credits show, with every value it
-// can sort them by first, and for each of the four places of its sort, the two
+// The rows of the grid grouped by artist, each album under each artist its
+// credits show, with the values that sort the artists, and for each of the four places of its sort, the two
 // terms the code that place's parameter names gives: the column that sorts the
 // code's field its way, as the first term when the column compares by its
 // bytes and as the second, in the `descending` collation, when it compares by
@@ -106,19 +106,11 @@ coven::fragment!(
         fourth_back: sql,
         person_id: sql,
         album_id: sql,
-        title_sort_key: sql,
-        sort_title_back: sql,
         sort_artist: sql,
-        sort_artist_back: sql,
-        sort_year: sql,
-        sort_year_back: sql,
-        created_at: sql,
-        sort_added_back: sql
+        sort_artist_back: sql
     },
     r#"
-    SELECT sorted.person_id, sorted.album_id, sorted.title_sort_key, sorted.sort_title_back,
-           sorted.sort_artist, sorted.sort_artist_back, sorted.sort_year,
-           sorted.sort_year_back, sorted.created_at, sorted.sort_added_back,
+    SELECT sorted.person_id, sorted.album_id, sorted.sort_artist, sorted.sort_artist_back,
            CASE :first
                WHEN 'title' THEN sorted.title_sort_key
                WHEN 'artist' THEN sorted.sort_artist
