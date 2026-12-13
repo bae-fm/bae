@@ -6593,9 +6593,9 @@ short silence.
 There is an optional pause between sides or discs. Ben plays his 2×Vinyl rip.
 When side A ends, playback pauses and shows "Side A ended"; he presses Play,
 or Next, to start side B. A CD box set pauses between discs the same way. On
-the Mac the now-playing bar keeps showing the artist while the prompt
-is open. Once the prompt closes, the bar says "Side A ended" in place of
-the artist.
+the Mac and on iOS, the now-playing bar keeps showing the artist while the
+prompt is open. Once the prompt closes, the bar says "Side A ended" in
+place of the artist.
 
 - **When it pauses.** Only between two tracks of one release, on different
   sides, while playing that release in order. Up next entries and a shuffled
