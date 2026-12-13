@@ -6,7 +6,7 @@
 //! a spin. Not aimed at catching a runaway busy-loop (that shows up as 100%+
 //! and any threshold catches it); aimed at the subtler multiple-x jump.
 //!
-//! It drives the real pipeline through `RealtimeProbeOutput`, which pulls and
+//! It drives the real pipeline through `SilentAudioDevice`, which pulls and
 //! discards samples at real time (the same per-buffer work the cpal sink does:
 //! pull, gain, ~20 Hz position ticks, decoder fill/park) without an audio
 //! device. Real-time pacing matters: a full-speed decode is an order of
@@ -293,7 +293,7 @@ impl PlaybackTestFixture {
         // discards the samples, so playback CPU is measured with no device.
         let playback_handle = library
             .start_playback_on(
-                Box::new(bae_playback::RealtimeProbeDevice),
+                Box::new(bae_playback::SilentAudioDevice),
                 bae_playback::test_capture::wall_playback_clock(),
                 true,
             )

@@ -8011,21 +8011,22 @@ A write's call returns before core runs the live queries the write changed, so a
 debug build of core counts those changes in each open library for the apps: each
 live query that a write changed, from the write until a run of the query
 returns, and each run's result from just before the run until the read that
-handles it pulls again or ends. An interaction test launches a debug build of the
-app on the real core, with the library's keys in memory. When the device has no
-library, the launch creates one, or two for a test of two libraries, each with
-S3 storage that the test process keeps in memory, as every phone's library has
-storage (§6.2). The launch opens the library it created last, which holds the
-test's fixture. Another device that the test starts in its process reaches the
-same storage, so a test joins a new phone with that device's invite. A test of a
-new phone's first screen launches with no library and no fixture. None of this
-is in an app that runs on a phone. Opening a library and writing to it start a
-sync pass that neither waits for, so before it counts, and after a write it
-counts, a test also waits for a sync pass to end and for the app to show that
-nothing syncs. The test counts the app settled once nothing waits for core and
-the test's own idle wait finds nothing to compose, lay out or animate. A motion
-that repeats while it shows, such as the spinner, a looping drawing or a playing
-seek bar, never keeps the test waiting. A release build counts nothing.
+handles it pulls again or ends. An interaction test launches a debug build of
+the app on the real core, with the library's keys in memory, playing to no sound
+device. When the device has no library, the launch creates one, or two for a
+test of two libraries, each with S3 storage that the test process keeps in
+memory, as every phone's library has storage (§6.2). The launch opens the
+library it created last, which holds the test's fixture. Another device that the
+test starts in its process reaches the same storage, so a test joins a new phone
+with that device's invite. A test of a new phone's first screen launches with no
+library and no fixture. None of this is in an app that runs on a phone. Opening
+a library and writing to it start a sync pass that neither waits for, so before
+it counts, and after a write it counts, a test also waits for a sync pass to end
+and for the app to show that nothing syncs. The test counts the app settled once
+nothing waits for core and the test's own idle wait finds nothing to compose,
+lay out or animate. A motion that repeats while it shows, such as the spinner, a
+looping drawing or a playing seek bar, never keeps the test waiting. A release
+build counts nothing.
 
 ### 11.6 Counted SwiftUI work
 

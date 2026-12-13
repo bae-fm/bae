@@ -34,6 +34,7 @@ mod repeat_mode;
 mod replay_gain;
 mod resampling_drain;
 pub mod service;
+mod silent_output;
 pub mod source;
 pub mod stream_pipeline;
 pub mod tables;
@@ -63,7 +64,6 @@ pub use audio_output::{AudioError, AudioOutputDevice};
 #[cfg(any(test, feature = "test-utils"))]
 pub use capture_output::{
     AudioClock, CaptureAudioDevice, CapturedStream, CapturedStreams, ManualCaptureDevice,
-    RealtimeProbeDevice,
 };
 #[cfg(any(test, feature = "test-utils"))]
 pub use clock::ManualPlaybackClock;
@@ -98,6 +98,7 @@ pub use service::{
     PlaybackSideCountdown, PlaybackSidePausePrompt, PlaybackState, PlaybackTrackInfo,
     QueueEditError, SetVolumeError,
 };
+pub use silent_output::SilentAudioDevice;
 pub use timeline::StreamPosition;
 pub use track_buffered::{TrackBuffered, TrackBufferedFollow, TrackSpan};
 pub use volume_level::Volume;

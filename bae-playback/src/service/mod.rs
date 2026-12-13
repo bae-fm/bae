@@ -516,6 +516,11 @@ impl SystemAudioOutputDevice {
 impl AudioOutputDevice for SystemAudioOutputDevice {
     #[cfg(not(target_os = "android"))]
     fn open_output(&self) -> Result<Box<dyn AudioOutput>, crate::audio_output::AudioError> {
+        // The phones' build on a desktop host (`bae_phone`), which the Android
+        // app's tests load, plays to no device: its machine may have none.
+        if cfg!(bae_phone) {
+            return crate::silent_output::SilentAudioDevice.open_output();
+        }
         Ok(Box::new(crate::cpal_output::CpalAudioOutput::new(
             self.report.clone(),
             #[cfg(target_os = "macos")]

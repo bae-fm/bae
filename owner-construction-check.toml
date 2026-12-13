@@ -273,6 +273,9 @@ task_types = [
     "bae_playback::audio_output::AudioOutput",
     "bae_playback::audio_output::AudioStream",
     "bae_playback::airplay_output::AirPlayStreamControl",
+    # The stream of an output with no device behind it: a thread that drains
+    # the source until the stream drops.
+    "bae_playback::silent_output::DrainThread",
     # One open file's bytes from coven, reporting a bug a read carries, and
     # the same stream read by a thread that may block.
     "bae_store::file_stream::FileStream",

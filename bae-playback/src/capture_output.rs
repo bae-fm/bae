@@ -1,6 +1,5 @@
 //! The devices a test plays on in place of the system's: outputs that capture
-//! what they pull, and the one that discards it at real time for the CPU
-//! probe.
+//! what they pull.
 //!
 //! A capture device either pulls as fast as the decoder fills
 //! ([`CaptureAudioDevice`]), or plays only as far as the test lets it
@@ -12,6 +11,7 @@ use crate::audio_output::{
     AudioDrain, AudioError, AudioEventSender, AudioOutput, AudioOutputControls, AudioOutputDevice,
     AudioStream, DrainStatus, PositionEvent, SourceLock,
 };
+use crate::silent_output::DrainThread;
 use crate::source::{PlaybackSource, TrackFmt};
 use crate::timeline::StreamPosition;
 use crate::PlaybackProgress;
@@ -220,7 +220,7 @@ impl AudioOutput for CaptureAudioOutput {
         position_update_interval_ms: u32,
     ) -> Result<Box<dyn AudioStream>, AudioError> {
         self.core.rotate_capture_buffer()?;
-        Ok(Box::new(CaptureStream::spawn(
+        Ok(Box::new(DrainThread::spawn(
             controls,
             source,
             audio_events,
@@ -417,56 +417,18 @@ impl PlayedReport {
     }
 }
 
-/// A test output's stream: a thread draining the source into `on_samples`
-/// until the stream is dropped. Persistent, like a device's: a paused, starved
-/// or drained source idles the thread, which waits on the player's controls
-/// until something could give it work. A manual output's thread also waits on
-/// its clock.
+/// A manual output's stream: a thread draining the source into `on_samples`
+/// as far as the clock lets it, until the stream is dropped. Persistent, like a
+/// device's: a paused, starved or drained source idles the thread, which waits
+/// on the player's controls until something could give it work.
 struct CaptureStream {
     stop: Arc<AtomicBool>,
     controls: AudioOutputControls,
-    clock: Option<AudioClock>,
+    clock: AudioClock,
     thread: Option<std::thread::JoinHandle<()>>,
 }
 
 impl CaptureStream {
-    /// A stream draining `source` by `controls` as fast as it fills.
-    fn spawn(
-        controls: AudioOutputControls,
-        source: Arc<Mutex<PlaybackSource>>,
-        audio_events: AudioEventSender,
-        position_update_interval_ms: u32,
-        buf_len: usize,
-        apply_gain: bool,
-        mut on_samples: impl FnMut(&[f32]) + Send + 'static,
-    ) -> Self {
-        let stop = Arc::new(AtomicBool::new(false));
-        let mut drain =
-            AudioDrain::new(controls.clone(), source, audio_events, position_update_interval_ms);
-        let thread_controls = controls.clone();
-        let running = stop.clone();
-        #[expect(
-            clippy::disallowed_methods,
-            reason = "test support with no Diagnostics: the stream joins its thread when dropped"
-        )]
-        let thread = std::thread::spawn(move || {
-            let mut buf = vec![0.0f32; buf_len];
-            loop {
-                // Read before the stop flag and the drain, so a stop or new
-                // work that lands after this read ends the wait at once.
-                let seen = thread_controls.drain_changes();
-                if running.load(Ordering::Acquire) {
-                    break;
-                }
-                match drain.drain_iteration(&mut buf, apply_gain, SourceLock::Wait) {
-                    DrainStatus::Idle => thread_controls.wait_for_drain_work(seen),
-                    DrainStatus::Samples { read, .. } => on_samples(&buf[..read]),
-                }
-            }
-        });
-        Self { stop, controls, clock: None, thread: Some(thread) }
-    }
-
     /// A stream draining `source` by `controls` only while `clock` lets it:
     /// to the report it was let play to, a report every `interval` samples,
     /// or to the end of the track playing.
@@ -517,7 +479,7 @@ impl CaptureStream {
                 }
             }
         });
-        Self { stop, controls, clock: Some(clock), thread: Some(thread) }
+        Self { stop, controls, clock, thread: Some(thread) }
     }
 }
 
@@ -536,66 +498,12 @@ impl Drop for CaptureStream {
     fn drop(&mut self) {
         self.stop.store(true, Ordering::Release);
         self.controls.wake_drain();
-        if let Some(clock) = &self.clock {
-            clock.wake_drains();
-        }
+        self.clock.wake_drains();
         if let Some(handle) = self.thread.take() {
             if let Err(e) = handle.join() {
                 tracing::warn!("capture audio thread panicked during shutdown: {:?}", e);
             }
         }
-    }
-}
-
-// -- Real-time CPU probe output for tests --
-
-/// Drives playback at real time and discards the samples, for measuring
-/// steady-state playback CPU. Runs the same per-buffer work the cpal sink does —
-/// `pull_samples`, the replay-gain/volume multiply, position ticks, completion —
-/// but paces itself by sleeping one buffer's wall-clock duration after each pull
-/// instead of being clocked by an audio device.
-///
-/// That pacing is the point: it makes the decoder fill-then-park as it does in
-/// production, so the measured CPU reflects real playback (per-buffer drain,
-/// gain, ~20 Hz tick fan-out, decoder wakeups) rather than a full-speed decode,
-/// which is an order of magnitude cheaper. Needs no audio device, so the
-/// measurement runs headless on any platform.
-pub(crate) struct RealtimeProbeOutput;
-
-/// The device the CPU probe measures through: every output it opens paces to
-/// real time and discards its samples.
-pub struct RealtimeProbeDevice;
-
-impl AudioOutputDevice for RealtimeProbeDevice {
-    fn open_output(&self) -> Result<Box<dyn AudioOutput>, AudioError> {
-        Ok(Box::new(RealtimeProbeOutput))
-    }
-}
-
-impl AudioOutput for RealtimeProbeOutput {
-    fn create_stream(
-        &mut self,
-        controls: AudioOutputControls,
-        source: Arc<Mutex<PlaybackSource>>,
-        source_sample_rate: u32,
-        source_channels: u32,
-        audio_events: AudioEventSender,
-        position_update_interval_ms: u32,
-    ) -> Result<Box<dyn AudioStream>, AudioError> {
-        let channels = source_channels.max(1);
-        // 1024 frames/buffer — the pacing granularity, not the total work.
-        Ok(Box::new(CaptureStream::spawn(
-            controls,
-            source,
-            audio_events,
-            position_update_interval_ms,
-            1024 * channels as usize,
-            true,
-            move |samples| {
-                let frames = (samples.len() / channels as usize) as u64;
-                std::thread::sleep(bae_util::sample_time::frame_start(frames, source_sample_rate));
-            },
-        )))
     }
 }
 
