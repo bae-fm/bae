@@ -9,6 +9,7 @@ import SwiftUI
 @testable import SettingsWindow
 @testable import ShotsHarness
 @testable import baeAppTestSupport
+@testable import baeTestSupport
 
 /// A dialog laid over the window it opens on, as the boards draw it: the
 /// window as it stands, and the alert, sheet or popover on top. The app
@@ -298,6 +299,8 @@ struct SettingsWindowShot<Page: View>: View {
 
     var body: some View {
         SettingsWindowLayout(navigation: navigation) { page }
+            .environment(BugReports.recording())
+            .environment(UiStore())
             .environment(DownloadStore())
             .environment(OutboxStore(uploadsPaused: false))
             .environment(subsonic)

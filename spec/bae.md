@@ -7641,6 +7641,9 @@ If macOS cannot identify the connected display a window is on when bae
 saves its position, bae shows an error in the open window and keeps the
 last position it saved.
 
+If the Settings window lacks any of its three title bar buttons or cannot
+move them together, bae reports a bug and shows an error in Settings.
+
 On a Mac, Library settings first shows **Name**, with the library's name
 and *Rename…* for an admin or for anyone when the library isn't synced,
 then **Library folder**, with *Show in Finder*. With storage, **Sync** and

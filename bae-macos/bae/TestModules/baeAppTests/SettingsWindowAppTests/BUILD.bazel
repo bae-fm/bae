@@ -9,6 +9,7 @@ bae_swift_test_library(
         "MacFolderPickerAccessibilityTests.swift",
         "RedundantIconsHiddenTests.swift",
         "SaveNameFieldTests.swift",
+        "SettingsWindowButtonsPlacerTests.swift",
         "TransfersSettingsTabTests.swift",
     ],
     module_name = "SettingsWindowAppTests",

@@ -1,4 +1,6 @@
 import AppKit
+import BaeKit
+import MacServices
 import SwiftUI
 import os.log
 
@@ -17,11 +19,27 @@ extension View {
 
 /// An empty view that moves the buttons of the window it is in.
 private struct SettingsWindowButtonsPlacer: NSViewRepresentable {
+    @Environment(BugReports.self)
+    private var bugReports
+    @Environment(UiStore.self)
+    private var uiStore
+
     func makeNSView(context _: Context) -> PlacerView {
-        PlacerView()
+        PlacerView(onFailure: reportFailure)
     }
 
-    func updateNSView(_: PlacerView, context _: Context) {}
+    func updateNSView(_ view: PlacerView, context _: Context) {
+        view.onFailure = reportFailure
+    }
+
+    private func reportFailure(_ detail: String) {
+        let error = logger.reportBug(
+            operation: "Place Settings window buttons",
+            detail: detail,
+            to: bugReports
+        )
+        uiStore.showError(error, in: .settings)
+    }
 
     final class PlacerView: NSView {
         /// How far the first button's left edge and top edge sit from the
@@ -31,6 +49,15 @@ private struct SettingsWindowButtonsPlacer: NSViewRepresentable {
 
         private var updates: NSObjectProtocol?
         private var reportedMissing = false
+        var onFailure: @MainActor (String) -> Void
+
+        init(onFailure: @escaping @MainActor (String) -> Void) {
+            self.onFailure = onFailure
+            super.init(frame: .zero)
+        }
+
+        @available(*, unavailable)
+        required init?(coder: NSCoder) { nil }
 
         private static func name(of kind: NSWindow.ButtonType) -> String {
             switch kind {
@@ -47,6 +74,7 @@ private struct SettingsWindowButtonsPlacer: NSViewRepresentable {
                 NotificationCenter.default.removeObserver(updates)
                 self.updates = nil
             }
+            reportedMissing = false
             guard let window else { return }
             place(in: window)
             // The window lays its title bar out again when it resizes, becomes
@@ -75,22 +103,26 @@ private struct SettingsWindowButtonsPlacer: NSViewRepresentable {
             let found = kinds.map { ($0, window.standardWindowButton($0)) }
             let buttons = found.compactMap(\.1)
             guard buttons.count == kinds.count, let first = buttons.first,
-                let bar = first.superview
+                let bar = first.superview,
+                buttons.allSatisfy({ $0.superview === bar })
             else {
-                // The window updates many times a second, so the placer logs
-                // the missing buttons only once.
+                // Window updates can repeat a broken configuration.
                 if !reportedMissing {
                     reportedMissing = true
                     let missing = found.filter { $0.1 == nil }
                         .map { Self.name(of: $0.0) }
-                    logger.warning(
-                        """
-                        bae cannot move the buttons of the Settings window \
-                        \(window.title): the window has no \
-                        \(missing.joined(separator: ", ")) button, or the \
-                        buttons have no superview
-                        """
-                    )
+                    let detail =
+                        missing.isEmpty
+                        ? "AppKit provided no shared view for the window buttons."
+                        : "AppKit omitted the Settings window buttons for \(missing.joined(separator: ", "))."
+                    // The view can move during a SwiftUI update.
+                    DispatchQueue.main.async { [weak self, weak window] in
+                        guard let self, let window, self.window === window
+                        else {
+                            return
+                        }
+                        self.onFailure(detail)
+                    }
                 }
                 return
             }
