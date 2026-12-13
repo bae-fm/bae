@@ -16,8 +16,7 @@ pub struct DeclaredFunction {
 }
 
 /// One part of a crate's `schema.toml` as the migration runs it: which of the
-/// migration's SQL texts are the part's, and the SQL names of the functions and
-/// collations the part names, which this device has.
+/// migration's SQL texts, functions and collations this device uses for the part.
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub struct MigrationPart {
     /// The crate that declares the part.
@@ -28,10 +27,10 @@ pub struct MigrationPart {
     pub sql: std::ops::Range<usize>,
     /// The indexes in `Migration::host_tables` of the part's host tables.
     pub host_tables: std::ops::Range<usize>,
-    /// The names of the functions the part names.
-    pub functions: Vec<String>,
-    /// The names of the collations the part names.
-    pub collations: Vec<String>,
+    /// The indexes in `Migration::functions` of the part's functions.
+    pub functions: Vec<usize>,
+    /// The indexes in `Migration::collations` of the part's collations.
+    pub collations: Vec<usize>,
 }
 
 /// A test part of a crate's `schema.toml`: SQL that a test library runs after
@@ -139,15 +138,8 @@ pub fn migration(reader: Reader<'_>, desktop: bool) -> Result<Migration, Manifes
         migration.files.push(toml_path);
         manifests.push((name, manifest));
     }
-    let names = StaticNames::of(&manifests, desktop)?;
+    let statics = StaticIndexes::register(&manifests, desktop, &mut migration)?;
     for (name, manifest) in &manifests {
-        for function in manifest.functions.iter().filter(|function| desktop || !function.desktop) {
-            migration.functions.push(DeclaredFunction {
-                name: function.name.clone(),
-                arguments: function.arguments,
-            });
-        }
-        migration.collations.extend(manifest.collations.iter().map(|c| c.name.clone()));
         for (index, part) in manifest.parts.iter().enumerate() {
             let first = migration.sql.len();
             for file in &part.sql {
@@ -166,8 +158,8 @@ pub fn migration(reader: Reader<'_>, desktop: bool) -> Result<Migration, Manifes
                 number: index + 1,
                 sql: first..migration.sql.len(),
                 host_tables: first_host_table..migration.host_tables.len(),
-                functions: names.functions(&part.functions)?,
-                collations: names.collations(&part.collations)?,
+                functions: statics.functions(&part.functions)?,
+                collations: statics.collations(&part.collations)?,
             });
         }
         for test_part in &manifest.test_parts {
@@ -187,22 +179,32 @@ pub fn migration(reader: Reader<'_>, desktop: bool) -> Result<Migration, Manifes
     Ok(migration)
 }
 
-/// The SQL name of each function and collation the crates declare, by the
-/// name of its static.
-struct StaticNames {
-    functions: std::collections::BTreeMap<String, Option<String>>,
-    collations: std::collections::BTreeMap<String, String>,
+/// The position in the migration of each function and collation, by its static.
+struct StaticIndexes {
+    functions: std::collections::BTreeMap<String, Option<usize>>,
+    collations: std::collections::BTreeMap<String, usize>,
 }
 
-impl StaticNames {
-    /// The names of the statics the crates in `manifests` declare. A function
-    /// the crate marks desktop-only has no name on a phone.
-    fn of(manifests: &[(&String, CrateFile)], desktop: bool) -> Result<Self, ManifestError> {
-        let mut names = Self { functions: Default::default(), collations: Default::default() };
+impl StaticIndexes {
+    /// Register declarations in migration order. Keep the desktop-only
+    /// statics on a phone so a reference can distinguish them from typos.
+    fn register(
+        manifests: &[(&String, CrateFile)],
+        desktop: bool,
+        migration: &mut Migration,
+    ) -> Result<Self, ManifestError> {
+        let mut indexes = Self { functions: Default::default(), collations: Default::default() };
         for (crate_name, manifest) in manifests {
             for function in &manifest.functions {
-                let name = (desktop || !function.desktop).then(|| function.name.clone());
-                if names.functions.insert(function.static_name.clone(), name).is_some() {
+                let index = (desktop || !function.desktop).then(|| {
+                    let index = migration.functions.len();
+                    migration.functions.push(DeclaredFunction {
+                        name: function.name.clone(),
+                        arguments: function.arguments,
+                    });
+                    index
+                });
+                if indexes.functions.insert(function.static_name.clone(), index).is_some() {
                     return Err(ManifestError(format!(
                         "{crate_name}/schema.toml: the static {} is declared twice",
                         function.static_name
@@ -210,11 +212,9 @@ impl StaticNames {
                 }
             }
             for collation in &manifest.collations {
-                if names
-                    .collations
-                    .insert(collation.static_name.clone(), collation.name.clone())
-                    .is_some()
-                {
+                let index = migration.collations.len();
+                migration.collations.push(collation.name.clone());
+                if indexes.collations.insert(collation.static_name.clone(), index).is_some() {
                     return Err(ManifestError(format!(
                         "{crate_name}/schema.toml: the static {} is declared twice",
                         collation.static_name
@@ -222,30 +222,28 @@ impl StaticNames {
                 }
             }
         }
-        Ok(names)
+        Ok(indexes)
     }
 
-    /// The SQL names of the functions a part names by Rust path, leaving out
-    /// the ones this device lacks.
-    fn functions(&self, paths: &[String]) -> Result<Vec<String>, ManifestError> {
+    /// Resolve a part's functions, leaving out the ones this device lacks.
+    fn functions(&self, paths: &[String]) -> Result<Vec<usize>, ManifestError> {
         let mut found = Vec::new();
         for path in paths {
             match self.functions.get(crate::last_segment(path)) {
-                Some(name) => found.extend(name.clone()),
+                Some(index) => found.extend(index),
                 None => return Err(ManifestError(format!("no schema.toml declares {path}"))),
             }
         }
         Ok(found)
     }
 
-    /// The SQL names of the collations a part names by Rust path.
-    fn collations(&self, paths: &[String]) -> Result<Vec<String>, ManifestError> {
+    fn collations(&self, paths: &[String]) -> Result<Vec<usize>, ManifestError> {
         paths
             .iter()
             .map(|path| {
                 self.collations
                     .get(crate::last_segment(path))
-                    .cloned()
+                    .copied()
                     .ok_or_else(|| ManifestError(format!("no schema.toml declares {path}")))
             })
             .collect()

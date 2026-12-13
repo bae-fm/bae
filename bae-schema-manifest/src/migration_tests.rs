@@ -77,17 +77,17 @@ fn a_crate_outside_the_library_list_is_built_for_every_device() {
 }
 
 #[test]
-fn each_part_names_its_sql_texts_functions_and_collations_by_their_sql_names() {
+fn each_part_indexes_its_sql_texts_functions_and_collations() {
     let files = library();
     let desktop = migration(&|path| read(&files, path), true).unwrap();
     let a = &desktop.parts[0];
     assert_eq!((a.crate_name.as_str(), a.number, a.sql.clone()), ("bae-a", 1, 0..2));
-    assert_eq!(a.functions, ["bae_s", "bae_d"]);
-    assert_eq!(a.collations, ["bae_c"]);
+    assert_eq!(a.functions, [0, 1]);
+    assert_eq!(a.collations, [0]);
     assert_eq!(desktop.parts[1].sql, 2..3);
     // A phone's part leaves out the function its device lacks.
     let phone = migration(&|path| read(&files, path), false).unwrap();
-    assert_eq!(phone.parts[0].functions, ["bae_s"]);
+    assert_eq!(phone.parts[0].functions, [0]);
     assert_eq!(phone.parts.len(), 1);
 }
 
@@ -111,6 +111,42 @@ fn a_part_naming_an_undeclared_function_is_refused_by_name() {
     );
     let error = migration(&|path| read(&files, path), true).unwrap_err().to_string();
     assert!(error.contains("MISSING"), "{error}");
+}
+
+#[test]
+fn parts_distinguish_overloads_of_the_same_sql_function() {
+    let mut files = library();
+    files.insert(
+        PathBuf::from("bae-b/schema.toml"),
+        r#"
+[[function]]
+static = "S_TWO"
+name = "bae_s"
+arguments = 2
+version = 1
+compute = "crate::s_two"
+
+[[part]]
+sql = ["c.sql"]
+functions = ["bae_store::S"]
+
+[[part]]
+sql = ["c.sql"]
+functions = ["crate::S_TWO"]
+"#
+        .to_owned(),
+    );
+    let desktop = migration(&|path| read(&files, path), true).unwrap();
+    let arities: Vec<_> = desktop.parts[1..]
+        .iter()
+        .map(|part| {
+            let [index] = part.functions.as_slice() else { panic!("one function per part") };
+            let function = &desktop.functions[*index];
+            assert_eq!(function.name, "bae_s");
+            function.arguments
+        })
+        .collect();
+    assert_eq!(arities, [1, 2]);
 }
 
 #[test]

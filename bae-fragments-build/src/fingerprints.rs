@@ -76,24 +76,14 @@ fn part_piece(
     parts.extend(
         &pieces.sql[coven.setup.sql.len() + part.sql.start..coven.setup.sql.len() + part.sql.end],
     );
-    for name in &part.functions {
-        let position = device
-            .migration
-            .functions
+    parts.extend(
+        part.functions.iter().map(|index| &pieces.functions[coven.setup.functions.len() + index]),
+    );
+    parts.extend(
+        part.collations
             .iter()
-            .position(|function| &function.name == name)
-            .ok_or_else(|| format!("the migration declares no function {name}"))?;
-        parts.push(&pieces.functions[coven.setup.functions.len() + position]);
-    }
-    for name in &part.collations {
-        let position = device
-            .migration
-            .collations
-            .iter()
-            .position(|collation| collation == name)
-            .ok_or_else(|| format!("the migration declares no collation {name}"))?;
-        parts.push(&pieces.collations[coven.setup.collations.len() + position]);
-    }
+            .map(|index| &pieces.collations[coven.setup.collations.len() + index]),
+    );
     merged(parts, &format!("{} part {}", part.crate_name, part.number))
 }
 

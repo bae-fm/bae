@@ -8219,8 +8219,10 @@ tables its triggers fire on. A library opens only when its schema, every
 table, view, index and trigger, SQL function and collation, is the one bae's
 build compiled for the parts the library creates, and a library that differs
 fails to open, naming each difference. bae's build writes the fingerprint of
-each part and of each test part, and coven checks the merge of them once as the
-library opens. The fragments with no inputs of each crate whose parts the
+each part and of each test part. The build resolves each part's SQL function
+declarations by their Rust statics, keeping each function's name and argument
+count. coven checks the merged fingerprint once as the library
+opens. The fragments with no inputs of each crate whose parts the
 migration lists are views of the schema, named `<crate>__<fragment>` in
 lowercase, which the crate's view part creates after the crate's own parts; a
 statement reads such a view in place of the fragment's SQL. The migration lists
