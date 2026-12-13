@@ -56,7 +56,6 @@ class LibraryGridTest {
     private fun showGrid(
         layout: AlbumGridLayout,
         rows: List<BridgeAlbumAppearance>,
-        onSelectArtist: (String) -> Unit = {},
         onSelectAlbum: (String) -> Unit = {},
     ) {
         compose.setContent {
@@ -68,7 +67,7 @@ class LibraryGridTest {
                         rowAt = rows::getOrNull,
                         gridState = LazyGridState(),
                         onSelectAlbum = onSelectAlbum,
-                        onSelectArtist = onSelectArtist,
+                        onSelectArtist = {},
                     )
                 }
             }
@@ -77,7 +76,6 @@ class LibraryGridTest {
 
     @Test
     fun aGroupOpensWithItsArtistAndItsCardsGiveTheYearAndOtherCredits() {
-        var opened: String? = null
         showGrid(
             layout =
                 AlbumGridLayout.Grouped(
@@ -93,15 +91,13 @@ class LibraryGridTest {
                     ),
                 ),
             rows = rows,
-            onSelectArtist = { opened = it },
         )
 
         compose.onNodeWithText("3 albums").assertDoesNotExist()
         compose.onNodeWithText("1971").assertExists()
         compose.onNodeWithText("1974 · with Other Artist").assertExists()
         compose.onNodeWithText("with Other Artist").assertExists()
-        compose.onNodeWithText("Group Artist").performClick()
-        assertEquals("artist-a", opened)
+        compose.onNodeWithText("Group Artist").assertExists()
     }
 
     @Test

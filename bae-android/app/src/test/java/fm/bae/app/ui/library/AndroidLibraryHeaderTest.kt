@@ -4,23 +4,19 @@ import android.app.Application
 import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.ui.test.getUnclippedBoundsInRoot
 import androidx.compose.ui.test.junit4.v2.createComposeRule
-import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
-import androidx.compose.ui.test.performClick
 import androidx.compose.ui.unit.height
 import fm.bae.app.BaeRobolectricTestRunner
 import fm.bae.app.ui.TestTheme
 import fm.bae.app.ui.work.WorkCounter
 import org.junit.After
 import org.junit.Assert.assertEquals
-import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Before
 import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.annotation.Config
-import uniffi.bae_bridge.BridgeSortField
 
 @RunWith(BaeRobolectricTestRunner::class)
 @Config(sdk = [35], application = Application::class)
@@ -38,111 +34,6 @@ class AndroidLibraryHeaderTest {
     @After
     fun stopCounting() {
         WorkCounter.stop()
-    }
-
-    private fun showHeader(state: LibraryBrowserState) {
-        compose.setContent {
-            TestTheme {
-                AndroidLibraryHeader(
-                    state = state,
-                    collapse = { 0f },
-                    onShuffleLibrary = {},
-                    onLibraries = {},
-                    syncActivity = {},
-                    person = {},
-                )
-            }
-        }
-    }
-
-    @Test
-    fun theHeadingsMenuSwitchesViews() {
-        val state = LibraryBrowserState()
-        showHeader(state)
-
-        compose.onNodeWithText("Albums").performClick()
-        assertEquals(LibraryHeaderMenu.VIEWS, state.openMenu)
-        compose.onNodeWithText("Artists").performClick()
-
-        assertEquals(LibraryBrowserMode.ARTISTS, state.mode)
-        assertNull(state.openMenu)
-        compose.onNodeWithText("Artists").assertExists()
-        compose.onNodeWithText("Albums").assertDoesNotExist()
-    }
-
-    @Test
-    fun theMoreMenuSortsTheAlbumsAndGroupsThemByArtist() {
-        val state = LibraryBrowserState()
-        showHeader(state)
-
-        compose.onNodeWithContentDescription("More options").performClick()
-        compose.onNodeWithText("Sort by").assertExists()
-        compose.onNodeWithText("Title").performClick()
-        assertEquals(BridgeSortField.TITLE, state.sortCriterion.field)
-        assertNull(state.openMenu)
-
-        compose.onNodeWithContentDescription("More options").performClick()
-        compose.onNodeWithText("Group by artist").performClick()
-        assertTrue(state.groupAlbumsByArtist)
-    }
-
-    @Test
-    fun theViewsAreAlbumsArtistsAndComposers() {
-        val state = LibraryBrowserState()
-        showHeader(state)
-
-        compose.onNodeWithText("Albums").performClick()
-        compose.onNodeWithText("Playlists").assertDoesNotExist()
-        assertEquals(
-            listOf(LibraryBrowserMode.ALBUMS, LibraryBrowserMode.ARTISTS, LibraryBrowserMode.COMPOSERS),
-            LibraryBrowserMode.entries,
-        )
-    }
-
-    @Test
-    fun theMoreMenuShufflesTheLibraryAndHasNoSettings() {
-        val state = LibraryBrowserState()
-        var shuffled = false
-        compose.setContent {
-            TestTheme {
-                AndroidLibraryHeader(
-                    state = state,
-                    collapse = { 0f },
-                    onShuffleLibrary = { shuffled = true },
-                    onLibraries = {},
-                    syncActivity = {},
-                    person = {},
-                )
-            }
-        }
-
-        compose.onNodeWithContentDescription("More options").performClick()
-        compose.onNodeWithText("Settings").assertDoesNotExist()
-        compose.onNodeWithText("Shuffle library").performClick()
-        assertTrue(shuffled)
-    }
-
-    @Test
-    fun theMoreMenuOpensLibrariesAndCloses() {
-        val state = LibraryBrowserState()
-        var opened = false
-        compose.setContent {
-            TestTheme {
-                AndroidLibraryHeader(
-                    state = state,
-                    collapse = { 0f },
-                    onShuffleLibrary = {},
-                    onLibraries = { opened = true },
-                    syncActivity = {},
-                    person = {},
-                )
-            }
-        }
-
-        compose.onNodeWithContentDescription("More options").performClick()
-        compose.onNodeWithText("Libraries").performClick()
-        assertTrue(opened)
-        assertNull(state.openMenu)
     }
 
     @Test

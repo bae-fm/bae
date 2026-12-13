@@ -26,9 +26,12 @@ open class BaeTestApp : BaeApp() {
     }
 
     override val uiTestLaunch: UiTestLaunch? by lazy {
-        val fixture = File(cacheDir, "library.json").apply { writeText(runFixture().toString()) }
-        UiTestLaunch(fixture.absolutePath, ::createLibraries)
+        val fixtureFile = File(cacheDir, "library.json").apply { writeText(fixture().toString()) }
+        UiTestLaunch(fixtureFile.absolutePath, ::createLibraries)
     }
+
+    /** The library the app opens on, as bae-app-base's `LibraryFixture` reads it. */
+    protected open fun fixture(): JSONObject = runFixture()
 
     /** Creates the device's libraries, each with storage; the app opens the one created last, which holds the fixture. */
     protected open suspend fun createLibraries(host: BridgeHost) {

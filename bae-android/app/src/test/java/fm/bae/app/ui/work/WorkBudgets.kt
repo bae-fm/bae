@@ -213,6 +213,96 @@ enum class Interaction {
 
     /** OK on the step that says the invite ended returns to the welcome. */
     ACKNOWLEDGE_ENDED_JOIN,
+
+    /** The heading's menu shows the artists. */
+    SHOW_ARTISTS,
+
+    /** The heading's menu shows the composers. */
+    SHOW_COMPOSERS,
+
+    /** The heading's menu shows the albums again. */
+    SHOW_ALBUMS,
+
+    /** The library's search button opens the search field. */
+    OPEN_SEARCH,
+
+    /** The launcher's Search shortcut returns to the library with search open. */
+    OPEN_SEARCH_SHORTCUT,
+
+    /** A sort choice in the ⋮ menu sorts the albums. */
+    SORT_ALBUMS,
+
+    /** The direction item in the ⋮ menu reverses the albums' sort. */
+    REVERSE_ALBUM_SORT,
+
+    /** Group by artist in the ⋮ menu groups the albums. */
+    GROUP_BY_ARTIST,
+
+    /** A sort choice in the ⋮ menu sorts the artists. */
+    SORT_ARTISTS,
+
+    /** The direction item in the ⋮ menu reverses the artists' sort. */
+    REVERSE_ARTIST_SORT,
+
+    /** A sort choice in the ⋮ menu sorts the composers. */
+    SORT_COMPOSERS,
+
+    /** The direction item in the ⋮ menu reverses the composers' sort. */
+    REVERSE_COMPOSER_SORT,
+
+    /** Shuffle library in the ⋮ menu plays the library. */
+    SHUFFLE_LIBRARY,
+
+    /** A swipe scrolls the album grid and shrinks the heading. */
+    SCROLL_ALBUMS,
+
+    /** A tap on an artist's heading in the grouped grid opens the artist. */
+    OPEN_GROUP_ARTIST,
+
+    /** A tap on the pinned artist strip opens the artist. */
+    OPEN_PINNED_ARTIST,
+
+    /** A pull on the grid retries sync. */
+    PULL_TO_RETRY_SYNC,
+
+    /** Typing in the search field shows the results. */
+    TYPE_SEARCH,
+
+    /** Typing what nothing matches shows that there are no results. */
+    TYPE_SEARCH_WITHOUT_RESULTS,
+
+    /** Clear empties the search field. */
+    CLEAR_SEARCH,
+
+    /** The search bar's arrow closes search. */
+    CLOSE_SEARCH,
+
+    /** Back closes search. */
+    BACK_FROM_SEARCH,
+
+    /** A tap on an album's result opens the album. */
+    OPEN_SEARCH_ALBUM,
+
+    /** A tap on an artist's result opens the artist. */
+    OPEN_SEARCH_ARTIST,
+
+    /** A tap on a composer's result opens the composer. */
+    OPEN_SEARCH_COMPOSER,
+
+    /** A tap on a work's result opens the work. */
+    OPEN_SEARCH_WORK,
+
+    /** A tap on a track's result opens its album. */
+    OPEN_SEARCH_TRACK,
+
+    /** A long press on a track's result opens its menu. */
+    OPEN_SEARCH_TRACK_MENU,
+
+    /** Play in a track result's menu plays it. */
+    PLAY_SEARCH_TRACK,
+
+    /** Go to album in a track result's menu opens its album. */
+    GO_TO_SEARCH_TRACK_ALBUM,
 }
 
 /**
@@ -316,6 +406,19 @@ object WorkBudgets {
     private val frameExceptions: List<FrameException> =
         listOf(FrameException(Interaction.OPEN_ALBUM_DETAIL, 4, MEASURED_OVER_DEFAULT)) + settingsFrameExceptions
 
+    private val allNoRootNode: List<NoRootNode> =
+        noRootNode + LibraryScreenBudgets.noRootNode + LibraryMembersBudgets.noRootNode + WelcomeRestoreBudgets.noRootNode +
+            LibraryBrowseBudgets.noRootNode + LibrarySearchBudgets.noRootNode
+
+    private val allExceptions: List<Exception> =
+        exceptions + LibraryScreenBudgets.exceptions + LibraryMembersBudgets.exceptions + WelcomeRestoreBudgets.exceptions +
+            LibraryBrowseBudgets.exceptions + LibrarySearchBudgets.exceptions
+
+    private val allFrameExceptions: List<FrameException> =
+        frameExceptions + LibraryScreenBudgets.frameExceptions + LibraryMembersBudgets.frameExceptions +
+            WelcomeRestoreBudgets.frameExceptions +
+            LibraryBrowseBudgets.frameExceptions + LibrarySearchBudgets.frameExceptions
+
     /** Each composable and View class whose work in [interaction] [counter] found over its budget, with its counts. */
     fun overBudget(
         interaction: Interaction,
@@ -323,15 +426,7 @@ object WorkBudgets {
     ): List<String> {
         val frames = counter.layoutFrames()
         val over = mutableListOf<String>()
-        val frameBudget =
-            (
-                frameExceptions + LibraryScreenBudgets.frameExceptions + LibraryMembersBudgets.frameExceptions +
-                    WelcomeRestoreBudgets.frameExceptions
-            ).firstOrNull {
-                it.interaction ==
-                    interaction
-            }?.frames
-                ?: LAYOUT_FRAMES
+        val frameBudget = allFrameExceptions.firstOrNull { it.interaction == interaction }?.frames ?: LAYOUT_FRAMES
         if (frames > frameBudget) over += "the window laid out in $frames frames, over its budget of $frameBudget"
         for (name in (counter.compositions().keys + counter.laidOut()).sorted()) {
             val counts =
@@ -361,26 +456,13 @@ object WorkBudgets {
         val defaults =
             mapOf(
                 Work.COMPOSITIONS to
-                    (
-                        (noRootNode + LibraryScreenBudgets.noRootNode + LibraryMembersBudgets.noRootNode + WelcomeRestoreBudgets.noRootNode)
-                            .firstOrNull {
-                                it.name == name && it.interaction == interaction
-                            }?.compositions
-                            ?: instances
-                    ),
+                    (allNoRootNode.firstOrNull { it.name == name && it.interaction == interaction }?.compositions ?: instances),
                 Work.MEASURES to instances * frames,
                 Work.PLACEMENTS to instances * frames,
                 Work.INTRINSICS to 2 * instances * frames,
             )
         val excepted =
-            (exceptions + LibraryScreenBudgets.exceptions + LibraryMembersBudgets.exceptions + WelcomeRestoreBudgets.exceptions)
-                .filter {
-                    it.name == name &&
-                        it.interaction == interaction
-                }.associate {
-                    it.work to
-                        it.number
-                }
+            allExceptions.filter { it.name == name && it.interaction == interaction }.associate { it.work to it.number }
         return defaults + excepted
     }
 }
