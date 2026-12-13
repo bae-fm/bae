@@ -20,6 +20,7 @@ kt_jvm_library(
         "LibrarySetupStatus.kt",
         "LibraryWithoutStorage.kt",
         "ListBrowserPageStore.kt",
+        "ListReadSwitch.kt",
         "ListRowsOf.kt",
         "ListView.kt",
         "LiveValue.kt",

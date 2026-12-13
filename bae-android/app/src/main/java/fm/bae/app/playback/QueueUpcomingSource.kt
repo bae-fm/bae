@@ -3,6 +3,7 @@ package fm.bae.app.playback
 import fm.bae.app.BaeLogger
 import fm.bae.app.OpenLibraryHandle
 import fm.bae.app.data.Library
+import fm.bae.app.data.ListReadSwitch
 import fm.bae.app.data.ListReads
 import fm.bae.app.data.OpenList
 import fm.bae.app.data.answer
@@ -49,14 +50,8 @@ class UpcomingTail(
     /** Why the list stopped, until [retry] opens it again. */
     val failure: StateFlow<BridgeException?> = mutableFailure.asStateFlow()
 
-    /** The reads whose rows the tail shows; null while the list is closed. */
-    private var shown: OrderReads? = null
-
-    /**
-     * The reads of the order the list changed to, until their count and first rows arrive; [shown] stays until
-     * then.
-     */
-    private var opening: OrderReads? = null
+    private val reads = ListReadSwitch<OrderReads> { it.stop() }
+    private val shown: OrderReads? get() = reads.shown
 
     /** The tail's length as the shown count last said it; 0 until the count delivers and after it fails. */
     val total: Int
@@ -87,9 +82,12 @@ class UpcomingTail(
      */
     fun open(shuffled: Boolean) {
         if (mutableFailure.value == null) {
-            if (opening?.shuffled == shuffled) return
+            if (reads.pending?.shuffled == shuffled) return
             if (shown?.shuffled == shuffled) {
-                if (opening != null) dropOpening()
+                if (reads.pending != null) {
+                    reads.dropPending()
+                    follow()
+                }
                 return
             }
         }
@@ -113,73 +111,43 @@ class UpcomingTail(
 
     /** Open the list again after a failure stopped it. */
     fun retry() {
-        val order = (opening ?: shown)?.shuffled ?: return
+        val order = reads.current?.shuffled ?: return
         start(order)
     }
 
     /** Stop reading and forget the rows. */
     fun close() {
-        opening?.stop()
-        opening = null
-        shown?.stop()
-        shown = null
+        reads.close()
         mutableFailure.value = null
     }
 
-    /** Open the reads of `shuffled`'s order: the shown ones when none are, else the ones the list changes to. */
+    /** Open the reads of `shuffled`'s order. */
     private fun start(shuffled: Boolean) {
-        opening?.stop()
-        opening = null
         mutableFailure.value = null
-        val reads = OrderReads(shuffled)
-        if (shown == null) shown = reads else opening = reads
+        val fresh = OrderReads(shuffled)
+        reads.open(fresh)
         val first = holds.keys.minOrNull() ?: 0
-        reads.list.start(first, holds.keys.maxOrNull() ?: first)
+        fresh.list.start(first, holds.keys.maxOrNull() ?: first)
     }
-
-    private fun dropOpening() {
-        opening?.stop()
-        opening = null
-        follow()
-    }
-
-    /** The reads that follow the rows on screen: those the list changes to, else the shown ones. */
-    private fun following(): OrderReads? = opening ?: shown
 
     /** The rows on screen changed: tell the view, which core keeps its window around. */
     private fun follow() {
-        val reads = following() ?: return
+        val following = reads.current ?: return
         val first = holds.keys.minOrNull() ?: return
-        reads.list.show(first, holds.keys.max())
+        following.list.show(first, holds.keys.max())
     }
 
-    private fun changed(reads: OrderReads) {
-        if (!reads.current) return
-        answered(reads)
-    }
-
-    /**
-     * [reads] delivered: the shown ones redraw, and the ones the list changes to replace them once their count
-     * and their view have both answered.
-     */
-    private fun answered(reads: OrderReads) {
-        if (reads === opening) {
-            if (!reads.list.answered) return
-            shown?.stop()
-            shown = reads
-            opening = null
-        }
-        onChange()
+    private fun changed(answer: OrderReads) {
+        if (reads.answered(answer, answer.list.answered)) onChange()
     }
 
     private fun failed(
         error: BridgeException,
-        reads: OrderReads,
+        answer: OrderReads,
     ) {
-        if (!reads.current) return
+        if (!reads.contains(answer)) return
         logger.error("upcoming queue read failed", error)
-        opening?.stop()
-        opening = null
+        reads.dropPending()
         shown?.stop()
         mutableFailure.value = error
         onChange()
@@ -190,9 +158,6 @@ class UpcomingTail(
         val shuffled: Boolean,
     ) {
         val list = OpenList(scope, source.reads(shuffled), { changed(this) }, { failed(it, this) })
-
-        /** Whether the tail still uses these reads: they are the shown ones or the ones the list changes to. */
-        val current: Boolean get() = this === shown || this === opening
 
         /** End every read; the rows the view last delivered stay. */
         fun stop() = list.stop()
