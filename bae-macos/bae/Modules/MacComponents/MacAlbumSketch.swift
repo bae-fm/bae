@@ -36,7 +36,7 @@ public struct MacAlbumSketch: View {
                 catalogNumbers: ["HR-1042"]
             )
         ]),
-        .worded(label: .verbatim(text: "US")),
+        .worded(label: .localized(key: "core.pressing.country.us")),
     ])
     private static let copyLine = PressingText.copyLine(
         media: [.worded(label: bridgeMediumLabel(medium: .cd))],
