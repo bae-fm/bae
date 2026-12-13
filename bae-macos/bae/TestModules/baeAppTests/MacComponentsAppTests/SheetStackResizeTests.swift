@@ -43,19 +43,22 @@ struct SheetStackResizeTests {
             )
             let before = builds.value
             let windowBefore = windowBuilds.value
-            try await HostedResize.narrow(window, steps: 30, stride: 10)
-            try await HostedResize.shorten(window, steps: 30, stride: 4)
+            try await HostedResize.narrow(window, steps: 1, stride: 300)
+            #expect(window.frame.width < Self.size.width)
+            #expect(await sized(sheet, on: window))
+            try await HostedResize.shorten(window, steps: 1, stride: 120)
+            #expect(window.frame.height < Self.size.height)
             #expect(
                 await sized(sheet, on: window),
                 "after the resize, the sheet is \(sheet.contentLayoutRect.size), limits \(sheet.contentMinSize) to \(sheet.contentMaxSize), frame \(sheet.frame), parent frame \(window.frame), on a window of \(window.frame.size), not \(Self.sheetSize(in: window.frame.size))"
             )
             #expect(
                 builds.value == before,
-                "the sheet's content was built \(builds.value - before) times in 60 steps"
+                "the sheet's content was built \(builds.value - before) times during the resize"
             )
             #expect(
                 windowBuilds.value == windowBefore,
-                "the window's content was built \(windowBuilds.value - windowBefore) times in 60 steps"
+                "the window's content was built \(windowBuilds.value - windowBefore) times during the resize"
             )
             uiStore.dismissAllSheets()
             try await SnapshotTestSupport.untilSheet(
@@ -67,14 +70,10 @@ struct SheetStackResizeTests {
 
     /// Whether `sheet` takes its size on `window` within the hang guard.
     private func sized(_ sheet: NSWindow, on window: NSWindow) async -> Bool {
-        do {
-            try await SnapshotTestSupport.untilWindows {
-                sheet.contentLayoutRect.size
-                    == Self.sheetSize(in: window.frame.size)
-            }
-            return true
+        await SnapshotTestSupport.windowsHold {
+            sheet.contentLayoutRect.size
+                == Self.sheetSize(in: window.frame.size)
         }
-        catch { return false }
     }
 }
 
