@@ -2,6 +2,7 @@ import BaeKit
 import SwiftUI
 
 @testable import Fixtures
+@testable import MacServices
 @testable import ReleaseEditing
 @testable import ShotStaging
 @testable import ShotsHarness
