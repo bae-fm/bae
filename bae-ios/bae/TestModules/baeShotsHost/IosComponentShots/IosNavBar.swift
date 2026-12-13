@@ -12,10 +12,14 @@ extension ShotScene {
     /// as the header scrolls under it, and an action at its end.
     static let iosNavBarScenes: [ShotScene] = [
         component("ios.component.nav-bar.inline-title") {
-            IosNavBar(Text("Storage"), back: Text("Settings"))
+            IosNavBar(Text("Storage"), back: Text("Settings")) {
+                EmptyView()
+            }
         },
         component("ios.component.nav-bar.large-title") {
-            IosNavBar(Text("Storage"), large: true, back: Text("Settings"))
+            IosNavBar(Text("Storage"), large: true, back: Text("Settings")) {
+                EmptyView()
+            }
         },
         pictured("ios.component.nav-bar.person") {
             subjectBar(

@@ -406,15 +406,3 @@ public struct IosPageScrollAnchor: UIViewRepresentable {
         }
     }
 }
-
-extension IosNavBar where Trailing == EmptyView {
-    init(
-        _ title: Text?,
-        large: Bool = false,
-        back: Text? = nil
-    ) {
-        self.init(title, large: large, back: back) {
-            EmptyView()
-        }
-    }
-}
