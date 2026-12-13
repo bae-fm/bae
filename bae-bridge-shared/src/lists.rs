@@ -1,5 +1,5 @@
 //! What a long list reads and delivers to its screen beside its rows' type:
-//! [`values`], the window, count and position a list reads, [`view`], which
+//! [`values`], the window and position a list reads, [`view`], which
 //! keeps a list's window around the rows on screen, and
 //! [`list_view_subscription!`](crate::list_view_subscription), which exposes
 //! a list view to an app.
