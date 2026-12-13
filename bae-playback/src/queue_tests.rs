@@ -4,7 +4,6 @@
 
 use super::*;
 use crate::tables::{ContextFill, ReleaseStart};
-use crate::ContextSource;
 use bae_store::Store;
 use std::collections::HashMap;
 
@@ -544,8 +543,13 @@ async fn test_value_keeps_manual_and_context_separate() {
         names(&["t2", "t3"])
     );
     assert!(!value.status.shuffled);
-    assert_eq!(context.source, ContextSource::Release(f.id("r1")));
-    assert_eq!(context.source_title.as_deref(), Some("Album Title"));
+    assert_eq!(
+        context,
+        crate::ResolvedContext::Release(crate::ResolvedRelease {
+            release_id: f.id("r1"),
+            album_title: Some("Album Title".to_string()),
+        })
+    );
 }
 
 /// No context → no context section; Up Next still shows on its own.

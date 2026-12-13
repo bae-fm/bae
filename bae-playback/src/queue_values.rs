@@ -13,13 +13,14 @@ pub struct QueueItem {
 /// the section — a release vs the library). Its tracks are the upcoming list (`tables::subscribe_upcoming_window`).
 /// Carried separately from the manual lane so each UI renders the two as
 /// distinct sections.
-#[derive(Debug, Clone, PartialEq)]
-pub struct ResolvedContext {
-    pub source: crate::ContextSource,
-    /// The display title of what the context plays from — the album title when
-    /// the source is a single release, `None` for a multi-release source or the
-    /// whole library (those label themselves by kind alone).
-    pub source_title: Option<String>,
+pub type ResolvedContext = crate::ContextSource<ResolvedRelease>;
+
+/// The release the context plays and the album title the queue displays.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct ResolvedRelease {
+    pub release_id: String,
+    /// The album title returned by the queue's read, when the album is present.
+    pub album_title: Option<String>,
 }
 
 /// What the queue's screens show of its state apart from the Up Next rows:

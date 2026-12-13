@@ -149,18 +149,6 @@ pub enum BridgePlaybackSourceKind {
     Library,
 }
 
-impl BridgePlaybackSourceKind {
-    pub(crate) fn from_core(source: &bae_playback::ContextSource) -> Self {
-        match source {
-            bae_playback::ContextSource::Release(_) | bae_playback::ContextSource::Releases => {
-                Self::Release
-            }
-            bae_playback::ContextSource::Tracks => Self::Tracks,
-            bae_playback::ContextSource::Library => Self::Library,
-        }
-    }
-}
-
 /// The context lane (what the queue is playing from), delivered alongside the
 /// manual lane so each UI renders the two as distinct sections: its kind
 /// (release, list of tracks or library, for the section label). Its tracks are

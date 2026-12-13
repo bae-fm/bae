@@ -137,7 +137,7 @@ async fn play_library_shuffled_plays_a_shuffled_library_context() {
         let proj = fixture.playback_handle.queue_value().await.expect("queue value");
         let ctx = proj.status.context.as_ref().expect("a library context");
         assert!(
-            matches!(ctx.source, bae_playback::ContextSource::Library),
+            matches!(ctx, bae_playback::ResolvedContext::Library),
             "PlayLibraryShuffled plays from the whole library"
         );
         assert!(proj.status.shuffled, "the library context is shuffled");
@@ -164,8 +164,8 @@ async fn play_tracks_shuffled_leaves_shuffle_on() {
         let value = fixture.playback_handle.queue_value().await.expect("queue value");
         assert!(value.status.shuffled);
         assert_eq!(
-            value.status.context.expect("a list context").source,
-            bae_playback::ContextSource::Tracks
+            value.status.context.expect("a list context"),
+            bae_playback::ResolvedContext::Tracks
         );
     })
     .await;

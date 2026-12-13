@@ -217,8 +217,7 @@ async fn a_play_of_releases_stores_its_kind_and_a_lone_release_its_id() {
     fill(vec![RELEASE_A.to_string(), RELEASE_A.to_string()]).await;
     assert_eq!(context_head(&db).await, (Some("releases".to_string()), None, Some(false), Some(1)));
     let context = queue_value(&db).await.unwrap().status.context.unwrap();
-    assert_eq!(context.source, crate::ContextSource::Releases);
-    assert_eq!(context.source_title, None);
+    assert_eq!(context, crate::ResolvedContext::Releases);
 
     fill(vec![RELEASE_B.to_string(), RELEASE_A.to_string()]).await;
     assert_eq!(
@@ -226,8 +225,13 @@ async fn a_play_of_releases_stores_its_kind_and_a_lone_release_its_id() {
         (Some("release".to_string()), Some(RELEASE_A.to_string()), Some(false), Some(1))
     );
     let context = queue_value(&db).await.unwrap().status.context.unwrap();
-    assert_eq!(context.source, crate::ContextSource::Release(RELEASE_A.to_string()));
-    assert_eq!(context.source_title.as_deref(), Some("Album Title A"));
+    assert_eq!(
+        context,
+        crate::ResolvedContext::Release(crate::ResolvedRelease {
+            release_id: RELEASE_A.to_string(),
+            album_title: Some("Album Title A".to_string()),
+        })
+    );
 }
 
 /// Deleting every track of the lane in one write takes what it played from

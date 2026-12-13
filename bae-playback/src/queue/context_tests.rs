@@ -1,7 +1,7 @@
 use super::*;
 use crate::queue::tests::*;
 use crate::tables::{ContextFill, ReleaseStart, TracksStart};
-use crate::ContextSource;
+use crate::ResolvedContext;
 
 /// Clearing the context lane drops its rows, its history, and its label
 /// while the playing track keeps playing — the lane it came from is gone,
@@ -150,7 +150,7 @@ async fn test_library_play_holds_all_tracks_in_library_order() {
     let value = f.value().await;
     assert!(value.status.shuffled);
     let context = value.status.context.unwrap();
-    assert_eq!(context.source, ContextSource::Library);
+    assert_eq!(context, ResolvedContext::Library);
 
     f.queue.set_shuffle(false).await.unwrap();
 
@@ -346,7 +346,7 @@ async fn test_a_release_named_twice_plays_twice() {
     let mut f = fixture(&[("r1", &["a1", "a2"]), ("r2", &["b1"])]).await;
     f.play_fill(ContextFill::Releases(vec![f.id("r1"), f.id("r2"), f.id("r1")])).await;
     assert_eq!(f.context_order().await, names(&["a1", "a2", "b1", "a1", "a2"]));
-    assert_eq!(f.value().await.status.context.unwrap().source, ContextSource::Releases);
+    assert_eq!(f.value().await.status.context.unwrap(), ResolvedContext::Releases);
     let mut played = vec![f.current()];
     while let Some(next) = f.next().await {
         played.push(next);
@@ -360,7 +360,7 @@ async fn test_a_release_named_twice_plays_twice() {
 async fn play_releases_concatenates_tracks_in_input_order() {
     let mut f = fixture(&[("two", &["t1", "t2"]), ("one", &["t3"])]).await;
     f.play_fill(ContextFill::Releases(vec![f.id("one"), f.id("two")])).await;
-    assert_eq!(f.value().await.status.context.unwrap().source, ContextSource::Releases);
+    assert_eq!(f.value().await.status.context.unwrap(), ResolvedContext::Releases);
     assert_eq!(f.context_order().await, names(&["t3", "t1", "t2"]));
 }
 
@@ -379,7 +379,7 @@ async fn play_releases_skips_a_release_without_tracks() {
         panic!("the releases play: {filled:?}");
     };
     assert_eq!(left_out, crate::tables::LeftOut::Releases(vec![missing]));
-    assert_eq!(f.value().await.status.context.unwrap().source, ContextSource::Releases);
+    assert_eq!(f.value().await.status.context.unwrap(), ResolvedContext::Releases);
     assert_eq!(f.context_order().await, names(&["t1", "t2", "t3"]));
 }
 
@@ -459,7 +459,7 @@ async fn play_tracks_plays_the_list_in_order_from_the_start_index() {
     );
 
     let value = f.value().await;
-    assert_eq!(value.status.context.unwrap().source, ContextSource::Tracks);
+    assert_eq!(value.status.context.unwrap(), ResolvedContext::Tracks);
     assert!(value.status.has_previous, "the entries before the start are behind it");
     assert_eq!(f.context_order().await, names(&["b2", "a1", "b1", "a1", "a3"]));
     assert_eq!(f.upcoming().await, names(&["a3"]));
@@ -540,7 +540,7 @@ async fn play_tracks_shuffled_plays_the_held_tracks_and_turns_shuffle_on() {
     assert_eq!(left_out, crate::tables::LeftOut::Tracks(vec![missing]));
     let value = f.value().await;
     assert!(value.status.shuffled);
-    assert_eq!(value.status.context.unwrap().source, ContextSource::Tracks);
+    assert_eq!(value.status.context.unwrap(), ResolvedContext::Tracks);
     let mut played = f.context_order().await;
     played.sort();
     assert_eq!(played, names(&["a1", "a2", "a3", "a4", "a5", "a6"]));

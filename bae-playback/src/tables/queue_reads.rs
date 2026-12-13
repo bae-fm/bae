@@ -6,7 +6,7 @@
 //! upcoming tracks as a list for the queue screens.
 
 use super::*;
-use crate::{ContextSource, QueueItem, RepeatMode};
+use crate::{ContextSource, QueueItem, RepeatMode, ResolvedContext, ResolvedRelease};
 
 // How the queue repeats.
 coven::fragment!(
@@ -42,23 +42,23 @@ impl QueueHead {
     /// Whether shuffle is on, and what the context lane plays from. The
     /// table's CHECK keeps `source_kind` NULL exactly when the queue has no
     /// cursor, so a queue with a source kind has a context.
-    fn into_parts(self) -> Result<(bool, Option<crate::ResolvedContext>), DbError> {
+    fn into_parts(self) -> Result<(bool, Option<ResolvedContext>), DbError> {
         let release_id = self.source_release_id;
-        let context = match self.source_kind {
-            Some(kind) => Some(crate::ResolvedContext {
-                source: ContextSource::from_columns(&kind, release_id.clone()).map_err(
-                    |_unwritten| {
-                        DbError::unreadable(
-                            "playback_queue.source_kind and source_release_id",
-                            (&kind, &release_id),
-                        )
-                    },
-                )?,
-                source_title: self.source_album.map(|album| album.into_title()),
-            }),
-            None => None,
+        let Some(kind) = self.source_kind else {
+            return Ok((self.shuffled, None));
         };
-        Ok((self.shuffled, context))
+        let source = ContextSource::from_columns(&kind, release_id)
+            .map_err(|error| DbError::unreadable("the queue's source", error))?;
+        let context = match source {
+            ContextSource::Release(release_id) => ResolvedContext::Release(ResolvedRelease {
+                release_id,
+                album_title: self.source_album.map(|album| album.into_title()),
+            }),
+            ContextSource::Releases => ResolvedContext::Releases,
+            ContextSource::Tracks => ResolvedContext::Tracks,
+            ContextSource::Library => ResolvedContext::Library,
+        };
+        Ok((self.shuffled, Some(context)))
     }
 }
 

@@ -317,15 +317,15 @@ async fn test_remove_entry_refreshes_preloaded_track() {
 /// The release id of the currently-playing context, read off the projection.
 async fn current_release_id(handle: &bae_playback::PlaybackHandle) -> String {
     let proj = handle.queue_value().await.expect("queue value");
-    match proj.status.context.expect("a playing context").source {
-        bae_playback::ContextSource::Release(id) => id,
-        bae_playback::ContextSource::Releases => {
+    match proj.status.context.expect("a playing context") {
+        bae_playback::ResolvedContext::Release(release) => release.release_id,
+        bae_playback::ResolvedContext::Releases => {
             panic!("expected a single-release context, got a multi-release one")
         }
-        bae_playback::ContextSource::Tracks => {
+        bae_playback::ResolvedContext::Tracks => {
             panic!("expected a release context, got a list of tracks")
         }
-        bae_playback::ContextSource::Library => {
+        bae_playback::ResolvedContext::Library => {
             panic!("expected a release context, got the whole-library context")
         }
     }
@@ -359,8 +359,8 @@ async fn play_tracks_tells_its_caller_which_tracks_it_left_out() {
             .expect("the start index's track plays");
         let value = fixture.playback_handle.queue_value().await.expect("queue value");
         assert_eq!(
-            value.status.context.expect("a list context").source,
-            bae_playback::ContextSource::Tracks
+            value.status.context.expect("a list context"),
+            bae_playback::ResolvedContext::Tracks
         );
     })
     .await;

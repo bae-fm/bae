@@ -88,7 +88,7 @@ pub use progress::{
 pub use queue::{NextEntry, PlaybackQueue, PreviousAction, QueueEntry, QueueEntryId, QueueLane};
 #[cfg(any(test, feature = "test-utils"))]
 pub use queue_values::ResolvedQueueSnapshot;
-pub use queue_values::{QueueItem, QueueStatus, ResolvedContext};
+pub use queue_values::{QueueItem, QueueStatus, ResolvedContext, ResolvedRelease};
 pub use repeat_mode::RepeatMode;
 #[cfg(any(test, feature = "test-utils"))]
 pub use replay_gain::loudness_gain_linear_for_test;

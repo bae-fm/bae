@@ -71,11 +71,16 @@ impl crate::types::BridgeQueueEntry {
 
 impl crate::types::BridgePlaybackContext {
     pub(super) fn from_core(context: bae_playback::ResolvedContext) -> Self {
-        let bae_playback::ResolvedContext { source, source_title } = context;
-        crate::types::BridgePlaybackContext {
-            kind: crate::types::BridgePlaybackSourceKind::from_core(&source),
-            source_title,
-        }
+        use crate::types::BridgePlaybackSourceKind as Kind;
+        use bae_playback::ResolvedContext;
+
+        let (kind, source_title) = match context {
+            ResolvedContext::Release(release) => (Kind::Release, release.album_title),
+            ResolvedContext::Releases => (Kind::Release, None),
+            ResolvedContext::Tracks => (Kind::Tracks, None),
+            ResolvedContext::Library => (Kind::Library, None),
+        };
+        Self { kind, source_title }
     }
 }
 
