@@ -531,8 +531,12 @@ extension ImportCandidateTablePlaceTests {
                 return candidateItem(
                     index,
                     folderName: "Release \(index)",
-                    header: header.map { Self.header($0) },
-                    last: headersAt.contains(index + 1) || index == 89
+                    group: header.map {
+                        BridgeImportGroupMember(
+                            header: Self.header($0),
+                            last: headersAt.contains(index + 1) || index == 89
+                        )
+                    }
                 )
             }
     }
@@ -540,8 +544,7 @@ extension ImportCandidateTablePlaceTests {
     private static func candidateItem(
         _ index: Int,
         folderName: String,
-        header: BridgeImportGroupHeader? = nil,
-        last: Bool = false
+        group: BridgeImportGroupMember? = nil
     ) -> BridgeImportListItem {
         PreviewData.candidateItem(
             BridgeTriageRow(
@@ -556,8 +559,7 @@ extension ImportCandidateTablePlaceTests {
                 metadataProvenance: nil,
                 reading: .unidentified
             ),
-            header: header,
-            last: last
+            group: group
         )
     }
 }

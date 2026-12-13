@@ -76,13 +76,18 @@ extension ImportListPinnedHeaderTests {
 
     private static let list: [BridgeImportListItem] =
         [.groupHeader(header: header)]
-        + (1..<80).map { member(index: $0, header: header, last: $0 == 79) }
-        + [member(index: 80, header: nil, last: false)]
+        + (1..<80)
+        .map {
+            candidate(
+                index: $0,
+                group: BridgeImportGroupMember(header: header, last: $0 == 79)
+            )
+        }
+        + [candidate(index: 80, group: nil)]
 
-    private static func member(
+    private static func candidate(
         index: Int,
-        header: BridgeImportGroupHeader?,
-        last: Bool
+        group: BridgeImportGroupMember?
     ) -> BridgeImportListItem {
         PreviewData.candidateItem(
             BridgeTriageRow(
@@ -97,8 +102,7 @@ extension ImportListPinnedHeaderTests {
                 metadataProvenance: nil,
                 reading: .unidentified
             ),
-            header: header,
-            last: last
+            group: group
         )
     }
 }

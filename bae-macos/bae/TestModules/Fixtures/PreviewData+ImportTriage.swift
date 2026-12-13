@@ -444,9 +444,11 @@ extension PreviewData {
                 + triageGroupedRows.map {
                     candidateItem(
                         $0,
-                        header: header,
-                        last: $0.candidateKey
-                            == triageGroupedRows.last?.candidateKey
+                        group: BridgeImportGroupMember(
+                            header: header,
+                            last: $0.candidateKey
+                                == triageGroupedRows.last?.candidateKey
+                        )
                     )
                 }
         case .done:

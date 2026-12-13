@@ -37,22 +37,18 @@ extension PreviewData {
     public static func candidateItem(
         _ row: BridgeTriageRow
     ) -> BridgeImportListItem {
-        candidateItem(row, header: nil)
+        candidateItem(row, group: nil)
     }
 
-    /// `row` listed under the group header `header`, the group's last member
-    /// the list shows when `last`, or in no group.
+    /// A candidate's row with its group membership, when it has one.
     public static func candidateItem(
         _ row: BridgeTriageRow,
-        header: BridgeImportGroupHeader?,
-        last: Bool = false
+        group: BridgeImportGroupMember?
     ) -> BridgeImportListItem {
         .candidate(
             stableKey: "candidate:\(hex(row.candidateKey))",
             row: row,
-            group: header.map {
-                BridgeImportGroupMember(header: $0, last: last)
-            }
+            group: group
         )
     }
 

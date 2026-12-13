@@ -48,8 +48,10 @@ struct ImportListSelectionTests {
                 .groupHeader(header: Self.groupHeader),
                 PreviewData.candidateItem(
                     PreviewData.triageRowIdentified,
-                    header: Self.groupHeader,
-                    last: true
+                    group: BridgeImportGroupMember(
+                        header: Self.groupHeader,
+                        last: true
+                    )
                 ),
             ],
             store: store,
@@ -151,8 +153,7 @@ struct ImportListSelectionTests {
                 .groupHeader(header: header),
                 PreviewData.candidateItem(
                     PreviewData.triageRowUnidentified,
-                    header: header,
-                    last: true
+                    group: BridgeImportGroupMember(header: header, last: true)
                 ),
             ],
             store: store,

@@ -125,7 +125,7 @@ extension PreviewData {
                     record: "board-field-recordings",
                     cover: cover
                 ),
-                header: header
+                group: BridgeImportGroupMember(header: header, last: false)
             ),
             candidateItem(
                 boardRow(
@@ -136,8 +136,7 @@ extension PreviewData {
                         identifying: .running
                     )
                 ),
-                header: header,
-                last: true
+                group: BridgeImportGroupMember(header: header, last: true)
             ),
         ]
     }
