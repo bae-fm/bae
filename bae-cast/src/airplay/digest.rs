@@ -110,7 +110,7 @@ pub(crate) struct DigestChallenge {
 impl DigestChallenge {
     /// Read a WWW-Authenticate value whose first challenge is Digest.
     pub(crate) fn from_header(value: &str) -> Option<Self> {
-        let (mut challenge, mut rest) = read_challenge(value.trim_start_matches([' ', '\t', ',']))?;
+        let (mut challenge, mut rest) = read_challenge(skip_empty_list_items(value))?;
         if !challenge.scheme.eq_ignore_ascii_case("Digest") {
             return None;
         }
@@ -207,8 +207,12 @@ fn next_list_item(input: &str) -> Option<&str> {
     if input.is_empty() {
         return Some(input);
     }
+    Some(skip_empty_list_items(input.strip_prefix(',')?))
+}
+
+fn skip_empty_list_items(input: &str) -> &str {
     // HTTP lists permit empty elements.
-    Some(input.strip_prefix(',')?.trim_start_matches([' ', '\t', ',']))
+    input.trim_start_matches([' ', '\t', ','])
 }
 
 fn token(input: &str) -> (&str, &str) {

@@ -101,6 +101,15 @@ fn a_challenge_rejects_malformed_trailing_credentials() {
     assert_eq!(DigestChallenge::from_header(header), None);
 }
 
+#[test]
+fn a_challenge_ignores_empty_header_list_entries() {
+    let header = r#", , Digest realm="airplay", , nonce="abc", , Negotiate, ,"#;
+    assert_eq!(
+        DigestChallenge::from_header(header),
+        Some(DigestChallenge { realm: "airplay".into(), nonce: "abc".into() })
+    );
+}
+
 /// The answer is RFC 2617's response without `qop` and with an empty
 /// username. The expected response is a fixed value, its MD5s computed apart
 /// from this code (Python's hashlib):
