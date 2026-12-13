@@ -36,6 +36,8 @@ pub enum UiErrorCategory {
     Import,
     /// Source metadata or artwork could not be parsed or decoded.
     ImportData,
+    /// A picture given to bae is not an image it can read.
+    UnreadablePicture,
     /// A write that looks up a person it creates or links could not get
     /// their data: a source they link could not be reached, or Discogs'
     /// picture of them could not be fetched. The line names the person, by

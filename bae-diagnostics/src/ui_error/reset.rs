@@ -47,6 +47,7 @@ impl UiErrorCategory {
             | Self::StoreOwnerAccount
             | Self::InviteJoining
             | Self::ImportData
+            | Self::UnreadablePicture
             | Self::CandidateImportInProgress
             | Self::FilesAlreadyImported
             | Self::AlbumGone

@@ -17,6 +17,7 @@ pub enum UiErrorClass {
     DeviceRemoved,
     Import,
     ImportData,
+    UnreadablePicture,
     PersonLookupFailed,
     CandidateImportInProgress,
     CandidateBeingIdentified,
@@ -76,7 +77,7 @@ pub enum UiErrorClass {
 
 impl UiErrorClass {
     /// Every class, each once.
-    const ALL: [Self; 65] = [
+    const ALL: [Self; 66] = [
         Self::Database,
         Self::DatabaseBusy,
         Self::DatabaseDamaged,
@@ -87,6 +88,7 @@ impl UiErrorClass {
         Self::DeviceRemoved,
         Self::Import,
         Self::ImportData,
+        Self::UnreadablePicture,
         Self::PersonLookupFailed,
         Self::CandidateImportInProgress,
         Self::CandidateBeingIdentified,
@@ -157,6 +159,7 @@ impl UiErrorClass {
             Self::DeviceRemoved => "device_removed",
             Self::Import => "import",
             Self::ImportData => "import_data",
+            Self::UnreadablePicture => "unreadable_picture",
             Self::PersonLookupFailed => "person_lookup_failed",
             Self::CandidateImportInProgress => "candidate_import_in_progress",
             Self::CandidateBeingIdentified => "candidate_being_identified",
@@ -238,6 +241,8 @@ impl UiErrorClass {
             | Self::Internal
             | Self::Import
             | Self::ImportData
+            // Why the picture could not be decoded.
+            | Self::UnreadablePicture
             // The source that could not be reached, or why Discogs' picture
             // could not be had.
             | Self::PersonLookupFailed
@@ -337,6 +342,7 @@ impl UiErrorCategory {
             Self::DeviceRemoved => K::DeviceRemoved,
             Self::Import => K::Import,
             Self::ImportData => K::ImportData,
+            Self::UnreadablePicture => K::UnreadablePicture,
             Self::PersonLookupFailed { .. } => K::PersonLookupFailed,
             Self::CandidateImportInProgress => K::CandidateImportInProgress,
             Self::CandidateBeingIdentified => K::CandidateBeingIdentified,
@@ -410,6 +416,7 @@ impl UiErrorCategory {
             K::DeviceRemoved => Self::DeviceRemoved,
             K::Import => Self::Import,
             K::ImportData => Self::ImportData,
+            K::UnreadablePicture => Self::UnreadablePicture,
             K::CandidateImportInProgress => Self::CandidateImportInProgress,
             K::CandidateBeingIdentified => Self::CandidateBeingIdentified,
             K::NoCatalogAsked => Self::NoCatalogAsked,

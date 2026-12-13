@@ -381,7 +381,7 @@ impl LibraryError {
             LibraryError::PersonEdit(error) => {
                 write_error_category(error, person_edit_refusal_category)
             }
-            LibraryError::PictureImage { .. } => C::Config,
+            LibraryError::PictureImage { .. } => C::UnreadablePicture,
             LibraryError::PersonLookup(failed) => failed.category(),
             LibraryError::Deletion(error) => write_error_category(error, deletion_refusal_category),
             LibraryError::ImageWrite(error) => {

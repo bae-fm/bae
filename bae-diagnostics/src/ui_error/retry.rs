@@ -78,6 +78,7 @@ impl UiErrorCategory {
             // edit to fix, a folder to choose again, a save over a release
             // that changed since its editor opened.
             | Self::ImportData
+            | Self::UnreadablePicture
             | Self::CandidateImportInProgress
             | Self::FilesAlreadyImported
             | Self::AlbumGone

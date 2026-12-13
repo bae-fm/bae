@@ -500,6 +500,22 @@ async fn a_merge_of_an_artist_merged_away_is_refused() {
     assert_eq!(refused.category(), bae_diagnostics::UiErrorCategory::ChangedMeanwhile);
 }
 
+/// A picked file that is no image is refused as an unreadable picture, the
+/// line the picture pickers show.
+#[tokio::test]
+async fn a_picture_that_is_no_image_is_refused_as_unreadable() {
+    let library = credited_library().await;
+    let open = &library.manager.library;
+
+    let refused = LibraryError::from(
+        open.records()
+            .keep_person_image(open.diagnostics(), CREDIT_PERSON_A, b"not an image".to_vec(), None)
+            .await
+            .expect_err("bytes that are no image are not kept"),
+    );
+    assert_eq!(refused.category(), bae_diagnostics::UiErrorCategory::UnreadablePicture);
+}
+
 /// A printed name as a person entered it.
 fn entered(name: &str) -> bae_store::EnteredName {
     bae_store::EnteredName::parse(name).expect("a name that isn't blank")

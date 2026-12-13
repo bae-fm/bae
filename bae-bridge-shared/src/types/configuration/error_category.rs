@@ -25,6 +25,8 @@ pub enum BridgeErrorCategory {
     Import,
     /// Source metadata or artwork could not be parsed or decoded.
     ImportData,
+    /// A picture given to bae is not an image it can read.
+    UnreadablePicture,
     /// A write that looks up a person it creates or links could not get
     /// their data from their sources; the line takes the person's name.
     PersonLookupFailed {
@@ -265,6 +267,7 @@ fn category_line(category: &BridgeErrorCategory) -> CategoryLine<'_> {
         BridgeErrorCategory::Import | BridgeErrorCategory::ImportData => {
             "core.error.category.import"
         }
+        BridgeErrorCategory::UnreadablePicture => "core.error.unreadable_picture",
         BridgeErrorCategory::PersonLookupFailed { .. } => {
             "core.error.category.person_lookup_failed"
         }
@@ -457,6 +460,7 @@ mirror_enum! {
         DeviceRemoved,
         Import,
         ImportData,
+        UnreadablePicture,
         PersonLookupFailed { person },
         CandidateImportInProgress,
         CandidateBeingIdentified,
