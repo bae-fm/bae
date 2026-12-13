@@ -287,7 +287,7 @@ pub(crate) fn resolve_people_on<Q: bae_store::ReadStatements>(
             various: with_both_various_artists_ids(credit),
         })
         .collect();
-    for (credit, candidates) in credits.iter().zip(candidates_on(sql, looked_up)?) {
+    for (credit, candidates) in candidates_on(sql, looked_up)? {
         if picked.contains(&credit.id) {
             if candidates.picked_held {
                 ids.push(credit.id.clone());
@@ -301,7 +301,7 @@ pub(crate) fn resolve_people_on<Q: bae_store::ReadStatements>(
 
         let so_far = WriteSoFar { inserts: &inserts, staged: &external_id_updates };
         let (credit, matched) =
-            settled_catalog_match(candidates.by_ids, candidates.various, credit, so_far);
+            settled_catalog_match(candidates.by_ids, candidates.various, credit, so_far)?;
         let resolved_id = match matched {
             Some(CatalogFound { holder, folded }) => {
                 let id = match holder {
@@ -527,12 +527,12 @@ fn settled_catalog_match(
     various: Option<(DbPerson, IdHolders)>,
     credit: &DbPerson,
     so_far: WriteSoFar<'_, DbPerson>,
-) -> (DbPerson, Option<CatalogFound<DbPerson>>) {
-    let Ok(matched) = catalog_match(&by_ids, credit, so_far);
+) -> Result<(DbPerson, Option<CatalogFound<DbPerson>>), DbError> {
+    let matched = catalog_match(&by_ids, credit, so_far)?;
     // The artists holding the ids of the credit as it is settled.
     let (credit, holders, matched) = match (matched, various) {
         (CatalogMatch::Unmatched, Some((both, holders))) => {
-            let Ok(matched) = catalog_match(&holders, &both, so_far);
+            let matched = catalog_match(&holders, &both, so_far)?;
             match matched {
                 CatalogMatch::Unmatched => (credit.clone(), by_ids, CatalogMatch::Unmatched),
                 matched => (both, holders, matched),
@@ -540,8 +540,7 @@ fn settled_catalog_match(
         }
         (matched, _) => (credit.clone(), by_ids, matched),
     };
-    let Ok(decided) = settled(&holders, credit, matched, so_far);
-    decided
+    settled(&holders, credit, matched, so_far)
 }
 
 impl CatalogIds for DbPerson {

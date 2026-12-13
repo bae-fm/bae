@@ -6,7 +6,6 @@ use super::catalog_match::{CatalogColumn, CatalogLibrary};
 use super::read::PersonJson;
 use crate::DbPerson;
 use bae_store::{statement_rows, DbError};
-use std::convert::Infallible;
 
 // One row for each credit of `credits`, with the artists it can name, each
 // list in id order. The lists by catalog id hold what `PeopleHoldingIds`
@@ -18,7 +17,7 @@ coven::fragment!(
         musicbrainz_artist_id TEXT, discogs_artist_id TEXT,
         various_musicbrainz_artist_id TEXT, various_discogs_artist_id TEXT
     ) {
-        position: sql,
+        position: i64,
         picked_held: bool,
         by_musicbrainz: json<Vec<crate::records::read::PersonJson>>,
         by_discogs: json<Vec<crate::records::read::PersonJson>>,
@@ -79,7 +78,7 @@ coven::read!(
     r#"
     SELECT candidate.*
     FROM @crate::records::credit_candidates::CreditCandidates(credits: (
-        SELECT j.key AS position,
+        SELECT CAST(j.key AS INTEGER) AS position,
                j.value ->> 'picked_id' AS picked_id,
                j.value ->> 'musicbrainz_artist_id' AS musicbrainz_artist_id,
                j.value ->> 'discogs_artist_id' AS discogs_artist_id,
@@ -127,38 +126,63 @@ struct Held {
 }
 
 impl CatalogLibrary<DbPerson> for IdHolders {
-    type Error = Infallible;
+    type Error = DbError;
 
-    /// The catalog-id step asks only for the ids of the credit it resolves,
-    /// so another id is a bug of the step's, which panics.
-    fn holding(
-        &self,
-        column: CatalogColumn,
-        catalog_id: &str,
-    ) -> Result<Vec<DbPerson>, Infallible> {
+    /// The catalog-id step asks only for ids of the credit it resolves.
+    fn holding(&self, column: CatalogColumn, catalog_id: &str) -> Result<Vec<DbPerson>, DbError> {
         let held = match column {
             CatalogColumn::Discogs => &self.discogs,
             CatalogColumn::MusicBrainz => &self.musicbrainz,
         };
-        assert_eq!(held.id.as_deref(), Some(catalog_id), "an id the credit was not read by");
+        if held.id.as_deref() != Some(catalog_id) {
+            return Err(credit_lookup_bug(format!(
+                "asked for {catalog_id:?} after reading candidates for {:?}",
+                held.id
+            )));
+        }
         Ok(held.artists.clone())
     }
 }
 
 /// Read the library artists each of `credits` can name, positionally.
-pub(super) fn candidates_on<Q: bae_store::ReadStatements>(
-    sql: &Q,
-    credits: Vec<LookedUpCredit<'_>>,
-) -> Result<Vec<Candidates>, DbError> {
+pub(super) fn candidates_on<'a>(
+    sql: &impl bae_store::ReadStatements,
+    credits: Vec<LookedUpCredit<'a>>,
+) -> Result<Vec<(&'a DbPerson, Candidates)>, DbError> {
     let request = CreditCandidatesOfCreditsParams {
         credits: serde_json::Value::Array(credits.iter().map(lookup_json).collect()).to_string(),
     };
-    // The statement returns one row for each credit, in their order.
-    statement_rows(sql, &request)?
+    let mut rows = statement_rows(sql, &request)?.into_iter();
+    let paired = credits
         .into_iter()
-        .zip(credits)
-        .map(|(row, looked_up)| candidates_of_row(row.candidate, looked_up))
-        .collect()
+        .enumerate()
+        .map(|(position, looked_up)| {
+            let row = rows
+                .next()
+                .ok_or_else(|| {
+                    credit_lookup_bug(format!("read no candidates for credit {position}"))
+                })?
+                .candidate;
+            if row.position != position as i64 {
+                return Err(credit_lookup_bug(format!(
+                    "expected candidates for credit {position}, read credit {}",
+                    row.position
+                )));
+            }
+            Ok((looked_up.credit, candidates_of_row(row, looked_up)?))
+        })
+        .collect::<Result<_, _>>()?;
+    if let Some(extra) = rows.next() {
+        return Err(credit_lookup_bug(format!(
+            "read candidates for an extra credit at position {}",
+            extra.candidate.position
+        )));
+    }
+    Ok(paired)
+}
+
+fn credit_lookup_bug(message: String) -> DbError {
+    coven::DbError::Bug(coven::task::Bug::new("read candidates for artist credits", message)).into()
 }
 
 fn lookup_json(looked_up: &LookedUpCredit<'_>) -> serde_json::Value {
@@ -208,4 +232,18 @@ fn id_holders(
 
 fn people_of(artists: Vec<PersonJson>) -> Result<Vec<DbPerson>, DbError> {
     artists.into_iter().map(PersonJson::into_person).collect()
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn an_unrequested_catalog_id_returns_an_error() {
+        let candidates = IdHolders {
+            discogs: Held { id: Some("42".to_string()), artists: Vec::new() },
+            musicbrainz: Held { id: None, artists: Vec::new() },
+        };
+        assert!(candidates.holding(CatalogColumn::Discogs, "43").is_err());
+    }
 }
