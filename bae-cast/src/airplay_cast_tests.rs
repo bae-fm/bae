@@ -30,18 +30,18 @@ const RECEIVER: &str = "AA02";
 /// A prompt that answers each request with the next of its codes, and keeps
 /// every request it was asked.
 struct ScriptedPrompt {
-    codes: Mutex<VecDeque<Option<&'static str>>>,
+    answers: Mutex<VecDeque<CodeAnswer>>,
     asked: Mutex<Vec<CodeRequest>>,
 }
 
 impl ScriptedPrompt {
     fn answering(codes: &[&'static str]) -> Arc<Self> {
-        Self::with_answers(codes.iter().copied().map(Some))
+        Self::with_answers(codes.iter().map(|code| CodeAnswer::Entered { code: (*code).into() }))
     }
 
-    fn with_answers(answers: impl IntoIterator<Item = Option<&'static str>>) -> Arc<Self> {
+    fn with_answers(answers: impl IntoIterator<Item = CodeAnswer>) -> Arc<Self> {
         Arc::new(ScriptedPrompt {
-            codes: Mutex::new(answers.into_iter().collect()),
+            answers: Mutex::new(answers.into_iter().collect()),
             asked: Mutex::new(Vec::new()),
         })
     }
@@ -55,11 +55,12 @@ impl ScriptedPrompt {
 impl CodePrompt for ScriptedPrompt {
     async fn code(&self, request: CodeRequest) -> Result<CodeAnswer, bae_util::task_failure::Bug> {
         self.asked.lock().unwrap().push(request);
-        let code = self.codes.lock().unwrap().pop_front();
-        Ok(match code.expect("the test scripted an answer for every ask") {
-            Some(code) => CodeAnswer::Entered { code: code.to_string() },
-            None => CodeAnswer::Cancelled,
-        })
+        Ok(self
+            .answers
+            .lock()
+            .unwrap()
+            .pop_front()
+            .expect("the test scripted an answer for every ask"))
     }
 
     async fn owner_deciding(&self, deciding: bool) -> Result<(), bae_util::task_failure::Bug> {
@@ -290,7 +291,7 @@ fn a_wrong_pin_or_a_wrong_shape_asks_again() {
 #[test]
 fn a_cancelled_prompt_ends_the_cast_without_sending_a_code() {
     let casting = Casting::to(CodeReceiver::new(ReceiverCode::pins(&["0482"])), "0x204");
-    let prompt = ScriptedPrompt::with_answers([None]);
+    let prompt = ScriptedPrompt::with_answers([CodeAnswer::Cancelled]);
 
     let result = casting.cast(prompt.clone());
 

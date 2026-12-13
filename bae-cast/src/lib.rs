@@ -40,8 +40,6 @@ use std::time::Duration;
 
 use bae_diagnostics::{lock_or_crash, CategorizedError, Diagnostics, ReportedTask, Unfinished};
 use bae_members::Membership;
-#[cfg(test)]
-use bae_playback::renderer::CodeRequest;
 use bae_playback::renderer::{
     BrowsingFor, CastOutput, CastPicker, CastStartError, CodePrompt, RendererFlavor, RendererLink,
     RendererMediaSource,

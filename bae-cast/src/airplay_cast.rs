@@ -30,7 +30,9 @@ use crate::airplay::session::{asks_for_verification, password_accepted, raop_sen
 use crate::airplay::sink::{Ap2Sink, RaopSink};
 use crate::airplay::{AirPlayCapabilities, UnreadableSetting};
 use crate::{CastController, CastError};
-use bae_playback::renderer::{CodeAnswer, CodeAsked, CodeKind, CodePrompt, CodeRefused, CodeRequest};
+use bae_playback::renderer::{
+    CodeAnswer, CodeAsked, CodeKind, CodePrompt, CodeRefused, CodeRequest,
+};
 
 /// An AirPlay receiver bae pairs with, as each pairing step reaches it: an
 /// AirPlay 2 receiver at its AirPlay port, or an AirPlay 1 receiver that
