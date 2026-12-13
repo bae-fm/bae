@@ -107,8 +107,7 @@ public struct IosSourceField: View {
                     Text(verbatim: offline(unreachable.map(\.name).sentenceLine))
                         .themeText(.detail)
                         .foregroundStyle(Theme.textSecondary)
-                        .padding(.vertical, ThemeSpace.related)
-                        .padding(.horizontal, ThemeSpace.fieldInset)
+                        .padding(ThemeSpace.related)
                 }
             }
             else {

@@ -40,6 +40,7 @@
 .bae-pp-srcmenu-none b, .bae-pp-srcmenu-none span { color: var(--text-tertiary); }
 .bae-pp-srcmenu-wait { display: flex; padding: var(--space-inline) 0; }
 .bae-pp-srcmenu-off { padding: var(--space-related) var(--space-field-inset); color: var(--text-secondary); }
+.bae-pp-ios .bae-pp-srcmenu-off { padding-inline: var(--space-related); }
 .bae-pp-ios .bae-pp-srcmenu-off { font: var(--type-detail-ios-weight) var(--type-detail-ios-size)/var(--type-detail-ios-line-height) var(--font-sans); }
 .bae-pp-android .bae-pp-srcmenu-off { font: var(--type-android-detail-weight) var(--type-android-detail-size)/var(--type-android-detail-line-height) var(--font-android); }
 .bae-pp-kept { display: flex; flex-direction: column; gap: var(--space-group); }
