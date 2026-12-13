@@ -3,8 +3,11 @@ import AppKit
 import BaeKit
 import BaeKitViews
 import MacComponents
+import OSLog
 import PlaybackPanes
 import SwiftUI
+
+private let layoutLogger = Logger.bae("MacMainWindowLayout")
 
 /// The main window's parts as AppKit lays them out: the title bar across the
 /// top, the active section and the docked side pane side by side under it,
@@ -118,12 +121,6 @@ final class MacMainWindowLayoutView: NSView {
     }
 
     // MARK: Layout
-
-    /// Where the pane's left edge stands now on the screen: its layer as the
-    /// pane's springs have moved it.
-    private var shownPaneX: CGFloat {
-        queuePanel.layer?.presentation()?.frame.minX ?? queuePanel.frame.minX
-    }
 
     /// Reads whether the side pane is open, and lays the window out again
     /// on the next change of it.
@@ -244,7 +241,7 @@ final class MacMainWindowLayoutView: NSView {
         CATransaction.setCompletionBlock { [weak self] in
             MainActor.assumeIsolated { self?.paneSpringEnded() }
         }
-        queuePanel.layer?
+        paneLayer(for: "slide the side pane")?
             .addSpring(
                 QueuePanelMotion.spring,
                 of: "position",
@@ -347,6 +344,38 @@ final class MacMainWindowLayoutView: NSView {
         func tick(_ link: CADisplayLink) {
             action(link)
         }
+    }
+}
+
+// MARK: The pane's layer
+
+extension MacMainWindowLayoutView {
+    /// Where the pane's left edge stands now on the screen: its layer as the
+    /// pane's springs have moved it.
+    private var shownPaneX: CGFloat {
+        guard let layer = paneLayer(for: "place the section beside the pane")
+        else { return queuePanel.frame.minX }
+        guard let shown = layer.presentation() else {
+            layoutLogger.debug(
+                "The side pane's layer is not on the screen yet; it stands at its frame"
+            )
+            return queuePanel.frame.minX
+        }
+        return shown.frame.minX
+    }
+
+    /// The pane's backing layer, which the window asks for as it is made. A
+    /// pane without one is a bug, which the window reports.
+    private func paneLayer(for operation: String) -> CALayer? {
+        guard let layer = queuePanel.layer else {
+            layoutLogger.reportBug(
+                operation: operation,
+                detail: "the side pane has no backing layer",
+                to: bugReporter
+            )
+            return nil
+        }
+        return layer
     }
 }
 
