@@ -44,6 +44,7 @@ final class MainWindowController: HostingWindowController, NSMenuItemValidation
                     searchFocusRequests: searchFocusRequests,
                     showLimits: limited.show
                 )
+                .stoppingAlignmentQuestions()
                 // The recorder reaches the root's own views and every
                 // layer they present.
                 .layerEnvironment { [motionRecorder] content in

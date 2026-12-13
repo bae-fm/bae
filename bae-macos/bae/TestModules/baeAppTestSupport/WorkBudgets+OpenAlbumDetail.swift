@@ -26,8 +26,7 @@ extension WorkBudgets {
                 [
                     "AlbumDetailView": [
                         .size: 14, .placement: 7, .alignment: 28,
-                    ],
-                    "MacAlbumPanel": [.alignment: 24],
+                    ]
                 ]
             ),
             (
@@ -52,9 +51,7 @@ extension WorkBudgets {
                     "MainWindowChrome": [
                         .size: 13, .placement: 13, .alignment: 26,
                     ],
-                    "MainWindowRoot": [
-                        .size: 13, .placement: 13, .alignment: 13,
-                    ],
+                    "MainWindowRoot": [.size: 13, .placement: 13],
                 ]
             ),
             (

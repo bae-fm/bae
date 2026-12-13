@@ -187,6 +187,7 @@ public struct AlbumDetailView: View, Equatable {
                     picking: trackPicking,
                     drawsFrame: false
                 )
+                .stoppingAlignmentQuestions()
             }
             else {
                 detailPlaceholder
