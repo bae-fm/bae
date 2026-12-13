@@ -221,6 +221,7 @@ bae_swift_test_library(
         "//bae-macos/bae/Modules/WelcomeScreen",
         "//bae-macos/bae/Modules/bae",
         "//bae-macos/bae/TestModules/Fixtures",
+        "//bae-macos/bae/TestModules/baeAppTestSupport",
         "//bae-macos/bae/TestModules/baeShots/ShotStaging",
         "//bae-macos/bae/TestModules/baeTestSupport",
     ],

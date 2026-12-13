@@ -10,6 +10,7 @@ import SwiftUI
 @testable import MacServices
 @testable import ShotStaging
 @testable import ShotsHarness
+@testable import baeAppTestSupport
 
 extension ShotScene {
     /// The album's Details sheet over the album page (`mac.album.credits`),

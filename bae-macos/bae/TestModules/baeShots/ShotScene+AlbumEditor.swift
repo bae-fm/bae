@@ -13,6 +13,7 @@ import SwiftUI
 @testable import ReleaseEditing
 @testable import ShotStaging
 @testable import ShotsHarness
+@testable import baeAppTestSupport
 
 extension ShotScene {
     /// The library's release editor over the album page, as the boards draw

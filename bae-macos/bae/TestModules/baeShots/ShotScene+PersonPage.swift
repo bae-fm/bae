@@ -11,6 +11,7 @@ import SwiftUI
 @testable import PictureGallery
 @testable import ShotStaging
 @testable import ShotsHarness
+@testable import baeAppTestSupport
 
 /// A person's page in the artists and composers views, as the boards draw
 /// it: an artist with albums, works and a role, the same with sections long

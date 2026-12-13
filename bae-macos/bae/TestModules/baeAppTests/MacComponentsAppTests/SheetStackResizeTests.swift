@@ -99,5 +99,6 @@ private struct CountedContent: View {
 
     var body: some View {
         builds.counting(Color.blue)
+            .background { DisableSheetAnimation() }
     }
 }

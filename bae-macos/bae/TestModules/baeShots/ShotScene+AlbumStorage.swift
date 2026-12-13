@@ -9,6 +9,7 @@ import SwiftUI
 @testable import ShotStaging
 @testable import ShotsHarness
 @testable import StorageManager
+@testable import baeAppTestSupport
 
 extension ShotScene {
     static let albumStorageScenes: [ShotScene] = [

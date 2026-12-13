@@ -8,6 +8,7 @@ import SwiftUI
 @testable import MacServices
 @testable import SettingsWindow
 @testable import ShotsHarness
+@testable import baeAppTestSupport
 
 /// A dialog laid over the window it opens on, as the boards draw it: the
 /// window as it stands, and the alert, sheet or popover on top. The app
@@ -233,25 +234,6 @@ extension ShotStage {
     func awaitingSheetOnSheet() -> ShotStage {
         ShotStage(view, isReady: isReady) { host in
             isDrawn(host) && host.window?.attachedSheet?.attachedSheet != nil
-        }
-    }
-}
-
-/// Turns off AppKit's sheet animation as SwiftUI puts the content in its window.
-struct DisableSheetAnimation: NSViewRepresentable {
-    func makeNSView(context: Context) -> NSView { WindowAnchor() }
-
-    func updateNSView(_: NSView, context: Context) {}
-
-    private final class WindowAnchor: NSView {
-        override func viewWillMove(toWindow newWindow: NSWindow?) {
-            super.viewWillMove(toWindow: newWindow)
-            guard let newWindow else { return }
-            precondition(
-                !newWindow.isVisible || newWindow.animationBehavior == .none,
-                "The sheet appeared before the shot disabled its animation."
-            )
-            newWindow.animationBehavior = .none
         }
     }
 }

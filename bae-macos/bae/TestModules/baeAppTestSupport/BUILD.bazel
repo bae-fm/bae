@@ -6,6 +6,7 @@ bae_swift_test_library(
         "AppHostedView.swift",
         "AppHostedWindow.swift",
         "AppOpensItsLibrary.swift",
+        "DisableSheetAnimation.swift",
         "GridMotionChecks.swift",
         "GridMotionChecks+Pane.swift",
         "GridMotionChecks+Pixels.swift",
