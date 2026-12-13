@@ -4,9 +4,11 @@ bae_swift_test_library(
     name = "Fixtures",
     srcs = [
         "BoardArtwork.swift",
+        "BridgeBarcodeRow+Fixtures.swift",
         "BridgeCoverGallery+Shown.swift",
         "BridgeDurationClock+Length.swift",
-        "BridgeRawPressingEdit+Fixtures.swift",
+        "BridgeLabelRow+Fixtures.swift",
+        "BridgeListPlace+Fixtures.swift",
         "BridgeReleaseGallery+Shown.swift",
         "CandidateRuntimeReader+Fixtures.swift",
         "Discogs+Fixtures.swift",
