@@ -220,11 +220,15 @@ impl LibraryManager {
             _ => None,
         };
         if failed(snapshot).is_some() && last.and_then(failed) != failed(snapshot) {
-            if let Some(provider) = snapshot.provider() {
-                self.diagnostics.event(TelemetryEvent::SyncFailed {
+            match snapshot.provider() {
+                Some(provider) => self.diagnostics.event(TelemetryEvent::SyncFailed {
                     provider,
                     operation: SyncOperation::Cycle,
-                });
+                }),
+                None => tracing::warn!(
+                    "a sync pass failed with no recorded storage location, \
+                     so diagnostics gets no report"
+                ),
             }
         }
     }
