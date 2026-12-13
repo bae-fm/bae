@@ -36,10 +36,10 @@ public struct MacAlbumSketch: View {
                 catalogNumbers: ["HR-1042"]
             )
         ]),
-        .country(code: "US"),
+        .worded(label: .verbatim(text: "US")),
     ])
     private static let copyLine = PressingText.copyLine(
-        media: [.worded(label: .verbatim(text: "CD"))],
+        media: [.worded(label: bridgeMediumLabel(medium: .cd))],
         details: [],
         length: .minutesOnly(minutes: 52)
     )
