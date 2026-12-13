@@ -95,7 +95,11 @@ fn a_malformed_profile_names_the_line_without_repeating_it() {
     let DevResetProfileError::Malformed { line, .. } = &error else {
         panic!("expected a malformed profile, got {error}");
     };
-    assert_eq!(*line, Some(11));
+    let malformed = text
+        .lines()
+        .position(|text_line| text_line.starts_with("secret_access_key"))
+        .expect("the profile has the secret key's line");
+    assert_eq!(*line, Some(malformed + 1));
     assert!(!error.to_string().contains("secret-access-key"));
 }
 
