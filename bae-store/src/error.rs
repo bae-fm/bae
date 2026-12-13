@@ -70,7 +70,7 @@ impl DbError {
     /// A bug a store read or write reports as it returns.
     #[track_caller]
     pub fn bug(operation: &'static str, message: impl Into<String>) -> Self {
-        Self::Bug { bug: Box::new(coven::task::Bug::new(operation, message)), local_detail: None }
+        Self::bug_with_detail(operation, message, None)
     }
 
     /// A bug with path or other detail intended only for this device.
@@ -80,10 +80,16 @@ impl DbError {
         message: impl Into<String>,
         detail: impl std::fmt::Display,
     ) -> Self {
-        Self::Bug {
-            bug: Box::new(coven::task::Bug::new(operation, message)),
-            local_detail: Some(detail.to_string()),
-        }
+        Self::bug_with_detail(operation, message, Some(detail.to_string()))
+    }
+
+    #[track_caller]
+    fn bug_with_detail(
+        operation: &'static str,
+        message: impl Into<String>,
+        local_detail: Option<String>,
+    ) -> Self {
+        Self::Bug { bug: Box::new(coven::task::Bug::new(operation, message)), local_detail }
     }
 
     /// The JSON `json`, read from `what`, does not decode.
