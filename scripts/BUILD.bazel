@@ -725,10 +725,19 @@ checker_py_test(
     main = "tests/check-counted-animations-test.py",
 )
 
-checker_py_test(
+# The test compiles Swift with Xcode's swiftc, so it runs on a Mac.
+mac_sh_test(
     name = "screen_fields_test",
-    data = ["check-screen-fields.py"],
-    main = "tests/check-screen-fields-test.py",
+    srcs = ["run-check.sh"],
+    args = ["$(rootpath :screen_fields_test_checker)"],
+    data = [
+        "check-screen-fields.py",
+        checker_program(
+            name = "screen_fields_test",
+            main = "tests/check-screen-fields-test.py",
+        ),
+    ],
+    tags = ["checker-test"],
 )
 
 checker_py_test(
