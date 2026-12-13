@@ -39,7 +39,7 @@ extension ShotScene {
         sidePanel(
             "mac.component.queue-panel.playlists",
             tab: .playlists,
-            lead: .newPlaylist {}
+            lead: .list(canCreate: true) {}
         ) {
             PlaylistList(list: panelPlaylists)
                 .environment(LibraryProjectionStore(library: Library()))
@@ -47,7 +47,7 @@ extension ShotScene {
         sidePanel(
             "mac.component.queue-panel.playlist-open",
             tab: .playlists,
-            lead: .back(to: String(localized: "Playlists")) {}
+            lead: .playlist {}
         ) {
             Color.clear
         },
@@ -256,7 +256,7 @@ extension ShotScene {
     private static func sidePanel<Content: View>(
         _ id: String,
         tab: SidePaneTab,
-        lead: SidePaneLead = .none,
+        lead: PlaylistsPaneLead.Shown? = nil,
         @ViewBuilder content: @escaping @MainActor () -> Content
     ) -> ShotScene {
         component(id, width: 420, height: 616, images: coverStore()) {
@@ -267,7 +267,9 @@ extension ShotScene {
             MacQueuePanel(
                 tab: tab,
                 onSelectTab: { _ in },
-                lead: lead,
+                lead: {
+                    if let lead { PlaylistsPaneLead(shown: lead) }
+                },
                 onClose: {},
                 content: { content() }
             )

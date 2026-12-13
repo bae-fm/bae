@@ -4,24 +4,16 @@ import MacComponents
 import MacServices
 import SwiftUI
 
-/// What starts the side pane's top: nothing, the + that makes a new playlist
-/// on the Playlists tab, or, while a playlist is open there, the back button
-/// to the list.
-enum SidePaneLead {
-    case none
-    case newPlaylist(() -> Void)
-    case back(to: String, () -> Void)
-}
-
-/// The side pane's head: the tabs centred, Close at the end, and `lead` at the
-/// start.
-struct MacSidePaneHeader: View {
+/// The side pane's head: the tabs centred, Close at the end, and the shown
+/// tab's `lead` at the start.
+struct MacSidePaneHeader<Lead: View>: View {
     @CountsBody(MacSidePaneHeader.self)
     private var countsBody
 
     let tab: SidePaneTab
     let onSelectTab: (SidePaneTab) -> Void
-    let lead: SidePaneLead
+    @ViewBuilder
+    let lead: () -> Lead
     let onClose: () -> Void
 
     /// Where `tab` sits among the control's segments, which list every tab.
@@ -47,7 +39,7 @@ struct MacSidePaneHeader: View {
                 }
             )
             HStack(spacing: 0) {
-                leadControl
+                lead()
                 Spacer(minLength: 0)
                 MacCloseButton(onClose: onClose)
             }
@@ -56,21 +48,5 @@ struct MacSidePaneHeader: View {
         .padding(.top, ThemeSpace.edge)
         .padding(.bottom, ThemeSpace.group)
         .countsLayout(countsBody)
-    }
-
-    @ViewBuilder
-    private var leadControl: some View {
-        switch lead {
-        case .none:
-            EmptyView()
-        case .newPlaylist(let action):
-            MacIconButton(
-                symbol: "plus",
-                label: "New playlist…",
-                action: action
-            )
-        case .back(let to, let action):
-            MacBackButton(backTitle: to, onBack: action)
-        }
     }
 }

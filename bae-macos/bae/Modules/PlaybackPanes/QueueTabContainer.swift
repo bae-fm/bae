@@ -2,83 +2,11 @@ import BaeKit
 import BaeKitServices
 import BaeKitViews
 import MacServices
-import Playlists
 import SwiftUI
-
-/// Reads the stores for `MacQueuePanel`: the tab and what starts the pane's
-/// top come off the `UiStore`, and each tab's content reads its own.
-public struct MacQueuePanelContainer: View {
-    @CountsBody(MacQueuePanelContainer.self)
-    private var countsBody
-
-    @Environment(UiStore.self)
-    private var uiStore
-    @Environment(LibraryProjectionStore.self)
-    private var libraryProjections
-
-    let initialHoveredEntry: String?
-    let onClose: () -> Void
-    let onInsertTracks: ([String], Int) -> Void
-
-    public init(
-        initialHoveredEntry: String?,
-        onClose: @escaping () -> Void,
-        onInsertTracks: @escaping ([String], Int) -> Void
-    ) {
-        self.initialHoveredEntry = initialHoveredEntry
-        self.onClose = onClose
-        self.onInsertTracks = onInsertTracks
-    }
-
-    public var body: some View {
-        MacQueuePanel(
-            tab: uiStore.sidePaneTab,
-            onSelectTab: { uiStore.selectSidePaneTab($0) },
-            lead: lead,
-            onClose: onClose,
-            content: {
-                switch uiStore.sidePaneTab {
-                case .queue:
-                    QueueTabContainer(
-                        initialHoveredEntry: initialHoveredEntry,
-                        onInsertTracks: onInsertTracks
-                    )
-                case .playlists:
-                    PlaylistsContent()
-                case .history:
-                    HistoryContent()
-                }
-            }
-        )
-        .countsLayout(countsBody)
-    }
-
-    /// On Playlists, the back button to the list while a playlist is open,
-    /// else the + that makes a playlist, which a person with no profile
-    /// cannot.
-    private var lead: SidePaneLead {
-        guard uiStore.sidePaneTab == .playlists else { return .none }
-        if uiStore.openPlaylistId != nil {
-            return .back(to: String(localized: "Playlists")) {
-                uiStore.closePlaylist()
-            }
-        }
-        guard libraryProjections.canCreatePlaylist.value == true else {
-            return .none
-        }
-        return .newPlaylist {
-            uiStore.presentNewPlaylist(
-                NewPlaylistSheetState(
-                    picked: DraggedTracks(list: .release, trackIds: [])
-                )
-            )
-        }
-    }
-}
 
 /// Reads the stores for `QueueTabContent`: now-playing and the lanes come off
 /// the `PlaybackStore`, and every command goes to `Queue` and `Playback`.
-private struct QueueTabContainer: View {
+struct QueueTabContainer: View {
     @CountsBody(QueueTabContainer.self)
     private var countsBody
 

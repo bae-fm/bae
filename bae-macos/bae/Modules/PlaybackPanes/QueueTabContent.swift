@@ -58,7 +58,7 @@ struct QueueNowPlaying {
 
 /// The side pane's Queue tab: the now-playing card when active, and the
 /// manual "Up next" and context lanes as `QueueSection`s sharing one drag
-/// coordinator, drawn from the values it is given. `MacQueuePanelContainer`
+/// coordinator, drawn from the values it is given. `QueueTabContainer`
 /// reads the stores for it.
 struct QueueTabContent: View {
     @CountsBody(QueueTabContent.self)

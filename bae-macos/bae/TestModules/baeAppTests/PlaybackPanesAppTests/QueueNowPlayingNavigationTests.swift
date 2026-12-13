@@ -38,7 +38,7 @@ struct QueueNowPlayingNavigationTests {
         let ui = target.uiStore
         let store = target.playbackStore
         try await AppHostedView.open(
-            MacQueuePanelContainer(
+            MacSidePaneContainer(
                 initialHoveredEntry: nil,
                 onClose: {},
                 onInsertTracks: { _, _ in }

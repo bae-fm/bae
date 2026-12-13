@@ -3,6 +3,7 @@ import SwiftUI
 
 @testable import MacServices
 @testable import PlaybackPanes
+@testable import Playlists
 @testable import ShotStaging
 @testable import ShotsHarness
 
@@ -13,12 +14,12 @@ extension ShotScene {
         sidePaneHeader(
             "mac.component.side-pane-header.playlists",
             .playlists,
-            lead: .newPlaylist {}
+            lead: .list(canCreate: true) {}
         ),
         sidePaneHeader(
             "mac.component.side-pane-header.playlist-open",
             .playlists,
-            lead: .back(to: "Playlists") {}
+            lead: .playlist {}
         ),
         sidePaneHeader("mac.component.side-pane-header.history", .history),
     ]
@@ -26,13 +27,15 @@ extension ShotScene {
     private static func sidePaneHeader(
         _ id: String,
         _ tab: SidePaneTab,
-        lead: SidePaneLead = .none
+        lead: PlaylistsPaneLead.Shown? = nil
     ) -> ShotScene {
         component(id, height: 50) {
             MacSidePaneHeader(
                 tab: tab,
                 onSelectTab: { _ in },
-                lead: lead,
+                lead: {
+                    if let lead { PlaylistsPaneLead(shown: lead) }
+                },
                 onClose: {}
             )
         }

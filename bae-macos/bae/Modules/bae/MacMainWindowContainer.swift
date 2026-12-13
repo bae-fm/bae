@@ -142,7 +142,7 @@ struct MacMainWindowContainer: View {
                 MacImportWindow(endEditing: endEditing)
             }
         } queuePanel: {
-            MacQueuePanelContainer(
+            MacSidePaneContainer(
                 initialHoveredEntry: initialHoveredQueueEntry,
                 onClose: {
                     uiStore.setSidePanePresented(false)
