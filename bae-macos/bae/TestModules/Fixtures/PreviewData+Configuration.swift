@@ -378,6 +378,17 @@ public actor PreviewReleaseLibrary {
         }
     }
 
+    /// `release` with `fact` applied to its pressing, as core applies it.
+    private static func apply(
+        _ fact: BridgePressingFactEdit,
+        to release: inout PreviewReleaseEdit
+    ) {
+        release.values.pressing = bridgeApplyPressingFact(
+            pressing: release.values.pressing,
+            edit: fact
+        )
+    }
+
     /// `release` linked to no record, as core's Unlink leaves a form.
     private static func unlink(_ release: inout PreviewReleaseEdit) {
         release.draft.head.records = nil
@@ -397,23 +408,24 @@ public actor PreviewReleaseLibrary {
                     }
                 }
             },
-            setLabels: { _ in
-                await session.change { _ in }
-            },
-            setBarcodes: { _ in
-                await session.change { _ in }
-            },
-            setPressingFact: { fact in
+            setLabels: { labels in
                 await session.change {
-                    $0.values.pressing = bridgeApplyPressingFact(
-                        pressing: $0.values.pressing,
-                        edit: fact
+                    $0.values.pressing.labels = BridgeLabelRow.rows(labels)
+                }
+            },
+            setBarcodes: { barcodes in
+                await session.change {
+                    $0.values.pressing.barcodes = BridgeBarcodeRow.rows(
+                        barcodes
                     )
                 }
             },
-            setAlbumPeople: { assignments in
+            setPressingFact: { fact in
+                await session.change { Self.apply(fact, to: &$0) }
+            },
+            setAlbumPeople: { people in
                 await session.change {
-                    $0.values.albumPersonAssignments = assignments
+                    $0.values.albumPersonAssignments = people
                 }
             },
             setTrack: { track in
@@ -427,9 +439,7 @@ public actor PreviewReleaseLibrary {
             applyFileTags: { await session.change { _ in } },
             clear: { await session.change { Self.clear(&$0) } },
             unlink: { _ = await session.change { Self.unlink(&$0) } },
-            setAlbum: { pick in
-                await self.putAlbum(pick, in: session)
-            },
+            setAlbum: { pick in await self.putAlbum(pick, in: session) },
             setSheetPlace: { sheetFileId, place in
                 try await self.putSheet(sheetFileId, at: place, in: session)
             },

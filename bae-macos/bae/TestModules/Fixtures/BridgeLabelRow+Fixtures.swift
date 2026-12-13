@@ -8,4 +8,15 @@ extension BridgeLabelRow {
             place: .filledAlone
         )
     }
+
+    /// The rows of `labels`, each in its place in the list.
+    static func rows(_ labels: [BridgeRawLabelEdit]) -> [BridgeLabelRow] {
+        labels.enumerated()
+            .map { index, label in
+                BridgeLabelRow(
+                    label: label,
+                    place: .inList(at: index, count: labels.count)
+                )
+            }
+    }
 }

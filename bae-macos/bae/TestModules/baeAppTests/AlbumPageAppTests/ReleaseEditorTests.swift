@@ -315,6 +315,32 @@ extension ReleaseEditorTests {
 
 extension ReleaseEditorTests {
     @MainActor
+    @Test("The preview form publishes the edited pressing rows")
+    func previewPublishesEditedPressingRows() async throws {
+        let release = PreviewData.releaseEdit(trackCount: 1)
+        let session = PreviewData.releaseEditSession(
+            releaseId: "release-test",
+            release: release
+        )
+        let label = BridgeRawLabelEdit(name: "Label C", catalogNumber: "C 1")
+        let barcodes = ["123456789012", ""]
+
+        await session.fieldWriter.setLabels([label])
+        await session.fieldWriter.setBarcodes(barcodes)
+
+        #expect(
+            session.values.pressing.labels == [
+                BridgeLabelRow(label: label, place: .filledAlone)
+            ]
+        )
+        #expect(session.values.pressing.barcodes.map(\.barcode) == barcodes)
+        #expect(
+            session.values.pressing.barcodes.map(\.place) == [.first, .last]
+        )
+        try await Wait.until { session.facts.changed }
+    }
+
+    @MainActor
     @Test("a side picked for a sheet reaches the form and shows in the tracks")
     func sidePickedForASheetShowsInTheDraft() async throws {
         let release = twoTrackRelease(shared: true)
