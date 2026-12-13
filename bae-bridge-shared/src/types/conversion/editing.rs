@@ -67,12 +67,14 @@ impl BridgeListPlace {
 impl BridgeLabelRow {
     fn from_core(row: bae_import::ListRow<bae_import::RawLabelEdit>) -> Self {
         let place = BridgeListPlace::of_row(&row);
+        let removal_name = row.removal_name().to_owned();
         Self {
             label: BridgeRawLabelEdit {
                 name: row.row.name,
                 catalog_number: row.row.catalog_number,
             },
             place,
+            removal_name,
         }
     }
 

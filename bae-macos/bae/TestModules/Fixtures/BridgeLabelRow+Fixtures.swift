@@ -5,7 +5,8 @@ extension BridgeLabelRow {
     static func alone(name: String, catalogNumber: String) -> BridgeLabelRow {
         BridgeLabelRow(
             label: BridgeRawLabelEdit(name: name, catalogNumber: catalogNumber),
-            place: .filledAlone
+            place: .filledAlone,
+            removalName: name
         )
     }
 
@@ -15,7 +16,9 @@ extension BridgeLabelRow {
             .map { index, label in
                 BridgeLabelRow(
                     label: label,
-                    place: .inList(at: index, count: labels.count)
+                    place: .inList(at: index, count: labels.count),
+                    // Core names a row with no label by its number.
+                    removalName: label.name.isEmpty ? label.catalogNumber : label.name
                 )
             }
     }

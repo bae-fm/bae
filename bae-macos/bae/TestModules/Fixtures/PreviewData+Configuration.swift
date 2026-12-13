@@ -53,14 +53,16 @@ extension PreviewData {
                             name: "Label A",
                             catalogNumber: "AB 100"
                         ),
-                        place: .first
+                        place: .first,
+                        removalName: "Label A"
                     ),
                     BridgeLabelRow(
                         label: BridgeRawLabelEdit(
                             name: "Label B",
                             catalogNumber: "CL 719"
                         ),
-                        place: .last
+                        place: .last,
+                        removalName: "Label B"
                     ),
                 ],
                 barcodes: [.alone("000000000000")],

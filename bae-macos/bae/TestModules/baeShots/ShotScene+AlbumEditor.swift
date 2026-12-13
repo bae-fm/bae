@@ -210,7 +210,8 @@ extension ShotScene {
                     name: "Tidewater Music",
                     catalogNumber: "TW-88"
                 ),
-                place: BridgeListPlace(labelled: false, addsRow: true)
+                place: BridgeListPlace(labelled: false, addsRow: true),
+                removalName: "Tidewater Music"
             )
         )
         pressing.barcodes = [.alone("0 41234 56789 2")]

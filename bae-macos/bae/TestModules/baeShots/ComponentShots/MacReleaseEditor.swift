@@ -295,14 +295,16 @@ extension ShotScene {
                     name: "Harbor Records",
                     catalogNumber: "HR-0412"
                 ),
-                place: .first
+                place: .first,
+                removalName: "Harbor Records"
             ),
             BridgeLabelRow(
                 label: BridgeRawLabelEdit(
                     name: "Tidewater Music",
                     catalogNumber: "TW-88"
                 ),
-                place: .last
+                place: .last,
+                removalName: "Tidewater Music"
             ),
         ]
         return values

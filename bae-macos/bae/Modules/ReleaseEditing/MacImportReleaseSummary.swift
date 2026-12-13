@@ -8,13 +8,23 @@ public struct ImportReleaseSummary {
     public let title: String
     let titleIsPlaceholder: Bool
     let artist: String?
-    /// What the release prints: its year, each label with its catalog
-    /// numbers, then its country; empty for a draft from the files' own tags.
-    let editionLine: String
-    /// What the person has: the media and details, then the length; empty
-    /// for a draft from the files' own tags.
-    let copyLine: String
+    /// The edition and copy lines, when the summary states pressing details.
+    let pressing: PressingLines?
     let sourceAudio: BridgeSourceAudioSummary?
+
+    struct PressingLines {
+        let edition: String
+        let copy: String
+
+        init(_ lines: BridgeDraftReleaseLines) {
+            edition = PressingText.line(lines.editionTerms)
+            copy = PressingText.copyLine(
+                media: lines.mediaTerms,
+                details: lines.pressingDetails,
+                length: lines.totalDuration
+            )
+        }
+    }
 
     /// The candidate's draft, from its `summary`, with the folder's audio.
     public init(summary: BridgeCandidateDraftSummary) {
@@ -27,17 +37,7 @@ public struct ImportReleaseSummary {
             values.albumPersonAssignments.isEmpty
             ? nil
             : bridgeCreditLine(credits: values.albumPersonAssignments).text
-        let lines = summary.releaseLines
-        editionLine =
-            lines.map { PressingText.line($0.editionTerms) } ?? ""
-        copyLine =
-            lines.map {
-                PressingText.copyLine(
-                    media: $0.mediaTerms,
-                    details: $0.pressingDetails,
-                    length: $0.totalDuration
-                )
-            } ?? ""
+        pressing = summary.releaseLines.map(PressingLines.init)
         sourceAudio = summary.sourceAudio
     }
 
@@ -52,8 +52,7 @@ public struct ImportReleaseSummary {
             title = Self.placeholderTitle
         }
         artist = album.artistLine?.text
-        editionLine = ""
-        copyLine = ""
+        pressing = nil
         sourceAudio = nil
     }
 
@@ -63,8 +62,7 @@ public struct ImportReleaseSummary {
         titleIsPlaceholder = false
         title = tags.albumTitle
         artist = tags.artist?.text
-        editionLine = ""
-        copyLine = ""
+        pressing = nil
         sourceAudio = nil
     }
 
@@ -104,10 +102,10 @@ public struct MacImportReleaseSummary<TitleAccessory: View>: View {
         VStack(alignment: .leading, spacing: ThemeSpace.line) {
             titleLine
             artistLine
-            if style.showsFacts {
-                factLine(summary.editionLine)
+            if style.showsFacts, let pressing = summary.pressing {
+                factLine(pressing.edition)
                     .padding(.top, style.factsTopPadding)
-                factLine(summary.copyLine)
+                factLine(pressing.copy)
             }
             if style.showsFacts, let sourceAudio = summary.sourceAudio {
                 SourceAudioLine(sourceAudio: sourceAudio)

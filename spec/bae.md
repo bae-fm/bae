@@ -2121,8 +2121,9 @@ as they come:
 
 - Summary: one row with the draft's album values and pressing, whether the
   draft is blank, where it was read from, the release the candidate is linked
-  to, the picked release's status in the library, the cover choice, whether the
-  folder has artwork the cover picker offers, the audio line over the folder's
+  to, whether that link names an album without a pressing, the picked release's
+  status in the library, the cover choice, whether the folder has artwork
+  the cover picker offers, the audio line over the folder's
   audio files, how many tracks the draft holds, how many of them nobody has
   named, and how long they play together, and, while the candidate can be acted
   on and is linked, the catalogs that describe the linked release. The
@@ -3303,7 +3304,8 @@ blank, no records line without records, no images, no table without tracks
 and no Files list without files.
 
 In the Mac editor, each medium, label, barcode and Discogs detail has a Remove
-button.
+button. VoiceOver reads the label's name with Remove. When the row has only
+a catalog number, VoiceOver reads the number with Remove.
 
 **The audio line.** The release's audio line lists the codec, sample rate,
 bit depth (the bitrate for a lossy codec) and channels, in the order a track's audio format

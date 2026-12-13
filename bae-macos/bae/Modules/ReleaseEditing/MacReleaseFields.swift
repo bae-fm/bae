@@ -139,10 +139,7 @@ struct MacReleaseFields: View {
                         next[index].catalogNumber = number
                         await writer.setLabels(next)
                     }
-                    let named =
-                        row.label.name.isEmpty
-                        ? row.label.catalogNumber : row.label.name
-                    MacIconButton.remove(named) {
+                    MacIconButton.remove(row.removalName) {
                         var next = rows.map(\.label)
                         next.remove(at: index)
                         Task { await writer.setLabels(next) }

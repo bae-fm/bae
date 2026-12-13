@@ -151,6 +151,7 @@ pub(super) fn summary_of(
         u64::try_from(row.track_length_ms.ok_or_else(|| missing("the tracks' length"))?).map_err(
             |error| DbError::unreadable(format!("the tracks' length of {key}"), error.to_string()),
         )?;
+    let release_link = row.link.map(|stored| stored.into_stored().0.link()).transpose()?;
     Ok(Some(CandidateDraftSummary {
         picked_library_status: match row.status {
             Some(PickedLibraryStatus {
@@ -176,7 +177,8 @@ pub(super) fn summary_of(
         metadata_draft,
         metadata_draft_is_blank: flags.draft_blank,
         metadata_provenance,
-        release_link: row.link.map(|stored| stored.into_stored().0.link()).transpose()?,
+        pressing_unknown: matches!(&release_link, Some(crate::ReleaseLink::Album(_))),
+        release_link,
         cover: row.cover.map(|cover| folder_scans::cover_choice_of(cover, &key)).transpose()?,
         records: row
             .linked_records

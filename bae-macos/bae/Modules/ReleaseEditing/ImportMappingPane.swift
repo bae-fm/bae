@@ -159,14 +159,7 @@ public struct ImportMappingPane: View {
                     },
                     albumActions: albumActions,
                     records: { candidate.records },
-                    pressingUnknown: {
-                        if case .album = candidate.releaseLink {
-                            true
-                        }
-                        else {
-                            false
-                        }
-                    }()
+                    pressingUnknown: summary.pressingUnknown
                 ),
                 tracks: ReleaseEditorTracks(
                     images: {

@@ -318,6 +318,8 @@ pub struct BridgeListPlace {
 pub struct BridgeLabelRow {
     pub label: BridgeRawLabelEdit,
     pub place: BridgeListPlace,
+    /// The name or catalog number the row's Remove button reads.
+    pub removal_name: String,
 }
 
 /// One barcode row the editor draws.

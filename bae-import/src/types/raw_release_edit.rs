@@ -138,6 +138,16 @@ impl ListRow<RawLabelEdit> {
     pub fn of_labels(labels: &[RawLabelEdit]) -> Vec<Self> {
         Self::list(labels)
     }
+
+    /// The name for the row's Remove button. A number without a name
+    /// identifies the row by itself.
+    pub fn removal_name(&self) -> &str {
+        if self.row.name.is_empty() {
+            &self.row.catalog_number
+        } else {
+            &self.row.name
+        }
+    }
 }
 
 impl ListRow<String> {

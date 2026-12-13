@@ -323,6 +323,8 @@ pub struct BridgeCandidateDraftSummary {
     /// What the candidate is linked to in the catalogs — a pressing, or an
     /// album whose pressing is unknown — which Unlink clears.
     pub release_link: Option<crate::types::BridgeReleaseLink>,
+    /// Whether the candidate links to a catalog album without a pressing.
+    pub pressing_unknown: bool,
     /// The cover this candidate commits with.
     pub cover: Option<BridgeCoverChoice>,
     /// Whether the folder has an image the cover picker offers.
