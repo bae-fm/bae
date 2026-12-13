@@ -10,5 +10,6 @@ bae_swift_test_library(
         "//bae-macos/bae/Modules/AlbumPage",
         "//bae-macos/bae/Modules/MacServices",
         "//bae-macos/bae/TestModules/Fixtures",
+        "//bae-macos/bae/TestModules/baeTestSupport",
     ],
 )

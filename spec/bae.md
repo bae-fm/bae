@@ -1324,7 +1324,8 @@ release's edition line and copy line only when Appearance's Detail is More,
 under *Artist · year*, as Details shows them.
 On a Mac each artist the page names is a link in the accent, which opens the
 person's page in the Library in place of the album, with Back returning to it
-(§2.1, *Browsing*).
+(§2.1, *Browsing*). The macOS app draws the words between artists' names in
+primary text on the album page and in Details.
 
 On Android and iOS the page's head is stacked and centred, so its buttons never
 move with the title's length: a 240-point cover, the title, then the artist and

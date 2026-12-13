@@ -133,7 +133,7 @@ struct MacAlbumHeader: View {
 }
 
 /// The album's artists as one line in heading type: each artist that has a
-/// page a link in the accent, the words between them in secondary text.
+/// page a link in the accent, with the words between them in primary text.
 private struct MacHeadArtists: View {
     @CountsBody(MacHeadArtists.self)
     private var countsBody
@@ -147,7 +147,7 @@ private struct MacHeadArtists: View {
             line: artists,
             text: .heading,
             linkColor: Theme.accent,
-            wordColor: Theme.textSecondary,
+            wordColor: Theme.textPrimary,
             pointerOver: pointerOver,
             onOpen: onOpen
         )
