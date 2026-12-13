@@ -1,7 +1,8 @@
 use bae_bridge_shared::*;
 pub(crate) use bae_bridge_shared::{
     BridgeAlbum, BridgeAlbumAppearance, BridgeAlbumSearchResult, BridgeArtistSummary,
-    BridgeComposerSummary, BridgeListedTrack, BridgeReleaseName, BridgeTrackRating, BridgeWorkSummary,
+    BridgeComposerSummary, BridgeListedTrack, BridgeReleaseName, BridgeTrackRating,
+    BridgeWorkSummary,
 };
 use url::Url;
 

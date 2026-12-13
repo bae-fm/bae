@@ -592,7 +592,9 @@ pub(crate) fn composer_window_read(
     sort: &ListSort<BridgeComposerSortField, 3>,
     window: &ListWindow,
 ) -> Result<
-    coven::ReadAs<bae_store::list_windows::Keyed<bae_bridge_shared::reads::person_rows::ComposerRow>>,
+    coven::ReadAs<
+        bae_store::list_windows::Keyed<bae_bridge_shared::reads::person_rows::ComposerRow>,
+    >,
     DbError,
 > {
     let (field_2, field_3) = (sort.later(1), sort.later(2));
