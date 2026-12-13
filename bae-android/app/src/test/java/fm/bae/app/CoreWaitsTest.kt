@@ -1,6 +1,7 @@
 package fm.bae.app
 
 import fm.bae.app.playback.FakeAppHandle
+import fm.bae.app.playback.FakePlaylists
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.CoroutineStart
 import kotlinx.coroutines.async
@@ -12,6 +13,7 @@ import org.junit.Test
 import uniffi.bae_bridge.AppHandle
 import uniffi.bae_bridge.BridgeLibraryClosing
 import uniffi.bae_bridge_people.BridgePeople
+import uniffi.bae_bridge_playlists.BridgePlaylists
 import uniffi.bae_bridge_shared.BridgeErrorCategory
 import uniffi.bae_bridge_shared.BridgeException
 import uniffi.bae_bridge_shared.BridgePlayOutcome
@@ -26,7 +28,7 @@ class CoreWaitsTest {
     @Test
     fun aSuspendedCallCountsUntilItResumesItsCaller() =
         runBlocking {
-            val playing = async(start = CoroutineStart.UNDISPATCHED) { counted.playPlaylist("playlist-1", null, false) }
+            val playing = async(start = CoroutineStart.UNDISPATCHED) { counted.playlistsArea.playPlaylist("playlist-1", null, false) }
             assertEquals(listOf("playPlaylist"), waits.calls.running)
             assertEquals(false, waits.isEmpty)
 
@@ -38,7 +40,7 @@ class CoreWaitsTest {
 
     @Test
     fun aCallThatFailsEndsItsCountAndThrowsItsOwnError() {
-        val error = assertThrows(BridgeException::class.java) { runBlocking { counted.deletePlaylist("playlist-1") } }
+        val error = assertThrows(BridgeException::class.java) { runBlocking { counted.playlistsArea.deletePlaylist("playlist-1") } }
 
         assertEquals(handle.failure, error)
         assertEquals(0, waits.calls.count)
@@ -99,7 +101,7 @@ class CoreWaitsTest {
     @Test
     fun aCancelledCallEndsItsCount() =
         runBlocking {
-            val playing = async(start = CoroutineStart.UNDISPATCHED) { counted.playPlaylist("playlist-1", null, false) }
+            val playing = async(start = CoroutineStart.UNDISPATCHED) { counted.playlistsArea.playPlaylist("playlist-1", null, false) }
 
             playing.cancelAndJoin()
 
@@ -111,13 +113,18 @@ class CoreWaitsTest {
         val outcome = CompletableDeferred<BridgePlayOutcome>()
         val failure = BridgeException.Diagnostic(BridgeErrorCategory.Database, "delete failed")
 
-        override suspend fun playPlaylist(
-            playlistId: String,
-            startPositionId: String?,
-            shuffle: Boolean,
-        ): BridgePlayOutcome = outcome.await()
+        private val playlists =
+            object : FakePlaylists() {
+                override suspend fun playPlaylist(
+                    playlistId: String,
+                    startPositionId: String?,
+                    shuffle: Boolean,
+                ): BridgePlayOutcome = outcome.await()
 
-        override suspend fun deletePlaylist(id: String): Unit = throw failure
+                override suspend fun deletePlaylist(id: String): Unit = throw failure
+            }
+
+        override fun playlists(): BridgePlaylists = playlists
 
         override fun closeLibrary(closing: BridgeLibraryClosing?): Unit = throw failure
     }

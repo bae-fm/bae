@@ -5,7 +5,8 @@ use bae_app_base::test_libraries::{
     insert_release, open_test_library, test_album, test_release, TestLibrary,
 };
 use bae_bridge::test_services::start_services;
-use bae_bridge::{AppServices, BridgeSortCriterion, BridgeSortField, PickList, TrackChoice};
+use bae_bridge::{AppServices, BridgeSortCriterion, BridgeSortField, TrackChoice};
+use bae_bridge_shared::track_lists::PickList;
 use bae_bridge_shared::BridgeSortDirection;
 use bae_records::{DbAlbum, DbTrack};
 use bae_util::test_files::TestFolder;

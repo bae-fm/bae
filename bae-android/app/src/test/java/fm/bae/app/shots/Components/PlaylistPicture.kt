@@ -8,7 +8,7 @@ import fm.bae.app.ui.PreviewData
 import fm.bae.app.ui.appearance.ThemeRadius
 import fm.bae.app.ui.components.PlaylistPicture
 import org.junit.Test
-import uniffi.bae_bridge.BridgePlaylistCover
+import uniffi.bae_bridge_playlists.BridgePlaylistCover
 
 /**
  * The component shots of `PlaylistPicture`, one for each row of its preview. A playlist of four or more

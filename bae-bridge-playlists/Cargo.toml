@@ -1,0 +1,38 @@
+[package]
+name = "bae-bridge-playlists"
+version = "0.1.0"
+edition = "2021"
+license = "LicenseRef-UNLICENSED"
+publish = false
+# The playlist screens' reads are in this crate, so their fragments compile here.
+links = "bae_bridge_playlists_sql"
+
+[build-dependencies]
+bae-desktop-cfg = { workspace = true }
+bae-fragments-build = { workspace = true }
+
+[dependencies]
+bae-app-base = { workspace = true }
+bae-bridge-shared = { workspace = true }
+bae-members = { workspace = true }
+bae-mirror = { workspace = true }
+bae-playback = { workspace = true }
+bae-records = { workspace = true }
+bae-store = { workspace = true }
+bae-util = { workspace = true }
+coven = { workspace = true }
+thiserror = { workspace = true }
+uniffi = { workspace = true, features = ["tokio"] }
+uuid = { workspace = true, features = ["v4"] }
+
+[dev-dependencies]
+bae-app-base = { workspace = true, features = ["test-utils"] }
+bae-catalogs = { workspace = true, features = ["test-utils"] }
+bae-records = { workspace = true, features = ["test-utils"] }
+bae-store = { workspace = true, features = ["test-utils"] }
+bae-util = { workspace = true, features = ["test-utils"] }
+bae-views = { workspace = true, features = ["test-utils"] }
+tokio = { workspace = true, features = ["full"] }
+
+[lints]
+workspace = true

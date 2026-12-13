@@ -25,14 +25,14 @@ import fm.bae.app.ui.library.PlaylistEntryActions
 import fm.bae.app.ui.library.PlaylistOptionsMenu
 import fm.bae.app.ui.library.PlaylistOwnerActions
 import org.junit.Test
-import uniffi.bae_bridge.BridgeMemberRef
 import uniffi.bae_bridge.BridgeNowPlayingDisplay
-import uniffi.bae_bridge.BridgePlaylistCover
-import uniffi.bae_bridge.BridgePlaylistHead
-import uniffi.bae_bridge.BridgeSharing
 import uniffi.bae_bridge.BridgeTrackSpan
+import uniffi.bae_bridge_playlists.BridgePlaylistCover
+import uniffi.bae_bridge_playlists.BridgePlaylistHead
+import uniffi.bae_bridge_playlists.BridgeSharing
 import uniffi.bae_bridge_shared.BridgeDurationClock
 import uniffi.bae_bridge_shared.BridgeListedTrack
+import uniffi.bae_bridge_shared.BridgeMemberRef
 import uniffi.bae_bridge_shared.BridgeTrackDisplay
 import uniffi.bae_bridge_shared.BridgeTrackRating
 

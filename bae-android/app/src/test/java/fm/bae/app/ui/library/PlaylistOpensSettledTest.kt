@@ -22,6 +22,7 @@ import fm.bae.app.openTestLibrary
 import fm.bae.app.playback.FakeAppHandle
 import fm.bae.app.playback.FakeDetailRead
 import fm.bae.app.playback.FakePlaylistCountSubscription
+import fm.bae.app.playback.FakePlaylists
 import fm.bae.app.session.LibraryListing
 import fm.bae.app.ui.SessionActions
 import fm.bae.app.ui.TestTheme
@@ -33,21 +34,22 @@ import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.annotation.Config
-import uniffi.bae_bridge.BridgeCanCreatePlaylist
-import uniffi.bae_bridge.BridgePlaylistEntriesSnapshot
-import uniffi.bae_bridge.BridgePlaylistEntryRow
-import uniffi.bae_bridge.BridgePlaylistHead
-import uniffi.bae_bridge.BridgePlaylistHeadSnapshot
-import uniffi.bae_bridge.BridgePlaylistListRow
-import uniffi.bae_bridge.CanCreatePlaylistSubscription
-import uniffi.bae_bridge.NoHandle
-import uniffi.bae_bridge.PlaylistCountSubscription
-import uniffi.bae_bridge.PlaylistEntriesSubscription
-import uniffi.bae_bridge.PlaylistHeadSubscription
-import uniffi.bae_bridge.PlaylistsSubscription
+import uniffi.bae_bridge_playlists.BridgeCanCreatePlaylist
+import uniffi.bae_bridge_playlists.BridgePlaylistEntriesSnapshot
+import uniffi.bae_bridge_playlists.BridgePlaylistEntryRow
+import uniffi.bae_bridge_playlists.BridgePlaylistHead
+import uniffi.bae_bridge_playlists.BridgePlaylistHeadSnapshot
+import uniffi.bae_bridge_playlists.BridgePlaylistListRow
+import uniffi.bae_bridge_playlists.BridgePlaylists
+import uniffi.bae_bridge_playlists.CanCreatePlaylistSubscription
+import uniffi.bae_bridge_playlists.PlaylistCountSubscription
+import uniffi.bae_bridge_playlists.PlaylistEntriesSubscription
+import uniffi.bae_bridge_playlists.PlaylistHeadSubscription
+import uniffi.bae_bridge_playlists.PlaylistsSubscription
 import uniffi.bae_bridge_shared.BridgeException
 import java.util.concurrent.ConcurrentLinkedQueue
 import java.util.concurrent.Executors
+import uniffi.bae_bridge_playlists.NoHandle as PlaylistsNoHandle
 
 /**
  * The compose rule's idle wait covers core's answers: after a tap opens a playlist from the Playlists page, the wait
@@ -146,71 +148,76 @@ class PlaylistOpensSettledTest {
                 BridgeFixtures.playlistEntry("position-2", "Footpath past the Tile Kiln", canMoveUp = true),
             )
 
-        override fun subscribePlaylists(): PlaylistsSubscription {
-            val answers = Channel<List<BridgePlaylistListRow>>(Channel.UNLIMITED)
-            core.later { answers.trySend(listOf(BridgePlaylistListRow(head.summary.card, head.summary.yours))) }
-            return object : PlaylistsSubscription(NoHandle) {
-                override suspend fun next(): List<BridgePlaylistListRow> = answers.receive()
+        private val playlists =
+            object : FakePlaylists() {
+                override fun subscribePlaylists(): PlaylistsSubscription {
+                    val answers = Channel<List<BridgePlaylistListRow>>(Channel.UNLIMITED)
+                    core.later { answers.trySend(listOf(BridgePlaylistListRow(head.summary.card, head.summary.yours))) }
+                    return object : PlaylistsSubscription(PlaylistsNoHandle) {
+                        override suspend fun next(): List<BridgePlaylistListRow> = answers.receive()
 
-                override suspend fun cancel() {
-                    answers.close(BridgeException.Cancelled())
+                        override suspend fun cancel() {
+                            answers.close(BridgeException.Cancelled())
+                        }
+
+                        override fun close() {
+                            answers.close(BridgeException.Cancelled())
+                        }
+                    }
                 }
 
-                override fun close() {
-                    answers.close(BridgeException.Cancelled())
-                }
-            }
-        }
-
-        override fun subscribePlaylistCount(own: Boolean): PlaylistCountSubscription {
-            val answers = Channel<ULong>(Channel.UNLIMITED)
-            core.later { answers.trySend(1uL) }
-            return FakePlaylistCountSubscription(answers)
-        }
-
-        override fun subscribeCanCreatePlaylist(): CanCreatePlaylistSubscription {
-            val answers = Channel<BridgeCanCreatePlaylist>(Channel.UNLIMITED)
-            core.later { answers.trySend(BridgeCanCreatePlaylist(canCreate = true)) }
-            return object : CanCreatePlaylistSubscription(NoHandle) {
-                override suspend fun next(): BridgeCanCreatePlaylist = answers.receive()
-
-                override suspend fun cancel() {
-                    answers.close(BridgeException.Cancelled())
+                override fun subscribePlaylistCount(own: Boolean): PlaylistCountSubscription {
+                    val answers = Channel<ULong>(Channel.UNLIMITED)
+                    core.later { answers.trySend(1uL) }
+                    return FakePlaylistCountSubscription(answers)
                 }
 
-                override fun close() {
-                    answers.close(BridgeException.Cancelled())
+                override fun subscribeCanCreatePlaylist(): CanCreatePlaylistSubscription {
+                    val answers = Channel<BridgeCanCreatePlaylist>(Channel.UNLIMITED)
+                    core.later { answers.trySend(BridgeCanCreatePlaylist(canCreate = true)) }
+                    return object : CanCreatePlaylistSubscription(PlaylistsNoHandle) {
+                        override suspend fun next(): BridgeCanCreatePlaylist = answers.receive()
+
+                        override suspend fun cancel() {
+                            answers.close(BridgeException.Cancelled())
+                        }
+
+                        override fun close() {
+                            answers.close(BridgeException.Cancelled())
+                        }
+                    }
+                }
+
+                override fun subscribePlaylistHead(): PlaylistHeadSubscription {
+                    val read = FakeDetailRead<String, BridgePlaylistHead> { id -> head.takeIf { it.summary.card.id == id } }
+                    return object : PlaylistHeadSubscription(PlaylistsNoHandle) {
+                        override fun setId(id: String) = core.later { read.setId(id) }
+
+                        override suspend fun next(): BridgePlaylistHeadSnapshot =
+                            read.next().let { (id, value) -> BridgePlaylistHeadSnapshot(id, value) }
+
+                        override suspend fun cancel() = read.cancel()
+
+                        override fun close() = read.cancel()
+                    }
+                }
+
+                override fun subscribePlaylistEntries(): PlaylistEntriesSubscription {
+                    val read = FakeDetailRead<String, List<BridgePlaylistEntryRow>> { id -> entries.takeIf { head.summary.card.id == id } }
+                    return object : PlaylistEntriesSubscription(PlaylistsNoHandle) {
+                        override fun setId(id: String) = core.later { read.setId(id) }
+
+                        override suspend fun next(): BridgePlaylistEntriesSnapshot =
+                            read.next().let { (id, value) -> BridgePlaylistEntriesSnapshot(id, value) }
+
+                        override suspend fun cancel() = read.cancel()
+
+                        override fun close() = read.cancel()
+                    }
                 }
             }
-        }
 
-        override fun subscribePlaylistHead(): PlaylistHeadSubscription {
-            val read = FakeDetailRead<String, BridgePlaylistHead> { id -> head.takeIf { it.summary.card.id == id } }
-            return object : PlaylistHeadSubscription(NoHandle) {
-                override fun setId(id: String) = core.later { read.setId(id) }
-
-                override suspend fun next(): BridgePlaylistHeadSnapshot =
-                    read.next().let { (id, value) -> BridgePlaylistHeadSnapshot(id, value) }
-
-                override suspend fun cancel() = read.cancel()
-
-                override fun close() = read.cancel()
-            }
-        }
-
-        override fun subscribePlaylistEntries(): PlaylistEntriesSubscription {
-            val read = FakeDetailRead<String, List<BridgePlaylistEntryRow>> { id -> entries.takeIf { head.summary.card.id == id } }
-            return object : PlaylistEntriesSubscription(NoHandle) {
-                override fun setId(id: String) = core.later { read.setId(id) }
-
-                override suspend fun next(): BridgePlaylistEntriesSnapshot =
-                    read.next().let { (id, value) -> BridgePlaylistEntriesSnapshot(id, value) }
-
-                override suspend fun cancel() = read.cancel()
-
-                override fun close() = read.cancel()
-            }
-        }
+        override fun playlists(): BridgePlaylists = playlists
     }
 
     private val noActions =

@@ -2,7 +2,7 @@ package fm.bae.app.ui.tracks
 
 import androidx.annotation.StringRes
 import fm.bae.app.R
-import uniffi.bae_bridge.BridgeSharing
+import uniffi.bae_bridge_playlists.BridgeSharing
 
 /** Who sees a playlist, in the words the listening history setting uses. */
 @StringRes

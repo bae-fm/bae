@@ -173,11 +173,12 @@ public final class Playback: Sendable, Observable {
             playPickedTracks: Self.playPickedTracks(handle, show),
             playPlaylist: { playlistId, startPositionId, shuffle in
                 Self.answer(show) {
-                    try await handle.playPlaylist(
-                        playlistId: playlistId,
-                        startPositionId: startPositionId,
-                        shuffle: shuffle
-                    )
+                    try await handle.playlists()
+                        .playPlaylist(
+                            playlistId: playlistId,
+                            startPositionId: startPositionId,
+                            shuffle: shuffle
+                        )
                 }
             },
             playLibraryShuffled: {

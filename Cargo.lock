@@ -915,6 +915,7 @@ dependencies = [
  "bae-app-desktop",
  "bae-app-dir",
  "bae-bridge-people",
+ "bae-bridge-playlists",
  "bae-bridge-search",
  "bae-bridge-shared",
  "bae-catalogs",
@@ -989,6 +990,29 @@ dependencies = [
 ]
 
 [[package]]
+name = "bae-bridge-playlists"
+version = "0.1.0"
+dependencies = [
+ "bae-app-base",
+ "bae-bridge-shared",
+ "bae-catalogs",
+ "bae-desktop-cfg",
+ "bae-fragments-build",
+ "bae-members",
+ "bae-mirror",
+ "bae-playback",
+ "bae-records",
+ "bae-store",
+ "bae-util",
+ "bae-views",
+ "coven",
+ "thiserror 2.0.21",
+ "tokio",
+ "uniffi",
+ "uuid",
+]
+
+[[package]]
 name = "bae-bridge-search"
 version = "0.1.0"
 dependencies = [
@@ -1024,6 +1048,7 @@ dependencies = [
  "bae-util",
  "bae-views",
  "coven",
+ "serde_json",
  "thiserror 2.0.21",
  "tokio",
  "tracing",

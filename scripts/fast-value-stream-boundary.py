@@ -85,7 +85,12 @@ TEST_WRITER_MEMBERS = ("written",)
 
 BRIDGE_ROOT = "bae-bridge/src"
 # The crates whose signatures and types say which calls open a stream.
-BRIDGE_ROOTS = (BRIDGE_ROOT, "bae-bridge-shared/src", "bae-bridge-people/src")
+BRIDGE_ROOTS = (
+    BRIDGE_ROOT,
+    "bae-bridge-shared/src",
+    "bae-bridge-people/src",
+    "bae-bridge-playlists/src",
+)
 
 
 def camel_case(name: str) -> str:

@@ -15,13 +15,15 @@ import fm.bae.app.HANG_GUARD_MS
 import fm.bae.app.LocalBugReports
 import fm.bae.app.openTestLibrary
 import fm.bae.app.playback.FakeAppHandle
+import fm.bae.app.playback.FakePlaylists
 import fm.bae.app.ui.TestTheme
 import org.junit.Assert.assertEquals
 import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.annotation.Config
-import uniffi.bae_bridge.BridgeSharing
+import uniffi.bae_bridge_playlists.BridgePlaylists
+import uniffi.bae_bridge_playlists.BridgeSharing
 
 /** Save writes the playlist's name and who sees it in one call, and the dialog closes after that write finishes. */
 @RunWith(BaeRobolectricTestRunner::class)
@@ -33,13 +35,18 @@ class EditPlaylistDialogTest {
     private class EditingHandle : FakeAppHandle() {
         val writes = mutableListOf<String>()
 
-        override suspend fun editPlaylist(
-            id: String,
-            name: String,
-            sharing: BridgeSharing,
-        ) {
-            writes += "edit $id $name $sharing"
-        }
+        private val playlists =
+            object : FakePlaylists() {
+                override suspend fun editPlaylist(
+                    id: String,
+                    name: String,
+                    sharing: BridgeSharing,
+                ) {
+                    writes += "edit $id $name $sharing"
+                }
+            }
+
+        override fun playlists(): BridgePlaylists = playlists
     }
 
     private val handle = EditingHandle()

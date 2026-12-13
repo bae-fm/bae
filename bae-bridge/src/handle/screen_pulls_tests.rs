@@ -182,18 +182,18 @@ fn each_pull_answers_at_once_with_the_creator_s_profile() {
         handle.subscribe_member("00000000-0000-4000-8000-000000000099".to_string()).unwrap();
     assert!(pull_until(&handle, || Box::pin(nobody.clone().next()), |_| true).is_none());
     // With a profile the person can make a playlist, and holds none yet.
-    let can_create = handle.subscribe_can_create_playlist();
+    let can_create = handle.playlists().subscribe_can_create_playlist();
     assert!(
         pull_until(&handle, || Box::pin(can_create.clone().next()), |can| can.can_create)
             .can_create
     );
-    let playlists = handle.subscribe_playlists();
+    let playlists = handle.playlists().subscribe_playlists();
     assert!(pull_until(&handle, || Box::pin(playlists.clone().next()), |_| true).is_empty());
-    let playlist_count = handle.subscribe_playlist_count(false);
+    let playlist_count = handle.playlists().subscribe_playlist_count(false);
     assert_eq!(pull_until(&handle, || Box::pin(playlist_count.clone().next()), |_| true), 0);
-    let targets = handle.subscribe_playlist_add_targets();
+    let targets = handle.playlists().subscribe_playlist_add_targets();
     assert!(pull_until(&handle, || Box::pin(targets.clone().next()), |_| true).is_empty());
-    let target_count = handle.subscribe_playlist_count(true);
+    let target_count = handle.playlists().subscribe_playlist_count(true);
     assert_eq!(pull_until(&handle, || Box::pin(target_count.clone().next()), |_| true), 0);
 
     handle.runtime.block_on(name.clone().cancel()).unwrap();

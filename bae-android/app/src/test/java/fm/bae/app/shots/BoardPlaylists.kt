@@ -2,9 +2,9 @@ package fm.bae.app.shots
 
 import fm.bae.app.BridgeFixtures
 import fm.bae.app.ui.PreviewData
-import uniffi.bae_bridge.BridgePlaylistCover
-import uniffi.bae_bridge.BridgePlaylistListRow
-import uniffi.bae_bridge.BridgeSharing
+import uniffi.bae_bridge_playlists.BridgePlaylistCover
+import uniffi.bae_bridge_playlists.BridgePlaylistListRow
+import uniffi.bae_bridge_playlists.BridgeSharing
 
 /** The person's playlists as the boards draw them, on Playlists and in the Add to playlist sheet. */
 internal val boardPlaylists: List<BridgePlaylistListRow> =

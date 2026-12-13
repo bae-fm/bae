@@ -27,7 +27,7 @@ import fm.bae.app.ui.tracks.NewPlaylistDialog
 import fm.bae.app.ui.tracks.PlaylistCardRow
 import fm.bae.app.ui.tracks.rememberCanCreatePlaylist
 import fm.bae.app.ui.work.countsLayout
-import uniffi.bae_bridge.BridgePlaylistListRow
+import uniffi.bae_bridge_playlists.BridgePlaylistListRow
 
 @Composable
 internal fun rememberPlaylistListing(session: OpenLibrary): PlaylistListingStore {

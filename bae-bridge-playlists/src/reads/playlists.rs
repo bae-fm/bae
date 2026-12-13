@@ -1,7 +1,7 @@
-//! The apps' playlist lists and page, and the order of tracks picked on the page.
+//! The apps' playlist lists and page.
 
-use crate::types::{BridgeMemberRef, BridgePlaylistCover, BridgeSharing};
-use bae_bridge_shared::{BridgeCountLabel, BridgeDurationUnits};
+use crate::types::{BridgePlaylistCover, BridgeSharing};
+use bae_bridge_shared::{BridgeCountLabel, BridgeDurationUnits, BridgeMemberRef};
 use bae_members::profiles::Sharing;
 use bae_store::{exactly_one, DbError, Store};
 
@@ -54,7 +54,7 @@ coven::read!(
     SELECT playlist.*, listed.yours AS can_add
     FROM @crate::reads::playlists::ListedPlaylistIds AS listed
     JOIN @crate::reads::playlists::PlaylistCard AS playlist ON playlist.playlist_id = listed.playlist_id
-    JOIN @crate::reads::NameOrder AS sort ON 1
+    JOIN @bae_bridge_shared::reads::name_order::NameOrder AS sort ON 1
     ORDER BY bae_name_key(playlist.playlist_name, sort.language), playlist.playlist_id
 "#
 );
@@ -66,7 +66,7 @@ coven::read!(
     SELECT playlist.*
     FROM @crate::reads::playlists::OwnPlaylistIds AS listed
     JOIN @crate::reads::playlists::PlaylistCard AS playlist ON playlist.playlist_id = listed.playlist_id
-    JOIN @crate::reads::NameOrder AS sort ON 1
+    JOIN @bae_bridge_shared::reads::name_order::NameOrder AS sort ON 1
     ORDER BY bae_name_key(playlist.playlist_name, sort.language), playlist.playlist_id
 "#
 );
@@ -101,7 +101,7 @@ coven::fragment!(
     }
     record BridgePlaylistSummary {
         card,
-        owner: crate::types::BridgeMemberRef =
+        owner: bae_bridge_shared::BridgeMemberRef =
             crate::reads::playlists::owner(profile_id, owner_name, avatar_version),
         yours,
         header_sharing: Option<crate::types::BridgeSharing> =
@@ -294,77 +294,6 @@ pub(crate) fn subscribe_playlist_entries(
         .process(|_, rows| {
             Ok(rows.map(|(_, rows)| PlaylistPageEntriesRow::records(rows)).transpose()?)
         })
-}
-
-// The rows of the playlist `playlist`'s entries numbered from 1 in its order:
-// the tracks its page lists, a track once for each entry it is in.
-coven::fragment!(
-    PlaylistOrdered(playlist: String) { track_id: sql, place: sql },
-    r#"
-    SELECT entry.track_id, ROW_NUMBER() OVER (ORDER BY entry.position) AS place
-    FROM @bae_members::profiles::playlist_fragments::PlaylistEntryTracks(playlist: :playlist) AS entry
-"#
-);
-
-// The tracks between two picks, with their places in the playlist.
-coven::fragment!(
-    PlaylistTracksInRange(playlist: String, anchor: String, target: String) { track_id: sql, place: sql },
-    r#"
-    SELECT shown.track_id, shown.place
-    FROM @bae_records::records::track_list::TrackRangeIn(
-        anchor: :anchor, target: :target, ordered: (SELECT listed.track_id, listed.place FROM @crate::reads::playlists::PlaylistOrdered(playlist: :playlist) AS listed)) AS shown
-"#
-);
-
-coven::read!(
-    PlaylistTrackRange(playlist: String, anchor: String, target: String) { track_id: String },
-    r#"
-    SELECT shown.track_id
-    FROM @crate::reads::playlists::PlaylistTracksInRange(
-        playlist: :playlist, anchor: :anchor, target: :target) AS shown
-    ORDER BY shown.place
-"#
-);
-
-// The tracks picked for an action, with their places in the action's order.
-coven::fragment!(
-    OrderedPlaylistPicks(playlist: String, picked: String) { track_id: sql, place: sql },
-    r#"
-    SELECT shown.track_id, shown.place
-    FROM @bae_records::records::track_list::PickedTracksIn(
-        picked: :picked, ordered: (SELECT listed.track_id, listed.place FROM @crate::reads::playlists::PlaylistOrdered(playlist: :playlist) AS listed)) AS shown
-"#
-);
-
-coven::read!(
-    PlaylistPickedTracks(playlist: String, picked: String) { track_id: String },
-    r#"
-    SELECT shown.track_id
-    FROM @crate::reads::playlists::OrderedPlaylistPicks(playlist: :playlist, picked: :picked) AS shown
-    ORDER BY shown.place
-"#
-);
-
-/// The tracks between the two picks in playlist order, one of each.
-pub(crate) async fn playlist_track_range(
-    store: &Store,
-    playlist: String,
-    anchor: String,
-    target: String,
-) -> Result<Vec<String>, DbError> {
-    let rows = store.read_rows(PlaylistTrackRangeParams { playlist, anchor, target }).await?;
-    Ok(rows.into_iter().map(|row| row.track_id).collect())
-}
-
-/// The picked tracks in playlist order, one of each.
-pub(crate) async fn playlist_picked_tracks(
-    store: &Store,
-    playlist: String,
-    picked: Vec<String>,
-) -> Result<Vec<String>, DbError> {
-    let picked = serde_json::json!(picked).to_string();
-    let rows = store.read_rows(PlaylistPickedTracksParams { playlist, picked }).await?;
-    Ok(rows.into_iter().map(|row| row.track_id).collect())
 }
 
 #[cfg(test)]

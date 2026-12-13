@@ -14,6 +14,7 @@ import fm.bae.app.HANG_GUARD_MS
 import fm.bae.app.LocalBugReports
 import fm.bae.app.openTestLibrary
 import fm.bae.app.playback.FakeAppHandle
+import fm.bae.app.playback.FakePlaylists
 import fm.bae.app.ui.TestTheme
 import fm.bae.app.ui.tracks.NewPlaylistDialog
 import org.junit.Assert.assertEquals
@@ -21,7 +22,8 @@ import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.annotation.Config
-import uniffi.bae_bridge.BridgeSharing
+import uniffi.bae_bridge_playlists.BridgePlaylists
+import uniffi.bae_bridge_playlists.BridgeSharing
 
 /** Making a playlist: the name and who sees it go to core as typed, and the dialog closes once it is made. */
 @RunWith(BaeRobolectricTestRunner::class)
@@ -39,14 +41,19 @@ class NewPlaylistDialogTest {
     private class MakingHandle : FakeAppHandle() {
         val made = mutableListOf<Made>()
 
-        override suspend fun createPlaylist(
-            name: String,
-            sharing: BridgeSharing,
-            trackIds: List<String>,
-        ): String {
-            made += Made(name, sharing, trackIds)
-            return "playlist-1"
-        }
+        private val playlists =
+            object : FakePlaylists() {
+                override suspend fun createPlaylist(
+                    name: String,
+                    sharing: BridgeSharing,
+                    trackIds: List<String>,
+                ): String {
+                    made += Made(name, sharing, trackIds)
+                    return "playlist-1"
+                }
+            }
+
+        override fun playlists(): BridgePlaylists = playlists
     }
 
     private val handle = MakingHandle()

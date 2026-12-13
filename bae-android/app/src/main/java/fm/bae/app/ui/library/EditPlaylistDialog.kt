@@ -17,8 +17,8 @@ import fm.bae.app.ui.rememberScreenScope
 import fm.bae.app.ui.tracks.playlistDialogParts
 import fm.bae.app.ui.work.countsLayout
 import kotlinx.coroutines.launch
-import uniffi.bae_bridge.BridgePlaylistSummary
 import uniffi.bae_bridge.enteredNameIsBlank
+import uniffi.bae_bridge_playlists.BridgePlaylistSummary
 
 private val logger = BaeLogger("bae.EditPlaylistDialog")
 
@@ -61,7 +61,7 @@ fun EditPlaylistDialog(
                             errors = session.errors,
                             showError = { error = it },
                         ) {
-                            session.appHandle.editPlaylist(playlist.card.id, name, sharing)
+                            session.appHandle.playlistsArea.editPlaylist(playlist.card.id, name, sharing)
                             saved = true
                         }
                         saving = false

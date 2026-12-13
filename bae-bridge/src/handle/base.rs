@@ -1,4 +1,5 @@
 use super::*;
+use bae_bridge_shared::track_lists::PickList;
 
 #[uniffi::export]
 impl AppHandle {
@@ -151,14 +152,14 @@ forward! { AppHandle: async this => {
     /// row. When the list lacks the anchor, the method returns only the
     /// target.
     fn track_ids_between(list: bae_bridge_shared::BridgeTrackList, anchor_id: String, target_id: String) -> Vec<String> {
-        this.services.track_ids_between(crate::pick_list(list)?, anchor_id, target_id).await.map_err(BridgeError::from)
+        bae_bridge_shared::track_lists::track_ids_between(&this.library, PickList::from_bridge(list)?, anchor_id, target_id).await.map_err(BridgeError::from)
     }
 
     /// The tracks a person picked in `list`, each once, in the order the
     /// list shows them, the picks it no longer shows after them in their
     /// release's order: what a drop of picked tracks puts where they land.
     fn picked_tracks_in_order(list: bae_bridge_shared::BridgeTrackList, track_ids: Vec<String>) -> Vec<String> {
-        this.services.picked_tracks_in_order(crate::pick_list(list)?, track_ids).await.map_err(BridgeError::from)
+        bae_bridge_shared::track_lists::picked_tracks_in_order(&this.library, PickList::from_bridge(list)?, track_ids).await.map_err(BridgeError::from)
     }
 
     /// The tracks `choices` name, in their order: what a drop or an add from
@@ -311,7 +312,7 @@ forward! { AppHandle: async this => {
     /// them, from the first the library holds. The answer says nothing of
     /// picks the library lacks.
     fn play_picked_tracks(list: bae_bridge_shared::BridgeTrackList, track_ids: Vec<String>) -> bae_bridge_shared::BridgePlayOutcome {
-        let played = this.services.play_picked_tracks(crate::pick_list(list)?, track_ids).await?;
+        let played = this.services.play_picked_tracks(PickList::from_bridge(list)?, track_ids).await?;
         Ok(bae_bridge_shared::BridgePlayOutcome::from_core(played))
     }
 
@@ -454,7 +455,7 @@ impl AppHandle {
     ) -> Result<u32, BridgeError> {
         let services = self.services.clone();
         self.run_exported("AppHandle.add_picked_to_queue", move |_| async move {
-            Ok(services.add_picked_to_queue(crate::pick_list(list)?, track_ids).await? as u32)
+            Ok(services.add_picked_to_queue(PickList::from_bridge(list)?, track_ids).await? as u32)
         })
         .await
     }
@@ -479,7 +480,7 @@ impl AppHandle {
     ) -> Result<u32, BridgeError> {
         let services = self.services.clone();
         self.run_exported("AppHandle.add_picked_next", move |_| async move {
-            Ok(services.add_picked_next(crate::pick_list(list)?, track_ids).await? as u32)
+            Ok(services.add_picked_next(PickList::from_bridge(list)?, track_ids).await? as u32)
         })
         .await
     }

@@ -216,22 +216,6 @@ detail_subscription! {
 }
 
 detail_subscription! {
-    object: PlaylistHeadSubscription,
-    built by playlist_head,
-    snapshot: BridgePlaylistHeadSnapshot,
-    record: crate::types::BridgePlaylistHead,
-    id: String = String,
-}
-
-detail_subscription! {
-    object: PlaylistEntriesSubscription,
-    built by playlist_entries,
-    snapshot: BridgePlaylistEntriesSnapshot,
-    record: Vec<crate::types::BridgePlaylistEntryRow>,
-    id: String = String,
-}
-
-detail_subscription! {
     object: ReleaseStorageBandSubscription,
     built by release_storage_band,
     snapshot: BridgeReleaseStorageBandSnapshot,

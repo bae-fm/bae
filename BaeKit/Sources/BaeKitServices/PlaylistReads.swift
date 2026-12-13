@@ -85,20 +85,26 @@ public struct PlaylistReads: Sendable {
     /// The reads of the playlist screens through `handle`.
     public init(handle: any AppHandleProtocol) {
         self.init(
-            playlists: { PulledValues(handle.subscribePlaylists()) },
+            playlists: {
+                PulledValues(handle.playlists().subscribePlaylists())
+            },
             playlistAddTargets: {
-                PulledValues(handle.subscribePlaylistAddTargets())
+                PulledValues(handle.playlists().subscribePlaylistAddTargets())
             },
             playlistCount: {
-                PulledValues(handle.subscribePlaylistCount(own: $0))
+                PulledValues(handle.playlists().subscribePlaylistCount(own: $0))
             },
             canCreatePlaylist: {
-                PulledValues(handle.subscribeCanCreatePlaylist()) {
+                PulledValues(handle.playlists().subscribeCanCreatePlaylist()) {
                     $0.canCreate
                 }
             },
-            playlistHead: { DetailQuery(handle.subscribePlaylistHead()) },
-            playlistEntries: { DetailQuery(handle.subscribePlaylistEntries()) }
+            playlistHead: {
+                DetailQuery(handle.playlists().subscribePlaylistHead())
+            },
+            playlistEntries: {
+                DetailQuery(handle.playlists().subscribePlaylistEntries())
+            }
         )
     }
 }

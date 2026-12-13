@@ -115,54 +115,61 @@ extension PlaylistWrites {
     static func live(_ handle: any AppHandleProtocol) -> PlaylistWrites {
         PlaylistWrites(
             createOfPicked: {
-                try await handle.createPlaylistOfPicked(
-                    list: $0,
-                    name: $1,
-                    sharing: $2,
-                    trackIds: $3
-                )
+                try await handle.playlists()
+                    .createPlaylistOfPicked(
+                        list: $0,
+                        name: $1,
+                        sharing: $2,
+                        trackIds: $3
+                    )
             },
             appendPicked: {
-                try await handle.appendPickedToPlaylist(
-                    playlist: $0,
-                    list: $1,
-                    trackIds: $2
-                )
+                try await handle.playlists()
+                    .appendPickedToPlaylist(
+                        playlist: $0,
+                        list: $1,
+                        trackIds: $2
+                    )
             },
             appendTracks: {
-                try await handle.appendTracksToPlaylist(
-                    playlist: $0,
-                    trackIds: $1
-                )
+                try await handle.playlists()
+                    .appendTracksToPlaylist(
+                        playlist: $0,
+                        trackIds: $1
+                    )
             },
             insertTracks: {
-                try await handle.insertTracksIntoPlaylist(
-                    playlist: $0,
-                    trackIds: $1,
-                    place: $2
-                )
+                try await handle.playlists()
+                    .insertTracksIntoPlaylist(
+                        playlist: $0,
+                        trackIds: $1,
+                        place: $2
+                    )
             },
             edit: {
-                try await handle.editPlaylist(
-                    id: $0,
-                    name: $1,
-                    sharing: $2
-                )
+                try await handle.playlists()
+                    .editPlaylist(
+                        id: $0,
+                        name: $1,
+                        sharing: $2
+                    )
             },
             removeEntry: {
-                try await handle.removePlaylistEntry(
-                    playlist: $0,
-                    position: $1
-                )
+                try await handle.playlists()
+                    .removePlaylistEntry(
+                        playlist: $0,
+                        position: $1
+                    )
             },
             moveEntry: {
-                try await handle.movePlaylistEntry(
-                    playlist: $0,
-                    position: $1,
-                    place: $2
-                )
+                try await handle.playlists()
+                    .movePlaylistEntry(
+                        playlist: $0,
+                        position: $1,
+                        place: $2
+                    )
             },
-            delete: { try await handle.deletePlaylist(id: $0) }
+            delete: { try await handle.playlists().deletePlaylist(id: $0) }
         )
     }
 }

@@ -115,7 +115,7 @@ coven::read!(
     r#"
     SELECT listed.*
     FROM @crate::reads::members::ListedLibraryMember AS listed
-    JOIN @crate::reads::NameOrder AS sort ON 1
+    JOIN @bae_bridge_shared::reads::name_order::NameOrder AS sort ON 1
     WHERE NOT listed.removed
     ORDER BY NOT listed.is_self, listed.profile_id IS NULL,
              bae_name_key(listed.name, sort.language), listed.member_id

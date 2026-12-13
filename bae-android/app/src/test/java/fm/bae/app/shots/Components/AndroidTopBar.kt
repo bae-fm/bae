@@ -15,7 +15,7 @@ import fm.bae.app.ui.components.BarSubjectTitle
 import fm.bae.app.ui.library.WhoseMenu
 import org.junit.Test
 import uniffi.bae_bridge.BridgeHistoryShown
-import uniffi.bae_bridge.BridgePlaylistCover
+import uniffi.bae_bridge_playlists.BridgePlaylistCover
 
 /** The component shots of `AndroidTopBar`, one for each row of its preview. */
 class AndroidTopBarShots : BaeBoardShot() {

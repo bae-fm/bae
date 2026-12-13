@@ -3,6 +3,7 @@ package fm.bae.app
 import uniffi.bae_bridge.AppHandle
 import uniffi.bae_bridge.AppHandleInterface
 import uniffi.bae_bridge_people.BridgePeopleInterface
+import uniffi.bae_bridge_playlists.BridgePlaylistsInterface
 
 /**
  * The bridge handle of one open library: every call the app makes on it, and
@@ -12,6 +13,7 @@ interface OpenLibraryHandle :
     AppHandleInterface,
     AutoCloseable {
     val peopleArea: BridgePeopleInterface get() = people()
+    val playlistsArea: BridgePlaylistsInterface get() = playlists()
 }
 
 /** The bridge's own [AppHandle] as the [OpenLibraryHandle] an open library owns. */

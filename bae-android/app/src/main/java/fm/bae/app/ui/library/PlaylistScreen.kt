@@ -52,9 +52,9 @@ import fm.bae.app.ui.tracks.labelRes
 import fm.bae.app.ui.tracks.rememberTrackActions
 import fm.bae.app.ui.work.countsLayout
 import sh.calvin.reorderable.rememberReorderableLazyListState
-import uniffi.bae_bridge.BridgePlaylistEntryRow
-import uniffi.bae_bridge.BridgePlaylistHead
-import uniffi.bae_bridge.BridgePlaylistSummary
+import uniffi.bae_bridge_playlists.BridgePlaylistEntryRow
+import uniffi.bae_bridge_playlists.BridgePlaylistHead
+import uniffi.bae_bridge_playlists.BridgePlaylistSummary
 
 /** A playlist's page: its header with Play, then its tracks in order. */
 @Composable
@@ -84,7 +84,7 @@ fun PlaylistScreen(
     val scope = rememberScreenScope()
     val deletion =
         rememberPageDeletion<BridgePlaylistSummary>(session.errors, "delete playlist $playlistId", scope, onBack) {
-            session.appHandle.deletePlaylist(playlistId)
+            session.appHandle.playlistsArea.deletePlaylist(playlistId)
         }
     var editing by remember { mutableStateOf(false) }
     AndroidDetailScreen(
@@ -153,7 +153,7 @@ private fun OpenLibrary.playPlaylist(
     startPositionId: String?,
     shuffle: Boolean,
 ) {
-    messages.play("play playlist $playlistId") { appHandle.playPlaylist(playlistId, startPositionId, shuffle) }
+    messages.play("play playlist $playlistId") { appHandle.playlistsArea.playPlaylist(playlistId, startPositionId, shuffle) }
 }
 
 /** [head] and [entries] playing through the session: a play answers as an album's does, in the session's snackbar. */
@@ -176,13 +176,13 @@ internal fun PlaylistPage(
                 track = rememberTrackActions(session),
                 onRemove = { positionId ->
                     session.messages.perform("remove $positionId from playlist $playlistId") {
-                        session.appHandle.removePlaylistEntry(playlistId, positionId)
+                        session.appHandle.playlistsArea.removePlaylistEntry(playlistId, positionId)
                     }
                 },
                 onMove = { positionId, place, onReturned ->
                     session.messages.perform("move $positionId to $place in playlist $playlistId") {
                         try {
-                            session.appHandle.movePlaylistEntry(playlistId, positionId, place)
+                            session.appHandle.playlistsArea.movePlaylistEntry(playlistId, positionId, place)
                         } finally {
                             onReturned()
                         }

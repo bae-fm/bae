@@ -156,6 +156,7 @@ BINDGEN="$MACOS_TARGET_DIR/$CARGO_PROFILE/uniffi-bindgen"
 INSTALLED_BINDINGS="BaeKit/Sources/BaeBridge/bae_bridge_macos.swift"
 INSTALLED_SHARED_BINDINGS="BaeKit/Sources/BaeBridge/bae_bridge_shared_macos.swift"
 INSTALLED_PEOPLE_BINDINGS="BaeKit/Sources/BaeBridge/bae_bridge_people_macos.swift"
+INSTALLED_PLAYLISTS_BINDINGS="BaeKit/Sources/BaeBridge/bae_bridge_playlists_macos.swift"
 INSTALLED_SEARCH_BINDINGS="BaeKit/Sources/BaeBridge/bae_bridge_search_macos.swift"
 # The module map that lists every component's header.
 MODULE_MAP="bae-bridge/bae_bridgeFFI.modulemap"
@@ -167,6 +168,7 @@ COMPLETION_STAMP="$SWIFT_BINDINGS_DIR/.generation-complete"
 UNIFFI_CONFIG="bae-bridge/uniffi.toml"
 SHARED_UNIFFI_CONFIG="bae-bridge-shared/uniffi.toml"
 PEOPLE_UNIFFI_CONFIG="bae-bridge-people/uniffi.toml"
+PLAYLISTS_UNIFFI_CONFIG="bae-bridge-playlists/uniffi.toml"
 SEARCH_UNIFFI_CONFIG="bae-bridge-search/uniffi.toml"
 CANCELLABLE_GROUPS="bae-bridge/swift-cancellable.toml"
 CANCELLABLE_TOOL="bae-bridge/swift-cancellable.py"
@@ -188,6 +190,7 @@ else
        [[ "$UNIFFI_CONFIG" -nt "$COMPLETION_STAMP" ]] ||
        [[ "$SHARED_UNIFFI_CONFIG" -nt "$COMPLETION_STAMP" ]] ||
        [[ "$PEOPLE_UNIFFI_CONFIG" -nt "$COMPLETION_STAMP" ]] ||
+       [[ "$PLAYLISTS_UNIFFI_CONFIG" -nt "$COMPLETION_STAMP" ]] ||
        [[ "$SEARCH_UNIFFI_CONFIG" -nt "$COMPLETION_STAMP" ]] ||
        [[ "$MODULE_MAP" -nt "$COMPLETION_STAMP" ]] ||
        [[ "$CANCELLABLE_GROUPS" -nt "$COMPLETION_STAMP" ]] ||
@@ -198,15 +201,18 @@ else
        [[ ! -f "$SWIFT_BINDINGS_DIR/bae_bridge.swift" ]] ||
        [[ ! -f "$SWIFT_BINDINGS_DIR/bae_bridge_shared.swift" ]] ||
        [[ ! -f "$SWIFT_BINDINGS_DIR/bae_bridge_people.swift" ]] ||
+       [[ ! -f "$SWIFT_BINDINGS_DIR/bae_bridge_playlists.swift" ]] ||
        [[ ! -f "$SWIFT_BINDINGS_DIR/bae_bridge_search.swift" ]] ||
        [[ ! -f "$SWIFT_BINDINGS_DIR/bae_bridgeFFI.h" ]] ||
        [[ ! -f "$SWIFT_BINDINGS_DIR/bae_bridge_sharedFFI.h" ]] ||
        [[ ! -f "$SWIFT_BINDINGS_DIR/bae_bridge_peopleFFI.h" ]] ||
+       [[ ! -f "$SWIFT_BINDINGS_DIR/bae_bridge_playlistsFFI.h" ]] ||
        [[ ! -f "$SWIFT_BINDINGS_DIR/bae_bridge_searchFFI.h" ]] ||
        [[ ! -f "$SWIFT_BINDINGS_DIR/bae_bridgeFFI.modulemap" ]] ||
        [[ ! -f "$INSTALLED_BINDINGS" ]] ||
        [[ ! -f "$INSTALLED_SHARED_BINDINGS" ]] ||
        [[ ! -f "$INSTALLED_PEOPLE_BINDINGS" ]] ||
+       [[ ! -f "$INSTALLED_PLAYLISTS_BINDINGS" ]] ||
        [[ ! -f "$INSTALLED_SEARCH_BINDINGS" ]] ||
        ! "$PYTHON" "$XCFRAMEWORK_TOOL" has macos "$XCFRAMEWORK"; then
         NEEDS_GENERATION=1
@@ -238,7 +244,8 @@ if [[ "$NEEDS_GENERATION" -eq 1 ]]; then
     cp "$MODULE_MAP" "$GENERATED_BINDINGS/bae_bridgeFFI.modulemap"
     mkdir -p "$GENERATED_BINDINGS/headers"
     cp "$GENERATED_BINDINGS/bae_bridgeFFI.h" "$GENERATED_BINDINGS/bae_bridge_sharedFFI.h" \
-        "$GENERATED_BINDINGS/bae_bridge_peopleFFI.h" "$GENERATED_BINDINGS/bae_bridge_searchFFI.h" \
+        "$GENERATED_BINDINGS/bae_bridge_peopleFFI.h" "$GENERATED_BINDINGS/bae_bridge_playlistsFFI.h" \
+        "$GENERATED_BINDINGS/bae_bridge_searchFFI.h" \
         "$GENERATED_BINDINGS/headers/"
     cp "$MODULE_MAP" "$GENERATED_BINDINGS/headers/module.modulemap"
 

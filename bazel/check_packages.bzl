@@ -50,6 +50,7 @@ PACKAGES = {
     "bae-avalonia": ["any", "bazel", "cs", "csproj", "editorconfig", "py", "sh"],
     "bae-bridge": ["any", "bazel", "cargo", "py", "rs", "sh", "toml"],
     "bae-bridge-people": ["any", "bazel", "cargo", "rs", "toml"],
+    "bae-bridge-playlists": ["any", "bazel", "cargo", "rs", "toml"],
     "bae-bridge-search": ["any", "bazel", "cargo", "rs", "toml"],
     "bae-bridge-shared": ["any", "bazel", "cargo", "rs", "toml"],
     "bae-cast": ["any", "bazel", "cargo", "rs", "toml"],

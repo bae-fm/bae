@@ -22,6 +22,7 @@ mod oauth;
 mod operation_runtime;
 pub mod reads;
 mod screens;
+pub mod track_lists;
 mod types;
 mod watched_values;
 

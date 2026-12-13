@@ -1,5 +1,6 @@
 use super::*;
-use bae_bridge_shared::BridgeCloudProvider;
+use bae_bridge_playlists::BridgeSharing;
+use bae_bridge_shared::{BridgeCloudProvider, BridgePlayOutcome};
 
 #[test]
 fn profiles_ratings_playlists_and_history_use_the_same_store() {
@@ -90,7 +91,7 @@ fn profiles_ratings_playlists_and_history_use_the_same_store() {
             .unwrap();
         assert!(profiles.ratings().await.unwrap().is_empty());
         let playlist_id = app
-            .clone()
+            .playlists()
             .create_playlist("Evening".into(), BridgeSharing::Private, Vec::new())
             .await
             .unwrap();
@@ -98,11 +99,11 @@ fn profiles_ratings_playlists_and_history_use_the_same_store() {
         assert_eq!(stored[0].id.to_string(), playlist_id);
         assert_eq!(stored[0].audience, coven::Audience::Circle(made.private_circle));
         assert_eq!(
-            app.clone().play_playlist(playlist_id.clone(), None, false).await.unwrap(),
+            app.playlists().play_playlist(playlist_id.clone(), None, false).await.unwrap(),
             BridgePlayOutcome::NothingToPlay
         );
         assert_eq!(
-            app.clone().play_playlist(playlist_id.clone(), None, true).await.unwrap(),
+            app.playlists().play_playlist(playlist_id.clone(), None, true).await.unwrap(),
             BridgePlayOutcome::NothingToPlay
         );
         let track = bae_util::test_ids::test_uuid("playlist-track");
@@ -114,12 +115,12 @@ fn profiles_ratings_playlists_and_history_use_the_same_store() {
         )
         .await;
         let held = app
-            .clone()
+            .playlists()
             .create_playlist("Held".into(), BridgeSharing::Household, vec![track.clone()])
             .await
             .unwrap();
         assert_eq!(
-            app.clone()
+            app.playlists()
                 .play_playlist(
                     held.clone(),
                     Some(bae_util::test_ids::test_uuid("gone-position")),
@@ -130,7 +131,7 @@ fn profiles_ratings_playlists_and_history_use_the_same_store() {
             BridgePlayOutcome::StartMissing
         );
         assert_eq!(
-            app.clone()
+            app.playlists()
                 .play_playlist(
                     held.clone(),
                     Some(bae_util::test_ids::test_uuid("gone-position")),
@@ -140,15 +141,15 @@ fn profiles_ratings_playlists_and_history_use_the_same_store() {
                 .unwrap(),
             BridgePlayOutcome::StartMissing
         );
-        app.clone().delete_playlist(held).await.unwrap();
-        app.clone()
+        app.playlists().delete_playlist(held).await.unwrap();
+        app.playlists()
             .edit_playlist(playlist_id.clone(), "Gathering".into(), BridgeSharing::Household)
             .await
             .unwrap();
         let playlists = profiles.playlists_for_test().await.unwrap();
         assert_eq!(playlists[0].name, "Gathering");
         assert_eq!(playlists[0].audience, coven::Audience::Store);
-        app.clone().delete_playlist(playlist_id).await.unwrap();
+        app.playlists().delete_playlist(playlist_id).await.unwrap();
         assert!(profiles.playlists_for_test().await.unwrap().is_empty());
         let membership = app.subscribe_members();
         let members = membership.clone().next().await.unwrap();

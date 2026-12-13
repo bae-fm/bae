@@ -20,7 +20,6 @@ pub mod members;
 pub mod output_rows;
 pub mod phone_releases;
 pub mod playback;
-pub mod playlists;
 pub mod preferences;
 pub mod recorded_storage;
 pub mod release_details;
@@ -38,15 +37,6 @@ pub mod storage_selection;
 pub mod sync_activity;
 pub mod sync_status;
 pub mod transfer_rows;
-
-// The language this device orders names in.
-coven::fragment!(
-    NameOrder { language: sql },
-    r#"
-    SELECT sort.language
-    FROM @bae_records::records::name_sort::NameSortLanguage AS sort
-"#
-);
 
 #[cfg(test)]
 mod tests {

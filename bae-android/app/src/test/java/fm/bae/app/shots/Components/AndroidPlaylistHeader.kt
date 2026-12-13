@@ -5,10 +5,10 @@ import fm.bae.app.BridgeFixtures
 import fm.bae.app.ui.PreviewData
 import fm.bae.app.ui.library.AndroidPlaylistHeader
 import org.junit.Test
-import uniffi.bae_bridge.BridgeMemberRef
-import uniffi.bae_bridge.BridgePlaylistCover
-import uniffi.bae_bridge.BridgePlaylistSummary
-import uniffi.bae_bridge.BridgeSharing
+import uniffi.bae_bridge_playlists.BridgePlaylistCover
+import uniffi.bae_bridge_playlists.BridgePlaylistSummary
+import uniffi.bae_bridge_playlists.BridgeSharing
+import uniffi.bae_bridge_shared.BridgeMemberRef
 
 /** The component shots of `AndroidPlaylistHeader`, one for each row of its preview. */
 class AndroidPlaylistHeaderShots : BaeBoardShot() {

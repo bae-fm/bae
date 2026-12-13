@@ -32,7 +32,7 @@ impl AppHandle {
             }
             BridgeList::PhoneReleases { filter } => services.phone_release_list(filter),
             BridgeList::History { member } => {
-                services.history_list(BridgeList::history_filter(member)?)
+                services.history_list(bae_bridge_shared::from_app::history_filter(member)?)
             }
         };
         Ok(crate::screens::list_view(
@@ -108,9 +108,9 @@ impl AppHandle {
             BridgeList::PhoneReleases { filter } => {
                 self.services.subscribe_phone_release_count(filter)
             }
-            BridgeList::History { member } => {
-                self.services.subscribe_history_count(BridgeList::history_filter(member)?)
-            }
+            BridgeList::History { member } => self
+                .services
+                .subscribe_history_count(bae_bridge_shared::from_app::history_filter(member)?),
         };
         Ok(crate::screens::list_count(live, self.runtime.clone()))
     }
@@ -206,19 +206,6 @@ impl AppHandle {
     /// A track's Credits read, showing nothing until `set_id` names a track.
     pub fn subscribe_track_credits(&self) -> Arc<crate::TrackCreditsSubscription> {
         crate::screens::track_credits(self.services.subscribe_track_credits(), self.runtime.clone())
-    }
-
-    /// The playlist page head's read, showing nothing until `set_id`.
-    pub fn subscribe_playlist_head(&self) -> Arc<crate::PlaylistHeadSubscription> {
-        crate::screens::playlist_head(self.services.subscribe_playlist_head(), self.runtime.clone())
-    }
-
-    /// The playlist page entries' read, showing nothing until `set_id`.
-    pub fn subscribe_playlist_entries(&self) -> Arc<crate::PlaylistEntriesSubscription> {
-        crate::screens::playlist_entries(
-            self.services.subscribe_playlist_entries(),
-            self.runtime.clone(),
-        )
     }
 
     /// Read live the rows of the selected releases that the Storage Manager

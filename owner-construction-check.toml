@@ -60,6 +60,7 @@ crate_order = [
     "bae-app-desktop",
     "bae-bridge-shared",
     "bae-bridge-people",
+    "bae-bridge-playlists",
     "bae-bridge-search",
     "bae-bridge",
 ]
@@ -373,14 +374,14 @@ task_types = [
     "bae_bridge::screens::MemberSubscription",
     "bae_bridge::screens::PlaybackTimelineSubscription",
     "bae_bridge::screens::PlaybackValuesSubscription",
-    "bae_bridge::screens::CanCreatePlaylistSubscription",
-    "bae_bridge::screens::PlaylistAddTargetsSubscription",
-    "bae_bridge::screens::PlaylistCountSubscription",
-    "bae_bridge::screens::detail::PlaylistEntriesSubscription",
-    "bae_bridge::screens::detail::PlaylistHeadSubscription",
+    "bae_bridge_playlists::screens::CanCreatePlaylistSubscription",
+    "bae_bridge_playlists::screens::PlaylistAddTargetsSubscription",
+    "bae_bridge_playlists::screens::PlaylistCountSubscription",
+    "bae_bridge_playlists::screens::PlaylistEntriesSubscription",
+    "bae_bridge_playlists::screens::PlaylistHeadSubscription",
     "bae_bridge::screens::MediaControlSubscription",
     "bae_bridge::screens::PreviewSubscription",
-    "bae_bridge::screens::PlaylistsSubscription",
+    "bae_bridge_playlists::screens::PlaylistsSubscription",
     "bae_bridge::screens::QueueStatusSubscription",
     "bae_bridge::screens::RatingSystemsSubscription",
     "bae_bridge::screens::SessionUpNextSubscription",
@@ -608,6 +609,8 @@ task_types = [
 "bae_bridge_people::BridgePeople" = "bae_bridge_people::app_services::PeopleServices"
 # The open library's search calls, reached through its app handle.
 "bae_bridge_search::BridgeSearch" = "bae_bridge::handle::AppHandle"
+# The open library's playlist calls, reached through its app handle.
+"bae_bridge_playlists::BridgePlaylists" = "bae_bridge::handle::AppHandle"
 # Where one close or removal writes its steps: the send end of the stream
 # the app pulls from the closing it made.
 "bae_bridge::screens::closing::ClosingSteps" = "bae_bridge::screens::closing::ClosingFeed"

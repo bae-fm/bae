@@ -24,10 +24,10 @@ import fm.bae.app.ui.work.countsLayout
 import sh.calvin.reorderable.ReorderableCollectionItemScope
 import sh.calvin.reorderable.ReorderableItem
 import sh.calvin.reorderable.ReorderableLazyListState
-import uniffi.bae_bridge.BridgeBesideEntry
-import uniffi.bae_bridge.BridgeEntryPlace
-import uniffi.bae_bridge.BridgePlaylistEntryRow
-import uniffi.bae_bridge.BridgePlaylistSummary
+import uniffi.bae_bridge_playlists.BridgeBesideEntry
+import uniffi.bae_bridge_playlists.BridgeEntryPlace
+import uniffi.bae_bridge_playlists.BridgePlaylistEntryRow
+import uniffi.bae_bridge_playlists.BridgePlaylistSummary
 
 /** What a playlist's page does: its buttons, and the menu of each entry. */
 class PlaylistEntryActions(

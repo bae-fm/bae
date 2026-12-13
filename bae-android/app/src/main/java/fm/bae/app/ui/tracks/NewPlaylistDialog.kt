@@ -62,7 +62,7 @@ fun NewPlaylistDialog(
                             errors = session.errors,
                             showError = { error = it },
                         ) {
-                            created = session.appHandle.createPlaylist(name, sharing, trackIds)
+                            created = session.appHandle.playlistsArea.createPlaylist(name, sharing, trackIds)
                         }
                         saving = false
                         created?.let {

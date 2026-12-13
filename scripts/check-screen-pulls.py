@@ -49,8 +49,9 @@ BRIDGE_ROOT = "bae-bridge/src"
 SHARED_ROOT = "bae-bridge-shared/src"
 # The crates whose types the apps pull from.
 PEOPLE_ROOT = "bae-bridge-people/src"
+PLAYLISTS_ROOT = "bae-bridge-playlists/src"
 SEARCH_ROOT = "bae-bridge-search/src"
-BRIDGE_ROOTS = (BRIDGE_ROOT, SHARED_ROOT, PEOPLE_ROOT, SEARCH_ROOT)
+BRIDGE_ROOTS = (BRIDGE_ROOT, SHARED_ROOT, PEOPLE_ROOT, PLAYLISTS_ROOT, SEARCH_ROOT)
 # The screens modules: the bridge's, and the shared crate's, whose macros
 # declare the pull objects.
 SCREENS_FILES = tuple(f"{root}/screens.rs" for root in BRIDGE_ROOTS)

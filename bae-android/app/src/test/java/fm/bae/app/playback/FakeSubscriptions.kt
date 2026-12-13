@@ -4,7 +4,6 @@ import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.channels.Channel
 import uniffi.bae_bridge.AdminChangesSubscription
 import uniffi.bae_bridge.BridgeAdminChanges
-import uniffi.bae_bridge.BridgeCanCreatePlaylist
 import uniffi.bae_bridge.BridgeConfig
 import uniffi.bae_bridge.BridgeDeviceStorage
 import uniffi.bae_bridge.BridgeDownloadQueueActivity
@@ -14,15 +13,12 @@ import uniffi.bae_bridge.BridgeInviteEntry
 import uniffi.bae_bridge.BridgeListedCastReceiver
 import uniffi.bae_bridge.BridgePlaybackTimeline
 import uniffi.bae_bridge.BridgePlaybackValues
-import uniffi.bae_bridge.BridgePlaylistCard
-import uniffi.bae_bridge.BridgePlaylistListRow
 import uniffi.bae_bridge.BridgeRecordedStorage
 import uniffi.bae_bridge.BridgeRefusedInvite
 import uniffi.bae_bridge.BridgeSyncIndicator
 import uniffi.bae_bridge.BridgeSyncStatusSnapshot
 import uniffi.bae_bridge.BridgeSyncing
 import uniffi.bae_bridge.BridgeUploadQueueActivity
-import uniffi.bae_bridge.CanCreatePlaylistSubscription
 import uniffi.bae_bridge.CastPickerListsNothingSubscription
 import uniffi.bae_bridge.CastReceiversSubscription
 import uniffi.bae_bridge.ConfigSubscription
@@ -33,15 +29,20 @@ import uniffi.bae_bridge.NoHandle
 import uniffi.bae_bridge.PinningLineSubscription
 import uniffi.bae_bridge.PlaybackTimelineSubscription
 import uniffi.bae_bridge.PlaybackValuesSubscription
-import uniffi.bae_bridge.PlaylistAddTargetsSubscription
-import uniffi.bae_bridge.PlaylistCountSubscription
-import uniffi.bae_bridge.PlaylistsSubscription
 import uniffi.bae_bridge.RecordedStorageSubscription
 import uniffi.bae_bridge.SyncIndicatorSubscription
 import uniffi.bae_bridge.SyncStatusSubscription
 import uniffi.bae_bridge.SyncingSubscription
 import uniffi.bae_bridge.UploadingLineSubscription
+import uniffi.bae_bridge_playlists.BridgeCanCreatePlaylist
+import uniffi.bae_bridge_playlists.BridgePlaylistCard
+import uniffi.bae_bridge_playlists.BridgePlaylistListRow
+import uniffi.bae_bridge_playlists.CanCreatePlaylistSubscription
+import uniffi.bae_bridge_playlists.PlaylistAddTargetsSubscription
+import uniffi.bae_bridge_playlists.PlaylistCountSubscription
+import uniffi.bae_bridge_playlists.PlaylistsSubscription
 import uniffi.bae_bridge_shared.BridgeException
+import uniffi.bae_bridge_playlists.NoHandle as PlaylistsNoHandle
 
 /** A stream nothing feeds, which holds nothing: each pull waits until it is cancelled. */
 internal class FakeFastValueStream : FastValueStream(NoHandle) {
@@ -319,7 +320,7 @@ internal class FakeDeviceStorageSubscription : DeviceStorageSubscription(NoHandl
 }
 
 /** A playlists read that delivers nothing: a page that only needs to open it, and never closes it, shows no playlists. */
-internal class FakePlaylistsSubscription : PlaylistsSubscription(NoHandle) {
+internal class FakePlaylistsSubscription : PlaylistsSubscription(PlaylistsNoHandle) {
     private val events = Channel<List<BridgePlaylistListRow>>(Channel.UNLIMITED)
 
     override suspend fun next(): List<BridgePlaylistListRow> = events.receive()
@@ -334,7 +335,7 @@ internal class FakePlaylistsSubscription : PlaylistsSubscription(NoHandle) {
 }
 
 /** A read of the person's own playlists that delivers nothing, as [FakePlaylistsSubscription] does. */
-internal class FakePlaylistAddTargetsSubscription : PlaylistAddTargetsSubscription(NoHandle) {
+internal class FakePlaylistAddTargetsSubscription : PlaylistAddTargetsSubscription(PlaylistsNoHandle) {
     private val events = Channel<List<BridgePlaylistCard>>(Channel.UNLIMITED)
 
     override suspend fun next(): List<BridgePlaylistCard> = events.receive()
@@ -351,7 +352,7 @@ internal class FakePlaylistAddTargetsSubscription : PlaylistAddTargetsSubscripti
 /** A count subscription whose caller supplies the count answers. */
 internal class FakePlaylistCountSubscription(
     private val answers: Channel<ULong> = Channel(Channel.UNLIMITED),
-) : PlaylistCountSubscription(NoHandle) {
+) : PlaylistCountSubscription(PlaylistsNoHandle) {
     override suspend fun next(): ULong = answers.receive()
 
     override suspend fun cancel() {
@@ -364,7 +365,7 @@ internal class FakePlaylistCountSubscription(
 }
 
 /** A read of whether the person can make a playlist that delivers nothing, as [FakePlaylistsSubscription] does. */
-internal class FakeCanCreatePlaylistSubscription : CanCreatePlaylistSubscription(NoHandle) {
+internal class FakeCanCreatePlaylistSubscription : CanCreatePlaylistSubscription(PlaylistsNoHandle) {
     private val events = Channel<BridgeCanCreatePlaylist>(Channel.UNLIMITED)
 
     override suspend fun next(): BridgeCanCreatePlaylist = events.receive()

@@ -7,6 +7,7 @@ module bae_bridgeFFI {
     header "bae_bridgeFFI.h"
     header "bae_bridge_sharedFFI.h"
     header "bae_bridge_peopleFFI.h"
+    header "bae_bridge_playlistsFFI.h"
     header "bae_bridge_searchFFI.h"
     export *
     use "Darwin"

@@ -4,9 +4,9 @@ import androidx.compose.runtime.mutableStateOf
 import fm.bae.app.BridgeFixtures
 import org.junit.Assert.assertEquals
 import org.junit.Test
-import uniffi.bae_bridge.BridgeBesideEntry
-import uniffi.bae_bridge.BridgeEntryPlace
-import uniffi.bae_bridge.BridgePlaylistEntryRow
+import uniffi.bae_bridge_playlists.BridgeBesideEntry
+import uniffi.bae_bridge_playlists.BridgeEntryPlace
+import uniffi.bae_bridge_playlists.BridgePlaylistEntryRow
 
 /** A playlist entry stays where the person moved it until core's write returns. */
 class PlaylistReorderTest {

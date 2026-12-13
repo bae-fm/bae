@@ -22,21 +22,23 @@ import fm.bae.app.data.answer
 import fm.bae.app.openTestLibrary
 import fm.bae.app.playback.FakeAppHandle
 import fm.bae.app.playback.FakeDetailRead
+import fm.bae.app.playback.FakePlaylists
 import fm.bae.app.ui.TestTheme
 import org.junit.Assert.assertEquals
 import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.annotation.Config
-import uniffi.bae_bridge.BridgeEntryPlace
-import uniffi.bae_bridge.BridgePlaylistEntriesSnapshot
-import uniffi.bae_bridge.BridgePlaylistEntryRow
-import uniffi.bae_bridge.BridgePlaylistHead
-import uniffi.bae_bridge.BridgePlaylistHeadSnapshot
-import uniffi.bae_bridge.NoHandle
-import uniffi.bae_bridge.PlaylistEntriesSubscription
-import uniffi.bae_bridge.PlaylistHeadSubscription
+import uniffi.bae_bridge_playlists.BridgeEntryPlace
+import uniffi.bae_bridge_playlists.BridgePlaylistEntriesSnapshot
+import uniffi.bae_bridge_playlists.BridgePlaylistEntryRow
+import uniffi.bae_bridge_playlists.BridgePlaylistHead
+import uniffi.bae_bridge_playlists.BridgePlaylistHeadSnapshot
+import uniffi.bae_bridge_playlists.BridgePlaylists
+import uniffi.bae_bridge_playlists.PlaylistEntriesSubscription
+import uniffi.bae_bridge_playlists.PlaylistHeadSubscription
 import uniffi.bae_bridge_shared.BridgePlayOutcome
+import uniffi.bae_bridge_playlists.NoHandle as PlaylistsNoHandle
 
 /**
  * A playlist's page plays the playlist, or one of its entries, through the session. The page has a phone's size,
@@ -62,57 +64,62 @@ class PlaylistScreenTest {
         val removed = mutableListOf<String>()
         val moved = mutableListOf<Pair<String, BridgeEntryPlace>>()
 
-        override fun subscribePlaylistHead(): PlaylistHeadSubscription {
-            val read = FakeDetailRead<String, BridgePlaylistHead> { id -> head.takeIf { it.summary.card.id == id } }
-            return object : PlaylistHeadSubscription(NoHandle) {
-                override fun setId(id: String) = read.setId(id)
+        private val playlists =
+            object : FakePlaylists() {
+                override fun subscribePlaylistHead(): PlaylistHeadSubscription {
+                    val read = FakeDetailRead<String, BridgePlaylistHead> { id -> head.takeIf { it.summary.card.id == id } }
+                    return object : PlaylistHeadSubscription(PlaylistsNoHandle) {
+                        override fun setId(id: String) = read.setId(id)
 
-                override suspend fun next(): BridgePlaylistHeadSnapshot =
-                    read.next().let { (id, value) -> BridgePlaylistHeadSnapshot(id, value) }
+                        override suspend fun next(): BridgePlaylistHeadSnapshot =
+                            read.next().let { (id, value) -> BridgePlaylistHeadSnapshot(id, value) }
 
-                override suspend fun cancel() = read.cancel()
+                        override suspend fun cancel() = read.cancel()
 
-                override fun close() = read.cancel()
+                        override fun close() = read.cancel()
+                    }
+                }
+
+                override fun subscribePlaylistEntries(): PlaylistEntriesSubscription {
+                    val read = FakeDetailRead<String, List<BridgePlaylistEntryRow>> { id -> entries.takeIf { head.summary.card.id == id } }
+                    return object : PlaylistEntriesSubscription(PlaylistsNoHandle) {
+                        override fun setId(id: String) = read.setId(id)
+
+                        override suspend fun next(): BridgePlaylistEntriesSnapshot =
+                            read.next().let { (id, value) -> BridgePlaylistEntriesSnapshot(id, value) }
+
+                        override suspend fun cancel() = read.cancel()
+
+                        override fun close() = read.cancel()
+                    }
+                }
+
+                override suspend fun movePlaylistEntry(
+                    playlist: String,
+                    position: String,
+                    place: BridgeEntryPlace,
+                ) {
+                    moved += position to place
+                }
+
+                override suspend fun removePlaylistEntry(
+                    playlist: String,
+                    position: String,
+                ) {
+                    removed += "$playlist/$position"
+                }
+
+                override suspend fun playPlaylist(
+                    playlistId: String,
+                    startPositionId: String?,
+                    shuffle: Boolean,
+                ): BridgePlayOutcome {
+                    played += Played(playlistId, startPositionId, shuffle)
+                    return BridgePlayOutcome.Playing
+                }
             }
-        }
 
-        override fun subscribePlaylistEntries(): PlaylistEntriesSubscription {
-            val read = FakeDetailRead<String, List<BridgePlaylistEntryRow>> { id -> entries.takeIf { head.summary.card.id == id } }
-            return object : PlaylistEntriesSubscription(NoHandle) {
-                override fun setId(id: String) = read.setId(id)
-
-                override suspend fun next(): BridgePlaylistEntriesSnapshot =
-                    read.next().let { (id, value) -> BridgePlaylistEntriesSnapshot(id, value) }
-
-                override suspend fun cancel() = read.cancel()
-
-                override fun close() = read.cancel()
-            }
-        }
-
-        override suspend fun movePlaylistEntry(
-            playlist: String,
-            position: String,
-            place: BridgeEntryPlace,
-        ) {
-            moved += position to place
-        }
-
-        override suspend fun removePlaylistEntry(
-            playlist: String,
-            position: String,
-        ) {
-            removed += "$playlist/$position"
-        }
-
-        override suspend fun playPlaylist(
-            playlistId: String,
-            startPositionId: String?,
-            shuffle: Boolean,
-        ): BridgePlayOutcome {
-            played += Played(playlistId, startPositionId, shuffle)
-            return BridgePlayOutcome.Playing
-        }
+        override fun playlists(): BridgePlaylists = playlists
     }
 
     private val head =

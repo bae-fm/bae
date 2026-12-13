@@ -22,13 +22,6 @@ import uniffi.bae_bridge.BridgeLookupCatalogSetting
 import uniffi.bae_bridge.BridgeLoudness
 import uniffi.bae_bridge.BridgeMcpConfig
 import uniffi.bae_bridge.BridgeMemberAccess
-import uniffi.bae_bridge.BridgeMemberRef
-import uniffi.bae_bridge.BridgePlaylistCard
-import uniffi.bae_bridge.BridgePlaylistCover
-import uniffi.bae_bridge.BridgePlaylistEntryRow
-import uniffi.bae_bridge.BridgePlaylistHead
-import uniffi.bae_bridge.BridgePlaylistListRow
-import uniffi.bae_bridge.BridgePlaylistSummary
 import uniffi.bae_bridge.BridgeQueueWait
 import uniffi.bae_bridge.BridgeRecordedStorage
 import uniffi.bae_bridge.BridgeRelease
@@ -38,7 +31,6 @@ import uniffi.bae_bridge.BridgeReleaseStorageBand
 import uniffi.bae_bridge.BridgeReleaseStorageState
 import uniffi.bae_bridge.BridgeRendererKind
 import uniffi.bae_bridge.BridgeSaveExtras
-import uniffi.bae_bridge.BridgeSharing
 import uniffi.bae_bridge.BridgeSourceAvailability
 import uniffi.bae_bridge.BridgeStorageKind
 import uniffi.bae_bridge.BridgeStoragePart
@@ -46,6 +38,13 @@ import uniffi.bae_bridge.BridgeSubsonicConfig
 import uniffi.bae_bridge.BridgeSubsonicNetwork
 import uniffi.bae_bridge.BridgeTrackGroup
 import uniffi.bae_bridge_people.BridgeWorkReleaseSummary
+import uniffi.bae_bridge_playlists.BridgePlaylistCard
+import uniffi.bae_bridge_playlists.BridgePlaylistCover
+import uniffi.bae_bridge_playlists.BridgePlaylistEntryRow
+import uniffi.bae_bridge_playlists.BridgePlaylistHead
+import uniffi.bae_bridge_playlists.BridgePlaylistListRow
+import uniffi.bae_bridge_playlists.BridgePlaylistSummary
+import uniffi.bae_bridge_playlists.BridgeSharing
 import uniffi.bae_bridge_search.BridgeSearchResults
 import uniffi.bae_bridge_search.BridgeSearchSectionCounts
 import uniffi.bae_bridge_shared.BridgeAlbum
@@ -60,6 +59,7 @@ import uniffi.bae_bridge_shared.BridgeImageRef
 import uniffi.bae_bridge_shared.BridgeImportDestination
 import uniffi.bae_bridge_shared.BridgeListedTrack
 import uniffi.bae_bridge_shared.BridgeLookupCatalog
+import uniffi.bae_bridge_shared.BridgeMemberRef
 import uniffi.bae_bridge_shared.BridgeReleaseName
 import uniffi.bae_bridge_shared.BridgeSidePauseCountdown
 import uniffi.bae_bridge_shared.BridgeStorageLocation

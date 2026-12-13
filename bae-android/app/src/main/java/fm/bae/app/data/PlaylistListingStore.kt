@@ -5,7 +5,7 @@ import fm.bae.app.ErrorDisplays
 import fm.bae.app.R
 import fm.bae.screensubscription.PulledSubscription
 import kotlinx.coroutines.CoroutineScope
-import uniffi.bae_bridge.BridgePlaylistListRow
+import uniffi.bae_bridge_playlists.BridgePlaylistListRow
 import uniffi.bae_bridge_shared.BridgeException
 
 /**

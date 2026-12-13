@@ -1,8 +1,9 @@
-//! Playlist records, live updates and entry order.
+//! Playlist records and live updates.
 
 use super::*;
 use bae_app_base::followed::query_matching;
 use bae_app_base::test_libraries::{own_profile, storage_library};
+use bae_bridge_shared::BridgeTrackRating;
 use bae_members::collections::{RatingTarget, Stars};
 use bae_store::test_fixtures::query_plan::query_plan;
 use bae_util::test_channels::HANG_GUARD;
@@ -192,9 +193,7 @@ async fn the_playlist_reads_follow_each_change_to_a_playlist() {
     let rated = page_matching(&mut entries, |entries| {
         entries.as_ref().is_some_and(|entries| {
             entries[0].track.rating
-                == crate::types::BridgeTrackRating::Stars {
-                    mine: Some(bae_bridge_shared::BridgeStars::Four),
-                }
+                == BridgeTrackRating::Stars { mine: Some(bae_bridge_shared::BridgeStars::Four) }
         })
     })
     .await
@@ -245,15 +244,6 @@ async fn the_playlist_reads_follow_each_change_to_a_playlist() {
     .await
     .unwrap();
     assert_eq!(reordered.iter().map(|entry| entry.position_id.clone()).collect::<Vec<_>>(), order);
-    let store = library.store();
-    let range =
-        playlist_track_range(store, id.to_string(), second.clone(), first.clone()).await.unwrap();
-    assert_eq!(range, [first.clone(), second.clone()]);
-    let picked =
-        playlist_picked_tracks(store, id.to_string(), vec![second, first.clone(), first.clone()])
-            .await
-            .unwrap();
-    assert_eq!(picked, range);
     let moves: Vec<_> = reordered
         .iter()
         .map(|entry| (entry.number, entry.can_move_up, entry.can_move_down))

@@ -19,6 +19,7 @@ import uniffi.bae_bridge_people.BridgePeopleList
 import uniffi.bae_bridge_people.PeopleListCountSubscription
 import uniffi.bae_bridge_people.PeopleListViewSubscription
 import uniffi.bae_bridge_people.PersonShownTextSubscription
+import uniffi.bae_bridge_playlists.BridgePlaylistsInterface
 import uniffi.bae_bridge_search.BridgeSearch
 import uniffi.bae_bridge_search.BridgeTopPlayable
 import uniffi.bae_bridge_search.LibrarySearchSubscription
@@ -237,6 +238,14 @@ class BridgeCallsInFlight {
                 override fun subscribeListCount(list: BridgePeopleList): PeopleListCountSubscription =
                     whileRunning("subscribeListCount") { people.subscribeListCount(list) }
             }
+        }
+
+        override val playlistsArea: BridgePlaylistsInterface by lazy {
+            Proxy.newProxyInstance(
+                BridgePlaylistsInterface::class.java.classLoader,
+                arrayOf(BridgePlaylistsInterface::class.java),
+                CountingCalls(handle.playlistsArea),
+            ) as BridgePlaylistsInterface
         }
 
         override fun followAddDevice(pairing: String): AddDeviceStatusSubscription =

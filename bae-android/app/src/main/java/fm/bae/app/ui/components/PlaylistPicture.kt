@@ -13,7 +13,7 @@ import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import fm.bae.app.ui.appearance.ThemeSpace
 import fm.bae.app.ui.work.countsLayout
-import uniffi.bae_bridge.BridgePlaylistCover
+import uniffi.bae_bridge_playlists.BridgePlaylistCover
 
 /**
  * A playlist's picture, sized by [modifier]: one cover filling the square, or four covers as a 2×2

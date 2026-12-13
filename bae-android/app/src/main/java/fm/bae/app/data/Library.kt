@@ -17,10 +17,6 @@ import uniffi.bae_bridge.BridgeList
 import uniffi.bae_bridge.BridgeListRows
 import uniffi.bae_bridge.BridgePhoneReleaseFilter
 import uniffi.bae_bridge.BridgePhoneReleaseRow
-import uniffi.bae_bridge.BridgePlaylistCard
-import uniffi.bae_bridge.BridgePlaylistEntryRow
-import uniffi.bae_bridge.BridgePlaylistHead
-import uniffi.bae_bridge.BridgePlaylistListRow
 import uniffi.bae_bridge.BridgeRelease
 import uniffi.bae_bridge.BridgeReleaseDetails
 import uniffi.bae_bridge.BridgeReleaseStorageBand
@@ -42,6 +38,10 @@ import uniffi.bae_bridge_people.BridgePersonSourceMenus
 import uniffi.bae_bridge_people.BridgePersonSourcePictures
 import uniffi.bae_bridge_people.BridgeWorkReleaseSummary
 import uniffi.bae_bridge_people.BridgeWorkSections
+import uniffi.bae_bridge_playlists.BridgePlaylistCard
+import uniffi.bae_bridge_playlists.BridgePlaylistEntryRow
+import uniffi.bae_bridge_playlists.BridgePlaylistHead
+import uniffi.bae_bridge_playlists.BridgePlaylistListRow
 import uniffi.bae_bridge_search.BridgeLibrarySearchSnapshot
 import uniffi.bae_bridge_search.LibrarySearchSubscription
 import uniffi.bae_bridge_shared.BridgeAlbumAppearance
@@ -393,7 +393,7 @@ class Library(
         }
 
     fun playlistHead(): DetailRead<String, BridgePlaylistHead> =
-        handle.subscribePlaylistHead().let { read ->
+        handle.playlistsArea.subscribePlaylistHead().let { read ->
             BridgeDetailRead(
                 set = read::setId,
                 pulls = pulled(read::next, read::cancel).map { DetailDelivery(it.id, it.value) },
@@ -402,7 +402,7 @@ class Library(
         }
 
     fun playlistEntries(): DetailRead<String, List<BridgePlaylistEntryRow>> =
-        handle.subscribePlaylistEntries().let { read ->
+        handle.playlistsArea.subscribePlaylistEntries().let { read ->
             BridgeDetailRead(
                 set = read::setId,
                 pulls = pulled(read::next, read::cancel).map { DetailDelivery(it.id, it.value) },
@@ -412,25 +412,25 @@ class Library(
 
     /** Every playlist this device holds, now and after each change. */
     fun playlists(): PulledSubscription<List<BridgePlaylistListRow>> {
-        val read = handle.subscribePlaylists()
+        val read = handle.playlistsArea.subscribePlaylists()
         return pulled(read::next, read::cancel)
     }
 
     /** The number of playlists the device can see. */
     fun playlistCount(): PulledSubscription<ULong> {
-        val read = handle.subscribePlaylistCount(own = false)
+        val read = handle.playlistsArea.subscribePlaylistCount(own = false)
         return pulled(read::next, read::cancel)
     }
 
     /** The person's own playlists, now and after each change: where Add to playlist can put a track. */
     fun playlistAddTargets(): PulledSubscription<List<BridgePlaylistCard>> {
-        val read = handle.subscribePlaylistAddTargets()
+        val read = handle.playlistsArea.subscribePlaylistAddTargets()
         return pulled(read::next, read::cancel)
     }
 
     /** Whether the person can make a playlist, now and after each change. */
     fun canCreatePlaylist(): PulledSubscription<Boolean> {
-        val read = handle.subscribeCanCreatePlaylist()
+        val read = handle.playlistsArea.subscribeCanCreatePlaylist()
         return pulled(read::next, read::cancel).map { it.canCreate }
     }
 

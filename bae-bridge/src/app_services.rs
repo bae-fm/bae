@@ -867,8 +867,8 @@ pub use picture_tiles::OutsidePicture;
 pub use picture_tiles::TiledPicture;
 mod playback_reads;
 mod track_lists;
-pub(crate) use track_lists::{pick_list, track_choice};
-pub use track_lists::{PickList, PickedTracksError, TrackChoice};
+pub(crate) use track_lists::track_choice;
+pub use track_lists::TrackChoice;
 mod queue_reads;
 #[cfg(desktop)]
 mod release_edit_reads;
@@ -886,6 +886,5 @@ mod storage_reads;
 mod tests;
 
 mod personal;
-pub use personal::PlayPlaylistError;
 
 mod removal;

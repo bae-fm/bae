@@ -1,14 +1,5 @@
 use super::*;
-
-#[derive(Debug, Clone, Copy, PartialEq, Eq, uniffi::Enum)]
-pub enum BridgeSharing {
-    Private,
-    Household,
-}
-mirror_enum! { BridgeSharing = bae_members::profiles::Sharing,
-    from_core: pub(crate) fn, into_core: pub(crate) fn,
-    variants: { Private, Household },
-}
+use bae_bridge_shared::BridgeMemberRef;
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq, uniffi::Enum)]
 pub enum BridgeHistorySharing {
@@ -72,65 +63,6 @@ impl BridgeRatingSystems {
             tracks: BridgeRatingSystem::from_core(settings.systems.tracks),
             can_change: settings.can_change,
         }
-    }
-}
-
-/// A place in a playlist beside one of its entries, named by its position
-/// id: just before it or just after it.
-#[derive(Debug, Clone, PartialEq, Eq, uniffi::Enum)]
-pub enum BridgeBesideEntry {
-    Before { position_id: String },
-    After { position_id: String },
-}
-
-impl BridgeBesideEntry {
-    pub(crate) fn into_core(self) -> Result<bae_members::collections::BesideEntry, BridgeError> {
-        use bae_members::collections::BesideEntry;
-        let id = |position_id: String| -> Result<_, BridgeError> {
-            position_id.parse().map_err(BridgeError::config)
-        };
-        Ok(match self {
-            Self::Before { position_id } => BesideEntry::Before(id(position_id)?),
-            Self::After { position_id } => BesideEntry::After(id(position_id)?),
-        })
-    }
-}
-
-/// Where an insert puts new playlist entries: at the playlist's start, the
-/// one place a playlist with no entries has, or beside one of its entries.
-#[derive(Debug, Clone, PartialEq, Eq, uniffi::Enum)]
-pub enum BridgeInsertPlace {
-    Start,
-    Beside { place: BridgeBesideEntry },
-}
-
-impl BridgeInsertPlace {
-    pub(crate) fn into_core(self) -> Result<bae_members::collections::InsertPlace, BridgeError> {
-        use bae_members::collections::InsertPlace;
-        Ok(match self {
-            Self::Start => InsertPlace::Start,
-            Self::Beside { place } => InsertPlace::Beside(place.into_core()?),
-        })
-    }
-}
-
-/// Where a move puts a playlist entry: beside another entry, or one place up
-/// or down.
-#[derive(Debug, Clone, PartialEq, Eq, uniffi::Enum)]
-pub enum BridgeEntryPlace {
-    Beside { place: BridgeBesideEntry },
-    Up,
-    Down,
-}
-
-impl BridgeEntryPlace {
-    pub(crate) fn into_core(self) -> Result<bae_members::collections::EntryPlace, BridgeError> {
-        use bae_members::collections::EntryPlace;
-        Ok(match self {
-            Self::Beside { place } => EntryPlace::Beside(place.into_core()?),
-            Self::Up => EntryPlace::Up,
-            Self::Down => EntryPlace::Down,
-        })
     }
 }
 
@@ -214,30 +146,6 @@ impl BridgeAlbumRating {
                 });
                 Self::Heart { hearted, hearters }
             }
-        }
-    }
-}
-
-/// A person as a screen's row refers to them: who made a playlist, whose play
-/// it is.
-#[derive(Debug, Clone, PartialEq, Eq, uniffi::Record)]
-pub struct BridgeMemberRef {
-    pub member: String,
-    pub name: String,
-    /// The letters an avatar draws while the person has no picture.
-    pub initials: String,
-    /// The version of the person's avatar, which an app caches the image
-    /// `AppHandle::avatar` reads under; `None` without an avatar.
-    pub avatar_version: Option<String>,
-}
-
-impl BridgeMemberRef {
-    pub(crate) fn from_core(member: bae_members::profiles::MemberRef) -> Self {
-        Self {
-            member: member.member.0.to_string(),
-            initials: bae_members::profiles::initials(&member.name),
-            name: member.name,
-            avatar_version: member.avatar_version,
         }
     }
 }

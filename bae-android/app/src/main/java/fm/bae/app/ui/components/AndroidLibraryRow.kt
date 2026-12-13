@@ -29,7 +29,7 @@ import fm.bae.app.ui.appearance.ThemeSize
 import fm.bae.app.ui.appearance.ThemeSpace
 import fm.bae.app.ui.appearance.ThemeText
 import fm.bae.app.ui.work.countsLayout
-import uniffi.bae_bridge.BridgePlaylistCover
+import uniffi.bae_bridge_playlists.BridgePlaylistCover
 import uniffi.bae_bridge_shared.BridgeImageRef
 
 /**

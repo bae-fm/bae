@@ -85,23 +85,3 @@ pub fn subscribe_track_credits(
     let query = crate::reads::release_details::subscribe_track_credits(store);
     detail_read(library, query, |credits| credits)
 }
-
-/// The playlist page's head as it changes; another playlist is a new id on
-/// the same read, and the value is none once the playlist is gone.
-pub fn subscribe_playlist_head(
-    library: &LibraryManager,
-    store: &bae_store::Store,
-) -> bae_bridge_shared::live_reads::LiveDetail<crate::types::BridgePlaylistHead> {
-    let query = crate::reads::playlists::subscribe_playlist_head(store, None);
-    detail_read(library, query, std::convert::identity)
-}
-
-/// The playlist page's entries as they change; another playlist is a new id
-/// on the same read.
-pub fn subscribe_playlist_entries(
-    library: &LibraryManager,
-    store: &bae_store::Store,
-) -> bae_bridge_shared::live_reads::LiveDetail<Vec<crate::types::BridgePlaylistEntryRow>> {
-    let query = crate::reads::playlists::subscribe_playlist_entries(store, None);
-    detail_read(library, query, std::convert::identity)
-}

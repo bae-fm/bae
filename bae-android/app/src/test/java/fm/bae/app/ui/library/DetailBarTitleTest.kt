@@ -43,8 +43,8 @@ import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.annotation.Config
-import uniffi.bae_bridge.BridgePlaylistHead
 import uniffi.bae_bridge_people.BridgeWorkSections
+import uniffi.bae_bridge_playlists.BridgePlaylistHead
 
 /**
  * The album, work and playlist pages show their subject in the bar once their header has scrolled under it, and

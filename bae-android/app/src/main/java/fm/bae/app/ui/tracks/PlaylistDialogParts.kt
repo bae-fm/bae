@@ -14,7 +14,7 @@ import fm.bae.app.ui.components.DialogAction
 import fm.bae.app.ui.components.DialogParts
 import fm.bae.app.ui.components.NoticeLook
 import fm.bae.app.ui.components.WIDE_DIALOG_WIDTH
-import uniffi.bae_bridge.BridgeSharing
+import uniffi.bae_bridge_playlists.BridgeSharing
 
 /** The choices of who sees a playlist, in the order the dialog shows them; a new playlist starts on the first. */
 val SHARING_CHOICES = listOf(BridgeSharing.PRIVATE, BridgeSharing.HOUSEHOLD)

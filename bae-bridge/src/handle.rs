@@ -267,6 +267,11 @@ impl AppHandle {
     pub fn search(&self) -> std::sync::Arc<bae_bridge_search::BridgeSearch> {
         bae_bridge_search::BridgeSearch::new(self.library.clone(), self.runtime.clone())
     }
+
+    /// The open library's playlist lists and page, and the calls that change them.
+    pub fn playlists(&self) -> std::sync::Arc<bae_bridge_playlists::BridgePlaylists> {
+        bae_bridge_playlists::BridgePlaylists::new(self.library.clone(), self.runtime.clone())
+    }
 }
 
 impl AppHandle {

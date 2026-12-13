@@ -30,7 +30,7 @@ import fm.bae.app.ui.components.AndroidSheetHeading
 import fm.bae.app.ui.components.AndroidSpinner
 import fm.bae.app.ui.components.retryAction
 import fm.bae.app.ui.work.countsLayout
-import uniffi.bae_bridge.BridgePlaylistCard
+import uniffi.bae_bridge_playlists.BridgePlaylistCard
 
 /**
  * Adding a track to a playlist from a track's menu: whether the menu offers it, and the track whose
@@ -96,7 +96,7 @@ internal fun TrackPlaylistAddShown(
                 onNew = { creating = true },
                 onAdd = { target ->
                     session.messages.perform("add track $trackId to playlist ${target.id}") {
-                        session.appHandle.appendPlaylistEntry(target.id, trackId)
+                        session.appHandle.playlistsArea.appendPlaylistEntry(target.id, trackId)
                     }
                     add.dismiss()
                 },

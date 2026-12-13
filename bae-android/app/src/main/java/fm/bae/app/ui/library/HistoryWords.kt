@@ -6,7 +6,7 @@ import fm.bae.app.currentLocale
 import fm.bae.app.data.ImageContent
 import fm.bae.app.ui.components.AvatarFace
 import uniffi.bae_bridge.BridgeDay
-import uniffi.bae_bridge.BridgeMemberRef
+import uniffi.bae_bridge_shared.BridgeMemberRef
 import java.time.LocalDate
 import java.time.format.DateTimeFormatter
 import java.time.format.FormatStyle

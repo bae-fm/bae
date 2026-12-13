@@ -24,9 +24,9 @@ import fm.bae.app.ui.tracks.PlaylistAddRows
 import fm.bae.app.ui.tracks.SHARING_CHOICES
 import fm.bae.app.ui.tracks.playlistDialogParts
 import org.junit.Test
-import uniffi.bae_bridge.BridgeMemberRef
-import uniffi.bae_bridge.BridgePlaylistCover
-import uniffi.bae_bridge.BridgeSharing
+import uniffi.bae_bridge_playlists.BridgePlaylistCover
+import uniffi.bae_bridge_playlists.BridgeSharing
+import uniffi.bae_bridge_shared.BridgeMemberRef
 
 /** The shots of a playlist's page and the dialogs it opens, drawn as the boards draw them. */
 class PlaylistBoardShots : BaeBoardShot() {

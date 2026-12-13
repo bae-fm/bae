@@ -469,37 +469,6 @@ pulled_read! {
 }
 
 pulled_read! {
-    /// Every playlist this device holds, for the sidebar.
-    PlaylistsSubscription:
-        LiveValues<Vec<crate::types::BridgePlaylistListRow>> => Vec<crate::types::BridgePlaylistListRow>,
-    converted by std::convert::identity,
-    built by playlists
-}
-
-pulled_read! {
-    /// The person's own playlists: the Add to playlist menu's targets.
-    PlaylistAddTargetsSubscription:
-        LiveValues<Vec<crate::types::BridgePlaylistCard>> => Vec<crate::types::BridgePlaylistCard>,
-    converted by std::convert::identity,
-    built by playlist_add_targets
-}
-
-pulled_read! {
-    /// The number of playlists in the requested listing.
-    PlaylistCountSubscription: LiveValues<u64> => u64,
-    converted by std::convert::identity,
-    built by playlist_count
-}
-
-pulled_read! {
-    /// Whether the person can make a playlist.
-    CanCreatePlaylistSubscription:
-        LiveValues<crate::types::BridgeCanCreatePlaylist> => crate::types::BridgeCanCreatePlaylist,
-    converted by std::convert::identity,
-    built by can_create_playlist
-}
-
-pulled_read! {
     /// How the library shows the ratings of its albums and of its tracks.
     RatingSystemsSubscription:
         LiveValues<bae_members::profiles::RatingSystemsSettings> => crate::types::BridgeRatingSystems,

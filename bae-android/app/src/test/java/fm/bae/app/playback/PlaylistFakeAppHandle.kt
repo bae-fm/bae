@@ -1,19 +1,28 @@
 package fm.bae.app.playback
 
-import uniffi.bae_bridge.BridgeEntryPlace
-import uniffi.bae_bridge.BridgeInsertPlace
-import uniffi.bae_bridge.BridgeSharing
-import uniffi.bae_bridge.CanCreatePlaylistSubscription
-import uniffi.bae_bridge.PlaylistAddTargetsSubscription
-import uniffi.bae_bridge.PlaylistCountSubscription
-import uniffi.bae_bridge.PlaylistEntriesSubscription
-import uniffi.bae_bridge.PlaylistHeadSubscription
-import uniffi.bae_bridge.PlaylistsSubscription
+import uniffi.bae_bridge_playlists.BridgeEntryPlace
+import uniffi.bae_bridge_playlists.BridgeInsertPlace
+import uniffi.bae_bridge_playlists.BridgePlaylists
+import uniffi.bae_bridge_playlists.BridgeSharing
+import uniffi.bae_bridge_playlists.CanCreatePlaylistSubscription
+import uniffi.bae_bridge_playlists.NoHandle
+import uniffi.bae_bridge_playlists.PlaylistAddTargetsSubscription
+import uniffi.bae_bridge_playlists.PlaylistCountSubscription
+import uniffi.bae_bridge_playlists.PlaylistEntriesSubscription
+import uniffi.bae_bridge_playlists.PlaylistHeadSubscription
+import uniffi.bae_bridge_playlists.PlaylistsSubscription
 import uniffi.bae_bridge_shared.BridgePlayOutcome
 import uniffi.bae_bridge_shared.BridgeTrackList
 
-/** The bridge handle's playlist calls: the list of playlists sends nothing, and no test fakes the rest. */
+/** The bridge handle's playlist calls, which go to the [FakePlaylists] a test gives it. */
 internal abstract class PlaylistFakeAppHandle : EditionFakeAppHandle() {
+    private val playlists = FakePlaylists()
+
+    override fun playlists(): BridgePlaylists = playlists
+}
+
+/** The bridge's playlist calls: the list of playlists sends nothing, and no test fakes the rest. */
+internal open class FakePlaylists : BridgePlaylists(NoHandle) {
     override suspend fun appendPickedToPlaylist(
         playlist: String,
         list: BridgeTrackList,

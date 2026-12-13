@@ -4,7 +4,6 @@
 
 use crate::lists::{ListCount, ListCountExtra, ListRows};
 use crate::types::{BridgeList, BridgeListCount, BridgeListCountExtra, BridgeListRows};
-use bae_bridge_shared::BridgeError;
 use bae_store::live_query::LiveValues;
 
 list_view_subscription! {
@@ -32,16 +31,6 @@ impl BridgeList {
     /// a query, or returns None when the text is blank.
     pub(crate) fn search_query(text: &str) -> Option<bae_views::LibrarySearchQuery> {
         bae_views::LibrarySearchQuery::parse(text)
-    }
-}
-
-impl BridgeList {
-    /// The filter History's `person` names: everyone's plays, or one
-    /// person's.
-    pub(crate) fn history_filter(
-        member: Option<String>,
-    ) -> Result<bae_views::history::HistoryFilter, BridgeError> {
-        member.as_deref().map(bae_bridge_shared::from_app::member).transpose()
     }
 }
 

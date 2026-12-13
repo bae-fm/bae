@@ -299,6 +299,7 @@ rust_test(
         "//bae-audio-http:files",
         "//bae-audio:files",
         "//bae-bridge-people:files",
+        "//bae-bridge-playlists:files",
         "//bae-bridge-search:files",
         "//bae-bridge-shared:files",
         "//bae-bridge:files",

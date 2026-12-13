@@ -26,6 +26,14 @@ pub fn member(member_id: &str) -> Result<coven::MemberId, BridgeError> {
     Ok(coven::MemberId(member_id.parse().map_err(BridgeError::config)?))
 }
 
+/// Whose plays History's list names by `member`: one person's, or everyone's
+/// without one.
+pub fn history_filter(
+    member_id: Option<String>,
+) -> Result<bae_views::history::HistoryFilter, BridgeError> {
+    member_id.as_deref().map(member).transpose()
+}
+
 /// Parses `invite_id` into an invite id, and returns a configuration error
 /// when the text is not one, as [`store`] does for a library id.
 pub fn invite(invite_id: &str) -> Result<coven::InviteId, BridgeError> {
