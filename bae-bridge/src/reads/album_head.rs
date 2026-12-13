@@ -1,6 +1,6 @@
 //! The head of the album page: the album and how its ratings show.
 
-use crate::types::{BridgeAlbum, BridgeAlbumRating};
+use crate::types::{BridgeAlbum, BridgeAlbumHead, BridgeAlbumRating};
 use bae_members::profiles::fragments::AlbumRatingsShown;
 use bae_records::records::fragments::AlbumSummary;
 use bae_store::{DbError, Store};
@@ -10,11 +10,7 @@ use bae_store::{DbError, Store};
 // ratings it shows; no row for an album the library does not hold or that has
 // no releases.
 coven::read!(
-    AlbumHeadOf(album: String)
-    record Option<BridgeAlbumHead> {
-        album: crate::types::BridgeAlbum = crate::reads::album_head::album(summary)?,
-        rating: crate::types::BridgeAlbumRating = crate::reads::album_head::rating(ratings)?,
-    },
+    AlbumHeadOf(album: String),
     r#"
     SELECT summary.*, ratings.*
     FROM @bae_records::records::fragments::AlbumSummary AS summary
@@ -27,7 +23,7 @@ coven::read!(
 
 /// The album `summary` is of. The page links each credit's name, which a
 /// list's line does not.
-pub(crate) fn album(summary: AlbumSummary) -> Result<BridgeAlbum, DbError> {
+fn album(summary: AlbumSummary) -> Result<BridgeAlbum, DbError> {
     let summary = summary.into_row()?;
     let credits = summary.credits()?;
     let artist_line = bae_records::credits::linked_library_line(&credits);
@@ -36,12 +32,15 @@ pub(crate) fn album(summary: AlbumSummary) -> Result<BridgeAlbum, DbError> {
     Ok(bae_bridge_shared::reads::album_card::bridge_album(album))
 }
 
-/// The album's ratings as the library's rating system for albums shows them.
-pub(crate) fn rating(ratings: Option<AlbumRatingsShown>) -> Result<BridgeAlbumRating, DbError> {
-    let ratings = ratings
-        .ok_or_else(|| DbError::unreadable("the library's album rating system", "no row"))?;
-    let (system, ratings) = ratings.into_ratings()?;
-    Ok(BridgeAlbumRating::of(system, ratings))
+impl AlbumHeadOfRow {
+    /// The album and its ratings as the detail shows them.
+    fn head(self, bugs: &dyn coven::task::BugSink) -> Result<BridgeAlbumHead, DbError> {
+        let (system, ratings) = AlbumRatingsShown::required(self.ratings, bugs)?;
+        Ok(BridgeAlbumHead {
+            album: album(self.summary)?,
+            rating: BridgeAlbumRating::of(system, ratings),
+        })
+    }
 }
 
 /// Follow the head of the page of the album the request names, from none. The
@@ -49,16 +48,18 @@ pub(crate) fn rating(ratings: Option<AlbumRatingsShown>) -> Result<BridgeAlbumRa
 pub fn subscribe_album_head(
     store: &Store,
 ) -> coven::ReconfigurableLiveQuery<Option<String>, Option<BridgeAlbumHead>, DbError> {
-    store
-        .subscribe_reconfigurable(None::<String>, |album_id| {
-            Ok(coven::Maybe::new(album_id.clone(), |album: &String| AlbumHeadOfParams {
-                album: album.clone(),
-            }))
-        })
-        .process(|_, rows| {
-            let head = rows.map(|(_, rows)| AlbumHeadOfRow::records(rows));
-            Ok(head.transpose()?.flatten())
-        })
+    let query = store.subscribe_reconfigurable(None::<String>, |album_id| {
+        Ok(coven::Maybe::new(album_id.clone(), |album: &String| AlbumHeadOfParams {
+            album: album.clone(),
+        }))
+    });
+    let bugs = store.bug_sink();
+    query.process(move |_, rows| {
+        let Some((_, rows)) = rows else { return Ok(None) };
+        bae_store::at_most_one::<AlbumHeadOfParams, _>(rows)?
+            .map(|row| row.head(bugs.as_ref()))
+            .transpose()
+    })
 }
 
 /// The head of the page of the album `album_id`, read once. `None` for an
@@ -68,11 +69,9 @@ pub async fn find_album_head(
     store: &Store,
     album_id: &str,
 ) -> Result<Option<BridgeAlbumHead>, DbError> {
-    let statement = AlbumHeadOfParams { album: album_id.to_string() };
-    store
-        .read(move |sql| Ok(sql.reads(&statement)?))
-        .process(|rows| Ok(AlbumHeadOfRow::records(rows)?))
-        .await
+    let mut query = subscribe_album_head(store);
+    query.requests().set(Some(album_id.to_string())).expect("the query is open");
+    query.next_inline().await.expect("the query answers").result
 }
 
 #[cfg(test)]

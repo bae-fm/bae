@@ -137,6 +137,11 @@ impl Store {
         self.inner.unreturned.clone()
     }
 
+    /// Where a read reports a broken invariant while it follows changes.
+    pub fn bug_sink(&self) -> BugSinkRef {
+        self.inner.bugs.clone()
+    }
+
     /// `result`, once the bug its coven call carried back, if any, has gone
     /// to the store's bug sink.
     fn reported<T, E: CarriesBug>(&self, result: Result<T, E>) -> Result<T, E> {

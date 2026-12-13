@@ -82,6 +82,23 @@ coven::fragment!(
 );
 
 impl AlbumRatingsShown {
+    /// The album ratings a read of an existing album must find. The library's
+    /// first write installs the rating system, and no operation removes it.
+    pub fn required(
+        ratings: Option<Self>,
+        bugs: &dyn coven::task::BugSink,
+    ) -> Result<(RatingSystem, AlbumRatings), DbError> {
+        ratings
+            .ok_or_else(|| {
+                DbError::reported_invariant(
+                    bugs,
+                    "read an album's ratings",
+                    "the library has no album rating system",
+                )
+            })?
+            .into_ratings()
+    }
+
     /// The library's rating system for albums, and the album's ratings it
     /// shows.
     pub fn into_ratings(self) -> Result<(RatingSystem, AlbumRatings), DbError> {

@@ -1,5 +1,14 @@
-//! What the album page's reads ask for, and where a track is in its track
-//! list.
+//! What the album page reads, what its head shows, and where a track is
+//! in its track list.
+
+use super::{BridgeAlbum, BridgeAlbumRating};
+
+/// The album with its linked credits and the ratings its header shows.
+#[derive(Debug, Clone, PartialEq, uniffi::Record)]
+pub struct BridgeAlbumHead {
+    pub album: BridgeAlbum,
+    pub rating: BridgeAlbumRating,
+}
 
 /// What the album page reads: the album, the release the person chose on its
 /// page, and the track the person opened the page at.

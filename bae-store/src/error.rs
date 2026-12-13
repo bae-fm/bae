@@ -29,6 +29,12 @@ pub enum DbError {
     /// A read or write found state that breaks a bae invariant.
     #[error("{}", local_detail.as_deref().unwrap_or(&bug.message))]
     Bug { bug: Box<coven::task::Bug>, local_detail: Option<String> },
+    /// A broken invariant which the reader already reported. It hands coven
+    /// no bug, unlike `Bug`, so a live query that fails with it still follows
+    /// changes to the database.
+    #[error(transparent)]
+    #[non_exhaustive]
+    ReportedInvariant { bug: Box<coven::task::Bug> },
     /// A value to write or bind that does not encode as JSON.
     #[error("{what} does not encode as JSON")]
     Encode {
@@ -92,6 +98,18 @@ impl DbError {
         Self::Bug { bug: Box::new(coven::task::Bug::new(operation, message)), local_detail }
     }
 
+    /// Report a broken read invariant without ending the subscription.
+    #[track_caller]
+    pub fn reported_invariant(
+        bugs: &dyn coven::task::BugSink,
+        operation: &'static str,
+        detail: &'static str,
+    ) -> Self {
+        let bug = coven::task::Bug::new(operation, detail);
+        coven::task::report(bugs, &bug);
+        Self::ReportedInvariant { bug: Box::new(bug) }
+    }
+
     /// The JSON `json`, read from `what`, does not decode.
     pub fn unreadable_json(
         what: impl Into<String>,
@@ -141,6 +159,7 @@ impl From<coven::DbError> for DbError {
 }
 
 /// A bug the store reported as a call returned, or one coven repeats.
+/// A reader reports its own `ReportedInvariant` before it returns it.
 impl bae_util::task_failure::ReportedBug for DbError {
     fn reported_bug(&self) -> Option<&coven::task::Bug> {
         match self {
@@ -149,6 +168,7 @@ impl bae_util::task_failure::ReportedBug for DbError {
             Self::Coven(error) => error.reported_bug(),
             Self::Creation(error) => error.reported_bug(),
             Self::Bug { bug, .. } => Some(bug),
+            Self::ReportedInvariant { bug } => Some(bug),
             Self::Rollback { operation, .. } => operation.reported_bug(),
             Self::FileCleanup { write, failures } => write.reported_bug().or_else(|| {
                 failures.iter().find_map(bae_util::task_failure::ReportedBug::reported_bug)
@@ -183,7 +203,9 @@ impl bae_util::database_failure::FailedDatabaseCall for DbError {
                 coven::FileReadError::Database(error) => error.database_failure(),
                 _ => DatabaseFailure::Refused,
             },
-            Self::Unreadable { .. } | Self::UnreadableJson { .. } => DatabaseFailure::Damaged,
+            Self::ReportedInvariant { .. }
+            | Self::Unreadable { .. }
+            | Self::UnreadableJson { .. } => DatabaseFailure::Damaged,
             Self::EntryCancelled { .. } => DatabaseFailure::Busy,
             Self::Rollback { operation: failed, .. } | Self::FileCleanup { write: failed, .. } => {
                 failed.database_failure()
@@ -226,6 +248,7 @@ impl coven::task::CarriesBug for DbError {
                 write.bug().or_else(|| failures.iter().find_map(coven::task::CarriesBug::bug))
             }
             Self::Sqlite(_)
+            | Self::ReportedInvariant { .. }
             | Self::Unreadable { .. }
             | Self::UnreadableJson { .. }
             | Self::Encode { .. }

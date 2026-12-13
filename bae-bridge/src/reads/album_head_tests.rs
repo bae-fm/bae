@@ -10,21 +10,25 @@ use bae_records::test_fixtures::aggregate_ordering::aggregate_db;
 use bae_records::test_fixtures::library::RecordsFixture;
 use bae_records::test_fixtures::live_query::*;
 use bae_records::test_fixtures::*;
-use bae_store::test_fixtures::temp_db;
+use bae_store::test_fixtures::{temp_db, temp_db_hearing_bugs};
 use bae_types::credits::PersonPageLink;
 use bae_util::test_channels::HANG_GUARD;
 
 /// A library of one album by one artist, with one release of one track.
 async fn one_album() -> (Store, bae_util::test_files::TestFolder) {
     let (db, tmp) = temp_db(bae_app_base::SCHEMA).await;
+    write_one_album(&db).await;
+    (db, tmp)
+}
+
+async fn write_one_album(db: &Store) {
     RecordsFixture::new()
         .artist(PERSON_ALBUM, "Album Artist A")
         .album(ALBUM_A, "Album Title A", None, &[PERSON_ALBUM])
         .release(ALBUM_A, RELEASE_A)
         .tracks(RELEASE_A, &[(TRACK_A, "Track A")])
-        .write(&test_records(&db))
+        .write(&test_records(db))
         .await;
-    (db, tmp)
 }
 
 async fn head_of(db: &Store, album_id: &str) -> BridgeAlbumHead {
@@ -57,6 +61,35 @@ async fn the_head_delivers_absence_after_deletion() {
     }
 
     delete_release(&test_records(&db), RELEASE_ID).await;
+    let deleted = tokio::time::timeout(HANG_GUARD, head.next_inline())
+        .await
+        .expect("deleting the album's one release reruns the head")
+        .expect("the query stays open")
+        .result
+        .unwrap();
+    assert!(deleted.is_none());
+}
+
+#[tokio::test]
+async fn the_head_reports_a_missing_rating_system_and_keeps_following() {
+    let (db, tmp, heard) = temp_db_hearing_bugs(bae_app_base::SCHEMA).await;
+    write_one_album(&db).await;
+    bae_members::profiles::rating_systems::remove_rating_systems_for_test(tmp.path()).await;
+
+    let mut head = subscribe_album_head(&db);
+    head.requests().set(Some(ALBUM_A.to_string())).unwrap();
+    let failed = head.next_inline().await.expect("the query answers");
+    let bugs = heard.take();
+    let error = failed.result.expect_err("a missing rating system fails the read");
+    assert!(!head.has_ended());
+    assert_eq!(bugs.len(), 1, "{error}");
+    assert_eq!(bugs[0].message, "the library has no album rating system");
+    assert_eq!(
+        bae_diagnostics::database_category(&error),
+        bae_diagnostics::UiErrorCategory::Internal
+    );
+
+    delete_release(&test_records(&db), RELEASE_A).await;
     let deleted = tokio::time::timeout(HANG_GUARD, head.next_inline())
         .await
         .expect("deleting the album's one release reruns the head")
