@@ -239,11 +239,8 @@ fn write_parts(
                 "{part_name}: `sql` and `host_tables` name no file"
             )));
         }
-        parts.push_str(&format!("{store}::SchemaPart::new(&[\n"));
-        for sql in &part.sql {
-            push_line(&mut parts, crate_file_text(sql));
-        }
-        push_line(&mut parts, format!("], {})", fingerprint_text(&part_piece_file(number))));
+        write_part_constructor(&mut parts, store, &part.sql, &part_piece_file(number));
+        parts.push('\n');
         if !part.host_tables.is_empty() {
             parts.push_str(".host_tables(&[\n");
             for declaration in &part.host_tables {
@@ -307,6 +304,14 @@ fn write_parts(
     Ok(())
 }
 
+fn write_part_constructor(out: &mut String, store: &str, sql: &[String], piece_file: &str) {
+    out.push_str(&format!("{store}::SchemaPart::new(&[\n"));
+    for path in sql {
+        push_line(out, crate_file_text(path));
+    }
+    out.push_str(&format!("], {})", fingerprint_text(piece_file)));
+}
+
 /// The text of the crate's file at `path`, as an `include_str!` and a comma.
 fn crate_file_text(path: &str) -> String {
     format!("include_str!(concat!(env!(\"CARGO_MANIFEST_DIR\"), \"/\", {path:?})),")
@@ -361,14 +366,9 @@ fn write_test_part(
         )));
     }
     out.push_str("#[cfg(any(test, feature = \"test-utils\"))]\n");
-    push_line(
-        out,
-        format!("pub const {static_name}: {store}::SchemaPart = {store}::SchemaPart::new(&["),
-    );
-    for sql in sql {
-        push_line(out, crate_file_text(sql));
-    }
-    push_line(out, format!("], {});", fingerprint_text(&test_part_piece_file(static_name))));
+    out.push_str(&format!("pub const {static_name}: {store}::SchemaPart = "));
+    write_part_constructor(out, store, sql, &test_part_piece_file(static_name));
+    out.push_str(";\n");
     Ok(())
 }
 
