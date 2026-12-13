@@ -50,20 +50,31 @@ class ListReadSwitch<Read : Any>(
         read: Read,
         ready: Boolean,
     ): Boolean =
-        when {
-            read === shown -> {
-                true
-            }
-
-            read === pending && ready -> {
-                val previous = shown
-                state = State.Showing(read)
-                previous?.let(stop)
-                true
-            }
-
-            else -> {
+        when (val current = state) {
+            State.Inactive -> {
                 false
+            }
+
+            is State.Showing -> {
+                read === current.shown
+            }
+
+            is State.Switching -> {
+                when {
+                    read === current.shown -> {
+                        true
+                    }
+
+                    read === current.pending && ready -> {
+                        state = State.Showing(read)
+                        stop(current.shown)
+                        true
+                    }
+
+                    else -> {
+                        false
+                    }
+                }
             }
         }
 
