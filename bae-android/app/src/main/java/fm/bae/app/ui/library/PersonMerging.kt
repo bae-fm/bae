@@ -14,11 +14,13 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
@@ -217,7 +219,6 @@ fun personMergeParts(
     onDismiss: () -> Unit,
 ): DialogParts {
     val title = stringResource(R.string.artist_merge_confirm_title, personName, otherName)
-    val shown = read()
     return DialogParts(
         title = title,
         message = stringResource(R.string.artist_merge_confirm_message),
@@ -229,16 +230,18 @@ fun personMergeParts(
                 modifier = Modifier.padding(vertical = ThemeSpace.related),
                 verticalArrangement = Arrangement.spacedBy(ThemeSpace.related),
             ) {
-                when (shown) {
-                    null -> {}
+                key(LocalConfiguration.current.locales) {
+                    when (val shown = read()) {
+                        null -> {}
 
-                    is LiveValue.Failed -> {
-                        ReadFailure(shown.error, onRetry, look = NoticeLook.QUIET)
-                    }
+                        is LiveValue.Failed -> {
+                            ReadFailure(shown.error, onRetry, look = NoticeLook.QUIET)
+                        }
 
-                    is LiveValue.Current -> {
-                        val keptName = if (kept == BridgeKeptName.THIS) personName else otherName
-                        shown.value?.let { MergePreviewOf(it, keptName) }
+                        is LiveValue.Current -> {
+                            val keptName = if (kept == BridgeKeptName.THIS) personName else otherName
+                            shown.value?.let { MergePreviewOf(it, keptName) }
+                        }
                     }
                 }
                 AndroidRadio(personName, kept == BridgeKeptName.THIS, onClick = { onKeep(BridgeKeptName.THIS) })

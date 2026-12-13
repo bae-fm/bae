@@ -2,6 +2,7 @@ package fm.bae.app.ui.library
 
 import android.app.Application
 import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.ui.test.hasSetTextAction
 import androidx.compose.ui.test.junit4.v2.createComposeRule
 import androidx.compose.ui.test.onNodeWithContentDescription
@@ -49,6 +50,7 @@ class PersonMergeDialogTest {
     val folder = TemporaryFolder()
 
     private val waits = CoreWaits()
+    private val showPerson = mutableStateOf(true)
     private lateinit var library: LibraryOnCore
 
     @Before
@@ -58,7 +60,15 @@ class PersonMergeDialogTest {
     }
 
     @After
-    fun closeTheLibrary() = library.close()
+    fun closeTheLibrary() {
+        if (!::library.isInitialized) return
+        try {
+            compose.runOnIdle { showPerson.value = false }
+            compose.waitForIdle()
+        } finally {
+            library.close()
+        }
+    }
 
     @Test
     fun retryShowsThePreviewCoreReads() {
@@ -98,15 +108,17 @@ class PersonMergeDialogTest {
         compose.setContent {
             TestTheme {
                 CompositionLocalProvider(LocalCoreWaits provides waits) {
-                    SessionPictures(session) {
-                        PersonScreen(
-                            session = session,
-                            personId = personId,
-                            onBack = {},
-                            backLabel = "Back to library",
-                            opens = PersonOpens({}, {}, {}),
-                            onSeeAll = {},
-                        )
+                    if (showPerson.value) {
+                        SessionPictures(session) {
+                            PersonScreen(
+                                session = session,
+                                personId = personId,
+                                onBack = {},
+                                backLabel = "Back to library",
+                                opens = PersonOpens({}, {}, {}),
+                                onSeeAll = {},
+                            )
+                        }
                     }
                 }
             }
