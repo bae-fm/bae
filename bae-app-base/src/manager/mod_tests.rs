@@ -366,10 +366,14 @@ pub(super) async fn insert_local_release_with_files(
     album_title: &str,
     files: &[(&str, &[u8])],
 ) -> DbRelease {
-    let mut album = create_test_album();
-    album.title = album_title.to_string();
-    manager.records.insert_album(&album).await.unwrap();
-    insert_local_release_in_album(manager, &album.id, folder, dir, files).await
+    crate::test_libraries::insert_local_release_for_records(
+        &manager.records,
+        folder,
+        dir,
+        album_title,
+        files,
+    )
+    .await
 }
 
 /// A local release with `files` under `dir`, on an album that already exists —
