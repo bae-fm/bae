@@ -10,52 +10,52 @@ extension ShotScene {
     /// tones.
     static let iosRowScenes: [ShotScene] = [
         row("ios.component.row.opens") {
-            IosRow(Text("Storage"), press: .opens {})
+            IosRow(Text("Sync"), press: .opens {})
         },
         row("ios.component.row.value") {
-            IosRow(Text("Storage"), value: Text("On this iPhone"), press: .opens {})
+            IosRow(Text("Sync"), value: Text("On this iPhone"), press: .opens {})
         },
         row("ios.component.row.value-success") {
-            IosRow(Text("Storage"), value: Text("On this iPhone"), tone: .success)
+            IosRow(Text("Sync"), value: Text("On this iPhone"), tone: .success)
         },
         row("ios.component.row.value-warning") {
-            IosRow(Text("Storage"), value: Text("On this iPhone"), tone: .warning)
+            IosRow(Text("Sync"), value: Text("On this iPhone"), tone: .warning)
         },
         row("ios.component.row.value-danger") {
-            IosRow(Text("Storage"), value: Text("On this iPhone"), tone: .danger)
+            IosRow(Text("Sync"), value: Text("On this iPhone"), tone: .danger)
         },
         row("ios.component.row.subtitle") {
             IosRow(
-                Text("Storage"),
+                Text("Sync"),
                 subtitle: Text("On this iPhone"),
                 press: .opens {}
             )
         },
         row("ios.component.row.switch") {
-            IosRow(Text("Storage")) {
-                IosSwitch(Text("Storage"), isOn: .constant(true))
+            IosRow(Text("Sync")) {
+                IosSwitch(Text("Sync"), isOn: .constant(true))
             }
         },
         row("ios.component.row.icon") {
             IosRow(
-                Text("Storage"),
+                Text("Sync"),
                 look: .action,
                 lead: .symbol("plus"),
                 press: .runs {}
             )
         },
         row("ios.component.row.action") {
-            IosRow(Text("Storage"), look: .action, press: .runs {})
+            IosRow(Text("Sync"), look: .action, press: .runs {})
         },
         row("ios.component.row.destructive") {
-            IosRow(Text("Storage"), look: .destructive, press: .runs {})
+            IosRow(Text("Sync"), look: .destructive, press: .runs {})
         },
         row("ios.component.row.button") {
-            IosRow(Text("Storage"), press: .runs {})
+            IosRow(Text("Sync"), press: .runs {})
         },
         row("ios.component.row.avatar") {
             IosRow(
-                Text("Storage"),
+                Text("Sync"),
                 lead: .avatar(initials: "S", picture: nil),
                 press: .opens {}
             )
@@ -63,20 +63,20 @@ extension ShotScene {
         pictured("ios.component.row.avatar-picture") {
             IosList {
                 IosRow(
-                    Text("Storage"),
-                    lead: .avatar(initials: "S", picture: (person: "Storage", version: "1")),
+                    Text("Sync"),
+                    lead: .avatar(initials: "S", picture: (person: "Sync", version: "1")),
                     press: .opens {}
                 )
             }
         },
         row("ios.component.row.tag") {
-            IosRow(Text("Storage"), tag: Text("Invited"), press: .opens {})
+            IosRow(Text("Sync"), tag: Text("Invited"), press: .opens {})
         },
         row("ios.component.row.checked") {
-            IosRow(Text("Storage"), press: .chooses(isChosen: true) {})
+            IosRow(Text("Sync"), press: .chooses(isChosen: true) {})
         },
         row("ios.component.row.off") {
-            IosRow(Text("Storage"), press: .opens {}, off: true)
+            IosRow(Text("Sync"), press: .opens {}, off: true)
         },
     ]
 
