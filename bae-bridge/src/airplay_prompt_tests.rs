@@ -25,11 +25,7 @@ impl AirPlayCodePromptCallback for Answering {
 }
 
 fn pin_request() -> CodeRequest {
-    CodeRequest {
-        code: CodeKind::Pin,
-        why: CodeAsked::PairingLost,
-        last_try: None,
-    }
+    CodeRequest { code: CodeKind::Pin, why: CodeAsked::PairingLost, last_try: None }
 }
 
 /// The sheet sees core's request and its answer reaches the cast.
