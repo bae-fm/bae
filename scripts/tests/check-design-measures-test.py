@@ -90,6 +90,16 @@ class DesignMeasuresTests(unittest.TestCase):
         )
         self.assertEqual((found.returncode, found.stderr), (0, ""))
 
+    def test_import_before_a_rule_keeps_its_selector(self) -> None:
+        found = self.run_check(
+            '@import url("../tokens.css");\n'
+            ".bae-a-key-mod { font-size: 13px; }\n"
+            ".other { font-size: 13px; }\n"
+        )
+        self.assertEqual(found.returncode, 1)
+        [problem] = found.stderr.splitlines()
+        self.assertIn(f"{SOURCE}:3: `.other` sets font-size: 13px", problem)
+
     def test_script_measures_from_tokens_or_other_measures_pass(self) -> None:
         found = self.run_check(
             "// fontSize: 11 in a comment is no measure\n"
