@@ -1,5 +1,6 @@
 package fm.bae.app.core
 
+import androidx.compose.ui.input.key.Key
 import androidx.compose.ui.semantics.SemanticsActions
 import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.test.SemanticsNodeInteraction
@@ -8,8 +9,10 @@ import androidx.compose.ui.test.hasSetTextAction
 import androidx.compose.ui.test.junit4.v2.createAndroidComposeRule
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.performKeyInput
 import androidx.compose.ui.test.performSemanticsAction
 import androidx.compose.ui.test.performTextInput
+import androidx.compose.ui.test.pressKey
 import androidx.compose.ui.text.TextRange
 import fm.bae.app.BaeRobolectricTestRunner
 import fm.bae.app.CoreAnswered
@@ -83,10 +86,20 @@ class RestoreCodeEnteredTest {
         val grouped = "$prefix $nextCharacter"
         val semantics = field.fetchSemanticsNode().config
         assertEquals(grouped, semantics[SemanticsProperties.EditableText].text)
-        assertEquals(TextRange(semantics[SemanticsProperties.InputText].length), semantics[SemanticsProperties.TextSelectionRange])
-        // Setting the same selection reports no change. Pass positions in the displayed text.
+        val inputEnd = semantics[SemanticsProperties.InputText].length
+        assertEquals(TextRange(inputEnd), semantics[SemanticsProperties.TextSelectionRange])
         field.performSemanticsAction(SemanticsActions.SetSelection) { select ->
             assertFalse(select(grouped.length, grouped.length, false))
+        }
+        // Word navigation starts at the displayed caret and stops before the new group's first character.
+        field.performKeyInput {
+            keyDown(Key.CtrlLeft)
+            pressKey(Key.DirectionLeft)
+            keyUp(Key.CtrlLeft)
+        }
+        assertEquals(TextRange(inputEnd - 1), field.fetchSemanticsNode().config[SemanticsProperties.TextSelectionRange])
+        field.performSemanticsAction(SemanticsActions.SetSelection) { select ->
+            select(grouped.length, grouped.length, false)
         }
     }
 }
