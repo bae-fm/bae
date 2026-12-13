@@ -23,18 +23,18 @@ class AlbumPageStateTest {
     private val otherRequest = request.copy(chosenReleaseId = "rel-other")
 
     private fun <Id, V> answered(
-        value: V,
+        value: V?,
         answers: Id,
     ) = LiveQueryState.Answered(Shown(answers, value))
 
-    private fun <V> answered(value: V) = answered(value, request)
+    private fun <V> answered(value: V?) = answered(value, request)
 
     private fun state(
         shown: BridgeAlbumDetailRequest = request,
         head: LiveQueryState<BridgeAlbumHead?> = LiveQueryState.Answered(page.head),
-        choices: LiveQueryState<Shown<BridgeAlbumDetailRequest, BridgeAlbumReleaseChoices>?> = answered(page.choices),
-        release: LiveQueryState<Shown<BridgeAlbumDetailRequest, BridgeRelease>?> = answered(page.release),
-        trackList: LiveQueryState<Shown<BridgeAlbumDetailRequest, BridgeAlbumTrackList>?> = answered(page.trackList),
+        choices: LiveQueryState<Shown<BridgeAlbumDetailRequest, BridgeAlbumReleaseChoices?>?> = answered(page.choices),
+        release: LiveQueryState<Shown<BridgeAlbumDetailRequest, BridgeRelease?>?> = answered(page.release),
+        trackList: LiveQueryState<Shown<BridgeAlbumDetailRequest, BridgeAlbumTrackList?>?> = answered(page.trackList),
     ) = albumPageState(shown, head, choices, release, trackList)
 
     @Test
@@ -60,8 +60,21 @@ class AlbumPageStateTest {
     }
 
     @Test
+    fun anEmptyAnswerWithoutARequestCannotClearThePage() {
+        assertEquals(LiveQueryState.Waiting, state(choices = LiveQueryState.Answered(null)))
+    }
+
+    @Test
+    fun aMissingAlbumFromAnEarlierRequestCannotClearThePage() {
+        assertEquals(
+            LiveQueryState.Waiting,
+            state(choices = answered<BridgeAlbumDetailRequest, BridgeAlbumReleaseChoices>(null, otherRequest)),
+        )
+    }
+
+    @Test
     fun noChoicesMeansTheLibraryHasNoSuchAlbum() {
-        assertEquals(LiveQueryState.Answered(null), state(choices = LiveQueryState.Answered(null)))
+        assertEquals(LiveQueryState.Answered(null), state(choices = answered<BridgeAlbumReleaseChoices>(null)))
     }
 
     @Test

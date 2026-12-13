@@ -376,7 +376,10 @@ fun AlbumDetailPage(
     val positionColumnWidth =
         rememberPositionColumnWidth(detail.trackGroups.flatMap { group -> group.tracks.map { it.positionText } })
     // The page's blocks, then the track list: core says which of the list's items is the revealed track.
-    val revealed = detail.trackList.revealedTrack?.let { revealedItemIndex(detail.trackGroups, it) }
+    val revealed =
+        detail.trackList.revealedTrack
+            ?.itemIndex
+            ?.toInt()
     LaunchedEffect(shown.id, revealed) {
         if (revealed != null) state.scrollToItem(LEADING_ITEMS + revealed)
     }

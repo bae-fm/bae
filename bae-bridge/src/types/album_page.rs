@@ -28,4 +28,6 @@ impl BridgeAlbumDetailRequest {
 pub struct BridgeRevealedTrack {
     pub group_index: u32,
     pub track_index: u32,
+    /// The track's place in a single list that also counts headings and side times.
+    pub item_index: u32,
 }

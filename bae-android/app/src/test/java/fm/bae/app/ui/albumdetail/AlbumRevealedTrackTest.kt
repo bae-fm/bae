@@ -60,7 +60,7 @@ class AlbumRevealedTrackTest {
 
     @Test
     fun aRevealedTrackIsScrolledIntoView() {
-        showPage(BridgeRevealedTrack(groupIndex = 0u, trackIndex = 49u))
+        showPage(BridgeRevealedTrack(groupIndex = 0u, trackIndex = 49u, itemIndex = 49u))
 
         compose.onNodeWithText("Track number 50").assertIsDisplayed()
     }

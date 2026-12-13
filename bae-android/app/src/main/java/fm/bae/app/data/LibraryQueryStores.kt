@@ -260,28 +260,28 @@ class LibraryQueryStores(
      * this store keeps the last choices until the new release's arrive.
      */
     val albumChoices =
-        DetailQueryStore<BridgeAlbumDetailRequest, Shown<BridgeAlbumDetailRequest, BridgeAlbumReleaseChoices>>(
+        DetailQueryStore<BridgeAlbumDetailRequest, Shown<BridgeAlbumDetailRequest, BridgeAlbumReleaseChoices?>>(
             scope,
             library::albumReleaseChoices,
         ) { a, b -> a.albumId == b.albumId }
 
     /** The album page's track list, kept as [albumChoices] is while the page moves to another release. */
     val albumTrackList =
-        DetailQueryStore<BridgeAlbumDetailRequest, Shown<BridgeAlbumDetailRequest, BridgeAlbumTrackList>>(
+        DetailQueryStore<BridgeAlbumDetailRequest, Shown<BridgeAlbumDetailRequest, BridgeAlbumTrackList?>>(
             scope,
             library::albumTrackList,
         ) { a, b -> a.albumId == b.albumId }
 
     /** The shown release's detail, kept as [albumChoices] is while the page moves to another release. */
     val albumRelease =
-        DetailQueryStore<BridgeAlbumDetailRequest, Shown<BridgeAlbumDetailRequest, BridgeRelease>>(
+        DetailQueryStore<BridgeAlbumDetailRequest, Shown<BridgeAlbumDetailRequest, BridgeRelease?>>(
             scope,
             library::albumRelease,
         ) { a, b -> a.albumId == b.albumId }
 
     /** The storage of the release the album page shows: its transfer lines and its menu's Pin or Unpin. */
     val releaseStorage =
-        DetailQueryStore<String, Shown<String, BridgeReleaseStorageBand>>(scope, library::releaseStorage)
+        DetailQueryStore<String, Shown<String, BridgeReleaseStorageBand?>>(scope, library::releaseStorage)
 
     /** The Details page's read, for the release the album page shows. */
     val releaseDetails = DetailQueryStore<String, BridgeReleaseDetails>(scope, library::releaseDetails)

@@ -59,19 +59,19 @@ data class DetailDelivery<Id, Value>(
     val value: Value?,
 )
 
-/** A delivery whose value, when there is one, says which request it answers. */
+/** A delivery that associates a request with its answer, including an absent item. */
 private fun <Id : Any, Value : Any> requested(
     id: Id?,
     value: Value?,
-): DetailDelivery<Id, Shown<Id, Value>> =
+): DetailDelivery<Id, Shown<Id, Value?>> =
     DetailDelivery(
         id,
-        id?.let { request -> value?.let { Shown(request, it) } },
+        id?.let { request -> Shown(request, value) },
     )
 
 /** The read of one album page part that answers each request with the request it answers. */
 typealias AlbumPageRead<Value> =
-    DetailRead<BridgeAlbumDetailRequest, Shown<BridgeAlbumDetailRequest, Value>>
+    DetailRead<BridgeAlbumDetailRequest, Shown<BridgeAlbumDetailRequest, Value?>>
 
 /**
  * A detail view's live read: the id it shows changes in place, and each value it is pulled for
@@ -225,7 +225,7 @@ class Library(
         }
 
     /** The shown release's storage, read for the release the page shows. */
-    fun releaseStorage(): DetailRead<String, Shown<String, BridgeReleaseStorageBand>> =
+    fun releaseStorage(): DetailRead<String, Shown<String, BridgeReleaseStorageBand?>> =
         handle.subscribeReleaseStorageBand().let { read ->
             BridgeDetailRead(
                 set = read::setId,

@@ -13,7 +13,10 @@ use bae_records::test_fixtures::{
 };
 use bae_store::test_fixtures::query_plan::query_plan;
 use bae_store::test_fixtures::temp_db;
+use bae_types::mediums::ReleaseMedium;
+use bae_types::pressing::Medium;
 use bae_util::test_channels::HANG_GUARD;
+use std::num::NonZeroU8;
 
 fn request(chosen: Option<&str>, track: Option<&str>) -> BridgeAlbumDetailRequest {
     BridgeAlbumDetailRequest {
@@ -54,12 +57,37 @@ async fn the_track_list_reveals_the_requested_track() {
     let (db, _temp) = release_detail_db(bae_app_base::SCHEMA).await;
 
     let held = list_of(&db, request(None, Some(TRACK_B))).await;
-    assert_eq!(held.revealed_track, Some(BridgeRevealedTrack { group_index: 0, track_index: 1 }));
+    assert_eq!(
+        held.revealed_track,
+        Some(BridgeRevealedTrack { group_index: 0, track_index: 1, item_index: 1 })
+    );
     assert!(track_ids(&held).contains(&TRACK_B.to_string()));
     assert_eq!(list_of(&db, request(None, None)).await.revealed_track, None);
     let gone = list_of(&db, request(None, Some("track-of-no-release"))).await;
     assert_eq!(gone.revealed_track, None);
     assert_eq!(track_ids(&gone).len(), 2, "a track the album lacks still shows the tracks");
+}
+
+#[tokio::test]
+async fn a_reveal_in_the_second_side_counts_headings_and_side_times() {
+    let (db, _temp) = temp_db(bae_app_base::SCHEMA).await;
+    person_album_release()
+        .tracks(RELEASE_A, &[(TRACK_A, "Track Title A"), (TRACK_B, "Track Title B")])
+        .edit(|rows| {
+            rows.mediums[0].medium =
+                ReleaseMedium { carrier: Some(Medium::Vinyl), sides: NonZeroU8::new(2).unwrap() };
+            rows.tracks[0].duration_ms = 60_000;
+            rows.tracks[1].side = NonZeroU8::new(2).unwrap();
+            rows.tracks[1].track_number = std::num::NonZeroU32::MIN;
+        })
+        .write(&test_records(&db))
+        .await;
+
+    let list = list_of(&db, request(None, Some(TRACK_B))).await;
+    assert_eq!(
+        list.revealed_track,
+        Some(BridgeRevealedTrack { group_index: 1, track_index: 0, item_index: 4 })
+    );
 }
 
 /// A track list is the tracks of the release the request chose, not those of

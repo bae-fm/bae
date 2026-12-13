@@ -1351,16 +1351,21 @@ person picks another release. The shown release's own query, named by the
 same album, chosen release and opening track, returns the release's name,
 cover, edition and copy lines, whether this device can play it and how many
 pictures its gallery has, with none of its tracks, files, credits, records or
-storage. The Mac's Storage sheet and a phone's album page read a release's
+storage. On Android the release choices, shown release and track list name
+the request they answer, even when the library has no matching album. The
+page uses only answers to the current request when it assembles a new page
+and keeps showing the previous release while those reads wait.
+The Mac's Storage sheet and a phone's album page read a release's
 storage with a query of their own, named by the release: where its files are,
 the storage actions it offers, what of it waits in the upload queue and where
 its pin or its move to the device stands. A phone's page shows its transfer
 lines from that query and offers Pin or Unpin once the query answers, and a
 query that fails shows why, with Retry. The track list returns the shown
 release's tracks by side, in playing order, with the stars this person gave
-each track, and gives the place of the track the page opened at (its side and
-its place on the side) when the shown release holds it; the page opens at that
-track. A person's rating of a track
+each track. When the shown release holds the track the page opened at, the
+query gives its side, its place on the side, and its place in a single list
+that includes side headings and playing times. The page opens at that track.
+A person's rating of a track
 reruns only the track list.
 
 **Details** shows the release's facts and credits: on macOS in a sheet that

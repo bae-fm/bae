@@ -22,7 +22,6 @@ import fm.bae.app.ui.components.TrackLead
 import fm.bae.app.ui.components.TrackMark
 import fm.bae.app.ui.components.TrackRowData
 import fm.bae.app.ui.work.countsLayout
-import uniffi.bae_bridge.BridgeRevealedTrack
 import uniffi.bae_bridge.BridgeTrack
 import uniffi.bae_bridge.BridgeTrackGroup
 import uniffi.bae_bridge.BridgeTrackSide
@@ -58,16 +57,6 @@ internal fun trackListItems(groups: List<BridgeTrackGroup>): List<TrackListItem>
             group.totalDuration?.takeIf { group.showsTime }?.let { add(TrackListItem.SideTime(it)) }
         }
     }
-
-/** The place among [trackListItems] of the track that [revealed] names in [groups]. */
-internal fun revealedItemIndex(
-    groups: List<BridgeTrackGroup>,
-    revealed: BridgeRevealedTrack,
-): Int {
-    val group = revealed.groupIndex.toInt()
-    val heading = if (hasHeading(groups[group])) 1 else 0
-    return trackListItems(groups.take(group)).size + heading + revealed.trackIndex.toInt()
-}
 
 /** The key of the item at [index]: a track's id, so its row keeps its place, and the index for the rest. */
 private fun TrackListItem.key(index: Int): String =

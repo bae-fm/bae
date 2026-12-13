@@ -9,8 +9,9 @@ use bae_store::{DbError, Store};
 // one that holds the track `track`, else `chosen`, else the primary release;
 // `track` and `chosen` name nothing when empty), each with the rating it shows,
 // with each side's time and where its second column starts, and the place of
-// `track` among them, as the JSON array of its group and its place in the
-// group, each counted from 0: NULL when the request names no track or the
+// `track` among them, as the JSON array of its group, its place in the group
+// and its place in a single list that includes headings and side times.
+// Each counts from 0. NULL when the request names no track or the
 // shown release lacks it. A compilation's rows show each track's artist. No
 // row for an album the library does not hold or that has no releases.
 coven::read!(
@@ -26,7 +27,16 @@ coven::read!(
     r#"
     SELECT list.*, facts.*,
            CASE WHEN :track <> '' THEN
-               (SELECT json_array(grouped.key, held.key)
+               (SELECT json_array(grouped.key, held.key,
+                           held.key + (grouped.value ->> 'side_kind' <> 'flat')
+                           + COALESCE((
+                               SELECT SUM(json_array_length(earlier.value, '$.tracks')
+                                          + (earlier.value ->> 'side_kind' <> 'flat')
+                                          + (earlier.value ->> 'shows_time' = 1
+                                             AND earlier.value ->> 'total_duration_ms' > 0))
+                               FROM json_each(list.groups) AS earlier
+                               WHERE earlier.key < grouped.key
+                           ), 0))
                 FROM json_each(list.groups) AS grouped,
                      json_each(grouped.value, '$.tracks') AS held
                 WHERE held.value ->> '$.id' = :track)
@@ -56,17 +66,17 @@ pub(crate) fn track_groups(
         .collect())
 }
 
-/// The place the JSON array `place` names: its group and its place in it.
+/// The places the JSON array `place` names, grouped and in one list.
 pub(crate) fn revealed_track(
     place: Option<String>,
 ) -> Result<Option<BridgeRevealedTrack>, DbError> {
     place
         .map(|place| {
-            let (group_index, track_index) =
-                serde_json::from_str::<(u32, u32)>(&place).map_err(|error| {
+            let (group_index, track_index, item_index) =
+                serde_json::from_str::<(u32, u32, u32)>(&place).map_err(|error| {
                     DbError::unreadable_json("the revealed track's place", &place, error)
                 })?;
-            Ok(BridgeRevealedTrack { group_index, track_index })
+            Ok(BridgeRevealedTrack { group_index, track_index, item_index })
         })
         .transpose()
 }

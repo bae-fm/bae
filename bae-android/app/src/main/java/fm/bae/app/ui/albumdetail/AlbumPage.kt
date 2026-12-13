@@ -53,32 +53,31 @@ data class AlbumPage(
 fun albumPageState(
     request: BridgeAlbumDetailRequest,
     head: LiveQueryState<BridgeAlbumHead?>,
-    choices: LiveQueryState<Shown<BridgeAlbumDetailRequest, BridgeAlbumReleaseChoices>?>,
-    release: LiveQueryState<Shown<BridgeAlbumDetailRequest, BridgeRelease>?>,
-    trackList: LiveQueryState<Shown<BridgeAlbumDetailRequest, BridgeAlbumTrackList>?>,
+    choices: LiveQueryState<Shown<BridgeAlbumDetailRequest, BridgeAlbumReleaseChoices?>?>,
+    release: LiveQueryState<Shown<BridgeAlbumDetailRequest, BridgeRelease?>?>,
+    trackList: LiveQueryState<Shown<BridgeAlbumDetailRequest, BridgeAlbumTrackList?>?>,
 ): LiveQueryState<AlbumPage?> {
     val failure = listOf(head, choices, release, trackList).firstNotNullOfOrNull { it as? LiveQueryState.Failed }
     val answeredHead = head as? LiveQueryState.Answered
     val answeredChoices = choices.answeredFor(request)
     val answeredRelease = release.answeredFor(request)
     val answeredTrackList = trackList.answeredFor(request)
-    val answers = listOf(answeredHead, answeredChoices, answeredRelease, answeredTrackList)
     return when {
         failure != null -> {
             failure
         }
 
-        answers.any { it == null } -> {
+        answeredHead == null || answeredChoices == null || answeredRelease == null || answeredTrackList == null -> {
             LiveQueryState.Waiting
         }
 
         else -> {
             LiveQueryState.Answered(
                 albumPageOf(
-                    answeredHead?.value,
-                    answeredChoices?.value,
-                    answeredRelease?.value,
-                    answeredTrackList?.value,
+                    answeredHead.value,
+                    answeredChoices.value,
+                    answeredRelease.value,
+                    answeredTrackList.value,
                 ),
             )
         }
@@ -104,12 +103,5 @@ private fun albumPageOf(
  * The read's answer for the request [id]: the answered value, or null once the library holds no such item, and nothing
  * while the read has answered no request, answers another, or failed.
  */
-private fun <Id, Value> LiveQueryState<Shown<Id, Value>?>.answeredFor(id: Id): LiveQueryState.Answered<Value?>? =
-    (this as? LiveQueryState.Answered)?.let { answered ->
-        val answer = answered.value
-        when {
-            answer == null -> LiveQueryState.Answered(null)
-            answer.key == id -> LiveQueryState.Answered(answer.value)
-            else -> null
-        }
-    }
+private fun <Id, Value> LiveQueryState<Shown<Id, Value?>?>.answeredFor(id: Id): Shown<Id, Value?>? =
+    (this as? LiveQueryState.Answered)?.value?.takeIf { it.key == id }
