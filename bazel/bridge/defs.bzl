@@ -24,7 +24,15 @@ _APPLE_OPTIONS = [
     "//command_line_option:watchos_minimum_os",
 ]
 
-_OPTIONS = _APPLE_OPTIONS + [
+# The options that differ between the ways to the Android bridge: the APK's
+# transition sets dynamic_mode, and a unit test's sets the hybrid mode.
+_HYBRID_MODE = "@rules_android//rules/flags:android_host_hybrid_mode"
+_ANDROID_OPTIONS = [
+    "//command_line_option:dynamic_mode",
+    _HYBRID_MODE,
+]
+
+_OPTIONS = _APPLE_OPTIONS + _ANDROID_OPTIONS + [
     # The iOS CPUs that a command or a test that builds for a device asks for.
     # The bridge names its own CPU, so an Apple build clears them: Bazel names
     # the configuration's output folder by each option that differs from the
@@ -39,6 +47,12 @@ def _bridge_transition_impl(settings, attr):
     out["//bazel/config:bridge"] = attr.config
     if attr.platform:
         out["//command_line_option:platforms"] = [str(attr.platform)]
+    if attr.config == "android":
+        # The APK, the unit tests and a direct build of the Kotlin bindings all
+        # reach this library. Setting the APK's values gives all of them one
+        # configuration, so Bazel compiles the bridge once.
+        out["//command_line_option:dynamic_mode"] = "off"
+        out[_HYBRID_MODE] = False
     if attr.apple_platform_type:
         # An app reaches this library through rules_apple's transition, and the
         # bindings' genrules reach it directly. Setting every option that
