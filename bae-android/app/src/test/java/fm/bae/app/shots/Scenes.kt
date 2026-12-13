@@ -1,7 +1,6 @@
 package fm.bae.app.shots
 
 import androidx.compose.foundation.background
-import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxScope
 import androidx.compose.foundation.layout.Column
@@ -13,23 +12,16 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
-import androidx.compose.material3.AlertDialogDefaults
 import androidx.compose.material3.BottomSheetDefaults
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.MenuDefaults
-import androidx.compose.material3.ProvideTextStyle
 import androidx.compose.material3.Surface
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.semantics.Role
-import androidx.compose.ui.semantics.contentDescription
-import androidx.compose.ui.semantics.role
-import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import builds.shots.WindowOverScreen
@@ -43,11 +35,11 @@ import fm.bae.app.ui.appearance.AppearanceMode
 import fm.bae.app.ui.appearance.AppearancePreferences
 import fm.bae.app.ui.appearance.SurfaceTone
 import fm.bae.app.ui.appearance.ThemeSpace
-import fm.bae.app.ui.components.AndroidDialogActions
+import fm.bae.app.ui.components.AndroidDialogContent
 import fm.bae.app.ui.components.AndroidMenuShape
 import fm.bae.app.ui.components.AndroidSheetBody
+import fm.bae.app.ui.components.AndroidSheetDragHandle
 import fm.bae.app.ui.components.AndroidSheetHeading
-import fm.bae.app.ui.components.DialogHead
 import fm.bae.app.ui.components.DialogParts
 import fm.bae.app.ui.components.androidMenuColor
 import fm.bae.app.ui.components.dialogPane
@@ -129,27 +121,9 @@ private fun SheetWithHandle(
     content: @Composable ColumnScope.() -> Unit,
 ) {
     Column(horizontalAlignment = Alignment.CenterHorizontally) {
-        DragHandleBar()
+        AndroidSheetDragHandle()
         Column(modifier = Modifier.fillMaxWidth()) { AndroidSheetBody(heading, content) }
     }
-}
-
-/**
- * Material's drag handle, drawn as it draws it: a 32 by 4 bar with 22 above and below it. The button TalkBack
- * names "Drag handle" is the bar, as the board's is, and not the 48 dp that the bar and its margins take.
- */
-@Composable
-private fun DragHandleBar() {
-    Box(
-        modifier =
-            Modifier
-                .padding(vertical = 22.dp)
-                .semantics {
-                    role = Role.Button
-                    contentDescription = "Drag handle"
-                }.size(width = 32.dp, height = 4.dp)
-                .background(MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.4f), MaterialTheme.shapes.extraLarge),
-    )
 }
 
 /**
@@ -220,30 +194,7 @@ internal fun InPlaceDialogScene(
                             .padding(horizontal = ThemeSpace.page),
                     contentAlignment = Alignment.Center,
                 ) {
-                    InPlaceDialog(dialog())
-                }
-            }
-        }
-    }
-}
-
-/**
- * A dialog's [parts] on the dialog's surface, as wide as it says, 16 apart with the buttons 24 below the content, as the
- * design system's dialog sets them.
- */
-@Composable
-internal fun InPlaceDialog(parts: DialogParts) {
-    DialogSurface(modifier = Modifier.width(parts.width).dialogPane(parts.title)) {
-        // Material's dialog sets its content's text in bodyMedium, so unstyled text in [parts] draws as it does there.
-        ProvideTextStyle(MaterialTheme.typography.bodyMedium) {
-            Column(modifier = Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(ThemeSpace.edge)) {
-                if (parts.title != null || parts.message != null) DialogHead(parts.title, parts.message)
-                parts.content?.invoke()
-                Box(
-                    modifier = Modifier.fillMaxWidth().padding(top = ThemeSpace.related),
-                    contentAlignment = Alignment.CenterEnd,
-                ) {
-                    AndroidDialogActions(parts.action, parts.dismiss)
+                    AndroidDialogContent(dialog())
                 }
             }
         }
@@ -261,7 +212,7 @@ internal fun DialogInCell(parts: DialogParts) {
             modifier = Modifier.fillMaxSize().windowOverScreen().background(BaeTheme.colors.scrim),
             contentAlignment = Alignment.Center,
         ) {
-            InPlaceDialog(parts)
+            AndroidDialogContent(parts)
         }
     }
 }
@@ -288,22 +239,6 @@ internal fun historyChoice(shown: BridgeHistoryShown) =
  * apart, then 10 more to the 28-high gesture bar.
  */
 private val KEYBOARD_HEIGHT = 262.dp
-
-/** The surface a dialog's words sit on. */
-@Composable
-internal fun DialogSurface(
-    modifier: Modifier = Modifier,
-    content: @Composable () -> Unit,
-) {
-    Surface(
-        modifier = modifier,
-        shape = AlertDialogDefaults.shape,
-        color = AlertDialogDefaults.containerColor,
-        tonalElevation = AlertDialogDefaults.TonalElevation,
-    ) {
-        Box(modifier = Modifier.padding(ThemeSpace.section)) { content() }
-    }
-}
 
 /**
  * The extra time a shot of an indeterminate spinner advances, as `enterMillis`. The board draws the arc from 12 to

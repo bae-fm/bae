@@ -17,7 +17,7 @@ import org.junit.Test
 class AndroidSnackbarShots : BaeBoardShot() {
     @Test
     fun androidComponentSnackbarDefault() =
-        component("android.component.snackbar.default", enterMillis = ENTER_MILLIS) {
+        component("android.component.snackbar.default", enterMillis = SNACKBAR_ENTER_MILLIS) {
             val state = remember { SnackbarHostState() }
             LaunchedEffect(Unit) {
                 state.showSnackbar(
@@ -36,4 +36,4 @@ class AndroidSnackbarShots : BaeBoardShot() {
 private val SNACKBAR_HEIGHT = 72.dp
 
 /** Longer than the host's fade and scale into view (150 ms), which the shot's settle stops partway through. */
-private const val ENTER_MILLIS = 300L
+internal const val SNACKBAR_ENTER_MILLIS = 300L

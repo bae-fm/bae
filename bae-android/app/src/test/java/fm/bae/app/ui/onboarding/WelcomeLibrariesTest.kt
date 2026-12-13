@@ -151,7 +151,7 @@ class WelcomeLibrariesTest {
             val model = remember { fake.model(scope) }
             CompositionLocalProvider(LocalBugReports provides BugReports()) {
                 TestTheme {
-                    AndroidWelcomeLibraries(model, onOpen = { fake.calls += "open ${it.id}" }, onAdd = { fake.calls += "add" })
+                    AndroidWelcomeLibrariesContainer(model, onOpen = { fake.calls += "open ${it.id}" }, onAdd = { fake.calls += "add" })
                 }
             }
         }
@@ -184,7 +184,7 @@ class WelcomeLibrariesTest {
                     flow,
                     libraries =
                         WelcomeLibrariesView(listed = fake.libraries.isNotEmpty()) { onAdd ->
-                            AndroidWelcomeLibraries(model, onOpen = {}, onAdd = onAdd)
+                            AndroidWelcomeLibrariesContainer(model, onOpen = {}, onAdd = onAdd)
                         },
                 )
             }
@@ -226,7 +226,7 @@ class WelcomeLibrariesTest {
         val removed = mutableListOf<String>()
         compose.setContent {
             TestTheme {
-                WelcomeLibrariesContent(
+                AndroidWelcomeLibraries(
                     list = WelcomeLibrariesList.Loaded(listOf(nameUnreadable)),
                     running = null,
                     callbacks =
@@ -251,7 +251,7 @@ class WelcomeLibrariesTest {
         val fake = FakeLibraries(listOf(synced, other))
         compose.setContent {
             TestTheme {
-                WelcomeLibrariesContent(
+                AndroidWelcomeLibraries(
                     list = WelcomeLibrariesList.Loaded(fake.libraries),
                     running = RunningRemoval(synced.id, removing = false, opening = null, closing = null),
                     callbacks =
@@ -495,7 +495,7 @@ class WelcomeLibrariesTest {
         val discarding = mutableListOf<String>()
         compose.setContent {
             TestTheme {
-                WelcomeLibrariesContent(
+                AndroidWelcomeLibraries(
                     list = WelcomeLibrariesList.Loaded(fake.libraries),
                     running = null,
                     callbacks =
@@ -523,7 +523,7 @@ class WelcomeLibrariesTest {
     fun anUnreadableJoinShowsWithNoLibrary() {
         compose.setContent {
             TestTheme {
-                WelcomeLibrariesContent(
+                AndroidWelcomeLibraries(
                     list = WelcomeLibrariesList.Loaded(emptyList()),
                     running = null,
                     callbacks = WelcomeLibrariesCallbacks(onOpen = {}, onDetails = {}, onRemove = {}, onAdd = {}),

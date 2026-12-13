@@ -2,13 +2,22 @@ package fm.bae.app.ui.components
 
 import android.view.WindowManager
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
-import androidx.compose.material3.AlertDialog
+import androidx.compose.material3.AlertDialogDefaults
+import androidx.compose.material3.BasicAlertDialog
+import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.LocalContentColor
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.ProvideTextStyle
+import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.SideEffect
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -132,7 +141,7 @@ class DialogParts(
 )
 
 /**
- * Material's [AlertDialog] with the line under the title set as the dialog's
+ * A dialog with the line under the title set as its
  * [message] (see [DialogHead]); [content] is whatever follows it, and [AndroidDialogActions] ends it. A
  * dialog is [width] wide, padding included, which is 312 unless a board draws it otherwise.
  */
@@ -155,26 +164,56 @@ fun AndroidDialog(
 }
 
 /** The dialog [parts] in a window of their own. */
+@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun AndroidDialog(
     onDismissRequest: () -> Unit,
     parts: DialogParts,
     modifier: Modifier = Modifier,
 ) {
-    AlertDialog(
+    BasicAlertDialog(
         onDismissRequest = onDismissRequest,
         // The dialog takes its width from [parts]. At the platform's default width, a window wider than it that has
         // a text field lays out again on every frame for as long as it shows.
         properties = DialogProperties(usePlatformDefaultWidth = false),
-        modifier = modifier.width(parts.width).dialogPane(parts.title).countsLayout("AndroidDialog"),
-        title =
-            if (parts.title != null || parts.message != null) ({ DialogHead(parts.title, parts.message) }) else null,
-        text = parts.content,
-        confirmButton = {
-            DialogScrim(BaeTheme.colors.scrim)
-            AndroidDialogActions(parts.action, parts.dismiss)
-        },
-    )
+    ) {
+        DialogScrim(BaeTheme.colors.scrim)
+        AndroidDialogContent(parts, modifier.countsLayout("AndroidDialog"))
+    }
+}
+
+/** The dialog's surface and content, which a shot can also draw over its screen. */
+@Composable
+fun AndroidDialogContent(
+    parts: DialogParts,
+    modifier: Modifier = Modifier,
+) {
+    Surface(
+        modifier = modifier.width(parts.width).dialogPane(parts.title).countsLayout("AndroidDialogContent"),
+        shape = AlertDialogDefaults.shape,
+        color = AlertDialogDefaults.containerColor,
+        tonalElevation = AlertDialogDefaults.TonalElevation,
+    ) {
+        Column(
+            modifier = Modifier.fillMaxWidth().padding(ThemeSpace.section),
+            verticalArrangement = Arrangement.spacedBy(ThemeSpace.edge),
+        ) {
+            if (parts.title != null || parts.message != null) DialogHead(parts.title, parts.message)
+            parts.content?.let { content ->
+                Box(modifier = Modifier.weight(1f, fill = false)) {
+                    CompositionLocalProvider(LocalContentColor provides AlertDialogDefaults.textContentColor) {
+                        ProvideTextStyle(MaterialTheme.typography.bodyMedium) { content() }
+                    }
+                }
+            }
+            Box(
+                modifier = Modifier.fillMaxWidth().padding(top = ThemeSpace.related),
+                contentAlignment = Alignment.CenterEnd,
+            ) {
+                AndroidDialogActions(parts.action, parts.dismiss)
+            }
+        }
+    }
 }
 
 /**

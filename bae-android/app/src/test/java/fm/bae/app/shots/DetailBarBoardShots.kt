@@ -15,6 +15,7 @@ import fm.bae.app.creditLineNamed
 import fm.bae.app.playback.NowPlaying
 import fm.bae.app.ui.PreviewData
 import fm.bae.app.ui.albumdetail.AlbumOptionsMenu
+import fm.bae.app.ui.albumdetail.AlbumPlaybackState
 import fm.bae.app.ui.components.AndroidDetailScreen
 import fm.bae.app.ui.components.BarPicture
 import fm.bae.app.ui.components.BarSubject
@@ -61,10 +62,12 @@ class DetailBarBoardShots : BaeBoardShot() {
     ) {
         val offset = with(LocalDensity.current) { scrolled.dp.roundToPx() }
         val state = rememberLazyListState(initialFirstVisibleItemIndex = 0, initialFirstVisibleItemScrollOffset = offset)
+        val bar = playingOn(detail)
         ScreenScene {
             AlbumPageContent(
                 detail = detail,
-                bar = playingOn(detail),
+                bar = bar,
+                playback = AlbumPlaybackState(currentTrackId = bar.track.trackId, isPlaying = true),
                 state = state,
                 barSubject = BarSubject(detail.album.title, BarPicture.Cover(detail.shownRelease.cover)),
             ) { AlbumOptionsMenu(boardMenu) }

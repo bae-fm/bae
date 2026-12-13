@@ -8,9 +8,11 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.res.stringResource
+import fm.bae.app.DisplayError
 import fm.bae.app.R
-import fm.bae.app.session.OpenLibrary
+import kotlinx.coroutines.flow.StateFlow
 import uniffi.bae_bridge.BridgeAudioOutputProblem
+import uniffi.bae_bridge.BridgeCastReceiver
 import uniffi.bae_bridge.BridgePlaybackErrorReason
 
 /**
@@ -20,15 +22,18 @@ import uniffi.bae_bridge.BridgePlaybackErrorReason
  * accepts this device offers Pair again…, which casts to it again.
  */
 @Composable
-internal fun PlaybackFailureSnackbar(
-    session: OpenLibrary,
+fun PlaybackFailureSnackbar(
+    failures: StateFlow<BridgePlaybackErrorReason?>,
     snackbarHostState: SnackbarHostState,
+    displayError: (BridgePlaybackErrorReason) -> DisplayError?,
+    onPairAgain: (BridgeCastReceiver) -> Unit,
+    onDismiss: () -> Unit,
 ) {
-    val playbackFailure by session.playbackFailure.collectAsState()
+    val playbackFailure by failures.collectAsState()
     val pairAgainLabel = stringResource(R.string.cast_pair_again)
-    LaunchedEffect(session, playbackFailure, snackbarHostState) {
+    LaunchedEffect(failures, playbackFailure, snackbarHostState) {
         val failure = playbackFailure ?: return@LaunchedEffect
-        val error = session.errors.display(failure) ?: return@LaunchedEffect
+        val error = displayError(failure) ?: return@LaunchedEffect
         val pairingLost =
             (failure as? BridgePlaybackErrorReason.AudioOutput)?.problem as? BridgeAudioOutputProblem.AirPlayPairingLost
         val result =
@@ -40,8 +45,8 @@ internal fun PlaybackFailureSnackbar(
             )
         // Cast before dismissing: the dismissal ends this effect once core clears the failure.
         if (result == SnackbarResult.ActionPerformed && pairingLost != null) {
-            session.castStart.cast(pairingLost.receiver)
+            onPairAgain(pairingLost.receiver)
         }
-        session.dismissPlaybackFailure()
+        onDismiss()
     }
 }

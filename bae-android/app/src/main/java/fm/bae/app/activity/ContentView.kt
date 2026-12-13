@@ -418,10 +418,16 @@ private fun LibraryOpenScreen(
     val retryLabel = stringResource(R.string.retry)
     LaunchedEffect(session.messages, snackbarHostState) {
         session.messages.messages.collect { message ->
-            showMessage(snackbarHostState, message, retryLabel)
+            showSessionMessageSnackbar(snackbarHostState, message, retryLabel)
         }
     }
-    PlaybackFailureSnackbar(session, snackbarHostState)
+    PlaybackFailureSnackbar(
+        failures = session.playbackFailure,
+        snackbarHostState = snackbarHostState,
+        displayError = session.errors::display,
+        onPairAgain = { session.castStart.cast(it) },
+        onDismiss = session::dismissPlaybackFailure,
+    )
     // An AirPlay receiver's request for its PIN or password, over whatever is on screen.
     val codeSheet by session.castStart.codeSheet.collectAsState()
     codeSheet?.let { sheet ->
@@ -452,7 +458,7 @@ private fun LibraryOpenScreen(
 }
 
 /** [message] as a snackbar: its Retry runs the failed action again; otherwise it only dismisses. */
-private suspend fun showMessage(
+suspend fun showSessionMessageSnackbar(
     host: SnackbarHostState,
     message: SessionMessage,
     retryLabel: String,

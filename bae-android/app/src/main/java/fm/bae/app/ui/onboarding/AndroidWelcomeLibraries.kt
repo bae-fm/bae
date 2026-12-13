@@ -60,7 +60,7 @@ class WelcomeLibrariesCallbacks(
  * discard.
  */
 @Composable
-fun AndroidWelcomeLibraries(
+fun AndroidWelcomeLibrariesContainer(
     libraries: WelcomeLibraries,
     onOpen: (BridgeLibrary) -> Unit,
     onAdd: () -> Unit,
@@ -72,7 +72,7 @@ fun AndroidWelcomeLibraries(
         libraries.askRequested()
     }
     val removals = libraries.removals
-    WelcomeLibrariesContent(
+    AndroidWelcomeLibraries(
         list = libraries.list,
         running = removals.running,
         callbacks =
@@ -84,7 +84,7 @@ fun AndroidWelcomeLibraries(
                 onDiscardInstallation = onDiscardInstallation,
             ),
         unreadableInstallation = unreadableInstallation,
-        modifier = Modifier.countsLayout("AndroidWelcomeLibraries"),
+        modifier = Modifier.countsLayout("AndroidWelcomeLibrariesContainer"),
     )
     LibraryRemovalDialogs(removals)
 }
@@ -117,7 +117,7 @@ fun LibraryRemovalDialogs(removals: LibraryRemovals) {
  * and Add library stay buttons, dimmed and disabled.
  */
 @Composable
-fun WelcomeLibrariesContent(
+fun AndroidWelcomeLibraries(
     list: WelcomeLibrariesList,
     running: RunningRemoval?,
     callbacks: WelcomeLibrariesCallbacks,
@@ -130,7 +130,7 @@ fun WelcomeLibrariesContent(
             .fillMaxWidth()
             // The heading's own top padding counts on a gap above it.
             .padding(top = ThemeSpace.related)
-            .countsLayout("WelcomeLibrariesContent")
+            .countsLayout("AndroidWelcomeLibraries")
     when (list) {
         WelcomeLibrariesList.Loading -> {}
 

@@ -93,7 +93,7 @@ fun WelcomeLibrariesSceneContent(
                     folderLabel = null,
                 ),
         )
-    WelcomeLibrariesContent(
+    AndroidWelcomeLibraries(
         list =
             WelcomeLibrariesList.Loaded(
                 listOf(
