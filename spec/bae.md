@@ -4420,8 +4420,11 @@ On a desktop, bae keeps each catalog image it downloads, or the answer that
 an address serves no image, in the same local cache as the tiles (§4.3), as a
 file in the library's cache folder, with a row of kind `image` in the
 device-local table `cached_entry` that holds the file's size and
-when bae last read or wrote it (Appendix A.12). Every row names a file that is
-there. A file that no row names, which a crash can leave, bae neither reads nor
+when bae last read or wrote it (Appendix A.12). If bae cannot read a cached
+answer, it removes the entry before fetching the image again. When bae
+replaces a cached answer, it removes the old row before replacing the file.
+If bae cannot record a downloaded answer, it removes the new file. A file
+that no row names, which a crash can leave, bae neither reads nor
 counts, and Clear cache removes it. When the sizes of the `image` rows add up
 to more than 128 MiB, bae deletes the rows of the files it read
 or wrote longest ago, and those files, until the rest fit. A catalog image and a

@@ -71,7 +71,8 @@ enum DiskImageEntry {
 /// the most recently used. A write evicts the least recently used rows until
 /// the rows' bytes are within the budget.
 ///
-/// The cache writes a file before its row, and deletes a row before its file.
+/// The cache writes a file before its row, and deletes a row before it
+/// replaces or removes its file.
 /// A failure or a crash between the two steps leaves a file that no row
 /// names: it takes space, no read finds it, and a later write of its address
 /// or Clear Cache replaces or removes it. No row names a file the cache
@@ -92,6 +93,7 @@ impl DiskImageCache {
         reason = "file system: the catalog image cache, files bae keeps itself, which coven does not own"
     )]
     async fn get(&self, url: &str) -> Result<Option<DiskImageEntry>, ImageCacheError> {
+        let _changing = self.entries.changing().await;
         let file = file_for(url);
         if !self.entries.mark_used(&file).await.map_err(ImageCacheError::Store)? {
             return Ok(None);
@@ -105,14 +107,13 @@ impl DiskImageCache {
         };
         let raw = match read {
             Ok(raw) => raw,
-            // A removal that deleted the row after this read found it removed
-            // the file too, or something other than bae removed the file.
+            // Something other than bae removed the file.
             Err(error) if error.kind() == std::io::ErrorKind::NotFound => {
                 self.discard(&file, "its file is gone").await?;
                 return Ok(None);
             }
             Err(error) => {
-                warn!("Could not read the cached image {file}: {error}");
+                self.discard(&file, &error.to_string()).await?;
                 return Ok(None);
             }
         };
@@ -132,6 +133,7 @@ impl DiskImageCache {
     async fn put(&self, url: &str, entry: DiskImageEntry) -> Result<(), ImageCacheError> {
         let _changing = self.entries.changing().await;
         let file = file_for(url);
+        self.entries.forget(&file).await.map_err(ImageCacheError::Store)?;
         let written = {
             let file = file.clone();
             self.entries
@@ -168,10 +170,9 @@ impl DiskImageCache {
 
     /// Delete the row of a cache file that cannot be read back as an entry,
     /// then the file; the caller then has nothing cached and fetches the
-    /// image again.
+    /// image again. The caller holds the change lock for the read and discard.
     async fn discard(&self, file: &str, reason: &str) -> Result<(), ImageCacheError> {
         warn!("Discarding the cached image {file}: {reason}");
-        let _changing = self.entries.changing().await;
         self.entries.forget(file).await.map_err(ImageCacheError::Store)?;
         self.remove_files(vec![file.to_string()]).await
     }

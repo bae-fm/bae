@@ -225,3 +225,37 @@ async fn a_row_whose_file_is_gone_is_deleted_and_the_image_fetched_again() {
     assert_eq!(cache.fetch_required(&url).await.unwrap().bytes, cover_png());
     assert_eq!(host.requests("/cover.png"), 2);
 }
+
+#[cfg(unix)]
+#[tokio::test]
+async fn a_failed_image_update_leaves_no_row_for_a_removed_file() {
+    let host = RemoteImageHost::start().await;
+    let url = host.serve_image("/cover.png", cover_png());
+    let directory = bae_util::test_files::TestFolder::new();
+    let (store, _store_dir) = test_store().await;
+    let diagnostics = Diagnostics::noop();
+    let disk = DiskImageCache::new(
+        directory.path().to_path_buf(),
+        REMOTE_IMAGE_DISK_BUDGET,
+        store.clone(),
+        diagnostics.clone(),
+    );
+    disk.put(&url, image(0x11)).await.unwrap();
+    let path = directory.join(file_for(&url));
+    directory.remove(&path);
+    std::os::unix::fs::symlink(&path, &path).unwrap();
+
+    // The cyclic link fails the read. The oversized budget fails the row write.
+    let cache = RemoteImageCache::in_dir(
+        host.route(Http::for_test()),
+        store.clone(),
+        directory.path().to_path_buf(),
+        u64::MAX,
+        diagnostics,
+    );
+    assert_eq!(cache.fetch_required(&url).await.unwrap().bytes, cover_png());
+
+    assert_eq!(host.requests("/cover.png"), 1);
+    assert_eq!(held(&store).await, (0, 0));
+    assert!(!directory.exists(&path));
+}
