@@ -210,9 +210,9 @@ pub fn bridge_error_refusing_receiver(error: &BridgeError) -> Option<String> {
 // =========================================================================
 // Core <-> Bridge conversions
 //
-// Convention, crate-wide — conversions also sit above this banner, in
-// `handle.rs`, and in `bridge_utils.rs`: a conversion is an associated function
-// on the `Bridge*` type, `BridgeX::from_core(core) -> Self` and
+// Convention of both bridge crates — conversions also sit above this banner and
+// in bae-bridge's `bridge_utils.rs`: a conversion is an associated function on
+// the `Bridge*` type, `BridgeX::from_core(core) -> Self` and
 // `BridgeX::into_core(self) -> core::X`. Two exceptions: some `from_core`s take
 // extra bridge-only arguments (`BridgeFolderCandidate`), and `LibraryError`
 // crosses through a `From` impl.

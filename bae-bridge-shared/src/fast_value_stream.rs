@@ -402,12 +402,6 @@ impl<V: Clone + PartialEq + Send + 'static> StreamPulls<V> {
         Self { values, stop, runtime }
     }
 
-    /// End the stream's feed.
-    pub fn cancel(&self) {
-        self.stop.cancel();
-        self.values.cancel();
-    }
-
     /// What the host has not pulled, once some of it is due, run on the
     /// stream's runtime as the operation `operation`.
     pub async fn pull(&self, operation: &'static str) -> Result<Vec<Change<V>>, BridgeError> {
@@ -434,10 +428,17 @@ impl<V: Clone + PartialEq> StreamPulls<V> {
     }
 }
 
-impl<V: Clone + PartialEq> Drop for StreamPulls<V> {
-    fn drop(&mut self) {
+impl<V: Clone + PartialEq> StreamPulls<V> {
+    /// End the stream's feed.
+    pub fn cancel(&self) {
         self.stop.cancel();
         self.values.cancel();
+    }
+}
+
+impl<V: Clone + PartialEq> Drop for StreamPulls<V> {
+    fn drop(&mut self) {
+        self.cancel();
     }
 }
 

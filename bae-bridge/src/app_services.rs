@@ -101,13 +101,6 @@ impl AppServices {
         self.library.close().await
     }
 
-    /// Report a bug found in work on these services that has no caller to
-    /// fail, such as closing a library whose handle was released, to the log
-    /// and the platform's crash reporter.
-    pub fn report_bug(&self, operation: &str, error: &dyn std::fmt::Display) {
-        self.library.manager().report_bug(operation, error);
-    }
-
     /// The library's preferences as stored now, as the settings screens read
     /// them.
     pub async fn config(&self) -> Result<crate::types::BridgeConfig, bae_store::DbError> {
