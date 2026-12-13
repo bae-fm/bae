@@ -73,41 +73,34 @@ impl VerdictLayout {
     }
 }
 
-// Each equality seeks through its owner's index. The other id is NULL.
-coven::fragment!(
-    SignalsOfOwner with owner(content_hash TEXT, identify_run INTEGER) { signals_id: sql },
-    r#"
-    SELECT signals.signals_id
-    FROM owner
-    JOIN import_candidate_signals AS signals ON signals.content_hash = owner.content_hash
-    UNION ALL
-    SELECT signals.signals_id
-    FROM owner
-    JOIN import_candidate_signals AS signals ON signals.identify_run = owner.identify_run
-"#
+coven::read!(
+    CandidateSignalsId(content_hash: String),
+    r#"SELECT signals_id FROM import_candidate_signals WHERE content_hash = :content_hash"#
 );
 
-// The text lines of the owner's stored signals, in reading order.
 coven::read!(
-    SignalTextLines(content_hash: Option<String>, run: Option<i64>),
+    RunSignalsId(run: i64),
+    r#"SELECT signals_id FROM import_candidate_signals WHERE identify_run = :run"#
+);
+
+// The text lines of the stored signals, in reading order.
+coven::read!(
+    SignalTextLines(signals_id: i64),
     r#"
     SELECT line.text, line.origin
-    FROM @crate::tables::import_state::verdict_layout::SignalsOfOwner(
-        owner: (SELECT :content_hash AS content_hash, :run AS identify_run)) AS signals
-    JOIN import_candidate_text_line AS line ON line.signals_id = signals.signals_id
+    FROM import_candidate_text_line AS line
+    WHERE line.signals_id = :signals_id
     ORDER BY line.position
 "#
 );
 
-// The barcodes of the owner's stored signals, in reading order.
+// The barcodes of the stored signals, in reading order.
 coven::read!(
-    SignalBarcodes(content_hash: Option<String>, run: Option<i64>),
+    SignalBarcodes(signals_id: i64),
     r#"
     SELECT listed.value, listed.origin_path
-    FROM @crate::tables::import_state::verdict_layout::SignalsOfOwner(
-        owner: (SELECT :content_hash AS content_hash, :run AS identify_run)) AS signals
-    JOIN import_candidate_signal_value AS listed ON listed.signals_id = signals.signals_id
-    WHERE listed.list = 'barcode'
+    FROM import_candidate_signal_value AS listed
+    WHERE listed.signals_id = :signals_id AND listed.list = 'barcode'
     ORDER BY listed.position
 "#
 );
@@ -132,17 +125,25 @@ pub(super) fn verdict_text_on(
     owner: Owner<'_>,
     ledger: Option<&IdentifyRunView>,
 ) -> Result<CandidateText, DbError> {
-    let content_hash = owner.content_hash();
-    let run = owner.run();
-    let lines = bae_store::statement_rows(
-        sql,
-        &SignalTextLinesParams { content_hash: content_hash.clone(), run },
-    )?;
-    let barcodes: Vec<SourcedValue> =
-        bae_store::statement_rows(sql, &SignalBarcodesParams { content_hash, run })?
+    let signals_id = match owner {
+        Owner::Candidate(hash) => bae_store::statement_optional(
+            sql,
+            &CandidateSignalsIdParams { content_hash: hash.to_owned() },
+        )?
+        .map(|row| row.signals_id),
+        Owner::Run(run) => bae_store::statement_optional(sql, &RunSignalsIdParams { run })?
+            .map(|row| row.signals_id),
+    };
+    let (lines, barcodes) = if let Some(signals_id) = signals_id {
+        let lines = bae_store::statement_rows(sql, &SignalTextLinesParams { signals_id })?;
+        let barcodes = bae_store::statement_rows(sql, &SignalBarcodesParams { signals_id })?
             .into_iter()
             .map(|listed| SourcedValue { value: listed.value, origin_path: listed.origin_path })
             .collect();
+        (lines, barcodes)
+    } else {
+        (Vec::new(), Vec::new())
+    };
     let pool: Vec<TextLine> = lines
         .into_iter()
         .map(|line| {
