@@ -6,19 +6,19 @@ import BaeKitViews
 /// shows until the playlists are read, or without a profile to make them
 /// under.
 struct AddToPlaylistMenu: MacMenuPart {
-    let targets: BridgePlaylistList?
+    let targets: [BridgePlaylistAddTarget]?
     let canCreate: Bool
     let onAdd: (String) -> Void
     let onNewPlaylist: () -> Void
 
     var entries: [MacMenuEntry] {
         guard let targets, canCreate else { return [] }
-        var items: [MacMenuEntry] = targets.playlists.map { playlist in
+        var items: [MacMenuEntry] = targets.map { playlist in
             .item(
                 MacMenuItem(verbatim: playlist.name) { onAdd(playlist.id) }
             )
         }
-        if targets.count > 0 {
+        if !targets.isEmpty {
             items.append(.divider)
         }
         items.append(.item(MacMenuItem("New playlist…") { onNewPlaylist() }))
@@ -30,13 +30,13 @@ struct AddToPlaylistMenu: MacMenuPart {
 /// person can add to, whether they can make one, and what choosing one, or New playlist…, does with the
 /// tracks the menu acts on, given in no order.
 public struct TrackPlaylistChoices {
-    let targets: BridgePlaylistList?
+    let targets: [BridgePlaylistAddTarget]?
     let canCreate: Bool
     let onAdd: (_ trackIds: [String], _ playlistId: String) -> Void
     let onNewPlaylist: (_ trackIds: [String]) -> Void
 
     public init(
-        targets: BridgePlaylistList?,
+        targets: [BridgePlaylistAddTarget]?,
         canCreate: Bool,
         onAdd: @escaping (_ trackIds: [String], _ playlistId: String) -> Void,
         onNewPlaylist: @escaping (_ trackIds: [String]) -> Void

@@ -11,6 +11,8 @@ use bae_views::track_lists::TrackListScope;
 pub enum PickList {
     /// An album's page, which lists its tracks in their release's order.
     Release,
+    /// A playlist in its entry order.
+    Playlist { playlist_id: String },
     /// Any other list, in its own order.
     Scope(TrackListScope),
 }
@@ -39,6 +41,15 @@ impl AppServices {
             PickList::Release => {
                 Ok(self.library.records().track_ids_between(anchor_id, target_id).await?)
             }
+            PickList::Playlist { playlist_id } => {
+                Ok(crate::reads::playlists::playlist_track_range(
+                    self.library.store(),
+                    playlist_id,
+                    anchor_id,
+                    target_id,
+                )
+                .await?)
+            }
             PickList::Scope(scope) => {
                 Ok(self.library.views().list_track_range(scope, anchor_id, target_id).await?)
             }
@@ -58,6 +69,14 @@ impl AppServices {
             PickList::Release => {
                 Ok(self.library.records().picked_tracks_in_order(track_ids).await?)
             }
+            PickList::Playlist { playlist_id } => {
+                Ok(crate::reads::playlists::playlist_picked_tracks(
+                    self.library.store(),
+                    playlist_id,
+                    track_ids,
+                )
+                .await?)
+            }
             PickList::Scope(scope) => {
                 Ok(self.library.views().list_picked_tracks(scope, track_ids).await?)
             }
@@ -74,8 +93,8 @@ impl AppServices {
             PickList::Release => {
                 Ok(bae_records::TrackList::Picked(track_ids.into_iter().collect()))
             }
-            PickList::Scope(scope) => Ok(bae_records::TrackList::PickedInList(
-                self.library.views().list_picked_tracks(scope, track_ids).await?,
+            list => Ok(bae_records::TrackList::PickedInList(
+                self.picked_tracks_in_order(list, track_ids).await?,
             )),
         }
     }
@@ -143,7 +162,7 @@ pub(crate) fn pick_list(list: BridgeTrackList) -> Result<PickList, BridgeError> 
     use bae_views::track_lists::TrackListScope;
     let scope = match list {
         BridgeTrackList::Release => return Ok(PickList::Release),
-        BridgeTrackList::Playlist { playlist_id } => TrackListScope::Playlist { playlist_id },
+        BridgeTrackList::Playlist { playlist_id } => return Ok(PickList::Playlist { playlist_id }),
         BridgeTrackList::UpNext => TrackListScope::UpNext,
         BridgeTrackList::Upcoming => TrackListScope::Upcoming,
         BridgeTrackList::History { member } => {

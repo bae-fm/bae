@@ -29,8 +29,8 @@ import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.annotation.Config
 import uniffi.bae_bridge.BridgeEntryPlace
-import uniffi.bae_bridge.BridgePlaylistEntries
 import uniffi.bae_bridge.BridgePlaylistEntriesSnapshot
+import uniffi.bae_bridge.BridgePlaylistEntryRow
 import uniffi.bae_bridge.BridgePlaylistHead
 import uniffi.bae_bridge.BridgePlaylistHeadSnapshot
 import uniffi.bae_bridge.NoHandle
@@ -56,7 +56,7 @@ class PlaylistScreenTest {
 
     private class PlayingHandle(
         private val head: BridgePlaylistHead,
-        private val entries: BridgePlaylistEntries,
+        private val entries: List<BridgePlaylistEntryRow>,
     ) : FakeAppHandle() {
         val played = mutableListOf<Played>()
         val removed = mutableListOf<String>()
@@ -77,7 +77,7 @@ class PlaylistScreenTest {
         }
 
         override fun subscribePlaylistEntries(): PlaylistEntriesSubscription {
-            val read = FakeDetailRead<String, BridgePlaylistEntries> { id -> entries.takeIf { head.summary.id == id } }
+            val read = FakeDetailRead<String, List<BridgePlaylistEntryRow>> { id -> entries.takeIf { head.summary.id == id } }
             return object : PlaylistEntriesSubscription(NoHandle) {
                 override fun setId(id: String) = read.setId(id)
 
@@ -118,11 +118,9 @@ class PlaylistScreenTest {
     private val head =
         BridgeFixtures.playlistHead(BridgeFixtures.playlistSummary(id = "playlist-1", name = "Late night"))
     private val entries =
-        BridgeFixtures.playlistEntries(
-            listOf(
-                BridgeFixtures.playlistEntry("position-1", "Two Lamps above Brindle Cut", canMoveDown = true),
-                BridgeFixtures.playlistEntry("position-2", "Footpath past the Tile Kiln", canMoveUp = true),
-            ),
+        listOf(
+            BridgeFixtures.playlistEntry("position-1", "Two Lamps above Brindle Cut", canMoveDown = true),
+            BridgeFixtures.playlistEntry("position-2", "Footpath past the Tile Kiln", canMoveUp = true),
         )
     private val handle = PlayingHandle(head, entries)
 

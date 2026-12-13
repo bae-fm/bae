@@ -232,7 +232,7 @@ class DetailBarBoardShots : BaeBoardShot() {
                     Box(modifier = Modifier.weight(1f).fillMaxWidth()) {
                         PlaylistContent(
                             head = BridgePlaylistHead(summary = summary, empty = false),
-                            entries = BridgeFixtures.playlistEntries(entries),
+                            entries = entries,
                             actions = PlaylistEntryActions(onPlay = {}, track = noTrackActions, onRemove = {}, onMove = { _, _, _ -> }),
                             listState = state,
                             currentTrackId = { null },

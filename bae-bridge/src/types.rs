@@ -57,6 +57,7 @@ mod storage;
 mod storage_inspector;
 mod sync_activity;
 
+pub use crate::reads::playlists::BridgePlaylistCover;
 pub use admin_change::*;
 #[cfg(feature = "cast")]
 pub use airplay_code::*;

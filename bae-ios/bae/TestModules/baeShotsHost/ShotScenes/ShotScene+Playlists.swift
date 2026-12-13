@@ -95,7 +95,7 @@ extension ShotScene {
     /// in the bar.
     private static func lateNight(
         head: BridgePlaylistHead = BoardPlaylists.lateNightHead,
-        entries: BridgePlaylistEntries = BoardPlaylists.lateNightEntries,
+        entries: [BridgePlaylistEntryRow] = BoardPlaylists.lateNightEntries,
         playing: BoardAlbum.Playing = .lowTideHours,
         scrolled: CGFloat = 0
     ) -> ShotStage {

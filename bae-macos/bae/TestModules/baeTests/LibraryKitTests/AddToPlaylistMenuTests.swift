@@ -6,24 +6,15 @@ import Testing
 
 @Suite("Add to playlist menu")
 struct AddToPlaylistMenuTests {
-    private func summary(_ name: String) -> BridgePlaylistSummary {
-        BridgePlaylistSummary(
+    private func summary(_ name: String) -> BridgePlaylistAddTarget {
+        BridgePlaylistAddTarget(
             id: "id-\(name)",
             name: name,
             sharing: .private,
-            owner: BridgeMemberRef(
-                member: "person",
-                name: "Person",
-                initials: "P",
-                avatarVersion: nil
-            ),
-            yours: true,
-            headerSharing: .private,
             trackCount: BridgeCountLabel(
                 key: "core.library.track_count",
                 count: 1
             ),
-            totalDuration: nil,
             cover: .single(cover: nil)
         )
     }
@@ -52,7 +43,7 @@ struct AddToPlaylistMenuTests {
         )
         #expect(unread.entries.isEmpty)
         let noProfile = AddToPlaylistMenu(
-            targets: BridgePlaylistList(playlists: [], count: 0),
+            targets: [],
             canCreate: false,
             onAdd: { _ in },
             onNewPlaylist: {}
@@ -65,10 +56,7 @@ struct AddToPlaylistMenuTests {
         var added: [String] = []
         var started = 0
         let menu = AddToPlaylistMenu(
-            targets: BridgePlaylistList(
-                playlists: [summary("Late night"), summary("Running")],
-                count: 2
-            ),
+            targets: [summary("Late night"), summary("Running")],
             canCreate: true,
             onAdd: { added.append($0) },
             onNewPlaylist: { started += 1 }
@@ -93,7 +81,7 @@ struct AddToPlaylistMenuTests {
     @Test("with no playlist of the person's, it offers New playlist… alone")
     func offersNewAlone() {
         let menu = AddToPlaylistMenu(
-            targets: BridgePlaylistList(playlists: [], count: 0),
+            targets: [],
             canCreate: true,
             onAdd: { _ in },
             onNewPlaylist: {}

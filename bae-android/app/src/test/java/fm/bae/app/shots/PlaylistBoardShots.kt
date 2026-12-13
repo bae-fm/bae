@@ -61,7 +61,6 @@ class PlaylistBoardShots : BaeBoardShot() {
                     ),
             ),
         )
-    private val playlistEntries = BridgeFixtures.playlistEntries(entries)
 
     private val actions =
         PlaylistEntryActions(
@@ -84,7 +83,7 @@ class PlaylistBoardShots : BaeBoardShot() {
                 Box(modifier = Modifier.weight(1f).fillMaxWidth()) {
                     PlaylistContent(
                         head = head,
-                        entries = playlistEntries,
+                        entries = entries,
                         actions = actions,
                         listState = listState,
                         currentTrackId = { null },
@@ -143,7 +142,7 @@ class PlaylistBoardShots : BaeBoardShot() {
                     behind = { AlbumPage(boardAlbum()) },
                 ) {
                     PlaylistAddRows(
-                        targets = { boardPlaylists },
+                        targets = { boardPlaylistAddTargets },
                         loadError = { null },
                         onNew = {},
                         onAdd = {},

@@ -189,8 +189,8 @@ extension ShotScene {
         // waits for them.
         let targets =
             readsAddTargets
-            ? shot.awaited(PulledValues.fixed(BoardPlaylists.playlists))
-            : PulledValues.fixed(BoardPlaylists.playlists)
+            ? shot.awaited(PulledValues.fixed(BoardPlaylists.addTargets))
+            : PulledValues.fixed(BoardPlaylists.addTargets)
         shot.library = Library(
             playlistReads: PlaylistReads(
                 playlistAddTargets: { targets },

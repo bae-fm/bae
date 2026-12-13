@@ -31,10 +31,10 @@ import fm.bae.app.ui.tracks.NewPlaylistDialog
 import fm.bae.app.ui.tracks.labelRes
 import fm.bae.app.ui.tracks.rememberCanCreatePlaylist
 import fm.bae.app.ui.work.countsLayout
-import uniffi.bae_bridge.BridgePlaylistSummary
+import uniffi.bae_bridge.BridgePlaylistListRow
 
 @Composable
-internal fun rememberPlaylistListing(session: OpenLibrary): PlaylistListingStore {
+internal fun rememberPlaylistListing(session: OpenLibrary): PlaylistListingStore<BridgePlaylistListRow> {
     val page = session.browserPages.playlists
     DisposableEffect(page) {
         page.activate()
@@ -51,7 +51,7 @@ internal fun rememberPlaylistListing(session: OpenLibrary): PlaylistListingStore
 @Composable
 internal fun PlaylistListContent(
     session: OpenLibrary,
-    page: PlaylistListingStore,
+    page: PlaylistListingStore<BridgePlaylistListRow>,
     listState: LazyListState,
     onSelectPlaylist: (String) -> Unit,
 ) {
@@ -95,7 +95,7 @@ internal fun PlaylistListContent(
 /** The playlists, each opening its page, then [newPlaylistButton] where the person can make one. */
 @Composable
 fun PlaylistRows(
-    playlists: List<BridgePlaylistSummary>,
+    playlists: List<BridgePlaylistListRow>,
     listState: LazyListState,
     onSelectPlaylist: (String) -> Unit,
     newPlaylistButton: (@Composable () -> Unit)?,

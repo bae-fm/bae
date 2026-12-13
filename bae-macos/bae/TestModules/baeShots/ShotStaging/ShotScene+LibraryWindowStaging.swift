@@ -179,7 +179,7 @@ extension ShotScene {
         releaseFiles: [BridgeFile] = PreviewData.previewReleaseFiles,
         playlists: [BridgePlaylistSummary] = [],
         playlistHeads: [String: BridgePlaylistHead] = [:],
-        playlistEntries: [String: BridgePlaylistEntries] = [:],
+        playlistEntries: [String: [BridgePlaylistEntryRow]] = [:],
         history: [BridgeHistoryPlay] = [],
         historyPeople: [(id: String, name: String)] = [],
         artists: [BridgeArtistSummary] = [],
@@ -365,18 +365,36 @@ extension ShotScene {
         )
     }
 
-    /// `playlists` as a playlist list the apps draw.
+    /// The playlist rows the board draws.
     nonisolated static func boardPlaylistList(
         _ playlists: [BridgePlaylistSummary]
-    ) -> BridgePlaylistList {
-        BridgePlaylistList(playlists: playlists, count: UInt64(playlists.count))
+    ) -> [BridgePlaylistListRow] {
+        playlists.map { playlist in
+            BridgePlaylistListRow(
+                id: playlist.id,
+                name: playlist.name,
+                sharing: playlist.sharing,
+                yours: playlist.yours,
+                trackCount: playlist.trackCount,
+                cover: playlist.cover
+            )
+        }
     }
 
-    /// The person's own of `playlists`, which Add to playlist offers.
+    /// The board's rows for Add to playlist.
     nonisolated static func boardAddTargets(
         _ playlists: [BridgePlaylistSummary]
-    ) -> BridgePlaylistList {
-        boardPlaylistList(playlists.filter(\.yours))
+    ) -> [BridgePlaylistAddTarget] {
+        playlists.filter(\.yours)
+            .map { playlist in
+                BridgePlaylistAddTarget(
+                    id: playlist.id,
+                    name: playlist.name,
+                    sharing: playlist.sharing,
+                    trackCount: playlist.trackCount,
+                    cover: playlist.cover
+                )
+            }
     }
 
     /// The read of the playlist page's head or entries, which answers each

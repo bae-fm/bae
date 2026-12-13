@@ -26,7 +26,6 @@ import sh.calvin.reorderable.ReorderableItem
 import sh.calvin.reorderable.ReorderableLazyListState
 import uniffi.bae_bridge.BridgeBesideEntry
 import uniffi.bae_bridge.BridgeEntryPlace
-import uniffi.bae_bridge.BridgePlaylistEntries
 import uniffi.bae_bridge.BridgePlaylistEntryRow
 import uniffi.bae_bridge.BridgePlaylistSummary
 
@@ -145,14 +144,14 @@ class PlaylistReorder(
  */
 @Composable
 internal fun rememberPlaylistReorder(
-    entries: BridgePlaylistEntries,
+    entries: List<BridgePlaylistEntryRow>,
     write: (positionId: String, place: BridgeEntryPlace, onReturned: () -> Unit) -> Unit,
 ): PlaylistReorder {
     val held = remember { mutableStateOf<List<String>?>(null) }
     val latestWrite by rememberUpdatedState(write)
-    return remember(entries.rows) {
+    return remember(entries) {
         PlaylistReorder(
-            entries.rows,
+            entries,
             { positionId, place, returned -> latestWrite(positionId, place, returned) },
             held,
         )

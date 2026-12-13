@@ -50,15 +50,12 @@ async fn a_fixture_playlist_holds_its_tracks_in_order() {
 
     manager.write_fixture(&fixture).await.unwrap();
 
-    let listing =
-        crate::followed::query_matching(&mut views(manager).subscribe_playlists(), |_| true)
-            .await
-            .playlists;
+    let listing = manager.profiles.playlists_for_test().await.unwrap();
     let [playlist] = listing.as_slice() else {
         panic!("the fixture makes one playlist: {listing:?}");
     };
     assert_eq!(playlist.name, "Evening");
-    assert!(playlist.yours);
+    assert_eq!(playlist.member, manager.profiles.own_profile().await.unwrap().unwrap().id);
     let album = &listed_albums(&manager.store).await[0];
     let release_id = manager.records.get_releases_for_album(&album.id).await.unwrap()[0].id.clone();
     let tracks = manager.records.get_tracks_for_release(&release_id).await.unwrap();

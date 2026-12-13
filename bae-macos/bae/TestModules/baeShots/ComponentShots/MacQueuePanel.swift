@@ -215,7 +215,7 @@ extension ShotScene {
     }
 
     /// The playlists the panel's preview lists: Ana's and one Ben shared.
-    private static var panelPlaylists: BridgePlaylistList {
+    private static var panelPlaylists: [BridgePlaylistListRow] {
         let playlists = [
             boardPlaylistListing[0],
             BridgePlaylistSummary(

@@ -29,7 +29,7 @@ import fm.bae.app.ui.components.AndroidSheet
 import fm.bae.app.ui.components.AndroidSheetHeading
 import fm.bae.app.ui.components.AndroidSpinner
 import fm.bae.app.ui.components.retryAction
-import uniffi.bae_bridge.BridgePlaylistSummary
+import uniffi.bae_bridge.BridgePlaylistAddTarget
 
 /**
  * Adding a track to a playlist from a track's menu: whether the menu offers it, and the track whose
@@ -114,10 +114,10 @@ internal fun TrackPlaylistAddShown(
  */
 @Composable
 fun PlaylistAddRows(
-    targets: () -> List<BridgePlaylistSummary>?,
+    targets: () -> List<BridgePlaylistAddTarget>?,
     loadError: () -> PageError?,
     onNew: () -> Unit,
-    onAdd: (BridgePlaylistSummary) -> Unit,
+    onAdd: (BridgePlaylistAddTarget) -> Unit,
 ) {
     val context = LocalContext.current
     AndroidRow(

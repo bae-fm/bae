@@ -17,9 +17,10 @@ import uniffi.bae_bridge.BridgeList
 import uniffi.bae_bridge.BridgeListRows
 import uniffi.bae_bridge.BridgePhoneReleaseFilter
 import uniffi.bae_bridge.BridgePhoneReleaseRow
-import uniffi.bae_bridge.BridgePlaylistEntries
+import uniffi.bae_bridge.BridgePlaylistAddTarget
+import uniffi.bae_bridge.BridgePlaylistEntryRow
 import uniffi.bae_bridge.BridgePlaylistHead
-import uniffi.bae_bridge.BridgePlaylistList
+import uniffi.bae_bridge.BridgePlaylistListRow
 import uniffi.bae_bridge.BridgeRelease
 import uniffi.bae_bridge.BridgeReleaseDetails
 import uniffi.bae_bridge.BridgeReleaseStorageBand
@@ -400,7 +401,7 @@ class Library(
             )
         }
 
-    fun playlistEntries(): DetailRead<String, BridgePlaylistEntries> =
+    fun playlistEntries(): DetailRead<String, List<BridgePlaylistEntryRow>> =
         handle.subscribePlaylistEntries().let { read ->
             BridgeDetailRead(
                 set = read::setId,
@@ -410,13 +411,13 @@ class Library(
         }
 
     /** Every playlist this device holds, now and after each change. */
-    fun playlists(): PulledSubscription<BridgePlaylistList> {
+    fun playlists(): PulledSubscription<List<BridgePlaylistListRow>> {
         val read = handle.subscribePlaylists()
         return pulled(read::next, read::cancel)
     }
 
     /** The person's own playlists, now and after each change: where Add to playlist can put a track. */
-    fun playlistAddTargets(): PulledSubscription<BridgePlaylistList> {
+    fun playlistAddTargets(): PulledSubscription<List<BridgePlaylistAddTarget>> {
         val read = handle.subscribePlaylistAddTargets()
         return pulled(read::next, read::cancel)
     }
@@ -424,7 +425,7 @@ class Library(
     /** Whether the person can make a playlist, now and after each change. */
     fun canCreatePlaylist(): PulledSubscription<Boolean> {
         val read = handle.subscribeCanCreatePlaylist()
-        return pulled(read::next, read::cancel)
+        return pulled(read::next, read::cancel).map { it.canCreate }
     }
 
     /** The composer list under one sort. */

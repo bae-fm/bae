@@ -251,14 +251,15 @@ extension LibraryProjectionStoreDetailTests {
         "the playlists are read once, whoever asks, and the page moves one read"
     )
     func playlistsAreReadOnceAndThePageMovesOneRead() async throws {
-        let listings = PlaylistListingFeed()
+        let listings = PlaylistListingFeed<BridgePlaylistListRow>()
+        let targets = PlaylistListingFeed<BridgePlaylistAddTarget>()
         let heads = DetailFeed<BridgePlaylistHead>()
-        let entries = DetailFeed<BridgePlaylistEntries>()
+        let entries = DetailFeed<[BridgePlaylistEntryRow]>()
         let store = LibraryProjectionStore(
             library: Library(
                 playlistReads: PlaylistReads(
                     playlists: { listings.open() },
-                    playlistAddTargets: { listings.open() },
+                    playlistAddTargets: { targets.open() },
                     canCreatePlaylist: { .fixed(true) },
                     playlistHead: { heads.query() },
                     playlistEntries: { entries.query() }
@@ -273,7 +274,7 @@ extension LibraryProjectionStoreDetailTests {
                 && store.canCreatePlaylist.delivered
         }
         #expect(store.canCreatePlaylist.value == true)
-        #expect(listings.opened == 2)
+        #expect(listings.opened == 1 && targets.opened == 1)
 
         store.activatePlaylist("playlist-1")
         store.activatePlaylist("playlist-2")
@@ -298,17 +299,17 @@ extension LibraryProjectionStoreDetailTests {
 
 /// Stands in for a read of playlists: answers once with none, then waits, and
 /// counts the times it was opened.
-private final class PlaylistListingFeed: Sendable {
+private final class PlaylistListingFeed<Row: Sendable>: Sendable {
     private let opens = Counter()
 
     var opened: Int { opens.count }
 
-    func open() -> PulledValues<BridgePlaylistList> {
+    func open() -> PulledValues<[Row]> {
         opens.increment()
         let answered = AnsweredOnce()
         return PulledValues(read: {
             if answered.take() {
-                return BridgePlaylistList(playlists: [], count: 0)
+                return []
             }
             try await Task.sleep(for: .seconds(3600))
             throw CancellationError()

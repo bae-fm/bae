@@ -9,7 +9,7 @@ extension TrackPlaylistChoices {
     /// the playlist, or starts a playlist with them. When a write fails,
     /// `uiStore` shows the error.
     public static func of(
-        targets: BridgePlaylistList?,
+        targets: [BridgePlaylistAddTarget]?,
         canCreate: Bool,
         list: BridgeTrackList,
         library: Library,

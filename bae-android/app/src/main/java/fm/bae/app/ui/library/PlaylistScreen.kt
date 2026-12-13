@@ -52,7 +52,7 @@ import fm.bae.app.ui.tracks.labelRes
 import fm.bae.app.ui.tracks.rememberTrackActions
 import fm.bae.app.ui.work.countsLayout
 import sh.calvin.reorderable.rememberReorderableLazyListState
-import uniffi.bae_bridge.BridgePlaylistEntries
+import uniffi.bae_bridge.BridgePlaylistEntryRow
 import uniffi.bae_bridge.BridgePlaylistHead
 import uniffi.bae_bridge.BridgePlaylistSummary
 
@@ -161,7 +161,7 @@ private fun OpenLibrary.playPlaylist(
 internal fun PlaylistPage(
     session: OpenLibrary,
     head: BridgePlaylistHead,
-    entries: BridgePlaylistEntries,
+    entries: List<BridgePlaylistEntryRow>,
     listState: LazyListState,
 ) {
     val playlistId = head.summary.id
@@ -201,7 +201,7 @@ internal fun PlaylistPage(
 @Composable
 fun PlaylistContent(
     head: BridgePlaylistHead,
-    entries: BridgePlaylistEntries,
+    entries: List<BridgePlaylistEntryRow>,
     actions: PlaylistEntryActions,
     modifier: Modifier = Modifier,
     listState: LazyListState,

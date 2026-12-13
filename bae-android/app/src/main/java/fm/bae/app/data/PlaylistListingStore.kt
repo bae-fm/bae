@@ -5,8 +5,6 @@ import fm.bae.app.ErrorDisplays
 import fm.bae.app.R
 import fm.bae.screensubscription.PulledSubscription
 import kotlinx.coroutines.CoroutineScope
-import uniffi.bae_bridge.BridgePlaylistList
-import uniffi.bae_bridge.BridgePlaylistSummary
 
 /**
  * A list of playlists read live while a view shows it, whole, since the list is as long as the
@@ -14,8 +12,8 @@ import uniffi.bae_bridge.BridgePlaylistSummary
  * sheet's playlists a track can go into. A failure replaces the list until the read answers again, or
  * the failure's retry opens another.
  */
-class PlaylistListingStore(
-    open: () -> PulledSubscription<BridgePlaylistList>,
+class PlaylistListingStore<Row>(
+    open: () -> PulledSubscription<List<Row>>,
     private val appContext: Context,
     private val errors: ErrorDisplays,
     scope: CoroutineScope,
@@ -23,7 +21,7 @@ class PlaylistListingStore(
     private val values = LiveValueStore(open, scope)
 
     /** The playlists the read last delivered; null until the first and after a failure. */
-    val playlists: List<BridgePlaylistSummary>? get() = values.value?.playlists
+    val playlists: List<Row>? get() = values.value
 
     override val state: ListPageState
         get() =
@@ -38,7 +36,7 @@ class PlaylistListingStore(
                 }
 
                 is LiveQueryState.Answered -> {
-                    ListPageState.Counted(answer.value.count.toInt())
+                    ListPageState.Counted(answer.value.size)
                 }
             }
 

@@ -1,16 +1,7 @@
-use bae_app_base::followed::query_matching;
 use bae_app_base::test_libraries::{own_profile, storage_library};
 use bae_members::collections::{RatingTarget, Stars};
 use bae_members::profiles::Sharing;
-use bae_util::test_channels::HANG_GUARD;
 use bae_util::test_ids::test_uuid;
-
-/// The playlists as the listing shows them now: a new subscription's first
-/// value is what is stored.
-async fn playlists_now(store: &bae_store::Store) -> Vec<bae_views::playlists::PlaylistSummary> {
-    let views = bae_views::LibraryViews::new(store.clone());
-    query_matching(&mut views.subscribe_playlists(), |_| true).await.playlists
-}
 
 #[tokio::test]
 async fn ratings_and_playlist_edits_preserve_identity_order_and_audience() {
@@ -93,20 +84,20 @@ async fn ratings_and_playlist_edits_preserve_identity_order_and_audience() {
     assert_eq!(entries.iter().map(|entry| entry.position_id).collect::<Vec<_>>(), vec![c, b, a]);
     assert_eq!(entries[0].track_id, first);
     profiles.edit_playlist(id, "Gathering", Sharing::Household).await.unwrap();
-    let playlists = playlists_now(library.store()).await;
-    assert_eq!(playlists[0].sharing, Sharing::Household);
+    let playlists = profiles.playlists_for_test().await.unwrap();
+    assert_eq!(playlists[0].audience, coven::Audience::Store);
     assert_eq!(playlists[0].name, "Gathering");
     // edit_playlist refuses a blank name and changes neither the name nor who
     // sees the playlist.
     assert!(profiles.edit_playlist(id, "  ", Sharing::Private).await.is_err());
-    let playlists = playlists_now(library.store()).await;
-    assert_eq!(playlists[0].sharing, Sharing::Household);
+    let playlists = profiles.playlists_for_test().await.unwrap();
+    assert_eq!(playlists[0].audience, coven::Audience::Store);
     assert_eq!(playlists[0].name, "Gathering");
     assert_eq!(profiles.playlist_entries(id).await.unwrap(), entries);
     profiles.remove_playlist_entry(id, b).await.unwrap();
     assert_eq!(profiles.playlist_entries(id).await.unwrap().len(), 2);
     profiles.delete_playlist(id).await.unwrap();
-    assert!(playlists_now(library.store()).await.is_empty());
+    assert!(profiles.playlists_for_test().await.unwrap().is_empty());
     assert!(profiles.playlist_entries(id).await.unwrap().is_empty());
     library.manager().close().await.unwrap();
 }
@@ -149,7 +140,7 @@ async fn a_playlist_is_made_holding_its_tracks_or_not_at_all() {
     let refused = library.create_playlist("Morning", Sharing::Private, vec![first, unknown]).await;
     assert!(refused.is_err());
     let names: Vec<String> =
-        playlists_now(library.store()).await.into_iter().map(|p| p.name).collect();
+        profiles.playlists_for_test().await.unwrap().into_iter().map(|p| p.name).collect();
     assert_eq!(names, vec!["Evening".to_string()]);
     library.manager().close().await.unwrap();
 }
@@ -396,10 +387,6 @@ async fn picked_tracks_go_into_an_empty_playlist_from_its_start() {
     };
     let id =
         library.create_playlist("Evening", Sharing::Private, Vec::<String>::new()).await.unwrap();
-    let views = bae_views::LibraryViews::new(library.store().clone());
-    let mut head = views.subscribe_playlist_head(Some(id.to_string()));
-    let shown = page_matching(&mut head, |head| head.is_some()).await.unwrap();
-    assert!(shown.empty, "the page of a playlist with no entries takes drops at its start");
     let tracks = || async {
         profiles
             .playlist_entries(id)
@@ -410,270 +397,13 @@ async fn picked_tracks_go_into_an_empty_playlist_from_its_start() {
             .collect::<Vec<_>>()
     };
 
+    assert!(tracks().await.is_empty());
     library
         .insert_playlist_entries(id, picked(&[&second, &first]), InsertPlace::Start)
         .await
         .unwrap();
     assert_eq!(tracks().await, vec![first.clone(), second.clone()]);
-    page_matching(&mut head, |head| head.as_ref().is_some_and(|head| !head.empty)).await;
     library.insert_playlist_entries(id, picked(&[&second]), InsertPlace::Start).await.unwrap();
     assert_eq!(tracks().await, vec![second.clone(), first.clone(), second.clone()]);
-    library.manager().close().await.unwrap();
-}
-
-/// The playlists query computes each playlist's summary in SQL from its
-/// entries: it counts them, adds up their time, and picks the covers of the
-/// first four different releases when its entries are on that many, else its
-/// first entry's cover; and Add to playlist lists only the person's own.
-#[tokio::test]
-async fn a_playlists_summary_comes_counted_with_its_row() {
-    use bae_views::playlists::PlaylistCover;
-    let directory = bae_util::test_files::TestFolder::new();
-    let (library, _storage) = storage_library(
-        directory.path(),
-        bae_catalogs::fake_catalogs::FakeCatalogs::offline().providers(),
-        bae_util::http::Http::for_test(),
-    )
-    .await;
-    let profiles =
-        bae_members::Profiles::new(library.store().clone(), coven::FileBudget::for_test());
-    let tracks: Vec<String> = (0..5).map(|n| test_uuid(&format!("summary-track-{n}"))).collect();
-    for (n, track) in tracks.iter().enumerate() {
-        bae_records::test_fixtures::album_with_tracks(
-            library.records(),
-            (&test_uuid(&format!("summary-album-{n}")), &format!("Album {n}")),
-            &test_uuid(&format!("summary-release-{n}")),
-            &[(track, &format!("Track {n}"))],
-        )
-        .await;
-    }
-    let playlist = async |name: &str, entries: &[usize]| {
-        let id = coven::IdSource::new_id(&coven::UuidIds);
-        profiles
-            .create_playlist(id, name, Sharing::Private, Vec::new(), Vec::new().into())
-            .await
-            .unwrap();
-        for &entry in entries {
-            let position = coven::IdSource::new_id(&coven::UuidIds);
-            profiles.append_playlist_entry(id, position, tracks[entry].clone()).await.unwrap();
-        }
-    };
-    playlist("Many", &[0, 0, 1, 2, 3, 4]).await;
-    playlist("Few", &[0, 0, 1]).await;
-    playlist("Empty", &[]).await;
-
-    let views = bae_views::LibraryViews::new(library.store().clone());
-    let listing = query_matching(&mut views.subscribe_playlists(), |_| true).await.playlists;
-    let summary = |name: &str| listing.iter().find(|p| p.name == name).unwrap().clone();
-    let (many, few, empty) = (summary("Many"), summary("Few"), summary("Empty"));
-    assert_eq!((many.track_count.count, many.total_duration_ms), (6, 6 * 180_000));
-    assert_eq!(many.cover, PlaylistCover::Grid([None, None, None, None]));
-    assert_eq!((few.track_count.count, few.total_duration_ms), (3, 3 * 180_000));
-    assert_eq!(few.cover, PlaylistCover::Single(None));
-    assert_eq!((empty.track_count.count, empty.total_duration_ms), (0, 0));
-    let targets =
-        query_matching(&mut views.subscribe_playlist_add_targets(), |_| true).await.playlists;
-    assert_eq!(targets, listing);
-    library.manager().close().await.unwrap();
-}
-
-/// The playlist page read's next value that `matches`, failing when none
-/// comes.
-async fn page_matching<T: Clone + PartialEq + Send + 'static>(
-    values: &mut coven::ReconfigurableLiveQuery<Option<String>, Option<T>, bae_store::DbError>,
-    matches: impl Fn(&Option<T>) -> bool,
-) -> Option<T> {
-    tokio::time::timeout(HANG_GUARD, async {
-        loop {
-            let event = values.next_inline().await.expect("the playlist's read stays open");
-            let value = event.result.expect("the playlist reads");
-            if matches(&value) {
-                return value;
-            }
-        }
-    })
-    .await
-    .expect("the playlist's page never showed the value waited for")
-}
-
-/// Both playlist reads follow a playlist as it is made, renamed, shared,
-/// grown, reordered and deleted, and list the person's own playlists beside
-/// the household's.
-#[tokio::test]
-async fn the_playlist_reads_follow_each_change_to_a_playlist() {
-    let directory = bae_util::test_files::TestFolder::new();
-    let (library, _storage) = storage_library(
-        directory.path(),
-        bae_catalogs::fake_catalogs::FakeCatalogs::offline().providers(),
-        bae_util::http::Http::for_test(),
-    )
-    .await;
-    let robin = own_profile(library.profiles()).await;
-    let profiles =
-        bae_members::Profiles::new(library.store().clone(), coven::FileBudget::for_test());
-    let views = bae_views::LibraryViews::new(library.store().clone());
-    let first = test_uuid("reads-first");
-    let second = test_uuid("reads-second");
-    let (album, release) = (test_uuid("reads-album"), test_uuid("reads-release"));
-    let (album_person, track_person) = (test_uuid("reads-artist"), test_uuid("reads-guest"));
-    bae_records::test_fixtures::library::RecordsFixture::new()
-        .artist(&album_person, "Artist Name Album")
-        .artist(&track_person, "Artist Name Track")
-        .album(&album, "Reads", None, &[&album_person])
-        .release(&album, &release)
-        .tracks(&release, &[(&first, "First"), (&second, "Second")])
-        .track_credits(&second, &[&track_person])
-        .write(library.records())
-        .await;
-
-    let mut listing = views.subscribe_playlists();
-    let mut targets = views.subscribe_playlist_add_targets();
-    let mut can_create = views.subscribe_can_create_playlist();
-    assert_eq!(query_matching(&mut listing, |_| true).await.count, 0);
-    assert_eq!(query_matching(&mut targets, |_| true).await.count, 0);
-    assert!(query_matching(&mut can_create, |_| true).await);
-
-    let id = library
-        .create_playlist("Evening", Sharing::Private, vec![second.clone(), first.clone()])
-        .await
-        .unwrap();
-    let mut head = views.subscribe_playlist_head(Some(id.to_string()));
-    let mut entries = views.subscribe_playlist_entries(Some(id.to_string()));
-    let made = query_matching(&mut listing, |listing| listing.count > 0).await;
-    let summary = &made.playlists[0];
-    assert_eq!(summary.id, id);
-    assert_eq!(summary.name, "Evening");
-    assert_eq!(summary.sharing, Sharing::Private);
-    assert!(summary.yours);
-    assert_eq!(summary.owner.member, robin.id);
-    assert_eq!(summary.owner.name, bae_store::test_devices::TEST_CREATOR);
-    assert_eq!(summary.track_count.count, 2);
-    assert_eq!(query_matching(&mut targets, |targets| targets.count > 0).await, made);
-    let shown = page_matching(&mut head, |head| head.is_some()).await.unwrap();
-    assert_eq!(shown.summary, *summary);
-    let shown = page_matching(&mut entries, |entries| {
-        entries.as_ref().is_some_and(|entries| entries.rows.len() == 2)
-    })
-    .await
-    .unwrap();
-    assert_eq!(
-        shown.rows.iter().map(|entry| entry.track.display.title.as_str()).collect::<Vec<_>>(),
-        vec!["Second", "First"]
-    );
-    assert_eq!(
-        shown
-            .rows
-            .iter()
-            .map(|entry| entry.track.display.artist_line.plain_text())
-            .collect::<Vec<_>>(),
-        vec!["Artist Name Track", "Artist Name Album"],
-        "each entry prints its track's own credits, else its album's"
-    );
-    assert!(shown.rows.iter().all(|entry| entry.track.display.album_title == "Reads"
-        && entry.track.display.album_id == album
-        && entry.track.display.release_id == release));
-
-    // The playlist, search and the queue hand the apps one record of a track,
-    // with this person's rating of it.
-    profiles.set_rating(RatingTarget::Track(second.clone()), Some(Stars::Four)).await.unwrap();
-    let rated = page_matching(&mut entries, |entries| {
-        entries.as_ref().is_some_and(|entries| {
-            entries.rows[0].track.rating
-                == bae_members::profiles::TrackRating::Stars(Some(Stars::Four))
-        })
-    })
-    .await
-    .unwrap();
-    let found = views
-        .search_library(&bae_views::LibrarySearchQuery::parse("Second").expect("a query"))
-        .await
-        .unwrap();
-    assert_eq!(found.tracks, vec![rated.rows[0].track.clone()]);
-
-    profiles.edit_playlist(id, "Gathering", Sharing::Household).await.unwrap();
-    let renamed = query_matching(&mut listing, |listing| {
-        listing.playlists[0].name == "Gathering"
-            && listing.playlists[0].sharing == Sharing::Household
-    })
-    .await;
-    assert_eq!(renamed.count, 1);
-    page_matching(&mut head, |head| {
-        head.as_ref().is_some_and(|head| head.summary.name == "Gathering")
-    })
-    .await;
-
-    let appended = library.append_playlist_entry(id, first.clone()).await.unwrap();
-    let grown = page_matching(&mut entries, |entries| {
-        entries.as_ref().is_some_and(|entries| entries.rows.len() == 3)
-    })
-    .await
-    .unwrap();
-    let counted =
-        page_matching(&mut head, |head| head.as_ref().is_some_and(|head| !head.empty)).await;
-    assert_eq!(counted.unwrap().summary.track_count.count, 3);
-    let mut order: Vec<_> = grown.rows.iter().map(|entry| entry.position_id).collect();
-    order.rotate_right(1);
-    profiles
-        .move_playlist_entry(
-            id,
-            appended,
-            bae_members::collections::EntryPlace::Beside(
-                bae_members::collections::BesideEntry::Before(order[1]),
-            ),
-        )
-        .await
-        .unwrap();
-    let reordered = page_matching(&mut entries, |entries| {
-        entries.as_ref().is_some_and(|entries| entries.rows[0].position_id == appended)
-    })
-    .await
-    .unwrap();
-    assert_eq!(reordered.rows.iter().map(|entry| entry.position_id).collect::<Vec<_>>(), order);
-    let moves: Vec<_> = reordered
-        .rows
-        .iter()
-        .map(|entry| (entry.number, entry.can_move_up, entry.can_move_down))
-        .collect();
-    assert_eq!(
-        moves,
-        vec![(1, false, true), (2, true, true), (3, true, false)],
-        "each entry says its number from 1, and whether one comes before it and after it"
-    );
-
-    profiles.delete_playlist(id).await.unwrap();
-    page_matching(&mut head, |head| head.is_none()).await;
-    query_matching(&mut listing, |listing| listing.count == 0).await;
-    query_matching(&mut targets, |targets| targets.count == 0).await;
-    library.manager().close().await.unwrap();
-}
-
-/// Playlists list by name in the device's language, and the live listing
-/// lists them again when the language changes: Swedish puts å and ä after z,
-/// the root order puts them with a, and the byte order after every ASCII
-/// letter.
-#[tokio::test]
-async fn playlists_list_by_name_in_the_devices_language() {
-    let directory = bae_util::test_files::TestFolder::new();
-    let (library, _storage) = storage_library(
-        directory.path(),
-        bae_catalogs::fake_catalogs::FakeCatalogs::offline().providers(),
-        bae_util::http::Http::for_test(),
-    )
-    .await;
-    let views = bae_views::LibraryViews::new(library.store().clone());
-    for name in ["Ängel", "Zebra", "Apa"] {
-        library.create_playlist(name, Sharing::Private, Vec::new()).await.unwrap();
-    }
-    let names = |listing: &bae_views::playlists::PlaylistList| -> Vec<String> {
-        listing.playlists.iter().map(|playlist| playlist.name.clone()).collect()
-    };
-
-    let mut listing = views.subscribe_playlists();
-    let root = query_matching(&mut listing, |listing| listing.count == 3).await;
-    assert_eq!(names(&root), ["Ängel", "Apa", "Zebra"]);
-
-    library.records().set_sort_language("sv").await.unwrap();
-    let swedish = query_matching(&mut listing, |listing| names(listing)[0] == "Apa").await;
-    assert_eq!(names(&swedish), ["Apa", "Zebra", "Ängel"]);
     library.manager().close().await.unwrap();
 }

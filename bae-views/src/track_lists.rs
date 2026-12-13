@@ -17,8 +17,6 @@ pub(crate) use track_ids;
 /// gives its tracks in that order, a track once for each row it is in.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub enum TrackListScope {
-    /// The entries of a playlist's page.
-    Playlist { playlist_id: String },
     /// The entries of Up Next.
     UpNext,
     /// The context lane's rows after the playing one.
@@ -45,9 +43,6 @@ impl LibraryViews {
         target: String,
     ) -> Result<Vec<String>, DbError> {
         match list {
-            TrackListScope::Playlist { playlist_id } => {
-                self.playlist_track_range(playlist_id, anchor, target).await
-            }
             TrackListScope::UpNext => {
                 bae_playback::tables::queue_reads::up_next_track_range(&self.store, anchor, target)
                     .await
@@ -77,9 +72,6 @@ impl LibraryViews {
         picked: Vec<String>,
     ) -> Result<Vec<String>, DbError> {
         match list {
-            TrackListScope::Playlist { playlist_id } => {
-                self.playlist_picked_tracks(playlist_id, picked).await
-            }
             TrackListScope::UpNext => {
                 bae_playback::tables::queue_reads::up_next_picked_tracks(&self.store, picked).await
             }

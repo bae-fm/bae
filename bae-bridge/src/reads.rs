@@ -20,6 +20,7 @@ pub mod members;
 pub mod output_rows;
 pub mod phone_releases;
 pub mod playback;
+pub mod playlists;
 pub mod preferences;
 pub mod recorded_storage;
 pub mod release_details;

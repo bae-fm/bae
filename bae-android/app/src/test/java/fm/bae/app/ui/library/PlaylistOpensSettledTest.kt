@@ -32,11 +32,12 @@ import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.annotation.Config
-import uniffi.bae_bridge.BridgePlaylistEntries
+import uniffi.bae_bridge.BridgeCanCreatePlaylist
 import uniffi.bae_bridge.BridgePlaylistEntriesSnapshot
+import uniffi.bae_bridge.BridgePlaylistEntryRow
 import uniffi.bae_bridge.BridgePlaylistHead
 import uniffi.bae_bridge.BridgePlaylistHeadSnapshot
-import uniffi.bae_bridge.BridgePlaylistList
+import uniffi.bae_bridge.BridgePlaylistListRow
 import uniffi.bae_bridge.CanCreatePlaylistSubscription
 import uniffi.bae_bridge.NoHandle
 import uniffi.bae_bridge.PlaylistEntriesSubscription
@@ -138,18 +139,16 @@ class PlaylistOpensSettledTest {
     ) : FakeAppHandle() {
         private val head = BridgeFixtures.playlistHead(BridgeFixtures.playlistSummary(id = "playlist-1", name = "Late night"))
         private val entries =
-            BridgeFixtures.playlistEntries(
-                listOf(
-                    BridgeFixtures.playlistEntry("position-1", "Two Lamps above Brindle Cut", canMoveDown = true),
-                    BridgeFixtures.playlistEntry("position-2", "Footpath past the Tile Kiln", canMoveUp = true),
-                ),
+            listOf(
+                BridgeFixtures.playlistEntry("position-1", "Two Lamps above Brindle Cut", canMoveDown = true),
+                BridgeFixtures.playlistEntry("position-2", "Footpath past the Tile Kiln", canMoveUp = true),
             )
 
         override fun subscribePlaylists(): PlaylistsSubscription {
-            val answers = Channel<BridgePlaylistList>(Channel.UNLIMITED)
-            core.later { answers.trySend(BridgeFixtures.playlistList(listOf(head.summary))) }
+            val answers = Channel<List<BridgePlaylistListRow>>(Channel.UNLIMITED)
+            core.later { answers.trySend(listOf(BridgeFixtures.playlistRow(head.summary.id, head.summary.name))) }
             return object : PlaylistsSubscription(NoHandle) {
-                override suspend fun next(): BridgePlaylistList = answers.receive()
+                override suspend fun next(): List<BridgePlaylistListRow> = answers.receive()
 
                 override suspend fun cancel() {
                     answers.close(BridgeException.Cancelled())
@@ -162,10 +161,10 @@ class PlaylistOpensSettledTest {
         }
 
         override fun subscribeCanCreatePlaylist(): CanCreatePlaylistSubscription {
-            val answers = Channel<Boolean>(Channel.UNLIMITED)
-            core.later { answers.trySend(true) }
+            val answers = Channel<BridgeCanCreatePlaylist>(Channel.UNLIMITED)
+            core.later { answers.trySend(BridgeCanCreatePlaylist(canCreate = true)) }
             return object : CanCreatePlaylistSubscription(NoHandle) {
-                override suspend fun next(): Boolean = answers.receive()
+                override suspend fun next(): BridgeCanCreatePlaylist = answers.receive()
 
                 override suspend fun cancel() {
                     answers.close(BridgeException.Cancelled())
@@ -192,7 +191,7 @@ class PlaylistOpensSettledTest {
         }
 
         override fun subscribePlaylistEntries(): PlaylistEntriesSubscription {
-            val read = FakeDetailRead<String, BridgePlaylistEntries> { id -> entries.takeIf { head.summary.id == id } }
+            val read = FakeDetailRead<String, List<BridgePlaylistEntryRow>> { id -> entries.takeIf { head.summary.id == id } }
             return object : PlaylistEntriesSubscription(NoHandle) {
                 override fun setId(id: String) = core.later { read.setId(id) }
 

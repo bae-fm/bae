@@ -36,7 +36,6 @@ mod models;
 mod name_keys;
 pub mod person_page;
 pub mod person_pages;
-pub mod playlists;
 mod search;
 pub mod storage;
 #[cfg(desktop)]

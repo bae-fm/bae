@@ -1,12 +1,4 @@
-//! What the people domain offers to the playlist screens: a playlist as it is
-//! listed, a playlist's entries in order, and whether the person using this
-//! device can make a playlist.
-
-use crate::collections::{PlaylistCover, PlaylistEntryRow, PlaylistSummary, COVER_GRID};
-use crate::profiles::{stored_uuid, ListedTrack, MemberRef, Sharing};
-use bae_records::cover_ref;
-use bae_store::DbError;
-use bae_types::count_label::CountLabel;
+//! Playlist facts and entry order, and whether the device has a profile.
 
 // The person using this device, as the member whose playlists are their own.
 coven::fragment!(
@@ -18,11 +10,12 @@ coven::fragment!(
 "#
 );
 
-// Each playlist as it is listed: its owner, whether this device's person made
+// Each playlist's owner, whether this device's person made
 // it, how many entries it has, how long their tracks play, and the covers of
 // the first four different releases its entries are on, in entry order.
 coven::fragment!(
-    ListedPlaylist complete {
+    PlaylistFacts complete {
+        profile_id: coven::MemberId,
         audience: coven::Audience,
         yours: bool,
         track_count: u64,
@@ -31,7 +24,7 @@ coven::fragment!(
         covers: json<Vec<PlaylistCoverDocument>>,
     },
     r#"
-    SELECT pl.id AS playlist_id, pl.name AS playlist_name, pl.audience, owner.*,
+    SELECT pl.id AS playlist_id, pl.name AS playlist_name, pl.audience, pl.profile_id,
            COALESCE(pl.profile_id = (SELECT self.own_member
                                     FROM @crate::profiles::playlist_fragments::SelfMember AS self), 0) AS yours,
            (SELECT COUNT(*) FROM playlist_entries AS counted
@@ -56,76 +49,41 @@ coven::fragment!(
                   ORDER BY first_position
                   LIMIT 4) AS first) AS covers
     FROM playlists AS pl
-    JOIN @crate::profiles::fragments::ProfileRow AS owner ON owner.id = pl.profile_id
 "#
 );
 
-// The entries of the playlist `playlist` as its page lists them, one row each,
-// with its track, the track's album, its release's cover, its number from 1,
-// and whether an entry comes before it and after it.
-// `playlist_entries_position` serves the lookup and the numbering's order.
+impl PlaylistCoverDocument {
+    /// The release whose cover the playlist uses and the cover's version.
+    pub fn into_parts(self) -> (String, Option<String>) {
+        (self.release_id, self.version)
+    }
+}
+
+// Each entry's track, position id, number from 1, and whether another entry
+// comes before or after it. The position index serves the lookup and order.
 coven::fragment!(
-    PagedEntries complete(playlist: Option<String>) {
+    OrderedPlaylistEntries complete(playlist: String) {
         position_id: String,
         number: u64,
         can_move_up: bool,
         can_move_down: bool,
     },
     r#"
-    SELECT listed.position_id, listed.number, listed.can_move_up, listed.can_move_down,
-           listed_track.*
-    FROM (SELECT entry.position_id, entry.track_id,
-                 ROW_NUMBER() OVER entries AS number,
-                 LAG(entry.position_id) OVER entries IS NOT NULL AS can_move_up,
-                 LEAD(entry.position_id) OVER entries IS NOT NULL AS can_move_down
-          FROM playlist_entries AS entry
-          WHERE entry.playlist_id = :playlist
-          WINDOW entries AS (ORDER BY entry.position)) AS listed
-    JOIN @bae_records::records::track_display::ListedTracks(
-        given: @crate::profiles::fragments::OwnTrackRatings) AS listed_track
-      ON listed_track.listed_track_id = listed.track_id
+    SELECT entry.position_id, entry.track_id,
+           ROW_NUMBER() OVER entries AS number,
+           LAG(entry.position_id) OVER entries IS NOT NULL AS can_move_up,
+           LEAD(entry.position_id) OVER entries IS NOT NULL AS can_move_down
+    FROM playlist_entries AS entry
+    WHERE entry.playlist_id = :playlist
+    WINDOW entries AS (ORDER BY entry.position)
 "#
 );
-
-// How many playlists the library holds.
-coven::fragment!(
-    PlaylistCount complete { total: u64 },
-    r#"
-    SELECT COUNT(*) AS total FROM playlists AS counted
-"#
-);
-
-// How many of the playlists the library holds the person using this device
-// made.
-coven::fragment!(
-    OwnPlaylistCount complete { total: u64 },
-    r#"
-    SELECT COUNT(*) AS total
-    FROM playlists AS counted
-    WHERE counted.profile_id = (SELECT self.own_member
-                                FROM @crate::profiles::playlist_fragments::SelfMember AS self)
-"#
-);
-
-impl PlaylistCount {
-    /// How many playlists the library holds.
-    pub fn total(&self) -> u64 {
-        self.total
-    }
-}
-
-impl OwnPlaylistCount {
-    /// How many playlists the person made.
-    pub fn total(&self) -> u64 {
-        self.total
-    }
-}
 
 // The tracks of the playlist `playlist`'s entries, each with its entry's place
 // in the playlist. A track in two entries is in two rows.
 // `playlist_entries_position` serves the lookup and the order.
 coven::fragment!(
-    PlaylistEntryTracks complete(playlist: Option<String>) { track_id: String, position: i64 },
+    PlaylistEntryTracks complete(playlist: String) { track_id: String, position: i64 },
     r#"
     SELECT entry.track_id, entry.position
     FROM playlist_entries AS entry
@@ -145,52 +103,34 @@ coven::fragment!(
 "#
 );
 
-impl OwnProfileExists {
-    /// Whether the person has a profile.
-    pub fn has_profile(&self) -> bool {
-        self.has_profile
-    }
-}
+#[cfg(any(test, feature = "test-utils"))]
+coven::read!(
+    StoredPlaylists { profile_id: coven::MemberId, audience: coven::Audience },
+    r#"
+    SELECT playlist.playlist_id, playlist.profile_id, playlist.playlist_name, playlist.audience
+    FROM @crate::profiles::playlist_fragments::PlaylistFacts AS playlist
+"#
+);
 
-impl ListedPlaylist {
-    /// The playlist as its views list it.
-    pub fn into_summary(self) -> Result<PlaylistSummary, DbError> {
-        let owner = self.owner.into_profile();
-        let mut covers =
-            self.covers.into_iter().map(|cover| cover_ref(&cover.release_id, cover.version));
-        let cover = match <[_; COVER_GRID]>::try_from(covers.by_ref().collect::<Vec<_>>()) {
-            Ok(grid) => PlaylistCover::Grid(grid),
-            Err(fewer) => PlaylistCover::Single(fewer.into_iter().next().flatten()),
-        };
-        Ok(PlaylistSummary {
-            id: stored_uuid("a playlist's id", &self.playlist_id)?,
-            name: self.playlist_name,
-            sharing: Sharing::of_audience(self.audience),
-            owner: MemberRef {
-                member: owner.id,
-                name: owner.name,
-                avatar_version: owner.avatar.map(|avatar| avatar.version),
-            },
-            yours: self.yours,
-            track_count: CountLabel {
-                key: "core.library.track_count".to_string(),
-                count: self.track_count,
-            },
-            total_duration_ms: self.total_duration_ms,
-            cover,
-        })
-    }
-}
-
-impl PagedEntries {
-    /// The entry as the playlist's page lists it.
-    pub fn into_row(self) -> Result<PlaylistEntryRow, DbError> {
-        Ok(PlaylistEntryRow {
-            position_id: stored_uuid("a playlist entry's id", &self.position_id)?,
-            track: ListedTrack::of(self.listed_track.into_document()),
-            number: self.number,
-            can_move_up: self.can_move_up,
-            can_move_down: self.can_move_down,
-        })
+#[cfg(any(test, feature = "test-utils"))]
+impl crate::Profiles {
+    /// The playlists the library stores, with their authors and audiences.
+    pub async fn playlists_for_test(
+        &self,
+    ) -> Result<Vec<crate::collections::Playlist>, bae_store::DbError> {
+        self.inner
+            .store
+            .read_rows(StoredPlaylistsParams {})
+            .await?
+            .into_iter()
+            .map(|row| {
+                Ok(crate::collections::Playlist {
+                    id: super::stored_uuid("a playlist's id", &row.playlist_id)?,
+                    member: row.profile_id,
+                    name: row.playlist_name,
+                    audience: row.audience,
+                })
+            })
+            .collect()
     }
 }

@@ -14,7 +14,7 @@ extension KeyedDetailQuery where Id == String, Value == BridgePlaylistHead {
 }
 
 extension KeyedDetailQuery
-where Id == String, Value == BridgePlaylistEntries {
+where Id == String, Value == [BridgePlaylistEntryRow] {
     init(_ subscription: PlaylistEntriesSubscription) {
         self.init(
             setId: { try subscription.setId(id: $0) },
@@ -30,11 +30,11 @@ where Id == String, Value == BridgePlaylistEntries {
 /// playlist page's head and entries. Each is a live read of its own.
 public struct PlaylistReads: Sendable {
     /// Open the live read of every playlist this device holds.
-    public let playlists: @Sendable () -> PulledValues<BridgePlaylistList>
+    public let playlists: @Sendable () -> PulledValues<[BridgePlaylistListRow]>
     /// Open the live read of the person's own playlists, the targets of Add
     /// to playlist.
     public let playlistAddTargets:
-        @Sendable () -> PulledValues<BridgePlaylistList>
+        @Sendable () -> PulledValues<[BridgePlaylistAddTarget]>
     /// Open the live read of whether the person can make a playlist.
     public let canCreatePlaylist: @Sendable () -> PulledValues<Bool>
     /// Open the playlist page head's live read, pointed at each playlist it
@@ -43,15 +43,16 @@ public struct PlaylistReads: Sendable {
     /// Open the playlist page entries' live read, pointed at each playlist it
     /// shows in place.
     public let playlistEntries:
-        @Sendable () -> DetailQuery<BridgePlaylistEntries>
+        @Sendable () -> DetailQuery<[BridgePlaylistEntryRow]>
 
     public init(
         playlists:
-            @escaping @Sendable () -> PulledValues<BridgePlaylistList> = {
+            @escaping @Sendable () -> PulledValues<[BridgePlaylistListRow]> = {
                 fatalError("Library playlists are not installed")
             },
         playlistAddTargets:
-            @escaping @Sendable () -> PulledValues<BridgePlaylistList> = {
+            @escaping @Sendable () -> PulledValues<[BridgePlaylistAddTarget]> =
+            {
                 fatalError("Library playlist add targets are not installed")
             },
         canCreatePlaylist:
@@ -63,7 +64,7 @@ public struct PlaylistReads: Sendable {
                 fatalError("Library playlist head is not installed")
             },
         playlistEntries:
-            @escaping @Sendable () -> DetailQuery<BridgePlaylistEntries> = {
+            @escaping @Sendable () -> DetailQuery<[BridgePlaylistEntryRow]> = {
                 fatalError("Library playlist entries are not installed")
             }
     ) {
@@ -82,7 +83,9 @@ public struct PlaylistReads: Sendable {
                 PulledValues(handle.subscribePlaylistAddTargets())
             },
             canCreatePlaylist: {
-                PulledValues(handle.subscribeCanCreatePlaylist())
+                PulledValues(handle.subscribeCanCreatePlaylist()) {
+                    $0.canCreate
+                }
             },
             playlistHead: { DetailQuery(handle.subscribePlaylistHead()) },
             playlistEntries: { DetailQuery(handle.subscribePlaylistEntries()) }

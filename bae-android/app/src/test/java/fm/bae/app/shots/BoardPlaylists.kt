@@ -2,12 +2,13 @@ package fm.bae.app.shots
 
 import fm.bae.app.BridgeFixtures
 import fm.bae.app.ui.PreviewData
+import uniffi.bae_bridge.BridgePlaylistAddTarget
 import uniffi.bae_bridge.BridgePlaylistCover
-import uniffi.bae_bridge.BridgePlaylistSummary
+import uniffi.bae_bridge.BridgePlaylistListRow
 import uniffi.bae_bridge.BridgeSharing
 
 /** The person's playlists as the boards draw them, on Playlists and in the Add to playlist sheet. */
-internal val boardPlaylists: List<BridgePlaylistSummary> =
+internal val boardPlaylists: List<BridgePlaylistListRow> =
     listOf(
         boardPlaylist(
             "late-night",
@@ -33,7 +34,7 @@ private fun boardPlaylist(
     sharing: BridgeSharing,
     tracks: ULong,
     covers: List<String>,
-) = BridgeFixtures.playlistSummary(id = id, name = name, sharing = sharing).copy(
+) = BridgeFixtures.playlistRow(id = id, name = name, sharing = sharing).copy(
     // The board draws four covers as a grid and fewer as the first one alone.
     cover =
         if (covers.size == 4) {
@@ -41,5 +42,11 @@ private fun boardPlaylist(
         } else {
             BridgePlaylistCover.Single(PreviewData.imageRef(covers.first()))
         },
-    trackCount = BridgeFixtures.playlistSummary().trackCount.copy(count = tracks),
+    trackCount = BridgeFixtures.playlistRow().trackCount.copy(count = tracks),
 )
+
+/** The playlist rows the Add to playlist sheet shows. */
+internal val boardPlaylistAddTargets =
+    boardPlaylists.map { row ->
+        BridgePlaylistAddTarget(row.id, row.name, row.sharing, row.trackCount, row.cover)
+    }

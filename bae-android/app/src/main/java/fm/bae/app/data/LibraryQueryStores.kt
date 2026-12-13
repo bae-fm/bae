@@ -15,7 +15,7 @@ import uniffi.bae_bridge.BridgeAlbumDetailRequest
 import uniffi.bae_bridge.BridgeAlbumHead
 import uniffi.bae_bridge.BridgeAlbumReleaseChoices
 import uniffi.bae_bridge.BridgeAlbumTrackList
-import uniffi.bae_bridge.BridgePlaylistEntries
+import uniffi.bae_bridge.BridgePlaylistEntryRow
 import uniffi.bae_bridge.BridgePlaylistHead
 import uniffi.bae_bridge.BridgeRelease
 import uniffi.bae_bridge.BridgeReleaseDetails
@@ -307,7 +307,7 @@ class LibraryQueryStores(
     val workTracks = DetailQueryStore<String, List<BridgeListedTrack>>(scope, library::workTracks)
     val workSections = DetailQueryStore<String, BridgeWorkSections>(scope, library::workSections)
     val playlistHead = DetailQueryStore<String, BridgePlaylistHead>(scope, library::playlistHead)
-    val playlistEntries = DetailQueryStore<String, BridgePlaylistEntries>(scope, library::playlistEntries)
+    val playlistEntries = DetailQueryStore<String, List<BridgePlaylistEntryRow>>(scope, library::playlistEntries)
     val search = SearchQueryStore(library, scope)
 
     /** Show the playlist [id]'s page: its head and its entries each follow it on a read of their own. */

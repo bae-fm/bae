@@ -20,7 +20,7 @@ struct PlaylistEntries<Notice: View>: View {
     private var countsBody
 
     let head: BridgePlaylistHead
-    let entries: BridgePlaylistEntries
+    let entries: [BridgePlaylistEntryRow]
     let opener: TrackMenuOpener
     /// Tells the bar's title how tall the head is, and which scroll view the
     /// page is in.
@@ -39,7 +39,7 @@ struct PlaylistEntries<Notice: View>: View {
 
     init(
         head: BridgePlaylistHead,
-        entries: BridgePlaylistEntries,
+        entries: [BridgePlaylistEntryRow],
         opener: TrackMenuOpener,
         scroll: IosPageScroll,
         @ViewBuilder notice: () -> Notice
@@ -96,8 +96,8 @@ struct PlaylistEntries<Notice: View>: View {
     /// The entries as drawn: the order the page wrote until its write
     /// returns, else the playlist's.
     private var shown: [BridgePlaylistEntryRow] {
-        guard let pending else { return entries.rows }
-        let byId = Dictionary(uniqueKeysWithValues: entries.rows.map { ($0.positionId, $0) })
+        guard let pending else { return entries }
+        let byId = Dictionary(uniqueKeysWithValues: entries.map { ($0.positionId, $0) })
         return pending.order.compactMap { byId[$0] }
     }
 

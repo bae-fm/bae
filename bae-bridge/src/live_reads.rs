@@ -62,7 +62,6 @@ pub use storage_inspector::*;
 
 use bae_app_base::LibraryManager;
 use bae_store::live_query::LiveRead;
-use bae_views::LibraryViews;
 
 /// A live read of the rows of the selected releases the Storage Manager list
 /// holds. The selection changes in place through [`LiveRead::set`].

@@ -60,13 +60,15 @@ impl AppServices {
 
     /// The playlist page's head as it changes; see
     /// [`live_reads::subscribe_playlist_head`].
-    pub fn subscribe_playlist_head(&self) -> LiveDetail<bae_views::playlists::PlaylistHead> {
-        live_reads::subscribe_playlist_head(self.library.manager(), self.library.views())
+    pub fn subscribe_playlist_head(&self) -> LiveDetail<crate::types::BridgePlaylistHead> {
+        live_reads::subscribe_playlist_head(self.library.manager(), self.library.store())
     }
 
     /// The playlist page's entries as they change; see
     /// [`live_reads::subscribe_playlist_entries`].
-    pub fn subscribe_playlist_entries(&self) -> LiveDetail<bae_views::playlists::PlaylistEntries> {
-        live_reads::subscribe_playlist_entries(self.library.manager(), self.library.views())
+    pub fn subscribe_playlist_entries(
+        &self,
+    ) -> LiveDetail<Vec<crate::types::BridgePlaylistEntryRow>> {
+        live_reads::subscribe_playlist_entries(self.library.manager(), self.library.store())
     }
 }

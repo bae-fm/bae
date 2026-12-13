@@ -1,15 +1,6 @@
 use super::*;
 use bae_bridge_shared::BridgeCloudProvider;
 
-/// The playlists as the listing shows them now: a new subscription's first
-/// value is what is stored.
-async fn playlists_now(store: &bae_store::Store) -> Vec<bae_views::playlists::PlaylistSummary> {
-    let views = bae_views::LibraryViews::new(store.clone());
-    bae_app_base::followed::query_matching(&mut views.subscribe_playlists(), |_| true)
-        .await
-        .playlists
-}
-
 #[test]
 fn profiles_ratings_playlists_and_history_use_the_same_store() {
     let root = bae_util::test_files::TestFolder::new();
@@ -103,9 +94,9 @@ fn profiles_ratings_playlists_and_history_use_the_same_store() {
             .create_playlist("Evening".into(), BridgeSharing::Private, Vec::new())
             .await
             .unwrap();
-        let stored = playlists_now(&store).await;
+        let stored = profiles.playlists_for_test().await.unwrap();
         assert_eq!(stored[0].id.to_string(), playlist_id);
-        assert_eq!(stored[0].sharing, bae_members::profiles::Sharing::Private);
+        assert_eq!(stored[0].audience, coven::Audience::Circle(made.private_circle));
         assert_eq!(
             app.clone().play_playlist(playlist_id.clone(), None, false).await.unwrap(),
             BridgePlayOutcome::NothingToPlay
@@ -154,11 +145,11 @@ fn profiles_ratings_playlists_and_history_use_the_same_store() {
             .edit_playlist(playlist_id.clone(), "Gathering".into(), BridgeSharing::Household)
             .await
             .unwrap();
-        let playlists = playlists_now(&store).await;
+        let playlists = profiles.playlists_for_test().await.unwrap();
         assert_eq!(playlists[0].name, "Gathering");
-        assert_eq!(playlists[0].sharing, bae_members::profiles::Sharing::Household);
+        assert_eq!(playlists[0].audience, coven::Audience::Store);
         app.clone().delete_playlist(playlist_id).await.unwrap();
-        assert!(playlists_now(&store).await.is_empty());
+        assert!(profiles.playlists_for_test().await.unwrap().is_empty());
         let membership = app.subscribe_members();
         let members = membership.clone().next().await.unwrap();
         membership.cancel().await.unwrap();

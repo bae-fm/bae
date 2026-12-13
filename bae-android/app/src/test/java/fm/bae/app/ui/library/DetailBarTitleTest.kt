@@ -163,7 +163,7 @@ class DetailBarTitleTest {
         show(summary.barSubject()) { state ->
             PlaylistContent(
                 head = BridgePlaylistHead(summary = summary, empty = false),
-                entries = BridgeFixtures.playlistEntries(entries),
+                entries = entries,
                 actions = PlaylistEntryActions(onPlay = {}, track = noTrackActions, onRemove = {}, onMove = { _, _, _ -> }),
                 listState = state,
                 currentTrackId = { null },

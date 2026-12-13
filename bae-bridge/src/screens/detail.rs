@@ -4,14 +4,6 @@
 
 use bae_bridge_shared::{detail_subscription, DetailValue};
 
-impl DetailValue for crate::types::BridgePlaylistHead {
-    type Core = bae_views::playlists::PlaylistHead;
-}
-
-impl DetailValue for crate::types::BridgePlaylistEntries {
-    type Core = bae_views::playlists::PlaylistEntries;
-}
-
 #[cfg(desktop)]
 impl DetailValue for crate::types::BridgeImportCandidateHead {
     type Core = bae_import::ImportCandidateHead;
@@ -227,14 +219,16 @@ detail_subscription! {
     object: PlaylistHeadSubscription,
     built by playlist_head,
     snapshot: BridgePlaylistHeadSnapshot,
-    value: crate::types::BridgePlaylistHead,
+    record: crate::types::BridgePlaylistHead,
+    id: String = String,
 }
 
 detail_subscription! {
     object: PlaylistEntriesSubscription,
     built by playlist_entries,
     snapshot: BridgePlaylistEntriesSnapshot,
-    value: crate::types::BridgePlaylistEntries,
+    record: Vec<crate::types::BridgePlaylistEntryRow>,
+    id: String = String,
 }
 
 detail_subscription! {

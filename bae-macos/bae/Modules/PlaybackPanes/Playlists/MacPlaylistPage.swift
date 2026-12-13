@@ -221,7 +221,7 @@ private struct PlaylistEntriesSection: View {
             else if let entries = libraryProjections.playlistEntries.value {
                 PlaylistEntryList(
                     head: head,
-                    entries: entries.rows,
+                    entries: entries,
                     play: play,
                     remove: remove,
                     move: move,

@@ -254,31 +254,29 @@ extension ShotScene {
         )
     ]
 
-    static let boardPlaylistEntries: [String: BridgePlaylistEntries] = [
-        "playlist-late-night": BridgePlaylistEntries(
-            rows: boardEntries.enumerated()
-                .map { index, entry in
-                    BridgePlaylistEntryRow(
-                        positionId: "position-\(index)",
-                        track: BridgeListedTrack(
-                            trackId: "track-\(index)",
-                            display: BridgeTrackDisplay(
-                                title: entry.title,
-                                artistLine: .named(entry.artists),
-                                albumId: "album-\(index)",
-                                releaseId: "release-\(index)",
-                                albumTitle: entry.album,
-                                coverImage: cover(entry.album)
-                            ),
-                            durationClock: entry.clock,
-                            durationMs: entry.durationMs,
-                            rating: .hidden
+    static let boardPlaylistEntries: [String: [BridgePlaylistEntryRow]] = [
+        "playlist-late-night": boardEntries.enumerated()
+            .map { index, entry in
+                BridgePlaylistEntryRow(
+                    positionId: "position-\(index)",
+                    track: BridgeListedTrack(
+                        trackId: "track-\(index)",
+                        display: BridgeTrackDisplay(
+                            title: entry.title,
+                            artistLine: .named(entry.artists),
+                            albumId: "album-\(index)",
+                            releaseId: "release-\(index)",
+                            albumTitle: entry.album,
+                            coverImage: cover(entry.album)
                         ),
-                        number: UInt64(index + 1),
-                        canMoveUp: index > 0,
-                        canMoveDown: index < boardEntries.count - 1
-                    )
-                }
-        )
+                        durationClock: entry.clock,
+                        durationMs: entry.durationMs,
+                        rating: .hidden
+                    ),
+                    number: UInt64(index + 1),
+                    canMoveUp: index > 0,
+                    canMoveDown: index < boardEntries.count - 1
+                )
+            }
     ]
 }

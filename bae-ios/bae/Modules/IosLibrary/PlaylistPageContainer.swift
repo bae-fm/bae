@@ -64,7 +64,7 @@ private struct PlaylistScreen: View {
 
     let back: Text
     let head: DetailReadState<BridgePlaylistHead>
-    let entries: DetailReadState<BridgePlaylistEntries>
+    let entries: DetailReadState<[BridgePlaylistEntryRow]>
     let retryHead: () -> Void
     let retryEntries: () -> Void
     let opener: TrackMenuOpener

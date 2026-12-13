@@ -18,23 +18,24 @@ impl AppServices {
     /// Every playlist this device holds, now and after each change.
     pub fn subscribe_playlists(
         &self,
-    ) -> bae_store::live_query::LiveValues<bae_views::playlists::PlaylistList> {
-        self.library.manager().values_until_closed(self.library.views().subscribe_playlists())
+    ) -> bae_store::live_query::LiveValues<Vec<crate::types::BridgePlaylistListRow>> {
+        let query = crate::reads::playlists::subscribe_playlists(self.library.store());
+        self.library.manager().values_until_closed(query)
     }
     /// The person's own playlists, now and after each change: the Add to
     /// playlist menu's targets.
     pub fn subscribe_playlist_add_targets(
         &self,
-    ) -> bae_store::live_query::LiveValues<bae_views::playlists::PlaylistList> {
-        self.library
-            .manager()
-            .values_until_closed(self.library.views().subscribe_playlist_add_targets())
+    ) -> bae_store::live_query::LiveValues<Vec<crate::types::BridgePlaylistAddTarget>> {
+        let query = crate::reads::playlists::subscribe_playlist_add_targets(self.library.store());
+        self.library.manager().values_until_closed(query)
     }
     /// Whether the person can make a playlist, now and after each change.
-    pub fn subscribe_can_create_playlist(&self) -> bae_store::live_query::LiveValues<bool> {
-        self.library
-            .manager()
-            .values_until_closed(self.library.views().subscribe_can_create_playlist())
+    pub fn subscribe_can_create_playlist(
+        &self,
+    ) -> bae_store::live_query::LiveValues<crate::types::BridgeCanCreatePlaylist> {
+        let query = crate::reads::playlists::subscribe_can_create_playlist(self.library.store());
+        self.library.manager().values_until_closed(query)
     }
     /// The person using this device, the other people, and how many people
     /// and devices the library has, now and after each change.
