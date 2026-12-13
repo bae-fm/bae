@@ -4,6 +4,8 @@ bae_swift_test_library(
     name = "SettingsWindowAppTests",
     srcs = [
         "AppearanceSettingsTabTests.swift",
+        "AppearanceSettingsTabTests+Order.swift",
+        "AppearanceSettingsTabTests+Support.swift",
         "DiscogsKeyFocusTests.swift",
         "ImportSettingsTabTests.swift",
         "MacFolderPickerAccessibilityTests.swift",

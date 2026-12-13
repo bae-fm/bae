@@ -44,9 +44,9 @@ struct SettingsWindowRoot: View {
                     width: NoLibraryPlaceholder.width,
                     height: NoLibraryPlaceholder.height
                 )
+                .errorAlert(appDelegate.uiStore, in: .settings)
             }
         }
-        .errorAlert(appDelegate.uiStore, in: .settings)
         .countsLayout(countsBody)
     }
 }

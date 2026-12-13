@@ -1,4 +1,5 @@
 import AppKit
+import ApplicationServices
 import BaeKit
 import BaeKitConcurrency
 import BaeKitServices
@@ -16,6 +17,7 @@ import Testing
 @testable import baeTestSupport
 
 @MainActor
+@Suite(.serialized)
 struct AppearanceSettingsTabTests {
     private static let size = NSSize(width: 520, height: 460)
 
@@ -134,88 +136,77 @@ struct AppearanceSettingsTabTests {
         let uiStore = UiStore()
         let modals = ModalWindows()
         let counter = ViewWorkCounter()
-        try await AppHostedView.open(
-            AppearanceSettingsTab()
-                .environment(configStore)
-                .environment(waitingLibrary)
-                .environment(uiStore)
-                .errorAlert(uiStore, in: .settings)
-                .modalWindows(modals)
-                .environment(\.viewWorkCounter, counter),
-            size: Self.size
-        ) { window, host in
-            window.identifier = ErrorAlertWindow.settings.identifier
-            try await putOnDisplay(window)
-            let original = configStore.config.albumHeadDetail
-            let next: BridgeAlbumHeadDetail = original == .less ? .more : .less
-            try await Wait.untilSettled(window: window, core: nil) {
-                detailRadio(next, in: host) != nil
-            }
-            let point = try detailClickPoint(next, host: host, window: window)
-            counter.startInteraction()
-            do {
-                try HostedInput.click(at: point, in: window)
-                try await Wait.untilLaidOut(host) {
-                    detailRadio(next, in: host)?.isAccessibilitySelected()
-                        == true
+        try await withSettings(
+            decorate: { settings in
+                settings
+                    .environment(configStore)
+                    .environment(waitingLibrary)
+                    .environment(uiStore)
+                    .modalWindows(modals)
+                    .environment(\.viewWorkCounter, counter)
+            },
+            body: { window, host in
+                let original = configStore.config.albumHeadDetail
+                let next: BridgeAlbumHeadDetail =
+                    original == .less ? .more : .less
+                try await Wait.untilSettled(window: window, core: nil) {
+                    detailRadio(next, in: host) != nil
                 }
-                #expect(configStore.config.albumHeadDetail == original)
-            }
-            catch {
-                await gate.open()
-                throw error
-            }
-            await gate.open()
-
-            try await Wait.untilSettled(
-                "Appearance to restore the saved Detail setting and report the failure",
-                window: window,
-                core: nil
-            ) {
-                let selected = detailRadio(original, in: host)
-                return selected?.isAccessibilitySelected() == true
-                    && modals.panels.contains {
-                        $0.isVisible && modals.parent(of: $0) === window
+                let point = try detailClickPoint(
+                    next,
+                    host: host,
+                    window: window
+                )
+                counter.startInteraction()
+                do {
+                    try HostedInput.click(at: point, in: window)
+                    try await Wait.untilLaidOut(host) {
+                        detailRadio(next, in: host)?.isAccessibilitySelected()
+                            == true
                     }
+                    #expect(configStore.config.albumHeadDetail == original)
+                }
+                catch {
+                    await gate.open()
+                    throw error
+                }
+                await gate.open()
+
+                #expect(uiStore.error(in: .settings) == nil)
+                try await checkRestored(
+                    original,
+                    uiStore: uiStore,
+                    modals: modals,
+                    window: window,
+                    host: host
+                )
+                expectWorkWithinBudget(counter)
             }
-            expectWorkWithinBudget(counter)
-            if let shown = uiStore.error(in: .settings) {
-                uiStore.dismissError(shown.id)
-            }
+        )
+    }
+
+    /// Wait until Appearance shows `original` again and the failure's alert
+    /// is up over `window`, then dismiss it.
+    private func checkRestored(
+        _ original: BridgeAlbumHeadDetail,
+        uiStore: UiStore,
+        modals: ModalWindows,
+        window: NSWindow,
+        host: NSView
+    ) async throws {
+        try await Wait.untilSettled(
+            "Appearance to restore the saved Detail setting and report the failure",
+            window: window,
+            core: nil
+        ) {
+            let selected = detailRadio(original, in: host)
+            return selected?.isAccessibilitySelected() == true
+                && modals.panels.contains {
+                    $0.isVisible && modals.parent(of: $0) === window
+                }
         }
-    }
-
-    private func putOnDisplay(_ window: NSWindow) async throws {
-        let display = try await GridHost.display()
-        let area = try display.visibleFrame()
-        window.setFrameTopLeftPoint(NSPoint(x: area.minX, y: area.maxY))
-    }
-
-    private func detailClickPoint(
-        _ detail: BridgeAlbumHeadDetail,
-        host: NSView,
-        window: NSWindow
-    ) throws -> NSPoint {
-        let radio = try #require(detailRadio(detail, in: host))
-        let frame = window.convertFromScreen(radio.accessibilityFrame())
-        try #require(!frame.isEmpty)
-        #expect(!radio.isAccessibilitySelected())
-        return NSPoint(x: frame.midX, y: frame.midY)
-    }
-
-    private func expectWorkWithinBudget(_ counter: ViewWorkCounter) {
-        let over = WorkBudgets.overBudget(.changeAlbumDetail, counter: counter)
-        #expect(over.isEmpty, "\(over.joined(separator: "\n"))")
-    }
-
-    private func detailRadio(_ detail: BridgeAlbumHeadDetail, in host: NSView)
-        -> NSAccessibilityElement?
-    {
-        SnapshotTestSupport.descendants(of: host)
-            .compactMap { $0 as? MacRadioGroupAccessibility.RadioGroupView }
-            .first { $0.accessibilityLabel() == "Detail" }?
-            .accessibilityChildren()?
-            .compactMap { $0 as? NSAccessibilityElement }
-            .first { $0.accessibilityLabel() == detail.title }
+        if let shown = uiStore.error(in: .settings) {
+            uiStore.dismissError(shown.id)
+        }
     }
 }

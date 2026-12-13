@@ -26,6 +26,7 @@ extension SnapshotTestSupport {
         _ view: V,
         size: NSSize,
         sizing: NSHostingSizingOptions? = nil,
+        styleMask: NSWindow.StyleMask = [.borderless],
         file: StaticString = #filePath,
         line: UInt = #line,
         _ body: (NSWindow, NSHostingView<V>) async throws -> Value
@@ -37,7 +38,12 @@ extension SnapshotTestSupport {
         let result: Value
         do {
             let (window, host) = autoreleasepool {
-                openWindow(hosting: view, size: size, sizing: sizing)
+                openWindow(
+                    hosting: view,
+                    size: size,
+                    sizing: sizing,
+                    styleMask: styleMask
+                )
             }
             released = window
             result = try await body(window, host)
@@ -170,14 +176,15 @@ extension SnapshotTestSupport {
     private static func openWindow<V: View>(
         hosting view: V,
         size: NSSize,
-        sizing: NSHostingSizingOptions?
+        sizing: NSHostingSizingOptions?,
+        styleMask: NSWindow.StyleMask
     ) -> (window: NSWindow, host: NSHostingView<V>) {
         let host = NSHostingView(rootView: view)
         if let sizing { host.sizingOptions = sizing }
         host.frame = NSRect(origin: .zero, size: size)
         let window = SnapshotTestWindow(
             contentRect: NSRect(origin: offscreenOrigin, size: size),
-            styleMask: [.borderless],
+            styleMask: styleMask,
             backing: .buffered,
             defer: false
         )

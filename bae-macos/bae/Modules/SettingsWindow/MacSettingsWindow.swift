@@ -1,5 +1,6 @@
 import BaeKit
 import BaeKitViews
+import MacComponents
 import MacServices
 import SwiftUI
 
@@ -78,12 +79,15 @@ public struct MacSettingsWindow: View {
 
     @Environment(SettingsNavigation.self)
     private var navigation
+    @Environment(UiStore.self)
+    private var uiStore
 
     public var body: some View {
         SettingsWindowLayout(navigation: navigation) {
             pane(for: navigation.selectedTab)
         }
         .frame(width: 690, height: 600)
+        .errorAlert(uiStore, in: .settings)
         .countsLayout(countsBody)
     }
 
