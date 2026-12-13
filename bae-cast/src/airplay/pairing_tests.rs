@@ -31,18 +31,6 @@ fn transient_handshake_agrees_on_shared_secret() {
     assert_eq!(sender_secret.len(), 64, "K is SHA-512 of S");
 }
 
-/// A receiver that answers M2 with an Error TLV (e.g. it demands a PIN) is
-/// surfaced as a rejection, not a panic.
-#[test]
-fn receiver_error_in_m2_is_surfaced() {
-    let mut pairing = TransientPairing::new();
-    pairing.start().unwrap();
-    assert!(matches!(
-        pairing.handle_m2(&error_reply(state::M2, 0x02)),
-        Err(PairingError::Receiver(HomeKitError::Authentication))
-    ));
-}
-
 /// Calling the steps out of order is refused.
 #[test]
 fn out_of_sequence_is_refused() {

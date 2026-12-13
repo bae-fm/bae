@@ -20,6 +20,7 @@ use bae_playback::{
 };
 use bae_util::test_channels::HANG_GUARD;
 use std::collections::VecDeque;
+use std::future::Future;
 use std::sync::atomic::{AtomicBool, Ordering};
 use std::sync::Mutex;
 
@@ -118,10 +119,12 @@ impl<R> Casting<R> {
     }
 
     fn cast(&self, prompt: Arc<dyn CodePrompt>) -> Result<(), CastError> {
+        self.await_cast(self.controller.cast_to(self.id, prompt))
+    }
+
+    fn await_cast<T>(&self, cast: impl Future<Output = T>) -> T {
         self.runtime.block_on(async {
-            tokio::time::timeout(HANG_GUARD, self.controller.cast_to(self.id, prompt))
-                .await
-                .expect("the cast ends")
+            tokio::time::timeout(HANG_GUARD, cast).await.expect("the cast ends")
         })
     }
 }
@@ -327,14 +330,7 @@ fn a_refused_code_pairing_names_the_receiver() {
     receiver.refusal = Some(CodeRefusal::SetupM2(0x05));
     let casting = Casting::to(receiver, "0x204");
     let output: &dyn CastOutput = casting.controller.as_ref();
-    let cast = casting.runtime.block_on(async {
-        tokio::time::timeout(
-            HANG_GUARD,
-            output.cast_to(casting.id, ScriptedPrompt::answering(&["4821"])),
-        )
-        .await
-        .expect("the cast ends")
-    });
+    let cast = casting.await_cast(output.cast_to(casting.id, ScriptedPrompt::answering(&["4821"])));
     let Err(CastStartError::Failed(error)) = cast else {
         panic!("expected the receiver's refusal, got {cast:?}");
     };
