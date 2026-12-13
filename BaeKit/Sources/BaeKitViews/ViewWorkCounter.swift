@@ -1,6 +1,7 @@
 import BaeKit
 
 #if DEBUG
+    import CoreFoundation
     import SwiftUI
 
     /// Each kind of SwiftUI work of a view that a counter counts
@@ -31,15 +32,40 @@ import BaeKit
         /// The view instances that have run their body in the interaction.
         private var ranBody: Set<Namespace.ID> = []
         private static var interactions = 0
-        /// Whether a layout question came in this turn of the main run loop.
-        private var turnLaidOut = false
+        private static var runLoopTurn = 0
+        private var lastLayoutTurn: Int?
+
+        /// Core Foundation sends this activity once at the start of each
+        /// iteration, including iterations that process work without sleeping.
+        private static let observeTurns: Void = {
+            guard
+                let observer = CFRunLoopObserverCreateWithHandler(
+                    nil,
+                    CFRunLoopActivity.beforeTimers.rawValue,
+                    true,
+                    CFIndex.min,
+                    { _, _ in
+                        MainActor.assumeIsolated {
+                            ViewWorkCounter.runLoopTurn += 1
+                        }
+                    }
+                )
+            else {
+                preconditionFailure(
+                    "The view work counter could not observe the main run loop"
+                )
+            }
+            CFRunLoopAddObserver(CFRunLoopGetMain(), observer, .commonModes)
+        }()
 
         /// The turns of the main run loop, since the interaction started, in
         /// which SwiftUI asked any counted view of the window a layout
         /// question: how many times the window laid out.
         public private(set) var layoutTurns = 0
 
-        public init() {}
+        public init() {
+            _ = Self.observeTurns
+        }
 
         private static func newInteraction() -> Int {
             interactions += 1
@@ -52,6 +78,7 @@ import BaeKit
             counts = [:]
             ranBody = []
             layoutTurns = 0
+            lastLayoutTurn = nil
             interaction = Self.newInteraction()
         }
 
@@ -74,13 +101,10 @@ import BaeKit
         private func count(_ work: ViewWork, of view: String, first: Bool) {
             counts[view, default: ViewCounts()]
                 .add(work, firstOfItsInstance: first)
-            if work != .body, !turnLaidOut {
-                turnLaidOut = true
+            let turn = Self.runLoopTurn
+            if work != .body, lastLayoutTurn != turn {
+                lastLayoutTurn = turn
                 layoutTurns += 1
-                // The first question of a later turn counts another turn.
-                DispatchQueue.main.async { [weak self] in
-                    MainActor.assumeIsolated { self?.turnLaidOut = false }
-                }
             }
         }
 

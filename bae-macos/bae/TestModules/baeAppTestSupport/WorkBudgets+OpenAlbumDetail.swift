@@ -4,21 +4,15 @@ import BaeKitViews
 extension WorkBudgets {
     static let openAlbumDetailTurns = TurnException(
         interaction: .openAlbumDetail,
-        turns: 3,
+        turns: 4,
         reason:
-            "the click, the first layout of the full detail and the decoded cover each lay out in a turn of their own"
+            "the library lays out after selection and again when the page is ready. The grid then measures and places the detail, and the decoded cover updates its layout."
     )
 
     /// Each view type over its default as the detail opens, by why.
     static let openAlbumDetailExceptions = exceptions(
         of: .openAlbumDetail,
         [
-            (
-                "the click changes selection and the detail's first answers change which rows the grid draws",
-                [
-                    "MacAlbumGrid": [.body: 2]
-                ]
-            ),
             (
                 "the detail host measures and places the panel at the opening and updates its layout when the decoded cover arrives",
                 [
@@ -41,12 +35,17 @@ extension WorkBudgets {
                 ]
             ),
             (
-                "SwiftUI's hosting transactions size and place the same window roots and ask for their guides without rerunning their bodies. The library's stack asks for sizes again as it places its children.",
+                "the library's SwiftUI stack asks for sizes as it lays out the grid",
                 [
-                    "LibraryView": [.size: 8, .placement: 8, .alignment: 16],
+                    "LibraryView": [.placement: 7, .alignment: 14],
                     "MacAlbumGrid": [
-                        .size: 8, .placement: 8, .alignment: 16,
+                        .placement: 7, .alignment: 14,
                     ],
+                ]
+            ),
+            (
+                "the window's display-cycle observer and the SwiftUI hosts flush layout transactions. The existing window roots answer size and guide requests and are placed during those transactions.",
+                [
                     "MacMainWindow": [
                         .size: 18, .placement: 9, .alignment: 27,
                     ],
