@@ -2060,6 +2060,10 @@ holds back combining it. Combining selects the release it makes, and keeping a
 release as separate releases selects the releases it returns. Shift-click
 selects every release the list shows from one release to another in its order,
 and Select All every release it shows, including releases not yet on screen.
+Command-click, Shift-click and Shift with an arrow key change the selection
+among the rows the list shows, so a row that stays selected while the list no
+longer shows it stays selected. A plain click, an arrow key and Select All
+replace the selection, so such a row leaves it.
 
 Each offer shows the number of rows it runs on and whether it can run. A row's
 own offers act on that row alone and leave out Combine. A selection offers

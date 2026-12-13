@@ -14,14 +14,14 @@ import Testing
 struct ImportSelectionTests {
     @Test("Acting on the selection before the sidebar shows a list fails")
     func actingBeforeAListFails() async {
+        var errors: [any Error] = []
         let selection = ImportSelection(
             operations: .stub(run: { _, _, _, _ in
                 Issue.record("no list to act on")
                 return []
-            })
+            }),
+            onError: { errors.append($0) }
         )
-        var errors: [any Error] = []
-        selection.onError = { errors.append($0) }
         selection.selectAll()
         #expect(errors.count == 1)
         await #expect(throws: ImportSelectionError.self) {
@@ -30,6 +30,43 @@ struct ImportSelectionTests {
         let uiStore = UiStore()
         await selection.perform(.skip, uiStore: uiStore)
         #expect(uiStore.lastError != nil)
+    }
+
+    /// A change to the rows the list shows adds to the kept keys or takes
+    /// out of them, so a key whose row the list hides stays. Selecting
+    /// exactly some rows, as a plain click and Select All do, lets it go.
+    @Test("Only a replacing gesture lets go of a key the list hides")
+    func replacingGesturesLetGoOfHiddenKeys() async throws {
+        let hidden = Data("/music/Hidden".utf8)
+        let shown = Data("/music/Shown".utf8)
+        let other = Data("/music/Other".utf8)
+        let selection = ImportSelection.onList(
+            operations: .stub(
+                keysBetween: { _, _, _ in [shown, other] },
+                allKeys: { _ in [shown, other] }
+            )
+        )
+
+        selection.select([hidden])
+        selection.edit(.adjust(add: [shown], remove: [], range: nil))
+        #expect(selection.keys == [hidden, shown])
+        selection.edit(.adjust(add: [], remove: [shown], range: nil))
+        #expect(selection.keys == [hidden])
+        selection.edit(
+            .adjust(
+                add: [],
+                remove: [],
+                range: ImportListSelectionRequest.Run(from: shown, to: other)
+            )
+        )
+        try await Wait.until { selection.keys == [hidden, shown, other] }
+
+        selection.edit(.only([shown]))
+        #expect(selection.keys == [shown])
+
+        selection.select([hidden])
+        selection.selectAll()
+        try await Wait.until { selection.keys == [shown, other] }
     }
 
     @Test("A running action can be cancelled and rejects a second one")
