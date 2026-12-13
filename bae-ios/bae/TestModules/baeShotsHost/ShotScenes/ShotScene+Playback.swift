@@ -316,12 +316,6 @@ extension UIView {
     /// Whether this view's window shows `count` sheets, one presented over
     /// the other.
     func windowPresentsSheets(_ count: Int) -> Bool {
-        var presented = 0
-        var controller = window?.rootViewController
-        while let next = controller?.presentedViewController {
-            presented += 1
-            controller = next
-        }
-        return presented >= count
+        (window?.presentedControllers.count ?? 0) >= count
     }
 }

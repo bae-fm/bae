@@ -61,7 +61,7 @@ PACKAGES = {
     "bae-identify": ["any", "bazel", "cargo", "rs", "toml"],
     "bae-import": ["any", "bazel", "cargo", "rs", "sql", "toml"],
     "bae-ios": ["any", "bazel", "py", "sh", "swift", "swift_format"],
-    "bae-ios/bae": ["any", "bazel", "json", "xcstrings", "yml"],
+    "bae-ios/bae": ["any", "bazel", "json", "swift", "xcstrings", "yml"],
     "bae-ios/bae/Modules/IosApp": ["any", "bazel", "swift"],
     "bae-ios/bae/Modules/IosComponents": ["any", "bazel", "swift"],
     "bae-ios/bae/Modules/IosLibrary": ["any", "bazel", "swift"],

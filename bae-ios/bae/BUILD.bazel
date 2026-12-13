@@ -262,6 +262,7 @@ parallel_swift_library(
     name = "ShotsHarness",
     testonly = True,
     srcs = [
+        "TestSupport/UIWindow+Presentations.swift",
         "@shots_harness//:ios_host",
         "@shots_harness//:ios_shared",
     ],

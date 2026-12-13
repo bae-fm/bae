@@ -1,6 +1,8 @@
 import UIKit
 import XCTest
 
+@testable import ShotsHarness
+
 /// The full player and the queue sheet over the fixture's playing album,
 /// paused as the run starts on its first track.
 final class PlaybackScreenTests: XCTestCase {
@@ -38,11 +40,9 @@ final class PlaybackScreenTests: XCTestCase {
         _ = try await screen.element(.text("Playing from · \(FixturePlaying.album)"))
 
         // Give the list room to show all three rows the test uses.
-        var presented = screen.window.rootViewController
-        while let next = presented?.presentedViewController {
-            presented = next
-        }
-        let sheet = try XCTUnwrap(presented?.sheetPresentationController)
+        let sheet = try XCTUnwrap(
+            screen.window.presentedControllers.last?.sheetPresentationController
+        )
         sheet.selectedDetentIdentifier = .large
 
         let third = queueRow("Third Track")
