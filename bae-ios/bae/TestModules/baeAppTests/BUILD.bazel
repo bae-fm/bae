@@ -38,6 +38,7 @@ bae_ios_swift_test_library(
         "//bae-ios/bae/Modules/IosApp",
         "//bae-ios/bae/Modules/IosComponents",
         "//bae-ios/bae/Modules/IosLibrary",
+        "//bae-ios/bae/Modules/IosPlayback",
         "//bae-ios/bae/Modules/IosServices",
         "//bae-ios/bae/Modules/IosSession",
         "//bae-ios/bae/Modules/IosSettings",

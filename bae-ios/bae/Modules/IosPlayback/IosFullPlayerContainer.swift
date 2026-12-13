@@ -69,18 +69,28 @@ private struct IosFullPlayerScreen: View {
     private var isQueueOpen = false
 
     var body: some View {
+        let content = playerContent
         Group {
-            // Core sends the settings in every playback value, so a track
-            // that plays comes with them.
-            if playbackStore.valuesReadFailure == nil,
-                let track = playbackStore.nowPlaying.nowPlayingTrack,
-                let settings = playbackStore.settings
-            {
-                player(track, settings: settings)
+            if let content {
+                IosPullToClose(close: { screens.closeFullPlayer() }) {
+                    Group {
+                        switch content {
+                        case .waiting:
+                            IosSpinner()
+                                .frame(maxWidth: .infinity, maxHeight: .infinity)
+                                .background(Theme.background)
+                        case .ready(let track, let settings):
+                            player(track, settings: settings)
+                        }
+                    }
+                    .accessibilityAction(.escape) { screens.closeFullPlayer() }
+                }
+                // The card's background draws under the status bar and home indicator.
+                .ignoresSafeArea()
             }
         }
-        .onChange(of: isShown, initial: true) { _, shown in
-            if !shown { screens.closeFullPlayer() }
+        .onChange(of: content != nil, initial: true) { _, open in
+            if !open { screens.closeFullPlayer() }
         }
         .environmentSheet(isPresented: $isQueueOpen) {
             IosPlaybackQueue()
@@ -97,9 +107,18 @@ private struct IosFullPlayerScreen: View {
         .countsLayout(countsBody)
     }
 
-    /// Whether the player has a track to show.
-    private var isShown: Bool {
-        playbackStore.valuesReadFailure == nil && playbackStore.nowPlaying.isActive
+    private enum Content {
+        case waiting
+        case ready(BridgeNowPlayingTrack, PlaybackSettings)
+    }
+
+    private var playerContent: Content? {
+        guard playbackStore.valuesReadFailure == nil,
+            playbackStore.queueStatusReadFailure == nil,
+            let track = playbackStore.nowPlaying.nowPlayingTrack
+        else { return nil }
+        guard let settings = playbackStore.settings else { return .waiting }
+        return .ready(track, settings)
     }
 
     private func player(
@@ -108,54 +127,48 @@ private struct IosFullPlayerScreen: View {
     ) -> some View {
         let nowPlaying = playbackStore.nowPlaying
         let library = track.display.library
-        return IosPullToClose(close: { screens.closeFullPlayer() }) {
-            IosFullPlayer(
-                title: track.display.title,
-                library: library.map { display in
-                    IosFullPlayerLibraryTrack(
-                        artist: display.artistLine.text,
-                        cover: display.coverImage.map(ImageContent.libraryImage),
-                        menu: IosTrackMenuActions(
-                            TrackMenuTrack(
-                                trackId: track.track.trackId,
-                                releaseId: display.releaseId,
-                                albumId: display.albumId
-                            ),
-                            playsRelease: false,
-                            playback: playback,
-                            queue: queue,
-                            opener: opener,
-                            open: open
-                        )
+        return IosFullPlayer(
+            title: track.display.title,
+            library: library.map { display in
+                IosFullPlayerLibraryTrack(
+                    artist: display.artistLine.text,
+                    cover: display.coverImage.map(ImageContent.libraryImage),
+                    menu: IosTrackMenuActions(
+                        TrackMenuTrack(
+                            trackId: track.track.trackId,
+                            releaseId: display.releaseId,
+                            albumId: display.albumId
+                        ),
+                        playsRelease: false,
+                        playback: playback,
+                        queue: queue,
+                        opener: opener,
+                        open: open
                     )
-                },
-                playing: nowPlaying.isPlaying,
-                waiting: nowPlaying.waitsOnStorage,
-                casting: castStore.castingDeviceName != nil,
-                playbackStore: playbackStore,
-                volume: castStore.receiverWithoutVolume.map {
-                    IosFullPlayerVolume.setOn(receiver: $0)
-                }
-                    ?? .level(settings.volume),
-                repeatMode: settings.repeatMode,
-                actions: IosFullPlayerActions(
-                    seek: { playback.seekByRatio($0) },
-                    previous: { playback.previousTrack() },
-                    playPause: { playback.playPause(for: playbackStore.nowPlaying) },
-                    next: { playback.nextTrack() },
-                    dragVolume: { playback.setVolumeLive($0) },
-                    setVolume: setVolume,
-                    playOn: configStore.config.castEnabled
-                        ? { screens.setCastPickerOpen(true) } : nil,
-                    queue: { isQueueOpen = true },
-                    setRepeat: { playback.setRepeatMode($0) }
                 )
+            },
+            playing: nowPlaying.isPlaying,
+            waiting: nowPlaying.waitsOnStorage,
+            casting: castStore.castingDeviceName != nil,
+            playbackStore: playbackStore,
+            volume: castStore.receiverWithoutVolume.map {
+                IosFullPlayerVolume.setOn(receiver: $0)
+            }
+                ?? .level(settings.volume),
+            repeatMode: settings.repeatMode,
+            actions: IosFullPlayerActions(
+                seek: { playback.seekByRatio($0) },
+                previous: { playback.previousTrack() },
+                playPause: { playback.playPause(for: playbackStore.nowPlaying) },
+                next: { playback.nextTrack() },
+                dragVolume: { playback.setVolumeLive($0) },
+                setVolume: setVolume,
+                playOn: configStore.config.castEnabled
+                    ? { screens.setCastPickerOpen(true) } : nil,
+                queue: { isQueueOpen = true },
+                setRepeat: { playback.setRepeatMode($0) }
             )
-            .accessibilityAction(.escape) { screens.closeFullPlayer() }
-        }
-        // The card's background draws under the status bar and the home
-        // indicator, and its hosting view lays the card out inside them.
-        .ignoresSafeArea()
+        )
     }
 
     private func setVolume(_ level: Float) async {

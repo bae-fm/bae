@@ -139,7 +139,10 @@ final class CommonSubscriptions {
         queueStatus = ScreenSubscription(
             appHandle.subscribeQueueStatus(),
             onValue: applying.queueStatus,
-            onError: onError
+            onError: { [playbackStore] error in
+                playbackStore.failQueueStatusRead(error)
+                onError(error)
+            }
         )
         mediaControl = ScreenSubscription(
             appHandle.subscribeMediaControl(),

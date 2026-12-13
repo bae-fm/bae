@@ -19,6 +19,8 @@ public class PlaybackStore {
     /// Why the last read of playback's values failed, until a read returns
     /// them again: what plays is not known meanwhile.
     public private(set) var valuesReadFailure: DisplayError?
+    /// Why the last read of the queue's status failed, until a read returns it again.
+    public private(set) var queueStatusReadFailure: DisplayError?
     /// The id of the side-pause prompt the person dismissed, which stays
     /// hidden while core's values keep naming it.
     private var dismissedSidePausePromptId: String?
@@ -162,6 +164,7 @@ extension PlaybackStore {
     /// upcoming list: there is no tail to read.
     @MainActor
     public func applyQueueStatus(_ status: BridgeQueueStatus) {
+        queueStatusReadFailure = nil
         upNextCount = status.upNextCount
         queueIsEmpty = status.isEmpty
         queueContext = status.context.map(QueuePlaybackContext.init(bridge:))
@@ -170,6 +173,11 @@ extension PlaybackStore {
         if queueContext == nil {
             closeUpcoming()
         }
+    }
+
+    @MainActor
+    func failQueueStatusRead(_ error: any Error) {
+        queueStatusReadFailure = DisplayError(error)
     }
 
     /// Take core's Up Next entries.

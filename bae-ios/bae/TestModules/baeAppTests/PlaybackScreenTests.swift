@@ -1,3 +1,8 @@
+import BaeKit
+import BaeKitServices
+import IosPlayback
+import IosServices
+import SwiftUI
 import UIKit
 import XCTest
 
@@ -6,6 +11,43 @@ import XCTest
 /// The full player and the queue sheet over the fixture's playing album,
 /// paused as the run starts on its first track.
 final class PlaybackScreenTests: XCTestCase {
+    @MainActor
+    func testTheFullPlayerWaitsForTheQueueStatus() async throws {
+        let service = try await HostedApp.library()
+        try await Wait.until { service.stateForTesting.nowPlaying.nowPlayingTrack != nil }
+        let playback = PlaybackStore()
+        playback.applyLevel(volume: 0.5, isMuted: false)
+        playback.apply(service.stateForTesting.nowPlaying)
+        let screens = PlaybackScreens()
+        screens.openFullPlayer()
+        let screen = try await HostedScreen.view(
+            service.installEnvironment(
+                IosFullPlayerContainer()
+                    .environment(playback)
+                    .environment(screens)
+            ),
+            for: self
+        )
+
+        let loading = HostedQuery(kind: .any, label: .exactly("Loading"))
+        _ = try await screen.element(loading)
+        XCTAssertTrue(screens.isFullPlayerOpen)
+        playback.applyQueueStatus(
+            BridgeQueueStatus(
+                context: nil,
+                shuffled: false,
+                repeatMode: .off,
+                hasNext: false,
+                hasPrevious: false,
+                upNextCount: 0,
+                isEmpty: true
+            )
+        )
+
+        _ = try await screen.element(HostedScreen.fullPlayerQueue)
+        try await screen.gone(loading)
+    }
+
     /// The full player names the track playing and offers Play while it is
     /// paused, Next moves to the next track, and with Play on other devices
     /// off it offers no Play on….
