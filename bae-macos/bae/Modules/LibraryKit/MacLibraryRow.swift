@@ -146,7 +146,7 @@ public struct MacLibraryRow: View {
                         .foregroundStyle(Theme.textTertiary)
                 }
                 if let remove, let title {
-                    MacIconButton.remove(title, action: remove)
+                    MacIconButton.remove(title, inRow: true, action: remove)
                 }
             }
         }

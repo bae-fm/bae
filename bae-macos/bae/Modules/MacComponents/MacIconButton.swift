@@ -10,7 +10,17 @@ public struct MacIconButton: View {
     public enum Look {
         case hover(active: Bool, faint: Bool, hitSize: CGFloat)
         case boxed(small: Bool)
+        /// A glyph at the end of a row, with space on either side.
         case borderless
+
+        fileprivate var horizontalPadding: CGFloat {
+            if case .borderless = self {
+                ThemeSpace.inline
+            }
+            else {
+                0
+            }
+        }
     }
 
     /// What pressing the button does.
@@ -108,15 +118,22 @@ public struct MacIconButton: View {
         )
     }
 
-    public static func remove(_ name: String, action: @escaping () -> Void)
-        -> Self
-    {
+    public static func remove(
+        _ name: String,
+        inRow: Bool = false,
+        action: @escaping () -> Void
+    ) -> Self {
         Self(
-            symbol: "xmark.circle.fill",
+            symbol: inRow ? "xmark" : "xmark.circle.fill",
             label: "Remove \(name)",
-            faint: true,
-            iconSize: .medium,
-            hitSize: BoxedIconButtonStyle.Size.small.side,
+            iconSize: inRow ? .badge : .medium,
+            look: inRow
+                ? .borderless
+                : .hover(
+                    active: false,
+                    faint: true,
+                    hitSize: BoxedIconButtonStyle.Size.small.side
+                ),
             role: .destructive,
             action: action
         )
@@ -142,6 +159,7 @@ public struct MacIconButton: View {
         Image(systemName: symbol)
             .themeIcon(iconSize)
             .frame(width: hitSize, height: hitSize)
+            .padding(.horizontal, look.horizontalPadding)
             .contentShape(Rectangle())
     }
 
