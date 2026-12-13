@@ -18,13 +18,15 @@ struct AlbumDetailWriteTests {
         let write = AlbumDetailWrite()
         let entered = Recorded(false)
         let gate = FetchGate()
-        var errors: [any Error] = []
-        let task = write.select(.more) { _ in
+        let errors = Recorded<[Refusal?]>([])
+        write.select(.more) { _ in
             entered.change { $0 = true }
             await gate.pass()
+            try Task.checkCancellation()
             throw Refusal.database
         } report: {
-            errors.append($0)
+            let refusal = $0 as? Refusal
+            errors.change { $0.append(refusal) }
         }
         #expect(write.selection == .more)
         do {
@@ -39,9 +41,9 @@ struct AlbumDetailWriteTests {
             #expect(write.selection == nil)
         }
         await gate.open()
-        await task.value
-        #expect(write.selection == nil)
-        #expect(errors.count == 1)
-        #expect(errors.first as? Refusal == .database)
+        try await Wait.until {
+            write.selection == nil && !errors.value.isEmpty
+        }
+        #expect(errors.value == [.database])
     }
 }

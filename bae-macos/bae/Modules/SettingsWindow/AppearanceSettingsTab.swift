@@ -1,5 +1,6 @@
 import BaeKit
 import BaeKitServices
+import BaeKitStore
 import BaeKitViews
 import MacComponents
 import MacServices
@@ -98,19 +99,28 @@ final class AlbumDetailWrite {
         }
     }
 
-    @discardableResult
     func select(
         _ detail: BridgeAlbumHeadDetail,
         save: @escaping (BridgeAlbumHeadDetail) async throws -> Void,
         report: @escaping (any Error) -> Void
-    ) -> Task<Void, Never> {
+    ) {
         let previous = write?.task
         previous?.cancel()
+        #if DEBUG
+            let unanswered = UnansweredCount()
+            unanswered.change(by: 1)
+        #endif
         let task = Task { [weak self] in
+            #if DEBUG
+                defer { unanswered.change(by: -1) }
+            #endif
             await previous?.value
             guard !Task.isCancelled else { return }
+            // Once submitted, the write has to finish and deliver its
+            // result even if the choice disappears or is replaced.
+            let submitted = Task { try await save(detail) }
             do {
-                try await save(detail)
+                try await submitted.value
             }
             catch is CancellationError {
                 // The view stops drawing the pending value below.
@@ -122,7 +132,6 @@ final class AlbumDetailWrite {
             self?.write = nil
         }
         write = .pending(detail, task)
-        return task
     }
 }
 
