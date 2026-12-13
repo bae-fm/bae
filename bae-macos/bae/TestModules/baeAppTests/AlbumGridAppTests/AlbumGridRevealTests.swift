@@ -34,18 +34,32 @@ struct AlbumGridRevealTests {
         /// it does once the album's release has loaded.
         var rowsShown = true
         /// Where each track row sits below the top of the detail.
-        var rowFrames: [String: CGRect] = [:]
+        private(set) var rowFrames: [String: CGRect] = [:]
         /// The track the grid tells the open album's detail it is revealing,
         /// as the detail last saw it.
         var revealing: String?
         /// How many flashes each track's row received.
-        var flashes: [String: Int] = [:]
+        private(set) var flashes: [String: Int] = [:]
         /// The last track flashed, and where its row sat when the flash came.
-        var flashed: Placement?
+        private(set) var flashed: Placement?
 
         /// How many flashes the rows received in all.
         var flashCount: Int {
             flashes.values.reduce(0, +)
+        }
+
+        func recordFlash(for trackId: String) {
+            flashes[trackId, default: 0] += 1
+        }
+
+        func recordPlacement(_ placement: Placement) {
+            rowFrames[placement.trackId] = placement.frame
+            if placement.flashes > 0,
+                flashed?.trackId != placement.trackId
+                    || flashed?.flashes != placement.flashes
+            {
+                flashed = placement
+            }
         }
     }
 
@@ -90,17 +104,11 @@ struct AlbumGridRevealTests {
                         flashes: flashes
                     )
                 } action: { placement in
-                    stage.rowFrames[trackId] = placement.frame
-                    if placement.flashes > 0,
-                        stage.flashed?.trackId != trackId
-                            || stage.flashed?.flashes != placement.flashes
-                    {
-                        stage.flashed = placement
-                    }
+                    stage.recordPlacement(placement)
                 }
                 .onReceive(uiStore.trackFlashes) { flashed in
                     if flashed == trackId {
-                        stage.flashes[trackId] = flashes + 1
+                        stage.recordFlash(for: trackId)
                     }
                 }
         }
@@ -341,15 +349,22 @@ extension AlbumGridRevealTests {
         open: Int? = nil,
         _ body: (HostedAlbumGrid, Albums) async throws -> Value
     ) async throws -> Value {
-        let target = try await GridHost.library()
         return try await GridHost.alone {
+            let app = try await GridHost.service()
+            let target = app.mainAppMenuTarget
             target.libraryBrowseSession.startGridFromNothing()
+            let source = try await HostedAlbumGrid.appSource(of: target)
             let ids = Albums(
-                ids: try await HostedAlbumGrid.albumIds(of: target),
-                list: try await HostedAlbumGrid.appList(of: target)
+                ids: try await HostedAlbumGrid.albumIds(
+                    of: target,
+                    source: source
+                )
             )
             target.uiStore.selectAlbum(open.map { ids.ids[$0] })
-            let hosted = try await HostedAlbumGrid.hostInApp(target: target) {
+            let hosted = try await HostedAlbumGrid.hostInApp(
+                app: app,
+                source: source
+            ) {
                 source,
                 state in
                 Harness(stage: stage, source: source, state: state)
@@ -370,8 +385,6 @@ extension AlbumGridRevealTests {
     /// far one is two thirds down, below the first window of rows.
     struct Albums {
         let ids: [String]
-        /// The app's own list the grid draws.
-        let list: AlbumList
         var first: String { ids[0] }
         var far: String { ids[ids.count * 2 / 3] }
     }

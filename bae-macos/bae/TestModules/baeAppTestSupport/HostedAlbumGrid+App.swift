@@ -11,26 +11,28 @@ import Testing
 extension HostedAlbumGrid {
     /// The ids of the library's albums in the order the grid lists them, as
     /// core reads them.
-    static func albumIds(of target: MainAppMenuTarget) async throws -> [String]
-    {
-        let session = target.libraryBrowseSession
+    static func albumIds(
+        of target: MainAppMenuTarget,
+        source: AlbumGridSource
+    ) async throws -> [String] {
         let read = try target.library
-            .albumList(session.albums.sortCriteria, false)
+            .albumList(source.sortCriteria, false)
             .view(0, 40).values
         let delivery = try await read.next()
         try await read.cancel()
         return delivery.rows.map(\.album.id)
     }
 
-    /// The list the app's library session reads its albums from, once it
+    /// The source the app's library session reads its albums from, once it
     /// has one.
-    static func appList(of target: MainAppMenuTarget) async throws -> AlbumList
-    {
-        let session = target.libraryBrowseSession
+    static func appSource(
+        of target: MainAppMenuTarget
+    ) async throws -> AlbumGridSource {
+        let albums = target.libraryBrowseSession.albums
         try await Wait.until("the library's albums to be listed", within: 20) {
-            session.albums.shown != nil
+            albums.shown != nil
         }
-        return try #require(session.albums.shown).list
+        return try #require(albums.shown)
     }
 
     /// The library's album grid drawn by `grid` from the session's own list
@@ -38,19 +40,13 @@ extension HostedAlbumGrid {
     /// library draws it. The caller runs inside `GridHost.alone`, and closes
     /// the window and puts the session back with `closeInApp`.
     static func hostInApp(
-        target: MainAppMenuTarget,
+        app: bae.AppService,
+        source: AlbumGridSource,
         grid: (AlbumGridSource, AlbumGridState) -> some View
     ) async throws -> HostedAlbumGrid {
-        guard let app = GridHost.delegate.appService else {
-            preconditionFailure("the library closed while a test began")
-        }
-        let session = target.libraryBrowseSession
-        try await Wait.until("the library's albums to be listed", within: 20) {
-            session.albums.shown != nil
-        }
-        let source = try #require(session.albums.shown)
+        let target = app.mainAppMenuTarget
         let view = AnyView(
-            grid(source, session.albumGrid)
+            grid(source, target.libraryBrowseSession.albumGrid)
                 .layerEnvironment { app.installEnvironment($0) }
         )
         var hosted = show(view, uiStore: target.uiStore)
