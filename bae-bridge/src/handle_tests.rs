@@ -17,28 +17,28 @@ fn track_row(
 
 #[test]
 fn track_group_carries_its_side_and_time() {
-    use bae_types::mediums::{TrackPosition, TrackSide};
+    use bae_types::mediums::{SideHeading, TrackPosition};
 
     use bae_bridge_shared::BridgeSideHeading;
 
     let cases = [
         (
-            TrackSide::Sided { side_letter: "A".to_string() },
+            Some(SideHeading::Sided { side_letter: "A".to_string() }),
             TrackPosition::Sided { side_letter: "A".to_string(), number: 1 },
             Some(BridgeSideHeading::Sided { side_letter: "A".to_string() }),
         ),
         (
-            TrackSide::Disc { disc: 2 },
+            Some(SideHeading::Disc { disc: 2 }),
             TrackPosition::Disc { disc: 2, number: 1 },
             Some(BridgeSideHeading::Disc { disc: 2 }),
         ),
-        (TrackSide::Flat, TrackPosition::Flat { number: 1 }, None),
+        (None, TrackPosition::Flat { number: 1 }, None),
     ];
 
-    for (side, position, heading) in cases {
+    for (source_heading, position, heading) in cases {
         let group = crate::types::BridgeTrackGroup::from_raw(
             bae_records::DbTrackGroup {
-                side,
+                heading: source_heading,
                 tracks: vec![track_row(position, 187_000)],
                 total_duration_ms: 187_000,
                 displayed_duration_ms: Some(187_000),

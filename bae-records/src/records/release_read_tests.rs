@@ -272,7 +272,7 @@ async fn a_release_groups_its_tracks_by_side_across_its_mediums() {
         .iter()
         .map(|group| {
             (
-                group.side.clone(),
+                group.side(),
                 group.tracks.iter().map(|track| track.position.text()).collect::<Vec<_>>(),
                 group.total_duration_ms,
             )
@@ -409,7 +409,7 @@ async fn a_release_of_one_group_shows_no_group_time_and_its_credits_by_qualifier
 
     assert_eq!(track_groups.len(), 1);
     assert_eq!(
-        track_groups[0].side,
+        track_groups[0].side(),
         bae_types::mediums::TrackSide::Flat,
         "a one-disc release heads no disc"
     );

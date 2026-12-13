@@ -25,10 +25,10 @@ coven::read!(
     r#"
     SELECT list.*, facts.*,
            CASE WHEN :track <> '' THEN
-               (SELECT held.key + (grouped.value ->> 'has_heading')
+               (SELECT held.key + (grouped.value ->> 'heading' IS NOT NULL)
                            + COALESCE((
                                SELECT SUM(json_array_length(earlier.value, '$.tracks')
-                                          + (earlier.value ->> 'has_heading')
+                                          + (earlier.value ->> 'heading' IS NOT NULL)
                                           + (earlier.value ->> 'displayed_duration_ms' IS NOT NULL))
                                FROM json_each(list.groups) AS earlier
                                WHERE earlier.key < grouped.key

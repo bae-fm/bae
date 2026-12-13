@@ -180,7 +180,7 @@ pub struct DbSendingUploads {
 /// tracks in playing order that sit on one side or disc.
 #[derive(Debug, Clone, PartialEq)]
 pub struct DbTrackGroup {
-    pub side: bae_types::mediums::TrackSide,
+    pub heading: Option<bae_types::mediums::SideHeading>,
     pub tracks: Vec<DbTrackWithPeople>,
     /// How long this group's tracks play.
     pub total_duration_ms: u64,

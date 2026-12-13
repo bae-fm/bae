@@ -59,9 +59,9 @@ coven::fragment!(
         FROM island
         GROUP BY side_kind, side_ordinal, island)
     SELECT json_group_array(json_object(
-               'side_kind', side_kind, 'side_ordinal', side_ordinal,
+               'heading', CASE WHEN side_kind <> 'flat'
+                               THEN json_object('kind', side_kind, 'ordinal', side_ordinal) END,
                'total_duration_ms', total_duration_ms,
-               'has_heading', side_kind <> 'flat',
                'displayed_duration_ms', CASE WHEN shows_time AND total_duration_ms > 0
                                              THEN total_duration_ms END,
                'second_column_start', second_column_start,

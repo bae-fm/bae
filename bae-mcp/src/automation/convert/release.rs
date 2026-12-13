@@ -59,7 +59,7 @@ pub(crate) fn automation_release(
     let track_groups: Vec<AutomationTrackGroup> = groups
         .into_iter()
         .map(|group| AutomationTrackGroup {
-            side: AutomationTrackSide::from_core(group.side),
+            side: AutomationTrackSide::from_core(group.side()),
             tracks: group.tracks.into_iter().map(automation_track).collect(),
         })
         .collect();

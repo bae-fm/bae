@@ -245,7 +245,7 @@ async fn the_detail_letters_the_sides_of_exactly_the_sided_carriers() {
     let track_groups = editor_track_groups_of(&db, release).await;
 
     let lettered: Vec<bool> =
-        track_groups.iter().map(|group| matches!(group.side, TrackSide::Sided { .. })).collect();
+        track_groups.iter().map(|group| matches!(group.side(), TrackSide::Sided { .. })).collect();
     let sided: Vec<bool> = Medium::ALL.iter().map(|medium| medium.is_sided()).collect();
     assert_eq!(lettered, sided);
 }

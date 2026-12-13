@@ -13,7 +13,7 @@
 use super::read::*;
 use super::*;
 use bae_store::statement_rows;
-use bae_types::mediums::{side_letters, TrackPosition, TrackSide};
+use bae_types::mediums::{side_letters, SideHeading, TrackPosition, TrackSide};
 
 impl DbSheetSideChoice {
     /// The choice a row of
@@ -40,17 +40,50 @@ impl crate::DbSheetSideColumns {
 /// The place a `place` row's columns name: the track's side or disc and its
 /// number there.
 pub fn track_position_of(kind: &str, ordinal: u32, number: u32) -> Result<TrackPosition, String> {
-    match kind {
-        "sided" => Ok(TrackPosition::Sided { side_letter: side_letters(ordinal), number }),
-        "disc" => Ok(TrackPosition::Disc { disc: ordinal, number }),
-        "flat" => Ok(TrackPosition::Flat { number }),
-        other => Err(format!("unknown track side kind {other:?}")),
-    }
+    Ok(position_on_side(&track_side_of(kind, ordinal)?, number))
 }
 
 /// The side a `place` row's kind and ordinal name.
 pub fn track_side_of(kind: &str, ordinal: u32) -> Result<TrackSide, String> {
-    Ok(track_position_of(kind, ordinal, 1)?.side())
+    if kind == "flat" {
+        return Ok(TrackSide::Flat);
+    }
+    Ok(side_from_heading(Some(&track_heading_of(kind, ordinal)?)))
+}
+
+fn track_heading_of(kind: &str, ordinal: u32) -> Result<SideHeading, String> {
+    match kind {
+        "sided" => Ok(SideHeading::Sided { side_letter: side_letters(ordinal) }),
+        "disc" => Ok(SideHeading::Disc { disc: ordinal }),
+        other => Err(format!("unknown track side kind {other:?}")),
+    }
+}
+
+fn side_from_heading(heading: Option<&SideHeading>) -> TrackSide {
+    match heading {
+        Some(SideHeading::Sided { side_letter }) => {
+            TrackSide::Sided { side_letter: side_letter.clone() }
+        }
+        Some(SideHeading::Disc { disc }) => TrackSide::Disc { disc: *disc },
+        None => TrackSide::Flat,
+    }
+}
+
+fn position_on_side(side: &TrackSide, number: u32) -> TrackPosition {
+    match side {
+        TrackSide::Sided { side_letter } => {
+            TrackPosition::Sided { side_letter: side_letter.clone(), number }
+        }
+        TrackSide::Disc { disc } => TrackPosition::Disc { disc: *disc, number },
+        TrackSide::Flat => TrackPosition::Flat { number },
+    }
+}
+
+impl DbTrackGroup {
+    /// The place each of its tracks shares, without the track number.
+    pub fn side(&self) -> TrackSide {
+        side_from_heading(self.heading.as_ref())
+    }
 }
 
 /// One track of a group, as the groups' statement spells it in JSON.
@@ -65,11 +98,16 @@ struct TrackJson {
     rating: super::track_display::TrackRating,
 }
 
+#[derive(serde::Deserialize)]
+struct HeadingJson {
+    kind: String,
+    ordinal: u32,
+}
+
 /// One group of tracks, as the groups' statement spells it in JSON.
 #[derive(serde::Deserialize)]
 struct GroupJson {
-    side_kind: String,
-    side_ordinal: u32,
+    heading: Option<HeadingJson>,
     total_duration_ms: u64,
     displayed_duration_ms: Option<u64>,
     second_column_start: Option<u32>,
@@ -87,18 +125,18 @@ pub(super) fn track_groups_of_json(json: &str) -> Result<Vec<DbTrackGroup>, DbEr
     groups
         .into_iter()
         .map(|group| {
-            let side = track_side_of(&group.side_kind, group.side_ordinal).map_err(unreadable)?;
+            let heading = group
+                .heading
+                .map(|heading| track_heading_of(&heading.kind, heading.ordinal))
+                .transpose()
+                .map_err(unreadable)?;
+            let side = side_from_heading(heading.as_ref());
             let tracks = group
                 .tracks
                 .into_iter()
                 .map(|track| {
                     Ok(DbTrackWithPeople {
-                        position: track_position_of(
-                            &group.side_kind,
-                            group.side_ordinal,
-                            track.number,
-                        )
-                        .map_err(unreadable)?,
+                        position: position_on_side(&side, track.number),
                         artists: credits_of(track.own_credits)?,
                         shown_people: credits_of(track.shown_credits)?,
                         rating: track.rating,
@@ -109,7 +147,7 @@ pub(super) fn track_groups_of_json(json: &str) -> Result<Vec<DbTrackGroup>, DbEr
                 })
                 .collect::<Result<Vec<_>, DbError>>()?;
             Ok(DbTrackGroup {
-                side,
+                heading,
                 tracks,
                 total_duration_ms: group.total_duration_ms,
                 displayed_duration_ms: group.displayed_duration_ms,
