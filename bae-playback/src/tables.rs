@@ -14,9 +14,9 @@ mod queue_fill;
 mod queue_order;
 pub mod queue_reads;
 mod queue_steps;
-mod queue_upcoming;
+pub mod queue_upcoming;
 pub mod resume;
-mod timeline;
+pub mod timeline;
 mod track_display;
 
 #[cfg(any(test, feature = "test-utils"))]
@@ -25,10 +25,10 @@ pub use now::lose_playback_level_for_test;
 pub use now::now_playing;
 #[cfg(any(test, feature = "test-utils"))]
 pub use now::playback_level;
-pub use now::{dismiss_playback_failure, PlaybackNowRow};
 #[cfg(any(test, feature = "test-utils"))]
-pub use now::{media_control_now, preview_now};
-pub use now::{subscribe_media_control, subscribe_now_playing, subscribe_preview};
+pub use now::subscribe_now_playing;
+pub use now::{dismiss_playback_failure, PlaybackNowRow};
+pub use preview_target::read_preview_target;
 #[cfg(any(test, feature = "test-utils"))]
 pub use queue::fail_queue_writes_for_test;
 #[cfg(any(test, feature = "test-utils"))]
@@ -39,29 +39,21 @@ pub use queue::{settle_playback_queue, ManualPlace, PlaybackQueueTables};
 pub use queue_fill::{ContextFill, ContextFilled, LeftOut, ReleaseStart, TracksStart};
 #[cfg(any(test, feature = "test-utils"))]
 pub use queue_reads::queue_value;
-pub use queue_reads::{subscribe_queue_status, subscribe_session_up_next, subscribe_up_next};
+#[cfg(any(test, feature = "test-utils"))]
+pub use queue_reads::subscribe_queue_status;
 #[cfg(any(test, feature = "test-utils"))]
 pub use queue_upcoming::queue_upcoming;
-pub use queue_upcoming::{
-    subscribe_upcoming_count, subscribe_upcoming_position, subscribe_upcoming_window,
-    upcoming_key_at,
-};
 #[cfg(any(test, feature = "test-utils"))]
 pub use resume::plant_unreadable_resume_row_for_test;
 #[cfg(any(test, feature = "test-utils"))]
 pub use resume::{load_playback_state, subscribe_playback_state};
 pub use resume::{playback_start, PlaybackResumeRow, PlaybackStart};
-#[cfg(any(test, feature = "test-utils"))]
-pub use timeline::playback_timeline;
-pub use timeline::subscribe_playback_timeline;
 pub use timeline::PlaybackTimelineRow;
 pub(crate) use track_display::subscribe_playback_track_infos;
 pub use track_display::track_display;
 #[cfg(test)]
 #[path = "tables_tests.rs"]
 mod tests;
-#[cfg(any(test, feature = "test-utils"))]
-pub mod window_cost;
 
 use bae_store::*;
 use bae_store::{ReadContext, WriteContext};

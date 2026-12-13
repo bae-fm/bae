@@ -109,9 +109,9 @@ async fn a_new_line_is_in_the_timeline_row_before_its_event_is_forwarded() {
         next_event(&mut events).await;
     }
 
-    let timeline = crate::tables::playback_timeline(&db).await.unwrap();
+    let timeline = crate::tables::timeline::stored_library_line(&db).await.unwrap();
     assert_eq!(
-        timeline.library.map(|line| (line.position_ms, line.moving, line.seeks)),
+        timeline.map(|line| (line.position_ms, line.moving, line.seeks)),
         Some((10_000, true, 0)),
         "the tick along the line left the line as told"
     );
@@ -120,8 +120,8 @@ async fn a_new_line_is_in_the_timeline_row_before_its_event_is_forwarded() {
     // that leaves the track where the line puts it.
     progress_tx.send(PlaybackProgress::SeekTaken { track_id: "track-1".into() }).unwrap();
     next_event(&mut events).await;
-    let timeline = crate::tables::playback_timeline(&db).await.unwrap();
-    assert_eq!(timeline.library.map(|line| (line.position_ms, line.seeks)), Some((10_020, 1)));
+    let timeline = crate::tables::timeline::stored_library_line(&db).await.unwrap();
+    assert_eq!(timeline.map(|line| (line.position_ms, line.seeks)), Some((10_020, 1)));
 }
 
 /// A write of what playback is doing that fails reaches the subscribers as
@@ -247,8 +247,8 @@ async fn a_position_tick_moves_only_the_positions_and_a_state_change_moves_no_po
         matches!(
             crate::tables::now_playing(&db).await.unwrap().state,
             crate::PlaybackState::Playing {
-                track: crate::NowPlayingTrack { display: crate::NowPlayingDisplay::Removed, .. }
-            }
+                track
+            } if track.track_id == "track-1"
         ),
         "the row names track-1, which the library does not hold"
     );

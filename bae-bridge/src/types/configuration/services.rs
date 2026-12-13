@@ -262,17 +262,6 @@ pub struct BridgeCastReceiver {
     pub takes_volume: bool,
 }
 
-/// A row of the Play on picker and the Playback settings: a receiver, with
-/// whether playback is cast to it. The list is in display order, the cast-to
-/// receiver first, then the rest by name, tagged by `kind`; the picker doesn't
-/// segregate by protocol. Mirrors `bae_playback::renderer::ListedReceiver`.
-#[derive(Debug, Clone, uniffi::Record)]
-pub struct BridgeListedCastReceiver {
-    pub receiver: BridgeCastReceiver,
-    /// Whether playback is cast to this receiver.
-    pub is_casting: bool,
-}
-
 /// The protocol flavor of a receiver.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, uniffi::Enum)]
 pub enum BridgeRendererKind {
@@ -291,13 +280,6 @@ mirror_struct! {
     BridgeCastReceiver = bae_playback::renderer::CastReceiver,
     from_core: pub(crate) fn,
     fields: { id, name, kind: (BridgeRendererKind), model, address, takes_volume },
-}
-
-mirror_struct! {
-    #[cfg(feature = "cast")]
-    BridgeListedCastReceiver = bae_playback::renderer::ListedReceiver,
-    from_core: pub(crate) fn,
-    fields: { receiver: (BridgeCastReceiver), is_casting },
 }
 
 /// A place that lists the receivers bae finds, and so asks it to browse.

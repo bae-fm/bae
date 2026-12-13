@@ -83,8 +83,8 @@ pulled_read! {
     /// track the library no longer holds shows as removed until playback
     /// moves off it.
     PlaybackValuesSubscription:
-        LiveValues<bae_playback::NowPlayingValues> => crate::types::BridgePlaybackValues,
-    converted by crate::types::BridgePlaybackValues::from_core,
+        LiveValues<crate::types::BridgePlaybackValues> => crate::types::BridgePlaybackValues,
+    converted by |value| value,
     built by playback_values
 }
 
@@ -92,8 +92,8 @@ pulled_read! {
     /// What the system's media controls show: the library's playing track, or
     /// the file the preview player holds.
     MediaControlSubscription:
-        LiveValues<bae_playback::MediaControlPlayback> => crate::types::BridgeMediaControlPlayback,
-    converted by crate::types::BridgeMediaControlPlayback::from_core,
+        LiveValues<crate::types::BridgeMediaControlPlayback> => crate::types::BridgeMediaControlPlayback,
+    converted by |value| value,
     built by media_control
 }
 
@@ -101,8 +101,8 @@ pulled_read! {
     /// What the preview player holds: nothing, or the stretch of a file it
     /// plays or has paused.
     PreviewSubscription:
-        LiveValues<bae_playback::PreviewState> => crate::types::BridgePreviewState,
-    converted by crate::types::BridgePreviewState::from_core,
+        LiveValues<crate::types::BridgePreviewState> => crate::types::BridgePreviewState,
+    converted by |value| value,
     built by preview
 }
 
@@ -110,8 +110,8 @@ pulled_read! {
     /// Where playback is, for a surface that moves the position on itself:
     /// the timeline now, then each time playback leaves the line it holds.
     PlaybackTimelineSubscription:
-        LiveValues<bae_playback::PlaybackTimeline> => crate::types::BridgePlaybackTimeline,
-    converted by crate::types::BridgePlaybackTimeline::from_core,
+        LiveValues<crate::types::BridgePlaybackTimeline> => crate::types::BridgePlaybackTimeline,
+    converted by |value| value,
     built by playback_timeline
 }
 
@@ -202,11 +202,9 @@ pulled_read! {
     /// The receivers the cast picker lists, one row each: the cast-to
     /// receiver first, then the rest by name. No rows when it lists nothing.
     CastReceiversSubscription:
-        LiveValues<Vec<bae_playback::renderer::ListedReceiver>>
+        LiveValues<Vec<crate::types::BridgeListedCastReceiver>>
             => Vec<crate::types::BridgeListedCastReceiver>,
-    converted by |receivers: Vec<bae_playback::renderer::ListedReceiver>| {
-        receivers.into_iter().map(crate::types::BridgeListedCastReceiver::from_core).collect()
-    },
+    converted by |receivers| receivers,
     built by cast_receivers
 }
 
@@ -298,18 +296,16 @@ pulled_read! {
     /// The queue's status as its screens show it: what the context lane plays
     /// from, shuffle, repeat, and whether the transport can step either way.
     QueueStatusSubscription:
-        LiveValues<bae_playback::QueueStatus> => crate::types::BridgeQueueStatus,
-    converted by crate::types::BridgeQueueStatus::from_core,
+        LiveValues<crate::types::BridgeQueueStatus> => crate::types::BridgeQueueStatus,
+    converted by |status| status,
     built by queue_status
 }
 
 pulled_read! {
     /// Up Next as its screens show it: each entry with its track, in order.
     UpNextSubscription:
-        LiveValues<Vec<bae_playback::QueueItem>> => Vec<crate::types::BridgeQueueEntry>,
-    converted by |items: Vec<bae_playback::QueueItem>| {
-        items.into_iter().map(crate::types::BridgeQueueEntry::from_core).collect()
-    },
+        LiveValues<Vec<crate::types::BridgeQueueEntry>> => Vec<crate::types::BridgeQueueEntry>,
+    converted by |rows| rows,
     built by up_next
 }
 
@@ -317,10 +313,8 @@ pulled_read! {
     /// The tracks after the playing one as the system media session lists
     /// them.
     SessionUpNextSubscription:
-        LiveValues<Vec<bae_playback::QueueItem>> => Vec<crate::types::BridgeQueueEntry>,
-    converted by |items: Vec<bae_playback::QueueItem>| {
-        items.into_iter().map(crate::types::BridgeQueueEntry::from_core).collect()
-    },
+        LiveValues<Vec<crate::types::BridgeQueueEntry>> => Vec<crate::types::BridgeQueueEntry>,
+    converted by |rows| rows,
     built by session_up_next
 }
 

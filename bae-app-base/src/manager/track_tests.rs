@@ -199,7 +199,7 @@ async fn the_context_tail_reads_in_order_after_the_playing_track() {
         .await
         .unwrap()
         .into_iter()
-        .map(|item| item.track.track_id)
+        .map(|item| item.track_id)
         .collect();
     assert_eq!(upcoming, track_ids[1..].to_vec());
 }
@@ -235,23 +235,25 @@ async fn a_reordered_queue_shows_each_entry_in_its_new_place() {
     let mut queued = track_ids.clone();
     queued.push(track_ids[0].clone());
     tables.add_manual(queued, bae_playback::tables::ManualPlace::End).await.unwrap();
-    let entries: Vec<String> = bae_playback::tables::queue_value(test.library.store())
-        .await
-        .unwrap()
-        .manual
-        .iter()
-        .map(|item| item.entry_id.clone())
-        .collect();
-    let id = |index: usize| entries[index].parse::<bae_playback::QueueEntryId>().unwrap();
+    let entries: Vec<bae_playback::QueueEntryId> =
+        bae_playback::tables::queue_value(test.library.store())
+            .await
+            .unwrap()
+            .manual
+            .iter()
+            .map(|item| item.id.clone())
+            .collect();
+    let id = |index: usize| entries[index].clone();
     tables.reorder(id(2), bae_playback::QueueLane::Manual, 0).await.unwrap();
 
-    let shown: Vec<(String, String)> = bae_playback::tables::queue_value(test.library.store())
-        .await
-        .unwrap()
-        .manual
-        .into_iter()
-        .map(|item| (item.entry_id, item.track.track_id))
-        .collect();
+    let shown: Vec<(bae_playback::QueueEntryId, String)> =
+        bae_playback::tables::queue_value(test.library.store())
+            .await
+            .unwrap()
+            .manual
+            .into_iter()
+            .map(|item| (item.id, item.track_id))
+            .collect();
     assert_eq!(
         shown,
         vec![

@@ -69,52 +69,10 @@ pub(super) async fn library() -> (Store, bae_util::test_files::TestFolder) {
     (db, tmp)
 }
 
-/// What one window of each paged list costs to read, at the top, the middle
-/// and the end of the list, at 20,000, 50,000 and 100,000 rows: reached by a
-/// jump, which reads it by its offset, and by scrolling, which reads it from
-/// the row beside it: the row after the window at the top,
-/// and the row before it lower down. Each window is read by the reads its live
-/// query runs, its rows decoded as that query decodes them. A measurement, not
-/// a check: run it in release with
-///
-/// ```sh
-/// scripts/cargo.sh test --release -p bae-views --features test-utils --lib -- \
-///     window_cost --ignored --nocapture --test-threads 1
-/// ```
 mod window_cost {
     use bae_records::test_fixtures::bulk_library;
-    use bae_store::test_fixtures::kept_store::KeptSeeds;
-    use bae_store::test_fixtures::window_cost::*;
 
     use crate::*;
-
-    /// Bumped when `seed` writes different rows, so the kept seeds are made
-    /// again.
-    const SEED_VERSION: u32 = 1;
-
-    /// The kept seeds of `SIZES`: each size is a copy of the one before,
-    /// grown to its size, so the 100,000 seed holds the rows of the 20,000
-    /// and 50,000 ones.
-    const SEEDS: KeptSeeds = KeptSeeds {
-        schema: TEST_SCHEMA,
-        version: SEED_VERSION,
-        sizes: &SIZES,
-        seed: |store, originals, start, end| Box::pin(seed(store, originals, start, end)),
-    };
-
-    async fn seeded_copy(n: u64) -> (Store, bae_util::test_files::TestFolder) {
-        SEEDS.seeded_copy(n).await
-    }
-
-    #[tokio::test(flavor = "multi_thread")]
-    #[ignore = "measurement: run in release with --ignored --nocapture"]
-    async fn window_cost() {
-        for n in SIZES {
-            let (db, _copy) = seeded_copy(n).await;
-            let db = &db;
-            bae_playback::tables::window_cost::measure_playback_queue(db, n).await;
-        }
-    }
 
     /// Rows `start..end` of every table the lists read: the records'
     /// [`bulk_library`] rows, a download queued for each release and each track

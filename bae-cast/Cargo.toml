@@ -5,6 +5,10 @@ edition = "2021"
 license = "LicenseRef-UNLICENSED"
 publish = false
 
+[build-dependencies]
+# Compiles the discovery test's read of playback's receiver fragment.
+bae-fragments-build = { workspace = true, optional = true }
+
 [dependencies]
 # The store the casting setting is read and followed from, and its errors.
 bae-store = { workspace = true }
@@ -150,6 +154,8 @@ reqwest = { workspace = true, features = ["rustls"] }
 # network in it, so no test reaches a real receiver. A crate whose tests start
 # bae-cast's controller turns it on in its dev-dependencies.
 test-utils = []
+# Compiles the query that the receiver discovery unit test runs.
+discovery-test = ["test-utils", "dep:bae-fragments-build"]
 # Finds Cast and AirPlay receivers through bae's own multicast browse on iOS, as
 # on every other platform, instead of the system's Bonjour service. It needs the
 # multicast networking entitlement, which the iOS build signs with only when it

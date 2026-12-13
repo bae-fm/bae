@@ -34,10 +34,12 @@ cargo_build_script(
     version = "0.1.0",
     crate_features = select({
         "//bazel/config:dev": [
+            "discovery-test",
             "multicast",
             "test-utils",
         ],
         "//bazel/config:dev_linux": [
+            "discovery-test",
             "multicast",
             "test-utils",
         ],
@@ -54,7 +56,23 @@ cargo_build_script(
         ],
         "//conditions:default": [],
     }),
-    deps = [],
+    deps = select({
+        "//bazel/config:dev": [
+            "//bae-fragments-build:bae-fragments-build",
+        ],
+        "//bazel/config:dev_linux": [
+            "//bae-fragments-build:bae-fragments-build",
+        ],
+        "//bazel/config:macos": [],
+        "//bazel/config:macos_opt": [],
+        "//bazel/config:ios": [],
+        "//bazel/config:ios_opt": [],
+        "//bazel/config:android": [],
+        "//bazel/config:phone_host": [],
+        "//bazel/config:phone_host_linux": [],
+        "//bazel/config:app_lint": [],
+        "//conditions:default": [],
+    }),
     proc_macro_deps = [],
     aliases = {},
     link_deps = [
@@ -64,6 +82,7 @@ cargo_build_script(
         "//bae-records:bae-records",
         "//bae-store:bae-store",
     ],
+    data = glob(["**/*.rs"]) + ["//:schema_inputs"],
     build_script_env = select({
         "//bazel/config:dev": {},
         "//bazel/config:dev_linux": {},
@@ -127,10 +146,12 @@ rust_library(
     }) + MEMBER_RUSTC_FLAGS,
     crate_features = select({
         "//bazel/config:dev": [
+            "discovery-test",
             "multicast",
             "test-utils",
         ],
         "//bazel/config:dev_linux": [
+            "discovery-test",
             "multicast",
             "test-utils",
         ],
@@ -599,10 +620,12 @@ rust_test(
     crate = ":bae-cast",
     crate_features = select({
         "//bazel/config:dev": [
+            "discovery-test",
             "multicast",
             "test-utils",
         ],
         "//bazel/config:dev_linux": [
+            "discovery-test",
             "multicast",
             "test-utils",
         ],

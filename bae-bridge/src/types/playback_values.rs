@@ -4,7 +4,7 @@ use bae_bridge_shared::BridgePreviewTarget;
 /// The prepared track the playback row names, as the apps' playback screens
 /// show it: the playback service's track joined with what the library shows
 /// of it.
-#[derive(Debug, Clone, uniffi::Record)]
+#[derive(Debug, Clone, PartialEq, uniffi::Record)]
 pub struct BridgeNowPlayingTrack {
     pub track: BridgePlayingTrack,
     pub display: BridgeNowPlayingDisplay,
@@ -12,8 +12,8 @@ pub struct BridgeNowPlayingTrack {
 
 /// What the apps' playback screens show of the track the playback row
 /// names: the track as the library lists it now, or that the library no
-/// longer holds it. Mirrors `bae_playback::NowPlayingDisplay`.
-#[derive(Debug, Clone, uniffi::Enum)]
+/// longer holds it.
+#[derive(Debug, Clone, PartialEq, uniffi::Enum)]
 pub enum BridgeNowPlayingDisplay {
     Library {
         track: BridgeListedTrack,
@@ -23,33 +23,12 @@ pub enum BridgeNowPlayingDisplay {
     Removed,
 }
 
-mirror_enum! {
-    BridgeNowPlayingDisplay = bae_playback::NowPlayingDisplay,
-    from_core: fn,
-    variants: {
-        Library { track: (BridgeListedTrack) },
-        Removed,
-    },
-}
-
 /// The playing track as the playback service knows it: which track, and the
 /// duration its prepared audio plays for — `None` when its length is unknown.
-#[derive(Debug, Clone, uniffi::Record)]
+#[derive(Debug, Clone, PartialEq, uniffi::Record)]
 pub struct BridgePlayingTrack {
     pub track_id: String,
     pub duration_ms: Option<u64>,
-}
-
-mirror_struct! {
-    BridgeNowPlayingTrack = bae_playback::NowPlayingTrack,
-    from_core: fn,
-    fields: { track: (BridgePlayingTrack), display: (BridgeNowPlayingDisplay) },
-}
-
-mirror_struct! {
-    BridgePlayingTrack = bae_playback::PlayingTrack,
-    from_core: fn,
-    fields: { track_id, duration_ms },
 }
 
 #[derive(Debug, Clone, PartialEq, Eq, uniffi::Record)]
@@ -139,9 +118,8 @@ mirror_struct! {
     fields: { start, end },
 }
 
-/// What the operating-system media surface shows. Mirrors
-/// `bae_playback::MediaControlPlayback`.
-#[derive(Debug, Clone, uniffi::Enum)]
+/// What the operating-system media surface shows.
+#[derive(Debug, Clone, PartialEq, uniffi::Enum)]
 pub enum BridgeMediaControlPlayback {
     /// The library playback, in the state the playing track is in.
     Library {
@@ -151,19 +129,6 @@ pub enum BridgeMediaControlPlayback {
         target: BridgePreviewTarget,
         duration_ms: u64,
         is_playing: bool,
-    },
-}
-
-mirror_enum! {
-    BridgeMediaControlPlayback = bae_playback::MediaControlPlayback,
-    from_core: pub(crate) fn,
-    variants: {
-        Library { state: (BridgePlaybackValueState) },
-        Preview {
-            target: (BridgePreviewTarget),
-            duration_ms,
-            is_playing,
-        },
     },
 }
 
@@ -189,65 +154,7 @@ mirror_enum! {
     },
 }
 
-/// What playback is doing, apart from where it is in what it plays; sent
-/// only when it changes. Mirrors `bae_playback::NowPlayingValues`. The queue's
-/// repeat mode is part of the queue status, and what the preview player holds
-/// is its own read.
-#[derive(Debug, Clone, uniffi::Record)]
-pub struct BridgePlaybackValues {
-    pub state: BridgePlaybackValueState,
-    pub volume: f32,
-    pub is_muted: bool,
-    pub remote: BridgeRemotePlayback,
-    /// Why playback last failed, which the failure notice shows; `None` once
-    /// playback plays again or the person dismisses the notice
-    /// (`dismiss_playback_failure`).
-    pub failure: Option<super::BridgePlaybackErrorReason>,
-}
-
-/// Where playback is, as every surface that shows it reads it: bae's seek
-/// bars and clocks, the operating system's media controls and Media3. A
-/// surface works out the position from a line and the time since the line's
-/// moment. Sent only as playback leaves a line. Mirrors
-/// `bae_playback::PlaybackTimeline`.
-#[derive(Debug, Clone, PartialEq, uniffi::Record)]
-pub struct BridgePlaybackTimeline {
-    pub library: Option<BridgeTimelinePoint>,
-    pub preview: Option<BridgePreviewTimelinePoint>,
-}
-
-/// One track's line: where it was, when it was there, and whether it moves on
-/// at the play rate. Mirrors `bae_playback::TimelinePoint`.
-#[derive(Debug, Clone, PartialEq, uniffi::Record)]
-pub struct BridgeTimelinePoint {
-    pub track_id: String,
-    /// Track-relative: negative while the pregap plays.
-    pub position_ms: i64,
-    /// `None` when the track's length is unknown.
-    pub duration_ms: Option<u64>,
-    pub moving: bool,
-    /// When the position was `position_ms`, in milliseconds since the Unix
-    /// epoch, on this device's clock.
-    pub at_ms: i64,
-    /// How many seeks by the seek bar playback has taken of this track: a
-    /// bar keeps the position its drop named until a line's count passes the
-    /// one it saw at the drop.
-    pub seeks: u64,
-}
-
-/// The preview clip's line. Mirrors
-/// `bae_playback::PreviewTimelinePoint`.
-#[derive(Debug, Clone, PartialEq, uniffi::Record)]
-pub struct BridgePreviewTimelinePoint {
-    pub target: BridgePreviewTarget,
-    pub position_ms: u64,
-    pub duration_ms: u64,
-    pub moving: bool,
-    pub at_ms: i64,
-    pub seeks: u64,
-}
-
-#[derive(Debug, Clone, uniffi::Enum)]
+#[derive(Debug, Clone, PartialEq, uniffi::Enum)]
 pub enum BridgePlaybackValueState {
     Stopped,
     /// `waits_on_storage` is true while one of the loading track's reads
@@ -265,68 +172,12 @@ pub enum BridgePlaybackValueState {
     },
 }
 
-mirror_enum! {
-    BridgePlaybackValueState = bae_playback::PlaybackState<
-        bae_playback::NowPlayingTrack,
-        bae_playback::NowPlayingTrack<String>,
-    >,
-    from_core: fn,
-    variants: {
-        Stopped,
-        Loading { track: (BridgeLoadingTrack), waits_on_storage },
-        Playing { track: (BridgeNowPlayingTrack) },
-        Paused { track: (BridgeNowPlayingTrack), reason: (BridgePlaybackPauseReason) },
-    },
-}
-
 /// The track a load is for: its id and what the library shows of it until
 /// core has prepared it, then the prepared track, which carries the id.
-#[derive(Debug, Clone, uniffi::Enum)]
+#[derive(Debug, Clone, PartialEq, uniffi::Enum)]
 pub enum BridgeLoadingTrack {
     Unprepared { track_id: String, display: BridgeNowPlayingDisplay },
     Prepared { track: BridgeNowPlayingTrack },
-}
-
-impl BridgeLoadingTrack {
-    fn from_core(
-        track: bae_playback::LoadingTrack<
-            bae_playback::NowPlayingTrack,
-            bae_playback::NowPlayingTrack<String>,
-        >,
-    ) -> Self {
-        match track {
-            bae_playback::LoadingTrack::Unprepared(bae_playback::NowPlayingTrack {
-                track: track_id,
-                display,
-            }) => {
-                Self::Unprepared { track_id, display: BridgeNowPlayingDisplay::from_core(display) }
-            }
-            bae_playback::LoadingTrack::Prepared(track) => {
-                Self::Prepared { track: BridgeNowPlayingTrack::from_core(track) }
-            }
-        }
-    }
-}
-
-mirror_struct! {
-    BridgeTimelinePoint = bae_playback::TimelinePoint,
-    from_core: fn,
-    fields: { track_id, position_ms, duration_ms, moving, at_ms, seeks },
-}
-
-mirror_struct! {
-    BridgePreviewTimelinePoint = bae_playback::PreviewTimelinePoint,
-    from_core: fn,
-    fields: { target: (BridgePreviewTarget), position_ms, duration_ms, moving, at_ms, seeks },
-}
-
-mirror_struct! {
-    BridgePlaybackTimeline = bae_playback::PlaybackTimeline,
-    from_core: pub(crate) fn,
-    fields: {
-        library: (opt BridgeTimelinePoint),
-        preview: (opt BridgePreviewTimelinePoint),
-    },
 }
 
 mirror_enum! {
@@ -337,17 +188,4 @@ mirror_enum! {
         Playing { target: (BridgePreviewTarget), duration_ms },
         Paused { target: (BridgePreviewTarget), duration_ms },
     },
-}
-
-impl BridgePlaybackValues {
-    pub(crate) fn from_core(value: bae_playback::NowPlayingValues) -> Self {
-        let bae_playback::NowPlayingValues { state, volume, is_muted, remote, failure } = value;
-        Self {
-            state: BridgePlaybackValueState::from_core(state),
-            volume,
-            is_muted,
-            remote: BridgeRemotePlayback::from_core(remote),
-            failure: failure.map(super::BridgePlaybackErrorReason::from_core),
-        }
-    }
 }

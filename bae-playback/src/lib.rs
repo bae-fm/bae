@@ -28,6 +28,7 @@ mod output_rate;
 mod preview_player;
 pub mod progress;
 mod queue;
+#[cfg(any(test, feature = "test-utils"))]
 mod queue_values;
 pub mod renderer;
 mod repeat_mode;
@@ -75,10 +76,9 @@ pub use clock::{PlaybackClock, PlaybackClockRef, PlaybackSleep};
 pub use context::ContextSource;
 pub use error::read_failure_reason;
 pub use error_reason::{AudioOutputProblem, PlaybackDiagnostic, PlaybackErrorReason};
-pub use now_playing::{
-    MediaControlPlayback, NowPlayingDisplay, NowPlayingTrack, NowPlayingValues, PlayingTrack,
-    TrackDisplay,
-};
+#[cfg(any(test, feature = "test-utils"))]
+pub use now_playing::NowPlayingValues;
+pub use now_playing::{PlayingTrack, TrackDisplay};
 #[cfg(any(test, feature = "test-utils"))]
 pub use progress::PlaybackPositionsWatch;
 pub use progress::{
@@ -87,8 +87,7 @@ pub use progress::{
 };
 pub use queue::{NextEntry, PlaybackQueue, PreviousAction, QueueEntry, QueueEntryId, QueueLane};
 #[cfg(any(test, feature = "test-utils"))]
-pub use queue_values::ResolvedQueueSnapshot;
-pub use queue_values::{QueueItem, QueueStatus, ResolvedContext, ResolvedRelease};
+pub use queue_values::{QueueStatus, ResolvedQueueSnapshot};
 pub use repeat_mode::RepeatMode;
 #[cfg(any(test, feature = "test-utils"))]
 pub use replay_gain::loudness_gain_linear_for_test;

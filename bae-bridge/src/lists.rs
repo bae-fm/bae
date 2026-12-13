@@ -24,7 +24,7 @@ pub enum ListRows {
     /// The download queue's entries, each with its release.
     Downloads(Vec<crate::types::BridgeDownloadOp>),
     /// The tracks after the playing one, as the queue shows them.
-    Upcoming(Vec<bae_playback::QueueItem>),
+    Upcoming(Vec<crate::types::BridgeQueueEntry>),
     /// The Storage Manager's rows, each a release beside its album.
     Storage(Vec<crate::types::BridgeStorageRow>),
     /// The phones' Releases page's rows.

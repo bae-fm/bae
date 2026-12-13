@@ -18,7 +18,7 @@ pub(super) async fn refuses<W: coven::Write + Send + 'static>(db: &Store, write:
 
 /// The queue rows of `track_ids` queued in Up Next, as the queue value shows
 /// them.
-pub(super) async fn queue_items(db: &Store, track_ids: &[&str]) -> Vec<crate::QueueItem> {
+pub(super) async fn queue_items(db: &Store, track_ids: &[&str]) -> Vec<crate::QueueEntry> {
     PlaybackQueueTables::new(db.clone())
         .add_manual(track_ids.iter().map(|id| id.to_string()).collect::<Vec<_>>(), ManualPlace::End)
         .await

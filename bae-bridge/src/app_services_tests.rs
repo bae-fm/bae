@@ -82,7 +82,7 @@ async fn playing_app_services(track_count: usize) -> (AppServices, Vec<String>, 
     (services, track_ids, temp_dir)
 }
 
-async fn queue_status_with_context(services: &AppServices) -> bae_playback::QueueStatus {
+async fn queue_status_with_context(services: &AppServices) -> crate::types::BridgeQueueStatus {
     let values = services.subscribe_queue_status();
     loop {
         let value = tokio::time::timeout(HANG_GUARD, values.next())
@@ -117,7 +117,7 @@ async fn the_upcoming_list_follows_the_playing_track_through_its_window_and_coun
 
     // The same window object moves to later rows, from a key the list
     // gave.
-    let key = bae_playback::tables::upcoming_key_at(services.library.store(), false, 6)
+    let key = crate::reads::playback::upcoming::upcoming_key_at(services.library.store(), false, 6)
         .await
         .unwrap()
         .expect("a key at 6");

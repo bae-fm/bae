@@ -292,10 +292,6 @@ pub(super) async fn wait_for_playing_capturing_queue_on(
         .manual
         .into_iter()
         .chain(playback_handle.queue_upcoming().await.expect("queue upcoming"))
-        .map(|item| bae_playback::QueueEntry {
-            id: item.entry_id.parse().expect("a queue entry id"),
-            track_id: item.track.track_id,
-        })
         .collect();
     (true, entries)
 }

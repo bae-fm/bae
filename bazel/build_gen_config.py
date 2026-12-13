@@ -46,6 +46,15 @@ def _workspace(wanted):
     return ["--workspace", "--features", ",".join(features)]
 
 
+def _dev_feature(name, feature):
+    """Select features for development builds and tests."""
+    return (
+        feature in ("test-utils", "test-instrumentation")
+        or (name == "bae-cast" and feature == "discovery-test")
+        or (name == "bae-bridge" and feature != "default")
+    )
+
+
 # The universe of the bridge configurations that an app ships.
 _SHIPPING = {"universe": "crates_bridge", "universe_folder": "bazel/bridge-crates"}
 
@@ -68,10 +77,7 @@ CONFIGS = [
     Config(  # noqa: F821
         "dev",
         [HOST],  # noqa: F821
-        _workspace(
-            lambda name, feature: feature in ("test-utils", "test-instrumentation")
-            or (name == "bae-bridge" and feature != "default")
-        ),
+        _workspace(_dev_feature),
         edges="normal,build,dev",
         universe_folder="bazel/dev-crates",
         what="every target of the workspace on this Mac",
@@ -83,10 +89,7 @@ CONFIGS = [
     Config(  # noqa: F821
         "dev_linux",
         ["x86_64-unknown-linux-gnu"],
-        _workspace(
-            lambda name, feature: feature in ("test-utils", "test-instrumentation")
-            or (name == "bae-bridge" and feature != "default")
-        ),
+        _workspace(_dev_feature),
         edges="normal,build,dev",
         tests=True,
         what="every target of the workspace, for the Linux workers",

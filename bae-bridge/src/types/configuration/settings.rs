@@ -92,7 +92,7 @@ pub enum BridgeSaveCodec {
 /// every in-core failure is un-enumerable and rides in `Diagnostic` — the UI
 /// renders it through the same `BridgeError` path (generic per-category line +
 /// copyable diagnostic detail).
-#[derive(Debug, Clone, uniffi::Enum)]
+#[derive(Debug, Clone, PartialEq, Eq, uniffi::Enum)]
 pub enum BridgePlaybackErrorReason {
     /// A remote cloud-only track isn't downloaded and sync is disconnected —
     /// the user reconnects to play it.

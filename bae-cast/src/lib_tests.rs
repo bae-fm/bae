@@ -418,18 +418,23 @@ fn a_newer_cast_calls_off_the_one_still_connecting() {
     assert!(matches!(first, Err(CastError::CalledOff)), "{first:?}");
 }
 
-/// The picker reads the devices from the library's `cast_receiver` table: a
-/// reported service is listed there, by name, and one the host's browser
-/// lost leaves it, each in a write of the whole list.
+/// Discovery writes the receivers it finds and removes the ones it loses.
+#[cfg(feature = "discovery-test")]
 #[test]
-fn the_picker_lists_the_devices_from_the_library() {
+fn discovery_writes_the_receivers_the_library_found() {
     let (runtime, controller, library, _tmp) =
         test_controller(RendererDiscovery::reported(Vec::new()));
+    let store = library.store();
     let listed = LiveValues::new(
-        library.cast_picker().subscribe(),
+        store.subscribe(DiscoveredReceiverValuesParams {}).process(|rows| {
+            Ok(rows
+                .into_iter()
+                .map(|row| bae_playback::renderer::CastReceiver::from(row.receiver))
+                .collect::<Vec<_>>())
+        }),
         CancellationToken::new(),
         Diagnostics::noop().bug_sink(),
-        library.store().unreturned_results(),
+        store.unreturned_results(),
     );
     let until_listed = |names: &[&str]| {
         runtime.block_on(async {
@@ -437,7 +442,7 @@ fn the_picker_lists_the_devices_from_the_library() {
                 loop {
                     let list = listed.next().await.expect("the picker's list reads");
                     let shown: Vec<_> =
-                        list.iter().map(|listed| listed.receiver.name.as_str()).collect();
+                        list.iter().map(|receiver| receiver.name.as_str()).collect();
                     if shown == names {
                         return list;
                     }
@@ -455,9 +460,8 @@ fn the_picker_lists_the_devices_from_the_library() {
     controller.renderer_found(reported_cast_service("Study", "cast-2", port));
     controller.renderer_found(reported_cast_service("Kitchen", "cast-1", port));
     let list = until_listed(&["Kitchen", "Study"]);
-    assert!(list.iter().all(|listed| !listed.is_casting));
     assert_eq!(
-        list[0].receiver,
+        list[0],
         bae_playback::renderer::CastReceiver {
             id: "cast-1".to_string(),
             name: "Kitchen".to_string(),

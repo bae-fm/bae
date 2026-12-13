@@ -94,16 +94,6 @@ pub enum BridgeStorageFilter {
     Local,
 }
 
-#[derive(Debug, Clone, uniffi::Record)]
-pub struct BridgeQueueEntry {
-    /// The row's id, unique across both lanes and never given to another row:
-    /// every row is an entry of its own, so the same track queued twice is two
-    /// rows. The UI keys each row on it and targets remove/reorder/skip at one
-    /// row.
-    pub entry_id: String,
-    pub track: BridgeListedTrack,
-}
-
 /// One of the queue's two lanes as the screens show it: Up Next with all its
 /// rows, or the context lane with the rows after the playing track.
 /// Mirrors `bae_playback::QueueLane`.
@@ -119,48 +109,28 @@ mirror_enum! {
     variants: { Manual, Context },
 }
 
-/// What the queue's screens show of its state apart from the Up Next rows,
-/// which are their own read. Mirrors `bae_playback::QueueStatus`.
-#[derive(Debug, Clone, uniffi::Record)]
-pub struct BridgeQueueStatus {
-    pub context: Option<BridgePlaybackContext>,
-    /// Whether shuffle is on, which holds with no context too: the next play
-    /// starts shuffled.
-    pub shuffled: bool,
-    pub repeat_mode: BridgeRepeatMode,
-    pub has_next: bool,
-    pub has_previous: bool,
-    /// How many entries Up Next holds.
-    pub up_next_count: u32,
-    /// Whether nothing is to play after the playing track: Up Next is empty
-    /// and the context lane holds no track past the playing one.
-    pub is_empty: bool,
-}
-
 /// Which kind of source the context plays from, so the UI labels the section
 /// (a release's "Playing from", a list of tracks, or the whole library). A
 /// single- or multi-release source is both `Release` here — the queue pane's
 /// "Playing from" title is the same for one album or several. A single
 /// release's id stays in core (the UI labels by kind, not by id here).
-#[derive(Debug, Clone, uniffi::Enum)]
+#[derive(Debug, Clone, PartialEq, Eq, uniffi::Enum)]
 pub enum BridgePlaybackSourceKind {
     Release,
     Tracks,
     Library,
 }
 
-/// The context lane (what the queue is playing from), delivered alongside the
-/// manual lane so each UI renders the two as distinct sections: its kind
-/// (release, list of tracks or library, for the section label). Its tracks are
-/// the list `BridgeList::Upcoming`.
-#[derive(Debug, Clone, uniffi::Record)]
-pub struct BridgePlaybackContext {
-    pub kind: BridgePlaybackSourceKind,
-    /// The display title of what the context plays from — the album title when
-    /// the source is a single release, `None` for a multi-release source or
-    /// the whole library. The UI appends it to the section label; the label
-    /// prose itself stays UI-side (localized).
-    pub source_title: Option<String>,
+impl BridgePlaybackSourceKind {
+    pub(crate) fn from_core(source: &bae_playback::ContextSource) -> Self {
+        match source {
+            bae_playback::ContextSource::Release(_) | bae_playback::ContextSource::Releases => {
+                Self::Release
+            }
+            bae_playback::ContextSource::Tracks => Self::Tracks,
+            bae_playback::ContextSource::Library => Self::Library,
+        }
+    }
 }
 
 /// A storage setup that ended undone, and why: its line says storage isn't

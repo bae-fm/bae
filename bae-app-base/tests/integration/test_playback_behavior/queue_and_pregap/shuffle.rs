@@ -42,7 +42,7 @@ async fn set_shuffle_permutes_and_unpermutes_the_context_lane_in_place() {
             .await
             .expect("queue upcoming")
             .iter()
-            .map(|e| e.track.track_id.clone())
+            .map(|e| e.track_id.clone())
             .collect();
         assert_eq!(
             upcoming,
@@ -99,7 +99,7 @@ async fn shuffling_makes_the_next_track_follow_the_reshuffled_queue_front() {
             .expect("queue upcoming")
             .first()
             .expect("the shuffled lane still has an upcoming track")
-            .track.track_id
+            .track_id
             .clone();
         if front != sequential_next {
             shuffled_next = Some(front);
@@ -137,7 +137,7 @@ async fn play_library_shuffled_plays_a_shuffled_library_context() {
         let proj = fixture.playback_handle.queue_value().await.expect("queue value");
         let ctx = proj.status.context.as_ref().expect("a library context");
         assert!(
-            matches!(ctx, bae_playback::ResolvedContext::Library),
+            matches!(ctx, bae_playback::ContextSource::Library),
             "PlayLibraryShuffled plays from the whole library"
         );
         assert!(proj.status.shuffled, "the library context is shuffled");
@@ -165,7 +165,7 @@ async fn play_tracks_shuffled_leaves_shuffle_on() {
         assert!(value.status.shuffled);
         assert_eq!(
             value.status.context.expect("a list context"),
-            bae_playback::ResolvedContext::Tracks
+            bae_playback::ContextSource::Tracks
         );
     })
     .await;

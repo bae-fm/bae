@@ -4,6 +4,7 @@
 
 use super::*;
 use crate::tables::{ContextFill, ReleaseStart};
+use crate::ContextSource;
 use bae_store::Store;
 use std::collections::HashMap;
 
@@ -115,15 +116,7 @@ impl Fixture {
     pub(super) async fn upcoming_entries(&self) -> Vec<QueueEntry> {
         let value = self.value().await;
         let context = crate::tables::queue_upcoming(&self.db).await.unwrap();
-        value
-            .manual
-            .into_iter()
-            .chain(context)
-            .map(|item| QueueEntry {
-                id: item.entry_id.parse().unwrap(),
-                track_id: item.track.track_id,
-            })
-            .collect()
+        value.manual.into_iter().chain(context).collect()
     }
 
     /// The flat play order after the current track, by name.
@@ -158,7 +151,7 @@ impl Fixture {
     }
 
     pub(super) async fn manual_ids(&self) -> Vec<QueueEntryId> {
-        self.value().await.manual.iter().map(|item| item.entry_id.parse().unwrap()).collect()
+        self.value().await.manual.iter().map(|item| item.id.clone()).collect()
     }
 
     /// The first upcoming entry playing the named track.
@@ -530,7 +523,7 @@ async fn test_value_keeps_manual_and_context_separate() {
     f.add(&["m1", "m2"]).await;
 
     let value = f.value().await;
-    let manual: Vec<String> = value.manual.iter().map(|i| f.name(&i.track.track_id)).collect();
+    let manual: Vec<String> = value.manual.iter().map(|i| f.name(&i.track_id)).collect();
     assert_eq!(manual, names(&["m1", "m2"]));
     let context = value.status.context.expect("a release is playing");
     assert_eq!(
@@ -538,18 +531,12 @@ async fn test_value_keeps_manual_and_context_separate() {
             .await
             .unwrap()
             .iter()
-            .map(|i| f.name(&i.track.track_id))
+            .map(|i| f.name(&i.track_id))
             .collect::<Vec<_>>(),
         names(&["t2", "t3"])
     );
     assert!(!value.status.shuffled);
-    assert_eq!(
-        context,
-        crate::ResolvedContext::Release(crate::ResolvedRelease {
-            release_id: f.id("r1"),
-            album_title: Some("Album Title".to_string()),
-        })
-    );
+    assert_eq!(context, ContextSource::Release(f.id("r1")));
 }
 
 /// No context → no context section; Up Next still shows on its own.
@@ -598,90 +585,6 @@ async fn test_value_counts_up_next_and_says_whether_the_queue_is_empty() {
     assert_eq!((added.status.up_next_count, added.status.is_empty), (1, false));
 }
 
-/// The upcoming tracks are a list in the lane's order: a window holds its
-/// limit of rows from a row's key on, each with its key, the count is its own
-/// read, and a jump reads the key at a position and counts the rows before
-/// it. The playing track and the ones before it are never in it.
-#[tokio::test]
-async fn test_a_window_reads_the_lane_after_the_playing_track_from_a_key() {
-    use bae_store::ListWindow;
-    let tracks: Vec<String> = (0..130).map(|i| format!("t{i:03}")).collect();
-    let refs: Vec<&str> = tracks.iter().map(String::as_str).collect();
-    let mut f = release(&refs).await;
-    f.play_from("t010").await;
-    let upcoming = &tracks[11..];
-
-    let mut top = crate::tables::subscribe_upcoming_window(&f.db, false, ListWindow::top(3));
-    let first = top.next_inline().await.expect("the query stays open").result.unwrap();
-    let names = |read: &bae_store::WindowRead<crate::QueueItem>| -> Vec<String> {
-        read.rows.iter().map(|(item, _key)| f.name(&item.track.track_id)).collect()
-    };
-    assert_eq!(names(&first), upcoming[..3].to_vec());
-
-    // A window from the key of the fourth row reads on from that row.
-    let fourth = crate::tables::upcoming_key_at(&f.db, false, 3).await.unwrap().expect("a key");
-    let mut next = crate::tables::subscribe_upcoming_window(
-        &f.db,
-        false,
-        ListWindow { from: Some(fourth.clone()), limit: 2 },
-    );
-    let second = next.next_inline().await.expect("the query stays open").result.unwrap();
-    assert_eq!(names(&second), upcoming[3..5].to_vec());
-    assert_eq!(second.rows[0].1, fourth);
-
-    let mut count = crate::tables::subscribe_upcoming_count(&f.db, false);
-    assert_eq!(count.next_inline().await.expect("the query stays open").unwrap(), 119);
-
-    // A jump: the key at a position starts a window there, and the number of
-    // rows before the key is the position.
-    let at = crate::tables::upcoming_key_at(&f.db, false, 100).await.unwrap().expect("a key");
-    let mut jumped = crate::tables::subscribe_upcoming_window(
-        &f.db,
-        false,
-        ListWindow { from: Some(at.clone()), limit: 20 },
-    );
-    let read = jumped.next_inline().await.expect("the query stays open").result.unwrap();
-    assert_eq!(
-        names(&read),
-        upcoming[100..119].to_vec(),
-        "a window past the end holds what remains"
-    );
-    let mut position = crate::tables::subscribe_upcoming_position(&f.db, false, at);
-    assert_eq!(position.next_inline().await.expect("the query stays open").result.unwrap(), 100);
-    assert_eq!(
-        crate::tables::upcoming_key_at(&f.db, false, 5_000).await.unwrap(),
-        crate::tables::upcoming_key_at(&f.db, false, 118).await.unwrap(),
-        "a position past the end has the last row's key"
-    );
-}
-
-/// With shuffle on the lane reads in its shuffled order, which the upcoming
-/// list follows; turning it off reads the lane's own order again.
-#[tokio::test]
-async fn test_upcoming_windows_follow_the_order_the_lane_reads_in() {
-    let tracks: Vec<String> = (0..40).map(|i| format!("t{i:02}")).collect();
-    let refs: Vec<&str> = tracks.iter().map(String::as_str).collect();
-    let mut f = release(&refs).await;
-    f.play_from("t00").await;
-    f.queue.set_shuffle(true).await.unwrap();
-    let shuffled = f.upcoming().await;
-    assert_ne!(shuffled, tracks[1..].to_vec(), "shuffling reorders the tail");
-
-    let read = |shuffled_order| {
-        let mut window = crate::tables::subscribe_upcoming_window(
-            &f.db,
-            shuffled_order,
-            bae_store::ListWindow::top(100),
-        );
-        async move { window.next_inline().await.expect("the query stays open").result.unwrap() }
-    };
-    let names = |read: bae_store::WindowRead<crate::QueueItem>| -> Vec<String> {
-        read.rows.iter().map(|(item, _key)| f.name(&item.track.track_id)).collect()
-    };
-    assert_eq!(names(read(true).await), shuffled);
-    assert_eq!(names(read(false).await), tracks[1..].to_vec());
-}
-
 /// Reordering a context entry with `before = None` moves it to the end of the
 /// lane while the playing track stays playing.
 #[tokio::test]
@@ -692,74 +595,6 @@ async fn test_reorder_context_to_end() {
     f.queue.reorder(t2, QueueLane::Context, u64::MAX).await.unwrap();
     assert_eq!(f.upcoming().await, names(&["t3", "t4", "t2"]));
     assert_eq!(f.current(), "t1");
-}
-
-/// The queue screens follow a play's fill, Clear Up Next and Clear playing
-/// from, which are bulk writes, as they follow every other change: each
-/// reaches the live queries reading the lanes.
-#[tokio::test]
-async fn test_the_queue_screens_follow_a_play_and_the_clears() {
-    let mut f = release_and_manual(&["t1", "t2", "t3"], &["m1"]).await;
-    let mut status = crate::tables::subscribe_queue_status(&f.db);
-    let mut up_next = crate::tables::subscribe_up_next(&f.db);
-    let mut upcoming = crate::tables::subscribe_upcoming_count(&f.db, false);
-    macro_rules! status_until {
-        ($check:expr) => {
-            tokio::time::timeout(bae_util::test_channels::HANG_GUARD, async {
-                loop {
-                    let read = status.next_inline().await.expect("the query stays open").unwrap();
-                    if $check(&read) {
-                        break;
-                    }
-                }
-            })
-            .await
-            .expect("the queue status follows the write")
-        };
-    }
-    macro_rules! up_next_until {
-        ($check:expr) => {
-            tokio::time::timeout(bae_util::test_channels::HANG_GUARD, async {
-                loop {
-                    let read = up_next.next_inline().await.expect("the query stays open").unwrap();
-                    if $check(&read) {
-                        break;
-                    }
-                }
-            })
-            .await
-            .expect("Up Next follows the write")
-        };
-    }
-    macro_rules! upcoming_until {
-        ($total:expr) => {
-            tokio::time::timeout(bae_util::test_channels::HANG_GUARD, async {
-                loop {
-                    let read = upcoming.next_inline().await.expect("the query stays open").unwrap();
-                    if read == $total {
-                        break;
-                    }
-                }
-            })
-            .await
-            .expect("the upcoming count follows the write")
-        };
-    }
-    upcoming_until!(0);
-
-    f.play_from("t1").await;
-    upcoming_until!(2);
-    f.add(&["m1"]).await;
-    up_next_until!(|read: &Vec<crate::QueueItem>| read.len() == 1);
-    status_until!(|read: &crate::QueueStatus| read.up_next_count == 1);
-
-    f.queue.clear_up_next().await.unwrap();
-    up_next_until!(|read: &Vec<crate::QueueItem>| read.is_empty());
-    status_until!(|read: &crate::QueueStatus| read.up_next_count == 0 && read.context.is_some());
-
-    f.queue.clear_playing_from().await.unwrap();
-    upcoming_until!(0);
-    status_until!(|read: &crate::QueueStatus| read.context.is_none());
 }
 
 /// A reorder answers whether it moved its entry: a move of entries the queue
@@ -779,32 +614,4 @@ async fn each_reorder_answers_whether_it_moved() {
         !f.queue.reorder(QueueEntryId::Manual(i64::MAX), QueueLane::Manual, 0).await.unwrap(),
         "a refused reorder moves nothing"
     );
-}
-
-/// When a write moves rows after a window of the upcoming list that its
-/// limit cut short, coven does not rerun that window, and reruns a window
-/// whose rows the write moved.
-#[tokio::test]
-async fn test_a_reorder_reruns_only_the_window_that_holds_its_rows() {
-    use bae_store::ListWindow;
-    let tracks: Vec<String> = (0..60).map(|i| format!("t{i:02}")).collect();
-    let refs: Vec<&str> = tracks.iter().map(String::as_str).collect();
-    let mut f = release(&refs).await;
-    f.play_from("t00").await;
-
-    let split = crate::tables::upcoming_key_at(&f.db, false, 30).await.unwrap().expect("a key");
-    let mut lower = crate::tables::subscribe_upcoming_window(&f.db, false, ListWindow::top(30));
-    let mut upper = crate::tables::subscribe_upcoming_window(
-        &f.db,
-        false,
-        ListWindow { from: Some(split), limit: 100 },
-    );
-    for window in [&mut lower, &mut upper] {
-        window.next_inline().await.expect("the query stays open").result.unwrap();
-    }
-
-    let t50 = f.entry("t50").await;
-    f.queue.reorder(t50, QueueLane::Context, 44).await.unwrap();
-    assert!(upper.is_marked_for_rerun(), "the rows moved inside the upper window");
-    assert!(!lower.is_marked_for_rerun(), "the rows moved after the lower window's last row");
 }

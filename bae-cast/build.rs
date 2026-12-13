@@ -3,6 +3,9 @@
 //! Bonjour service, because the app cannot open the multicast sockets bae's own
 //! browse needs. The `multicast` feature, which the iOS build turns on once
 //! Apple has granted the entitlement, switches to bae's own browse.
+//!
+//! With `discovery-test`, the fragments build compiles the discovery test's read
+//! over playback's receiver fragment.
 
 fn main() {
     println!("cargo::rerun-if-env-changed=CARGO_CFG_TARGET_OS");
@@ -14,4 +17,6 @@ fn main() {
     if target_os == "ios" && !multicast {
         println!("cargo::rustc-cfg=system_bonjour");
     }
+    #[cfg(feature = "discovery-test")]
+    bae_fragments_build::emit();
 }

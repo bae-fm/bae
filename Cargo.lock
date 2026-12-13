@@ -1042,6 +1042,7 @@ dependencies = [
  "bae-audio-http",
  "bae-catalogs",
  "bae-diagnostics",
+ "bae-fragments-build",
  "bae-import",
  "bae-local-cache",
  "bae-members",

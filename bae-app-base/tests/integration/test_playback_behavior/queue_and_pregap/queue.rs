@@ -318,14 +318,14 @@ async fn test_remove_entry_refreshes_preloaded_track() {
 async fn current_release_id(handle: &bae_playback::PlaybackHandle) -> String {
     let proj = handle.queue_value().await.expect("queue value");
     match proj.status.context.expect("a playing context") {
-        bae_playback::ResolvedContext::Release(release) => release.release_id,
-        bae_playback::ResolvedContext::Releases => {
+        bae_playback::ContextSource::Release(id) => id,
+        bae_playback::ContextSource::Releases => {
             panic!("expected a single-release context, got a multi-release one")
         }
-        bae_playback::ResolvedContext::Tracks => {
+        bae_playback::ContextSource::Tracks => {
             panic!("expected a release context, got a list of tracks")
         }
-        bae_playback::ResolvedContext::Library => {
+        bae_playback::ContextSource::Library => {
             panic!("expected a release context, got the whole-library context")
         }
     }
@@ -360,7 +360,7 @@ async fn play_tracks_tells_its_caller_which_tracks_it_left_out() {
         let value = fixture.playback_handle.queue_value().await.expect("queue value");
         assert_eq!(
             value.status.context.expect("a list context"),
-            bae_playback::ResolvedContext::Tracks
+            bae_playback::ContextSource::Tracks
         );
     })
     .await;
@@ -377,7 +377,7 @@ async fn a_reorder_answers_whether_it_moved() {
         handle.add_to_queue(fixture.track_ids[..3].to_vec()).await.expect("add_to_queue succeeds");
         let entries = handle.queue_value().await.expect("queue value").manual;
         assert_eq!(entries.len(), 3);
-        let id = |i: usize| entries[i].entry_id.parse::<bae_playback::QueueEntryId>().unwrap();
+        let id = |i: usize| entries[i].id.clone();
 
         let moved = handle
             .reorder_entry(id(2), bae_playback::QueueLane::Manual, 0)
@@ -385,7 +385,7 @@ async fn a_reorder_answers_whether_it_moved() {
             .expect("the playback handle answers the reorder");
         assert!(moved, "the entry moves");
         let value = handle.queue_value().await.expect("queue value");
-        assert_eq!(value.manual[0].entry_id, entries[2].entry_id);
+        assert_eq!(value.manual[0].id, entries[2].id);
 
         let refused = handle
             .reorder_entry(
@@ -414,7 +414,7 @@ async fn skipping_to_or_removing_an_entry_no_longer_queued_changes_nothing() {
         handle.add_to_queue(fixture.track_ids[..3].to_vec()).await.expect("add_to_queue succeeds");
         let entries = handle.queue_value().await.expect("queue value").manual;
         assert_eq!(entries.len(), 3);
-        let id = |i: usize| entries[i].entry_id.parse::<bae_playback::QueueEntryId>().unwrap();
+        let id = |i: usize| entries[i].id.clone();
 
         handle.remove_entry(id(0)).await.expect("the queued entry is removed");
         let remaining = handle.queue_value().await.expect("queue value").manual;
@@ -588,7 +588,7 @@ async fn clear_playing_from_drops_the_context_while_the_track_keeps_playing() {
 
         let after = fixture.playback_handle.queue_value().await.expect("queue value");
         assert!(after.status.context.is_none(), "the context section leaves the snapshot entirely");
-        let manual: Vec<String> = after.manual.iter().map(|e| e.track.track_id.clone()).collect();
+        let manual: Vec<String> = after.manual.iter().map(|e| e.track_id.clone()).collect();
         assert_eq!(manual, vec![queued], "Up Next is untouched");
         assert!(
             !after.status.has_previous,
@@ -660,7 +660,7 @@ async fn add_release_next_puts_its_tracks_at_the_front_of_the_manual_lane() {
         let proj = fixture.playback_handle.queue_value().await.expect("queue value");
         assert_eq!(proj.manual.len(), 4, "three release tracks plus the marker");
         assert_eq!(
-            proj.manual.last().unwrap().track.track_id,
+            proj.manual.last().unwrap().track_id,
             second,
             "AddReleaseNext inserts the release before the existing marker"
         );
@@ -827,7 +827,7 @@ async fn tracks_deleted_clears_a_preloaded_next_then_stops_on_the_current() {
     handle.add_next(vec![b_first.clone()]).await.expect("add_next succeeds");
     let queued = handle.queue_value().await.expect("queue value");
     assert!(
-        queued.manual.iter().any(|e| e.track.track_id == b_first),
+        queued.manual.iter().any(|e| e.track_id == b_first),
         "B's track is queued as the next up"
     );
 
@@ -837,7 +837,7 @@ async fn tracks_deleted_clears_a_preloaded_next_then_stops_on_the_current() {
     lib.library.manager().delete_release(&b_release_id).await.expect("delete release B");
     let after = handle.queue_value().await.expect("queue value");
     assert!(
-        !after.manual.iter().any(|e| e.track.track_id == b_first),
+        !after.manual.iter().any(|e| e.track_id == b_first),
         "the deleted release's queued track is purged"
     );
     let still_playing = wait_for_track_position(&handle, &audio_clock, &mut progress, &first).await;

@@ -8,8 +8,8 @@
 /// collapses to `Release` (see [`ContextSource::releases`]). Which releases
 /// they were, or which tracks, is the lane's tracks, not the source.
 #[derive(Debug, Clone, PartialEq, Eq)]
-pub enum ContextSource<ReleaseData = String> {
-    Release(ReleaseData),
+pub enum ContextSource {
+    Release(String),
     Releases,
     Tracks,
     Library,

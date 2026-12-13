@@ -15,50 +15,7 @@ async fn now(db: &Store) -> crate::NowPlayingValues {
     now_playing(db).await.unwrap()
 }
 
-/// The next value the live query `values` returns.
-async fn next_value(
-    values: &mut coven::LiveQuery<crate::NowPlayingValues, DbError>,
-) -> crate::NowPlayingValues {
-    values.next_inline().await.expect("the read runs").unwrap()
-}
-
-/// The title `state` shows for its track, `None` for a removed track, or a
-/// panic when it names none.
-fn shown_title(
-    state: &PlaybackState<crate::NowPlayingTrack, crate::NowPlayingTrack<String>>,
-) -> Option<String> {
-    let display = match state {
-        PlaybackState::Playing { track } | PlaybackState::Paused { track, .. } => &track.display,
-        PlaybackState::Loading { track: LoadingTrack::Prepared(track), .. } => &track.display,
-        PlaybackState::Loading { track: LoadingTrack::Unprepared(track), .. } => &track.display,
-        PlaybackState::Stopped => panic!("a stopped state shows no track"),
-    };
-    match display {
-        NowPlayingDisplay::Library { track: listed } => Some(listed.display.title.clone()),
-        NowPlayingDisplay::Removed => None,
-    }
-}
-
-/// One statement reads what playback is doing, the playing track's display
-/// and the queue's repeat mode, and joins the track's display to the row.
-#[tokio::test]
-async fn now_playing_is_read_in_one_statement() {
-    let (db, _tmp, tracks) = release_db(1).await;
-    let row = PlaybackNowRow::new(db.clone());
-    let track = PlayingTrack { track_id: tracks[0].clone(), duration_ms: Some(1_000) };
-    row.apply(&PlaybackChange::State(PlaybackState::Playing { track })).await.unwrap();
-    let log = db.record_statements_for_test().await.unwrap();
-    assert!(matches!(now(&db).await.state, PlaybackState::Playing { .. }));
-    let statements = log.take();
-    assert_eq!(
-        statements.len(),
-        1,
-        "one statement reads the row and the track's display, not: {statements:#?}"
-    );
-}
-
-/// Each change reads back as it was written, the playing track joined with
-/// its display.
+/// Each change reads back as playback wrote it.
 #[tokio::test]
 async fn each_change_reads_back_as_written() {
     let (db, _tmp, tracks) = release_db(1).await;
@@ -88,12 +45,7 @@ async fn each_change_reads_back_as_written() {
         PlaybackState::Stopped,
     ] {
         row.apply(&PlaybackChange::State(state.clone())).await.unwrap();
-        let read = now(&db).await.state;
-        if read != PlaybackState::Stopped {
-            assert_eq!(shown_title(&read).as_deref(), Some("Track Title 0"), "{state:?}");
-        }
-        let shown = read.clone().map_tracks(|shown| shown.track, |shown| shown.track);
-        assert_eq!(shown, state, "read back as {read:?}");
+        assert_eq!(now(&db).await.state, state);
     }
 
     // Each kind reads back as the one written.
@@ -235,60 +187,6 @@ async fn a_later_failure_replaces_the_last_and_playing_clears_it() {
     assert_eq!(now(&db).await.failure, None, "playing clears it");
 }
 
-/// Deleting the playing track changes the value at once: the row names the
-/// track until playback moves off it, and the value shows it removed.
-#[tokio::test]
-async fn a_deleted_playing_track_shows_as_removed_at_once() {
-    let (db, _tmp, tracks) = release_db(1).await;
-    let row = PlaybackNowRow::new(db.clone());
-    let playing = PlaybackState::Playing {
-        track: PlayingTrack { track_id: tracks[0].clone(), duration_ms: None },
-    };
-    row.apply(&PlaybackChange::State(playing.clone())).await.unwrap();
-    let mut values = subscribe_now_playing(&db);
-    let first = next_value(&mut values).await.state;
-    assert_eq!(shown_title(&first).as_deref(), Some("Track Title 0"));
-
-    delete_release_of(&db, &tracks[0]).await;
-    let removed = next_value(&mut values).await.state;
-    assert_eq!(shown_title(&removed), None, "the next value shows the track removed");
-    assert_eq!(removed.map_tracks(|shown| shown.track, |shown| shown.track), playing);
-
-    row.apply(&PlaybackChange::State(PlaybackState::Stopped)).await.unwrap();
-    assert_eq!(next_value(&mut values).await.state, PlaybackState::Stopped);
-}
-
-/// While playback loads the next track, before it prepares the track, the
-/// value already holds that track's display, so no value during a track
-/// change lacks a display.
-#[tokio::test]
-async fn a_track_change_shows_the_next_track_before_it_is_prepared() {
-    let (db, _tmp, tracks) = release_db(2).await;
-    let row = PlaybackNowRow::new(db.clone());
-    row.apply(&PlaybackChange::State(PlaybackState::Playing {
-        track: PlayingTrack { track_id: tracks[0].clone(), duration_ms: Some(1_000) },
-    }))
-    .await
-    .unwrap();
-    let mut values = subscribe_now_playing(&db);
-    let first = next_value(&mut values).await.state;
-    assert_eq!(shown_title(&first).as_deref(), Some("Track Title 0"));
-
-    row.apply(&PlaybackChange::State(PlaybackState::Loading {
-        track: LoadingTrack::Unprepared(tracks[1].clone()),
-        waits_on_storage: false,
-    }))
-    .await
-    .unwrap();
-    let loading = next_value(&mut values).await.state;
-    assert!(
-        matches!(&loading, PlaybackState::Loading { track: LoadingTrack::Unprepared(track), .. }
-            if track.track == tracks[1]),
-        "the next value loads the next track: {loading:?}"
-    );
-    assert_eq!(shown_title(&loading).as_deref(), Some("Track Title 1"));
-}
-
 /// A load's wait on storage is in the row while it lasts: the load that
 /// starts waiting writes it, the load that stops waiting clears it, and the
 /// track playing leaves no wait.
@@ -303,11 +201,9 @@ async fn the_row_holds_a_loads_wait_on_storage_while_it_lasts() {
             waits_on_storage,
         })
     };
-    let waits = |state: PlaybackState<crate::NowPlayingTrack, crate::NowPlayingTrack<String>>| {
-        match state {
-            PlaybackState::Loading { waits_on_storage, .. } => Some(waits_on_storage),
-            _ => None,
-        }
+    let waits = |state: PlaybackState| match state {
+        PlaybackState::Loading { waits_on_storage, .. } => Some(waits_on_storage),
+        _ => None,
     };
 
     row.apply(&loading(false)).await.unwrap();
@@ -350,30 +246,8 @@ async fn the_schema_names_a_receiver_only_for_a_lost_pairing() {
     assert!(refuses(&db, RefusedNamingModelParams {}).await);
 }
 
-/// The media controls show the library's playing track until the preview
-/// player holds a file, then the file, and the library again once it lets go.
-#[tokio::test]
-async fn the_media_controls_show_the_preview_only_while_it_is_held() {
-    let (db, _tmp, tracks) = release_db(1).await;
-    let row = PlaybackNowRow::new(db.clone());
-    assert!(matches!(
-        media_control_now(&db).await.unwrap(),
-        crate::MediaControlPlayback::Library { state: PlaybackState::Stopped }
-    ));
-
-    let track = PlayingTrack { track_id: tracks[0].clone(), duration_ms: Some(1_000) };
-    row.apply(&PlaybackChange::State(PlaybackState::Playing { track })).await.unwrap();
-    let target = PreviewTarget::whole_file("/music/clip.flac".into());
-    let preview = PreviewState::Paused { target: target.clone(), duration_ms: 2_000 };
-    row.apply(&PlaybackChange::Preview(preview)).await.unwrap();
-    assert_eq!(
-        media_control_now(&db).await.unwrap(),
-        crate::MediaControlPlayback::Preview { target, duration_ms: 2_000, is_playing: false }
-    );
-
-    row.apply(&PlaybackChange::Preview(PreviewState::Idle)).await.unwrap();
-    assert!(matches!(
-        media_control_now(&db).await.unwrap(),
-        crate::MediaControlPlayback::Library { state: PlaybackState::Playing { .. } }
-    ));
+async fn preview_now(store: &Store) -> Result<PreviewState, DbError> {
+    let rows = store.read_rows(PreviewNowParams {}).await?;
+    bae_store::at_most_one::<PreviewNowParams, _>(rows)?
+        .map_or(Ok(PreviewState::Idle), |row| row.previewed.into_state())
 }

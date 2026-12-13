@@ -1,14 +1,11 @@
-//! The picker's list: `cast_receiver` as each write lists it whole, read by
-//! name apart from the receiver playback is cast to, and emptied as the
-//! library opens.
+//! The receiver list and empty state the casting screens subscribe to.
 
 use super::*;
-use crate::tables::PlaybackNowRow;
-use crate::{PlaybackChange, RemotePlayback};
+use bae_playback::renderer::{CastPicker, CastReceiver};
+use bae_playback::tables::PlaybackNowRow;
+use bae_playback::{PlaybackChange, RemotePlayback};
 use bae_store::test_fixtures::temp_db;
 use bae_util::test_channels::HANG_GUARD;
-
-use crate::renderer::RendererKind;
 
 fn receiver(id: &str, name: &str, kind: RendererKind) -> CastReceiver {
     CastReceiver {
@@ -27,13 +24,22 @@ fn cast_to(receiver: &CastReceiver) -> PlaybackChange {
 }
 
 /// The rows of a list with nothing cast to.
-fn found(found: Vec<CastReceiver>) -> Vec<ListedReceiver> {
-    found.into_iter().map(|receiver| ListedReceiver { receiver, is_casting: false }).collect()
+fn found(found: Vec<CastReceiver>) -> Vec<BridgeListedCastReceiver> {
+    found
+        .into_iter()
+        .map(|receiver| BridgeListedCastReceiver {
+            receiver: BridgeCastReceiver::from_core(receiver),
+            is_casting: false,
+        })
+        .collect()
 }
 
 /// The rows of a list that casts to `casting`, then lists `rest`.
-fn casting_then(casting: CastReceiver, rest: Vec<CastReceiver>) -> Vec<ListedReceiver> {
-    let mut rows = vec![ListedReceiver { receiver: casting, is_casting: true }];
+fn casting_then(casting: CastReceiver, rest: Vec<CastReceiver>) -> Vec<BridgeListedCastReceiver> {
+    let mut rows = vec![BridgeListedCastReceiver {
+        receiver: BridgeCastReceiver::from_core(casting),
+        is_casting: true,
+    }];
     rows.extend(found(rest));
     rows
 }
@@ -41,8 +47,8 @@ fn casting_then(casting: CastReceiver, rest: Vec<CastReceiver>) -> Vec<ListedRec
 /// A write replaces the whole list; the list reads by name, then id.
 #[tokio::test]
 async fn each_write_lists_the_whole_picker_by_name() {
-    let (db, _tmp) = temp_db(crate::TEST_SCHEMA).await;
-    let picker = CastPicker::new(db);
+    let (db, _tmp) = temp_db(bae_app_base::SCHEMA).await;
+    let picker = CastPicker::new(db.clone());
     picker
         .show(vec![
             receiver("uuid:tv", "Television", RendererKind::Dlna),
@@ -52,7 +58,7 @@ async fn each_write_lists_the_whole_picker_by_name() {
         .await
         .unwrap();
     assert_eq!(
-        picker.receivers().await.unwrap(),
+        receivers(&db).await,
         found(vec![
             receiver("airplay-1", "Kitchen", RendererKind::AirPlay),
             receiver("cast-1", "Kitchen", RendererKind::Cast),
@@ -62,7 +68,7 @@ async fn each_write_lists_the_whole_picker_by_name() {
 
     picker.show(vec![receiver("cast-1", "Kitchen", RendererKind::Cast)]).await.unwrap();
     assert_eq!(
-        picker.receivers().await.unwrap(),
+        receivers(&db).await,
         found(vec![receiver("cast-1", "Kitchen", RendererKind::Cast)])
     );
 }
@@ -71,7 +77,7 @@ async fn each_write_lists_the_whole_picker_by_name() {
 /// among those found or as the one cast to; no stated model reads back as none.
 #[tokio::test]
 async fn model_address_and_volume_read_back() {
-    let (db, _tmp) = temp_db(crate::TEST_SCHEMA).await;
+    let (db, _tmp) = temp_db(bae_app_base::SCHEMA).await;
     let picker = CastPicker::new(db.clone());
     let modelled = CastReceiver {
         model: Some("Chromecast Audio".to_string()),
@@ -84,10 +90,10 @@ async fn model_address_and_volume_read_back() {
         ..receiver("uuid:den", "Den", RendererKind::Dlna)
     };
     picker.show(vec![modelled.clone(), bare.clone()]).await.unwrap();
-    assert_eq!(picker.receivers().await.unwrap(), found(vec![bare.clone(), modelled.clone()]));
+    assert_eq!(receivers(&db).await, found(vec![bare.clone(), modelled.clone()]));
 
-    PlaybackNowRow::new(db).apply(&cast_to(&modelled)).await.unwrap();
-    assert_eq!(picker.receivers().await.unwrap(), casting_then(modelled, vec![bare]));
+    PlaybackNowRow::new(db.clone()).apply(&cast_to(&modelled)).await.unwrap();
+    assert_eq!(receivers(&db).await, casting_then(modelled, vec![bare]));
 }
 
 /// The receiver playback is cast to is listed first, with the kind playback
@@ -96,9 +102,9 @@ async fn model_address_and_volume_read_back() {
 /// found is listed.
 #[tokio::test]
 async fn the_receiver_cast_to_comes_first_even_before_discovery_finds_it() {
-    let (db, _tmp) = temp_db(crate::TEST_SCHEMA).await;
+    let (db, _tmp) = temp_db(bae_app_base::SCHEMA).await;
     let picker = CastPicker::new(db.clone());
-    let playback = PlaybackNowRow::new(db);
+    let playback = PlaybackNowRow::new(db.clone());
     let kitchen = receiver("airplay-1", "Kitchen", RendererKind::AirPlay);
     let den = receiver("uuid:den", "Den", RendererKind::Dlna);
     let living_room = receiver("cast-1", "Living Room", RendererKind::Cast);
@@ -106,20 +112,22 @@ async fn the_receiver_cast_to_comes_first_even_before_discovery_finds_it() {
 
     playback.apply(&cast_to(&living_room)).await.unwrap();
     let casting = casting_then(living_room.clone(), vec![den.clone(), kitchen.clone()]);
-    assert_eq!(picker.receivers().await.unwrap(), casting);
+    assert_eq!(receivers(&db).await, casting);
 
     picker.show(vec![kitchen.clone(), living_room, den.clone()]).await.unwrap();
-    assert_eq!(picker.receivers().await.unwrap(), casting);
+    assert_eq!(receivers(&db).await, casting);
 
     picker.show(vec![kitchen.clone(), den.clone()]).await.unwrap();
-    assert_eq!(picker.receivers().await.unwrap(), casting);
+    assert_eq!(receivers(&db).await, casting);
 
     playback.apply(&PlaybackChange::Remote(RemotePlayback::Local)).await.unwrap();
-    assert_eq!(picker.receivers().await.unwrap(), found(vec![den, kitchen]));
+    assert_eq!(receivers(&db).await, found(vec![den, kitchen]));
 }
 
 /// The followed list's next value.
-async fn next(listed: &mut coven::LiveQuery<Vec<ListedReceiver>, DbError>) -> Vec<ListedReceiver> {
+async fn next(
+    listed: &mut coven::LiveQuery<Vec<BridgeListedCastReceiver>, DbError>,
+) -> Vec<BridgeListedCastReceiver> {
     tokio::time::timeout(HANG_GUARD, listed.next_inline())
         .await
         .expect("the list answers")
@@ -131,14 +139,14 @@ async fn next(listed: &mut coven::LiveQuery<Vec<ListedReceiver>, DbError>) -> Ve
 /// discovery writes.
 #[tokio::test]
 async fn the_followed_list_changes_as_playback_moves_to_a_receiver() {
-    let (db, _tmp) = temp_db(crate::TEST_SCHEMA).await;
+    let (db, _tmp) = temp_db(bae_app_base::SCHEMA).await;
     let picker = CastPicker::new(db.clone());
     let living_room = receiver("cast-1", "Living Room", RendererKind::Cast);
     picker.show(vec![living_room.clone()]).await.unwrap();
-    let mut listed = picker.subscribe();
+    let mut listed = subscribe(&db);
     assert_eq!(next(&mut listed).await, found(vec![living_room.clone()]));
 
-    PlaybackNowRow::new(db).apply(&cast_to(&living_room)).await.unwrap();
+    PlaybackNowRow::new(db.clone()).apply(&cast_to(&living_room)).await.unwrap();
 
     assert_eq!(next(&mut listed).await, casting_then(living_room, Vec::new()));
 }
@@ -147,13 +155,13 @@ async fn the_followed_list_changes_as_playback_moves_to_a_receiver() {
 /// that ran it.
 #[tokio::test]
 async fn opening_empties_the_picker() {
-    let (db, _tmp) = temp_db(crate::TEST_SCHEMA).await;
-    let picker = CastPicker::new(db);
+    let (db, _tmp) = temp_db(bae_app_base::SCHEMA).await;
+    let picker = CastPicker::new(db.clone());
     picker.show(vec![receiver("cast-1", "Kitchen", RendererKind::Cast)]).await.unwrap();
 
     picker.clear().await.unwrap();
 
-    assert_eq!(picker.receivers().await.unwrap(), found(Vec::new()));
+    assert_eq!(receivers(&db).await, found(Vec::new()));
 }
 
 /// The picker sorts the receivers by name in the device's language, and sorts
@@ -162,13 +170,13 @@ async fn opening_empties_the_picker() {
 /// letter.
 #[tokio::test]
 async fn receivers_list_by_name_in_the_devices_language() {
-    let (db, _tmp) = temp_db(crate::TEST_SCHEMA).await;
+    let (db, _tmp) = temp_db(bae_app_base::SCHEMA).await;
     let picker = CastPicker::new(db.clone());
     let ostra = receiver("cast-1", "Östra rummet", RendererKind::Cast);
     let zon = receiver("cast-2", "Zon", RendererKind::Cast);
     let olle = receiver("cast-3", "Olles rum", RendererKind::Cast);
     picker.show(vec![ostra.clone(), zon.clone(), olle.clone()]).await.unwrap();
-    let mut listed = picker.subscribe();
+    let mut listed = subscribe(&db);
     assert_eq!(next(&mut listed).await, found(vec![olle.clone(), ostra.clone(), zon.clone()]));
 
     bae_records::test_fixtures::test_records(&db).set_sort_language("sv").await.unwrap();
@@ -189,10 +197,10 @@ async fn next_flag(flag: &mut coven::LiveQuery<bool, DbError>) -> bool {
 /// one, and again once both are gone.
 #[tokio::test]
 async fn the_picker_says_whether_it_lists_nothing() {
-    let (db, _tmp) = temp_db(crate::TEST_SCHEMA).await;
+    let (db, _tmp) = temp_db(bae_app_base::SCHEMA).await;
     let picker = CastPicker::new(db.clone());
     let living_room = receiver("cast-1", "Living Room", RendererKind::Cast);
-    let mut nothing = picker.subscribe_lists_nothing();
+    let mut nothing = subscribe_empty(&db);
     assert!(next_flag(&mut nothing).await);
 
     picker.show(vec![living_room.clone()]).await.unwrap();
@@ -201,6 +209,10 @@ async fn the_picker_says_whether_it_lists_nothing() {
     picker.clear().await.unwrap();
     assert!(next_flag(&mut nothing).await);
 
-    PlaybackNowRow::new(db).apply(&cast_to(&living_room)).await.unwrap();
+    PlaybackNowRow::new(db.clone()).apply(&cast_to(&living_room)).await.unwrap();
     assert!(!next_flag(&mut nothing).await);
+}
+
+async fn receivers(db: &Store) -> Vec<BridgeListedCastReceiver> {
+    listed_records(db.read_rows(ListedCastReceiversParams {}).await.unwrap()).unwrap()
 }

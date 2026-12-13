@@ -142,10 +142,6 @@ impl CastLibrary {
         &self.playback
     }
 
-    pub(crate) fn cast_picker(&self) -> &CastPicker {
-        &self.cast_picker
-    }
-
     pub(crate) fn membership(&self) -> &Membership {
         &self.membership
     }

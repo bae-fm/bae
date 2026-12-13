@@ -32,7 +32,7 @@ impl AppHandle {
         limit: u32,
     ) -> std::sync::Arc<crate::SessionUpNextSubscription> {
         crate::screens::session_up_next(
-            self.services.subscribe_session_up_next(u64::from(limit)),
+            self.services.subscribe_session_up_next(limit),
             self.runtime.clone(),
         )
     }

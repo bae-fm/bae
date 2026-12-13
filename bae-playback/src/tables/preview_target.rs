@@ -10,3 +10,12 @@ pub(super) fn preview_target_values(target: &PreviewTarget) -> (Vec<u8>, u64, Op
     let (path, start_sample, end_sample) = target.clone().into_sample_range();
     (coven::path_bytes(&path), start_sample, end_sample)
 }
+
+/// Read a preview target from its stored path and sample bounds.
+pub fn read_preview_target(
+    path: Vec<u8>,
+    start: u64,
+    end: Option<u64>,
+) -> Result<PreviewTarget, bae_store::DbError> {
+    Ok(PreviewTarget::sample_range(bae_store::path_column::decode(path)?, start, end))
+}

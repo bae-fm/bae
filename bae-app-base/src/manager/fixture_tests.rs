@@ -675,7 +675,7 @@ async fn playback_resumes_the_fixtures_playing_album_in_the_pregap() {
     })
     .await
     .expect("playback resumes the fixture's track");
-    assert_eq!(restored.track.track_id, pregap_track);
+    assert_eq!(restored.track_id, pregap_track);
     tokio::time::timeout(
         bae_util::test_channels::HANG_GUARD,
         positions.wait_for(|positions| {
@@ -790,7 +790,7 @@ async fn playback_resumes_the_fixtures_playing_track_file() {
     })
     .await
     .expect("playback resumes the fixture's track");
-    assert_eq!(restored.track.track_id, second_track);
+    assert_eq!(restored.track_id, second_track);
     tokio::time::timeout(
         bae_util::test_channels::HANG_GUARD,
         positions.wait_for(|positions| {

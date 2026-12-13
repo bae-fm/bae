@@ -460,10 +460,7 @@ async fn test_play_persists_then_stop_clears_playback_state() {
         .status
         .context
         .expect("playing a release fills the context lane");
-    assert!(matches!(
-        context,
-        bae_playback::ResolvedContext::Release(release) if release.release_id == release_id
-    ));
+    assert_eq!(context, bae_playback::ContextSource::Release(release_id.clone()));
 
     // Stopping clears it, so a restart wouldn't re-cue a finished session.
     handle.stop();

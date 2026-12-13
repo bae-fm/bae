@@ -137,7 +137,7 @@ async fn a_load_from_storage_waits_on_storage() {
             matches!(
                 state,
                 PlaybackState::Loading { track: LoadingTrack::Prepared(shown), waits_on_storage: true }
-                    if shown.track.track_id == track
+                    if shown.track_id == track
             )
         })
         .await;
@@ -153,7 +153,7 @@ async fn a_load_from_storage_waits_on_storage() {
     .await
     .expect("the track plays once its bytes arrive");
         now_playing_until(&values, "the track playing", |state| {
-            matches!(state, PlaybackState::Playing { track: playing } if playing.track.track_id == track)
+            matches!(state, PlaybackState::Playing { track: playing } if playing.track_id == track)
         })
         .await;
         wait_for_whole_track(&mut buffered, &track).await;
@@ -166,9 +166,7 @@ async fn a_load_from_storage_waits_on_storage() {
 async fn now_playing_until(
     values: &bae_store::live_query::LiveValues<bae_playback::NowPlayingValues>,
     what: &str,
-    accept: impl Fn(
-        &PlaybackState<bae_playback::NowPlayingTrack, bae_playback::NowPlayingTrack<String>>,
-    ) -> bool,
+    accept: impl Fn(&PlaybackState) -> bool,
 ) {
     tokio::time::timeout(HANG_GUARD, async {
         loop {

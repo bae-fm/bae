@@ -61,11 +61,10 @@ pub struct PreviewPosition {
 
 /// What playback is doing, apart from where it is in what it plays: these
 /// change when playback does something, while [`PlaybackPositions`] move
-/// as audio plays. `Track` and `Named` are what the state holds of its
-/// track; see [`PlaybackState`].
+/// as audio plays.
 #[derive(Debug, Clone, PartialEq)]
-pub struct PlaybackValues<Track = crate::PlayingTrack, Named = String> {
-    pub state: PlaybackState<Track, Named>,
+pub struct PlaybackValues {
+    pub state: PlaybackState,
     pub volume: f32,
     pub is_muted: bool,
     /// Where playback is going: this device's own output, a remote renderer,

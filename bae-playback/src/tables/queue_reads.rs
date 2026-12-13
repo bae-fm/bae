@@ -1,12 +1,9 @@
-//! The queue screens' reads of the playback queue tables: the queue status,
-//! with what the context lane plays from, shuffle, repeat and whether the
-//! transport can step either way, Up Next whole, and the head of what plays
-//! next as a system media session lists it, with the fragments they are
-//! composed of. The `queue_upcoming` module reads the context lane's
-//! upcoming tracks as a list for the queue screens.
+//! Facts about the playback queue, reads used by playback commands, and test reads.
 
 use super::*;
-use crate::{ContextSource, QueueItem, RepeatMode, ResolvedContext, ResolvedRelease};
+use crate::{ContextSource, RepeatMode};
+#[cfg(any(test, feature = "test-utils"))]
+use crate::{QueueEntry, QueueEntryId};
 
 // How the queue repeats.
 coven::fragment!(
@@ -19,48 +16,51 @@ coven::fragment!(
 
 impl QueueRepeat {
     /// How the queue repeats.
-    pub(super) fn into_mode(self) -> RepeatMode {
+    pub fn into_mode(self) -> RepeatMode {
         self.repeat
     }
 }
 
-// The queue's head: whether shuffle is on, and what the context lane plays
-// from, with the title of its album when it plays one release.
+// Whether shuffle is on, including before the queue has a context.
 coven::fragment!(
-    QueueHead { shuffled: bool },
+    QueueShuffle complete { shuffled: bool },
     r#"
-    SELECT queue.shuffled, queue.source_kind, queue.source_release_id, source_album.*
+    SELECT queue.shuffled
     FROM playback_queue AS queue
-    LEFT JOIN @bae_records::records::fragments::ReleaseAlbum AS source_release
-           ON source_release.release_id = queue.source_release_id
-    LEFT JOIN @bae_records::records::fragments::AlbumTitle AS source_album
-           ON source_album.album_id = source_release.album_id
 "#
 );
 
-impl QueueHead {
-    /// Whether shuffle is on, and what the context lane plays from. The
-    /// table's CHECK keeps `source_kind` NULL exactly when the queue has no
-    /// cursor, so a queue with a source kind has a context.
-    fn into_parts(self) -> Result<(bool, Option<ResolvedContext>), DbError> {
+// What the context lane plays from, while it has a cursor.
+coven::fragment!(
+    QueueSource complete { source_kind: String },
+    r#"
+    SELECT queue.source_kind, queue.source_release_id
+    FROM playback_queue AS queue
+    WHERE queue.source_kind IS NOT NULL
+"#
+);
+
+impl QueueSource {
+    /// The source that the queue records for its context lane.
+    pub fn into_source(self) -> Result<ContextSource, DbError> {
         let release_id = self.source_release_id;
-        let Some(kind) = self.source_kind else {
-            return Ok((self.shuffled, None));
-        };
-        let source = ContextSource::from_columns(&kind, release_id)
-            .map_err(|error| DbError::unreadable("the queue's source", error))?;
-        let context = match source {
-            ContextSource::Release(release_id) => ResolvedContext::Release(ResolvedRelease {
-                release_id,
-                album_title: self.source_album.map(|album| album.into_title()),
-            }),
-            ContextSource::Releases => ResolvedContext::Releases,
-            ContextSource::Tracks => ResolvedContext::Tracks,
-            ContextSource::Library => ResolvedContext::Library,
-        };
-        Ok((self.shuffled, Some(context)))
+        ContextSource::from_columns(&self.source_kind, release_id.clone()).map_err(|_unwritten| {
+            DbError::unreadable(
+                "playback_queue.source_kind and source_release_id",
+                (&self.source_kind, &release_id),
+            )
+        })
     }
 }
+
+// The entries of the manual lane, in the order their positions specify.
+coven::fragment!(
+    ManualQueueEntries complete { entry: i64, track_id: String, position: i64 },
+    r#"
+    SELECT manual.entry, manual.track_id, manual.position
+    FROM playback_manual AS manual
+"#
+);
 
 // Whether the transport can step either way, how many entries Up Next holds,
 // and whether nothing is to play after the playing track. The playing track
@@ -71,7 +71,7 @@ impl QueueHead {
 // when `follows` is true or repeat is on, and `is_empty` is true when
 // `follows` is false.
 coven::fragment!(
-    QueueFlags { has_next: bool, has_previous: bool, up_next_count: u32, is_empty: bool },
+    QueueFlags complete { has_next: bool, has_previous: bool, up_next_count: u32, is_empty: bool },
     r#"
     WITH flagged AS (
         SELECT queue.repeat,
@@ -98,71 +98,45 @@ coven::fragment!(
 "#
 );
 
-// The rows of a lane that `lane_rows` gives, each with its track as a list
-// shows it: the entry's id, which is `QueueEntryId`'s text ('m' for Up
-// Next or 'c' for the context lane, then the entry number), the track and the
-// place the rows are in order by.
-coven::fragment!(
-    QueueItems
-    with lane_rows(entry TEXT, track_id TEXT, position INTEGER)
-    { entry: String, position: sql },
-    r#"
-    SELECT queued.entry, queued.position, queued_track.*
-    FROM lane_rows AS queued
-    JOIN @bae_records::records::track_display::ListedTracks(
-        given: @bae_members::profiles::fragments::OwnTrackRatings) AS queued_track
-      ON queued_track.listed_track_id = queued.track_id
-"#
-);
-
-/// The queue row of the entry `entry_id`, which plays the track `listed`
-/// reads, as the queue screens show it.
-pub(super) fn queue_item(
-    entry_id: String,
-    listed: bae_records::records::track_display::ListedTracks,
-) -> QueueItem {
-    QueueItem { entry_id, track: bae_members::profiles::ListedTrack::of_row(listed) }
-}
-
-// The rows of the session's up-next list, at most `:limit`: the Up Next rows,
-// then the context lane's rows after the playing track in the queue's current
-// order, numbered in that order. Each part reads at most `:limit` rows through
-// the index of its order, from where the part starts. The fragment has one
+// The next entries in playback order, up to the requested count: the manual lane
+// then the context lane after the playing track in the queue's current order.
+// Each part reads up to that count through the index of its order,
+// from where the part starts. The fragment has one
 // context part for each order, and each reads its cursor from the queue row
 // only while the queue reads in that order, so the other part reads no rows.
 coven::fragment!(
-    SessionUpNext(limit: i64) { entry: sql, track_id: String, position: sql },
+    NextQueueEntries complete with requested(max_entries INTEGER) {
+        entry: sql, track_id: String, position: sql, in_context: sql,
+    },
     r#"
-    SELECT merged.entry, merged.track_id,
-           ROW_NUMBER() OVER (ORDER BY merged.part, merged.place) AS position
+    SELECT merged.entry, merged.track_id, merged.position, merged.in_context
     FROM (
         SELECT * FROM (
-            SELECT 'm' || manual.entry AS entry, manual.track_id, 0 AS part,
-                   manual.position AS place
+            SELECT manual.entry, manual.track_id, 0 AS in_context, manual.position
             FROM playback_manual AS manual
-            ORDER BY manual.position LIMIT :limit)
+            ORDER BY manual.position LIMIT (SELECT max_entries FROM requested))
         UNION ALL SELECT * FROM (
-            SELECT 'c' || lane.entry, lane.track_id, 1, lane.ordered
+            SELECT lane.entry, lane.track_id, 1, lane.ordered
             FROM playback_context AS lane
             WHERE lane.ordered > (SELECT queue.ordered_cursor FROM playback_queue AS queue
                                   WHERE queue.shuffled = 0)
-            ORDER BY lane.ordered LIMIT :limit)
+            ORDER BY lane.ordered LIMIT (SELECT max_entries FROM requested))
         UNION ALL SELECT * FROM (
-            SELECT 'c' || lane.entry, lane.track_id, 1, lane.shuffled
+            SELECT lane.entry, lane.track_id, 1, lane.shuffled
             FROM playback_context AS lane
             WHERE lane.shuffled > (SELECT queue.shuffled_cursor FROM playback_queue AS queue
                                    WHERE queue.shuffled = 1)
-            ORDER BY lane.shuffled LIMIT :limit)
-        ORDER BY part, place LIMIT :limit) AS merged
+            ORDER BY lane.shuffled LIMIT (SELECT max_entries FROM requested))
+        ORDER BY in_context, position LIMIT (SELECT max_entries FROM requested)) AS merged
 "#
 );
 
-// The first row of the session's up-next list: the track that plays next.
+// The next track in playback order.
 coven::read!(
-    QueueFront(limit: i64),
+    QueueFront,
     r#"
     SELECT front.*
-    FROM @crate::tables::queue_reads::SessionUpNext(limit: :limit) AS front
+    FROM @crate::tables::queue_reads::NextQueueEntries(requested: (SELECT 1)) AS front
 "#
 );
 
@@ -181,38 +155,27 @@ coven::read!(
 "#
 );
 
-// The queue's status as its screens show it: one row, with the head's shuffle
-// and what the context lane plays from, the flags, and how the queue repeats.
+// The queue's shuffle, source, flags and repeat mode in one row.
+#[cfg(any(test, feature = "test-utils"))]
 coven::read!(
     CurrentQueueStatus,
     r#"
-    SELECT head.*, flags.*, queued.*
-    FROM @crate::tables::queue_reads::QueueHead AS head
+    SELECT shuffle.*, source.*, flags.*, queued.*
+    FROM @crate::tables::queue_reads::QueueShuffle AS shuffle
     JOIN @crate::tables::queue_reads::QueueFlags AS flags ON 1
     JOIN @crate::tables::queue_reads::QueueRepeat AS queued ON 1
+    LEFT JOIN @crate::tables::queue_reads::QueueSource AS source ON 1
 "#
 );
 
-// Up Next as its screens show it: a row for each entry, in order.
+// The manual entries as the queue stores them.
+#[cfg(any(test, feature = "test-utils"))]
 coven::read!(
-    UpNextItems,
+    ManualEntries,
     r#"
-    SELECT item.*
-    FROM @crate::tables::queue_reads::QueueItems(
-        lane_rows: (SELECT 'm' || manual.entry, manual.track_id, manual.position
-                    FROM playback_manual AS manual)) AS item
-    ORDER BY item.position
-"#
-);
-
-// The session's up-next list, each row with its track.
-coven::read!(
-    SessionUpNextItems(limit: i64),
-    r#"
-    SELECT item.*
-    FROM @crate::tables::queue_reads::QueueItems(
-        lane_rows: @crate::tables::queue_reads::SessionUpNext(limit: :limit)) AS item
-    ORDER BY item.position
+    SELECT manual.entry, manual.track_id
+    FROM @crate::tables::queue_reads::ManualQueueEntries AS manual
+    ORDER BY manual.position
 "#
 );
 
@@ -329,17 +292,12 @@ pub async fn upcoming_picked_tracks(
     Ok(rows.into_iter().map(|row| row.track_id).collect())
 }
 
-/// Follow the queue's status as its screens show it: what the context lane
-/// plays from, shuffle, repeat, and whether the transport can step either way.
+/// Follow the queue's shuffle, source, flags and repeat mode.
+#[cfg(any(test, feature = "test-utils"))]
 pub fn subscribe_queue_status(
     store: &Store,
 ) -> coven::LiveQuery<crate::QueueStatus, bae_store::DbError> {
     store.subscribe_row(CurrentQueueStatusParams {}).process(queue_status_of)
-}
-
-/// Follow Up Next as its screens show it: each entry with its track, in order.
-pub fn subscribe_up_next(store: &Store) -> coven::LiveQuery<Vec<QueueItem>, bae_store::DbError> {
-    store.subscribe(UpNextItemsParams {}).process(up_next_of)
 }
 
 /// The queue as a test sees it now: its status and Up Next.
@@ -348,31 +306,9 @@ pub async fn queue_value(store: &Store) -> Result<crate::ResolvedQueueSnapshot, 
     store.read(|sql| queue_value_on(&sql)).await
 }
 
-/// Follow the tracks after the playing one as a system media session lists
-/// them: the Up Next tracks, then the context lane's tracks after the playing
-/// one in the lane's current order, at most `limit` in all. The statement
-/// reads each lane through the index of its order, so coven reruns it for a
-/// write among the rows it read.
-pub fn subscribe_session_up_next(
-    store: &Store,
-    limit: u64,
-) -> coven::LiveQuery<Vec<QueueItem>, bae_store::DbError> {
-    store.subscribe(session_up_next_read(limit)).process(session_up_next_of)
-}
-
-/// The read of the first `limit` tracks a system media session lists.
-fn session_up_next_read(limit: u64) -> SessionUpNextItemsParams {
-    SessionUpNextItemsParams { limit: bae_store::list_windows::sql_bound(limit) }
-}
-
-/// The tracks a system media session lists, as their read returns them.
-fn session_up_next_of(rows: Vec<SessionUpNextItemsRow>) -> Result<Vec<QueueItem>, DbError> {
-    Ok(rows.into_iter().map(|row| queue_item(row.item.entry, row.item.queued_track)).collect())
-}
-
 /// The track that plays next, as the session's up-next list starts.
 pub(super) fn queue_front_on(sql: &ReadContext<'_>) -> Result<Option<String>, DbError> {
-    Ok(statement_optional(sql, &QueueFrontParams { limit: 1 })?.map(|row| row.front.track_id))
+    Ok(statement_optional(sql, &QueueFrontParams {})?.map(|row| row.front.track_id))
 }
 
 /// The track [`NextInOrder`] reads.
@@ -386,7 +322,10 @@ pub(super) fn queue_value_on(
     sql: &ReadContext<'_>,
 ) -> Result<crate::ResolvedQueueSnapshot, DbError> {
     Ok(crate::ResolvedQueueSnapshot {
-        manual: up_next_of(statement_rows(sql, &UpNextItemsParams {})?)?,
+        manual: statement_rows(sql, &ManualEntriesParams {})?
+            .into_iter()
+            .map(|row| QueueEntry { id: QueueEntryId::Manual(row.entry), track_id: row.track_id })
+            .collect(),
         status: queue_status_on(sql)?,
     })
 }
@@ -398,22 +337,18 @@ pub(super) fn queue_status_on(sql: &ReadContext<'_>) -> Result<crate::QueueStatu
 }
 
 /// The queue's status as its row holds it.
+#[cfg(any(test, feature = "test-utils"))]
 fn queue_status_of(row: CurrentQueueStatusRow) -> Result<crate::QueueStatus, DbError> {
-    let (shuffled, context) = row.head.into_parts()?;
+    let context = row.source.map(QueueSource::into_source).transpose()?;
     Ok(crate::QueueStatus {
         context,
-        shuffled,
+        shuffled: row.shuffle.shuffled,
         repeat_mode: row.queued.into_mode(),
         has_next: row.flags.has_next,
         has_previous: row.flags.has_previous,
         up_next_count: row.flags.up_next_count,
         is_empty: row.flags.is_empty,
     })
-}
-
-/// Up Next as its rows hold it.
-fn up_next_of(rows: Vec<UpNextItemsRow>) -> Result<Vec<QueueItem>, DbError> {
-    Ok(rows.into_iter().map(|row| queue_item(row.item.entry, row.item.queued_track)).collect())
 }
 
 #[cfg(test)]

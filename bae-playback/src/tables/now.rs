@@ -1,18 +1,15 @@
-//! The device's `playback_now` row: what playback is doing, written as each
-//! of its values changes, and read by three live queries: what playback is
-//! doing with the playing track's display, the stretch of a file the preview
-//! player holds, and which of the two the system's media controls show. Its table is `now.sql`. The fragments here are what other
-//! reads take from the row.
+//! Facts and writes of the device's `playback_now` row.
 
 use super::preview_target::preview_target_values;
 use super::*;
 use crate::renderer::picker::kind_column;
 use crate::renderer::{CastReceiver, RendererKind};
+#[cfg(any(test, feature = "test-utils"))]
+use crate::NowPlayingValues;
 use crate::{AudioOutputProblem, PlaybackDiagnostic, PlaybackErrorReason};
 use crate::{
-    LoadingTrack, MediaControlPlayback, NowPlayingDisplay, NowPlayingTrack, NowPlayingValues,
-    PlaybackChange, PlaybackPauseReason, PlaybackSideCountdown, PlaybackSidePausePrompt,
-    PlaybackState, PlayingTrack, PreviewState, RemotePlayback,
+    LoadingTrack, PlaybackChange, PlaybackPauseReason, PlaybackSideCountdown,
+    PlaybackSidePausePrompt, PlaybackState, PlayingTrack, PreviewState, RemotePlayback,
 };
 use bae_store::WriteStatements;
 use bae_track_audio::PreviewTarget;
@@ -32,9 +29,8 @@ impl PlaybackNowRow {
     }
 }
 
-/// Follow what playback is doing as its screens show it. A track the library
-/// no longer holds shows as removed: the person deleted it from the library,
-/// and playback has not yet moved to another track.
+/// Follow the changes that playback has stored.
+#[cfg(any(test, feature = "test-utils"))]
 pub fn subscribe_now_playing(
     store: &Store,
 ) -> coven::LiveQuery<NowPlayingValues, bae_store::DbError> {
@@ -47,34 +43,8 @@ pub async fn now_playing(store: &Store) -> Result<NowPlayingValues, DbError> {
     now_playing_of(store.read_row(PlayingNowParams {}).await?)
 }
 
-/// Follow what the preview player holds: nothing, or the stretch of a file it
-/// plays or has paused.
-pub fn subscribe_preview(store: &Store) -> coven::LiveQuery<PreviewState, bae_store::DbError> {
-    store.subscribe(PreviewNowParams {}).process(preview_of)
-}
-
-/// Follow what the system's media controls show: the library's playing track,
-/// or the file the preview player holds.
-pub fn subscribe_media_control(
-    store: &Store,
-) -> coven::LiveQuery<MediaControlPlayback, bae_store::DbError> {
-    store.subscribe_row(MediaControlNowParams {}).process(media_control_of)
-}
-
-/// What the media controls show now, as `subscribe_media_control` reads it.
-#[cfg(any(test, feature = "test-utils"))]
-pub async fn media_control_now(store: &Store) -> Result<MediaControlPlayback, DbError> {
-    media_control_of(store.read_row(MediaControlNowParams {}).await?)
-}
-
-/// What the preview player holds now, as `subscribe_preview` reads it.
-#[cfg(any(test, feature = "test-utils"))]
-pub async fn preview_now(store: &Store) -> Result<PreviewState, DbError> {
-    preview_of(store.read_rows(PreviewNowParams {}).await?)
-}
-
 coven::fragment!(
-    KeptLevel { volume: f32, is_muted: bool },
+    KeptLevel complete { volume: f32, is_muted: bool },
     r#"
     SELECT now.volume, now.is_muted
     FROM playback_now AS now
@@ -107,17 +77,16 @@ pub async fn playback_level(store: &Store) -> Result<(crate::Volume, bool), DbEr
 }
 
 coven::fragment!(
-    Casting {
+    Casting complete {
         cast_receiver_id: sql,
         cast_receiver_name: sql,
         cast_receiver_kind: sql,
         cast_receiver_address: sql,
         cast_receiver_takes_volume: sql,
-        remote: sql,
         cast_receiver_model: sql
     },
     r#"
-    SELECT now.remote, now.cast_receiver_id, now.cast_receiver_name, now.cast_receiver_kind,
+    SELECT now.cast_receiver_id, now.cast_receiver_name, now.cast_receiver_kind,
            now.cast_receiver_model, now.cast_receiver_address, now.cast_receiver_takes_volume
     FROM playback_now AS now
     WHERE now.remote = 'on'
@@ -126,7 +95,7 @@ coven::fragment!(
 
 /// The receiver a picker row names, from its columns: every one but the model
 /// is present, as the table's CHECKs give a row that casts.
-pub(crate) fn picker_receiver(
+pub fn picker_receiver(
     id: Option<String>,
     name: Option<String>,
     kind: Option<RendererKind>,
@@ -159,7 +128,7 @@ impl PreviewedWindow {
     /// What the preview player holds, playing or paused: the stretch of a file
     /// and how long it plays. The table's CHECKs give a row that previews its
     /// path, its start and its duration.
-    fn into_state(self) -> Result<PreviewState, DbError> {
+    pub fn into_state(self) -> Result<PreviewState, DbError> {
         let duration_ms = required(self.previewed_duration_ms, "preview_duration_ms")?;
         let state = self.previewed_state.clone();
         let target = self.target()?;
@@ -173,11 +142,11 @@ impl PreviewedWindow {
     /// The stretch of a file the preview player holds, playing or paused.
     /// The table's CHECKs give a row that previews its path and its start.
     pub fn target(self) -> Result<PreviewTarget, DbError> {
-        Ok(PreviewTarget::sample_range(
-            bae_store::path_column::decode(required(self.previewed_path, "preview_path")?)?,
+        read_preview_target(
+            required(self.previewed_path, "preview_path")?,
             required(self.previewed_start_sample, "preview_start_sample")?,
             self.previewed_end_sample,
-        ))
+        )
     }
 }
 
@@ -654,64 +623,53 @@ impl StoredReceiver {
     }
 }
 
-// The row as the screens show it, shared by the reads that show it, with the current display of the track it
-// names, loading, playing or paused; the display is NULL when the row names no
-// track the library holds.
+// Which track playback names and its phase, including a pause at a side or disc.
 coven::fragment!(
-    PlayingNowRows {
+    PlaybackTransport complete {
         prepared: Option<bool>,
         waits_on_storage: Option<bool>,
         duration_ms: Option<u64>,
         side_resumes_at: Option<i64>,
-        volume: f32,
-        is_muted: bool,
-        cast_receiver_kind: Option<crate::renderer::RendererKind>,
-        cast_receiver_takes_volume: Option<bool>,
-        failure_device_state: Option<coven::DeviceState>,
-        failure_receiver_kind: Option<crate::renderer::RendererKind>,
-        failure_receiver_takes_volume: Option<bool>
     },
     r#"
-    SELECT now.state, now.track_id, now.prepared, now.waits_on_storage, now.duration_ms,
-           now.pause_reason, now.side_boundary_id, now.ended_side_kind, now.ended_side,
-           now.side_resumes_at, now.volume, now.is_muted,
-           now.remote, now.cast_receiver_id, now.cast_receiver_name, now.cast_receiver_kind,
-           now.cast_receiver_model, now.cast_receiver_address, now.cast_receiver_takes_volume,
-           now.remote_end_detail,
-           now.failure, now.failure_problem, now.failure_detail, now.failure_device,
+    SELECT now.state, now.track_id, now.prepared, now.waits_on_storage,
+           now.duration_ms, now.pause_reason, now.side_boundary_id,
+           now.ended_side_kind, now.ended_side, now.side_resumes_at
+    FROM playback_now AS now
+"#
+);
+
+// The receiver playback is on or lost its link to, if any.
+coven::fragment!(
+    PlaybackRemote complete {
+        cast_receiver_kind: Option<crate::renderer::RendererKind>,
+        cast_receiver_takes_volume: Option<bool>,
+    },
+    r#"
+    SELECT now.remote, now.cast_receiver_id, now.cast_receiver_name,
+           now.cast_receiver_kind, now.cast_receiver_model, now.cast_receiver_address,
+           now.cast_receiver_takes_volume, now.remote_end_detail
+    FROM playback_now AS now
+"#
+);
+
+// The playback failure the device last recorded, if it still has one.
+coven::fragment!(
+    PlaybackFailure complete {
+        failure_device_state: Option<coven::DeviceState>,
+        failure_receiver_kind: Option<crate::renderer::RendererKind>,
+        failure_receiver_takes_volume: Option<bool>,
+    },
+    r#"
+    SELECT now.failure, now.failure_problem, now.failure_detail, now.failure_device,
            now.failure_device_state, now.failure_receiver_id, now.failure_receiver_name,
            now.failure_receiver_kind, now.failure_receiver_model, now.failure_receiver_address,
-           now.failure_receiver_takes_volume,
-           shown.*
+           now.failure_receiver_takes_volume
     FROM playback_now AS now
-    LEFT JOIN @bae_records::records::track_display::ListedTracks(
-        given: @bae_members::profiles::fragments::OwnTrackRatings) AS shown
-           ON shown.listed_track_id = now.track_id
 "#
 );
 
-// What playback is doing, with the current display of the track the row names.
-coven::read!(
-    PlayingNow,
-    r#"
-    SELECT playing.*
-    FROM @crate::tables::now::PlayingNowRows AS playing
-"#
-);
-
-// What the system's media controls show: the library's playing track while the
-// preview player holds nothing, else the stretch of a file it holds.
-coven::read!(
-    MediaControlNow,
-    r#"
-    SELECT playing.*, previewed.*
-    FROM @crate::tables::now::PlayingNowRows AS playing
-    LEFT JOIN @crate::tables::now::PreviewedWindow AS previewed ON 1
-"#
-);
-
-// What the preview player holds: no row while it holds nothing, else the
-// stretch of a file it plays or has paused.
+#[cfg(test)]
 coven::read!(
     PreviewNow,
     r#"
@@ -720,9 +678,21 @@ coven::read!(
 "#
 );
 
-impl PlayingNowRows {
+#[cfg(any(test, feature = "test-utils"))]
+coven::read!(
+    PlayingNow,
+    r#"
+    SELECT playing.*, remote.*, failure.*, level.*
+    FROM @crate::tables::now::PlaybackTransport AS playing
+    JOIN @crate::tables::now::PlaybackRemote AS remote ON 1
+    JOIN @crate::tables::now::PlaybackFailure AS failure ON 1
+    JOIN @crate::tables::now::KeptLevel AS level ON 1
+"#
+);
+
+impl PlaybackTransport {
     /// The row's track state, apart from the track's display.
-    fn state(&self) -> Result<PlaybackState, DbError> {
+    pub fn state(&self) -> Result<PlaybackState, DbError> {
         if self.state == "stopped" {
             return Ok(PlaybackState::Stopped);
         }
@@ -777,9 +747,11 @@ impl PlayingNowRows {
             other => return Err(unknown("pause_reason", other)),
         })
     }
+}
 
+impl PlaybackRemote {
     /// Where playback goes.
-    fn remote(&self) -> Result<RemotePlayback, DbError> {
+    pub fn remote(&self) -> Result<RemotePlayback, DbError> {
         if self.remote == "local" {
             return Ok(RemotePlayback::Local);
         }
@@ -801,9 +773,11 @@ impl PlayingNowRows {
             other => return Err(unknown("remote", other)),
         })
     }
+}
 
+impl PlaybackFailure {
     /// Why playback last failed.
-    fn failure(&self) -> Result<Option<PlaybackErrorReason>, DbError> {
+    pub fn failure(&self) -> Result<Option<PlaybackErrorReason>, DbError> {
         let Some(failure) = self.failure.as_deref() else {
             return Ok(None);
         };
@@ -848,49 +822,15 @@ impl PlayingNowRows {
     }
 }
 
-/// What the preview player holds, as its rows hold it: no row while it holds
-/// nothing.
-fn preview_of(rows: Vec<PreviewNowRow>) -> Result<PreviewState, DbError> {
-    match rows.into_iter().next() {
-        Some(row) => row.previewed.into_state(),
-        None => Ok(PreviewState::Idle),
-    }
-}
-
-/// What playback is doing now, as its row holds it, with the current display
-/// of the track it names; a track the library no longer holds shows as
-/// removed.
+/// What playback wrote into its state, remote, failure and level columns.
+#[cfg(any(test, feature = "test-utils"))]
 fn now_playing_of(row: PlayingNowRow) -> Result<NowPlayingValues, DbError> {
-    now_playing_values(row.playing)
-}
-
-/// The values the row holds, with the display of the track it names.
-fn now_playing_values(row: PlayingNowRows) -> Result<NowPlayingValues, DbError> {
-    let state = row.state()?;
-    let remote = row.remote()?;
-    let failure = row.failure()?;
-    let track = row.shown.map(bae_members::profiles::ListedTrack::of_row);
-    let display = NowPlayingDisplay::of(track);
-    let state = state.map_tracks(
-        |track| NowPlayingTrack { track, display: display.clone() },
-        |track_id| NowPlayingTrack { track: track_id, display: display.clone() },
-    );
-    Ok(NowPlayingValues { state, volume: row.volume, is_muted: row.is_muted, remote, failure })
-}
-
-/// What the media controls show, as their row holds it: the previewed file
-/// while the preview player holds one, else the library's playing track.
-fn media_control_of(row: MediaControlNowRow) -> Result<MediaControlPlayback, DbError> {
-    let library = now_playing_values(row.playing)?;
-    let preview = row.previewed.map_or(Ok(PreviewState::Idle), PreviewedWindow::into_state)?;
-    Ok(match preview {
-        PreviewState::Playing { target, duration_ms } => {
-            MediaControlPlayback::Preview { target, duration_ms, is_playing: true }
-        }
-        PreviewState::Paused { target, duration_ms } => {
-            MediaControlPlayback::Preview { target, duration_ms, is_playing: false }
-        }
-        PreviewState::Idle => MediaControlPlayback::Library { state: library.state },
+    Ok(NowPlayingValues {
+        state: row.playing.state()?,
+        volume: row.level.volume,
+        is_muted: row.level.is_muted,
+        remote: row.remote.remote()?,
+        failure: row.failure.failure()?,
     })
 }
 

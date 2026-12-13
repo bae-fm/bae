@@ -726,6 +726,16 @@ impl CastOutput for CastController {
     }
 }
 
+#[cfg(all(test, feature = "discovery-test"))]
+coven::read!(
+    DiscoveredReceiverValues,
+    r#"
+    SELECT receiver.*
+    FROM @bae_playback::renderer::picker::DiscoveredReceivers AS receiver
+    ORDER BY receiver.id
+"#
+);
+
 #[cfg(test)]
 #[path = "lib_tests.rs"]
 mod tests;

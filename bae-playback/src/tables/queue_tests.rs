@@ -4,7 +4,8 @@
 
 use super::*;
 use crate::tables::tests::*;
-use bae_store::test_fixtures::query_plan::{query_plan, unbound_plan, PlanOf};
+use crate::QueueEntryId;
+use bae_store::test_fixtures::query_plan::query_plan;
 /// Play `RELEASE_A` from `start`, returning the entry playing.
 async fn play(db: &Store, start: ReleaseStart) -> crate::QueueEntry {
     match PlaybackQueueTables::new(db.clone())
@@ -35,11 +36,7 @@ async fn play_tracks(db: &Store, tracks: &[String], start: usize) -> crate::Queu
 
 async fn upcoming(db: &Store) -> Vec<String> {
     let manual = queue_value(db).await.unwrap().manual;
-    manual
-        .into_iter()
-        .chain(queue_upcoming(db).await.unwrap())
-        .map(|item| item.track.track_id)
-        .collect()
+    manual.into_iter().chain(queue_upcoming(db).await.unwrap()).map(|item| item.track_id).collect()
 }
 
 /// What the context lane plays from, whether it is shuffled and where it
@@ -62,10 +59,9 @@ async fn the_schema_refuses_a_half_written_context_and_a_negative_position() {
 async fn duplicate_entries_show_in_order_with_distinct_ids() {
     let (db, _tmp, tracks) = release_db(2).await;
     let items = queue_items(&db, &[&tracks[0], &tracks[0], &tracks[1]]).await;
-    let track_ids: Vec<&str> = items.iter().map(|i| i.track.track_id.as_str()).collect();
+    let track_ids: Vec<&str> = items.iter().map(|i| i.track_id.as_str()).collect();
     assert_eq!(track_ids, vec![tracks[0].as_str(), tracks[0].as_str(), tracks[1].as_str()]);
-    let mut entry_ids: Vec<&str> = items.iter().map(|i| i.entry_id.as_str()).collect();
-    entry_ids.dedup();
+    let entry_ids: std::collections::HashSet<_> = items.iter().map(|item| &item.id).collect();
     assert_eq!(entry_ids.len(), 3);
 }
 
@@ -224,7 +220,7 @@ async fn a_play_of_releases_stores_its_kind_and_a_lone_release_its_id() {
     fill(vec![RELEASE_A.to_string(), RELEASE_A.to_string()]).await;
     assert_eq!(context_head(&db).await, (Some("releases".to_string()), None, Some(false), Some(1)));
     let context = queue_value(&db).await.unwrap().status.context.unwrap();
-    assert_eq!(context, crate::ResolvedContext::Releases);
+    assert_eq!(context, crate::ContextSource::Releases);
 
     fill(vec![RELEASE_B.to_string(), RELEASE_A.to_string()]).await;
     assert_eq!(
@@ -232,13 +228,7 @@ async fn a_play_of_releases_stores_its_kind_and_a_lone_release_its_id() {
         (Some("release".to_string()), Some(RELEASE_A.to_string()), Some(false), Some(1))
     );
     let context = queue_value(&db).await.unwrap().status.context.unwrap();
-    assert_eq!(
-        context,
-        crate::ResolvedContext::Release(crate::ResolvedRelease {
-            release_id: RELEASE_A.to_string(),
-            album_title: Some("Album Title A".to_string()),
-        })
-    );
+    assert_eq!(context, crate::ContextSource::Release(RELEASE_A.to_string()));
 }
 
 /// Deleting every track of the lane in one write takes what it played from
@@ -262,7 +252,7 @@ async fn removing_the_lane_s_last_row_clears_the_context() {
     let next = queue_upcoming(&db).await.unwrap().remove(0);
     let tables = PlaybackQueueTables::new(db.clone());
 
-    tables.remove(next.entry_id.parse().unwrap()).await.unwrap().expect("the lane holds it");
+    tables.remove(next.id.clone()).await.unwrap().expect("the lane holds it");
     assert_eq!(
         context_head(&db).await,
         (Some("release".to_string()), Some(RELEASE_A.to_string()), Some(false), Some(1))
@@ -380,47 +370,10 @@ async fn opening_keeps_the_queue_only_to_resume_it() {
     );
 }
 
-/// The details of the plan of the statement `plan_of` names, joined.
-async fn plan(db: &Store, plan_of: PlanOf) -> String {
-    unbound_plan(db, plan_of).await.join(" | ")
-}
-
-/// The upcoming list's reads walk the index of the order they read in from
-/// the playing track rather than scanning the lane, a window finds each row's
-/// track by its key without sorting the rows, and a deleted track's rows are
-/// found by its id.
+/// Deleting a track finds its rows through each lane's track index.
 #[tokio::test]
-async fn the_queue_reads_are_planned_on_the_indexes() {
-    use super::queue_upcoming::*;
+async fn queue_deletion_reads_use_the_track_indexes() {
     let (db, _tmp, _tracks) = release_db(3).await;
-    let ordered: [PlanOf; 5] = [
-        WindowTopOrdered::SQL,
-        WindowFromOrdered::SQL,
-        CountOrdered::SQL,
-        CountBeforeOrdered::SQL,
-        LastPlaceOfFirstOrdered::SQL,
-    ];
-    let shuffled: [PlanOf; 5] = [
-        WindowTopShuffled::SQL,
-        WindowFromShuffled::SQL,
-        CountShuffled::SQL,
-        CountBeforeShuffled::SQL,
-        LastPlaceOfFirstShuffled::SQL,
-    ];
-    for (column, index, reads) in [("ordered", 1, ordered), ("shuffled", 2, shuffled)] {
-        for (at, read) in reads.into_iter().enumerate() {
-            let plan = plan(&db, read).await;
-            let seek = format!("INDEX sqlite_autoindex_playback_context_{index} ({column}>?");
-            assert!(plan.contains(&seek), "{column} read {at}: {plan}");
-            if at < 2 {
-                assert!(
-                    plan.contains("SEARCH track USING INDEX sqlite_autoindex_tracks_1 (id=?)")
-                        && !plan.contains("USE TEMP B-TREE FOR ORDER BY"),
-                    "{column} window {at}: {plan}"
-                );
-            }
-        }
-    }
     let track = || "a track".to_owned();
     let by_tracks = [
         (
@@ -438,46 +391,6 @@ async fn the_queue_reads_are_planned_on_the_indexes() {
     }
 }
 
-/// The session's up-next list reads Up Next through its position index from
-/// its start, and each order's place index from the cursor, so SQLite sorts
-/// only the rows each subquery reads and never scans all of
-/// playback_context.
-#[tokio::test]
-async fn the_session_up_next_list_is_planned_on_the_indexes() {
-    let (db, _tmp, _tracks) = release_db(3).await;
-    let rows = plan(&db, super::queue_reads::SessionUpNextItems::SQL).await;
-    for walk in [
-        "SCAN manual USING INDEX sqlite_autoindex_playback_manual_1",
-        "SEARCH lane USING INDEX sqlite_autoindex_playback_context_1 (ordered>?)",
-        "SEARCH lane USING INDEX sqlite_autoindex_playback_context_2 (shuffled>?)",
-    ] {
-        assert!(rows.contains(walk), "{walk}: {rows}");
-    }
-    assert!(!rows.contains("SCAN lane"), "{rows}");
-}
-
-/// Each read that shows tracks finds them by their keys: the display of one
-/// track, the playing one beside the now-playing row, which a LEFT JOIN reads,
-/// and the queue's rows.
-#[tokio::test]
-async fn the_track_displays_are_planned_on_the_tracks_key() {
-    let (db, _tmp, _tracks) = release_db(3).await;
-    let reads: [PlanOf; 4] = [
-        super::track_display::OneTrackDisplay::SQL,
-        super::now::PlayingNow::SQL,
-        super::queue_reads::UpNextItems::SQL,
-        super::queue_reads::SessionUpNextItems::SQL,
-    ];
-    for read in reads {
-        let plan = plan(&db, read).await;
-        assert!(
-            plan.contains("SEARCH track USING INDEX sqlite_autoindex_tracks_1 (id=?)")
-                && !plan.contains("SCAN track "),
-            "{plan}"
-        );
-    }
-}
-
 /// A context row is named by its entry, as an Up Next row is, and no entry
 /// number names a row of either lane twice: a new play numbers its rows on
 /// from the ones before it, so an id a screen still holds from the last play
@@ -491,30 +404,32 @@ async fn a_context_row_is_named_by_its_entry() {
     let second = play(&db, ReleaseStart::First).await;
     let upcoming = queue_upcoming(&db).await.unwrap();
 
-    let ids: Vec<String> = [queued[0].entry_id.clone(), first.id.to_string()]
+    let ids: Vec<QueueEntryId> = [queued[0].id.clone(), first.id.clone()]
         .into_iter()
-        .chain(first_upcoming.iter().map(|item| item.entry_id.clone()))
-        .chain([second.id.to_string()])
-        .chain(upcoming.iter().map(|item| item.entry_id.clone()))
+        .chain(first_upcoming.iter().map(|item| item.id.clone()))
+        .chain([second.id.clone()])
+        .chain(upcoming.iter().map(|item| item.id.clone()))
         .collect();
-    assert!(ids[0].starts_with('m'), "{ids:?}");
-    assert!(ids[1..].iter().all(|id| id.starts_with('c')), "{ids:?}");
-    let mut numbers: Vec<&str> = ids.iter().map(|id| &id[1..]).collect();
+    assert!(matches!(ids[0], QueueEntryId::Manual(_)), "{ids:?}");
+    assert!(ids[1..].iter().all(|id| matches!(id, QueueEntryId::Context(_))), "{ids:?}");
+    let mut numbers: Vec<i64> = ids
+        .iter()
+        .map(|id| match id {
+            QueueEntryId::Manual(n) | QueueEntryId::Context(n) => *n,
+        })
+        .collect();
     numbers.sort();
     numbers.dedup();
     assert_eq!(numbers.len(), 7, "{ids:?}");
 
     let tables = PlaybackQueueTables::new(db.clone());
     assert_eq!(
-        tables.skip_to(first_upcoming[1].entry_id.parse().unwrap()).await.unwrap(),
+        tables.skip_to(first_upcoming[1].id.clone()).await.unwrap(),
         None,
         "an entry of the last play"
     );
-    let skipped = tables
-        .skip_to(upcoming[1].entry_id.parse().unwrap())
-        .await
-        .unwrap()
-        .expect("the row its entry names");
+    let skipped =
+        tables.skip_to(upcoming[1].id.clone()).await.unwrap().expect("the row its entry names");
     assert_eq!(skipped.track_id, tracks[2]);
     assert!(queue_upcoming(&db).await.unwrap().is_empty());
 }
@@ -525,12 +440,9 @@ async fn a_context_row_is_named_by_its_entry() {
 async fn an_up_next_row_is_named_by_its_entry() {
     let (db, _tmp, tracks) = release_db(1).await;
     let items = queue_items(&db, &[&tracks[0], &tracks[0]]).await;
-    assert!(items.iter().all(|item| item.entry_id.starts_with('m')));
-    assert_ne!(items[0].entry_id, items[1].entry_id);
-    let removed = PlaybackQueueTables::new(db.clone())
-        .remove(items[1].entry_id.parse().unwrap())
-        .await
-        .unwrap();
+    assert!(items.iter().all(|item| matches!(item.id, QueueEntryId::Manual(_))));
+    assert_ne!(items[0].id, items[1].id);
+    let removed = PlaybackQueueTables::new(db.clone()).remove(items[1].id.clone()).await.unwrap();
     assert!(removed.is_some());
     assert_eq!(queue_value(&db).await.unwrap().manual, items[..1].to_vec());
 }
@@ -757,22 +669,6 @@ mod playback_queue_bench {
         let (db, _tmp) = library_db().await;
 
         bae_writes(&db, "no live queries").await;
-
-        // The queue screens open, each following the queue as it changes.
-        let mut value = subscribe_queue_status(&db);
-        let mut upcoming = subscribe_upcoming_window(&db, false, bae_store::ListWindow::top(100));
-        value.next_inline().await.unwrap().unwrap();
-        upcoming.next_inline().await.unwrap();
-        let screens = [
-            bae_util::test_spawn::task(async move { while value.next_inline().await.is_some() {} }),
-            bae_util::test_spawn::task(
-                async move { while upcoming.next_inline().await.is_some() {} },
-            ),
-        ];
-        bae_writes(&db, "queue screens open").await;
-        for screen in screens {
-            screen.abort();
-        }
 
         // The same statements in plain SQLite, the lane empty and then full.
         let plain_folder = bae_util::test_files::TestFolder::new();

@@ -275,7 +275,7 @@ pub fn bridge_audio_channels_key(channels: i64) -> Option<String> {
     }
 }
 
-#[derive(Debug, Clone, uniffi::Enum)]
+#[derive(Debug, Clone, PartialEq, Eq, uniffi::Enum)]
 pub enum BridgeRepeatMode {
     Off,
     Track,

@@ -258,7 +258,7 @@ pub(crate) enum PlaybackCommand {
     /// Test-only: replies with the queue once every earlier command has finished.
     #[cfg(any(test, feature = "test-utils"))]
     GetQueue(
-        oneshot::Sender<Result<(crate::ResolvedQueueSnapshot, Vec<crate::QueueItem>), String>>,
+        oneshot::Sender<Result<(crate::ResolvedQueueSnapshot, Vec<crate::QueueEntry>), String>>,
     ),
     /// Test-only: replies with every fill started so far once every earlier
     /// command has finished.
@@ -296,27 +296,20 @@ pub(crate) enum PlaybackCommand {
 /// Current playback state: the track and its phase. Position flows through
 /// `PlaybackProgress::PositionUpdate` and `PlaybackProgress::Seeked` instead, so
 /// the frequent position updates stay apart from this rarer event.
-///
-/// `Track` is the type the state holds for a prepared track, and `Named` is
-/// the type it holds for a track that a load names before the service has
-/// prepared it. The playback service holds a [`PlayingTrack`] and the
-/// track's id. The apps' screens hold a
-/// [`NowPlayingTrack`](crate::NowPlayingTrack) for both, which adds the
-/// library's current title, artists and cover to the track.
 #[derive(Debug, Clone, PartialEq)]
-pub enum PlaybackState<Track = PlayingTrack, Named = String> {
+pub enum PlaybackState {
     Stopped,
     Playing {
-        track: Track,
+        track: PlayingTrack,
     },
     Paused {
-        track: Track,
+        track: PlayingTrack,
         reason: PlaybackPauseReason,
     },
     /// `waits_on_storage` is true while one of the loading track's reads
     /// fetches from storage, so the person waits on a download.
     Loading {
-        track: LoadingTrack<Track, Named>,
+        track: LoadingTrack,
         waits_on_storage: bool,
     },
 }
@@ -324,24 +317,9 @@ pub enum PlaybackState<Track = PlayingTrack, Named = String> {
 /// The track a load is for: named by its id alone until the service has
 /// prepared it, then the prepared track, which carries the id.
 #[derive(Debug, Clone, PartialEq)]
-pub enum LoadingTrack<Track = PlayingTrack, Named = String> {
-    Unprepared(Named),
-    Prepared(Track),
-}
-
-impl<Track, Named> LoadingTrack<Track, Named> {
-    /// The same load holding `prepared`'s result for a prepared track, or
-    /// `named`'s for a track named by its id alone.
-    pub fn map_tracks<Mapped, MappedNamed>(
-        self,
-        prepared: impl FnOnce(Track) -> Mapped,
-        named: impl FnOnce(Named) -> MappedNamed,
-    ) -> LoadingTrack<Mapped, MappedNamed> {
-        match self {
-            Self::Unprepared(track) => LoadingTrack::Unprepared(named(track)),
-            Self::Prepared(track) => LoadingTrack::Prepared(prepared(track)),
-        }
-    }
+pub enum LoadingTrack {
+    Unprepared(String),
+    Prepared(PlayingTrack),
 }
 
 impl LoadingTrack {
@@ -350,28 +328,6 @@ impl LoadingTrack {
         match self {
             Self::Unprepared(track_id) => track_id,
             Self::Prepared(track) => &track.track_id,
-        }
-    }
-}
-
-impl<Track, Named> PlaybackState<Track, Named> {
-    /// The same state holding `prepared`'s result for a prepared track, and
-    /// `named`'s for a track a load names by its id alone.
-    pub fn map_tracks<Mapped, MappedNamed>(
-        self,
-        mut prepared: impl FnMut(Track) -> Mapped,
-        named: impl FnOnce(Named) -> MappedNamed,
-    ) -> PlaybackState<Mapped, MappedNamed> {
-        match self {
-            Self::Stopped => PlaybackState::Stopped,
-            Self::Playing { track } => PlaybackState::Playing { track: prepared(track) },
-            Self::Paused { track, reason } => {
-                PlaybackState::Paused { track: prepared(track), reason }
-            }
-            Self::Loading { track, waits_on_storage } => PlaybackState::Loading {
-                track: track.map_tracks(prepared, named),
-                waits_on_storage,
-            },
         }
     }
 }
@@ -631,7 +587,7 @@ impl PlaybackHandle {
     /// Every one of the context lane's tracks after the playing one, read
     /// after every command sent before this one has changed the queue.
     #[cfg(any(test, feature = "test-utils"))]
-    pub async fn queue_upcoming(&self) -> Result<Vec<crate::QueueItem>, String> {
+    pub async fn queue_upcoming(&self) -> Result<Vec<crate::QueueEntry>, String> {
         Ok(self.queue_read().await?.1)
     }
 
@@ -660,7 +616,7 @@ impl PlaybackHandle {
     #[cfg(any(test, feature = "test-utils"))]
     async fn queue_read(
         &self,
-    ) -> Result<(crate::ResolvedQueueSnapshot, Vec<crate::QueueItem>), String> {
+    ) -> Result<(crate::ResolvedQueueSnapshot, Vec<crate::QueueEntry>), String> {
         let (tx, rx) = oneshot::channel();
         self.dispatch(PlaybackCommand::GetQueue(tx));
         rx.await.map_err(|e| format!("playback loop dropped the queue response channel: {e}"))?

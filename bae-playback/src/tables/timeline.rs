@@ -4,9 +4,10 @@
 
 use super::preview_target::preview_target_values;
 use super::*;
-use crate::{PlaybackTimeline, PreviewTimelinePoint, TimelinePoint};
+use crate::PlaybackTimeline;
+#[cfg(test)]
+use crate::TimelinePoint;
 use bae_store::WriteStatements;
-use bae_track_audio::PreviewTarget;
 
 /// The `playback_timeline` row, as playback writes it.
 #[derive(Clone)]
@@ -19,19 +20,6 @@ impl PlaybackTimelineRow {
     pub fn new(store: Store) -> Self {
         Self { store }
     }
-}
-
-/// Follow where playback is.
-pub fn subscribe_playback_timeline(
-    store: &Store,
-) -> coven::LiveQuery<PlaybackTimeline, bae_store::DbError> {
-    store.subscribe_row(TimelineLinesParams {}).process(playback_timeline_of)
-}
-
-/// Where playback is now, as `subscribe_playback_timeline` reads it.
-#[cfg(any(test, feature = "test-utils"))]
-pub async fn playback_timeline(store: &Store) -> Result<PlaybackTimeline, DbError> {
-    playback_timeline_of(store.read_row(TimelineLinesParams {}).await?)
 }
 
 coven::write!(
@@ -114,7 +102,7 @@ pub(super) fn reset_playback_timeline_on(sql: &bae_store::BulkContext<'_>) -> ru
 
 // The playing track's line, while the playing track has reported a position.
 coven::fragment!(
-    LibraryTimelineLine {
+    LibraryTimelineLine complete {
         track_id: String,
         position_ms: i64,
         duration_ms: Option<u64>,
@@ -134,7 +122,7 @@ coven::fragment!(
 
 // The preview clip's line, while a preview is loaded.
 coven::fragment!(
-    PreviewTimelineLine {
+    PreviewTimelineLine complete {
         preview_path: Vec<u8>,
         preview_start_sample: u64,
         preview_end_sample: Option<u64>,
@@ -157,49 +145,49 @@ coven::fragment!(
 "#
 );
 
-// Where playback is: the playing track's line and the preview's, each absent
-// while it is not set.
-coven::read!(
-    TimelineLines,
+// The singleton that carries both timelines, including when neither has a line.
+coven::fragment!(
+    PlaybackTimelineRowKey complete { singleton: sql },
     r#"
-    SELECT library.*, preview.*
+    SELECT line.singleton
     FROM playback_timeline AS line
-    LEFT JOIN @crate::tables::timeline::LibraryTimelineLine AS library
-           ON library.library_singleton = line.singleton
-    LEFT JOIN @crate::tables::timeline::PreviewTimelineLine AS preview
-           ON preview.preview_singleton = line.singleton
 "#
 );
 
-/// Where playback is, as the row's lines hold it.
-fn playback_timeline_of(row: TimelineLinesRow) -> Result<PlaybackTimeline, DbError> {
-    let library = row.library.map(|line| TimelinePoint {
-        track_id: line.track_id,
-        position_ms: line.position_ms,
-        duration_ms: line.duration_ms,
-        moving: line.moving,
-        at_ms: line.at_ms,
-        seeks: line.seeks,
-    });
-    let preview = row
-        .preview
-        .map(|line| {
-            Ok::<_, DbError>(PreviewTimelinePoint {
-                target: PreviewTarget::sample_range(
-                    bae_store::path_column::decode(line.preview_path)?,
-                    line.preview_start_sample,
-                    line.preview_end_sample,
-                ),
-                position_ms: line.preview_position_ms,
-                duration_ms: line.preview_duration_ms,
-                moving: line.preview_moving,
-                at_ms: line.preview_at_ms,
-                seeks: line.preview_seeks,
-            })
-        })
-        .transpose()?;
-    Ok(PlaybackTimeline { library, preview })
+#[cfg(test)]
+coven::read!(
+    StoredLibraryLine,
+    r#"
+    SELECT line.*
+    FROM @crate::tables::timeline::LibraryTimelineLine AS line
+"#
+);
+
+/// The line the playback service wrote for the playing track.
+#[cfg(test)]
+pub(crate) async fn stored_library_line(store: &Store) -> Result<Option<TimelinePoint>, DbError> {
+    let rows = store.read_rows(StoredLibraryLineParams {}).await?;
+    Ok(at_most_one::<StoredLibraryLineParams, _>(rows)?.map(|row| {
+        let line = row.line;
+        TimelinePoint {
+            track_id: line.track_id,
+            position_ms: line.position_ms,
+            duration_ms: line.duration_ms,
+            moving: line.moving,
+            at_ms: line.at_ms,
+            seeks: line.seeks,
+        }
+    }))
 }
+
+#[cfg(test)]
+coven::read!(
+    TimelineEmpty { empty: bool },
+    r#"
+    SELECT NOT EXISTS (SELECT 1 FROM @crate::tables::timeline::LibraryTimelineLine)
+           AND NOT EXISTS (SELECT 1 FROM @crate::tables::timeline::PreviewTimelineLine) AS empty
+"#
+);
 
 // Lines the schema refuses: each sets part of a line, or a length or an end
 // without its line. No write of the domain writes one.

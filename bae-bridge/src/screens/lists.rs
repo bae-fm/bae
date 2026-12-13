@@ -52,9 +52,7 @@ impl BridgeListRows {
             crate::lists::ListRows::Artists(rows) => BridgeListRows::Artists { rows },
             crate::lists::ListRows::Composers(rows) => BridgeListRows::Composers { rows },
             crate::lists::ListRows::Downloads(rows) => BridgeListRows::Downloads { rows },
-            crate::lists::ListRows::Upcoming(rows) => BridgeListRows::Upcoming {
-                rows: rows.into_iter().map(crate::types::BridgeQueueEntry::from_core).collect(),
-            },
+            crate::lists::ListRows::Upcoming(rows) => BridgeListRows::Upcoming { rows },
             crate::lists::ListRows::PhoneReleases(rows) => BridgeListRows::PhoneReleases { rows },
             crate::lists::ListRows::Storage(rows) => BridgeListRows::Storage { rows },
             crate::lists::ListRows::AlbumTracks(rows) => BridgeListRows::AlbumTracks { rows },

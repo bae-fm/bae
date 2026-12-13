@@ -366,12 +366,8 @@ async fn closing_the_library_cancels_a_waiting_live_read() {
     let (test, _temp_dir) = setup_test_manager().await;
     let manager = test.library.manager();
     let read = Arc::new(bae_store::live_query::LiveRead::new(
-        manager.until_closed(bae_playback::tables::subscribe_upcoming_window(
-            &manager.store,
-            false,
-            bae_store::ListWindow::top(10),
-        )),
-        |_, window| Some(window),
+        manager.until_closed(views(manager).subscribe_playlist_head(None)),
+        |_, head| Some(head),
     ));
     read.next().await.expect("the initial value");
     let waiting = bae_util::test_spawn::task({
@@ -386,7 +382,7 @@ async fn closing_the_library_cancels_a_waiting_live_read() {
         .expect("the waiting read ends")
         .unwrap();
     assert!(matches!(ended, Err(LiveQueryError::Cancelled)), "{ended:?}");
-    assert!(matches!(read.set(bae_store::ListWindow::top(5)), Err(LiveQueryError::Cancelled)));
+    assert!(matches!(read.set(Some("playlist".into())), Err(LiveQueryError::Cancelled)));
 }
 
 /// Work asked of a closed library starts nothing, and the caller hears so
