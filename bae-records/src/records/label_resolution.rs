@@ -175,34 +175,23 @@ impl LabelColumns {
     }
 }
 
-// The labels that the labels holding the Discogs id `catalog_id`, or whose
-// id is `identity`, show as, in id order.
+// The labels that the matching catalog ids or the derived row id name, in id order.
 coven::read!(
-    LabelsHoldingDiscogsId(catalog_id: String, identity: Option<String>),
+    LabelsHoldingId(discogs: Option<String>, musicbrainz: Option<String>, identity: Option<String>),
     r#"
+    WITH named(id) AS (
+        SELECT label.id FROM labels AS label WHERE label.discogs_label_id = :discogs
+        UNION ALL
+        SELECT label.id FROM labels AS label WHERE label.musicbrainz_label_id = :musicbrainz
+        UNION ALL
+        SELECT label.id FROM labels AS label WHERE label.id = :identity
+    )
     SELECT held.*
     FROM @crate::records::label_resolution::LabelColumns AS held
     WHERE held.label_id IN (
         SELECT shown.shown_label_id
-        FROM labels AS named
-        JOIN label_shown_as AS shown ON shown.label_id = named.id
-        WHERE named.discogs_label_id = :catalog_id OR named.id = :identity)
-    ORDER BY held.label_id
-"#
-);
-
-// The labels that the labels holding the MusicBrainz id `catalog_id`, or
-// whose id is `identity`, show as, in id order.
-coven::read!(
-    LabelsHoldingMusicBrainzId(catalog_id: String, identity: Option<String>),
-    r#"
-    SELECT held.*
-    FROM @crate::records::label_resolution::LabelColumns AS held
-    WHERE held.label_id IN (
-        SELECT shown.shown_label_id
-        FROM labels AS named
-        JOIN label_shown_as AS shown ON shown.label_id = named.id
-        WHERE named.musicbrainz_label_id = :catalog_id OR named.id = :identity)
+        FROM named
+        JOIN label_shown_as AS shown ON shown.label_id = named.id)
     ORDER BY held.label_id
 "#
 );
@@ -252,30 +241,19 @@ impl<Q: bae_store::ReadStatements> CatalogLibrary<LabelRow> for LibraryLabels<'_
     type Error = rusqlite::Error;
 
     fn holding(&self, column: CatalogColumn, catalog_id: &str) -> rusqlite::Result<Vec<LabelRow>> {
-        let catalog_id = catalog_id.to_owned();
-        let rows = match column {
-            CatalogColumn::Discogs => {
-                let identity = LabelRow::catalog_entry_id(None, Some(&catalog_id));
-                bae_store::statement_rows(
-                    self.0,
-                    &LabelsHoldingDiscogsIdParams { catalog_id, identity },
-                )?
-                .into_iter()
-                .map(|row| row.held)
-                .collect::<Vec<_>>()
-            }
-            CatalogColumn::MusicBrainz => {
-                let identity = LabelRow::catalog_entry_id(Some(&catalog_id), None);
-                bae_store::statement_rows(
-                    self.0,
-                    &LabelsHoldingMusicBrainzIdParams { catalog_id, identity },
-                )?
-                .into_iter()
-                .map(|row| row.held)
-                .collect()
-            }
+        let (musicbrainz, discogs) = match column {
+            CatalogColumn::Discogs => (None, Some(catalog_id)),
+            CatalogColumn::MusicBrainz => (Some(catalog_id), None),
         };
-        Ok(rows.into_iter().map(LabelColumns::into_row).collect())
+        let request = LabelsHoldingIdParams {
+            discogs: discogs.map(str::to_owned),
+            musicbrainz: musicbrainz.map(str::to_owned),
+            identity: LabelRow::catalog_entry_id(musicbrainz, discogs),
+        };
+        Ok(bae_store::statement_rows(self.0, &request)?
+            .into_iter()
+            .map(|row| row.held.into_row())
+            .collect())
     }
 }
 
