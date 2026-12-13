@@ -170,14 +170,3 @@ pub fn copy_and_tag(
     save_tagged(folder, &dest, &tagged);
     dest
 }
-
-/// A small solid-color PNG — a folder cover an import picks up, so a test
-/// release actually has art (for exercising cover-embedding paths).
-pub fn cover_png_bytes() -> Vec<u8> {
-    bae_catalogs::test_image_host::cover_png()
-}
-
-/// Write the cover PNG to `path` in `folder`.
-pub fn write_cover_png(folder: &TestFolder, path: impl AsRef<Path>) {
-    folder.write(path, cover_png_bytes());
-}

@@ -212,7 +212,7 @@ async fn a_release_save_writes_the_cover_file_only_when_asked() {
         album_dir.join("01.flac"),
         bae_import::test_fixtures::tagged_flac_bytes("Track One"),
     );
-    f.temp.write(album_dir.join("cover.png"), bae_import::test_fixtures::cover_png_bytes());
+    f.temp.write(album_dir.join("cover.png"), bae_catalogs::test_image_host::cover_png());
     let release_id = import_unknown_local(&f, &album_dir).await;
     let flac = f.library.manager().save_presets().await.unwrap().remove(0);
 
@@ -325,7 +325,7 @@ async fn save_cover_image_skips_the_read_when_not_embedding() {
         bae_import::test_fixtures::tagged_flac_bytes("Track One"),
     );
     // A folder cover so the imported release actually has art to embed.
-    f.temp.write(album_dir.join("cover.png"), bae_import::test_fixtures::cover_png_bytes());
+    f.temp.write(album_dir.join("cover.png"), bae_catalogs::test_image_host::cover_png());
     let release_id = import_unknown_local(&f, &album_dir).await;
 
     let with_cover = f
@@ -492,7 +492,7 @@ async fn a_release_save_copies_a_track_already_in_the_format_and_converts_the_re
         album_dir.join("02.wav"),
         bae_audio::test_samples::wav_with_fmt(1, 24, 2, 44_100, &silence_24_bit),
     );
-    f.temp.write(album_dir.join("cover.png"), bae_import::test_fixtures::cover_png_bytes());
+    f.temp.write(album_dir.join("cover.png"), bae_catalogs::test_image_host::cover_png());
     let release_id = import_unknown_local(&f, &album_dir).await;
     let flac = f
         .library

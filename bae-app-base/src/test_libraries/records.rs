@@ -49,8 +49,19 @@ pub async fn insert_local_release_with_files(
     let mut album = test_album();
     album.title = album_title.to_string();
     library.records().insert_album(&album).await.unwrap();
-    let release = test_release(&album.id);
-    insert_release(library.records(), &release).await;
+    insert_local_release_in_album(library.records(), &album.id, folder, dir, files).await
+}
+
+/// Record a local release and its originals for an album the test already inserted.
+pub(crate) async fn insert_local_release_in_album(
+    records: &bae_records::Records,
+    album_id: &str,
+    folder: &bae_util::test_files::TestFolder,
+    dir: impl AsRef<std::path::Path>,
+    files: &[(&str, &[u8])],
+) -> DbRelease {
+    let release = test_release(album_id);
+    insert_release(records, &release).await;
     let created_at = UtcDateTime::now();
     for (index, (name, bytes)) in files.iter().enumerate() {
         let path = folder.write(dir.as_ref().join(name), bytes);
@@ -62,7 +73,7 @@ pub async fn insert_local_release_with_files(
             bae_util::test_ids::test_uuid(&format!("{}-test-file-{index}", release.id)),
             created_at,
         );
-        library.manager().add_external_file_for_test(&file, &path).await.unwrap();
+        records.insert_file_for_test(&file, &path).await.unwrap();
     }
     release
 }

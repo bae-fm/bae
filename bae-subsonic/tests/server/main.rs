@@ -172,7 +172,7 @@ async fn seed_library() -> Library {
         2001,
         2,
     );
-    bae_import::test_fixtures::write_cover_png(&pt_temp, "solo album/cover.png");
+    pt_temp.write("solo album/cover.png", bae_catalogs::test_image_host::cover_png());
 
     let import = library.start_discogs_import().await;
     let import_id = "pt".to_string();

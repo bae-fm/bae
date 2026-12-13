@@ -288,14 +288,18 @@ impl TestFolder {
     /// The metadata of the file or folder at `path`, following a link.
     pub fn metadata(&self, path: impl AsRef<Path>) -> Metadata {
         let path = self.join(path);
-        std::fs::metadata(&path).unwrap_or_else(|error| panic!("stat {}: {error}", path.display()))
+        Self::metadata_at(&path)
+    }
+
+    fn metadata_at(path: &Path) -> Metadata {
+        std::fs::metadata(path).unwrap_or_else(|error| panic!("stat {}: {error}", path.display()))
     }
 
     /// Remove the file at `path`, or the folder at `path` with everything in
     /// it.
     pub fn remove(&self, path: impl AsRef<Path>) {
         let path = self.join(path);
-        let removed = if self.metadata(&path).is_dir() {
+        let removed = if Self::metadata_at(&path).is_dir() {
             std::fs::remove_dir_all(&path)
         } else {
             std::fs::remove_file(&path)

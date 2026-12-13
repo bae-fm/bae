@@ -381,22 +381,14 @@ pub(super) async fn insert_local_release_in_album(
     dir: impl AsRef<std::path::Path>,
     files: &[(&str, &[u8])],
 ) -> DbRelease {
-    let release = create_test_release(album_id);
-    insert_release(manager, &release).await;
-    let created_at = UtcDateTime::now();
-    for (index, (name, bytes)) in files.iter().enumerate() {
-        let path = folder.write(dir.as_ref().join(name), bytes);
-        let file = NewReleaseFile::new(
-            &release.id,
-            name,
-            bae_util::content_type::ContentType::Flac,
-            bae_records::ReleaseFileRole::Other,
-            bae_util::test_ids::test_uuid(&format!("{}-test-file-{index}", release.id)),
-            created_at,
-        );
-        manager.add_external_file_for_test(&file, &path).await.unwrap();
-    }
-    release
+    crate::test_libraries::insert_local_release_in_album(
+        &manager.records,
+        album_id,
+        folder,
+        dir,
+        files,
+    )
+    .await
 }
 
 /// A local release imported on `devices`' first device, with its one file

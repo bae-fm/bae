@@ -23,6 +23,8 @@ pub use playback::{
     start_capture_playback, start_manual_playback, start_manual_playback_with_clock,
 };
 pub use profiles::own_profile;
+#[cfg(test)]
+pub(crate) use records::insert_local_release_in_album;
 pub use records::{
     insert_local_release_with_files, insert_release, insert_release_with_queued_uploads,
     test_album, test_release, TEST_RELEASE_FOLDER,

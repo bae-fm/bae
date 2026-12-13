@@ -268,10 +268,10 @@ impl LibraryManager {
             .iter()
             .zip(0..)
             .map(|(person_id, position)| {
-                DbAlbumPerson::new(&coven::UuidIds, &db_album.id, person_id, position, added)
+                DbAlbumPerson::new(self.ids.as_ref(), &db_album.id, person_id, position, added)
             })
             .collect();
-        let mediums = fixture_mediums(album, &release_id, added)?;
+        let mediums = fixture_mediums(self.ids.as_ref(), album, &release_id, added)?;
         let cover = match &album.cover {
             Some(path) => Some(self.fixture_cover(path, &release_id).await?),
             None => None,
@@ -365,6 +365,7 @@ impl LibraryManager {
 /// order. The fixture file states the discs, so a list of no disc, or a disc
 /// of no track, refuses the fixture.
 fn fixture_mediums(
+    ids: &dyn coven::IdSource,
     album: &FixtureAlbum,
     release_id: &str,
     added: time::UtcDateTime,
@@ -379,21 +380,21 @@ fn fixture_mediums(
             return Err(invalid("lists a disc of no track"));
         }
     }
-    (1..=album.tracks.discs().len())
-        .map(|position| {
-            let position = u16::try_from(position)
-                .ok()
-                .and_then(std::num::NonZeroU16::new)
-                .ok_or_else(|| invalid("has more discs than a release holds"))?;
-            Ok(bae_records::DbReleaseMedium::new(
-                &coven::UuidIds,
+    let count = album.tracks.discs().len();
+    if count > usize::from(u16::MAX) {
+        return Err(invalid("has more discs than a release holds"));
+    }
+    Ok((0..count)
+        .map(|index| {
+            bae_records::DbReleaseMedium::new(
+                ids,
                 release_id,
-                position,
+                bae_types::mediums::medium_position(index),
                 bae_types::mediums::ReleaseMedium::one_sided(None),
                 added,
-            ))
+            )
         })
-        .collect()
+        .collect())
 }
 
 /// The ids of `playlist`'s tracks, in its order, from the fixture's `albums`.
