@@ -627,3 +627,77 @@ fn a_dropped_seek_hold_releases_the_kept_chunks_at_the_fills_next_wake() {
         buffer.get_ranges()
     );
 }
+
+#[test]
+fn probing_the_tail_keeps_the_hint_until_a_read_reaches_it() {
+    let target = 50 * C;
+    let tail = 199 * C;
+    let buffer = create_sparse_buffer(tail + 1);
+    buffer.set_window(C);
+    buffer.pin_end(1);
+    buffer.append_at(tail, b"t");
+    buffer.hint_window(target, C);
+    buffer.append_at(target, &chunks(1, b'h'));
+    let mut reader = buffer.new_reader();
+    let mut byte = [0];
+
+    assert!(reader.seek(tail));
+    assert!(matches!(reader.read(&mut byte), Ok(1)));
+    assert_eq!(byte, *b"t");
+    assert!(buffer.is_buffered(target), "the tail probe leaves the hint buffered");
+
+    assert!(reader.seek(target));
+    assert!(reader.seek(tail));
+    assert!(buffer.is_buffered(target), "a seek without a read leaves the hint buffered");
+
+    assert!(reader.seek(target));
+    assert!(matches!(reader.read(&mut byte), Ok(1)));
+    assert_eq!(byte, *b"h");
+    assert!(reader.seek(tail));
+    assert!(!buffer.is_buffered(target), "the read released the hint");
+}
+
+#[test]
+fn a_failed_hint_reports_the_range_and_retries_for_a_reader() {
+    let start = 3 * C;
+    let buffer = create_sparse_buffer(start + 3);
+    buffer.set_window(C);
+    buffer.hint_window(start, C);
+    let runtime = tokio::runtime::Builder::new_current_thread().enable_all().build().unwrap();
+    let logs = bae_util::test_logs::capture_warn_logs(|| {
+        runtime.block_on(async {
+            let fetches = AtomicU32::new(0);
+            let task =
+                bae_util::test_spawn::task(buffer.clone().fill_on_demand(move |offset, len| {
+                    assert_eq!((offset, len), (start, 3));
+                    let attempt = fetches.fetch_add(1, Ordering::Relaxed);
+                    async move {
+                        if attempt == 0 {
+                            Err(TestReadError::io(
+                                "storage connection lost",
+                                std::io::ErrorKind::ConnectionReset,
+                            ))
+                        } else {
+                            Ok(b"abc".to_vec())
+                        }
+                    }
+                }));
+            buffer.wait_until_fill_settled().await;
+
+            let reader_buffer = buffer.clone();
+            bae_util::test_spawn::on_blocking_pool(move || {
+                let mut reader = reader_buffer.new_reader();
+                assert!(reader.seek(start));
+                let mut bytes = [0; 3];
+                assert!(matches!(reader.read(&mut bytes), Ok(3)));
+                assert_eq!(&bytes, b"abc");
+            })
+            .await;
+            buffer.cancel();
+            task.await.unwrap().unwrap();
+        });
+    });
+    assert!(logs.contains("storage connection lost"), "{logs}");
+    assert!(logs.contains(&format!("offset={start}")), "{logs}");
+    assert!(logs.contains("len=3"), "{logs}");
+}

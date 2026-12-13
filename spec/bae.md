@@ -6658,7 +6658,10 @@ whose track end is not known yet, as while the decoder reads the file's header,
 gets one window ahead. The buffer keeps the file's start while the file is open, and the file's
 end when the demuxer reads it as it opens the file. When a track starts deep in
 a file, the buffer fetches the window the decoder reads first beside the
-header, and keeps it until a position reaches it.
+header, and keeps it until a reader reads from that window. A reader can
+probe the file's end first and still find the window when it reads there.
+If a fetch for that window fails, bae logs the byte range and the cause.
+A reader that needs those bytes requests them again.
 A seek into a range the buffer holds fetches nothing for that range: a seek
 tells the buffer it replaces the decoder, and the buffer keeps what the old
 decoder's position kept until the new decoder is ready to play. The new decoder

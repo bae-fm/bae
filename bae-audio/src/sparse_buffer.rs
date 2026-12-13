@@ -13,6 +13,8 @@
 use crate::buffer_policy::{
     Action, BufferPolicy, Event, FetchKind, FetchRun, ReaderId, CHUNK_SIZE,
 };
+#[cfg(any(test, feature = "test-instrumentation"))]
+use bae_util::test_channels::HANG_GUARD;
 use bytes::Bytes;
 use futures_util::stream::{FuturesUnordered, StreamExt};
 use std::collections::HashMap;
@@ -21,7 +23,7 @@ use std::sync::atomic::{AtomicU32, AtomicU64, Ordering};
 use std::sync::{Arc, Condvar, Mutex, MutexGuard};
 use std::time::Instant;
 use tokio::sync::Notify;
-use tracing::{debug, error};
+use tracing::{debug, error, warn};
 
 /// How much a fill fetches at a time unless its owner says otherwise: 64 chunks,
 /// 4 MiB. The buffer keeps one window behind a reader, eight ahead of it, and the
@@ -32,13 +34,21 @@ pub const FILL_WINDOW_SIZE: u64 = CHUNK_SIZE * 64;
 /// logs and the decoder's first-sample log can be tied to one track's stream.
 static NEXT_BUFFER_ID: AtomicU64 = AtomicU64::new(0);
 
-/// How long a test's read waits for bytes before it fails.
-#[cfg(any(test, feature = "test-instrumentation"))]
-const READ_DEADLINE: std::time::Duration = std::time::Duration::from_secs(20);
-
 /// The chunk that holds byte `pos`.
 fn chunk_of(pos: u64) -> u64 {
     pos / CHUNK_SIZE
+}
+
+/// The chunks that cover the bytes.
+fn covering_chunks(bytes: Range<u64>) -> Range<u64> {
+    let first = chunk_of(bytes.start);
+    let end = if bytes.is_empty() { first } else { bytes.end.div_ceil(CHUNK_SIZE) };
+    first..end
+}
+
+/// The bytes of a bounded chunk range, including any partial final chunk.
+fn byte_range(chunks: Range<u64>, size: u64) -> Range<u64> {
+    chunks.start * CHUNK_SIZE..chunks.end.saturating_mul(CHUNK_SIZE).min(size)
 }
 
 /// Why a buffer's source stopped delivering bytes: the error its fill hit,
@@ -116,9 +126,8 @@ struct SparseInner {
 }
 
 impl SparseInner {
-    /// Give `event` to the policy and carry out its actions. `landed` is the
-    /// first chunk and the bytes of the fetch a landing event reports.
-    fn step(&mut self, event: Event, landed: Option<(u64, &Bytes)>) -> Effects {
+    /// Give `event` to the policy and carry out its actions.
+    fn step(&mut self, event: Event<&Bytes>) -> Effects {
         let mut effects = Effects::default();
         for action in self.policy.step(event) {
             match action {
@@ -126,12 +135,12 @@ impl SparseInner {
                     self.pending.push(run);
                     effects.fetches = true;
                 }
-                Action::Store(chunks) => {
-                    let (first, bytes) = landed.expect("the policy stores only a landed fetch");
+                Action::Store { chunks, fetch_start, data } => {
                     for chunk in chunks {
-                        let from = ((chunk - first) * CHUNK_SIZE) as usize;
-                        let to = (from + CHUNK_SIZE as usize).min(bytes.len());
-                        self.chunks.insert(chunk, bytes.slice(from..to));
+                        let index = chunk - fetch_start;
+                        let range = byte_range(index..index + 1, data.len() as u64);
+                        self.chunks
+                            .insert(chunk, data.slice(range.start as usize..range.end as usize));
                     }
                     effects.held_changed = true;
                 }
@@ -264,7 +273,7 @@ impl SparseStreamingBuffer {
         );
         inner.chunks.clear();
         inner.pending.clear();
-        self.step(&mut inner, Event::Lost, None);
+        self.step(&mut inner, Event::Lost);
         self.inner.clear_poison();
         inner
     }
@@ -281,19 +290,19 @@ impl SparseStreamingBuffer {
                 inner.seen_holds -= 1;
                 Event::SeekDone
             };
-            self.apply(inner, event, None);
+            self.apply(inner, event);
         }
     }
 
     /// Give `event` to `inner`'s policy, after the seek holds it has not heard
     /// of, and tell whoever its actions concern.
-    fn step(&self, inner: &mut SparseInner, event: Event, landed: Option<(u64, &Bytes)>) {
+    fn step(&self, inner: &mut SparseInner, event: Event<&Bytes>) {
         self.sync_holds(inner);
-        self.apply(inner, event, landed);
+        self.apply(inner, event);
     }
 
-    fn apply(&self, inner: &mut SparseInner, event: Event, landed: Option<(u64, &Bytes)>) {
-        let effects = inner.step(event, landed);
+    fn apply(&self, inner: &mut SparseInner, event: Event<&Bytes>) {
+        let effects = inner.step(event);
         if effects.held_changed {
             self.tell_held(inner);
         }
@@ -319,12 +328,7 @@ impl SparseStreamingBuffer {
 
     /// The byte ranges `inner` holds: its runs of chunks.
     fn held_ranges(&self, inner: &SparseInner) -> Vec<Range<u64>> {
-        inner
-            .policy
-            .held_runs()
-            .into_iter()
-            .map(|run| run.start * CHUNK_SIZE..(run.end * CHUNK_SIZE).min(self.total_size))
-            .collect()
+        inner.policy.held_runs().into_iter().map(|run| byte_range(run, self.total_size)).collect()
     }
 
     /// Tell the byte ranges `inner` holds, which just changed.
@@ -352,9 +356,7 @@ impl SparseStreamingBuffer {
     pub fn wait_until_parked(&self, count: usize) {
         let (inner, result) = self
             .read_parked
-            .wait_timeout_while(self.state(), bae_util::test_channels::HANG_GUARD, |inner| {
-                inner.parked_reads < count
-            })
+            .wait_timeout_while(self.state(), HANG_GUARD, |inner| inner.parked_reads < count)
             .unwrap_or_else(|poisoned| {
                 let (inner, result) = poisoned.into_inner();
                 (self.recovered(inner), result)
@@ -409,9 +411,8 @@ impl SparseStreamingBuffer {
     /// directs: it keeps the chunks a reader or a pin wants and drops the rest.
     fn land(&self, chunks: Range<u64>, bytes: Bytes) {
         self.bytes_fetched.fetch_add(bytes.len() as u64, Ordering::Relaxed);
-        let first = chunks.start;
         let mut inner = self.state();
-        self.step(&mut inner, Event::FetchLanded { run: chunks }, Some((first, &bytes)));
+        self.step(&mut inner, Event::FetchLanded { run: chunks, data: &bytes });
     }
 
     /// Store `bytes` at `offset` as a fetch would land them, for a test's
@@ -422,14 +423,15 @@ impl SparseStreamingBuffer {
         if bytes.is_empty() {
             return;
         }
-        let end = offset + bytes.len() as u64;
+        let end = offset.checked_add(bytes.len() as u64).expect("the fixture fits the file");
         assert!(
-            offset.is_multiple_of(CHUNK_SIZE)
+            end <= self.total_size
+                && offset.is_multiple_of(CHUNK_SIZE)
                 && (end.is_multiple_of(CHUNK_SIZE) || end == self.total_size),
             "a fixture lands whole chunks: {offset}..{end} of {} bytes",
             self.total_size
         );
-        self.land(chunk_of(offset)..end.div_ceil(CHUNK_SIZE), Bytes::copy_from_slice(bytes));
+        self.land(covering_chunks(offset..end), Bytes::copy_from_slice(bytes));
     }
 
     /// Work to fetches of `window` bytes from now on. The owner of a fill whose
@@ -437,7 +439,7 @@ impl SparseStreamingBuffer {
     /// so the first fetch is no larger than the window.
     pub fn set_window(&self, window: u64) {
         let mut inner = self.state();
-        self.step(&mut inner, Event::Window { window }, None);
+        self.step(&mut inner, Event::Window { window });
     }
 
     /// Tell the buffer a seek is replacing the decoder of its reader, before
@@ -456,19 +458,18 @@ impl SparseStreamingBuffer {
     /// fetches them at once, in parallel with the demand for the header the
     /// decoder reads first.
     pub fn hint_window(&self, start: u64, len: u64) {
-        let chunks = chunk_of(start)..(start + len).div_ceil(CHUNK_SIZE);
+        let chunks = covering_chunks(start..start.saturating_add(len));
         let mut inner = self.state();
-        self.step(&mut inner, Event::Hint { chunks }, None);
+        self.step(&mut inner, Event::Hint { chunks });
     }
 
     /// Fetch the file's last `len` bytes and keep them while the buffer lives:
     /// a demuxer that reads the file's end when it opens (APE's index) finds
     /// them here.
     pub fn pin_end(&self, len: u64) {
-        let chunks =
-            chunk_of(self.total_size.saturating_sub(len))..self.total_size.div_ceil(CHUNK_SIZE);
+        let chunks = covering_chunks(self.total_size.saturating_sub(len)..self.total_size);
         let mut inner = self.state();
-        self.step(&mut inner, Event::PinEnd { chunks }, None);
+        self.step(&mut inner, Event::PinEnd { chunks });
     }
 
     /// The runs of fetches the policy asked for, taken for the fill to start.
@@ -545,8 +546,9 @@ impl SparseStreamingBuffer {
             drop(buffer);
 
             for run in started {
-                let offset = run.chunks.start * CHUNK_SIZE;
-                let len = (run.chunks.end * CHUNK_SIZE).min(total) - offset;
+                let range = byte_range(run.chunks.clone(), total);
+                let offset = range.start;
+                let len = range.end - offset;
                 let fetching = fetch(offset, len);
                 running.push(async move { (run, offset, len, fetching.await) });
             }
@@ -566,16 +568,14 @@ impl SparseStreamingBuffer {
             let data = match fetched {
                 Ok(data) => data,
                 Err(error) => {
-                    if let Some(buffer) = weak_buffer.upgrade() {
-                        let mut inner = buffer.state();
-                        buffer.step(
-                            &mut inner,
-                            Event::FetchFailed { run: run.chunks.clone() },
-                            None,
-                        );
-                    }
                     if run.kind == FetchKind::Hint {
-                        debug!("fill_on_demand: a hinted fetch at {offset} failed: {error}");
+                        if let Some(buffer) = weak_buffer.upgrade() {
+                            let mut inner = buffer.state();
+                            if inner.stop.is_none() {
+                                warn!(buffer = buffer.id, offset, len, %error, "a hinted audio fetch failed");
+                                buffer.step(&mut inner, Event::FetchFailed { run: run.chunks });
+                            }
+                        }
                         continue;
                     }
                     let error = Arc::new(error);
@@ -771,7 +771,7 @@ impl BufferReader {
     /// crosses into another chunk.
     fn publish_position(&self, inner: &mut SparseInner) {
         let event = Event::Moved { reader: self.id, at: chunk_of(self.read_pos) };
-        self.buffer.step(inner, event, None);
+        self.buffer.step(inner, event);
     }
 
     /// Move the cursor to `pos`, which need not be buffered — the next `read()`
@@ -847,9 +847,14 @@ impl BufferReader {
                 #[cfg(any(test, feature = "test-instrumentation"))]
                 self.buffer.read_log.lock().unwrap().push(read_pos);
                 self.read_pos += copied as u64;
-                // Tell the policy where the next read will land, so it reads
-                // ahead of the playhead, not at it.
-                self.publish_position(&mut inner);
+                self.buffer.step(
+                    &mut inner,
+                    Event::Read {
+                        reader: self.id,
+                        chunks: covering_chunks(read_pos..self.read_pos),
+                        at: chunk_of(self.read_pos),
+                    },
+                );
                 return Ok(copied);
             }
 
@@ -893,7 +898,7 @@ impl BufferReader {
             #[cfg(any(test, feature = "test-instrumentation"))]
             {
                 let (woken, result) =
-                    self.buffer.data_available.wait_timeout(inner, READ_DEADLINE).unwrap_or_else(
+                    self.buffer.data_available.wait_timeout(inner, HANG_GUARD).unwrap_or_else(
                         |poisoned| {
                             let (inner, result) = poisoned.into_inner();
                             (self.buffer.recovered(inner), result)
@@ -903,7 +908,7 @@ impl BufferReader {
                 inner.parked_reads -= 1;
                 assert!(
                     !result.timed_out(),
-                    "a read at {read_pos} waited {READ_DEADLINE:?} for a chunk no fetch brought: {:?}, pending {:?}",
+                    "a read at {read_pos} waited {HANG_GUARD:?} for a chunk no fetch brought: {:?}, pending {:?}",
                     inner.policy,
                     inner.pending
                 );
@@ -947,7 +952,7 @@ impl BufferReader {
             at: chunk_of(self.read_pos),
             end: ceiling.div_ceil(CHUNK_SIZE),
         };
-        self.buffer.step(&mut inner, event, None);
+        self.buffer.step(&mut inner, event);
     }
 }
 
@@ -959,7 +964,7 @@ impl Drop for BufferReader {
         // ahead of it). No `data_available` wake: a dropped reader adds no data,
         // so other readers blocked waiting for bytes gain nothing from it.
         let mut inner = self.buffer.state();
-        self.buffer.step(&mut inner, Event::Closed { reader: self.id }, None);
+        self.buffer.step(&mut inner, Event::Closed { reader: self.id });
     }
 }
 

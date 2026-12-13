@@ -39,11 +39,11 @@ impl Model {
     /// reports landing.
     fn step(&mut self, event: Event) -> Vec<Action> {
         let landed_run = match &event {
-            Event::FetchLanded { run } => Some(run.clone()),
+            Event::FetchLanded { run, data: () } => Some(run.clone()),
             _ => None,
         };
         match &event {
-            Event::FetchLanded { run } | Event::FetchFailed { run } => {
+            Event::FetchLanded { run, data: () } | Event::FetchFailed { run } => {
                 if let Some(index) = self.outstanding.iter().position(|f| f.chunks == *run) {
                     self.outstanding.remove(index);
                 }
@@ -73,7 +73,7 @@ impl Model {
                     assert!(chunk_len(&run.chunks) <= WINDOW + 1, "a run longer than a window");
                     self.outstanding.push(run.clone());
                 }
-                Action::Store(chunks) => {
+                Action::Store { chunks, .. } => {
                     let run = landed_run.clone().expect("a store follows a landing");
                     assert!(
                         chunks.start >= run.start && chunks.end <= run.end.min(TOTAL_CHUNKS),
@@ -145,7 +145,7 @@ impl Model {
 
     fn land(&mut self, index: usize) {
         let run = self.outstanding[index].chunks.clone();
-        self.step(Event::FetchLanded { run });
+        self.step(Event::FetchLanded { run, data: () });
     }
 
     /// Land every fetch outstanding, and those they ask for, until none are.
@@ -310,7 +310,7 @@ fn the_most_behind_reader_is_fetched_first() {
     // Reader 1's fetch is already running, and one demand runs at a time.
     assert!(actions.is_empty(), "{actions:?}");
     let run = model.outstanding[0].chunks.clone();
-    let actions = model.step(Event::FetchLanded { run });
+    let actions = model.step(Event::FetchLanded { run, data: () });
     assert!(
         actions.contains(&Action::Fetch(FetchRun { chunks: 50..54, kind: FetchKind::Demand })),
         "{actions:?}"
@@ -326,8 +326,8 @@ fn a_hint_fetches_beside_the_demand_and_is_kept_until_a_reader_reaches_it() {
     model.settle();
     assert!(model.held().contains(&(90..95)), "the hinted run is kept: {:?}", model.held());
 
-    // The reader jumps there: its own window keeps the run, and the hint ends.
-    model.step(Event::Moved { reader: 0, at: 91 });
+    // A read there leaves the run in the reader's window and releases the hint.
+    model.step(Event::Read { reader: 0, chunks: 90..91, at: 91 });
     model.settle();
     assert!(model.held().iter().any(|run| run.start <= 90 && run.end >= 95));
     assert_eq!(model.policy.hinted_len(), 0);
@@ -363,8 +363,8 @@ fn a_fetch_that_lands_outside_the_keep_set_is_not_kept() {
     let run = model.outstanding[0].chunks.clone();
     // The reader jumps away while the fetch runs.
     model.step(Event::Moved { reader: 0, at: 150 });
-    let actions = model.step(Event::FetchLanded { run });
-    assert!(!actions.iter().any(|action| matches!(action, Action::Store(_))), "{actions:?}");
+    let actions = model.step(Event::FetchLanded { run, data: () });
+    assert!(!actions.iter().any(|action| matches!(action, Action::Store { .. })), "{actions:?}");
     assert!(!model.held().iter().any(|run| run.start == 100));
 }
 
