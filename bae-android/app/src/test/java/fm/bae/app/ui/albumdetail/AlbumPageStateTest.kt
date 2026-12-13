@@ -1,8 +1,11 @@
 package fm.bae.app.ui.albumdetail
 
 import fm.bae.app.BridgeFixtures
+import fm.bae.app.data.Library
 import fm.bae.app.data.LiveQueryState
 import fm.bae.app.data.Shown
+import fm.bae.app.playback.FakeAppHandle
+import kotlinx.coroutines.runBlocking
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
 import org.junit.Test
@@ -65,16 +68,27 @@ class AlbumPageStateTest {
     }
 
     @Test
-    fun aMissingAlbumFromAnEarlierRequestCannotClearThePage() {
-        assertEquals(
-            LiveQueryState.Waiting,
-            state(choices = answered<BridgeAlbumDetailRequest, BridgeAlbumReleaseChoices>(null, otherRequest)),
-        )
-    }
+    fun aMissingAlbumFromAnEarlierRequestCannotClearThePage() =
+        runBlocking {
+            assertEquals(LiveQueryState.Waiting, state(choices = missingChoices(otherRequest)))
+        }
 
     @Test
-    fun noChoicesMeansTheLibraryHasNoSuchAlbum() {
-        assertEquals(LiveQueryState.Answered(null), state(choices = answered<BridgeAlbumReleaseChoices>(null)))
+    fun noChoicesMeansTheLibraryHasNoSuchAlbum() =
+        runBlocking {
+            assertEquals(LiveQueryState.Answered(null), state(choices = missingChoices(request)))
+        }
+
+    private suspend fun missingChoices(
+        request: BridgeAlbumDetailRequest,
+    ): LiveQueryState<Shown<BridgeAlbumDetailRequest, BridgeAlbumReleaseChoices?>?> {
+        val read = Library(FakeAppHandle()).albumReleaseChoices()
+        return try {
+            read.setId(request)
+            LiveQueryState.Answered(read.next().value)
+        } finally {
+            read.release()
+        }
     }
 
     @Test
