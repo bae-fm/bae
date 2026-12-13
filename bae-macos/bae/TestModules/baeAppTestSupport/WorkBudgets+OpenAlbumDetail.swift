@@ -6,9 +6,9 @@ extension WorkBudgets {
     /// default.
     static let openAlbumDetailTurns = TurnException(
         interaction: .openAlbumDetail,
-        turns: 5,
+        turns: 6,
         reason:
-            "the click, the detail's slot, the read of the album's page and the cover's picture each lay the window out in a turn of their own, and the grid lays it out again for each of core's answers of where the open card stands, which arrive in one or several deliveries"
+            "the click, core's answer of where the open card stands, the read of the album's page and the detail's height each lay the window out in a turn of their own, and AppKit lays it out in one or two more turns in which no view runs its body"
     )
 
     /// Each view type over its default as the detail opens, by why.
@@ -22,24 +22,12 @@ extension WorkBudgets {
                 ]
             ),
             (
-                "SwiftUI's stacks in the panel ask each child its size several times, and its alignment at every level of the panel above it",
+                "the slot's frames and the detail's alerts ask the detail its size and its alignment several times in each layout",
                 [
                     "AlbumDetailView": [
                         .size: 14, .placement: 7, .alignment: 28,
                     ],
-                    "Artwork": [.alignment: 16],
-                    "BoxedIconFace": [.alignment: 25],
-                    "LinkedNamesText": [.size: 22, .alignment: 62],
-                    "MacAlbumActions": [.size: 16, .alignment: 42],
-                    "MacAlbumHeader": [.size: 16, .alignment: 34],
-                    "MacAlbumHeaderContainer": [.size: 16, .alignment: 34],
                     "MacAlbumPanel": [.alignment: 24],
-                    "MacButton": [.size: 121, .alignment: 149],
-                    "MacHeadArtists": [.size: 22, .alignment: 62],
-                    "MacMenuOpener": [.alignment: 25],
-                    "MacMoreMenu": [.size: 20, .alignment: 62],
-                    "PrimaryButtonStyle.Face": [.size: 20, .alignment: 62],
-                    "SecondaryButtonStyle.Face": [.size: 20, .alignment: 62],
                 ]
             ),
             (
@@ -49,23 +37,23 @@ extension WorkBudgets {
                 ]
             ),
             (
-                "the main window lays out again in each turn in which the grid or the detail's slot changes, and its stacks ask each child several times",
+                "the window's hosting view asks its root its size and places it two times in each turn, and the alerts and backgrounds between them ask for alignment guides",
                 [
-                    "LibraryView": [.size: 12, .placement: 12, .alignment: 24],
+                    "LibraryView": [.size: 13, .placement: 13, .alignment: 26],
                     "MacAlbumGrid": [
-                        .size: 12, .placement: 12, .alignment: 24,
+                        .size: 13, .placement: 13, .alignment: 26,
                     ],
                     "MacMainWindow": [
-                        .size: 24, .placement: 12, .alignment: 36,
+                        .size: 26, .placement: 13, .alignment: 39,
                     ],
                     "MacMainWindowContainer": [
-                        .size: 12, .placement: 12, .alignment: 24,
+                        .size: 13, .placement: 13, .alignment: 26,
                     ],
                     "MainWindowChrome": [
-                        .size: 12, .placement: 12, .alignment: 24,
+                        .size: 13, .placement: 13, .alignment: 26,
                     ],
                     "MainWindowRoot": [
-                        .size: 12, .placement: 12, .alignment: 12,
+                        .size: 13, .placement: 13, .alignment: 13,
                     ],
                 ]
             ),

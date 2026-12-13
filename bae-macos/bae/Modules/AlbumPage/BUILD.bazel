@@ -8,6 +8,7 @@ bae_swift_library(
         "AlbumDetailView+Playlists.swift",
         "AlbumDetailView+Rating.swift",
         "AlbumMenu.swift",
+        "DetailStacks.swift",
         "MacAlbumHeader.swift",
         "MacAlbumPanel.swift",
         "MacDetailsCredits.swift",

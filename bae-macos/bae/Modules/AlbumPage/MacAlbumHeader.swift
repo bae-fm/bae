@@ -97,11 +97,11 @@ struct MacAlbumHeader: View {
     }
 
     var body: some View {
-        VStack(alignment: .leading, spacing: ThemeSpace.inline) {
+        LeadingColumn(spacing: ThemeSpace.inline) {
             Text(verbatim: title)
                 .themeText(.hero)
                 .lineLimit(1)
-            HStack(spacing: ThemeSpace.group) {
+            LeadingRow(spacing: ThemeSpace.group, fill: 0) {
                 MacHeadArtists(artists: artists, onOpen: onOpenArtist)
                 if let year {
                     Text(verbatim: FactList.glyph)
@@ -261,7 +261,7 @@ private struct MacAlbumActions: View {
     }
 
     var body: some View {
-        VStack(alignment: .leading, spacing: ThemeSpace.inline) {
+        LeadingColumn(spacing: ThemeSpace.inline) {
             if detail.showsReleaseChoices {
                 MacReleasePicker(
                     detail: detail,
@@ -273,7 +273,7 @@ private struct MacAlbumActions: View {
                 .padding(.top, ThemeSpace.inline)
                 .padding(.bottom, ThemeSpace.line)
             }
-            HStack(spacing: ThemeSpace.related) {
+            LeadingRow(spacing: ThemeSpace.related) {
                 playOrWhy
                 MacButton("Details", action: onShowDetails)
                 MacMoreMenu(

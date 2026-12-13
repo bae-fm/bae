@@ -83,8 +83,8 @@ struct MacAlbumPanel: View {
     private var selectedRelease: ReleaseDetail { detail.shownRelease }
 
     var body: some View {
-        VStack(alignment: .leading, spacing: 0) {
-            HStack(alignment: .top, spacing: ThemeSpace.page) {
+        LeadingColumn(spacing: 0) {
+            LeadingRow(spacing: ThemeSpace.page, alignment: .top, fill: 1) {
                 albumArt
                     .frame(width: Self.coverSize, height: Self.coverSize)
                     .clipShape(
@@ -100,7 +100,7 @@ struct MacAlbumPanel: View {
                     }
                     .contentShape(Rectangle())
                     .onTapGesture(perform: onBrowseImages)
-                VStack(alignment: .leading, spacing: ThemeSpace.inline) {
+                LeadingColumn(spacing: ThemeSpace.inline) {
                     MacAlbumHeaderContainer { albumHeadDetail in
                         MacAlbumHeader(
                             title: album.title,
