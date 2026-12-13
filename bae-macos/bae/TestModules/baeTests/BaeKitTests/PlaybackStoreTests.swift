@@ -285,6 +285,32 @@ struct PlaybackStoreUpcomingFailureTests {
     }
 
     @MainActor
+    @Test("a retry cannot replace the list after shuffle changes back")
+    func retryKeepsTheCurrentOrder() async throws {
+        let opened = OpenedLists()
+        let queue = opened.queue()
+        let store = PlaybackStore()
+        store.applyQueueStatus(contextStatus())
+        let original = Task { await store.showUpcoming(queue: queue) }
+        try await Wait.until { opened.openedOrders.count == 1 }
+        opened.latest.show([queueEntry("original")])
+        await original.value
+        let before = try #require(store.upcomingEpoch)
+
+        store.applyQueueStatus(contextStatus(shuffled: true))
+        let retry = Task { await store.retryUpcoming(queue: queue) }
+        try await Wait.until { opened.openedOrders.count == 2 }
+
+        store.applyQueueStatus(contextStatus(shuffled: false))
+        await store.showUpcoming(queue: queue)
+        opened.latest.show([queueEntry("shuffled")])
+        await retry.value
+
+        #expect(store.upcomingEpoch == before)
+        #expect(store.upcomingItem(at: 0)?.entryId == "original")
+    }
+
+    @MainActor
     @Test("the list a shuffle flip opens drops the old list's read failure")
     func shuffleFlipDropsTheOldFailure() async throws {
         let opened = OpenedLists()

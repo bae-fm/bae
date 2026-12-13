@@ -238,15 +238,18 @@ extension PlaybackStore {
         upcomingOpening += 1
         let opening = upcomingOpening
         let order = shuffled
+        weak var openingList: OpenUpcoming?
         let list = PaginatedList(
             queries: queue.upcomingQueries(order),
-            onError: { [weak self] error in
+            onError: { error in
                 logger.warning(
                     "upcoming queue read failed: \(String(reflecting: error))"
                 )
-                self?.upcoming?.readFailure = DisplayError(error)
+                openingList?.readFailure = DisplayError(error)
             }
         )
+        let opened = OpenUpcoming(list: list, shuffled: order)
+        openingList = opened
         if let upcomingScreen {
             list.fit(
                 height: upcomingScreen.height,
@@ -254,13 +257,14 @@ extension PlaybackStore {
             )
         }
         await list.loadInitial()
-        guard !Task.isCancelled, upcomingOpening == opening, queueContext != nil
+        guard !Task.isCancelled, upcomingOpening == opening,
+            queueContext != nil, shuffled == order
         else {
             list.cancel()
             return
         }
         upcoming?.list.cancel()
-        upcoming = OpenUpcoming(list: list, shuffled: order)
+        upcoming = opened
     }
 
     /// The queue panel is `height` tall, its rows `rowHeight` tall: size the
@@ -288,13 +292,19 @@ extension PlaybackStore {
 
 /// The upcoming list `showUpcoming` opened: the context's tracks after the
 /// playing one, read through one view with a count of its own.
-private struct OpenUpcoming {
+@Observable
+private final class OpenUpcoming {
     let list: PaginatedList<BridgeQueueEntry>
     /// Whether `list` reads the tracks shuffled.
     let shuffled: Bool
     /// Why a later read of `list` failed. The list shows what it has, and
     /// the queue says it couldn't read the rest.
     var readFailure: DisplayError?
+
+    init(list: PaginatedList<BridgeQueueEntry>, shuffled: Bool) {
+        self.list = list
+        self.shuffled = shuffled
+    }
 }
 
 // ── NowPlaying ─────────────────────────────────────────────────────────
