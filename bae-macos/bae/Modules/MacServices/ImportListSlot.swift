@@ -4,6 +4,9 @@ import BaeKitStore
 import Combine
 import Foundation
 import Observation
+import os.log
+
+private let importListSlotLogger = Logger.bae("ImportListSlot")
 
 /// What narrows the import list's rows: the tab, the typed text and Found's
 /// filter entry. A count belongs to the narrowing its list was read under.
@@ -158,7 +161,6 @@ public final class ImportListSlot {
         self.importStore = importStore
         self.uiStore = uiStore
         self.selection = selection
-        selection.onError = { [uiStore] in uiStore.showError($0) }
         self.onSelection = onSelection
         self.makeHandle = makeHandle
         self.defaults = defaults
@@ -630,12 +632,17 @@ extension ImportListSlot {
         guard case .candidate(let candidateKey) = place.row, let current
         else { return nil }
         do {
-            return try await current.handle
-                .candidatePosition(
-                    current.request,
-                    candidateKey
+            let position = try await current.handle.candidatePosition(
+                current.request,
+                candidateKey
+            )
+            guard let position else {
+                importListSlotLogger.debug(
+                    "the list shows no candidate \(bridgeCandidateKeyText(candidateKey: candidateKey)) to keep the place at"
                 )
-                .map(Int.init)
+                return nil
+            }
+            return Int(position)
         }
         catch {
             uiStore.showError(error)

@@ -548,7 +548,8 @@ public final class DesktopSubscriptions {
         )
         let list = appHandle.importList()
         let importSelection = ImportSelection(
-            operations: .live(list: list, bugReporter: bugReporter)
+            operations: .live(list: list, bugReporter: bugReporter),
+            onError: { [uiStore] in uiStore.showError($0) }
         )
         self.importSelection = importSelection
         let applySelection = Self.selectionSink(

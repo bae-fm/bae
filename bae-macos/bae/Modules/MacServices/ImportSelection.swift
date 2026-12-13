@@ -137,12 +137,16 @@ public final class ImportSelection {
     /// takes; nil until the sidebar shows its first list.
     @ObservationIgnored
     private(set) var request: BridgeImportListRequest?
-    /// Where a failure to tell the read the keys goes.
+    /// Where a failure to read keys, or to tell the read the keys, goes.
     @ObservationIgnored
-    var onError: @MainActor (any Error) -> Void = { _ in }
+    private let onError: @MainActor (any Error) -> Void
 
-    init(operations: ImportSelectionOperations = .inert) {
+    init(
+        operations: ImportSelectionOperations,
+        onError: @escaping @MainActor (any Error) -> Void
+    ) {
         self.operations = operations
+        self.onError = onError
     }
 
     public var isRunning: Bool { task != nil || running != nil }

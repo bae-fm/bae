@@ -54,12 +54,25 @@ extension ImportSelectionOperations {
 }
 
 extension ImportSelection {
+    /// A selection that acts on nothing, for shots and tests. A failed read
+    /// of its keys stops the run.
+    public convenience init() {
+        self.init(operations: .inert, onError: Self.unexpected)
+    }
+
+    private static func unexpected(_ error: any Error) {
+        preconditionFailure("the selection failed: \(error)")
+    }
+
     /// A selection over `operations` on a list showing Found, as the sidebar
     /// shows it once it has read its first list.
     public static func onList(
         operations: ImportSelectionOperations = .inert
     ) -> ImportSelection {
-        let selection = ImportSelection(operations: operations)
+        let selection = ImportSelection(
+            operations: operations,
+            onError: unexpected
+        )
         selection.show(
             BridgeImportListRequest(
                 view: BridgeImportListView(
