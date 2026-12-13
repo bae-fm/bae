@@ -213,6 +213,7 @@ class CastPinBoardShots : BaeBoardShot() {
             request = BridgeAirPlayCodeRequest(kind, BridgeAirPlayCodeAsked.FIRST_PAIRING, lastTry),
             pairing = pairing,
             code = typed,
+            editedSinceAsked = false,
             onCodeChange = {},
             onPair = {},
             onCancel = {},

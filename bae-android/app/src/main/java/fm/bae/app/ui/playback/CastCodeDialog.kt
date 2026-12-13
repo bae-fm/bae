@@ -77,7 +77,7 @@ fun castCodeDialogParts(
     request: BridgeAirPlayCodeRequest,
     pairing: Boolean,
     code: String,
-    editedSinceAsked: Boolean = false,
+    editedSinceAsked: Boolean,
     onCodeChange: (String) -> Unit,
     onPair: () -> Unit,
     onCancel: () -> Unit,
