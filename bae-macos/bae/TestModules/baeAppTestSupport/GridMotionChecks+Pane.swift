@@ -130,22 +130,28 @@ extension GridMotionChecks {
         }
     }
 
-    /// A point in view where `sample` draws only the page: the middle of the
-    /// gap between the first two of `cards`, the cards in view from the top
-    /// row on, when they stand side by side; else the first point right of,
-    /// then below, the first card that no slot or heading of the sample
-    /// covers. Cards move across rows while the side pane opens or closes,
-    /// and a narrow grid shows one card a row.
+    /// A point where `sample` draws only the page, outside every detail's
+    /// shadow: the middle of the gap between the first two of `cards`, the
+    /// cards in view from the top row on, when they stand side by side; else
+    /// the first point in view right of, then below, the first card that no
+    /// slot or heading of the sample covers. Cards move across rows while the
+    /// side pane opens or closes, and a narrow grid shows one card a row.
     private static func pagePoint(
         of sample: MotionRecording.Sample,
         cards: [(key: String, value: CGRect)]
     ) -> CGPoint? {
         guard let first = cards.first?.value else { return nil }
+        let shadows = sample.slots.filter { $0.key.hasPrefix("detail") }.values
+            .map { $0.insetBy(dx: -panelShadowReach, dy: -panelShadowReach) }
+        func unshadowed(_ point: CGPoint) -> Bool {
+            !shadows.contains { $0.contains(point) }
+        }
         if cards.count >= 2, cards[1].value.minY == first.minY {
-            return CGPoint(
+            let gap = CGPoint(
                 x: (first.maxX + cards[1].value.minX) / 2,
                 y: first.midY
             )
+            if unshadowed(gap) { return gap }
         }
         let covers =
             Array(sample.slots.values) + [sample.heading].compactMap { $0 }
@@ -159,7 +165,7 @@ extension GridMotionChecks {
             }
         return (beside + below)
             .first { point in
-                sample.visible.contains(point)
+                sample.visible.contains(point) && unshadowed(point)
                     && !covers.contains {
                         $0.insetBy(dx: -2, dy: -2).contains(point)
                     }
@@ -184,10 +190,11 @@ extension GridMotionChecks {
                 guard x >= 0, y >= 0, x < pixels.width, y < pixels.height
                 else { continue }
                 total += 1
-                let colour = pixels.colour(x: x, y: y)
-                if zip(colour, background)
-                    .contains(where: { abs(Int($0) - Int($1)) > 3 })
-                {
+                if !MotionRecording.Pixels.similar(
+                    pixels.colour(x: x, y: y),
+                    background,
+                    tolerance: 3
+                ) {
                     drawn += 1
                 }
             }

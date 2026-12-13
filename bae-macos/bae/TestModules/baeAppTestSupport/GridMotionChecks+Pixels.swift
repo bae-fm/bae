@@ -24,6 +24,10 @@ extension GridMotionChecks {
         )
     }
 
+    /// How far a detail panel's shadow reaches past its slot, at most.
+    static let panelShadowReach =
+        ThemeShadow.panelBlur + ThemeShadow.panelOffset
+
     /// The album an album slot's name gives, as the slot names begin it.
     static func albumId(_ key: String) -> String {
         key.split(separator: "\"", omittingEmptySubsequences: false)
@@ -299,7 +303,8 @@ extension GridMotionChecks {
     /// - with `sizes`, each cover is as large as its card's frame gives it:
     ///   its left, top, right and bottom edges stand within 1 point of the
     ///   cover's place in the card's frame, for each card that no other
-    ///   card overlaps.
+    ///   card overlaps, and a change none of whose pictures measures a cover
+    ///   is a problem. The test's output names each card never measured.
     ///
     /// Spec: "Every frame draws each card in view at the size and place that
     /// frame's layout gives it, never blank."
@@ -308,23 +313,41 @@ extension GridMotionChecks {
         titles: [String: String],
         sizes: Bool
     ) -> [String] {
-        return pictureProblems(change) { sample, pixels in
+        var covers = CoverSizes()
+        let found = pictureProblems(change) { sample, pixels in
             coverProblems(
                 of: sample,
                 in: pixels,
                 titles: titles,
-                sizes: sizes
+                sizes: sizes,
+                recording: &covers
             )
         }
+        guard sizes, !change.frames.isEmpty else { return found }
+        let never = covers.unmeasured.subtracting(covers.measured).sorted()
+        print(
+            "COVER SIZES: \(covers.measured.count) cards measured; never measured: \(never.isEmpty ? "none" : never.joined(separator: " "))"
+        )
+        return covers.measured.isEmpty
+            ? found + ["no picture of the change measured a cover's size"]
+            : found
+    }
+
+    /// The cards whose cover's size the pictures of a change could and could
+    /// not measure.
+    private struct CoverSizes {
+        var measured: Set<String> = []
+        var unmeasured: Set<String> = []
     }
 
     /// What the picture `pixels` shows wrong of the covers if it shows
-    /// `sample`.
+    /// `sample`; with `sizes`, records each cover it measures or cannot.
     private static func coverProblems(
         of sample: MotionRecording.Sample,
         in pixels: MotionRecording.Pixels,
         titles: [String: String],
-        sizes: Bool
+        sizes: Bool,
+        recording covers: inout CoverSizes
     ) -> [String] {
         var found: [String] = []
         let all = cards(sample)
@@ -358,8 +381,13 @@ extension GridMotionChecks {
             guard sizes,
                 !others.contains(where: { $0.intersects(card) })
             else { continue }
+            // A cover that fades over the page shows no edge to measure.
             guard let drawn = drawnCover(in: pixels, at: place, colour: colour)
-            else { continue }
+            else {
+                covers.unmeasured.insert(key)
+                continue
+            }
+            covers.measured.insert(key)
             let off = misfit(drawn, place)
             if off > 2 {
                 found.append(
@@ -532,8 +560,7 @@ extension GridMotionChecks {
                     let at = CGPoint(x: part.midX, y: part.midY)
                     // A cover clear of the panel and its shadow tells which
                     // sample the picture shows.
-                    let reach =
-                        ThemeShadow.panelBlur + ThemeShadow.panelOffset
+                    let reach = panelShadowReach
                     let clear =
                         sample.visible.contains(at)
                         && !detail.insetBy(dx: -reach, dy: -reach).contains(at)
