@@ -3,8 +3,8 @@ import BaeKitViews
 import SwiftUI
 
 /// The welcome screen's two ways into a library, each a large button across
-/// the screen: Scan code, filled, and Enter code, plain words in the accent,
-/// so one button has colour.
+/// the screen: Scan code, filled, and Enter code, neutral words in the
+/// text colour, so one button has colour.
 public struct IosWelcomeActions: View {
     @CountsBody(IosWelcomeActions.self)
     private var countsBody
@@ -28,7 +28,7 @@ public struct IosWelcomeActions: View {
             IosButton(Text("Scan code"), large: true, off: off, action: onScanCode)
             IosButton(
                 Text("Enter code"),
-                kind: .plain,
+                kind: .neutral,
                 large: true,
                 off: off,
                 action: onEnterCode

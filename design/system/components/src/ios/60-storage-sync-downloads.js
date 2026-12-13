@@ -1,10 +1,10 @@
   // ---- iOS: notices ----
-  // iOS's notice: MacNotice's parts at iOS's sizes, its buttons plain buttons in the accent; centred, the primary is a tinted button. `compact`, with the centred layout, takes only the height of its words and buttons, as the notice under a list that failed to load its tail; `quiet` drops the fill; `dismiss` adds the ×; `opens` makes the words a button that opens the problem, with Dismiss and the action beside it; `stage` draws it in the stage's text colours, on the gallery's dark backdrop.
+  // iOS's notice: MacNotice's parts at iOS's sizes, its `action` a plain button in the accent and `secondary` before it, neutral beside an action; centred, the action is a tinted button. `compact`, with the centred layout, takes only the height of its words and buttons, as the notice under a list that failed to load its tail; `quiet` drops the fill; `dismiss` adds the ×; `opens` makes the words a button that opens the problem, with Dismiss and the action beside it; `stage` draws it in the stage's text colours, on the gallery's dark backdrop.
   function IosNotice(props) {
     var tone = props.tone || 'neutral';
     var centered = props.layout === 'centered';
     var primary = props.action ? h(IosButton, { key: 'p', kind: centered ? 'tinted' : 'plain' }, props.action) : null;
-    var secondary = props.secondary ? h(IosButton, { key: 's', kind: 'plain' }, props.secondary) : null;
+    var secondary = props.secondary ? h(IosButton, { key: 's', kind: props.action ? 'neutral' : 'plain' }, props.secondary) : null;
     var dismiss = props.dismiss ? h('button', { key: 'x', type: 'button', className: 'bae-i-notice-dismiss', 'aria-label': 'Dismiss' }, iosGlyph('close', 'icon-small')) : null;
     if (centered) {
       var title = h(React.Fragment, null,

@@ -21,7 +21,8 @@ public struct IosNoticeButton {
 }
 
 /// A notice: the tone's glyph, its `title` and the `subtitle` under it, and
-/// its buttons, plain buttons in the accent under the words. `look` draws it
+/// its buttons under the words: the primary a plain button in the accent, and
+/// the secondary before it, neutral beside a primary and plain alone. `look` draws it
 /// on the tone's fill (`filled`), with no fill (`quiet`), or in the middle of
 /// what failed whole (`centered`), where the primary button is a tinted one
 /// beside the secondary, or so on the gallery's dark stage
@@ -106,7 +107,7 @@ public struct IosNotice: View {
                     if let secondary {
                         IosButton(
                             secondary.label,
-                            kind: .plain,
+                            kind: secondaryKind,
                             off: secondary.off,
                             action: secondary.action
                         )
@@ -124,6 +125,13 @@ public struct IosNotice: View {
         }
         .multilineTextAlignment(.center)
         .frame(maxWidth: .infinity)
+    }
+
+    /// The secondary button's kind: neutral beside a primary, which has the
+    /// colour.
+    private var secondaryKind: IosButton.Kind {
+        if primary == nil { return .plain }
+        return look == .centeredOnStage ? .neutralOnStage : .neutral
     }
 
     /// The tone's glyph, and beside it the words with Dismiss, over the
@@ -151,7 +159,7 @@ public struct IosNotice: View {
                         if let secondary {
                             IosButton(
                                 secondary.label,
-                                kind: .plain,
+                                kind: secondaryKind,
                                 off: secondary.off,
                                 action: secondary.action
                             )

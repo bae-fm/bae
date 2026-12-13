@@ -3,7 +3,8 @@ import BaeKitViews
 import SwiftUI
 
 /// One button of an `IosAlert`: `preferred` draws the one the person most
-/// likely wants in the bold weight, and `destructive` draws it in red.
+/// likely wants in the accent and the bold weight, `destructive` draws it in
+/// red, and every other button draws in the text colour.
 public struct IosAlertButton {
     let label: Text
     let isPreferred: Bool
@@ -117,6 +118,13 @@ public struct IosAlert<Content: View>: View {
         .padding(.bottom, ThemeSpace.edge)
     }
 
+    /// One button of an alert has colour: the preferred one, or red for one
+    /// that destroys.
+    private func colour(of button: IosAlertButton) -> Color {
+        if button.isDestructive { return Theme.danger }
+        return button.isPreferred ? Theme.accent : Theme.textPrimary
+    }
+
     /// The buttons in their order, a hairline between each two along
     /// `divider`'s axis.
     private func buttonList(divider: Axis) -> some View {
@@ -136,9 +144,7 @@ public struct IosAlert<Content: View>: View {
             } label: {
                 button.label
                     .themeText(button.isPreferred ? .heading : .body)
-                    .foregroundStyle(
-                        button.isDestructive ? Theme.danger : Theme.accent
-                    )
+                    .foregroundStyle(colour(of: button))
                     .multilineTextAlignment(.center)
                     .frame(maxWidth: .infinity, minHeight: ThemeSize.hitTarget)
                     .contentShape(.rect)

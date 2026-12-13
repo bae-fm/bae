@@ -120,11 +120,11 @@
     return h('div', Object.assign({ className: cls, role: tap ? 'button' : null }, state), inner, trail.length ? h('span', { className: 'bae-i-row-trail' }, trail) : null);
   }
 
-  // A button: `filled` (the default), a capsule in the accent for a screen's one primary action; `tinted`, the accent on its tint; `plain`, the accent's words alone. `destructive` draws its words in red, on danger's tint unless plain, `large` at a field's height across its space, `off` dimmed.
+  // A button: `filled` (the default), a capsule in the accent for a screen's one primary action; `neutral`, words in the text colour, for a secondary action beside a button with colour; `plain`, the accent's words alone, with no coloured button beside it; `tinted`, the accent on its tint, for an action that stands alone. `destructive` draws its words in red, on danger's tint unless plain, `large` at a field's height across its space, `off` dimmed.
   function IosButton(props) {
     var kind = props.kind || 'filled';
     return h('button', { type: 'button', disabled: !!props.off, 'aria-label': props.name,
-      className: cx('bae-i-btn', 'bae-i-btn-' + kind, props.large && 'bae-i-btn-large', props.destructive && 'bae-i-btn-destructive') },
+      className: cx('bae-i-btn', 'bae-i-btn-' + (kind === 'neutral' ? 'plain' : kind), kind === 'neutral' && 'bae-i-btn-neutral', props.large && 'bae-i-btn-large', props.destructive && 'bae-i-btn-destructive') },
       props.icon ? iosGlyph(props.icon, 'icon-medium') : null,
       props.children != null ? props.children : props.label);
   }
@@ -153,7 +153,7 @@
         props.focused && !empty ? h('span', { className: 'bae-i-field-caret', 'aria-hidden': true }) : null));
   }
 
-  // An alert in the middle of the screen over a dimmed screen: its `title`, the `message` under it, any content (the children) under the message, and its buttons, side by side when there are two and stacked when there are more, or when two are `stacked` because their words don't fit side by side. Each button is `{ label, preferred, destructive }`.
+  // An alert in the middle of the screen over a dimmed screen: its `title`, the `message` under it, any content (the children) under the message, and its buttons, side by side when there are two and stacked when there are more, or when two are `stacked` because their words don't fit side by side. Each button is `{ label, preferred, destructive }`: `preferred` draws in the accent and bold, `destructive` in red, and every other button in the text colour.
   function IosAlert(props) {
     var buttons = props.buttons || [];
     var stacked = buttons.length > 2 || !!props.stacked;

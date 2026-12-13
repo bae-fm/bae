@@ -3,8 +3,12 @@ import BaeKitViews
 import SwiftUI
 
 /// A button, as the design system's `IosButton` draws one: `filled`, a
-/// capsule in the primary button pink for the screen's one primary action; `tinted`, the
-/// accent on its tint, for the others; `plain`, the accent's words alone.
+/// capsule in the primary button pink for the screen's one primary action;
+/// `neutral`, words alone in the text colour, for a secondary action beside a
+/// button with colour (`neutralOnStage`: in the stage's white, on the image
+/// viewer's dark stage); `plain`, the accent's words alone, with no coloured
+/// button beside it; `tinted`, the accent on its tint, for an action that
+/// stands alone.
 /// `icon`, an SF Symbol, leads the words. `destructive` draws its words in
 /// red, on danger's tint unless it is plain,
 /// `large` at a field's height across its space, and `off` dims it while it
@@ -17,6 +21,16 @@ public struct IosButton: View {
         case filled
         case tinted
         case plain
+        case neutral
+        case neutralOnStage
+
+        /// Whether the button draws its words alone, with no capsule.
+        var isWordsAlone: Bool {
+            switch self {
+            case .plain, .neutral, .neutralOnStage: true
+            case .filled, .tinted: false
+            }
+        }
     }
 
     private let label: Text
@@ -111,7 +125,7 @@ private struct IosButtonStyle: ButtonStyle {
             .lineLimit(1)
             .multilineTextAlignment(.center)
             .foregroundStyle(words)
-            .padding(.horizontal, kind == .plain ? 0 : ThemeSpace.edge)
+            .padding(.horizontal, kind.isWordsAlone ? 0 : ThemeSpace.edge)
             .frame(
                 maxWidth: isLarge ? .infinity : nil,
                 minHeight: minHeight
@@ -121,10 +135,10 @@ private struct IosButtonStyle: ButtonStyle {
             .opacity(configuration.isPressed ? ThemeOpacity.dimmed : 1)
     }
 
-    /// A plain button's words are body text, unless it is large; every
-    /// other button's are the headline's.
+    /// Words alone are body text, unless the button is large; a capsule's
+    /// words are the headline's.
     private var font: ThemeText {
-        kind == .plain && !isLarge ? .body : .heading
+        kind.isWordsAlone && !isLarge ? .body : .heading
     }
 
     private var minHeight: CGFloat {
@@ -133,8 +147,12 @@ private struct IosButtonStyle: ButtonStyle {
 
     private var words: AnyShapeStyle {
         if isDestructive { return AnyShapeStyle(Theme.danger) }
-        if kind == .filled { return AnyShapeStyle(Theme.onFill) }
-        return AnyShapeStyle(Theme.accent)
+        return switch kind {
+        case .filled: AnyShapeStyle(Theme.onFill)
+        case .tinted, .plain: AnyShapeStyle(Theme.accent)
+        case .neutral: AnyShapeStyle(Theme.textPrimary)
+        case .neutralOnStage: AnyShapeStyle(Theme.onFill)
+        }
     }
 
     private var fill: AnyShapeStyle {
@@ -143,7 +161,7 @@ private struct IosButtonStyle: ButtonStyle {
             AnyShapeStyle(StatusTone.danger.fill)
         case .filled: AnyShapeStyle(accent.buttonColor)
         case .tinted: AnyShapeStyle(Theme.accentSoft)
-        case .plain: AnyShapeStyle(Color.clear)
+        case .plain, .neutral, .neutralOnStage: AnyShapeStyle(Color.clear)
         }
     }
 }

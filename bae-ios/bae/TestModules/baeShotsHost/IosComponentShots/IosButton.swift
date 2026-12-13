@@ -17,6 +17,9 @@ extension ShotScene {
         component("ios.component.button.plain") {
             IosButton(Text("Set up"), kind: .plain) {}
         },
+        component("ios.component.button.neutral") {
+            IosButton(Text("Set up"), kind: .neutral) {}
+        },
         component("ios.component.button.destructive") {
             IosButton(Text("Set up"), kind: .tinted, destructive: true) {}
         },

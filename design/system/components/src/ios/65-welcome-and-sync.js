@@ -1,9 +1,9 @@
   // ---- iOS: welcome ----
-  // The welcome screen's two ways in, each a large button across the screen: Scan code, filled, and Enter code, plain.
+  // The welcome screen's two ways in, each a large button across the screen: Scan code, filled, and Enter code, neutral.
   function IosWelcomeActions() {
     return h('div', { className: 'bae-i-welcome-actions' },
       h(IosButton, { large: true }, 'Scan code'),
-      h(IosButton, { kind: 'plain', large: true }, 'Enter code'));
+      h(IosButton, { kind: 'neutral', large: true }, 'Enter code'));
   }
 
   // `state` as AndroidWelcomeLibraries'.

@@ -1,11 +1,11 @@
   // ---- iOS: the album page's controls and lines, the gallery, and playlists ----
-  // The album page's pin control for one release while a pin is under way or has failed, under the header. `state`: queued, Queued to pin with Cancel; downloading, the bar over Pinning and its bytes (`bytes`, `progress`) with Cancel pinning; failed, the quiet notice Could not pin with Details and Retry, over Cancel. Pin and Unpin are items of the bar's More menu.
+  // The album page's pin control for one release while a pin is under way or has failed, under the header. `state`: queued, Queued to pin with Cancel; downloading, the bar over Pinning and its bytes (`bytes`, `progress`) with Cancel pinning; failed, the quiet notice Could not pin with Details and Retry, over a neutral Cancel. Pin and Unpin are items of the bar's More menu.
   function IosPinControl(props) {
     var s = props.state || 'queued';
     function line(words, button) { return h('div', { key: 'l', className: 'bae-i-pin-line' }, h('span', { className: 'bae-i-pin-words' }, words), h(IosButton, { kind: 'plain' }, button)); }
     var body =
       s === 'downloading' ? [h(IosProgress, { key: 'p', name: 'Pinning', value: Number(props.progress || 0.4) }), line('Pinning · ' + (props.bytes || '120 MB of 300 MB'), 'Cancel pinning')] :
-      s === 'failed' ? [h(IosNotice, { key: 'e', quiet: true, tone: 'danger', title: 'Could not pin', secondary: 'Details', action: 'Retry' }), h('div', { key: 'c' }, h(IosButton, { kind: 'plain' }, 'Cancel'))] :
+      s === 'failed' ? [h(IosNotice, { key: 'e', quiet: true, tone: 'danger', title: 'Could not pin', secondary: 'Details', action: 'Retry' }), h('div', { key: 'c' }, h(IosButton, { kind: 'neutral' }, 'Cancel'))] :
       line('Queued to pin', 'Cancel');
     return h('div', { className: 'bae-i-releasepin' }, body);
   }

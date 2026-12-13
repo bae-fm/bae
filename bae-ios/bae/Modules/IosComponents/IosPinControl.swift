@@ -72,7 +72,7 @@ public struct IosPinControl: View {
                     primary: IosNoticeButton(label: Text("Retry"), action: retry),
                     secondary: IosNoticeButton(label: Text("Details"), action: details)
                 )
-                IosButton(Text("Cancel"), kind: .plain, action: onCancel)
+                IosButton(Text("Cancel"), kind: .neutral, action: onCancel)
             }
         }
         .padding(.horizontal, ThemeSpace.edge)
