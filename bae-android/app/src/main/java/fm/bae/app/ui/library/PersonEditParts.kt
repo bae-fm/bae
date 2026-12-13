@@ -109,7 +109,13 @@ fun AndroidSourceField(
             Text(text = label, style = ThemeText.detail.style, color = MaterialTheme.colorScheme.onSurfaceVariant)
             Box {
                 SourceButton(source) { onExpand(true) }
-                AndroidMenu(expanded = expanded, onDismissRequest = { onExpand(false) }, content = menu)
+                AndroidMenu(
+                    expanded = expanded,
+                    onDismissRequest = { onExpand(false) },
+                    shape = SOURCE_MENU_SHAPE,
+                    shadowElevation = SOURCE_MENU_ELEVATION,
+                    content = menu,
+                )
             }
         }
         Text(text = value, style = ThemeText.body.style)

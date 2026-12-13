@@ -22,6 +22,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Shape
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import builds.shots.WindowOverScreen
@@ -301,7 +302,7 @@ internal val sceneLibrary =
 /**
  * An open menu's [items] on the menu's surface, [end] in from the box's right edge and [top] down from its top, or
  * when it is [above] [top] up from the box's foot: layoutlib draws an open menu's popup blank, so the menu's contents
- * are drawn in a surface like its own, in [AndroidMenu]'s shape and colour. A menu is a window of its own, which TalkBack reads before the page it opens over, so the surface is marked as a window and the
+ * are drawn in a surface like its own, in [AndroidMenu]'s colour and the [shape] and [shadowElevation] the menu has. A menu is a window of its own, which TalkBack reads before the page it opens over, so the surface is marked as a window and the
  * element list reads it first.
  */
 @Composable
@@ -309,14 +310,16 @@ internal fun BoxScope.OpenMenu(
     top: Dp,
     end: Dp = 0.dp,
     above: Boolean = false,
+    shape: Shape = AndroidMenuShape,
+    shadowElevation: Dp = MenuDefaults.ShadowElevation,
     items: @Composable ColumnScope.() -> Unit,
 ) {
     WindowOverScreen {
         Surface(
-            shape = AndroidMenuShape,
+            shape = shape,
             color = androidMenuColor(),
             tonalElevation = MenuDefaults.TonalElevation,
-            shadowElevation = MenuDefaults.ShadowElevation,
+            shadowElevation = shadowElevation,
             modifier =
                 Modifier
                     .align(if (above) Alignment.BottomEnd else Alignment.TopEnd)

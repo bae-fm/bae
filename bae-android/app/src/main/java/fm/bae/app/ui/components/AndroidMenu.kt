@@ -12,6 +12,7 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.LocalContentColor
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.MenuDefaults
 import androidx.compose.material3.ProvideTextStyle
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -19,8 +20,10 @@ import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.alpha
+import androidx.compose.ui.graphics.Shape
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import fm.bae.app.ui.appearance.ThemeSpace
 import fm.bae.app.ui.appearance.ThemeText
@@ -28,22 +31,25 @@ import fm.bae.app.ui.work.countsLayout
 
 /**
  * A dropdown menu as the design draws it: as wide as its widest item (its rows are [AndroidMenuEntry]s, which
- * have no least width), 4dp corners on the elevated colour, its items' words medium 14 over a 20 line, where
- * Material's are regular 16.
+ * have no least width), 4dp corners on the elevated colour unless [shape] and [shadowElevation] say a board draws
+ * it otherwise, its items' words medium 14 over a 20 line, where Material's are regular 16.
  */
 @Composable
 fun AndroidMenu(
     expanded: Boolean,
     onDismissRequest: () -> Unit,
     modifier: Modifier = Modifier,
+    shape: Shape = AndroidMenuShape,
+    shadowElevation: Dp = MenuDefaults.ShadowElevation,
     content: @Composable ColumnScope.() -> Unit,
 ) {
     DropdownMenu(
         expanded = expanded,
         onDismissRequest = onDismissRequest,
         modifier = modifier.countsLayout("AndroidMenu"),
-        shape = AndroidMenuShape,
+        shape = shape,
         containerColor = androidMenuColor(),
+        shadowElevation = shadowElevation,
     ) {
         AndroidMenuItemStyle(content)
     }

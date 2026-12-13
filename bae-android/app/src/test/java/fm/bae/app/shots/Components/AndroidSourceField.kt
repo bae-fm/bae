@@ -4,7 +4,6 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.widthIn
 import androidx.compose.material3.Surface
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
@@ -14,10 +13,11 @@ import androidx.compose.ui.unit.dp
 import fm.bae.app.data.LiveValue
 import fm.bae.app.ui.appearance.ThemeSpace
 import fm.bae.app.ui.components.AndroidMenuItemStyle
-import fm.bae.app.ui.components.AndroidMenuShape
 import fm.bae.app.ui.components.androidMenuColor
 import fm.bae.app.ui.library.AndroidSourceField
 import fm.bae.app.ui.library.EditField
+import fm.bae.app.ui.library.SOURCE_MENU_ELEVATION
+import fm.bae.app.ui.library.SOURCE_MENU_SHAPE
 import fm.bae.app.ui.library.SourcesShown
 import fm.bae.app.ui.library.TextMenuItems
 import org.junit.Test
@@ -100,11 +100,12 @@ private fun OpenBioMenu(
     Box(modifier = Modifier.height(height)) {
         Field("Bio", BIO, "Wikipedia")
         Surface(
-            modifier = Modifier.align(Alignment.TopEnd).padding(top = 24.dp, end = ThemeSpace.edge).widthIn(max = 300.dp),
-            shape = AndroidMenuShape,
+            modifier = Modifier.align(Alignment.TopEnd).padding(top = 22.dp, end = ThemeSpace.edge),
+            shape = SOURCE_MENU_SHAPE,
             color = androidMenuColor(),
+            shadowElevation = SOURCE_MENU_ELEVATION,
         ) {
-            Column(modifier = Modifier.padding(ThemeSpace.compact)) {
+            Column(modifier = Modifier.padding(vertical = ThemeSpace.related)) {
                 AndroidMenuItemStyle {
                     TextMenuItems(
                         SourcesShown({ LiveValue.Current(data) }) {},

@@ -6,30 +6,14 @@ import android.graphics.Canvas
 import android.graphics.ColorMatrix
 import android.graphics.ColorMatrixColorFilter
 import android.graphics.Paint
-import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
-import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.IntrinsicSize
-import androidx.compose.foundation.layout.offset
-import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.width
-import androidx.compose.foundation.layout.widthIn
-import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.MenuDefaults
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
-import androidx.compose.ui.Alignment
-import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.shadow
 import androidx.compose.ui.unit.dp
-import builds.shots.WindowOverScreen
-import builds.shots.windowOverScreen
 import fm.bae.app.data.ImageStore
 import fm.bae.app.data.LiveValue
 import fm.bae.app.data.LocalImageStore
 import fm.bae.app.ui.PreviewData
-import fm.bae.app.ui.appearance.ThemeRadius
 import fm.bae.app.ui.appearance.ThemeSpace
 import fm.bae.app.ui.library.EditField
 import fm.bae.app.ui.library.PersonEditActions
@@ -40,6 +24,8 @@ import fm.bae.app.ui.library.PersonLinkPage
 import fm.bae.app.ui.library.PersonPictureViewer
 import fm.bae.app.ui.library.PersonPicturesPage
 import fm.bae.app.ui.library.PictureActions
+import fm.bae.app.ui.library.SOURCE_MENU_ELEVATION
+import fm.bae.app.ui.library.SOURCE_MENU_SHAPE
 import fm.bae.app.ui.library.SourceSections
 import fm.bae.app.ui.library.SourcesShown
 import fm.bae.app.ui.library.TextMenuItems
@@ -174,8 +160,7 @@ class PersonEditBoardShots : BaeBoardShot() {
 }
 
 /** Where the bio's menu opens on the editor board, under the bio's label. */
-private val BIO_MENU_TOP = 428.dp
-private val BIO_MENU_MAX_WIDTH = 300.dp
+private val BIO_MENU_TOP = 426.dp
 
 private const val ENGLISH_BIO =
     "Juno Vale is a singer and pianist who writes slow, close songs for voice and piano. " +
@@ -344,27 +329,18 @@ private fun Editor(otherNames: List<String> = emptyList()) {
 private fun EditorWithMenu(sources: BridgePersonSourceMenus) {
     Box {
         Editor()
-        WindowOverScreen {
-            Column(
-                modifier =
-                    Modifier
-                        .align(Alignment.TopEnd)
-                        .offset(y = BIO_MENU_TOP)
-                        .padding(end = ThemeSpace.section)
-                        .widthIn(max = BIO_MENU_MAX_WIDTH)
-                        .width(IntrinsicSize.Max)
-                        .windowOverScreen()
-                        .shadow(MenuDefaults.ShadowElevation, RoundedCornerShape(ThemeRadius.card))
-                        .background(MaterialTheme.colorScheme.surfaceContainerHigh)
-                        .padding(ThemeSpace.compact),
-            ) {
-                TextMenuItems(
-                    SourcesShown({ LiveValue.Current(sources) }) {},
-                    EditField.BIO,
-                    { it.bio },
-                    BridgePersonSource.WIKIPEDIA,
-                ) { _, _ -> }
-            }
+        OpenMenu(
+            top = BIO_MENU_TOP,
+            end = ThemeSpace.section,
+            shape = SOURCE_MENU_SHAPE,
+            shadowElevation = SOURCE_MENU_ELEVATION,
+        ) {
+            TextMenuItems(
+                SourcesShown({ LiveValue.Current(sources) }) {},
+                EditField.BIO,
+                { it.bio },
+                BridgePersonSource.WIKIPEDIA,
+            ) { _, _ -> }
         }
     }
 }

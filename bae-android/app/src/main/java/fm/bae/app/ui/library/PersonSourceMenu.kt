@@ -4,14 +4,18 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.widthIn
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.unit.dp
 import fm.bae.app.R
 import fm.bae.app.data.LiveValue
 import fm.bae.app.namesLine
+import fm.bae.app.ui.appearance.ThemeRadius
 import fm.bae.app.ui.appearance.ThemeSpace
 import fm.bae.app.ui.appearance.ThemeText
 import fm.bae.app.ui.components.AndroidSpinner
@@ -25,6 +29,14 @@ import uniffi.bae_bridge_people.BridgeTextRowState
 
 /** The fields of the editor that take a value from a source's menu. */
 enum class EditField { NAME, BIO, LINKS }
+
+/** A source menu's corners, the board's card radius. */
+internal val SOURCE_MENU_SHAPE = RoundedCornerShape(ThemeRadius.card)
+
+/** A source menu's shadow: the menu height nearest the board's wide, soft shadow. */
+internal val SOURCE_MENU_ELEVATION = 12.dp
+
+private val SOURCE_MENU_MAX_WIDTH = 300.dp
 
 /** The state of the sources' menus read, which the menu reads where it draws; none while the read waits to start. */
 class SourcesShown(
@@ -156,7 +168,11 @@ private fun <M> ColumnScope.MenuFrame(
                 return
             }
         }
-    Column(verticalArrangement = Arrangement.spacedBy(ThemeSpace.line)) {
+    // The board's menu is at most 300 wide, and its rows' fills stop short of its sides.
+    Column(
+        verticalArrangement = Arrangement.spacedBy(ThemeSpace.line),
+        modifier = Modifier.widthIn(max = SOURCE_MENU_MAX_WIDTH).padding(horizontal = ThemeSpace.compact),
+    ) {
         rows(menu)
         unreachable(menu)?.let { names ->
             Text(
