@@ -6,9 +6,9 @@ import MacServices
 import PictureGallery
 import SwiftUI
 
-/// The person editor, which **Edit…** opens over the window: the person's
-/// pictures, name, the bio and links of each library language, other names
-/// and the catalog records they link to. Save writes the other names the
+/// The person editor, which **Edit…** opens as a sheet on the window: the
+/// person's pictures, name, the bio and links of each library language, other
+/// names and the catalog records they link to. Save writes the other names the
 /// person changed in one write; pictures write as the person makes them.
 struct MacPersonEditor: View {
     @CountsBody(MacPersonEditor.self)
@@ -82,8 +82,8 @@ struct MacPersonEditor: View {
             }
         }
         .frame(width: Self.size.width, height: Self.size.height)
-        // A system sheet on the editor's own panel, which macOS dims behind
-        // it; the editor and what the person typed stay as they are.
+        // A system sheet hung from the editor's own sheet, which macOS dims
+        // behind it; the editor and what the person typed stay as they are.
         .sheet(
             isPresented: Binding(
                 get: { linking != nil && reader.head != nil },
@@ -151,16 +151,14 @@ struct MacPersonEditor: View {
         )
     }
 
-    /// Opens the pictures sheet over the editor.
+    /// Opens the pictures sheet, hung from the editor's sheet.
     private func browse(_ name: String) {
         let personId = personId
-        uiStore.presentSizedModal(
-            size: MacPictureGallery.modalSize(in:)
-        ) {
+        uiStore.presentSheet(size: MacPictureGallery.sheetSize(in:)) { close in
             MacPictureGallery(
                 personId: personId,
                 personName: name,
-                onClose: { uiStore.dismissModal() }
+                onClose: close
             )
             .background(Theme.surfaceElevated)
         }

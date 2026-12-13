@@ -613,25 +613,24 @@ extension ShotScene {
             }
         }
 
-        /// `stage`, drawn once the sheet the modal shows hangs from its
-        /// window: the merge sheets from the main window, the Link sheet
-        /// from the editor's panel.
+        /// `stage`, drawn once the sheets the modal shows hang where the
+        /// app hangs them: the editor and the merge sheets from the main
+        /// window, the Link and pictures sheets from the editor's sheet.
         @MainActor
         func awaited(_ stage: ShotStage) -> ShotStage {
             switch self {
-            case .merge, .mergeConfirm: stage.awaitingSheet()
-            case .link: stage.awaitingModalSheet()
-            case .editor, .pictures: stage
+            case .editor, .merge, .mergeConfirm: stage.awaitingSheet()
+            case .link, .pictures: stage.awaitingSheetOnSheet()
             }
         }
 
         /// The editor state the modal shows, when it shows the editor: the
-        /// Link sheet hangs from the editor at rest.
+        /// Link and pictures sheets hang from the editor at rest.
         var editorShot: EditorShot? {
             switch self {
             case .editor(let shot): shot
-            case .link: .plain
-            case .merge, .mergeConfirm, .pictures: nil
+            case .link, .pictures: .plain
+            case .merge, .mergeConfirm: nil
             }
         }
     }
@@ -807,7 +806,7 @@ extension ShotScene {
         }
     }
 
-    /// Open the pictures sheet over the page of `person`.
+    /// Open the editor of `person` with its pictures sheet hung from it.
     private static func presentPictures(
         _ shot: PicturesShot,
         over person: BoardPerson,
@@ -818,9 +817,12 @@ extension ShotScene {
             person,
             PersonModal.pictures(shot).keptPictures
         )
-        uiStore.presentSizedModal(
-            size: MacPictureGallery.modalSize(in:)
-        ) {
+        uiStore.presentSheet { _ in
+            MacPersonEditor(personId: name, onClose: {})
+                .background(Theme.surfaceElevated)
+                .background { DisableSheetAnimation() }
+        }
+        uiStore.presentSheet(size: MacPictureGallery.sheetSize(in:)) { _ in
             MacPictureGallery(
                 personId: name,
                 personName: name,
@@ -829,6 +831,7 @@ extension ShotScene {
                 onClose: {}
             )
             .background(Theme.surfaceElevated)
+            .background { DisableSheetAnimation() }
         }
     }
 
@@ -841,12 +844,12 @@ extension ShotScene {
         let name = person.name
         switch modal {
         case .editor(let shot):
-            uiStore.presentModal {
+            uiStore.presentSheet { _ in
                 // The bio's menu opens under the bio's field, its right
                 // edge on the field's, where the board puts it.
                 OverWindow.menu(
                     bioMenu(shot),
-                    topTrailing: CGPoint(x: 174, y: 600),
+                    topTrailing: CGPoint(x: 24, y: 390),
                     over: MacPersonEditor(
                         personId: name,
                         language: shot == .svenska ? "sv" : nil,
@@ -854,11 +857,12 @@ extension ShotScene {
                     )
                     .background(Theme.surfaceElevated)
                 )
+                .background { DisableSheetAnimation() }
             }
         case .link:
-            // The editor's Link sheet, hung from the editor's panel as the
+            // The editor's Link sheet, hung from the editor's sheet as the
             // editor hangs it.
-            uiStore.presentModal {
+            uiStore.presentSheet { _ in
                 MacPersonEditor(personId: name, onClose: {})
                     .background(Theme.surfaceElevated)
                     .sheet(isPresented: .constant(true)) {
@@ -870,6 +874,7 @@ extension ShotScene {
                         )
                         .background { DisableSheetAnimation() }
                     }
+                    .background { DisableSheetAnimation() }
             }
         case .pictures(let shot):
             presentPictures(shot, over: person, in: uiStore)

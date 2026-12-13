@@ -2,7 +2,7 @@ import BaeKit
 import BaeKitViews
 import SwiftUI
 
-/// The person editor's form, inside a modal: a column of fields and section
+/// The person editor's form, inside its sheet: a column of fields and section
 /// labels, `ThemeSpace.fieldInset` apart.
 struct MacEditForm<Content: View>: View {
     @CountsBody(MacEditForm.self)

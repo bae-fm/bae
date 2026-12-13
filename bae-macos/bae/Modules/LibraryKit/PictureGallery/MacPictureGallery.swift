@@ -129,9 +129,9 @@ public struct MacPictureGallery: View {
 
     private static let detailSize: CGFloat = 300
 
-    /// The sheet's size in a window of size `window`: its own, kept inside the
+    /// The sheet's size on a window of size `window`: its own, kept inside the
     /// window.
-    public nonisolated static func modalSize(in window: CGSize) -> CGSize {
+    public nonisolated static func sheetSize(in window: CGSize) -> CGSize {
         CGSize(
             width: min(1100, window.width),
             height: min(760, window.height)

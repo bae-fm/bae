@@ -200,13 +200,13 @@ public struct MacPersonPage: View {
         }
     }
 
-    /// Open the editor over the window.
+    /// Open the editor sheet on the window.
     private func edit() {
         let personId = personId
-        uiStore.presentModal {
+        uiStore.presentSheet { close in
             MacPersonEditor(
                 personId: personId,
-                onClose: { uiStore.dismissModal() }
+                onClose: close
             )
             .background(Theme.surfaceElevated)
         }
