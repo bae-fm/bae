@@ -2,24 +2,10 @@
 
 use crate::lists::{BridgePeopleListCount, BridgePeopleListRows};
 
-#[derive(Debug, Clone, uniffi::Record)]
-pub struct BridgePeopleListView {
-    pub start: u64,
-    pub rows: BridgePeopleListRows,
-}
-
-pulled_read! {
-    /// The rows around the positions the screen shows.
-    PeopleListViewSubscription: crate::lists::ListViewHandle => BridgePeopleListView,
-    converted by |value: bae_bridge_shared::lists::view::ListViewValue<BridgePeopleListRows>| BridgePeopleListView { start: value.start, rows: value.rows },
-    built by list_view
-}
-
-#[uniffi::export]
-impl PeopleListViewSubscription {
-    pub fn set_visible(&self, first: u64, last: u64) {
-        self.inner.set_visible(bae_bridge_shared::lists::view::Visible::new(first, last));
-    }
+list_view_subscription! {
+    PeopleListViewSubscription => BridgePeopleListView,
+    rows: BridgePeopleListRows => BridgePeopleListRows,
+    converted by std::convert::identity
 }
 
 pulled_read! {

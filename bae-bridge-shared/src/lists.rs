@@ -21,6 +21,37 @@ impl<R: Clone + PartialEq + Send + Sync + 'static> crate::PulledRead for view::L
     }
 }
 
+/// Declares an area's list window and the subscription that reports which rows are visible.
+#[macro_export]
+macro_rules! list_view_subscription {
+    ($subscription:ident => $view:ident, rows: $rows:ty => $bridge_rows:ty, converted by $convert:expr) => {
+        /// The window's rows and the position of the first row.
+        #[derive(Debug, Clone, uniffi::Record)]
+        pub struct $view {
+            pub start: u64,
+            pub rows: $bridge_rows,
+        }
+
+        $crate::pulled_read! {
+            /// The list's window around the rows on screen, read live.
+            $subscription: $crate::lists::view::ListViewHandle<$rows> => $view,
+            converted by |value: $crate::lists::view::ListViewValue<$rows>| $view {
+                start: value.start,
+                rows: ($convert)(value.rows),
+            },
+            built by list_view
+        }
+
+        #[uniffi::export]
+        impl $subscription {
+            /// The screen shows the rows from position `first` to position `last`.
+            pub fn set_visible(&self, first: u64, last: u64) {
+                self.inner.set_visible($crate::lists::view::Visible::new(first, last));
+            }
+        }
+    };
+}
+
 /// Declares the subscriptions of the lists a list kind covers: a list's view
 /// and its pages, with rows of `$rows`, and its count, carrying `$extra`,
 /// each with the record one pull answers. `$bridge_rows::from_core` and
@@ -31,19 +62,10 @@ macro_rules! list_subscriptions {
         rows: $rows:ty => $bridge_rows:ident,
         count: $extra:ty => $bridge_extra:ident,
     ) => {
-        /// One delivery of a list's view: the rows of the window core keeps
-        /// around the rows on screen, the first at position `start`, each next
-        /// one at the position after.
-        #[derive(Debug, Clone, uniffi::Record)]
-        pub struct BridgeListView {
-            pub start: u64,
-            pub rows: $bridge_rows,
-        }
-
-        impl BridgeListView {
-            pub fn from_core(value: $crate::lists::view::ListViewValue<$rows>) -> Self {
-                Self { start: value.start, rows: <$bridge_rows>::from_core(value.rows) }
-            }
+        $crate::list_view_subscription! {
+            ListViewSubscription => BridgeListView,
+            rows: $rows => $bridge_rows,
+            converted by <$bridge_rows>::from_core
         }
 
         /// One delivery of a list's count.
@@ -62,25 +84,6 @@ macro_rules! list_subscriptions {
             pub fn from_core(count: $crate::lists::values::ListCount<$extra>) -> Self {
                 let $crate::lists::values::ListCount { rows, items, extra } = count;
                 Self { rows, items, extra: <$bridge_extra>::from_core(extra) }
-            }
-        }
-
-        $crate::pulled_read! {
-            /// One list's view, read live: the window core keeps around the
-            /// rows on screen, with the position of its first row.
-            /// `set_visible` tells core which rows the screen shows, and core
-            /// moves and sizes the window.
-            ListViewSubscription: $crate::lists::view::ListViewHandle<$rows> => BridgeListView,
-            converted by BridgeListView::from_core,
-            built by list_view
-        }
-
-        #[uniffi::export]
-        impl ListViewSubscription {
-            /// The screen shows the rows from position `first` to position
-            /// `last`.
-            pub fn set_visible(&self, first: u64, last: u64) {
-                self.inner.set_visible($crate::lists::view::Visible::new(first, last));
             }
         }
 

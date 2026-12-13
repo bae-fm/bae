@@ -3,10 +3,20 @@
 use std::future::Future;
 
 use bae_store::list_windows::OrderKey;
+use bae_store::live_query::LiveValues;
 use bae_store::{DbError, ListWindow};
 
 use super::values::{ListPosition, ListWindowValue, LiveListPosition, LiveListWindow};
 use super::view::{ListReads, ListView, ListViewHandle, Visible};
+
+/// Follow a list's count when each row represents one item.
+pub fn list_row_count<Count: Clone + PartialEq + Send + Sync + 'static>(
+    manager: &bae_app_base::LibraryManager,
+    query: coven::LiveQuery<u64, DbError>,
+    make_count: fn(u64, u64) -> Count,
+) -> LiveValues<Count> {
+    manager.values_until_closed(query.process(move |rows| Ok(make_count(rows, rows))))
+}
 
 /// The reads one list's view opens: `window` opens its live window, from
 /// `services`; `position` opens the live position of a key; and `key_at`

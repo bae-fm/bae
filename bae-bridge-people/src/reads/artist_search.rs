@@ -50,7 +50,7 @@ coven::fragment!(
             person_id, name, sort_name, discogs_artist_id, musicbrainz_artist_id
         ),
         image: Option<bae_bridge_shared::BridgeImageRef> =
-            crate::reads::person_image(person_id, version),
+            bae_bridge_shared::reads::person_image(person_id, version),
         matched_other_name,
         says: Option<crate::types::BridgeCatalogSays> =
             crate::reads::artist_search::says(description),

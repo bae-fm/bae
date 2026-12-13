@@ -37,15 +37,6 @@ pub mod sync_activity;
 pub mod sync_status;
 pub mod transfer_rows;
 
-/// A person's image at the version a row read; `None` when the person has
-/// none.
-fn person_image(
-    person_id: String,
-    version: Option<String>,
-) -> Option<bae_bridge_shared::BridgeImageRef> {
-    bae_records::person_image_ref(&person_id, version)
-}
-
 #[cfg(test)]
 mod tests {
     use bae_records::test_fixtures::bulk_library;

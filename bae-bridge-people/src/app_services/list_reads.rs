@@ -581,8 +581,9 @@ fn list_rows(
     manager: &bae_app_base::LibraryManager,
     query: coven::LiveQuery<u64, bae_store::DbError>,
 ) -> LiveValues<BridgePeopleListCount> {
-    manager
-        .values_until_closed(query.process(|rows| Ok(BridgePeopleListCount { rows, items: rows })))
+    bae_bridge_shared::lists::reads::list_row_count(manager, query, |rows, items| {
+        BridgePeopleListCount { rows, items }
+    })
 }
 
 /// The side of a person's page a membership section lists.

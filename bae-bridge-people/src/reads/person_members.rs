@@ -37,7 +37,7 @@ coven::fragment!(
         person_id,
         name,
         picture: Option<bae_bridge_shared::BridgeImageRef> =
-            crate::reads::person_image(person_id, version),
+            bae_bridge_shared::reads::person_image(person_id, version),
         instruments: Vec<String> = crate::reads::person_members::instruments(entry)?,
     },
     r#"

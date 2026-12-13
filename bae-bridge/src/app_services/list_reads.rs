@@ -328,7 +328,7 @@ pub(super) fn list_rows(
     manager: &bae_app_base::LibraryManager,
     query: coven::LiveQuery<u64, bae_store::DbError>,
 ) -> bae_store::live_query::LiveValues<crate::lists::ListCount> {
-    manager.values_until_closed(query.process(|rows| {
-        Ok(crate::lists::ListCount { rows, items: rows, extra: crate::lists::ListCountExtra::None })
-    }))
+    bae_bridge_shared::lists::reads::list_row_count(manager, query, |rows, items| {
+        crate::lists::ListCount { rows, items, extra: crate::lists::ListCountExtra::None }
+    })
 }

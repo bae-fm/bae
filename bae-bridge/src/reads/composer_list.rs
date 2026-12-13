@@ -26,7 +26,7 @@ coven::fragment!(
         count_line: bae_bridge_shared::BridgeCountLabel =
             crate::reads::composer_list::count_line(work_count)?,
         image: Option<bae_bridge_shared::BridgeImageRef> =
-            crate::reads::person_image(person_id, version),
+            bae_bridge_shared::reads::person_image(person_id, version),
     },
     r#"
     SELECT listing.person_id AS listed_id, listing.work_count, artist.person_id, artist.name,

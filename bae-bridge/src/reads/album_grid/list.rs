@@ -126,7 +126,7 @@ coven::read!(
         id = person_id,
         title = name,
         image: Option<bae_bridge_shared::BridgeImageRef> =
-            crate::reads::person_image(person_id, image_version),
+            bae_bridge_shared::reads::person_image(person_id, image_version),
         first_position,
         album_count: u64 = checked album_count,
         artist_lines,
@@ -165,7 +165,7 @@ coven::read!(
         id = person_id,
         title = name,
         image: Option<bae_bridge_shared::BridgeImageRef> =
-            crate::reads::person_image(person_id, image_version),
+            bae_bridge_shared::reads::person_image(person_id, image_version),
         first_position,
         album_count: u64 = checked album_count,
         artist_lines,

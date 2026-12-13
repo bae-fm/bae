@@ -36,7 +36,7 @@ coven::read!(
         person_id = head.person_id,
         name = head.name,
         picture: Option<bae_bridge_shared::BridgeImageRef> =
-            crate::reads::person_image(head.person_id, head.version),
+            bae_bridge_shared::reads::person_image(head.person_id, head.version),
         also_known_as: Option<Vec<bae_bridge_shared::BridgeOtherName>> =
             crate::reads::person_page::also_known_as(head.other_names),
         linked: Vec<crate::types::BridgeLinkedRecord> =
@@ -125,7 +125,7 @@ coven::read!(
         person_id = head.person_id,
         name = head.name,
         picture: Option<bae_bridge_shared::BridgeImageRef> =
-            crate::reads::person_image(head.person_id, head.version),
+            bae_bridge_shared::reads::person_image(head.person_id, head.version),
         also_known_as: Option<Vec<bae_bridge_shared::BridgeOtherName>> =
             crate::reads::person_page::also_known_as(head.other_names),
         linked: Vec<crate::types::BridgeLinkedRecord> =
