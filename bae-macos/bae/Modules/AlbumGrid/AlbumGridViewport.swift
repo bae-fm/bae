@@ -198,8 +198,6 @@ final class AlbumGridViewport {
     var heights = AlbumGridRowHeights()
     /// The columns the grid's last layout pass laid the rows out in.
     private(set) var metrics: AlbumGridMetrics?
-    /// The screen the list's window last fit, as a layout pass measured it.
-    private(set) var screen: AlbumGridScreen?
 
     /// Whether the views above the grid let it animate the changes their
     /// updates bring: not while they turn animations off, as a test does. A
@@ -240,7 +238,7 @@ final class AlbumGridViewport {
     /// The grid anchored the slot on top itself: it follows that slot's
     /// place.
     var onAnchor: () -> Void = {}
-    /// A layout pass measured another screen: the list's window fits it.
+    /// A layout pass measured the screen.
     var onScreen: (AlbumGridScreen) -> Void = { _ in }
 
     /// A revealed track's row, in the slot of its album's detail.
@@ -951,13 +949,5 @@ extension AlbumGridViewport {
             onAnchor()
         }
         widthMoves(.pane(pane))
-    }
-
-    /// A layout pass measured `screen`: the list's window fits it, once for
-    /// each screen.
-    func fit(_ screen: AlbumGridScreen) {
-        guard screen != self.screen else { return }
-        self.screen = screen
-        onScreen(screen)
     }
 }

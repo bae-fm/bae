@@ -6,6 +6,7 @@ import Observation
 import Testing
 
 @testable import AlbumGrid
+@testable import MacServices
 @testable import ShotsHarness
 @testable import baeTestSupport
 
@@ -108,6 +109,49 @@ struct AlbumPlaceReadsTests {
         defer { second.cancel() }
         try await Wait.until { taken.places["open"] != nil }
         #expect(started.count == 2)
+    }
+
+    @Test("An ended follow leaves only the latest answer for its album")
+    func anEndedFollowLeavesTheLatestAnswer() async throws {
+        let library = library(counting: Counter())
+        let places = AlbumGridPlaces(reads: AlbumPlaceReads())
+        let follow = Task {
+            await places.follow(Self.request, in: library) {
+                Issue.record($0)
+            }
+        }
+        try await Wait.until { places.answer(Self.request) != nil }
+        follow.cancel()
+        await follow.value
+
+        #expect(places.answer(Self.request) == nil)
+        let inGroup = AlbumPlaceRequest(
+            albumId: Self.request.albumId,
+            sectionId: "artist",
+            sortCriteria: [],
+            groupByArtist: false
+        )
+        #expect(places.place(inGroup) == .some(Self.place))
+    }
+
+    @Test("A list does not open until a layout pass measured the screen")
+    func noOpeningBeforeTheScreenIsMeasured() throws {
+        let drawn = AlbumGridSource(
+            list: .preview(albums: []),
+            sortCriteria: []
+        )
+        let next = AlbumGridSource(
+            list: .preview(albums: []),
+            sortCriteria: []
+        )
+        let lists = AlbumGridLists()
+        lists.start(drawn)
+        let change = try #require(lists.change(to: next))
+        #expect(lists.opening(of: change, open: nil) == nil)
+
+        let screen = AlbumGridScreen(height: 700, rowHeight: 200, columns: 4)
+        lists.measured(screen, drawing: drawn.list)
+        #expect(lists.opening(of: change, open: nil)?.screen == screen)
     }
 
     @Test("A follow that joins a read that failed gets the failure")

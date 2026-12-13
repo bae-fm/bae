@@ -23,6 +23,10 @@ final class AlbumGridPlaces {
     /// Core's last answer for each request a follow reads and core has
     /// answered. The place is nil when core places no such card.
     private(set) var answers: [AlbumPlaceRequest: BridgeAlbumPlace?] = [:]
+    /// The answer core gave last, which stands after its request's follows
+    /// end, for the next request of the same album until core answers that.
+    private(set) var latest:
+        (request: AlbumPlaceRequest, place: BridgeAlbumPlace?)?
     /// How many follows read each request.
     @ObservationIgnored
     private var follows: [AlbumPlaceRequest: Int] = [:]
@@ -40,25 +44,23 @@ final class AlbumGridPlaces {
         answers[request]
     }
 
-    /// Core's answer for `request`, or until it answers, the answer of an
-    /// earlier request for the same album under the same order, such as the
+    /// Core's answer for `request`, or until it answers, its latest answer
+    /// when that was for the same album under the same order, such as for the
     /// card in another group of the album the person opens next.
     func place(_ request: AlbumPlaceRequest) -> BridgeAlbumPlace?? {
         if let answer = answers[request] {
             return answer
         }
-        return
-            answers.first {
-                $0.key.albumId == request.albumId
-                    && $0.key.sortCriteria == request.sortCriteria
-                    && $0.key.groupByArtist == request.groupByArtist
-            }
-            .map(\.value)
+        guard let latest, latest.request.albumId == request.albumId,
+            latest.request.sortCriteria == request.sortCriteria,
+            latest.request.groupByArtist == request.groupByArtist
+        else { return nil }
+        return .some(latest.place)
     }
 
     /// Follow where core places `request`'s card until the calling task is
-    /// cancelled, handing `onPlace` each place. Each answer drops the
-    /// answers of requests that no follow reads any more.
+    /// cancelled, handing `onPlace` each place. The request's answer goes
+    /// with its last follow.
     func follow(
         _ request: AlbumPlaceRequest,
         in library: Library,
@@ -76,20 +78,23 @@ final class AlbumGridPlaces {
             showError: showError
         )
         follows[request] = follows[request].flatMap { $0 > 1 ? $0 - 1 : nil }
+        if follows[request] == nil {
+            answers[request] = nil
+        }
     }
 
     /// Forget every place: no album is open.
     func clear() {
         answers = [:]
+        latest = nil
     }
 
     private func take(
         _ place: BridgeAlbumPlace?,
         for request: AlbumPlaceRequest
     ) {
-        var next = answers.filter { follows[$0.key] != nil }
-        next[request] = .some(place)
-        answers = next
+        answers[request] = .some(place)
+        latest = (request, place)
     }
 }
 

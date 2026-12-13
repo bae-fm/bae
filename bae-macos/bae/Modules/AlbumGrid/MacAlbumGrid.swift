@@ -819,7 +819,9 @@ extension MacAlbumGrid {
         viewport.onAnchor = { followAnchor() }
         // The list sizes its window from the slots the grid fits before any
         // card arrives: every column of each row that fits.
-        viewport.onScreen = { screen in screen.fit(list) }
+        viewport.onScreen = { screen in
+            lists.measured(screen, drawing: list)
+        }
         viewport.onPhase = { phase in scrollPhaseChanged(phase) }
         viewport.onRevealMoved = { card in
             guard let reveal, reveal.albumId == card.albumId else {

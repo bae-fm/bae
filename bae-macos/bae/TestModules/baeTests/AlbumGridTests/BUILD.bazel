@@ -19,6 +19,7 @@ bae_swift_test_library(
         "//bae-macos/bae:ShotsHarness",
         "//bae-macos/bae/Modules/AlbumGrid",
         "//bae-macos/bae/Modules/MacComponents",
+        "//bae-macos/bae/Modules/MacServices",
         "//bae-macos/bae/TestModules/baeTestSupport",
     ],
 )

@@ -149,7 +149,7 @@ final class AlbumGridNSView: NSView {
             fullWidth: input.fullWidth
         )
         document.viewport?
-            .fit(
+            .onScreen(
                 AlbumGridScreen(
                     height: bounds.height,
                     rowHeight: metrics.rowHeight,

@@ -53,6 +53,8 @@ struct AlbumGridOpening: Equatable {
     // periphery:ignore - part of what makes two openings equal: compared, never read.
     let epoch: LoadEpoch
     let position: Int
+    /// The screen the next list's window is sized to.
+    let screen: AlbumGridScreen
 }
 
 /// The list the album grid draws, and where core places the card it keeps
@@ -70,6 +72,8 @@ final class AlbumGridLists {
     private(set) var drawn: AlbumGridSource?
     /// The card the grid keeps on top, while it keeps one.
     private(set) var kept: AlbumGridCard?
+    /// The screen the grid's last layout pass measured; nil before its first.
+    private(set) var screen: AlbumGridScreen?
     /// Where core places the open album's card, under the drawn list's
     /// order and the next list's.
     let openPlaces: AlbumGridPlaces
@@ -92,6 +96,14 @@ final class AlbumGridLists {
         }
     }
 
+    /// A layout pass measured `screen`: the drawn list's window fits it,
+    /// once for each screen.
+    func measured(_ screen: AlbumGridScreen, drawing list: AlbumList) {
+        guard screen != self.screen else { return }
+        self.screen = screen
+        screen.fit(list)
+    }
+
     /// The change to `source`, while the grid draws another list in its
     /// place.
     func change(to source: AlbumGridSource) -> AlbumGridListChange? {
@@ -110,12 +122,14 @@ final class AlbumGridLists {
         }
     }
 
-    /// Where `change`'s next list opens, once core has placed the kept card
-    /// and `open` in it; nil before then.
+    /// Where `change`'s next list opens, once a layout pass has measured the
+    /// screen and core has placed the kept card and `open` in the list; nil
+    /// before then.
     func opening(
         of change: AlbumGridListChange,
         open: AlbumGridCard?
     ) -> AlbumGridOpening? {
+        guard let screen else { return nil }
         let incoming = change.next
         var position: UInt64?
         if let kept {
@@ -130,7 +144,8 @@ final class AlbumGridLists {
         }
         return AlbumGridOpening(
             epoch: incoming.list.loadEpoch,
-            position: position.map(Int.init) ?? change.drawn.list.topPosition
+            position: position.map(Int.init) ?? change.drawn.list.topPosition,
+            screen: screen
         )
     }
 
