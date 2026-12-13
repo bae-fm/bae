@@ -153,7 +153,7 @@ coven::read!(
 // The rows of the composer `artist`'s page at the places from `offset`, at
 // most `limit`.
 coven::read!(
-    ComposerPageRows(artist: String, max_section: i64, offset: i64, limit: i64),
+    ComposerPageRows(artist: String, offset: i64, limit: i64),
     r#"
     SELECT shown.*
     FROM @bae_views::composer_detail::ComposerPageListing AS listing
@@ -162,7 +162,6 @@ coven::read!(
     WHERE listing.person_id = (SELECT asked.shown_person_id
               FROM @bae_records::records::browse_fragments::ShownPerson AS asked
               WHERE asked.person_id = :artist)
-      AND listing.section <= :max_section
     ORDER BY listing.section, listing.group_title_sort_key, listing.sort_group_album, listing.sort_group_order, listing.group_id, listing.sort_place, listing.sort_title, listing.sort_position, listing.item_id
     LIMIT :limit OFFSET :offset
 "#
@@ -501,7 +500,6 @@ pub(crate) fn subscribe_composer_page(
 ) -> coven::LiveQuery<Vec<BridgeComposerDetailRow>, DbError> {
     let statement = ComposerPageRowsParams {
         artist: person_id.to_string(),
-        max_section: PageParts::Whole.max_section(),
         offset: sql_bound(page.offset),
         limit: sql_bound(page.limit),
     };

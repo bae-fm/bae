@@ -86,6 +86,13 @@ async fn each_part_of_the_page_opens_its_heading_and_each_row_shows_its_item() {
 
     let rows = page(&db, COMPOSER).await;
 
+    let offset_page = subscribe_composer_page(&db, COMPOSER, ListPage { offset: 2, limit: 3 })
+        .next_inline()
+        .await
+        .expect("the query stays open")
+        .unwrap();
+    assert_eq!(offset_page, rows[2..5]);
+
     let headings: Vec<_> =
         rows.iter().enumerate().filter_map(|(at, row)| Some((at, row.heading?))).collect();
     assert!(matches!(
