@@ -1,5 +1,6 @@
 import AppKit
 import ApplicationServices
+import BaeKitViews
 import Testing
 
 @testable import ShotsHarness
@@ -139,19 +140,11 @@ extension GridWindow {
             .filter { ($0 is NSPanel || $0.isSheet) && $0.isVisible }
     }
 
-    /// The window whose tree lists `window`'s elements. The application
-    /// lists no window for a sheet: a sheet's elements are in the tree of the
-    /// window it covers.
-    private func listing(_ window: NSWindow) -> NSWindow {
-        var listing = window
-        while let parent = listing.sheetParent { listing = parent }
-        return listing
-    }
-
     /// The elements of `window`, in points from the top left of the window
-    /// whose tree lists them (`listing`).
+    /// whose tree lists them (`sheetRoot`): the application lists no window
+    /// for a sheet, whose elements are in the tree of the window it covers.
     func layerNodes(in window: NSWindow) throws -> [AccessibilityTree.Node] {
-        let listing = listing(window)
+        let listing = window.sheetRoot
         let nodes = try AccessibilityTree.read(of: listing, subject: "a layer")
             .nodes
         // How many sheets lead from the listing window to this one. Each
@@ -226,7 +219,7 @@ extension GridWindow {
 
     /// Clicks the middle of `control`, in its panel.
     func press(_ control: LayerControl) throws {
-        let listing = listing(control.window)
+        let listing = control.window.sheetRoot
         let onScreen = listing.convertPoint(
             toScreen: control.node.center(in: listing)
         )

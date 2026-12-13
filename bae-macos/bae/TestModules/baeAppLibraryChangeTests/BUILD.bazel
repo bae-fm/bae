@@ -11,6 +11,7 @@ bae_swift_test_library(
     ],
     module_name = "baeAppLibraryChangeTests",
     deps = [
+        "//BaeKit/Sources/BaeKitViews",
         "//bae-macos/bae:ShotsHarness",
         "//bae-macos/bae/Modules/MacComponents",
         "//bae-macos/bae/Modules/bae",
