@@ -23,31 +23,39 @@ import uniffi.bae_bridge_shared.BridgeException
  * handle opened so a test can change the list and deliver the change.
  */
 internal open class FakeList<Row>(
-    var rows: List<Row>,
+    rows: List<Row>,
     private val idOf: (Row) -> String,
     private val wrap: (List<Row>) -> BridgeListRows,
-    private val extra: (Int) -> BridgeListCountExtra = { BridgeListCountExtra.None },
-    /** Whether a view or a count answers as soon as the handle opens it; otherwise a test delivers with [changed]. */
-    var deliverImmediately: Boolean = true,
-    /** The failure each view answers with instead of its rows. */
-    var windowFailure: BridgeException? = null,
+    extra: (Int) -> BridgeListCountExtra = { BridgeListCountExtra.None },
+    /** Whether a read answers when the handle opens it. Otherwise the test delivers with [changed]. */
+    deliverImmediately: Boolean = true,
+    /** The failure each view or page answers with instead of its rows. */
+    windowFailure: BridgeException? = null,
     /** The failure each count answers with instead of the number of rows. */
-    var countFailure: BridgeException? = null,
+    countFailure: BridgeException? = null,
 ) {
+    private val paging =
+        FakeListPaging(
+            rows,
+            wrap,
+            { size -> BridgeListCount(size.toULong(), size.toULong(), extra(size)) },
+            deliverImmediately,
+            windowFailure,
+            countFailure,
+        )
+    var rows by paging::rows
+    var deliverImmediately by paging::deliverImmediately
+    var windowFailure by paging::pageFailure
+    var countFailure by paging::countFailure
+
     val views = mutableListOf<FakeListViewSubscription>()
-    val pages = mutableListOf<FakeListPageSubscription>()
-    val counts = mutableListOf<FakeListCountSubscription>()
-
-    /** The first page the handle opened, once it has. */
-    val firstPage = CompletableDeferred<FakeListPageSubscription>()
-
-    /** The first count the handle opened, once it has. */
-    val firstCount = CompletableDeferred<FakeListCountSubscription>()
+    val pages get() = paging.pages
+    val counts get() = paging.counts
+    val firstPage get() = paging.firstPage
+    val firstCount get() = paging.firstCount
 
     /** The first view the handle opened, once it has. */
     val firstView = CompletableDeferred<FakeListViewSubscription>()
-
-    fun count() = BridgeListCount(rows.size.toULong(), rows.size.toULong(), extra(rows.size))
 
     /** The id of the row at [position], where a window placed there starts. */
     fun idAt(position: Int): String? = rows.getOrNull(position)?.let(idOf)
@@ -62,21 +70,15 @@ internal open class FakeList<Row>(
         return BridgeListView(start.toULong(), wrap(if (start < stop) rows.subList(start, stop) else emptyList()))
     }
 
-    /** The page's rows as the list stands: the [limit] rows from [offset], none past the list's end. */
-    fun page(
-        offset: Int,
-        limit: Int,
-    ): BridgeListRows = wrap(rows.drop(offset).take(limit))
-
     /** Deliver the list as it stands to every count, view and page open, the count first. */
     fun changed() {
-        counts.toList().forEach { it.deliver() }
+        paging.emitCount()
         views.toList().forEach { it.deliver() }
-        pages.toList().forEach { it.deliver() }
+        paging.emitPages()
     }
 
     /** Deliver the count alone, as a write that adds or removes a row does beside the view. */
-    fun emitCount() = counts.toList().forEach { it.deliver() }
+    fun emitCount() = paging.emitCount()
 
     fun openView(
         first: ULong,
@@ -91,19 +93,23 @@ internal open class FakeList<Row>(
     fun openPage(
         offset: ULong,
         limit: ULong,
-    ): FakeListPageSubscription =
-        FakeListPageSubscription(this, offset.toInt(), limit.toInt()).also {
-            pages += it
-            firstPage.complete(it)
-            if (deliverImmediately) it.deliver()
-        }
+    ): ListPageSubscription {
+        val read = paging.openPage(offset, limit)
+        return object : ListPageSubscription(NoHandle) {
+            override suspend fun next() = read.next()
 
-    fun openCount(): FakeListCountSubscription =
-        FakeListCountSubscription(this).also {
-            counts += it
-            firstCount.complete(it)
-            if (deliverImmediately) it.deliver()
+            override suspend fun cancel() = read.cancel()
         }
+    }
+
+    fun openCount(): ListCountSubscription {
+        val read = paging.openCount()
+        return object : ListCountSubscription(NoHandle) {
+            override suspend fun next() = read.next()
+
+            override suspend fun cancel() = read.cancel()
+        }
+    }
 }
 
 internal class FakeListViewSubscription(
@@ -163,50 +169,84 @@ internal class FakeListViewSubscription(
     }
 }
 
-internal class FakeListPageSubscription(
-    private val list: FakeList<*>,
-    private val offset: Int,
-    private val limit: Int,
-) : ListPageSubscription(NoHandle) {
-    private val events = Channel<Result<BridgeListRows>>(Channel.UNLIMITED)
+/**
+ * A list's current rows, their open pages, and their counts. A test changes the rows and calls [changed] to deliver
+ * the new page and count values in the shape each bridge list uses.
+ */
+internal class FakeListPaging<Row, Page, Count>(
+    var rows: List<Row>,
+    private val pageValue: (List<Row>) -> Page,
+    private val countValue: (Int) -> Count,
+    var deliverImmediately: Boolean = true,
+    var pageFailure: BridgeException? = null,
+    var countFailure: BridgeException? = null,
+) {
+    val pages = mutableListOf<FakeListPage<Page>>()
+    val counts = mutableListOf<FakeListRead<Count>>()
+    val firstPage = CompletableDeferred<FakeListPage<Page>>()
+    val firstCount = CompletableDeferred<FakeListRead<Count>>()
 
-    /** The places the page holds. */
-    val places: IntRange get() = offset until offset + limit
-    var cancelled = false
-        private set
-
-    override suspend fun next(): BridgeListRows = events.receive().getOrThrow()
-
-    override suspend fun cancel() {
-        cancelled = true
+    fun openPage(
+        offset: ULong,
+        limit: ULong,
+    ): FakeListPage<Page> {
+        val start = offset.toInt()
+        val size = limit.toInt()
+        return FakeListPage(
+            places = start until start + size,
+            value = { pageValue(rows.drop(start).take(size)) },
+            failure = { pageFailure },
+        ).also {
+            pages += it
+            firstPage.complete(it)
+            if (deliverImmediately) it.deliver()
+        }
     }
 
-    fun deliver() {
-        events.trySend(list.windowFailure?.let { Result.failure(it) } ?: Result.success(list.page(offset, limit)))
+    fun openCount(): FakeListRead<Count> =
+        FakeListRead(value = { countValue(rows.size) }, failure = { countFailure }).also {
+            counts += it
+            firstCount.complete(it)
+            if (deliverImmediately) it.deliver()
+        }
+
+    fun emitCount() = counts.toList().forEach { it.deliver() }
+
+    fun emitPages() = pages.toList().forEach { it.deliver() }
+
+    fun changed() {
+        emitCount()
+        emitPages()
     }
 }
 
-internal class FakeListCountSubscription(
-    private val list: FakeList<*>,
-) : ListCountSubscription(NoHandle) {
-    private val events = Channel<Result<BridgeListCount>>(Channel.UNLIMITED)
-    var cancelled = false
-        private set
-
-    /** Completes when the handle cancels the subscription. */
+/** A read that a test delivers from the list's current state. */
+internal open class FakeListRead<Value>(
+    private val value: () -> Value,
+    private val failure: () -> BridgeException?,
+) {
+    private val pulls = PullChannel<Value>()
+    val cancelled get() = pulls.cancelled
     val cancelledSignal = CompletableDeferred<Unit>()
 
-    override suspend fun next(): BridgeListCount = events.receive().getOrThrow()
+    suspend fun next() = pulls.next()
 
-    override suspend fun cancel() {
-        cancelled = true
+    fun cancel() {
+        pulls.cancel()
         cancelledSignal.complete(Unit)
     }
 
     fun deliver() {
-        events.trySend(list.countFailure?.let { Result.failure(it) } ?: Result.success(list.count()))
+        val error = failure()
+        if (error == null) pulls.deliver(value()) else pulls.fail(error)
     }
 }
+
+internal class FakeListPage<Value>(
+    val places: IntRange,
+    value: () -> Value,
+    failure: () -> BridgeException?,
+) : FakeListRead<Value>(value, failure)
 
 /** The album grid as the bridge lists it, over [albums] in the order of their ids. */
 internal class FakeAlbumList(

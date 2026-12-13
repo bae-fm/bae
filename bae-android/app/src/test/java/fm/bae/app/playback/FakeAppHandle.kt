@@ -98,7 +98,6 @@ import uniffi.bae_bridge.StorageSelectionSubscription
 import uniffi.bae_bridge.StorageUploadQueueSubscription
 import uniffi.bae_bridge.TrackCreditsSubscription
 import uniffi.bae_bridge_people.BridgeComposerDetailRow
-import uniffi.bae_bridge_people.BridgePeople
 import uniffi.bae_bridge_people.BridgeWorkChild
 import uniffi.bae_bridge_shared.BridgeAlbum
 import uniffi.bae_bridge_shared.BridgeCancellation
@@ -140,7 +139,7 @@ internal open class FakeAppHandle(
 ) : SettingsFakeAppHandle() {
     private val people = FakePeople(composerDetailRows, workChildren)
 
-    override fun people(): BridgePeople = people
+    override fun people(): FakePeople = people
 
     override suspend fun setLibraryLanguages(languages: List<String>) = unfaked("setLibraryLanguages")
 

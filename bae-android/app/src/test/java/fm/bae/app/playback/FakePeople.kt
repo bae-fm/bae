@@ -31,10 +31,11 @@ import uniffi.bae_bridge_people.WorkTracksSubscription
 import uniffi.bae_bridge_shared.BridgeLookupCatalog
 import uniffi.bae_bridge_shared.BridgeWorkSummary
 
+internal typealias FakePeoplePages<Row> = FakeListPaging<Row, BridgePeopleListRows, BridgePeopleListCount>
+
 /**
- * The person page's calls of the bridge handle the Android tests run against:
- * the reads answer with fakes no test delivers to, and the writes fail as
- * [unfaked] calls do, until a test needs them.
+ * The people calls of the test library. Media browser tests supply composer and work rows through live pages and
+ * counts. Person-page reads return empty details or wait for a value. [unfaked] fails calls that have no fixture.
  */
 internal class FakePeople(
     private val composerRows: Map<String, List<BridgeComposerDetailRow>>,
@@ -140,48 +141,50 @@ internal class FakePeople(
         unfaked("mergePeople")
     }
 
+    private val composerPages = mutableMapOf<String, FakePeoplePages<BridgeComposerDetailRow>>()
+    private val workPages = mutableMapOf<String, FakePeoplePages<BridgeWorkChild>>()
+
+    fun composerPages(personId: String): FakePeoplePages<BridgeComposerDetailRow> =
+        composerPages.getOrPut(personId) {
+            FakeListPaging(composerRows[personId].orEmpty(), { BridgePeopleListRows.ComposerPage(it) }, ::peopleCount)
+        }
+
+    private fun workPages(workId: String): FakePeoplePages<BridgeWorkChild> =
+        workPages.getOrPut(workId) {
+            FakeListPaging(workChildren[workId].orEmpty(), { BridgePeopleListRows.WorkChildren(it) }, ::peopleCount)
+        }
+
+    private fun pages(list: BridgePeoplePagedList): FakePeoplePages<*> =
+        when (list) {
+            is BridgePeoplePagedList.ComposerPage -> composerPages(list.personId)
+            is BridgePeoplePagedList.WorkChildren -> workPages(list.workId)
+        }
+
     override fun subscribeListPage(
         list: BridgePeoplePagedList,
         offset: ULong,
         limit: ULong,
     ): PeopleListPageSubscription {
-        val from = offset.toInt()
-        val size = limit.toInt()
-        val page =
-            when (list) {
-                is BridgePeoplePagedList.ComposerPage -> {
-                    BridgePeopleListRows.ComposerPage(composerRows[list.personId].orEmpty().drop(from).take(size))
-                }
-
-                is BridgePeoplePagedList.WorkChildren -> {
-                    BridgePeopleListRows.WorkChildren(workChildren[list.workId].orEmpty().drop(from).take(size))
-                }
-            }
+        val read = pages(list).openPage(offset, limit)
         return object : PeopleListPageSubscription(NoHandle) {
-            private val pulls = PullChannel<BridgePeopleListRows>().apply { deliver(page) }
+            override suspend fun next() = read.next()
 
-            override suspend fun next(): BridgePeopleListRows = pulls.next()
+            override suspend fun cancel() = read.cancel()
 
-            override suspend fun cancel() = pulls.cancel()
-
-            override fun close() = pulls.cancel()
+            override fun close() = read.cancel()
         }
     }
 
     override fun subscribeListPageCount(list: BridgePeoplePagedList): PeopleListCountSubscription {
-        val size =
-            when (list) {
-                is BridgePeoplePagedList.ComposerPage -> composerRows[list.personId].orEmpty().size
-                is BridgePeoplePagedList.WorkChildren -> workChildren[list.workId].orEmpty().size
-            }.toULong()
+        val read = pages(list).openCount()
         return object : PeopleListCountSubscription(NoHandle) {
-            private val pulls = PullChannel<BridgePeopleListCount>().apply { deliver(BridgePeopleListCount(size, size)) }
+            override suspend fun next() = read.next()
 
-            override suspend fun next(): BridgePeopleListCount = pulls.next()
+            override suspend fun cancel() = read.cancel()
 
-            override suspend fun cancel() = pulls.cancel()
-
-            override fun close() = pulls.cancel()
+            override fun close() = read.cancel()
         }
     }
 }
+
+private fun peopleCount(size: Int): BridgePeopleListCount = BridgePeopleListCount(size.toULong(), size.toULong())

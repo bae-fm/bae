@@ -146,7 +146,7 @@ class LibraryBrowseTreeTest {
             tree.close()
         }
 
-    /** A composer's children are its page's rows, the window the car asks for: works, then credits as their albums. */
+    /** The car reads a live page of the composer's works and credited albums at the places it asks for. */
     @Test
     fun aComposersChildrenAreItsPageRowsInTheWindowAsked() =
         runBlocking {
@@ -175,13 +175,28 @@ class LibraryBrowseTreeTest {
                         ),
                     ),
                 )
-            val tree = tree(FakeAppHandle(composerDetailRows = mapOf("artist-1" to rows)))
+            val personId = "artist-1"
+            val handle = FakeAppHandle(composerDetailRows = mapOf(personId to rows))
+            val tree = tree(handle)
+            val composer = BrowseId.Composer(personId).mediaId
+            tree.subscribeParent(Any(), composer)
 
-            val first = tree.children(BrowseId.Composer("artist-1").mediaId, 0, 2)!!
-            val second = tree.children(BrowseId.Composer("artist-1").mediaId, 1, 2)!!
+            val first = tree.children(composer, 0, 2)!!
+            val second = tree.children(composer, 1, 2)!!
 
             assertEquals(listOf(BrowseId.Work("work-head").mediaId, BrowseId.Work("work-part").mediaId), first.map { it.mediaId })
             assertEquals(listOf(BrowseId.Album("album-credited").mediaId), second.map { it.mediaId })
+
+            val pages = handle.people().composerPages(personId)
+            pages.rows = rows.drop(1)
+            pages.changed()
+
+            val updated = tree.children(composer, 0, 2)!!
+            assertEquals(
+                listOf(BrowseId.Work("work-part").mediaId, BrowseId.Album("album-credited").mediaId),
+                updated.map { it.mediaId },
+            )
+            assertEquals(2, pages.pages.size)
             tree.close()
         }
 
