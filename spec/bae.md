@@ -3438,6 +3438,8 @@ offered. In a library release's editor, a catalog applied after a side pick
 lays the tracks out at its own places and clears the picks, so the pop-up then
 shows the catalog's side or disc; a pick made after it moves the sheet again,
 and a file pick stays.
+When a save changes a sheet's audio and a track names a sheet the release
+lacks, bae fails the save with the missing sheet's identity.
 
 A library release's editor, its table and the place pop-ups of its sheets show
 the release's mediums, or an applied catalog's. A disc that moving or ignoring

@@ -321,11 +321,16 @@ fn moved_tracks(
         let Some(carved) = audio.carved.iter().find(|carved| carved.track_id == track.id) else {
             continue;
         };
-        let sheet = files
-            .iter()
-            .find(|file| file.id == carved.sheet_file_id)
-            .map(|file| file.original_filename.as_str());
-        let Some(analysis) = analyses.iter().find(|analysis| Some(&*analysis.sheet_id) == sheet)
+        let sheet = files.iter().find(|file| file.id == carved.sheet_file_id).ok_or_else(|| {
+            ImportError::Internal {
+                detail: format!(
+                    "track {} refers to missing CUE sheet {}",
+                    track.id, carved.sheet_file_id
+                ),
+            }
+        })?;
+        let Some(analysis) =
+            analyses.iter().find(|analysis| analysis.sheet_id == sheet.original_filename)
         else {
             continue;
         };
@@ -376,4 +381,30 @@ fn by_path<'a>(files: &'a [DbFile], path: &std::path::Path) -> Result<&'a DbFile
             ),
         },
     )
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn rebind_reports_a_carved_track_whose_sheet_is_missing() {
+        use bae_records::records::sheet_files::DbCarvedTrack;
+
+        let track = bae_records::DbTrack::new_test("release", "track", "Track Title", 1);
+        let audio = DbReleaseAudio {
+            formats: Vec::new(),
+            segments: Vec::new(),
+            carved: vec![DbCarvedTrack {
+                track_id: track.id.clone(),
+                sheet_file_id: "missing-sheet".to_string(),
+                file_reference: "audio.flac".to_string(),
+            }],
+        };
+
+        assert!(matches!(
+            moved_tracks(&[track], &audio, &[], &[]),
+            Err(ImportError::Internal { detail }) if detail.contains("missing-sheet")
+        ));
+    }
 }
