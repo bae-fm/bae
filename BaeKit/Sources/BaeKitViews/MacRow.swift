@@ -34,9 +34,6 @@ public struct MacRow<Lead: View, Label: View, Content: View, Info: View>: View {
     @CountsBody(MacRow.self)
     private var countsBody
 
-    /// What pressing the row does, which also says how it reads.
-    public typealias Press = MacRowPress
-
     private let lead: Lead
     private let label: Label
     private let content: Content
@@ -120,7 +117,7 @@ public struct MacRow<Lead: View, Label: View, Content: View, Info: View>: View {
     }
 
     /// The row as a button that does `press`.
-    public func pressing(_ press: Press?) -> MacRow {
+    public func pressing(_ press: MacRowPress?) -> MacRow {
         var copy = self
         copy.options.press = press
         return copy
