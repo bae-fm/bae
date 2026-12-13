@@ -8,7 +8,7 @@ import SwiftUI
 /// ones others shared, each with its picture, name, track count and who
 /// sees it, opening its page; then New playlist while the person can make
 /// one. With none it says "No playlists yet" over New playlist, or with no
-/// profile "Playlists appear once you have a profile". New playlist opens
+/// profile "Playlists appear once you have a profile." New playlist opens
 /// the playlist's sheet, and the playlist it makes opens its page.
 public struct PlaylistsScreenContainer: View {
     @CountsBody(PlaylistsScreenContainer.self)
