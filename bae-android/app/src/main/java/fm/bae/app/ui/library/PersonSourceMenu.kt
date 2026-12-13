@@ -1,5 +1,7 @@
 package fm.bae.app.ui.library
 
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.padding
 import androidx.compose.material3.Text
@@ -154,13 +156,15 @@ private fun <M> ColumnScope.MenuFrame(
                 return
             }
         }
-    rows(menu)
-    unreachable(menu)?.let { names ->
-        Text(
-            text = stringResource(field.unreachableLine(), names.map { it.siteName() }.orLine()),
-            style = ThemeText.detail.style,
-            modifier = Modifier.padding(ThemeSpace.group),
-        )
+    Column(verticalArrangement = Arrangement.spacedBy(ThemeSpace.line)) {
+        rows(menu)
+        unreachable(menu)?.let { names ->
+            Text(
+                text = stringResource(field.unreachableLine(), names.map { it.siteName() }.orLine()),
+                style = ThemeText.detail.style,
+                modifier = Modifier.padding(ThemeSpace.group),
+            )
+        }
     }
 }
 

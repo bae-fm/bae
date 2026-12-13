@@ -3,6 +3,7 @@ package fm.bae.app.ui.library
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.LocalContentColor
@@ -124,9 +125,9 @@ private fun SourceRow(
         onClick = onClick,
         enabled = enabled,
         dimmed = false,
+        contentPadding = PaddingValues(horizontal = ThemeSpace.related, vertical = ThemeSpace.compact),
         modifier =
             modifier
-                .padding(vertical = ThemeSpace.compact)
                 .then(
                     if (checked) {
                         Modifier.clip(RoundedCornerShape(ThemeRadius.control)).background(LocalPrimaryFill.current)

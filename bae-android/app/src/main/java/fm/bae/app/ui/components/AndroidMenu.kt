@@ -3,6 +3,7 @@ package fm.bae.app.ui.components
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.ColumnScope
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
@@ -78,8 +79,8 @@ fun AndroidMenuAction(
 /**
  * One row of a menu, as wide as its words need: a menu is as wide as its longest item, so unlike Material's
  * `DropdownMenuItem`, whose rows are at least 112 dp wide, a short menu has no empty space after its items. The
- * words are in the menu's item style, [trailingIcon] ends the row, and a disabled row is dimmed unless [dimmed] says
- * the row colours its own words.
+ * words are in the menu's item style, [contentPadding] insets them, [trailingIcon] ends the row, and a disabled row
+ * is dimmed unless [dimmed] says the row colours its own words.
  */
 @Composable
 fun AndroidMenuEntry(
@@ -88,6 +89,7 @@ fun AndroidMenuEntry(
     modifier: Modifier = Modifier,
     enabled: Boolean = true,
     dimmed: Boolean = !enabled,
+    contentPadding: PaddingValues = PaddingValues(horizontal = MENU_ITEM_EDGE),
     trailingIcon: (@Composable () -> Unit)? = null,
 ) {
     Row(
@@ -96,7 +98,7 @@ fun AndroidMenuEntry(
                 .clickable(enabled = enabled, onClick = onClick)
                 .fillMaxWidth()
                 .heightIn(min = MENU_ITEM_MIN_HEIGHT)
-                .padding(horizontal = MENU_ITEM_EDGE)
+                .padding(contentPadding)
                 .alpha(if (dimmed) DISABLED_ALPHA else 1f)
                 .countsLayout("AndroidMenuEntry"),
         verticalAlignment = Alignment.CenterVertically,
