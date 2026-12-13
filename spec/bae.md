@@ -444,8 +444,11 @@ or four, for a playlist. A playlist with no cover has no picture, and its bar
 shows its name alone. A name too long for the bar ends in an ellipsis. A screen
 reader reads the title while it shows. On iOS
 the bar's title reads the page's scroll position itself, in UIKit, so no frame
-of the scroll runs a SwiftUI body. On Android the bar reads the scroll outside
-composition and takes the tint Material gives a bar once content is under it.
+of the scroll runs a SwiftUI body. When the scroll anchor cannot find the
+page's scroll view, bae keeps the page open, hides the subject title, reports
+the layout bug and shows "Something went wrong." On Android the bar reads the
+scroll outside composition and takes the tint Material gives a bar once
+content is under it.
 On iOS, the system opens a bar's menu over its button, as a pull-down menu with a divider
 between groups and an item's icon before its words. The library's menu offers
 the same items as on Android, with no *Sort by* heading. On iOS, VoiceOver reads a page's bar from its leading edge: the back button,

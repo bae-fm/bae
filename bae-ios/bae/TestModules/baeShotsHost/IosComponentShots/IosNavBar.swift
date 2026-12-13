@@ -61,7 +61,9 @@ extension ShotScene {
             Text("Juno Vale"),
             back: Text("Artists"),
             subject: IosBarSubject(name: "Juno Vale", picture: picture, scroll: scroll)
-        )
+        ) {
+            EmptyView()
+        }
     }
 
     /// The scroll views of the bars' pages, which stay until the process ends.

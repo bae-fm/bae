@@ -1,7 +1,11 @@
 import BaeKit
 import BaeKitViews
+import IosServices
 import SwiftUI
 import UIKit
+import os.log
+
+private let logger = Logger.bae("IosPageScrollAnchor")
 
 /// A screen's navigation bar, 44 points tall: the back button in the accent,
 /// named by where it goes (`back`, such as Settings), the `title` centred, or under the
@@ -334,6 +338,11 @@ final class IosBarSubjectTitleView: UIView {
 public struct IosPageScrollAnchor: UIViewRepresentable {
     let scroll: IosPageScroll
 
+    @Environment(BugReports.self)
+    private var bugReports: BugReports?
+    @Environment(SessionMessages.self)
+    private var messages: SessionMessages?
+
     public init(
         scroll: IosPageScroll
     ) {
@@ -342,16 +351,35 @@ public struct IosPageScrollAnchor: UIViewRepresentable {
 
     public func makeUIView(context _: Context) -> Anchor {
         let anchor = Anchor()
-        anchor.scroll = scroll
+        configure(anchor)
         return anchor
     }
 
     public func updateUIView(_ anchor: Anchor, context _: Context) {
+        configure(anchor)
+    }
+
+    private func configure(_ anchor: Anchor) {
         anchor.scroll = scroll
+        anchor.reportMissingScrollView = { [bugReports, messages] in
+            logger.reportBug(
+                operation: "attach the page's scroll view",
+                detail: "the scroll anchor has no scroll view ancestor",
+                to: bugReports
+            )
+            if let messages {
+                Task {
+                    messages.show(
+                        DisplayError(line: localizedCoreString("core.error.category.internal"))
+                    )
+                }
+            }
+        }
     }
 
     public final class Anchor: UIView {
         var scroll: IosPageScroll?
+        var reportMissingScrollView: (() -> Void)?
 
         public override func didMoveToWindow() {
             super.didMoveToWindow()
@@ -361,7 +389,9 @@ public struct IosPageScrollAnchor: UIViewRepresentable {
                 ancestor = view.superview
             }
             guard let scrollView = ancestor as? UIScrollView else {
-                preconditionFailure("the page's anchor is in the page's scroll view")
+                scroll?.scrollView = nil
+                reportMissingScrollView?()
+                return
             }
             scroll?.scrollView = scrollView
         }
@@ -372,10 +402,9 @@ extension IosNavBar where Trailing == EmptyView {
     init(
         _ title: Text?,
         large: Bool = false,
-        back: Text? = nil,
-        subject: IosBarSubject? = nil
+        back: Text? = nil
     ) {
-        self.init(title, large: large, back: back, subject: subject) {
+        self.init(title, large: large, back: back) {
             EmptyView()
         }
     }

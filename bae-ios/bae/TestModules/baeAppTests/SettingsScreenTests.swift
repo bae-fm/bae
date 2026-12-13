@@ -1,11 +1,62 @@
+import BaeKit
+import SwiftUI
+import Synchronization
 import XCTest
 
+@testable import IosComponents
 @testable import IosServices
 
 /// Settings and its pages, opened on the fixture's library. The library has
 /// no cloud home, which every phone library has, so no test opens the
 /// Library page, which reports such a library as a bug.
 final class SettingsScreenTests: XCTestCase {
+    @MainActor
+    func testPageScrollAnchorWithoutScrollViewLeavesTitleInactive() async throws {
+        let scroll = IosPageScroll()
+        let messages = SessionMessages()
+        let reporter = PageScrollBugReporter()
+        let screen = try await HostedScreen.view(
+            Text("Page header")
+                .background { IosPageScrollAnchor(scroll: scroll) }
+                .environment(messages)
+                .environment(BugReports(reporter)),
+            for: self
+        )
+        try await screen.wait(for: "the layout failure") {
+            guard case .failure(let error, _) = messages.shown else { return false }
+            return error.line == "Something went wrong."
+        }
+        _ = try await screen.element(.text("Page header"))
+        XCTAssertTrue(reporter.didReport)
+        XCTAssertNil(scroll.scrollView)
+        XCTAssertEqual(scroll.strength, 0)
+    }
+
+    @MainActor
+    func testMoreMenuFitsTheRowsMinimumHeight() async throws {
+        var rowHeight: CGFloat?
+        let screen = try await HostedScreen.view(
+            IosList {
+                IosRow(Text("Storage")) {
+                    IosMoreMenu {
+                        Button("Details") {}
+                    }
+                }
+                .onGeometryChange(for: CGFloat.self) {
+                    $0.size.height
+                } action: {
+                    rowHeight = $0
+                }
+            },
+            for: self
+        )
+        let menu = try await screen.element(.button("More"))
+        XCTAssertEqual(try XCTUnwrap(rowHeight), ThemeSize.hitTarget, accuracy: 1)
+        XCTAssertEqual(menu.frame.height, ThemeSize.hitTarget, accuracy: 1)
+        try await screen.tap(.button("More"))
+        _ = try await screen.element(.button("Details"))
+    }
+
     @MainActor
     func testThePersonsMenuOpensSettings() async throws {
         let screen = try await HostedScreen.library(for: self)
@@ -136,5 +187,17 @@ final class SettingsScreenTests: XCTestCase {
         for page in ["Appearance", "Library", "Playback", "Transfers", "Storage", "About"] {
             _ = try await screen.element(.button(starting: page))
         }
+    }
+}
+
+private final class PageScrollBugReporter: BridgeBugReporter {
+    private let reported = Mutex(false)
+
+    var didReport: Bool {
+        reported.withLock { $0 }
+    }
+
+    func report(operation _: String, detail _: String) {
+        reported.withLock { $0 = true }
     }
 }
