@@ -97,7 +97,6 @@ import uniffi.bae_bridge_people.BridgeWorkChild
 import uniffi.bae_bridge_search.BridgeSearch
 import uniffi.bae_bridge_search.BridgeSearchResults
 import uniffi.bae_bridge_search.BridgeTopPlayable
-import uniffi.bae_bridge_search.LibrarySearchSubscription
 import uniffi.bae_bridge_shared.BridgeAlbum
 import uniffi.bae_bridge_shared.BridgeAlbumSearchResult
 import uniffi.bae_bridge_shared.BridgeCancellation
@@ -115,7 +114,6 @@ import uniffi.bae_bridge_shared.BridgePreviewTarget
 import uniffi.bae_bridge_shared.BridgeSidePauseCountdown
 import uniffi.bae_bridge_shared.BridgeStars
 import uniffi.bae_bridge_shared.BridgeTrackList
-import uniffi.bae_bridge_search.NoHandle as SearchNoHandle
 
 /** A bridge call a test fake doesn't fake: fail naming it. */
 internal fun unfaked(method: String): Nothing = throw AssertionError("the test reached $method, which its fake doesn't fake")
@@ -339,18 +337,7 @@ internal open class FakeAppHandle(
     override fun subscribeTrackCredits(): TrackCreditsSubscription = FakeTrackCreditsSubscription(FakeDetailRead { null })
 
     override fun search(): BridgeSearch =
-        object : BridgeSearch(SearchNoHandle) {
-            override fun subscribeLibrarySearch(): LibrarySearchSubscription =
-                FakeLibrarySearchSubscription { query ->
-                    if (!deliverSearchResultsImmediately) {
-                        null
-                    } else {
-                        initialSearchError(query)?.let { Result.failure(it) } ?: Result.success(searchResults(query))
-                    }
-                }.also(searchSubscriptions::add)
-
-            override suspend fun readSearchTopPlayable(query: String): BridgeTopPlayable? = searchTopPlayable(query)
-        }
+        FakeSearch(searchResults, searchTopPlayable, initialSearchError, { deliverSearchResultsImmediately }, searchSubscriptions::add)
 
     /** The album [albumId]'s tracks as the bridge lists them, which a test changes and delivers. */
     fun albumTrackList(albumId: String): FakeList<BridgeListedTrack> =

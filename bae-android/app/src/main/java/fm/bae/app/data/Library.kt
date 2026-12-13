@@ -475,7 +475,10 @@ class Library(
         }
 
     /** One live library search, whose text changes on the same live query as the person types. */
-    internal fun librarySearch(): LibrarySearch = handle.search().use { BridgeLibrarySearch(it.subscribeLibrarySearch()) }
+    internal fun librarySearch(): LibrarySearch =
+        handle.search().use { search ->
+            BridgeLibrarySearch(search.subscribeLibrarySearch())
+        }
 }
 
 /** A live library search: point it at a query, and each value it is pulled for names the query it answers. */
