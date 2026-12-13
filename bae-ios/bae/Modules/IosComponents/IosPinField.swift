@@ -94,12 +94,14 @@ public struct IosPinField: View {
         .onTapGesture { if !isOff { isFocused = true } }
     }
 
-    /// The code as the person types it: digits alone, at most as many as the
+    /// The code as the person types it: ASCII digits, at most as many as the
     /// boxes.
     private var digitsOnly: Binding<String> {
         Binding(
             get: { code },
-            set: { typed in code = String(typed.filter(\.isNumber).prefix(digits)) }
+            set: { typed in
+                code = String(typed.filter { $0.isASCII && $0.isNumber }.prefix(digits))
+            }
         )
     }
 
