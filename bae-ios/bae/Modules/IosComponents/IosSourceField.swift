@@ -80,7 +80,9 @@ public struct IosSourceField: View {
             .themeText(.detail)
             .foregroundStyle(Theme.textSecondary)
             Text(verbatim: value)
+                .themeText(.body)
                 .foregroundStyle(Theme.textPrimary)
+                .multilineTextAlignment(.leading)
                 .frame(maxWidth: .infinity, alignment: .leading)
                 .textSelection(.enabled)
         }

@@ -48,6 +48,7 @@ public struct IosLinkedRecords: View {
                         link(catalog)
                     } label: {
                         Text("Link \(bridgeLookupCatalogName(catalog: catalog))…")
+                            .themeText(.body)
                             .foregroundStyle(Theme.accent)
                             .padding(.vertical, ThemeSpace.compact)
                             .contentShape(.rect)
@@ -60,6 +61,7 @@ public struct IosLinkedRecords: View {
             )
             .themeText(.detail)
             .foregroundStyle(Theme.textTertiary)
+            .multilineTextAlignment(.leading)
         }
         .countsLayout(countsBody)
     }
@@ -68,6 +70,7 @@ public struct IosLinkedRecords: View {
         HStack(alignment: .firstTextBaseline, spacing: ThemeSpace.compact) {
             Text(verbatim: bridgeLookupCatalogName(catalog: record.catalog))
                 .themeText(.heading)
+                .foregroundStyle(Theme.textPrimary)
             Text(verbatim: record.recordId)
                 .themeText(.detail)
                 .foregroundStyle(Theme.textTertiary)

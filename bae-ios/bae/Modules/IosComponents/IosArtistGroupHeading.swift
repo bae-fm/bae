@@ -36,44 +36,28 @@ public struct IosArtistGroupHeading: View {
 
     public var body: some View {
         ZStack(alignment: .top) {
-            full
+            heading(pinned: false)
                 // Pinned, the full heading only holds the item's height:
                 // unseen, untouchable and unread.
                 .opacity(pinned ? 0 : 1)
                 .allowsHitTesting(!pinned)
                 .accessibilityHidden(pinned)
             if pinned {
-                strip
+                heading(pinned: true)
             }
         }
         .countsLayout(countsBody)
     }
 
-    private var full: some View {
-        Button(action: action) {
+    private func heading(pinned: Bool) -> some View {
+        let pictureSide = pinned ? Self.pinnedPicture : ThemeSize.rowArtwork
+        return Button(action: action) {
             HStack(spacing: ThemeSpace.group) {
                 Artwork(picture, round: true)
-                    .frame(width: ThemeSize.rowArtwork, height: ThemeSize.rowArtwork)
-                nameText
-                    .lineLimit(1)
-                    .frame(maxWidth: .infinity, alignment: .leading)
-            }
-            .padding(.horizontal, ThemeSpace.edge)
-            .padding(.vertical, ThemeSpace.related)
-            .background(Theme.background)
-            .contentShape(.rect)
-        }
-        .buttonStyle(.plain)
-        .accessibilityElement(children: .combine)
-        .accessibilityAddTraits(.isHeader)
-    }
-
-    private var strip: some View {
-        Button(action: action) {
-            HStack(spacing: ThemeSpace.group) {
-                Artwork(picture, round: true)
-                    .frame(width: Self.pinnedPicture, height: Self.pinnedPicture)
-                nameText
+                    .frame(width: pictureSide, height: pictureSide)
+                Text(verbatim: name)
+                    .themeText(.heading)
+                    .foregroundStyle(Theme.textPrimary)
                     .lineLimit(1)
                     .frame(maxWidth: .infinity, alignment: .leading)
             }
@@ -81,20 +65,16 @@ public struct IosArtistGroupHeading: View {
             .padding(.vertical, ThemeSpace.related)
             .background(Theme.background)
             .overlay(alignment: .bottom) {
-                Rectangle()
-                    .fill(Theme.hairline)
-                    .frame(height: ThemeSpace.hairline)
+                if pinned {
+                    Rectangle()
+                        .fill(Theme.hairline)
+                        .frame(height: ThemeSpace.hairline)
+                }
             }
             .contentShape(.rect)
         }
         .buttonStyle(.plain)
         .accessibilityElement(children: .combine)
         .accessibilityAddTraits(.isHeader)
-    }
-
-    private var nameText: some View {
-        Text(verbatim: name)
-            .themeText(.heading)
-            .foregroundStyle(Theme.textPrimary)
     }
 }

@@ -19,9 +19,6 @@ public struct IosEditBody<Content: View>: View {
         VStack(alignment: .leading, spacing: ThemeSpace.section) {
             content
         }
-        .themeText(.body)
-        .foregroundStyle(Theme.textPrimary)
-        .multilineTextAlignment(.leading)
         .frame(maxWidth: .infinity, alignment: .leading)
         .padding(.horizontal, ThemeSpace.section)
         .padding(.top, ThemeSpace.group)

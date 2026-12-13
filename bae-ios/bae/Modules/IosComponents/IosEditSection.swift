@@ -31,6 +31,7 @@ public struct IosEditSection<Content: View>: View {
                 content
                     .themeText(.detail)
                     .foregroundStyle(Theme.textTertiary)
+                    .multilineTextAlignment(.leading)
                     .accessibilityAddTraits(.isHeader)
                     .padding(.top, ThemeSpace.compact)
                     .padding(.bottom, -ThemeSpace.group)

@@ -13,17 +13,14 @@ public struct IosDisclosure<Children: View>: View {
 
     private let label: Text
     @State
-    private var isOpen: Bool
+    private var isOpen = false
     private let children: Children
 
-    /// A disclosure that starts closed, or open when `startsOpen`.
     public init(
         _ label: Text,
-        startsOpen: Bool = false,
         @ViewBuilder children: () -> Children
     ) {
         self.label = label
-        self._isOpen = State(initialValue: startsOpen)
         self.children = children()
     }
 
