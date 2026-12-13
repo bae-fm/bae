@@ -133,7 +133,10 @@ impl DiskImageCache {
     async fn put(&self, url: &str, entry: DiskImageEntry) -> Result<(), ImageCacheError> {
         let _changing = self.entries.changing().await;
         let file = file_for(url);
-        self.entries.forget(&file).await.map_err(ImageCacheError::Store)?;
+        if let Err(error) = self.entries.forget(&file).await {
+            warn!("Could not replace the cached image answer from {url}: {error}");
+            return Ok(());
+        }
         let written = {
             let file = file.clone();
             self.entries

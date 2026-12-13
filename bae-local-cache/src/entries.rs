@@ -366,6 +366,22 @@ pub(crate) async fn held(store: &Store, kind: Kind) -> (u64, u64) {
     (held.rows, held.bytes)
 }
 
+/// Make the test store refuse to remove a cached image's row.
+#[cfg(test)]
+pub(crate) async fn refuse_image_removal_for_test(directory: &Path) {
+    let directory = directory.to_path_buf();
+    bae_util::test_spawn::on_blocking_pool(move || {
+        bae_store::test_fixtures::planted_damage::plant_in_library_file(
+            &directory,
+            "cached_entry",
+            "CREATE TRIGGER refuse_image_removal BEFORE DELETE ON cached_entry
+             WHEN OLD.kind = 'image'
+             BEGIN SELECT RAISE(ABORT, 'the cache cannot remove this row'); END;",
+        )
+    })
+    .await;
+}
+
 #[cfg(test)]
 #[path = "entries_tests.rs"]
 mod tests;

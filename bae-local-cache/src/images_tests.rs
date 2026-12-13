@@ -31,6 +31,26 @@ fn image(byte: u8) -> DiskImageEntry {
 }
 
 #[tokio::test]
+async fn a_refused_replacement_keeps_the_previous_image() {
+    let (store, store_dir) = test_store().await;
+    crate::entries::refuse_image_removal_for_test(store_dir.path()).await;
+    let directory = bae_util::test_files::TestFolder::new();
+    let disk = DiskImageCache::new(
+        directory.path().to_path_buf(),
+        REMOTE_IMAGE_DISK_BUDGET,
+        store,
+        Diagnostics::noop(),
+    );
+    let url = "https://images.example/cover.jpg";
+    disk.put(url, image(0x11)).await.unwrap();
+
+    disk.put(url, image(0x22)).await.unwrap();
+
+    let kept = disk.get(url).await.unwrap().unwrap().into_image().unwrap();
+    assert_eq!(kept.bytes, vec![0x11; 400]);
+}
+
+#[tokio::test]
 async fn a_second_read_uses_the_stored_image() {
     let host = RemoteImageHost::start().await;
     let url = host.serve_image("/cover.png", cover_png());
