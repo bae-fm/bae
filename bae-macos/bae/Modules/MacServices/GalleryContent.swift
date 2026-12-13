@@ -172,7 +172,7 @@ extension GalleryContent {
                 pictureType,
                 fileCount: fileCount
             )
-        case .catalog(let name): label = coverPictureName(label: name)
+        case .catalog(let name): label = CoverPictureName.text(for: name)
         }
         return GalleryPicture(
             id: picture.key,
@@ -232,7 +232,7 @@ extension GalleryContent {
             )
             selection = chosen
         case .remote(_, let name, let chosen):
-            label = coverPictureName(label: name)
+            label = CoverPictureName.text(for: name)
             selection = chosen
         }
         return GalleryPicture(

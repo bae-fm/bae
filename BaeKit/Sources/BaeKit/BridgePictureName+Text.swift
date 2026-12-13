@@ -16,7 +16,7 @@ extension BridgePictureName {
             )
         #if os(macOS)
             case .catalog(let label):
-                return coverPictureName(label: label)
+                return CoverPictureName.text(for: label)
         #endif
         }
     }
